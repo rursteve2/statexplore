@@ -80,7 +80,7 @@ class Dataset:
     def __init__(self, raw: pd.DataFrame, variables: list[VariableMeta], source: SourceInfo):
         if list(raw.columns) != [v.name for v in variables]:
             raise DatasetError("Variable metadata does not match data columns.")
-        self.raw = raw
+        self.raw = raw              # frozen (read-only buffers) by the property setter
         self.variables: dict[str, VariableMeta] = {v.name: v for v in variables}
         self.source = source
         self.changes: list[Change] = []
@@ -90,6 +90,19 @@ class Dataset:
         self.holdout: HoldoutSpec | None = None
         self._holdout_mask: pd.Series | None = None
         self._derived_values: dict[str, pd.Series] = {}
+
+    # ---- raw data (immutable, AUD136-01) -------------------------------
+    @property
+    def raw(self) -> pd.DataFrame:
+        return self._raw
+
+    @raw.setter
+    def raw(self, frame: pd.DataFrame) -> None:
+        """Install a raw frame: its numpy buffers become read-only, so an in-place edit raises instead of changing the
+        values behind a cached content identity (core.identity). Replacing the frame is the only way to change data."""
+        from .identity import freeze
+
+        self._raw = freeze(frame)
 
     # ---- basic info -------------------------------------------------
     @property

@@ -52,7 +52,10 @@ def test_factorial_anova_expands_to_five_factors_with_cell_check(wide):
     pre = preflight("anova_factorial", wide, four, {})
     assert pre["cells"] == 16 and pre["empty_cells"] == 0 and pre["terms"] == 15
     sparse = {"dependent": ["y"], "factors": ["f1", "f2", "g"]}
-    wide.raw.loc[(wide.raw["f1"] == "p") & (wide.raw["f2"] == "p") & (wide.raw["g"] == "a"), "y"] = np.nan
+    # v1.4.0-alpha.1 (AUD136-01): imported values are immutable; a changed dataset installs a modified copy
+    r = wide.raw.copy()
+    r.loc[(r["f1"] == "p") & (r["f2"] == "p") & (r["g"] == "a"), "y"] = np.nan
+    wide.raw = r
     pre = preflight("anova_factorial", wide, sparse, {})
     assert pre["cells"] == 16 and pre["empty_cells"] == 1              # shown before fitting
 

@@ -55,6 +55,11 @@ def resolve(result: Any, current: Dataset | None, scratch: Path) -> Dataset:
     p = provenance(result)
     if current is None:
         raise Unverified("no project data are open")
+    if int(p.get("schema") or 0) >= PROVENANCE_SCHEMA and int(p.get("identity_schema") or 0) == 3 \
+            and p.get("input_sha256"):
+        raise Unverified("this result was produced by StatExplore 1.3.6 (identity schema 3): its recorded view identity "
+                         "was taken from a cache keyed by the nominal specification (AUD136-01), so the analysed rows "
+                         "cannot be proven; the stored result is unchanged - rerun the analysis for a verified bundle")
     if int(p.get("schema") or 0) < PROVENANCE_SCHEMA or int(p.get("identity_schema") or 0) < IDENTITY_SCHEMA \
             or not p.get("input_sha256"):
         raise Unverified("this result was produced by StatExplore 1.3.5 or earlier and has no recorded analysis-data "

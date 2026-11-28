@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from statexplore.core.identity import IDENTITY_SCHEMA
 from statexplore.core.importers import import_file
 
 FX = Path(__file__).parent / "fixtures" / "v136"
@@ -176,7 +177,7 @@ def test_identity_survives_project_save_reopen_and_reimport(tmp_path):
     p.save(tmp_path / "p.sxp")
     q = Project.open(tmp_path / "p.sxp")
     r = q.searches[0]
-    assert r.identity_schema == 3 and r.data_snapshot["content_id"] == run.data_snapshot["content_id"]
+    assert r.identity_schema == IDENTITY_SCHEMA and r.data_snapshot["content_id"] == run.data_snapshot["content_id"]
     assert data_signature(view(q.dataset, r.settings)) == r.signature
     assert context(q.dataset, r).state == "current"
     q.dataset.add_filter(FilterSpec(variable="w", op="<=", value=1e9))
@@ -272,7 +273,7 @@ def test_legacy_identity_is_unverified_everywhere(tmp_path):
     assert rec["data"]["historical"]["identity_verifiable"] is False
     assert "unverified" in rec["data"]["historical"]["fingerprints"]["analysis_signature"]
     new = restart_from(old, a2)
-    assert new.identity_schema == 3 and new.parent_id == old.id and "identity schema 2" in new.lineage["reason"]
+    assert new.identity_schema == IDENTITY_SCHEMA and new.parent_id == old.id and "identity schema 2" in new.lineage["reason"]
 
 
 def test_console_import_and_reshape_change_the_content_identity(tmp_path):
@@ -513,7 +514,7 @@ def test_result_without_provenance_is_refused(tmp_path):
         resolve(res, d, tmp_path / "s")
     w = export(pr, [res.id], tmp_path / "e", {"R"}, include_history=False, include_data=True)
     assert "REPRODUCTION_UNAVAILABLE.txt" in [p.name for p in w]
-    res.values["analysis_provenance"] = {"schema": 1, "identity_schema": 3, "input_sha256": "0" * 64,
+    res.values["analysis_provenance"] = {"schema": 1, "identity_schema": IDENTITY_SCHEMA, "input_sha256": "0" * 64,
                                          "script_sha256": "x"}
     with pytest.raises(Unverified, match="recorded script differs"):
         resolve(res, d, tmp_path / "s")
@@ -1239,7 +1240,8 @@ def test_adversarial_round2_port_reused_folders_and_exact_cap(tmp_path):
                           "participant": "1", "cluster": ""}],
          "execution": {"parts": [{"part": "holdout:fold1", "mode": "holdout", "split": "holdout", "fold": 1, "b": None,
                                   "chunk": 1, "status": "scored", "committed": True}]},
-         "scripts": ["# chunk"], "reproduce_script": 'dat <- utils::read.csv("x.csv")\n# synthetic test\n'}
+         "scripts": ["# chunk"], "reproduce_script": 'dat <- utils::read.csv("x.csv")\n# synthetic test\n',
+         "identity_schema": IDENTITY_SCHEMA}          # as ValidationRunner records it (a current record)
     a = tmp_path / "export"
     f1 = folder_of(V.export(v, str(a), ds=d, include_data=True))
     assert json.loads((f1 / "validation_manifest.json").read_text())["reproduction"]["runnable"] is True
@@ -1267,11 +1269,12 @@ def test_acceptance_checks_cannot_pass_vacuously(tmp_path):
 
     c = Ctx(tmp_path, tmp_path, quick=True)
     c.case = "x"
-    assert c.check("equal", 1, 1) and not c.check("differs", 1, 2)
-    assert not c.check("explicit", True, True, ok=False)
+    # v1.4.0-alpha.1: every check carries a stable id first (AUD136-03); the assertions are unchanged
+    assert c.check("x.1", "equal", 1, 1) and not c.check("x.2", "differs", 1, 2)
+    assert not c.check("x.3", "explicit", True, True, ok=False)
     with pytest.raises(TypeError):
-        c.check("positional ok", True, False, "some tolerance text")      # noqa
-    assert not c.close("nan", 1.0, float("nan"), 1e-6) and c.close("near", 1.0, 1.0 + 1e-9, 1e-6)
+        c.check("x.4", "positional ok", True, False, "some tolerance text")      # noqa
+    assert not c.close("x.5", "nan", 1.0, float("nan"), 1e-6) and c.close("x.6", "near", 1.0, 1.0 + 1e-9, 1e-6)
     assert [r["status"] for r in c.rows] == ["PASS", "FAIL", "FAIL", "FAIL", "PASS"]
 
 
@@ -1290,10 +1293,12 @@ def test_acceptance_runner_source_mode_writes_evidence_zip(tmp_path):
                  "StatExplore_Test50E_ModifiedValues.csv"):
         shutil.copy(FX4 / name, fx / name)
     shutil.copy(WORKBOOK, fx / WORKBOOK.name)
-    z = run(fx, tmp_path / "out", only={"D", "57", "59"}, quick=True)
+    # v1.4.0-alpha.1: run() returns (zip, verdict); the targeted run needs exactly the pinned fixtures of its cases
+    z, verdict = run(fx, tmp_path / "out", only={"D", "57", "59"}, quick=True)
     with zipfile.ZipFile(z) as zf:
         names = set(zf.namelist())
         res = json.loads(zf.read("results.json"))["results"]
     assert {"results.csv", "results.json", "summary.md", "environment.json", "SHA256SUMS.txt", "run.log"} <= names
     assert res and all(r["status"] == "PASS" for r in res), [r for r in res if r["status"] != "PASS"]
     assert {r["case"] for r in res} == {"D", "57", "59"}
+    assert verdict["overall"] == "PASS" and verdict["mode"] == "targeted+quick" and not verdict["full_release_acceptance"]

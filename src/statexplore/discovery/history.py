@@ -49,6 +49,9 @@ def verified_content(ds: Dataset, snap: dict[str, Any]) -> str:
 
     if not snap:
         return "no snapshot of the data view was recorded"
+    if int(snap.get("identity_schema") or 0) == 3 and snap.get("content_id"):
+        return ("the snapshot was recorded by StatExplore 1.3.6 (identity schema 3), whose realized view identity was "
+                "not proven (AUD136-01); it is not used to rebuild the data view")
     if int(snap.get("identity_schema") or 0) < IDENTITY_SCHEMA or not snap.get("content_id"):
         return ("the snapshot was recorded by StatExplore 1.3.5 or earlier without a content identity, so the imported "
                 "values (for example the worksheet) cannot be verified; the same source file hash is not proof")
@@ -119,7 +122,7 @@ def _var_diffs(old: list[dict], new: dict[str, Any]) -> list[str]:
 def context(ds: Dataset, run: Any) -> Context:
     """Is the current project the data view this search used?"""
     from ..core.identity import IDENTITY_SCHEMA, IdentityError
-    from .engine import LEGACY_IDENTITY, data_signature
+    from .engine import data_signature
     from .space import SearchSpaceError, view
 
     legacy = int(getattr(run, "identity_schema", 2) or 2) < IDENTITY_SCHEMA
@@ -148,7 +151,9 @@ def context(ds: Dataset, run: Any) -> Context:
             diffs.append("the holdout split changed")
         diffs += _var_diffs(snap.get("variables") or [], ds.variables)
     if legacy:
-        return Context("unverified", diffs + [LEGACY_IDENTITY.format(schema=getattr(run, "identity_schema", 2))])
+        from ..core.identity import legacy_identity
+
+        return Context("unverified", diffs + [legacy_identity(getattr(run, "identity_schema", 2))])
     if not diffs:
         diffs.append("the data or variable settings differ from those the search used")
     if not snap:

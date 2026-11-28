@@ -9,14 +9,20 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**Current version: 1.3.6** (November 2026) — [download](https://github.com/rursteve2/statexplore/releases/latest) ·
-[release notes](docs/RELEASE_NOTES_v1.3.6.md). 1.3.6 is a corrective release:
+**Current version: 1.4.0-alpha.1** (November 2026, internal corrective checkpoint, published as a GitHub
+*pre-release*) — [release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.1) ·
+[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.1.md). It is **Milestone 0** of the combined v1.4.0 release: corrective
+work only, no new statistical methods, and not yet independently accepted. The last stable public release is
+[1.3.6](https://github.com/rursteve2/statexplore/releases/tag/v1.3.6) (the "latest" download link still points to it).
+1.4.0-alpha.1:
 
-- data are identified by their imported content (including the worksheet), not by the file's hash;
-- older results are exported only with the exact data they analysed;
-- every export goes to a new folder, and analysis data are included only with your consent;
-- partial validations are reproduced exactly as far as they ran;
-- exported evidence is verified field by field.
+- identifies the analysed data view by what was actually realized (filter / holdout masks, derived values, coding),
+  never by a cache of the nominal settings, and refuses in-place edits of imported values;
+- reuses R's prepared data only when the realized view is proven identical, and binds every result's provenance to it;
+- makes validation reproduction scripts check the exact recorded participant and cluster identifiers, not just their
+  grouping;
+- makes the acceptance kit fail closed: a predeclared list of 170 checks, fixtures verified before anything runs, and
+  no fallback to another executable.
 
 Earlier highlights are listed below and in the release notes.
 
@@ -83,13 +89,14 @@ yourself (see 2B).
 ## 2. Installing and starting StatExplore
 
 ### Download it (for most people)
-1. Go to the **[Releases page](https://github.com/rursteve2/statexplore/releases/latest)**.
+1. Go to the **[Releases page](https://github.com/rursteve2/statexplore/releases)**. The stable release is
+   **1.3.6** ("Latest"); **1.4.0-alpha.1** is a pre-release checkpoint for acceptance testing.
 2. Under **Assets**, download **one** of:
-   - **`StatExplore-1.3.6-Setup.exe`**: the installer (recommended). Double-click it and click
-     through; then start **StatExplore** from the Start menu or the desktop shortcut.
-   - **`StatExplore-1.3.6-portable.zip`**: no installation. Right-click ▸ *Extract All…* into, for
-     example, your Documents folder, open the extracted `StatExplore` folder and double-click
-     **`StatExplore.exe`**.
+   - **`StatExplore-<version>-portable.zip`**: no installation (the primary way to use StatExplore). Right-click ▸
+     *Extract All…* into, for example, your Documents folder, open the extracted `StatExplore` folder and
+     double-click **`StatExplore.exe`**.
+   - **`StatExplore-<version>-Setup.exe`**: the installer. Double-click it and click through; then start
+     **StatExplore** from the Start menu or the desktop shortcut.
 3. **If Windows says "Windows protected your PC":** click **More info**, then **Run anyway**. This
    appears for any program downloaded from the internet that isn't signed with a paid certificate.
 
@@ -488,6 +495,18 @@ undoable setting.
   - use *New search from this one* to refit them as a new, linked search.
 - The same values imported from a different file count as different data (deliberately conservative).
 
+**New in 1.4.0-alpha.1:** Milestone 0 corrective checkpoint (`docs/RELEASE_NOTES_v1.4.0-alpha.1.md`, evidence in
+`docs/v1.4.0-alpha.1/`).
+
+- **Realized data identity (identity schema 4).** Two views with the same settings but different realized holdout /
+  filter masks are different data; imported values are read-only. Searches, results and validations saved by 1.3.6
+  (schema 3) stay viewable but are not resumed, reused or exported as runnable reproductions: use *New search from this
+  one* or rerun the analysis.
+- **Exact identifiers in reproductions.** `validation_reproduce.R` compares the manifests' participant / cluster keys
+  with the keys recorded at fit time; a consistent relabel ("1" → "01") now fails by name.
+- **Fail-closed acceptance kit.** `StatExplore-1.4.0-alpha.1-Acceptance-Kit.zip`: `Run_Acceptance.cmd`, pick the
+  portable `StatExplore.exe`; one results ZIP.
+
 **New in 1.3.6:** corrective release (`docs/RELEASE_NOTES_v1.3.6.md`, evidence in `docs/v1.3.6/`).
 
 - **Data identity.** Data are identified by their imported content: values, rows, columns and import options such as
@@ -559,9 +578,11 @@ for the 1.1 upgrade: **[docs/spec-compliance-v1.1.md](docs/spec-compliance-v1.1.
 traceability, test evidence, limitations): **[docs/spec-compliance-v1.3.md](docs/spec-compliance-v1.3.md)**,
 [1.3.1](docs/spec-compliance-v1.3.1.md), [1.3.2](docs/v1.3.2/spec-compliance-v1.3.2.md),
 [1.3.3](docs/v1.3.3/evidence_report_v1.3.3.md), [1.3.4](docs/v1.3.4/evidence_report_v1.3.4.md),
-[1.3.5](docs/v1.3.5/evidence_report_v1.3.5.md), [1.3.6](docs/v1.3.6/evidence_report_v1.3.6.md) (defect register,
+[1.3.5](docs/v1.3.5/evidence_report_v1.3.5.md), [1.3.6](docs/v1.3.6/evidence_report_v1.3.6.md),
+[1.4.0-alpha.1](docs/v1.4.0-alpha.1/evidence_report_v1.4.0-alpha.1.md) (defect register,
 traceability with exact test ids, benchmark, acceptance guide in the same folder).
-Release notes: [docs/RELEASE_NOTES_v1.3.6.md](docs/RELEASE_NOTES_v1.3.6.md), [1.3.5](docs/RELEASE_NOTES_v1.3.5.md),
+Release notes: [docs/RELEASE_NOTES_v1.4.0-alpha.1.md](docs/RELEASE_NOTES_v1.4.0-alpha.1.md),
+[1.3.6](docs/RELEASE_NOTES_v1.3.6.md), [1.3.5](docs/RELEASE_NOTES_v1.3.5.md),
 [1.3.4](docs/RELEASE_NOTES_v1.3.4.md), [1.3.3](docs/RELEASE_NOTES_v1.3.3.md), [1.3.2](docs/RELEASE_NOTES_v1.3.2.md), [1.3.1](docs/RELEASE_NOTES_v1.3.1.md),
 [1.3.0](docs/RELEASE_NOTES_v1.3.0.md), [1.2.0](docs/RELEASE_NOTES_v1.2.0.md),
 [1.1.0](docs/RELEASE_NOTES_v1.1.0.md).

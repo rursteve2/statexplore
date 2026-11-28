@@ -1062,7 +1062,11 @@ class ValidationRunner:
                 "splits": [{"split": sp["id"], "mode": sp["mode"], "repeat": sp["repeat"]} for sp in self.splits],
                 "config": {"holdout_fraction": self.cfg.holdout_fraction, "k": self.cfg.k, "target": self.cfg.target},
                 "alias_map": {v.alias: v.display_name for v in self.v.variables.values() if getattr(v, "alias", None)},
-                "rules": {sp["id"]: _size_rule(sp["mode"], self.cfg) for sp in self.splits}}
+                "rules": {sp["id"]: _size_rule(sp["mode"], self.cfg) for sp in self.splits},
+                # AUD136-02: the exact unit keys of every analysed row, from the verified view at fit time (the same
+                # object the manifests were built from), embedded in the script independently of the exported CSVs
+                "units": [{"row_id": int(r), "participant": str(pk), "cluster": str(ck)} for r, pk, ck in
+                          zip(self.units["row_id"], self.units["participant"], self.units["cluster"])]}
 
     # ---- aggregation ----
     def assemble(self, folds: list[pd.DataFrame], preds: list[pd.DataFrame], boot: list[pd.DataFrame], status: str,
@@ -1602,6 +1606,13 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
     from ..export.bundle import export_transaction
 
     data_view, why_not = bundle_data(v, ds, run) if ds is not None else (None, "no data view was given to the export")
+    from ..core.identity import IDENTITY_SCHEMA
+
+    if v.get("execution") and v.get("reproduce_script") and int(v.get("identity_schema") or 0) < IDENTITY_SCHEMA:
+        data_view, why_not = None, ("this validation was recorded by StatExplore 1.3.6 (identity schema 3): its stored "
+                                    "reproduction script verifies participant / cluster grouping but not the exact "
+                                    "recorded identifiers (AUD136-02), so it is not exported as a runnable "
+                                    "reproduction; rerun the validation for one") + (f"; also: {why_not}" if why_not else "")
     if not v.get("execution") and v.get("reproduce_script"):      # a v1.3.5-or-earlier record: results only
         data_view, why_not = None, ("this validation was recorded by StatExplore 1.3.5 or earlier: its reproduction "
                                     "script lacks the typed, complete verification of v1.3.6 (AUD135-01/02), so it is "
@@ -1942,6 +1953,31 @@ sx_realized <- function(M) {
   }
   do.call(rbind, out)
 }
+# ---- exact recorded identity (AUD136-02) ----
+# Grouping equivalence alone is not identity: a consistent relabel ("1" -> "01") keeps every grouping. The exported
+# participant / cluster keys must equal, as exact text, the keys recorded at fit time (sx_unit_map, embedded above and
+# derived from the verified analysed view, not from the files under test). The map itself is checked against the
+# analysed data's grouping in R.
+sx_map_key <- function(row_id, field) {
+  if (is.null(sx_unit_map)) return(NULL)
+  sx_unit_map[[field]][match(as.character(row_id), sx_unit_map$row_id)]
+}
+sx_exact_mismatch <- function(row_id, fields) {
+  if (is.null(sx_unit_map)) return(NA_integer_)
+  i <- match(as.character(row_id), sx_unit_map$row_id)
+  bad <- is.na(i)
+  for (f in names(fields)) {
+    got <- as.character(fields[[f]]); want <- sx_unit_map[[f]][i]
+    bad <- bad | is.na(got) | is.na(want) | enc2utf8(ifelse(is.na(got), "", got)) != enc2utf8(ifelse(is.na(want), "", want))
+  }
+  sum(bad)
+}
+sx_exact_ids <- function(row_id, fields) { n <- sx_exact_mismatch(row_id, fields); !is.na(n) && n == 0L }
+sx_exact_detail <- function(row_id, fields) {
+  n <- sx_exact_mismatch(row_id, fields)
+  if (is.na(n)) "no fit-time unit map embedded: exact identity cannot be verified" else
+    sprintf("%d of %d row(s) carry a key that is not the recorded key of that row", n, length(row_id))
+}
 # ---- required files (declared by the app from the validation's modes, embedded above) ----
 for (i in seq_len(nrow(sx_expect))) {
   f <- sx_expect$file[i]
@@ -1952,6 +1988,16 @@ for (i in seq_len(nrow(sx_expect))) {
                                                sprintf("%d rows, expected %d", n, sx_expect$rows[i])) }
 }
 sx_has <- function(f) any(sx_expect$file == f & sx_expect$required)
+if (sx_has("split_manifest.csv") || sx_has("bootstrap_draws.csv")) {
+  um <- sx_unit_map
+  sx_add_chk("unit map: one recorded key pair per analysed row, every row in the analysed data",
+             !is.null(um) && nrow(um) > 0 && !anyDuplicated(um$row_id) && !anyNA(sx_pos(um$row_id)),
+             if (is.null(um)) "no fit-time unit map embedded" else sprintf("%d rows", nrow(um)))
+  sx_add_chk("unit map: recorded participant keys identify the analysed participants in R",
+             !is.null(um) && sx_partition_ok(um$participant, sx_unit_part(um$row_id)), "same key <=> same participant")
+  sx_add_chk("unit map: recorded cluster keys identify the analysed clusters in R",
+             !is.null(um) && sx_partition_ok(um$cluster, sx_unit_clus(um$row_id)), "same key <=> same cluster")
+}
 # ---- execution scope (AUD135-04): the ledger, and replayed = committed ----
 sx_compare("execution ledger", "execution_ledger.csv", sx_ledger, sx_schema$ledger)
 sx_rep_parts <- c(if (!is.null(sx_F)) paste0(sx_F$split, ":fold", sx_F$fold), if (!is.null(sx_B)) paste0("boot", sx_B$b))
@@ -1969,9 +2015,13 @@ if (sx_has("split_manifest.csv")) {
     M$mode <- sx_plan_splits$mode[match(M$split, sx_plan_splits$split)]
     M$`repeat` <- sx_plan_splits$`repeat`[match(M$split, sx_plan_splits$split)]
   }
-  sx_compare("split manifest", "split_manifest.csv", M, sx_schema$manifest, skip = c("participant", "cluster"))
+  if (!is.null(M) && nrow(M)) { M$participant <- sx_map_key(M$row_id, "participant"); M$cluster <- sx_map_key(M$row_id, "cluster") }
+  sx_compare("split manifest", "split_manifest.csv", M, sx_schema$manifest)
   app <- sx_read("split_manifest.csv")
   if (!is.null(app) && nrow(app)) {
+    sx_add_chk("split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)",
+               sx_exact_ids(app$row_id, list(participant = app$participant, cluster = app$cluster)),
+               sx_exact_detail(app$row_id, list(participant = app$participant, cluster = app$cluster)))
     sx_add_chk("split manifest: every row is an analysed row", !anyNA(sx_pos(app$row_id)), "row_id in the analysed data")
     sx_add_chk("split manifest: participant keys identify the analysed participants",
                sx_partition_ok(app$participant, sx_unit_part(app$row_id)), "same key <=> same participant in R")
@@ -1982,10 +2032,14 @@ if (sx_has("split_manifest.csv")) {
 } else sx_M_all <- NULL
 if (sx_has("bootstrap_draws.csv")) {
   D <- rbind(if (!is.null(sx_D)) sx_D, sx_pend_D)
-  sx_compare("bootstrap draw manifest", "bootstrap_draws.csv", D, sx_schema$draws,
-             skip = c("original_participant", "original_cluster"))
+  if (!is.null(D) && nrow(D)) { D$original_participant <- sx_map_key(D$row_id, "participant")
+    D$original_cluster <- sx_map_key(D$row_id, "cluster") }
+  sx_compare("bootstrap draw manifest", "bootstrap_draws.csv", D, sx_schema$draws)
   app <- sx_read("bootstrap_draws.csv")
   if (!is.null(app) && nrow(app)) {
+    sx_add_chk("bootstrap draw manifest: original participant and cluster keys are the exact recorded identities (fit-time unit map)",
+               sx_exact_ids(app$row_id, list(participant = app$original_participant, cluster = app$original_cluster)),
+               sx_exact_detail(app$row_id, list(participant = app$original_participant, cluster = app$original_cluster)))
     sx_add_chk("bootstrap draw manifest: every row is an analysed row", !anyNA(sx_pos(app$row_id)), "row_id")
     sx_add_chk("bootstrap draw manifest: original participant keys identify the analysed participants",
                sx_partition_ok(app$original_participant, sx_unit_part(app$row_id)), "same key <=> same participant")
@@ -2067,6 +2121,52 @@ def _r_frame(cols: list[tuple[str, str]], recs: list[dict[str, Any]]) -> str:
     return "data.frame(" + ", ".join(parts) + ", stringsAsFactors = FALSE, check.names = FALSE)"
 
 
+def _r_int_runs(xs: list[int]) -> str:
+    """Compact exact R integer vector: consecutive runs as a:b."""
+    if not xs:
+        return "integer()"
+    parts, start, prev = [], xs[0], xs[0]
+    for x in xs[1:] + [None]:
+        if x is not None and x == prev + 1:
+            prev = x
+            continue
+        parts.append(f"{start}L" if start == prev else f"{start}L:{prev}L")
+        if x is not None:
+            start = prev = x
+    return "c(" + ", ".join(parts) + ")"
+
+
+def _r_codes(values: list[str]) -> tuple[str, str]:
+    """(levels literal, run-length index expression) of a text vector, exact."""
+    levels = list(dict.fromkeys(values))
+    pos = {v: i + 1 for i, v in enumerate(levels)}
+    codes = [pos[v] for v in values]
+    vals, lens = [], []
+    for c in codes:
+        if vals and vals[-1] == c:
+            lens[-1] += 1
+        else:
+            vals.append(c)
+            lens.append(1)
+    return r_vec(levels), (f"rep({_r_int_runs(vals)}, {_r_int_runs(lens)})" if len(set(lens)) > 1 else
+                            f"rep({_r_int_runs(vals)}, each = {lens[0]}L)")
+
+
+def _r_unit_map(units: list[dict[str, Any]] | None) -> str:
+    """AUD136-02: the fit-time unit map (row_id -> exact participant and cluster key text) as an R data.frame, or NULL
+    when the record has none (then the manifests' identity fields cannot be reproduced and their checks FAIL)."""
+    if not units:
+        return "sx_unit_map <- NULL   # no fit-time unit map recorded: exact manifest identity cannot be verified"
+    pl, pi = _r_codes([u["participant"] for u in units])
+    cl, ci = _r_codes([u["cluster"] for u in units])
+    return ("# fit-time unit map: the exact participant / cluster key of every analysed row (AUD136-02). The manifests'\n"
+            "# identity fields are verified EXACTLY against it (text), in addition to the grouping checks.\n"
+            "sx_unit_map <- local({\n"
+            f"  pl <- {pl}\n  cl <- {cl}\n"
+            f"  data.frame(row_id = as.character({_r_int_runs([int(u['row_id']) for u in units])}), participant = pl[{pi}],\n"
+            f"             cluster = cl[{ci}], stringsAsFactors = FALSE)\n}})")
+
+
 def _r_schema() -> str:
     out = []
     for key, spec in EVIDENCE.items():
@@ -2145,6 +2245,7 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
           f"k = {int((rp.get('config') or {}).get('k', 5))})",
           "sx_alias <- " + ("c(" + ", ".join(f"{a} = {r_str(n)}" for a, n in sorted((rp.get("alias_map") or {}).items()))
                             + ")" if rp.get("alias_map") else "character()"),
+          _r_unit_map(rp.get("units")),
           f"sx_app_status <- {r_str(str(meta.get('status', 'complete')))}",
           f"sx_binary <- {'TRUE' if meta.get('binary') else 'FALSE'}",
           f"sx_target <- {r_str(str(meta.get('target', 'participant')))}",

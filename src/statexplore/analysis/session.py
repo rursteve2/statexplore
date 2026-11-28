@@ -45,23 +45,38 @@ class RSession:
         self._load_script = ""
         self._input_sha256 = ""
         self._input_rows = 0
+        self._bound: dict[str, Any] | None = None
 
     # ---- data -------------------------------------------------------
     @staticmethod
     def _metadata_signature(ds: Dataset) -> str:
         """Everything the worker's prepared `dat` depends on: the CSV inputs (below) plus every variable's metadata
         (coding, treatments), derived variables and filters. AUD135-06: keyed by the CONTENT identity of the raw
-        values, never by the process-local address of the frame (which can be reused by another frame)."""
-        from ..core.identity import canonical, content_id, view_metadata
+        values, never by the process-local address of the frame. AUD136-01: and by the realized VIEW identity
+        (filter / holdout masks, derived values, coding computed from this dataset's own objects), so two datasets
+        with the same nominal specifications but different realized views never share a prepared worker state."""
+        from ..core.identity import content_id, view_id
 
-        return hashlib.sha256(canonical(["prepare", content_id(ds), view_metadata(ds)]).encode()).hexdigest()
+        return RSession._prepare_signature(ds, content_id(ds), view_id(ds))
+
+    @staticmethod
+    def _prepare_signature(ds: Dataset, cid: str, vid: str) -> str:
+        from ..core.identity import canonical, view_metadata
+
+        return hashlib.sha256(canonical(["prepare", cid, vid, view_metadata(ds)]).encode()).hexdigest()
 
     @staticmethod
     def _data_signature_of(ds: Dataset) -> str:
         """What the exported CSV depends on: the data (content identity), which columns are exported with which
-        storage and user-missing codes, and the holdout split. Measures and treatments are not part of it (they only
-        change the R-side coding)."""
-        from ..core.identity import canonical, content_id
+        storage and user-missing codes, and the REALIZED holdout split (the sx_split column). Measures and treatments
+        are not part of it (they only change the R-side coding)."""
+        from ..core.identity import content_id
+
+        return RSession._csv_signature(ds, content_id(ds))
+
+    @staticmethod
+    def _csv_signature(ds: Dataset, cid: str) -> str:
+        from ..core.identity import canonical
 
         base = [[v.alias, v.storage.value, v.missing_values, v.missing_ranges]
                 for v in ds.variables.values() if not ds.is_derived(v.name)]
@@ -69,7 +84,7 @@ class RSession:
         labels = ds.holdout_labels()
         realized = hashlib.sha256(np.packbits((labels == "holdout").to_numpy(dtype=bool)).tobytes()).hexdigest() \
             if labels is not None else None
-        return hashlib.sha256(canonical(["csv", content_id(ds), base, hold or None, realized]).encode()).hexdigest()
+        return hashlib.sha256(canonical(["csv", cid, base, hold or None, realized]).encode()).hexdigest()
 
     def export_csv(self, ds: Dataset, path: Path) -> None:
         export_data(ds, path)
@@ -78,48 +93,75 @@ class RSession:
         """Make the worker's `dat` match `ds` (including any analysis-specific treatment).
         Two cached steps: the CSV read (data signature) and the coding (metadata signature),
         so a treatment change re-codes the data without re-reading it. The SHA-256 of the CSV bytes the worker read
-        is kept (`input_sha256`): it is the fit-time proof of the analysed input (AUD135-07)."""
-        sig = self._metadata_signature(ds)
+        is kept (`input_sha256`): it is the fit-time proof of the analysed input (AUD135-07).
+
+        AUD136-01: the worker is reused only when ALL hold - same live worker generation, the same data signature
+        (CSV) AND the same prepare signature (realized view). Both signatures are cleared before any reload and set
+        only after that step succeeded, so a failed read / prepare never leaves a signature that claims it. The state
+        that was synchronized is captured (`bound`) and is what `provenance` records."""
+        from ..core.identity import content_id, view_id
+
+        cid, vid = content_id(ds), view_id(ds)
+        sig = self._prepare_signature(ds, cid, vid)
+        dsig = self._csv_signature(ds, cid)
         fresh = self.worker.alive and self.worker.generation == self._generation
-        if sig == self._signature and fresh:
+        if fresh and self._signature is not None and sig == self._signature and dsig == self._data_signature:
             return
         csv_path = self.workdir / "data.csv"
-        dsig = self._data_signature_of(ds)
         read, prepare = data_load_parts(ds, csv_path.as_posix())
+        self._signature = None
+        self._bound = None
         if dsig != self._data_signature or not fresh:
             self._data_signature = None
             self._input_sha256 = ""
+            self._input_rows = 0
             self.export_csv(ds, csv_path)
             sha = _file_sha256(csv_path)
             self.worker.run(read, timeout=300)
             self._data_signature, self._input_sha256 = dsig, sha
             self._input_rows = int(len(ds.raw))
             self._generation = self.worker.generation
-        self._signature = None
         self.worker.run(prepare, timeout=300)
         self._signature, self._load_script = sig, read + prepare
+        self._bound = {"content_id": cid, "view_id": vid, "prepare_signature": sig,
+                       "data_signature": dsig, "input_sha256": self._input_sha256, "input_rows": self._input_rows,
+                       "load_script": self._load_script, "generation": self._generation}
 
     @property
     def load_script(self) -> str:
         """The data-load script currently executed in the worker (call ensure_data first)."""
         return self._load_script
 
+    @property
+    def bound(self) -> dict[str, Any] | None:
+        """The view state the worker was last synchronized with (None after an invalidation or a failed load)."""
+        return dict(self._bound) if self._bound else None
+
     def invalidate(self) -> None:
         self._signature = None
         self._data_signature = None
         self._input_sha256 = ""
+        self._bound = None
 
     def provenance(self, ds: Dataset, script: str) -> dict[str, Any]:
         """AUD135-07: the immutable analysis-view provenance of a result, captured at fit time right after
         `ensure_data` (the worker, its CSV and the view are synchronized): content and view identities, the SHA-256 of
         the exact CSV bytes R read (before any projection or pseudonymization), the script, and the snapshot needed to
-        rebuild the view later. Historical exports reproduce a result only when this proof can be re-established."""
-        from ..core.identity import IDENTITY_SCHEMA, content_id, view_id
+        rebuild the view later. Historical exports reproduce a result only when this proof can be re-established.
+
+        AUD136-01: the identities come from the state captured when the worker was synchronized (`bound`), never from
+        a later live view; a view that is not that state is refused (no provenance can be claimed for it)."""
+        from ..core.identity import IDENTITY_SCHEMA, view_id
         from ..discovery.history import snapshot
 
-        return {"schema": PROVENANCE_SCHEMA, "identity_schema": IDENTITY_SCHEMA, "content_id": content_id(ds),
-                "view_id": view_id(ds), "input_sha256": self._input_sha256, "input_rows": self._input_rows,
-                "input_file": "data.csv", "load_script_sha256": _text_sha256(self._load_script),
+        b = self._bound
+        if not b or not (self.worker.alive and self.worker.generation == b["generation"]):
+            raise RuntimeError("no synchronized worker state: call ensure_data before recording provenance")
+        if view_id(ds) != b["view_id"]:
+            raise RuntimeError("the data view changed after the worker was synchronized; provenance refused")
+        return {"schema": PROVENANCE_SCHEMA, "identity_schema": IDENTITY_SCHEMA, "content_id": b["content_id"],
+                "view_id": b["view_id"], "input_sha256": b["input_sha256"], "input_rows": b["input_rows"],
+                "input_file": "data.csv", "load_script_sha256": _text_sha256(b["load_script"]),
                 "script_sha256": _text_sha256(script), "snapshot": snapshot(ds),
                 "treatments": [dict(t.to_dict(), description=d) for t, d in getattr(ds, "treatments", [])]}
 

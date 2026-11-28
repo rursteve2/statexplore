@@ -1,56 +1,77 @@
-# StatExplore 1.3.6 — consolidated acceptance kit
+# StatExplore 1.4.0-alpha.1 — consolidated acceptance kit (Milestone 0 corrective baseline)
 
-One unattended run covers the automatable part of owner tests 55–61 plus the owner's R diagnostic (NUM/ID/SEL/SUM)
-against the verifier that this build generates. It replaces the earlier "configure, export, upload, write R code,
-compare" loop: run it once and upload one ZIP.
+One unattended run covers the automatable part of owner tests 55–61, the owner's R diagnostic (NUM/ID/SEL/SUM) on the
+verifier this build generates, and the realized analysis-view identity case (AUD136-01). Run it once and upload one ZIP.
+This kit belongs to ONE build: `expected_build.json` names its version, build commit and the SHA-256 of its
+`StatExplore.exe`.
 
 ## Run
 
-1. Install StatExplore 1.3.6 (or keep the portable copy).
-2. Extract this kit anywhere (for example `D:\SX136 kit`).
-3. Double-click **`Run_Acceptance.bat`**. It finds the installed `StatExplore.exe` (Program Files or your user
-   Programs folder). For another copy: `Run_Acceptance.bat "D:\path\StatExplore.exe"`.
-   `Run_Acceptance.bat "" --quick` shortens the 51C bootstrap (3 draws instead of 20).
-4. Wait (about 7 minutes on the developer's 4-core machine; quick mode about 3). Progress: `results\acceptance_live_*.log`.
-5. Upload `results\StatExplore_v1.3.6_Acceptance_Results_<timestamp>.zip`.
+1. Extract `StatExplore-1.4.0-alpha.1-portable.zip` into its own folder (the portable application is the primary
+   acceptance target; no installation is needed).
+2. Extract this kit anywhere (paths with spaces or non-ASCII letters are fine).
+3. Double-click **`Run_Acceptance.cmd`** and select `StatExplore.exe` inside the extracted portable folder, or run
+   `Run_Acceptance.cmd "D:\path\StatExplore.exe"`. Add `-Quick` for 3 instead of 20 51C bootstrap draws (labelled as
+   NOT a full release acceptance).
+4. Wait (about 15 minutes on the developer's 4-core machine; quick about 8). Progress: `results\acceptance_live_*.log`.
+5. Upload `results\StatExplore_v1.4.0-alpha.1_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
 
-The run uses the R that ships with StatExplore. It installs nothing, needs no network, uploads nothing, and works on
-copies of the fixtures in a temporary folder (the files in `fixtures\` are never changed). All fixtures are synthetic
-(SHA-256 in `fixtures_SHA256SUMS.txt`); no HRS or other private data.
+The launcher runs exactly the executable you give it: an invalid path is an error (exit 2), never a fallback to an
+installed or other copy; an executable whose SHA-256 is not the one in `expected_build.json` is refused (exit 3); a
+missing bundled R is refused (exit 4). The application then checks the build id, the executable SHA-256 and that the R
+and R library it uses are the ones bundled with that executable.
 
-Source checkout alternative: `python -m statexplore --acceptance --fixtures <kit>\fixtures --out <dir> [--only 55,57]`.
+The run uses the R that ships with StatExplore. It installs nothing, needs no network, uploads nothing.
+
+## Fail-closed contract (AUD136-03 / AUD136-04)
+
+- **Fixtures are verified before R starts.** The trusted SHA-256 values are compiled into the application (the
+  release pin); `fixtures_SHA256SUMS.txt` here is only an informative copy and is compared with the pin. A changed,
+  missing, substituted or extra-named fixture stops the run before anything is fitted (zero fits) with the expected
+  and observed SHA-256 in `fixture_preflight.json`. The run works on hashed copies in a private folder; the files in
+  `fixtures\` are never changed.
+- **Coverage is predeclared.** Every check has a stable id (`case`, `check_id`) in a versioned inventory
+  (`SX-ACC-1.4.0a1-1`, 170 mandatory checks + 6 measurements). Exit 0 only when every requested case ran to completion
+  and every mandatory check id was recorded exactly once and passed, with no unexpected or duplicate check. A silent
+  case, a missing / duplicate / unexpected check, an unknown or empty `--only`, a crash, FAIL or BLOCKED all give exit 1.
+- **Negative controls name their reason.** A tamper counts as rejected only when the generated script exits nonzero AND
+  its check table names the expected failing check; a deliberate syntax error is recorded as a crash, not a rejection.
+- **Timings are measurements** (`measurements.csv`), never a PASS.
 
 ## What the ZIP contains
 
 | File | Content |
 |---|---|
-| `summary.md` | PASS / FAIL / BLOCKED per case and every check that did not pass |
-| `results.csv`, `results.json` | one row per check: case, check, expected, actual, tolerance, kind, status |
-| `environment.json` | StatExplore version and build, executable SHA-256, Python / numpy / pandas, R and package versions, OS, CPU, fixture SHA-256 |
+| `summary.md` | overall verdict and why, PASS / FAIL / BLOCKED per case against its declared count, measurements |
+| `results.csv`, `results.json` | one row per check: case, check_id, check, expected, actual, tolerance, kind, status, evidence |
+| `coverage.json` | contract version, requested / attempted / completed cases, inventory, coverage errors |
+| `measurements.csv` | timings and memory (evidence only) |
+| `fixture_preflight.json` | per fixture: pinned and observed SHA-256, source and staged paths, status |
+| `environment.json` | version, build, executable and Rscript SHA-256, R and package versions, R library, OS, CPU |
 | `run.log`, `logs\` | the run's log and the raw output of every Rscript run |
 | `artifacts\` | every export, reproduction script and `validation_check_results.csv` produced |
-| `SHA256SUMS.txt` | SHA-256 of every file in the ZIP |
+| `SHA256SUMS.txt` | SHA-256 of exactly the files in the ZIP (`OMITTED_FILES.txt` lists any file left out, with its hash) |
 
 Execution kinds (column `kind`): **app+R** the application ran real R fits (same code as the GUI, no window);
 **oracle-R** an independent R calculation written in the kit (lm/anova/pf, geepack, t.test); **app** application
-logic without R; **script-R** a script exported by the application, run in a fresh Rscript. A check that could not run
-is BLOCKED, never PASS.
+logic without R; **script-R** a script exported by the application, run in a fresh Rscript.
 
 ## Cases
 
-| Case | Inherited objective | Automated here |
+| Case | Objective | Automated here |
 |---|---|---|
-| D | Owner R diagnostic (v1.3.5: 11/20 failed) | NUM-01..09, ID-01, SEL-01..03, 17 extra controls, SUM-01..07 on the generated verifier |
-| 55 | Extreme tails, bootstrap, reproduction | 55L log10 p vs lm+pf oracle, log-tail ranking, AMD validation export → fresh Rscript (exit 0), 3 field tampers (exit 1 naming the check), cancelled run → partial replay; 51C log10 p −485.200773 / −419.542529, 18/48, bootstrap #17 in 20/20, reproduction |
-| 56 | 48D GEE and QIC | geepack oracle vs owner QIC (1146.365433 / 1147.731438 / 1149.21553), fitted working correlation per structure (both orders), QICu/CIC, no AIC, transfer keeps exchangeable, same-view cache reuse |
-| 57 | 52D refusal, linked new search, save / restart / resume | fit-rules-3 refusal, unverified legacy identity, restart (parent link) 5/15 → save → reopen → resume → 15/15 (budgets 5, 10), original unchanged; workbook sheet A vs B: no resume, no cache |
-| 58 | Null13 minimum and cumulative scope | min-3 focal refused, subsets = 3 models, 5 + 10 = 15 cumulative, original 5, prefix 7, ADAPTIVE label, training trace, ledger, reproduction |
-| 59 | 50 / 50E historical audit and export | historical block unchanged after the data replacement, legacy context unverified, 50E differs, validation export results-only; reused folder + consent; holdout seed 1 → 2 with real t-tests: each bundle reproduces its own n / mean / t / CI (t.test oracle) |
-| 60 | 53A space, cancellation, budgets | 147,713,444 without materializing, budget 100, fixed #50 feasibility, cancellation, pre-cancelled cached run; exact cap complete / cap−1 partial (real R) + reproduction |
-| 61 | 54B 100k and sorting | identity fingerprint cold / warm time, real 15-candidate search, 2 BH-significant, adjusted sort by log tail, no literal 0 |
+| D | Owner R diagnostic | NUM-01..09, ID-01, SEL-01..03, 17 extra controls, SUM-01..07 (each tamper must fail its named check), syntax-error control |
+| I | Realized analysis-view identity (AUD136-01) | same nominal holdout / different realized mask in both orders, worker reuse / reload / generation, failed read / prepare, provenance binding, reimport, filter / derived / coding / row-order changes, enforced raw immutability, save / reopen, schema-3 records unverified; real-R t on views a, b, a vs t.test on the exact worker CSV (10.2 / 10.8 / 10.2, sample ids) |
+| 55 | Extreme tails, bootstrap, reproduction, exact identity (AUD136-02) | 55L log10 p vs lm+pf oracle, ranking, AMD validation export → fresh Rscript, 3 field tampers, consistent leading-zero relabel / merge / one-field / missing / duplicate / extra manifest rows (named exact-identity failures), syntax-error control, partial replay; 51C tails, separate whole-model / joint families with their own denominators vs an independent log-domain adjustment, bootstrap #17 in 20/20, reproduction, cluster and within-cluster relabels |
+| 56 | 48D GEE and QIC | geepack oracle vs owner QIC, fitted working correlation per structure (both orders), QIC/QICu/CIC, no AIC, transfer, same-view cache reuse |
+| 57 | 52D refusal, linked new search, save / restart / resume | fit-rules-3 refusal, unverified legacy identity, restart 5/15 → save → reopen → resume → 15/15, original unchanged; workbook sheet A vs B |
+| 58 | Null13 minimum and cumulative scope | min-3 focal refused, subsets = 3, 5 + 10 = 15 cumulative, pools, ADAPTIVE label, trace, ledger, reproduction |
+| 59 | 50 / 50E historical audit and export | historical block, legacy context, 50E differs; reused folder + consent; holdout seed 1 → 2 with real t-tests: app results and each bundle vs the t.test oracle and the documented split (exact training rows) |
+| 60 | 53A space, cancellation, budgets | 147,713,444 without materializing, budget 100, fixed #50, cancellation (latency measured), pre-cancelled cached run, exact cap / cap−1 + reproduction |
+| 61 | 54B 100k and sorting | identity budget, 15 fits on 100,000 rows, 2 BH-significant, planted pair = independent lm oracle, ordered by the adjusted log-tail field, adjusted log p = independent BH, family-specific raw vs adjusted order, no literal 0; wall time and memory measured |
 
-## Still manual (installed GUI only)
+## Still manual
 
-See `manual_acceptance_v1.3.6.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt, new export
-folder message), the installer upgrade from 1.3.5 with your own copy of a project, and physical 150 % display scaling.
-Everything else listed above is automated and need not be repeated by hand.
+See `manual_acceptance_v1.4.0-alpha.1.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
+new export folder message, responsiveness during the 100k search). Owner-approved deferrals stay open (not PASS):
+clean-machine offline installation, installer upgrade provenance, physical display scaling.

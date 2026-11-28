@@ -1,4 +1,4 @@
-"""Versioned data identities (v1.3.6, AUD135-06).
+"""Versioned data identities (v1.3.6, AUD135-06; realized-view identity schema 4 since v1.4.0-alpha.1, AUD136-01).
 
 Three identities, never confused with each other:
 
@@ -11,16 +11,26 @@ Three identities, never confused with each other:
    another sheet, an edited value, a reordered row -> another identity.
 3. View identity (`view_id`): content identity + variable metadata (measures, codes, labels, user-missing, order,
    treatments) + derived-variable and filter specifications + holdout specification + the REALIZED filter mask, holdout
-   assignment and derived values. This is what a search or an analysis actually saw; `discovery.engine.data_signature`
-   is this identity.
+   assignment, the derived values and the effective coding (category levels in order). This is what a search or an
+   analysis actually saw; `discovery.engine.data_signature` is this identity.
 
 Schema `IDENTITY_SCHEMA` is recorded with every search, snapshot and analysis result. Records with an older schema
 (v1.3.5 and earlier: source hash + metadata only) are UNVERIFIED: they stay viewable, but never qualify for cache reuse,
 resume, rebuilding or a runnable reproduction.
 
-The raw frame of a Dataset is immutable by contract (every import, console import, reshape and project reopen builds a
-new Dataset). The value digest is cached per raw OBJECT (a live weak reference, never a bare address) with a
-shape / column / dtype guard, so it is computed once per imported revision, not once per candidate or per refresh.
+AUD136-01 (schema 4): the realized part of a view identity is computed from the ACTUAL objects of that dataset every
+time (filter mask, holdout mask, derived values, levels; < 1 ms on 100k rows). There is no memo keyed by the nominal
+specification: two datasets with the same content and specifications but different realized masks (a different numpy
+permutation, a stale or injected mask) get different identities. Schema-3 identities (v1.3.6) were computed through such
+a memo, so they cannot be proven to describe the realized view: schema-3 records are treated like every older record
+(viewable, not reused, resumed, rebuilt or reproduced).
+
+The raw frame of a Dataset is immutable, and this is ENFORCED, not assumed (AUD136-01): `freeze` makes every numpy
+buffer of the frame read-only when it is installed in a Dataset (an in-place write raises), and the value digest cache
+is guarded by the identity of every storage object of the frame (blocks and the inner arrays of extension arrays, e.g.
+Arrow text) plus their read-only flags. Any edit that pandas performs by replacing storage changes the guard, and the
+digest is recomputed; a frame with a writeable buffer is never cached. So the digest is computed once per imported
+revision, not per candidate or refresh, and never describes values that are no longer there.
 """
 from __future__ import annotations
 
@@ -33,8 +43,24 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-IDENTITY_SCHEMA = 3
-_TAG = "statexplore-identity-3"
+IDENTITY_SCHEMA = 4
+_TAG = "statexplore-identity-4"
+
+
+def legacy_identity(schema: int, what: str = "this search") -> str:
+    """Why a record of an older identity schema is unverified ('' for the current schema)."""
+    schema = int(schema or 2)
+    if schema >= IDENTITY_SCHEMA:
+        return ""
+    if schema == 3:
+        return (f"{what} was recorded with data identity schema 3 (StatExplore 1.3.6), whose realized-view part (filter "
+                "and holdout masks, derived values) was taken from a cache keyed by the nominal specification "
+                "(AUD136-01), so it cannot prove which realized rows were analysed; its results stay viewable as "
+                "history, but they are not reused, resumed or reproduced as verified")
+    return (f"{what} was recorded with data identity schema {schema} (StatExplore 1.3.5 or earlier: source file hash + "
+            "metadata), which cannot prove which imported values it analysed (for example which worksheet of a "
+            "workbook); its results stay viewable as history, but they are not reused, resumed or reproduced as "
+            "verified")
 
 
 class IdentityError(ValueError):
@@ -136,20 +162,53 @@ def _column_bytes(col: pd.Series, h: "hashlib._Hash") -> str:
     return kind
 
 
+def _storage(raw: pd.DataFrame) -> list[Any]:
+    """Every object that holds values of `raw`: the index, each block's values and the inner arrays of extension
+    arrays (numpy data / mask, Arrow chunked array). Compared by identity (`is`), never by address alone."""
+    out: list[Any] = [raw.index]
+    for blk in raw._mgr.blocks:
+        v = blk.values
+        out.append(v)
+        for attr in ("_ndarray", "_data", "_mask", "_pa_array"):
+            inner = getattr(v, attr, None)
+            if inner is not None:
+                out.append(inner)
+    return out
+
+
+def _numpy_buffers(objs: list[Any]) -> list[np.ndarray]:
+    return [o for o in objs if isinstance(o, np.ndarray)]
+
+
+def freeze(raw: pd.DataFrame) -> pd.DataFrame:
+    """Make every numpy buffer of `raw` read-only (AUD136-01): an in-place edit raises instead of silently changing the
+    values behind a cached identity. Arrow storage is immutable already (an edit replaces the array object)."""
+    for a in _numpy_buffers(_storage(raw)):
+        a.flags.writeable = False
+    return raw
+
+
 def _guard(raw: pd.DataFrame) -> tuple:
     return (raw.shape, tuple(map(str, raw.columns)), tuple(str(d) for d in raw.dtypes))
 
 
-_VALUES: dict[int, tuple[weakref.ref, tuple, str]] = {}
+def _frozen(objs: list[Any]) -> bool:
+    return all(not a.flags.writeable for a in _numpy_buffers(objs))
+
+
+_VALUES: dict[int, tuple[weakref.ref, tuple, list[Any], str]] = {}
 
 
 def values_digest(raw: pd.DataFrame) -> str:
-    """SHA-256 of the canonical typed values of `raw` (cached per live frame object)."""
+    """SHA-256 of the canonical typed values of `raw`. Cached per live frame object only while every storage object of
+    the frame is the same object and read-only (see the module docstring); recomputed otherwise."""
     key = id(raw)
     hit = _VALUES.get(key)
     g = _guard(raw)
-    if hit is not None and hit[0]() is raw and hit[1] == g:
-        return hit[2]
+    objs = _storage(raw)
+    if hit is not None and hit[0]() is raw and hit[1] == g and len(hit[2]) == len(objs) \
+            and all(a is b for a, b in zip(hit[2], objs)) and _frozen(objs):
+        return hit[3]
     if raw.columns.has_duplicates:
         raise IdentityError("duplicate column names")
     if not raw.index.is_unique:
@@ -168,11 +227,14 @@ def values_digest(raw: pd.DataFrame) -> str:
         kinds.append([str(name), _column_bytes(raw[name], sub), sub.hexdigest()])
     h.update(canonical([_TAG, "values", len(raw), ix, kinds]).encode("utf-8"))
     out = h.hexdigest()
+    if not _frozen(objs):      # a writeable buffer can change in place: never cached
+        _VALUES.pop(key, None)
+        return out
     try:
         ref = weakref.ref(raw, lambda _r, k=key: _VALUES.pop(k, None))
     except TypeError:          # not weak-referenceable: never cached
         return out
-    _VALUES[key] = (ref, g, out)
+    _VALUES[key] = (ref, g, objs, out)
     return out
 
 
@@ -202,37 +264,62 @@ def view_metadata(ds: Any) -> list[Any]:
             [f.to_dict() for f in ds.filters], _holdout_spec(ds)]
 
 
-_REALIZED: dict[tuple[str, str], str] = {}
+# The v1.3.6 cross-dataset memo of realized digests is gone (AUD136-01). This empty, never-read name is kept only so the
+# independent auditor's v1.3.6 probe (which clears it) runs unchanged against this build.
+_REALIZED: dict[Any, str] = {}
 
 
-def _realized(ds: Any, cid: str, meta_text: str) -> str:
-    """Digest of what the specifications produced on these values: the filter mask, the holdout assignment and the
-    derived values (deterministic for (content, metadata) within one environment; recorded so that a different numpy /
-    parser result can never pass as the same view)."""
-    key = (cid, hashlib.sha256(meta_text.encode("utf-8")).hexdigest())
-    hit = _REALIZED.get(key)
-    if hit is not None:
-        return hit
-    h = hashlib.sha256()
-    h.update(np.packbits(ds.row_mask("all").to_numpy(dtype=bool)).tobytes())
+def _mask_bytes(mask: Any) -> bytes:
+    return np.packbits(np.asarray(mask, dtype=bool)).tobytes()
+
+
+def _level(x: Any) -> Any:
+    if x is None or isinstance(x, (bool, str, int, float, np.generic)):
+        return _plain(x)
+    return ["$level", type(x).__name__, str(x)]
+
+
+def realized_parts(ds: Any) -> dict[str, str]:
+    """AUD136-01: digests of what the specifications ACTUALLY produced on this dataset object, computed from its own
+    objects every time (no memo across datasets): the filter mask, the holdout assignment, every derived variable's
+    values (typed, nulls separate) and the effective coding (ordered category levels of every categorical variable).
+    The ordered row ids are part of the content identity (index digest)."""
+    out: dict[str, str] = {}
+    n = len(ds.raw)
+    keep = ds.row_mask("all").to_numpy(dtype=bool)
+    if len(keep) != n:
+        raise IdentityError("the filter mask does not match the rows")
+    out["filter"] = hashlib.sha256(b"F" + _mask_bytes(keep)).hexdigest()
     hm = getattr(ds, "_holdout_mask", None)
-    h.update(b"H" + (np.packbits(hm.to_numpy(dtype=bool)).tobytes() if hm is not None else b"none"))
+    if hm is not None:
+        hv = hm.to_numpy(dtype=bool)
+        if len(hv) != n or not hm.index.equals(ds.raw.index):
+            raise IdentityError("the holdout assignment does not match the rows")
+        out["holdout"] = hashlib.sha256(b"H" + _mask_bytes(hv)).hexdigest()
+    else:
+        out["holdout"] = "none"
+    der = hashlib.sha256()
     for name in ds.derived:
+        col = ds.column(name)
+        if len(col) != n or not col.index.equals(ds.raw.index):
+            raise IdentityError(f"derived variable {name!r} does not match the rows")
         sub = hashlib.sha256()
-        _column_bytes(ds.column(name), sub)
-        h.update(name.encode("utf-8") + b"\0" + sub.digest())
-    out = h.hexdigest()
-    if len(_REALIZED) > 4096:
-        _REALIZED.clear()
-    _REALIZED[key] = out
+        kind = _column_bytes(col, sub)
+        der.update(canonical([name, kind, sub.hexdigest()]).encode("utf-8"))
+    out["derived"] = der.hexdigest()
+    coding = []
+    for v in ds.variables.values():
+        if getattr(v, "is_categorical", False):
+            coding.append([v.name, [_level(x) for x in ds.levels(v.name)]])
+    out["coding"] = digest(coding)
     return out
 
 
 def view_id(ds: Any) -> str:
-    """Identity of the analysed data view (content + metadata + realized masks / derived values)."""
+    """Identity of the analysed data view (content + metadata + realized masks, derived values and coding)."""
     cid = content_id(ds)
     meta_text = canonical(view_metadata(ds))
-    return digest([_TAG, "view", cid, meta_text, _realized(ds, cid, meta_text)])
+    return digest([_TAG, "view", cid, meta_text, realized_parts(ds)])
 
 
 def file_sha256(path: Any) -> str:

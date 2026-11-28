@@ -19,6 +19,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from statexplore.core.identity import IDENTITY_SCHEMA
+
 from statexplore.core.importers import import_file
 
 FX = Path(__file__).parent / "fixtures" / "v134"
@@ -717,7 +719,7 @@ def test_legacy_runs_without_identity_or_old_rules_are_never_reused():
     old_rules = DiscoveryRun(settings=s, family="gaussian", total=1, signature="sig", fit_id="F", rows=[row],
                              engine={"fit_rules": 3})
     good = DiscoveryRun(settings=s, family="gaussian", total=1, signature="sig", fit_id="F", rows=[row],
-                        engine={"fit_rules": engine.FIT_RULES}, identity_schema=3)   # v1.3.6: current identity schema
+                        engine={"fit_rules": engine.FIT_RULES}, identity_schema=IDENTITY_SCHEMA)   # current identity schema (v1.4.0a1: 4)
     assert engine.cache_from(cur, [legacy, old_rules]) == {}
     assert list(engine.cache_from(cur, [legacy, old_rules, good])) == ["main|A"]
     from statexplore.discovery.rcode import FIT_RULES_R

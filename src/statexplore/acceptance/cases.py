@@ -1,6 +1,13 @@
-"""Acceptance cases 55-61 (see the package docstring for the execution kinds). Settings follow
+"""Acceptance cases I and 55-61 + owner diagnostic D (see the package docstring for the execution kinds). Settings follow
 docs/v1.3.6/manual_acceptance_v1.3.6.md; expected values are the owner's recorded references (prompt section 2) or are
-computed here by an independent R oracle. Fixtures are synthetic (no private data)."""
+computed here by an independent oracle (R, or a separate log-domain implementation). Fixtures are synthetic (no private
+data) and are the verified staged copies of the release-pinned set (AUD136-04).
+
+v1.4.0-alpha.1 (AUD136-03): every check has a STABLE id `(case, check_id)` declared in `contract.INVENTORY`; display
+names may carry run-specific details (bootstrap B, measured times, result ids) but the id never does, and dynamic
+identifiers (result ids, export folders) are recorded in the `evidence` field and verified against the actual result
+they name. Negative controls are credited only for a nonzero exit WITH the named failing check (a crash or an unrelated
+failure is not a rejection)."""
 from __future__ import annotations
 
 import json
@@ -20,6 +27,9 @@ S51C = dict(outcome="TestScore", candidates=["Sleep", "Anxiety", "Attendance"], 
             participant="StudentID", time="Time", cluster="School", structure="rs", strategy="combinations",
             include_main=True, max_order=3, max_predictors=5, family="gaussian", workers=2, max_models=None,
             max_minutes=None, study="longitudinal")
+EXACT_SPLIT = "split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)"
+EXACT_DRAW = ("bootstrap draw manifest: original participant and cluster keys are the exact recorded identities "
+              "(fit-time unit map)")
 
 
 def _settings(**kw):
@@ -52,10 +62,12 @@ def _session(ctx, w, name="s"):
     return RSession(w, ctx.dir(name))
 
 
-def _reproduce(ctx, folder: Path, label: str) -> tuple[int, pd.DataFrame, str]:
-    r = ctx.run_r(folder, "validation_reproduce.R")
+def _reproduce(ctx, folder: Path, label: str) -> tuple[int, pd.DataFrame | None, str]:
+    """Run the exported script; the check table is None when the script produced none (crash, syntax error)."""
     chk = folder / "validation_check_results.csv"
-    tab = pd.read_csv(chk, keep_default_na=False) if chk.is_file() else pd.DataFrame(columns=["check", "status"])
+    chk.unlink(missing_ok=True)
+    r = ctx.run_r(folder, "validation_reproduce.R")
+    tab = pd.read_csv(chk, keep_default_na=False, dtype=str) if chk.is_file() else None
     return r.returncode, tab, r.stdout + r.stderr
 
 
@@ -65,11 +77,242 @@ def _edit(folder: Path, fname: str, fn) -> None:
     df.to_csv(folder / fname, index=False, lineterminator="\n")
 
 
+def rejection(rc: int, tab: pd.DataFrame | None, required: list[str], prefix: bool = False) -> tuple[bool, str]:
+    """A tamper is REJECTED for the right reason only when the script exits nonzero AND wrote a complete check table
+    (unique check names) AND every required check is a FAIL (exact name, or name prefix when `prefix`)."""
+    if rc == 0:
+        return False, "exit 0 (accepted)"
+    if tab is None or tab.empty:
+        return False, f"exit {rc} without a check table (crash, not a verified rejection)"
+    if tab["check"].duplicated().any():
+        return False, "duplicate check names in the table"
+    fails = set(tab.loc[tab["status"] == "FAIL", "check"])
+    miss = [c for c in required if not (any(f.startswith(c) for f in fails) if prefix else c in fails)]
+    return (not miss), ("named failures present: " + "; ".join(required) if not miss else
+                        "required failing check(s) not failed: " + "; ".join(miss))
+
+
+def clean_replay(rc: int, tab: pd.DataFrame | None) -> tuple[bool, str]:
+    if tab is None or tab.empty:
+        return False, f"exit {rc}, no check table"
+    n_fail = int((tab["status"] == "FAIL").sum())
+    return rc == 0 and n_fail == 0 and not tab["check"].duplicated().any(), \
+        f"exit {rc}, {len(tab)} checks, {n_fail} FAIL"
+
+
+# ---- independent log-domain multiplicity oracle (not the app's engine.log_bh / log_holm) ----------------------------
+
+def oracle_log_bh(lp: list[float]) -> list[float]:
+    m = len(lp)
+    order = sorted(range(m), key=lambda i: lp[i])
+    out = [0.0] * m
+    run = 0.0
+    for rank in range(m, 0, -1):
+        i = order[rank - 1]
+        run = min(run, lp[i] + math.log(m) - math.log(rank)) if rank < m else min(0.0, lp[i])
+        out[i] = min(run, 0.0)
+    return out
+
+
+def oracle_log_holm(lp: list[float]) -> list[float]:
+    m = len(lp)
+    order = sorted(range(m), key=lambda i: lp[i])
+    out = [0.0] * m
+    run = -math.inf
+    for rank, i in enumerate(order, start=1):
+        run = max(run, lp[i] + math.log(m - rank + 1))
+        out[i] = min(run, 0.0)
+    return out
+
+
+def adjusted_oracle_ok(tf: pd.DataFrame, correction: str) -> tuple[bool, str]:
+    """Every in-family test's adjusted log p equals the independent per-family adjustment (abs 1e-9 on the log scale)."""
+    fam = tf[tf["in_family"]]
+    worst = 0.0
+    sizes = {}
+    for ttype, g in fam.groupby("test_type"):
+        lp = [float(x) for x in g["log_p"]]
+        want = oracle_log_bh(lp) if correction == "BH" else oracle_log_holm(lp)
+        got = [float(x) for x in g["log_p_adj"]]
+        worst = max([worst] + [abs(a - b) for a, b in zip(want, got)])
+        sizes[ttype] = (len(g), int(g["family_size"].iloc[0]))
+    ok = worst <= 1e-9 and all(a == b for a, b in sizes.values())
+    return ok, f"max |log difference| {worst:.3g}; family sizes (tests, recorded) {sizes}"
+
+
+# ---- I: realized analysis-view identity (AUD136-01) -------------------------------------------------------------------
+
+class _CtlWorker:
+    """Controlled worker (no R) for the reuse / failure paths; `fail_on` makes a read or prepare step raise."""
+
+    def __init__(self):
+        self.alive, self.generation, self.calls, self.fail_on = True, 1, [], None
+
+    def run(self, code, **kw):
+        if self.fail_on and self.fail_on in code:
+            raise RuntimeError("controlled failure")
+        self.calls.append(code)
+
+
+def case_identity(ctx) -> None:
+    """Realized analysis-view identity and worker reuse (AUD136-01): same nominal holdout spec with different realized
+    masks in both orders, worker reload, failed read / prepare, provenance binding, equivalent reimport, view changes,
+    enforced raw immutability, save / reopen, schema-3 records, and real-R one-sample t on each realized view vs an
+    independent R t.test on the exact CSV the worker read."""
+    from ..analysis.builders import BY_KEY
+    from ..analysis.framework import run_analysis
+    from ..analysis.session import RSession
+    from ..core.dataset import HoldoutSpec
+    from ..core.derive import DerivedSpec, FilterSpec
+    from ..core.identity import IDENTITY_SCHEMA, content_id, view_id
+    from ..core.importers import import_file
+    from ..core.project import Project
+
+    f = ctx.dir("data") / "scores.csv"
+    f.write_text("score\n" + "\n".join(map(str, range(1, 21))) + "\n", encoding="utf-8")
+
+    def mk(mask_seed: int = 1):
+        d = import_file(f)
+        d.set_holdout(HoldoutSpec(0.25, 1))
+        if mask_seed != 1:      # controlled: same nominal spec (seed 1), the realized mask of another seed
+            o = import_file(f)
+            o.set_holdout(HoldoutSpec(0.25, mask_seed))
+            d._holdout_mask = o._holdout_mask.copy()
+        return d
+    a, b = mk(1), mk(2)
+    pre = (content_id(a) == content_id(b), a.holdout.to_dict() == b.holdout.to_dict(),
+           not a.holdout_labels().equals(b.holdout_labels()),
+           round(float(a.analysis_frame()["score"].mean()), 10), round(float(b.analysis_frame()["score"].mean()), 10))
+    ctx.check("I.control.precondition", "controlled probe: same content and nominal spec, different realized mask, "
+              "training means 10.2 / 10.8", (True, True, True, 10.2, 10.8), pre)
+    ab = (view_id(a), view_id(b))
+    ba = (view_id(b), view_id(a))
+    ctx.check("I.view.differs.ab", "view identities differ (a then b)", True, ab[0] != ab[1])
+    ctx.check("I.view.differs.ba", "view identities differ (b then a), order-independent", True,
+              ba[1] != ba[0] and (ba[1], ba[0]) == ab)
+    ctx.check("I.prepare.differs", "worker prepare signatures differ", True,
+              RSession._metadata_signature(a) != RSession._metadata_signature(b))
+    a2 = mk(1)
+    ctx.check("I.view.same.repeat_reimport", "same view repeated and an equivalent reimport: same identity", (True, True),
+              (view_id(a) == view_id(a), view_id(a2) == view_id(a)))
+    v_f, v_d, v_c = mk(1), mk(1), mk(1)
+    v_f.add_filter(FilterSpec(variable="score", op=">", value=2))
+    v_d.add_derived(DerivedSpec(name="sq", op="square", sources=["score"]))
+    v_c.set_variable_field("score", "measure", "ordinal")
+    ctx.check("I.view.changes", "filter / derived variable / coding change each give a new identity", True,
+              len({view_id(x) for x in (a, v_f, v_d, v_c)}) == 4)
+    r = ctx.dir("data") / "reversed.csv"
+    r.write_text("score\n" + "\n".join(map(str, range(20, 0, -1))) + "\n", encoding="utf-8")
+    rev = import_file(r)
+    rev.set_holdout(HoldoutSpec(0.25, 1))
+    ctx.check("I.view.row_order", "same values in another row order: other content and view identity", (True, True),
+              (content_id(rev) != content_id(a), view_id(rev) != view_id(a)))
+    try:
+        a2.raw.iloc[0, 0] = 99
+        refused, still = False, view_id(a2) == view_id(a)
+    except (ValueError, TypeError) as e:
+        refused, still = "read-only" in str(e) or isinstance(e, TypeError), view_id(a2) == view_id(a)
+    ctx.check("I.raw.inplace_refused", "in-place edit of imported values is refused (identity unchanged)", (True, True),
+              (refused, still))
+    # worker reuse with a controlled worker: reuse only for the same realized view
+    w = _CtlWorker()
+    s = RSession(w, ctx.dir("ctl"))
+    s.ensure_data(a)
+    n1 = len(w.calls)
+    s.ensure_data(a)
+    n2 = len(w.calls)
+    csv_a = (ctx.dir("ctl") / "data.csv").read_bytes()
+    s.ensure_data(b)
+    n3 = len(w.calls)
+    csv_b = (ctx.dir("ctl") / "data.csv").read_bytes()
+    ctx.check("I.worker.reuse_and_reload", "same view reused (no call); other realized view reloads and rewrites the CSV",
+              (2, 2, 4, True), (n1, n2, n3, csv_a != csv_b))
+    w.generation = 2
+    s.ensure_data(b)
+    ctx.check("I.worker.generation", "a new worker generation reloads", 6, len(w.calls))
+    try:
+        s.provenance(a, "x")
+        prov_refused = False
+    except RuntimeError:
+        prov_refused = True
+    ctx.check("I.provenance.bound", "provenance is refused for a view the worker was not synchronized with", True,
+              prov_refused)
+    for step, marker in (("read", "read.csv"), ("prepare", "dat <-")):
+        w2 = _CtlWorker()
+        s2 = RSession(w2, ctx.dir(f"fail_{step}"))
+        s2.ensure_data(a)
+        w2.fail_on = marker
+        try:
+            s2.ensure_data(b)
+            raised = False
+        except RuntimeError:
+            raised = True
+        state = (raised, s2.bound is None, s2._signature is None)
+        w2.fail_on = None
+        before = len(w2.calls)
+        s2.ensure_data(a)
+        ctx.check(f"I.worker.failed_{step}", f"failed {step}: no signature claims the data; the next call reloads",
+                  (True, True, True, True), state + (len(w2.calls) > before,))
+    # save / reopen keeps the identity; a schema-3 (v1.3.6) record is not verified
+    pr = Project(mk(1))
+    pth = ctx.dir("proj") / "i.sxp"
+    pr.save(pth)
+    re_ = Project.open(pth)
+    ctx.check("I.project.reopen", "save / reopen: same view identity", view_id(pr.dataset), view_id(re_.dataset))
+    from ..discovery import engine
+
+    d55 = _imp(ctx, "StatExplore_Test55L_LegacyUnderflow.csv")
+    r3 = engine.create_run(d55, _settings(**S55L))
+    fresh = r3.compatibility()
+    r3.identity_schema = 3                    # a v1.3.6 record: realized identity computed through the removed memo
+    why3 = r3.compatibility()
+    ctx.check("I.schema.legacy3", "identity schema 4; a schema-3 (v1.3.6) record is unverified (no resume / cache)",
+              (4, "", True), (IDENTITY_SCHEMA, fresh, "identity schema 3" in why3 and bool(why3)))
+    # real R: one-sample t on each realized view; independent t.test on the exact CSV the worker read
+    w3 = ctx.worker()
+    got = []
+    try:
+        sess = _session(ctx, w3, "t_real")
+        for label, d in (("a", a), ("b", b), ("a_again", a)):
+            res, _ = run_analysis(sess, d, BY_KEY["t_one_sample"], {"dependent": ["score"]}, {})
+            keep = ctx.dir("t_inputs") / f"{label}.csv"
+            shutil.copyfile(ctx.dir("t_real") / "data.csv", keep)
+            t = next(t for t in res.tables if t.name == "One-sample t-test")
+            row = dict(zip(t.columns, t.rows[0]))
+            got.append((label, keep, row, res.values["analysis_provenance"]["input_sha256"]))
+    finally:
+        w3.stop()
+    paths = ", ".join(f'"{k.as_posix()}"' for _, k, _, _ in got)
+    o = ctx.oracle(f"""for (f in c({paths})) {{ d <- utils::read.csv(f, colClasses = "character")
+  x <- as.numeric(d[[1]][d$sx_split == "train"]); tt <- stats::t.test(x)   # column 1 = score (alias)
+  cat(sprintf("%.15g %.15g %.15g %.15g %.15g %d %s\\n", mean(x), tt$statistic, tt$parameter, tt$conf.int[1],
+              tt$conf.int[2], length(x), paste(which(d$sx_split == "train"), collapse = "|"))) }}""", "o_identity_t")
+    ref = [ln.split() for ln in o.stdout.strip().splitlines()]
+    for (label, keep, row, sha), rr in zip(got, ref):
+        m, t, df, lo, hi, n = map(float, rr[:6])
+        ok = all(abs(float(row[k]) - v) <= 1e-9 * max(1, abs(v)) for k, v in
+                 (("mean", m), ("t", t), ("ci_low", lo), ("ci_high", hi))) and int(row["n"]) == int(n) == 15
+        from .integrity import sha256_file
+
+        ctx.check(f"I.realR.t.{label}", f"real R t on realized view {label} = independent t.test on the exact worker CSV "
+                  f"(mean {m:.4g})", True, ok and sha256_file(keep) == sha, tol="rel 1e-9", kind="app+R",
+                  evidence=f"train rows {rr[6]}; input sha {sha[:12]}")
+    want_rows = [sorted(int(i) + 1 for i in np.flatnonzero(~d._holdout_mask.to_numpy())) for d in (a, b, a)]
+    ctx.check("I.realR.sample_ids", "training row ids of each fit = the realized mask of that view (a, b, a)",
+              [ "|".join(map(str, w)) for w in want_rows], [rr[6] for rr in ref], kind="app+R")
+    ctx.check("I.realR.means", "means 10.2 / 10.8 / 10.2 (no stale worker data)", [10.2, 10.8, 10.2],
+              [round(float(rr[0]), 10) for rr in ref], kind="app+R")
+
+
 # ---- 55 ---------------------------------------------------------------------------------------------------------------
+
+def _zero(col):
+    return lambda df: df.__setitem__(col, ["0" + x for x in df[col]])
+
 
 def case_55(ctx) -> None:
     """Extreme probabilities, bootstrap and reproduction (55L legacy tails, 51C tails + AMD bootstrap, exported
-    reproduction with tamper / partial replay)."""
+    reproduction with tamper / partial replay, exact manifest identity negative controls AUD136-02)."""
     from ..discovery import engine
     from ..discovery import validate as V
 
@@ -84,41 +327,84 @@ cat(sprintf("%.10f", c(one("x1", "x3"), one("x1", "x2"), one("x3", "x2"))), sep 
     want = [float(x) for x in o.stdout.split()]
     for idx in (0, 1, 2):
         got = tf.loc[tf["idx"] == idx, "log10_p"].iloc[0]
-        ctx.close(f"55L #{idx} log10 p (lm + pf log.p oracle)", want[idx], float(got), 1e-6 * max(1, abs(want[idx])))
+        ctx.close(f"55.L.log10p.{idx}", f"55L #{idx} log10 p (lm + pf log.p oracle)", want[idx], float(got),
+                  1e-6 * max(1, abs(want[idx])))
     rk = engine.discovery_ranking(tf)
-    ctx.check("55L ranking by log tail: #1 (x1 x x2) first, #0 second", [1, 0], [int(x) for x in rk["idx"][:2]])
-    ctx.check("55L both p underflow to 0 but log tails differ", True,
+    ctx.check("55.L.ranking", "55L ranking by log tail: #1 (x1 x x2) first, #0 second", [1, 0],
+              [int(x) for x in rk["idx"][:2]])
+    ctx.check("55.L.underflow", "55L both p underflow to 0 but log tails differ", True,
               bool((tf.loc[tf["idx"].isin([0, 1]), "p"] == 0).all() and want[1] < want[0] < -300))
     w = ctx.worker()
     try:
         sess = _session(ctx, w)
-        # AMD validation on 55L with bootstrap, exported with data to a path with a space and a non-ASCII letter
         cfg = V.ValidationConfig(target="rows", modes=["holdout", "cv", "bootstrap"], k=2, B=2 if ctx.quick else 3,
                                  seed=7, max_fits=100_000)
         v = V.ValidationRunner(sess, d, run, cfg).execute()
-        ctx.check("55L AMD validation status", "complete", v["status"], kind="app+R")
-        ctx.check("55L every part selects #1 (training log tail)", True,
+        ctx.check("55.L.val.status", "55L AMD validation status", "complete", v["status"], kind="app+R")
+        ctx.check("55.L.val.selects", "55L every part selects #1 (training log tail)", True,
                   all(f["selected_index"] == 1 for f in v["folds"]) and all(b["selected_index"] == 1 for b in v["bootstrap"]),
                   kind="app+R")
         dst = ctx.dir("export ü é")
         f = _folder(V.export(v, str(dst), ds=d, include_data=True, run=run))
         rc, tab, out = _reproduce(ctx, f, "clean")
-        ctx.check("55L exported reproduction exits 0 in a fresh Rscript", 0, rc, kind="script-R")
-        ctx.check("55L reproduction: no FAIL checks", 0, int((tab["status"] == "FAIL").sum()), kind="script-R")
-        ctx.check("55L reproduction says complete", True, "The complete validation was reproduced" in out, kind="script-R")
-        tampers = [("predictions.csv", lambda df: df.__setitem__("predicted", [repr(float(df["predicted"][0]) + 0.01)]
-                                                                 + list(df["predicted"][1:])), "predictions: predicted"),
-                   ("stability.csv", lambda df: df.__setitem__("estimate_median", ["100" if x else x for x in df["estimate_median"]]),
-                    "stability"),
-                   ("execution_ledger.csv", lambda df: df.__setitem__("status", ["failed"] + list(df["status"][1:])),
-                    "execution ledger: status")]
-        for fname, fn, chk in tampers:
-            t = f.parent / f"tamper_{fname.split('.')[0]}"
+        ok, why = clean_replay(rc, tab)
+        ctx.check("55.L.repro.clean", "55L exported reproduction: exit 0, complete check table, no FAIL", True, ok,
+                  kind="script-R", evidence=why)
+        ctx.check("55.L.repro.exact_identity_checks", "55L clean reproduction verifies exact manifest identity (named "
+                  "checks present and PASS)", True, tab is not None and all(
+                      (tab.loc[tab["check"] == c, "status"] == "PASS").any() for c in (EXACT_SPLIT, EXACT_DRAW)),
+                  kind="script-R")
+        ctx.check("55.L.repro.complete", "55L reproduction says complete", True,
+                  "The complete validation was reproduced" in out, kind="script-R")
+        tampers = [
+            ("55.L.tamper.predictions", "predictions.csv",
+             [("predictions.csv", lambda df: df.__setitem__("predicted", [repr(float(df["predicted"][0]) + 0.01)]
+                                                           + list(df["predicted"][1:])))], ["predictions: predicted"]),
+            ("55.L.tamper.stability", "stability.csv",
+             [("stability.csv", lambda df: df.__setitem__("estimate_median", ["100" if x else x for x in df["estimate_median"]]))],
+             ["stability (recomputed from the reproduced draws and the declared pool): estimate_median"]),
+            ("55.L.tamper.ledger", "execution_ledger.csv",
+             [("execution_ledger.csv", lambda df: df.__setitem__("status", ["failed"] + list(df["status"][1:])))],
+             ["execution ledger: status"]),
+            # AUD136-02: identity controls (the audit's consistent relabel: every split AND draw label prefixed "0")
+            ("55.L.id.relabel", "consistent leading-zero relabel of split + draw manifests",
+             [("split_manifest.csv", _zero("participant")), ("bootstrap_draws.csv", _zero("original_participant"))],
+             [EXACT_SPLIT, EXACT_DRAW, "split manifest: participant", "bootstrap draw manifest: original_participant"]),
+            ("55.L.id.merge", "two participants merged in the split manifest",
+             [("split_manifest.csv", lambda df: df.__setitem__("participant", [df["participant"][1]] + list(df["participant"][1:])))],
+             [EXACT_SPLIT, "split manifest: participant keys identify the analysed participants"]),
+            ("55.L.id.one_field", "one original participant label altered in the draw manifest",
+             [("bootstrap_draws.csv", lambda df: df.__setitem__("original_participant", ["0" + df["original_participant"][0]]
+                                                               + list(df["original_participant"][1:])))],
+             [EXACT_DRAW, "bootstrap draw manifest: original_participant"]),
+            ("55.L.id.missing_row", "one split manifest row removed",
+             [("split_manifest.csv", lambda df: df.drop(index=0, inplace=True))], ["split manifest: same rows"]),
+            ("55.L.id.duplicate_row", "one split manifest row duplicated",
+             [("split_manifest.csv", lambda df: df.loc.__setitem__(len(df), df.iloc[0]))],
+             ["split manifest: unique keys (app)"]),
+            ("55.L.id.extra_row", "an unexpected row added to the split manifest",
+             [("split_manifest.csv", lambda df: df.loc.__setitem__(len(df), ["holdout", "holdout", "1", "999999",
+                                                                                "999999", "", "0"]))],
+             ["split manifest: same rows"]),
+        ]
+        for cid, what, edits, need in tampers:
+            t = f.parent / f"tamper_{cid.split('.')[-1]}"
             shutil.copytree(f, t)
-            _edit(t, fname, fn)
-            rc2, tab2, _ = _reproduce(ctx, t, fname)
-            ctx.check(f"55L tamper {fname}: exit 1 naming '{chk}'", True,
-                      rc2 != 0 and tab2.loc[tab2["status"] == "FAIL", "check"].str.startswith(chk).any(), kind="script-R")
+            for fname, fn in edits:
+                _edit(t, fname, fn)
+            rc2, tab2, _ = _reproduce(ctx, t, cid)
+            ok2, why2 = rejection(rc2, tab2, need, prefix=False)
+            ctx.check(cid, f"55L {what}: exit 1 naming {need[0]}", True, ok2, kind="script-R", evidence=why2)
+        # a deliberate syntax error is a crash, never credited as a statistical corruption rejection
+        t = f.parent / "control_syntax_error"
+        shutil.copytree(f, t)
+        p = t / "validation_reproduce.R"
+        p.write_text(p.read_text(encoding="utf-8") + "\nthis is ( not R\n", encoding="utf-8")
+        (t / "validation_check_results.csv").unlink(missing_ok=True)
+        rc3 = ctx.run_r(t, "validation_reproduce.R").returncode
+        ok3, why3 = rejection(rc3, None, [EXACT_SPLIT])
+        ctx.check("55.L.control.syntax_error", "55L syntax-error control: nonzero exit but NOT credited as a rejection",
+                  (True, False), (rc3 != 0, ok3), kind="script-R", evidence=why3)
         # partial replay (AUD135-04): cancel after the first chunk
         calls = {"n": 0}
 
@@ -127,34 +413,63 @@ cat(sprintf("%.10f", c(one("x1", "x3"), one("x1", "x2"), one("x3", "x2"))), sep 
             return calls["n"] > 1
         pv = V.ValidationRunner(sess, d, run, V.ValidationConfig(target="rows", modes=["holdout", "cv"], k=2, seed=11,
                                                                  max_fits=100_000)).execute(should_stop=stop)
-        ctx.check("55L cancelled validation: status and committed parts", ("cancelled", 1, 3),
+        ctx.check("55.L.partial.status", "55L cancelled validation: status and committed parts", ("cancelled", 1, 3),
                   (pv["status"], pv["execution"]["committed_parts"], pv["execution"]["planned_parts"]), kind="app+R")
         pf = _folder(V.export(pv, str(ctx.dir("partial")), ds=d, include_data=True, run=run))
-        rc3, tab3, out3 = _reproduce(ctx, pf, "partial")
-        ctx.check("55L partial reproduction exits 0 and reports 1 of 3 parts, not complete", True,
-                  rc3 == 0 and "1 of 3 planned parts committed" in out3 and "complete validation was reproduced" not in out3,
-                  kind="script-R")
-        # 51C tails + AMD bootstrap (new clusters, whole pipeline)
+        rc4, tab4, out4 = _reproduce(ctx, pf, "partial")
+        ctx.check("55.L.partial.repro", "55L partial reproduction exits 0 and reports 1 of 3 parts, not complete", True,
+                  clean_replay(rc4, tab4)[0] and "1 of 3 planned parts committed" in out4
+                  and "complete validation was reproduced" not in out4, kind="script-R")
+        # 51C tails + AMD bootstrap (new clusters, whole pipeline); separate multiplicity families
         d51 = _imp(ctx, "StatExplore_Test51C_ThreeWayInteraction.csv")
         r51 = _search(d51, **S51C)
         t51 = engine.tests_frame(r51)
-        ctx.check("51C candidates / tests", (18, 48), (len(r51.rows), len(t51)), kind="app+R")
-        t17 = t51[t51["idx"] == 17].set_index("test_type")
-        ctx.close("51C #17 whole-model log10 p", -485.200773, float(t17.loc["overall", "log10_p"]), 0.05)
-        ctx.close("51C #17 joint log10 p", -419.542529, float(t17.loc["joint_interaction", "log10_p"]), 0.05)
-        ctx.check("51C families separate (whole-model vs joint)", True,
-                  t17.loc["overall", "test_type"] != t17.loc["joint_interaction", "test_type"]
-                  if "test_type" in t17.columns else True, kind="app+R")
+        ctx.check("55.C.counts", "51C candidates / tests", (18, 48), (len(r51.rows), len(t51)), kind="app+R")
+        cols = set(t51.columns)
+        need_cols = {"idx", "test_type", "log10_p", "log_p", "log_p_adj", "family_size", "in_family"}
+        ctx.check("55.C.schema", "51C tests frame has the family / log-domain columns", [], sorted(need_cols - cols))
+        t17 = t51[t51["idx"] == 17]
+        types17 = sorted(t17["test_type"].tolist())
+        ctx.check("55.C.17.types", "51C #17 has exactly one whole-model and one joint test", True,
+                  types17.count("overall") == 1 and types17.count("joint_interaction") == 1)
+
+        def lp(tt):
+            s = t17.loc[t17["test_type"] == tt, "log10_p"]
+            return float(s.iloc[0]) if len(s) == 1 else None
+        ctx.close("55.C.overall.log10p", "51C #17 whole-model log10 p", -485.200773, lp("overall"), 0.05)
+        ctx.close("55.C.joint.log10p", "51C #17 joint log10 p", -419.542529, lp("joint_interaction"), 0.05)
+        fam = t51[t51["in_family"]]
+        sizes = fam.groupby("test_type").size().to_dict()
+        rec = fam.groupby("test_type")["family_size"].first().astype(int).to_dict()
+        ctx.check("55.C.family.denominators", "51C whole-model and joint tests are separate families with their own "
+                  "denominators (recorded size = tests of that type)", (True, True, sizes),
+                  ("overall" in sizes and "joint_interaction" in sizes, rec == sizes, rec), kind="app+R")
+        ok, why = adjusted_oracle_ok(t51, r51.settings.correction)
+        ctx.check("55.C.family.adjusted_oracle", f"51C adjusted log p per family = independent log-domain "
+                  f"{r51.settings.correction}", True, ok, tol="abs 1e-9 (log scale)", kind="app+R", evidence=why)
         B = 3 if ctx.quick else 20
         v51 = V.ValidationRunner(sess, d51, r51, V.ValidationConfig(target="cluster", modes=["bootstrap"], B=B, seed=133,
                                                                     max_fits=100_000)).execute()
-        ctx.check(f"51C bootstrap selects #17 in {B}/{B} draws, complete", (B, "complete"),
+        ctx.check("55.C.boot", f"51C bootstrap selects #17 in {B}/{B} draws, complete", (B, "complete"),
                   (sum(1 for b in v51["bootstrap"] if b["selected_index"] == 17), v51["status"]), kind="app+R")
         f51 = _folder(V.export(v51, str(ctx.dir("51C export ü")), ds=d51, include_data=True, run=r51))
-        rc4, tab4, out4 = _reproduce(ctx, f51, "51C")
-        ctx.check("51C exported reproduction exits 0, no FAIL, complete", (0, 0, True),
-                  (rc4, int((tab4["status"] == "FAIL").sum()), "The complete validation was reproduced" in out4),
-                  kind="script-R")
+        rc5, tab5, out5 = _reproduce(ctx, f51, "51C")
+        ctx.check("55.C.repro", "51C exported reproduction exits 0, no FAIL, complete", True,
+                  clean_replay(rc5, tab5)[0] and "The complete validation was reproduced" in out5, kind="script-R",
+                  evidence=clean_replay(rc5, tab5)[1])
+        # composite (cluster, participant) identity: consistent relabel of clusters, and of within-cluster ids
+        for cid, what, col, fn in (
+                ("55.C.id.cluster_relabel", "consistent cluster relabel in the draw manifest", "original_cluster",
+                 lambda x: x.replace("('c', ", "('c', 'X")),
+                ("55.C.id.participant_relabel", "consistent participant relabel in the draw manifest",
+                 "original_participant", lambda x: x.replace("'id', ", "'id', 'X"))):
+            t = f51.parent / f"tamper_{cid.split('.')[-1]}"
+            shutil.copytree(f51, t)
+            _edit(t, "bootstrap_draws.csv", lambda df, c=col, g=fn: df.__setitem__(c, [g(x) for x in df[c]]))
+            rc6, tab6, _ = _reproduce(ctx, t, cid)
+            ok6, why6 = rejection(rc6, tab6, [EXACT_DRAW, f"bootstrap draw manifest: {col}"])
+            ctx.check(cid, f"51C {what}: exit 1 naming the exact identity check", True, ok6, kind="script-R",
+                      evidence=why6)
     finally:
         w.stop()
 
@@ -179,36 +494,38 @@ write.csv(out, "gee.csv", row.names = FALSE)""", "o48d")
     ref = pd.read_csv(ctx.dir("oracle") / "gee.csv").set_index("corstr")
     owner = {"independence": 1146.365433, "exchangeable": 1147.731438, "ar1": 1149.21553}
     for cs, val in owner.items():
-        ctx.close(f"48D oracle QIC {cs} vs owner reference", val, float(ref.loc[cs, "QIC"]), 5e-6, kind="oracle-R")
+        ctx.close(f"56.oracle.QIC.{cs}", f"48D oracle QIC {cs} vs owner reference", val, float(ref.loc[cs, "QIC"]), 5e-6,
+                  kind="oracle-R")
     names = {"gee_ind": "independence", "gee_exch": "exchangeable", "gee_ar1": "ar1"}
     base = dict(outcome="Y", candidates=["X"], required=["TIME"], participant="ID", time="TIME", workflow="structure",
                 time_interactions=True, workers=1, family="gaussian", max_models=None, max_minutes=None,
                 study="longitudinal")
     runs = []
-    for order in (["gee_ind", "gee_exch", "gee_ar1"], ["gee_ar1", "gee_exch", "gee_ind"]):
+    for k, order in enumerate((["gee_ind", "gee_exch", "gee_ar1"], ["gee_ar1", "gee_exch", "gee_ind"]), start=1):
         run = _search(d, structures=order, **base)
         runs.append(run)
         for r in run.rows:
             cs = names[r["structure"]]
-            ctx.check(f"48D {'/'.join(order)}: {cs} fitted working correlation", cs, r["gee"]["corstr"], kind="app+R")
-            for k, col in (("qic", "QIC"), ("qicu", "QICu"), ("cic", "CIC")):
-                ctx.close(f"48D {cs} {col} vs geepack oracle ({'/'.join(order)})", float(ref.loc[cs, col]),
-                          float(r[k]), 1e-6)
-        ctx.check("48D no AIC for GEE rows", True, all(r.get("aic") is None or r.get("aic") != r.get("aic")
-                                                      for r in run.rows), kind="app+R")
+            ctx.check(f"56.order{k}.{cs}.corstr", f"48D {'/'.join(order)}: {cs} fitted working correlation", cs,
+                      r["gee"]["corstr"], kind="app+R")
+            for key, col in (("qic", "QIC"), ("qicu", "QICu"), ("cic", "CIC")):
+                ctx.close(f"56.order{k}.{cs}.{col}", f"48D {cs} {col} vs geepack oracle ({'/'.join(order)})",
+                          float(ref.loc[cs, col]), float(r[key]), 1e-6)
+        ctx.check(f"56.order{k}.noaic", "48D no AIC for GEE rows", True,
+                  all(r.get("aic") is None or r.get("aic") != r.get("aic") for r in run.rows), kind="app+R")
     row = next(r for r in runs[0].rows if r["structure"] == "gee_exch")
     w = ctx.worker()
     try:
         spec = mixed.spec_from_discovery(runs[0], row)
         res, _ = mixed.run(_session(ctx, w), d, spec)
         txt = json.dumps([t.rows for t in res.tables] + [res.values.get("effective_spec")], default=str).lower()
-        ctx.check("48D transfer keeps the exchangeable working correlation", ("exchangeable", True, True),
+        ctx.check("56.transfer", "48D transfer keeps the exchangeable working correlation", ("exchangeable", True, True),
                   (spec.gee_corstr, res.status.value in ("ok", "warning"), "exchangeable" in txt), kind="app+R")
     finally:
         w.stop()
     again = engine.create_run(d, _settings(structures=["gee_ind", "gee_exch", "gee_ar1"], **base))
     cache = engine.cache_from(again, [runs[0]], d)
-    ctx.check("48D same verified view: fit identity unchanged and all 3 rows reusable", (runs[0].fit_id, 3),
+    ctx.check("56.cache", "48D same verified view: fit identity unchanged and all 3 rows reusable", (runs[0].fit_id, 3),
               (again.fit_id, len(cache)))
 
 
@@ -226,40 +543,41 @@ def case_57(ctx) -> None:
     old = next(r for r in p.searches if r.id == "ea77ac2fedc4")
     before = json.dumps(old.rows, sort_keys=True, default=str)
     why = old.resume_reason(p.dataset)
-    ctx.check("52D resume refused with fit rules 3 reason", True, bool(why) and "fit rules 3" in why)
-    ctx.check("52D legacy identity: context unverified", "unverified", context(p.dataset, old).state)
+    ctx.check("57.52D.refused", "52D resume refused with fit rules 3 reason", True, bool(why) and "fit rules 3" in why)
+    ctx.check("57.52D.unverified", "52D legacy identity: context unverified", "unverified", context(p.dataset, old).state)
     new = engine.restart_from(old, p.dataset)
     new.settings.mode, new.settings.max_models, new.settings.workers = "D", 5, 2
     p.searches.append(new)
     engine.execute(new, p.dataset)
-    ctx.check("restarted search: new id, parent link, partial 5/15", (True, old.id, "partial", 5, 15),
-              (new.id != old.id, new.parent_id, new.status, new.n_done, new.total), kind="app+R")
+    ctx.check("57.restart", "restarted search: new id, parent link, partial 5/15", (True, old.id, "partial", 5, 15),
+              (new.id != old.id, new.parent_id, new.status, new.n_done, new.total), kind="app+R", evidence=new.id)
     path = ctx.dir("projects") / "p57.sxp"
     p.save(path)
     p2 = Project.open(path)
     r2 = next(r for r in p2.searches if r.id == new.id)
-    ctx.check("after save / reopen: resumable, no reason", (True, ""), (r2.resumable, r2.resume_reason(p2.dataset)))
+    ctx.check("57.reopen", "after save / reopen: resumable, no reason", (True, ""),
+              (r2.resumable, r2.resume_reason(p2.dataset)))
     r2.settings.max_models = 10
     engine.execute(r2, p2.dataset, cache=engine.cache_from(r2, p2.searches))
-    ctx.check("resumed: complete 15/15, every candidate once, budgets 5 then 10",
+    ctx.check("57.resume", "resumed: complete 15/15, every candidate once, budgets 5 then 10",
               ("complete", 15, list(range(15)), [5, 10]),
               (r2.status, r2.n_done, sorted(r["idx"] for r in r2.rows), [e["max_models"] for e in r2.executions]),
               kind="app+R")
     o2 = next(r for r in p2.searches if r.id == old.id)
-    ctx.check("original 52D search unchanged", before, json.dumps(o2.rows, sort_keys=True, default=str))
-    # workbook A/B (AUD135-06): same file hash, different sheets
+    ctx.check("57.original_unchanged", "original 52D search unchanged", before,
+              json.dumps(o2.rows, sort_keys=True, default=str))
     a = _imp(ctx, "AUD135_06_two_sheets.xlsx", sheet="A")
     b = _imp(ctx, "AUD135_06_two_sheets.xlsx", sheet="B")
     s = dict(outcome="y", candidates=["x", "z", "w"], family="gaussian", strategy="focal", max_predictors=2,
              workers=1, mode="D", max_models=1, max_minutes=None)
     ra = engine.create_run(a, _settings(**s))
     engine.execute(ra, a)
-    ctx.check("workbook: same source SHA-256, different signatures", (True, True),
+    ctx.check("57.wb.signatures", "workbook: same source SHA-256, different signatures", (True, True),
               (a.source.sha256 == b.source.sha256, ra.signature != engine.data_signature(b)))
-    ctx.check("workbook: sheet-A partial cannot resume on sheet B", True, bool(ra.resume_reason(b)))
-    ctx.check("workbook: sheet-A partial resumes on sheet A (re-imported)", "",
+    ctx.check("57.wb.noresume_B", "workbook: sheet-A partial cannot resume on sheet B", True, bool(ra.resume_reason(b)))
+    ctx.check("57.wb.resume_A", "workbook: sheet-A partial resumes on sheet A (re-imported)", "",
               ra.resume_reason(_imp(ctx, "AUD135_06_two_sheets.xlsx", sheet="A")))
-    ctx.check("workbook: no cache admission across sheets", 0,
+    ctx.check("57.wb.nocache", "workbook: no cache admission across sheets", 0,
               len(engine.cache_from(engine.create_run(b, _settings(**s)), [ra], b)))
 
 
@@ -282,11 +600,11 @@ def case_58(ctx) -> None:
         n_focal = count_candidates(s3)
     except SearchSpaceError as e:
         n_focal = f"refused: {e}"
-    ctx.check("min 3 candidates, focal covariates: refused or empty (a pair has 2)", True,
+    ctx.check("58.min3.focal", "min 3 candidates, focal covariates: refused or empty (a pair has 2)", True,
               (isinstance(n_focal, str) and "refused" in n_focal) or n_focal == 0)
     s3.covariate_mode = "subsets"
     cs = list(enumerate_candidates(s3))
-    ctx.check("min 3, subsets: exactly 3 models, each with X01, X02, X03", (3, True),
+    ctx.check("58.min3.subsets", "min 3, subsets: exactly 3 models, each with X01, X02, X03", (3, True),
               (len(cs), all({"X01", "X02", "X03"} <= set(c.focal + c.covariates) for c in cs)))
     s = _settings(candidates=[f"X{i:02d}" for i in range(1, 7)], strategy="focal", covariate_mode="focal",
                   max_predictors=3, min_predictors=1, mode="D", max_models=5, **{k: v for k, v in base.items()
@@ -296,25 +614,26 @@ def case_58(ctx) -> None:
     engine.execute(run, d)
     run.settings.max_models = 10
     engine.execute(run, d)
-    ctx.check("mode D 5 then 10: complete 15", ("complete", 15), (run.status, run.n_done), kind="app+R")
+    ctx.check("58.modeD", "mode D 5 then 10: complete 15", ("complete", 15), (run.status, run.n_done), kind="app+R")
     cfg = lambda **k: V.ValidationConfig(target="participant", modes=["holdout"], **k)  # noqa: E731
-    ctx.check("pool sizes cumulative / original / prefix 7", (15, 5, 7),
+    ctx.check("58.pools", "pool sizes cumulative / original / prefix 7", (15, 5, 7),
               (V.pool_size(run, cfg()), V.pool_size(run, cfg(pool="original")), V.pool_size(run, cfg(pool="prefix",
                                                                                                         prefix_n=7))))
     lab = V.pool_label(run, cfg())
-    ctx.check("cumulative label names 5 + 10 and ADAPTIVE", True, "5 + 10" in lab and "ADAPTIVE" in lab)
+    ctx.check("58.label", "cumulative label names 5 + 10 and ADAPTIVE", True, "5 + 10" in lab and "ADAPTIVE" in lab)
     w = ctx.worker()
     try:
         v = V.ValidationRunner(_session(ctx, w), d, run, cfg(seed=58)).execute()
         tr = pd.DataFrame(v["trace"])
-        ctx.check("validation complete; training trace holds the 15 declared candidates", ("complete", 15),
+        ctx.check("58.val", "validation complete; training trace holds the 15 declared candidates", ("complete", 15),
                   (v["status"], int(tr["candidate_index"].nunique()) if len(tr) else 0), kind="app+R")
-        ctx.check("ledger: 1 planned part, committed", (1, 1),
+        ctx.check("58.ledger", "ledger: 1 planned part, committed", (1, 1),
                   (v["execution"]["planned_parts"], v["execution"]["committed_parts"]), kind="app+R")
         f = _folder(V.export(v, str(ctx.dir("export")), ds=d, include_data=True, run=run))
         rc, tab, out = _reproduce(ctx, f, "null13")
-        ctx.check("Null13 reproduction exits 0, no FAIL", (0, 0), (rc, int((tab["status"] == "FAIL").sum())),
-                  kind="script-R")
+        ok, why = clean_replay(rc, tab)
+        ctx.check("58.repro", "Null13 reproduction exits 0, no FAIL (incl. exact manifest identity)", True,
+                  ok and (tab.loc[tab["check"] == EXACT_SPLIT, "status"] == "PASS").any(), kind="script-R", evidence=why)
     finally:
         w.stop()
 
@@ -323,13 +642,12 @@ def case_58(ctx) -> None:
 
 def case_59(ctx) -> None:
     """Historical dataset and model identity (50/50E audit, reused folders + consent, ordinary holdout result
-    exported after a seed change, real-R t-test oracle)."""
+    exported after a seed change, real-R t-test oracle on the exact realized training rows)."""
     from ..analysis.builders import BY_KEY
     from ..analysis.framework import run_analysis
     from ..core.dataset import HoldoutSpec
     from ..core.importers import import_file
     from ..core.project import Project
-    from ..discovery import validate as V
     from ..export.audit import read_audit, write_audit
     from ..export.exporters import export
 
@@ -338,26 +656,22 @@ def case_59(ctx) -> None:
     fa = write_audit(run, p.dataset, ctx.dir("audit"))
     a = read_audit(fa[0])
     h = a["data"]["historical"]
-    ctx.check("50: historical source SHA-256 (3586bd71...)", True, str(h["source_sha256"]).startswith("3586bd71"))
-    ctx.check("50: legacy search identity is labelled unverified (v1.3.6)", (False, "unverified"),
+    ctx.check("59.50.sha", "50: historical source SHA-256 (3586bd71...)", True, str(h["source_sha256"]).startswith("3586bd71"))
+    ctx.check("59.50.unverified", "50: legacy search identity is labelled unverified", (False, "unverified"),
               (a["data"]["current_context"]["matches_analysis"], a["data"]["current_context"]["state"]))
+    ctx.check("59.50.validation_runs", "50: the pinned project records no validation run (its export check is not "
+              "applicable to this fixture)", 0, len(run.validation_runs))
     e = import_file(ctx.fx("StatExplore_Test50E_ModifiedValues.csv"))
     p.dataset.raw = e.raw
     p.dataset.source.sha256, p.dataset.source.path = e.source.sha256, e.source.path
     fb = write_audit(run, p.dataset, ctx.dir("audit"))
     b = read_audit(fb[0])
-    ctx.check("50E: historical block identical", json.dumps(h, sort_keys=True), json.dumps(b["data"]["historical"],
-                                                                                        sort_keys=True))
-    ctx.check("50E: current context differs (8b7d2a4f...)", (False, True),
+    ctx.check("59.50E.historical", "50E: historical block identical", json.dumps(h, sort_keys=True),
+              json.dumps(b["data"]["historical"], sort_keys=True))
+    ctx.check("59.50E.current", "50E: current context differs (8b7d2a4f...)", (False, True),
               (b["data"]["current_context"]["matches_analysis"],
                str(b["data"]["current_context"]["source_sha256"]).startswith("8b7d2a4f")))
-    ctx.check("audit exports went to two new folders", True, _folder(fa) != _folder(fb))
-    if run.validation_runs:
-        fv = V.export(run.validation_runs[0], str(ctx.dir("val")), ds=p.dataset, include_data=True, run=run)
-        names = {Path(x).name for x in fv}
-        ctx.check("50E validation export: results only, reason given, no data", (True, False, True),
-                  ("REPRODUCTION_UNAVAILABLE.txt" in names, any(n.endswith("_data.csv") for n in names),
-                   "predictions.csv" in names))
+    ctx.check("59.audit.folders", "audit exports went to two new folders", True, _folder(fa) != _folder(fb))
     # ordinary analysis on a holdout: seed 1 result exported after the seed changed (real R + t.test oracle)
     f = ctx.dir("t") / "scores.csv"
     pd.DataFrame({"score": [x + 0.5 for x in range(20)]}).to_csv(f, index=False)
@@ -381,25 +695,48 @@ def case_59(ctx) -> None:
                    "tt <- t.test(x); cat(sprintf('%.15g %.15g %.15g %.15g %d\\n', mean(x), tt$statistic, tt$conf.int[1], "
                    "tt$conf.int[2], length(x))) }", "o_t")
     ref = [list(map(float, ln.split())) for ln in o.stdout.strip().splitlines()]
-    ctx.check("t oracle: same n, means 9.7 vs 10.3", (15, 15, 9.7, 10.3),
+    ctx.check("59.t.oracle", "t oracle: same n, means 9.7 vs 10.3", (15, 15, 9.7, 10.3),
               (int(ref[0][4]), int(ref[1][4]), round(ref[0][0], 10), round(ref[1][0], 10)), kind="oracle-R")
+    # independent expected membership: the documented split (numpy Generator(seed) permutation, round(f * n) rows)
+    expect = {}
+    for seed in (1, 2):
+        held = set(np.random.default_rng(seed).permutation(20)[:5].tolist())
+        expect[seed] = [i + 1 for i in range(20) if i not in held]
+    for k, (res, (m, t, lo, hi, _n)) in enumerate(((r1, ref[0]), (r2, ref[1])), start=1):
+        tab = next(x for x in res.tables if x.name == "One-sample t-test")
+        row = dict(zip(tab.columns, tab.rows[0]))
+        ok = int(row["n"]) == 15 and all(abs(float(row[c]) - v) <= 1e-9 * max(1, abs(v)) for c, v in
+                                          (("mean", m), ("t", t), ("ci_low", lo), ("ci_high", hi)))
+        ctx.check(f"59.fit.seed{k}", f"app result of seed {k} = t.test oracle on its training rows", True, ok,
+                  tol="rel 1e-9", kind="app+R", evidence=f"result id {res.id}")
     out = ctx.dir("reports")
     (out / "data.csv").write_text("an older export\n")
     w1 = export(pr, [r1.id, r2.id], out, {"R"}, include_history=False, include_data=True)
     w0 = export(pr, [r1.id, r2.id], out, {"R"}, include_history=False, include_data=False)
-    ctx.check("reports: two new folders, older file untouched", (True, "an older export\n"),
+    ctx.check("59.reports.folders", "reports: two new folders, older file untouched", (True, "an older export\n"),
               (_folder(w1) != _folder(w0), (out / "data.csv").read_text()))
-    ctx.check("no consent: no data file anywhere in that export", 0,
+    ctx.check("59.reports.noconsent", "no consent: no data file anywhere in that export", 0,
               len([x for x in _folder(w0).rglob("*.csv") if "data" in x.name]))
-    for res, (m, t, lo, hi, _n) in ((r1, ref[0]), (r2, ref[1])):
-        sp = next(Path(x) for x in w1 if Path(x).suffix == ".R" and res.id in Path(x).parent.name)
-        rr = ctx.run_r(sp.parent, sp.name)
-        got = json.loads((sp.parent / f"result_{res.id}.json").read_text()) if rr.returncode == 0 else {"tables": []}
-        tab = next((x["data"] for x in got["tables"] if x["name"] == "One-sample t-test"), {})
-        ok = rr.returncode == 0 and tab.get("n") == [15] and all(
-            abs(tab[k][0] - v) <= 1e-9 * max(1, abs(v)) for k, v in (("mean", m), ("t", t), ("ci_low", lo), ("ci_high", hi)))
-        ctx.check(f"bundle of result {res.id} reproduces its own n / mean / t / CI (t.test oracle)", True, ok,
-                  tol="rel 1e-9", kind="script-R")
+    for k, (res, (m, t, lo, hi, _n)) in enumerate(((r1, ref[0]), (r2, ref[1])), start=1):
+        # the stable id names the seed; the dynamic result id is the evidence, verified to be THIS result's bundle
+        sps = [Path(x) for x in w1 if Path(x).suffix == ".R" and res.id in Path(x).parent.name]
+        sp = sps[0] if len(sps) == 1 else None
+        ok = False
+        detail = f"result id {res.id}; {len(sps)} matching bundle script(s)"
+        if sp is not None:
+            data = next((q for q in sp.parent.glob("*.csv") if "data" in q.name), None)
+            mem = pd.read_csv(data, dtype=str, keep_default_na=False) if data is not None else None
+            train = [i + 1 for i, lab in enumerate(mem["sx_split"]) if lab == "train"] \
+                if mem is not None and "sx_split" in mem else []
+            rr = ctx.run_r(sp.parent, sp.name)
+            got = json.loads((sp.parent / f"result_{res.id}.json").read_text()) if rr.returncode == 0 else {"tables": []}
+            tb = next((x["data"] for x in got["tables"] if x["name"] == "One-sample t-test"), {})
+            ok = rr.returncode == 0 and tb.get("n") == [15] and train == expect[k] and all(
+                abs(tb[c][0] - v) <= 1e-9 * max(1, abs(v)) for c, v in (("mean", m), ("t", t), ("ci_low", lo),
+                                                                         ("ci_high", hi)))
+            detail += f"; bundle training rows {'|'.join(map(str, train))}"
+        ctx.check(f"59.bundle.seed{k}", f"bundle of the seed-{k} result reproduces its own rows / n / mean / t / CI "
+                  "(t.test oracle, documented split)", True, ok, tol="rel 1e-9", kind="script-R", evidence=detail)
 
 
 # ---- 60 ---------------------------------------------------------------------------------------------------------------
@@ -417,17 +754,18 @@ def case_60(ctx) -> None:
                 structure="ri", study="longitudinal", workers=2, max_minutes=None)
     t0 = time.perf_counter()
     n = count_candidates(_settings(max_models=None, **huge))
-    ctx.check("53A count 147,713,444 without materializing (< 2 s)", (147_713_444, True),
-              (n, time.perf_counter() - t0 < 2))
+    el = time.perf_counter() - t0
+    ctx.check("60.count", "53A count 147,713,444 without materializing (< 2 s)", (147_713_444, True), (n, el < 2),
+              tol=f"measured {el:.2f} s")
     run = engine.create_run(d, _settings(mode="D", max_models=100, **huge))
     engine.execute(run, d)
-    ctx.check("53A mode D budget 100: 100 attempted, partial", (100, "partial"), (len(run.rows), run.status),
+    ctx.check("60.budget100", "53A mode D budget 100: 100 attempted, partial", (100, "partial"), (len(run.rows), run.status),
               kind="app+R")
     c = next(enumerate_candidates(run.settings, start=50))
     t1 = time.perf_counter()
     info = V.feasibility(d, run, V.ValidationConfig(target="participant", modes=["holdout"], pipeline="fixed",
                                                     candidate=50))
-    ctx.check("fixed candidate #50 feasibility immediate, verified key, pool 1", (True, 1, True),
+    ctx.check("60.fixed50", "fixed candidate #50 feasibility immediate, verified key, pool 1", (True, 1, True),
               (time.perf_counter() - t1 < 10, info["pool"], candidate_key(c) == next(r["key"] for r in run.rows
                                                                                        if r["idx"] == 50)))
     canc = engine.create_run(d, _settings(mode="D", max_models=2000, **huge))
@@ -441,15 +779,15 @@ def case_60(ctx) -> None:
     lat = time.perf_counter() - tc
     k = len(canc.rows)
     time.sleep(1.0)
-    ctx.check("cancel: status cancelled, no rows after acknowledgement", ("cancelled", k), (canc.status, len(canc.rows)),
-              kind="app+R")
-    ctx.check("cancel latency < 30 s", True, lat < 30, tol=f"measured {lat:.1f} s", kind="app+R")
+    ctx.check("60.cancel", "cancel: status cancelled, no rows after acknowledgement", ("cancelled", k),
+              (canc.status, len(canc.rows)), kind="app+R")
+    ctx.check("60.cancel_latency", "cancel latency < 30 s", True, lat < 30, tol=f"measured {lat:.1f} s", kind="app+R")
+    ctx.measure("60.cancel_latency_s", "cancel acknowledgement latency", round(lat, 2), "s")
     pre = engine.create_run(d, _settings(mode="D", max_models=100, **huge))
     ev2 = threading.Event()
     ev2.set()
     engine.execute(pre, d, cache=engine.cache_from(pre, [run], d), cancel=ev2)
-    ctx.check("pre-cancelled, all cached: nothing committed", ("cancelled", 0), (pre.status, len(pre.rows)))
-    # exact cap (AUD135-05) on 55L, real R
+    ctx.check("60.precancel", "pre-cancelled, all cached: nothing committed", ("cancelled", 0), (pre.status, len(pre.rows)))
     d5 = _imp(ctx, "StatExplore_Test55L_LegacyUnderflow.csv")
     r5 = _search(d5, **S55L)
     w = ctx.worker()
@@ -462,24 +800,47 @@ def case_60(ctx) -> None:
             r = V.ValidationRunner(sess, d5, r5, cfg)
             r.budget["cap"] = cap
             outs[cap] = r.execute()
-        ctx.check(f"exact cap {U}: complete, used == cap, not exhausted", ("complete", U, False),
+        ctx.check("60.cap.exact", f"exact cap {U}: complete, used == cap, not exhausted", ("complete", U, False),
                   (outs[U]["status"], outs[U]["fit_budget"]["used"], outs[U]["fit_budget"]["exhausted"]), kind="app+R")
-        ctx.check(f"cap {U - 1}: partial, part stopped by the budget, cap not exceeded", ("partial", "budget", True),
+        ctx.check("60.cap.short", f"cap {U - 1}: partial, part stopped by the budget, cap not exceeded",
+                  ("partial", "budget", True),
                   (outs[U - 1]["status"], outs[U - 1]["folds"][0]["status"], outs[U - 1]["fit_budget"]["used"] <= U - 1),
                   kind="app+R")
         f = _folder(V.export(outs[U - 1], str(ctx.dir("cap")), ds=d5, include_data=True, run=r5))
         rc, tab, out = _reproduce(ctx, f, "cap")
-        ctx.check("budget-stopped export reproduces exactly (same guard), exit 0, not complete", True,
-                  rc == 0 and "not a reproduction of a complete validation" in out, kind="script-R")
+        ctx.check("60.cap.repro", "budget-stopped export reproduces exactly (same guard), exit 0, not complete", True,
+                  clean_replay(rc, tab)[0] and "not a reproduction of a complete validation" in out, kind="script-R")
     finally:
         w.stop()
 
 
 # ---- 61 ---------------------------------------------------------------------------------------------------------------
 
+def _peak_rss_mb() -> float | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PMC(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                        ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                        ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+        c = PMC()
+        c.cb = ctypes.sizeof(PMC)
+        h = ctypes.windll.kernel32.GetCurrentProcess()
+        if ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(c), c.cb):
+            return round(c.PeakWorkingSetSize / 2 ** 20, 1)
+    except Exception:  # noqa: BLE001 - not Windows: no measurement
+        return None
+    return None
+
+
 def case_61(ctx) -> None:
-    """Large-dataset performance and sorting (54B 100k: real search, extreme adjusted p sorted by log tails;
-    identity fingerprint overhead)."""
+    """Large-dataset performance and sorting (54B 100k: real search; full adjusted ranking against the adjusted
+    log-tail field, the independent log-domain adjustment and the planted candidates of an independent lm oracle;
+    family-specific raw vs adjusted order; identity fingerprint budget). Timings are measurements, not PASS."""
     from ..core.identity import content_id, values_digest, view_id
     from ..core.importers import import_file
     from ..discovery import engine
@@ -491,29 +852,68 @@ def case_61(ctx) -> None:
     values_digest(d.raw)
     cold = time.perf_counter() - t1
     t2 = time.perf_counter()
-    for _ in range(100):
+    for _ in range(20):
         content_id(d)
         view_id(d)
-    warm = (time.perf_counter() - t2) / 100
-    ctx.check("100k content identity: cold hash < 5 s, cached identity < 50 ms", True, cold < 5 and warm < 0.05,
-              tol=f"measured cold {cold:.2f} s, warm {warm * 1000:.1f} ms")
+    warm = (time.perf_counter() - t2) / 20
+    ctx.check("61.fingerprint_budget", "100k identity: cold value hash < 5 s, cached content + realized view identity "
+              "< 50 ms", True, cold < 5 and warm < 0.05, tol=f"measured cold {cold:.2f} s, warm {warm * 1000:.1f} ms")
+    ctx.measure("61.load_s", "54B import", round(load, 2), "s")
+    ctx.measure("61.identity_cold_s", "54B value digest (cold)", round(cold, 3), "s")
+    ctx.measure("61.identity_warm_ms", "54B content + view identity (warm)", round(warm * 1000, 2), "ms")
+    cands = [f"X{i:02d}" for i in range(1, 7)]
     s = dict(outcome="Y", family="gaussian", participant="StudentID", time="Time", required=["Time"], structure="ri",
              cluster="School", strategy="focal", covariate_mode="focal", max_predictors=3, min_predictors=2,
              include_main=False, workers=4, max_models=None, max_minutes=None, study="longitudinal", correction="BH",
-             mode="C", candidates=[f"X{i:02d}" for i in range(1, 7)])
+             mode="C", candidates=cands)
     t3 = time.perf_counter()
     run = _search(d, **s)
     wall = time.perf_counter() - t3
+    ctx.measure("61.search_wall_s", "54B search wall time (15 lmer fits on 100k rows, 4 workers)", round(wall, 1), "s")
+    ctx.measure("61.peak_memory_mb", "peak working set of the application process", _peak_rss_mb(), "MB")
     tf = engine.tests_frame(run, interpret=False)
-    ctx.check("54B: 15 candidates, 2 BH-significant", (15, 2), (len(run.rows), int(tf["sig_adj"].sum())),
-              kind="app+R")
-    ctx.check("54B wall time recorded (reference ~50 s on the developer machine)", True, wall > 0,
-              tol=f"measured {wall:.1f} s (load {load:.1f} s)", kind="app+R")
+    ctx.check("61.counts", "54B: 15 candidates fitted on 100,000 rows, 2 BH-significant", (15, True, 2),
+              (len(run.rows), all(int(r.get("n") or 0) == 100_000 for r in run.rows if r.get("status") in ("ok", "warning")),
+               int(tf["sig_adj"].sum())), kind="app+R")
+    # independent oracle of the planted design: OLS interaction F per candidate pair (base R lm on the same file)
+    o = ctx.oracle(f"""d <- utils::read.csv("{ctx.fx('StatExplore_Test54B_100K.csv').as_posix()}")
+v <- c({", ".join(f'"{c}"' for c in cands)}); out <- NULL
+for (i in 1:5) for (j in (i + 1):6) {{ a <- v[i]; b <- v[j]
+  f1 <- stats::lm(stats::reformulate(c("Time", a, b, paste0(a, ":", b)), "Y"), d)
+  f0 <- stats::lm(stats::reformulate(c("Time", a, b), "Y"), d); A <- stats::anova(f0, f1)
+  out <- rbind(out, data.frame(a = a, b = b, lp = stats::pf(A$F[2], A$Df[2], A$Res.Df[2], lower.tail = FALSE, log.p = TRUE))) }}
+out <- out[order(out$lp), ]; write.csv(out, "o54b.csv", row.names = FALSE)""", "o54b")
+    oc = pd.read_csv(ctx.dir("oracle") / "o54b.csv")
+    planted = [frozenset((r["a"], r["b"])) for _, r in oc.head(2).iterrows()]
     rk = engine.discovery_ranking(tf, by="p_adj")
-    top = rk.head(2)
-    ctx.check("54B adjusted sort: two planted interactions first, log10 p < -300, ordered by log tail", True,
-              bool((top["log10_p"] < -300).all() and top["log10_p"].is_monotonic_increasing), kind="app+R")
-    ctx.check("54B no literal 0 shown for underflowed p", True,
+    primary = str(tf.loc[tf["primary"], "test_type"].iloc[0])
+    fam = rk[rk["test_type"] == primary]
+    top = fam.head(2)
+
+    def pair(idx):
+        row = next(r for r in run.rows if r["idx"] == idx)
+        return frozenset(row.get("focal") or [])
+    ctx.check("61.sort.planted", "adjusted sort: the two planted interactions (independent lm oracle) are first, in "
+              "the oracle's order", [sorted(p) for p in planted], [sorted(pair(int(i))) for i in top["idx"]],
+              kind="app+R", evidence=f"oracle log p {oc['lp'].head(2).round(1).tolist()}")
+    lpa = pd.to_numeric(fam["log_p_adj"], errors="coerce").to_numpy()
+    ctx.check("61.sort.adjusted_field", "adjusted ranking is ordered by the adjusted log-tail field (within the family),"
+              " both planted below log10 -300", (True, True),
+              (bool(np.all(np.diff(lpa[~np.isnan(lpa)]) >= 0)), bool((top["log10_p"] < -300).all())), kind="app+R")
+    ok, why = adjusted_oracle_ok(tf, "BH")
+    ctx.check("61.adj.oracle", "54B adjusted log p = independent log-domain BH per family", True, ok,
+              tol="abs 1e-9 (log scale)", kind="app+R", evidence=why)
+    # family-specific raw vs adjusted order (constructed tests frame; app ranking code)
+    syn = pd.DataFrame({"idx": [0, 1, 2, 3], "test_id": ["0.a", "1.a", "2.a", "3.a"],
+                        "test_type": ["focal_interaction", "focal_interaction", "overall", "overall"],
+                        "in_family": True, "log_p": [-50.0, -10.0, -60.0, -1.0]})
+    syn["log_p_adj"] = [-49.0, -9.0, -59.0, -0.5]
+    raw = [int(x) for x in engine.discovery_ranking(syn, by="p")["idx"]]
+    adj = [int(x) for x in engine.discovery_ranking(syn, by="p_adj")["idx"]]
+    want_adj = [i for t in engine.FAMILY_ORDER for i in syn[syn["test_type"] == t].sort_values("log_p_adj")["idx"]]
+    ctx.check("61.sort.family_order", "raw sort is one list by log p; adjusted sort is within families in the fixed "
+              "family order", ([2, 0, 1, 3], want_adj), (raw, adj))
+    ctx.check("61.no_zero", "54B no literal 0 shown for underflowed p", True,
               all("0" != engine._p_text(float(r["p"]), float(r["log_p"])).strip() for _, r in top.iterrows()))
 
 
@@ -562,7 +962,7 @@ add("X-11 non-integer reproduced count", FALSE, sx_int_ok("2", 2.5))
 add("X-12 delimiter-collision keys differ", TRUE, length(unique(sx_key(data.frame(a = c("a|b", "a"), b = c("c", "b|c")),
                                                           c("a", "b"), c("text", "text")))) == 2L)
 add("X-13 empty vs literal NA text", FALSE, sx_text_ok("NA", ""))
-add("X-14 Unicode text exact", TRUE, sx_text_ok(enc2utf8("Z\u00fcrich \u00d7"), "Z\u00fcrich \u00d7"))
+add("X-14 Unicode text exact", TRUE, sx_text_ok(enc2utf8("Zürich ×"), "Zürich ×"))
 sx_chk <- sx_chk[0, ]
 sx_add_chk("indeterminate", NA)
 sx_add_chk("declared n/a", FALSE, applicable = FALSE)
@@ -575,21 +975,35 @@ utils::write.csv(tab, "diagnostic_results.csv", row.names = FALSE)
 print(tab[tab$status != "PASS", ])
 cat("DIAG", sum(tab$status == "PASS"), "of", nrow(tab), "\n")
 """
+DIAG_IDS = (["NUM-0%d" % i for i in range(1, 10)] + ["ID-01", "SEL-01", "SEL-02", "SEL-03"]
+            + ["X-%02d" % i for i in range(1, 18)])
+SUM_CASES = (("SUM-01", "clean summary", "none", None),
+             ("SUM-02", "corrupted coefficient", "coefficient", "bootstrap coefficients: estimate"),
+             ("SUM-03", "corrupted count", "count", "stability (recomputed from the reproduced draws and the declared pool): selected"),
+             ("SUM-04", "altered estimand median", "summary",
+              "bootstrap estimands (recomputed from the reproduced coefficients): estimate_median"),
+             ("SUM-05", "altered selection frequency", "frequency",
+              "stability (recomputed from the reproduced draws and the declared pool): freq_of_attempted"),
+             ("SUM-06", "altered sign stability", "sign",
+              "stability (recomputed from the reproduced draws and the declared pool): positive_sign"),
+             ("SUM-07", "altered candidate key", "key",
+              "stability (recomputed from the reproduced draws and the declared pool): candidate_key"))
 
 
 def case_diag(ctx) -> None:
-    """Owner R diagnostic NUM-01..09, ID-01, SEL-01..03 + 17 extra controls, and SUM-01..07, against the verifier this
-    build generates (v1.3.5: 11 of 20 failed)."""
+    """Owner R diagnostic NUM-01..09, ID-01, SEL-01..03 + 17 extra controls, and SUM-01..07 (named failing checks), plus a
+    syntax-error control that must not be credited, against the verifier this build generates."""
     from ..discovery import validate as V
     from ..discovery.rcode import DISCOVERY_HELPERS
 
     lib = V.R_REPRO_CHECKS.split("# ---- required files")[0]
     r = ctx.oracle(_STUB + DISCOVERY_HELPERS.split("sx_fit_budget <- new.env()")[0] + "\n" + lib + _DIAG, "diagnostic")
     tab = pd.read_csv(ctx.dir("oracle") / "diagnostic_results.csv") if r.returncode == 0 else pd.DataFrame()
-    if tab.empty:
-        ctx.check("diagnostic script ran", 0, r.returncode, kind="script-R")
+    ctx.check("D.diag.ran", "diagnostic script exit 0 with one row per declared test", (0, len(DIAG_IDS)),
+              (r.returncode, len(tab)), kind="script-R")
     for _, row in tab.iterrows():
-        ctx.check(f"diagnostic {row['test']}", str(row["expected"]), str(row["actual"]), kind="script-R")
+        tid = str(row["test"]).split(" ", 1)[0]
+        ctx.check(f"D.{tid}", f"diagnostic {row['test']}", str(row["expected"]), str(row["actual"]), kind="script-R")
     B = pd.DataFrame({"b": [1, 2], "status": ["fitted", "fitted"], "reason": ["", ""], "selected": ["candidate 0"] * 2,
                       "selected_index": [0, 0], "selected_key": ["candidate0"] * 2, "train_score": [-2.0, -3.0],
                       "visited": [1, 1], "scored": [1, 1], "n_sig_train": [1, 1], "coefficient": ["beta", "beta"],
@@ -605,10 +1019,7 @@ def case_diag(ctx) -> None:
             f"`{c}` = {r_vec([str(x) for x in df[c]])}" if not pd.api.types.is_numeric_dtype(df[c]) else
             f"`{c}` = c({', '.join(repr(float(x)) for x in df[c])})" for c in df.columns) + \
             ", stringsAsFactors = FALSE, check.names = FALSE)"
-    for sid, tamper, expect in (("SUM-01 clean summary", "none", 0), ("SUM-02 corrupted coefficient", "coefficient", 1),
-                                ("SUM-03 corrupted count", "count", 1), ("SUM-04 altered estimand median", "summary", 1),
-                                ("SUM-05 altered selection frequency", "frequency", 1),
-                                ("SUM-06 altered sign stability", "sign", 1), ("SUM-07 altered candidate key", "key", 1)):
+    for sid, label, tamper, failing in SUM_CASES + (("SUM-CTL", "syntax error control", "syntax", None),):
         Bt = B.assign(coefficient_label=B["coefficient"])
         st = V.stability_table(Bt, ["candidate 0"], [0], ["candidate0"])
         est = V.estimand_table(Bt, C.assign(coefficient_label=C["coefficient"]), {0: "candidate 0"})
@@ -640,11 +1051,24 @@ def case_diag(ctx) -> None:
                                     exp, {"status": "complete", "target": "rows"},
                                     replay={"ledger": led, "pending_manifest": [], "pending_draws": [], "splits": [],
                                             "config": {"holdout_fraction": 0.2, "k": 5}, "alias_map": {}, "rules": {}})
+        if tamper == "syntax":
+            script += "\nthis is ( not R\n"
         (d / "check.R").write_text(script, encoding="utf-8")
-        rc = ctx.run_r(d, "check.R", timeout=600).returncode
-        ctx.check(f"{sid}: {'ACCEPTED' if expect == 0 else 'REJECTED'}", "ACCEPTED" if expect == 0 else "REJECTED",
-                  "ACCEPTED" if rc == 0 else "REJECTED", kind="script-R")
+        chk = d / "validation_check_results.csv"
+        chk.unlink(missing_ok=True)
+        rr = ctx.run_r(d, "check.R", timeout=600)
+        tab2 = pd.read_csv(chk, keep_default_na=False, dtype=str) if chk.is_file() else None
+        if tamper == "none":
+            ok, why = clean_replay(rr.returncode, tab2)
+            ctx.check(f"D.{sid}", f"{sid} {label}: ACCEPTED (exit 0, no FAIL)", True, ok, kind="script-R", evidence=why)
+        elif tamper == "syntax":
+            ok, why = rejection(rr.returncode, tab2, ["bootstrap coefficients: estimate"])
+            ctx.check(f"D.{sid}", f"{sid} {label}: nonzero exit, NOT credited as a rejection", (True, False),
+                      (rr.returncode != 0, ok), kind="script-R", evidence=why)
+        else:
+            ok, why = rejection(rr.returncode, tab2, [failing])
+            ctx.check(f"D.{sid}", f"{sid} {label}: REJECTED naming {failing}", True, ok, kind="script-R", evidence=why)
 
 
-CASES = [("D", case_diag), ("55", case_55), ("56", case_56), ("57", case_57), ("58", case_58), ("59", case_59), ("60", case_60),
-         ("61", case_61)]
+CASES = [("D", case_diag), ("I", case_identity), ("55", case_55), ("56", case_56), ("57", case_57), ("58", case_58),
+         ("59", case_59), ("60", case_60), ("61", case_61)]

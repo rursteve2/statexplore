@@ -98,10 +98,12 @@ class RConsole:
         from ..analysis.session import export_data
 
         csv = self.workdir / "console_data.csv"
+        self._loaded_sig = None       # AUD136-01: a failed load never leaves a signature claiming the data
+        sig = self._signature(self._ds)
         export_data(self._ds, csv)
         script = data_load_script(self._ds, csv.as_posix())
         out = w.request("load", {"script": script}, timeout=300).result
-        self._loaded_sig = self._signature(self._ds)
+        self._loaded_sig = sig
         return int(out["rows"]), script
 
     def _new_worker(self) -> RWorker:

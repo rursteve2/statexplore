@@ -60,6 +60,8 @@ def _app_version() -> str:
 def historical_data(run: Any) -> dict[str, Any]:
     """AUD134-07: what the search analysed, from its OWN immutable record (data snapshot, signature, fit identity).
     Missing historical metadata is 'unknown', never filled from the current project."""
+    from ..core.identity import IDENTITY_SCHEMA
+
     snap = getattr(run, "data_snapshot", None) or {}
     unknown = "unknown (not recorded by the version that ran this search)"
     return {"source_file": snap.get("source_file") or unknown, "source_format": snap.get("source_format") or unknown,
@@ -68,22 +70,28 @@ def historical_data(run: Any) -> dict[str, Any]:
             "analysis_signature": run.signature, "fit_identity": run.fit_id or unknown, "n_sample": run.n_sample,
             "identity_schema": int(getattr(run, "identity_schema", 2) or 2),
             "content_id": snap.get("content_id") or unknown,
-            "identity_verifiable": int(getattr(run, "identity_schema", 2) or 2) >= 3 and bool(snap.get("content_id")),
+            "identity_verifiable": int(getattr(run, "identity_schema", 2) or 2) >= IDENTITY_SCHEMA
+            and bool(snap.get("content_id")),
             "source_options": snap.get("source_options") if snap.get("content_id") else unknown,
             "filters": snap.get("filters") if snap else unknown, "derived": snap.get("derived") if snap else unknown,
             "holdout": snap.get("holdout") if snap else unknown, "treatments": list(run.settings.treatments or []),
             "snapshot_schema": snap.get("schema"), "snapshot": snap or None,
             "fingerprints": {
                 "source_sha256": "SHA-256 of the source FILE's bytes as imported (not of the analysed rows)",
-                "analysis_signature": ("identity schema 3: SHA-256 of the search's data VIEW - the content identity of the "
-                                       "imported values (typed values, columns, rows, parse options such as the "
-                                       "worksheet), variable metadata, derived variables, filters, holdout and their "
-                                       "realized masks" if int(getattr(run, "identity_schema", 2) or 2) >= 3 else
+                "analysis_signature": (f"identity schema {IDENTITY_SCHEMA}: SHA-256 of the search's data VIEW - the content "
+                                       "identity of the imported values (typed values, columns, rows, parse options "
+                                       "such as the worksheet), variable metadata, derived variables, filters, holdout "
+                                       "and their realized masks, derived values and coding, computed from the "
+                                       "dataset's own objects" if int(getattr(run, "identity_schema", 2) or 2)
+                                       >= IDENTITY_SCHEMA else
+                                       "identity schema 3 (StatExplore 1.3.6): realized masks taken from a cache keyed "
+                                       "by the nominal specification (AUD136-01) - unverified"
+                                       if int(getattr(run, "identity_schema", 2) or 2) == 3 else
                                        "identity schema 2 (StatExplore 1.3.5 or earlier): SHA-256 of (source FILE SHA-256, "
                                        "variable metadata, derived variables, filters, holdout); it does NOT identify the "
                                        "imported values (e.g. the worksheet) - unverified"),
-                "content_id": "identity schema 3: SHA-256 of the imported values and their parse context (never the "
-                              "file hash alone)",
+                "content_id": f"identity schema {IDENTITY_SCHEMA}: SHA-256 of the imported values and their parse "
+                              "context (never the file hash alone)",
                 "fit_identity": "SHA-256 of the analysed data view, outcome family / coding, grouping, sample policy and "
                                 "fitting settings",
                 "per_fit": "each candidate's identity: SHA-256 of its realized rows, response, design and grouping "

@@ -73,7 +73,7 @@ def legacy_data_signature(ds: Dataset) -> str:
 LEGACY_IDENTITY = ("this search was recorded with data identity schema {schema} (StatExplore 1.3.5 or earlier: source "
                    "file hash + metadata), which cannot prove which imported values it analysed (for example which "
                    "worksheet of a workbook); its results stay viewable as history, but they are not reused, resumed or "
-                   "reproduced as verified")
+                   "reproduced as verified")   # schema 2 wording (kept); every caller uses core.identity.legacy_identity
 
 
 @dataclass
@@ -135,7 +135,9 @@ class DiscoveryRun:
                     "GEE working correlation, diagnostics), so old and new rows cannot share one search or one "
                     "multiplicity family")
         if self.identity_schema < IDENTITY_SCHEMA:          # AUD135-06 (checked after the older, more specific reasons)
-            return LEGACY_IDENTITY.format(schema=self.identity_schema)
+            from ..core.identity import legacy_identity
+
+            return legacy_identity(self.identity_schema)
         if not self.rows:
             return ""
         if not self.fit_id:

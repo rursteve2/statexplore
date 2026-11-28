@@ -388,7 +388,9 @@ def test_resume_refused_on_changed_data_and_coding():
     run = _compatible_partial(p.dataset)
     assert run.resume_reason(p.dataset) == ""
     ds = p.dataset
-    ds.raw.loc[ds.raw.index[0], "Y"] += 1.0          # same n, different data
+    r = ds.raw.copy()                                 # v1.4.0-alpha.1: values are immutable; install a modified copy
+    r.loc[r.index[0], "Y"] += 1.0                     # same n, different data
+    ds.raw = r
     ds.source.sha256 = "0" * 64
     assert "data signature differs" in run.resume_reason(ds)
     p, _ = _52d()
@@ -856,8 +858,11 @@ def _validation_record(run) -> dict:
 
 
 def _v136_record(run) -> dict:
-    """v1.3.6: a current validation record (with its execution ledger) of a current search."""
-    return dict(_validation_record(run), execution={"parts": [{"part": "holdout:fold1", "mode": "holdout",
+    """A current validation record (with its execution ledger and the current identity schema, as ValidationRunner
+    records it since v1.3.6) of a current search."""
+    from statexplore.core.identity import IDENTITY_SCHEMA
+
+    return dict(_validation_record(run), identity_schema=IDENTITY_SCHEMA, execution={"parts": [{"part": "holdout:fold1", "mode": "holdout",
                 "split": "holdout", "fold": 1, "b": None, "chunk": 1, "status": "scored", "committed": True}]})
 
 
