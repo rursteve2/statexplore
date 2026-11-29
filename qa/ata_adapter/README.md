@@ -1,0 +1,51 @@
+# StatExplore Application Testing Adapter v0.2.0 — executable pilot candidate
+
+**Accepted baseline:** 1.4.0-alpha.2, commit 1e6b38869cb3. Milestone 0 closed by explicit owner acceptance on 2026-11-29. This package does not change the accepted application. **Not a release acceptance certificate.** Production feature implementation remains gated by independently verified application pilot acceptance.
+
+## What is implemented
+
+- Eight fixed execution-only recipes using the accepted application's import, filter/derive, Analysis Builder, mixed and survey code, actual `RSession` and persistent `RWorker`. Each worker receives a case ID, a pinned synthetic input, and output/R runtime paths; no reference values or tolerances are passed. The separation is architectural, not an operating-system security sandbox. No analysis output is fabricated when R is missing.
+- Source-level controller, source and permanent-fixture archive hash gates, exact bundled R/runtime library file verification, fresh isolated worker process for each case, time limit, raw production result JSON, native R response, executed R code, prepared CSV, analysis provenance, original application messages, R capture of analysis-frame membership and available native fit row IDs, artifacts and checksums.
+- Independent semantic-table extractor and archived 25 frozen anchor comparisons (seven cases); log10 p for the first three cases is derived from reported positive raw p, not a separate application-reported field. Exact sample identity is compared with the previous independent roster (4,196 rows across eight cases).
+- Independent Python/SciPy draft supplemental comparisons for selected degrees of freedom, confidence intervals, point effect sizes, counts; and a separate draft default-scale Gaussian independence GEE mathematical oracle (OLS mean, cluster sandwich, naive covariance/QIC conditional on actual scale). Does not replace the 30 existing PF034C fixed-scale keys. Draft GEE mismatches require review, not silent tolerance relaxation.
+- Controller replay of raw returned evidence without executing returned scripts, exact manifest and planned case inventory; semantic comparator unit tests. Fresh source and frozen QA modes distinct. Neither is a completed acceptance gate until independently reviewed.
+- Proposed minimal opt-in frozen executable entry point (`developer/entrypoint.patch` plus worker module). Existing alpha.2 `--acceptance` is a fixed inventory; it cannot execute arbitrary adapter pilot cases. The original executable is not patched. A separately labeled QA build and verified provenance are required for frozen mode.
+
+## Pilot status
+
+| Case | Pilot | Archived anchors | Current execution status |
+|---|---|---:|---|
+| ATA-001 | Welch t-test, Control minus Simulation | 3 | Source setup/code generation checked; real R not run |
+| ATA-002 | Paired Post minus Pre | 3 | Same |
+| ATA-003 | Classical one-way ANOVA | 3 | Same |
+| ATA-004 | Pearson correlation | 4 | Same |
+| ATA-005 | Binary logistic, Event=1, Stress and age10 | 3 | Same |
+| ATA-006 | Gaussian nlme ML random intercept | 6 | Same |
+| ATA-007 | Complex survey mean, PSU/strata/weights | 3 | Same |
+| ATA-008 | Gaussian GEE independence | 30 dynamic | Source setup checked; original fixed-scale reference BLOCKED; default-scale supplementary proposal pending actual fit and review |
+
+The source inspection and compilation are not R model execution, not Windows acceptance, and not GUI testing. Actual recorded fit identity can still fail (e.g., a package exposes a different row-name representation); investigate and document the native identity mapping, do not substitute expected rosters or inferred row counts. The source path can select nlme via the existing API and uses a production finite recode for `age10=(Age-50)/10` on the canonical integer-age domain; these do not establish GUI reachability. More effect-size CI, post-hoc, warning, prediction, native covariance and full contract checks remain pending. The supplemental tolerances are provisional and explicitly separate from accepted PF keys. No prior reference bytes changed.
+
+## How to run (developer first; owner need not install Python)
+
+On Windows, use a preconfigured Python environment with accepted app dependencies (Python 3.11+, pandas, NumPy, SciPy, remaining dependencies as applicable). Use a fresh extraction of the accepted portable archive with its R and rlib directories unchanged. Do not install/download R packages. Run offline if practical. From this package:
+
+```
+python controller/adapter.py --source "PATH\statexplore-1.4.0-alpha.2-source.zip" --portable "PATH\StatExplore-1.4.0-alpha.2-portable.zip" --fixtures "PATH\StatExplore_Permanent_Fixtures_v0.16.0.zip" --rscript "PATH\StatExplore\R\bin\x64\Rscript.exe" --rlib "PATH\StatExplore\rlib" --out results
+```
+
+`Run_Source_Pilot.cmd` is an optional interactive source-run launcher for a machine with preinstalled Python dependencies. It does not install dependencies and is not a frozen application acceptance run. The source archive and fixture ZIP filenames can have browser-added suffixes; exact hashes are checked. The command deliberately returns nonzero (2) even if all archived anchors match because full pilot gates remain outstanding. Upload/retain the new `ATA_Pilot_*.zip` including failures; on preflight error retain console text. No fallback to older runs.
+
+For frozen QA, follow `developer/DEVELOPER_HANDOFF.md` and add `--worker-exe PATH\StatExplore.exe --worker-sha VERIFIED_NEW_QA_EXE_SHA256`. Keep source and original portable archive pins as baseline anchors. New QA executable identity and source-to-build provenance must be reviewed separately; a supplied executable hash alone does not prove equivalence. Worker and controller should run in separate processes. The standard source mode uses the supplied accepted R libraries; real installed/portable execution is separate.
+
+Independent review (same trusted controller, not code from returned ZIP):
+
+```
+python controller/review.py results/ATA_Pilot_....zip PATH/StatExplore_Permanent_Fixtures_v0.16.0.zip
+```
+
+Add the independently verified `--worker-sha` for frozen QA mode. Recomputes from raw evidence, does not execute returned R scripts. A successful source/QA pilot must not be conflated with production release acceptance or the independent permanent fixture runner.
+
+## Actual preparation verification
+
+See `evidence/source_setup.txt`, `evidence/reference_preflight.txt`, `evidence/unit_tests.txt`. Eight actual alpha.2 imports, parameter validations and builder code generations completed. Original 55 selected archived reference links checked against the pinned PF archive; 25 have frozen values, 30 dynamic. 15 controller unit tests passed; mocks are used for extraction and comparator negative controls only, never counted as application fits. No R executable available on this host. Windows and PyInstaller execution untested. The remaining planned 22 negative-control categories are NOT all covered; retain design Acceptance_Test_Plan and finish coverage before pilot acceptance. Source/fixture archives are not duplicated inside this small package.

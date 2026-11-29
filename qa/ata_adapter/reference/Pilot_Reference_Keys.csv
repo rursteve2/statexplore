@@ -1,0 +1,56 @@
+case_id,reference_member,reference_identity_json,reference_key,expected,atol,rtol,comparison_policy
+ATA-001,reference/expected_v011.csv,"{""case"":""welch_control_simulation"",""fixture"":""SX001"",""metric"":""statistic""}",statistic,-6.7706372427034784,9.9999999999999995e-08,9.9999999999999995e-08,numeric
+ATA-001,reference/expected_v011.csv,"{""case"":""welch_control_simulation"",""fixture"":""SX001"",""metric"":""p_value""}",p_value,1.5578452619256291e-10,0,9.9999999999999995e-08,positive_probability
+ATA-001,reference/expected_v011.csv,"{""case"":""welch_control_simulation"",""fixture"":""SX001"",""metric"":""log10_p""}",log10_p,-9.8074756822406375,9.9999999999999995e-08,0,log10_probability
+ATA-002,reference/expected_v011.csv,"{""case"":""paired_post_minus_pre"",""fixture"":""SX002"",""metric"":""statistic""}",statistic,8.1113391816749463,9.9999999999999995e-08,9.9999999999999995e-08,numeric
+ATA-002,reference/expected_v011.csv,"{""case"":""paired_post_minus_pre"",""fixture"":""SX002"",""metric"":""p_value""}",p_value,5.1094831529542174e-13,0,9.9999999999999995e-08,positive_probability
+ATA-002,reference/expected_v011.csv,"{""case"":""paired_post_minus_pre"",""fixture"":""SX002"",""metric"":""log10_p""}",log10_p,-12.291623028470443,9.9999999999999995e-08,0,log10_probability
+ATA-003,reference/expected_v011.csv,"{""case"":""anova_score"",""fixture"":""SX001"",""metric"":""statistic""}",statistic,20.309468358503192,9.9999999999999995e-08,9.9999999999999995e-08,numeric
+ATA-003,reference/expected_v011.csv,"{""case"":""anova_score"",""fixture"":""SX001"",""metric"":""p_value""}",p_value,5.4069611818748251e-09,0,9.9999999999999995e-08,positive_probability
+ATA-003,reference/expected_v011.csv,"{""case"":""anova_score"",""fixture"":""SX001"",""metric"":""log10_p""}",log10_p,-8.2670467483378349,9.9999999999999995e-08,0,log10_probability
+ATA-004,PF019_031/evidence/expected.csv,"{""campaign"":""PF023"",""key"":""pearson.1""}",pearson.1,0.24292043288672585,2.0000000000000001e-09,1.9999999999999999e-06,use archived contract
+ATA-004,PF019_031/evidence/expected.csv,"{""campaign"":""PF023"",""key"":""pearson.2""}",pearson.2,2.101460245248938e-05,0,1.9999999999999999e-06,use archived contract
+ATA-004,PF019_031/evidence/expected.csv,"{""campaign"":""PF023"",""key"":""pearson.3""}",pearson.3,0.13334779335050495,2.0000000000000001e-09,1.9999999999999999e-06,use archived contract
+ATA-004,PF019_031/evidence/expected.csv,"{""campaign"":""PF023"",""key"":""pearson.4""}",pearson.4,0.34662610312465975,2.0000000000000001e-09,1.9999999999999999e-06,use archived contract
+ATA-005,PF019_031/evidence/expected.csv,"{""campaign"":""PF024"",""key"":""binary.coef.1""}",binary.coef.1,-0.3017608151427188,2.0000000000000001e-09,1.9999999999999999e-06,use archived contract
+ATA-005,PF019_031/evidence/expected.csv,"{""campaign"":""PF024"",""key"":""binary.coef.2""}",binary.coef.2,0.34927679594367478,2.0000000000000001e-09,1.9999999999999999e-06,use archived contract
+ATA-005,PF019_031/evidence/expected.csv,"{""campaign"":""PF024"",""key"":""binary.coef.3""}",binary.coef.3,0.0874913858046385,2.0000000000000001e-09,1.9999999999999999e-06,use archived contract
+ATA-006,PF019_031/evidence/expected.csv,"{""campaign"":""PF025"",""key"":""ri.ml.coef.1""}",ri.ml.coef.1,20.077585527199123,0.00020000000000000001,0.00050000000000000001,use archived contract
+ATA-006,PF019_031/evidence/expected.csv,"{""campaign"":""PF025"",""key"":""ri.ml.coef.2""}",ri.ml.coef.2,0.97750206646470705,0.00020000000000000001,0.00050000000000000001,use archived contract
+ATA-006,PF019_031/evidence/expected.csv,"{""campaign"":""PF025"",""key"":""ri.ml.coef.3""}",ri.ml.coef.3,0.57577327611883145,0.00020000000000000001,0.00050000000000000001,use archived contract
+ATA-006,PF019_031/evidence/expected.csv,"{""campaign"":""PF025"",""key"":""ri.ml.random.1""}",ri.ml.random.1,7.3042236760567958,0.00020000000000000001,0.00050000000000000001,use archived contract
+ATA-006,PF019_031/evidence/expected.csv,"{""campaign"":""PF025"",""key"":""ri.ml.residual""}",ri.ml.residual,4.6748769567411763,0.00020000000000000001,0.00050000000000000001,use archived contract
+ATA-006,PF019_031/evidence/expected.csv,"{""campaign"":""PF025"",""key"":""ri.ml.ll""}",ri.ml.ll,-3467.0214367261669,0.00020000000000000001,0.00050000000000000001,use archived contract
+ATA-007,PF019_031/evidence/expected.csv,"{""campaign"":""PF019"",""key"":""design.df""}",design.df,9,0,0,use archived contract
+ATA-007,PF019_031/evidence/expected.csv,"{""campaign"":""PF019"",""key"":""mean.1""}",mean.1,5.6363548554102039,2.0000000000000001e-09,1.9999999999999999e-06,use archived contract
+ATA-007,PF019_031/evidence/expected.csv,"{""campaign"":""PF019"",""key"":""mean.2""}",mean.2,0.20006067981208722,2.0000000000000001e-09,1.9999999999999999e-06,use archived contract
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""score_zero.1""}",score_zero.1,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""score_zero.2""}",score_zero.2,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""score_zero.3""}",score_zero.3,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""robust_covariance.1""}",robust_covariance.1,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""robust_covariance.2""}",robust_covariance.2,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""robust_covariance.3""}",robust_covariance.3,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""robust_covariance.4""}",robust_covariance.4,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""robust_covariance.5""}",robust_covariance.5,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""robust_covariance.6""}",robust_covariance.6,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""robust_covariance.7""}",robust_covariance.7,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""robust_covariance.8""}",robust_covariance.8,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""robust_covariance.9""}",robust_covariance.9,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""coef.1""}",coef.1,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""coef.2""}",coef.2,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""coef.3""}",coef.3,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""QIC.1""}",QIC.1,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""QIC.2""}",QIC.2,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""QIC.3""}",QIC.3,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""QIC.4""}",QIC.4,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""initialized_scale.1""}",initialized_scale.1,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""initialized_scale.2""}",initialized_scale.2,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""independence_naive_covariance.1""}",independence_naive_covariance.1,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""independence_naive_covariance.2""}",independence_naive_covariance.2,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""independence_naive_covariance.3""}",independence_naive_covariance.3,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""independence_naive_covariance.4""}",independence_naive_covariance.4,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""independence_naive_covariance.5""}",independence_naive_covariance.5,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""independence_naive_covariance.6""}",independence_naive_covariance.6,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""independence_naive_covariance.7""}",independence_naive_covariance.7,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""independence_naive_covariance.8""}",independence_naive_covariance.8,,,,dynamic native-contract check; exact
+ATA-008,PF034C/reference/case_plan.csv,"{""campaign"":""PF034"",""case"":""gaussian_independence"",""key"":""independence_naive_covariance.9""}",independence_naive_covariance.9,,,,dynamic native-contract check; exact

@@ -1,0 +1,57 @@
+"""Build the self-contained owner kit: frozen controller (own Python runtime) + launcher + reviewed source.
+
+  python launcher/build_kit.py --qa-dir E:\\...\\StatExplore-1.4.0-alpha.2-QA-ATA --out E:\\sx_ata_work\\kitbuild
+
+The QA build is only hashed: QA_EXE_SHA256.txt (the exe) and QA_BUILD_SHA256SUMS.txt (every file of the QA build
+except R/ and rlib/, which the controller verifies against the accepted portable). It ships in the separate QA
+portable zip, never inside the kit. Output: <out>/StatExplore-1.4.0-alpha.2-QA-ATA-Pilot-Kit(.zip).
+"""
+import argparse, hashlib, shutil, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+KIT = 'StatExplore-1.4.0-alpha.2-QA-ATA-Pilot-Kit'
+
+
+def sha(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--qa-dir', type=Path, required=True)
+    ap.add_argument('--out', type=Path, required=True)
+    a = ap.parse_args()
+    out = a.out.resolve()
+    subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--distpath', str(out / 'dist'),
+                    '--workpath', str(out / 'work'), str(ROOT / 'launcher' / 'ata_controller.spec')], check=True)
+    kit = out / KIT
+    if kit.exists():
+        shutil.rmtree(kit)
+    kit.mkdir(parents=True)
+    shutil.copytree(out / 'dist' / 'ATA_Controller', kit / 'controller' / 'ATA_Controller')
+    for f in ('Run_ATA_Pilot.cmd', 'Run_ATA_Pilot.ps1'):
+        shutil.copy2(ROOT / 'launcher' / f, kit / f)
+    shutil.copy2(ROOT / 'launcher' / 'README_KIT.txt', kit / 'README.txt')
+    qa = a.qa_dir.resolve()
+    (kit / 'QA_EXE_SHA256.txt').write_bytes(f'{sha(qa / "StatExplore.exe")}  StatExplore.exe\n'.encode())
+    tree = sorted(p for p in qa.rglob('*') if p.is_file() and p.relative_to(qa).parts[0].casefold() not in ('r', 'rlib'))
+    (kit / 'QA_BUILD_SHA256SUMS.txt').write_bytes(''.join(
+        f'{sha(p)}  {p.relative_to(qa).as_posix()}\n' for p in tree).encode())
+    ign = shutil.ignore_patterns('__pycache__', '*.pyc')
+    for d in ('controller', 'reference', 'worker', 'tests', 'launcher', 'developer'):
+        shutil.copytree(ROOT / d, kit / 'adapter_source' / d, ignore=ign)
+    shutil.copy2(ROOT / 'README.md', kit / 'adapter_source' / 'README.md')
+    files = sorted(p for p in kit.rglob('*') if p.is_file())
+    (kit / 'KIT_SHA256SUMS.txt').write_bytes(''.join(
+        f'{sha(p)}  {p.relative_to(kit).as_posix()}\n' for p in files).encode())
+    z = shutil.make_archive(str(out / KIT), 'zip', root_dir=out, base_dir=KIT)
+    print('Kit:', z, sha(z))
+
+
+if __name__ == '__main__':
+    main()

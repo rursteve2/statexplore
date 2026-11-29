@@ -1,0 +1,86 @@
+"""Application Testing Adapter test seam (QA build only; adapter v0.2.1, qa/ata_adapter).
+
+The seam must run only on an explicit first argument `--ata-pilot`, accept only the eight fixed case IDs and the
+pinned canonical input bytes, offer no code/R injection option, and leave normal launch, --selftest and
+--acceptance unchanged.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from statexplore import __main__ as app_main
+from statexplore import ata_pilot
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_seam_module_is_the_reviewed_adapter_worker():
+    assert (ROOT / "src/statexplore/ata_pilot.py").read_bytes() == \
+        (ROOT / "qa/ata_adapter/worker/pilot_worker.py").read_bytes()
+
+
+def test_pyinstaller_spec_bundles_the_seam():
+    assert '"statexplore.ata_pilot"' in (ROOT / "packaging/statexplore.spec").read_text(encoding="utf-8")
+
+
+def test_dispatch_only_on_first_argument(monkeypatch):
+    seen = []
+    monkeypatch.setattr(ata_pilot, "main", lambda argv: seen.append(argv) or 7)
+    monkeypatch.setattr(sys, "argv", ["StatExplore.exe", "--ata-pilot", "--case", "ATA-001"])
+    assert app_main.main() == 7 and seen == [["--case", "ATA-001"]]
+
+
+@pytest.mark.parametrize("argv,expected", [
+    (["StatExplore.exe", "--selftest", "--ata-pilot"], "selftest"),
+    (["StatExplore.exe", "--acceptance", "--ata-pilot"], "acceptance"),
+    (["StatExplore.exe", "--selftest"], "selftest"),
+])
+def test_existing_modes_unchanged(monkeypatch, argv, expected):
+    calls = []
+    monkeypatch.setattr(ata_pilot, "main", lambda a: calls.append("ata") or 0)
+    monkeypatch.setattr(app_main, "selftest", lambda: calls.append("selftest") or 0)
+    import statexplore.acceptance as acc
+    monkeypatch.setattr(acc, "main", lambda a: calls.append("acceptance") or 0)
+    monkeypatch.setattr(sys, "argv", argv)
+    assert app_main.main() == 0 and calls == [expected]
+
+
+def test_only_fixed_options_and_cases(capsys):
+    with pytest.raises(SystemExit) as e:
+        ata_pilot.main(["--case", "ATA-009", "--dataset", "x", "--out", "y", "--rscript", "z", "--rlib", "w"])
+    assert e.value.code == 2
+    for extra in (["--code", "q()"], ["--expr", "1"], ["--script", "x.R"]):
+        with pytest.raises(SystemExit):
+            ata_pilot.main(["--case", "ATA-001", "--dataset", "x", "--out", "y", "--rscript", "z", "--rlib", "w",
+                            *extra])
+    assert ata_pilot.CASES == tuple(f"ATA-{i:03}" for i in range(1, 9))
+
+
+def test_noncanonical_input_refused_before_any_r(tmp_path):
+    data = tmp_path / "input.csv"
+    data.write_bytes(b"ID,Group,Score\n1,Control,1\n")
+    out = tmp_path / "out"
+    rc = ata_pilot.main(["--case", "ATA-001", "--dataset", str(data), "--out", str(out),
+                         "--rscript", str(tmp_path / "no_R.exe"), "--rlib", str(tmp_path)])
+    status = json.loads((out / "worker_status.json").read_text(encoding="utf-8"))
+    assert rc == 1 and status["status"] == "ERROR" and status["message"] == "fixture hash mismatch"
+    assert sorted(p.name for p in out.iterdir()) == ["worker_status.json"]
+
+
+def test_existing_output_directory_refused(tmp_path):
+    (tmp_path / "old.json").write_bytes(b"{}")
+    rc = ata_pilot.main(["--case", "ATA-001", "--dataset", "x", "--out", str(tmp_path), "--rscript", "z",
+                         "--rlib", "w"])
+    assert rc == 3 and sorted(p.name for p in tmp_path.iterdir()) == ["old.json"]  # no exception (windowed exe)
+
+
+def test_dataset_pins_match_the_adapter_case_map():
+    import csv
+    with (ROOT / "qa/ata_adapter/reference/Pilot_Case_Map.csv").open(newline="", encoding="utf-8") as f:
+        cases = {r["case_id"]: r["dataset_sha256"] for r in csv.DictReader(f)}
+    assert ata_pilot.DATASET_HASHES == cases
+    assert all(len(h) == 64 and int(h, 16) >= 0 for h in cases.values())  # SHA-256 hex digests

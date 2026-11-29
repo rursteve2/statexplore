@@ -1,0 +1,9 @@
+case_id,source_rows,expected_analysis_rows,excluded_rows,identity_columns,expected_distinct_participants,roster_sha256,scope
+ATA-001,300,200,100,ID,,f57faebd3060e0a6d42a91fbc8ebe207e2a263cbf5928ce2a1d48fbe23b463d7,input reference only; production fitted membership unverified
+ATA-002,120,120,0,ID,,eb71cca68e26958467c6a13a473c2fc2fc482eaa6f3853f884761245d71ada33,input reference only; production fitted membership unverified
+ATA-003,300,300,0,ID,,c558447837fd7c18f323b5a7c459ea2137c470c506e532325f95c60b5c43a179,input reference only; production fitted membership unverified
+ATA-004,300,300,0,ID,,c558447837fd7c18f323b5a7c459ea2137c470c506e532325f95c60b5c43a179,input reference only; production fitted membership unverified
+ATA-005,300,300,0,ID,,c558447837fd7c18f323b5a7c459ea2137c470c506e532325f95c60b5c43a179,input reference only; production fitted membership unverified
+ATA-006,1440,1440,0,ParticipantID;Time,288,fd7965d6598c890f7120212e75d616b4099b2026e3492709947783ba02699c6d,input reference only; production fitted membership unverified
+ATA-007,96,96,0,id,,c7f8b3b7d13427688a9b74308bd022f28541cd7d7e081aad152147efdd282339,input reference only; production fitted membership unverified
+ATA-008,1440,1440,0,ParticipantID;Time,288,fd7965d6598c890f7120212e75d616b4099b2026e3492709947783ba02699c6d,input reference only; production fitted membership unverified

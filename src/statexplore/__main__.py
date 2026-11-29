@@ -214,6 +214,10 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
 
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "--ata-pilot":
+        from .ata_pilot import main as ata_main
+
+        return ata_main(sys.argv[2:])
     if "--selftest" in sys.argv:
         return selftest()
     if "--acceptance" in sys.argv:          # v1.3.6: consolidated automated acceptance run (tests 55-61)

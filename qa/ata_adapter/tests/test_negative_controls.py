@@ -1,0 +1,404 @@
+"""Negative controls NC01-NC22 (reference/Acceptance_Test_Plan.md) for the A1 pilot harness.
+
+Most controls mutate a REAL returned pilot archive (not a mock) and require the trusted controller /
+independent review to reject it. Set:
+  ATA_EVIDENCE_ZIP   a source-mode ATA_Pilot_*.zip produced by controller/adapter.py
+  ATA_FIXTURES_ZIP   StatExplore_Permanent_Fixtures_v0.16.0.zip
+Optional end-to-end controls (NC11 crash/timeout, NC22 complete inventory on failure) also need
+  ATA_SOURCE_ZIP, ATA_PORTABLE_ZIP, ATA_PORTABLE_DIR (extracted accepted portable, ...\\StatExplore)
+Without the variables those tests are SKIPPED (never counted as passed).
+
+Not applicable to the A1 pilot (no such workflow in the eight cases; owned by later gates):
+  NC12 expected refusal (no refusal case), NC14 bootstrap/validation scope (A2), NC20 release coverage
+  eligibility (release gate), NC21 GUI display (A3).
+"""
+import ast, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, unittest, zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from controller.adapter import evaluate, readcsv, IDS  # noqa: E402
+from controller import review  # noqa: E402
+
+EVID = os.environ.get('ATA_EVIDENCE_ZIP')
+FIXT = os.environ.get('ATA_FIXTURES_ZIP')
+CASES = {c['case_id']: c for c in readcsv(ROOT / 'reference/Pilot_Case_Map.csv')}
+KEYS = readcsv(ROOT / 'reference/Pilot_Reference_Keys.csv')
+ROSTERS = readcsv(ROOT / 'reference/Pilot_Expected_Input_Rosters.csv')
+need_evidence = unittest.skipUnless(EVID and FIXT, 'ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set')
+
+
+def ev(case_dir, c, worker_sha=None):
+    return evaluate(c, case_dir, CASES[c], [r for r in ROSTERS if r['case_id'] == c],
+                    [k for k in KEYS if k['case_id'] == c], worker_sha)
+
+
+def jedit(path, fn):
+    d = json.loads(path.read_text(encoding='utf-8'))
+    fn(d)
+    path.write_text(json.dumps(d, indent=2), encoding='utf-8')
+
+
+def table(r, name):
+    return next(t for t in r['tables'] if t['name'] == name)
+
+
+def set_cell(r, name, col, value, row=0):
+    t = table(r, name)
+    t['rows'][row][t['columns'].index(col)] = value
+
+
+def rezip(src_dir, dest, manifest=True, extra=None):
+    """Re-pack an evidence tree; optionally recompute the manifest (an attacker can always do that)."""
+    src_dir = Path(src_dir)
+    if manifest:
+        fs = sorted(p for p in src_dir.rglob('*') if p.is_file() and p.name != 'RESULT_SHA256SUMS.txt')
+        (src_dir / 'RESULT_SHA256SUMS.txt').write_text(''.join(
+            f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(src_dir).as_posix()}\n' for p in fs),
+            encoding='utf-8')
+    with zipfile.ZipFile(dest, 'w') as z:
+        for p in sorted(src_dir.rglob('*')):
+            if p.is_file():
+                z.write(p, p.relative_to(src_dir).as_posix())
+        for name, data in (extra or {}).items():
+            if isinstance(data, zipfile.ZipInfo):
+                z.writestr(data, b'x')
+            else:
+                z.writestr(name, data)
+    return dest
+
+
+@need_evidence
+class EvidenceControls(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix='ata-nc-'))
+        self.root = self.tmp / 'run'
+        with zipfile.ZipFile(EVID) as z:
+            z.extractall(self.root)
+
+    def reset(self):
+        shutil.rmtree(self.root)
+        with zipfile.ZipFile(EVID) as z:
+            z.extractall(self.root)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def case(self, c):
+        return self.root / 'cases' / c
+
+    def rejected(self, c):
+        """evaluate must raise or return a non-pass status."""
+        try:
+            s, _ = ev(self.case(c), c)
+        except (ValueError, KeyError, TypeError, StopIteration) as e:
+            return str(e)
+        self.assertIn(s['status'], ('FAIL', 'REVIEW', 'BLOCKED'), s)
+        return s['status']
+
+    def audit_rejects(self, archive, reason):
+        """The review must reject for a stated reason (raise, or tag the claimed pass as not verified)."""
+        reasons = (reason,) if isinstance(reason, str) else reason
+        try:
+            out = review.audit(archive, Path(FIXT))
+        except (ValueError, KeyError, StopIteration) as e:
+            self.assertTrue(any(r in str(e) for r in reasons), str(e))
+            return str(e)
+        bad = [x for x in out['cases'] if 'not verified' in x.get('detail', '')]
+        self.assertTrue(bad, 'audit accepted tampered evidence: ' + json.dumps(out)[:400])
+        self.assertTrue(any(r in x['detail'] for x in bad for r in reasons), bad)
+        return bad
+
+    # --- baseline: the unmodified real evidence must evaluate exactly as claimed
+    def test_baseline_unmodified(self):
+        claimed = json.loads((self.root / 'summary.json').read_text())
+        for c in IDS:
+            s, _ = ev(self.case(c), c)
+            self.assertEqual(s, next(x for x in claimed if x['case_id'] == c))
+
+    def test_positive_control_audit_accepts_untampered_evidence(self):
+        # Without this, an over-strict review that rejects everything would pass every audit control below.
+        out = review.audit(Path(EVID), Path(FIXT))
+        claimed = json.loads((self.root / 'summary.json').read_text())
+        self.assertEqual(out['cases'], claimed)
+        self.assertEqual((out['anchor_checks'], out['anchor_passes']), (25, 25))
+        # re-packed by this test's own zip writer (no directory entries): still accepted
+        out2 = review.audit(rezip(self.root, self.tmp / 'same.zip', manifest=False), Path(FIXT))
+        self.assertEqual(out2['cases'], claimed)
+
+    def test_nc01_changed_coefficient_same_rows(self):
+        jedit(self.case('ATA-005') / 'raw/result.json',
+              lambda r: set_cell(r, 'Coefficients', 'B', table(r, 'Coefficients')['rows'][1][1] * 1.001, 1))
+        self.assertEqual(self.rejected('ATA-005'), 'FAIL')
+
+    def test_nc01_audit_recomputes_even_with_rebuilt_manifest(self):
+        jedit(self.case('ATA-005') / 'raw/result.json',
+              lambda r: set_cell(r, 'Coefficients', 'B', table(r, 'Coefficients')['rows'][1][1] * 1.001, 1))
+        self.audit_rejects(rezip(self.root, self.tmp / 'a.zip'), ('ATA-005', 'claimed anchor checks inconsistent'))
+
+    def test_nc02_zero_and_out_of_range_p(self):
+        for p in (0, 0.0, -1e-300, 1.5):
+            self.reset()
+            jedit(self.case('ATA-001') / 'raw/result.json', lambda r: set_cell(r, 'Welch t-test', 'p', p))
+            self.assertIn('invalid p', self.rejected('ATA-001'))
+
+    def test_nc02_pearson_p_zero(self):
+        jedit(self.case('ATA-004') / 'raw/result.json', lambda r: set_cell(r, 'Pearson correlation', 'p', 0.0))
+        self.assertEqual(self.rejected('ATA-004'), 'FAIL')
+
+    def test_nc03_exceptional_and_wrong_types(self):
+        for bad in ('NaN', '1.0', True, None, {'exceptional_number': 'nan'}, [1.0]):
+            self.reset()
+            jedit(self.case('ATA-001') / 'raw/result.json', lambda r: set_cell(r, 'Welch t-test', 't', bad))
+            self.assertIn('nonfinite/non-numeric', self.rejected('ATA-001'))
+
+    def test_nc04_missing_duplicate_table_and_row(self):
+        jedit(self.case('ATA-006') / 'raw/result.json',
+              lambda r: r['tables'].remove(table(r, 'Fixed effects')))
+        self.assertIn('missing or duplicate table', self.rejected('ATA-006'))
+        self.reset()
+        jedit(self.case('ATA-006') / 'raw/result.json', lambda r: r['tables'].append(table(r, 'Model fit')))
+        self.assertIn('missing or duplicate table', self.rejected('ATA-006'))
+        self.reset()
+        jedit(self.case('ATA-005') / 'raw/result.json',
+              lambda r: table(r, 'Coefficients')['rows'].append(list(table(r, 'Coefficients')['rows'][1])))
+        self.assertIn('nonunique selection', self.rejected('ATA-005'))
+
+    def test_nc05_swapped_term_labels(self):
+        def swap(r):
+            t = table(r, 'Coefficients'); i = t['columns'].index('term')
+            t['rows'][1][i], t['rows'][2][i] = t['rows'][2][i], t['rows'][1][i]
+        jedit(self.case('ATA-005') / 'raw/result.json', swap)
+        self.assertEqual(self.rejected('ATA-005'), 'FAIL')
+
+    def test_nc05_swapped_factor_direction(self):
+        def flip(r):
+            for col in ('t', 'difference', 'ci_low', 'ci_high'):
+                set_cell(r, 'Welch t-test', col, -table(r, 'Welch t-test')['rows'][0][table(r, 'Welch t-test')['columns'].index(col)])
+        jedit(self.case('ATA-001') / 'raw/result.json', flip)
+        self.assertEqual(self.rejected('ATA-001'), 'FAIL')
+
+    def test_nc05_capture_group_mapping(self):
+        jedit(self.case('ATA-001') / 'raw/capture.json', lambda d: d['group'].reverse())
+        self.assertIn('wrong factor mapping', self.rejected('ATA-001'))
+
+    def test_nc06_changed_data_same_size(self):
+        p = self.case('ATA-003') / 'input.csv'
+        lines = p.read_bytes().split(b'\n'); lines[5] = lines[5].replace(b'1', b'2', 1); p.write_bytes(b'\n'.join(lines))
+        self.assertIn('fixture identity mismatch', self.rejected('ATA-003'))
+
+    def test_nc06_changed_fit_input_same_size(self):
+        p = self.case('ATA-003') / 'raw/session/data.csv'
+        p.write_bytes(p.read_bytes().replace(b'1', b'2', 1))
+        self.assertIn('fit input CSV mismatch', self.rejected('ATA-003'))
+
+    def test_nc06_changed_membership_same_n(self):
+        def shift(d):
+            d['row_index'][0] = d['row_index'][0] + 100000
+        jedit(self.case('ATA-002') / 'raw/capture.json', shift)
+        self.assertIn('wrong analysis membership', self.rejected('ATA-002'))
+
+    def test_nc07_tamper_without_manifest(self):
+        jedit(self.case('ATA-004') / 'raw/result.json', lambda r: set_cell(r, 'Pearson correlation', 'r', 0.5))
+        self.audit_rejects(rezip(self.root, self.tmp / 'a.zip', manifest=False), 'tampered artifact')
+
+    def test_nc07_unlisted_extra_file(self):
+        z = rezip(self.root, self.tmp / 'a.zip', manifest=False, extra={'cases/ATA-001/raw/extra.json': b'{}'})
+        self.audit_rejects(z, 'manifest inventory mismatch')
+
+    def test_nc08_tamper_value_and_claims_consistently(self):
+        # Change the raw value, then rewrite checks.json / summary.json to agree; review recomputes.
+        jedit(self.case('ATA-007') / 'raw/result.json', lambda r: set_cell(r, 'Weighted means', 'mean', 6.0))
+        claims = json.loads((self.root / 'checks.json').read_text())
+        for x in claims:
+            if x['case_id'] == 'ATA-007' and x['reference_key'] == 'mean.1':
+                x['observed'] = '6.0'
+        (self.root / 'checks.json').write_text(json.dumps(claims, indent=2))
+        self.audit_rejects(rezip(self.root, self.tmp / 'a.zip'), ('ATA-007', 'claimed anchor checks inconsistent'))
+
+    def test_nc09_failed_case_never_falls_back(self):
+        # A case whose worker failed stays failed even if an older passing run exists elsewhere.
+        jedit(self.case('ATA-002') / 'raw/worker_status.json', lambda d: d.update(status='ERROR'))
+        self.assertIn('worker incomplete', self.rejected('ATA-002'))
+
+    def test_nc10_mode_and_runtime_provenance(self):
+        jedit(self.case('ATA-001') / 'raw/environment.json', lambda d: d.update(frozen=True, executable_sha256='0' * 64))
+        self.assertIn('worker mode/executable mismatch', self.rejected('ATA-001'))
+        self.reset()
+        jedit(self.case('ATA-001') / 'raw/environment.json', lambda d: d.update(app_version='1.3.6'))
+        self.assertIn('application version mismatch', self.rejected('ATA-001'))
+        self.reset()
+        jedit(self.case('ATA-001') / 'raw/result.json', lambda r: r['engine'].update(version='R version 4.5.0'))
+        self.assertIn('unexpected R runtime', self.rejected('ATA-001'))
+
+    def test_nc10_claimed_frozen_mode_without_executable(self):
+        jedit(self.root / 'run_manifest.json', lambda d: d.update(mode='FROZEN_QA_PILOT_UNACCEPTED_HOST'))
+        self.audit_rejects(rezip(self.root, self.tmp / 'a.zip'), 'run mode/worker mismatch')
+
+    def test_nc10_frozen_evidence_reviewed_as_wrong_executable(self):
+        with self.assertRaises(ValueError):
+            review.audit(Path(EVID), Path(FIXT), worker_sha='f' * 64, worker_tree_sha='e' * 64)
+
+    def test_nc11_missing_result_is_blocked_not_pass(self):
+        (self.case('ATA-006') / 'raw/result.json').unlink()
+        self.assertRaises(FileNotFoundError, ev, self.case('ATA-006'), 'ATA-006')
+
+    def test_nc13_warning_or_message_is_review(self):
+        jedit(self.case('ATA-002') / 'raw/result.json', lambda r: r.update(status='warning'))
+        self.assertEqual(self.rejected('ATA-002'), 'REVIEW')
+        self.reset()
+        jedit(self.case('ATA-002') / 'raw/result.json', lambda r: r['messages'].append('model is singular'))
+        self.assertEqual(self.rejected('ATA-002'), 'REVIEW')
+
+    def test_nc13_nonconverged_logistic(self):
+        jedit(self.case('ATA-005') / 'raw/capture.json', lambda d: d['native'].update(converged=False))
+        self.assertIn('convergence', self.rejected('ATA-005'))
+
+    def test_nc15_missing_displayed_metric(self):
+        def drop(r):
+            t = table(r, 'Model fit'); i = t['columns'].index('scale'); t['columns'].pop(i); [x.pop(i) for x in t['rows']]
+        jedit(self.case('ATA-008') / 'raw/result.json', drop)
+        self.assertIn('missing column Model fit.scale', self.rejected('ATA-008'))
+
+    def test_nc16_gee_never_passes_on_original_reference(self):
+        s, checks = ev(self.case('ATA-008'), 'ATA-008')
+        self.assertEqual((s['status'], checks), ('BLOCKED', []))
+
+    def test_nc16_gee_fixed_scale_or_other_corstr(self):
+        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(scale_fix=True))
+        self.assertIn('default estimated-scale', self.rejected('ATA-008'))
+
+    def test_nc16_gee_scale_mismatch_is_review(self):
+        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(scale=d['native']['scale'] * 1437 / 1440))
+        s, _ = ev(self.case('ATA-008'), 'ATA-008')
+        self.assertEqual(s['status'], 'REVIEW')
+
+    def test_nc18_unsafe_archive_entries(self):
+        for name in ('../evil.txt', '/abs.txt', 'cases\\x.txt', 'C:/x.txt', 'cases/./x', 'cases/x. ', 'RUN_MANIFEST.json',
+                     'cases/ATA-001/raw/nul', 'cases/con.txt', 'cases/COM1.json', 'cases/a\x01b'):
+            z = rezip(self.root, self.tmp / 'a.zip', manifest=False, extra={name: b'x'})
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                review.audit(z, Path(FIXT))
+        link = zipfile.ZipInfo('cases/link'); link.external_attr = (0o120777 << 16)
+        z = rezip(self.root, self.tmp / 'b.zip', manifest=False, extra={'cases/link': link})
+        with self.assertRaises(ValueError):
+            review.audit(z, Path(FIXT))
+
+    # --- Fable review findings (v0.2.1)
+    def test_string_or_bool_typed_native_values_refused(self):
+        for mutate, reason in [(lambda d: d['native'].update(scale=str(d['native']['scale'])), 'non-numeric observed value ATA-008.scale'),
+                               (lambda d: d['native']['qic'].update(QIC=str(d['native']['qic']['QIC'])), 'non-numeric observed value ATA-008.QIC'),
+                               (lambda d: d['native'].update(coef=[str(x) for x in d['native']['coef']]), 'non-numeric observed value ATA-008.coef'),
+                               (lambda d: d['native'].update(error=False), 'GEE did not converge')]:
+            self.reset()
+            jedit(self.case('ATA-008') / 'raw/capture.json', mutate)
+            self.assertIn(reason, self.rejected('ATA-008'))
+
+    def test_duplicate_json_keys_refused(self):
+        p = self.case('ATA-001') / 'raw/worker_status.json'
+        p.write_text('{"status": "ERROR", "status": "COMPLETED"}')
+        self.assertIn('duplicate JSON object key', self.rejected('ATA-001'))
+
+    def test_r_package_versions_pinned_to_accepted_lock(self):
+        jedit(self.case('ATA-008') / 'raw/result.json', lambda r: r['engine']['packages'].update(geepack='1.3.12'))
+        self.assertIn('R package geepack 1.3.12 differs', self.rejected('ATA-008'))
+        self.reset()
+        jedit(self.case('ATA-001') / 'raw/result.json', lambda r: r['engine']['packages'].update(notinlock='1.0'))
+        self.assertIn('R package notinlock', self.rejected('ATA-001'))
+
+    def test_worker_r_script_pinned(self):
+        jedit(self.case('ATA-003') / 'raw/environment.json', lambda d: d.update(worker_script_sha256='0' * 64))
+        self.assertIn('R worker script differs', self.rejected('ATA-003'))
+
+    def test_application_module_root(self):
+        run = json.loads((self.root / 'run_manifest.json').read_text())
+        s, _ = ev(self.case('ATA-001'), 'ATA-001')  # without a root: not checked
+        with self.assertRaises(ValueError):
+            evaluate('ATA-001', self.case('ATA-001'), CASES['ATA-001'], [r for r in ROSTERS if r['case_id'] == 'ATA-001'],
+                     [k for k in KEYS if k['case_id'] == 'ATA-001'], None, 'C:/elsewhere/src')
+        s2, _ = evaluate('ATA-001', self.case('ATA-001'), CASES['ATA-001'], [r for r in ROSTERS if r['case_id'] == 'ATA-001'],
+                         [k for k in KEYS if k['case_id'] == 'ATA-001'], None, run['worker_module_root'])
+        self.assertEqual(s, s2)
+
+    def test_nc22_omitted_case(self):
+        shutil.rmtree(self.case('ATA-004'))
+        jedit(self.root / 'summary.json', lambda d: d.remove(next(x for x in d if x['case_id'] == 'ATA-004')))
+        self.assertRaises(ValueError, review.audit, rezip(self.root, self.tmp / 'a.zip'), Path(FIXT))
+
+
+class ArchitectureControls(unittest.TestCase):
+    def test_nc19_worker_has_no_oracle_access(self):
+        src = (ROOT / 'worker/pilot_worker.py').read_text(encoding='utf-8')
+        mods = {n.module for n in ast.walk(ast.parse(src)) if isinstance(n, ast.ImportFrom)} | \
+               {a.name for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Import) for a in n.names}
+        self.assertFalse({m for m in mods if m and m.split('.')[0] in ('controller', 'reference', 'scipy')}, mods)
+        for k in KEYS:
+            if len(k['expected']) >= 8:  # significant digits of every non-trivial frozen anchor
+                self.assertNotIn(k['expected'][:10], src)
+        for name in ('Pilot_Reference_Keys', 'Pilot_Expected_Input_Rosters', 'supplemental', 'expected_v011'):
+            self.assertNotIn(name, src)
+
+    def test_nc19_worker_command_carries_no_reference_paths(self):
+        src = (ROOT / 'controller/adapter.py').read_text(encoding='utf-8')
+        cmd = re.search(r"cmd=\((.*?)\n", src).group(1)
+        self.assertEqual(sorted(set(re.findall(r"'--[a-z-]+'", cmd))),
+                         ["'--ata-pilot'", "'--case'", "'--dataset'", "'--out'", "'--rlib'", "'--rscript'"])
+
+    def test_nc17_worker_refuses_existing_output(self):
+        sys.path.insert(0, str(ROOT / 'worker'))
+        import pilot_worker
+        with tempfile.TemporaryDirectory() as td:
+            self.assertEqual(pilot_worker.main(['--case', 'ATA-001', '--dataset', td, '--out', td, '--rscript', td,
+                                                '--rlib', td]), 3)
+            self.assertEqual(os.listdir(td), [])
+
+    def test_nc17_worker_rejects_unknown_case(self):
+        sys.path.insert(0, str(ROOT / 'worker'))
+        import pilot_worker
+        with self.assertRaises(SystemExit):
+            pilot_worker.main(['--case', 'ATA-009', '--dataset', 'x', '--out', 'y', '--rscript', 'z', '--rlib', 'w'])
+
+
+E2E = all(os.environ.get(k) for k in ('ATA_SOURCE_ZIP', 'ATA_PORTABLE_ZIP', 'ATA_PORTABLE_DIR', 'ATA_FIXTURES_ZIP'))
+
+
+@unittest.skipUnless(E2E and os.name == 'nt', 'end-to-end controller controls need the pinned archives on Windows')
+class EndToEndControls(unittest.TestCase):
+    """NC11 + NC22: crashing / hanging worker executables are BLOCKED with logs, every planned case returned."""
+
+    def run_with_fake_worker(self, body, timeout):
+        with tempfile.TemporaryDirectory(prefix='ata-e2e-') as td:
+            (Path(td) / 'qa').mkdir()
+            fake = Path(td) / 'qa' / 'fake_worker.cmd'
+            fake.write_bytes(body.encode('ascii'))
+            shaval = hashlib.sha256(fake.read_bytes()).hexdigest()
+            tree = Path(td) / 'QA_BUILD_SHA256SUMS.txt'
+            tree.write_bytes(f'{shaval}  fake_worker.cmd\n'.encode())
+            base = Path(os.environ['ATA_PORTABLE_DIR'])
+            cmd = [sys.executable, str(ROOT / 'controller/adapter.py'), '--source', os.environ['ATA_SOURCE_ZIP'],
+                   '--portable', os.environ['ATA_PORTABLE_ZIP'], '--fixtures', os.environ['ATA_FIXTURES_ZIP'],
+                   '--rscript', str(base / 'R/bin/x64/Rscript.exe'), '--rlib', str(base / 'rlib'),
+                   '--out', str(Path(td) / 'out'), '--worker-exe', str(fake), '--worker-sha', shaval,
+                   '--worker-tree', str(tree), '--timeout', str(timeout)]
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+            self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+            run = next((Path(td) / 'out').glob('ATA_Pilot_*/'))
+            summary = json.loads((run / 'summary.json').read_text())
+            self.assertEqual([s['case_id'] for s in summary], IDS)
+            self.assertTrue(all(s['status'] == 'BLOCKED' for s in summary), summary)
+            for c in IDS:
+                self.assertTrue((run / 'cases' / c / 'worker.log').is_file())
+                self.assertTrue((run / 'cases' / c / 'review_error.txt').is_file())
+            return summary
+
+    def test_nc11_crash(self):
+        s = self.run_with_fake_worker('@echo off\r\necho simulated crash\r\nexit /b 3\r\n', 60)
+        self.assertTrue(all('worker exit 3' in x['detail'] for x in s))
+
+    def test_nc11_timeout(self):
+        s = self.run_with_fake_worker('@echo off\r\nping -n 30 127.0.0.1 >nul\r\n', 2)
+        self.assertTrue(all('worker timeout' in x['detail'] for x in s))
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

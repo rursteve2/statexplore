@@ -12,7 +12,7 @@ statistical code behind every result.
 **Current version: 1.4.0-alpha.2** (November 2026, internal corrective checkpoint, published as a GitHub
 *pre-release*) — [release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2) ·
 [release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2.md). It is **Milestone 0** of the combined v1.4.0 release: corrective
-work only, no new statistical methods, and not yet independently accepted. The last stable public release is
+work only, no new statistical methods; the owner formally accepted it and closed Milestone 0 on 2026-11-29. The last stable public release is
 [1.3.6](https://github.com/rursteve2/statexplore/releases/tag/v1.3.6) (the "latest" download link still points to it).
 1.4.0-alpha.2 closes the last finding of the independent alpha.1 acceptance: imported values can no longer be
 changed through an older pandas view (pandas 2.x without copy-on-write) while keeping their identity. It also adds a
@@ -27,6 +27,15 @@ build manifest and a tool that checks a source archive against the portable buil
   no fallback to another executable.
 
 Earlier highlights are listed below and in the release notes.
+
+**Separate QA build (not a new version): 1.4.0-alpha.2 QA-ATA** —
+[pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.1) ·
+[pilot evidence report](docs/ata-pilot-v0.2.1/ATA_PILOT_REPORT.md). An internal test build for the independent
+**Application Testing Adapter** pilot (adapter v0.2.1, in [`qa/ata_adapter`](qa/ata_adapter)): the accepted alpha.2
+program plus one opt-in test entry point, `StatExplore.exe --ata-pilot`, that runs only eight fixed statistical pilot
+cases on pinned synthetic data. Normal use, `--selftest` and `--acceptance` are unchanged; it is not a replacement for
+the accepted alpha.2 download. Its *QA-ATA-Pilot-Kit* runs the pilot on Windows with a bundled controller (no Python or
+R packages to install). Milestones A–D have not started: they wait for independent acceptance of the adapter pilot.
 
 **New in 1.1:** a *Measurement Review* that flags variables whose declared level looks wrong (for
 example ordered answer scales stored as "nominal"), a per-analysis **"treat as continuous"** option,
@@ -607,6 +616,11 @@ Release notes: [docs/RELEASE_NOTES_v1.4.0-alpha.2.md](docs/RELEASE_NOTES_v1.4.0-
 [1.3.0](docs/RELEASE_NOTES_v1.3.0.md), [1.2.0](docs/RELEASE_NOTES_v1.2.0.md),
 [1.1.0](docs/RELEASE_NOTES_v1.1.0.md).
 The discovery grammar is in [docs/formula-grammar.md](docs/formula-grammar.md).
+Application Testing Adapter pilot (QA build only): code in [qa/ata_adapter](qa/ata_adapter) (controller, execution-only
+worker = `src/statexplore/ata_pilot.py`, references, negative controls, launcher), evidence in
+[docs/ata-pilot-v0.2.1](docs/ata-pilot-v0.2.1/ATA_PILOT_REPORT.md). Run its unit and negative-control tests with
+`python -m unittest discover -s tests -v` from `qa/ata_adapter` (set `ATA_EVIDENCE_ZIP` / `ATA_FIXTURES_ZIP` to include
+the controls that mutate a real returned evidence archive).
 
 Building, testing, packaging and the architecture are described in
 **[docs/DEVELOPER.md](docs/DEVELOPER.md)**. The development plan and per-phase reviews are in
