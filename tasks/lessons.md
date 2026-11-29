@@ -181,3 +181,11 @@
 ## Measurements need a value (v1.4.0-alpha.1)
 - A ctypes Win32 call without argtypes/restype (64-bit HANDLE) failed silently and the kit recorded peak memory "None"
   as a measurement. Declare ctypes signatures; a measurement without a value must fail the coverage contract.
+
+## Freezing in place leaves older aliases writeable (v1.4.0-alpha.2, AUD140A1-01)
+- `arr.flags.writeable = False` affects only that array object: pandas-2 (copy-on-write off) item-cache Series made
+  during import and the writeable base under a block view still wrote into the "frozen" memory. Freeze a private deep
+  copy, and check the read-only flag along the whole `.base` chain. Test under every supported runtime (pandas 2.x
+  CoW off/on, 3.x), not just the bundled one.
+- In pandas 2, `df.copy()` clears the SOURCE frame's item cache: taking a snapshot with `d.raw.copy()` before the edit
+  hid the very alias under test. Build the oracle separately (re-import), and confirm red on the old code.

@@ -1,4 +1,4 @@
-# StatExplore 1.4.0-alpha.1 — consolidated acceptance kit (Milestone 0 corrective baseline)
+# StatExplore 1.4.0-alpha.2 — consolidated acceptance kit (Milestone 0 corrective checkpoint)
 
 One unattended run covers the automatable part of owner tests 55–61, the owner's R diagnostic (NUM/ID/SEL/SUM) on the
 verifier this build generates, and the realized analysis-view identity case (AUD136-01). Run it once and upload one ZIP.
@@ -7,14 +7,14 @@ This kit belongs to ONE build: `expected_build.json` names its version, build co
 
 ## Run
 
-1. Extract `StatExplore-1.4.0-alpha.1-portable.zip` into its own folder (the portable application is the primary
+1. Extract `StatExplore-1.4.0-alpha.2-portable.zip` into its own folder (the portable application is the primary
    acceptance target; no installation is needed).
 2. Extract this kit anywhere (paths with spaces or non-ASCII letters are fine).
 3. Double-click **`Run_Acceptance.cmd`** and select `StatExplore.exe` inside the extracted portable folder, or run
    `Run_Acceptance.cmd "D:\path\StatExplore.exe"`. Add `-Quick` for 3 instead of 20 51C bootstrap draws (labelled as
    NOT a full release acceptance).
 4. Wait (about 15 minutes on the developer's 4-core machine; quick about 8). Progress: `results\acceptance_live_*.log`.
-5. Upload `results\StatExplore_v1.4.0-alpha.1_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
+5. Upload `results\StatExplore_v1.4.0-alpha.2_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
 
 The launcher runs exactly the executable you give it: an invalid path is an error (exit 2), never a fallback to an
 installed or other copy; an executable whose SHA-256 is not the one in `expected_build.json` is refused (exit 3); a
@@ -31,7 +31,7 @@ The run uses the R that ships with StatExplore. It installs nothing, needs no ne
   and observed SHA-256 in `fixture_preflight.json`. The run works on hashed copies in a private folder; the files in
   `fixtures\` are never changed.
 - **Coverage is predeclared.** Every check has a stable id (`case`, `check_id`) in a versioned inventory
-  (`SX-ACC-1.4.0a1-1`, 170 mandatory checks + 6 measurements). Exit 0 only when every requested case ran to completion
+  (`SX-ACC-1.4.0a2-1`, 173 mandatory checks + 6 measurements). Exit 0 only when every requested case ran to completion
   and every mandatory check id was recorded exactly once and passed, with no unexpected or duplicate check. A silent
   case, a missing / duplicate / unexpected check, an unknown or empty `--only`, a crash, FAIL or BLOCKED all give exit 1.
 - **Negative controls name their reason.** A tamper counts as rejected only when the generated script exits nonzero AND
@@ -61,7 +61,7 @@ logic without R; **script-R** a script exported by the application, run in a fre
 | Case | Objective | Automated here |
 |---|---|---|
 | D | Owner R diagnostic | NUM-01..09, ID-01, SEL-01..03, 17 extra controls, SUM-01..07 (each tamper must fail its named check), syntax-error control |
-| I | Realized analysis-view identity (AUD136-01) | same nominal holdout / different realized mask in both orders, worker reuse / reload / generation, failed read / prepare, provenance binding, reimport, filter / derived / coding / row-order changes, enforced raw immutability, save / reopen, schema-3 records unverified; real-R t on views a, b, a vs t.test on the exact worker CSV (10.2 / 10.8 / 10.2, sample ids) |
+| I | Realized analysis-view identity (AUD136-01) | same nominal holdout / different realized mask in both orders, worker reuse / reload / generation, failed read / prepare, provenance binding, reimport, filter / derived / coding / row-order changes, enforced raw immutability incl. no writeable alias of the installed values (AUD140A1-01: the import-cached column array, an array of the frame handed in, read-only base chain), save / reopen, schema-3 records unverified; real-R t on views a, b, a vs t.test on the exact worker CSV (10.2 / 10.8 / 10.2, sample ids) |
 | 55 | Extreme tails, bootstrap, reproduction, exact identity (AUD136-02) | 55L log10 p vs lm+pf oracle, ranking, AMD validation export → fresh Rscript, 3 field tampers, consistent leading-zero relabel / merge / one-field / missing / duplicate / extra manifest rows (named exact-identity failures), syntax-error control, partial replay; 51C tails, separate whole-model / joint families with their own denominators vs an independent log-domain adjustment, bootstrap #17 in 20/20, reproduction, cluster and within-cluster relabels |
 | 56 | 48D GEE and QIC | geepack oracle vs owner QIC, fitted working correlation per structure (both orders), QIC/QICu/CIC, no AIC, transfer, same-view cache reuse |
 | 57 | 52D refusal, linked new search, save / restart / resume | fit-rules-3 refusal, unverified legacy identity, restart 5/15 → save → reopen → resume → 15/15, original unchanged; workbook sheet A vs B |
@@ -72,6 +72,6 @@ logic without R; **script-R** a script exported by the application, run in a fre
 
 ## Still manual
 
-See `manual_acceptance_v1.4.0-alpha.1.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
+See `manual_acceptance_v1.4.0-alpha.2.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
 new export folder message, responsiveness during the 100k search). Owner-approved deferrals stay open (not PASS):
 clean-machine offline installation, installer upgrade provenance, physical display scaling.

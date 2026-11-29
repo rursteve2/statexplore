@@ -216,6 +216,33 @@ def case_identity(ctx) -> None:
     # (a live column view existed), the identity follows the new values - never a stale identity
     ctx.check("I.raw.inplace_refused", "in-place edit of imported values is refused, or re-identified (never stale)",
               True, (refused and still) or (not refused and not still), evidence=f"refused={refused}")
+    # AUD140A1-01 (alpha.2): no writeable alias of the installed values - not the column Series cached at import (the
+    # auditor's path), not an array of the frame handed to the Dataset; every buffer read-only along its base chain
+    from ..core import identity as _ident
+    from ..core.dataset import Dataset
+
+    m, ref = mk(1), mk(1)
+    m_id = content_id(m)
+    try:
+        m.raw["score"].to_numpy()[0] = 99
+        alias_refused = False
+    except ValueError:
+        alias_refused = True
+    ctx.check("I.raw.alias_refused", "write through the imported column's numpy array is refused; values and "
+              "identity unchanged", (True, True, True),
+              (alias_refused, m.raw.equals(ref.raw), content_id(m) == m_id))
+    bufs = _ident._numpy_buffers(_ident._storage(m.raw))
+    ctx.check("I.raw.buffers_read_only", "every numpy buffer of the installed frame is read-only along its base chain",
+              True, bool(bufs) and all(_ident._read_only(x) for x in bufs), evidence=f"buffers={len(bufs)}")
+    handed = ref.raw.copy(deep=True)
+    pre_alias = handed["score"].to_numpy()
+    inst = Dataset(handed, list(ref.variables.values()), ref.source)
+    inst_id = content_id(inst)
+    if pre_alias.flags.writeable:
+        pre_alias[0] = 99
+    handed.iloc[1, 0] = 98
+    ctx.check("I.raw.alias_before_install", "edits through the frame handed to a Dataset (and an array taken before) "
+              "never reach the installed values", (True, True), (inst.raw.equals(ref.raw), content_id(inst) == inst_id))
     # worker reuse with a controlled worker: reuse only for the same realized view
     w = _CtlWorker()
     s = RSession(w, ctx.dir("ctl"))

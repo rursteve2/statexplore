@@ -54,9 +54,10 @@ def main(app: Path, fixtures: Path, out: Path) -> Path:
     src = ROOT / "packaging" / "acceptance_kit"
     for f in ("README.md", "Run_Acceptance.cmd", "Run_Acceptance.ps1", "fixtures_SHA256SUMS.txt"):
         shutil.copy2(src / f, kit / f)
-    man = ROOT / "docs" / "v1.4.0-alpha.1" / "manual_acceptance_v1.4.0-alpha.1.md"
-    if man.is_file():
-        shutil.copy2(man, kit / man.name)
+    man = ROOT / "docs" / f"v{__version__}" / f"manual_acceptance_v{__version__}.md"
+    if not man.is_file():
+        raise SystemExit(f"{man}: the manual acceptance guide of this version is missing")
+    shutil.copy2(man, kit / man.name)
     (kit / "expected_build.json").write_text(json.dumps({
         "version": __version__, "build": build, "build_text": f"{__version__} ({text})", "exe_sha256": sha(exe),
         "contract": CONTRACT_VERSION}, indent=1), encoding="utf-8")

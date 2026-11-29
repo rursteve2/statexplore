@@ -665,3 +665,32 @@ Work/evidence `E:\sx_v140_work` (handoff\ = extracted master package, all 12 + 9
   (PYTHONPATH leak), rerun.
 - Open: owner acceptance; adapter pilot; PDS-24–28 / gates reconciliation; deferrals (clean install, installer upgrade,
   physical DPI).
+
+---
+
+# v1.4.0-alpha.2 = Milestone 0 corrective checkpoint (AUD140A1-01 + provenance; started 2026-11-29)
+
+Input: owner follow-up 2026-11-29 (`E:\Downloads\StatExplore_alpha1_Developer_Followup_Instructions.md`, consolidated
+acceptance report, independent identity compatibility probe). alpha.1 independently accepted for 170/170 + 7/7 manual
+groups; HOLD on AUD140A1-01 + provenance reconciliation. Scope: no feature work, no expansion. Baseline: tag
+v1.4.0-alpha.1 = 5954deb (source zip ab566940… = auditor candidate); clean worktree `E:\sx_v140a1_base`. Work dir
+`E:\sx_v140a2_work` (venv_pd22 = pandas 2.2.3 / numpy 2.3.5, venv_pd23 = pandas 2.3.3; probe.bat, tp.bat, tpn.bat).
+
+## Design decisions (v1.4.0-alpha.2)
+| # | Decision | Finding |
+|---|---|---|
+| P1 | Root-cause correction, NOT a narrower pandas range: `freeze` installs a private deep copy with read-only owned buffers (no alias predating the freeze: pandas-2 item-cache Series, writeable base under a block view); digest cache requires the whole `.base` chain read-only | AUD140A1-01 |
+| P2 | Regression matrix (tests/test_v140a2.py): 17 access paths × CSV + typed storage × CoW off/on; run on pandas 2.2.3, 2.3.3, 3.1.1; oracle = separately built dataset (never `d.raw.copy()`: clears pandas-2 item cache) | AUD140A1-01 |
+| P3 | Kit contract SX-ACC-1.4.0a2-1: +3 case-I checks (alias refused, buffers read-only along base chain, alias before install) = 173 | AUD140A1-01 on bundled runtime |
+| P4 | `_build.json` (full commit, clean incl. untracked build inputs, src tree digest, runtime versions) + `tools/sx_provenance.py`; release tag = build commit (no source/build gap); alpha.1 chain reconciled by the tool | provenance |
+| P5 | Manual guide alpha.2: Help ▸ About corrected (title bar / status bar / _build.json); retest P + 57, reuse H/55/59/60/61 with reasons | nonblocking 1 |
+| P6 | Nonblocking 2 (CSV log-domain p for underflow) and 3 (consent wording) deferred to the feature release proposal (no scope expansion) | nonblocking 2/3 |
+
+## Plan
+- [x] G0 red: auditor probe verbatim on alpha.1 src (pandas 2.2.3 red, 3.1.1 green); root cause diagnosed
+- [x] G1 fix + test_v140a2 (red alpha.1: 38 fail pd2.2.3 / 38 pd2.3.3 / 3 pd3.1.1; green 325/325, 163+162 skip on 3.1.1)
+- [x] G1 provenance tool + build manifest; alpha.1 reconciled (logs\provenance_alpha1.txt)
+- [ ] G2 Fable independent review of the diff; apply findings
+- [ ] G3 commit; full suite on pandas 3.1.1 (bundled) AND on pandas 2.2.3; non-R subset on 2.3.3
+- [ ] G4 clean build from the tagged commit, portable self-test, kit full run (173), provenance verify, benchmark 61
+- [ ] G5 docs/v1.4.0-alpha.2 (evidence report, register, release notes), README, pre-release

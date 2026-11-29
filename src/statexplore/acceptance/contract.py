@@ -1,5 +1,5 @@
 """The acceptance contract (v1.4.0-alpha.1, AUD136-03 / AUD136-04): versioned and PREDECLARED, never derived from what a
-run happened to record.
+run happened to record. alpha.2 (SX-ACC-1.4.0a2-1) adds three AUD140A1-01 checks to case I (173 checks).
 
 - `PINNED_FIXTURES`: the release pin of the official fixture set (names and SHA-256). It is part of this package, so
   the digests cannot be replaced together with the fixtures they protect.
@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-CONTRACT_VERSION = "SX-ACC-1.4.0a1-1"
+CONTRACT_VERSION = "SX-ACC-1.4.0a2-1"
 FIXTURE_SET = "StatExplore acceptance fixtures 2026-11-28 (10 files; v1.3.6 kit, unchanged)"
 
 PINNED_FIXTURES: dict[str, str] = {
@@ -39,6 +39,7 @@ INVENTORY: dict[str, list[str]] = {
     "D": ["D.diag.ran"] + [f"D.{t}" for t in _DIAG] + [f"D.SUM-0{i}" for i in range(1, 8)] + ["D.SUM-CTL"],
     "I": ["I.control.precondition", "I.view.differs.ab", "I.view.differs.ba", "I.prepare.differs",
           "I.view.same.repeat_reimport", "I.view.changes", "I.view.row_order", "I.raw.inplace_refused",
+          "I.raw.alias_refused", "I.raw.buffers_read_only", "I.raw.alias_before_install",
           "I.worker.reuse_and_reload", "I.worker.generation", "I.provenance.bound", "I.worker.failed_read",
           "I.worker.failed_prepare", "I.project.reopen", "I.schema.legacy3", "I.realR.t.a", "I.realR.t.b",
           "I.realR.t.a_again", "I.realR.sample_ids", "I.realR.means"],

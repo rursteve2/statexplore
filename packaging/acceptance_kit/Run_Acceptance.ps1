@@ -1,4 +1,4 @@
-# StatExplore consolidated acceptance launcher (v1.4.0-alpha.1, AUD136-03).
+# StatExplore consolidated acceptance launcher (v1.4.0-alpha.2, AUD136-03).
 # - Runs EXACTLY the executable given (or picked in the dialog): an invalid path is an error, never a fallback to an
 #   installed or other copy.
 # - Refuses an executable whose SHA-256 is not the one this kit was built for (expected_build.json), so a result

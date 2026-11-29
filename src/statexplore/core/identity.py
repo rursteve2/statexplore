@@ -26,13 +26,21 @@ permutation, a stale or injected mask) get different identities. Schema-3 identi
 a memo, so they cannot be proven to describe the realized view: schema-3 records are treated like every older record
 (viewable, not reused, resumed, rebuilt or reproduced).
 
-The raw frame of a Dataset is immutable, and this is ENFORCED, not assumed (AUD136-01): `freeze` makes every numpy
-buffer of the frame read-only when it is installed in a Dataset (an in-place write raises - unless pandas copy-on-write
-first copies the block because a column view is alive; then the storage object changes), and the value digest cache
-is guarded by the identity of every storage object of the frame (blocks and the inner arrays of extension arrays, e.g.
-Arrow text) plus their read-only flags. Any edit that pandas performs by replacing storage changes the guard, and the
-digest is recomputed; a frame with a writeable buffer is never cached. So the digest is computed once per imported
-revision, not per candidate or refresh, and never describes values that are no longer there.
+The raw frame of a Dataset is immutable, and this is ENFORCED, not assumed (AUD136-01): `freeze` installs a private
+deep copy of the frame and makes every numpy buffer of the copy read-only when it is installed in a Dataset (an in-place
+write raises - unless pandas copy-on-write first copies the block because a column view is alive; then the storage
+object changes). The copy matters (AUD140A1-01): with pandas 2.x and copy-on-write off, the imported frame already held
+writeable aliases of its buffers (Series in its item cache, a writeable base array under a block view), and setting
+the flag on the block view left those aliases writeable. Views made from the frozen copy are read-only. The value digest
+cache is guarded by the identity of every storage object of the frame (blocks and the inner arrays of extension arrays,
+e.g. Arrow text, and the index / column label arrays) plus the read-only flags of each numpy buffer AND of every
+array it is a view of; a storage kind whose buffers are not known (e.g. sparse) is never cached. Any edit that pandas
+performs by replacing storage changes the guard, and the digest is recomputed; a frame with a writeable buffer is
+never cached. So the digest is computed once per imported revision, not per candidate or refresh, and never describes
+values that are no longer there.
+pandas 2.x only: some pandas I/O and joins (`to_csv`, `merge`, `concat(axis=1)`, `memory_usage(deep=True)`) need a
+writeable object buffer and raise on a frozen python-string column; use `analysis_frame()` or a copy for those (all
+production code does).
 """
 from __future__ import annotations
 
@@ -164,17 +172,40 @@ def _column_bytes(col: pd.Series, h: "hashlib._Hash") -> str:
     return kind
 
 
+class _Unrecognised:
+    """Placeholder in a storage list for an extension array whose value buffers are not known (e.g. SparseArray,
+    IntervalArray): such a frame cannot be proven frozen, so its digest is never cached (fail closed, review F2)."""
+
+    __slots__ = ()
+
+
+_UNRECOGNISED = _Unrecognised()
+_EA_BUFFERS = ("_ndarray", "_data", "_mask", "_pa_array")
+
+
+def _axis_storage(ax: pd.Index) -> list[Any]:
+    """An axis and, unless it is a RangeIndex (no buffer; reading `_data` would materialize one), its value array."""
+    out: list[Any] = [ax]
+    if not isinstance(ax, pd.RangeIndex):
+        data = getattr(ax, "_data", None)
+        if data is not None:
+            out.append(data)
+            out.extend(getattr(data, a) for a in _EA_BUFFERS if getattr(data, a, None) is not None)
+    return out
+
+
 def _storage(raw: pd.DataFrame) -> list[Any]:
-    """Every object that holds values of `raw`: the index, each block's values and the inner arrays of extension
-    arrays (numpy data / mask, Arrow chunked array). Compared by identity (`is`), never by address alone."""
-    out: list[Any] = [raw.index]
+    """Every object that holds values of `raw`: the index and column labels (and their arrays), each block's values
+    and the inner arrays of extension arrays (numpy data / mask, Arrow chunked array). Compared by identity (`is`),
+    never by address alone. An extension array with none of the known buffers adds `_UNRECOGNISED`."""
+    out: list[Any] = _axis_storage(raw.index) + _axis_storage(raw.columns)
     for blk in raw._mgr.blocks:
         v = blk.values
         out.append(v)
-        for attr in ("_ndarray", "_data", "_mask", "_pa_array"):
-            inner = getattr(v, attr, None)
-            if inner is not None:
-                out.append(inner)
+        if isinstance(v, np.ndarray):
+            continue
+        inner = [getattr(v, a) for a in _EA_BUFFERS if getattr(v, a, None) is not None]
+        out.extend(inner if inner else [_UNRECOGNISED])
     return out
 
 
@@ -183,19 +214,33 @@ def _numpy_buffers(objs: list[Any]) -> list[np.ndarray]:
 
 
 def freeze(raw: pd.DataFrame) -> pd.DataFrame:
-    """Make every numpy buffer of `raw` read-only (AUD136-01): an in-place edit raises instead of silently changing the
-    values behind a cached identity. Arrow storage is immutable already (an edit replaces the array object)."""
-    for a in _numpy_buffers(_storage(raw)):
+    """A frozen private copy of `raw` (AUD136-01, AUD140A1-01): its numpy buffers - values, index and column labels -
+    are owned by the copy and read-only, so an in-place edit raises instead of silently changing the values behind a
+    cached identity, and no writeable alias made before freezing (a cached column Series, a base array, the index of
+    the frame handed in) shares them. Arrow storage is immutable already (an edit replaces the array object)."""
+    out = raw.copy(deep=True)
+    out.index = out.index.copy(deep=True)       # DataFrame.copy(deep=True) shares the axes' arrays (views)
+    out.columns = out.columns.copy(deep=True)
+    for a in _numpy_buffers(_storage(out)):
         a.flags.writeable = False
-    return raw
+    return out
 
 
 def _guard(raw: pd.DataFrame) -> tuple:
     return (raw.shape, tuple(map(str, raw.columns)), tuple(str(d) for d in raw.dtypes))
 
 
+def _read_only(a: Any) -> bool:
+    """`a` and every numpy array it is a view of are read-only (a writeable base can change a read-only view)."""
+    while isinstance(a, np.ndarray):
+        if a.flags.writeable:
+            return False
+        a = a.base
+    return True
+
+
 def _frozen(objs: list[Any]) -> bool:
-    return all(not a.flags.writeable for a in _numpy_buffers(objs))
+    return not any(o is _UNRECOGNISED for o in objs) and all(_read_only(a) for a in _numpy_buffers(objs))
 
 
 _VALUES: dict[int, tuple[weakref.ref, tuple, list[Any], str]] = {}
