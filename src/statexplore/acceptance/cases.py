@@ -821,6 +821,9 @@ def case_60(ctx) -> None:
 # ---- 61 ---------------------------------------------------------------------------------------------------------------
 
 def _peak_rss_mb() -> float | None:
+    """Peak working set of this (application) process in MB; R worker processes are separate and not included.
+    K32GetProcessMemoryInfo with declared argument types (without them the 64-bit handle is truncated and the call
+    fails silently)."""
     try:
         import ctypes
         from ctypes import wintypes
@@ -831,12 +834,16 @@ def _peak_rss_mb() -> float | None:
                         ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
                         ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
                         ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.GetCurrentProcess.restype = wintypes.HANDLE
+        f = k.K32GetProcessMemoryInfo
+        f.argtypes = [wintypes.HANDLE, ctypes.POINTER(PMC), wintypes.DWORD]
+        f.restype = wintypes.BOOL
         c = PMC()
         c.cb = ctypes.sizeof(PMC)
-        h = ctypes.windll.kernel32.GetCurrentProcess()
-        if ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(c), c.cb):
+        if f(k.GetCurrentProcess(), ctypes.byref(c), c.cb):
             return round(c.PeakWorkingSetSize / 2 ** 20, 1)
-    except Exception:  # noqa: BLE001 - not Windows: no measurement
+    except Exception:  # noqa: BLE001 - not Windows: no value (the contract then fails the measurement)
         return None
     return None
 
@@ -874,7 +881,8 @@ def case_61(ctx) -> None:
     run = _search(d, **s)
     wall = time.perf_counter() - t3
     ctx.measure("61.search_wall_s", "54B search wall time (15 lmer fits on 100k rows, 4 workers)", round(wall, 1), "s")
-    ctx.measure("61.peak_memory_mb", "peak working set of the application process", _peak_rss_mb(), "MB")
+    ctx.measure("61.peak_memory_mb", "peak working set of the application process (R workers not included)",
+                _peak_rss_mb(), "MB")
     tf = engine.tests_frame(run, interpret=False)
     ctx.check("61.counts", "54B: 15 candidates fitted on 100,000 rows, 2 BH-significant", (15, True, 2),
               (len(run.rows), all(int(r.get("n") or 0) == 100_000 for r in run.rows if r.get("status") in ("ok", "warning")),

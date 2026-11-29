@@ -136,6 +136,10 @@ def verify(requested: list[str], rows: list[dict[str, Any]], measures: list[dict
         mmiss = sorted(mwant - set(mgot))
         if mmiss:
             errs.append("measurement(s) not recorded: " + ", ".join(f"{c}/{k}" for c, k in mmiss))
+        empty = sorted((m.get("case"), m.get("id")) for m in measures if m.get("value") is None
+                       or (isinstance(m.get("value"), float) and m["value"] != m["value"]))
+        if empty:
+            errs.append("measurement(s) recorded without a value: " + ", ".join(f"{c}/{k}" for c, k in empty))
         mextra = sorted(k for k, n in mgot.items() if k not in mwant or n > 1)
         if mextra:
             errs.append("unexpected or repeated measurement(s): " + ", ".join(f"{c}/{k}" for c, k in mextra))

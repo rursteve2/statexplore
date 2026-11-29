@@ -655,6 +655,16 @@ def test_aud136_03_measurements_and_main_exit_codes(tmp_path):
         ctx.measure("55.wall_s", "wall", 1.5, "s")
     z, v, _ = _ctl_run(tmp_path, [("D", _d), ("55", timed)], measures={"55": ["55.wall_s"]})
     assert v["overall"] == "PASS"
+
+    def empty(ctx):
+        _two(ctx)
+        ctx.measure("55.wall_s", "wall", None, "s")         # recorded, but no value: not evidence
+    z2, v2, _ = _ctl_run(tmp_path, [("D", _d), ("55", empty)], measures={"55": ["55.wall_s"]})
+    assert v2["overall"] == "FAIL" and any("without a value" in e for e in v2["coverage_errors"])
+    if sys.platform == "win32":
+        from statexplore.acceptance.cases import _peak_rss_mb
+
+        assert (_peak_rss_mb() or 0) > 1          # v1.4.0-alpha.1 build 7ce53f4 recorded None
     with patch.object(A, "run", return_value=(z, {"overall": "FAIL", "mode": "full"})):
         assert A.main(["x", "--acceptance"]) == 1
     with patch.object(A, "run", return_value=(z, {"overall": "PASS", "mode": "full"})):
