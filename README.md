@@ -598,7 +598,7 @@ traceability, test evidence, limitations): **[docs/spec-compliance-v1.3.md](docs
 [1.3.3](docs/v1.3.3/evidence_report_v1.3.3.md), [1.3.4](docs/v1.3.4/evidence_report_v1.3.4.md),
 [1.3.5](docs/v1.3.5/evidence_report_v1.3.5.md), [1.3.6](docs/v1.3.6/evidence_report_v1.3.6.md),
 [1.4.0-alpha.1](docs/v1.4.0-alpha.1/evidence_report_v1.4.0-alpha.1.md),
-[1.4.0-alpha.2](docs/v1.4.0-alpha.2/) (defect register,
+[1.4.0-alpha.2](docs/v1.4.0-alpha.2/evidence_report_v1.4.0-alpha.2.md) (defect register,
 traceability with exact test ids, benchmark, acceptance guide in the same folder).
 Release notes: [docs/RELEASE_NOTES_v1.4.0-alpha.2.md](docs/RELEASE_NOTES_v1.4.0-alpha.2.md),
 [1.4.0-alpha.1](docs/RELEASE_NOTES_v1.4.0-alpha.1.md),

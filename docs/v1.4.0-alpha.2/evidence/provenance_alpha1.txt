@@ -1,0 +1,8 @@
+PASS  archive.commit                       zip comment = 5954debc7b9573b62350baf37a0271d28e875084
+PASS  source.nonempty                      87 program source files (src/statexplore/**) in the archive
+PASS  build.record                         embedded build = 'commit 0eafea79cb68', no _build.json (pre-alpha.2)
+PASS  build.clean                          clean = True
+PASS  archive.equals_commit                467 files vs 5954debc7b95: missing [], extra [], differ []
+PASS  source.digest_equals_build_commit    archive src digest fc393314bb1b4803… (87) vs build commit 0eafea79cb68 tree fc393314bb1b4803… (87)
+PASS  source.build_inputs_unchanged        build inputs changed between 0eafea79cb68 and 5954debc7b95: none
+OVERALL PASS

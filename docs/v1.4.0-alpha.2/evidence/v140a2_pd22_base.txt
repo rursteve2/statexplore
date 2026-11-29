@@ -1,0 +1,1627 @@
+PP=E:\sx_v140a1_base\src
+statexplore from E:\sx_v140a1_base\src\statexplore\__init__.py pandas 2.2.3
+..FF.sss...F.FFF...FF.sss...F.FFF......sss...........ss.sss...s..ss...ss [ 21%]
+.sss...s..ss...ss.sss...s.......FF.sss...F.FFF.......ss...s..s....FF.sss [ 43%]
+...F.FFF......sss...s..s....FF.sss...F.FFF......sss...........ss.sss...s [ 64%]
+..ss...ss.sss...s..s....ss.sss...s..ss...ss.sss...s..s....ss.sss...s..ss [ 86%]
+...ss.sss...s.....F.FFFFFFFFFF..Fs..s.......FF                           [100%]
+================================== FAILURES ===================================
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-chained_iloc] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram2')
+cow = False, how = 'chained_iloc', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DBC0390>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-chained_item] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram3')
+cow = False, how = 'chained_item', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DBC3110>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-np_asarray] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram11')
+cow = False, how = 'np_asarray', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DE53E50>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-series_array] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram13')
+cow = False, how = 'series_array', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DE467D0>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-series_to_numpy] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram14')
+cow = False, how = 'series_to_numpy', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DCB2710>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-series_values] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram15')
+cow = False, how = 'series_values', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DD74890>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-chained_iloc] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram19')
+cow = False, how = 'chained_iloc', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DE1D4D0>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-chained_item] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram20')
+cow = False, how = 'chained_item', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DD36C90>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-np_asarray] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram28')
+cow = False, how = 'np_asarray', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DE66490>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-series_array] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram30')
+cow = False, how = 'series_array', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DD5F7D0>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-series_to_numpy] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram31')
+cow = False, how = 'series_to_numpy', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DEEE910>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-series_values] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_imported_fram32')
+cow = False, how = 'series_values', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DE56850>
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-chained_iloc] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage2')
+cow = False, how = 'chained_iloc', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DF490D0>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-chained_item] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage3')
+cow = False, how = 'chained_item', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DE8D850>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-np_asarray] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage11')
+cow = False, how = 'np_asarray', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DF8B1D0>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-series_array] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage13')
+cow = False, how = 'series_array', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DF8E750>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-series_to_numpy] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage14')
+cow = False, how = 'series_to_numpy', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DF8D650>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-series_values] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage15')
+cow = False, how = 'series_values', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68E100D10>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-chained_iloc] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage36')
+cow = False, how = 'chained_iloc', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68E0DC410>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-chained_item] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage37')
+cow = False, how = 'chained_item', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68D1AD6D0>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-np_asarray] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage45')
+cow = False, how = 'np_asarray', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68E0D0150>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-series_array] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage47')
+cow = False, how = 'series_array', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DF58F50>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-series_to_numpy] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage48')
+cow = False, how = 'series_to_numpy', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68E086B50>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-series_values] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage49')
+cow = False, how = 'series_values', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DEEF210>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-chained_iloc] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage70')
+cow = False, how = 'chained_iloc', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68E12E990>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-chained_item] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage71')
+cow = False, how = 'chained_item', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68E0DD1D0>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-np_asarray] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage79')
+cow = False, how = 'np_asarray', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68E14A710>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-series_array] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage81')
+cow = False, how = 'series_array', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DF5BC90>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-series_to_numpy] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage82')
+cow = False, how = 'series_to_numpy', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DDDD550>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_ test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-series_values] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_typed_storage83')
+cow = False, how = 'series_values', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+>       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = <statexplore.core.dataset.Dataset object at 0x000001F68DE64550>
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  <NA>  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+>       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError
+_____________ test_aud140a1_01_auditor_probe_numpy_alias[cow-off] _____________
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_auditor_probe0')
+cow = False
+
+    def test_aud140a1_01_auditor_probe_numpy_alias(tmp_path, cow):
+        """The auditor's exact access path: the Series cached by import must not be a writeable alias of the frozen data."""
+        d = _csv_dataset(tmp_path)
+        a = d.raw["num"].to_numpy()
+>       assert not a.flags.writeable
+E       assert not True
+E        +  where True =   C_CONTIGUOUS : True\n  F_CONTIGUOUS : True\n  OWNDATA : False\n  WRITEABLE : True\n  ALIGNED : True\n  WRITEBACKIFCOPY : False\n.writeable
+E        +    where   C_CONTIGUOUS : True\n  F_CONTIGUOUS : True\n  OWNDATA : False\n  WRITEABLE : True\n  ALIGNED : True\n  WRITEBACKIFCOPY : False\n = array([1.5, 2.5, 3.5]).flags
+
+tests\test_v140a2.py:193: AssertionError
+__ test_aud140a1_01_alias_made_before_install_cannot_reach_dataset[cow-off] ___
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_alias_made_be0')
+cow = False
+
+    def test_aud140a1_01_alias_made_before_install_cannot_reach_dataset(tmp_path, cow):
+        """Edits through the frame (and its arrays) that were handed to the Dataset never reach the installed raw."""
+        d0 = _csv_dataset(tmp_path)
+        orig = d0.raw.copy(deep=True)
+        alias = orig["num"].to_numpy()                          # writeable alias made BEFORE install
+        d = Dataset(orig, list(d0.variables.values()), d0.source)
+        before = content_id(d)
+        if alias.flags.writeable:
+            alias[0] = 9.0
+>       orig.iloc[1, 0] = 8.0
+        ^^^^^^^^^^^^^^^
+
+tests\test_v140a2.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\indexing.py:911: in __setitem__
+    iloc._setitem_with_indexer(indexer, value, self.name)
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\indexing.py:1942: in _setitem_with_indexer
+    self._setitem_with_indexer_split_path(indexer, value, name)
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\indexing.py:2035: in _setitem_with_indexer_split_path
+    self._setitem_single_column(loc, value, pi)
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\indexing.py:2175: in _setitem_single_column
+    self.obj._mgr.column_setitem(loc, plane_indexer, value)
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\internals\managers.py:1337: in column_setitem
+    new_mgr = col_mgr.setitem((idx,), value)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\internals\managers.py:415: in setitem
+    return self.apply("setitem", indexer=indexer, value=value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\internals\managers.py:363: in apply
+    applied = getattr(b, f)(**kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = NumpyBlock: 3 dtype: float64, indexer = (1,), value = 8.0
+using_cow = False
+
+    def setitem(self, indexer, value, using_cow: bool = False) -> Block:
+        """
+        Attempt self.values[indexer] = value, possibly creating a new array.
+    
+        Parameters
+        ----------
+        indexer : tuple, list-like, array-like, slice, int
+            The subset of self.values to set
+        value : object
+            The value being set
+        using_cow: bool, default False
+            Signaling if CoW is used.
+    
+        Returns
+        -------
+        Block
+    
+        Notes
+        -----
+        `indexer` is a direct slice/positional indexer. `value` must
+        be a compatible shape.
+        """
+    
+        value = self._standardize_fill_value(value)
+    
+        values = cast(np.ndarray, self.values)
+        if self.ndim == 2:
+            values = values.T
+    
+        # length checking
+        check_setitem_lengths(indexer, value, values)
+    
+        if self.dtype != _dtype_obj:
+            # GH48933: extract_array would convert a pd.Series value to np.ndarray
+            value = extract_array(value, extract_numpy=True)
+        try:
+            casted = np_can_hold_element(values.dtype, value)
+        except LossySetitemError:
+            # current dtype cannot store value, coerce to common dtype
+            nb = self.coerce_to_target_dtype(value, warn_on_upcast=True)
+            return nb.setitem(indexer, value)
+        else:
+            if self.dtype == _dtype_obj:
+                # TODO: avoid having to construct values[indexer]
+                vi = values[indexer]
+                if lib.is_list_like(vi):
+                    # checking lib.is_scalar here fails on
+                    #  test_iloc_setitem_custom_object
+                    casted = setitem_datetimelike_compat(values, len(vi), casted)
+    
+            self = self._maybe_copy(using_cow, inplace=True)
+            values = cast(np.ndarray, self.values.T)
+            if isinstance(casted, np.ndarray) and casted.ndim == 1 and len(casted) == 1:
+                # NumPy 1.25 deprecation: https://github.com/numpy/numpy/pull/10615
+                casted = casted[0, ...]
+            try:
+>               values[indexer] = casted
+                ^^^^^^^^^^^^^^^
+E               ValueError: assignment destination is read-only
+
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\internals\blocks.py:1429: ValueError
+___ test_aud140a1_01_alias_made_before_install_cannot_reach_dataset[cow-on] ___
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_alias_made_be1')
+cow = True
+
+    def test_aud140a1_01_alias_made_before_install_cannot_reach_dataset(tmp_path, cow):
+        """Edits through the frame (and its arrays) that were handed to the Dataset never reach the installed raw."""
+        d0 = _csv_dataset(tmp_path)
+        orig = d0.raw.copy(deep=True)
+        alias = orig["num"].to_numpy()                          # writeable alias made BEFORE install
+        d = Dataset(orig, list(d0.variables.values()), d0.source)
+        before = content_id(d)
+        if alias.flags.writeable:
+            alias[0] = 9.0
+>       orig.iloc[1, 0] = 8.0
+        ^^^^^^^^^^^^^^^
+
+tests\test_v140a2.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\indexing.py:911: in __setitem__
+    iloc._setitem_with_indexer(indexer, value, self.name)
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\indexing.py:1942: in _setitem_with_indexer
+    self._setitem_with_indexer_split_path(indexer, value, name)
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\indexing.py:2035: in _setitem_with_indexer_split_path
+    self._setitem_single_column(loc, value, pi)
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\indexing.py:2175: in _setitem_single_column
+    self.obj._mgr.column_setitem(loc, plane_indexer, value)
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\internals\managers.py:1337: in column_setitem
+    new_mgr = col_mgr.setitem((idx,), value)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\internals\managers.py:415: in setitem
+    return self.apply("setitem", indexer=indexer, value=value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\internals\managers.py:363: in apply
+    applied = getattr(b, f)(**kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = NumpyBlock: 3 dtype: float64, indexer = (1,), value = 8.0
+using_cow = False
+
+    def setitem(self, indexer, value, using_cow: bool = False) -> Block:
+        """
+        Attempt self.values[indexer] = value, possibly creating a new array.
+    
+        Parameters
+        ----------
+        indexer : tuple, list-like, array-like, slice, int
+            The subset of self.values to set
+        value : object
+            The value being set
+        using_cow: bool, default False
+            Signaling if CoW is used.
+    
+        Returns
+        -------
+        Block
+    
+        Notes
+        -----
+        `indexer` is a direct slice/positional indexer. `value` must
+        be a compatible shape.
+        """
+    
+        value = self._standardize_fill_value(value)
+    
+        values = cast(np.ndarray, self.values)
+        if self.ndim == 2:
+            values = values.T
+    
+        # length checking
+        check_setitem_lengths(indexer, value, values)
+    
+        if self.dtype != _dtype_obj:
+            # GH48933: extract_array would convert a pd.Series value to np.ndarray
+            value = extract_array(value, extract_numpy=True)
+        try:
+            casted = np_can_hold_element(values.dtype, value)
+        except LossySetitemError:
+            # current dtype cannot store value, coerce to common dtype
+            nb = self.coerce_to_target_dtype(value, warn_on_upcast=True)
+            return nb.setitem(indexer, value)
+        else:
+            if self.dtype == _dtype_obj:
+                # TODO: avoid having to construct values[indexer]
+                vi = values[indexer]
+                if lib.is_list_like(vi):
+                    # checking lib.is_scalar here fails on
+                    #  test_iloc_setitem_custom_object
+                    casted = setitem_datetimelike_compat(values, len(vi), casted)
+    
+            self = self._maybe_copy(using_cow, inplace=True)
+            values = cast(np.ndarray, self.values.T)
+            if isinstance(casted, np.ndarray) and casted.ndim == 1 and len(casted) == 1:
+                # NumPy 1.25 deprecation: https://github.com/numpy/numpy/pull/10615
+                casted = casted[0, ...]
+            try:
+>               values[indexer] = casted
+                ^^^^^^^^^^^^^^^
+E               ValueError: assignment destination is read-only
+
+E:\sx_v140a2_work\venv_pd22\Lib\site-packages\pandas\core\internals\blocks.py:1429: ValueError
+_____ test_aud140a1_01_index_and_columns_are_private_and_frozen[cow-off] ______
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_index_and_col0')
+cow = False
+
+    def test_aud140a1_01_index_and_columns_are_private_and_frozen(tmp_path, cow):
+        """Review F1: DataFrame.copy(deep=True) shares the axes' arrays. An integer index and the column labels of the
+        frame handed in (or of the installed frame) can no longer be edited behind the cached identity."""
+        base = _csv_dataset(tmp_path)
+        df = pd.DataFrame({"x": [1.0, 2.0, 3.0]}, index=pd.Index([10, 11, 12]))
+        d = Dataset(df, [_infer_meta(0, "x", df["x"])], base.source)
+        c0 = content_id(d)
+        for arr in (df.index.to_numpy(), df.columns.to_numpy(), df.index._data, df.columns._data):
+            try:
+                arr[0] = 99 if arr.dtype.kind in "iu" else "zz"
+            except _REFUSALS:
+                pass
+>       assert list(d.raw.index) == [10, 11, 12] and list(d.raw.columns) == ["x"] and content_id(d) == c0
+E       assert ([99, 11, 12] == [10, 11, 12]
+E         
+E         At index 0 diff: 99 != 10
+E         Use -v to get more diff)
+
+tests\test_v140a2.py:225: AssertionError
+______ test_aud140a1_01_index_and_columns_are_private_and_frozen[cow-on] ______
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_index_and_col1')
+cow = True
+
+    def test_aud140a1_01_index_and_columns_are_private_and_frozen(tmp_path, cow):
+        """Review F1: DataFrame.copy(deep=True) shares the axes' arrays. An integer index and the column labels of the
+        frame handed in (or of the installed frame) can no longer be edited behind the cached identity."""
+        base = _csv_dataset(tmp_path)
+        df = pd.DataFrame({"x": [1.0, 2.0, 3.0]}, index=pd.Index([10, 11, 12]))
+        d = Dataset(df, [_infer_meta(0, "x", df["x"])], base.source)
+        c0 = content_id(d)
+        for arr in (df.index.to_numpy(), df.columns.to_numpy(), df.index._data, df.columns._data):
+            try:
+                arr[0] = 99 if arr.dtype.kind in "iu" else "zz"
+            except _REFUSALS:
+                pass
+>       assert list(d.raw.index) == [10, 11, 12] and list(d.raw.columns) == ["x"] and content_id(d) == c0
+E       assert ([99, 11, 12] == [10, 11, 12]
+E         
+E         At index 0 diff: 99 != 10
+E         Use -v to get more diff)
+
+tests\test_v140a2.py:225: AssertionError
+_______ test_aud140a1_01_unrecognised_storage_is_never_cached[cow-off] ________
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_unrecognised_0')
+cow = False
+
+    def test_aud140a1_01_unrecognised_storage_is_never_cached(tmp_path, cow):
+        """Review F2: a storage kind whose buffers the guard does not know (SparseArray keeps `_sparse_values`) is hashed
+        every time, so an in-place edit is re-identified instead of hidden behind a cached digest (fail closed)."""
+        base = _csv_dataset(tmp_path)
+        sp = pd.DataFrame({"s": pd.arrays.SparseArray([1.0, 0.0, 2.0], fill_value=0.0)})
+        d = Dataset(sp, [_infer_meta(0, "s", pd.Series([1.0, 0.0, 2.0], name="s"))], base.source)
+        try:
+            c0 = content_id(d)
+        except identity.IdentityError as e:
+            pytest.skip(f"no identity encoding: {e}")
+>       assert id(d.raw) not in identity._VALUES
+E       AssertionError: assert 2158456735888 not in {2158456962832: (<weakref at 0x000001F68EA049F0; to 'DataFrame' at 0x000001F68E0F7F10>, ((3, 1), ('x',), ('float64',))....0\nIntIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')}
+E        +  where 2158456735888 = id(     s\n0  1.0\n1  0.0\n2  2.0)
+E        +    where      s\n0  1.0\n1  0.0\n2  2.0 = <statexplore.core.dataset.Dataset object at 0x000001F68E1402D0>.raw
+E        +  and   {2158456962832: (<weakref at 0x000001F68EA049F0; to 'DataFrame' at 0x000001F68E0F7F10>, ((3, 1), ('x',), ('float64',))....0\nIntIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')} = identity._VALUES
+
+tests\test_v140a2.py:257: AssertionError
+________ test_aud140a1_01_unrecognised_storage_is_never_cached[cow-on] ________
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_unrecognised_1')
+cow = True
+
+    def test_aud140a1_01_unrecognised_storage_is_never_cached(tmp_path, cow):
+        """Review F2: a storage kind whose buffers the guard does not know (SparseArray keeps `_sparse_values`) is hashed
+        every time, so an in-place edit is re-identified instead of hidden behind a cached digest (fail closed)."""
+        base = _csv_dataset(tmp_path)
+        sp = pd.DataFrame({"s": pd.arrays.SparseArray([1.0, 0.0, 2.0], fill_value=0.0)})
+        d = Dataset(sp, [_infer_meta(0, "s", pd.Series([1.0, 0.0, 2.0], name="s"))], base.source)
+        try:
+            c0 = content_id(d)
+        except identity.IdentityError as e:
+            pytest.skip(f"no identity encoding: {e}")
+>       assert id(d.raw) not in identity._VALUES
+E       AssertionError: assert 2158457699216 not in {2158456962832: (<weakref at 0x000001F68EA049F0; to 'DataFrame' at 0x000001F68E0F7F10>, ((3, 1), ('x',), ('float64',))....0\nIntIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')}
+E        +  where 2158457699216 = id(     s\n0  1.0\n1  0.0\n2  2.0)
+E        +    where      s\n0  1.0\n1  0.0\n2  2.0 = <statexplore.core.dataset.Dataset object at 0x000001F68E10F410>.raw
+E        +  and   {2158456962832: (<weakref at 0x000001F68EA049F0; to 'DataFrame' at 0x000001F68E0F7F10>, ((3, 1), ('x',), ('float64',))....0\nIntIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')} = identity._VALUES
+
+tests\test_v140a2.py:257: AssertionError
+_____ test_aud140a1_01_installed_buffers_are_owned_and_read_only[cow-off] _____
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_installed_buf0')
+cow = False
+
+    def test_aud140a1_01_installed_buffers_are_owned_and_read_only(tmp_path, cow):
+        """Every numpy buffer of an installed frame is read-only along its whole base chain."""
+        for d in (_csv_dataset(tmp_path), _typed_dataset(tmp_path)):
+            bufs = identity._numpy_buffers(identity._storage(d.raw))
+            assert bufs
+            for b in bufs:
+>               assert identity._read_only(b)
+                       ^^^^^^^^^^^^^^^^^^^
+E               AttributeError: module 'statexplore.core.identity' has no attribute '_read_only'
+
+tests\test_v140a2.py:273: AttributeError
+_____ test_aud140a1_01_installed_buffers_are_owned_and_read_only[cow-on] ______
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_installed_buf1')
+cow = True
+
+    def test_aud140a1_01_installed_buffers_are_owned_and_read_only(tmp_path, cow):
+        """Every numpy buffer of an installed frame is read-only along its whole base chain."""
+        for d in (_csv_dataset(tmp_path), _typed_dataset(tmp_path)):
+            bufs = identity._numpy_buffers(identity._storage(d.raw))
+            assert bufs
+            for b in bufs:
+>               assert identity._read_only(b)
+                       ^^^^^^^^^^^^^^^^^^^
+E               AttributeError: module 'statexplore.core.identity' has no attribute '_read_only'
+
+tests\test_v140a2.py:273: AttributeError
+_______________ test_aud140a1_01_writeable_base_is_never_cached _______________
+
+    def test_aud140a1_01_writeable_base_is_never_cached():
+        """A read-only view over a writeable base can still change: such a frame is hashed every time, never cached."""
+        base = np.array([[1.0, 2.0, 3.0]])
+        fr = pd.DataFrame({"x": [0.0, 0.0, 0.0]})
+        blk = fr._mgr.blocks[0]
+        blk.values = base[:, :]                                  # a view whose base stays writeable
+        blk.values.flags.writeable = False
+        first = values_digest(fr)
+>       assert id(fr) not in identity._VALUES
+E       AssertionError: assert 2158454817168 not in {2158456962832: (<weakref at 0x000001F68EA049F0; to 'DataFrame' at 0x000001F68E0F7F10>, ((3, 1), ('x',), ('float64',))...tIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23'), ...}
+E        +  where 2158454817168 = id(     x\n0  1.0\n1  2.0\n2  3.0)
+E        +  and   {2158456962832: (<weakref at 0x000001F68EA049F0; to 'DataFrame' at 0x000001F68E0F7F10>, ((3, 1), ('x',), ('float64',))...tIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23'), ...} = identity._VALUES
+
+tests\test_v140a2.py:284: AssertionError
+_ test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-off-series_to_numpy] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_worker_reload0')
+cow = False, how = 'series_to_numpy'
+
+    @pytest.mark.parametrize("how", ["series_to_numpy", "iloc", "column_assign", "chained_iloc"])
+    def test_aud140a1_01_worker_reloads_exactly_when_values_change(tmp_path, cow, how):
+        """Production RSession: after a refused edit the worker and CSV are reused; after a replaced-storage edit the CSV
+        is rewritten with the new values and read again (never the old CSV under a changed frame)."""
+        from statexplore.analysis.session import RSession
+    
+        d = _csv_dataset(tmp_path)
+        w = _Worker()
+        s = RSession(w, tmp_path / "session")
+        s.ensure_data(d)
+        csv = tmp_path / "session" / "data.csv"
+        first, n = csv.read_bytes(), len(w.calls)
+        snapshot = _csv_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, "num")
+        _attempt(d, how, "num")
+        s.ensure_data(d)
+        changed = not d.raw.equals(snapshot)
+        if changed:
+>           assert len(w.calls) > n and csv.read_bytes() != first
+E           assert (2 > 2)
+E            +  where 2 = len(['# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <...3, levels = c("a", "b", "c"), labels = c("a", "b", "c"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'])
+E            +    where ['# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <...3, levels = c("a", "b", "c"), labels = c("a", "b", "c"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'] = <test_v140a2._Worker object at 0x000001F68E16C450>.calls
+
+tests\test_v140a2.py:308: AssertionError
+_ test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-off-chained_iloc] _
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_aud140a1_01_worker_reload3')
+cow = False, how = 'chained_iloc'
+
+    @pytest.mark.parametrize("how", ["series_to_numpy", "iloc", "column_assign", "chained_iloc"])
+    def test_aud140a1_01_worker_reloads_exactly_when_values_change(tmp_path, cow, how):
+        """Production RSession: after a refused edit the worker and CSV are reused; after a replaced-storage edit the CSV
+        is rewritten with the new values and read again (never the old CSV under a changed frame)."""
+        from statexplore.analysis.session import RSession
+    
+        d = _csv_dataset(tmp_path)
+        w = _Worker()
+        s = RSession(w, tmp_path / "session")
+        s.ensure_data(d)
+        csv = tmp_path / "session" / "data.csv"
+        first, n = csv.read_bytes(), len(w.calls)
+        snapshot = _csv_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, "num")
+        _attempt(d, how, "num")
+        s.ensure_data(d)
+        changed = not d.raw.equals(snapshot)
+        if changed:
+>           assert len(w.calls) > n and csv.read_bytes() != first
+E           assert (2 > 2)
+E            +  where 2 = len(['# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <...3, levels = c("a", "b", "c"), labels = c("a", "b", "c"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'])
+E            +    where ['# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <...3, levels = c("a", "b", "c"), labels = c("a", "b", "c"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'] = <test_v140a2._Worker object at 0x000001F68E0E1310>.calls
+
+tests\test_v140a2.py:308: AssertionError
+____________ test_v140a2_import_parses_decimals_correctly_rounded _____________
+
+tmp_path = WindowsPath('E:/sx_tmp/z22base/test_v140a2_import_parses_deci0')
+
+    def test_v140a2_import_parses_decimals_correctly_rounded(tmp_path):
+        """Every imported number is the correctly rounded double of its text (= Python float = R's strtod). pandas 2.x
+        to_numeric was 1 ulp off for e.g. -0.00723334868841347 (51C), so 23 of 69 fixture CSVs imported other values on
+        a pandas-2 source install than on the bundled pandas 3 (and a real-R lme4 log-likelihood differed by 0.014)."""
+        import struct
+    
+        f = tmp_path / "dec.csv"
+        f.write_bytes(("x\n" + "\n".join(_DECIMALS) + "\n").encode("ascii"))
+        got = import_file(f).raw["x"].to_numpy()
+        bits = [struct.pack("<d", v) for v in got]
+>       assert bits == [struct.pack("<d", float(t)) for t in _DECIMALS]
+E       AssertionError: assert [b't\xb3\xea@...xef\xff', ...] == [b'\xc5\xb3\x...xef\xff', ...]
+E         
+E         At index 0 diff: b't\xb3\xea@\xb7\xa0}\xbf' != b'\xc5\xb3\xea@\xb7\xa0}\xbf'
+E         Use -v to get more diff
+
+tests\test_v140a2.py:471: AssertionError
+_____________ test_v140a2_exact_numeric_keeps_to_numeric_validity _____________
+
+    def test_v140a2_exact_numeric_keeps_to_numeric_validity():
+>       from statexplore.core.importers import exact_numeric
+E       ImportError: cannot import name 'exact_numeric' from 'statexplore.core.importers' (E:\sx_v140a1_base\src\statexplore\core\importers.py)
+
+tests\test_v140a2.py:475: ImportError
+=========================== short test summary info ===========================
+SKIPPED [17] tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)
+SKIPPED [18] tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)
+SKIPPED [18] tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)
+SKIPPED [10] tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)
+SKIPPED [11] tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)
+SKIPPED [10] tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)
+SKIPPED [5] tests\test_v140a2.py:143: series_values does not change a writeable frame here (no-op control)
+44 failed, 192 passed, 98 skipped in 10.30s

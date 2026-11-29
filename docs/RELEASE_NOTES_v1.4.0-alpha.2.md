@@ -6,7 +6,15 @@ No statistical method, screen, export format or project format changed. alpha.1 
 Developer-reported success is not independent acceptance.
 
 Primary acceptance target: the **portable** application (`StatExplore-1.4.0-alpha.2-portable.zip`).
-Evidence: `docs/v1.4.0-alpha.2/` (evidence report, red/green logs, JUnit, provenance, kit results).
+Evidence: [`docs/v1.4.0-alpha.2/evidence_report_v1.4.0-alpha.2.md`](v1.4.0-alpha.2/evidence_report_v1.4.0-alpha.2.md)
+(red/green logs, JUnit, provenance, kit results, register, traceability).
+
+**Final build `1e6b388` (= tag):**
+- Full suite on the bundled pandas 3.1.1 with real R: 980 passed, 0 failed.
+- Full suite on pandas 2.2.3: 1116 passed, 0 failed.
+- Suite without R on pandas 2.3.3: 722 passed, 0 failed.
+- Acceptance kit on the portable executable: 173 / 173 PASS.
+- Provenance check: PASS.
 
 ## AUD140A1-01 — imported values could be edited through an older alias (pandas 2.x, copy-on-write off)
 
@@ -46,7 +54,8 @@ copy-on-write off and on.
   frame, so no case passes vacuously.
 - **Further tests.** The worker reload, valid cache reuse, the index and labels, unrecognised storage, and an alias
   made before install.
-- **Red on alpha.1:** 42 failures on pandas 2.2.3, 42 on 2.3.3 and 5 on 3.1.1. **Green on alpha.2:** all pass.
+- **Red on alpha.1:** 44 failures on pandas 2.2.3, 44 on 2.3.3 and 6 on 3.1.1 (final test file; the tagged
+  copy of these notes said 42 / 42 / 5, counted before the two decimal tests). **Green on alpha.2:** all pass.
   The auditor's probe, run verbatim, is green.
 - **Acceptance kit.** Contract `SX-ACC-1.4.0a2-1` has 173 checks. Case I gains three checks that run in the portable
   executable: `I.raw.alias_refused`, `I.raw.buffers_read_only` and `I.raw.alias_before_install`.

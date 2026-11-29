@@ -693,6 +693,17 @@ v1.4.0-alpha.1 = 5954deb (source zip ab566940… = auditor candidate); clean wor
 - [x] G1 provenance tool + build manifest; alpha.1 reconciled (logs\provenance_alpha1.txt)
 - [x] G2 Fable independent review of the diff (F1-F6 fixed, re-review closed); full suite pd 3.1.1 on fa7bda3: 978 pass
   + 235 skip; pd 2.2.3: 1 fail (51H3, pre-existing decimal parsing) -> P7
-- [ ] G3 commit; full suite on pandas 3.1.1 (bundled) AND on pandas 2.2.3; non-R subset on 2.3.3
-- [ ] G4 clean build from the tagged commit, portable self-test, kit full run (173), provenance verify, benchmark 61
-- [ ] G5 docs/v1.4.0-alpha.2 (evidence report, register, release notes), README, pre-release
+- [x] G3 final code 1e6b388: full pd 3.1.1 980 pass / 0 fail; full pd 2.2.3 1116 / 0; non-R pd 2.3.3 722 / 0
+- [x] G4 clean build from 1e6b388 (= tag), frozen self-test OK, kit 173/173, provenance alpha.1 + alpha.2 PASS, kit 61
+- [x] G5 docs/v1.4.0-alpha.2 (evidence report, register 164 rows all PASS / NOT RUN deferrals, traceability), README,
+  pre-release
+
+### Review (v1.4.0-alpha.2)
+- AUD140A1-01 root cause: freeze-in-place left pandas-2 item-cache / base-array aliases writeable. Fixed with a private
+  frozen copy; red alpha.1 44 / 44 / 6 (pd 2.2.3 / 2.3.3 / 3.1.1), green 0.
+- Fable review: F1 (axes) and F2 (unknown storage), both unreachable but the same defect class; F3-F6 tool / test
+  hardening. Re-review clean; exact_numeric audit clean (performance change taken).
+- Running the FULL suite under pandas 2.2.3 found V140A2-D5 (pre-existing 1-ulp decimal parsing, 23/69 fixtures):
+  "supported runtime" claims need the whole suite on that runtime, not only the targeted module.
+- Tag = build commit; evidence committed after the tag. Release-note red counts in the tag are stale (erratum in the
+  evidence report).

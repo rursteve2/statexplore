@@ -1,0 +1,51 @@
+{
+  "source_zip": "/mnt/e/statexplore_build/dist/release/statexplore-1.4.0-alpha.1-source.zip",
+  "sha256_source_zip": "ab566940503de7678e8f2888700266cf20054eec10537505c80ce4f752f4297d",
+  "portable": "/mnt/e/statexplore_build/dist/release/StatExplore-1.4.0-alpha.1-portable.zip",
+  "archive_commit": "5954debc7b9573b62350baf37a0271d28e875084",
+  "build": {
+    "build_txt": "commit 0eafea79cb68",
+    "commit_prefix": "0eafea79cb68",
+    "clean": true
+  },
+  "src_digest": "fc393314bb1b480375e95334eeaf90fc7dd9d9a38c07d9a576fbc4d42fcb452e",
+  "src_files": 87,
+  "checks": [
+    {
+      "check": "archive.commit",
+      "result": "PASS",
+      "detail": "zip comment = 5954debc7b9573b62350baf37a0271d28e875084"
+    },
+    {
+      "check": "source.nonempty",
+      "result": "PASS",
+      "detail": "87 program source files (src/statexplore/**) in the archive"
+    },
+    {
+      "check": "build.record",
+      "result": "PASS",
+      "detail": "embedded build = 'commit 0eafea79cb68', no _build.json (pre-alpha.2)"
+    },
+    {
+      "check": "build.clean",
+      "result": "PASS",
+      "detail": "clean = True"
+    },
+    {
+      "check": "archive.equals_commit",
+      "result": "PASS",
+      "detail": "467 files vs 5954debc7b95: missing [], extra [], differ []"
+    },
+    {
+      "check": "source.digest_equals_build_commit",
+      "result": "PASS",
+      "detail": "archive src digest fc393314bb1b4803\u2026 (87) vs build commit 0eafea79cb68 tree fc393314bb1b4803\u2026 (87)"
+    },
+    {
+      "check": "source.build_inputs_unchanged",
+      "result": "PASS",
+      "detail": "build inputs changed between 0eafea79cb68 and 5954debc7b95: none"
+    }
+  ],
+  "ok": true
+}

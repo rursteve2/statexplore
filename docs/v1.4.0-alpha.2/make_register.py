@@ -76,6 +76,17 @@ DISCOVERED = [
      [T + "test_aud140a1_01_imported_frame_edit_refused_or_reidentified"], ""),
 ]
 
+DISCOVERED.append(
+    ("V140A2-D5", "P2", "alpha.2 full regression suite under pandas 2.2.3; PRE-EXISTING (same value on alpha.1)",
+     "test_v134::test_51h3_bootstrap_matches_fresh_log_oracle: lme4 loglik 0.0145 from the owner refits on pandas 2.2.3 "
+     "(" + EV + "G3_base_pd223_51h3.txt); pandas 2.x to_numeric is not correctly rounded: 23 of 69 fixture CSVs imported "
+     "other values than on pandas 3 (" + EV + "fixture_identity/)",
+     "importers.exact_numeric: to_numeric decides validity, Python float parses (correctly rounded); CSV/Excel text "
+     "typing and R Console import; 69/69 fixtures identical on 2.2.3 / 2.3.3 / 3.1.1, bundled-runtime ids unchanged",
+     [T + "test_v140a2_import_parses_decimals_correctly_rounded", T + "test_v140a2_exact_numeric_keeps_to_numeric_validity",
+      "tests/test_v134.py::test_51h3_bootstrap_matches_fresh_log_oracle"],
+     "about 30 ms per 100,000 numeric cells at import"))
+
 PROPOSALS = [
     ("NB-1", "Help > About instruction in the manual guide does not exist", "corrected in "
      "manual_acceptance_v1.4.0-alpha.2.md (title bar / status bar / _build.json); an About dialog is a feature proposal"),

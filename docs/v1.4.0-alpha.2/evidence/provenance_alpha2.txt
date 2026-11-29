@@ -1,0 +1,8 @@
+PASS  archive.commit                       zip comment = 1e6b38869cb3e84fd0d46c7458a770402efb8c8c
+PASS  source.nonempty                      87 program source files (src/statexplore/**) in the archive
+PASS  build.record                         embedded build = 'commit 1e6b38869cb3', _build.json schema 1
+PASS  build.clean                          clean = True
+PASS  archive.equals_commit                472 files vs 1e6b38869cb3: missing [], extra [], differ []
+PASS  source.digest_equals_build           archive src digest 084343a3e3e4a752… (87 files) vs build 084343a3e3e4a752… (87 files)
+PASS  source.commit_equals_build           archive 1e6b38869cb3 vs build 1e6b38869cb3
+OVERALL PASS

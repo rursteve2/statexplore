@@ -1,0 +1,9 @@
+pandas 2.2.3 numpy 2.3.5
+CoW False array writeable False
+write refused
+raw 1.5 content unchanged True view unchanged True digest matches copy True
+worker calls 2 2 csv changed False
+CoW True array writeable False
+write refused
+raw 1.5 content unchanged True view unchanged True digest matches copy True
+worker calls 2 2 csv changed False

@@ -1,0 +1,1478 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="44" skipped="98" tests="334" time="10.037" timestamp="2026-11-29T11:33:46.294126-05:00" hostname="DESKTOP-IIL8V32"><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-at]" time="0.041" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-block_values]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-chained_iloc]" time="0.033"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'&#10;  &#10;  - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram2')
+cow = False, how = 'chained_iloc', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B305A90&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-chained_item]" time="0.030"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'&#10;  &#10;  - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram3')
+cow = False, how = 'chained_item', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B307390&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-column_assign]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-fillna_inplace]" time="0.019"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-frame_to_numpy]" time="0.019"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-frame_values]" time="0.042"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-iat]" time="0.024" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-iloc]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-loc]" time="0.020" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-np_asarray]" time="0.027"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'&#10;  &#10;  - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram11')
+cow = False, how = 'np_asarray', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B59AE50&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-replace_inplace]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-series_array]" time="0.029"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'&#10;  &#10;  - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram13')
+cow = False, how = 'series_array', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B56CB90&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-series_to_numpy]" time="0.027"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'&#10;  &#10;  - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram14')
+cow = False, how = 'series_to_numpy', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B547110&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-series_values]" time="0.028"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'&#10;  &#10;  - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram15')
+cow = False, how = 'series_values', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B5A9310&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == 'df5fe76c346d...f09d240e65a80'
+E         
+E         - df5fe76c346d2b381dc0bb776f15212cf02083d80ea0c69606df09d240e65a80
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-sort_inplace]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-at]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-block_values]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-chained_iloc]" time="0.028"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'&#10;  &#10;  - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram19')
+cow = False, how = 'chained_iloc', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B3F2F90&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-chained_item]" time="0.028"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'&#10;  &#10;  - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram20')
+cow = False, how = 'chained_item', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B3F2DD0&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-column_assign]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-fillna_inplace]" time="0.021"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-frame_to_numpy]" time="0.023"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-frame_values]" time="0.020"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-iat]" time="0.024" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-iloc]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-loc]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-np_asarray]" time="0.030"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'&#10;  &#10;  - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram28')
+cow = False, how = 'np_asarray', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B5A7B90&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-replace_inplace]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-series_array]" time="0.029"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'&#10;  &#10;  - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram30')
+cow = False, how = 'series_array', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B5DE750&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-series_to_numpy]" time="0.027"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'&#10;  &#10;  - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram31')
+cow = False, how = 'series_to_numpy', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B548790&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-series_values]" time="0.030"><failure message="AssertionError: cached digest describes other values&#10;assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'&#10;  &#10;  - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c&#10;  + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_imported_fram32')
+cow = False, how = 'series_values', col = 'cnt'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "cnt", "txt"])
+    def test_aud140a1_01_imported_frame_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        d = _csv_dataset(tmp_path)
+        snapshot = _csv_dataset(tmp_path / "ref").raw           # never d.raw.copy(): pandas 2 copy() clears the item cache
+        before_c, before_v = content_id(d), view_id(d)
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B5B1690&gt;
+snapshot =    num  cnt txt
+0  1.5  1.0   a
+1  2.5  2.0   b
+2  3.5  3.0   c
+before_c = '5333137e1849f49439308b3c62043d156287d3286f162914b972cf6c953805df'
+before_v = 'b449df9cd8a7271d1e765c82d2b4ac3923cd960ab0c382db9f8b3647b074e024'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert 'bec8149e854c...c805667f38e35' == '10d73d057312...90859497b532c'
+E         
+E         - 10d73d057312170eb7514b8a158f2df896e2cc5349d8b35884590859497b532c
+E         + bec8149e854c2a2abb1dc5ae8f2507e9e10034ea8e72e8dafbdc805667f38e35
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-sort_inplace]" time="0.026" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-at]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-block_values]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-chained_iloc]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-chained_item]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-column_assign]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-fillna_inplace]" time="0.019"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-frame_to_numpy]" time="0.020"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-frame_values]" time="0.019"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-iat]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-iloc]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-loc]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-np_asarray]" time="0.023" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-replace_inplace]" time="0.025" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-series_array]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-series_to_numpy]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-series_values]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-sort_inplace]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-at]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-block_values]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-chained_iloc]" time="0.020"><skipped type="pytest.skip" message="chained_iloc does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-chained_item]" time="0.021"><skipped type="pytest.skip" message="chained_item does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-column_assign]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-fillna_inplace]" time="0.045"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-frame_to_numpy]" time="0.020"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-frame_values]" time="0.023"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-iat]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-iloc]" time="0.020" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-loc]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-np_asarray]" time="0.019"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-replace_inplace]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-series_array]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-series_to_numpy]" time="0.019"><skipped type="pytest.skip" message="series_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-series_values]" time="0.019"><skipped type="pytest.skip" message="series_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-sort_inplace]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-at]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-block_values]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-chained_iloc]" time="0.020"><skipped type="pytest.skip" message="chained_iloc does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-chained_item]" time="0.022"><skipped type="pytest.skip" message="chained_item does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-column_assign]" time="0.025" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-fillna_inplace]" time="0.020"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-frame_to_numpy]" time="0.020"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-frame_values]" time="0.020"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-iat]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-iloc]" time="0.023" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-loc]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-np_asarray]" time="0.021"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-replace_inplace]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-series_array]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-series_to_numpy]" time="0.021"><skipped type="pytest.skip" message="series_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-series_values]" time="0.020"><skipped type="pytest.skip" message="series_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-sort_inplace]" time="0.023" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-at]" time="0.023" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-block_values]" time="0.023" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-chained_iloc]" time="0.021"><skipped type="pytest.skip" message="chained_iloc does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-chained_item]" time="0.020"><skipped type="pytest.skip" message="chained_item does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-column_assign]" time="0.023" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-fillna_inplace]" time="0.020"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-frame_to_numpy]" time="0.020"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-frame_values]" time="0.020"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-iat]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-iloc]" time="0.021" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-loc]" time="0.023" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-np_asarray]" time="0.020"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-replace_inplace]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-series_array]" time="0.023" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-series_to_numpy]" time="0.023" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-series_values]" time="0.023" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-sort_inplace]" time="0.022" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-at]" time="0.036" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-block_values]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-chained_iloc]" time="0.036"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'&#10;  &#10;  - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage2')
+cow = False, how = 'chained_iloc', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B691DD0&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-chained_item]" time="0.037"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'&#10;  &#10;  - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage3')
+cow = False, how = 'chained_item', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B5B04D0&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-column_assign]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-fillna_inplace]" time="0.032"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-frame_to_numpy]" time="0.028"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-frame_values]" time="0.024"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-iat]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-iloc]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-loc]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-np_asarray]" time="0.036"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'&#10;  &#10;  - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage11')
+cow = False, how = 'np_asarray', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B79D850&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-replace_inplace]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-series_array]" time="0.037"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'&#10;  &#10;  - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage13')
+cow = False, how = 'series_array', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B7E4B90&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-series_to_numpy]" time="0.040"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'&#10;  &#10;  - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage14')
+cow = False, how = 'series_to_numpy', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B7F6490&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-series_values]" time="0.039"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'&#10;  &#10;  - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage15')
+cow = False, how = 'series_values', col = 'num'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B80C210&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'e0597845d3eb...2c8f2742d968e'
+E         
+E         - e0597845d3eb27185567d5e00355361ce93944f240772c17a6a2c8f2742d968e
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-sort_inplace]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-at]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-block_values]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-chained_iloc]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-chained_item]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-column_assign]" time="0.032" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-fillna_inplace]" time="0.031" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-frame_to_numpy]" time="0.033"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-frame_values]" time="0.027"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-iat]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-iloc]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-loc]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-np_asarray]" time="0.025"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-replace_inplace]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-series_array]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-series_to_numpy]" time="0.025"><skipped type="pytest.skip" message="series_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-series_values]" time="0.026" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-sort_inplace]" time="0.033" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-at]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-block_values]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-chained_iloc]" time="0.038"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'&#10;  &#10;  - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage36')
+cow = False, how = 'chained_iloc', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B6F0190&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-chained_item]" time="0.034"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'&#10;  &#10;  - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage37')
+cow = False, how = 'chained_item', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B816450&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-column_assign]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-fillna_inplace]" time="0.025"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-frame_to_numpy]" time="0.025"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-frame_values]" time="0.026"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-iat]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-iloc]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-loc]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-np_asarray]" time="0.036"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'&#10;  &#10;  - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage45')
+cow = False, how = 'np_asarray', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B87CFD0&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-replace_inplace]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-series_array]" time="0.035"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'&#10;  &#10;  - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage47')
+cow = False, how = 'series_array', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B5DE990&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-series_to_numpy]" time="0.035"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'&#10;  &#10;  - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage48')
+cow = False, how = 'series_to_numpy', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B686C10&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-series_values]" time="0.038"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'&#10;  &#10;  - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage49')
+cow = False, how = 'series_values', col = 'flag'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B597AD0&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'a993255267fc...6a814c30fd2d7'
+E         
+E         - a993255267fc40ba4524e425d118b88b9ef2f0b6bc584ea59d36a814c30fd2d7
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-sort_inplace]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-at]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-block_values]" time="0.026" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-chained_iloc]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-chained_item]" time="0.026" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-column_assign]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-fillna_inplace]" time="0.025"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-frame_to_numpy]" time="0.024"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-frame_values]" time="0.027"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-iat]" time="0.031" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-iloc]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-loc]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-np_asarray]" time="0.026"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-replace_inplace]" time="0.031" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-series_array]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-series_to_numpy]" time="0.025"><skipped type="pytest.skip" message="series_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-series_values]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-sort_inplace]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-at]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-block_values]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-chained_iloc]" time="0.037"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'&#10;  &#10;  - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage70')
+cow = False, how = 'chained_iloc', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B84F550&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-chained_item]" time="0.036"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'&#10;  &#10;  - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage71')
+cow = False, how = 'chained_item', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B869610&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-column_assign]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-fillna_inplace]" time="0.026"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-frame_to_numpy]" time="0.024"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-frame_values]" time="0.025"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-iat]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-iloc]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-loc]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-np_asarray]" time="0.039"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'&#10;  &#10;  - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage79')
+cow = False, how = 'np_asarray', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B8D9950&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-replace_inplace]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-series_array]" time="0.035"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'&#10;  &#10;  - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage81')
+cow = False, how = 'series_array', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B830ED0&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-series_to_numpy]" time="0.034"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'&#10;  &#10;  - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage82')
+cow = False, how = 'series_to_numpy', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B833690&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-series_values]" time="0.036"><failure message="AssertionError: cached digest describes other values&#10;assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'&#10;  &#10;  - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647&#10;  + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_typed_storage83')
+cow = False, how = 'series_values', col = 'when'
+
+    @pytest.mark.parametrize("how", sorted(ATTEMPTS))
+    @pytest.mark.parametrize("col", ["num", "nint", "flag", "cat", "when", "txt"])
+    def test_aud140a1_01_typed_storage_edit_refused_or_reidentified(tmp_path, cow, how, col):
+        try:
+            d = _typed_dataset(tmp_path)
+            before_c, before_v = content_id(d), view_id(d)
+        except identity.IdentityError as e:                    # a storage kind without an identity encoding
+            pytest.skip(f"no identity encoding: {e}")
+        snapshot = _typed_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, col)
+        _attempt(d, how, col)
+&gt;       _check_identity_follows_values(d, snapshot, before_c, before_v)
+
+tests\test_v140a2.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+d = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0A9A4390&gt;
+snapshot =    num  nint   flag cat       when txt
+0  1.5     1   True   x 2020-01-01   a
+1  2.5  &lt;NA&gt;  False   y 2020-01-02   b
+2  3.5     3   True   x 2020-01-03   c
+before_c = '847ca10dc244b7754c1d4f55aed14848f5bd58e592bf8c27332888b8c4961aae'
+before_v = '43e5d57a360cbd14f7078e7fd901cd9b6c814e7b28ec56f3dea40b2b9d1b9c87'
+
+    def _check_identity_follows_values(d, snapshot, before_c, before_v):
+        """Changed values under an unchanged identity is the defect; a refused edit or a re-identified change is fine."""
+        changed = not d.raw.equals(snapshot) or list(d.raw.index) != list(snapshot.index)
+&gt;       assert values_digest(d.raw) == values_digest(d.raw.copy(deep=True)), "cached digest describes other values"
+E       AssertionError: cached digest describes other values
+E       assert '55472b35e5b8...839d0d3b66b0b' == 'd10d45a03a34...f5649ab81c647'
+E         
+E         - d10d45a03a3441c6dce490319b8e69df20fb43f35a1105b14f6f5649ab81c647
+E         + 55472b35e5b8ef793f7b0ec406eb06dac4573203adc7ab5b1d0839d0d3b66b0b
+
+tests\test_v140a2.py:156: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-sort_inplace]" time="0.032" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-at]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-block_values]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-chained_iloc]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-chained_item]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-column_assign]" time="0.031" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-fillna_inplace]" time="0.027"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-frame_to_numpy]" time="0.026"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-frame_values]" time="0.025"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-iat]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-iloc]" time="0.032" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-loc]" time="0.032" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-np_asarray]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-replace_inplace]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-series_array]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-series_to_numpy]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-series_values]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-sort_inplace]" time="0.031" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-at]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-block_values]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-chained_iloc]" time="0.030"><skipped type="pytest.skip" message="chained_iloc does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-chained_item]" time="0.030"><skipped type="pytest.skip" message="chained_item does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-column_assign]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-fillna_inplace]" time="0.025"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-frame_to_numpy]" time="0.026"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-frame_values]" time="0.026"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-iat]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-iloc]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-loc]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-np_asarray]" time="0.025"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-replace_inplace]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-series_array]" time="0.034" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-series_to_numpy]" time="0.028"><skipped type="pytest.skip" message="series_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-series_values]" time="0.028"><skipped type="pytest.skip" message="series_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-sort_inplace]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-at]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-block_values]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-chained_iloc]" time="0.025"><skipped type="pytest.skip" message="chained_iloc does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-chained_item]" time="0.024"><skipped type="pytest.skip" message="chained_item does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-column_assign]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-fillna_inplace]" time="0.026"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-frame_to_numpy]" time="0.032"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-frame_values]" time="0.028"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-iat]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-iloc]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-loc]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-np_asarray]" time="0.025"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-replace_inplace]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-series_array]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-series_to_numpy]" time="0.025"><skipped type="pytest.skip" message="series_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-series_values]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-sort_inplace]" time="0.032" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-at]" time="0.031" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-block_values]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-chained_iloc]" time="0.026"><skipped type="pytest.skip" message="chained_iloc does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-chained_item]" time="0.025"><skipped type="pytest.skip" message="chained_item does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-column_assign]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-fillna_inplace]" time="0.025"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-frame_to_numpy]" time="0.025"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-frame_values]" time="0.026"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-iat]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-iloc]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-loc]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-np_asarray]" time="0.027"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-replace_inplace]" time="0.031" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-series_array]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-series_to_numpy]" time="0.025"><skipped type="pytest.skip" message="series_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-series_values]" time="0.025"><skipped type="pytest.skip" message="series_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-sort_inplace]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-at]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-block_values]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-chained_iloc]" time="0.024"><skipped type="pytest.skip" message="chained_iloc does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-chained_item]" time="0.025"><skipped type="pytest.skip" message="chained_item does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-column_assign]" time="0.032" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-fillna_inplace]" time="0.024"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-frame_to_numpy]" time="0.025"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-frame_values]" time="0.025"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-iat]" time="0.026" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-iloc]" time="0.026" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-loc]" time="0.026" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-np_asarray]" time="0.025"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-replace_inplace]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-series_array]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-series_to_numpy]" time="0.023"><skipped type="pytest.skip" message="series_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-series_values]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-sort_inplace]" time="0.030" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-at]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-block_values]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-chained_iloc]" time="0.024"><skipped type="pytest.skip" message="chained_iloc does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-chained_item]" time="0.024"><skipped type="pytest.skip" message="chained_item does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-column_assign]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-fillna_inplace]" time="0.025"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-frame_to_numpy]" time="0.025"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-frame_values]" time="0.024"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-iat]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-iloc]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-loc]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-np_asarray]" time="0.024"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-replace_inplace]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-series_array]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-series_to_numpy]" time="0.026"><skipped type="pytest.skip" message="series_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-series_values]" time="0.026"><skipped type="pytest.skip" message="series_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-sort_inplace]" time="0.031" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-at]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-block_values]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-chained_iloc]" time="0.027"><skipped type="pytest.skip" message="chained_iloc does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-chained_item]" time="0.026"><skipped type="pytest.skip" message="chained_item does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-column_assign]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-fillna_inplace]" time="0.025"><skipped type="pytest.skip" message="fillna_inplace does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-frame_to_numpy]" time="0.025"><skipped type="pytest.skip" message="frame_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-frame_values]" time="0.025"><skipped type="pytest.skip" message="frame_values does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-iat]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-iloc]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-loc]" time="0.027" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-np_asarray]" time="0.024"><skipped type="pytest.skip" message="np_asarray does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-replace_inplace]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-series_array]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-series_to_numpy]" time="0.029" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-series_values]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-sort_inplace]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_auditor_probe_numpy_alias[cow-off]" time="0.010"><failure message="assert not True&#10; +  where True =   C_CONTIGUOUS : True\n  F_CONTIGUOUS : True\n  OWNDATA : False\n  WRITEABLE : True\n  ALIGNED : True\n  WRITEBACKIFCOPY : False\n.writeable&#10; +    where   C_CONTIGUOUS : True\n  F_CONTIGUOUS : True\n  OWNDATA : False\n  WRITEABLE : True\n  ALIGNED : True\n  WRITEBACKIFCOPY : False\n = array([1.5, 2.5, 3.5]).flags">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_auditor_probe0')
+cow = False
+
+    def test_aud140a1_01_auditor_probe_numpy_alias(tmp_path, cow):
+        """The auditor's exact access path: the Series cached by import must not be a writeable alias of the frozen data."""
+        d = _csv_dataset(tmp_path)
+        a = d.raw["num"].to_numpy()
+&gt;       assert not a.flags.writeable
+E       assert not True
+E        +  where True =   C_CONTIGUOUS : True\n  F_CONTIGUOUS : True\n  OWNDATA : False\n  WRITEABLE : True\n  ALIGNED : True\n  WRITEBACKIFCOPY : False\n.writeable
+E        +    where   C_CONTIGUOUS : True\n  F_CONTIGUOUS : True\n  OWNDATA : False\n  WRITEABLE : True\n  ALIGNED : True\n  WRITEBACKIFCOPY : False\n = array([1.5, 2.5, 3.5]).flags
+
+tests\test_v140a2.py:193: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_auditor_probe_numpy_alias[cow-on]" time="0.011" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_alias_made_before_install_cannot_reach_dataset[cow-off]" time="0.010"><failure message="ValueError: assignment destination is read-only">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_alias_made_be0')
+cow = False
+
+    def test_aud140a1_01_alias_made_before_install_cannot_reach_dataset(tmp_path, cow):
+        """Edits through the frame (and its arrays) that were handed to the Dataset never reach the installed raw."""
+        d0 = _csv_dataset(tmp_path)
+        orig = d0.raw.copy(deep=True)
+        alias = orig["num"].to_numpy()                          # writeable alias made BEFORE install
+        d = Dataset(orig, list(d0.variables.values()), d0.source)
+        before = content_id(d)
+        if alias.flags.writeable:
+            alias[0] = 9.0
+&gt;       orig.iloc[1, 0] = 8.0
+        ^^^^^^^^^^^^^^^
+
+tests\test_v140a2.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\indexing.py:912: in __setitem__
+    iloc._setitem_with_indexer(indexer, value, self.name)
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\indexing.py:1943: in _setitem_with_indexer
+    self._setitem_with_indexer_split_path(indexer, value, name)
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\indexing.py:2036: in _setitem_with_indexer_split_path
+    self._setitem_single_column(loc, value, pi)
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\indexing.py:2176: in _setitem_single_column
+    self.obj._mgr.column_setitem(loc, plane_indexer, value)
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\internals\managers.py:1356: in column_setitem
+    new_mgr = col_mgr.setitem((idx,), value)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\internals\managers.py:434: in setitem
+    return self.apply("setitem", indexer=indexer, value=value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\internals\managers.py:363: in apply
+    applied = getattr(b, f)(**kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = NumpyBlock: 3 dtype: float64, indexer = (1,), value = 8.0
+using_cow = False
+
+    def setitem(self, indexer, value, using_cow: bool = False) -&gt; Block:
+        """
+        Attempt self.values[indexer] = value, possibly creating a new array.
+    
+        Parameters
+        ----------
+        indexer : tuple, list-like, array-like, slice, int
+            The subset of self.values to set
+        value : object
+            The value being set
+        using_cow: bool, default False
+            Signaling if CoW is used.
+    
+        Returns
+        -------
+        Block
+    
+        Notes
+        -----
+        `indexer` is a direct slice/positional indexer. `value` must
+        be a compatible shape.
+        """
+    
+        value = self._standardize_fill_value(value)
+    
+        values = cast(np.ndarray, self.values)
+        if self.ndim == 2:
+            values = values.T
+    
+        # length checking
+        check_setitem_lengths(indexer, value, values)
+    
+        if self.dtype != _dtype_obj:
+            # GH48933: extract_array would convert a pd.Series value to np.ndarray
+            value = extract_array(value, extract_numpy=True)
+        try:
+            casted = np_can_hold_element(values.dtype, value)
+        except LossySetitemError:
+            # current dtype cannot store value, coerce to common dtype
+            nb = self.coerce_to_target_dtype(value, warn_on_upcast=True)
+            return nb.setitem(indexer, value)
+        else:
+            if self.dtype == _dtype_obj:
+                # TODO: avoid having to construct values[indexer]
+                vi = values[indexer]
+                if lib.is_list_like(vi):
+                    # checking lib.is_scalar here fails on
+                    #  test_iloc_setitem_custom_object
+                    casted = setitem_datetimelike_compat(values, len(vi), casted)
+    
+            self = self._maybe_copy(using_cow, inplace=True)
+            values = cast(np.ndarray, self.values.T)
+            if isinstance(casted, np.ndarray) and casted.ndim == 1 and len(casted) == 1:
+                # NumPy 1.25 deprecation: https://github.com/numpy/numpy/pull/10615
+                casted = casted[0, ...]
+            try:
+&gt;               values[indexer] = casted
+                ^^^^^^^^^^^^^^^
+E               ValueError: assignment destination is read-only
+
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\internals\blocks.py:1495: ValueError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_alias_made_before_install_cannot_reach_dataset[cow-on]" time="0.012"><failure message="ValueError: assignment destination is read-only">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_alias_made_be1')
+cow = True
+
+    def test_aud140a1_01_alias_made_before_install_cannot_reach_dataset(tmp_path, cow):
+        """Edits through the frame (and its arrays) that were handed to the Dataset never reach the installed raw."""
+        d0 = _csv_dataset(tmp_path)
+        orig = d0.raw.copy(deep=True)
+        alias = orig["num"].to_numpy()                          # writeable alias made BEFORE install
+        d = Dataset(orig, list(d0.variables.values()), d0.source)
+        before = content_id(d)
+        if alias.flags.writeable:
+            alias[0] = 9.0
+&gt;       orig.iloc[1, 0] = 8.0
+        ^^^^^^^^^^^^^^^
+
+tests\test_v140a2.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\indexing.py:912: in __setitem__
+    iloc._setitem_with_indexer(indexer, value, self.name)
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\indexing.py:1943: in _setitem_with_indexer
+    self._setitem_with_indexer_split_path(indexer, value, name)
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\indexing.py:2036: in _setitem_with_indexer_split_path
+    self._setitem_single_column(loc, value, pi)
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\indexing.py:2176: in _setitem_single_column
+    self.obj._mgr.column_setitem(loc, plane_indexer, value)
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\internals\managers.py:1356: in column_setitem
+    new_mgr = col_mgr.setitem((idx,), value)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\internals\managers.py:434: in setitem
+    return self.apply("setitem", indexer=indexer, value=value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\internals\managers.py:363: in apply
+    applied = getattr(b, f)(**kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = NumpyBlock: 3 dtype: float64, indexer = (1,), value = 8.0
+using_cow = False
+
+    def setitem(self, indexer, value, using_cow: bool = False) -&gt; Block:
+        """
+        Attempt self.values[indexer] = value, possibly creating a new array.
+    
+        Parameters
+        ----------
+        indexer : tuple, list-like, array-like, slice, int
+            The subset of self.values to set
+        value : object
+            The value being set
+        using_cow: bool, default False
+            Signaling if CoW is used.
+    
+        Returns
+        -------
+        Block
+    
+        Notes
+        -----
+        `indexer` is a direct slice/positional indexer. `value` must
+        be a compatible shape.
+        """
+    
+        value = self._standardize_fill_value(value)
+    
+        values = cast(np.ndarray, self.values)
+        if self.ndim == 2:
+            values = values.T
+    
+        # length checking
+        check_setitem_lengths(indexer, value, values)
+    
+        if self.dtype != _dtype_obj:
+            # GH48933: extract_array would convert a pd.Series value to np.ndarray
+            value = extract_array(value, extract_numpy=True)
+        try:
+            casted = np_can_hold_element(values.dtype, value)
+        except LossySetitemError:
+            # current dtype cannot store value, coerce to common dtype
+            nb = self.coerce_to_target_dtype(value, warn_on_upcast=True)
+            return nb.setitem(indexer, value)
+        else:
+            if self.dtype == _dtype_obj:
+                # TODO: avoid having to construct values[indexer]
+                vi = values[indexer]
+                if lib.is_list_like(vi):
+                    # checking lib.is_scalar here fails on
+                    #  test_iloc_setitem_custom_object
+                    casted = setitem_datetimelike_compat(values, len(vi), casted)
+    
+            self = self._maybe_copy(using_cow, inplace=True)
+            values = cast(np.ndarray, self.values.T)
+            if isinstance(casted, np.ndarray) and casted.ndim == 1 and len(casted) == 1:
+                # NumPy 1.25 deprecation: https://github.com/numpy/numpy/pull/10615
+                casted = casted[0, ...]
+            try:
+&gt;               values[indexer] = casted
+                ^^^^^^^^^^^^^^^
+E               ValueError: assignment destination is read-only
+
+E:\sx_v140a2_work\venv_pd23\Lib\site-packages\pandas\core\internals\blocks.py:1495: ValueError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_index_and_columns_are_private_and_frozen[cow-off]" time="0.022"><failure message="assert ([99, 11, 12] == [10, 11, 12]&#10;  &#10;  At index 0 diff: 99 != 10&#10;  Use -v to get more diff)">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_index_and_col0')
+cow = False
+
+    def test_aud140a1_01_index_and_columns_are_private_and_frozen(tmp_path, cow):
+        """Review F1: DataFrame.copy(deep=True) shares the axes' arrays. An integer index and the column labels of the
+        frame handed in (or of the installed frame) can no longer be edited behind the cached identity."""
+        base = _csv_dataset(tmp_path)
+        df = pd.DataFrame({"x": [1.0, 2.0, 3.0]}, index=pd.Index([10, 11, 12]))
+        d = Dataset(df, [_infer_meta(0, "x", df["x"])], base.source)
+        c0 = content_id(d)
+        for arr in (df.index.to_numpy(), df.columns.to_numpy(), df.index._data, df.columns._data):
+            try:
+                arr[0] = 99 if arr.dtype.kind in "iu" else "zz"
+            except _REFUSALS:
+                pass
+&gt;       assert list(d.raw.index) == [10, 11, 12] and list(d.raw.columns) == ["x"] and content_id(d) == c0
+E       assert ([99, 11, 12] == [10, 11, 12]
+E         
+E         At index 0 diff: 99 != 10
+E         Use -v to get more diff)
+
+tests\test_v140a2.py:225: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_index_and_columns_are_private_and_frozen[cow-on]" time="0.013"><failure message="assert ([99, 11, 12] == [10, 11, 12]&#10;  &#10;  At index 0 diff: 99 != 10&#10;  Use -v to get more diff)">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_index_and_col1')
+cow = True
+
+    def test_aud140a1_01_index_and_columns_are_private_and_frozen(tmp_path, cow):
+        """Review F1: DataFrame.copy(deep=True) shares the axes' arrays. An integer index and the column labels of the
+        frame handed in (or of the installed frame) can no longer be edited behind the cached identity."""
+        base = _csv_dataset(tmp_path)
+        df = pd.DataFrame({"x": [1.0, 2.0, 3.0]}, index=pd.Index([10, 11, 12]))
+        d = Dataset(df, [_infer_meta(0, "x", df["x"])], base.source)
+        c0 = content_id(d)
+        for arr in (df.index.to_numpy(), df.columns.to_numpy(), df.index._data, df.columns._data):
+            try:
+                arr[0] = 99 if arr.dtype.kind in "iu" else "zz"
+            except _REFUSALS:
+                pass
+&gt;       assert list(d.raw.index) == [10, 11, 12] and list(d.raw.columns) == ["x"] and content_id(d) == c0
+E       assert ([99, 11, 12] == [10, 11, 12]
+E         
+E         At index 0 diff: 99 != 10
+E         Use -v to get more diff)
+
+tests\test_v140a2.py:225: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_unrecognised_storage_is_never_cached[cow-off]" time="0.015"><failure message="AssertionError: assert 1288687257936 not in {1288682014416: (&lt;weakref at 0x0000012C0BB80F90; to 'DataFrame' at 0x0000012C0B6F06D0&gt;, ((3, 3), ('num', 'cnt', 'txt')....0\nIntIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')}&#10; +  where 1288687257936 = id(     s\n0  1.0\n1  0.0\n2  2.0)&#10; +    where      s\n0  1.0\n1  0.0\n2  2.0 = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0AF5C990&gt;.raw&#10;[+1 more line; full report in element text]">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_unrecognised_0')
+cow = False
+
+    def test_aud140a1_01_unrecognised_storage_is_never_cached(tmp_path, cow):
+        """Review F2: a storage kind whose buffers the guard does not know (SparseArray keeps `_sparse_values`) is hashed
+        every time, so an in-place edit is re-identified instead of hidden behind a cached digest (fail closed)."""
+        base = _csv_dataset(tmp_path)
+        sp = pd.DataFrame({"s": pd.arrays.SparseArray([1.0, 0.0, 2.0], fill_value=0.0)})
+        d = Dataset(sp, [_infer_meta(0, "s", pd.Series([1.0, 0.0, 2.0], name="s"))], base.source)
+        try:
+            c0 = content_id(d)
+        except identity.IdentityError as e:
+            pytest.skip(f"no identity encoding: {e}")
+&gt;       assert id(d.raw) not in identity._VALUES
+E       AssertionError: assert 1288687257936 not in {1288682014416: (&lt;weakref at 0x0000012C0BB80F90; to 'DataFrame' at 0x0000012C0B6F06D0&gt;, ((3, 3), ('num', 'cnt', 'txt')....0\nIntIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')}
+E        +  where 1288687257936 = id(     s\n0  1.0\n1  0.0\n2  2.0)
+E        +    where      s\n0  1.0\n1  0.0\n2  2.0 = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0AF5C990&gt;.raw
+E        +  and   {1288682014416: (&lt;weakref at 0x0000012C0BB80F90; to 'DataFrame' at 0x0000012C0B6F06D0&gt;, ((3, 3), ('num', 'cnt', 'txt')....0\nIntIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')} = identity._VALUES
+
+tests\test_v140a2.py:257: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_unrecognised_storage_is_never_cached[cow-on]" time="0.014"><failure message="AssertionError: assert 1288683383760 not in {1288682014416: (&lt;weakref at 0x0000012C0BB80F90; to 'DataFrame' at 0x0000012C0B6F06D0&gt;, ((3, 3), ('num', 'cnt', 'txt')....0\nIntIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')}&#10; +  where 1288683383760 = id(     s\n0  1.0\n1  0.0\n2  2.0)&#10; +    where      s\n0  1.0\n1  0.0\n2  2.0 = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B5A0F10&gt;.raw&#10;[+1 more line; full report in element text]">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_unrecognised_1')
+cow = True
+
+    def test_aud140a1_01_unrecognised_storage_is_never_cached(tmp_path, cow):
+        """Review F2: a storage kind whose buffers the guard does not know (SparseArray keeps `_sparse_values`) is hashed
+        every time, so an in-place edit is re-identified instead of hidden behind a cached digest (fail closed)."""
+        base = _csv_dataset(tmp_path)
+        sp = pd.DataFrame({"s": pd.arrays.SparseArray([1.0, 0.0, 2.0], fill_value=0.0)})
+        d = Dataset(sp, [_infer_meta(0, "s", pd.Series([1.0, 0.0, 2.0], name="s"))], base.source)
+        try:
+            c0 = content_id(d)
+        except identity.IdentityError as e:
+            pytest.skip(f"no identity encoding: {e}")
+&gt;       assert id(d.raw) not in identity._VALUES
+E       AssertionError: assert 1288683383760 not in {1288682014416: (&lt;weakref at 0x0000012C0BB80F90; to 'DataFrame' at 0x0000012C0B6F06D0&gt;, ((3, 3), ('num', 'cnt', 'txt')....0\nIntIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')}
+E        +  where 1288683383760 = id(     s\n0  1.0\n1  0.0\n2  2.0)
+E        +    where      s\n0  1.0\n1  0.0\n2  2.0 = &lt;statexplore.core.dataset.Dataset object at 0x0000012C0B5A0F10&gt;.raw
+E        +  and   {1288682014416: (&lt;weakref at 0x0000012C0BB80F90; to 'DataFrame' at 0x0000012C0B6F06D0&gt;, ((3, 3), ('num', 'cnt', 'txt')....0\nIntIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')} = identity._VALUES
+
+tests\test_v140a2.py:257: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_installed_buffers_are_owned_and_read_only[cow-off]" time="0.020"><failure message="AttributeError: module 'statexplore.core.identity' has no attribute '_read_only'">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_installed_buf0')
+cow = False
+
+    def test_aud140a1_01_installed_buffers_are_owned_and_read_only(tmp_path, cow):
+        """Every numpy buffer of an installed frame is read-only along its whole base chain."""
+        for d in (_csv_dataset(tmp_path), _typed_dataset(tmp_path)):
+            bufs = identity._numpy_buffers(identity._storage(d.raw))
+            assert bufs
+            for b in bufs:
+&gt;               assert identity._read_only(b)
+                       ^^^^^^^^^^^^^^^^^^^
+E               AttributeError: module 'statexplore.core.identity' has no attribute '_read_only'
+
+tests\test_v140a2.py:273: AttributeError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_installed_buffers_are_owned_and_read_only[cow-on]" time="0.020"><failure message="AttributeError: module 'statexplore.core.identity' has no attribute '_read_only'">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_installed_buf1')
+cow = True
+
+    def test_aud140a1_01_installed_buffers_are_owned_and_read_only(tmp_path, cow):
+        """Every numpy buffer of an installed frame is read-only along its whole base chain."""
+        for d in (_csv_dataset(tmp_path), _typed_dataset(tmp_path)):
+            bufs = identity._numpy_buffers(identity._storage(d.raw))
+            assert bufs
+            for b in bufs:
+&gt;               assert identity._read_only(b)
+                       ^^^^^^^^^^^^^^^^^^^
+E               AttributeError: module 'statexplore.core.identity' has no attribute '_read_only'
+
+tests\test_v140a2.py:273: AttributeError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_writeable_base_is_never_cached" time="0.004"><failure message="AssertionError: assert 1288674279184 not in {1288682014416: (&lt;weakref at 0x0000012C0BB80F90; to 'DataFrame' at 0x0000012C0B6F06D0&gt;, ((3, 3), ('num', 'cnt', 'txt')...tIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23'), ...}&#10; +  where 1288674279184 = id(     x\n0  1.0\n1  2.0\n2  3.0)&#10;[+1 more line; full report in element text]">def test_aud140a1_01_writeable_base_is_never_cached():
+        """A read-only view over a writeable base can still change: such a frame is hashed every time, never cached."""
+        base = np.array([[1.0, 2.0, 3.0]])
+        fr = pd.DataFrame({"x": [0.0, 0.0, 0.0]})
+        blk = fr._mgr.blocks[0]
+        blk.values = base[:, :]                                  # a view whose base stays writeable
+        blk.values.flags.writeable = False
+        first = values_digest(fr)
+&gt;       assert id(fr) not in identity._VALUES
+E       AssertionError: assert 1288674279184 not in {1288682014416: (&lt;weakref at 0x0000012C0BB80F90; to 'DataFrame' at 0x0000012C0B6F06D0&gt;, ((3, 3), ('num', 'cnt', 'txt')...tIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23'), ...}
+E        +  where 1288674279184 = id(     x\n0  1.0\n1  2.0\n2  3.0)
+E        +  and   {1288682014416: (&lt;weakref at 0x0000012C0BB80F90; to 'DataFrame' at 0x0000012C0B6F06D0&gt;, ((3, 3), ('num', 'cnt', 'txt')...tIndex\nIndices: array([0, 2], dtype=int32)\n], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23'), ...} = identity._VALUES
+
+tests\test_v140a2.py:284: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-off-series_to_numpy]" time="0.041"><failure message="assert (2 &gt; 2)&#10; +  where 2 = len(['# ---- StatExplore helper functions ----\nsx_item_mean &lt;- function(d, min_valid) {\n  n &lt;- rowSums(!is.na(d)); out &lt;...3, levels = c(&quot;a&quot;, &quot;b&quot;, &quot;c&quot;), labels = c(&quot;a&quot;, &quot;b&quot;, &quot;c&quot;))\nsx_result &lt;- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'])&#10;[+1 more line; full report in element text]">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_worker_reload0')
+cow = False, how = 'series_to_numpy'
+
+    @pytest.mark.parametrize("how", ["series_to_numpy", "iloc", "column_assign", "chained_iloc"])
+    def test_aud140a1_01_worker_reloads_exactly_when_values_change(tmp_path, cow, how):
+        """Production RSession: after a refused edit the worker and CSV are reused; after a replaced-storage edit the CSV
+        is rewritten with the new values and read again (never the old CSV under a changed frame)."""
+        from statexplore.analysis.session import RSession
+    
+        d = _csv_dataset(tmp_path)
+        w = _Worker()
+        s = RSession(w, tmp_path / "session")
+        s.ensure_data(d)
+        csv = tmp_path / "session" / "data.csv"
+        first, n = csv.read_bytes(), len(w.calls)
+        snapshot = _csv_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, "num")
+        _attempt(d, how, "num")
+        s.ensure_data(d)
+        changed = not d.raw.equals(snapshot)
+        if changed:
+&gt;           assert len(w.calls) &gt; n and csv.read_bytes() != first
+E           assert (2 &gt; 2)
+E            +  where 2 = len(['# ---- StatExplore helper functions ----\nsx_item_mean &lt;- function(d, min_valid) {\n  n &lt;- rowSums(!is.na(d)); out &lt;...3, levels = c("a", "b", "c"), labels = c("a", "b", "c"))\nsx_result &lt;- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'])
+E            +    where ['# ---- StatExplore helper functions ----\nsx_item_mean &lt;- function(d, min_valid) {\n  n &lt;- rowSums(!is.na(d)); out &lt;...3, levels = c("a", "b", "c"), labels = c("a", "b", "c"))\nsx_result &lt;- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'] = &lt;test_v140a2._Worker object at 0x0000012C0B5E2E90&gt;.calls
+
+tests\test_v140a2.py:308: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-off-iloc]" time="0.026" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-off-column_assign]" time="0.028" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-off-chained_iloc]" time="0.024"><failure message="assert (2 &gt; 2)&#10; +  where 2 = len(['# ---- StatExplore helper functions ----\nsx_item_mean &lt;- function(d, min_valid) {\n  n &lt;- rowSums(!is.na(d)); out &lt;...3, levels = c(&quot;a&quot;, &quot;b&quot;, &quot;c&quot;), labels = c(&quot;a&quot;, &quot;b&quot;, &quot;c&quot;))\nsx_result &lt;- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'])&#10;[+1 more line; full report in element text]">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_aud140a1_01_worker_reload3')
+cow = False, how = 'chained_iloc'
+
+    @pytest.mark.parametrize("how", ["series_to_numpy", "iloc", "column_assign", "chained_iloc"])
+    def test_aud140a1_01_worker_reloads_exactly_when_values_change(tmp_path, cow, how):
+        """Production RSession: after a refused edit the worker and CSV are reused; after a replaced-storage edit the CSV
+        is rewritten with the new values and read again (never the old CSV under a changed frame)."""
+        from statexplore.analysis.session import RSession
+    
+        d = _csv_dataset(tmp_path)
+        w = _Worker()
+        s = RSession(w, tmp_path / "session")
+        s.ensure_data(d)
+        csv = tmp_path / "session" / "data.csv"
+        first, n = csv.read_bytes(), len(w.calls)
+        snapshot = _csv_dataset(tmp_path / "ref").raw
+        _require_effective(snapshot, how, "num")
+        _attempt(d, how, "num")
+        s.ensure_data(d)
+        changed = not d.raw.equals(snapshot)
+        if changed:
+&gt;           assert len(w.calls) &gt; n and csv.read_bytes() != first
+E           assert (2 &gt; 2)
+E            +  where 2 = len(['# ---- StatExplore helper functions ----\nsx_item_mean &lt;- function(d, min_valid) {\n  n &lt;- rowSums(!is.na(d)); out &lt;...3, levels = c("a", "b", "c"), labels = c("a", "b", "c"))\nsx_result &lt;- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'])
+E            +    where ['# ---- StatExplore helper functions ----\nsx_item_mean &lt;- function(d, min_valid) {\n  n &lt;- rowSums(!is.na(d)); out &lt;...3, levels = c("a", "b", "c"), labels = c("a", "b", "c"))\nsx_result &lt;- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'] = &lt;test_v140a2._Worker object at 0x0000012C0B8E97D0&gt;.calls
+
+tests\test_v140a2.py:308: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-on-series_to_numpy]" time="0.023"><skipped type="pytest.skip" message="series_to_numpy does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-on-iloc]" time="0.024" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-on-column_assign]" time="0.032" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-on-chained_iloc]" time="0.024"><skipped type="pytest.skip" message="chained_iloc does not change a writeable frame here (no-op control)">C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)</skipped></testcase><testcase classname="tests.test_v140a2" name="test_aud140a1_01_valid_cache_reuse_preserved[cow-off]" time="0.018" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_valid_cache_reuse_preserved[cow-on]" time="0.018" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_replacing_raw_is_reidentified[cow-off]" time="0.018" /><testcase classname="tests.test_v140a2" name="test_aud140a1_01_replacing_raw_is_reidentified[cow-on]" time="0.019" /><testcase classname="tests.test_v140a2" name="test_provenance_tree_digest_rules" time="0.004" /><testcase classname="tests.test_v140a2" name="test_provenance_verify_pass_and_fail" time="0.033" /><testcase classname="tests.test_v140a2" name="test_provenance_rejects_empty_and_hostile_inputs" time="0.027" /><testcase classname="tests.test_v140a2" name="test_v140a2_import_parses_decimals_correctly_rounded" time="0.007"><failure message="AssertionError: assert [b't\xb3\xea@...xef\xff', ...] == [b'\xc5\xb3\x...xef\xff', ...]&#10;  &#10;  At index 0 diff: b't\xb3\xea@\xb7\xa0}\xbf' != b'\xc5\xb3\xea@\xb7\xa0}\xbf'&#10;  Use -v to get more diff">tmp_path = WindowsPath('E:/sx_tmp/z23base/test_v140a2_import_parses_deci0')
+
+    def test_v140a2_import_parses_decimals_correctly_rounded(tmp_path):
+        """Every imported number is the correctly rounded double of its text (= Python float = R's strtod). pandas 2.x
+        to_numeric was 1 ulp off for e.g. -0.00723334868841347 (51C), so 23 of 69 fixture CSVs imported other values on
+        a pandas-2 source install than on the bundled pandas 3 (and a real-R lme4 log-likelihood differed by 0.014)."""
+        import struct
+    
+        f = tmp_path / "dec.csv"
+        f.write_bytes(("x\n" + "\n".join(_DECIMALS) + "\n").encode("ascii"))
+        got = import_file(f).raw["x"].to_numpy()
+        bits = [struct.pack("&lt;d", v) for v in got]
+&gt;       assert bits == [struct.pack("&lt;d", float(t)) for t in _DECIMALS]
+E       AssertionError: assert [b't\xb3\xea@...xef\xff', ...] == [b'\xc5\xb3\x...xef\xff', ...]
+E         
+E         At index 0 diff: b't\xb3\xea@\xb7\xa0}\xbf' != b'\xc5\xb3\xea@\xb7\xa0}\xbf'
+E         Use -v to get more diff
+
+tests\test_v140a2.py:471: AssertionError</failure></testcase><testcase classname="tests.test_v140a2" name="test_v140a2_exact_numeric_keeps_to_numeric_validity" time="0.001"><failure message="ImportError: cannot import name 'exact_numeric' from 'statexplore.core.importers' (E:\sx_v140a1_base\src\statexplore\core\importers.py)">def test_v140a2_exact_numeric_keeps_to_numeric_validity():
+&gt;       from statexplore.core.importers import exact_numeric
+E       ImportError: cannot import name 'exact_numeric' from 'statexplore.core.importers' (E:\sx_v140a1_base\src\statexplore\core\importers.py)
+
+tests\test_v140a2.py:475: ImportError</failure></testcase></testsuite></testsuites>

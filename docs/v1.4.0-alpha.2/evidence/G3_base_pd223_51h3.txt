@@ -1,0 +1,43 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ test_51h3_bootstrap_matches_fresh_log_oracle _________________
+
+r_session = <statexplore.analysis.session.RSession object at 0x000001B51E8CEFD0>
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(3600)
+    def test_51h3_bootstrap_matches_fresh_log_oracle(r_session):
+        """V134-001/002/003/011: 51H3 (B = 20, seed 133, new schools, whole pipeline, p rule). Draw manifest = the owner's
+        export; every candidate in every draw vs the owner's independent fresh refits; selections = fresh log-tail oracle
+        (#17 in all 20); counts by identity sum to the successful draws; the reported estimand is the triple coefficient."""
+        from statexplore.discovery import validate as V
+    
+        d = fx("Test51C_ThreeWayInteraction")
+        run = search(d, **s51h())
+        assert run.total == 18 and len(run.rows) == 18
+        vr = V.ValidationRunner(r_session, d, run, V.ValidationConfig(target="cluster", modes=["bootstrap"], B=20,
+                                                                      seed=133)).execute()
+        mine = pd.DataFrame(vr["draws"])[["b", "row_id", "draw_participant", "draw_cluster"]]
+        owner = pd.read_csv(REF / "Test51H3_owner_draws.csv", dtype={"draw_cluster": str, "draw_gid": str})
+        assert np.array_equal(mine.to_numpy().astype(str), owner.to_numpy().astype(str))
+        assert vr["status"] == "complete"
+        sel = [int(b["selected_index"]) for b in vr["bootstrap"]]
+        O = pd.read_csv(REF / "Test51H3_Bootstrap_AllCandidates.csv")
+        oracle = O.loc[O.groupby("Draw")["Fresh_log10_p"].idxmin()].sort_values("Draw")["Candidate"].tolist()
+        assert sel == oracle == [17] * 20
+        T = pd.DataFrame(vr["trace"]).rename(columns={"df": "app_df"})
+        T["Draw"] = T["part"].str.replace("boot", "").astype(int)
+        M = O.merge(T, left_on=["Draw", "Candidate"], right_on=["Draw", "candidate_index"], validate="one_to_one")
+        assert len(M) == 360
+        assert (M["df"] == M["app_df"]).all()
+>       assert (M["Fresh_reduced_LL"] - M["reference_loglik"]).abs().max() < 1e-6
+E       assert np.float64(0.014461062359259813) < 1e-06
+E        +  where np.float64(0.014461062359259813) = max()
+E        +    where max = 0      4.547474e-12\n1      4.547474e-12\n2      4.547474e-12\n3      4.547474e-12\n4      3.281979e-06\n           ...    ....304648e-05\n356    2.304648e-05\n357    2.304648e-05\n358    2.304648e-05\n359    2.304648e-05\nLength: 360, dtype: float64.max
+E        +      where 0      4.547474e-12\n1      4.547474e-12\n2      4.547474e-12\n3      4.547474e-12\n4      3.281979e-06\n           ...    ....304648e-05\n356    2.304648e-05\n357    2.304648e-05\n358    2.304648e-05\n359    2.304648e-05\nLength: 360, dtype: float64 = abs()
+E        +        where abs = (0     -4956.643803\n1     -4956.643803\n2     -4956.643803\n3     -4956.643803\n4     -4864.927251\n          ...     \n355 ...802.952266\n357   -4802.952266\n358   -4802.952266\n359   -4802.952266\nName: Fresh_reduced_LL, Length: 360, dtype: float64 - 0     -4956.643803\n1     -4956.643803\n2     -4956.643803\n3     -4956.643803\n4     -4864.927254\n          ...     \n355 ...802.952289\n357   -4802.952289\n358   -4802.952289\n359   -4802.952289\nName: reference_loglik, Length: 360, dtype: float64).abs
+
+tests\test_v134.py:160: AssertionError
+1 failed, 34 deselected in 67.49s (0:01:07)
+exit 1

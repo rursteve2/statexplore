@@ -1,0 +1,20 @@
+   Compressing: E:\statexplore_build\dist\StatExplore\_internal\tzdata\zoneinfo\US\Central
+   Compressing: E:\statexplore_build\dist\StatExplore\_internal\tzdata\zoneinfo\US\East-Indiana
+   Compressing: E:\statexplore_build\dist\StatExplore\_internal\tzdata\zoneinfo\US\Eastern
+   Compressing: E:\statexplore_build\dist\StatExplore\_internal\tzdata\zoneinfo\US\Hawaii
+   Compressing: E:\statexplore_build\dist\StatExplore\_internal\tzdata\zoneinfo\US\Indiana-Starke
+   Compressing: E:\statexplore_build\dist\StatExplore\_internal\tzdata\zoneinfo\US\Michigan
+   Compressing: E:\statexplore_build\dist\StatExplore\_internal\tzdata\zoneinfo\US\Mountain
+   Compressing: E:\statexplore_build\dist\StatExplore\_internal\tzdata\zoneinfo\US\Pacific
+   Compressing: E:\statexplore_build\dist\StatExplore\_internal\tzdata\zoneinfo\US\Samoa
+   Compressing Setup program executable
+   Updating version info (Setup.exe)
+   Updating manifest (Setup.exe)
+
+
+Successful compile (102.296 sec). Resulting Setup program filename is:
+E:\statexplore_build\dist\release\StatExplore-1.4.0-alpha.2-Setup.exe
+Bundling R from C:\Program Files\R\R-4.6.2
+Done: E:\statexplore_build\dist\StatExplore
+Zipping E:\statexplore_build\dist\release\StatExplore-1.4.0-alpha.2-portable.zip
+Release files: SHA256SUMS-1.3.3.txt SHA256SUMS-1.3.4.txt SHA256SUMS-1.3.5.txt SHA256SUMS-1.3.6.txt SHA256SUMS-1.4.0-alpha.1.txt StatExplore-1.0.0-Setup.exe StatExplore-1.0.0-portable.zip StatExplore-1.1.0-Setup.exe StatExplore-1.1.0-portable.zip StatExplore-1.2.0-Setup.exe StatExplore-1.2.0-portable.zip StatExplore-1.3.0-Setup.exe StatExplore-1.3.0-portable.zip StatExplore-1.3.1-Setup.exe StatExplore-1.3.1-portable.zip StatExplore-1.3.2-Setup.exe StatExplore-1.3.2-portable.zip StatExplore-1.3.3-Setup.exe StatExplore-1.3.3-portable.zip StatExplore-1.3.4-Setup.exe StatExplore-1.3.4-portable.zip StatExplore-1.3.5-Setup.exe StatExplore-1.3.5-portable.zip StatExplore-1.3.6-Acceptance-Kit.zip StatExplore-1.3.6-Setup.exe StatExplore-1.3.6-portable.zip StatExplore-1.4.0-alpha.1-Acceptance-Kit.zip StatExplore-1.4.0-alpha.1-Setup.exe StatExplore-1.4.0-alpha.1-portable.zip StatExplore-1.4.0-alpha.2-Setup.exe StatExplore-1.4.0-alpha.2-portable.zip statexplore-1.3.3-source.zip statexplore-1.3.4-source.zip statexplore-1.3.5-source.zip statexplore-1.3.6-source.zip statexplore-1.4.0-alpha.1-source.zip

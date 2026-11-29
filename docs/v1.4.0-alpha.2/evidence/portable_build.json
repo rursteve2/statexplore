@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "version": "1.4.0-alpha.2",
+  "commit": "1e6b38869cb3e84fd0d46c7458a770402efb8c8c",
+  "clean": true,
+  "dirty_paths": [],
+  "src_digest": "084343a3e3e4a752520304b434d5fe566b45920f196c58d50cd0ff7651dda022",
+  "src_files": 87,
+  "src_digest_rule": "tools/sx_provenance.py tree_digest: src/statexplore/** sorted, SHA-256 per file (CRLF->LF), caches and _build.* excluded",
+  "python": "3.11.1",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "packages": {
+    "pandas": "3.1.1",
+    "numpy": "2.4.6",
+    "pyarrow": "26.0.1",
+    "PySide6": "6.12.0",
+    "scipy": "1.17.1",
+    "pyreadstat": "1.3.8",
+    "openpyxl": "3.1.5",
+    "python-docx": "1.2.0",
+    "pyinstaller": "6.22.3"
+  }
+}

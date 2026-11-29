@@ -1,0 +1,225 @@
+PP=E:\sx_v140a1_base\src
+statexplore from E:\sx_v140a1_base\src\statexplore\__init__.py pandas 3.1.1
+sssssssssssssssssssssssssssssssssssssssssssssssssss..ss.sss...s..ss...ss [ 21%]
+.sss...s..ss...ss.sss...s..s..ssssssssssssssssssssssssssssssssssssssssss [ 43%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss..ss.sss...s [ 64%]
+..ss...ss.sss...s..s....ss.sss...s..ss...ss.sss...s..s....ss.sss...s..ss [ 86%]
+...ss.sss...s..s..s.sFsFsFsFFsssss..ss.s.....F                           [100%]
+================================== FAILURES ===================================
+___ test_aud140a1_01_alias_made_before_install_cannot_reach_dataset[cow-on] ___
+
+tmp_path = WindowsPath('E:/sx_tmp/z31base/test_aud140a1_01_alias_made_be1')
+cow = True
+
+    def test_aud140a1_01_alias_made_before_install_cannot_reach_dataset(tmp_path, cow):
+        """Edits through the frame (and its arrays) that were handed to the Dataset never reach the installed raw."""
+        d0 = _csv_dataset(tmp_path)
+        orig = d0.raw.copy(deep=True)
+        alias = orig["num"].to_numpy()                          # writeable alias made BEFORE install
+        d = Dataset(orig, list(d0.variables.values()), d0.source)
+        before = content_id(d)
+        if alias.flags.writeable:
+            alias[0] = 9.0
+>       orig.iloc[1, 0] = 8.0
+        ^^^^^^^^^^^^^^^
+
+tests\test_v140a2.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\pandas\core\indexing.py:1010: in __setitem__
+    iloc._setitem_with_indexer(indexer, value, self.name)
+.venv\Lib\site-packages\pandas\core\indexing.py:2651: in _setitem_with_indexer
+    self._setitem_with_indexer_split_path(indexer, value, name)
+.venv\Lib\site-packages\pandas\core\indexing.py:2741: in _setitem_with_indexer_split_path
+    self._setitem_single_column(loc, value, pi)
+.venv\Lib\site-packages\pandas\core\indexing.py:2898: in _setitem_single_column
+    self.obj._mgr.column_setitem(loc, plane_indexer, value)
+.venv\Lib\site-packages\pandas\core\internals\managers.py:1568: in column_setitem
+    new_mgr = col_mgr.setitem((idx,), value)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\pandas\core\internals\managers.py:625: in setitem
+    return self.apply("setitem", indexer=indexer, value=value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\pandas\core\internals\managers.py:456: in apply
+    applied = getattr(b, f)(**kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = NumpyBlock: 3 dtype: float64, indexer = (1,), value = 8.0
+
+    def setitem(self, indexer, value) -> Block:
+        """
+        Attempt self.values[indexer] = value, possibly creating a new array.
+    
+        Parameters
+        ----------
+        indexer : tuple, list-like, array-like, slice, int
+            The subset of self.values to set
+        value : object
+            The value being set
+    
+        Returns
+        -------
+        Block
+    
+        Notes
+        -----
+        `indexer` is a direct slice/positional indexer. `value` must
+        be a compatible shape.
+        """
+    
+        value = self._standardize_fill_value(value)
+    
+        values = cast("np.ndarray", self.values)
+        if self.ndim == 2:
+            values = values.T
+    
+        # length checking
+        check_setitem_lengths(indexer, value, values)
+    
+        if self.dtype != _dtype_obj:
+            # GH48933: extract_array would convert a pd.Series value to np.ndarray
+            value = extract_array(value, extract_numpy=True)
+        try:
+            casted = np_can_hold_element(values.dtype, value)
+        except LossySetitemError:
+            # current dtype cannot store value, coerce to common dtype
+            nb = self.coerce_to_target_dtype(value, raise_on_upcast=True)
+            return nb.setitem(indexer, value)
+        else:
+            if self.dtype == _dtype_obj and not is_scalar_indexer(indexer, values.ndim):
+                if isinstance(
+                    indexer, (ABCSeries, ABCIndex, np.ndarray, list, range, slice)
+                ):
+                    num_set = length_of_indexer(indexer, values)
+                else:
+                    num_set = len(values[indexer])
+                casted = setitem_datetimelike_compat(values, num_set, casted)
+    
+                if (
+                    self.ndim == 1
+                    and isinstance(casted, list)
+                    and len(casted) > 0
+                    and isinstance(casted[0], (tuple, list, np.ndarray))
+                ):
+                    # Prevent numpy from unpacking nested containers
+                    # (e.g. tuples) into a scalar cell during assignment. GH#37629
+                    # Only for 1D blocks: on a 2D block a list of lists/tuples is
+                    # a genuine 2D value whose rows must not be wrapped. GH#65264
+                    casted = construct_1d_object_array_from_listlike(casted)
+    
+            self = self._maybe_copy(inplace=True)
+            values = cast("np.ndarray", self.values.T)
+            if isinstance(casted, np.ndarray) and casted.ndim == 1 and len(casted) == 1:
+                # NumPy 1.25 deprecation: https://github.com/numpy/numpy/pull/10615
+                casted = casted[0, ...]
+            try:
+>               values[indexer] = casted
+                ^^^^^^^^^^^^^^^
+E               ValueError: assignment destination is read-only
+
+.venv\Lib\site-packages\pandas\core\internals\blocks.py:1212: ValueError
+______ test_aud140a1_01_index_and_columns_are_private_and_frozen[cow-on] ______
+
+tmp_path = WindowsPath('E:/sx_tmp/z31base/test_aud140a1_01_index_and_col1')
+cow = True
+
+    def test_aud140a1_01_index_and_columns_are_private_and_frozen(tmp_path, cow):
+        """Review F1: DataFrame.copy(deep=True) shares the axes' arrays. An integer index and the column labels of the
+        frame handed in (or of the installed frame) can no longer be edited behind the cached identity."""
+        base = _csv_dataset(tmp_path)
+        df = pd.DataFrame({"x": [1.0, 2.0, 3.0]}, index=pd.Index([10, 11, 12]))
+        d = Dataset(df, [_infer_meta(0, "x", df["x"])], base.source)
+        c0 = content_id(d)
+        for arr in (df.index.to_numpy(), df.columns.to_numpy(), df.index._data, df.columns._data):
+            try:
+                arr[0] = 99 if arr.dtype.kind in "iu" else "zz"
+            except _REFUSALS:
+                pass
+>       assert list(d.raw.index) == [10, 11, 12] and list(d.raw.columns) == ["x"] and content_id(d) == c0
+E       assert ([99, 11, 12] == [10, 11, 12]
+E         
+E         At index 0 diff: 99 != 10
+E         Use -v to get more diff)
+
+tests\test_v140a2.py:225: AssertionError
+________ test_aud140a1_01_unrecognised_storage_is_never_cached[cow-on] ________
+
+tmp_path = WindowsPath('E:/sx_tmp/z31base/test_aud140a1_01_unrecognised_1')
+cow = True
+
+    def test_aud140a1_01_unrecognised_storage_is_never_cached(tmp_path, cow):
+        """Review F2: a storage kind whose buffers the guard does not know (SparseArray keeps `_sparse_values`) is hashed
+        every time, so an in-place edit is re-identified instead of hidden behind a cached digest (fail closed)."""
+        base = _csv_dataset(tmp_path)
+        sp = pd.DataFrame({"s": pd.arrays.SparseArray([1.0, 0.0, 2.0], fill_value=0.0)})
+        d = Dataset(sp, [_infer_meta(0, "s", pd.Series([1.0, 0.0, 2.0], name="s"))], base.source)
+        try:
+            c0 = content_id(d)
+        except identity.IdentityError as e:
+            pytest.skip(f"no identity encoding: {e}")
+>       assert id(d.raw) not in identity._VALUES
+E       AssertionError: assert 2694630482960 not in {2694633781648: (<weakref at 0x0000027364B103B0; to 'DataFrame' at 0x0000027364B07990>, ((3, 3), ('num', 'cnt', 'txt')...0.0, 2.0]\nLength: 3, dtype: Sparse[float64, 0.0]], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')}
+E        +  where 2694630482960 = id(     s\n0  1.0\n1  0.0\n2  2.0)
+E        +    where      s\n0  1.0\n1  0.0\n2  2.0 = <statexplore.core.dataset.Dataset object at 0x000002736476C810>.raw
+E        +  and   {2694633781648: (<weakref at 0x0000027364B103B0; to 'DataFrame' at 0x0000027364B07990>, ((3, 3), ('num', 'cnt', 'txt')...0.0, 2.0]\nLength: 3, dtype: Sparse[float64, 0.0]], '2c641f373b5793f0dd8fe8ffe1272a9ebf7ad619ce3eebd5be68b5dfb0001a23')} = identity._VALUES
+
+tests\test_v140a2.py:257: AssertionError
+_____ test_aud140a1_01_installed_buffers_are_owned_and_read_only[cow-on] ______
+
+tmp_path = WindowsPath('E:/sx_tmp/z31base/test_aud140a1_01_installed_buf1')
+cow = True
+
+    def test_aud140a1_01_installed_buffers_are_owned_and_read_only(tmp_path, cow):
+        """Every numpy buffer of an installed frame is read-only along its whole base chain."""
+        for d in (_csv_dataset(tmp_path), _typed_dataset(tmp_path)):
+            bufs = identity._numpy_buffers(identity._storage(d.raw))
+            assert bufs
+            for b in bufs:
+>               assert identity._read_only(b)
+                       ^^^^^^^^^^^^^^^^^^^
+E               AttributeError: module 'statexplore.core.identity' has no attribute '_read_only'
+
+tests\test_v140a2.py:273: AttributeError
+_______________ test_aud140a1_01_writeable_base_is_never_cached _______________
+
+    def test_aud140a1_01_writeable_base_is_never_cached():
+        """A read-only view over a writeable base can still change: such a frame is hashed every time, never cached."""
+        base = np.array([[1.0, 2.0, 3.0]])
+        fr = pd.DataFrame({"x": [0.0, 0.0, 0.0]})
+        blk = fr._mgr.blocks[0]
+        blk.values = base[:, :]                                  # a view whose base stays writeable
+        blk.values.flags.writeable = False
+        first = values_digest(fr)
+>       assert id(fr) not in identity._VALUES
+E       AssertionError: assert 2694633343568 not in {2694633781648: (<weakref at 0x0000027364B103B0; to 'DataFrame' at 0x0000027364B07990>, ((3, 3), ('num', 'cnt', 'txt')...(start=0, stop=3, step=1), array([[1., 2., 3.]])], 'd486cc7567d28b7cbdf9d5cf04049476e24cc556481437865775d10667548030')}
+E        +  where 2694633343568 = id(     x\n0  1.0\n1  2.0\n2  3.0)
+E        +  and   {2694633781648: (<weakref at 0x0000027364B103B0; to 'DataFrame' at 0x0000027364B07990>, ((3, 3), ('num', 'cnt', 'txt')...(start=0, stop=3, step=1), array([[1., 2., 3.]])], 'd486cc7567d28b7cbdf9d5cf04049476e24cc556481437865775d10667548030')} = identity._VALUES
+
+tests\test_v140a2.py:284: AssertionError
+_____________ test_v140a2_exact_numeric_keeps_to_numeric_validity _____________
+
+    def test_v140a2_exact_numeric_keeps_to_numeric_validity():
+>       from statexplore.core.importers import exact_numeric
+E       ImportError: cannot import name 'exact_numeric' from 'statexplore.core.importers' (E:\sx_v140a1_base\src\statexplore\core\importers.py)
+
+tests\test_v140a2.py:475: ImportError
+=========================== short test summary info ===========================
+SKIPPED [51] tests\test_v140a2.py:164: pandas >= 3: copy-on-write is always on
+SKIPPED [10] tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)
+SKIPPED [10] tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)
+SKIPPED [5] tests\test_v140a2.py:143: series_values does not change a writeable frame here (no-op control)
+SKIPPED [102] tests\test_v140a2.py:175: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:189: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:199: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:213: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:247: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:267: pandas >= 3: copy-on-write is always on
+SKIPPED [4] tests\test_v140a2.py:290: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:314: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:338: pandas >= 3: copy-on-write is always on
+6 failed, 94 passed, 234 skipped in 6.02s
