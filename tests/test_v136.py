@@ -1293,6 +1293,7 @@ def test_acceptance_runner_source_mode_writes_evidence_zip(tmp_path):
                  "StatExplore_Test50E_ModifiedValues.csv"):
         shutil.copy(FX4 / name, fx / name)
     shutil.copy(WORKBOOK, fx / WORKBOOK.name)
+    shutil.copy(Path(__file__).resolve().parents[1] / "packaging" / "acceptance_kit" / "fixtures_SHA256SUMS.txt", fx)
     # v1.4.0-alpha.1: run() returns (zip, verdict); the targeted run needs exactly the pinned fixtures of its cases
     z, verdict = run(fx, tmp_path / "out", only={"D", "57", "59"}, quick=True)
     with zipfile.ZipFile(z) as zf:

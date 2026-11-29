@@ -98,8 +98,9 @@ class Dataset:
 
     @raw.setter
     def raw(self, frame: pd.DataFrame) -> None:
-        """Install a raw frame: its numpy buffers become read-only, so an in-place edit raises instead of changing the
-        values behind a cached content identity (core.identity). Replacing the frame is the only way to change data."""
+        """Install a raw frame: its numpy buffers become read-only, so an in-place edit raises (or, under pandas
+        copy-on-write, replaces the storage and is re-identified) instead of changing the values behind a cached
+        content identity (core.identity). Replacing the frame is the supported way to change data."""
         from .identity import freeze
 
         self._raw = freeze(frame)

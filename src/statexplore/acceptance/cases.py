@@ -212,8 +212,10 @@ def case_identity(ctx) -> None:
         refused, still = False, view_id(a2) == view_id(a)
     except (ValueError, TypeError) as e:
         refused, still = "read-only" in str(e) or isinstance(e, TypeError), view_id(a2) == view_id(a)
-    ctx.check("I.raw.inplace_refused", "in-place edit of imported values is refused (identity unchanged)", (True, True),
-              (refused, still))
+    # refused (numpy buffers are read-only) -> identity unchanged; or, when pandas copy-on-write replaced the storage
+    # (a live column view existed), the identity follows the new values - never a stale identity
+    ctx.check("I.raw.inplace_refused", "in-place edit of imported values is refused, or re-identified (never stale)",
+              True, (refused and still) or (not refused and not still), evidence=f"refused={refused}")
     # worker reuse with a controlled worker: reuse only for the same realized view
     w = _CtlWorker()
     s = RSession(w, ctx.dir("ctl"))
@@ -402,7 +404,9 @@ cat(sprintf("%.10f", c(one("x1", "x3"), one("x1", "x2"), one("x3", "x2"))), sep 
         p.write_text(p.read_text(encoding="utf-8") + "\nthis is ( not R\n", encoding="utf-8")
         (t / "validation_check_results.csv").unlink(missing_ok=True)
         rc3 = ctx.run_r(t, "validation_reproduce.R").returncode
-        ok3, why3 = rejection(rc3, None, [EXACT_SPLIT])
+        chk3 = t / "validation_check_results.csv"     # R evaluates sequentially: the (all-PASS) table may exist
+        tab3 = pd.read_csv(chk3, keep_default_na=False, dtype=str) if chk3.is_file() else None
+        ok3, why3 = rejection(rc3, tab3, [EXACT_SPLIT])
         ctx.check("55.L.control.syntax_error", "55L syntax-error control: nonzero exit but NOT credited as a rejection",
                   (True, False), (rc3 != 0, ok3), kind="script-R", evidence=why3)
         # partial replay (AUD135-04): cancel after the first chunk

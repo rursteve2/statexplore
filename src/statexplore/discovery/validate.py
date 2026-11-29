@@ -526,6 +526,8 @@ def check_split(u: pd.DataFrame, split: dict[str, Any], target: str) -> list[str
 # ---- R ---------------------------------------------------------------------------------------------------------------
 
 R_VALIDATE = r"""
+# row ids as exact decimal text: as.character() of a DOUBLE writes 1e+05 for 100000 (v1.4.0-alpha.1 review)
+sx_rid <- function(x) { x <- suppressWarnings(as.numeric(as.character(x))); ifelse(is.na(x), NA_character_, sprintf("%.0f", x)) }
 # ---- StatExplore AMD validation (v1.3.3): one split / bootstrap chunk per call ----
 # test rows whose category levels never occur in the training part cannot be predicted: counted and excluded (reported)
 sx_val_seen <- function(train, test, vars) {
@@ -714,8 +716,8 @@ sx_val_boot <- function(draws) {
     dr <- draws[draws$b == b, , drop = FALSE]
     d0 <- sx_fit_budget$denied; cfb <- NULL
     res <- if (d0 > 0) sx_val_boot_budget(b, "fit budget used up before this draw started (not run)") else tryCatch({
-      d <- sx_val_full[match(as.character(dr$row_id), rownames(sx_val_full)), , drop = FALSE]
-      keep <- !is.na(match(as.character(dr$row_id), rownames(sx_val_full)))
+      d <- sx_val_full[match(sx_rid(dr$row_id), rownames(sx_val_full)), , drop = FALSE]
+      keep <- !is.na(match(sx_rid(dr$row_id), rownames(sx_val_full)))
       d <- d[keep, , drop = FALSE]; dr <- dr[keep, , drop = FALSE]
       if (sx_long()) {
         d$sx_gid <- factor(dr$draw_gid)            # a unit drawn twice = two sampled units (new IDs)
@@ -967,7 +969,7 @@ class ValidationRunner:
                     rows = sorted(sp["folds"].items())
                     body = "\n".join([
                         f"sx_vfold <- c({', '.join(str(f) for _, f in rows)})",
-                        f"names(sx_vfold) <- c({', '.join(str(r) for r, _ in rows)})",
+                        f"names(sx_vfold) <- c({', '.join(chr(34) + str(int(r)) + chr(34) for r, _ in rows)})",
                         "sx_vf <- unname(sx_vfold[rownames(sx_val_full)])",
                         f"sx_vr <- sx_val_split({r_str(sp['id'])}, sx_vf)",
                         "sx_result <- list(folds = sx_vr$folds, predictions = sx_vr$predictions, trace = sx_vr$trace)",
@@ -985,7 +987,7 @@ class ValidationRunner:
                             for r in d["rows"]]
                     df = pd.DataFrame(recs)
                     body = "\n".join([
-                        f"sx_vdraws <- data.frame(b = c({', '.join(map(str, df['b']))}), row_id = c({', '.join(map(str, df['row_id']))}),",
+                        f"sx_vdraws <- data.frame(b = c({', '.join(map(str, df['b']))}), row_id = c({', '.join(f'{int(x)}L' for x in df['row_id'])}),",
                         f"  draw_gid = {r_vec(list(df['draw_gid']))}, draw_cluster = {r_vec(list(df['draw_cluster']))}, stringsAsFactors = FALSE)",
                         "sx_result <- list(boot = sx_val_boot(sx_vdraws))",
                     ])
@@ -1128,6 +1130,8 @@ class ValidationRunner:
             "search_identity_schema": int(getattr(self.run, "identity_schema", 2) or 2),
             "search_content_id": (getattr(self.run, "data_snapshot", None) or {}).get("content_id", ""),
             "execution": execution, "identity_schema": IDENTITY_SCHEMA,
+            "units": [{"row_id": int(r), "participant": str(pk), "cluster": str(ck)} for r, pk, ck in
+                      zip(self.units["row_id"], self.units["participant"], self.units["cluster"])],
             "data_sha256": getattr(getattr(self.ds, "source", None), "sha256", "") or "",
             "pool": self.info.get("pool"), "pool_label": self.info.get("pool_label", ""),
             "stop_rule": stop_target(self.run) if cfg.pipeline == "pipeline" else None,
@@ -1593,6 +1597,48 @@ def _evidence_applicable(v: dict[str, Any], key: str) -> bool:
     return next((e["applicable"] for e in expected_files(v) if e["file"] == dict(EVIDENCE_FILES)[key]), False)
 
 
+ID_FIELDS = {"manifest": (("participant", "participant"), ("cluster", "cluster")),
+             "draws": (("original_participant", "participant"), ("original_cluster", "cluster")),
+             "predictions": (("participant", "participant"), ("cluster", "cluster"))}
+
+
+def pseudonyms(units: list[dict[str, Any]]) -> dict[str, dict[str, str]]:
+    """Stable pseudonyms of the recorded unit keys: P<n> / C<n> by sorted recorded key (deterministic per record).
+    Row-position units (no participant variable: the key IS the row id) are not identifiers and stay as they are."""
+    out: dict[str, dict[str, str]] = {"participant": {}, "cluster": {}}
+    for field, pre in (("participant", "P"), ("cluster", "C")):
+        keys = sorted({u[field] for u in units if u[field] and u[field] != str(u["row_id"])})
+        out[field] = {k: f"{pre}{i}" for i, k in enumerate(keys, start=1)}
+    return out
+
+
+def pseudonymize_record(v: dict[str, Any]) -> tuple[dict[str, Any], int]:
+    """A copy of the record whose identifier fields (manifest, draws, predictions and the unit map) carry pseudonyms;
+    every value maps through the row's recorded unit, so the record stays internally consistent. Returns (copy,
+    number of distinct identifiers replaced)."""
+    units = v.get("units") or []
+    pm = pseudonyms(units)
+    by_row = {int(u["row_id"]): u for u in units}
+
+    def pseud(row_id: Any, field: str, value: Any) -> Any:
+        u = by_row.get(int(row_id)) if row_id is not None else None
+        if u is None or not value:
+            return value
+        return pm[field].get(u[field], value)
+    out = dict(v)
+    for key, fields in ID_FIELDS.items():
+        out[key] = [dict(r, **{col: pseud(r.get("row_id"), f, r.get(col)) for col, f in fields}) for r in v.get(key) or []]
+    out["units"] = [{"row_id": u["row_id"], "participant": pm["participant"].get(u["participant"], u["participant"]),
+                     "cluster": pm["cluster"].get(u["cluster"], u["cluster"])} for u in units]
+    script = v.get("reproduce_script") or ""
+    if UNIT_MAP_BEGIN in script and UNIT_MAP_END in script:
+        i, j = script.index(UNIT_MAP_BEGIN), script.index(UNIT_MAP_END) + len(UNIT_MAP_END)
+        out["reproduce_script"] = script[:i] + _r_unit_map(out["units"], "pseudonymized") + script[j:]
+    else:
+        out["reproduce_script"] = ""        # a script without a delimited map cannot be pseudonymized: not exported
+    return out, len(pm["participant"]) + len(pm["cluster"])
+
+
 def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_data: bool = False,
            run: Any = None) -> list[str]:
     """Write the validation evidence into a NEW folder inside `folder` (AUD135-03: never into a reused folder; the
@@ -1605,6 +1651,14 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
 
     from ..export.bundle import export_transaction
 
+    # Identifiers (v1.4.0-alpha.1, AUD136-02 privacy): with data consent the evidence carries the RECORDED participant /
+    # cluster keys (exact identity is verified against the analysed data); without consent every identifier field and
+    # the script's unit map carry stable pseudonyms instead - no original label leaves without consent.
+    namespace = "recorded"
+    n_pseud = 0
+    if not include_data and v.get("units"):
+        v, n_pseud = pseudonymize_record(v)
+        namespace = "pseudonymized" if n_pseud else "recorded"
     data_view, why_not = bundle_data(v, ds, run) if ds is not None else (None, "no data view was given to the export")
     from ..core.identity import IDENTITY_SCHEMA
 
@@ -1629,10 +1683,15 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
                                       "pool_label", "pool_scope", "adaptive", "stop_rule", "target_label",
                                       "target_estimand", "pipeline_label", "rule_label", "candidates", "candidate_keys",
                                       "feasibility", "rng", "realized", "provenance", "fit_budget", "execution")}
+        meta["identifiers"] = {"namespace": namespace, "pseudonymized_keys": n_pseud, "note": (
+            "participant / cluster keys exactly as recorded at fit time (exported with data consent)"
+            if namespace == "recorded" else "participant / cluster keys replaced by stable pseudonyms P<n> / C<n> (no "
+            "data consent): the original labels are not in this export; the reproduction maps the identifiers of the "
+            "data you supply to the same pseudonyms by row and verifies them exactly")}
         meta["evidence_files"] = expected_files(v)
         meta["evidence_schema"] = EVIDENCE_SCHEMA_VERSION
         meta["reproduction"] = ({"runnable": True, "data": "verified against the search's data signature (identity "
-                                 "schema 3)", "data_included": bool(include_data),
+                                 f"schema {IDENTITY_SCHEMA})", "data_included": bool(include_data),
                                  "bundle_kind": "runnable" if include_data else "code-only"}
                                 if data_view is not None and v.get("reproduce_script") else
                                 {"runnable": False, "reason": why_not or "no reproduction script was recorded",
@@ -1654,8 +1713,10 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
             # portable: verified data view (with consent), SHA-256 check, package check
             from ..export.exporters import portable_into
 
+            # pseudonymize_ids=False: the validation evidence identifies units exactly (recorded keys with consent,
+            # pseudonyms otherwise); rank-replacing numeric ids in the data file made replays fail (V140-D4)
             files += portable_into(tx, "", v["reproduce_script"], data_view, name="validation_reproduce",
-                                   packages=None, readme="README_bundle.txt",
+                                   packages=None, readme="README_bundle.txt", pseudonymize_ids=False,
                                    extra={"validation_id": v.get("validation_id"), "search_id": v.get("search_id"),
                                           "search_identity": v.get("search_identity"),
                                           "search_signature": v.get("search_signature")})
@@ -1692,6 +1753,8 @@ R_REPRO_CHECKS = r"""
 # coefficient estimates abs 1e-6 + rel 1e-6 (optimizer-sensitive mixed-model fits: rel 1e-5); fractions abs 1e-12 +
 # rel 1e-12; counts, statuses, indices, keys and text exact.
 sx_chk <- data.frame(check = character(), status = character(), detail = character(), stringsAsFactors = FALSE)
+# row ids as exact decimal text: as.character() of a DOUBLE writes 1e+05 for 100000 (v1.4.0-alpha.1 review)
+sx_rid <- function(x) { x <- suppressWarnings(as.numeric(as.character(x))); ifelse(is.na(x), NA_character_, sprintf("%.0f", x)) }
 sx_add_chk <- function(check, ok, detail = "", applicable = TRUE) {
   st <- if (identical(applicable, FALSE)) "NOT APPLICABLE" else if (length(ok) == 1L && isTRUE(ok)) "PASS" else "FAIL"
   sx_chk[nrow(sx_chk) + 1L, ] <<- list(check, st, as.character(detail)[1])
@@ -1836,9 +1899,9 @@ sx_partition_ok <- function(labels, groups) {
   pa <- paste0(nchar(a, type = "bytes"), ":", a, ";", g)
   length(unique(pa)) == length(unique(a)) && length(unique(a)) == length(unique(g))
 }
-sx_pos <- function(row_id) match(as.character(row_id), rownames(sx_val_full))
+sx_pos <- function(row_id) match(sx_rid(row_id), rownames(sx_val_full))
 sx_unit_part <- function(row_id) { p <- sx_pos(row_id)
-  if (sx_long()) as.character(sx_val_full$sx_gid)[p] else ifelse(is.na(p), NA_character_, as.character(row_id)) }
+  if (sx_long()) as.character(sx_val_full$sx_gid)[p] else ifelse(is.na(p), NA_character_, sx_rid(row_id)) }
 sx_unit_clus <- function(row_id) { p <- sx_pos(row_id)
   if (sx_long() && sx_disc_has_cluster) as.character(sx_val_full$sx_cluster)[p] else ifelse(is.na(p), NA_character_, "") }
 sx_coef_display <- function(x) vapply(as.character(x), function(nm) {
@@ -1936,7 +1999,7 @@ sx_coef_identity <- function(B, C) {
 }
 sx_realized <- function(M) {
   if (is.null(M) || !nrow(M)) return(NULL)
-  unit <- if (sx_target == "rows") as.character(M$row_id) else if (sx_target == "cluster") sx_unit_clus(M$row_id) else
+  unit <- if (sx_target == "rows") sx_rid(M$row_id) else if (sx_target == "cluster") sx_unit_clus(M$row_id) else
     sx_unit_part(M$row_id)
   out <- list()
   for (s in sx_plan_splits$split) {
@@ -1960,11 +2023,11 @@ sx_realized <- function(M) {
 # analysed data's grouping in R.
 sx_map_key <- function(row_id, field) {
   if (is.null(sx_unit_map)) return(NULL)
-  sx_unit_map[[field]][match(as.character(row_id), sx_unit_map$row_id)]
+  sx_unit_map[[field]][match(sx_rid(row_id), sx_unit_map$row_id)]
 }
 sx_exact_mismatch <- function(row_id, fields) {
   if (is.null(sx_unit_map)) return(NA_integer_)
-  i <- match(as.character(row_id), sx_unit_map$row_id)
+  i <- match(sx_rid(row_id), sx_unit_map$row_id)
   bad <- is.na(i)
   for (f in names(fields)) {
     got <- as.character(fields[[f]]); want <- sx_unit_map[[f]][i]
@@ -2055,6 +2118,11 @@ if (sx_has("bootstrap_draws.csv")) {
   }
 }
 # ---- reproduced results ----
+if (identical(sx_id_namespace, "pseudonymized") && !is.null(sx_P) && nrow(sx_P) && !is.null(sx_unit_map)) {
+  # the data's identifiers -> the export's pseudonyms of the same rows (the map is bound to R's grouping above)
+  sx_P$participant <- ifelse(nzchar(as.character(sx_P$participant)), sx_map_key(sx_P$row_id, "participant"), "")
+  sx_P$cluster <- ifelse(nzchar(as.character(sx_P$cluster)), sx_map_key(sx_P$row_id, "cluster"), "")
+}
 if (sx_has("predictions.csv")) sx_compare("predictions", "predictions.csv", sx_P, sx_schema$predictions)
 if (sx_has("folds.csv")) {
   Fr <- sx_F
@@ -2117,7 +2185,7 @@ def _r_frame(cols: list[tuple[str, str]], recs: list[dict[str, Any]]) -> str:
         elif typ == "bool":
             parts.append(f"`{name}` = c({', '.join('TRUE' if v else 'FALSE' for v in vals)})")
         else:
-            parts.append(f"`{name}` = c({', '.join('NA' if v is None or (isinstance(v, float) and v != v) else repr(float(v)) if typ == 'num' else str(int(v)) for v in vals)})")
+            parts.append(f"`{name}` = c({', '.join('NA' if v is None or (isinstance(v, float) and v != v) else repr(float(v)) if typ == 'num' else str(int(v)) + 'L' for v in vals)})")
     return "data.frame(" + ", ".join(parts) + ", stringsAsFactors = FALSE, check.names = FALSE)"
 
 
@@ -2152,9 +2220,19 @@ def _r_codes(values: list[str]) -> tuple[str, str]:
                             f"rep({_r_int_runs(vals)}, each = {lens[0]}L)")
 
 
-def _r_unit_map(units: list[dict[str, Any]] | None) -> str:
+UNIT_MAP_BEGIN = "# ---- fit-time unit map (begin) ----"
+UNIT_MAP_END = "# ---- fit-time unit map (end) ----"
+
+
+def _r_unit_map(units: list[dict[str, Any]] | None, namespace: str = "recorded") -> str:
     """AUD136-02: the fit-time unit map (row_id -> exact participant and cluster key text) as an R data.frame, or NULL
-    when the record has none (then the manifests' identity fields cannot be reproduced and their checks FAIL)."""
+    when the record has none (then the manifests' identity fields cannot be reproduced and their checks FAIL).
+    `namespace` "recorded" = the keys as recorded; "pseudonymized" = the export's pseudonyms (no data consent), and the
+    script then maps its reproduced identifier fields through this map (by row) before comparing."""
+    return f"{UNIT_MAP_BEGIN}\nsx_id_namespace <- {r_str(namespace)}\n{_r_unit_map_body(units)}\n{UNIT_MAP_END}"
+
+
+def _r_unit_map_body(units: list[dict[str, Any]] | None) -> str:
     if not units:
         return "sx_unit_map <- NULL   # no fit-time unit map recorded: exact manifest identity cannot be verified"
     pl, pi = _r_codes([u["participant"] for u in units])
@@ -2163,7 +2241,7 @@ def _r_unit_map(units: list[dict[str, Any]] | None) -> str:
             "# identity fields are verified EXACTLY against it (text), in addition to the grouping checks.\n"
             "sx_unit_map <- local({\n"
             f"  pl <- {pl}\n  cl <- {cl}\n"
-            f"  data.frame(row_id = as.character({_r_int_runs([int(u['row_id']) for u in units])}), participant = pl[{pi}],\n"
+            f"  data.frame(row_id = sprintf(\"%d\", {_r_int_runs([int(u['row_id']) for u in units])}), participant = pl[{pi}],\n"
             f"             cluster = cl[{ci}], stringsAsFactors = FALSE)\n}})")
 
 
@@ -2245,7 +2323,7 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
           f"k = {int((rp.get('config') or {}).get('k', 5))})",
           "sx_alias <- " + ("c(" + ", ".join(f"{a} = {r_str(n)}" for a, n in sorted((rp.get("alias_map") or {}).items()))
                             + ")" if rp.get("alias_map") else "character()"),
-          _r_unit_map(rp.get("units")),
+          _r_unit_map(rp.get("units"), "recorded"),
           f"sx_app_status <- {r_str(str(meta.get('status', 'complete')))}",
           f"sx_binary <- {'TRUE' if meta.get('binary') else 'FALSE'}",
           f"sx_target <- {r_str(str(meta.get('target', 'participant')))}",

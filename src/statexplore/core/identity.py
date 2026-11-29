@@ -19,14 +19,16 @@ Schema `IDENTITY_SCHEMA` is recorded with every search, snapshot and analysis re
 resume, rebuilding or a runnable reproduction.
 
 AUD136-01 (schema 4): the realized part of a view identity is computed from the ACTUAL objects of that dataset every
-time (filter mask, holdout mask, derived values, levels; < 1 ms on 100k rows). There is no memo keyed by the nominal
+time (filter mask, holdout mask, derived values, levels; a few ms on 100k rows plus about 1-2 ms per categorical
+variable for its levels). There is no memo keyed by the nominal
 specification: two datasets with the same content and specifications but different realized masks (a different numpy
 permutation, a stale or injected mask) get different identities. Schema-3 identities (v1.3.6) were computed through such
 a memo, so they cannot be proven to describe the realized view: schema-3 records are treated like every older record
 (viewable, not reused, resumed, rebuilt or reproduced).
 
 The raw frame of a Dataset is immutable, and this is ENFORCED, not assumed (AUD136-01): `freeze` makes every numpy
-buffer of the frame read-only when it is installed in a Dataset (an in-place write raises), and the value digest cache
+buffer of the frame read-only when it is installed in a Dataset (an in-place write raises - unless pandas copy-on-write
+first copies the block because a column view is alive; then the storage object changes), and the value digest cache
 is guarded by the identity of every storage object of the frame (blocks and the inner arrays of extension arrays, e.g.
 Arrow text) plus their read-only flags. Any edit that pandas performs by replacing storage changes the guard, and the
 digest is recomputed; a frame with a writeable buffer is never cached. So the digest is computed once per imported

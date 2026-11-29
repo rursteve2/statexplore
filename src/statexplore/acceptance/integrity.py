@@ -104,8 +104,9 @@ def preflight(src: Path, pins: dict[str, str], stage: Path, required: dict[str, 
         return rep
     # the kit's manifest is informative only: compared with the pin, never trusted
     km = next((p for p in (src / KIT_MANIFEST, src.parent / KIT_MANIFEST) if p.is_file()), None)
-    if km is None:
-        rep["kit_manifest"] = {"status": "absent (the compiled release pin is used)"}
+    if km is None:          # spec: a missing manifest is recorded as a failure, never PASS (the pin still governs)
+        rep["kit_manifest"] = {"status": "MISSING"}
+        errs.append(f"the kit's {KIT_MANIFEST} is missing (expected next to or inside {src})")
     else:
         entries, probs = parse_manifest(km.read_text(encoding="utf-8", errors="replace"))
         same = entries == pins

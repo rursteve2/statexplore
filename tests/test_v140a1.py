@@ -578,16 +578,21 @@ def test_aud136_02_hostile_text_ids_and_composite_identity_round_trip(r_worker, 
 
 # ==== AUD136-03: fail-closed acceptance coverage =========================================================================
 
+def _kit_manifest(fx: Path, pins: dict) -> None:
+    (fx / "fixtures_SHA256SUMS.txt").write_bytes("".join(f"{h}  {n}\n" for n, h in pins.items()).encode())
+
+
 def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
     """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
     from statexplore import acceptance as A
     from statexplore.acceptance import contract
 
     fx = tmp_path / "fixtures"
+    pins = pins if pins is not None else {"a.csv": hashlib.sha256(b"x\n1\n").hexdigest()}
     if not fx.exists():
         fx.mkdir()
         (fx / "a.csv").write_bytes(b"x\n1\n")
-    pins = pins if pins is not None else {"a.csv": hashlib.sha256(b"x\n1\n").hexdigest()}
+        _kit_manifest(fx, pins)
     inv = inv or {"D": ["D.one"], "55": ["55.a", "55.b"]}
     e = env or {"statexplore": "t", "build": "controlled", "frozen": False}
     started = []
@@ -677,10 +682,13 @@ def test_aud136_03_runtime_identity(tmp_path):
     from statexplore.acceptance import runtime_problems
 
     exe = tmp_path / "app" / "StatExplore.exe"
-    env = {"build": "1.4.0-alpha.1 (commit abc)", "executable_sha256": "aa", "frozen": True, "executable": str(exe),
-           "rscript": str(tmp_path / "app" / "R" / "bin" / "x64" / "Rscript.exe"), "r_library": str(tmp_path / "app" / "rlib")}
-    assert runtime_problems(env, "abc", "AA") == []
+    env = {"build": "1.4.0-alpha.1 (commit 5f3193c1a2b3)", "executable_sha256": "aa", "frozen": True,
+           "executable": str(exe), "rscript": str(tmp_path / "app" / "R" / "bin" / "x64" / "Rscript.exe"),
+           "r_library": str(tmp_path / "app" / "rlib")}
+    assert runtime_problems(env, "5f3193c1a2b3", "AA") == []
     assert runtime_problems(env, "def", None) and runtime_problems(env, None, "bb")
+    assert runtime_problems(env, "5f3193c", None)                     # a prefix is not the build (exact token)
+    assert runtime_problems(dict(env, build="1.4.0-alpha.1 (commit 5f3193c1a2b3 + local changes)"), "5f3193c1a2b3", None)
     assert runtime_problems(dict(env, rscript="C:/Program Files/R/R-4.6.2/bin/x64/Rscript.exe"), None, None)
     assert runtime_problems(dict(env, r_library="C:/Users/x/R/library"), None, None)
     assert runtime_problems(dict(env, rscript=None), None, None)
@@ -803,6 +811,7 @@ def test_aud136_04_kit_manifest_equals_the_release_pin():
         hashlib.sha256(b"x\n9\n").hexdigest() + "  a.csv\n"), "differs from the release pin"),
     ("duplicate_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
         (hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n") * 2), "duplicate entry"),
+    ("missing_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").unlink(), "is missing"),
     ("traversal_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
         hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n" + "0" * 64 + "  ../a.csv\n"), "path-like"),
 ])
@@ -812,6 +821,7 @@ def test_aud136_04_preflight_rejects_before_any_case_or_r(tmp_path, label, mutat
     fx = tmp_path / "fixtures"
     fx.mkdir()
     (fx / "a.csv").write_bytes(b"x\n1\n")
+    _kit_manifest(fx, {"a.csv": hashlib.sha256(b"x\n1\n").hexdigest()})
     (fx / "unpinned.csv").write_bytes(b"never consumed")
     if mutate:
         mutate(fx)
@@ -839,6 +849,7 @@ def test_aud136_04_bad_pins_and_staged_copy_changed_after_preflight(tmp_path):
     fx.mkdir()
     (fx / "a.csv").write_bytes(b"x\n1\n")
     pins = {"a.csv": hashlib.sha256(b"x\n1\n").hexdigest()}
+    _kit_manifest(fx, pins)
     rep = preflight(fx, pins, tmp_path / "stage")
     assert rep["ok"] and (tmp_path / "stage" / "a.csv").read_bytes() == b"x\n1\n"
     assert not preflight(fx, pins, tmp_path / "stage")["ok"]                  # an existing staging folder is refused
@@ -851,3 +862,132 @@ def test_aud136_04_bad_pins_and_staged_copy_changed_after_preflight(tmp_path):
     with pytest.raises(FixtureError):
         c.fx("other.csv")
     assert (fx / "a.csv").read_bytes() == b"x\n1\n"                         # the original is never touched
+
+
+# ==== independent review (v1.4.0-alpha.1): row ids >= 100,000 and identifier namespaces ==================================
+
+@pytest.mark.r
+def test_review_row_ids_from_1e5_are_exact_in_r(tmp_path):
+    """R's as.character() of a DOUBLE writes 100000 as "1e+05": every row-id literal the app emits is integer or text,
+    and every R row-id comparison goes through sx_rid (red on 5f3193c / v1.3.6: draws, folds and maps lost row 1e5)."""
+    from statexplore.discovery import validate as V
+
+    ids = [99_999, 100_000, 200_000, 1_000_000, 123_456]
+    units = [{"row_id": i, "participant": str(i), "cluster": ""} for i in ids]
+    rf = V._r_frame([("split", "text"), ("row_id", "int"), ("fold", "int")], [{"split": "s", "row_id": i, "fold": 1}
+                                                                             for i in ids])
+    lib = V.R_REPRO_CHECKS.split("sx_tol <- ")[0]
+    code = (lib + "\n" + V._r_unit_map(units) + f"\nM <- {rf}\n"
+            "rid <- sx_rid(M$row_id); m <- match(rid, sx_unit_map$row_id)\n"
+            "writeLines(c(rid, as.character(m), sx_rid(c(100000, 1e6)), sx_rid('100000')), 'o.txt')\n")
+    (tmp_path / "r.R").write_text(code, encoding="utf-8")
+    r = run_r(tmp_path, "r.R")
+    assert r.returncode == 0, r.stderr
+    got = (tmp_path / "o.txt").read_text().split()
+    assert got == [str(i) for i in ids] + ["1", "2", "3", "4", "5"] + ["100000", "1000000", "100000"]
+    assert "names(sx_vfold) <- c(" in inspect_source() and "row_id = c({', '.join(f'{int(x)}L'" in inspect_source()
+
+
+def inspect_source() -> str:
+    import inspect
+
+    from statexplore.discovery import validate as V
+
+    return inspect.getsource(V)
+
+
+@pytest.mark.r
+@pytest.mark.slow
+@pytest.mark.timeout(3600)
+def test_review_bootstrap_on_100k_rows_keeps_row_100000(r_worker, tmp_path):
+    """A rows-target bootstrap draw on 100,000 rows that contains row 100,000 fits all 100,000 drawn rows (v1.3.6
+    dropped every copy of row 100,000: its id was looked up as '1e+05'), and the exported replay passes."""
+    from statexplore.analysis.session import RSession
+    from statexplore.discovery import engine
+    from statexplore.discovery import validate as V
+    from statexplore.discovery.space import SearchSettings
+
+    rng = np.random.default_rng(11)
+    n = 100_000
+    x1, x2, x3 = rng.normal(size=(3, n))
+    f = tmp_path / "big.csv"
+    pd.DataFrame({"y": 1 + x1 + 0.5 * x1 * x2 + rng.normal(size=n), "x1": x1, "x2": x2, "x3": x3}).to_csv(f, index=False)
+    d = import_file(f)
+    run = engine.create_run(d, SearchSettings(outcome="y", candidates=["x1", "x2"], family="gaussian", strategy="focal",
+                                              covariate_mode="focal", max_predictors=2, workers=1, max_models=None,
+                                              max_minutes=None))
+    engine.execute(run, d)
+    seed = next(s for s in range(1, 50) if 100_000 in [r[0] for r in V.make_draws(
+        V.unit_frame(d, run), V.ValidationConfig(target="rows", modes=["bootstrap"], B=1, seed=s))[0]["rows"]])
+    v = V.ValidationRunner(RSession(r_worker, tmp_path / "rs"), d, run, V.ValidationConfig(
+        target="rows", modes=["bootstrap"], B=1, seed=seed, max_fits=1000)).execute()
+    assert v["status"] == "complete" and int(v["bootstrap"][0]["n"]) == n, v["bootstrap"][0]
+    base = Path(next(p for p in V.export(v, str(tmp_path / "e"), ds=d, include_data=True, run=run)
+                     if Path(p).name == "bundle_inventory.json")).parent
+    r, chk = _replay(base)
+    assert r.returncode == 0 and (chk["status"] != "FAIL").all(), chk.loc[chk["status"] == "FAIL"]
+
+
+def _numeric_ids(tmp_path: Path) -> Path:
+    rng = np.random.default_rng(5)
+    rows = []
+    for k in range(30):
+        pid, u = 101 + 7 * k, rng.normal()
+        for t in range(4):
+            x1, x2 = rng.normal(), rng.normal()
+            rows.append({"pid": pid, "Time": t, "x1": x1, "x2": x2,
+                         "y": 1 + .5 * t + .8 * x1 * x2 + u + rng.normal(scale=.5)})
+    f = tmp_path / "ids.csv"
+    pd.DataFrame(rows).to_csv(f, index=False)
+    return f
+
+
+@pytest.mark.r
+@pytest.mark.slow
+@pytest.mark.timeout(3600)
+def test_review_identifier_namespaces_recorded_with_consent_pseudonymized_without(r_worker, tmp_path):
+    """Numeric non-consecutive participant ids (101, 108, ...): with data consent the bundle carries the recorded ids
+    and replays cleanly (v1.3.6 rank-replaced the ids in the data file only: 'predictions: participant' FAILED);
+    without consent no original id is anywhere in the export, and the code-only script, run with the user's own data
+    file, verifies the pseudonymized identities exactly; an altered pseudonym fails by name."""
+    from statexplore.analysis.session import RSession
+    from statexplore.discovery import engine
+    from statexplore.discovery import validate as V
+    from statexplore.discovery.space import SearchSettings
+
+    d = import_file(_numeric_ids(tmp_path))
+    run = engine.create_run(d, SearchSettings(outcome="y", candidates=["x1", "x2"], required=["Time"], participant="pid",
+                                              time="Time", structure="ri", strategy="focal", max_predictors=3,
+                                              family="gaussian", workers=1, max_models=None, max_minutes=None,
+                                              study="longitudinal"))
+    engine.execute(run, d)
+    v = V.ValidationRunner(RSession(r_worker, tmp_path / "rs"), d, run, V.ValidationConfig(
+        target="participant", modes=["holdout", "bootstrap"], B=2, seed=3, max_fits=10_000)).execute()
+    assert v["status"] == "complete"
+
+    def folder(files):
+        return Path(next(p for p in files if Path(p).name == "bundle_inventory.json")).parent
+    yes = folder(V.export(v, str(tmp_path / "yes"), ds=d, include_data=True, run=run))
+    assert json.loads((yes / "validation_manifest.json").read_text())["identifiers"]["namespace"] == "recorded"
+    assert "('id', 101.0)" in (yes / "split_manifest.csv").read_text(encoding="utf-8")
+    r, chk = _replay(yes)
+    assert r.returncode == 0 and (chk["status"] != "FAIL").all(), chk.loc[chk["status"] == "FAIL"]
+    no = folder(V.export(v, str(tmp_path / "no"), ds=d, include_data=False, run=run))
+    man = json.loads((no / "validation_manifest.json").read_text())
+    assert man["identifiers"]["namespace"] == "pseudonymized" and man["identifiers"]["pseudonymized_keys"] == 30
+    for p in no.rglob("*"):
+        if p.is_file() and p.suffix in (".csv", ".R", ".json", ".txt"):
+            text = p.read_text(encoding="utf-8", errors="replace")
+            assert "('id'" not in text and "101.0" not in text, p.name
+    assert not list(no.glob("*_data.csv"))
+    shutil.copy(yes / "validation_reproduce_data.csv", no / "validation_reproduce_data.csv")   # the user's own data
+    r2, chk2 = _replay(no)
+    assert r2.returncode == 0 and (chk2["status"] != "FAIL").all(), chk2.loc[chk2["status"] == "FAIL"]
+    for c in (EXACT_SPLIT, EXACT_DRAW, "predictions: participant"):
+        assert (chk2.loc[chk2["check"] == c, "status"] == "PASS").all() and (chk2["check"] == c).any(), c
+    t = tmp_path / "no_tampered"
+    shutil.copytree(no, t)
+    _edit(t, "split_manifest.csv", lambda df: df.__setitem__("participant", ["P2" if x == "P1" else x
+                                                                            for x in df["participant"]]))
+    r3, chk3 = _replay(t)
+    assert r3.returncode != 0 and EXACT_SPLIT in set(chk3.loc[chk3["status"] == "FAIL", "check"])

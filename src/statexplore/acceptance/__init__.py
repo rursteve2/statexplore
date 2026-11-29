@@ -223,9 +223,12 @@ def runtime_problems(env: dict[str, Any], expect_build: str | None, expect_sha: 
     """The runtime must be the one requested: exact build id / executable SHA-256 when stated, and - for the frozen
     application - the R bundled with that executable (never another installation found on the machine)."""
     out = []
-    if expect_build and str(env.get("build", "")).split(" ")[0] != expect_build and \
-            expect_build not in str(env.get("build", "")):
-        out.append(f"build {env.get('build')!r} is not the expected {expect_build!r}")
+    if expect_build:            # exact commit token ("1.4.0-alpha.1 (commit 5f3193c1a2b3)"), never a substring
+        import re
+
+        m = re.search(r"commit ([0-9a-f]{7,40})(\s*\+\s*local changes)?", str(env.get("build", "")))
+        if not m or m.group(1) != expect_build or m.group(2):
+            out.append(f"build {env.get('build')!r} is not exactly the expected commit {expect_build!r}")
     if expect_sha and str(env.get("executable_sha256", "")).lower() != expect_sha.lower():
         out.append(f"executable SHA-256 {env.get('executable_sha256')} is not the expected {expect_sha}")
     if env.get("frozen"):

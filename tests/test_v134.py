@@ -447,7 +447,9 @@ def test_test_outcomes_never_reach_training(r_session):
     test_rows = [r for r, f in a.splits[0]["folds"].items() if f == 1]
     va = a.execute()
     d2 = fx("Test47D_ValidationLeakage")
-    d2.raw.loc[d2.raw.index[np.array(test_rows) - 1], "Y"] += 10000
+    r2 = d2.raw.copy()                     # v1.4.0-alpha.1: values are immutable; install a modified copy
+    r2.loc[r2.index[np.array(test_rows) - 1], "Y"] += 10000
+    d2.raw = r2
     run2 = engine.create_run(d2, SearchSettings(**s))
     engine.execute(run2, d2)
     vb = V.ValidationRunner(r_session, d2, run2, cfg).execute()
