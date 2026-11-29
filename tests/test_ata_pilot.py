@@ -50,14 +50,18 @@ def test_existing_modes_unchanged(monkeypatch, argv, expected):
 
 
 def test_only_fixed_options_and_cases(capsys):
-    with pytest.raises(SystemExit) as e:
-        ata_pilot.main(["--case", "ATA-009", "--dataset", "x", "--out", "y", "--rscript", "z", "--rlib", "w"])
-    assert e.value.code == 2
+    assert ata_pilot.main(["--case", "ATA-009", "--dataset", "x", "--out", "y", "--rscript", "z", "--rlib", "w"]) == 2
     for extra in (["--code", "q()"], ["--expr", "1"], ["--script", "x.R"]):
-        with pytest.raises(SystemExit):
-            ata_pilot.main(["--case", "ATA-001", "--dataset", "x", "--out", "y", "--rscript", "z", "--rlib", "w",
-                            *extra])
+        assert ata_pilot.main(["--case", "ATA-001", "--dataset", "x", "--out", "y", "--rscript", "z", "--rlib", "w",
+                               *extra]) == 2
     assert ata_pilot.CASES == tuple(f"ATA-{i:03}" for i in range(1, 9))
+
+
+def test_usage_error_without_console_returns_2(monkeypatch):
+    # The frozen QA exe is windowed (sys.stderr is None); a usage error must exit 2, not raise (modal dialog, hang).
+    monkeypatch.setattr(sys, "stderr", None)
+    assert ata_pilot.main([]) == 2
+    assert ata_pilot.main(["--case", "ATA-001"]) == 2
 
 
 def test_noncanonical_input_refused_before_any_r(tmp_path):

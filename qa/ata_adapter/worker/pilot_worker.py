@@ -107,9 +107,14 @@ def run_case(case,path,out,rscript,rlib):
     dump(out/'worker_status.json',{'status':'COMPLETED'})
 
 def main(argv=None):
-    p=argparse.ArgumentParser(); p.add_argument('--case',choices=CASES,required=True); p.add_argument('--dataset',type=Path,required=True); p.add_argument('--out',type=Path,required=True); p.add_argument('--rscript',type=Path,required=True); p.add_argument('--rlib',type=Path,required=True); a=p.parse_args(argv)
+    p=argparse.ArgumentParser(); p.add_argument('--case',choices=CASES,required=True); p.add_argument('--dataset',type=Path,required=True); p.add_argument('--out',type=Path,required=True); p.add_argument('--rscript',type=Path,required=True); p.add_argument('--rlib',type=Path,required=True)
+    # Windowed exe: sys.stderr is None and Python 3.11's argparse writes the usage message unguarded
+    # (AttributeError -> PyInstaller error dialog -> hang). Send it nowhere instead and exit 2.
+    if sys.stderr is None: sys.stderr=open(os.devnull,'w')
+    try: a=p.parse_args(argv)
+    except SystemExit as e: return e.code if isinstance(e.code,int) else 2
     # The frozen QA exe is windowed: an unhandled exception would open a modal dialog and stall until the
-    # controller timeout, so every failure path returns an exit code instead (argparse errors exit 2 above).
+    # controller timeout, so every failure path returns an exit code instead (argparse errors return 2 above).
     try: a.out.mkdir(parents=True,exist_ok=False)
     except OSError: return 3  # existing or unwritable output directory: refused, nothing written
     try: run_case(a.case,a.dataset.resolve(),a.out.resolve(),a.rscript.resolve(),a.rlib.resolve()); return 0

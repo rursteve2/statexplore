@@ -366,8 +366,8 @@ class ArchitectureControls(unittest.TestCase):
     def test_nc17_worker_rejects_unknown_case(self):
         sys.path.insert(0, str(ROOT / 'worker'))
         import pilot_worker
-        with self.assertRaises(SystemExit):
-            pilot_worker.main(['--case', 'ATA-009', '--dataset', 'x', '--out', 'y', '--rscript', 'z', '--rlib', 'w'])
+        self.assertEqual(pilot_worker.main(['--case', 'ATA-009', '--dataset', 'x', '--out', 'y', '--rscript', 'z',
+                                            '--rlib', 'w']), 2)
 
 
 E2E = all(os.environ.get(k) for k in ('ATA_SOURCE_ZIP', 'ATA_PORTABLE_ZIP', 'ATA_PORTABLE_DIR', 'ATA_FIXTURES_ZIP'))
