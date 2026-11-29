@@ -5,10 +5,15 @@ SEPARATE INTERNAL QA BUILD. NOT the accepted 1.4.0-alpha.2 release and NOT a rel
 The QA StatExplore.exe is alpha.2 plus one opt-in test seam (`StatExplore.exe --ata-pilot ...`); normal launch,
 --selftest and --acceptance are unchanged. No Milestone A-D work is included.
 
+Step 0 - BEFORE extracting: check the two downloaded ZIPs against the SHA-256 values in the release notes, e.g.
+    certutil -hashfile StatExplore-1.4.0-alpha.2-QA-ATA-Pilot-Kit.zip SHA256
+    certutil -hashfile StatExplore-1.4.0-alpha.2-QA-ATA-portable.zip SHA256
+  The kit contains the controller and the expected QA hashes, so only this outside check makes them trustworthy.
+
 You need (nothing is installed or downloaded):
   1. This kit, extracted.
-  2. The QA portable "StatExplore-1.4.0-alpha.2-QA-ATA-portable.zip", extracted NEXT TO this kit folder
-     (so that ..\StatExplore-1.4.0-alpha.2-QA-ATA\StatExplore.exe exists) - otherwise you are asked to pick it.
+  2. The QA portable "StatExplore-1.4.0-alpha.2-QA-ATA-portable.zip", extracted into the same folder as this kit
+     (found also when Windows "Extract All" added an extra folder level) - otherwise you are asked to pick it.
   3. The accepted baseline archives, in this folder, its parent folder or your Downloads folder (found by SHA-256;
      otherwise you are asked to pick them):
        statexplore-1.4.0-alpha.2-source.zip      b9c24312434938cf11927f6712e19405172381e62d21a92505f51c74bee94d82
@@ -21,8 +26,10 @@ Run: double-click Run_ATA_Pilot.cmd. Takes about one minute. It
   - verifies the archive pins and every bundled R / rlib file against the accepted portable,
   - runs the eight pilot cases, each in a fresh StatExplore.exe --ata-pilot process,
   - replays the returned evidence ZIP with the independent review.
-Exit code 2 = run completed (deliberately never "accepted"); 1 = blocked. Results: results\ATA_Pilot_*.zip,
-*.review.json and launcher_*.log. Return all three, including failures.
+Exit code 2 = run completed (deliberately never "accepted"); 1 = blocked; 3 = the review recomputed a case
+differently from the run's own summary. Results: results\ATA_Pilot_*.zip,
+*.review.txt (UTF-8; two check lines, then JSON) and launcher_*.log (full console). Return all three,
+including failures.
 
 Expected outcome of this pilot: ATA-001..007 ANCHORS_PASS (25 / 25 frozen anchors), ATA-008 BLOCKED (original
 PF034C fixed-scale reference not comparable; the proposed default-scale revision PF034C-R1 is reported separately

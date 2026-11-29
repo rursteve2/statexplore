@@ -50,6 +50,10 @@ def main():
     (kit / 'KIT_SHA256SUMS.txt').write_bytes(''.join(
         f'{sha(p)}  {p.relative_to(kit).as_posix()}\n' for p in files).encode())
     z = shutil.make_archive(str(out / KIT), 'zip', root_dir=out, base_dir=KIT)
+    # Trust anchors for the release notes, written OUTSIDE the kit (values inside the kit cannot vouch for the kit).
+    rows = [(Path(z).name, sha(z)), ('QA StatExplore.exe', sha(qa / 'StatExplore.exe')),
+            ('QA_BUILD_SHA256SUMS.txt (in the kit)', sha(kit / 'QA_BUILD_SHA256SUMS.txt'))]
+    (out / 'RELEASE_HASHES.txt').write_bytes(''.join(f'{h}  {n}\n' for n, h in rows).encode())
     print('Kit:', z, sha(z))
 
 

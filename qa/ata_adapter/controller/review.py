@@ -32,6 +32,7 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None):
             c=case['case_id'];d=p/'cases'/c;require(sha(d/'input.csv')==case['dataset_sha256']==hashlib.sha256(pf.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member'])).hexdigest(),'fixture mismatch '+c)
             prior=next(x for x in claimed if x['case_id']==c)
             try:
+                for envf in (d/'raw').glob('environment.json'):require(load(envf)['rscript_sha256']==run['rscript_sha256'],'worker used a different Rscript than the controller verified')
                 actual,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],worker_sha,run['worker_module_root']);allchecks+=cc
                 require(actual==prior,'summary inconsistent with recomputed result '+c)
             except Exception as e:
@@ -39,6 +40,7 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None):
                 if prior.get('status') not in ('FAIL','BLOCKED'):actual['detail']='claimed result not verified: '+str(e)
             results.append(actual)
         require(load(p/'checks.json')==allchecks,'claimed anchor checks inconsistent with raw evidence')
-        return {'scope':'review of source or QA pilot only; full adapter gates still pending','cases':results,'anchor_checks':len(allchecks),'anchor_passes':sum(x['anchor_verdict']=='PASS' for x in allchecks)}
+        consistent=all(a==b for a,b in zip(results,claimed))
+        return {'scope':'review of source or QA pilot only; full adapter gates still pending','consistent_with_claimed_summary':consistent,'cases':results,'anchor_checks':len(allchecks),'anchor_passes':sum(x['anchor_verdict']=='PASS' for x in allchecks)}
 if __name__=='__main__':
     a=argparse.ArgumentParser();a.add_argument('archive',type=Path);a.add_argument('fixtures',type=Path);a.add_argument('--worker-sha');a.add_argument('--worker-tree-sha');args=a.parse_args();print(json.dumps(audit(args.archive,args.fixtures,args.worker_sha,args.worker_tree_sha),indent=2));sys.exit(2)

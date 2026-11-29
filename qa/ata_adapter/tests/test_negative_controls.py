@@ -122,6 +122,7 @@ class EvidenceControls(unittest.TestCase):
         claimed = json.loads((self.root / 'summary.json').read_text())
         self.assertEqual(out['cases'], claimed)
         self.assertEqual((out['anchor_checks'], out['anchor_passes']), (25, 25))
+        self.assertIs(out['consistent_with_claimed_summary'], True)
         # re-packed by this test's own zip writer (no directory entries): still accepted
         out2 = review.audit(rezip(self.root, self.tmp / 'same.zip', manifest=False), Path(FIXT))
         self.assertEqual(out2['cases'], claimed)
@@ -319,6 +320,16 @@ class EvidenceControls(unittest.TestCase):
         s2, _ = evaluate('ATA-001', self.case('ATA-001'), CASES['ATA-001'], [r for r in ROSTERS if r['case_id'] == 'ATA-001'],
                          [k for k in KEYS if k['case_id'] == 'ATA-001'], None, run['worker_module_root'])
         self.assertEqual(s, s2)
+
+    def test_review_flags_changed_blocked_detail(self):
+        # ATA-008 claimed BLOCKED; tampering the capture keeps it BLOCKED-class but with another reason: flagged.
+        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(error=1))
+        out = review.audit(rezip(self.root, self.tmp / 'a.zip'), Path(FIXT))
+        self.assertIs(out['consistent_with_claimed_summary'], False)
+
+    def test_review_rscript_consistency(self):
+        jedit(self.case('ATA-004') / 'raw/environment.json', lambda d: d.update(rscript_sha256='0' * 64))
+        self.audit_rejects(rezip(self.root, self.tmp / 'a.zip'), ('different Rscript', 'claimed anchor checks inconsistent'))
 
     def test_nc22_omitted_case(self):
         shutil.rmtree(self.case('ATA-004'))

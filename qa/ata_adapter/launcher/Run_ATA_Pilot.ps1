@@ -1,14 +1,22 @@
 # StatExplore ATA v0.2.1 - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
 # against the separately labelled QA StatExplore.exe, then the independent review of the returned evidence ZIP.
-# Nothing is installed or downloaded. Exit code 2 = run completed (never an acceptance verdict); 1 = blocked.
+# Nothing is installed or downloaded. Exit code 2 = run completed (never an acceptance verdict); 1 = blocked;
+# 3 = review found a summary that differs from the recomputed result.
+# Written for Windows PowerShell 5.1 (the .cmd starts powershell.exe). Under PowerShell 7 a native exit code 2 must
+# not be turned into an error:
+$PSNativeCommandUseErrorActionPreference = $false
 $ErrorActionPreference = 'Stop'
+$env:PYTHONUTF8 = '1'                       # frozen controller prints UTF-8 (paths with any characters)
+try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $kit = $PSScriptRoot
 $ctl = Join-Path $kit 'controller\ATA_Controller\ATA_Controller.exe'
 $results = Join-Path $kit 'results'
 New-Item -ItemType Directory -Force -Path $results | Out-Null
 $log = Join-Path $results ('launcher_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.log')
-Start-Transcript -Path $log | Out-Null
-function Blocked($msg) { Write-Host "BLOCKED: $msg" -ForegroundColor Red; Stop-Transcript | Out-Null; exit 1 }
+$transcript = $false
+try { Start-Transcript -LiteralPath $log | Out-Null; $transcript = $true } catch { Write-Host "Note: no transcript ($_)" }
+function Stop-Log { if ($script:transcript) { Stop-Transcript | Out-Null; $script:transcript = $false } }
+function Blocked($msg) { Write-Host "BLOCKED: $msg" -ForegroundColor Red; Stop-Log; exit 1 }
 function Pick($title, $filter) {
   Add-Type -AssemblyName System.Windows.Forms
   $d = New-Object System.Windows.Forms.OpenFileDialog
@@ -16,18 +24,32 @@ function Pick($title, $filter) {
   if ($d.ShowDialog() -ne 'OK') { Blocked 'cancelled; no test executed.' }
   $d.FileName
 }
+# Run the controller and echo every line (stdout and stderr) so it is in the console AND the transcript.
+function Invoke-Controller([string[]]$argv) {
+  $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  $lines = New-Object System.Collections.Generic.List[string]
+  & $ctl @argv 2>&1 | ForEach-Object { $s = "$_"; $lines.Add($s); Write-Host $s }
+  $rc = $LASTEXITCODE
+  $ErrorActionPreference = $old
+  return @{ rc = $rc; lines = $lines }
+}
 try {
-  if (-not (Test-Path $ctl)) { Blocked "controller not found: $ctl" }
-  $qaSha = ((Get-Content (Join-Path $kit 'QA_EXE_SHA256.txt') | Select-Object -First 1) -split '\s+')[0].ToLower()
+  if (-not (Test-Path -LiteralPath $ctl)) { Blocked "controller not found: $ctl" }
+  $qaSha = ((Get-Content -LiteralPath (Join-Path $kit 'QA_EXE_SHA256.txt') | Select-Object -First 1) -split '\s+')[0].ToLower()
   $tree = Join-Path $kit 'QA_BUILD_SHA256SUMS.txt'
-  $treeSha = (Get-FileHash -Algorithm SHA256 $tree).Hash.ToLower()
-  Write-Host "Expected QA StatExplore.exe SHA-256 (compare with the release notes): $qaSha"
-  Write-Host "QA build manifest SHA-256 (compare with the release notes):           $treeSha"
-  # 1. Pinned archives: looked up by SHA-256 in this folder, then in Downloads; otherwise you are asked.
+  $treeSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $tree).Hash.ToLower()
+  Write-Host "QA StatExplore.exe SHA-256 expected by this kit: $qaSha"
+  Write-Host "QA build manifest SHA-256 in this kit:          $treeSha"
+  Write-Host "(Both must equal the release notes. They only prove something if you checked the kit ZIP's SHA-256"
+  Write-Host " against the release notes before extracting it - see README.txt step 0.)"
+  # 1. Pinned archives: looked up by size + SHA-256 in this folder, its parents and Downloads; otherwise you are asked.
   $found = @{}
-  foreach ($dir in @($kit, (Split-Path $kit -Parent), (Join-Path $env:USERPROFILE 'Downloads'))) {
-    if (-not (Test-Path $dir)) { continue }
-    $j = & $ctl find $dir | ConvertFrom-Json
+  $dirs = @($kit, (Split-Path $kit -Parent), (Split-Path (Split-Path $kit -Parent) -Parent), (Join-Path $env:USERPROFILE 'Downloads')) |
+    Where-Object { $_ -and (Test-Path -LiteralPath $_) } | ForEach-Object { (Resolve-Path -LiteralPath $_).ProviderPath } | Select-Object -Unique
+  foreach ($dir in $dirs) {
+    $r = Invoke-Controller @('find', $dir)
+    if ($r.rc -ne 0) { Blocked "archive search failed in $dir" }
+    $j = ($r.lines | Select-Object -Last 1) | ConvertFrom-Json
     foreach ($p in $j.PSObject.Properties) { if (-not $found.ContainsKey($p.Name)) { $found[$p.Name] = $p.Value } }
   }
   $labels = @{ source = 'accepted statexplore-1.4.0-alpha.2-source.zip'; portable = 'accepted StatExplore-1.4.0-alpha.2-portable.zip'; fixtures = 'StatExplore_Permanent_Fixtures_v0.16.0.zip' }
@@ -35,25 +57,38 @@ try {
     if (-not $found.ContainsKey($role)) { $found[$role] = Pick ('Select the ' + $labels[$role]) 'ZIP archives|*.zip' }
     Write-Host ("{0,-9} {1}" -f $role, $found[$role])
   }
-  # 2. QA executable: the extracted QA portable next to this kit, otherwise you are asked.
-  $exe = Join-Path (Split-Path $kit -Parent) 'StatExplore-1.4.0-alpha.2-QA-ATA\StatExplore.exe'
-  if (-not (Test-Path $exe)) { $exe = Pick 'Select StatExplore.exe in the extracted QA-ATA portable folder' 'StatExplore.exe|StatExplore.exe' }
-  $actual = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
+  # 2. QA executable: the extracted QA portable next to this kit (also when Explorer's "Extract All" added one more
+  #    folder level), otherwise you are asked.
+  $qaName = 'StatExplore-1.4.0-alpha.2-QA-ATA'
+  $exe = $null
+  foreach ($base in @((Split-Path $kit -Parent), (Split-Path (Split-Path $kit -Parent) -Parent))) {
+    foreach ($cand in @((Join-Path $base "$qaName\StatExplore.exe"), (Join-Path $base "$qaName\$qaName\StatExplore.exe"))) {
+      if (-not $exe -and (Test-Path -LiteralPath $cand)) { $exe = $cand }
+    }
+  }
+  if (-not $exe) { $exe = Pick 'Select StatExplore.exe in the extracted QA-ATA portable folder' 'StatExplore.exe|StatExplore.exe' }
+  $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower()
   if ($actual -ne $qaSha) { Blocked "QA executable hash $actual does not match $qaSha" }
   $base = Split-Path $exe -Parent
   Write-Host "QA exe    $exe"
-  # 3. Fresh pilot (the controller verifies every archive pin and every bundled R / rlib file first).
-  & $ctl run --source $found.source --portable $found.portable --fixtures $found.fixtures `
-      --rscript (Join-Path $base 'R\bin\x64\Rscript.exe') --rlib (Join-Path $base 'rlib') `
-      --out $results --worker-exe $exe --worker-sha $qaSha --worker-tree $tree
-  $runRc = $LASTEXITCODE
-  if ($runRc -ne 2) { Blocked "controller ended with exit $runRc (see messages above); no evidence archive to review." }
-  $zip = Get-ChildItem $results -Filter 'ATA_Pilot_*.zip' | Sort-Object LastWriteTime | Select-Object -Last 1
+  # Preflight: the QA exe must start and answer an argument error (exit 2) within 60 s; a missing runtime would
+  # otherwise show a dialog and stall every case until the time limit.
+  $pp = Start-Process -FilePath $exe -ArgumentList '--ata-pilot' -PassThru -WindowStyle Hidden
+  if (-not $pp.WaitForExit(60000)) { try { $pp.Kill() } catch {}; Blocked 'QA executable did not respond within 60 s (missing runtime?)' }
+  if ($pp.ExitCode -ne 2) { Blocked "QA executable preflight returned $($pp.ExitCode), expected 2" }
+  # 3. Fresh pilot (the controller verifies every archive pin, every QA build file and every bundled R / rlib file).
+  $r = Invoke-Controller @('run', '--source', $found.source, '--portable', $found.portable, '--fixtures', $found.fixtures,
+      '--rscript', (Join-Path $base 'R\bin\x64\Rscript.exe'), '--rlib', (Join-Path $base 'rlib'),
+      '--out', $results, '--worker-exe', $exe, '--worker-sha', $qaSha, '--worker-tree', $tree)
+  $ret = $r.lines | Where-Object { $_ -like 'Returned evidence: *' } | Select-Object -Last 1
+  if ($r.rc -ne 2 -or -not $ret) { Blocked "controller ended with exit $($r.rc) (messages above and in $log); no evidence archive to review." }
+  $zip = $ret.Substring('Returned evidence: '.Length).Trim()
+  if (-not (Test-Path -LiteralPath $zip)) { Blocked "evidence archive not found: $zip" }
   # 4. Independent replay of the returned archive (recomputes from raw evidence, executes no returned script).
-  Write-Host "`nIndependent review of $($zip.Name):"
-  & $ctl review $zip.FullName $found.fixtures --worker-sha $qaSha --worker-tree-sha $treeSha | Tee-Object -FilePath ($zip.FullName + '.review.json')
-  $revRc = $LASTEXITCODE
-  Write-Host "`nReturn these files to the developer: $($zip.FullName), $($zip.FullName).review.json, $log"
-  Stop-Transcript | Out-Null
-  if ($revRc -ne 2) { exit 1 } else { exit 2 }
+  Write-Host "`nIndependent review of $(Split-Path $zip -Leaf):"
+  $v = Invoke-Controller @('review', $zip, $found.fixtures, '--worker-sha', $qaSha, '--worker-tree-sha', $treeSha)
+  $v.lines | Out-File -Encoding utf8 -LiteralPath ($zip + '.review.txt')
+  Write-Host "`nReturn these files to the developer: $zip, $zip.review.txt, $log"
+  Stop-Log
+  if ($v.rc -eq 2) { exit 2 } elseif ($v.rc -eq 3) { exit 3 } else { exit 1 }
 } catch { Blocked "$_" }

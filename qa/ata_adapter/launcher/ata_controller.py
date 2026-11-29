@@ -25,6 +25,14 @@ def find(folder):
 
 
 def main(argv):
+    # Exit 2 means "run completed" to the launcher: an argparse usage error (SystemExit 2) must not alias it.
+    try:
+        return _main(argv)
+    except SystemExit as e:
+        return 64 if e.code == 2 else (e.code if isinstance(e.code, int) else 1)
+
+
+def _main(argv):
     if not argv or argv[0] not in ('run', 'review', 'find'):
         print(__doc__)
         return 64
@@ -46,7 +54,7 @@ def main(argv):
         print('REVIEW REJECTED THE ARCHIVE:', type(e).__name__, e)
         return 1
     print(json.dumps(out, indent=2))
-    return 2  # never an acceptance verdict
+    return 2 if out['consistent_with_claimed_summary'] else 3  # 2: never an acceptance verdict; 3: claims differ
 
 
 if __name__ == '__main__':

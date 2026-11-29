@@ -1,4 +1,18 @@
-# StatExplore Application Testing Adapter v0.2.0 — executable pilot candidate
+# StatExplore Application Testing Adapter v0.2.1
+
+**v0.2.1 status (2026-11-29, developer pilot).** First real execution done: source A1 and frozen QA A1 runs on the
+accepted 1.4.0-alpha.2 baseline give ATA-001…007 `ANCHORS_PASS` (25 / 25 frozen anchors) and ATA-008 `BLOCKED`
+(original PF034C fixed-scale reference not comparable; proposed default-scale revision PF034C-R1 reported separately,
+not adopted). Evidence, findings and every failed run: [docs/ata-pilot-v0.2.1](../../docs/ata-pilot-v0.2.1/ATA_PILOT_REPORT.md).
+Changes from v0.2.0 are listed there (§4). Frozen QA mode now also needs `--worker-tree QA_BUILD_SHA256SUMS.txt`
+(trusted manifest of every QA build file except `R/`, `rlib/`), and review needs `--worker-tree-sha`. The owner kit
+(`launcher/`, built by `launcher/build_kit.py`) runs frozen QA mode with a self-contained controller. Still **not**
+adapter acceptance and not a release acceptance certificate. The text below is the v0.2.0 description as received
+(its status table predates the first execution).
+
+---
+
+## v0.2.0 description (as received)
 
 **Accepted baseline:** 1.4.0-alpha.2, commit 1e6b38869cb3. Milestone 0 closed by explicit owner acceptance on 2026-11-29. This package does not change the accepted application. **Not a release acceptance certificate.** Production feature implementation remains gated by independently verified application pilot acceptance.
 
@@ -15,6 +29,7 @@
 
 | Case | Pilot | Archived anchors | Current execution status |
 |---|---|---:|---|
+| (v0.2.0 status, superseded: see the v0.2.1 status above) | | | |
 | ATA-001 | Welch t-test, Control minus Simulation | 3 | Source setup/code generation checked; real R not run |
 | ATA-002 | Paired Post minus Pre | 3 | Same |
 | ATA-003 | Classical one-way ANOVA | 3 | Same |
@@ -36,7 +51,7 @@ python controller/adapter.py --source "PATH\statexplore-1.4.0-alpha.2-source.zip
 
 `Run_Source_Pilot.cmd` is an optional interactive source-run launcher for a machine with preinstalled Python dependencies. It does not install dependencies and is not a frozen application acceptance run. The source archive and fixture ZIP filenames can have browser-added suffixes; exact hashes are checked. The command deliberately returns nonzero (2) even if all archived anchors match because full pilot gates remain outstanding. Upload/retain the new `ATA_Pilot_*.zip` including failures; on preflight error retain console text. No fallback to older runs.
 
-For frozen QA, follow `developer/DEVELOPER_HANDOFF.md` and add `--worker-exe PATH\StatExplore.exe --worker-sha VERIFIED_NEW_QA_EXE_SHA256`. Keep source and original portable archive pins as baseline anchors. New QA executable identity and source-to-build provenance must be reviewed separately; a supplied executable hash alone does not prove equivalence. Worker and controller should run in separate processes. The standard source mode uses the supplied accepted R libraries; real installed/portable execution is separate.
+For frozen QA, follow `developer/DEVELOPER_HANDOFF.md` and add `--worker-exe PATH\StatExplore.exe --worker-sha VERIFIED_NEW_QA_EXE_SHA256 --worker-tree QA_BUILD_SHA256SUMS.txt` (v0.2.1). Keep source and original portable archive pins as baseline anchors. New QA executable identity and source-to-build provenance must be reviewed separately; a supplied executable hash alone does not prove equivalence. Worker and controller should run in separate processes. The standard source mode uses the supplied accepted R libraries; real installed/portable execution is separate.
 
 Independent review (same trusted controller, not code from returned ZIP):
 
@@ -44,8 +59,8 @@ Independent review (same trusted controller, not code from returned ZIP):
 python controller/review.py results/ATA_Pilot_....zip PATH/StatExplore_Permanent_Fixtures_v0.16.0.zip
 ```
 
-Add the independently verified `--worker-sha` for frozen QA mode. Recomputes from raw evidence, does not execute returned R scripts. A successful source/QA pilot must not be conflated with production release acceptance or the independent permanent fixture runner.
+Add the independently verified `--worker-sha` and `--worker-tree-sha` (SHA-256 of the trusted `QA_BUILD_SHA256SUMS.txt`) for frozen QA mode (v0.2.1). Recomputes from raw evidence, does not execute returned R scripts. A successful source/QA pilot must not be conflated with production release acceptance or the independent permanent fixture runner.
 
 ## Actual preparation verification
 
-See `evidence/source_setup.txt`, `evidence/reference_preflight.txt`, `evidence/unit_tests.txt`. Eight actual alpha.2 imports, parameter validations and builder code generations completed. Original 55 selected archived reference links checked against the pinned PF archive; 25 have frozen values, 30 dynamic. 15 controller unit tests passed; mocks are used for extraction and comparator negative controls only, never counted as application fits. No R executable available on this host. Windows and PyInstaller execution untested. The remaining planned 22 negative-control categories are NOT all covered; retain design Acceptance_Test_Plan and finish coverage before pilot acceptance. Source/fixture archives are not duplicated inside this small package.
+See `evidence/source_setup.txt`, `evidence/reference_preflight.txt`, `evidence/unit_tests.txt` of the v0.2.0 package (kept in the v0.2.1 Evidence ZIP, not in this repository). Eight actual alpha.2 imports, parameter validations and builder code generations completed. Original 55 selected archived reference links checked against the pinned PF archive; 25 have frozen values, 30 dynamic. 15 controller unit tests passed; mocks are used for extraction and comparator negative controls only, never counted as application fits. No R executable available on this host. Windows and PyInstaller execution untested. The remaining planned 22 negative-control categories are NOT all covered; retain design Acceptance_Test_Plan and finish coverage before pilot acceptance. Source/fixture archives are not duplicated inside this small package.
