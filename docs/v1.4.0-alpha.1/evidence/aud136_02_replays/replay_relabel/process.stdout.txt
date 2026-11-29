@@ -1,0 +1,16 @@
+                                                                                                                check
+                                                                                          split manifest: participant
+                   split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)
+                                                                        bootstrap draw manifest: original_participant
+ bootstrap draw manifest: original participant and cluster keys are the exact recorded identities (fit-time unit map)
+ status
+   FAIL
+   FAIL
+   FAIL
+   FAIL
+                                                                     detail
+                                12000 of 12000 row(s) differ or are invalid
+ 12000 of 12000 row(s) carry a key that is not the recorded key of that row
+                                18000 of 18000 row(s) differ or are invalid
+ 18000 of 18000 row(s) carry a key that is not the recorded key of that row
+Execution coverage: 6 of 6 planned parts committed and replayed; 0 not run; 0 dispatched without a validated response (not reproducible).

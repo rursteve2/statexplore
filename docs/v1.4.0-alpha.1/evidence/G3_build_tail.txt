@@ -1,0 +1,8 @@
+
+
+Successful compile (103.109 sec). Resulting Setup program filename is:
+E:\statexplore_build\dist\release\StatExplore-1.4.0-alpha.1-Setup.exe
+Bundling R from C:\Program Files\R\R-4.6.2
+Done: E:\statexplore_build\dist\StatExplore
+Zipping E:\statexplore_build\dist\release\StatExplore-1.4.0-alpha.1-portable.zip
+Release files: SHA256SUMS-1.3.3.txt SHA256SUMS-1.3.4.txt SHA256SUMS-1.3.5.txt SHA256SUMS-1.3.6.txt StatExplore-1.0.0-Setup.exe StatExplore-1.0.0-portable.zip StatExplore-1.1.0-Setup.exe StatExplore-1.1.0-portable.zip StatExplore-1.2.0-Setup.exe StatExplore-1.2.0-portable.zip StatExplore-1.3.0-Setup.exe StatExplore-1.3.0-portable.zip StatExplore-1.3.1-Setup.exe StatExplore-1.3.1-portable.zip StatExplore-1.3.2-Setup.exe StatExplore-1.3.2-portable.zip StatExplore-1.3.3-Setup.exe StatExplore-1.3.3-portable.zip StatExplore-1.3.4-Setup.exe StatExplore-1.3.4-portable.zip StatExplore-1.3.5-Setup.exe StatExplore-1.3.5-portable.zip StatExplore-1.3.6-Acceptance-Kit.zip StatExplore-1.3.6-Setup.exe StatExplore-1.3.6-portable.zip StatExplore-1.4.0-alpha.1-Setup.exe StatExplore-1.4.0-alpha.1-portable.zip statexplore-1.3.3-source.zip statexplore-1.3.4-source.zip statexplore-1.3.5-source.zip statexplore-1.3.6-source.zip

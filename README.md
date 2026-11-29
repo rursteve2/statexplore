@@ -504,6 +504,10 @@ undoable setting.
   one* or rerun the analysis.
 - **Exact identifiers in reproductions.** `validation_reproduce.R` compares the manifests' participant / cluster keys
   with the keys recorded at fit time; a consistent relabel ("1" → "01") now fails by name.
+- **Row ids from 100,000.** Validation bootstrap and splits on data with at least 100,000 rows no longer lose row
+  100,000 (an R number-formatting defect present since 1.3.3).
+- **Identifiers in exports.** A validation export without data consent contains no original participant or cluster
+  labels (stable pseudonyms instead); with consent it carries the recorded ids.
 - **Fail-closed acceptance kit.** `StatExplore-1.4.0-alpha.1-Acceptance-Kit.zip`: `Run_Acceptance.cmd`, pick the
   portable `StatExplore.exe`; one results ZIP.
 

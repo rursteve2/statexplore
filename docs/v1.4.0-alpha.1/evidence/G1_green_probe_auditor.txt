@@ -1,0 +1,21 @@
+IDENTITY CONTROL {"same_content": true, "same_nominal_holdout": true, "a_train_mean": 10.2, "b_train_mean": 10.8, "different_realized_labels": true, "same_view_identity": false, "same_prepare_signature": false, "same_csv_signature": false}
+WORKER RELOAD CONTROL {"calls_before": 2, "calls_after": 4, "unchanged_worker_csv": false}
+[16:44:13] D: start ()
+[16:44:13] D: PASS control: expected 1, actual 1
+[16:44:13] 55: start ()
+
+Evidence: E:\sx_tmp\tmpq594aach\results\StatExplore_v1.3.6_Acceptance_Results_20261128_164413.zip
+# StatExplore 1.3.6 acceptance run 20261128_164413
+
+Build: controlled - frozen: False - R: None
+
+**Overall: 1 PASS, 0 FAIL, 0 BLOCKED**
+
+| Case | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|
+| D | 1 | 0 | 0 | 0.0 |
+
+Kinds: app+R = application with real R; oracle-R = independent R calculation; app = application logic without R; script-R = exported script in a fresh Rscript.
+
+ACCEPTANCE COMPLETENESS CONTROL {"requested_cases": ["D", "55"], "recorded_cases": ["D"], "timed_cases": ["55", "D"], "exit_code": 0}
+FIXTURE CHECK CONTROL {"invalid_expected_checksum": "0000000000000000000000000000000000000000000000000000000000000000", "copied_without_rejection": true}

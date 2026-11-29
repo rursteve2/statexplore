@@ -1,0 +1,7 @@
+[1] check  status detail
+<0 rows> (or 0-length row.names)
+Execution coverage: 6 of 6 planned parts committed and replayed; 0 not run; 0 dispatched without a validated response (not reproducible).
+Predictions reproduced: 7200 held-out rows.
+Bootstrap selections reproduced: 3 draws.
+All 198 checks passed (0 not applicable).
+The complete validation was reproduced.

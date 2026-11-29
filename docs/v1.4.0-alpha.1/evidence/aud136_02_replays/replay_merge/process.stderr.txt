@@ -1,0 +1,1 @@
+VERIFICATION FAILED: 4 of 198 checks (see validation_check_results.csv): split manifest: participant; split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map); split manifest: participant keys identify the analysed participants; bootstrap draw manifest: original keys equal the split manifest's keys of the same rows

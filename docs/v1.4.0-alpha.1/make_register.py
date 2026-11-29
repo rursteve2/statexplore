@@ -89,6 +89,34 @@ DISCOVERED = [
      "explicit rule: a validation record older than the current identity schema is exported results-only with the "
      "reason named", ["tests/test_v135.py::test_validation_export_refuses_runnable_bundle_over_other_data",
                       "tests/test_v136.py::test_adversarial_round2_port_reused_folders_and_exact_cap"], ""),
+    ("V140-D4", "P2", "independent second-opinion review (Fable) of 5f3193c; PRE-EXISTING since v1.3.3",
+     "R writes a DOUBLE 100000 as '1e+05': validation bootstrap draws dropped every copy of row 100,000 (and 200,000, "
+     "1,000,000, ...) and split folds left it unassigned (trained on, never evaluated); the new exact-identity lookup "
+     "would also have failed clean replays on >= 100k rows. Red: " + EV + "G0_red_rowid_1e5_R.txt",
+     "row ids emitted as integer literals / exact text; one R helper sx_rid() for every row-id comparison (bootstrap "
+     "chunk, fold names, manifests, unit map)",
+     [T + "test_review_row_ids_from_1e5_are_exact_in_r", T + "test_review_bootstrap_on_100k_rows_keeps_row_100000"],
+     "Affects validations on data with at least 100,000 rows only."),
+    ("V140-D5", "P2", "found while verifying the review's privacy finding; PRE-EXISTING (v1.3.6)",
+     "validation bundles rank-replaced numeric participant ids in the data file only: with non-consecutive numeric ids "
+     "(101, 108, ...) a clean replay FAILED 'predictions: participant' (fixtures with ids 1..N hid it). Red: " + EV
+     + "G0_red_numeric_ids_v136.txt",
+     "validation bundles never rank-replace ids; with data consent every identifier field is the recorded key",
+     [T + "test_review_identifier_namespaces_recorded_with_consent_pseudonymized_without"], ""),
+    ("V140-D6", "P2", "independent second-opinion review (Fable) of 5f3193c (privacy, AUD136-02 requirement)",
+     "without data consent a validation export still carried original participant / cluster labels (manifests since "
+     "v1.3.4; and the new unit map in the script)",
+     "identifier namespaces: without consent every identifier field and the embedded unit map carry stable pseudonyms "
+     "P<n> / C<n> (namespace recorded in validation_manifest.json); the script maps the supplied data's ids to the same "
+     "pseudonyms by row and verifies them exactly",
+     [T + "test_review_identifier_namespaces_recorded_with_consent_pseudonymized_without"],
+     "Exports WITH data consent carry the recorded keys (as the data file does)."),
+    ("V140-D7", "P3", "independent second-opinion review (Fable) of 5f3193c (acceptance runner)",
+     "syntax-error control judged a None table (vacuous); a missing kit manifest did not fail; --expect-build matched "
+     "a substring; docstrings overstated immutability / speed",
+     "control reads the actual check table; missing manifest = failure; exact commit token (dirty builds refused); "
+     "docs corrected; I.raw.inplace_refused accepts refused-or-re-identified (pandas copy-on-write)",
+     [T + "test_aud136_04_preflight_rejects_before_any_case_or_r", T + "test_aud136_03_runtime_identity"], ""),
 ]
 
 ENV = {"PHYSICAL-DPI-150": ("NOT RUN: physical 150 % monitor scaling (simulated scaling tested)",

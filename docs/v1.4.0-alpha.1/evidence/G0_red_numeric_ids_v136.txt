@@ -1,0 +1,6 @@
+search complete
+validation complete
+data head ['v001,v002,v003,v004,v005', '1,0.0,-1.324358995628145,-0.24836162209524854,0.6714271524918255', '1,1.0,1.1360465324896427,0.10970639932180819,0.5214501741116078']
+manifest head ['split,mode,repeat,row_id,participant,cluster,fold', 'holdout,holdout,1,1,"(\'id\', 101.0)",,0']
+exit 1
+['predictions: participant']

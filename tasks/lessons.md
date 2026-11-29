@@ -155,3 +155,29 @@
 ## Exact-format CSV evidence in R (v1.3.6)
 - Read evidence with `colClasses = "character", na.strings = character(0)`; never let read.csv guess types ("001" ->
   1, "NA" -> missing). A schema-required field must reflect every mode: fixed-candidate parts have no training score.
+
+## Hash fixtures as bytes (v1.4.0-alpha.1)
+- `Path.write_text` on Windows writes `\r\n`: a test pin computed from b"x\n1\n" never matched. Write test fixtures with
+  `write_bytes`, and write manifests meant for `sha256sum -c` as bytes with `\n`.
+
+## The worker CSV uses aliases (v1.4.0-alpha.1)
+- `export_data` writes internal aliases (`v001`) as column names: an oracle reading `d$score` from the worker's
+  data.csv got NULL. Select oracle columns by position or map aliases explicitly.
+
+## Immutability must be enforced, not documented (v1.4.0-alpha.1, AUD136-01)
+- A cache "valid because raw is immutable by contract" was stale after tests edited `ds.raw.loc[...]` in place.
+  Freeze the buffers (read-only numpy blocks) and guard the cache with the storage objects' identity; Arrow text is
+  replaced, not written in place. A test that needs changed data installs a modified copy.
+
+## Grouping equivalence is not identity (v1.4.0-alpha.1, AUD136-02)
+- A partition check passes for any consistent relabel. Verify exact keys against a trust root recorded at fit time and
+  embedded independently of the files under test; keep the partition check too.
+
+## Benchmarks: check which code ran (v1.4.0-alpha.1)
+- A .bat that `set PYTHONPATH=<baseline src>` without `setlocal` leaked into the next `call` in the same cmd: the
+  "new version" benchmark silently ran the baseline. Use `setlocal` in every helper and assert the recorded version of
+  each benchmark JSON before comparing numbers.
+
+## Measurements need a value (v1.4.0-alpha.1)
+- A ctypes Win32 call without argtypes/restype (64-bit HANDLE) failed silently and the kit recorded peak memory "None"
+  as a measurement. Declare ctypes signatures; a measurement without a value must fail the coverage contract.

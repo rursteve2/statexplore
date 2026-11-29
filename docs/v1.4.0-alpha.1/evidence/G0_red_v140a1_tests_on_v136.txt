@@ -1,0 +1,1490 @@
+FFFFFF.F.FF.FFFFFFFFF...FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                 [100%]
+================================== FAILURES ===================================
+_ test_aud136_01_probe_same_nominal_spec_different_realized_mask_both_orders __
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_probe_same_nomi0')
+
+    def test_aud136_01_probe_same_nominal_spec_different_realized_mask_both_orders(tmp_path):
+        from statexplore.analysis.session import RSession
+        from statexplore.core.identity import content_id, view_id
+    
+        a, b = _probe_pair(tmp_path)
+        assert content_id(a) == content_id(b) and a.holdout.to_dict() == b.holdout.to_dict()
+        assert a.analysis_frame()["score"].mean() == pytest.approx(10.2) and b.analysis_frame()["score"].mean() == pytest.approx(10.8)
+        ab = (view_id(a), view_id(b))
+        ba = (view_id(b), view_id(a))
+>       assert ab[0] != ab[1] and (ba[1], ba[0]) == ab
+E       AssertionError: assert ('f31e0ddde90da3b5ef7bd2925099c2658544284b54df125a0ba074e151f7e9c1' != 'f31e0ddde90da3b5ef7bd2925099c2658544284b54df125a0ba074e151f7e9c1')
+
+tests\test_v140a1.py:91: AssertionError
+_______ test_aud136_01_realized_state_is_never_memoized_across_objects ________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_realized_state_0')
+
+    def test_aud136_01_realized_state_is_never_memoized_across_objects(tmp_path):
+        """Replacing a dataset's realized mask (same nominal spec) changes its identity immediately: there is no memo keyed
+        by content + nominal specification."""
+        from statexplore.core.identity import view_id
+    
+        a, b = _probe_pair(tmp_path)
+        before = view_id(a)
+        a._holdout_mask = b._holdout_mask.copy()
+>       assert view_id(a) != before and view_id(a) == view_id(b)
+E       AssertionError: assert ('f31e0ddde90da3b5ef7bd2925099c2658544284b54df125a0ba074e151f7e9c1' != 'f31e0ddde90da3b5ef7bd2925099c2658544284b54df125a0ba074e151f7e9c1')
+E        +  where 'f31e0ddde90da3b5ef7bd2925099c2658544284b54df125a0ba074e151f7e9c1' = <function view_id at 0x0000016FA91BC860>(<statexplore.core.dataset.Dataset object at 0x0000016FA936B990>)
+
+tests\test_v140a1.py:104: AssertionError
+____ test_aud136_01_worker_reload_on_other_realized_view_and_reuse_on_same ____
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_worker_reload_o0')
+
+    def test_aud136_01_worker_reload_on_other_realized_view_and_reuse_on_same(tmp_path):
+        from statexplore.analysis.session import RSession
+    
+        a, b = _probe_pair(tmp_path)
+        w = _Worker()
+        s = RSession(w, tmp_path / "s")
+        s.ensure_data(a)
+        first = (len(w.calls), (tmp_path / "s" / "data.csv").read_bytes())
+        s.ensure_data(a)
+        assert len(w.calls) == first[0]                       # proven identical view: reused
+        s.ensure_data(b)
+>       assert len(w.calls) == first[0] + 2 and (tmp_path / "s" / "data.csv").read_bytes() != first[1]
+E       assert (2 == (2 + 2))
+E        +  where 2 = len(['# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <...SE]\ndat <- dat[dat$sx_split == "train", , drop = FALSE]\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'])
+E        +    where ['# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <...SE]\ndat <- dat[dat$sx_split == "train", , drop = FALSE]\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n'] = <test_v140a1._Worker object at 0x0000016FA8E94E10>.calls
+
+tests\test_v140a1.py:118: AssertionError
+__ test_aud136_01_failed_read_or_prepare_leaves_no_signature[read-read.csv] ___
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_failed_read_or_0')
+step = 'read', marker = 'read.csv'
+
+    @pytest.mark.parametrize("step, marker", [("read", "read.csv"), ("prepare", "dat <-")])
+    def test_aud136_01_failed_read_or_prepare_leaves_no_signature(tmp_path, step, marker):
+        from statexplore.analysis.session import RSession
+    
+        a, b = _probe_pair(tmp_path)
+        w = _Worker()
+        s = RSession(w, tmp_path / "s")
+        s.ensure_data(a)
+        w.fail_on = marker
+>       with pytest.raises(RuntimeError):
+E       Failed: DID NOT RAISE RuntimeError
+
+tests\test_v140a1.py:137: Failed
+__ test_aud136_01_failed_read_or_prepare_leaves_no_signature[prepare-dat <-] __
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_failed_read_or_1')
+step = 'prepare', marker = 'dat <-'
+
+    @pytest.mark.parametrize("step, marker", [("read", "read.csv"), ("prepare", "dat <-")])
+    def test_aud136_01_failed_read_or_prepare_leaves_no_signature(tmp_path, step, marker):
+        from statexplore.analysis.session import RSession
+    
+        a, b = _probe_pair(tmp_path)
+        w = _Worker()
+        s = RSession(w, tmp_path / "s")
+        s.ensure_data(a)
+        w.fail_on = marker
+>       with pytest.raises(RuntimeError):
+E       Failed: DID NOT RAISE RuntimeError
+
+tests\test_v140a1.py:137: Failed
+________ test_aud136_01_provenance_is_bound_to_the_synchronized_state _________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_provenance_is_b0')
+
+    def test_aud136_01_provenance_is_bound_to_the_synchronized_state(tmp_path):
+        from statexplore.analysis.session import RSession
+        from statexplore.core.identity import view_id
+    
+        a, b = _probe_pair(tmp_path)
+        s = RSession(_Worker(), tmp_path / "s")
+>       with pytest.raises(RuntimeError):
+E       Failed: DID NOT RAISE RuntimeError
+
+tests\test_v140a1.py:154: Failed
+___________ test_aud136_01_raw_values_are_immutable_or_reidentified ___________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_raw_values_are_0')
+
+    def test_aud136_01_raw_values_are_immutable_or_reidentified(tmp_path):
+        """The raw-frame immutability is ENFORCED: numpy-backed edits raise; storage replaced by pandas (e.g. Arrow text)
+        changes the guard so the digest is recomputed. v1.3.6 kept a stale cached identity after an in-place edit."""
+        from statexplore.core.identity import content_id, values_digest
+    
+        f = tmp_path / "mix.csv"
+        f.write_bytes(b"num,txt\n1.5,a\n2.5,b\n3.5,c\n")
+        d = import_file(f)
+        before = content_id(d)
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests\test_v140a1.py:208: Failed
+__________ test_aud136_01_schema3_records_are_unverified_everywhere ___________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_schema3_records0')
+
+    def test_aud136_01_schema3_records_are_unverified_everywhere(tmp_path):
+        """v1.3.6 (identity schema 3) records were identified through the removed memo: viewable, but no cache, resume,
+        rebuild or runnable reproduction; 'New search from this one' starts a schema-4 search."""
+        from statexplore.discovery import engine
+        from statexplore.discovery.history import context
+        from statexplore.discovery.space import SearchSettings
+    
+        d = import_file(FX5 / "StatExplore_Test55L_LegacyUnderflow.csv")
+        s = dict(outcome="y", candidates=["x1", "x3", "x2"], family="gaussian", strategy="focal", covariate_mode="focal",
+                 max_predictors=2, workers=1, max_models=None, max_minutes=None)
+        old = engine.create_run(d, SearchSettings(**s))
+>       assert old.identity_schema == 4 and old.compatibility() == ""
+E       AssertionError: assert (3 == 4)
+E        +  where 3 = DiscoveryRun(settings=SearchSettings(outcome='y', candidates=['x1', 'x3', 'x2'], required=[], max_predictors=2, max_or...ived': [], 'filters': [], 'holdout': None}, validation_runs=[], grammar=4, parent_id='', lineage={}, identity_schema=3).identity_schema
+
+tests\test_v140a1.py:256: AssertionError
+___________ test_aud136_01_console_failed_load_leaves_no_signature ____________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_console_failed_0')
+
+    def test_aud136_01_console_failed_load_leaves_no_signature(tmp_path):
+        from statexplore.rbridge.console import RConsole as ConsoleSession
+    
+        a, b = _probe_pair(tmp_path)
+        cs = ConsoleSession.__new__(ConsoleSession)
+        cs.workdir, cs._ds, cs._loaded_sig = tmp_path, a, None
+    
+        class W:
+            fail = False
+    
+            def request(self, kind, payload, timeout=0):
+                if self.fail:
+                    raise RuntimeError("load failed")
+                return SimpleNamespace(result={"rows": 20})
+        w = W()
+        cs._load_data(w)
+        assert cs._loaded_sig == ConsoleSession._signature(a)
+        cs._ds, w.fail = b, True
+        with pytest.raises(RuntimeError):
+            cs._load_data(w)
+>       assert cs._loaded_sig is None           # v1.3.6 kept a's signature although the worker's data were replaced
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'eda1c00d91f191a41b99185493dee9b89899377cf9e0f8edc14b6d869fc89489' is None
+E        +  where 'eda1c00d91f191a41b99185493dee9b89899377cf9e0f8edc14b6d869fc89489' = <statexplore.rbridge.console.RConsole object at 0x0000016FA92EB050>._loaded_sig
+
+tests\test_v140a1.py:286: AssertionError
+__ test_aud136_01_real_r_t_on_each_realized_view_matches_independent_t_test ___
+
+r_worker = <statexplore.rbridge.worker.RWorker object at 0x0000016FE9BC7550>
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_real_r_t_on_eac0')
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(1800)
+    def test_aud136_01_real_r_t_on_each_realized_view_matches_independent_t_test(r_worker, tmp_path):
+        """Real R one-sample t on view a, b, a (same worker): each result equals stats::t.test on the training rows of the
+        exact CSV that worker read; the training row ids are the realized mask of that view; the provenance hash is that
+        CSV. Retains the historical 9.7 / 10.3 test (test_v136) and adds the controlled 10.2 / 10.8 masks."""
+        from statexplore.analysis.builders import BY_KEY
+        from statexplore.analysis.framework import run_analysis
+        from statexplore.analysis.session import RSession
+    
+        a, b = _probe_pair(tmp_path)
+        sess = RSession(r_worker, tmp_path / "w")
+        got = []
+        for label, d in (("a", a), ("b", b), ("a2", a)):
+            res, _ = run_analysis(sess, d, BY_KEY["t_one_sample"], {"dependent": ["score"]}, {})
+            keep = tmp_path / f"{label}.csv"
+            shutil.copyfile(tmp_path / "w" / "data.csv", keep)
+            t = next(t for t in res.tables if t.name == "One-sample t-test")
+            got.append((d, keep, dict(zip(t.columns, t.rows[0])), res.values["analysis_provenance"]))
+        code = "for (f in c(" + ", ".join(f'"{k.as_posix()}"' for _, k, _, _ in got) + ")) {\n" \
+               "d <- utils::read.csv(f, colClasses = 'character'); x <- as.numeric(d[[1]][d$sx_split == 'train'])   # the data column (internal alias v001)\n" \
+               "tt <- stats::t.test(x)\ncat(sprintf('%.15g %.15g %.15g %.15g %.15g %d %s\\n', mean(x), tt$statistic, " \
+               "tt$parameter, tt$conf.int[1], tt$conf.int[2], length(x), paste(which(d$sx_split == 'train'), collapse = '|')))}\n"
+        (tmp_path / "o.R").write_text(code, encoding="utf-8")
+        o = run_r(tmp_path, "o.R")
+        assert o.returncode == 0, o.stderr
+        ref = [ln.split() for ln in o.stdout.strip().splitlines()]
+        for (d, keep, row, prov), rr in zip(got, ref):
+            m, t, df, lo, hi, n = map(float, rr[:6])
+            assert int(row["n"]) == int(n) == 15 and int(df) == 14
+            for k, v in (("mean", m), ("t", t), ("ci_low", lo), ("ci_high", hi)):
+                assert float(row[k]) == pytest.approx(v, rel=1e-12, abs=1e-12), k
+>           assert rr[6] == "|".join(str(i + 1) for i in np.flatnonzero(~d._holdout_mask.to_numpy()))
+E           AssertionError: assert '1|3|4|5|6|7|...4|15|16|18|20' == '1|2|4|5|6|9|...5|16|17|18|20'
+E             
+E             - 1|2|4|5|6|9|10|12|13|14|15|16|17|18|20
+E             ?   ^                            ---
+E             + 1|3|4|5|6|7|9|10|12|13|14|15|16|18|20
+E             ?   ^      ++
+
+tests\test_v140a1.py:346: AssertionError
+__________ test_aud136_02_unit_map_literal_round_trips_exactly_in_r ___________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_02_unit_map_litera0')
+
+    @pytest.mark.r
+    def test_aud136_02_unit_map_literal_round_trips_exactly_in_r(tmp_path):
+        """The embedded fit-time map keeps text exactly: leading zeros, numeric-looking text, quotes, delimiters, Unicode,
+        empty clusters, reused within-cluster ids."""
+>       from statexplore.discovery.validate import _r_unit_map
+E       ImportError: cannot import name '_r_unit_map' from 'statexplore.discovery.validate' (E:\sx_v140_base\src\statexplore\discovery\validate.py)
+
+tests\test_v140a1.py:375: ImportError
+_ test_aud136_02_clean_fresh_export_passes_every_check_including_exact_identity _
+
+fresh55 = namespace(base=WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/f550/export/validation_c92cf51b97d2_20261128-173522'... ", sx_n_plan,\n           " planned were reproduced; this is not a reproduction of a complete validation.\\n"))\n\n'})
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(3600)
+    def test_aud136_02_clean_fresh_export_passes_every_check_including_exact_identity(fresh55):
+        r, chk = _variant(fresh55, "clean", [])
+        assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+        assert chk is not None and (chk["status"] != "FAIL").all() and not chk["check"].duplicated().any()
+        for c in (EXACT_SPLIT, EXACT_DRAW, "split manifest: participant", "split manifest: cluster",
+                  "bootstrap draw manifest: original_participant", "bootstrap draw manifest: original_cluster",
+                  "unit map: one recorded key pair per analysed row, every row in the analysed data",
+                  "unit map: recorded participant keys identify the analysed participants in R",
+                  "split manifest: participant keys identify the analysed participants"):
+>           assert (chk.loc[chk["check"] == c, "status"] == "PASS").all() and (chk["check"] == c).sum() == 1, c
+E           AssertionError: split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)
+E           assert (np.True_ and np.int64(0) == 1)
+E            +  where np.True_ = all()
+E            +    where all = Series([], Name: status, dtype: str) == 'PASS'.all
+E            +  and   np.int64(0) = sum()
+E            +    where sum = 0               file split_manifest.csv\n1         file split_manifest.csv: rows\n2              file bootstrap_draws.cs...gs\n187    candidate trace: reference_flags\n188           candidate trace: rows_sig\nName: check, Length: 189, dtype: str == 'split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)'.sum
+
+tests\test_v140a1.py:431: AssertionError
+____ test_aud136_02_identity_tampers_fail_with_named_checks[relabel_both] _____
+
+fresh55 = namespace(base=WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/f550/export/validation_c92cf51b97d2_20261128-173522'... ", sx_n_plan,\n           " planned were reproduced; this is not a reproduction of a complete validation.\\n"))\n\n'})
+label = 'relabel_both'
+edits = [('split_manifest.csv', <function _zero.<locals>.<lambda> at 0x0000016FA9727560>), ('bootstrap_draws.csv', <function _zero.<locals>.<lambda> at 0x0000016FA9727600>)]
+need = ['split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)', 'bootstrap draw...corded identities (fit-time unit map)', 'split manifest: participant', 'bootstrap draw manifest: original_participant']
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(7200)
+    @pytest.mark.parametrize("label, edits, need", ID_TAMPERS, ids=[t[0] for t in ID_TAMPERS])
+    def test_aud136_02_identity_tampers_fail_with_named_checks(fresh55, label, edits, need):
+        """v1.3.6 accepted the consistent relabel (all 189 checks passed, exit 0). Now: nonzero exit AND a complete check
+        table AND every named identity check FAILs (a crash is not a rejection)."""
+        r, chk = _variant(fresh55, f"t_{label}", edits)
+>       assert r.returncode != 0 and chk is not None and not chk["check"].duplicated().any(), r.stderr[-2000:]
+E       AssertionError: 
+E       assert (0 != 0)
+E        +  where 0 = CompletedProcess(args=['C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe', '--vanilla', 'validation_reproduce.R'],...reproduced: 3 draws.\nAll 189 checks passed (0 not applicable).\nThe complete validation was reproduced.\n', stderr='').returncode
+
+tests\test_v140a1.py:469: AssertionError
+_ test_aud136_02_identity_tampers_fail_with_named_checks[relabel_split_only] __
+
+fresh55 = namespace(base=WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/f550/export/validation_c92cf51b97d2_20261128-173522'... ", sx_n_plan,\n           " planned were reproduced; this is not a reproduction of a complete validation.\\n"))\n\n'})
+label = 'relabel_split_only'
+edits = [('split_manifest.csv', <function _zero.<locals>.<lambda> at 0x0000016FA97276A0>)]
+need = ['split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)', "bootstrap draw manifest: original keys equal the split manifest's keys of the same rows"]
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(7200)
+    @pytest.mark.parametrize("label, edits, need", ID_TAMPERS, ids=[t[0] for t in ID_TAMPERS])
+    def test_aud136_02_identity_tampers_fail_with_named_checks(fresh55, label, edits, need):
+        """v1.3.6 accepted the consistent relabel (all 189 checks passed, exit 0). Now: nonzero exit AND a complete check
+        table AND every named identity check FAILs (a crash is not a rejection)."""
+        r, chk = _variant(fresh55, f"t_{label}", edits)
+        assert r.returncode != 0 and chk is not None and not chk["check"].duplicated().any(), r.stderr[-2000:]
+        bad = set(chk.loc[chk["status"] == "FAIL", "check"])
+>       assert all(n in bad for n in need), (label, sorted(bad))
+E       AssertionError: ('relabel_split_only', ["bootstrap draw manifest: original keys equal the split manifest's keys of the same rows"])
+E       assert False
+E        +  where False = all(<generator object test_aud136_02_identity_tampers_fail_with_named_checks.<locals>.<genexpr> at 0x0000016FEB1EC2E0>)
+
+tests\test_v140a1.py:471: AssertionError
+________ test_aud136_02_identity_tampers_fail_with_named_checks[merge] ________
+
+fresh55 = namespace(base=WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/f550/export/validation_c92cf51b97d2_20261128-173522'... ", sx_n_plan,\n           " planned were reproduced; this is not a reproduction of a complete validation.\\n"))\n\n'})
+label = 'merge'
+edits = [('split_manifest.csv', <function <lambda> at 0x0000016FA9727740>)]
+need = ['split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)', 'split manifest: participant keys identify the analysed participants']
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(7200)
+    @pytest.mark.parametrize("label, edits, need", ID_TAMPERS, ids=[t[0] for t in ID_TAMPERS])
+    def test_aud136_02_identity_tampers_fail_with_named_checks(fresh55, label, edits, need):
+        """v1.3.6 accepted the consistent relabel (all 189 checks passed, exit 0). Now: nonzero exit AND a complete check
+        table AND every named identity check FAILs (a crash is not a rejection)."""
+        r, chk = _variant(fresh55, f"t_{label}", edits)
+        assert r.returncode != 0 and chk is not None and not chk["check"].duplicated().any(), r.stderr[-2000:]
+        bad = set(chk.loc[chk["status"] == "FAIL", "check"])
+>       assert all(n in bad for n in need), (label, sorted(bad))
+E       AssertionError: ('merge', ["bootstrap draw manifest: original keys equal the split manifest's keys of the same rows", 'split manifest: participant keys identify the analysed participants'])
+E       assert False
+E        +  where False = all(<generator object test_aud136_02_identity_tampers_fail_with_named_checks.<locals>.<genexpr> at 0x0000016FEB1EE0A0>)
+
+tests\test_v140a1.py:471: AssertionError
+______ test_aud136_02_identity_tampers_fail_with_named_checks[one_field] ______
+
+fresh55 = namespace(base=WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/f550/export/validation_c92cf51b97d2_20261128-173522'... ", sx_n_plan,\n           " planned were reproduced; this is not a reproduction of a complete validation.\\n"))\n\n'})
+label = 'one_field'
+edits = [('bootstrap_draws.csv', <function <lambda> at 0x0000016FA97277E0>)]
+need = ['bootstrap draw manifest: original participant and cluster keys are the exact recorded identities (fit-time unit map)']
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(7200)
+    @pytest.mark.parametrize("label, edits, need", ID_TAMPERS, ids=[t[0] for t in ID_TAMPERS])
+    def test_aud136_02_identity_tampers_fail_with_named_checks(fresh55, label, edits, need):
+        """v1.3.6 accepted the consistent relabel (all 189 checks passed, exit 0). Now: nonzero exit AND a complete check
+        table AND every named identity check FAILs (a crash is not a rejection)."""
+        r, chk = _variant(fresh55, f"t_{label}", edits)
+        assert r.returncode != 0 and chk is not None and not chk["check"].duplicated().any(), r.stderr[-2000:]
+        bad = set(chk.loc[chk["status"] == "FAIL", "check"])
+>       assert all(n in bad for n in need), (label, sorted(bad))
+E       AssertionError: ('one_field', ["bootstrap draw manifest: original keys equal the split manifest's keys of the same rows", 'bootstrap draw manifest: original participant keys identify the analysed participants'])
+E       assert False
+E        +  where False = all(<generator object test_aud136_02_identity_tampers_fail_with_named_checks.<locals>.<genexpr> at 0x0000016FEB1EEA40>)
+
+tests\test_v140a1.py:471: AssertionError
+____ test_aud136_02_identity_tampers_fail_with_named_checks[numeric_text] _____
+
+fresh55 = namespace(base=WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/f550/export/validation_c92cf51b97d2_20261128-173522'... ", sx_n_plan,\n           " planned were reproduced; this is not a reproduction of a complete validation.\\n"))\n\n'})
+label = 'numeric_text'
+edits = [('split_manifest.csv', <function <lambda> at 0x0000016FA9727880>)]
+need = ['split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)']
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(7200)
+    @pytest.mark.parametrize("label, edits, need", ID_TAMPERS, ids=[t[0] for t in ID_TAMPERS])
+    def test_aud136_02_identity_tampers_fail_with_named_checks(fresh55, label, edits, need):
+        """v1.3.6 accepted the consistent relabel (all 189 checks passed, exit 0). Now: nonzero exit AND a complete check
+        table AND every named identity check FAILs (a crash is not a rejection)."""
+        r, chk = _variant(fresh55, f"t_{label}", edits)
+        assert r.returncode != 0 and chk is not None and not chk["check"].duplicated().any(), r.stderr[-2000:]
+        bad = set(chk.loc[chk["status"] == "FAIL", "check"])
+>       assert all(n in bad for n in need), (label, sorted(bad))
+E       AssertionError: ('numeric_text', ["bootstrap draw manifest: original keys equal the split manifest's keys of the same rows"])
+E       assert False
+E        +  where False = all(<generator object test_aud136_02_identity_tampers_fail_with_named_checks.<locals>.<genexpr> at 0x0000016FEB1EF060>)
+
+tests\test_v140a1.py:471: AssertionError
+___ test_aud136_02_identity_tampers_fail_with_named_checks[cluster_filled] ____
+
+fresh55 = namespace(base=WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/f550/export/validation_c92cf51b97d2_20261128-173522'... ", sx_n_plan,\n           " planned were reproduced; this is not a reproduction of a complete validation.\\n"))\n\n'})
+label = 'cluster_filled'
+edits = [('split_manifest.csv', <function <lambda> at 0x0000016FA9727920>)]
+need = ['split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)', 'split manifest: cluster']
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(7200)
+    @pytest.mark.parametrize("label, edits, need", ID_TAMPERS, ids=[t[0] for t in ID_TAMPERS])
+    def test_aud136_02_identity_tampers_fail_with_named_checks(fresh55, label, edits, need):
+        """v1.3.6 accepted the consistent relabel (all 189 checks passed, exit 0). Now: nonzero exit AND a complete check
+        table AND every named identity check FAILs (a crash is not a rejection)."""
+        r, chk = _variant(fresh55, f"t_{label}", edits)
+        assert r.returncode != 0 and chk is not None and not chk["check"].duplicated().any(), r.stderr[-2000:]
+        bad = set(chk.loc[chk["status"] == "FAIL", "check"])
+>       assert all(n in bad for n in need), (label, sorted(bad))
+E       AssertionError: ('cluster_filled', ["bootstrap draw manifest: original keys equal the split manifest's keys of the same rows"])
+E       assert False
+E        +  where False = all(<generator object test_aud136_02_identity_tampers_fail_with_named_checks.<locals>.<genexpr> at 0x0000016FE9B2DEE0>)
+
+tests\test_v140a1.py:471: AssertionError
+__ test_aud136_02_auditor_archived_relabel_and_merge_manifests_are_rejected ___
+
+fresh55 = namespace(base=WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/f550/export/validation_c92cf51b97d2_20261128-173522'... ", sx_n_plan,\n           " planned were reproduced; this is not a reproduction of a complete validation.\\n"))\n\n'})
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(3600)
+    def test_aud136_02_auditor_archived_relabel_and_merge_manifests_are_rejected(fresh55):
+        """The audit's own altered manifests (archived replay_inputs: 12,000 + 18,000 labels prefixed '0'; merged ids) are
+        the clean manifests with exactly those edits; transplanted into the fresh export they are rejected by name."""
+        base = fresh55.base
+        clean_split = pd.read_csv(base / "split_manifest.csv", dtype=str, keep_default_na=False)
+        clean_draws = pd.read_csv(base / "bootstrap_draws.csv", dtype=str, keep_default_na=False)
+        relabel_split = clean_split.assign(participant="0" + clean_split["participant"])
+        relabel_draws = clean_draws.assign(original_participant="0" + clean_draws["original_participant"])
+        assert (relabel_split["participant"] != clean_split["participant"]).sum() == 12_000
+        assert (relabel_draws["original_participant"] != clean_draws["original_participant"]).sum() == 18_000
+        t = fresh55.tmp / "auditor_relabel"
+        shutil.copytree(base, t)
+        relabel_split.to_csv(t / "split_manifest.csv", index=False, lineterminator="\n")
+        relabel_draws.to_csv(t / "bootstrap_draws.csv", index=False, lineterminator="\n")
+        r, chk = _replay(t)
+        bad = set(chk.loc[chk["status"] == "FAIL", "check"])
+>       assert r.returncode != 0 and {EXACT_SPLIT, EXACT_DRAW} <= bad
+E       AssertionError: assert (0 != 0)
+E        +  where 0 = CompletedProcess(args=['C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe', '--vanilla', 'validation_reproduce.R'],...reproduced: 3 draws.\nAll 189 checks passed (0 not applicable).\nThe complete validation was reproduced.\n', stderr='').returncode
+
+tests\test_v140a1.py:493: AssertionError
+________________ test_aud136_02_missing_unit_map_fails_closed _________________
+
+fresh55 = namespace(base=WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/f550/export/validation_c92cf51b97d2_20261128-173522'... ", sx_n_plan,\n           " planned were reproduced; this is not a reproduction of a complete validation.\\n"))\n\n'})
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(3600)
+    def test_aud136_02_missing_unit_map_fails_closed(fresh55):
+        """A script whose fit-time unit map is absent cannot verify exact identity: the manifest identity checks FAIL."""
+        t = fresh55.tmp / "no_map"
+        shutil.copytree(fresh55.base, t)
+        p = t / "validation_reproduce.R"
+        s = p.read_text(encoding="utf-8")
+>       start = s.index("sx_unit_map <- local({")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+tests\test_v140a1.py:505: ValueError
+______ test_aud136_02_hostile_text_ids_and_composite_identity_round_trip ______
+
+r_worker = <statexplore.rbridge.worker.RWorker object at 0x0000016FE9BC7550>
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_02_hostile_text_id0')
+
+    @pytest.mark.r
+    @pytest.mark.slow
+    @pytest.mark.timeout(3600)
+    def test_aud136_02_hostile_text_ids_and_composite_identity_round_trip(r_worker, tmp_path):
+        """Clean replay of a participant-in-cluster bootstrap with hostile id text passes (exact identity of composite keys
+        with reused within-cluster ids); a consistent relabel of the clusters or of within-cluster ids fails by name."""
+        from statexplore.analysis.session import RSession
+        from statexplore.discovery import engine
+        from statexplore.discovery import validate as V
+        from statexplore.discovery.space import SearchSettings
+    
+        d = import_file(_long_ids(tmp_path))
+        for v in ("cl", "pid"):
+            d.set_variable_field(v, "measure", "nominal")
+        s = SearchSettings(outcome="y", candidates=["x1", "x2"], required=["Time"], participant="pid", cluster="cl",
+                           time="Time", id_policy="local", structure="ri", strategy="focal", max_predictors=3, family="gaussian", workers=1,
+                           max_models=None, max_minutes=None, study="longitudinal")
+        run = engine.create_run(d, s)
+        engine.execute(run, d)
+        assert run.status == "complete"
+        v = V.ValidationRunner(RSession(r_worker, tmp_path / "rs"), d, run, V.ValidationConfig(
+            target="participant", modes=["holdout", "bootstrap"], B=2, seed=3, max_fits=10_000)).execute()
+        assert v["status"] in ("complete", "partial"), v.get("problems")
+        base = Path(next(f for f in V.export(v, str(tmp_path / "e"), ds=d, include_data=True, run=run)
+                         if Path(f).name == "bundle_inventory.json")).parent
+        keys = pd.read_csv(base / "split_manifest.csv", dtype=str, keep_default_na=False)
+        assert keys["participant"].nunique() == 15 and keys["cluster"].nunique() == 3
+        assert any("001" in k for k in keys["participant"]) and any("Zürich|A" in k for k in keys["cluster"])
+        t = tmp_path / "clean"
+        shutil.copytree(base, t)
+        r, chk = _replay(t)
+        assert r.returncode == 0 and chk is not None and (chk["status"] != "FAIL").all(), \
+            (chk.loc[chk["status"] == "FAIL"] if chk is not None else r.stderr[-3000:])
+        for label, fn in (("clusters", lambda x: x.replace("('c', '", "('c', 'X")),
+                          ("within_cluster_ids", lambda x: x.replace("'id', '", "'id', 'X"))):
+            t2 = tmp_path / label
+            shutil.copytree(base, t2)
+            _edit(t2, "split_manifest.csv", lambda df: df.__setitem__("participant", [fn(x) for x in df["participant"]]))
+            if label == "clusters":
+                _edit(t2, "split_manifest.csv", lambda df: df.__setitem__("cluster", [fn(x) for x in df["cluster"]]))
+            r2, chk2 = _replay(t2)
+            bad = set(chk2.loc[chk2["status"] == "FAIL", "check"])
+>           assert r2.returncode != 0 and EXACT_SPLIT in bad, (label, sorted(bad))
+E           AssertionError: ('clusters', ["bootstrap draw manifest: original keys equal the split manifest's keys of the same rows"])
+E           assert (1 != 0 and 'split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map)' in {"bootstrap draw manifest: original keys equal the split manifest's keys of the same rows"})
+E            +  where 1 = CompletedProcess(args=['C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe', '--vanilla', 'validation_reproduce.R'],...idation_check_results.csv): bootstrap draw manifest: original keys equal the split manifest's keys of the same rows\n").returncode
+
+tests\test_v140a1.py:576: AssertionError
+____________ test_aud136_03_coverage_contract[full-_two-None-True] ____________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra0')
+label = 'full', fn55 = <function _two at 0x0000016FA91C4040>, only = None
+ok = True
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra0')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_________ test_aud136_03_coverage_contract[targeted-_two-only1-True] __________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra1')
+label = 'targeted', fn55 = <function _two at 0x0000016FA91C4040>, only = {'D'}
+ok = True
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra1')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = {'D'}, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+______ test_aud136_03_coverage_contract[silent_case-<lambda>-None-False] ______
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra2')
+label = 'silent_case', fn55 = <function <lambda> at 0x0000016FA91C40E0>
+only = None, ok = False
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra2')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function <lambda> at 0x0000016FA91C40E0>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+______ test_aud136_03_coverage_contract[missing_one-<lambda>-None-False] ______
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra3')
+label = 'missing_one', fn55 = <function <lambda> at 0x0000016FA91C4180>
+only = None, ok = False
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra3')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function <lambda> at 0x0000016FA91C4180>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_______ test_aud136_03_coverage_contract[duplicate-<lambda>-None-False] _______
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra4')
+label = 'duplicate', fn55 = <function <lambda> at 0x0000016FA91C4220>
+only = None, ok = False
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra4')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function <lambda> at 0x0000016FA91C4220>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+______ test_aud136_03_coverage_contract[unexpected-<lambda>-None-False] _______
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra5')
+label = 'unexpected', fn55 = <function <lambda> at 0x0000016FA91C42C0>
+only = None, ok = False
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra5')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function <lambda> at 0x0000016FA91C42C0>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+________ test_aud136_03_coverage_contract[failed-<lambda>-None-False] _________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra6')
+label = 'failed', fn55 = <function <lambda> at 0x0000016FA91C4360>, only = None
+ok = False
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra6')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function <lambda> at 0x0000016FA91C4360>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+________ test_aud136_03_coverage_contract[blocked-<lambda>-None-False] ________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra7')
+label = 'blocked', fn55 = <function <lambda> at 0x0000016FA91C4400>, only = None
+ok = False
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra7')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function <lambda> at 0x0000016FA91C4400>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_________ test_aud136_03_coverage_contract[crash-<lambda>-None-False] _________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra8')
+label = 'crash', fn55 = <function <lambda> at 0x0000016FA91C44A0>, only = None
+ok = False
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra8')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function <lambda> at 0x0000016FA91C44A0>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_______ test_aud136_03_coverage_contract[unknown_case-_two-only9-False] _______
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra9')
+label = 'unknown_case', fn55 = <function _two at 0x0000016FA91C4040>
+only = {'99'}, ok = False
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra9')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = {'99'}, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+______ test_aud136_03_coverage_contract[empty_request-_two-only10-False] ______
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra10')
+label = 'empty_request', fn55 = <function _two at 0x0000016FA91C4040>
+only = {'<empty>'}, ok = False
+
+    @pytest.mark.parametrize("label, fn55, only, ok", [
+        ("full", _two, None, True),
+        ("targeted", _two, {"D"}, True),
+        ("silent_case", lambda c: None, None, False),
+        ("missing_one", lambda c: c.check("55.a", "a", 1, 1), None, False),
+        ("duplicate", lambda c: (_two(c), c.check("55.a", "a", 1, 1)), None, False),
+        ("unexpected", lambda c: (_two(c), c.check("55.zz", "z", 1, 1)), None, False),
+        ("failed", lambda c: (c.check("55.a", "a", 1, 2), c.check("55.b", "b", 1, 1)), None, False),
+        ("blocked", lambda c: (c.blocked("55.a", "a", "no R"), c.check("55.b", "b", 1, 1)), None, False),
+        ("crash", lambda c: 1 / 0, None, False),
+        ("unknown_case", _two, {"99"}, False),
+        ("empty_request", _two, {"<empty>"}, False),
+    ])
+    def test_aud136_03_coverage_contract(tmp_path, label, fn55, only, ok):
+        """v1.3.6 returned exit 0 for 'D PASS + 55 silent'. Now success needs every mandatory check id exactly once and
+        PASS; dynamic details live in names / evidence, never in the id."""
+>       z, v, started = _ctl_run(tmp_path, [("D", _d), ("55", fn55)], only=only)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:633: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_coverage_contra10')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = {'<empty>'}, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_______________ test_aud136_03_measurements_and_main_exit_codes _______________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_measurements_an0')
+
+    def test_aud136_03_measurements_and_main_exit_codes(tmp_path):
+        from statexplore import acceptance as A
+    
+>       z, v, _ = _ctl_run(tmp_path, [("D", _d), ("55", _two)], measures={"55": ["55.wall_s"]})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:645: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_measurements_an0')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None
+measures = {'55': ['55.wall_s']}, case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_____________ test_aud136_03_evidence_zip_lists_exactly_its_files _____________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_evidence_zip_li0')
+
+    def test_aud136_03_evidence_zip_lists_exactly_its_files(tmp_path):
+        import zipfile
+    
+>       z, v, _ = _ctl_run(tmp_path, [("D", _d), ("55", _two)])
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:662: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_evidence_zip_li0')
+fns = [('D', <function _d at 0x0000016FA9727F60>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_______________________ test_aud136_03_runtime_identity _______________________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_runtime_identit0')
+
+    def test_aud136_03_runtime_identity(tmp_path):
+>       from statexplore.acceptance import runtime_problems
+E       ImportError: cannot import name 'runtime_problems' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:677: ImportError
+________ test_aud136_03_negative_control_credit_requires_named_failure ________
+
+    def test_aud136_03_negative_control_credit_requires_named_failure():
+>       from statexplore.acceptance.cases import clean_replay, rejection
+E       ImportError: cannot import name 'clean_replay' from 'statexplore.acceptance.cases' (E:\sx_v140_base\src\statexplore\acceptance\cases.py)
+
+tests\test_v140a1.py:693: ImportError
+_______ test_aud136_03_independent_multiplicity_oracle_and_family_check _______
+
+    def test_aud136_03_independent_multiplicity_oracle_and_family_check():
+        """The acceptance oracle (separate log-domain BH / Holm) equals statsmodels on representable p, and the family
+        check fails when the adjustment ignores the test-type families (v1.3.6: `else True` bypassed it)."""
+        from statsmodels.stats.multitest import multipletests
+    
+>       from statexplore.acceptance.cases import adjusted_oracle_ok, oracle_log_bh, oracle_log_holm
+E       ImportError: cannot import name 'adjusted_oracle_ok' from 'statexplore.acceptance.cases' (E:\sx_v140_base\src\statexplore\acceptance\cases.py)
+
+tests\test_v140a1.py:707: ImportError
+______ test_aud136_03_inventory_is_static_unique_and_matches_case_source ______
+
+    def test_aud136_03_inventory_is_static_unique_and_matches_case_source():
+        import inspect
+        import re
+    
+>       from statexplore.acceptance import cases, contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:726: ImportError
+______________ test_aud136_03_check_values_must_be_real_booleans ______________
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_check_values_mu0')
+
+    def test_aud136_03_check_values_must_be_real_booleans(tmp_path):
+        from statexplore.acceptance import Ctx
+    
+        c = Ctx(tmp_path, tmp_path, quick=True)
+        c.case = "x"
+>       assert c.check("x.1", "equal", 1, 1) and not c.check("x.2", "differs", 1, 2)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Ctx.check() takes 4 positional arguments but 5 were given
+
+tests\test_v140a1.py:743: TypeError
+______ test_aud136_03_launcher_never_falls_back_and_refuses_wrong_builds ______
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_launcher_never_0')
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="Windows launcher")
+    def test_aud136_03_launcher_never_falls_back_and_refuses_wrong_builds(tmp_path):
+        kit = tmp_path / "kit ü x"
+        kit.mkdir()
+>       shutil.copy(KIT / "Run_Acceptance.ps1", kit)
+
+tests\test_v140a1.py:760: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\Stephen\AppData\Local\Programs\Python\Python311\Lib\shutil.py:419: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+src = WindowsPath('E:/sx_v140_base/packaging/acceptance_kit/Run_Acceptance.ps1')
+dst = 'E:\\sx_tmp\\G0_red_v140a1_tests_on_v136\\test_aud136_03_launcher_never_0\\kit ü x\\Run_Acceptance.ps1'
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: 'E:\\sx_v140_base\\packaging\\acceptance_kit\\Run_Acceptance.ps1'
+
+C:\Users\Stephen\AppData\Local\Programs\Python\Python311\Lib\shutil.py:256: FileNotFoundError
+_____________ test_aud136_04_kit_manifest_equals_the_release_pin ______________
+
+    def test_aud136_04_kit_manifest_equals_the_release_pin():
+>       from statexplore.acceptance.contract import PINNED_FIXTURES
+E       ModuleNotFoundError: No module named 'statexplore.acceptance.contract'
+
+tests\test_v140a1.py:785: ModuleNotFoundError
+___ test_aud136_04_preflight_rejects_before_any_case_or_r[clean-None-None] ____
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec0')
+label = 'clean', mutate = None, expect = None
+
+    @pytest.mark.parametrize("label, mutate, expect", [
+        ("clean", None, None),
+        ("changed_byte", lambda fx: (fx / "a.csv").write_bytes(b"x\n1\n2\n"), "SHA-256"),
+        ("same_size", lambda fx: (fx / "a.csv").write_bytes(b"x\n9\n"), "SHA-256"),
+        ("missing", lambda fx: (fx / "a.csv").unlink(), "missing"),
+        ("directory", lambda fx: ((fx / "a.csv").unlink(), (fx / "a.csv").mkdir()), "not a regular file"),
+        ("substituted_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n9\n").hexdigest() + "  a.csv\n"), "differs from the release pin"),
+        ("duplicate_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            (hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n") * 2), "duplicate entry"),
+        ("traversal_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n" + "0" * 64 + "  ../a.csv\n"), "path-like"),
+    ])
+    def test_aud136_04_preflight_rejects_before_any_case_or_r(tmp_path, label, mutate, expect):
+        """v1.3.6 copied a fixture whose pinned hash was wrong. Now the preflight fails with a named reason, R is never
+        started and no case runs (zero fits); a clean set stages verified copies only."""
+        fx = tmp_path / "fixtures"
+        fx.mkdir()
+        (fx / "a.csv").write_bytes(b"x\n1\n")
+        (fx / "unpinned.csv").write_bytes(b"never consumed")
+        if mutate:
+            mutate(fx)
+        ran = []
+>       z, v, started = _ctl_run(tmp_path, [("D", lambda c: (ran.append(1), _d(c))), ("55", _two)])
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:819: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec0')
+fns = [('D', <function test_aud136_04_preflight_rejects_before_any_case_or_r.<locals>.<lambda> at 0x0000016FEFC81A80>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_ test_aud136_04_preflight_rejects_before_any_case_or_r[changed_byte-<lambda>-SHA-256] _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec1')
+label = 'changed_byte', mutate = <function <lambda> at 0x0000016FA91C4C20>
+expect = 'SHA-256'
+
+    @pytest.mark.parametrize("label, mutate, expect", [
+        ("clean", None, None),
+        ("changed_byte", lambda fx: (fx / "a.csv").write_bytes(b"x\n1\n2\n"), "SHA-256"),
+        ("same_size", lambda fx: (fx / "a.csv").write_bytes(b"x\n9\n"), "SHA-256"),
+        ("missing", lambda fx: (fx / "a.csv").unlink(), "missing"),
+        ("directory", lambda fx: ((fx / "a.csv").unlink(), (fx / "a.csv").mkdir()), "not a regular file"),
+        ("substituted_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n9\n").hexdigest() + "  a.csv\n"), "differs from the release pin"),
+        ("duplicate_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            (hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n") * 2), "duplicate entry"),
+        ("traversal_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n" + "0" * 64 + "  ../a.csv\n"), "path-like"),
+    ])
+    def test_aud136_04_preflight_rejects_before_any_case_or_r(tmp_path, label, mutate, expect):
+        """v1.3.6 copied a fixture whose pinned hash was wrong. Now the preflight fails with a named reason, R is never
+        started and no case runs (zero fits); a clean set stages verified copies only."""
+        fx = tmp_path / "fixtures"
+        fx.mkdir()
+        (fx / "a.csv").write_bytes(b"x\n1\n")
+        (fx / "unpinned.csv").write_bytes(b"never consumed")
+        if mutate:
+            mutate(fx)
+        ran = []
+>       z, v, started = _ctl_run(tmp_path, [("D", lambda c: (ran.append(1), _d(c))), ("55", _two)])
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:819: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec1')
+fns = [('D', <function test_aud136_04_preflight_rejects_before_any_case_or_r.<locals>.<lambda> at 0x0000016FEFC82160>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_ test_aud136_04_preflight_rejects_before_any_case_or_r[same_size-<lambda>-SHA-256] _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec2')
+label = 'same_size', mutate = <function <lambda> at 0x0000016FA91C4CC0>
+expect = 'SHA-256'
+
+    @pytest.mark.parametrize("label, mutate, expect", [
+        ("clean", None, None),
+        ("changed_byte", lambda fx: (fx / "a.csv").write_bytes(b"x\n1\n2\n"), "SHA-256"),
+        ("same_size", lambda fx: (fx / "a.csv").write_bytes(b"x\n9\n"), "SHA-256"),
+        ("missing", lambda fx: (fx / "a.csv").unlink(), "missing"),
+        ("directory", lambda fx: ((fx / "a.csv").unlink(), (fx / "a.csv").mkdir()), "not a regular file"),
+        ("substituted_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n9\n").hexdigest() + "  a.csv\n"), "differs from the release pin"),
+        ("duplicate_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            (hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n") * 2), "duplicate entry"),
+        ("traversal_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n" + "0" * 64 + "  ../a.csv\n"), "path-like"),
+    ])
+    def test_aud136_04_preflight_rejects_before_any_case_or_r(tmp_path, label, mutate, expect):
+        """v1.3.6 copied a fixture whose pinned hash was wrong. Now the preflight fails with a named reason, R is never
+        started and no case runs (zero fits); a clean set stages verified copies only."""
+        fx = tmp_path / "fixtures"
+        fx.mkdir()
+        (fx / "a.csv").write_bytes(b"x\n1\n")
+        (fx / "unpinned.csv").write_bytes(b"never consumed")
+        if mutate:
+            mutate(fx)
+        ran = []
+>       z, v, started = _ctl_run(tmp_path, [("D", lambda c: (ran.append(1), _d(c))), ("55", _two)])
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:819: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec2')
+fns = [('D', <function test_aud136_04_preflight_rejects_before_any_case_or_r.<locals>.<lambda> at 0x0000016FEFC80720>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_ test_aud136_04_preflight_rejects_before_any_case_or_r[missing-<lambda>-missing] _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec3')
+label = 'missing', mutate = <function <lambda> at 0x0000016FA91C4D60>
+expect = 'missing'
+
+    @pytest.mark.parametrize("label, mutate, expect", [
+        ("clean", None, None),
+        ("changed_byte", lambda fx: (fx / "a.csv").write_bytes(b"x\n1\n2\n"), "SHA-256"),
+        ("same_size", lambda fx: (fx / "a.csv").write_bytes(b"x\n9\n"), "SHA-256"),
+        ("missing", lambda fx: (fx / "a.csv").unlink(), "missing"),
+        ("directory", lambda fx: ((fx / "a.csv").unlink(), (fx / "a.csv").mkdir()), "not a regular file"),
+        ("substituted_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n9\n").hexdigest() + "  a.csv\n"), "differs from the release pin"),
+        ("duplicate_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            (hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n") * 2), "duplicate entry"),
+        ("traversal_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n" + "0" * 64 + "  ../a.csv\n"), "path-like"),
+    ])
+    def test_aud136_04_preflight_rejects_before_any_case_or_r(tmp_path, label, mutate, expect):
+        """v1.3.6 copied a fixture whose pinned hash was wrong. Now the preflight fails with a named reason, R is never
+        started and no case runs (zero fits); a clean set stages verified copies only."""
+        fx = tmp_path / "fixtures"
+        fx.mkdir()
+        (fx / "a.csv").write_bytes(b"x\n1\n")
+        (fx / "unpinned.csv").write_bytes(b"never consumed")
+        if mutate:
+            mutate(fx)
+        ran = []
+>       z, v, started = _ctl_run(tmp_path, [("D", lambda c: (ran.append(1), _d(c))), ("55", _two)])
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:819: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec3')
+fns = [('D', <function test_aud136_04_preflight_rejects_before_any_case_or_r.<locals>.<lambda> at 0x0000016FEFC819E0>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_ test_aud136_04_preflight_rejects_before_any_case_or_r[directory-<lambda>-not a regular file] _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec4')
+label = 'directory', mutate = <function <lambda> at 0x0000016FA91C4E00>
+expect = 'not a regular file'
+
+    @pytest.mark.parametrize("label, mutate, expect", [
+        ("clean", None, None),
+        ("changed_byte", lambda fx: (fx / "a.csv").write_bytes(b"x\n1\n2\n"), "SHA-256"),
+        ("same_size", lambda fx: (fx / "a.csv").write_bytes(b"x\n9\n"), "SHA-256"),
+        ("missing", lambda fx: (fx / "a.csv").unlink(), "missing"),
+        ("directory", lambda fx: ((fx / "a.csv").unlink(), (fx / "a.csv").mkdir()), "not a regular file"),
+        ("substituted_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n9\n").hexdigest() + "  a.csv\n"), "differs from the release pin"),
+        ("duplicate_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            (hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n") * 2), "duplicate entry"),
+        ("traversal_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n" + "0" * 64 + "  ../a.csv\n"), "path-like"),
+    ])
+    def test_aud136_04_preflight_rejects_before_any_case_or_r(tmp_path, label, mutate, expect):
+        """v1.3.6 copied a fixture whose pinned hash was wrong. Now the preflight fails with a named reason, R is never
+        started and no case runs (zero fits); a clean set stages verified copies only."""
+        fx = tmp_path / "fixtures"
+        fx.mkdir()
+        (fx / "a.csv").write_bytes(b"x\n1\n")
+        (fx / "unpinned.csv").write_bytes(b"never consumed")
+        if mutate:
+            mutate(fx)
+        ran = []
+>       z, v, started = _ctl_run(tmp_path, [("D", lambda c: (ran.append(1), _d(c))), ("55", _two)])
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:819: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec4')
+fns = [('D', <function test_aud136_04_preflight_rejects_before_any_case_or_r.<locals>.<lambda> at 0x0000016FEFC823E0>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_ test_aud136_04_preflight_rejects_before_any_case_or_r[substituted_manifest-<lambda>-differs from the release pin] _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec5')
+label = 'substituted_manifest'
+mutate = <function <lambda> at 0x0000016FA91C4EA0>
+expect = 'differs from the release pin'
+
+    @pytest.mark.parametrize("label, mutate, expect", [
+        ("clean", None, None),
+        ("changed_byte", lambda fx: (fx / "a.csv").write_bytes(b"x\n1\n2\n"), "SHA-256"),
+        ("same_size", lambda fx: (fx / "a.csv").write_bytes(b"x\n9\n"), "SHA-256"),
+        ("missing", lambda fx: (fx / "a.csv").unlink(), "missing"),
+        ("directory", lambda fx: ((fx / "a.csv").unlink(), (fx / "a.csv").mkdir()), "not a regular file"),
+        ("substituted_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n9\n").hexdigest() + "  a.csv\n"), "differs from the release pin"),
+        ("duplicate_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            (hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n") * 2), "duplicate entry"),
+        ("traversal_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n" + "0" * 64 + "  ../a.csv\n"), "path-like"),
+    ])
+    def test_aud136_04_preflight_rejects_before_any_case_or_r(tmp_path, label, mutate, expect):
+        """v1.3.6 copied a fixture whose pinned hash was wrong. Now the preflight fails with a named reason, R is never
+        started and no case runs (zero fits); a clean set stages verified copies only."""
+        fx = tmp_path / "fixtures"
+        fx.mkdir()
+        (fx / "a.csv").write_bytes(b"x\n1\n")
+        (fx / "unpinned.csv").write_bytes(b"never consumed")
+        if mutate:
+            mutate(fx)
+        ran = []
+>       z, v, started = _ctl_run(tmp_path, [("D", lambda c: (ran.append(1), _d(c))), ("55", _two)])
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:819: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec5')
+fns = [('D', <function test_aud136_04_preflight_rejects_before_any_case_or_r.<locals>.<lambda> at 0x0000016FEFCD85E0>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_ test_aud136_04_preflight_rejects_before_any_case_or_r[duplicate_manifest-<lambda>-duplicate entry] _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec6')
+label = 'duplicate_manifest', mutate = <function <lambda> at 0x0000016FA91C4F40>
+expect = 'duplicate entry'
+
+    @pytest.mark.parametrize("label, mutate, expect", [
+        ("clean", None, None),
+        ("changed_byte", lambda fx: (fx / "a.csv").write_bytes(b"x\n1\n2\n"), "SHA-256"),
+        ("same_size", lambda fx: (fx / "a.csv").write_bytes(b"x\n9\n"), "SHA-256"),
+        ("missing", lambda fx: (fx / "a.csv").unlink(), "missing"),
+        ("directory", lambda fx: ((fx / "a.csv").unlink(), (fx / "a.csv").mkdir()), "not a regular file"),
+        ("substituted_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n9\n").hexdigest() + "  a.csv\n"), "differs from the release pin"),
+        ("duplicate_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            (hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n") * 2), "duplicate entry"),
+        ("traversal_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n" + "0" * 64 + "  ../a.csv\n"), "path-like"),
+    ])
+    def test_aud136_04_preflight_rejects_before_any_case_or_r(tmp_path, label, mutate, expect):
+        """v1.3.6 copied a fixture whose pinned hash was wrong. Now the preflight fails with a named reason, R is never
+        started and no case runs (zero fits); a clean set stages verified copies only."""
+        fx = tmp_path / "fixtures"
+        fx.mkdir()
+        (fx / "a.csv").write_bytes(b"x\n1\n")
+        (fx / "unpinned.csv").write_bytes(b"never consumed")
+        if mutate:
+            mutate(fx)
+        ran = []
+>       z, v, started = _ctl_run(tmp_path, [("D", lambda c: (ran.append(1), _d(c))), ("55", _two)])
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:819: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec6')
+fns = [('D', <function test_aud136_04_preflight_rejects_before_any_case_or_r.<locals>.<lambda> at 0x0000016FEFCD8D60>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_ test_aud136_04_preflight_rejects_before_any_case_or_r[traversal_manifest-<lambda>-path-like] _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec7')
+label = 'traversal_manifest', mutate = <function <lambda> at 0x0000016FA91C4FE0>
+expect = 'path-like'
+
+    @pytest.mark.parametrize("label, mutate, expect", [
+        ("clean", None, None),
+        ("changed_byte", lambda fx: (fx / "a.csv").write_bytes(b"x\n1\n2\n"), "SHA-256"),
+        ("same_size", lambda fx: (fx / "a.csv").write_bytes(b"x\n9\n"), "SHA-256"),
+        ("missing", lambda fx: (fx / "a.csv").unlink(), "missing"),
+        ("directory", lambda fx: ((fx / "a.csv").unlink(), (fx / "a.csv").mkdir()), "not a regular file"),
+        ("substituted_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n9\n").hexdigest() + "  a.csv\n"), "differs from the release pin"),
+        ("duplicate_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            (hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n") * 2), "duplicate entry"),
+        ("traversal_manifest", lambda fx: (fx / "fixtures_SHA256SUMS.txt").write_text(
+            hashlib.sha256(b"x\n1\n").hexdigest() + "  a.csv\n" + "0" * 64 + "  ../a.csv\n"), "path-like"),
+    ])
+    def test_aud136_04_preflight_rejects_before_any_case_or_r(tmp_path, label, mutate, expect):
+        """v1.3.6 copied a fixture whose pinned hash was wrong. Now the preflight fails with a named reason, R is never
+        started and no case runs (zero fits); a clean set stages verified copies only."""
+        fx = tmp_path / "fixtures"
+        fx.mkdir()
+        (fx / "a.csv").write_bytes(b"x\n1\n")
+        (fx / "unpinned.csv").write_bytes(b"never consumed")
+        if mutate:
+            mutate(fx)
+        ran = []
+>       z, v, started = _ctl_run(tmp_path, [("D", lambda c: (ran.append(1), _d(c))), ("55", _two)])
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v140a1.py:819: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_preflight_rejec7')
+fns = [('D', <function test_aud136_04_preflight_rejects_before_any_case_or_r.<locals>.<lambda> at 0x0000016FEFCD9580>), ('55', <function _two at 0x0000016FA91C4040>)]
+only = None, inv = None, pins = None, env = None, measures = None
+case_fx = None
+
+    def _ctl_run(tmp_path, fns, only=None, inv=None, pins=None, env=None, measures=None, case_fx=None):
+        """The real runner (preflight, coverage, packaging) with a controlled contract and controlled case functions."""
+        from statexplore import acceptance as A
+>       from statexplore.acceptance import contract
+E       ImportError: cannot import name 'contract' from 'statexplore.acceptance' (E:\sx_v140_base\src\statexplore\acceptance\__init__.py)
+
+tests\test_v140a1.py:584: ImportError
+_______ test_aud136_04_bad_pins_and_staged_copy_changed_after_preflight _______
+
+tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_04_bad_pins_and_st0')
+
+    def test_aud136_04_bad_pins_and_staged_copy_changed_after_preflight(tmp_path):
+        from statexplore.acceptance import Ctx
+>       from statexplore.acceptance.integrity import FixtureError, preflight, validate_pins
+E       ModuleNotFoundError: No module named 'statexplore.acceptance.integrity'
+
+tests\test_v140a1.py:834: ModuleNotFoundError
+============================== warnings summary ===============================
+tests/test_v140a1.py::test_aud136_02_identity_tampers_fail_with_named_checks[missing_row]
+  E:\sx_v140_base\tests\test_v140a1.py:453: Pandas4Warning: The inplace keyword in DataFrame.drop is deprecated and will be removed in a future version (PDEP-8).
+  See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
+    ("missing_row", [("split_manifest.csv", lambda df: df.drop(index=3, inplace=True))], ["split manifest: same rows"]),
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+50 failed, 6 passed, 1 warning in 380.79s (0:06:20)

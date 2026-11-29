@@ -72,9 +72,33 @@ Primary acceptance target: the **portable** application (`StatExplore-1.4.0-alph
   non-regular, duplicated or path-like entries, or a kit manifest that differs from the pin, stop the run with zero fits
   and named evidence. Cases only open verified copies, re-hashed at each use.
 
+### Found by the independent second-opinion review (also fixed here)
+
+A second-opinion code review (Fable model) of the first corrective commit found, and this build fixes:
+
+- **Row ids from 100,000 (pre-existing since v1.3.3, P2).** R wrote the number 100000 as `1e+05`: on data with at
+  least 100,000 rows a validation bootstrap draw silently dropped every copy of row 100,000 (and 200,000, …), and a
+  holdout / CV split left that row unassigned (always in training, never evaluated). Row ids are now emitted as
+  integers / exact text and compared through one helper everywhere.
+- **Identifiers in validation exports (P2).** With data consent every identifier field is the recorded key and the
+  data file is no longer rank-replaced (numeric non-consecutive ids such as 101, 108, … made clean replays fail:
+  pre-existing). Without data consent no original participant or cluster label is exported: manifests, draws,
+  predictions and the script's unit map carry stable pseudonyms `P<n>` / `C<n>`, and the script verifies them
+  exactly against the data you supply.
+- **Acceptance runner (P3).** The syntax-error control now judges the actual check table; a missing kit manifest
+  fails; `--expect-build` needs the exact commit (a build with local changes is refused); documentation of the
+  immutability and identity cost corrected.
+
 ## Verification (developer evidence — see `evidence_report_v1.4.0-alpha.1.md`)
 
-See the evidence report for exact counts, red-to-green evidence, benchmarks, provenance and open items.
+- Build from commit `0eafea7` (clean); portable `StatExplore.exe` SHA-256 `49d305bf…ef39`; portable self-test OK.
+- Full regression suite on that commit: 880 passed, 1 skipped (screenshot evidence test, by design), 0 failed.
+- Acceptance kit, full mode, on the extracted portable build: 170 / 170 mandatory checks PASS (exit 0).
+- New tests: 60, all passing; on v1.3.6 the AUD136 tests fail (50 fail / 6 regression locks pass).
+- Fresh real-R replays: clean 198 / 198; the audit's own archived relabel / merge manifests now rejected by name.
+- Register: 150 rows, 147 PASS, 3 NOT RUN (owner-approved deferrals). Benchmarks: no workload regressed > 20 %.
+
+Details: `docs/v1.4.0-alpha.1/evidence_report_v1.4.0-alpha.1.md`.
 
 ## Open items (not PASS)
 

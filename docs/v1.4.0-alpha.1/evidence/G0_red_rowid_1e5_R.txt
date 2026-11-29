@@ -1,0 +1,4 @@
+as.character: 99999 1e+05 1e+05 
+match: 99999 NA NA 
+rows kept: 1 of 3 
+fold names: 99999 1e+05  fold of row 100000: NA 

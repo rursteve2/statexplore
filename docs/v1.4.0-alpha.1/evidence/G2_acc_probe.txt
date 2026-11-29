@@ -1,0 +1,354 @@
+[17:00:57] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:57] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:57] D: start ()
+[17:00:57] D: PASS [D.one] one: expected 1, actual 1
+[17:00:57] 55: start ()
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\silent_case\StatExplore_vt_Acceptance_Results_20261128_170057_794.zip
+# StatExplore t acceptance run 20261128_170057_794
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 1 PASS, 0 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed ['D', '55']
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 1 | 0 | 0 | 0.0 |
+| 55 | 2 | 0 | 0 | 0 | 0.0 |
+
+## Why the run is not a PASS
+
+- 2 mandatory check(s) not recorded: 55/55.a, 55/55.b
+silent_case ('FAIL', 'full', ['2 mandatory check(s) not recorded: 55/55.a, 55/55.b'])
+[17:00:57] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:57] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:57] D: start ()
+[17:00:57] D: PASS [D.one] one: expected 1, actual 1
+[17:00:57] 55: start ()
+[17:00:57] 55: PASS [55.a] a: expected 1, actual 1
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\missing_one\StatExplore_vt_Acceptance_Results_20261128_170057_860.zip
+# StatExplore t acceptance run 20261128_170057_860
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 2 PASS, 0 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed ['D', '55']
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 1 | 0 | 0 | 0.0 |
+| 55 | 2 | 1 | 0 | 0 | 0.0 |
+
+## Why the run is not a PASS
+
+- 1 mandatory check(s) not recorded: 55/55.b
+missing_one ('FAIL', 'full', ['1 mandatory check(s) not recorded: 55/55.b'])
+[17:00:57] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:57] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:57] D: start ()
+[17:00:57] D: PASS [D.one] one: expected 1, actual 1
+[17:00:57] 55: start ()
+[17:00:57] 55: PASS [55.a] a: expected 1, actual 1
+[17:00:57] 55: PASS [55.a] a: expected 1, actual 1
+[17:00:57] 55: PASS [55.b] b: expected 1, actual 1
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\duplicate\StatExplore_vt_Acceptance_Results_20261128_170057_922.zip
+# StatExplore t acceptance run 20261128_170057_922
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 4 PASS, 0 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed ['D', '55']
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 1 | 0 | 0 | 0.0 |
+| 55 | 2 | 3 | 0 | 0 | 0.0 |
+
+## Why the run is not a PASS
+
+- 1 check id(s) recorded more than once: 55/55.a
+duplicate ('FAIL', 'full', ['1 check id(s) recorded more than once: 55/55.a'])
+[17:00:57] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:57] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:57] D: start ()
+[17:00:58] D: PASS [D.one] one: expected 1, actual 1
+[17:00:58] 55: start ()
+[17:00:58] 55: PASS [55.a] a: expected 1, actual 1
+[17:00:58] 55: PASS [55.b] b: expected 1, actual 1
+[17:00:58] 55: PASS [55.zzz] z: expected 1, actual 1
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\unexpected\StatExplore_vt_Acceptance_Results_20261128_170057_995.zip
+# StatExplore t acceptance run 20261128_170057_995
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 4 PASS, 0 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed ['D', '55']
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 1 | 0 | 0 | 0.0 |
+| 55 | 2 | 3 | 0 | 0 | 0.0 |
+
+## Why the run is not a PASS
+
+- 1 unexpected check(s): 55/55.zzz
+unexpected ('FAIL', 'full', ['1 unexpected check(s): 55/55.zzz'])
+[17:00:58] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:58] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:58] D: start ()
+[17:00:58] D: PASS [D.one] one: expected 1, actual 1
+[17:00:58] 55: start ()
+[17:00:58] 55: FAIL (crash)
+Traceback (most recent call last):
+  File "C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\acceptance\__init__.py", line 295, in run
+    fn(ctx)
+  File "E:\sx_v140_work\repro\acc_probe.py", line 20, in crash
+    def crash(ctx): raise ZeroDivisionError("boom")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ZeroDivisionError: boom
+
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\crash\StatExplore_vt_Acceptance_Results_20261128_170058_060.zip
+# StatExplore t acceptance run 20261128_170058_060
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 1 PASS, 1 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed ['D']
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 1 | 0 | 0 | 0.0 |
+| 55 | 2 | 0 | 1 | 0 | 0.0 |
+
+## Why the run is not a PASS
+
+- 2 mandatory check(s) not recorded: 55/55.a, 55/55.b
+crash ('FAIL', 'full', ['2 mandatory check(s) not recorded: 55/55.a, 55/55.b', '1 unexpected check(s): 55/55.crash'])
+[17:00:58] env: contract SX-ACC-1.4.0a1-1; mode targeted; requested []
+[17:00:58] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:58] env: NOT RUN: unknown requested case(s): ['99']
+[17:00:58] env: NOT RUN: no known case was requested
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\unknown_case\StatExplore_vt_Acceptance_Results_20261128_170058_127.zip
+# StatExplore t acceptance run 20261128_170058_127
+
+TARGETED run - NOT a full release acceptance. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 0 PASS, 0 FAIL, 0 BLOCKED of 0 declared mandatory checks; cases requested [], completed []
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+
+## Why the run is not a PASS
+
+- unknown requested case(s): ['99']
+- no known case was requested
+- no case was run: unknown requested case(s): ['99']; no known case was requested
+unknown_case ('FAIL', 'targeted', ["unknown requested case(s): ['99']", 'no known case was requested'])
+[17:00:58] env: contract SX-ACC-1.4.0a1-1; mode targeted; requested []
+[17:00:58] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:58] env: NOT RUN: unknown requested case(s): ['<empty>']
+[17:00:58] env: NOT RUN: no known case was requested
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\empty_request\StatExplore_vt_Acceptance_Results_20261128_170058_183.zip
+# StatExplore t acceptance run 20261128_170058_183
+
+TARGETED run - NOT a full release acceptance. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 0 PASS, 0 FAIL, 0 BLOCKED of 0 declared mandatory checks; cases requested [], completed []
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+
+## Why the run is not a PASS
+
+- unknown requested case(s): ['<empty>']
+- no known case was requested
+- no case was run: unknown requested case(s): ['<empty>']; no known case was requested
+empty_request ('FAIL', 'targeted', ["unknown requested case(s): ['<empty>']", 'no known case was requested'])
+[17:00:58] env: contract SX-ACC-1.4.0a1-1; mode targeted; requested ['D']
+[17:00:58] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:58] D: start ()
+[17:00:58] D: PASS [D.one] one: expected 1, actual 1
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\targeted_ok\StatExplore_vt_Acceptance_Results_20261128_170058_245.zip
+# StatExplore t acceptance run 20261128_170058_245
+
+TARGETED run - NOT a full release acceptance. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: PASS** - 1 PASS, 0 FAIL, 0 BLOCKED of 1 declared mandatory checks; cases requested ['D'], completed ['D']
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 1 | 0 | 0 | 0.0 |
+
+Kinds: app+R = application with real R; oracle-R = independent R calculation; app = application logic without R; script-R = exported script in a fresh Rscript.
+
+Remaining manual checks: see manual_acceptance_v1.4.0-alpha.1.md (GUI display, responsiveness).
+targeted_ok ('PASS', 'targeted', [])
+[17:00:58] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:58] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:58] D: start ()
+[17:00:58] D: PASS [D.one] one: expected 1, actual 1
+[17:00:58] 55: start ()
+[17:00:58] 55: PASS [55.a] a: expected 1, actual 1
+[17:00:58] 55: PASS [55.b] b: expected 1, actual 1
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\full_ok\StatExplore_vt_Acceptance_Results_20261128_170058_307.zip
+# StatExplore t acceptance run 20261128_170058_307
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: PASS** - 3 PASS, 0 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed ['D', '55']
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 1 | 0 | 0 | 0.0 |
+| 55 | 2 | 2 | 0 | 0 | 0.0 |
+
+Kinds: app+R = application with real R; oracle-R = independent R calculation; app = application logic without R; script-R = exported script in a fresh Rscript.
+
+Remaining manual checks: see manual_acceptance_v1.4.0-alpha.1.md (GUI display, responsiveness).
+full_ok ('PASS', 'full', [])
+[17:00:58] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:58] env: fixture a.csv: FAIL expected 0000000000000000000000000000000000000000000000000000000000000000 observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:58] env: NOT RUN: fixture preflight: a.csv: SHA-256 daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a != pinned 0000000000000000000000000000000000000000000000000000000000000000
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\wrong_hash\StatExplore_vt_Acceptance_Results_20261128_170058_375.zip
+# StatExplore t acceptance run 20261128_170058_375
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 0 PASS, 0 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed []
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 0 | 0 | 0 | not run |
+| 55 | 2 | 0 | 0 | 0 | not run |
+
+## Why the run is not a PASS
+
+- fixture preflight: a.csv: SHA-256 daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a != pinned 0000000000000000000000000000000000000000000000000000000000000000
+wrong_hash ('FAIL', 'full', ['fixture preflight: a.csv: SHA-256 daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a != pinned 0000000000000000000000000000000000000000000000000000000000000000', 'no case was run: fixture preflight: a.csv: SHA-256 daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a != pinned 0000000000000000000000000000000000000000000000000000000000000000'])
+[17:00:58] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:58] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:58] env: NOT RUN: fixture preflight: the kit's fixtures_SHA256SUMS.txt differs from the release pin: different: ['a.csv']
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\substituted_kit_manifest\StatExplore_vt_Acceptance_Results_20261128_170058_437.zip
+# StatExplore t acceptance run 20261128_170058_437
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 0 PASS, 0 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed []
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 0 | 0 | 0 | not run |
+| 55 | 2 | 0 | 0 | 0 | not run |
+
+## Why the run is not a PASS
+
+- fixture preflight: the kit's fixtures_SHA256SUMS.txt differs from the release pin: different: ['a.csv']
+substituted_kit_manifest ('FAIL', 'full', ["fixture preflight: the kit's fixtures_SHA256SUMS.txt differs from the release pin: different: ['a.csv']", "no case was run: fixture preflight: the kit's fixtures_SHA256SUMS.txt differs from the release pin: different: ['a.csv']"])
+[17:00:58] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:58] env: fixture a.csv: PASS expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+[17:00:58] D: start ()
+[17:00:58] D: FAIL (crash)
+Traceback (most recent call last):
+  File "C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\acceptance\__init__.py", line 295, in run
+    fn(ctx)
+  File "E:\sx_v140_work\repro\acc_probe.py", line 43, in tamper_after
+    st = ctx.staged["a.csv"]; st.write_bytes(b"x\n2\n"); ctx.fx("a.csv")
+                                                         ^^^^^^^^^^^^^^^
+  File "C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\acceptance\__init__.py", line 111, in fx
+    raise FixtureError(f"staged fixture {name} changed after the preflight (SHA-256 {got})")
+statexplore.acceptance.integrity.FixtureError: staged fixture a.csv changed after the preflight (SHA-256 f44a920765178a372d1908907696f312b659cdb69834ed1de16492877d187955)
+
+[17:00:58] 55: start ()
+[17:00:58] 55: PASS [55.a] a: expected 1, actual 1
+[17:00:58] 55: PASS [55.b] b: expected 1, actual 1
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\changed_after_preflight\StatExplore_vt_Acceptance_Results_20261128_170058_496.zip
+# StatExplore t acceptance run 20261128_170058_496
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 2 PASS, 1 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed ['55']
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 0 | 1 | 0 | 0.0 |
+| 55 | 2 | 2 | 0 | 0 | 0.0 |
+
+## Why the run is not a PASS
+
+- 1 mandatory check(s) not recorded: D/D.one
+changed_after_preflight ('FAIL', 'full', ['1 mandatory check(s) not recorded: D/D.one', '1 unexpected check(s): D/D.crash'])
+[17:00:58] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:58] env: fixture a.csv: FAIL expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed f44a920765178a372d1908907696f312b659cdb69834ed1de16492877d187955
+[17:00:58] env: NOT RUN: fixture preflight: a.csv: SHA-256 f44a920765178a372d1908907696f312b659cdb69834ed1de16492877d187955 != pinned daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\same_size_change\StatExplore_vt_Acceptance_Results_20261128_170058_570.zip
+# StatExplore t acceptance run 20261128_170058_570
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 0 PASS, 0 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed []
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 0 | 0 | 0 | not run |
+| 55 | 2 | 0 | 0 | 0 | not run |
+
+## Why the run is not a PASS
+
+- fixture preflight: a.csv: SHA-256 f44a920765178a372d1908907696f312b659cdb69834ed1de16492877d187955 != pinned daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a
+same_size_change ('FAIL', 'full', ['fixture preflight: a.csv: SHA-256 f44a920765178a372d1908907696f312b659cdb69834ed1de16492877d187955 != pinned daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a', 'no case was run: fixture preflight: a.csv: SHA-256 f44a920765178a372d1908907696f312b659cdb69834ed1de16492877d187955 != pinned daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a'])
+[17:00:58] env: contract SX-ACC-1.4.0a1-1; mode full; requested ['D', '55']
+[17:00:58] env: fixture a.csv: FAIL expected daff832f802000e645771a60983c76c963f6ee602a6230e45237bd360e91cc1a observed missing
+[17:00:58] env: NOT RUN: fixture preflight: a.csv: missing
+
+Evidence: E:\sx_tmp\tmp4qai_rv7\out\missing_fixture\StatExplore_vt_Acceptance_Results_20261128_170058_628.zip
+# StatExplore t acceptance run 20261128_170058_628
+
+FULL release acceptance run. Contract SX-ACC-1.4.0a1-1.
+
+Build: controlled - frozen: False - executable SHA-256: ? - R: None
+
+**Overall: FAIL** - 0 PASS, 0 FAIL, 0 BLOCKED of 3 declared mandatory checks; cases requested ['D', '55'], completed []
+
+| Case | declared | PASS | FAIL | BLOCKED | seconds |
+|---|---:|---:|---:|---:|---:|
+| D | 1 | 0 | 0 | 0 | not run |
+| 55 | 2 | 0 | 0 | 0 | not run |
+
+## Why the run is not a PASS
+
+- fixture preflight: a.csv: missing
+missing_fixture ('FAIL', 'full', ['fixture preflight: a.csv: missing', 'no case was run: fixture preflight: a.csv: missing'])

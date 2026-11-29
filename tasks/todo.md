@@ -623,3 +623,45 @@ normal "Latest" GitHub release. Physical DPI stays NOT RUN (no new approval).
 - Found: V136-D1..D6 (portable consent default, swallowed budget denial, id(raw) keys, holdout realized split, legacy
   validation records, a DPI regression caught in development). Runner bug (vacuous pass) caught by reading results.
 - Legacy policy: identity schema 2 searches / results unverified (no cache, resume, rebuild, runnable bundle).
+
+---
+
+# v1.4.0-alpha.1 = Milestone 0 corrective baseline (handoff `E:\Downloads\StatExplore_v1.4.0_Master_Developer_Handoff.zip`; started 2026-11-28)
+
+Owner direction: v1.3.7 corrective + v1.4.0 + v1.4.1 consolidated into one public v1.4.0; Milestone 0 only (AUD136-01..04 +
+acceptance-runner improvements); deliver internal build `v1.4.0-alpha.1`. No new statistical features. v1.3.6 artifacts
+untouched. Deferrals (open, never PASS): clean-machine install, installer upgrade provenance, physical DPI.
+Baseline: tag v1.3.6 = 9dc11b3 (source zip 3dc3d119... = tag tree, 409 files identical; build 090d120 -> 9dc11b3 changes
+docs / kit text / tools only, src identical). Branch `release/v1.4.0-alpha.1`. Clean worktree `E:\sx_v140_base`.
+Work/evidence `E:\sx_v140_work` (handoff\ = extracted master package, all 12 + 90 hashes OK).
+
+## Design decisions (v1.4.0-alpha.1)
+| # | Decision | Finding |
+|---|---|---|
+| N1 | Realized view state computed from the ACTUAL objects every time (no cross-object `_REALIZED` memo): ordered row ids, filter mask, holdout mask, derived values, effective coding (levels); identity schema 4 | 136-01 |
+| N2 | Raw frame immutability enforced: Dataset.raw is a property; installing a frame freezes its numpy buffers; the value-digest cache is guarded by the identity of every column array + read-only flag (pandas setitem replaces the array -> recompute; numpy writes raise) | 136-01 |
+| N3 | RSession worker reuse = fresh generation AND data signature AND prepare signature (prepare includes verified view id); signatures cleared before any reload, set only after success; provenance bound to the state captured at ensure_data (refuse if the live view differs) | 136-01 |
+| N4 | Reproduction script embeds the fit-time unit map (row -> exact participant / cluster key) from the verified view; split + draw manifests compared EXACTLY (text) against it, plus partition checks against R grouping and map-vs-data consistency | 136-02 |
+| N5 | Acceptance: versioned predeclared inventory of stable (case, check_id) per mode; coverage verification (missing / duplicate / unexpected / unknown case / empty / non-PASS -> exit nonzero); dynamic ids only in evidence | 136-03 |
+| N6 | Fixture integrity: release-pinned manifest compiled into the package (not read from the fixture folder); preflight all hashes before R; copy-with-hash into private staging; reverify; zero fits on mismatch | 136-04 |
+| N7 | Launcher: explicit exe path never falls back; exact exe hash/build recorded; refuses wrong build | 136-03 |
+
+## Plan
+- [x] G0 provenance (tag/zip/build), red probe on v1.3.6 (logs\G0_red_probe_v136.txt), baseline full suite
+- [x] G1 AUD136-01 identity / session / provenance + reachability investigation + tests (controlled, real R t-test)
+- [x] G2 AUD136-02 exact manifest identity + fresh-export real-R negative controls
+- [x] G2 AUD136-03 coverage contract, stable ids, strengthened 55/59/61/D assertions, launcher
+- [x] G2 AUD136-04 pinned fixture preflight
+- [x] G3 full suite on final code, build, portable self-test, acceptance kit full run, benchmarks
+- [ ] G4 docs/v1.4.0-alpha.1 (register, traceability, red/green, release notes), README, release (pre-release)
+
+### Review (v1.4.0-alpha.1)
+- Baseline v1.3.6 820 + 1 skip; new module red on v1.3.6 50 fail / 6 pass. Final build commit 0eafea7: 880 pass + 1
+  screenshot skip; portable self-test OK; kit (portable exe, full) 170 / 170; register 147 PASS + 3 NOT RUN deferrals.
+- Fable second-opinion review: found the R `1e+05` row-id defect (pre-existing since v1.3.3: bootstrap dropped row
+  100,000, folds left it unassigned) and the identifier privacy gap; while checking, found numeric-id replay failure
+  (pre-existing). All fixed (7ce53f4). First kit run found an empty peak-memory measurement (0eafea7).
+- Benchmarks: no workload > 20 %; fingerprint +11 % warm (direct realized identity). First benchmark attempt invalid
+  (PYTHONPATH leak), rerun.
+- Open: owner acceptance; adapter pilot; PDS-24–28 / gates reconciliation; deferrals (clean install, installer upgrade,
+  physical DPI).
