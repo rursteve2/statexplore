@@ -189,3 +189,11 @@
   CoW off/on, 3.x), not just the bundled one.
 - In pandas 2, `df.copy()` clears the SOURCE frame's item cache: taking a snapshot with `d.raw.copy()` before the edit
   hid the very alias under test. Build the oracle separately (re-import), and confirm red on the old code.
+
+## Windowed (console=False) executables have no stderr (QA-ATA, 2026-11-29)
+- Python 3.11.1's argparse writes usage errors to `sys.stderr` without a guard; in a PyInstaller windowed exe that is
+  `None` -> AttributeError -> modal "unhandled exception" dialog -> the process hangs until a timeout. A reviewer
+  "verified" the opposite on a newer Python. Test CLI error paths with `sys.stderr = None` on the BUNDLED Python, and
+  give launchers a preflight (`exe --bad-args` must exit within seconds).
+- A frozen tool needs a fresh-extraction dry run of the released ZIP: the first one found a data file missing from the
+  PyInstaller spec that every source-tree test had passed.

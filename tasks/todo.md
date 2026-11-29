@@ -707,3 +707,28 @@ v1.4.0-alpha.1 = 5954deb (source zip ab566940… = auditor candidate); clean wor
   "supported runtime" claims need the whole suite on that runtime, not only the targeted module.
 - Tag = build commit; evidence committed after the tag. Release-note red counts in the tag are stale (erratum in the
   evidence report).
+
+---
+
+# Application Testing Adapter v0.2.1 pilot + QA build (started 2026-11-29)
+
+Input: owner message 2026-11-29 (M0 accepted and closed) + `E:\Downloads\StatExplore_Application_Testing_Adapter_v0.2.0`
+(`developer/DEVELOPER_HANDOFF.md`). Scope: execute source pilots, review mappings, reconcile GEE reference, separately
+labelled QA portable with the `--ata-pilot` seam, frozen pilot, self-contained owner launcher; no Milestone A-D work.
+Work dir `E:\sx_ata_work` (in/, portable/, qa/, results/run*, frozen*, owner*/, kitbuild/, kitqa/, release/, logs/;
+src*.bat / frz*.bat / ncr.bat / revr.bat / build.bat / kitbuild.bat / kitqa*.bat).
+
+## Plan
+- [x] G1 adapter unit tests + first source run on v0.2.0 as received (run1: ATA-005 FAIL = controller mapping) - kept
+- [x] G2 mapping review (executed R), GEE reconciliation (PF034C-R1 proposal), adapter fixes ATA-ADP-01..03
+- [x] G3 negative controls NC01-NC22 against real evidence; Fable review 1 (16 findings) fixed
+- [x] G4 QA build (12258e5) -> tree diff vs accepted (R/rlib identical), frozen pilot, selftest, kit 173/173
+- [x] G5 owner kit (frozen controller) + dry runs; Fable review 2 (16 findings) fixed; preflight found ATA-ADP-09 ->
+  QA rebuilt from 8adcecc, frozen2, selftest, dry run 5
+- [x] G6 kit 173/173 on 8adcecc, full suite 990/0, evidence ZIP, report, tag v1.4.0-alpha.2-qa.ata.1 = 8adcecc, pre-release
+
+### Review (ATA v0.2.1)
+- Source and frozen A1: ATA-001..007 ANCHORS_PASS (25/25 anchors, all draft supplemental checks pass), ATA-008 BLOCKED
+  (PF034C fixed scale vs app estimated scale; PF034C-R1 34/34, not adopted). Report docs/ata-pilot-v0.2.1.
+- Every failed run kept: run1 (v0.2.0 mapping), run3 (my lock-version normalisation), owner dry runs 1 and 4.
+- Two Fable reviews: no HIGH; the biggest real issues were the exe-only trust anchor and the circular kit trust root.

@@ -30,13 +30,16 @@ Earlier highlights are listed below and in the release notes.
 
 **Separate QA build (not a new version): 1.4.0-alpha.2 QA-ATA** —
 [pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.1) ·
+[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.1.md) ·
 [pilot evidence report](docs/ata-pilot-v0.2.1/ATA_PILOT_REPORT.md). An internal test build for the independent
 **Application Testing Adapter** pilot (adapter v0.2.1, in [`qa/ata_adapter`](qa/ata_adapter)): the accepted alpha.2
 program plus one opt-in test entry point, `StatExplore.exe --ata-pilot`, that runs only eight fixed statistical pilot
 cases on pinned synthetic data (the entry point is in the source from this QA commit on; whether it stays for later builds
 is an owner scope decision). Normal use, `--selftest` and `--acceptance` are unchanged; it is not a replacement for
 the accepted alpha.2 download. Its *QA-ATA-Pilot-Kit* runs the pilot on Windows with a bundled controller (no Python or
-R packages to install). Milestones A–D have not started: they wait for independent acceptance of the adapter pilot.
+R packages to install). Developer pilot result: seven of eight cases pass all 25 archived reference values; the GEE case
+is blocked pending a decision on its reference (see the report). Milestones A–D have not started: they wait for
+independent acceptance of the adapter pilot.
 
 **New in 1.1:** a *Measurement Review* that flags variables whose declared level looks wrong (for
 example ordered answer scales stored as "nominal"), a per-analysis **"treat as continuous"** option,
