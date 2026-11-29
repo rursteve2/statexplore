@@ -474,9 +474,13 @@ def test_v140a2_import_parses_decimals_correctly_rounded(tmp_path):
 def test_v140a2_exact_numeric_keeps_to_numeric_validity():
     from statexplore.core.importers import exact_numeric
 
-    s = pd.Series(["1.5", None, "abc", " 2.25 ", "-0.00723334868841347", "", "inf"], dtype="string")
+    s = pd.Series(["1.5", None, "abc", " 2.25 ", "-0.00723334868841347", "", "inf", "1,000", "1_000", "１２",
+                   "True", "0x10", "+.5", "-9223372036854775809"], dtype="string")
     out = exact_numeric(s)
     ref = pd.to_numeric(s, errors="coerce")
     assert out.dtype == "float64" and (out.isna().to_numpy() == ref.isna().to_numpy()).all()
     assert out.iloc[4] == float("-0.00723334868841347") and out.iloc[3] == 2.25
+    ok = ref.notna().to_numpy()
+    assert all(out[ok].to_numpy()[i] == float(str(t)) for i, t in enumerate(s[ok]))     # every accepted cell exact
+    assert exact_numeric(pd.Series([True, False])).tolist() == [1.0, 0.0]
     assert exact_numeric(pd.Series([1.0, None, 3.0], dtype=object)).tolist()[::2] == [1.0, 3.0]

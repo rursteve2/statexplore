@@ -226,19 +226,19 @@ def exact_numeric(s: pd.Series) -> pd.Series:
     """`pd.to_numeric(s, errors="coerce")` as float64, but every number is the CORRECTLY ROUNDED double of its text.
     pandas 2.x `to_numeric` is not correctly rounded ("-0.00723334868841347" -> 1 ulp off), so a pandas-2 source
     install imported values that differ from the file, from R and from pandas 3 (v1.4.0-alpha.2). `to_numeric` still
-    decides what counts as a number; numpy (PyOS_string_to_double) parses the accepted cells."""
+    decides what counts as a number; Python `float` (correctly rounded) parses the accepted cells."""
     num = pd.to_numeric(s, errors="coerce")
     ok = num.notna().to_numpy() & s.notna().to_numpy()
     out = np.asarray(num, dtype="float64").copy()
     if ok.any():
-        txt = s[ok].astype(str).str.strip().to_numpy(dtype=str)
+        vals = s.to_numpy(dtype=object)[ok]   # text, or numbers (console codes); float() strips whitespace
         try:
-            out[ok] = txt.astype(np.float64)
-        except ValueError:                    # a form numpy does not read: keep to_numeric's value for it
-            for i, t in zip(np.flatnonzero(ok), txt):
+            out[ok] = [float(t) for t in vals]
+        except (TypeError, ValueError):       # a form float() does not read: keep to_numeric's value for that cell
+            for i, t in zip(np.flatnonzero(ok), vals):
                 try:
                     out[i] = float(t)
-                except ValueError:
+                except (TypeError, ValueError):
                     pass
     return pd.Series(out, index=s.index, name=s.name, dtype="float64")
 

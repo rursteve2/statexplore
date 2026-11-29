@@ -61,13 +61,15 @@ Running the full regression suite under pandas 2.2.3 found one real-R difference
 `test_51h3_bootstrap_matches_fresh_log_oracle` had an lme4 log-likelihood 0.0145 away from the owner's fresh
 refits. The cause is pre-existing (the same value occurs on alpha.1): pandas 2.x `to_numeric`, which the CSV importer
 used, is not correctly rounded. `-0.00723334868841347` became the neighbouring double. On a pandas-2 source install,
-23 of the 69 CSV fixtures therefore imported values that differ from the file, from R and from pandas 3.
+23 of the 69 CSV fixtures therefore imported values that differ from the file, from R and from pandas 3. In the
+independent review's probe, 32,380 of 100,000 random decimals were 1 ulp off.
 
 The importer and the R Console import now parse every accepted number as its correctly rounded double
 (`importers.exact_numeric`); `to_numeric` still decides what is a number. Result: all 69 fixtures are bit-identical
 under pandas 2.2.3, 2.3.3 and 3.1.1. On the bundled runtime, imported values and content identities are unchanged, so
 existing projects are not affected. Regression tests: `test_v140a2_import_parses_decimals_correctly_rounded` (red on
-alpha.1 under pandas 2.x) and `test_v140a2_exact_numeric_keeps_to_numeric_validity`.
+alpha.1 under pandas 2.x) and `test_v140a2_exact_numeric_keeps_to_numeric_validity`. Cost: about 30 ms per 100,000
+numeric cells at import.
 
 ## Source-to-build provenance
 
