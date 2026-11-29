@@ -684,13 +684,15 @@ v1.4.0-alpha.1 = 5954deb (source zip ab566940… = auditor candidate); clean wor
 | P3 | Kit contract SX-ACC-1.4.0a2-1: +3 case-I checks (alias refused, buffers read-only along base chain, alias before install) = 173 | AUD140A1-01 on bundled runtime |
 | P4 | `_build.json` (full commit, clean incl. untracked build inputs, src tree digest, runtime versions) + `tools/sx_provenance.py`; release tag = build commit (no source/build gap); alpha.1 chain reconciled by the tool | provenance |
 | P5 | Manual guide alpha.2: Help ▸ About corrected (title bar / status bar / _build.json); retest P + 57, reuse H/55/59/60/61 with reasons | nonblocking 1 |
+| P7 | Correctly rounded decimal import (`importers.exact_numeric`): pandas 2.x `to_numeric` is 1 ulp off; found by the pandas-2.2.3 full suite (51H3 lme4 loglik 0.0145 off, pre-existing on alpha.1); 23/69 fixture CSVs imported differently on pandas 2 than 3; after: 69/69 identical on 2.2.3 / 2.3.3 / 3.1.1, bundled-runtime identities unchanged | runtime compatibility |
 | P6 | Nonblocking 2 (CSV log-domain p for underflow) and 3 (consent wording) deferred to the feature release proposal (no scope expansion) | nonblocking 2/3 |
 
 ## Plan
 - [x] G0 red: auditor probe verbatim on alpha.1 src (pandas 2.2.3 red, 3.1.1 green); root cause diagnosed
 - [x] G1 fix + test_v140a2 (red alpha.1: 38 fail pd2.2.3 / 38 pd2.3.3 / 3 pd3.1.1; green 325/325, 163+162 skip on 3.1.1)
 - [x] G1 provenance tool + build manifest; alpha.1 reconciled (logs\provenance_alpha1.txt)
-- [ ] G2 Fable independent review of the diff; apply findings
+- [x] G2 Fable independent review of the diff (F1-F6 fixed, re-review closed); full suite pd 3.1.1 on fa7bda3: 978 pass
+  + 235 skip; pd 2.2.3: 1 fail (51H3, pre-existing decimal parsing) -> P7
 - [ ] G3 commit; full suite on pandas 3.1.1 (bundled) AND on pandas 2.2.3; non-R subset on 2.3.3
 - [ ] G4 clean build from the tagged commit, portable self-test, kit full run (173), provenance verify, benchmark 61
 - [ ] G5 docs/v1.4.0-alpha.2 (evidence report, register, release notes), README, pre-release

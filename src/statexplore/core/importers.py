@@ -222,6 +222,27 @@ def _normalise_frame(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def exact_numeric(s: pd.Series) -> pd.Series:
+    """`pd.to_numeric(s, errors="coerce")` as float64, but every number is the CORRECTLY ROUNDED double of its text.
+    pandas 2.x `to_numeric` is not correctly rounded ("-0.00723334868841347" -> 1 ulp off), so a pandas-2 source
+    install imported values that differ from the file, from R and from pandas 3 (v1.4.0-alpha.2). `to_numeric` still
+    decides what counts as a number; numpy (PyOS_string_to_double) parses the accepted cells."""
+    num = pd.to_numeric(s, errors="coerce")
+    ok = num.notna().to_numpy() & s.notna().to_numpy()
+    out = np.asarray(num, dtype="float64").copy()
+    if ok.any():
+        txt = s[ok].astype(str).str.strip().to_numpy(dtype=str)
+        try:
+            out[ok] = txt.astype(np.float64)
+        except ValueError:                    # a form numpy does not read: keep to_numeric's value for it
+            for i, t in zip(np.flatnonzero(ok), txt):
+                try:
+                    out[i] = float(t)
+                except ValueError:
+                    pass
+    return pd.Series(out, index=s.index, name=s.name, dtype="float64")
+
+
 def _type_text_cells(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Typed working representation of untyped (CSV/Excel) text cells (v1.3 P0-05). The source file is
     never changed. Empty and whitespace-only cells are missing (NA, never 0); a text column whose every
@@ -259,7 +280,7 @@ def _type_text_cells(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
             if present.str.match(r"^[+-]?0\d+$").any():
                 df[c] = stripped        # zero-padded codes ("007", household IDs) are labels, as in SPSS
             else:
-                df[c] = pd.to_numeric(stripped, errors="coerce").astype("float64")
+                df[c] = exact_numeric(stripped)
                 if present.str.contains(".", regex=False).any():
                     decimal.append(c)   # written with decimals ("3.0"): stored as quantities, not codes
             continue

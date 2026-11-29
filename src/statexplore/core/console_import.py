@@ -48,7 +48,7 @@ def _kind(v: VariableMeta) -> str:
 
 
 def diff_import(ds: Dataset, csv: Path, meta: dict[str, Any]) -> tuple[ImportDiff, Dataset]:
-    from .importers import _infer_meta, file_sha256
+    from .importers import _infer_meta, exact_numeric, file_sha256
 
     info = {c["name"]: c for c in meta["columns"]}
     raw = pd.read_csv(csv, keep_default_na=False, na_values=[""], dtype=str, encoding="utf-8")
@@ -66,7 +66,7 @@ def diff_import(ds: Dataset, csv: Path, meta: dict[str, Any]) -> tuple[ImportDif
         numeric = cls in ("numeric", "integer", "logical", "double")
         old = by_display.get(name)
         if old is None:
-            col = pd.to_numeric(s, errors="coerce") if numeric else s.astype("string")
+            col = exact_numeric(s) if numeric else s.astype("string")
             m = _infer_meta(next_alias, name, col)
             next_alias += 1
             m.alias = make_alias(next_alias - 1)
@@ -88,14 +88,14 @@ def diff_import(ds: Dataset, csv: Path, meta: dict[str, Any]) -> tuple[ImportDif
             lab2code = {ds.level_label(old.name, c): c for c in ds.levels(old.name)}
             mapped = s.map(lambda x: lab2code.get(x) if pd.notna(x) else None)
             if s.notna().sum() == pd.Series(mapped).notna().sum():
-                col = pd.to_numeric(mapped, errors="coerce")       # labels mapped back to the original codes
+                col = exact_numeric(pd.Series(mapped, index=s.index))  # labels mapped back to the original codes
             else:
                 col = s.astype("string")
                 m.storage, m.measure, m.value_labels, m.category_order = Storage.STRING, Measure.NOMINAL, {}, None
                 diff.changed_types.append((name, _kind(old), _kind(m)))
                 diff.metadata_loss.append(f"{name}: new category labels; numeric codes and value labels dropped")
         elif numeric:
-            col = pd.to_numeric(s, errors="coerce")
+            col = exact_numeric(s)
             if old.storage is not Storage.NUMERIC:
                 m.storage, m.measure = Storage.NUMERIC, Measure.CONTINUOUS
                 diff.changed_types.append((name, _kind(old), _kind(m)))

@@ -449,3 +449,34 @@ def test_provenance_rejects_empty_and_hostile_inputs(tmp_path):
         p._git = real
     assert not out["ok"] and calls == []
     assert {"archive.commit", "build.record"} <= {c["check"] for c in out["checks"] if c["result"] == "FAIL"}
+
+
+# ==== pandas-2 decimal parsing (found by the alpha.2 full suite under pandas 2.2.3) ======================================
+
+_DECIMALS = ["-0.00723334868841347", "71.7246265795263", "0.1", "2.675", "1e-300", "-1.7976931348623157e308",
+             "4.9406564584124654e-324", "123456789.123456789", "0.30000000000000004", "9007199254740993", "+3.5",
+             "1.", ".5", "-0", "1E5", "3.0000000000000003", "0.0072333486884134695"]
+
+
+def test_v140a2_import_parses_decimals_correctly_rounded(tmp_path):
+    """Every imported number is the correctly rounded double of its text (= Python float = R's strtod). pandas 2.x
+    to_numeric was 1 ulp off for e.g. -0.00723334868841347 (51C), so 23 of 69 fixture CSVs imported other values on
+    a pandas-2 source install than on the bundled pandas 3 (and a real-R lme4 log-likelihood differed by 0.014)."""
+    import struct
+
+    f = tmp_path / "dec.csv"
+    f.write_bytes(("x\n" + "\n".join(_DECIMALS) + "\n").encode("ascii"))
+    got = import_file(f).raw["x"].to_numpy()
+    bits = [struct.pack("<d", v) for v in got]
+    assert bits == [struct.pack("<d", float(t)) for t in _DECIMALS]
+
+
+def test_v140a2_exact_numeric_keeps_to_numeric_validity():
+    from statexplore.core.importers import exact_numeric
+
+    s = pd.Series(["1.5", None, "abc", " 2.25 ", "-0.00723334868841347", "", "inf"], dtype="string")
+    out = exact_numeric(s)
+    ref = pd.to_numeric(s, errors="coerce")
+    assert out.dtype == "float64" and (out.isna().to_numpy() == ref.isna().to_numpy()).all()
+    assert out.iloc[4] == float("-0.00723334868841347") and out.iloc[3] == 2.25
+    assert exact_numeric(pd.Series([1.0, None, 3.0], dtype=object)).tolist()[::2] == [1.0, 3.0]
