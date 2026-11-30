@@ -232,19 +232,23 @@ def test_w0_d05_legacy_gee_spec_compares_and_refits_normalized(tmp_path):
 
 # ---- W0-Q01 (owner decision 2026-11-30): paired Cohen's d_z with the noncentral-t CI (accepted PF026 / PF037) ----
 def _dz_oracle(post, pre, conf):
-    """Independent: d_z = mean(d) / sd(d); CI = noncentral-t interval of the paired t, divided by sqrt(n)."""
+    """Independent: d_z = mean(d) / sd(d); CI = noncentral-t interval of the paired t (SciPy's nct = Boost, accurate also
+    for ncp > 37 where R's pt(ncp = ) approximates), divided by sqrt(n)."""
     from scipy import optimize
     d = np.asarray(post, float) - np.asarray(pre, float)
     n = len(d)
     t = d.mean() / (d.std(ddof=1) / np.sqrt(n))
-    a = (1 - conf) / 2
 
-    def ncp(target, tt):
-        return optimize.brentq(lambda nc: stats.nct.cdf(tt, n - 1, nc) - target, tt - 12, tt + 12, xtol=1e-14)
-    if t >= 0:
-        lo, hi = ncp(1 - a, t), ncp(a, t)
-    else:                                  # symmetry keeps SciPy away from its far-tail NaNs
-        lo, hi = -ncp(a, -t), -ncp(1 - a, -t)
+    def ci(tt):
+        if tt < 0:
+            lo, hi = ci(-tt)
+            return -hi, -lo
+        w = 8 * np.sqrt(1 + tt * tt / (2 * (n - 1))) + 1
+        # P(T <= t; nc) = P(T >= -t; -nc): Boost returns NaN for t > 0 with a negative noncentrality
+        F = lambda nc: stats.nct.cdf(tt, n - 1, nc) if nc >= 0 else stats.nct.sf(-tt, n - 1, -nc)
+        g = lambda p: optimize.brentq(lambda nc: F(nc) - p, max(tt - w, -50), tt + w, xtol=1e-14)
+        return g(1 - (1 - conf) / 2), g((1 - conf) / 2)
+    lo, hi = ci(t)
     return d.mean() / d.std(ddof=1), lo / np.sqrt(n), hi / np.sqrt(n), n
 
 
@@ -270,9 +274,12 @@ def _effect_row(res):
 @pytest.mark.r
 @pytest.mark.parametrize("label,n,shift,sd,conf", [
     ("small", 4, 0.8, 1.0, 0.95), ("negative", 30, -0.6, 1.0, 0.95), ("large", 25, 5.0, 1.0, 0.95),
-    ("conf90", 40, 0.4, 1.0, 0.90), ("conf99", 40, 0.4, 1.0, 0.99)])
+    ("conf90", 40, 0.4, 1.0, 0.90), ("conf99", 40, 0.4, 1.0, 0.99), ("conf975", 40, 0.4, 1.0, 0.975),
+    # W0 DEC-01: noncentrality beyond 37.6, where R's pt(ncp = ) is only an approximation
+    ("huge_small_n", 5, 15.0, 1.0, 0.95), ("huge_negative", 5, -15.0, 1.0, 0.999), ("ncp41_df400", 401, 2.0, 1.0, 0.95)])
 def test_w0_q01_dz_noncentral_t_interval(tmp_path, r_session, label, n, shift, sd, conf):
-    rng = np.random.default_rng(abs(hash(label)) % 1000)
+    import zlib
+    rng = np.random.default_rng(zlib.crc32(label.encode()))     # deterministic across processes (DEC-03)
     pre = rng.normal(50, 5, n)
     post = pre + shift + rng.normal(0, sd, n)
     res = _paired_run(tmp_path, r_session, pd.DataFrame({"post": post, "pre": pre}), conf=conf)
@@ -282,8 +289,8 @@ def test_w0_q01_dz_noncentral_t_interval(tmp_path, r_session, label, n, shift, s
     tol = lambda e: 2e-9 + 2e-6 * abs(e)                       # PF026 / PF037 convention
     assert abs(row["estimate"] - d) <= 1e-12 * max(1, abs(d))     # closed form: d_z is exact
     assert abs(row["ci_low"] - lo) <= tol(lo) and abs(row["ci_high"] - hi) <= tol(hi), (row, lo, hi)
-    assert row["ci_method"] == "noncentral t" and "noncentral" in notes and f"{round(100 * conf)}% CI" in notes
-    assert "effectsize::cohens_d(sx_diff, mu = 0" in res.script and "repeated_measures_d" not in res.script
+    assert row["ci_method"] == "noncentral t" and "noncentral" in notes and f"{100 * conf:g}% CI" in notes
+    assert "sx_nct_ci(" in res.script and "repeated_measures_d" not in res.script
 
 
 @pytest.mark.r
