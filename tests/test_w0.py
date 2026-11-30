@@ -323,3 +323,68 @@ def test_w0_q01_zero_variance_differences_fail_explicitly(tmp_path, r_session):
     assert res.status.value in ("failed", "invalid"), res.status
     assert not any(t.name == "Effect size" for t in res.tables)          # no d_z / CI invented for a constant difference
     assert any("constant" in m for m in res.messages), res.messages
+
+
+# ---- W0-Q03 (owner decision 2026-11-30): weighted-mean design effect relative to SRS WITH replacement ----------------
+def _survey_df(seed=3, scale=1.0):
+    rng = np.random.default_rng(seed)
+    rows = []
+    for h in (1, 2, 3):
+        for j in range(4):
+            psu = h * 10 + j
+            u = rng.normal(0, 0.6)
+            for _ in range(int(rng.integers(5, 11))):
+                rows.append((h, psu, scale * float(rng.uniform(0.5, 3.0)), 5 + h * 0.3 + u + rng.normal()))
+    return pd.DataFrame(rows, columns=["stratum", "psu", "weight", "y"])
+
+
+def _deff_oracle(df):
+    """Independent Taylor linearisation (strata, PSUs nested, with replacement); both design-effect conventions."""
+    y, w = df["y"].to_numpy(), df["weight"].to_numpy()
+    n, W = len(y), w.sum()
+    mu = (w * y).sum() / W
+    z = w * (y - mu) / W
+    var = 0.0
+    for _, g in df.assign(z=z).groupby("stratum"):
+        u = g.groupby("psu")["z"].sum().to_numpy()
+        var += len(u) / (len(u) - 1) * ((u - u.mean()) ** 2).sum()
+    svyvar = n / (n - 1) * (w * (y - mu) ** 2).sum() / W
+    return mu, np.sqrt(var), var / (svyvar / n), var / (svyvar * (W - n) / (W * n))
+
+
+def _survey_run(tmp_path, r_session, df):
+    from statexplore.analysis import survey as S
+    p = tmp_path / "svy.csv"
+    df.to_csv(p, index=False)
+    ds = import_file(p)
+    for v in ("y", "weight"):
+        ds.set_variable_field(v, "measure", "continuous")
+    res, _ = S.run(r_session, ds, S.SurveyDesign(weight="weight", psu="psu", strata="stratum", nest=True, lonely_psu="fail"),
+                   "mean", ["y"])
+    assert res.status.value == "ok", res.messages
+    t = next(t for t in res.tables if t.name == "Weighted means")
+    return dict(zip(t.columns, t.rows[0])), t.notes, res
+
+
+@pytest.mark.r
+def test_w0_q03_design_effect_is_with_replacement_and_labelled(tmp_path, r_session):
+    df = _survey_df(scale=1.0)                                     # sum of weights > n: the two conventions differ
+    row, notes, res = _survey_run(tmp_path, r_session, df)
+    mu, se, deff_wr, deff_wor = _deff_oracle(df)
+    assert row["mean"] == pytest.approx(mu, rel=1e-12) and row["se"] == pytest.approx(se, rel=1e-10)
+    assert row["design_effect"] == pytest.approx(deff_wr, rel=1e-10)
+    assert abs(deff_wr - deff_wor) > 0.05 * deff_wr                # the conventions are genuinely different here
+    assert row["deff_reference"] == "SRS with replacement" and "WITH replacement" in notes
+    assert 'sx_sub, deff = "replace")' in res.script and 'sx_sub, deff = TRUE)' not in res.script
+
+
+@pytest.mark.r
+def test_w0_q03_positive_weight_rescaling_changes_nothing(tmp_path, r_session):
+    base = _survey_df(seed=8)
+    (tmp_path / "a").mkdir(); (tmp_path / "b").mkdir()
+    a, _, _ = _survey_run(tmp_path / "a", r_session, base)
+    b, _, _ = _survey_run(tmp_path / "b", r_session, base.assign(weight=base["weight"] * 7.5))
+    for k in ("mean", "se", "ci_low", "ci_high", "design_effect"):
+        assert b[k] == pytest.approx(a[k], rel=1e-10), k
+    # the without-replacement convention would NOT be invariant (it uses sum(weights) as the population size)
+    assert _deff_oracle(base)[3] != pytest.approx(_deff_oracle(base.assign(weight=base["weight"] * 7.5))[3], rel=1e-3)

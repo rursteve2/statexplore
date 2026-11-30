@@ -218,13 +218,18 @@ def build(ds: Dataset, d: SurveyDesign, kind: str, variables: list[str], outcome
                                    "(use proportions).")
         L += [
             "sx_rows <- lapply(sx_used, function(v) {",
-            "  m <- survey::svymean(stats::as.formula(paste0(\"~\", v)), sx_sub, deff = TRUE)",
+            "  # design effect relative to simple random sampling WITH replacement (owner decision W0-Q03): it does not assume",
+            "  # that the weights are unscaled inverse sampling probabilities (deff = TRUE would use sum(weights) as N)",
+            "  m <- survey::svymean(stats::as.formula(paste0(\"~\", v)), sx_sub, deff = \"replace\")",
             "  se <- unname(survey::SE(m)); est <- unname(stats::coef(m))",
             "  data.frame(variable = sx_names[[v]], n = sum(!is.na(sx_dd[sx_keep, v])), mean = est, se = se,",
-            f"    ci_low = est - {z} * se, ci_high = est + {z} * se, design_effect = unname(survey::deff(m))) }})",
+            f"    ci_low = est - {z} * se, ci_high = est + {z} * se, design_effect = unname(survey::deff(m)),",
+            "    deff_reference = \"SRS with replacement\") })",
             "sx_tabs <- list(sx_table(\"Weighted means\", do.call(rbind, sx_rows), notes = paste0(\"Design-based (Taylor \",",
-            "  \"linearization or replicate) standard errors. design_effect = variance relative to simple random sampling \",",
-            "  \"of the same size.\")))",
+            "  \"linearization or replicate) standard errors. design_effect = design variance relative to simple random \",",
+            "  \"sampling WITH replacement of the same size (survey::svymean deff = 'replace'); it does not change the mean, \",",
+            "  \"SE or CI. The without-replacement convention is not reported: it needs weights that are unscaled inverse \",",
+            "  \"sampling probabilities.\")))",
         ]
     elif kind == "proportion":
         if not all(ds.var(n).is_categorical for n in variables):
