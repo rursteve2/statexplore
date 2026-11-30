@@ -670,7 +670,7 @@ E2E = all(os.environ.get(k) for k in ('ATA_SOURCE_ZIP', 'ATA_PORTABLE_ZIP', 'ATA
 class EndToEndControls(unittest.TestCase):
     """NC11 + NC22: crashing / hanging worker executables are BLOCKED with logs, every planned case returned."""
 
-    def run_with_fake_worker(self, body, timeout):
+    def run_with_fake_worker(self, body, timeout, inspect=None):
         with tempfile.TemporaryDirectory(prefix='ata-e2e-') as td:
             (Path(td) / 'qa').mkdir()
             fake = Path(td) / 'qa' / 'fake_worker.cmd'
@@ -693,6 +693,8 @@ class EndToEndControls(unittest.TestCase):
             for c in IDS:
                 self.assertTrue((run / 'cases' / c / 'worker.log').is_file())
                 self.assertTrue((run / 'cases' / c / 'review_error.txt').is_file())
+            if inspect:
+                inspect(run)
             return summary
 
     def test_nc11_crash(self):
@@ -703,9 +705,57 @@ class EndToEndControls(unittest.TestCase):
         s = self.run_with_fake_worker('@echo off\r\nping -n 30 127.0.0.1 >nul\r\n', 2)
         self.assertTrue(all('worker timeout' in x['detail'] for x in s))
 
+    def test_nc11_killed_after_reporting_completed(self):
+        """SR04 (qa.ata.3): a worker that wrote COMPLETED but had not exited when the limit expired is killed; its
+        case directory must not keep claiming COMPLETED."""
+        body = ('@echo off\r\nmkdir "%~7" 2>nul\r\necho {"status": "COMPLETED"}> "%~7\\worker_status.json"\r\n'
+                'ping -n 30 127.0.0.1 >nul\r\n')
+        captured = {}
+        s = self.run_with_fake_worker(body, 3, lambda run: captured.update(
+            {c: json.loads((run / 'cases' / c / 'raw' / 'worker_status.json').read_text(encoding='utf-8')) for c in IDS}))
+        self.assertTrue(all('worker timeout' in x['detail'] for x in s))
+        for c, st in captured.items():
+            self.assertEqual(st['status'], 'KILLED_BY_CONTROLLER', c)
+            self.assertEqual(st['worker_reported'], {'status': 'COMPLETED'}, c)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
+
+
+class KilledWorkerStatus(unittest.TestCase):
+    """SR04 (qa.ata.3): a worker killed at the time limit after writing COMPLETED must not leave that claim."""
+
+    def test_killed_worker_status_is_overwritten_and_keeps_the_report(self):
+        from controller.adapter import mark_killed
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / 'raw' / 'worker_status.json'
+            f.parent.mkdir()
+            f.write_text('{"status": "COMPLETED"}', encoding='utf-8')
+            mark_killed(f, 'timeout after 2 s')
+            st = json.loads(f.read_text(encoding='utf-8'))
+            self.assertEqual(st['status'], 'KILLED_BY_CONTROLLER')
+            self.assertEqual(st['worker_reported'], {'status': 'COMPLETED'})
+            self.assertEqual(st['reason'], 'timeout after 2 s')
+
+    def test_killed_worker_without_status_file_gets_one(self):
+        from controller.adapter import mark_killed
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / 'gui' / 'gui_status.json'
+            mark_killed(f, 'timeout after 2 s')
+            st = json.loads(f.read_text(encoding='utf-8'))
+            self.assertEqual(st['status'], 'KILLED_BY_CONTROLLER')
+            self.assertIsNone(st['worker_reported'])
+
+    def test_unreadable_status_is_kept_verbatim(self):
+        from controller.adapter import mark_killed
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / 'worker_status.json'
+            f.write_text('{"status": "COMPL', encoding='utf-8')
+            mark_killed(f, 'timeout after 2 s')
+            st = json.loads(f.read_text(encoding='utf-8'))
+            self.assertEqual(st['status'], 'KILLED_BY_CONTROLLER')
+            self.assertEqual(st['worker_reported_raw'], '{"status": "COMPL')
 
 
 class StatusVocabulary(unittest.TestCase):

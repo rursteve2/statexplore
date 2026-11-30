@@ -36,6 +36,14 @@ def _unique(pairs):
 def load(p):return json.loads(Path(p).read_text(encoding='utf-8'),object_pairs_hook=_unique,parse_constant=lambda v: (_ for _ in ()).throw(ValueError('nonstandard JSON '+v)))
 def lock():return load(ROOT/'reference/Accepted_R_Package_Lock.json')
 def dump(p,d):Path(p).write_text(json.dumps(d,indent=2,allow_nan=False),encoding='utf-8')
+def mark_killed(f,reason):
+    """A worker killed at the time limit may already have written COMPLETED: replace its status, keep what it reported."""
+    f=Path(f);rec={'status':'KILLED_BY_CONTROLLER','reason':reason,'worker_reported':None}
+    if f.is_file():
+        raw=f.read_text(encoding='utf-8',errors='replace')
+        try:rec['worker_reported']=json.loads(raw)
+        except ValueError:rec['worker_reported_raw']=raw
+    f.parent.mkdir(parents=True,exist_ok=True);dump(f,rec)
 def rows(r,table):
     ts=[t for t in r['tables'] if t['name']==table];require(len(ts)==1,'missing or duplicate table '+table);t=ts[0]
     require(len(t['columns'])==len(set(t['columns'])),'duplicate columns '+table)
@@ -242,7 +250,7 @@ def run(a):
                         except subprocess.TimeoutExpired:
                             if os.name=='nt':subprocess.run(['taskkill','/F','/T','/PID',str(p.pid)],capture_output=True)
                             else:p.kill()
-                            p.wait();raise RuntimeError('worker timeout')
+                            p.wait();mark_killed(d/'raw/worker_status.json',f'timeout after {a.timeout} s');raise RuntimeError('worker timeout')
                     require(rc==0,'worker exit '+str(rc));summary,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,a.worker_sha,module_root);checks+=cc
                     if a.gui and c not in REFUSAL:   # refusal is a validation-boundary contract; the GUI refuses via a modal message
                         gcmd=([str(a.worker_exe.resolve()),'--ata-gui'] if a.worker_exe else [sys.executable,str(ROOT/'worker/gui_worker.py')])+['--case',c,'--dataset',str(d/'input.csv'),'--out',str(d/'gui'),'--rscript',str(a.rscript.resolve()),'--rlib',str(a.rlib.resolve())]+(['--offscreen'] if a.gui_offscreen else [])
@@ -253,7 +261,7 @@ def run(a):
                                 except subprocess.TimeoutExpired:
                                     if os.name=='nt':subprocess.run(['taskkill','/F','/T','/PID',str(gp_.pid)],capture_output=True)
                                     else:gp_.kill()
-                                    gp_.wait();raise RuntimeError('GUI worker timeout')
+                                    gp_.wait();mark_killed(d/'gui/gui_status.json',f'timeout after {a.timeout} s');raise RuntimeError('GUI worker timeout')
                             require(grc==0,'GUI worker exit '+str(grc));summary['gui']=evaluate_gui(c,d,refs,a.worker_sha,module_root)
                         except Exception as e:
                             summary['gui']={'status':'FAIL' if (d/'gui/gui_result.json').is_file() else 'BLOCKED','detail':str(e)};(d/'gui_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
