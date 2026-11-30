@@ -7,7 +7,7 @@ The controller command must write its evidence under --out of the controller; th
 import argparse, csv, io, json, subprocess, sys, threading, time, zipfile
 from pathlib import Path
 
-IMAGES = ('StatExplore.exe', 'Rscript.exe')
+IMAGES = ('StatExplore.exe', 'Rscript.exe', 'Rterm.exe', 'R.exe')   # R.exe / Rterm.exe: FABLE-W0C-10
 
 
 def snapshot():

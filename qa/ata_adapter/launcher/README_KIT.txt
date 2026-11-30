@@ -38,7 +38,8 @@ windows open and close by themselves (the GUI part drives the real program pages
 Exit code 2 = run completed (deliberately never "accepted"); 1 = blocked; 3 = the review recomputed a case
 differently from the run's own summary. The last line of the review ("REVIEW: ...") says whether all cases
 passed. Results: results\ATA_Pilot_*.zip, *.review.txt and launcher_*.log -
-return these three files to the developer.
+return these three files to the developer. The launcher log contains your Windows user and computer name
+(as part of folder paths); remove them first if you prefer.
 
 Expected: ATA-001 ... ATA-008 CONTRACT_PASS and A3 GUI_PASS; ATA-R01 REFUSAL_PASS. Run it with the internet
 disconnected if you want to confirm offline operation (and say so when you return the files).

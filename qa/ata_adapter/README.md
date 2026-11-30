@@ -59,6 +59,16 @@ Independent review (same trusted controller, not code from returned ZIP):
 python controller/review.py results/ATA_Pilot_....zip PATH/StatExplore_Permanent_Fixtures_v0.16.0.zip
 ```
 
+**Review modes (v0.3.2, W0 closure).** These are the modes:
+
+- Default `STRICT_REPLAY`: for archives of this adapter. It needs the archive's process records and controller digest.
+- `--legacy` (`LEGACY_STRICT_REPLAY`): for adapter 0.3.1 archives under the identical contract. Exact equality is still required.
+- `--rescore` (`DIAGNOSTIC_RESCORE`, exit 4): never a strict consistency claim.
+
+Exit codes are 2 (claims match the recomputation), 3 (claims differ), 1 (rejected) and 64 (usage). The final `REVIEW:` line says whether all cases passed. Scoring arithmetic is ATA-ARITH-1 (explicit left-to-right double summation), so the verdict is identical under Python 3.11 and 3.13.
+
+**What a replay can and cannot detect.** Numbers, verdicts, identities, inventories and the manifest are recomputed or checked against trusted references. However, the controller digest and the per-case process records (exit code, kill) are labels written by the controller, not cryptographic attestations. An archive whose labels are rewritten consistently can pass: for example, a 0.3.1 archive relabelled with the public digest and fabricated process records, or a nonzero exit rewritten to 0 together with its status file (FABLE-W0C-12). Only one-sided or inconsistent edits are detected. The trust anchors are the hashes published outside the archive and the chain of custody of the returned ZIP.
+
 Add the independently verified `--worker-sha` and `--worker-tree-sha` (SHA-256 of the trusted `QA_BUILD_SHA256SUMS.txt`) for frozen QA mode (v0.2.1). Recomputes from raw evidence, does not execute returned R scripts. A successful source/QA pilot must not be conflated with production release acceptance or the independent permanent fixture runner.
 
 ## Actual preparation verification

@@ -10,7 +10,7 @@ the developer runs CPython 3.11 and 3.13). Archives:
   ATA_FROZEN_CONTROLLER  optional: ATA_Controller.exe of the kit, reviewed as a further runtime
 Without them the tests are SKIPPED (never counted as passed). XVER-00 and XVER-06 need no archive.
 """
-import ast, hashlib, json, math, os, shutil, subprocess, sys, tempfile, unittest, zipfile
+import ast, copy, hashlib, json, math, os, shutil, subprocess, sys, tempfile, unittest, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -122,15 +122,16 @@ print(json.dumps(out))
     def cases(self):
         e, at, rt = 11.954135848542336, 1e-6, 2e-6
         allowed = at + rt * abs(e)
-        edge = e + allowed
-        c = [(edge, e, at, rt),                                       # error just at/inside: PASS when err <= allowed
-             (math.nextafter(edge, math.inf) + allowed * 1e-9, e, at, rt),   # clearly outside: FAIL
-             (-0.002592647828466684, -0.0025926478284667718, 1e-7, 1e-4),   # negative, inside
-             (-0.0025, -0.0025926478284667718, 1e-7, 1e-4),                   # negative, outside
-             (1e-300, 0.0, 1e-12, 0.0), (2e-12, 0.0, 1e-12, 0.0),             # near zero inside / outside
-             (5e-324, 0.0, 0.0, 0.0), (-91.48233015104119, -91.482330151041197, 1e-9, 1e-9),   # subnormal; log10 p
+        c = [(1.5, 1.0, 0.5, 0.0),                                    # error exactly 0.5 = allowed (exact in binary): PASS
+             (math.nextafter(1.5, math.inf), 1.0, 0.5, 0.0),          # one ulp outside the boundary: FAIL
+             (e + 0.5 * allowed, e, at, rt), (e + 2 * allowed, e, at, rt),          # well inside / outside
+             (-0.002592647828466684, -0.0025926478284667718, 1e-7, 1e-4),         # negative, inside
+             (-0.0025, -0.0025926478284667718, 1e-7, 1e-4),                       # negative, outside
+             (1e-300, 0.0, 1e-12, 0.0), (2e-12, 0.0, 1e-12, 0.0),                 # near zero inside / outside
+             (5e-324, 0.0, 0.0, 0.0),                                             # subnormal vs exact zero: FAIL
+             (-91.48233015104119, -91.482330151041197, 1e-9, 1e-9),               # log10 p scale, inside
              ('nan', 1.0, 1.0, 1.0), ('inf', 1.0, 1.0, 1.0), ('-inf', 1.0, 1.0, 1.0)]
-        want = [None, False, True, False, True, False, False, True, False, False, False]
+        want = [True, False, True, False, True, False, True, False, False, True, False, False, False]   # predetermined
         return c, want
 
     def test_verdicts_identical_and_predetermined_on_every_runtime(self):
@@ -143,17 +144,42 @@ print(json.dumps(out))
             results.append(json.loads(p.stdout))
         for r in results[1:]:
             self.assertEqual(r, results[0], 'verdict / error / allowed error differ between runtimes')
-        got = [x[0] for x in results[0]]
-        e, at, rt = c[0][1], c[0][2], c[0][3]
-        want[0] = abs(c[0][0] - e) <= at + rt * abs(e)     # the boundary case's verdict is whatever exact IEEE gives: fixed
-        self.assertEqual(got, want)
+        self.assertEqual([x[0] for x in results[0]], want)
 
-    def test_pf034c_records_fail_for_nonfinite_or_outside(self):
-        # the PF034C verdict rule itself: finite actual and expected, err <= atol + rtol |expected|
-        for actual, expected, ok in ((1.0, 1.0, True), (float('nan'), 1.0, False), (float('inf'), 1.0, False), (1.0 + 2e-6, 1.0, False)):
-            err = abs(actual - expected)
-            v = math.isfinite(actual) and math.isfinite(expected) and err <= 1e-6 + 0 * abs(expected)
-            self.assertEqual(v, ok)
+
+@unittest.skipUnless(FIXT and QA3, 'ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set')
+class PF034CProduction(unittest.TestCase):
+    """XVER-03 / 06 on the production PF034C scorer with the pinned archive's real ATA-008 data (FABLE-W0C-09)."""
+
+    def setUp(self):
+        import csv, io
+        with zipfile.ZipFile(QA3) as z:
+            self.rows = list(csv.DictReader(io.TextIOWrapper(z.open('cases/ATA-008/input.csv'), encoding='utf-8-sig')))
+            self.cap = json.loads(z.read('cases/ATA-008/raw/capture.json'))
+            self.cfg = json.loads(z.read('cases/ATA-008/raw/configuration.json'))
+            self.claimed = [r for r in json.loads(z.read('checks.json')) if r['case_id'] == 'ATA-008']
+        self.orig = pf034c.original_tolerances(FIXT)
+        self.names = contract._native_names(self.cap, self.cfg, 'coef_names')
+
+    def score(self, native):
+        return {r['reference_key']: r for r in pf034c.evaluate(self.rows, native, self.names, self.orig)}
+
+    def test_unmodified_evidence_reproduces_the_archived_records(self):
+        got = self.score(self.cap['native'])
+        self.assertEqual([got[r['reference_key']] for r in self.claimed], self.claimed)   # exact, every field
+        self.assertTrue(all(r['anchor_verdict'] == 'PASS' for r in got.values()))
+
+    def test_material_deviation_and_nonfinite_fail_their_own_keys(self):
+        n = copy.deepcopy(self.cap['native']); n['qic']['QIC'] += 50.0
+        got = self.score(n)
+        self.assertEqual(got['QIC.1']['anchor_verdict'], 'FAIL')
+        self.assertEqual(sorted(k for k, r in got.items() if r['anchor_verdict'] == 'FAIL'), ['QIC.1'])
+        n = copy.deepcopy(self.cap['native']); n['scale'] = float('nan')
+        got = self.score(n)
+        self.assertEqual(got['initialized_scale.1']['anchor_verdict'], 'FAIL')
+        n = copy.deepcopy(self.cap['native']); n['scale'] = str(n['scale'])
+        with self.assertRaises(ValueError):
+            self.score(n)
 
 
 need_qa3 = unittest.skipUnless(FIXT and QA3, 'ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set')
