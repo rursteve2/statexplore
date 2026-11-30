@@ -103,16 +103,20 @@ def _paired(ctx: Ctx) -> str:
     L = _prologue(ctx, "first", "second") + [
         f"sx_tt <- stats::t.test(sx_d${a}, sx_d${b}, paired = TRUE, alternative = {ctx.str_('alternative')}, "
         f"conf.level = {ctx.num('conf')})",
-        f"sx_dz <- effectsize::repeated_measures_d(sx_d${a}, sx_d${b}, method = \"z\", adjust = FALSE, ci = {ctx.num('conf')})",
         f"sx_diff <- sx_d${a} - sx_d${b}",
+        "# Cohen's d_z with its two-sided noncentral-t confidence interval (owner decision W0-Q01; accepted PF026 / PF037):",
+        "# Cohen's d of the paired differences against 0, CI by inverting the noncentral t distribution of the paired t",
+        f"sx_dz <- effectsize::cohens_d(sx_diff, mu = 0, ci = {ctx.num('conf')})",
         "sx_sw <- sx_shapiro(sx_diff)",
         "sx_result <- list(tables = list(",
         "  sx_table(\"Paired-samples t-test\", data.frame(n_pairs = length(sx_diff), mean_difference = mean(sx_diff),",
         "    sd_difference = stats::sd(sx_diff), t = unname(sx_tt$statistic), df = unname(sx_tt$parameter),",
         "    p = sx_tt$p.value, ci_low = sx_tt$conf.int[1], ci_high = sx_tt$conf.int[2]),",
         f"    notes = paste0(\"Difference = \", sx_names[[\"{a}\"]], \" minus \", sx_names[[\"{b}\"]], \".\")),",
-        "  sx_table(\"Effect size\", data.frame(measure = \"Cohen's d_z\", estimate = sx_dz$d_z, ci_low = sx_dz$CI_low,",
-        "    ci_high = sx_dz$CI_high), notes = \"d_z = mean difference / SD of differences (no small-sample correction).\"),",
+        "  sx_table(\"Effect size\", data.frame(measure = \"Cohen's d_z\", estimate = sx_dz$Cohens_d, ci_low = sx_dz$CI_low,",
+        "    ci_high = sx_dz$CI_high, ci_method = \"noncentral t\"), notes = paste0(\"d_z = mean difference / SD of differences \",",
+        "    \"(no small-sample correction). Its \", round(100 * sx_dz$CI[1]), \"% CI is two-sided, by inversion of the noncentral \",",
+        "    \"t distribution of the paired t statistic (effectsize::cohens_d on the paired differences).\")),",
         "  sx_table(\"Assumption check\", data.frame(check = \"Shapiro-Wilk on differences\", W = sx_sw[[\"W\"]], p = sx_sw[[\"p\"]]))),",
         f"  {COMMON_TAIL})",
     ]

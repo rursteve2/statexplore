@@ -228,3 +228,98 @@ def test_w0_d05_legacy_gee_spec_compares_and_refits_normalized(tmp_path):
         MX.validate(ds, legacy)                                   # new incoherent requests stay refused
     MX.validate(ds, MX.normalize_gee(legacy))                     # the stored spec refits as it was fitted
     assert MX.normalize_gee(form) is form
+
+
+# ---- W0-Q01 (owner decision 2026-11-30): paired Cohen's d_z with the noncentral-t CI (accepted PF026 / PF037) ----
+def _dz_oracle(post, pre, conf):
+    """Independent: d_z = mean(d) / sd(d); CI = noncentral-t interval of the paired t, divided by sqrt(n)."""
+    from scipy import optimize
+    d = np.asarray(post, float) - np.asarray(pre, float)
+    n = len(d)
+    t = d.mean() / (d.std(ddof=1) / np.sqrt(n))
+    a = (1 - conf) / 2
+
+    def ncp(target, tt):
+        return optimize.brentq(lambda nc: stats.nct.cdf(tt, n - 1, nc) - target, tt - 12, tt + 12, xtol=1e-14)
+    if t >= 0:
+        lo, hi = ncp(1 - a, t), ncp(a, t)
+    else:                                  # symmetry keeps SciPy away from its far-tail NaNs
+        lo, hi = -ncp(a, -t), -ncp(1 - a, -t)
+    return d.mean() / d.std(ddof=1), lo / np.sqrt(n), hi / np.sqrt(n), n
+
+
+def _paired_run(tmp_path, r_session, df, first="post", second="pre", conf=0.95):
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.analysis.framework import run_analysis, validate
+    p = tmp_path / "paired.csv"
+    df.to_csv(p, index=False)
+    ds = import_file(p)
+    for v in df.columns:
+        ds.set_variable_field(v, "measure", "continuous")
+    roles = {"first": [first], "second": [second]}
+    opts = validate(BY_KEY["t_paired"], ds, roles, {"alternative": "two.sided", "conf": conf})
+    res, _ = run_analysis(r_session, ds, BY_KEY["t_paired"], roles, opts)
+    return res
+
+
+def _effect_row(res):
+    t = next(t for t in res.tables if t.name == "Effect size")
+    return dict(zip(t.columns, t.rows[0])), t.notes
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("label,n,shift,sd,conf", [
+    ("small", 4, 0.8, 1.0, 0.95), ("negative", 30, -0.6, 1.0, 0.95), ("large", 25, 5.0, 1.0, 0.95),
+    ("conf90", 40, 0.4, 1.0, 0.90), ("conf99", 40, 0.4, 1.0, 0.99)])
+def test_w0_q01_dz_noncentral_t_interval(tmp_path, r_session, label, n, shift, sd, conf):
+    rng = np.random.default_rng(abs(hash(label)) % 1000)
+    pre = rng.normal(50, 5, n)
+    post = pre + shift + rng.normal(0, sd, n)
+    res = _paired_run(tmp_path, r_session, pd.DataFrame({"post": post, "pre": pre}), conf=conf)
+    assert res.status.value == "ok", res.messages
+    row, notes = _effect_row(res)
+    d, lo, hi, _ = _dz_oracle(post, pre, conf)
+    tol = lambda e: 2e-9 + 2e-6 * abs(e)                       # PF026 / PF037 convention
+    assert abs(row["estimate"] - d) <= 1e-12 * max(1, abs(d))     # closed form: d_z is exact
+    assert abs(row["ci_low"] - lo) <= tol(lo) and abs(row["ci_high"] - hi) <= tol(hi), (row, lo, hi)
+    assert row["ci_method"] == "noncentral t" and "noncentral" in notes and f"{round(100 * conf)}% CI" in notes
+    assert "effectsize::cohens_d(sx_diff, mu = 0" in res.script and "repeated_measures_d" not in res.script
+
+
+@pytest.mark.r
+def test_w0_q01_reversed_pair_order_flips_sign(tmp_path, r_session):
+    rng = np.random.default_rng(5)
+    pre = rng.normal(10, 2, 20)
+    post = pre + 0.7 + rng.normal(0, 1, 20)
+    df = pd.DataFrame({"post": post, "pre": pre})
+    a, _ = _effect_row(_paired_run(tmp_path / "a", r_session, df) if (tmp_path / "a").mkdir() is None else None)
+    b, _ = _effect_row(_paired_run(tmp_path / "b", r_session, df, first="pre", second="post") if (tmp_path / "b").mkdir() is None else None)
+    assert b["estimate"] == pytest.approx(-a["estimate"], rel=1e-12)
+    # mirror image within effectsize's root-finding precision (PF026 tolerance 2e-9 + 2e-6 |e|)
+    assert b["ci_low"] == pytest.approx(-a["ci_high"], rel=2e-6, abs=2e-9) and b["ci_high"] == pytest.approx(-a["ci_low"], rel=2e-6, abs=2e-9)
+
+
+@pytest.mark.r
+def test_w0_q01_incomplete_pairs_use_complete_pairs_only(tmp_path, r_session):
+    rng = np.random.default_rng(9)
+    pre = rng.normal(0, 1, 30)
+    post = pre + 0.5 + rng.normal(0, 1, 30)
+    post[[2, 7]] = np.nan
+    pre[[11]] = np.nan
+    res = _paired_run(tmp_path, r_session, pd.DataFrame({"post": post, "pre": pre}))
+    keep = ~(np.isnan(post) | np.isnan(pre))
+    row, _ = _effect_row(res)
+    d, lo, hi, n = _dz_oracle(post[keep], pre[keep], 0.95)
+    assert n == 27 and res.n_used == 27
+    assert next(t for t in res.tables if t.name == "Paired-samples t-test").rows[0][0] == 27
+    assert row["estimate"] == pytest.approx(d, rel=1e-12) and row["ci_low"] == pytest.approx(lo, rel=2e-6, abs=2e-9)
+    assert row["ci_high"] == pytest.approx(hi, rel=2e-6, abs=2e-9)
+
+
+@pytest.mark.r
+def test_w0_q01_zero_variance_differences_fail_explicitly(tmp_path, r_session):
+    pre = np.arange(10, dtype=float)
+    res = _paired_run(tmp_path, r_session, pd.DataFrame({"post": pre + 2.0, "pre": pre}))
+    assert res.status.value in ("failed", "invalid"), res.status
+    assert not any(t.name == "Effect size" for t in res.tables)          # no d_z / CI invented for a constant difference
+    assert any("constant" in m for m in res.messages), res.messages
