@@ -1,7 +1,8 @@
-# StatExplore ATA v0.3.0 (W0, qa.ata.3) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
+# StatExplore ATA v0.3.2 (W0 closure, qa.ata.4 kit; QA-ATA3 portable unchanged) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
 # against the separately labelled QA StatExplore.exe, then the independent review of the returned evidence ZIP.
 # Nothing is installed or downloaded. Exit code 2 = run completed (never an acceptance verdict); 1 = blocked;
-# 3 = review found a summary that differs from the recomputed result.
+# 3 = review found a summary that differs from the recomputed result. The review's last line (REVIEW: ...) states
+# whether every case passed; exit 2 alone is not a pass.
 # Written for Windows PowerShell 5.1 (the .cmd starts powershell.exe). Under PowerShell 7 a native exit code 2 must
 # not be turned into an error:
 $PSNativeCommandUseErrorActionPreference = $false

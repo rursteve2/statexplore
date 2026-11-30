@@ -215,6 +215,19 @@ def tree_digest(src,suffixes=('.py','.R')):
         h.update(f.relative_to(src).as_posix().encode()+b'\0'+sha(f).encode()+b'\n')
     return h.hexdigest()
 
+DIGEST_FILE='controller_digest.txt'   # written by launcher/build_kit.py into the frozen controller bundle
+def controller_digest():
+    """Identity of the scoring code: SHA-256 over (path, SHA-256 of LF-normalised bytes) of controller/*.py and the
+    reference .py/.R/.csv/.json files. The frozen controller has only compiled modules, so the kit build computes the
+    digest from the reviewed source and bundles it (FABLE-W0C-01: the 0.3.1 kit recorded the digest of nothing)."""
+    if getattr(sys,'frozen',False):
+        v=(ROOT/DIGEST_FILE).read_text(encoding='ascii').strip();require(len(v)==64 and all(c in '0123456789abcdef' for c in v),'bundled controller digest malformed');return v
+    h=hashlib.sha256()
+    for base,suffixes in (('controller',('.py',)),('reference',('.py','.R','.csv','.json'))):
+        for f in sorted((q for q in (ROOT/base).rglob('*') if q.is_file() and q.suffix in suffixes and '__pycache__' not in q.parts),key=lambda q:q.relative_to(ROOT).as_posix()):
+            h.update(f.relative_to(ROOT).as_posix().encode()+b'\0'+hashlib.sha256(f.read_bytes().replace(b'\r\n',b'\n')).hexdigest().encode()+b'\n')
+    return h.hexdigest()
+
 def manifest(out):
     fs=sorted(p for p in out.rglob('*') if p.is_file() and p.name!='RESULT_SHA256SUMS.txt');(out/'RESULT_SHA256SUMS.txt').write_text(''.join(f'{sha(p)}  {p.relative_to(out).as_posix()}\n' for p in fs),encoding='utf-8')
 def run(a):
@@ -254,7 +267,7 @@ def run(a):
         require(z.read(LOCK_MEMBER)==(ROOT/'reference/Accepted_R_Package_Lock.json').read_bytes(),'controller R package lock differs from the accepted portable')
     out=a.out.resolve()/('ATA_Pilot_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]);out.mkdir(parents=True)
     cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');refs=contract.load_references(a.fixtures)
-    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_tree_sha256':tree_digest(ROOT/'controller')+'/'+tree_digest(ROOT/'reference',('.py','.R','.csv','.json')),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + 30 original PF034C keys + ATA-CONTRACT-1.3 mandatory checks (PF034C-R1 supplemental); '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})
+    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_digest':controller_digest(),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + 30 original PF034C keys + ATA-CONTRACT-1.3 mandatory checks (PF034C-R1 supplemental); '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})
     summaries=[];checks=[]
     # Keep source tree outside returned evidence. Worker gets only fixture, case and runtime paths, never reference records.
     import tempfile

@@ -2,7 +2,7 @@
 from pathlib import Path,PurePosixPath
 import argparse,sys,zipfile,tempfile,json,hashlib,stat,io,csv
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from controller.adapter import ROOT,IDS,REFUSAL,PIN,SRC_PIN,PORTABLE_PIN,ADAPTER_VERSION,sha,require,load,readcsv,evaluate,verify,dump
+from controller.adapter import controller_digest,ROOT,IDS,REFUSAL,PROCESS_FILE,PIN,SRC_PIN,PORTABLE_PIN,ADAPTER_VERSION,sha,require,load,readcsv,evaluate,verify,dump
 from controller import contract
 
 RESERVED={'con','prn','aux','nul',*(f'com{i}' for i in range(1,10)),*(f'lpt{i}' for i in range(1,10))}
@@ -11,7 +11,11 @@ MAX_TOTAL=256_000_000;MAX_ENTRIES=5000
 # scoring of every record is unchanged: adapter 0.3.1's frozen controller ran CPython 3.11, whose float sum() is the
 # left-to-right summation that ATA-ARITH-1 now specifies explicitly, and W0-D11 only adds the process record (a 0.3.1
 # archive has none: only a kill is recognised). Its checks.json and summary must match the recomputation exactly.
-LEGACY={'0.3.1':'adapter 0.3.1 (qa.ata.3), ATA-CONTRACT-1.3, scored before ATA-ARITH-1 on CPython 3.11 (same arithmetic)'}
+# The equivalence is verified, not algebraic (FABLE-W0C-03): 0.3.1 squared residuals with C pow(x, 2), 0.3.2 with x * x;
+# on UCRT they differ by 1 ulp for about 0.1 % of doubles (1 of the 1440 ATA-008 residuals), which left every scored
+# value of the pinned archives unchanged (tests/test_xver.py pins initialised scale 11.95413584854234). Any archive
+# where it mattered would fail strict replay (closed), never pass.
+LEGACY={'0.3.1':'adapter 0.3.1 (qa.ata.3), ATA-CONTRACT-1.3, scored on CPython 3.11 before ATA-ARITH-1; equivalence verified on the pinned archives'}
 PASS_STATUS=('CONTRACT_PASS','REFUSAL_PASS')
 def _first_diff(claimed,recomputed):
     """Name the first claimed anchor record that differs from the recomputation (diagnostic text only)."""
@@ -53,28 +57,33 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
         if rescore:require(run.get('adapter') in ('0.2.1','0.3.0','0.3.1',ADAPTER_VERSION),'archive written by an unknown adapter version')
         elif legacy:require(run.get('adapter') in LEGACY and same_contract,'--legacy replays only adapter %s archives under %s (this archive: adapter %s, %s)'%('/'.join(LEGACY),contract.VERSION,run.get('adapter'),run.get('contract')))
         else:require(run.get('adapter')==ADAPTER_VERSION and same_contract,'archive written by adapter %s / %s, not %s / %s (use --legacy for a strict replay of a %s archive, --rescore for a diagnostic re-scoring)'%(run.get('adapter'),run.get('contract'),ADAPTER_VERSION,contract.VERSION,'/'.join(LEGACY)))
+        if not (rescore or legacy):require(run.get('controller_digest')==controller_digest(),'archive written by other controller code (controller digest %s, this reviewer %s)'%(run.get('controller_digest'),controller_digest()))
         refs=contract.load_references(fixtures);planned=run['planned'];require((planned==IDS or (rescore and planned==IDS[:8])) and run['source_sha256']==SRC_PIN and run['portable_sha256']==PORTABLE_PIN and run['fixture_sha256']==PIN,'run contract mismatch');require(run['mode']==('FROZEN_QA_PILOT_UNACCEPTED_HOST' if worker_sha else ('SOURCE_CANDIDATE_UNACCEPTED' if run.get('candidate_src_digest') else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE')) and run.get('worker_sha256')==worker_sha and run.get('worker_tree_sha256')==worker_tree_sha,'run mode/worker mismatch')
         claimed=load(p/'summary.json');require([x['case_id'] for x in claimed]==planned,'case summary inventory mismatch')
         cases=[x for x in readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv') if x['case_id'] in planned];  # a 0.2.1 archive planned the 8 pilot cases only
-        keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');results=[];allchecks=[]
+        keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');results=[];allchecks=[];case_errors=[]
         require(set(x.name for x in (p/'cases').iterdir())==set(planned),'raw case inventory mismatch')
         for case in cases:
             c=case['case_id'];d=p/'cases'/c;require(sha(d/'input.csv')==case['dataset_sha256']==hashlib.sha256(pf.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member'])).hexdigest(),'fixture mismatch '+c)
             prior=next(x for x in claimed if x['case_id']==c)
             try:
+                if not (legacy or rescore):   # W0-D11: adapter >= 0.3.2 records every worker's exit; never infer it
+                    pr=load(d/PROCESS_FILE) if (d/PROCESS_FILE).is_file() else {};require(type(pr) is dict and 'worker' in pr,'missing process record')
                 for envf in (d/'raw').glob('environment.json'):require(load(envf)['rscript_sha256']==run['rscript_sha256'],'worker used a different Rscript than the controller verified')
                 actual,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,worker_sha,run['worker_module_root']);allchecks+=cc
                 if run.get('gui') and c not in REFUSAL:
                     from controller.adapter import evaluate_gui
-                    try:actual['gui']=evaluate_gui(c,d,refs,worker_sha,run['worker_module_root'])
+                    try:
+                        if not (legacy or rescore):require('gui' in load(d/PROCESS_FILE),'missing GUI process record')
+                        actual['gui']=evaluate_gui(c,d,refs,worker_sha,run['worker_module_root'])
                     except Exception as e:actual['gui']={'status':'FAIL' if (d/'gui/gui_result.json').is_file() else 'BLOCKED','detail':str(e)}
                 if not rescore:require(actual==prior,'summary inconsistent with recomputed result '+c)
             except Exception as e:
-                actual={'case_id':c,'status':'FAIL' if (d/'raw/result.json').is_file() else 'BLOCKED','detail':str(e)}
+                actual={'case_id':c,'status':'FAIL' if (d/'raw/result.json').is_file() else 'BLOCKED','detail':str(e)};case_errors.append('%s: %s'%(c,e))
                 if prior.get('status') not in ('FAIL','BLOCKED'):actual['detail']='claimed result not verified: '+str(e)
             if rescore:actual['claimed_by_archive']={k:prior.get(k) for k in ('status','anchors','passed')}
             results.append(actual)
-        if not rescore:require(load(p/'checks.json')==allchecks,'claimed anchor checks inconsistent with raw evidence'+_first_diff(load(p/'checks.json'),allchecks))
+        if not rescore:require(load(p/'checks.json')==allchecks,'claimed anchor checks inconsistent with raw evidence'+_first_diff(load(p/'checks.json'),allchecks)+(' (cases whose evidence did not verify: %s)'%'; '.join(case_errors) if case_errors else ''))
         consistent=all(a==b for a,b in zip(results,claimed)) if not rescore else None
         mode='DIAGNOSTIC_RESCORE' if rescore else ('LEGACY_STRICT_REPLAY' if legacy else 'STRICT_REPLAY')
         a1={s:sum(x['status']==s for x in results) for s in sorted({x['status'] for x in results})}
@@ -88,8 +97,9 @@ def verdict_line(out):
     cases=', '.join('%d %s'%(n,s) for s,n in out['a1_status_counts'].items())+(('; A3 '+', '.join('%d %s'%(n,s) for s,n in out['a3_status_counts'].items())) if out['a3_status_counts'] else '')
     return 'REVIEW: %s. Cases: %s. Anchors %d/%d. %s Not an acceptance verdict.'%(head,cases,out['anchor_passes'],out['anchor_checks'],'All cases pass.' if out['all_cases_pass'] else 'NOT all cases pass.')
 def cli(argv,prog='review.py'):
-    """Exit 2 = review completed and the archive's claims match the recomputation (or a diagnostic rescore completed);
+    """Exit 2 = review completed and the archive's claims match the recomputation;
     3 = claims differ from the recomputation; 1 = archive rejected (integrity, identity or version); 64 = usage error.
+    4 = diagnostic rescore completed (never a strict consistency claim).
     Exit 2 is never an acceptance verdict: read the case outcomes ('all_cases_pass', REVIEW line)."""
     a=argparse.ArgumentParser(prog=prog);a.add_argument('archive',type=Path);a.add_argument('fixtures',type=Path);a.add_argument('--worker-sha');a.add_argument('--worker-tree-sha')
     m=a.add_mutually_exclusive_group();m.add_argument('--legacy',action='store_true',help='strict replay of an archive written by adapter '+'/'.join(LEGACY)+' under the same contract');m.add_argument('--rescore',action='store_true',help='diagnostic: score an older archive under the current contract (no strict claim)')
@@ -99,6 +109,7 @@ def cli(argv,prog='review.py'):
     except Exception as e:   # a rejected archive is a verdict, not a crash
         print('REVIEW REJECTED THE ARCHIVE:',type(e).__name__,e);return 1
     print(json.dumps(out,indent=2));print(verdict_line(out))
-    return 2 if out['consistent_with_claimed_summary'] is not False else 3
+    if out['consistent_with_claimed_summary'] is None:return 4
+    return 2 if out['consistent_with_claimed_summary'] else 3
 if __name__=='__main__':
     sys.exit(cli(sys.argv[1:]))

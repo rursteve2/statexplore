@@ -6,11 +6,11 @@ The QA build is only hashed: QA_EXE_SHA256.txt (the exe) and QA_BUILD_SHA256SUMS
 except R/ and rlib/, which the controller verifies against the accepted portable). It ships in the separate QA
 portable zip, never inside the kit. Output: <out>/StatExplore-1.4.0-alpha.2-QA-ATA3-Pilot-Kit(.zip).
 """
-import argparse, hashlib, shutil, subprocess, sys
+import argparse, hashlib, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = 'StatExplore-1.4.0-alpha.2-QA-ATA3-Pilot-Kit'
+KIT = 'StatExplore-1.4.0-alpha.2-QA-ATA4-Pilot-Kit'   # W0 closure kit (controller 0.3.2); QA portable stays QA-ATA3
 
 
 def sha(p):
@@ -27,8 +27,16 @@ def main():
     ap.add_argument('--out', type=Path, required=True)
     a = ap.parse_args()
     out = a.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    # FABLE-W0C-01: the frozen controller has only compiled modules; bundle the digest of the reviewed source
+    sys.path.insert(0, str(ROOT))
+    from controller.adapter import controller_digest
+    digest = out / 'controller_digest.txt'
+    digest.write_text(controller_digest() + '\n', encoding='ascii')
+    print('Controller digest:', digest.read_text().strip())
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--distpath', str(out / 'dist'),
-                    '--workpath', str(out / 'work'), str(ROOT / 'launcher' / 'ata_controller.spec')], check=True)
+                    '--workpath', str(out / 'work'), str(ROOT / 'launcher' / 'ata_controller.spec')], check=True,
+                   env=dict(os.environ, ATA_CONTROLLER_DIGEST_FILE=str(digest)))
     kit = out / KIT
     if kit.exists():
         shutil.rmtree(kit)

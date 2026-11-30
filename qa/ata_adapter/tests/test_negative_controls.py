@@ -576,9 +576,9 @@ class EvidenceControls(unittest.TestCase):
                               (lambda d: d['native']['qic'].update(CIC=True), 'r1.CIC')]:
             self.reset()
             jedit(self.case('ATA-008') / 'raw/capture.json', mutate)
-            self.assertEqual(self.rejected('ATA-008'), 'FAIL')
-            v = verdicts(self.case('ATA-008'))[check]
-            self.assertEqual((v['verdict'], v['detail']), ('FAIL', 'observed value is not a finite JSON number'))
+            # 0.3.2: the original PF034C scoring refuses a non-number before any contract check (was: coerced by
+            # float() and caught only by the R1 contract check)
+            self.assertIn('is not a JSON number', self.rejected('ATA-008'))
         self.reset()
         jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(error=False))
         self.assertIn('GEE did not converge', self.rejected('ATA-008'))
@@ -689,10 +689,20 @@ class EndToEndControls(unittest.TestCase):
             run = next((Path(td) / 'out').glob('ATA_Pilot_*/'))
             summary = json.loads((run / 'summary.json').read_text())
             self.assertEqual([s['case_id'] for s in summary], IDS)
-            self.assertTrue(all(s['status'] == 'BLOCKED' for s in summary), summary)
+            for x in summary:   # never a pass; FAIL exactly when the killed / crashed worker had written a result
+                has = (run / 'cases' / x['case_id'] / 'raw' / 'result.json').is_file()
+                self.assertEqual(x['status'], 'FAIL' if has else 'BLOCKED', x)
             for c in IDS:
                 self.assertTrue((run / 'cases' / c / 'worker.log').is_file())
                 self.assertTrue((run / 'cases' / c / 'review_error.txt').is_file())
+            # W0-D11: the independent strict replay of the same archive reproduces every claimed failure detail
+            out = review.audit(Path(str(run) + '.zip'), Path(os.environ['ATA_FIXTURES_ZIP']), shaval, hashlib.sha256(tree.read_bytes()).hexdigest())
+            self.assertEqual(out['mode'], 'STRICT_REPLAY')
+            self.assertIs(out['consistent_with_claimed_summary'], True, out['cases'])
+            self.assertIs(out['all_cases_pass'], False)
+            self.assertEqual([x['detail'] for x in out['cases']], [x['detail'] for x in summary])
+            for c in IDS:
+                self.assertTrue((run / 'cases' / c / 'process.json').is_file())
             if inspect:
                 inspect(run)
             return summary
@@ -717,10 +727,23 @@ class EndToEndControls(unittest.TestCase):
         for c, st in captured.items():
             self.assertEqual(st['status'], 'KILLED_BY_CONTROLLER', c)
             self.assertEqual(st['worker_reported'], {'status': 'COMPLETED'}, c)
+        self.assertTrue(all(x['detail'] == 'worker timeout' for x in s))
 
+    def test_nc11_killed_after_writing_its_result(self):
+        """FABLE-W0C-06: killed after writing result.json and COMPLETED: FAIL (result present), never a pass; the replay
+        reproduces it (run_with_fake_worker checks the strict review and the process records)."""
+        body = ('@echo off\r\nmkdir "%~7" 2>nul\r\necho {"status": "ok"}> "%~7\\result.json"\r\n'
+                'echo {"status": "COMPLETED"}> "%~7\\worker_status.json"\r\nping -n 30 127.0.0.1 >nul\r\n')
+        s = self.run_with_fake_worker(body, 3)
+        self.assertTrue(all(x['detail'] == 'worker timeout' for x in s), s)
+        self.assertTrue(all(x['status'] == 'FAIL' for x in s), s)
 
-if __name__ == '__main__':
-    unittest.main(verbosity=2)
+    def test_nc11_crash_after_reporting_completed(self):
+        """W0-D11: a worker that wrote COMPLETED and then exited nonzero is a failure; the replay says so, too."""
+        body = ('@echo off\r\nmkdir "%~7" 2>nul\r\necho {"status": "COMPLETED"}> "%~7\\worker_status.json"\r\nexit /b 5\r\n')
+        s = self.run_with_fake_worker(body, 60)
+        self.assertTrue(all(x['detail'] == 'worker exit 5' for x in s), s)
+
 
 
 class KilledWorkerStatus(unittest.TestCase):
@@ -827,5 +850,7 @@ class LegacyRescore(unittest.TestCase):
         self.assertEqual(out['archive_contract'], None)                # 0.2.1 had no contract
         self.assertIsNone(out['consistent_with_claimed_summary'])
         self.assertEqual(next(c for c in out['cases'] if c['case_id'] == 'ATA-008')['status'], 'FAIL')   # W0-D02 in alpha.2
-        with self.assertRaisesRegex(ValueError, 'another adapter'):
+        with self.assertRaisesRegex(ValueError, 'archive written by adapter 0.2.1'):
             review.audit(Path(LEGACY), Path(FIXT))
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
