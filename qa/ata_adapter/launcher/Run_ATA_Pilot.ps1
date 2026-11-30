@@ -1,4 +1,4 @@
-# StatExplore ATA v0.2.1 - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
+# StatExplore ATA v0.3.0 (W0, qa.ata.2) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
 # against the separately labelled QA StatExplore.exe, then the independent review of the returned evidence ZIP.
 # Nothing is installed or downloaded. Exit code 2 = run completed (never an acceptance verdict); 1 = blocked;
 # 3 = review found a summary that differs from the recomputed result.
@@ -81,14 +81,14 @@ try {
   }
   # 2. QA executable: the extracted QA portable next to this kit (also when Explorer's "Extract All" added one more
   #    folder level), otherwise you are asked.
-  $qaName = 'StatExplore-1.4.0-alpha.2-QA-ATA'
+  $qaName = 'StatExplore-1.4.0-alpha.2-QA-ATA2'
   $exe = $null
   foreach ($base in @((Split-Path $kit -Parent), (Split-Path (Split-Path $kit -Parent) -Parent))) {
     foreach ($cand in @((Join-Path $base "$qaName\StatExplore.exe"), (Join-Path $base "$qaName\$qaName\StatExplore.exe"))) {
       if (-not $exe -and (Test-Path -LiteralPath $cand)) { $exe = $cand }
     }
   }
-  if (-not $exe) { $exe = Pick 'Select StatExplore.exe in the extracted QA-ATA portable folder' 'StatExplore.exe|StatExplore.exe' }
+  if (-not $exe) { $exe = Pick 'Select StatExplore.exe in the extracted QA-ATA2 portable folder' 'StatExplore.exe|StatExplore.exe' }
   if (-not $exe) { Blocked 'cancelled; no test executed.' }
   $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower()
   if ($actual -ne $qaSha) { Blocked "QA executable hash $actual does not match $qaSha" }
@@ -102,7 +102,7 @@ try {
   # 3. Fresh pilot (the controller verifies every archive pin, every QA build file and every bundled R / rlib file).
   $r = Invoke-Controller @('run', '--source', $found.source, '--portable', $found.portable, '--fixtures', $found.fixtures,
       '--rscript', (Join-Path $base 'R\bin\x64\Rscript.exe'), '--rlib', (Join-Path $base 'rlib'),
-      '--out', $results, '--worker-exe', $exe, '--worker-sha', $qaSha, '--worker-tree', $tree)
+      '--out', $results, '--worker-exe', $exe, '--worker-sha', $qaSha, '--worker-tree', $tree, '--gui')
   $ret = $r.lines | Where-Object { $_ -like 'Returned evidence: *' } | Select-Object -Last 1
   if ($r.rc -ne 2 -or -not $ret) { Blocked "controller ended with exit $($r.rc) (messages above and in $log); no evidence archive to review." }
   $zip = $ret.Substring('Returned evidence: '.Length).Trim()
