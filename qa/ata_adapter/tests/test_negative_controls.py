@@ -483,6 +483,12 @@ class EvidenceControls(unittest.TestCase):
         jedit(self.case('ATA-R01') / 'raw/refusal.json', lambda d: d.update(message='Fewer than 3 complete cases'))
         self.assertEqual(ev(self.case('ATA-R01'), 'ATA-R01')[0]['status'], 'FAIL')
 
+    def test_nc12_refusal_case_must_be_the_declared_request(self):
+        # FABLE-R2-03 / R6-03: a "refusal" of some other request (here: a coherent GEE) proves nothing
+        jedit(self.case('ATA-R01') / 'raw/configuration.json', lambda d: d['spec'].update(random='none'))
+        with self.assertRaisesRegex(ValueError, 'not the declared request'):
+            ev(self.case('ATA-R01'), 'ATA-R01')
+
     def test_nc12_not_refused_is_fail(self):
         jedit(self.case('ATA-R01') / 'raw/worker_status.json', lambda d: d.update(status='COMPLETED'))
         self.assertEqual(ev(self.case('ATA-R01'), 'ATA-R01')[0]['status'], 'FAIL')
@@ -666,6 +672,31 @@ class StatusVocabulary(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('ATA_PORTABLE_DIR') and EVID, 'ATA_PORTABLE_DIR / ATA_EVIDENCE_ZIP not set')
 class GuiSeamFailFast(unittest.TestCase):
+    def run_bad(self, case):
+        tmp = Path(tempfile.mkdtemp(prefix='ata-gui-'))
+        try:
+            with zipfile.ZipFile(EVID) as z:
+                name = next(n for n in z.namelist() if n.endswith(f'cases/{case}/input.csv'))
+                (tmp / 'input.csv').write_bytes(z.read(name))
+            (tmp / 'emptylib').mkdir()
+            portable = Path(os.environ['ATA_PORTABLE_DIR'])
+            env = dict(os.environ, PYTHONPATH=str(ROOT.parents[1] / 'src'))
+            t0 = __import__('time').monotonic()
+            p = subprocess.run([sys.executable, str(ROOT / 'worker/gui_worker.py'), '--case', case, '--dataset', str(tmp / 'input.csv'),
+                                '--out', str(tmp / 'out'), '--rscript', str(portable / 'R/bin/x64/Rscript.exe'), '--rlib', str(tmp / 'emptylib'),
+                                '--offscreen'], env=env, capture_output=True, timeout=240)
+            return p.returncode, __import__('time').monotonic() - t0, json.loads((tmp / 'out/gui_status.json').read_text(encoding='utf-8'))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_mixed_and_survey_page_errors_fail_fast(self):
+        # FABLE-R6-02: these pages show a failed fit as red text (no dialog); it must end the run with that text
+        for case in ('ATA-006', 'ATA-007'):
+            rc, dt, st = self.run_bad(case)
+            self.assertEqual((rc, st['status']), (1, 'ERROR'), case)
+            self.assertIn('error instead of a result', st['message'])
+            self.assertLess(dt, 120, case)
+
     def test_page_error_message_fails_fast_with_diagnostics(self):
         """FABLE-W0-05-03: an error dialog on the page must end the GUI run at once with its text, not hang."""
         tmp = Path(tempfile.mkdtemp(prefix='ata-gui-'))
@@ -686,3 +717,19 @@ class GuiSeamFailFast(unittest.TestCase):
             self.assertEqual(st['status'], 'ERROR'); self.assertIn('Analysis failed', st['message'])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+LEGACY = os.environ.get('ATA_LEGACY_EVIDENCE_ZIP')   # an adapter-0.2.1 archive (8 planned cases)
+
+
+@unittest.skipUnless(LEGACY and FIXT, 'ATA_LEGACY_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set')
+class LegacyRescore(unittest.TestCase):
+    def test_rescore_of_an_eight_case_v021_archive(self):
+        """FABLE-R2-01 / R6-03: older archives stay reviewable under the current contract; plain replay refuses them."""
+        out = review.audit(Path(LEGACY), Path(FIXT), rescore=True)
+        self.assertEqual([c['case_id'] for c in out['cases']], IDS[:8])
+        self.assertEqual(out['archive_contract'], None)                # 0.2.1 had no contract
+        self.assertIsNone(out['consistent_with_claimed_summary'])
+        self.assertEqual(next(c for c in out['cases'] if c['case_id'] == 'ATA-008')['status'], 'FAIL')   # W0-D02 in alpha.2
+        with self.assertRaisesRegex(ValueError, 'another adapter'):
+            review.audit(Path(LEGACY), Path(FIXT))

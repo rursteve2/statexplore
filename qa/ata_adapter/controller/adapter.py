@@ -156,7 +156,7 @@ def evaluate_gui(c,d,refs,worker_sha=None,module_root=None):
     if module_root is not None:require(env['source_module'].replace('\\','/').casefold().startswith(module_root.replace('\\','/').rstrip('/').casefold()+'/'),'GUI run did not load the verified application module')
     run=load(d.parent.parent/'run_manifest.json');require(env.get('gui_rscript_sha256')==run['rscript_sha256'],'GUI session used another Rscript than the controller verified');require(env.get('settings_file')=='settings.ini','GUI session did not use the isolated settings file')
     disp=load(g/'gui_display.json');gr=load(g/'gui_result.json');a1=load(d/'raw/result.json');cfg=load(d/'raw/configuration.json')
-    require(f"n used = {a1['n_used']:,}" in disp.get('text',''),'displayed n used differs from the analysed n')
+    import re;require(re.search(r'\bn used = '+re.escape(f"{a1['n_used']:,}")+r'(?![\d,])',disp.get('text','')) is not None,'displayed n used differs from the analysed n')
     recs=display.evaluate_display(c,disp,gr,refs);dump(d/'gui_checks.json',recs);ds=display.summarize(recs)
     gp=[x for x in contract.evaluate_case(c,gr,{'native':{}},cfg,refs) if x['surface']=='stored'];dump(d/'gui_path_checks.json',gp);gs=contract.summarize(gp)
     par=display.parity(a1,gr);clip=display.clipboard_fidelity((g/'gui_clipboard.tsv').read_text(encoding='utf-8'),gr)
@@ -172,7 +172,7 @@ def mode_of(a):
 def tree_digest(src,suffixes=('.py','.R')):
     # SHA-256 over (relative path, file SHA-256) of every file with these suffixes (default: .py / .R of a source tree)
     h=hashlib.sha256()
-    for f in sorted(p for p in Path(src).rglob('*') if p.is_file() and p.suffix in suffixes and '__pycache__' not in p.parts):
+    for f in sorted((p for p in Path(src).rglob('*') if p.is_file() and p.suffix in suffixes and '__pycache__' not in p.parts),key=lambda p:p.relative_to(src).as_posix()):  # platform-independent order
         h.update(f.relative_to(src).as_posix().encode()+b'\0'+sha(f).encode()+b'\n')
     return h.hexdigest()
 

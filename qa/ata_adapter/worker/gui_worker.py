@@ -18,12 +18,39 @@ except ImportError:  # source pilot against the accepted alpha.2 source (no seam
 PAGES = {'mixed': 'Mixed & Longitudinal Models', 'survey': 'Survey Analysis'}
 
 
-def wait(app, cond, timeout, what, dialogs=()):
+def isolate_settings(ini):
+    """Every QSettings object of this QA process reads / writes the empty INI file `ini`, never the owner's registry
+    (FABLE-W0-05-01 / R6-01): the class is replaced in PySide6.QtCore itself - so function-local
+    `from PySide6.QtCore import QSettings` gets it too - and in every already imported statexplore module."""
+    import PySide6.QtCore as qc
+    base = getattr(qc, '_ata_original_QSettings', qc.QSettings)
+    qc._ata_original_QSettings = base
+
+    class IsolatedSettings(base):
+        def __init__(self, *args, **kwargs):
+            super().__init__(ini, base.IniFormat)
+    qc.QSettings = IsolatedSettings
+    for name, mod in list(sys.modules.items()):
+        q = getattr(mod, 'QSettings', None)
+        if name.startswith('statexplore.') and isinstance(q, type) and issubclass(q, base):
+            mod.QSettings = IsolatedSettings
+    return IsolatedSettings
+
+
+def page_error(page):
+    """Mixed / Survey pages report a failed fit as red text in the output, not as a dialog (R6-02)."""
+    html = page.output.toHtml().lower()
+    return page.output.toPlainText().strip() if '#c62828' in html else None
+
+
+def wait(app, cond, timeout, what, dialogs=(), page=None):
     from PySide6.QtCore import QEventLoop
     t0 = time.monotonic()
     while not cond():
         if dialogs:
             raise RuntimeError('the page showed a message instead of a result: ' + json.dumps(list(dialogs)))
+        if page is not None and page_error(page):
+            raise RuntimeError('the page showed an error instead of a result: ' + page_error(page)[:2000])
         app.processEvents(QEventLoop.AllEvents, 50)
         if time.monotonic() - t0 > timeout:
             raise TimeoutError('timed out waiting for ' + what)
@@ -77,16 +104,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
     from statexplore.gui.main_window import SECTIONS, MainWindow
     from statexplore.gui.state import AppState
     ini = str(out / 'settings.ini')
-
-    class IsolatedSettings(QSettings):
-        # the application opens QSettings("StatExplore", "StatExplore") (registry); every such object of this QA
-        # process reads and writes an empty INI file in the case folder instead: no owner setting (e.g. a configured
-        # Rscript) is read, none is written (FABLE-W0-05-01)
-        def __init__(self, *args, **kwargs):
-            super().__init__(ini, QSettings.IniFormat)
-    for name, mod in list(sys.modules.items()):
-        if name.startswith('statexplore.') and getattr(mod, 'QSettings', None) is QSettings:
-            mod.QSettings = IsolatedSettings
+    isolate_settings(ini)
     dialogs = []
 
     def record(box_kind):
@@ -137,7 +155,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
         if vars_ != roles or o != opts:
             raise RuntimeError(f'form state differs from the request: {form} vs {roles} {opts}')
         page.run_btn.click()
-        wait(app, lambda: page.current is not None, 300, 'the Analysis Builder result', dialogs)
+        wait(app, lambda: page.current is not None, 300, 'the Analysis Builder result', dialogs, page)
         result = page.current[0]
     elif kind == 'mixed':
         page.load_spec(spec)
@@ -148,7 +166,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
             raise RuntimeError('Mixed page form differs from the requested specification: ' + json.dumps(
                 {k: (got.get(k), v) for k, v in spec.to_dict().items() if got.get(k) != v}, default=str))
         page.fit_btn.click()
-        wait(app, lambda: page.current is not None, 300, 'the Mixed page result', dialogs)
+        wait(app, lambda: page.current is not None, 300, 'the Mixed page result', dialogs, page)
         result = page.current
         if page.fitted_spec.to_dict() != spec.to_dict():
             raise RuntimeError('fitted specification differs from the request')
@@ -162,7 +180,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
         if d.to_dict() != spec.to_dict() or form['variables'] != ['y']:
             raise RuntimeError('Survey page form differs from the request: ' + json.dumps(form, default=str))
         page.run_btn.click()
-        wait(app, lambda: page.current is not None, 300, 'the Survey page result', dialogs)
+        wait(app, lambda: page.current is not None, 300, 'the Survey page result', dialogs, page)
         result = page.current
     app.processEvents()
     page.copy_btn.click()
