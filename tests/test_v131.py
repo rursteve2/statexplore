@@ -721,7 +721,13 @@ def test_34_entities_scrollbar_dropdowns_and_tables(window, qtbot, tmp_path):
     # UI-33: dropdowns shrink safely and expose their full text
     assert page.family.minimumContentsLength() >= 10 and page.family.itemData(0, Qt.ToolTipRole)
     # UI-34 / §6.6: p never displays as 0; long formulas carry their full text as a tooltip
-    assert fmt_p(0.0) == "< 1e-300" and fmt_cell(0.0, p_col=True) == "< 1e-300" and fmt_p(5e-30) == "5.00e-30"
+    assert fmt_p(0.0) == "< 1e-300" and fmt_p(5e-30) == "5.00e-30"
+    # W0-D04: fmt_cell produces HTML (strings are escaped); the unescaped "< 1e-300" was swallowed by Qt (blank cell).
+    # Checked as the user sees it: the rendered text of the cell.
+    assert fmt_cell(0.0, p_col=True) == "&lt; 1e-300"
+    cell_doc = QTextDocument()
+    cell_doc.setHtml(f"<table><tr><td>{fmt_cell(0.0, p_col=True)}</td></tr></table>")
+    assert cell_doc.toPlainText().strip() == "< 1e-300"
     from statexplore.gui.models import FrameModel
 
     m = FrameModel(pd.DataFrame({"Formula": ["y ~ a + b + c + a:b + a:c + b:c + d"]}))
