@@ -732,3 +732,26 @@ src*.bat / frz*.bat / ncr.bat / revr.bat / build.bat / kitbuild.bat / kitqa*.bat
   (PF034C fixed scale vs app estimated scale; PF034C-R1 34/34, not adopted). Report docs/ata-pilot-v0.2.1.
 - Every failed run kept: run1 (v0.2.0 mapping), run3 (my lock-version normalisation), owner dry runs 1 and 4.
 - Two Fable reviews: no HIGH; the biggest real issues were the exe-only trust anchor and the circular kit trust root.
+
+---
+
+# W0 — Application Testing Adapter completion (Rev4 handoff, started 2026-11-29)
+
+Input: `E:\Downloads\StatExplore_v1.4.0_Gated_Master_Developer_Handoff_rev4.zip` (unpacked `E:\sx_rev4_handoff`).
+Authorized: W0 only; STOP for external review + owner acceptance before W1. Branch `w0-adapter`. Work dir
+`E:\sx_w0_work` (src.bat / cand.bat pilots, all.bat adapter tests, tp.bat pytest, rev.bat review, vs.bat SUP-1 legs).
+Docs + ledgers: `docs/w0/`. Audits: `E:\sx_w0_work\audits\FABLE-*.md`.
+
+## Plan
+- [x] W0.01 intake, owner pilot re-review, launcher wrong-archive retry (Fable: fixed, re-verified)
+- [x] W0.02 contracts ATA-CONTRACT-1.2 (634 checks), SUP-1 dual-leg reference (Fable HOLD fixed; re-audit running)
+- [x] W0.03 PF034C-R1 rev 2 (rationale corrected: W0-Q04; re-audit running)
+- [x] W0.04 NC01-22 (107 adapter tests, refusal case ATA-R01)
+- [x] W0.05 A3 GUI seam + display contract, workflow trace (Fable audit running)
+- [x] App defects W0-D02..D06 fixed with red/green tests (D02 verified; D03-D06 audit running)
+- [ ] R7 full suite on the candidate
+- [ ] qa.ata.2 build, frozen runs (A1 + A3), kit 173, stress SR02/SR04/SR08, owner launcher dry run
+- [ ] W0 report, scorecard, README, commit/push, QA pre-release, STOP
+
+Owner decisions: W0-Q01 paired d_z CI; W0-Q03 survey design_effect convention; W0-Q04 PF034C direct vs R1 adoption;
+acceptance of app fixes D02-D06 in the W0 QA build.

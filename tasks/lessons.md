@@ -197,3 +197,22 @@
   give launchers a preflight (`exe --bad-args` must exit within seconds).
 - A frozen tool needs a fresh-extraction dry run of the released ZIP: the first one found a data file missing from the
   PyInstaller spec that every source-tree test had passed.
+
+## Contracts and tolerances (W0, 2026-11-29, Fable audits FABLE-W0-02/03)
+- A contract revision needs a NEW identity every time its CSV changes (1.1 was used for a 591-row and a 609-row file),
+  and every scored claim must come from a run under the committed contract — rescoring old raw evidence is supporting
+  evidence, not the run. Record the contract SHA in each run manifest and make the reviewer echo it.
+- Never borrow a tolerance by campaign name: PF025's 2e-4 + 5e-4 was set for coefficients / variances / logLik and was
+  3.5x larger than a covariance element it was applied to. Derive each class from oracle-vs-oracle calibration and
+  from the application's declared configuration (e.g. glm epsilon 1e-8, nlme default control), per quantity type,
+  and prove it with mutations (adjustSigma omitted, REML, zero off-diagonal) that must fail on their own check.
+- Check the archived reference's README before describing its estimand: PF034C's scale.fix = TRUE holds the
+  initialised Pearson scale (= the estimated scale here), not phi = 1.
+
+## Read the display, not only the stored result (W0-D03 / D04)
+- Numbers can be right in result.json and wrong on screen: is_p_column matched "log10_p" (shown as "< 1e-300") and an
+  unescaped "< 1e-300" was swallowed by Qt's HTML parser (blank cell). Test display through the rendered QTextDocument.
+
+## Native p columns (W0-D02 / D06)
+- geepack's summary and anova compute p as 1 - pchisq(): exactly 0 below ~1e-16. Recompute every copied native p
+  with lower.tail = FALSE, and do not delegate to anova() methods that re-evaluate the stored call (sx_tidx missing).
