@@ -216,3 +216,16 @@
 ## Native p columns (W0-D02 / D06)
 - geepack's summary and anova compute p as 1 - pchisq(): exactly 0 below ~1e-16. Recompute every copied native p
   with lower.tail = FALSE, and do not delegate to anova() methods that re-evaluate the stored call (sx_tidx missing).
+
+## Build checkouts must be created by the git that the build runs (W0, qa.ata.2)
+- A worktree made by WSL git has a `.git` file pointing to `/mnt/c/...`; Windows git (called by packaging/build.py from
+  Windows Python) cannot resolve it: `git rev-parse` printed nothing and `git status` saw nothing, so `_build.json`
+  said commit "" and clean = true. Create build worktrees with Windows `git.exe`, and check `_build.json` (commit
+  equals the intended SHA) before using a build.
+- Never edit the source checkout while a full suite runs from it: run the final suite from a separate pinned checkout.
+- Windows git here has core.autocrlf = true: a build checkout made by it has CRLF files, so bundled data files
+  (worker.R, LICENSE) differed from the accepted LF build and would fail the pinned worker.R hash. Check out build
+  trees with `git -c core.autocrlf=false`, and compare the built tree with the accepted portable before use.
+- Offscreen GUI runs are not real-display runs: on the real display MainWindow's R warm-up (300 ms after start) was
+  still busy when the seam clicked Run, the button was disabled and the click silently ignored (timeout). Wait for a
+  button to be enabled before clicking, and run the GUI automation on the real display before a release.

@@ -84,6 +84,13 @@ def displayed_tables(doc):
     return out
 
 
+def click_when_enabled(app, button, what, dialogs):
+    """The application disables Run / Fit while it is busy (MainWindow warms up R 300 ms after start); a click on a
+    disabled button is silently ignored. Wait until the page enables it, then click."""
+    wait(app, button.isEnabled, 300, what + ' to become enabled', dialogs)
+    button.click()
+
+
 def set_combo(combo, value, what):
     i = combo.findData(value)
     if i < 0:
@@ -154,7 +161,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
         form = {'variables': vars_, 'options': o}
         if vars_ != roles or o != opts:
             raise RuntimeError(f'form state differs from the request: {form} vs {roles} {opts}')
-        page.run_btn.click()
+        click_when_enabled(app, page.run_btn, 'the Run button', dialogs)
         wait(app, lambda: page.current is not None, 300, 'the Analysis Builder result', dialogs, page)
         result = page.current[0]
     elif kind == 'mixed':
@@ -165,7 +172,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
         if got != spec.to_dict():
             raise RuntimeError('Mixed page form differs from the requested specification: ' + json.dumps(
                 {k: (got.get(k), v) for k, v in spec.to_dict().items() if got.get(k) != v}, default=str))
-        page.fit_btn.click()
+        click_when_enabled(app, page.fit_btn, 'the Fit button', dialogs)
         wait(app, lambda: page.current is not None, 300, 'the Mixed page result', dialogs, page)
         result = page.current
         if page.fitted_spec.to_dict() != spec.to_dict():
@@ -179,7 +186,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
         form = {'design': d.to_dict(), 'kind': page.kind.currentData(), 'variables': page.var_sel.selected()}
         if d.to_dict() != spec.to_dict() or form['variables'] != ['y']:
             raise RuntimeError('Survey page form differs from the request: ' + json.dumps(form, default=str))
-        page.run_btn.click()
+        click_when_enabled(app, page.run_btn, 'the Run button', dialogs)
         wait(app, lambda: page.current is not None, 300, 'the Survey page result', dialogs, page)
         result = page.current
     app.processEvents()
