@@ -12,6 +12,10 @@ For each proposed change: ID/date, source requirement, question, alternatives, c
 - Chosen: **(a)** noncentral t; point estimate and difference direction (first − second) unchanged. Implemented with
   `effectsize::cohens_d(sx_diff, mu = 0)` (verified against the bundled effectsize 1.0.3: endpoints within 2.8e-9 /
   1.5e-8 of the exact inversion — effectsize's root-finding precision, inside the PF026 tolerance 2e-9 + 2e-6·|e|).
+  Revised after the Fable audit (DEC-01): effectsize's interval relies on R's pt(ncp = ), which switches to an
+  approximation for ncp > 37.62 (e.g. n = 5, d_z = 15.4: upper limit 25.10 vs exact 25.69). The application now inverts
+  the noncentral-t CDF itself, integrated exactly (split at the integrand's step, symmetry for negative t); it agrees
+  with SciPy / Boost to about 1e-12 and reproduces the owner's ATA-002 values to 1e-15 (commit 82f81ed).
   The CI method is shown in the result table (`ci_method = "noncentral t"`), its notes, the generated / exported R code
   (comment + call) and the stored result metadata; no teaching text exists for paired d_z (nothing to change).
 - Impact: changes the displayed d_z CI of paired t-tests (slightly narrower / shifted); estimate, t, df, p unchanged.
@@ -28,7 +32,9 @@ For each proposed change: ID/date, source requirement, question, alternatives, c
   (no new configuration interface in W0). Mean, SE and CI are unchanged (verified).
 - Verification: both conventions computed by direct R and by independent NumPy (SUP-1 keys `mean.design_effect`,
   `mean.design_effect.wor`); positive constant weight rescaling (×7.5) leaves mean, SE, CI and the with-replacement
-  deff unchanged while the without-replacement deff changes (test_w0_q03_*); replicate (JKn) designs supported.
+  deff unchanged while the without-replacement deff changes (test_w0_q03_*). Replicate-weight designs: JK1, BRR and bootstrap
+  report deff = "replace"; JKn and Fay replicate designs could never run (missing rscales / rho, pre-existing W0-D07) and
+  are now refused before any R call (correction of an earlier statement in this entry, Fable DEC-04).
 - Historical results keep their stored tables and scripts. Commit 90c0050.
 
 ## W0-Q04 — GEE reference for ATA-008 (owner decision 2026-11-30)
@@ -38,8 +44,11 @@ For each proposed change: ID/date, source requirement, question, alternatives, c
   (`qa/ata_adapter/controller/pf034c.py`). PF034C's scale.fix = TRUE holds the initialised Pearson scale (11.9541358485423
   in the archive), equal to the application's estimated scale for this Gaussian independence pilot; this numerical
   equivalence does **not** establish equivalence for other GEE configurations.
-- PF034C-R1 (34 checks) retained as supplemental independent checks; original PF034C not overwritten or weakened;
-  GEE estimator unchanged. Commit 2833a23.
+- PF034C-R1 (34 checks) retained as supplemental independent checks; they are mandatory in the contract (a failing
+  supplemental check fails ATA-008: they verify the same fit independently at tighter tolerances). Original PF034C not
+  overwritten or weakened; GEE estimator unchanged. For the application's independence fit the PF034C independence
+  comparator is the fit itself, so initialized_scale.2 repeats initialized_scale.1: 30 keys, 29 distinct relationships
+  (Fable DEC-05). Commit 2833a23.
 
-Independent audit: Fable (separate context) — pending at the time of writing; external independent verification and
+Independent audit: Fable FABLE-W0-DECISIONS (Q01 HOLD → fixed 82f81ed; Q03 GO, DEC-04 fixed as W0-D07; Q04 GO, docs); external independent verification and
 owner acceptance pending.

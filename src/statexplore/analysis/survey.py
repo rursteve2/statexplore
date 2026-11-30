@@ -144,6 +144,12 @@ def check_design(ds: Dataset, d: SurveyDesign) -> list[str]:
             raise SurveyInputError(f"Replicate weight {ds.var(r).display_name} is not numeric.")
     if d.replicate_type not in REP_TYPES:
         raise SurveyInputError("Unknown replication method.")
+    if d.replicate_weights and d.replicate_type in ("JKn", "Fay"):
+        # W0 DEC-04: survey::svrepdesign needs the replicate scales (JKn: rscales) or Fay's rho, which StatExplore does
+        # not collect; the design could only fail in R. Refused here, before anything runs.
+        need = "the replicate scales (rscales) of each replicate" if d.replicate_type == "JKn" else "Fay's rho"
+        raise SurveyInputError(f"{REP_TYPES[d.replicate_type]} replicate weights need {need}, which StatExplore cannot "
+                               "take yet. Use the design variables (PSU, strata, weights) or another replication method.")
     # longitudinal data: a cross-sectional weight is not automatically valid for pooled waves
     ids = [v.name for v in ds.variables.values() if v.role is Role.ID]
     if ids and d.psu != ids[0]:

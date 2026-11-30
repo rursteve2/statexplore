@@ -395,3 +395,22 @@ def test_w0_q03_positive_weight_rescaling_changes_nothing(tmp_path, r_session):
         assert b[k] == pytest.approx(a[k], rel=1e-10), k
     # the without-replacement convention would NOT be invariant (it uses sum(weights) as the population size)
     assert _deff_oracle(base)[3] != pytest.approx(_deff_oracle(base.assign(weight=base["weight"] * 7.5))[3], rel=1e-3)
+
+
+
+# W0 DEC-04 (pre-existing): JKn and Fay replicate-weight designs were offered but always failed in R (missing rscales /
+# rho, which the application does not collect). They are refused before any R call, with the reason.
+@pytest.mark.parametrize("rep_type,needle", [("JKn", "rscales"), ("Fay", "rho")])
+def test_w0_dec04_unsupported_replicate_types_refused_before_r(tmp_path, rep_type, needle):
+    from statexplore.analysis import survey as S
+    df = _survey_df(seed=4)
+    for k in range(4):
+        df[f"rw{k}"] = df["weight"] * (1 + 0.1 * k)
+    p = tmp_path / "rep.csv"
+    df.to_csv(p, index=False)
+    ds = import_file(p)
+    d = S.SurveyDesign(weight="weight", replicate_weights=[f"rw{k}" for k in range(4)], replicate_type=rep_type)
+    with pytest.raises(S.SurveyInputError, match=needle):
+        S.check_design(ds, d)
+    ok = S.SurveyDesign(weight="weight", replicate_weights=[f"rw{k}" for k in range(4)], replicate_type="bootstrap")
+    S.check_design(ds, ok)                                           # supported types are unaffected
