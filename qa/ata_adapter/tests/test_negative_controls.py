@@ -139,7 +139,7 @@ class EvidenceControls(unittest.TestCase):
         out = review.audit(Path(EVID), Path(FIXT))
         claimed = json.loads((self.root / 'summary.json').read_text())
         self.assertEqual(out['cases'], claimed)
-        self.assertEqual((out['anchor_checks'], out['anchor_passes']), (25, 25))
+        self.assertEqual((out['anchor_checks'], out['anchor_passes']), (55, 55))       # 25 archived anchors + 30 PF034C (W0-Q04)
         self.assertIs(out['consistent_with_claimed_summary'], True)
         # re-packed by this test's own zip writer (no directory entries): still accepted
         out2 = review.audit(rezip(self.root, self.tmp / 'same.zip', manifest=False), Path(FIXT))
@@ -317,10 +317,20 @@ class EvidenceControls(unittest.TestCase):
         self.assertEqual(self.rejected('ATA-005'), 'FAIL')
 
     def test_decision_pending_is_never_a_pass(self):
-        s, _ = ev(self.case('ATA-002'), 'ATA-002')
+        # a check whose convention awaits an owner decision is reported, never counted as a pass (policy kept after
+        # W0-Q01 / Q03 were decided: injected here on one ATA-002 check)
+        from unittest import mock
+        real = contract.load_contract
+        def patched():
+            rows = real()
+            for r in rows:
+                if r['case_id'] == 'ATA-002' and r['check_id'] == 'effect.dz.ci_low.nct':
+                    r['policy'] = 'decision'
+            return rows
+        with mock.patch.object(contract, 'load_contract', patched):
+            s, _ = ev(self.case('ATA-002'), 'ATA-002')
         self.assertEqual(s['status'], 'REVIEW')
-        self.assertEqual(len(s['decisions_pending']), 6)
-        self.assertEqual(s['contract']['pass'] + s['contract']['decision_pending'], s['contract']['checks'])
+        self.assertEqual(s['decisions_pending'], ['effect.dz.ci_low.nct'])
 
     def test_unexpected_r_stderr_is_review(self):
         jedit(self.case('ATA-001') / 'raw/r_log.json', lambda d: d.update(stderr_tail=['Warning message: something']))
@@ -501,9 +511,40 @@ class EvidenceControls(unittest.TestCase):
         got = next(x for x in out['cases'] if x['case_id'] == 'ATA-004')
         self.assertEqual(got['status'], 'FAIL'); self.assertIn('claimed result not verified', got['detail'])
 
-    def test_nc16_gee_never_passes_on_original_reference(self):
+    # --- W0-Q04: ATA-008 scored on the 30 ORIGINAL PF034C keys (dynamic, original tolerances)
+    def test_q04_pf034c_original_keys_baseline(self):
         s, checks = ev(self.case('ATA-008'), 'ATA-008')
-        self.assertEqual((s['status'], checks), ('BLOCKED', []))
+        self.assertEqual(s['status'], 'CONTRACT_PASS')
+        self.assertEqual(len(checks), 30)
+        self.assertTrue(all(c['anchor_verdict'] == 'PASS' and c['reference'].startswith('PF034C') for c in checks))
+        self.assertEqual(sorted({c['reference_key'].rsplit('.', 1)[0] for c in checks}),
+                         ['QIC', 'coef', 'independence_naive_covariance', 'initialized_scale', 'robust_covariance', 'score_zero'])
+
+    def pf_verdicts(self):
+        _, checks = ev(self.case('ATA-008'), 'ATA-008')
+        return {c['reference_key']: c['anchor_verdict'] for c in checks}
+
+    def test_q04_unit_scale_naive_covariance_fails(self):
+        # the "phi = 1" reading of PF034C: naive covariance without the scale
+        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(naive=[[v / d['native']['scale'] for v in r] for r in d['native']['naive']]))
+        v = self.pf_verdicts()
+        self.assertTrue(all(v[f'independence_naive_covariance.{i}'] == 'FAIL' for i in range(1, 10)))
+        self.assertEqual(self.rejected('ATA-008'), 'FAIL')
+
+    def test_q04_scale_one_fails_initialized_scale(self):
+        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(scale=1.0))
+        v = self.pf_verdicts()
+        self.assertEqual((v['initialized_scale.1'], v['initialized_scale.2']), ('FAIL', 'FAIL'))
+
+    def test_q04_coefficients_off_the_solution_fail_score_zero(self):
+        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native']['coef'].__setitem__(1, d['native']['coef'][1] + 1e-6))
+        v = self.pf_verdicts()
+        self.assertEqual(v['score_zero.2'], 'FAIL')
+        self.assertEqual(v['coef.2'], 'PASS')               # 1e-6 is inside the coefficient tolerance: the score catches it
+
+    def test_q04_missing_coefficient_names_is_not_a_pass(self):
+        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].pop('coef_names'))
+        self.assertIn('native coefficient names not captured', self.rejected('ATA-008'))
 
     def test_nc16_gee_fixed_scale_or_other_corstr(self):
         jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(scale_fix=True))
@@ -568,11 +609,16 @@ class EvidenceControls(unittest.TestCase):
                          [k for k in KEYS if k['case_id'] == 'ATA-001'], refs(), None, run['worker_module_root'])
         self.assertEqual(s, s2)
 
-    def test_review_flags_changed_blocked_detail(self):
-        # ATA-008 claimed BLOCKED; tampering the capture keeps it BLOCKED-class but with another reason: flagged.
+    def test_review_flags_changed_ata008_capture(self):
+        # tampering ATA-008's native capture after the run: the replay must not accept the claimed result (either
+        # the archive is rejected or the case is flagged inconsistent)
         jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(error=1))
-        out = review.audit(rezip(self.root, self.tmp / 'a.zip'), Path(FIXT))
-        self.assertIs(out['consistent_with_claimed_summary'], False)
+        try:
+            out = review.audit(rezip(self.root, self.tmp / 'a.zip'), Path(FIXT))
+        except ValueError as e:
+            self.assertIn('inconsistent', str(e))
+        else:
+            self.assertIs(out['consistent_with_claimed_summary'], False)
 
     def test_review_rscript_consistency(self):
         jedit(self.case('ATA-004') / 'raw/environment.json', lambda d: d.update(rscript_sha256='0' * 64))

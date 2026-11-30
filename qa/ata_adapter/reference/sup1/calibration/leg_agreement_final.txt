@@ -513,7 +513,8 @@ ATA-007 design.strata                                 EXACT      R=3            
 ATA-007 design.sum_of_weights                         CLOSED     R=182.62484628145029       err=0
 ATA-007 mean.ci_high                                  CLOSED     R=6.0284665825644943       err=0
 ATA-007 mean.ci_low                                   CLOSED     R=5.2442431282559134       err=0
-ATA-007 mean.design_effect                            CLOSED     R=3.0318368444306847       err=4.44e-16
+ATA-007 mean.design_effect                            CLOSED     R=1.438097859885354        err=0
+ATA-007 mean.design_effect.wor                        CLOSED     R=3.0318368444306847       err=4.44e-16
 ATA-007 mean.mean                                     CLOSED     R=5.6363548554102039       err=0
 ATA-007 mean.n                                        EXACT      R=96                       err=0
 ATA-007 mean.se                                       CLOSED     R=0.20006067981208722      err=2.78e-17
@@ -573,5 +574,5 @@ ATA-008 term.Time.Wald_chi2                           GEE_COV    R=414.807509276
 ATA-008 term.Time.df                                  EXACT      R=1                        err=0
 ATA-008 term.Time.log10_p                             GEE_COV    R=-91.482330151041211      err=3.45e-12
 
-573 keys, 0 disagreements
+574 keys, 0 disagreements
 exit 0

@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / 'reference/contracts/ATA_Contract_v1.csv'
 SUP1 = ROOT / 'reference/sup1/ATA_SUP1_expected.csv'
-VERSION = 'ATA-CONTRACT-1.2'   # 1.2: LME classes, table inventory, values, estimand status, PF025 GEE keys
+VERSION = 'ATA-CONTRACT-1.3'   # 1.3: owner decisions W0-Q01 (d_z nct), W0-Q03 (deff replace), W0-Q04 (PF034C original)
 LOG10_MIN_DOUBLE = math.log10(5e-324)          # below this a double probability can only be 0
 PF_MEMBER_PREFIX = 'StatExplore_Permanent_Fixtures_v0.16.0/'
 
@@ -57,6 +57,8 @@ def load_references(fixtures_zip):
             if r is None or mem != member:
                 raise ContractError('unbound PF reference ' + c['oracle'])
             ref[c['oracle'], c['case_id']] = (r['expected'], float(r['atol']), float(r['rtol']), 'PF_ARCHIVED')
+    from controller import pf034c
+    ref['PF034C', 'ATA-008'] = pf034c.original_tolerances(fixtures_zip)     # W0-Q04: original reference, own tolerances
     return ref
 
 

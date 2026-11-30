@@ -25,10 +25,8 @@ ATA-001,welch.df,SUP1:welch.df,stored,Welch t-test,{},df,numeric,APPROVED,
 ATA-001,welch.difference,SUP1:welch.difference,stored,Welch t-test,{},difference,numeric,APPROVED,
 ATA-001,welch.p,SUP1:welch.p,stored,Welch t-test,{},p,probability,APPROVED,
 ATA-001,welch.t,SUP1:welch.t,stored,Welch t-test,{},t,numeric,APPROVED,
-ATA-002,effect.dz.ci_high.nct,SUP1:effect.dz.ci_high.nct,stored,Effect size,"{""measure"": ""Cohen's d_z""}",ci_high,decision,DECISION,W0-Q01: accepted PF026/PF037 convention (exact noncentral t); the application does not use it
-ATA-002,effect.dz.ci_high.rm_z,SUP1:effect.dz.ci_high.rm_z,stored,Effect size,"{""measure"": ""Cohen's d_z""}",ci_high,decision,DECISION,"W0-Q01: application convention (effectsize::repeated_measures_d method z, normal approximation); differs from the accepted PF026/PF037 noncentral-t interval"
-ATA-002,effect.dz.ci_low.nct,SUP1:effect.dz.ci_low.nct,stored,Effect size,"{""measure"": ""Cohen's d_z""}",ci_low,decision,DECISION,W0-Q01: accepted PF026/PF037 convention (exact noncentral t); the application does not use it
-ATA-002,effect.dz.ci_low.rm_z,SUP1:effect.dz.ci_low.rm_z,stored,Effect size,"{""measure"": ""Cohen's d_z""}",ci_low,decision,DECISION,"W0-Q01: application convention (effectsize::repeated_measures_d method z, normal approximation); differs from the accepted PF026/PF037 noncentral-t interval"
+ATA-002,effect.dz.ci_high.nct,SUP1:effect.dz.ci_high.nct,stored,Effect size,"{""measure"": ""Cohen's d_z""}",ci_high,numeric,APPROVED,W0-Q01: noncentral-t CI
+ATA-002,effect.dz.ci_low.nct,SUP1:effect.dz.ci_low.nct,stored,Effect size,"{""measure"": ""Cohen's d_z""}",ci_low,numeric,APPROVED,W0-Q01: noncentral-t CI
 ATA-002,effect.dz.estimate,SUP1:effect.dz.estimate,stored,Effect size,"{""measure"": ""Cohen's d_z""}",estimate,numeric,APPROVED,
 ATA-002,paired.ci_high,SUP1:paired.ci_high,stored,Paired-samples t-test,{},ci_high,numeric,APPROVED,
 ATA-002,paired.ci_low,SUP1:paired.ci_low,stored,Paired-samples t-test,{},ci_low,numeric,APPROVED,
@@ -516,7 +514,7 @@ ATA-007,design.strata,SUP1:design.strata,stored,Survey design,{},strata,exact,AP
 ATA-007,design.sum_of_weights,SUP1:design.sum_of_weights,stored,Survey design,{},sum_of_weights,numeric,APPROVED,
 ATA-007,mean.ci_high,SUP1:mean.ci_high,stored,Weighted means,"{""variable"": ""y""}",ci_high,numeric,APPROVED,
 ATA-007,mean.ci_low,SUP1:mean.ci_low,stored,Weighted means,"{""variable"": ""y""}",ci_low,numeric,APPROVED,
-ATA-007,mean.design_effect,SUP1:mean.design_effect,stored,Weighted means,"{""variable"": ""y""}",design_effect,numeric,NATIVE_CONVENTION,
+ATA-007,mean.design_effect,SUP1:mean.design_effect,stored,Weighted means,"{""variable"": ""y""}",design_effect,numeric,APPROVED,
 ATA-007,mean.mean,SUP1:mean.mean,stored,Weighted means,"{""variable"": ""y""}",mean,numeric,APPROVED,
 ATA-007,mean.n,SUP1:mean.n,stored,Weighted means,"{""variable"": ""y""}",n,exact,APPROVED,
 ATA-007,mean.se,SUP1:mean.se,stored,Weighted means,"{""variable"": ""y""}",se,numeric,APPROVED,
@@ -576,8 +574,8 @@ ATA-008,term.Time.Wald_chi2,SUP1:term.Time.Wald_chi2,stored,Term tests (robust W
 ATA-008,term.Time.df,SUP1:term.Time.df,stored,Term tests (robust Wald),"{""term"": ""Time""}",df,exact,APPROVED,
 ATA-008,term.Time.log10_p,SUP1:term.Time.log10_p,stored,Term tests (robust Wald),"{""term"": ""Time""}",p,probability_log10,APPROVED,
 ATA-002,pf.PF026.paired.dz.g.1,"PF:PF019_031/evidence/expected.csv:PF026,paired.dz.g.1",stored,Effect size,"{""measure"": ""Cohen's d_z""}",estimate,numeric,APPROVED,
-ATA-002,pf.PF026.paired.delta.ci.1,"PF:PF019_031/evidence/expected.csv:PF026,paired.delta.ci.1",stored,Effect size,"{""measure"": ""Cohen's d_z""}",ci_low,decision,DECISION,W0-Q01: accepted reference (noncentral t) vs application normal-approximation interval
-ATA-002,pf.PF026.paired.delta.ci.2,"PF:PF019_031/evidence/expected.csv:PF026,paired.delta.ci.2",stored,Effect size,"{""measure"": ""Cohen's d_z""}",ci_high,decision,DECISION,W0-Q01: accepted reference (noncentral t) vs application normal-approximation interval
+ATA-002,pf.PF026.paired.delta.ci.1,"PF:PF019_031/evidence/expected.csv:PF026,paired.delta.ci.1",stored,Effect size,"{""measure"": ""Cohen's d_z""}",ci_low,numeric,APPROVED,W0-Q01: accepted reference (noncentral t)
+ATA-002,pf.PF026.paired.delta.ci.2,"PF:PF019_031/evidence/expected.csv:PF026,paired.delta.ci.2",stored,Effect size,"{""measure"": ""Cohen's d_z""}",ci_high,numeric,APPROVED,W0-Q01: accepted reference (noncentral t)
 ATA-003,pf.PF026.anova.effects.1,"PF:PF019_031/evidence/expected.csv:PF026,anova.effects.1",stored,ANOVA table,"{""effect"": ""Group""}",partial_eta2,numeric,APPROVED,
 ATA-005,pf.PF024.binary.se.1,"PF:PF019_031/evidence/expected.csv:PF024,binary.se.1",stored,Coefficients,"{""term"": ""(Intercept)""}",se,numeric,APPROVED,
 ATA-005,pf.PF024.binary.se.2,"PF:PF019_031/evidence/expected.csv:PF024,binary.se.2",stored,Coefficients,"{""term"": ""Stress""}",se,numeric,APPROVED,
@@ -608,6 +606,8 @@ ATA-008,avail.records,"EXACT:[288, 288, 288, 288, 288]",stored,Outcome availabil
 ATA-008,avail.observed,"EXACT:[288, 288, 288, 288, 288]",stored,Outcome availability by time point,{},observed,exact_list,APPROVED,
 ATA-008,avail.missing,"EXACT:[0, 0, 0, 0, 0]",stored,Outcome availability by time point,{},missing,exact_list,APPROVED,
 ATA-008,avail.percent_missing,"EXACT:[0, 0, 0, 0, 0]",stored,Outcome availability by time point,{},percent_missing,exact_list,APPROVED,
+ATA-002,effect.ci_method,"EXACT:[""noncentral t""]",stored,Effect size,{},ci_method,exact_list,APPROVED,W0-Q01: CI method labelled
+ATA-007,mean.deff_reference,"EXACT:[""SRS with replacement""]",stored,Weighted means,{},deff_reference,exact_list,APPROVED,W0-Q03: design-effect reference labelled
 ATA-001,tables.inventory,"EXACT:[""Welch t-test"", ""Group descriptives"", ""Effect size"", ""Levene's test (median-centred)""]",stored,*,{},,table_inventory,APPROVED,
 ATA-002,tables.inventory,"EXACT:[""Paired-samples t-test"", ""Effect size"", ""Assumption check""]",stored,*,{},,table_inventory,APPROVED,
 ATA-003,tables.inventory,"EXACT:[""ANOVA table"", ""Estimated marginal means: Group"", ""Pairwise comparisons: Group"", ""Levene's test (median-centred, across cells)""]",stored,*,{},,table_inventory,APPROVED,

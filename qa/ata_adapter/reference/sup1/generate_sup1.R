@@ -137,9 +137,12 @@ for (i in seq_along(tg)) { put(c6, paste0("traj.", i, ".Time"), tg[i]); put(c6, 
 c7 <- "ATA-007"; s <- rd("SX010_Survey.csv")
 op <- options(survey.lonely.psu = "fail")
 de <- survey::svydesign(ids = ~psu, strata = ~stratum, weights = ~weight, nest = TRUE, fpc = NULL, data = s)
-m <- survey::svymean(~y, de, deff = TRUE); est <- unname(stats::coef(m)); se <- unname(survey::SE(m)); zc <- stats::qnorm(0.975)
+# W0-Q03: design effect relative to SRS WITH replacement (deff = "replace"); the without-replacement convention
+# (deff = TRUE, sum of weights as N) is kept as a separate, reference-only key
+m <- survey::svymean(~y, de, deff = "replace"); est <- unname(stats::coef(m)); se <- unname(survey::SE(m)); zc <- stats::qnorm(0.975)
+m_wor <- survey::svymean(~y, de, deff = TRUE)
 put(c7, "mean.n", nrow(s)); put(c7, "mean.mean", est); put(c7, "mean.se", se); put(c7, "mean.ci_low", est - zc * se); put(c7, "mean.ci_high", est + zc * se)
-put(c7, "mean.design_effect", unname(survey::deff(m)))
+put(c7, "mean.design_effect", unname(survey::deff(m))); put(c7, "mean.design_effect.wor", unname(survey::deff(m_wor)))
 put(c7, "design.rows_in_design", nrow(s)); put(c7, "design.rows_analysed", nrow(s)); put(c7, "design.sum_of_weights", sum(s$weight))
 put(c7, "design.PSUs", nrow(unique(s[, c("stratum", "psu")]))); put(c7, "design.strata", length(unique(s$stratum))); put(c7, "design.design_df", survey::degf(de))
 options(op)

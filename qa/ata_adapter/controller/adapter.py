@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
 from controller import contract, display
-ADAPTER_VERSION='0.3.0'  # W0 (Rev4): frozen contracts ATA-CONTRACT-1, SUP-1 and PF034C-R1 references
+ADAPTER_VERSION='0.3.1'  # W0 (Rev4): ATA-CONTRACT-1.3 after owner decisions W0-Q01 / Q03 / Q04
 # Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
 # Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
 STDERR_ALLOW={'ATA-003':("Registered S3 method overwritten by 'lme4':",'  method           from','  na.action.merMod car','Contrasts set to contr.sum for the following variables: v002')}
@@ -131,6 +131,9 @@ def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None):
     n=verify_sample(c,cap,roster,readcsv(d/'input.csv'));require(r['n_used']==n,'result n mismatch')
     obs=extract(c,r); observed=[{'case_id':c,'reference_key':k,'value':repr(v)} for k,v in obs.items()];dump(d/'observations.json',observed)
     checks=compare(keys,observed)
+    if c=='ATA-008':   # W0-Q04: the 30 original PF034C keys, re-applied to the native fit with their original tolerances
+        from controller import pf034c
+        checks=pf034c.evaluate(readcsv(d/'input.csv'),cap['native'],contract._native_names(cap,cfg,'coef_names') or [],refs['PF034C','ATA-008'])
     # W0.02 frozen contract (ATA-CONTRACT-1): every mandatory check against the frozen references, nothing computed
     # from the application output. MISSING = coverage gap (e.g. a surface an older QA build did not capture).
     recs=contract.evaluate_case(c,r,cap,cfg,refs);dump(d/'contract_checks.json',recs);cs=contract.summarize(recs)
@@ -139,12 +142,11 @@ def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None):
     if any(x['anchor_verdict']!='PASS' for x in checks) or cs['fail']:status='FAIL'
     elif cs['missing']:status='INCOMPLETE'           # mandatory evidence absent: HOLD, never a pass
     elif r['status']!='ok' or r['messages'] or unexpected:status='REVIEW'
-    elif c=='ATA-008':status='BLOCKED'               # PF034C-R1 scored but not adopted; original PF034C (fixed scale) not comparable
     elif decisions:status='REVIEW'                   # owner decision pending (e.g. W0-Q01)
     else:status='CONTRACT_PASS'
     summary={'case_id':c,'status':status,'n_used':n,'anchors':len(checks),'passed':sum(x['anchor_verdict']=='PASS' for x in checks),'messages':r['messages'],
              'unexpected_r_output':unexpected,'contract':cs,'decisions_pending':decisions}
-    if c=='ATA-008':summary['proposed_reference']='PF034C-R1 default-scale: %d/%d checks pass (not adopted)'%(cs['r1_pass'],cs['r1_checks'])
+    if c=='ATA-008':summary['supplemental_reference']='PF034C-R1 (supplemental, W0-Q04): %d/%d checks pass'%(cs['r1_pass'],cs['r1_checks'])
     return summary,checks
 
 def evaluate_gui(c,d,refs,worker_sha=None,module_root=None):
@@ -215,7 +217,7 @@ def run(a):
         require(z.read(LOCK_MEMBER)==(ROOT/'reference/Accepted_R_Package_Lock.json').read_bytes(),'controller R package lock differs from the accepted portable')
     out=a.out.resolve()/('ATA_Pilot_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]);out.mkdir(parents=True)
     cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');refs=contract.load_references(a.fixtures)
-    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_tree_sha256':tree_digest(ROOT/'controller')+'/'+tree_digest(ROOT/'reference',('.py','.R','.csv','.json')),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + ATA-CONTRACT-1.2 mandatory checks; PF034C-R1 scored but not adopted (ATA-008 BLOCKED); '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})
+    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_tree_sha256':tree_digest(ROOT/'controller')+'/'+tree_digest(ROOT/'reference',('.py','.R','.csv','.json')),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + 30 original PF034C keys + ATA-CONTRACT-1.3 mandatory checks (PF034C-R1 supplemental); '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})
     summaries=[];checks=[]
     # Keep source tree outside returned evidence. Worker gets only fixture, case and runtime paths, never reference records.
     import tempfile

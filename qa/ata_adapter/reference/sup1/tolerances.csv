@@ -511,6 +511,7 @@ ATA-007,mean.se,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <=
 ATA-007,mean.ci_low,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-007,mean.ci_high,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-007,mean.design_effect,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-007,mean.design_effect.wor,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-007,design.rows_in_design,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-007,design.rows_analysed,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-007,design.sum_of_weights,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS

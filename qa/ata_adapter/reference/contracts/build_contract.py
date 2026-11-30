@@ -38,8 +38,6 @@ def status_of(case, check, policy):
         return 'NATIVE_CONVENTION'      # C03: unpooled standardized-effect CI unresolved
     if case == 'ATA-006' and check.startswith('traj.') and '.ci_' in check:
         return 'NATIVE_CONVENTION'      # unadjusted vcov + normal quantile (W0-Q02)
-    if case == 'ATA-007' and check == 'mean.design_effect':
-        return 'NATIVE_CONVENTION'      # survey::svymean(deff = TRUE) pseudo-FPC with sum of weights (W0-Q03)
     return 'APPROVED'
 
 
@@ -67,13 +65,10 @@ def main():
             if p[0] == 'paired': stored(c, k, 'Paired-samples t-test', {}, p[1], 'probability' if p[1] == 'p' else num)
             elif k == 'effect.dz.estimate': stored(c, k, 'Effect size', {'measure': "Cohen's d_z"}, 'estimate', num)
             elif p[0] == 'effect':
-                col = p[2]; conv = p[3]
-                if conv == 'rm_z':
-                    stored(c, k, 'Effect size', {'measure': "Cohen's d_z"}, col, 'decision',
-                           'W0-Q01: application convention (effectsize::repeated_measures_d method z, normal approximation); differs from the accepted PF026/PF037 noncentral-t interval')
-                else:
-                    stored(c, k, 'Effect size', {'measure': "Cohen's d_z"}, col, 'decision',
-                           'W0-Q01: accepted PF026/PF037 convention (exact noncentral t); the application does not use it')
+                col, conv = p[2], p[3]
+                if conv == 'nct':      # owner decision W0-Q01: noncentral-t interval (accepted PF026 / PF037)
+                    stored(c, k, 'Effect size', {'measure': "Cohen's d_z"}, col, 'numeric', 'W0-Q01: noncentral-t CI')
+                # conv == 'rm_z' (normal approximation): reference value only, not a contract check after W0-Q01
             elif p[0] == 'shapiro': stored(c, k, 'Assumption check', {'check': 'Shapiro-Wilk on differences'}, p[1], 'probability' if p[1] == 'p' else num)
         elif c == 'ATA-003':
             if p[0] == 'anova': stored(c, k, 'ANOVA table', {'effect': 'Group'}, p[1], 'probability' if p[1] == 'p' else num)
@@ -108,7 +103,8 @@ def main():
             elif p[0] == 'avail': stored(c, k, 'Outcome availability by time point', {'time': p[1]}, p[2], num)
             elif p[0] == 'traj': stored(c, k, 'Population-level trajectory', {'_row': int(p[1])}, p[2], num)
         elif c == 'ATA-007':
-            if p[0] == 'mean': stored(c, k, 'Weighted means', {'variable': 'y'}, p[1], num)
+            if p[0] == 'mean' and k != 'mean.design_effect.wor': stored(c, k, 'Weighted means', {'variable': 'y'}, p[1], num)
+            # mean.design_effect.wor (without replacement): reference value only (W0-Q03 reports SRS WITH replacement)
             elif p[0] == 'design': stored(c, k, 'Survey design', {}, p[1], num)
         elif c == 'ATA-008':
             if p[0] == 'r1':
@@ -130,8 +126,8 @@ def main():
     PF = 'PF019_031/evidence/expected.csv'
     add('ATA-002', 'pf.PF026.paired.dz.g.1', f'PF:{PF}:PF026,paired.dz.g.1', 'stored', 'Effect size', {'measure': "Cohen's d_z"}, 'estimate', 'numeric')
     for i, col in ((1, 'ci_low'), (2, 'ci_high')):
-        add('ATA-002', f'pf.PF026.paired.delta.ci.{i}', f'PF:{PF}:PF026,paired.delta.ci.{i}', 'stored', 'Effect size', {'measure': "Cohen's d_z"}, col, 'decision',
-            'W0-Q01: accepted reference (noncentral t) vs application normal-approximation interval')
+        add('ATA-002', f'pf.PF026.paired.delta.ci.{i}', f'PF:{PF}:PF026,paired.delta.ci.{i}', 'stored', 'Effect size', {'measure': "Cohen's d_z"}, col, 'numeric',
+            'W0-Q01: accepted reference (noncentral t)')
     add('ATA-003', 'pf.PF026.anova.effects.1', f'PF:{PF}:PF026,anova.effects.1', 'stored', 'ANOVA table', {'effect': 'Group'}, 'partial_eta2', 'numeric')
     for i, t in enumerate(T6[:1] + ['Stress', 'age10'], 1):
         add('ATA-005', f'pf.PF024.binary.se.{i}', f'PF:{PF}:PF024,binary.se.{i}', 'stored', 'Coefficients', {'term': t}, 'se', 'numeric')
@@ -161,6 +157,8 @@ def main():
     add('ATA-008', 'corr.estimate', 'EXACT:[null]', 'stored', 'Working correlation', {}, 'estimate', 'exact_list')
     for col, v in (('time', ['0', '1', '2', '3', '4']), ('records', [288] * 5), ('observed', [288] * 5), ('missing', [0] * 5), ('percent_missing', [0] * 5)):
         add('ATA-008', f'avail.{col}', 'EXACT:' + json.dumps(v), 'stored', 'Outcome availability by time point', {}, col, 'exact_list')
+    add('ATA-002', 'effect.ci_method', 'EXACT:["noncentral t"]', 'stored', 'Effect size', {}, 'ci_method', 'exact_list', 'W0-Q01: CI method labelled')
+    add('ATA-007', 'mean.deff_reference', 'EXACT:["SRS with replacement"]', 'stored', 'Weighted means', {}, 'deff_reference', 'exact_list', 'W0-Q03: design-effect reference labelled')
     INV = {'ATA-001': ["Welch t-test", "Group descriptives", "Effect size", "Levene's test (median-centred)"],
            'ATA-002': ["Paired-samples t-test", "Effect size", "Assumption check"],
            'ATA-003': ["ANOVA table", "Estimated marginal means: Group", "Pairwise comparisons: Group", "Levene's test (median-centred, across cells)"],

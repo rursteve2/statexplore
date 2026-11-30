@@ -213,7 +213,9 @@ def compute(dd):
     se7 = math.sqrt(var); zc = stats.norm.ppf(.975); psum = w7.sum()
     svar = n7 / (n7 - 1) * (w7 * (y7 - mu)**2).sum() / psum                      # survey::svyvar
     vsrs = svar * (psum - n7) / (psum * n7)
-    for kk, v in dict(n=n7, mean=mu, se=se7, ci_low=mu - zc * se7, ci_high=mu + zc * se7, design_effect=var / vsrs).items(): put(c, 'mean.' + kk, v)
+    vsrs_wr = svar / n7                                                       # W0-Q03: SRS with replacement
+    for kk, v in dict(n=n7, mean=mu, se=se7, ci_low=mu - zc * se7, ci_high=mu + zc * se7, design_effect=var / vsrs_wr).items(): put(c, 'mean.' + kk, v)
+    put(c, 'mean.design_effect.wor', var / vsrs)                              # without replacement, reference only
     for kk, v in dict(rows_in_design=n7, rows_analysed=n7, sum_of_weights=psum, PSUs=npsu, strata=len(strata), design_df=npsu - len(strata)).items(): put(c, 'design.' + kk, v)
     # ATA-008 GEE independence, estimated scale sum(e^2)/N (geepack), robust sandwich by participant
     # QR with rank check (FABLE-W0-03-03): beta = R^-1 Q'y, (X'X)^-1 = R^-1 R^-T
