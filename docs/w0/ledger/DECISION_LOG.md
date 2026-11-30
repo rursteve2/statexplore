@@ -14,8 +14,13 @@ For each proposed change: ID/date, source requirement, question, alternatives, c
   1.5e-8 of the exact inversion — effectsize's root-finding precision, inside the PF026 tolerance 2e-9 + 2e-6·|e|).
   Revised after the Fable audit (DEC-01): effectsize's interval relies on R's pt(ncp = ), which switches to an
   approximation for ncp > 37.62 (e.g. n = 5, d_z = 15.4: upper limit 25.10 vs exact 25.69). The application now inverts
-  the noncentral-t CDF itself, integrated exactly (split at the integrand's step, symmetry for negative t); it agrees
-  with SciPy / Boost to about 1e-12 and reproduces the owner's ATA-002 values to 1e-15 (commit 82f81ed).
+  the noncentral-t CDF itself: P(T <= t) = E[pnorm(t sqrt(V/df) - ncp)], V ~ chi-square(df), integrated over break
+  points at the chi-square quantiles and across the whole pnorm transition, symmetry for negative t (commit 82f81ed,
+  hardened in cb98568 after Fable DEC-10 / DEC-11: the first version failed outright for some n <= 4 inputs and
+  under-sampled the transition for t >~ 100 at small df; R's pt(ncp = ) is not used at all — its AS 243 branch emitted
+  precision warnings). Fable R3: 0 errors / warnings / failures on 379 grid cases (df 1-10000, |t| 0-1000,
+  conf .5-.9999), 14 400 + 13 200 scan intervals and 3 000 random cases vs an independent oracle and SciPy / Boost,
+  all within the PF026 tolerance; <= 0.07 s per interval. The owner's ATA-002 values are reproduced to 1e-15.
   The CI method is shown in the result table (`ci_method = "noncentral t"`), its notes, the generated / exported R code
   (comment + call) and the stored result metadata; no teaching text exists for paired d_z (nothing to change).
 - Impact: changes the displayed d_z CI of paired t-tests (slightly narrower / shifted); estimate, t, df, p unchanged.
