@@ -1,0 +1,53 @@
+{
+  "reference": "PF034C-R1",
+  "version": "1",
+  "date": "2026-11-29",
+  "status": "PROPOSED_NOT_ADOPTED",
+  "additive_to": "PF034C (Permanent Fixtures v0.16.0, StatExplore_Permanent_Fixtures_v0.16.0/PF034C/reference/case_plan.csv, sha256 033e377fdfa44899fbca217c09af1c33fd98e4eda9fa5d051d7209e5161d2414); PF034C unchanged and unscored for ATA-008",
+  "case": "ATA-008",
+  "estimand": "geepack::geeglm(Outcome ~ Time + Stress, id = ParticipantID, waves = Time + 1, family = gaussian(identity), corstr = \"independence\"), DEFAULT estimated scale (scale.fix = FALSE), geepack default control",
+  "input": {
+    "fixture_archive_sha256": "959c42ccf0aa6f5a837a18189d80f79391d6a2a86873e6d073dfdd9659db60f7",
+    "member": "StatExplore_Permanent_Fixtures_v0.16.0/PF019_031/datasets/SX004_Clustered_Longitudinal.csv",
+    "member_sha256": "fcd572af06449f063cb670f7f31a7b637ea16ba0dc21c8ab3ba3906e1935b883",
+    "rows": 1440,
+    "clusters": 288,
+    "order": "ParticipantID, Time"
+  },
+  "conventions": {
+    "beta": "OLS of Outcome on (1, Time, Stress)",
+    "robust": "(X'X)^-1 (sum_i U_i U_i') (X'X)^-1, U_i = X_i' e_i per participant",
+    "scale": "sum(e^2) / N (geepack Gaussian moment estimator; N = 1440, no df correction)",
+    "naive": "scale * (X'X)^-1",
+    "QIC": "geepack convention: QL = -sum(e^2)/2, CIC = trace((X'X/scale) V), QIC = -2 QL + 2 CIC, QICu = -2 QL + 2p (differs from the scaled QL of Pan 2001)"
+  },
+  "legs": {
+    "leg1": "generate_sup1.R section ATA-008 (direct geepack 1.3.13 on the canonical CSV; no application code)",
+    "leg2": "verify_sup1.py section ATA-008 (NumPy: exact solve, sandwich, scale, QIC family)",
+    "agreement": "all 34 keys within their class tolerance; observed leg disagreement <= 6e-14 relative (logs/sup1_verify_final_r11.txt)"
+  },
+  "runtime": {
+    "R": "4.6.2 (accepted alpha.2 portable)",
+    "geepack": "1.3.13",
+    "python": "3.11.1",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1"
+  },
+  "keys": 34,
+  "key_file_sha256": "d58d03d7005b83b9d66bb45a2129a16697ae7da9f2809a30ef07eeda8204b061",
+  "mapping_file_sha256": "56694c1bb9b760d91fd1d82620a750d878c8445c9d5e4562ffe19c9bb49f64c2",
+  "tolerances": "provisional classes GEE_COEF (2e-9 + 2e-6|e|), GEE_COV (2e-7 + 2e-5|e|), GEE_QIC (2e-6 + 2e-5|e|); frozen before scoring; to be confirmed by the reviewers",
+  "script_sha256": {
+    "generate_sup1.R": "02f2ead70231ddd34ed28550d3d0d305bb2c8edf0d9a63a43909102fe63e8e88",
+    "verify_sup1.py": "080e77a56260e6423eb9576b45b58142a4ac641eeaa70b4220ae218cd7a7009a",
+    "classes.py": "a987afdb14308fe6ed23a3072fa490f60fe487d00977f7c5b0bf461cb9b03716",
+    "tolerances.csv": "94d2a1e06faf7c17af718ea9b41dde86eb0ba8105a90b33f2091e83bb8c03da3",
+    "sup1_R_output.csv": "3d3b6e4a029ae1fb9a46a4bab554edb9c90ffd554f4d5160385bf3c0529d7eea",
+    "ATA_SUP1_expected.csv": "b1c3eae8ab07e9c987cca5ca868e4e46e9e84feb925da9655905dcd10e5b0e63"
+  },
+  "review": {
+    "fable": "PENDING",
+    "external_independent": "PENDING",
+    "owner_adoption": "PENDING"
+  }
+}

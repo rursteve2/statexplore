@@ -1,0 +1,35 @@
+key,expected,abs_tol,rel_tol,tolerance_class,surface
+r1.coef.(Intercept),20.070327102252644,2e-09,2e-06,GEE_COEF,native fit object (capture.json)
+r1.coef.Time,0.97950766528661182,2e-09,2e-06,GEE_COEF,native fit object (capture.json)
+r1.coef.Stress,0.71244943211243195,2e-09,2e-06,GEE_COEF,native fit object (capture.json)
+r1.robust.(Intercept).(Intercept),0.029492154365939119,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.robust.(Intercept).Time,-0.0025926478284668307,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.robust.(Intercept).Stress,0.00064331933888103223,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.robust.Time.(Intercept),-0.0025926478284668299,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.robust.Time.Time,0.0023129650377536645,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.robust.Time.Stress,0.00041428252706139608,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.robust.Stress.(Intercept),0.00064331933888103071,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.robust.Stress.Time,0.00041428252706139635,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.robust.Stress.Stress,0.0095696341606175961,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.naive.(Intercept).(Intercept),0.02492199675131555,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.naive.(Intercept).Time,-0.0083063317148255982,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.naive.(Intercept).Stress,-0.00033041130327930604,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.naive.Time.(Intercept),-0.0083063317148255964,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.naive.Time.Time,0.0041520813150767227,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.naive.Time.Stress,9.1297013536932768e-05,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.naive.Stress.(Intercept),-0.00033041130327930636,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.naive.Stress.Time,9.1297013536932931e-05,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.naive.Stress.Stress,0.0062216454894443727,2e-07,2e-05,GEE_COV,native fit object (capture.json)
+r1.QIC,17224.99537731017,2e-06,2e-05,GEE_QIC,native fit object (capture.json)
+r1.QICu,17219.955621900965,2e-06,2e-05,GEE_QIC,native fit object (capture.json)
+r1.Quasi Lik,-8606.9778109504823,2e-06,2e-05,GEE_QIC,native fit object (capture.json)
+r1.CIC,5.5198777046028322,2e-06,2e-05,GEE_QIC,native fit object (capture.json)
+r1.scale,11.954135848542336,2e-09,2e-06,GEE_COEF,native fit object (capture.json)
+coef.(Intercept).estimate,20.070327102252644,2e-09,2e-06,GEE_COEF,stored result table
+coef.Time.estimate,0.97950766528661182,2e-09,2e-06,GEE_COEF,stored result table
+coef.Stress.estimate,0.71244943211243195,2e-09,2e-06,GEE_COEF,stored result table
+coef.(Intercept).robust_se,0.17173279933064364,2e-07,2e-05,GEE_COV,stored result table
+coef.Time.robust_se,0.048093295143436209,2e-07,2e-05,GEE_COV,stored result table
+coef.Stress.robust_se,0.097824506953102477,2e-07,2e-05,GEE_COV,stored result table
+fit.QIC,17224.99537731017,2e-06,2e-05,GEE_QIC,stored result table
+fit.scale,11.954135848542336,2e-09,2e-06,GEE_COEF,stored result table
