@@ -77,3 +77,23 @@ def test_w0_d03_log_tail_columns_are_not_p_values():
     assert "4.03e-105" in html and "8.41e-20" in html
     assert "1e-300" not in html
     assert fmt_cell(-19.075313601247757, is_p_column("log10_p")) == "-19.075"
+
+
+# W0-D04: fmt_cell returned fmt_p's "< 1e-300" unescaped into the result HTML; Qt's HTML parser swallowed it as a tag,
+# so an underflowed p-value was displayed as an EMPTY cell (ATA-006 intercept, log10 p = -599.6). Read back from the
+# rendered document, as the user sees it.
+def test_w0_d04_underflowed_p_is_displayed_not_blank(qtbot):
+    from PySide6.QtGui import QTextDocument
+
+    from statexplore.ata_gui import displayed_tables
+    from statexplore.core.schema import Table
+    from statexplore.gui.result_view import table_html
+
+    t = Table(name="Fixed effects", columns=["term", "estimate", "p"],
+              rows=[["(Intercept)", 20.078, 0.0], ["Time", 0.978, 4.025575968631093e-105]])
+    doc = QTextDocument()
+    doc.setHtml(table_html(t))
+    rows = displayed_tables(doc)[0]["rows"]
+    assert rows[0] == ["term", "estimate", "p"]
+    assert rows[1] == ["(Intercept)", "20.078", "< 1e-300"]
+    assert rows[2] == ["Time", "0.978", "4.03e-105"]

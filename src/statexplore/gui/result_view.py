@@ -39,7 +39,7 @@ def fmt_cell(value: Any, p_col: bool = False) -> str:
         if math.isinf(v):
             return "∞" if v > 0 else "−∞"
         if p_col:
-            return fmt_p(v)
+            return html.escape(fmt_p(v))   # "< 1e-300" unescaped was swallowed by the HTML parser: blank cell (W0-D04)
         if v.is_integer() and abs(v) < 1e12:
             return f"{int(v):,}" if abs(v) >= 10_000 else str(int(v))
         if abs(v) >= 1e6 or abs(v) < 1e-3:
