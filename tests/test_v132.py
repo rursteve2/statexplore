@@ -315,7 +315,9 @@ def test_cmp_family_aware_glmm_clmm_gee(r_session):
                         interactions="none", method="ML")
     res, _ = mixed.compare_specs(r_session, d, o, "time")                         # STAT-33: no missing sx_singular
     assert res.status.value in ("ok", "warning") and len(table(res, "Specification comparison")) == 3
-    gee = mixed.MixedSpec(outcome="Y", id="ID", time="TIME", predictors=["GROUP"], estimator="gee", interactions="none")
+    # W0-D05: a GEE spec states random = "none" (GEE has no random part; an incoherent spec is now refused)
+    gee = mixed.MixedSpec(outcome="Y", id="ID", time="TIME", predictors=["GROUP"], estimator="gee", interactions="none",
+                          random="none")
     with pytest.raises(mixed.MixedInputError, match="no random"):
         mixed.comparison_variants(gee, "random")
     res, _ = mixed.compare_specs(r_session, d, gee, "residual")

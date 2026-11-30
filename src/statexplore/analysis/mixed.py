@@ -85,8 +85,10 @@ STRUCTURE_SPECS = {   # discovery structure -> Mixed workspace settings (None: n
     "mmrm_us": dict(random="none", residual="unstructured"), "mmrm_cs": None, "mmrm_ar1": None,
     "glmer_ri": dict(random="intercept"), "glmer_rs": dict(random="slope"),
     "clmm_ri": dict(random="intercept"), "clmm_rs": dict(random="slope"),
-    "gee_exch": dict(estimator="gee", gee_corstr="exchangeable"), "gee_ar1": dict(estimator="gee", gee_corstr="ar1"),
-    "gee_ind": dict(estimator="gee", gee_corstr="independence"),
+    # GEE has no random part (W0-D05: the MixedSpec default random = "intercept" must not ride along)
+    "gee_exch": dict(estimator="gee", gee_corstr="exchangeable", random="none"),
+    "gee_ar1": dict(estimator="gee", gee_corstr="ar1", random="none"),
+    "gee_ind": dict(estimator="gee", gee_corstr="independence", random="none"),
 }
 
 
@@ -239,6 +241,9 @@ def _validate_family(ds: Dataset, s: MixedSpec) -> None:
     if s.estimator == "gee":
         if s.family not in ("gaussian", "binomial"):
             raise MixedInputError("GEE is available for continuous and binary outcomes.")
+        if s.random != "none" or s.residual != "independent":   # W0-D05: never record a structure geepack ignores
+            raise MixedInputError("GEE has no random effects and no residual-correlation structure (it is a "
+                                  "population-average model); choose its working correlation instead.")
         if s.gee_corstr not in GEE_CORSTR:
             raise MixedInputError("Invalid working correlation.")
         if s.gee_corstr in ("ar1", "unstructured") and not s.time:

@@ -97,3 +97,64 @@ def test_w0_d04_underflowed_p_is_displayed_not_blank(qtbot):
     assert rows[0] == ["term", "estimate", "p"]
     assert rows[1] == ["(Intercept)", "20.078", "< 1e-300"]
     assert rows[2] == ["Time", "0.978", "4.03e-105"]
+
+
+# W0-D05: a GEE specification could carry a random-effects / residual structure that GEE does not have: the Mixed page
+# read its DISABLED random / residual widgets (mixed-model defaults: random intercept) into a GEE spec, and AMD GEE
+# candidates were built on MixedSpec's default random = "intercept". geepack ignored them, but the result recorded
+# model_spec random = "ri" / residual = "ar1" and claimed "fitted model = requested specification".
+def _gee_ds(tmp_path):
+    df = _gee_data()
+    p = tmp_path / "gee.csv"
+    df.to_csv(p, index=False)
+    ds = import_file(p)
+    ds.set_variable_field("id", "role", "id")
+    for v in ("t", "x", "y"):
+        ds.set_variable_field(v, "measure", "continuous")
+    return ds
+
+
+@pytest.mark.parametrize("extra", [dict(random="intercept"), dict(random="slope"), dict(residual="ar1"),
+                                   dict(random="intercept", residual="car1")])
+def test_w0_d05_gee_with_random_or_residual_structure_is_refused(tmp_path, extra):
+    ds = _gee_ds(tmp_path)
+    kw = dict(outcome="y", id="id", time="t", predictors=["x"], interactions="none", terms=[["t"], ["x"]],
+              time_type="continuous", random="none", residual="independent", estimator="gee", gee_corstr="independence")
+    kw.update(extra)
+    with pytest.raises(MX.MixedInputError, match="GEE has no random effects"):
+        MX.validate(ds, MX.MixedSpec(**kw))
+    kw.update(random="none", residual="independent")
+    MX.validate(ds, MX.MixedSpec(**kw))                       # the GEE itself stays valid
+
+
+def test_w0_d05_amd_gee_structures_have_no_random_part():
+    for key, extra in MX.STRUCTURE_SPECS.items():
+        if extra and extra.get("estimator") == "gee":
+            s = MX.MixedSpec(outcome="y", id="id", **extra)
+            assert (s.random, s.residual) == ("none", "independent"), key
+
+
+def test_w0_d05_mixed_page_gee_spec_ignores_disabled_widgets(qtbot, tmp_path, monkeypatch):
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import QSettings
+
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import MainWindow
+    from statexplore.gui.state import AppState
+
+    QSettings.setDefaultFormat(QSettings.IniFormat)
+    QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(tmp_path / "settings"))
+    w = MainWindow(AppState())
+    try:
+        w.state.set_project(Project(_gee_ds(tmp_path)))
+        page = w.pages["Mixed & Longitudinal Models"]
+        page.random.setCurrentIndex(page.random.findData("intercept"))
+        page.residual.setCurrentIndex(page.residual.findData("ar1"))
+        page.estimator.setCurrentIndex(page.estimator.findData("gee"))
+        assert not page.random.isEnabled() and not page.residual.isEnabled()
+        s = page._spec()
+        assert (s.estimator, s.random, s.residual) == ("gee", "none", "independent")
+    finally:
+        w.state.dirty = False
+        w.close()

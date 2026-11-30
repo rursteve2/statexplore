@@ -504,8 +504,11 @@ class MixedPage(QWidget):
             time_type=self.time_type.currentData(), cluster=cl,
             id_policy=self.id_policy.currentData() or "global",
             predictors=self.pred_sel.selected(),
-            interactions="none", random=self.random.currentData(),
-            residual=self.residual.currentData(), method=self.method.currentText(), n_trajectories=self.ntraj.value(),
+            interactions="none",
+            # GEE: the random / residual controls are disabled and do not apply (W0-D05)
+            random="none" if self.estimator.currentData() == "gee" else self.random.currentData(),
+            residual="independent" if self.estimator.currentData() == "gee" else self.residual.currentData(),
+            method=self.method.currentText(), n_trajectories=self.ntraj.value(),
             treatments=treat,
             family=self.family.currentData(), estimator=self.estimator.currentData(),
             inference=self.inference.currentData(), event=self.event_combo.currentData(),
