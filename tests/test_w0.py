@@ -56,3 +56,24 @@ def test_w0_d02_gee_coefficient_p_is_upper_tail_not_one_minus(tmp_path, r_sessio
     small = [r for r in rows.values() if 0 < stats.chi2.sf(r["Wald_chi2"], 1) < 1e-20]
     assert small, "fixture must contain a coefficient with p < 1e-20"
     assert all(r["p"] > 0 for r in small)
+
+
+# W0-D03: the result view (screen / PDF) and the Word export treated every column ending in "_p" as a p-value, so the
+# log10 tail columns (log10_p, log_p: negative numbers) were rendered by fmt_p as "< 1e-300" — e.g. ATA-006 'Time'
+# log10 p = -104.39 (p = 4.03e-105) and 'Stress' -19.07 were displayed as "< 1e-300".
+def test_w0_d03_log_tail_columns_are_not_p_values():
+    from statexplore.core.schema import Table
+    from statexplore.gui.result_view import fmt_cell, is_p_column, table_html
+
+    for name in ("log10_p", "log_p", "log_p_adj", "LOG10_P"):
+        assert not is_p_column(name), name
+    for name in ("p", "p.value", "Pr(>F)", "p_adj", "shapiro_p", "mauchly_p"):
+        assert is_p_column(name), name
+    t = Table(name="Fixed-effect term tests", columns=["term", "F", "p", "log10_p"],
+              rows=[["Time", 587.124, 4.025575968631894e-105, -104.3951719731587],
+                    ["Stress", 86.055, 8.407877949404475e-20, -19.075313601247757]])
+    html = table_html(t)
+    assert "-104.395" in html and "-19.075" in html
+    assert "4.03e-105" in html and "8.41e-20" in html
+    assert "1e-300" not in html
+    assert fmt_cell(-19.075313601247757, is_p_column("log10_p")) == "-19.075"

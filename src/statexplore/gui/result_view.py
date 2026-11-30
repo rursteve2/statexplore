@@ -22,6 +22,8 @@ _STATUS_COLOR = {Status.OK: "#2e7d32", Status.WARNING: "#8d6e00", Status.FAILED:
 
 def is_p_column(name: str) -> bool:
     n = name.lower()
+    if n.startswith("log"):   # log10_p / log_p hold log tails (negative numbers), not probabilities (W0-D03)
+        return False
     return n in ("p", "p.value", "pr(>f)") or n.startswith("p_") or n.endswith("_p")
 
 
