@@ -947,7 +947,8 @@ def _build_generalized(ds: Dataset, s: MixedSpec, plot_paths: list[str], helpers
             "sx_co <- as.data.frame(summary(sx_fit)$coefficients)",
             "sx_b <- sx_co$Estimate; sx_se <- sx_co[[\"Std.err\"]]",
             "sx_fx <- data.frame(term = rownames(sx_co), estimate = sx_b, robust_se = sx_se, Wald_chi2 = sx_co$Wald,",
-            "  p = sx_co[[\"Pr(>|W|)\"]], ci_low = sx_b - sx_z * sx_se, ci_high = sx_b + sx_z * sx_se)",
+            "  # upper tail from the Wald statistic: geepack's Pr(>|W|) is 1 - pchisq(), exactly 0 below ~1e-16 (W0-D02)",
+            "  p = stats::pchisq(sx_co$Wald, 1, lower.tail = FALSE), ci_low = sx_b - sx_z * sx_se, ci_high = sx_b + sx_z * sx_se)",
         ]
         if s.family == "binomial":
             L += ["sx_fx$odds_ratio <- exp(sx_fx$estimate); sx_fx$or_ci_low <- exp(sx_fx$ci_low); sx_fx$or_ci_high <- exp(sx_fx$ci_high)"]
