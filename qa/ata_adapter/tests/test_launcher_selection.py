@@ -52,6 +52,13 @@ class Check(unittest.TestCase):
         self.assertEqual(j['expected_name'], 'statexplore-1.4.0-alpha.2-source.zip')
         self.assertEqual(j['expected_sha256'], self.pins['source'])
 
+    def test_expected_name_with_wrong_bytes_is_rejected(self):
+        # acceptance is by SHA-256 only: the exact expected file name with other bytes is refused (FABLE-W0-G01-01)
+        decoy = self.td / 'statexplore-1.4.0-alpha.2-source.zip'; decoy.write_bytes(b'not the accepted archive')
+        rc, j = run(ac.check, 'source', str(decoy))
+        self.assertEqual((rc, j['ok']), (1, False))
+        self.assertIn('does not match', j['message'])
+
     def test_known_wrong_archive_is_named(self):
         qa = 'b9ea5216bb65cbc330192432af475b8581f624a02a289a402ca16a2130121acd'
         with mock.patch('controller.adapter.sha', lambda p: qa):
@@ -87,12 +94,24 @@ class Check(unittest.TestCase):
 
 
 class Find(unittest.TestCase):
-    def test_inaccessible_folder_is_skipped_not_fatal(self):
-        with mock.patch.object(Path, 'glob', side_effect=PermissionError(13, 'denied')):
-            rc, j = run(ac.find, 'C:/nowhere')
-        self.assertEqual(rc, 0)
-        self.assertEqual(j['found'], {})
-        self.assertEqual(j['skipped'][0]['error'], 'PermissionError')
+    @unittest.skipUnless(os.name == 'nt', 'Windows ACL')
+    def test_really_inaccessible_folder_is_reported_not_fatal(self):
+        # a REAL folder whose listing is denied to the current user (icacls), not a mock (FABLE-W0-G01-02)
+        td = Path(tempfile.mkdtemp()); locked = td / 'locked'; locked.mkdir()
+        user = os.environ['USERNAME']
+        try:
+            subprocess.run(['icacls', str(locked), '/deny', f'{user}:(RD)'], check=True, capture_output=True)
+            rc, j = run(ac.find, str(locked))
+            self.assertEqual((rc, j['found']), (0, {}))
+            self.assertEqual(j['skipped'], [{'path': str(locked), 'error': 'PermissionError'}])
+        finally:
+            subprocess.run(['icacls', str(locked), '/remove:d', user], capture_output=True)
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_missing_folder_is_reported(self):
+        rc, j = run(ac.find, str(Path(tempfile.gettempdir()) / 'ata-no-such-folder-0f69'))
+        self.assertEqual((rc, j['found']), (0, {}))
+        self.assertEqual(j['skipped'][0]['error'], 'FileNotFoundError')
 
     def test_unreadable_file_is_skipped(self):
         td = Path(tempfile.mkdtemp())
@@ -152,6 +171,27 @@ class LauncherRetry(unittest.TestCase):
     def test_five_wrong_picks_block(self):
         out = self.ps([QASRC] * 5)
         self.assertIn('THROWN=BLOCKED: no matching accepted source selected after 5 attempts', out)
+
+    def test_expected_name_wrong_bytes_then_right(self):
+        td = Path(tempfile.mkdtemp())
+        try:
+            decoy = td / 'statexplore-1.4.0-alpha.2-source.zip'; decoy.write_bytes(b'decoy')
+            out = self.ps([str(decoy), SRC])
+            self.assertIn('does not match the pinned archive', out)
+            self.assertIn('RESULT=' + SRC, out)
+        finally:
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_unreadable_selection_is_explained(self):
+        td = Path(tempfile.mkdtemp()); f = td / 'locked.zip'; f.write_bytes(b'x' * 10); user = os.environ['USERNAME']
+        try:
+            subprocess.run(['icacls', str(f), '/deny', f'{user}:(R)'], check=True, capture_output=True)
+            out = self.ps([str(f), SRC])
+            self.assertIn('cannot be read (PermissionError)', out)
+            self.assertIn('RESULT=' + SRC, out)
+        finally:
+            subprocess.run(['icacls', str(f), '/remove:d', user], capture_output=True)
+            shutil.rmtree(td, ignore_errors=True)
 
     def test_inaccessible_selection_is_explained(self):
         out = self.ps([r'C:\definitely\not\here.zip', SRC])

@@ -7,7 +7,7 @@
 
 Same reviewed controller code as the source tree; no application or worker code is bundled in this runtime.
 """
-import json, sys
+import json, os, sys
 from pathlib import Path
 
 
@@ -40,8 +40,9 @@ def find(folder):
     from controller.adapter import sha
     want = {v: k for k, v in pins().items()}
     found, skipped = {}, []
-    try:
-        entries = sorted(Path(folder).glob('*.zip'))
+    try:  # os.scandir raises on an unreadable folder (pathlib's glob silently yields nothing on Python 3.11)
+        with os.scandir(folder) as it:
+            entries = sorted(Path(e.path) for e in it if e.name.lower().endswith('.zip'))
     except OSError as e:
         entries = []
         skipped.append({'path': str(folder), 'error': type(e).__name__})
