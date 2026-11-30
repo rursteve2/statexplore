@@ -1540,7 +1540,7 @@ def comparison_pairs(base: MixedSpec, which: str, variants: list[tuple[str, Mixe
     out = []
     if base.estimator == "gee":
         if which == "time":   # mean structures: robust Wald test of the quadratic term (linear nested in quadratic)
-            out.append({"a": 0, "b": 1, "kind": "wald", "null": "quadratic time coefficient = 0",
+            out.append({"a": 0, "b": 1, "kind": "wald", "null": "added time-form coefficient(s) = 0",
                         "reference": "robust (sandwich) Wald chi-square", "needs_interior": False})
         return out
     if which == "time":
@@ -1633,11 +1633,16 @@ def compare_specs(session: RSession, ds: Dataset, base: MixedSpec, which: str) -
             # W0-D06: robust Wald of the added coefficients from the larger fit's sandwich covariance, upper tail.
             # (geepack's anova() re-evaluated the stored call - `waves = sx_tidx` not found, always withheld - and its
             # p is 1 - pchisq().) The smaller model's columns must be a subset of the larger model's.
-            L += ["  sx_w <- tryCatch({ sx_bB <- stats::coef(sx_B$fit); sx_nA <- names(stats::coef(sx_A$fit))",
-                  "    sx_ex <- setdiff(names(sx_bB), sx_nA)",
-                  "    if (!length(sx_ex) || !all(sx_nA %in% names(sx_bB))) stop(\"the smaller mean model is not a column subset of the larger one\")",
-                  "    sx_V <- as.matrix(sx_B$fit$geese$vbeta); dimnames(sx_V) <- list(names(sx_bB), names(sx_bB))",
-                  "    sx_b <- sx_bB[sx_ex]; list(W = as.numeric(crossprod(sx_b, solve(sx_V[sx_ex, sx_ex, drop = FALSE], sx_b))), df = length(sx_ex)) },",
+            # Nesting is decided on the model matrices, not on coefficient names (FABLE-W0-02-03-R2-02: the preset
+            # quadratic is poly(sx_time, 2, raw = TRUE), whose first column IS sx_time under another name).
+            L += ["  sx_w <- tryCatch({ sx_bB <- stats::coef(sx_B$fit); sx_XA <- stats::model.matrix(sx_A$fit); sx_XB <- stats::model.matrix(sx_B$fit)",
+                  "    if (nrow(sx_XA) != nrow(sx_XB)) stop(\"the two fits used different rows\")",
+                  "    sx_map <- vapply(seq_len(ncol(sx_XA)), function(j) { m <- which(vapply(seq_len(ncol(sx_XB)), function(k)",
+                  "      isTRUE(all.equal(unname(sx_XA[, j]), unname(sx_XB[, k]), tolerance = 1e-12)), logical(1))); if (length(m) == 1) m else NA_integer_ }, integer(1))",
+                  "    sx_ex <- setdiff(seq_len(ncol(sx_XB)), sx_map)",
+                  "    if (anyNA(sx_map) || !length(sx_ex)) stop(\"the smaller mean model is not nested in the larger one column by column\")",
+                  "    sx_V <- as.matrix(sx_B$fit$geese$vbeta)",
+                  "    sx_b <- unname(sx_bB)[sx_ex]; list(W = as.numeric(crossprod(sx_b, solve(sx_V[sx_ex, sx_ex, drop = FALSE], sx_b))), df = length(sx_ex)) },",
                   "    error = function(e) conditionMessage(e))",
                   "  sx_t <- if (is.character(sx_w)) list(LR_raw = NA_real_, LR = NA_real_, df = NA_real_, p = NA_real_,",
                   "    status = \"withheld\", reason = paste(\"the robust Wald comparison could not be computed:\", sx_w)) else",
@@ -1787,7 +1792,7 @@ def _comparison_note(base: MixedSpec, which: str) -> str:
 
 def _tests_note(base: MixedSpec, which: str) -> str:
     if base.estimator == "gee":
-        return ("Robust (sandwich) Wald test of the mean-structure difference (geepack anova). Working correlations are "
+        return ("Robust (sandwich) Wald test of the added mean-structure coefficients (upper tail). Working correlations are "
                 "compared by QIC only: GEE has no likelihood-ratio test.")
     return ("Nested pairs on identical rows. The reference distribution follows the tested null: a variance tested at 0 "
             "lies on the boundary (50:50 chi-square mixture); a covariance or a signed AR(1) phi is interior (chi-square); "

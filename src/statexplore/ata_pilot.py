@@ -100,7 +100,7 @@ def run_case(case,path,out,rscript,rlib):
         if res.status.value not in ('ok','warning'): raise RuntimeError('production analysis status '+res.status.value)
         # Read-only capture AFTER production result serialization. No statistical refit and no expected values.
         frame='sx_dd[sx_keep, , drop=FALSE]' if case=='ATA-007' else 'sx_d'
-        idvars=['ParticipantID','Time'] if case in ('ATA-006','ATA-008') else ['id'] if case=='ATA-007' else ['ID']
+        idvars=['ParticipantID','Time'] if case in ('ATA-006','ATA-008','ATA-R01') else ['id'] if case=='ATA-007' else ['ID']
         pairs=', '.join(f'{name}=as.character(sx_raw[ata_ix, "{aliases[name]}"])' for name in idvars)
         extras=''
         if case=='ATA-001': extras=f', group=as.character(ata_d[["{aliases["Group"]}"]])'

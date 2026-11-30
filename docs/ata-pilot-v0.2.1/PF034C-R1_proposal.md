@@ -19,7 +19,7 @@ No new statistical capability is requested or implemented.
 | Cluster / order | ParticipantID; sorted ParticipantID, Time | `id = sx_id`, rows ordered by `sx_id, sx_tnum` |
 | Working correlation | independence | independence (`corstr`) |
 | Waves | `Time + 1` | `sx_tidx` = rank of the observed time values; Time ∈ {0,…,4} ⇒ identical to `Time + 1` |
-| Scale | **fixed** (`scale.fix = TRUE`, φ = 1) | **estimated** (`scale.fix = FALSE`, application default; not user-selectable) |
+| Scale | `scale.fix = TRUE` holding the initialised Pearson scale (see erratum: not φ = 1) | **estimated** (`scale.fix = FALSE`, application default; not user-selectable) |
 | Control | epsilon 1e-9, maxit 100 | geepack default epsilon 1e-4, maxit 25 |
 
 The scale setting changes the naive covariance, QIC/CIC and the displayed scale, so the fixed-scale keys are a

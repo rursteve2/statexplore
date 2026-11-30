@@ -770,7 +770,11 @@ def educational_script(ds: Dataset, s: SearchSettings, family: str, c: Candidate
         L += ["library(geepack)", f"d <- d[order(d${pid}, d${tm}), ]    # rows grouped by participant, in time order"]
         fam = "binomial()" if s.family == "binomial" else "gaussian()"
         fit = lambda f: f"geeglm({f}, id = {pid}, corstr = \"{cs}\", family = {fam}, data = d)"  # noqa: E731
-        cmp = "anova(full, reduced)                 # robust (sandwich) Wald test; GEE has no likelihood"
+        # robust Wald of the dropped coefficients, upper tail (geepack's anova() computes p as 1 - pchisq: 0 below 1e-16)
+        cmp = ("b <- coef(full)[setdiff(names(coef(full)), names(coef(reduced)))]   # GEE has no likelihood\n"
+               "V <- full$geese$vbeta; dimnames(V) <- list(names(coef(full)), names(coef(full)))\n"
+               "W <- drop(t(b) %*% solve(V[names(b), names(b)], b))\n"
+               "pchisq(W, length(b), lower.tail = FALSE)  # robust (sandwich) Wald test")
     if fit is None:
         return (EDU_NOTE + f"# No educational version is available for this engine ({family}, {st}); use the complete "
                 "reproducible script.\n")

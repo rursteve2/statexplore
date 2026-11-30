@@ -103,6 +103,8 @@ def evaluate_refusal(c,d,worker_sha=None,module_root=None):
     no result, no session folder, no artifacts, no capture."""
     st=load(d/'raw/worker_status.json');env=load(d/'raw/environment.json');cfg=load(d/'raw/configuration.json')
     require(cfg['case']==c and cfg['dataset_sha256']==sha(d/'input.csv'),'fixture identity mismatch')
+    sp=cfg.get('spec') or {}   # FABLE-R2-03: the request really is the declared unsupported one (GEE + random intercept)
+    require(cfg['kind']=='mixed' and sp.get('estimator')=='gee' and sp.get('random')=='intercept' and sp.get('outcome')=='Outcome' and sp.get('id')=='ParticipantID','refusal case configuration is not the declared request')
     require(env['app_version']=='1.4.0-alpha.2','application version mismatch')
     require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256']==worker_sha),'worker mode/executable mismatch')
     if module_root is not None:require(env['source_module'].replace('\\','/').casefold().startswith(module_root.replace('\\','/').rstrip('/').casefold()+'/'),'application module not loaded from the pinned source / verified QA tree')
@@ -165,10 +167,10 @@ def evaluate_gui(c,d,refs,worker_sha=None,module_root=None):
 def mode_of(a):
     return 'FROZEN_QA_PILOT_UNACCEPTED_HOST' if a.worker_exe else ('SOURCE_CANDIDATE_UNACCEPTED' if a.candidate_src else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE')
 
-def tree_digest(src):
-    # SHA-256 over (relative path, file SHA-256) of every .py / .R file of the candidate source tree
+def tree_digest(src,suffixes=('.py','.R')):
+    # SHA-256 over (relative path, file SHA-256) of every file with these suffixes (default: .py / .R of a source tree)
     h=hashlib.sha256()
-    for f in sorted(p for p in Path(src).rglob('*') if p.is_file() and p.suffix in ('.py','.R') and '__pycache__' not in p.parts):
+    for f in sorted(p for p in Path(src).rglob('*') if p.is_file() and p.suffix in suffixes and '__pycache__' not in p.parts):
         h.update(f.relative_to(src).as_posix().encode()+b'\0'+sha(f).encode()+b'\n')
     return h.hexdigest()
 
@@ -211,7 +213,7 @@ def run(a):
         require(z.read(LOCK_MEMBER)==(ROOT/'reference/Accepted_R_Package_Lock.json').read_bytes(),'controller R package lock differs from the accepted portable')
     out=a.out.resolve()/('ATA_Pilot_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]);out.mkdir(parents=True)
     cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');refs=contract.load_references(a.fixtures)
-    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':'25 frozen anchors + ATA-CONTRACT-1 mandatory checks; PF034C-R1 scored but not adopted (ATA-008 BLOCKED); A1 only, not A2/A3/A4'})
+    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_tree_sha256':tree_digest(ROOT/'controller')+'/'+tree_digest(ROOT/'reference',('.py','.R','.csv','.json')),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':'25 frozen anchors + ATA-CONTRACT-1 mandatory checks; PF034C-R1 scored but not adopted (ATA-008 BLOCKED); A1 only, not A2/A3/A4'})
     summaries=[];checks=[]
     # Keep source tree outside returned evidence. Worker gets only fixture, case and runtime paths, never reference records.
     import tempfile

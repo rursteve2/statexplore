@@ -164,7 +164,8 @@ def test_w0_d05_mixed_page_gee_spec_ignores_disabled_widgets(qtbot, tmp_path, mo
 # re-evaluates the stored call and could never find `waves = sx_tidx` (so the comparison was always "withheld") and (b)
 # computes p as 1 - pchisq(). The robust Wald test of the quadratic term is computed directly from the larger fit.
 @pytest.mark.r
-def test_w0_d06_gee_time_form_wald_is_computed_upper_tail(tmp_path, r_session):
+@pytest.mark.parametrize("terms", [[["t"]], None])      # explicit terms and the GUI preset (poly(time, 2, raw = TRUE))
+def test_w0_d06_gee_time_form_wald_is_computed_upper_tail(tmp_path, r_session, terms):
     rng = np.random.default_rng(11)
     n, k = 120, 5
     idx = np.repeat(np.arange(1, n + 1), k)
@@ -177,7 +178,7 @@ def test_w0_d06_gee_time_form_wald_is_computed_upper_tail(tmp_path, r_session):
     ds.set_variable_field("id", "role", "id")
     for v in ("t", "y"):
         ds.set_variable_field(v, "measure", "continuous")
-    base = MX.MixedSpec(outcome="y", id="id", time="t", predictors=[], interactions="none", terms=[["t"]],
+    base = MX.MixedSpec(outcome="y", id="id", time="t", predictors=[], interactions="none", terms=terms,
                         time_type="continuous", random="none", residual="independent", estimator="gee",
                         gee_corstr="independence")
     res, _ = MX.compare_specs(r_session, ds, base, "time")
