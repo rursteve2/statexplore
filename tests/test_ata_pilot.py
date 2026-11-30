@@ -121,8 +121,11 @@ def test_gui_seam_fixed_options_and_usage_errors(monkeypatch):
     assert ata_gui.main([]) == 2
 
 
-def test_gui_seam_refuses_existing_output_and_noncanonical_input(tmp_path):
+def test_gui_seam_refuses_existing_output_and_noncanonical_input(tmp_path, monkeypatch):
+    import os
     from statexplore import ata_gui
+    for k in ("STATEXPLORE_RSCRIPT", "STATEXPLORE_R_LIB", "QT_QPA_PLATFORM"):   # never leak into later tests
+        monkeypatch.setenv(k, os.environ.get(k, "")) if k in os.environ else monkeypatch.delenv(k, raising=False)
     (tmp_path / "out").mkdir()
     assert ata_gui.main(["--case", "ATA-001", "--dataset", str(tmp_path / "d.csv"), "--out", str(tmp_path / "out"),
                          "--rscript", "z", "--rlib", "w"]) == 3
@@ -132,3 +135,4 @@ def test_gui_seam_refuses_existing_output_and_noncanonical_input(tmp_path):
                          "--rscript", "z", "--rlib", "w", "--offscreen"]) == 1
     status = json.loads((tmp_path / "new" / "gui_status.json").read_text(encoding="utf-8"))
     assert status["status"] == "ERROR" and "fixture hash mismatch" in status["message"]
+    assert os.environ.get("STATEXPLORE_R_LIB") != str(Path("w").resolve())   # refused before the environment changed

@@ -63,6 +63,7 @@ def set_combo(combo, value, what):
 
 
 def run_case(case, path, out, rscript, rlib, offscreen):
+    ds, kind, roles, opts, spec = setup(case, path)       # pinned input checked BEFORE the environment is touched
     if offscreen:
         os.environ['QT_QPA_PLATFORM'] = 'offscreen'
     os.environ['STATEXPLORE_RSCRIPT'] = str(rscript)
@@ -75,7 +76,6 @@ def run_case(case, path, out, rscript, rlib, offscreen):
     from statexplore.core.project import Project
     from statexplore.gui.main_window import SECTIONS, MainWindow
     from statexplore.gui.state import AppState
-    ds, kind, roles, opts, spec = setup(case, path)
     w = MainWindow(AppState())
     w.resize(1400, 950)
     w.show()
