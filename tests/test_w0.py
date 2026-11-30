@@ -245,8 +245,13 @@ def _dz_oracle(post, pre, conf):
             return -hi, -lo
         w = 8 * np.sqrt(1 + tt * tt / (2 * (n - 1))) + 1
         # P(T <= t; nc) = P(T >= -t; -nc): Boost returns NaN for t > 0 with a negative noncentrality
-        F = lambda nc: stats.nct.cdf(tt, n - 1, nc) if nc >= 0 else stats.nct.sf(-tt, n - 1, -nc)
-        g = lambda p: optimize.brentq(lambda nc: F(nc) - p, max(tt - w, -50), tt + w, xtol=1e-14)
+        def F(nc):
+            v = stats.nct.cdf(tt, n - 1, nc)
+            return v if v == v else stats.nct.sf(-tt, n - 1, -nc)
+        def g(p):
+            r = optimize.brentq(lambda nc: F(nc) - p, -60 if tt < 50 else tt - w, tt + w, xtol=1e-14, maxiter=500)
+            assert abs(F(r) - p) < 1e-11, (tt, p, r, F(r))          # the oracle's own root must solve the equation
+            return r
         return g(1 - (1 - conf) / 2), g((1 - conf) / 2)
     lo, hi = ci(t)
     return d.mean() / d.std(ddof=1), lo / np.sqrt(n), hi / np.sqrt(n), n
@@ -414,3 +419,22 @@ def test_w0_dec04_unsupported_replicate_types_refused_before_r(tmp_path, rep_typ
         S.check_design(ds, d)
     ok = S.SurveyDesign(weight="weight", replicate_weights=[f"rw{k}" for k in range(4)], replicate_type="bootstrap")
     S.check_design(ds, ok)                                           # supported types are unaffected
+
+
+
+# W0 DEC-10 / DEC-11 (Fable): the first exact inversion failed outright (integrate "probably divergent") or returned a
+# silently wrong lower limit at small df / huge t. Data constructed to hit those exact t statistics.
+@pytest.mark.r
+@pytest.mark.parametrize("n,t_target,conf", [(4, 8.5, 0.95), (3, 24.0, 0.90), (5, 1000.0, 0.95), (3, 100.0, 0.999),
+                                             (3, -24.0, 0.90), (4, 5.0, 0.5)])
+def test_w0_dec10_11_extreme_small_samples(tmp_path, r_session, n, t_target, conf):
+    z = np.linspace(-1, 1, n)
+    z = z / z.std(ddof=1)                                      # sd(z) = 1 exactly, mean 0
+    m = t_target / np.sqrt(n)                                  # t = mean / (1 / sqrt(n))
+    pre = 10.0 + np.arange(n, dtype=float) ** 2           # varying (a constant column is refused); differences unchanged
+    res = _paired_run(tmp_path, r_session, pd.DataFrame({"post": pre + m + z, "pre": pre}), conf=conf)
+    assert res.status.value == "ok", res.messages
+    row, _ = _effect_row(res)
+    d, lo, hi, _ = _dz_oracle(pre + m + z, pre, conf)
+    tol = lambda e: 2e-9 + 2e-6 * abs(e)
+    assert abs(row["ci_low"] - lo) <= tol(lo) and abs(row["ci_high"] - hi) <= tol(hi), (row, lo, hi)
