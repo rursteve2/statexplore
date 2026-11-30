@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from controller.adapter import evaluate, readcsv, IDS  # noqa: E402
-from controller import review  # noqa: E402
+from controller import review, contract  # noqa: E402
 
 EVID = os.environ.get('ATA_EVIDENCE_ZIP')
 FIXT = os.environ.get('ATA_FIXTURES_ZIP')
@@ -28,9 +28,22 @@ ROSTERS = readcsv(ROOT / 'reference/Pilot_Expected_Input_Rosters.csv')
 need_evidence = unittest.skipUnless(EVID and FIXT, 'ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set')
 
 
+_REFS = []
+
+
+def refs():
+    if not _REFS:
+        _REFS.append(contract.load_references(FIXT))
+    return _REFS[0]
+
+
 def ev(case_dir, c, worker_sha=None):
     return evaluate(c, case_dir, CASES[c], [r for r in ROSTERS if r['case_id'] == c],
-                    [k for k in KEYS if k['case_id'] == c], worker_sha)
+                    [k for k in KEYS if k['case_id'] == c], refs(), worker_sha)
+
+
+def verdicts(case_dir):
+    return {x['check_id']: x for x in json.loads((case_dir / 'contract_checks.json').read_text(encoding='utf-8'))}
 
 
 def jedit(path, fn):
@@ -93,7 +106,7 @@ class EvidenceControls(unittest.TestCase):
             s, _ = ev(self.case(c), c)
         except (ValueError, KeyError, TypeError, StopIteration) as e:
             return str(e)
-        self.assertIn(s['status'], ('FAIL', 'REVIEW', 'BLOCKED'), s)
+        self.assertIn(s['status'], ('FAIL', 'REVIEW', 'BLOCKED', 'INCOMPLETE'), s)
         return s['status']
 
     def audit_rejects(self, archive, reason):
@@ -256,10 +269,62 @@ class EvidenceControls(unittest.TestCase):
         self.assertIn('convergence', self.rejected('ATA-005'))
 
     def test_nc15_missing_displayed_metric(self):
+        # the native fit still has the scale; the stored result lacks it: MISSING (coverage gap), never substituted
         def drop(r):
             t = table(r, 'Model fit'); i = t['columns'].index('scale'); t['columns'].pop(i); [x.pop(i) for x in t['rows']]
         jedit(self.case('ATA-008') / 'raw/result.json', drop)
-        self.assertIn('missing column Model fit.scale', self.rejected('ATA-008'))
+        self.assertEqual(self.rejected('ATA-008'), 'INCOMPLETE')
+        self.assertEqual(verdicts(self.case('ATA-008'))['fit.scale']['verdict'], 'MISSING')
+
+    def test_nc15_missing_native_covariance(self):
+        jedit(self.case('ATA-005') / 'raw/capture.json', lambda d: d['native'].pop('vcov'))
+        self.assertEqual(self.rejected('ATA-005'), 'INCOMPLETE')
+        self.assertEqual(sum(v['verdict'] == 'MISSING' for v in verdicts(self.case('ATA-005')).values()), 9)
+
+    # --- ATA-CONTRACT-1.1 controls (W0.02 / W0.04)
+    def test_nc02_cancellation_zero_vs_genuine_underflow(self):
+        # 3.29e-92 shown as 0 (the W0-D02 defect): FAIL; the intercept's 0 (true log10 p = -2968) is a genuine underflow
+        jedit(self.case('ATA-008') / 'raw/result.json', lambda r: set_cell(r, 'Coefficients (population-average)', 'p', 0.0, row=1))
+        self.assertEqual(self.rejected('ATA-008'), 'FAIL')
+        v = verdicts(self.case('ATA-008'))
+        self.assertEqual(v['coef.Time.log10_p']['verdict'], 'FAIL')
+        self.assertEqual(v['coef.(Intercept).log10_p']['verdict'], 'UNDERFLOW_CONSISTENT')
+
+    def test_nc02_tiny_nonzero_p_where_reference_underflows(self):
+        jedit(self.case('ATA-006') / 'raw/result.json', lambda r: set_cell(r, 'Fixed effects', 'p', 1e-300, row=0))
+        self.assertEqual(self.rejected('ATA-006'), 'FAIL')
+        self.assertEqual(verdicts(self.case('ATA-006'))['fx.(Intercept).log10_p']['verdict'], 'FAIL')
+
+    def test_nc05_swapped_contrast_labels(self):
+        def swap(r):
+            t = table(r, 'Pairwise comparisons: Group'); i = t['columns'].index('contrast')
+            t['rows'][0][i], t['rows'][2][i] = t['rows'][2][i], t['rows'][0][i]
+        jedit(self.case('ATA-003') / 'raw/result.json', swap)
+        self.assertEqual(self.rejected('ATA-003'), 'FAIL')
+        v = verdicts(self.case('ATA-003'))
+        self.assertEqual(v['order.pairs']['verdict'], 'FAIL')
+        self.assertEqual(v['pair.Control - Education.estimate']['verdict'], 'FAIL')
+
+    def test_nc05_prediction_grid_row_order(self):
+        def rev(r):
+            t = table(r, 'Predicted probabilities'); t['rows'].reverse()
+        jedit(self.case('ATA-005') / 'raw/result.json', rev)
+        self.assertEqual(self.rejected('ATA-005'), 'FAIL')
+
+    def test_decision_pending_is_never_a_pass(self):
+        s, _ = ev(self.case('ATA-002'), 'ATA-002')
+        self.assertEqual(s['status'], 'REVIEW')
+        self.assertEqual(len(s['decisions_pending']), 6)
+        self.assertEqual(s['contract']['pass'] + s['contract']['decision_pending'], s['contract']['checks'])
+
+    def test_unexpected_r_stderr_is_review(self):
+        jedit(self.case('ATA-001') / 'raw/r_log.json', lambda d: d.update(stderr_tail=['Warning message: something']))
+        self.assertEqual(self.rejected('ATA-001'), 'REVIEW')
+
+    def test_stderr_allowlist_is_per_case(self):
+        allowed = "Contrasts set to contr.sum for the following variables: v002"
+        jedit(self.case('ATA-001') / 'raw/r_log.json', lambda d: d.update(stderr_tail=[allowed]))
+        self.assertEqual(self.rejected('ATA-001'), 'REVIEW')
 
     def test_nc16_gee_never_passes_on_original_reference(self):
         s, checks = ev(self.case('ATA-008'), 'ATA-008')
@@ -269,10 +334,12 @@ class EvidenceControls(unittest.TestCase):
         jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(scale_fix=True))
         self.assertIn('default estimated-scale', self.rejected('ATA-008'))
 
-    def test_nc16_gee_scale_mismatch_is_review(self):
-        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(scale=d['native']['scale'] * 1437 / 1440))
+    def test_nc16_gee_scale_convention_mismatch_fails(self):
+        # N - p instead of N in the scale (another moment convention): the R1 scale check fails
+        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(scale=d['native']['scale'] * 1440 / 1437))
         s, _ = ev(self.case('ATA-008'), 'ATA-008')
-        self.assertEqual(s['status'], 'REVIEW')
+        self.assertEqual(s['status'], 'FAIL')
+        self.assertEqual(verdicts(self.case('ATA-008'))['r1.scale']['verdict'], 'FAIL')
 
     def test_nc18_unsafe_archive_entries(self):
         for name in ('../evil.txt', '/abs.txt', 'cases\\x.txt', 'C:/x.txt', 'cases/./x', 'cases/x. ', 'RUN_MANIFEST.json',
@@ -287,13 +354,18 @@ class EvidenceControls(unittest.TestCase):
 
     # --- Fable review findings (v0.2.1)
     def test_string_or_bool_typed_native_values_refused(self):
-        for mutate, reason in [(lambda d: d['native'].update(scale=str(d['native']['scale'])), 'non-numeric observed value ATA-008.scale'),
-                               (lambda d: d['native']['qic'].update(QIC=str(d['native']['qic']['QIC'])), 'non-numeric observed value ATA-008.QIC'),
-                               (lambda d: d['native'].update(coef=[str(x) for x in d['native']['coef']]), 'non-numeric observed value ATA-008.coef'),
-                               (lambda d: d['native'].update(error=False), 'GEE did not converge')]:
+        for mutate, check in [(lambda d: d['native'].update(scale=str(d['native']['scale'])), 'r1.scale'),
+                              (lambda d: d['native']['qic'].update(QIC=str(d['native']['qic']['QIC'])), 'r1.QIC'),
+                              (lambda d: d['native'].update(coef=[str(x) for x in d['native']['coef']]), 'r1.coef.Time'),
+                              (lambda d: d['native']['qic'].update(CIC=True), 'r1.CIC')]:
             self.reset()
             jedit(self.case('ATA-008') / 'raw/capture.json', mutate)
-            self.assertIn(reason, self.rejected('ATA-008'))
+            self.assertEqual(self.rejected('ATA-008'), 'FAIL')
+            v = verdicts(self.case('ATA-008'))[check]
+            self.assertEqual((v['verdict'], v['detail']), ('FAIL', 'observed value is not a finite JSON number'))
+        self.reset()
+        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].update(error=False))
+        self.assertIn('GEE did not converge', self.rejected('ATA-008'))
 
     def test_duplicate_json_keys_refused(self):
         p = self.case('ATA-001') / 'raw/worker_status.json'
@@ -316,9 +388,9 @@ class EvidenceControls(unittest.TestCase):
         s, _ = ev(self.case('ATA-001'), 'ATA-001')  # without a root: not checked
         with self.assertRaises(ValueError):
             evaluate('ATA-001', self.case('ATA-001'), CASES['ATA-001'], [r for r in ROSTERS if r['case_id'] == 'ATA-001'],
-                     [k for k in KEYS if k['case_id'] == 'ATA-001'], None, 'C:/elsewhere/src')
+                     [k for k in KEYS if k['case_id'] == 'ATA-001'], refs(), None, 'C:/elsewhere/src')
         s2, _ = evaluate('ATA-001', self.case('ATA-001'), CASES['ATA-001'], [r for r in ROSTERS if r['case_id'] == 'ATA-001'],
-                         [k for k in KEYS if k['case_id'] == 'ATA-001'], None, run['worker_module_root'])
+                         [k for k in KEYS if k['case_id'] == 'ATA-001'], refs(), None, run['worker_module_root'])
         self.assertEqual(s, s2)
 
     def test_review_flags_changed_blocked_detail(self):
@@ -346,7 +418,7 @@ class ArchitectureControls(unittest.TestCase):
         for k in KEYS:
             if len(k['expected']) >= 8:  # significant digits of every non-trivial frozen anchor
                 self.assertNotIn(k['expected'][:10], src)
-        for name in ('Pilot_Reference_Keys', 'Pilot_Expected_Input_Rosters', 'supplemental', 'expected_v011'):
+        for name in ('Pilot_Reference_Keys', 'Pilot_Expected_Input_Rosters', 'supplemental', 'expected_v011', 'ATA_SUP1', 'ATA_Contract', 'sup1', 'contracts'):
             self.assertNotIn(name, src)
 
     def test_nc19_worker_command_carries_no_reference_paths(self):

@@ -1,0 +1,574 @@
+case_id,key,class,abs_tol,rel_tol,reason
+ATA-001,welch.difference,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,welch.t,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,welch.df,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,welch.p,PROB,0.0,1e-09,"p-value of a closed-form statistic: relative (log-aware) tolerance, no absolute floor"
+ATA-001,welch.ci_low,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,welch.ci_high,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,desc.Control.n,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-001,desc.Control.mean,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,desc.Control.sd,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,desc.Control.shapiro_W,SHAPIRO,1e-09,1e-07,Shapiro-Wilk (Royston AS R94 approximation); legs agree <= 4.1e-9 rel
+ATA-001,desc.Control.shapiro_p,SHAPIRO,1e-09,1e-07,Shapiro-Wilk (Royston AS R94 approximation); legs agree <= 4.1e-9 rel
+ATA-001,desc.Simulation.n,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-001,desc.Simulation.mean,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,desc.Simulation.sd,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,desc.Simulation.shapiro_W,SHAPIRO,1e-09,1e-07,Shapiro-Wilk (Royston AS R94 approximation); legs agree <= 4.1e-9 rel
+ATA-001,desc.Simulation.shapiro_p,SHAPIRO,1e-09,1e-07,Shapiro-Wilk (Royston AS R94 approximation); legs agree <= 4.1e-9 rel
+ATA-001,effect.d.estimate,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,effect.d.ci_low,NCT_ES,1e-09,1e-07,effectsize noncentral-t interval inversion (iterative); legs agree <= 1.1e-8 rel
+ATA-001,effect.d.ci_high,NCT_ES,1e-09,1e-07,effectsize noncentral-t interval inversion (iterative); legs agree <= 1.1e-8 rel
+ATA-001,effect.g.estimate,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,effect.g.ci_low,NCT_ES,1e-09,1e-07,effectsize noncentral-t interval inversion (iterative); legs agree <= 1.1e-8 rel
+ATA-001,effect.g.ci_high,NCT_ES,1e-09,1e-07,effectsize noncentral-t interval inversion (iterative); legs agree <= 1.1e-8 rel
+ATA-001,levene.F,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-001,levene.df1,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-001,levene.df2,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-001,levene.p,PROB,0.0,1e-09,"p-value of a closed-form statistic: relative (log-aware) tolerance, no absolute floor"
+ATA-002,paired.n_pairs,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-002,paired.mean_difference,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-002,paired.sd_difference,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-002,paired.t,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-002,paired.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-002,paired.p,PROB,0.0,1e-09,"p-value of a closed-form statistic: relative (log-aware) tolerance, no absolute floor"
+ATA-002,paired.ci_low,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-002,paired.ci_high,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-002,effect.dz.estimate,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-002,effect.dz.ci_low.rm_z,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-002,effect.dz.ci_high.rm_z,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-002,effect.dz.ci_low.nct,NCT_ES,1e-09,1e-07,effectsize noncentral-t interval inversion (iterative); legs agree <= 1.1e-8 rel
+ATA-002,effect.dz.ci_high.nct,NCT_ES,1e-09,1e-07,effectsize noncentral-t interval inversion (iterative); legs agree <= 1.1e-8 rel
+ATA-002,shapiro.W,SHAPIRO,1e-09,1e-07,Shapiro-Wilk (Royston AS R94 approximation); legs agree <= 4.1e-9 rel
+ATA-002,shapiro.p,SHAPIRO,1e-09,1e-07,Shapiro-Wilk (Royston AS R94 approximation); legs agree <= 4.1e-9 rel
+ATA-003,anova.df1,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-003,anova.df2,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-003,anova.MSE,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,anova.F,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,anova.p,PROB,0.0,1e-09,"p-value of a closed-form statistic: relative (log-aware) tolerance, no absolute floor"
+ATA-003,anova.partial_eta2,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,anova.generalized_eta2,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Control.emmean,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Control.SE,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Control.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-003,emm.Control.lower.CL,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Control.upper.CL,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Education.emmean,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Education.SE,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Education.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-003,emm.Education.lower.CL,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Education.upper.CL,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Simulation.emmean,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Simulation.SE,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Simulation.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-003,emm.Simulation.lower.CL,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,emm.Simulation.upper.CL,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,pair.Control - Education.estimate,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,pair.Control - Education.SE,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,pair.Control - Education.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-003,pair.Control - Education.lower.CL,TUKEY_CL,1e-08,1e-08,studentized-range quantile by numerical integration (qtukey); legs agree <= 8.9e-10 abs
+ATA-003,pair.Control - Education.upper.CL,TUKEY_CL,1e-08,1e-08,studentized-range quantile by numerical integration (qtukey); legs agree <= 8.9e-10 abs
+ATA-003,pair.Control - Education.t.ratio,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,pair.Control - Education.p.value,TUKEY_P,1e-11,1e-06,studentized-range probability by numerical integration (ptukey); legs agree <= 8.8e-13 abs (3.4e-4 rel at p = 2.6e-9)
+ATA-003,pair.Control - Simulation.estimate,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,pair.Control - Simulation.SE,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,pair.Control - Simulation.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-003,pair.Control - Simulation.lower.CL,TUKEY_CL,1e-08,1e-08,studentized-range quantile by numerical integration (qtukey); legs agree <= 8.9e-10 abs
+ATA-003,pair.Control - Simulation.upper.CL,TUKEY_CL,1e-08,1e-08,studentized-range quantile by numerical integration (qtukey); legs agree <= 8.9e-10 abs
+ATA-003,pair.Control - Simulation.t.ratio,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,pair.Control - Simulation.p.value,TUKEY_P,1e-11,1e-06,studentized-range probability by numerical integration (ptukey); legs agree <= 8.8e-13 abs (3.4e-4 rel at p = 2.6e-9)
+ATA-003,pair.Education - Simulation.estimate,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,pair.Education - Simulation.SE,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,pair.Education - Simulation.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-003,pair.Education - Simulation.lower.CL,TUKEY_CL,1e-08,1e-08,studentized-range quantile by numerical integration (qtukey); legs agree <= 8.9e-10 abs
+ATA-003,pair.Education - Simulation.upper.CL,TUKEY_CL,1e-08,1e-08,studentized-range quantile by numerical integration (qtukey); legs agree <= 8.9e-10 abs
+ATA-003,pair.Education - Simulation.t.ratio,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,pair.Education - Simulation.p.value,TUKEY_P,1e-11,1e-06,studentized-range probability by numerical integration (ptukey); legs agree <= 8.8e-13 abs (3.4e-4 rel at p = 2.6e-9)
+ATA-003,levene.F,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-003,levene.df1,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-003,levene.df2,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-003,levene.p,PROB,0.0,1e-09,"p-value of a closed-form statistic: relative (log-aware) tolerance, no absolute floor"
+ATA-004,pearson.n,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-004,pearson.r,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-004,pearson.statistic,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-004,pearson.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-004,pearson.p,PROB,0.0,1e-09,"p-value of a closed-form statistic: relative (log-aware) tolerance, no absolute floor"
+ATA-004,pearson.ci_low,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-004,pearson.ci_high,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,coef.(Intercept).B,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.(Intercept).se,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.(Intercept).z,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.(Intercept).p,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.(Intercept).odds_ratio,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.(Intercept).or_ci_low,PROFILE,1e-06,5e-05,stats::confint.glm profile likelihood is grid + spline interpolated; legs agree <= 8.9e-6 rel
+ATA-005,coef.(Intercept).or_ci_high,PROFILE,1e-06,5e-05,stats::confint.glm profile likelihood is grid + spline interpolated; legs agree <= 8.9e-6 rel
+ATA-005,coef.Stress.B,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.Stress.se,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.Stress.z,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.Stress.p,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.Stress.odds_ratio,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.Stress.or_ci_low,PROFILE,1e-06,5e-05,stats::confint.glm profile likelihood is grid + spline interpolated; legs agree <= 8.9e-6 rel
+ATA-005,coef.Stress.or_ci_high,PROFILE,1e-06,5e-05,stats::confint.glm profile likelihood is grid + spline interpolated; legs agree <= 8.9e-6 rel
+ATA-005,coef.age10.B,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.age10.se,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.age10.z,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.age10.p,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.age10.odds_ratio,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,coef.age10.or_ci_low,PROFILE,1e-06,5e-05,stats::confint.glm profile likelihood is grid + spline interpolated; legs agree <= 8.9e-6 rel
+ATA-005,coef.age10.or_ci_high,PROFILE,1e-06,5e-05,stats::confint.glm profile likelihood is grid + spline interpolated; legs agree <= 8.9e-6 rel
+ATA-005,vcov.(Intercept).(Intercept),GLM_COV,2.5e-08,2e-06,"ATA-CONTRACT-1.1: native glm vcov at the application configuration (R defaults epsilon 1e-8, 4 IRLS iterations) deviates from the strict fit by <= 8.46e-9 abs / 9.1e-6 rel (oracle-side analysis logs/glm_convergence_analysis.txt); 3x margin"
+ATA-005,vcov.(Intercept).Stress,GLM_COV,2.5e-08,2e-06,"ATA-CONTRACT-1.1: native glm vcov at the application configuration (R defaults epsilon 1e-8, 4 IRLS iterations) deviates from the strict fit by <= 8.46e-9 abs / 9.1e-6 rel (oracle-side analysis logs/glm_convergence_analysis.txt); 3x margin"
+ATA-005,vcov.(Intercept).age10,GLM_COV,2.5e-08,2e-06,"ATA-CONTRACT-1.1: native glm vcov at the application configuration (R defaults epsilon 1e-8, 4 IRLS iterations) deviates from the strict fit by <= 8.46e-9 abs / 9.1e-6 rel (oracle-side analysis logs/glm_convergence_analysis.txt); 3x margin"
+ATA-005,vcov.Stress.(Intercept),GLM_COV,2.5e-08,2e-06,"ATA-CONTRACT-1.1: native glm vcov at the application configuration (R defaults epsilon 1e-8, 4 IRLS iterations) deviates from the strict fit by <= 8.46e-9 abs / 9.1e-6 rel (oracle-side analysis logs/glm_convergence_analysis.txt); 3x margin"
+ATA-005,vcov.Stress.Stress,GLM_COV,2.5e-08,2e-06,"ATA-CONTRACT-1.1: native glm vcov at the application configuration (R defaults epsilon 1e-8, 4 IRLS iterations) deviates from the strict fit by <= 8.46e-9 abs / 9.1e-6 rel (oracle-side analysis logs/glm_convergence_analysis.txt); 3x margin"
+ATA-005,vcov.Stress.age10,GLM_COV,2.5e-08,2e-06,"ATA-CONTRACT-1.1: native glm vcov at the application configuration (R defaults epsilon 1e-8, 4 IRLS iterations) deviates from the strict fit by <= 8.46e-9 abs / 9.1e-6 rel (oracle-side analysis logs/glm_convergence_analysis.txt); 3x margin"
+ATA-005,vcov.age10.(Intercept),GLM_COV,2.5e-08,2e-06,"ATA-CONTRACT-1.1: native glm vcov at the application configuration (R defaults epsilon 1e-8, 4 IRLS iterations) deviates from the strict fit by <= 8.46e-9 abs / 9.1e-6 rel (oracle-side analysis logs/glm_convergence_analysis.txt); 3x margin"
+ATA-005,vcov.age10.Stress,GLM_COV,2.5e-08,2e-06,"ATA-CONTRACT-1.1: native glm vcov at the application configuration (R defaults epsilon 1e-8, 4 IRLS iterations) deviates from the strict fit by <= 8.46e-9 abs / 9.1e-6 rel (oracle-side analysis logs/glm_convergence_analysis.txt); 3x margin"
+ATA-005,vcov.age10.age10,GLM_COV,2.5e-08,2e-06,"ATA-CONTRACT-1.1: native glm vcov at the application configuration (R defaults epsilon 1e-8, 4 IRLS iterations) deviates from the strict fit by <= 8.46e-9 abs / 9.1e-6 rel (oracle-side analysis logs/glm_convergence_analysis.txt); 3x margin"
+ATA-005,fit.n,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-005,fit.events,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-005,fit.non_events,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-005,fit.null_deviance,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,fit.residual_deviance,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,fit.LR_chi2,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,fit.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-005,fit.p,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,fit.AIC,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,fit.BIC,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,fit.Tjur_R2,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,fit.McFadden_R2,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,fit.events_per_parameter,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,fit.separation,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-005,fit.converged,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-005,lr.Stress.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-005,lr.Stress.LR_chi2,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,lr.Stress.p,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,lr.age10.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-005,lr.age10.LR_chi2,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,lr.age10.p,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.1.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.1.age10,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.1.probability,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.1.ci_low,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.1.ci_high,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.2.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.2.age10,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.2.probability,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.2.ci_low,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.2.ci_high,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.3.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.3.age10,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.3.probability,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.3.ci_low,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.3.ci_high,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.4.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.4.age10,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.4.probability,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.4.ci_low,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.4.ci_high,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.5.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.5.age10,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.5.probability,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.5.ci_low,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.5.ci_high,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.6.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.6.age10,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-005,pred.6.probability,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.6.ci_low,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-005,pred.6.ci_high,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
+ATA-006,fx.(Intercept).estimate,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.(Intercept).se,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.(Intercept).df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,fx.(Intercept).t,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.(Intercept).log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.(Intercept).ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.(Intercept).ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Time.estimate,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Time.se,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Time.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,fx.Time.t,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Time.log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Time.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Time.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Stress.estimate,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Stress.se,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Stress.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,fx.Stress.t,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Stress.log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Stress.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Stress.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,vcov.(Intercept).(Intercept),LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,vcov.(Intercept).Time,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,vcov.(Intercept).Stress,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,vcov.Time.(Intercept),LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,vcov.Time.Time,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,vcov.Time.Stress,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,vcov.Stress.(Intercept),LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,vcov.Stress.Time,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,vcov.Stress.Stress,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,term.(Intercept).F,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,term.(Intercept).df1,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,term.(Intercept).df2,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,term.(Intercept).log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,term.Time.F,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,term.Time.df1,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,term.Time.df2,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,term.Time.log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,term.Stress.F,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,term.Stress.df1,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,term.Stress.df2,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,term.Stress.log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,re.ParticipantID.variance,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,re.ParticipantID.sd,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,re.Residual.variance,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,re.Residual.sd,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fit.observations,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,fit.participants,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,fit.obs_per_participant_min,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,fit.obs_per_participant_max,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,fit.logLik,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fit.parameters,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,fit.AIC,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fit.BIC,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fit.BIC_n,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,fit.R2_marginal,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fit.R2_conditional,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,groups.groups,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,groups.min_size,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,groups.max_size,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.0.records,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.0.observed,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.0.missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.0.percent_missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.1.records,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.1.observed,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.1.missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.1.percent_missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.2.records,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.2.observed,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.2.missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.2.percent_missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.3.records,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.3.observed,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.3.missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.3.percent_missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.4.records,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.4.observed,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.4.missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,avail.4.percent_missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-006,traj.1.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.1.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.1.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.1.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.1.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.2.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.2.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.2.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.2.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.2.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.3.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.3.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.3.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.3.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.3.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.4.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.4.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.4.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.4.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.4.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.5.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.5.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.5.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.5.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.5.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.6.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.6.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.6.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.6.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.6.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.7.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.7.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.7.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.7.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.7.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.8.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.8.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.8.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.8.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.8.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.9.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.9.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.9.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.9.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.9.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.10.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.10.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.10.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.10.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.10.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.11.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.11.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.11.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.11.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.11.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.12.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.12.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.12.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.12.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.12.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.13.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.13.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.13.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.13.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.13.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.14.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.14.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.14.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.14.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.14.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.15.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.15.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.15.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.15.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.15.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.16.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.16.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.16.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.16.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.16.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.17.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.17.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.17.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.17.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.17.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.18.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.18.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.18.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.18.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.18.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.19.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.19.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.19.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.19.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.19.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.20.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.20.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.20.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.20.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.20.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.21.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.21.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.21.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.21.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.21.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.22.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.22.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.22.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.22.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.22.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.23.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.23.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.23.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.23.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.23.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.24.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.24.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.24.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.24.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.24.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.25.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.25.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.25.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.25.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.25.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.26.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.26.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.26.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.26.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.26.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.27.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.27.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.27.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.27.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.27.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.28.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.28.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.28.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.28.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.28.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.29.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.29.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.29.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.29.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.29.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.30.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.30.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.30.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.30.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.30.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.31.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.31.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.31.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.31.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.31.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.32.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.32.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.32.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.32.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.32.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.33.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.33.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.33.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.33.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.33.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.34.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.34.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.34.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.34.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.34.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.35.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.35.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.35.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.35.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.35.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.36.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.36.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.36.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.36.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.36.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.37.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.37.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.37.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.37.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.37.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.38.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.38.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.38.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.38.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.38.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.39.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.39.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.39.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.39.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.39.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.40.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.40.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.40.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.40.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.40.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.41.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.41.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.41.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.41.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.41.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.42.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.42.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.42.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.42.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.42.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.43.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.43.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.43.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.43.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.43.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.44.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.44.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.44.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.44.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.44.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.45.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.45.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.45.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.45.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.45.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.46.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.46.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.46.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.46.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.46.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.47.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.47.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.47.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.47.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.47.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.48.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.48.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.48.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.48.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.48.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.49.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.49.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.49.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.49.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.49.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.50.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.50.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-006,traj.50.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.50.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.50.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-007,mean.n,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-007,mean.mean,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-007,mean.se,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-007,mean.ci_low,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-007,mean.ci_high,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-007,mean.design_effect,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-007,design.rows_in_design,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-007,design.rows_analysed,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-007,design.sum_of_weights,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
+ATA-007,design.PSUs,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-007,design.strata,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-007,design.design_df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-008,r1.coef.(Intercept),GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,r1.robust.(Intercept).(Intercept),GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.naive.(Intercept).(Intercept),GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.robust.(Intercept).Time,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.naive.(Intercept).Time,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.robust.(Intercept).Stress,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.naive.(Intercept).Stress,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.coef.Time,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,r1.robust.Time.(Intercept),GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.naive.Time.(Intercept),GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.robust.Time.Time,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.naive.Time.Time,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.robust.Time.Stress,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.naive.Time.Stress,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.coef.Stress,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,r1.robust.Stress.(Intercept),GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.naive.Stress.(Intercept),GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.robust.Stress.Time,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.naive.Stress.Time,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.robust.Stress.Stress,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.naive.Stress.Stress,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,r1.scale,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,r1.QIC,GEE_QIC,2e-06,2e-05,QIC family; PF034C-R1 provisional tolerance
+ATA-008,r1.QICu,GEE_QIC,2e-06,2e-05,QIC family; PF034C-R1 provisional tolerance
+ATA-008,r1.Quasi Lik,GEE_QIC,2e-06,2e-05,QIC family; PF034C-R1 provisional tolerance
+ATA-008,r1.CIC,GEE_QIC,2e-06,2e-05,QIC family; PF034C-R1 provisional tolerance
+ATA-008,coef.(Intercept).estimate,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,coef.(Intercept).robust_se,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,coef.(Intercept).Wald_chi2,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,coef.(Intercept).log10_p,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,coef.(Intercept).ci_low,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,coef.(Intercept).ci_high,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,coef.Time.estimate,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,coef.Time.robust_se,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,coef.Time.Wald_chi2,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,coef.Time.log10_p,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,coef.Time.ci_low,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,coef.Time.ci_high,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,coef.Stress.estimate,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,coef.Stress.robust_se,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,coef.Stress.Wald_chi2,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,coef.Stress.log10_p,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,coef.Stress.ci_low,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,coef.Stress.ci_high,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance
+ATA-008,term.Time.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-008,term.Time.Wald_chi2,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,term.Time.log10_p,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,term.Stress.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-008,term.Stress.Wald_chi2,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,term.Stress.log10_p,GEE_COV,2e-07,2e-05,sandwich / naive covariance; PF034C-R1 provisional covariance tolerance
+ATA-008,fit.observations,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-008,fit.participants,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-008,fit.clusters_max_size,EXACT,0.0,0.0,"count, integer df or boolean: exact"
+ATA-008,fit.QIC,GEE_QIC,2e-06,2e-05,QIC family; PF034C-R1 provisional tolerance
+ATA-008,fit.scale,GEE_COEF,2e-09,2e-06,GEE independence = OLS (exact solve); PF034C-R1 provisional coefficient tolerance

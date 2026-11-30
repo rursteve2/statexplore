@@ -1,0 +1,2 @@
+case_id,table,column,reason
+ATA-006,Residual autocorrelation by lag,*,"application-defined diagnostic of normalized residuals (successive rows / occasion gaps); not an inference quantity of the W0.02 contract, no approved definition to bind an independent oracle to; covered by the inherited suite"

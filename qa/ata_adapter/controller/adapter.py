@@ -8,6 +8,11 @@ sys.path.insert(0,str(ROOT))
 sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
+from controller import contract
+ADAPTER_VERSION='0.3.0'  # W0 (Rev4): frozen contracts ATA-CONTRACT-1, SUP-1 and PF034C-R1 references
+# Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
+# Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
+STDERR_ALLOW={'ATA-003':("Registered S3 method overwritten by 'lme4':",'  method           from','  na.action.merMod car','Contrasts set to contr.sum for the following variables: v002')}
 SRC_PIN='b9c24312434938cf11927f6712e19405172381e62d21a92505f51c74bee94d82'
 PORTABLE_PIN='b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b'
 IDS=[f'ATA-{i:03}' for i in range(1,9)]
@@ -66,54 +71,11 @@ def verify_sample(c,cap,roster,dataset):
         require(cap['native']['family']=='binomial' and cap['native']['link']=='logit' and cap['native']['converged'] is True,'incorrect logistic family or convergence')
         require(all(abs(a-(float(dataset[i-1]['Age'])-50)/10)<=1e-14 for i,a in zip(ix,listify(cap['age10']))) and len(listify(cap['age10']))==len(ix),'wrong age10')
         require(listify(cap['event'])==[int(dataset[i-1]['Event']) for i in ix],'wrong binary event')
+    if c=='ATA-008':
+        nat=cap['native'];require(type(nat.get('error')) is int and nat['error']==0,'GEE did not converge')
+        require(nat.get('scale_fix') is False and nat.get('corstr')=='independence','GEE effective control is not default estimated-scale independence')
     if c=='ATA-006':require('lme' in listify(cap['native']['class']) and cap['native']['method']=='ML' and listify(cap['native']['groups'])==['sx_id'],'wrong ML/random-intercept fit')
     return len(ix)
-
-def extra_extract(c,r):
-    if c=='ATA-001':
-        o={k:cell(r,'Welch t-test',k) for k in ('difference','df','ci_low','ci_high')};o['d']=cell(r,'Effect size','estimate',measure="Cohen's d");return o
-    if c=='ATA-002':
-        o={k:cell(r,'Paired-samples t-test',k) for k in ('mean_difference','sd_difference','df','ci_low','ci_high')};o['dz']=cell(r,'Effect size','estimate',measure="Cohen's d_z");return o
-    if c=='ATA-003':return {k:cell(r,'ANOVA table',k,effect='Group') for k in ('df1','df2','MSE','partial_eta2')}
-    if c=='ATA-004':return {k:cell(r,'Pearson correlation',k) for k in ('df','n')}
-    if c=='ATA-005':return {k:cell(r,'Model fit',k) for k in ('events','non_events')}
-    if c=='ATA-006':return {k:cell(r,'Model fit',k) for k in ('observations','participants')}
-    if c=='ATA-007':return {k:cell(r,'Weighted means',k,variable='y') for k in ('n','ci_low','ci_high')}
-    return {}
-
-def supplemental_checks(c,r,data,cap):
-    from controller.supplemental import expected,gee_independence,logistic_newton
-    import numpy as np
-    obs=extra_extract(c,r); exp=expected(c,data); require(set(obs)==set(exp),'supplemental key mismatch')
-    out=[]
-    def add(k,a,e,at=2e-9,rt=2e-6):
-        # observed values must already be JSON numbers (no string/bool coercion); expected values come from NumPy
-        require(type(a) in (int,float),f'non-numeric observed value {c}.{k}');a,e=float(a),float(e);ok=math.isfinite(a) and math.isfinite(e) and abs(a-e)<=at+rt*abs(e)
-        out.append({'case_id':c,'reference_key':k,'expected':repr(e),'observed':repr(a),'abs_error':repr(abs(a-e)),'allowed_error':repr(at+rt*abs(e)),'anchor_verdict':'PASS' if ok else 'FAIL','scope':'draft_supplemental_not_archived_PF'})
-    for k in exp:
-        exact=k in ('df1','df2','n','events','non_events','observations','participants') or (k=='df' and c!='ATA-001');add(k,obs[k],exp[k],0 if exact else 2e-9,0 if exact else 2e-6)
-    if c=='ATA-008':
-        native=cap['native']; ref=gee_independence(data)
-        require(type(native['error']) is int and native['error']==0,'GEE did not converge')
-        require(native['scale_fix'] is False and native['corstr']=='independence','GEE effective control is not default estimated-scale independence')
-        # v0.2.1: scale is an independent check (sum(e^2)/N), no longer an input to the reference.
-        add('scale',native['scale'],ref['scale']);add('display_scale',cell(r,'Model fit','scale'),ref['scale'])
-        for k,at,rt in [('coef',2e-9,2e-6),('covariance',2e-7,2e-5),('naive',2e-7,2e-5)]:
-            a=np.asarray(native[k]);e=np.asarray(ref[k]);require(a.shape==e.shape,'GEE '+k+' shape mismatch')
-            for ix in np.ndindex(e.shape):add(k+str(ix),a[ix].item(),e[ix],at,rt) # .item(): str stays str and is refused
-        for k in ('QIC','QICu','Quasi Lik','CIC'):add(k,native['qic'][k],ref[k],2e-6,2e-5)
-        # Also compare the actual displayed-result layer, not just native fit capture.
-        for i,term in enumerate(('(Intercept)','Time','Stress')):
-            add('display_coef_'+term,cell(r,'Coefficients (population-average)','estimate',term=term),ref['coef'][i]);add('display_robust_se_'+term,cell(r,'Coefficients (population-average)','robust_se',term=term),np.sqrt(ref['covariance'][i,i]),2e-7,2e-5)
-        add('display_QIC',cell(r,'Model fit','QIC'),ref['QIC'],2e-6,2e-5)
-        # Scale is intentionally NOT asserted equal to the original fixed-scale initialization.
-    if c=='ATA-005':
-        # Independent ML fit; the application's glm uses R defaults (epsilon=1e-8, maxit=25), the archived
-        # PF024 reference used epsilon=1e-12, maxit=300. Agreement is checked at the archived PF024 tolerance.
-        ref=logistic_newton(data)
-        for i,term in enumerate(('(Intercept)','Stress','age10')):
-            add('newton_coef_'+term,cell(r,'Coefficients','B',term=term),ref['coef'][i]);add('newton_se_'+term,cell(r,'Coefficients','se',term=term),ref['se'][i],2e-9,2e-6)
-    return out
 
 def verify_configuration(c,cfg,r):
     simple={
@@ -135,7 +97,7 @@ def verify_configuration(c,cfg,r):
         d=cfg['spec'];require(cfg['kind']==r['kind']=='survey' and r['inputs']['design']==d and r['inputs']['analysis']=='mean' and r['inputs']['variables']==['y'],'native survey configuration mismatch')
         require(all(d.get(k)==v for k,v in {'weight':'weight','psu':'psu','strata':'stratum','fpc':None,'nest':True,'lonely_psu':'fail','replicate_weights':[]}.items()) and not cfg['filters'],'survey design mismatch')
 
-def evaluate(c,d,case,roster,keys,worker_sha=None,module_root=None):
+def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None):
     r=load(d/'raw/result.json'); cap=load(d/'raw/capture.json'); cfg=load(d/'raw/configuration.json'); env=load(d/'raw/environment.json'); prov=r['values']['analysis_provenance']; bound=load(d/'raw/bound.json')
     require(load(d/'raw/worker_status.json')['status']=='COMPLETED','worker incomplete');require(r['status'] in ('ok','warning'),'bad analysis status')
     verify_configuration(c,cfg,r)
@@ -151,15 +113,31 @@ def evaluate(c,d,case,roster,keys,worker_sha=None,module_root=None):
     n=verify_sample(c,cap,roster,readcsv(d/'input.csv'));require(r['n_used']==n,'result n mismatch')
     obs=extract(c,r); observed=[{'case_id':c,'reference_key':k,'value':repr(v)} for k,v in obs.items()];dump(d/'observations.json',observed)
     checks=compare(keys,observed)
-    extra=supplemental_checks(c,r,readcsv(d/'input.csv'),cap);dump(d/'supplemental_checks.json',extra)
-    if any(x['anchor_verdict']!='PASS' for x in checks):status='FAIL'
-    elif any(x['anchor_verdict']!='PASS' for x in extra):status='REVIEW' # draft convention mismatch requires adjudication
-    elif c=='ATA-008':status='BLOCKED' # original PF034C fixed-scale oracle incompatible; draft PF034C-R1 result reported separately, needs owner/independent adoption
-    elif r['status']=='warning' or r['messages']:status='REVIEW'
-    else:status='ANCHORS_PASS' # not full A1: supplemental metrics, GUI and warning policy pending
-    summary={'case_id':c,'status':status,'n_used':n,'anchors':len(checks),'passed':sum(x['anchor_verdict']=='PASS' for x in checks),'messages':r['messages'],'draft_checks':len(extra),'draft_passed':sum(x['anchor_verdict']=='PASS' for x in extra)}
-    if c=='ATA-008':summary['proposed_reference']='PF034C-R1 draft default-scale: '+('ALL_DRAFT_CHECKS_PASS' if all(x['anchor_verdict']=='PASS' for x in extra) else 'DRAFT_MISMATCH')+' (not adopted)'
+    # W0.02 frozen contract (ATA-CONTRACT-1): every mandatory check against the frozen references, nothing computed
+    # from the application output. MISSING = coverage gap (e.g. a surface an older QA build did not capture).
+    recs=contract.evaluate_case(c,r,cap,cfg,refs);dump(d/'contract_checks.json',recs);cs=contract.summarize(recs)
+    log=load(d/'raw/r_log.json');unexpected=[x for x in listify(log['stderr_tail']) if x not in STDERR_ALLOW.get(c,())]+listify(log['capture_warnings'])
+    decisions=sorted({x['check_id'] for x in recs if x['verdict']=='DECISION_PENDING'})
+    if any(x['anchor_verdict']!='PASS' for x in checks) or cs['fail']:status='FAIL'
+    elif cs['missing']:status='INCOMPLETE'           # mandatory evidence absent: HOLD, never a pass
+    elif r['status']!='ok' or r['messages'] or unexpected:status='REVIEW'
+    elif c=='ATA-008':status='BLOCKED'               # PF034C-R1 scored but not adopted; original PF034C (fixed scale) not comparable
+    elif decisions:status='REVIEW'                   # owner decision pending (e.g. W0-Q01)
+    else:status='CONTRACT_PASS'
+    summary={'case_id':c,'status':status,'n_used':n,'anchors':len(checks),'passed':sum(x['anchor_verdict']=='PASS' for x in checks),'messages':r['messages'],
+             'unexpected_r_output':unexpected,'contract':cs,'decisions_pending':decisions}
+    if c=='ATA-008':summary['proposed_reference']='PF034C-R1 default-scale: %d/%d checks pass (not adopted)'%(cs['r1_pass'],cs['r1_checks'])
     return summary,checks
+
+def mode_of(a):
+    return 'FROZEN_QA_PILOT_UNACCEPTED_HOST' if a.worker_exe else ('SOURCE_CANDIDATE_UNACCEPTED' if a.candidate_src else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE')
+
+def tree_digest(src):
+    # SHA-256 over (relative path, file SHA-256) of every .py / .R file of the candidate source tree
+    h=hashlib.sha256()
+    for f in sorted(p for p in Path(src).rglob('*') if p.is_file() and p.suffix in ('.py','.R') and '__pycache__' not in p.parts):
+        h.update(f.relative_to(src).as_posix().encode()+b'\0'+sha(f).encode()+b'\n')
+    return h.hexdigest()
 
 def manifest(out):
     fs=sorted(p for p in out.rglob('*') if p.is_file() and p.name!='RESULT_SHA256SUMS.txt');(out/'RESULT_SHA256SUMS.txt').write_text(''.join(f'{sha(p)}  {p.relative_to(out).as_posix()}\n' for p in fs),encoding='utf-8')
@@ -182,6 +160,7 @@ def run(a):
         require(set(present)==set(listed),'QA build tree has unexpected or missing files')
         for k,(name,digest) in listed.items():require(sha(present[k])==digest,'QA build file mismatch '+name)
         print('Verified QA build files:',len(listed),flush=True)
+    require(not (a.candidate_src and a.worker_exe),'--candidate-src is a source-mode option');require(a.candidate_src is None or (a.candidate_src/'statexplore/__init__.py').is_file(),'--candidate-src must be a src/ folder containing statexplore')
     require(a.worker_exe or not getattr(sys,'frozen',False),'the self-contained controller runs frozen QA mode only (--worker-exe/--worker-sha); source mode needs a Python environment')
     with zipfile.ZipFile(a.portable) as z:
         names=[n for n in z.namelist() if n.endswith('/R/bin/x64/Rscript.exe')];require(len(names)==1,'portable R locator ambiguous');require(hashlib.sha256(z.read(names[0])).hexdigest()==sha(a.rscript),'Rscript differs from accepted portable')
@@ -197,14 +176,15 @@ def run(a):
         print('Verified bundled R runtime/library files:',count,flush=True)
         require(z.read(LOCK_MEMBER)==(ROOT/'reference/Accepted_R_Package_Lock.json').read_bytes(),'controller R package lock differs from the accepted portable')
     out=a.out.resolve()/('ATA_Pilot_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]);out.mkdir(parents=True)
-    cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv')
-    dump(out/'run_manifest.json',{'adapter':'0.2.1','baseline':'1.4.0-alpha.2','mode':'FROZEN_QA_PILOT_UNACCEPTED_HOST' if a.worker_exe else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE','worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':'25 frozen anchors only; 30 fixed-scale GEE checks blocked; not full A1 acceptance'})
+    cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');refs=contract.load_references(a.fixtures)
+    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':'25 frozen anchors + ATA-CONTRACT-1 mandatory checks; PF034C-R1 scored but not adopted (ATA-008 BLOCKED); A1 only, not A2/A3/A4'})
     summaries=[];checks=[]
     # Keep source tree outside returned evidence. Worker gets only fixture, case and runtime paths, never reference records.
     import tempfile
     with tempfile.TemporaryDirectory(prefix='ata-source-') as tmp:
         with zipfile.ZipFile(a.source) as z:z.extractall(tmp)
-        roots=list(Path(tmp).glob('*/src'));require(len(roots)==1,'source root ambiguous')
+        roots=[a.candidate_src.resolve()] if a.candidate_src else list(Path(tmp).glob('*/src'));require(len(roots)==1,'source root ambiguous')
+        if a.candidate_src:require(tree_digest(a.candidate_src)==load(out/'run_manifest.json')['candidate_src_digest'],'candidate source changed during the run')
         # Minimal environment: no host R_LIBS / R_HOME / PYTHON* settings reach the worker or Rscript.
         wenv={k:v for k,v in os.environ.items() if k.upper() in ENV_KEEP};rl=str(a.rlib.resolve())
         wenv.update(PYTHONPATH=str(roots[0]),PYTHONNOUSERSITE='1',STATEXPLORE_R_LIB=rl,R_LIBS=rl,R_LIBS_USER=rl,R_LIBS_SITE=rl)
@@ -223,7 +203,7 @@ def run(a):
                             if os.name=='nt':subprocess.run(['taskkill','/F','/T','/PID',str(p.pid)],capture_output=True)
                             else:p.kill()
                             p.wait();raise RuntimeError('worker timeout')
-                    require(rc==0,'worker exit '+str(rc));summary,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],a.worker_sha,module_root);checks+=cc
+                    require(rc==0,'worker exit '+str(rc));summary,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,a.worker_sha,module_root);checks+=cc
                 except Exception as e:
                     summary={'case_id':c,'status':'FAIL' if (d/'raw/result.json').is_file() else 'BLOCKED','detail':str(e)};(d/'review_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
                 summaries.append(summary);print(c,summary['status'],flush=True)
@@ -233,5 +213,5 @@ def run(a):
 def main():
     p=argparse.ArgumentParser();
     for arg in ('source','portable','fixtures','rscript','rlib','out'):p.add_argument('--'+arg,type=Path,required=True)
-    p.add_argument('--worker-exe',type=Path);p.add_argument('--worker-sha');p.add_argument('--worker-tree',type=Path,help='trusted SHA-256 manifest of every QA build file except R/ and rlib/');p.add_argument('--timeout',type=int,default=600,help='per-case worker time limit in seconds (default 600)');return run(p.parse_args())
+    p.add_argument('--worker-exe',type=Path);p.add_argument('--worker-sha');p.add_argument('--worker-tree',type=Path,help='trusted SHA-256 manifest of every QA build file except R/ and rlib/');p.add_argument('--candidate-src',type=Path,help='developer only: run the worker against this UNACCEPTED source tree (src/) instead of the pinned alpha.2 source; mode SOURCE_CANDIDATE_UNACCEPTED, tree digest recorded');p.add_argument('--timeout',type=int,default=600,help='per-case worker time limit in seconds (default 600)');return run(p.parse_args())
 if __name__=='__main__':sys.exit(main())

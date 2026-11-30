@@ -118,15 +118,15 @@ def _main(argv):
     from controller import review
     import argparse
     a = argparse.ArgumentParser(prog='ATA_Controller.exe review')
-    a.add_argument('archive', type=Path); a.add_argument('fixtures', type=Path); a.add_argument('--worker-sha'); a.add_argument('--worker-tree-sha')
+    a.add_argument('archive', type=Path); a.add_argument('fixtures', type=Path); a.add_argument('--worker-sha'); a.add_argument('--worker-tree-sha'); a.add_argument('--rescore', action='store_true')
     args = a.parse_args(rest)
     try:
-        out = review.audit(args.archive, args.fixtures, args.worker_sha, args.worker_tree_sha)
+        out = review.audit(args.archive, args.fixtures, args.worker_sha, args.worker_tree_sha, args.rescore)
     except Exception as e:  # a rejected archive is a verdict, not a crash
         print('REVIEW REJECTED THE ARCHIVE:', type(e).__name__, e)
         return 1
     print(json.dumps(out, indent=2))
-    return 2 if out['consistent_with_claimed_summary'] else 3  # 2: never an acceptance verdict; 3: claims differ
+    return 2 if out['consistent_with_claimed_summary'] is not False else 3  # 2: never an acceptance verdict; 3: claims differ (None: rescore)
 
 
 if __name__ == '__main__':

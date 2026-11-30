@@ -10,9 +10,12 @@ a = Analysis(
     # (read by the top-level modules verify_design.py / compare_frozen_anchors.py via their own folder)
     datas=[(str(root / "reference" / n), dest) for n in
            ("Pilot_Case_Map.csv", "Pilot_Reference_Keys.csv", "Pilot_Expected_Input_Rosters.csv",
-            "Pilot_Expected_Input_Summary.csv", "Accepted_R_Package_Lock.json") for dest in ("reference", ".")],
-    hiddenimports=["controller.adapter", "controller.review", "controller.supplemental",
-                   "verify_design", "compare_frozen_anchors", "scipy.stats"],
+            "Pilot_Expected_Input_Summary.csv", "Accepted_R_Package_Lock.json") for dest in ("reference", ".")]
+          # W0 frozen contract and SUP-1 / PF034C-R1 references (read by controller/contract.py via ROOT/'reference')
+          + [(str(root / "reference" / "contracts" / "ATA_Contract_v1.csv"), "reference/contracts"),
+             (str(root / "reference" / "sup1" / "ATA_SUP1_expected.csv"), "reference/sup1")],
+    hiddenimports=["controller.adapter", "controller.review", "controller.contract",
+                   "verify_design", "compare_frozen_anchors"],
     excludes=["tkinter", "pytest", "PySide6", "pandas", "matplotlib", "statexplore"],
 )
 pyz = PYZ(a.pure)
