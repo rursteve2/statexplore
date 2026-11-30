@@ -201,3 +201,16 @@ class LauncherRetry(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FrozenControllerData(unittest.TestCase):
+    def test_every_reference_file_the_controller_reads_is_bundled(self):
+        """A data file missing from the PyInstaller spec breaks only the frozen kit (qa.ata.1 lock file, qa.ata.2
+        Refusal_Case_Map.csv): every reference file named in controller code must be listed in the spec."""
+        import re
+        spec = (ROOT / 'launcher' / 'ata_controller.spec').read_text(encoding='utf-8')
+        code = ''.join((ROOT / 'controller' / f).read_text(encoding='utf-8') for f in ('adapter.py', 'review.py', 'contract.py', 'display.py'))
+        names = set(re.findall(r"reference/(?:[\w]+/)*([\w.-]+\.(?:csv|json))", code))
+        self.assertTrue({'Refusal_Case_Map.csv', 'ATA_Contract_v1.csv', 'ATA_SUP1_expected.csv'} <= names, names)
+        missing = sorted(n for n in names if n not in spec)
+        self.assertEqual(missing, [], 'not bundled in launcher/ata_controller.spec')

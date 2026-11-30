@@ -10,7 +10,7 @@ a = Analysis(
     # (read by the top-level modules verify_design.py / compare_frozen_anchors.py via their own folder)
     datas=[(str(root / "reference" / n), dest) for n in
            ("Pilot_Case_Map.csv", "Pilot_Reference_Keys.csv", "Pilot_Expected_Input_Rosters.csv",
-            "Pilot_Expected_Input_Summary.csv", "Accepted_R_Package_Lock.json") for dest in ("reference", ".")]
+            "Pilot_Expected_Input_Summary.csv", "Accepted_R_Package_Lock.json", "Refusal_Case_Map.csv") for dest in ("reference", ".")]
           # W0 frozen contract and SUP-1 / PF034C-R1 references (read by controller/contract.py via ROOT/'reference')
           + [(str(root / "reference" / "contracts" / "ATA_Contract_v1.csv"), "reference/contracts"),
              (str(root / "reference" / "sup1" / "ATA_SUP1_expected.csv"), "reference/sup1")],
