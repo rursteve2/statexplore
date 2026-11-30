@@ -42,6 +42,11 @@ def ev(case_dir, c, worker_sha=None):
                     [k for k in KEYS if k['case_id'] == c], refs(), worker_sha)
 
 
+def verdicts_after(test, c):
+    ev(test.case(c), c)
+    return verdicts(test.case(c))
+
+
 def verdicts(case_dir):
     return {x['check_id']: x for x in json.loads((case_dir / 'contract_checks.json').read_text(encoding='utf-8'))}
 
@@ -127,7 +132,8 @@ class EvidenceControls(unittest.TestCase):
         claimed = json.loads((self.root / 'summary.json').read_text())
         for c in IDS:
             s, _ = ev(self.case(c), c)
-            self.assertEqual(s, next(x for x in claimed if x['case_id'] == c))
+            want = {k: v for k, v in next(x for x in claimed if x['case_id'] == c).items() if k != 'gui'}   # A3 checked separately
+            self.assertEqual(s, want)
 
     def test_positive_control_audit_accepts_untampered_evidence(self):
         # Without this, an over-strict review that rejects everything would pass every audit control below.
@@ -325,6 +331,104 @@ class EvidenceControls(unittest.TestCase):
         allowed = "Contrasts set to contr.sum for the following variables: v002"
         jedit(self.case('ATA-001') / 'raw/r_log.json', lambda d: d.update(stderr_tail=[allowed]))
         self.assertEqual(self.rejected('ATA-001'), 'REVIEW')
+
+    # --- FABLE-W0-02-02 mutations (each must now fail on its OWN check, not only indirectly)
+    def test_lme_native_covariance_off_diagonal_zero(self):
+        def z(d):
+            n = d['native']['vcov_names']; i, j = n.index('sx_time'), next(k for k, x in enumerate(n) if x not in ('(Intercept)', 'sx_time'))
+            d['native']['vcov'][i][j] = 0.0; d['native']['vcov'][j][i] = 0.0
+        jedit(self.case('ATA-006') / 'raw/capture.json', z)
+        self.assertEqual(self.rejected('ATA-006'), 'FAIL')
+        self.assertEqual(verdicts(self.case('ATA-006'))['vcov.Time.Stress']['verdict'], 'FAIL')
+
+    def test_lme_se_without_adjust_sigma(self):
+        f = (1437 / 1440) ** 0.5
+        def m(r):
+            t = table(r, 'Fixed effects'); i = t['columns'].index('se')
+            for row in t['rows']: row[i] *= f
+        jedit(self.case('ATA-006') / 'raw/result.json', m)
+        self.assertEqual(self.rejected('ATA-006'), 'FAIL')
+        self.assertEqual(verdicts(self.case('ATA-006'))['fx.Time.se']['verdict'], 'FAIL')
+
+    def test_lme_reml_estimate(self):
+        # REML Stress coefficient (PF025 ri.reml.coef.3) in place of ML
+        jedit(self.case('ATA-006') / 'raw/result.json', lambda r: set_cell(r, 'Fixed effects', 'estimate', 0.5757161918717183, row=2))
+        self.assertEqual(verdicts_after(self, 'ATA-006')['fx.Stress.estimate']['verdict'], 'FAIL')
+
+    def test_lme_trajectory_ci_with_t_quantile(self):
+        from statistics import NormalDist
+        q = 1.9619739 / NormalDist().inv_cdf(0.975)          # t(1150) / z quantile ratio
+        def m(r):
+            t = table(r, 'Population-level trajectory'); p, lo, hi = (t['columns'].index(k) for k in ('predicted', 'ci_low', 'ci_high'))
+            for row in t['rows']: row[lo] = row[p] - (row[p] - row[lo]) * q; row[hi] = row[p] + (row[hi] - row[p]) * q
+        jedit(self.case('ATA-006') / 'raw/result.json', m)
+        self.assertEqual(verdicts_after(self, 'ATA-006')['traj.1.ci_low']['verdict'], 'FAIL')
+
+    def test_extra_table_is_not_ignored(self):
+        jedit(self.case('ATA-004') / 'raw/result.json', lambda r: r['tables'].append(dict(table(r, 'Pearson correlation'), name='Unexpected')))
+        self.assertEqual(self.rejected('ATA-004'), 'FAIL')
+        self.assertEqual(verdicts(self.case('ATA-004'))['tables.inventory']['verdict'], 'FAIL')
+
+    def test_pf025_gee_binding_detects_wrong_cluster_sandwich(self):
+        jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native']['covariance'][1].__setitem__(1, d['native']['covariance'][1][1] * 1.01))
+        v = verdicts_after(self, 'ATA-008')
+        self.assertEqual(v['pf.PF025.gee.independence.robust.5']['verdict'], 'FAIL')
+        self.assertEqual(v['r1.robust.Time.Time']['verdict'], 'FAIL')
+
+    # --- NC21: the displayed value is wrong although the stored / native value is right (A3, independent of A1)
+    def gui_status(self, c):
+        from controller.adapter import evaluate_gui
+        return evaluate_gui(c, self.case(c), refs())
+
+    def disp_edit(self, c, title, row, col, text):
+        def m(d):
+            t = next(x for x in d['tables'] if x['title'] == title); j = t['rows'][0].index(col); t['rows'][row][j] = text
+        jedit(self.case(c) / 'gui/gui_display.json', m)
+
+    def test_nc21_baseline_gui_pass(self):
+        self.assertEqual(self.gui_status('ATA-001')['status'], 'GUI_PASS')
+
+    def test_nc21_displayed_number_wrong(self):
+        self.disp_edit('ATA-001', 'Welch t-test', 1, 't', '-6.761')
+        self.assertEqual(self.gui_status('ATA-001')['status'], 'FAIL')
+
+    def test_nc21_misrounded_display(self):
+        self.disp_edit('ATA-001', 'Welch t-test', 1, 'difference', '-6.079')     # stored -6.078046
+        self.assertEqual(self.gui_status('ATA-001')['status'], 'FAIL')
+
+    def test_nc21_false_underflow_and_blank_p(self):
+        self.disp_edit('ATA-001', 'Welch t-test', 1, 'p', '< 1e-300')            # D04/D03 class
+        self.assertEqual(self.gui_status('ATA-001')['status'], 'FAIL')
+        self.reset()
+        self.disp_edit('ATA-006', 'Fixed effects', 1, 'p', '')                   # blank cell (W0-D04)
+        self.assertEqual(self.gui_status('ATA-006')['status'], 'FAIL')
+
+    def test_nc21_displayed_rows_swapped(self):
+        def m(d):
+            t = next(x for x in d['tables'] if x['title'] == 'Pairwise comparisons: Group'); t['rows'][1], t['rows'][3] = t['rows'][3], t['rows'][1]
+        jedit(self.case('ATA-003') / 'gui/gui_display.json', m)
+        g = self.gui_status('ATA-003')
+        self.assertEqual(g['status'], 'FAIL')
+
+    def test_nc21_table_not_displayed(self):
+        jedit(self.case('ATA-002') / 'gui/gui_display.json', lambda d: d.update(tables=[t for t in d['tables'] if t['title'] != 'Assumption check']))
+        self.assertEqual(self.gui_status('ATA-002')['status'], 'FAIL')
+
+    def test_nc21_gui_path_computed_other_numbers(self):
+        jedit(self.case('ATA-004') / 'gui/gui_result.json', lambda r: set_cell(r, 'Pearson correlation', 'r', 0.25))
+        g = self.gui_status('ATA-004')
+        self.assertEqual(g['status'], 'FAIL'); self.assertIs(g['parity_with_A1'], False)
+
+    def test_nc21_clipboard_drops_a_value(self):
+        p = self.case('ATA-004') / 'gui/gui_clipboard.tsv'
+        p.write_text(p.read_text(encoding='utf-8').replace('0.24292043288672588', '0.24'), encoding='utf-8')
+        g = self.gui_status('ATA-004')
+        self.assertEqual(g['status'], 'FAIL'); self.assertTrue(g['clipboard_missing'])
+
+    def test_nc21_gui_run_on_other_dataset_or_exe(self):
+        jedit(self.case('ATA-004') / 'gui/gui_environment.json', lambda d: d.update(dataset_sha256='0' * 64))
+        with self.assertRaises(ValueError):
+            self.gui_status('ATA-004')
 
     def test_nc16_gee_never_passes_on_original_reference(self):
         s, checks = ev(self.case('ATA-008'), 'ATA-008')

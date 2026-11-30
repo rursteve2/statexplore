@@ -158,3 +158,41 @@ def test_w0_d05_mixed_page_gee_spec_ignores_disabled_widgets(qtbot, tmp_path, mo
     finally:
         w.state.dirty = False
         w.close()
+
+
+# W0-D06 (FABLE-W0-D02R-01/02): the GEE time-form specification comparison called geepack's anova(), which (a)
+# re-evaluates the stored call and could never find `waves = sx_tidx` (so the comparison was always "withheld") and (b)
+# computes p as 1 - pchisq(). The robust Wald test of the quadratic term is computed directly from the larger fit.
+@pytest.mark.r
+def test_w0_d06_gee_time_form_wald_is_computed_upper_tail(tmp_path, r_session):
+    rng = np.random.default_rng(11)
+    n, k = 120, 5
+    idx = np.repeat(np.arange(1, n + 1), k)
+    t = np.tile(np.arange(k, dtype=float), n)
+    y = 1.0 + 0.8 * t + 0.25 * t ** 2 + rng.normal(0, 0.7, n)[idx - 1] + rng.normal(0, 1.0, n * k)
+    df = pd.DataFrame({"id": idx.astype(float), "t": t, "y": y})
+    p = tmp_path / "q.csv"
+    df.to_csv(p, index=False)
+    ds = import_file(p)
+    ds.set_variable_field("id", "role", "id")
+    for v in ("t", "y"):
+        ds.set_variable_field(v, "measure", "continuous")
+    base = MX.MixedSpec(outcome="y", id="id", time="t", predictors=[], interactions="none", terms=[["t"]],
+                        time_type="continuous", random="none", residual="independent", estimator="gee",
+                        gee_corstr="independence")
+    res, _ = MX.compare_specs(r_session, ds, base, "time")
+    tab = next(t for t in res.tables if t.name.startswith("Nested") or "test" in t.name.lower())
+    rows = [dict(zip(tab.columns, r)) for r in tab.rows]
+    wald = [r for r in rows if r.get("status") == "tested"]
+    assert wald, rows
+    # independent: OLS (= GEE independence) of y on 1, t, t^2 and the participant sandwich
+    X = np.column_stack([np.ones(n * k), t, t ** 2])
+    b = np.linalg.solve(X.T @ X, X.T @ y)
+    e = y - X @ b
+    U = np.array([X[idx == i].T @ e[idx == i] for i in range(1, n + 1)])
+    inv = np.linalg.inv(X.T @ X)
+    V = inv @ (U.T @ U) @ inv
+    W = b[2] ** 2 / V[2, 2]
+    assert wald[0]["LR"] == pytest.approx(W, rel=1e-8)
+    assert wald[0]["df"] == 1
+    assert wald[0]["p"] == pytest.approx(stats.chi2.sf(W, 1), rel=1e-8) and wald[0]["p"] > 0

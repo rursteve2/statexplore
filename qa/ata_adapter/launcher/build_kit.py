@@ -42,7 +42,7 @@ def main():
     tree = sorted(p for p in qa.rglob('*') if p.is_file() and p.relative_to(qa).parts[0].casefold() not in ('r', 'rlib'))
     (kit / 'QA_BUILD_SHA256SUMS.txt').write_bytes(''.join(
         f'{sha(p)}  {p.relative_to(qa).as_posix()}\n' for p in tree).encode())
-    ign = shutil.ignore_patterns('__pycache__', '*.pyc')
+    ign = shutil.ignore_patterns('__pycache__', '*.pyc', 'results')   # FABLE-W0-G01R-01: never ship local transcripts
     for d in ('controller', 'reference', 'worker', 'tests', 'launcher', 'developer'):
         shutil.copytree(ROOT / d, kit / 'adapter_source' / d, ignore=ign)
     shutil.copy2(ROOT / 'README.md', kit / 'adapter_source' / 'README.md')

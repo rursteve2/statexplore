@@ -1630,10 +1630,18 @@ def compare_specs(session: RSession, ds: Dataset, base: MixedSpec, which: str) -
             continue
         L += [f"if (sx_ok[{a}] && sx_ok[{b}]) {{", f"  sx_A <- sx_cmp[[{a}]]; sx_B <- sx_cmp[[{b}]]"]
         if pr["kind"] == "wald":
-            L += ["  sx_w <- tryCatch(as.data.frame(stats::anova(sx_B$fit, sx_A$fit)), error = function(e) NULL)",
-                  "  sx_t <- if (is.null(sx_w) || !nrow(sx_w)) list(LR_raw = NA_real_, LR = NA_real_, df = NA_real_, p = NA_real_,",
-                  "    status = \"withheld\", reason = \"the robust Wald comparison could not be computed\") else",
-                  "    list(LR_raw = sx_w$X2[1], LR = sx_w$X2[1], df = sx_w$Df[1], p = sx_w[[\"P(>|Chi|)\"]][1], status = \"tested\", reason = \"\")"]
+            # W0-D06: robust Wald of the added coefficients from the larger fit's sandwich covariance, upper tail.
+            # (geepack's anova() re-evaluated the stored call - `waves = sx_tidx` not found, always withheld - and its
+            # p is 1 - pchisq().) The smaller model's columns must be a subset of the larger model's.
+            L += ["  sx_w <- tryCatch({ sx_bB <- stats::coef(sx_B$fit); sx_nA <- names(stats::coef(sx_A$fit))",
+                  "    sx_ex <- setdiff(names(sx_bB), sx_nA)",
+                  "    if (!length(sx_ex) || !all(sx_nA %in% names(sx_bB))) stop(\"the smaller mean model is not a column subset of the larger one\")",
+                  "    sx_V <- as.matrix(sx_B$fit$geese$vbeta); dimnames(sx_V) <- list(names(sx_bB), names(sx_bB))",
+                  "    sx_b <- sx_bB[sx_ex]; list(W = as.numeric(crossprod(sx_b, solve(sx_V[sx_ex, sx_ex, drop = FALSE], sx_b))), df = length(sx_ex)) },",
+                  "    error = function(e) conditionMessage(e))",
+                  "  sx_t <- if (is.character(sx_w)) list(LR_raw = NA_real_, LR = NA_real_, df = NA_real_, p = NA_real_,",
+                  "    status = \"withheld\", reason = paste(\"the robust Wald comparison could not be computed:\", sx_w)) else",
+                  "    list(LR_raw = sx_w$W, LR = sx_w$W, df = sx_w$df, p = stats::pchisq(sx_w$W, sx_w$df, lower.tail = FALSE), status = \"tested\", reason = \"\")"]
         else:
             L += [f"  sx_t <- sx_lr_test(sx_A$logLik, sx_B$logLik, sx_B$df - sx_A$df, {r_str(pr['reference'])})"]
         L += [

@@ -1,2 +1,6 @@
 group_id,package,milestone,task_id,requirement_ids,config_ids,dependencies,baseline_sha,contract_version,oracle_pins,planned_tests,affected_regression_ids,stress_ids,implementation_sha,latest_fable_audit_id,open_findings,group_status,exit_evidence
 W0.01-G01,W0,W0,W0.01,W0.01; Rev4 W0.1,,W0 authorization,bb81551,intake-1,release_pins/*; owner_pilot b753be23,test_launcher_selection (15); adapter suite,,,,,,OPEN,
+W0.01-G01,W0,,W0.01,,,,bb81551,,,,,,d44988d + 219f191,"FABLE-W0-G01, FABLE-W0-G01R-D02 part A",G01-04 P4; G01R-01 fixed in W0.04 commit,CORRECTED_PENDING_REAUDIT,
+W0-D02,W0,,W0.02,,,,d44988d,,,,,,8e817be,FABLE-W0-G01R-D02 part B,D02R-01/02 -> W0-D06 fixed,VERIFIED_FIXED (D02); D06 pending audit,
+W0.02-G01,W0,,W0.02,,,,219f191,,,,,,396af9f + 0f26e07,FABLE-W0-02-03,02-01..07 addressed in 0f26e07 (contract 1.2),CORRECTED_PENDING_REAUDIT,
+W0.03-G01,W0,,W0.03,,,,396af9f,,,,,,9221645 + 0f26e07,FABLE-W0-02-03,03-01..04 addressed in 0f26e07,CORRECTED_PENDING_REAUDIT,
