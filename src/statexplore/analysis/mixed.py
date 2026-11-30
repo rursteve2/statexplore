@@ -457,6 +457,16 @@ FIELD_TEXT = {"time_type": "time form", "method": "estimation", "random": "rando
               "conf": "confidence level"}
 
 
+def normalize_gee(s: MixedSpec) -> MixedSpec:
+    """A GEE has no random part and no residual structure. Specifications saved before W0-D05 can carry the disabled
+    Mixed-page values (random = "intercept" ...); geepack ignored them, so the fitted model is the normalized one.
+    Used when such a stored specification is refitted or compared - the stored history itself is not rewritten."""
+    if s.estimator != "gee" or (s.random == "none" and s.residual == "independent"):
+        return s
+    from dataclasses import replace
+    return replace(s, random="none", residual="independent")
+
+
 def spec_diff(origin: MixedSpec | dict[str, Any] | None, s: MixedSpec) -> list[str]:
     """Field-level differences between the origin's model and this one ([] = the same model). Terms are compared as
     sets of variable sets; the predictor list as a set (its order does not change the model)."""
@@ -464,6 +474,7 @@ def spec_diff(origin: MixedSpec | dict[str, Any] | None, s: MixedSpec) -> list[s
         return []
     o = origin if isinstance(origin, MixedSpec) else MixedSpec(**{k: v for k, v in origin.items()
                                                                   if k in MixedSpec.__dataclass_fields__})
+    o, s = normalize_gee(o), normalize_gee(s)        # pre-W0-D05 GEE specs: no spurious random / residual difference
     out = []
     for f in FIT_FIELDS:
         a, b = getattr(o, f), getattr(s, f)

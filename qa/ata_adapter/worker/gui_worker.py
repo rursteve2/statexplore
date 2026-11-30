@@ -18,10 +18,12 @@ except ImportError:  # source pilot against the accepted alpha.2 source (no seam
 PAGES = {'mixed': 'Mixed & Longitudinal Models', 'survey': 'Survey Analysis'}
 
 
-def wait(app, cond, timeout, what):
+def wait(app, cond, timeout, what, dialogs=()):
     from PySide6.QtCore import QEventLoop
     t0 = time.monotonic()
     while not cond():
+        if dialogs:
+            raise RuntimeError('the page showed a message instead of a result: ' + json.dumps(list(dialogs)))
         app.processEvents(QEventLoop.AllEvents, 50)
         if time.monotonic() - t0 > timeout:
             raise TimeoutError('timed out waiting for ' + what)
@@ -69,13 +71,32 @@ def run_case(case, path, out, rscript, rlib, offscreen):
     os.environ['STATEXPLORE_RSCRIPT'] = str(rscript)
     os.environ['STATEXPLORE_R_LIB'] = str(rlib)
     from PySide6.QtCore import QSettings
-    from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox
-    QSettings.setDefaultFormat(QSettings.IniFormat)            # isolated settings: never the user's own
-    QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(out / 'settings'))
+    from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QMessageBox
     app = QApplication.instance() or QApplication([])
     from statexplore.core.project import Project
     from statexplore.gui.main_window import SECTIONS, MainWindow
     from statexplore.gui.state import AppState
+    ini = str(out / 'settings.ini')
+
+    class IsolatedSettings(QSettings):
+        # the application opens QSettings("StatExplore", "StatExplore") (registry); every such object of this QA
+        # process reads and writes an empty INI file in the case folder instead: no owner setting (e.g. a configured
+        # Rscript) is read, none is written (FABLE-W0-05-01)
+        def __init__(self, *args, **kwargs):
+            super().__init__(ini, QSettings.IniFormat)
+    for name, mod in list(sys.modules.items()):
+        if name.startswith('statexplore.') and getattr(mod, 'QSettings', None) is QSettings:
+            mod.QSettings = IsolatedSettings
+    dialogs = []
+
+    def record(box_kind):
+        # a modal message box would block the unattended run until the time limit: record it and fail fast (05-03)
+        def box(parent, title, text, *a, **k):
+            dialogs.append({'kind': box_kind, 'title': str(title), 'text': str(text)})
+            return QMessageBox.Ok
+        return box
+    for box_kind in ('information', 'warning', 'critical', 'question'):
+        setattr(QMessageBox, box_kind, staticmethod(record(box_kind)))
     w = MainWindow(AppState())
     w.resize(1400, 950)
     w.show()
@@ -116,7 +137,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
         if vars_ != roles or o != opts:
             raise RuntimeError(f'form state differs from the request: {form} vs {roles} {opts}')
         page.run_btn.click()
-        wait(app, lambda: page.current is not None, 600, 'the Analysis Builder result')
+        wait(app, lambda: page.current is not None, 300, 'the Analysis Builder result', dialogs)
         result = page.current[0]
     elif kind == 'mixed':
         page.load_spec(spec)
@@ -127,7 +148,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
             raise RuntimeError('Mixed page form differs from the requested specification: ' + json.dumps(
                 {k: (got.get(k), v) for k, v in spec.to_dict().items() if got.get(k) != v}, default=str))
         page.fit_btn.click()
-        wait(app, lambda: page.current is not None, 600, 'the Mixed page result')
+        wait(app, lambda: page.current is not None, 300, 'the Mixed page result', dialogs)
         result = page.current
         if page.fitted_spec.to_dict() != spec.to_dict():
             raise RuntimeError('fitted specification differs from the request')
@@ -141,7 +162,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
         if d.to_dict() != spec.to_dict() or form['variables'] != ['y']:
             raise RuntimeError('Survey page form differs from the request: ' + json.dumps(form, default=str))
         page.run_btn.click()
-        wait(app, lambda: page.current is not None, 600, 'the Survey page result')
+        wait(app, lambda: page.current is not None, 300, 'the Survey page result', dialogs)
         result = page.current
     app.processEvents()
     page.copy_btn.click()
@@ -151,7 +172,12 @@ def run_case(case, path, out, rscript, rlib, offscreen):
     dump(out / 'gui_display.json', {'page': page_name, 'title': w.windowTitle(), 'tables': displayed_tables(page.output.document()),
                                     'text': page.output.toPlainText()})
     (out / 'gui_clipboard.tsv').write_text(QApplication.clipboard().text(), encoding='utf-8')
+    rs = getattr(w.state._worker, 'rscript', None)
+    if dialogs:
+        raise RuntimeError('unexpected message: ' + json.dumps(dialogs))
     dump(out / 'gui_environment.json', {'platform': app.platformName(), 'frozen': bool(getattr(sys, 'frozen', False)),
+                                        'gui_rscript_sha256': sha(rs) if rs else None,
+                                        'settings_file': 'settings.ini' if Path(w.state.settings.fileName()).resolve() == Path(ini).resolve() else w.state.settings.fileName(),
                                         'executable_sha256': sha(sys.executable) if getattr(sys, 'frozen', False) else None,
                                         'app_version': __import__('statexplore').__version__,
                                         'source_module': __import__('statexplore').__file__, 'dataset_sha256': sha(path)})

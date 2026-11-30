@@ -33,7 +33,19 @@ def parse(text):
         half = 0.5 * 10.0 ** (-dec) * 10.0 ** int(m.group(5))
     else:
         half = 0.5 * 10.0 ** (-dec)
-    return ('num', v, half)
+    return ('num', v, half, 'sci' if m.group(4) else 'fixed', dec)
+
+
+# Minimum displayed precision (FABLE-W0-05-02): the documented display policy (3 decimals or a 3-decimal mantissa;
+# p-values 4 decimals or a 2-decimal mantissa; integer-valued quantities as integers). A coarser display ("0", "-7",
+# "190" for 189.78, "0.000") is a display defect even when it rounds correctly.
+def precise_enough(p, expected, is_p):
+    form, dec = p[3], p[4]
+    if form == 'sci':
+        return dec >= (2 if is_p else 3)
+    if float(expected).is_integer() and dec == 0:
+        return True
+    return dec >= (4 if is_p else 3)
 
 
 def _tables(display):
@@ -123,7 +135,7 @@ def _matches(shown, v):
     if isinstance(v, bool):
         return p == ('bool', v)
     if isinstance(v, (int, float)):
-        return p[0] == 'num' and abs(p[1] - v) <= p[2]
+        return p[0] == 'num' and abs(p[1] - v) <= p[2] and precise_enough(p, v, False)
     return shown == v
 
 
@@ -140,6 +152,8 @@ def _judge(policy, p, exp_s, at, rt):
         return ('PASS' if e < 1e-300 else 'FAIL'), '"< 1e-300" shown; reference p = %r' % e
     if p[0] != 'num':
         return 'FAIL', 'displayed text is not a number'
+    if not precise_enough(p, e, policy == 'probability'):
+        return 'FAIL', 'displayed with less precision than the display contract'
     if policy == 'exact':
         return ('PASS' if p[1] == e else 'FAIL'), ''
     allowed = p[2] + at + rt * abs(e) + 1e-15 * abs(e)
@@ -157,17 +171,14 @@ def parity(a1_result, gui_result):
 
 
 def clipboard_fidelity(tsv, gui_result):
-    """Copy tables: every stored table appears with its header and all values (numbers at full precision)."""
-    text = tsv.replace('\r\n', '\n')
+    """Copy tables: every stored table appears as one block - name, header, then every row in order with labels and
+    numbers at full precision (repr) - so a dropped value, a changed label or a reordered row is detected."""
+    lines = tsv.replace('\r\n', '\n').split('\n')
     missing = []
     for t in gui_result['tables']:
-        if '\t'.join(t['columns']) not in text:
-            missing.append(t['name'] + ': header')
-            continue
-        for row in t['rows']:
-            for v in row:
-                if isinstance(v, float) and math.isfinite(v) and repr(v) not in text and str(v) not in text:
-                    missing.append(f"{t['name']}: {v!r}")
+        block = [t['name'], '\t'.join(t['columns'])] + ['\t'.join('' if v is None else (repr(v) if isinstance(v, float) else str(v)) for v in row) for row in t['rows']]
+        if not any(lines[i:i + len(block)] == block for i in range(len(lines) - len(block) + 1)):
+            missing.append(t['name'])
     return missing
 
 

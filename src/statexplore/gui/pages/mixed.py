@@ -766,6 +766,7 @@ class MixedPage(QWidget):
         ds = self.state.dataset
         if ds is None:
             return
+        s = mixed.normalize_gee(s)        # a stored pre-W0-D05 GEE spec (stale random / residual) refits as fitted
         self.load_spec(s)
         try:
             mixed.validate(mixed.view(ds, s), s)

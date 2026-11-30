@@ -83,10 +83,27 @@ def test_w0_d03_log_tail_columns_are_not_p_values():
 # so an underflowed p-value was displayed as an EMPTY cell (ATA-006 intercept, log10 p = -599.6). Read back from the
 # rendered document, as the user sees it.
 def test_w0_d04_underflowed_p_is_displayed_not_blank(qtbot):
-    from PySide6.QtGui import QTextDocument
+    from PySide6.QtGui import QTextCursor, QTextDocument
 
-    from statexplore.ata_gui import displayed_tables
     from statexplore.core.schema import Table
+
+    def displayed_tables(doc):        # own reader (independent of the QA seam module): cell text as rendered
+        out, seen, block = [], set(), doc.begin()
+        while block.isValid():
+            tab = QTextCursor(block).currentTable()
+            if tab is not None and tab.firstPosition() not in seen:
+                seen.add(tab.firstPosition())
+                rows = []
+                for r in range(tab.rows()):
+                    row = []
+                    for c in range(tab.columns()):
+                        cell = tab.cellAt(r, c); cur = cell.firstCursorPosition()
+                        cur.setPosition(cell.lastCursorPosition().position(), QTextCursor.KeepAnchor)
+                        row.append(cur.selectedText().strip())
+                    rows.append(row)
+                out.append({"rows": rows})
+            block = block.next()
+        return out
     from statexplore.gui.result_view import table_html
 
     t = Table(name="Fixed effects", columns=["term", "estimate", "p"],
@@ -197,3 +214,17 @@ def test_w0_d06_gee_time_form_wald_is_computed_upper_tail(tmp_path, r_session, t
     assert wald[0]["LR"] == pytest.approx(W, rel=1e-8)
     assert wald[0]["df"] == 1
     assert wald[0]["p"] == pytest.approx(stats.chi2.sf(W, 1), rel=1e-8) and wald[0]["p"] > 0
+
+
+# W0-D05 follow-up (FABLE-W0-05-04): a project saved before the fix keeps GEE specs with random = "intercept" (from the
+# disabled widgets). Reopened, they must not show a spurious "settings differ" and must refit (normalized), not be refused.
+def test_w0_d05_legacy_gee_spec_compares_and_refits_normalized(tmp_path):
+    ds = _gee_ds(tmp_path)
+    legacy = MX.MixedSpec(outcome="y", id="id", time="t", predictors=["x"], interactions="none", terms=[["t"], ["x"]],
+                          time_type="continuous", random="intercept", residual="ar1", estimator="gee", gee_corstr="independence")
+    form = MX.MixedSpec(**{**legacy.to_dict(), "random": "none", "residual": "independent"})
+    assert MX.spec_diff(legacy.to_dict(), form) == []
+    with pytest.raises(MX.MixedInputError):
+        MX.validate(ds, legacy)                                   # new incoherent requests stay refused
+    MX.validate(ds, MX.normalize_gee(legacy))                     # the stored spec refits as it was fitted
+    assert MX.normalize_gee(form) is form

@@ -8,9 +8,8 @@ Optional end-to-end controls (NC11 crash/timeout, NC22 complete inventory on fai
   ATA_SOURCE_ZIP, ATA_PORTABLE_ZIP, ATA_PORTABLE_DIR (extracted accepted portable, ...\\StatExplore)
 Without the variables those tests are SKIPPED (never counted as passed).
 
-Not applicable to the A1 pilot (no such workflow in the eight cases; owned by later gates):
-  NC12 expected refusal (no refusal case), NC14 bootstrap/validation scope (A2), NC20 release coverage
-  eligibility (release gate), NC21 GUI display (A3).
+All 22 controls are executed (docs/w0/W0.04_negative_controls.md): NC12 on the refusal case ATA-R01, NC21 on the A3
+GUI evidence, NC14 through the inherited A2 workflow tests, NC20 on the status vocabulary.
 """
 import ast, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, unittest, zipfile
 from pathlib import Path
@@ -425,6 +424,38 @@ class EvidenceControls(unittest.TestCase):
         g = self.gui_status('ATA-004')
         self.assertEqual(g['status'], 'FAIL'); self.assertTrue(g['clipboard_missing'])
 
+    def test_nc21_precision_loss_is_a_display_defect(self):
+        # FABLE-W0-05-02: correctly rounded but coarser than the display contract
+        for col, text in (('p', '0'), ('p', '0.000'), ('t', '-7'), ('df', '190')):
+            self.reset()
+            self.disp_edit('ATA-001', 'Welch t-test', 1, col, text)
+            self.assertEqual(self.gui_status('ATA-001')['status'], 'FAIL', (col, text))
+
+    def test_nc21_clipboard_label_or_row_order(self):
+        p = self.case('ATA-003') / 'gui/gui_clipboard.tsv'
+        txt = p.read_text(encoding='utf-8')
+        p.write_text(txt.replace('Control - Education', 'Education - Control', 1), encoding='utf-8')
+        self.assertEqual(self.gui_status('ATA-003')['status'], 'FAIL')
+        self.reset()
+        lines = (self.case('ATA-003') / 'gui/gui_clipboard.tsv').read_text(encoding='utf-8').split('\n')
+        i = next(k for k, l in enumerate(lines) if l.startswith('Control - Education'))
+        lines[i], lines[i + 1] = lines[i + 1], lines[i]
+        (self.case('ATA-003') / 'gui/gui_clipboard.tsv').write_text('\n'.join(lines), encoding='utf-8')
+        self.assertEqual(self.gui_status('ATA-003')['status'], 'FAIL')
+
+    def test_nc21_gui_session_identity(self):
+        for mutate, reason in ((lambda d: d.update(gui_rscript_sha256='0' * 64), 'another Rscript'),
+                               (lambda d: d.update(settings_file='C:/Users/x/registry'), 'isolated settings')):
+            self.reset()
+            jedit(self.case('ATA-004') / 'gui/gui_environment.json', mutate)
+            with self.assertRaisesRegex(ValueError, reason):
+                self.gui_status('ATA-004')
+
+    def test_nc21_displayed_n_used(self):
+        jedit(self.case('ATA-004') / 'gui/gui_display.json', lambda d: d.update(text=d['text'].replace('n used = 300', 'n used = 299')))
+        with self.assertRaisesRegex(ValueError, 'n used'):
+            self.gui_status('ATA-004')
+
     def test_nc21_gui_run_on_other_dataset_or_exe(self):
         jedit(self.case('ATA-004') / 'gui/gui_environment.json', lambda d: d.update(dataset_sha256='0' * 64))
         with self.assertRaises(ValueError):
@@ -631,3 +662,27 @@ class StatusVocabulary(unittest.TestCase):
         src = (ROOT / 'controller/adapter.py').read_text(encoding='utf-8') + (ROOT / 'controller/contract.py').read_text(encoding='utf-8')
         for word in ('NOT_APPLICABLE', "'N/A'", 'WAIVED', "'SKIPPED'"):
             self.assertNotIn(word, src)
+
+
+@unittest.skipUnless(os.environ.get('ATA_PORTABLE_DIR') and EVID, 'ATA_PORTABLE_DIR / ATA_EVIDENCE_ZIP not set')
+class GuiSeamFailFast(unittest.TestCase):
+    def test_page_error_message_fails_fast_with_diagnostics(self):
+        """FABLE-W0-05-03: an error dialog on the page must end the GUI run at once with its text, not hang."""
+        tmp = Path(tempfile.mkdtemp(prefix='ata-gui-'))
+        try:
+            with zipfile.ZipFile(EVID) as z:
+                name = next(n for n in z.namelist() if n.endswith('cases/ATA-001/input.csv'))
+                (tmp / 'input.csv').write_bytes(z.read(name))
+            (tmp / 'emptylib').mkdir()
+            portable = Path(os.environ['ATA_PORTABLE_DIR'])
+            env = dict(os.environ, PYTHONPATH=str(ROOT.parents[1] / 'src'))
+            t0 = __import__('time').monotonic()
+            p = subprocess.run([sys.executable, str(ROOT / 'worker/gui_worker.py'), '--case', 'ATA-001', '--dataset', str(tmp / 'input.csv'),
+                                '--out', str(tmp / 'out'), '--rscript', str(portable / 'R/bin/x64/Rscript.exe'), '--rlib', str(tmp / 'emptylib'),
+                                '--offscreen'], env=env, capture_output=True, timeout=240)
+            self.assertEqual(p.returncode, 1)
+            self.assertLess(__import__('time').monotonic() - t0, 120)
+            st = json.loads((tmp / 'out/gui_status.json').read_text(encoding='utf-8'))
+            self.assertEqual(st['status'], 'ERROR'); self.assertIn('Analysis failed', st['message'])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
