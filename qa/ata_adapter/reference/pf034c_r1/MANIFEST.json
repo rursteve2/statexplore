@@ -1,6 +1,6 @@
 {
   "reference": "PF034C-R1",
-  "version": "1",
+  "version": "2",
   "date": "2026-11-29",
   "status": "PROPOSED_NOT_ADOPTED",
   "additive_to": "PF034C (Permanent Fixtures v0.16.0, StatExplore_Permanent_Fixtures_v0.16.0/PF034C/reference/case_plan.csv, sha256 033e377fdfa44899fbca217c09af1c33fd98e4eda9fa5d051d7209e5161d2414); PF034C unchanged and unscored for ATA-008",
@@ -29,24 +29,28 @@
   "runtime": {
     "R": "4.6.2 (accepted alpha.2 portable)",
     "geepack": "1.3.13",
-    "python": "3.11.1",
-    "numpy": "2.4.6",
+    "python": "3.11.1 (Windows 10 x64, CPython)",
+    "numpy": "2.4.6 (bundled OpenBLAS)",
     "scipy": "1.17.1"
   },
   "keys": 34,
   "key_file_sha256": "d58d03d7005b83b9d66bb45a2129a16697ae7da9f2809a30ef07eeda8204b061",
-  "mapping_file_sha256": "56694c1bb9b760d91fd1d82620a750d878c8445c9d5e4562ffe19c9bb49f64c2",
+  "mapping_file_sha256": "ac4e0b7d1cd54c4b7491927db8027a618651d9bd568ee9c64d503f41aa11150a",
   "tolerances": "provisional classes GEE_COEF (2e-9 + 2e-6|e|), GEE_COV (2e-7 + 2e-5|e|), GEE_QIC (2e-6 + 2e-5|e|); frozen before scoring; to be confirmed by the reviewers",
   "script_sha256": {
     "generate_sup1.R": "02f2ead70231ddd34ed28550d3d0d305bb2c8edf0d9a63a43909102fe63e8e88",
-    "verify_sup1.py": "080e77a56260e6423eb9576b45b58142a4ac641eeaa70b4220ae218cd7a7009a",
-    "classes.py": "a987afdb14308fe6ed23a3072fa490f60fe487d00977f7c5b0bf461cb9b03716",
-    "tolerances.csv": "94d2a1e06faf7c17af718ea9b41dde86eb0ba8105a90b33f2091e83bb8c03da3",
+    "verify_sup1.py": "2330367216e7edc3b2af2efacacde1e666b32449bf3d24ce9767e832258226e9",
+    "classes.py": "9fb5fea0f343b0f9de423b9cc1db9c31aba8f48d1756c523f6ee1f7f81d8d3a8",
+    "tolerances.csv": "b8e345277cb65bdc26121f77376523748b746350541402c4ffcc9b46f136553a",
     "sup1_R_output.csv": "3d3b6e4a029ae1fb9a46a4bab554edb9c90ffd554f4d5160385bf3c0529d7eea",
-    "ATA_SUP1_expected.csv": "b1c3eae8ab07e9c987cca5ca868e4e46e9e84feb925da9655905dcd10e5b0e63"
+    "ATA_SUP1_expected.csv": "57d5bc449f7c27f528e502974b9c29fda65e7ff73865f73e727fbfc175f2f949"
   },
+  "pf034c_relationship": "PF034C scale.fix = TRUE holds the initialised Pearson scale (= sum(e^2)/N here); its configuration and the application configuration coincide on this dataset (pf034c_configuration_probe_output.txt). Decision W0-Q04: evaluate PF034C dynamic checks directly on the application fit, or adopt PF034C-R1.",
+  "leg2_numerics": "QR solve with rank check (rank 3, condition number recorded in leg_agreement_final.txt)",
+  "leg_agreement_log": "../sup1/calibration/leg_agreement_final.txt",
+  "effective_geepack_control": "application: geepack defaults (epsilon 1e-4, maxit 25, scale.fix FALSE), waves = Time + 1 (= observed-occasion rank for Time 0..4); converged geese$error = 0",
   "review": {
-    "fable": "PENDING",
+    "fable": "HOLD findings FABLE-W0-03-01..04 addressed in revision 2; re-audit PENDING",
     "external_independent": "PENDING",
     "owner_adoption": "PENDING"
   }

@@ -1,8 +1,13 @@
 """PF034C-R1 additive reference package (W0.03). Writes MANIFEST.json, PF034C-R1_keys.csv and KEY_MAPPING.csv.
 
-PF034C (Permanent Fixtures v0.16.0, fixed scale = 1) is preserved unchanged and stays UNSCORED for ATA-008, whose
-application configuration is geepack's default ESTIMATED scale. PF034C-R1 is a separate, additive reference for that
-configuration, computed by the two independent legs of ATA-SUP-1 (direct geepack script + NumPy matrix algebra). Status:
+PF034C (Permanent Fixtures v0.16.0) is preserved unchanged and stays UNSCORED for ATA-008. Correction (FABLE-W0-03-01):
+PF034C is NOT a unit-scale fit; its scale.fix = TRUE holds the INITIALISED Pearson scale, which for Gaussian identity +
+independence equals sum(e^2)/N, so on this dataset PF034C's configuration and the application's default estimated scale
+give identical values (pf034c_configuration_probe_output.txt, <= 1.8e-14). PF034C is unscored because its checks are
+DYNAMIC native-contract relationships (score = 0, sandwich reconstruction, naive information at the recorded scale, QIC
+convention, initialised scale) bound to a scale.fix = TRUE fit with its own control (epsilon 1e-9, maxit 100), which the
+adapter never implemented against the application fit. PF034C-R1 is a separate, additive, frozen-value reference for the
+application configuration, computed by the two independent legs of ATA-SUP-1 (direct geepack script + NumPy matrix algebra). Status:
 PROPOSED, NOT ADOPTED. Adoption needs Fable review, external independent verification and explicit owner adoption.
 
   python build_r1.py <pinned fixture zip>
@@ -45,13 +50,14 @@ def main(fixtures):
         w = csv.writer(f, lineterminator='\n'); w.writerow(['pf034c_key', 'status_for_ATA-008', 'replacement_in_PF034C-R1', 'reason'])
         for r in old:
             k = r['reference_key']; fam = k.rsplit('.', 1)[0]
-            reason = ('fixed scale = 1 changes the naive covariance, QIC/CIC and the scale itself: a different estimand from the application default (estimated scale)'
-                      if fam in ('independence_naive_covariance', 'QIC', 'initialized_scale') else
-                      'value would coincide (OLS solution does not depend on the scale) but PF034C binds it to the fixed-scale configuration and its control (epsilon 1e-9, maxit 100); kept with its configuration')
+            reason = ('PF034C dynamic native-contract check bound to its scale.fix = TRUE fit (initialised Pearson scale, '
+                      'epsilon 1e-9, maxit 100); not implemented by the adapter against the application fit. Values coincide '
+                      'with the application configuration on this dataset (probe); whether to evaluate this check directly '
+                      'instead of adopting PF034C-R1 is an owner / external-reviewer decision (W0-Q04)')
             w.writerow([k, 'PRESERVED_UNSCORED', repl[fam], reason])
     scripts = {p.name: sha(p.read_bytes()) for p in (SUP / 'generate_sup1.R', SUP / 'verify_sup1.py', SUP / 'classes.py', SUP / 'tolerances.csv', SUP / 'sup1_R_output.csv', SUP / 'ATA_SUP1_expected.csv')}
     man = {
-        'reference': 'PF034C-R1', 'version': '1', 'date': '2026-11-29', 'status': 'PROPOSED_NOT_ADOPTED',
+        'reference': 'PF034C-R1', 'version': '2', 'date': '2026-11-29', 'status': 'PROPOSED_NOT_ADOPTED',
         'additive_to': 'PF034C (Permanent Fixtures v0.16.0, ' + PF034C_PLAN + ', sha256 ' + sha(plan) + '); PF034C unchanged and unscored for ATA-008',
         'case': 'ATA-008', 'estimand': 'geepack::geeglm(Outcome ~ Time + Stress, id = ParticipantID, waves = Time + 1, family = gaussian(identity), corstr = "independence"), DEFAULT estimated scale (scale.fix = FALSE), geepack default control',
         'input': {'fixture_archive_sha256': '959c42ccf0aa6f5a837a18189d80f79391d6a2a86873e6d073dfdd9659db60f7', 'member': MEMBER, 'member_sha256': sha(data),
@@ -62,11 +68,15 @@ def main(fixtures):
         'legs': {'leg1': 'generate_sup1.R section ATA-008 (direct geepack 1.3.13 on the canonical CSV; no application code)',
                  'leg2': 'verify_sup1.py section ATA-008 (NumPy: exact solve, sandwich, scale, QIC family)',
                  'agreement': 'all 34 keys within their class tolerance; observed leg disagreement <= 6e-14 relative (logs/sup1_verify_final_r11.txt)'},
-        'runtime': {'R': '4.6.2 (accepted alpha.2 portable)', 'geepack': '1.3.13', 'python': '3.11.1', 'numpy': '2.4.6', 'scipy': '1.17.1'},
+        'runtime': {'R': '4.6.2 (accepted alpha.2 portable)', 'geepack': '1.3.13', 'python': '3.11.1 (Windows 10 x64, CPython)', 'numpy': '2.4.6 (bundled OpenBLAS)', 'scipy': '1.17.1'},
         'keys': 34, 'key_file_sha256': sha((HERE / 'PF034C-R1_keys.csv').read_bytes()), 'mapping_file_sha256': sha((HERE / 'KEY_MAPPING.csv').read_bytes()),
         'tolerances': 'provisional classes GEE_COEF (2e-9 + 2e-6|e|), GEE_COV (2e-7 + 2e-5|e|), GEE_QIC (2e-6 + 2e-5|e|); frozen before scoring; to be confirmed by the reviewers',
         'script_sha256': scripts,
-        'review': {'fable': 'PENDING', 'external_independent': 'PENDING', 'owner_adoption': 'PENDING'},
+        'pf034c_relationship': 'PF034C scale.fix = TRUE holds the initialised Pearson scale (= sum(e^2)/N here); its configuration and the application configuration coincide on this dataset (pf034c_configuration_probe_output.txt). Decision W0-Q04: evaluate PF034C dynamic checks directly on the application fit, or adopt PF034C-R1.',
+        'leg2_numerics': 'QR solve with rank check (rank 3, condition number recorded in leg_agreement_final.txt)',
+        'leg_agreement_log': '../sup1/calibration/leg_agreement_final.txt',
+        'effective_geepack_control': 'application: geepack defaults (epsilon 1e-4, maxit 25, scale.fix FALSE), waves = Time + 1 (= observed-occasion rank for Time 0..4); converged geese$error = 0',
+        'review': {'fable': 'HOLD findings FABLE-W0-03-01..04 addressed in revision 2; re-audit PENDING', 'external_independent': 'PENDING', 'owner_adoption': 'PENDING'},
     }
     (HERE / 'MANIFEST.json').write_text(json.dumps(man, indent=2) + '\n', encoding='utf-8')
     print('PF034C-R1 package written:', len(keys), 'keys,', len(old), 'PF034C keys preserved unscored')

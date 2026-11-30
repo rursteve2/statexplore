@@ -59,9 +59,14 @@ def _display_value(c, sel):
 def evaluate_display(case, display, stored_result, ref):
     tabs = _tables(display)
     out = []
-    for c in (r for r in contract.load_contract() if r['case_id'] == case and r['surface'] == 'stored'):
+    for c in (r for r in contract.load_contract() if r['case_id'] == case and r['surface'] == 'stored' and r['policy'] != 'values_exact'):
         rec = {'case_id': case, 'check_id': c['check_id'], 'oracle': c['oracle'], 'surface': 'displayed', 'table': c['table'],
-               'column': c['column'], 'policy': c['policy']}
+               'column': c['column'], 'policy': c['policy'], 'estimand_status': c['estimand_status']}
+        if c['policy'] == 'table_inventory':   # every stored table is displayed, in order, and nothing else
+            got = [t['title'] for t in display['tables'] if t['title'] is not None]
+            rec.update(observed=got, expected=json.loads(c['oracle'][6:]))
+            rec['verdict'] = 'PASS' if got == rec['expected'] else 'FAIL'
+            out.append(rec); continue
         sel = json.loads(c['selector'])
         t = tabs.get(c['table'])
         n_stored = next((len(x['rows']) for x in stored_result['tables'] if x['name'] == c['table']), None)

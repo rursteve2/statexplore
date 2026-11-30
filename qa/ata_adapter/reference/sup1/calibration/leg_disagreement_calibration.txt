@@ -1,0 +1,576 @@
+ATA-001 desc.Control.mean                             CALIBRATE  R=49.710137354296066       err=0
+ATA-001 desc.Control.n                                CALIBRATE  R=                80       err=0
+ATA-001 desc.Control.sd                               CALIBRATE  R=4.3761865101791741       err=0
+ATA-001 desc.Control.shapiro_W                        CALIBRATE  R=0.99288037636861093      err=1.83e-11
+ATA-001 desc.Control.shapiro_p                        CALIBRATE  R=0.9416624866144867       err=6.6e-10
+ATA-001 desc.Simulation.mean                          CALIBRATE  R=55.788183552973514       err=0
+ATA-001 desc.Simulation.n                             CALIBRATE  R=               120       err=0
+ATA-001 desc.Simulation.sd                            CALIBRATE  R=8.2449232156705623       err=0
+ATA-001 desc.Simulation.shapiro_W                     CALIBRATE  R=0.98980640172341383      err=8.64e-14
+ATA-001 desc.Simulation.shapiro_p                     CALIBRATE  R=0.51722775201753135      err=9.34e-12
+ATA-001 effect.d.ci_high                              CALIBRATE  R=-0.63758529314260959     err=7.29e-09
+ATA-001 effect.d.ci_low                               CALIBRATE  R=-1.2019670981579749      err=2.32e-09
+ATA-001 effect.d.estimate                             CALIBRATE  R=-0.92086447214097122     err=0
+ATA-001 effect.g.ci_high                              CALIBRATE  R=-0.63506166308215284     err=7.26e-09
+ATA-001 effect.g.ci_low                               CALIBRATE  R=-1.1972095851895679      err=2.31e-09
+ATA-001 effect.g.estimate                             CALIBRATE  R=-0.91721959311302625     err=5.22e-14
+ATA-001 levene.F                                      CALIBRATE  R=20.001669456505621       err=9.24e-14
+ATA-001 levene.df1                                    CALIBRATE  R=                 1       err=0
+ATA-001 levene.df2                                    CALIBRATE  R=               198       err=0
+ATA-001 levene.p                                      CALIBRATE  R=1.3024008989709523e-05   err=5e-19
+ATA-001 welch.ci_high                                 CALIBRATE  R=-4.3072811174497918      err=8.88e-16
+ATA-001 welch.ci_low                                  CALIBRATE  R=-7.8488112799051049      err=8.88e-16
+ATA-001 welch.df                                      CALIBRATE  R=189.77628566625253       err=5.68e-14
+ATA-001 welch.difference                              CALIBRATE  R=-6.0780461986774483      err=0
+ATA-001 welch.p                                       CALIBRATE  R=1.5578452619256273e-10   err=1.81e-25
+ATA-001 welch.t                                       CALIBRATE  R=-6.7706372427034784      err=0
+ATA-002 effect.dz.ci_high.nct                         CALIBRATE  R=0.94132269017315451      err=4.16e-13
+ATA-002 effect.dz.ci_high.rm_z                        CALIBRATE  R=0.94242096399237818      err=1.11e-16
+ATA-002 effect.dz.ci_low.nct                          CALIBRATE  R=0.5371305487687128       err=4.87e-13
+ATA-002 effect.dz.ci_low.rm_z                         CALIBRATE  R=0.53850018313390957      err=1.11e-16
+ATA-002 effect.dz.estimate                            CALIBRATE  R=0.74046057356314388      err=1.11e-16
+ATA-002 paired.ci_high                                CALIBRATE  R=4.1434014060847861       err=7.99e-15
+ATA-002 paired.ci_low                                 CALIBRATE  R=2.5173996901672329       err=7.55e-15
+ATA-002 paired.df                                     CALIBRATE  R=               119       err=0
+ATA-002 paired.mean_difference                        CALIBRATE  R=3.3304005481260095       err=0
+ATA-002 paired.n_pairs                                CALIBRATE  R=               120       err=0
+ATA-002 paired.p                                      CALIBRATE  R=5.1094831529542264e-13   err=5.35e-27
+ATA-002 paired.sd_difference                          CALIBRATE  R=4.4977419015031526       err=8.88e-16
+ATA-002 paired.t                                      CALIBRATE  R=8.1113391816749463       err=1.78e-15
+ATA-002 shapiro.W                                     CALIBRATE  R=0.98488656825783361      err=1.96e-11
+ATA-002 shapiro.p                                     CALIBRATE  R=0.20069829737572981      err=8.18e-10
+ATA-003 anova.F                                       CALIBRATE  R=20.309468358503228       err=1.42e-14
+ATA-003 anova.MSE                                     CALIBRATE  R=44.156904590497248       err=7.11e-15
+ATA-003 anova.df1                                     CALIBRATE  R=                 2       err=0
+ATA-003 anova.df2                                     CALIBRATE  R=               297       err=0
+ATA-003 anova.generalized_eta2                        CALIBRATE  R=0.12031000722881077      err=6.94e-17
+ATA-003 anova.p                                       CALIBRATE  R=5.4069611818746671e-09   err=6.2e-23
+ATA-003 anova.partial_eta2                            CALIBRATE  R=0.12031000722881077      err=6.94e-17
+ATA-003 emm.Control.SE                                CALIBRATE  R=0.74294098512682394      err=1.11e-16
+ATA-003 emm.Control.df                                CALIBRATE  R=               297       err=0
+ATA-003 emm.Control.emmean                            CALIBRATE  R=49.710137354296066       err=0
+ATA-003 emm.Control.lower.CL                          CALIBRATE  R=48.248041735239703       err=0
+ATA-003 emm.Control.upper.CL                          CALIBRATE  R=51.172232973352429       err=0
+ATA-003 emm.Education.SE                              CALIBRATE  R=0.66450661840569536      err=0
+ATA-003 emm.Education.df                              CALIBRATE  R=               297       err=0
+ATA-003 emm.Education.emmean                          CALIBRATE  R=52.804341448818292       err=7.11e-15
+ATA-003 emm.Education.lower.CL                        CALIBRATE  R=51.496603371292423       err=7.11e-15
+ATA-003 emm.Education.upper.CL                        CALIBRATE  R=54.112079526344161       err=7.11e-15
+ATA-003 emm.Simulation.SE                             CALIBRATE  R=0.60660877418712833      err=1.11e-16
+ATA-003 emm.Simulation.df                             CALIBRATE  R=               297       err=0
+ATA-003 emm.Simulation.emmean                         CALIBRATE  R=55.788183552973514       err=0
+ATA-003 emm.Simulation.lower.CL                       CALIBRATE  R=54.594387479024583       err=0
+ATA-003 emm.Simulation.upper.CL                       CALIBRATE  R=56.981979626922445       err=0
+ATA-003 levene.F                                      CALIBRATE  R= 11.69504630579776       err=0
+ATA-003 levene.df1                                    CALIBRATE  R=                 2       err=0
+ATA-003 levene.df2                                    CALIBRATE  R=               297       err=0
+ATA-003 levene.p                                      CALIBRATE  R=1.2911884836346468e-05   err=1.36e-20
+ATA-003 pair.Control - Education.SE                   CALIBRATE  R=0.99675992760854315      err=1.11e-16
+ATA-003 pair.Control - Education.df                   CALIBRATE  R=               297       err=0
+ATA-003 pair.Control - Education.estimate             CALIBRATE  R=-3.094204094522226       err=7.11e-15
+ATA-003 pair.Control - Education.lower.CL             CALIBRATE  R=-5.4420968230591065      err=8.87e-10
+ATA-003 pair.Control - Education.p.value              CALIBRATE  R=0.0059121041661258644    err=8.51e-13
+ATA-003 pair.Control - Education.t.ratio              CALIBRATE  R=-3.1042621285407561      err=7.11e-15
+ATA-003 pair.Control - Education.upper.CL             CALIBRATE  R=-0.74631136598534598     err=8.87e-10
+ATA-003 pair.Control - Simulation.SE                  CALIBRATE  R=0.95913268753704051      err=1.11e-16
+ATA-003 pair.Control - Simulation.df                  CALIBRATE  R=               297       err=0
+ATA-003 pair.Control - Simulation.estimate            CALIBRATE  R=-6.0780461986774483      err=0
+ATA-003 pair.Control - Simulation.lower.CL            CALIBRATE  R=-8.3373070300926777      err=8.53e-10
+ATA-003 pair.Control - Simulation.p.value             CALIBRATE  R=2.6014272958008178e-09   err=8.8e-13
+ATA-003 pair.Control - Simulation.t.ratio             CALIBRATE  R=-6.3370233103881386      err=8.88e-16
+ATA-003 pair.Control - Simulation.upper.CL            CALIBRATE  R=-3.8187853672622341      err=8.53e-10
+ATA-003 pair.Education - Simulation.SE                CALIBRATE  R=0.89974621467710714      err=1.11e-16
+ATA-003 pair.Education - Simulation.df                CALIBRATE  R=               297       err=0
+ATA-003 pair.Education - Simulation.estimate          CALIBRATE  R=-2.9838421041552223      err=7.11e-15
+ATA-003 pair.Education - Simulation.lower.CL          CALIBRATE  R=-5.1032166259995773      err=8e-10
+ATA-003 pair.Education - Simulation.p.value           CALIBRATE  R=0.0029382214698518982    err=8.57e-13
+ATA-003 pair.Education - Simulation.t.ratio           CALIBRATE  R=-3.3163152625499368      err=8.44e-15
+ATA-003 pair.Education - Simulation.upper.CL          CALIBRATE  R=-0.86446758231088161     err=8e-10
+ATA-004 pearson.ci_high                               CALIBRATE  R=0.34662610312465975      err=0
+ATA-004 pearson.ci_low                                CALIBRATE  R=0.13334779335050495      err=0
+ATA-004 pearson.df                                    CALIBRATE  R=               298       err=0
+ATA-004 pearson.n                                     CALIBRATE  R=               300       err=0
+ATA-004 pearson.p                                     CALIBRATE  R=2.1014602452489306e-05   err=1.05e-19
+ATA-004 pearson.r                                     CALIBRATE  R=0.24292043288672588      err=0
+ATA-004 pearson.statistic                             CALIBRATE  R=4.3229454171263679       err=8.88e-16
+ATA-005 coef.(Intercept).B                            CALIBRATE  R=-0.30176081514271946     err=3.89e-16
+ATA-005 coef.(Intercept).odds_ratio                   CALIBRATE  R=0.73951492450929279      err=3.33e-16
+ATA-005 coef.(Intercept).or_ci_high                   CALIBRATE  R=0.9987222606512266       err=1.76e-07
+ATA-005 coef.(Intercept).or_ci_low                    CALIBRATE  R=0.54518749625818341      err=3.61e-06
+ATA-005 coef.(Intercept).p                            CALIBRATE  R=0.050158329188108315     err=7.56e-15
+ATA-005 coef.(Intercept).se                           CALIBRATE  R=0.15406876308647696      err=4.91e-15
+ATA-005 coef.(Intercept).z                            CALIBRATE  R=-1.9586112661483801      err=6.48e-14
+ATA-005 coef.Stress.B                                 CALIBRATE  R=0.34927679594367572      err=1.67e-16
+ATA-005 coef.Stress.odds_ratio                        CALIBRATE  R=1.4180416441997403       err=2.22e-16
+ATA-005 coef.Stress.or_ci_high                        CALIBRATE  R=1.8349982604810953       err=1.63e-05
+ATA-005 coef.Stress.or_ci_low                         CALIBRATE  R=1.1057191115391984       err=3.86e-06
+ATA-005 coef.Stress.p                                 CALIBRATE  R=0.0067082526413264672    err=4.75e-15
+ATA-005 coef.Stress.se                                CALIBRATE  R=0.12883733162148933      err=1.11e-14
+ATA-005 coef.Stress.z                                 CALIBRATE  R=2.7109906076742925       err=2.35e-13
+ATA-005 coef.age10.B                                  CALIBRATE  R=0.087491385804638527     err=5.55e-17
+ATA-005 coef.age10.odds_ratio                         CALIBRATE  R=1.0914328625865548       err=0
+ATA-005 coef.age10.or_ci_high                         CALIBRATE  R=1.3407480278422932       err=4.33e-06
+ATA-005 coef.age10.or_ci_low                          CALIBRATE  R=0.88983555209098009      err=7.76e-07
+ATA-005 coef.age10.p                                  CALIBRATE  R=0.40180664982731773      err=1.94e-14
+ATA-005 coef.age10.se                                 CALIBRATE  R=0.10435530768304947      err=4.4e-15
+ATA-005 coef.age10.z                                  CALIBRATE  R=0.83839900190193994      err=3.47e-14
+ATA-005 fit.AIC                                       CALIBRATE  R=403.14187815185232       err=0
+ATA-005 fit.BIC                                       CALIBRATE  R=414.25322557582092       err=0
+ATA-005 fit.LR_chi2                                   CALIBRATE  R=8.2315278229714295       err=0
+ATA-005 fit.McFadden_R2                               CALIBRATE  R=0.020306038091415068     err=0
+ATA-005 fit.Tjur_R2                                   CALIBRATE  R=0.027722395306104874     err=5.55e-17
+ATA-005 fit.converged                                 CALIBRATE  R=TRUE                     err=0
+ATA-005 fit.df                                        CALIBRATE  R=                 2       err=0
+ATA-005 fit.events                                    CALIBRATE  R=               122       err=0
+ATA-005 fit.events_per_parameter                      CALIBRATE  R=                61       err=0
+ATA-005 fit.n                                         CALIBRATE  R=               300       err=0
+ATA-005 fit.non_events                                CALIBRATE  R=               178       err=0
+ATA-005 fit.null_deviance                             CALIBRATE  R=405.37340597482375       err=0
+ATA-005 fit.p                                         CALIBRATE  R=0.016313473598423448     err=6.94e-18
+ATA-005 fit.residual_deviance                         CALIBRATE  R=397.14187815185232       err=0
+ATA-005 fit.separation                                CALIBRATE  R=FALSE                    err=0
+ATA-005 lr.Stress.LR_chi2                             CALIBRATE  R=7.6377530732102059       err=0
+ATA-005 lr.Stress.df                                  CALIBRATE  R=                 1       err=0
+ATA-005 lr.Stress.p                                   CALIBRATE  R=0.0057159075143264591    err=8.67e-19
+ATA-005 lr.age10.LR_chi2                              CALIBRATE  R=0.70460621202312268      err=0
+ATA-005 lr.age10.df                                   CALIBRATE  R=                 1       err=0
+ATA-005 lr.age10.p                                    CALIBRATE  R=0.40124025525612206      err=3.33e-16
+ATA-005 pred.1.Stress                                 CALIBRATE  R=-2.6664841527715173      err=0
+ATA-005 pred.1.age10                                  CALIBRATE  R=-0.95566666666666666     err=0
+ATA-005 pred.1.ci_high                                CALIBRATE  R=0.35608530446176073      err=1.8e-14
+ATA-005 pred.1.ci_low                                 CALIBRATE  R=0.11496158930858498      err=7.79e-15
+ATA-005 pred.1.probability                            CALIBRATE  R=0.21136544149538602      err=1.11e-16
+ATA-005 pred.2.Stress                                 CALIBRATE  R=-1.5392180254078536      err=0
+ATA-005 pred.2.age10                                  CALIBRATE  R=-0.95566666666666666     err=0
+ATA-005 pred.2.ci_high                                CALIBRATE  R=0.38723665429782339      err=1.23e-14
+ATA-005 pred.2.ci_low                                 CALIBRATE  R=0.19988227154341609      err=8.16e-15
+ATA-005 pred.2.probability                            CALIBRATE  R=0.28434975387836914      err=1.11e-16
+ATA-005 pred.3.Stress                                 CALIBRATE  R=-0.41195189804418986     err=0
+ATA-005 pred.3.age10                                  CALIBRATE  R=-0.95566666666666666     err=0
+ATA-005 pred.3.ci_high                                CALIBRATE  R=0.43332050849775994      err=5.44e-15
+ATA-005 pred.3.ci_low                                 CALIBRATE  R=0.31212549187975747      err=4.61e-15
+ATA-005 pred.3.probability                            CALIBRATE  R=0.37068981152671543      err=1.67e-16
+ATA-005 pred.4.Stress                                 CALIBRATE  R=0.65895092295129043      err=0
+ATA-005 pred.4.age10                                  CALIBRATE  R=-0.95566666666666666     err=0
+ATA-005 pred.4.ci_high                                CALIBRATE  R=0.53111573263084089      err=1.33e-15
+ATA-005 pred.4.ci_low                                 CALIBRATE  R=0.39291911137648777      err=9.99e-16
+ATA-005 pred.4.probability                            CALIBRATE  R=0.46127343272763083      err=0
+ATA-005 pred.5.Stress                                 CALIBRATE  R=1.7862170503149541       err=0
+ATA-005 pred.5.age10                                  CALIBRATE  R=-0.95566666666666666     err=0
+ATA-005 pred.5.ci_high                                CALIBRATE  R=0.67602744032275597      err=4.55e-15
+ATA-005 pred.5.ci_low                                 CALIBRATE  R=0.43571936159518015      err=5.05e-15
+ATA-005 pred.5.probability                            CALIBRATE  R=0.55934661494074411      err=0
+ATA-005 pred.6.Stress                                 CALIBRATE  R= 2.913483177678617       err=0
+ATA-005 pred.6.age10                                  CALIBRATE  R=-0.95566666666666666     err=0
+ATA-005 pred.6.ci_high                                CALIBRATE  R=0.80097974113977188      err=6.77e-15
+ATA-005 pred.6.ci_low                                 CALIBRATE  R=0.46805563852005583      err=1.1e-14
+ATA-005 pred.6.probability                            CALIBRATE  R=0.65299689656444293      err=1.11e-16
+ATA-005 vcov.(Intercept).(Intercept)                  CALIBRATE  R=0.023737183758996964     err=1.51e-15
+ATA-005 vcov.(Intercept).Stress                       CALIBRATE  R=-0.00036044983100170011  err=1.1e-15
+ATA-005 vcov.(Intercept).age10                        CALIBRATE  R=0.010171036289975312     err=5.59e-16
+ATA-005 vcov.Stress.(Intercept)                       CALIBRATE  R=-0.00036044983100170011  err=1.1e-15
+ATA-005 vcov.Stress.Stress                            CALIBRATE  R=0.016599058019345615     err=2.86e-15
+ATA-005 vcov.Stress.age10                             CALIBRATE  R=0.00046811515836141812   err=3.4e-16
+ATA-005 vcov.age10.(Intercept)                        CALIBRATE  R=0.010171036289975312     err=5.59e-16
+ATA-005 vcov.age10.Stress                             CALIBRATE  R=0.00046811515836141812   err=3.4e-16
+ATA-005 vcov.age10.age10                              CALIBRATE  R=0.010890030241623924     err=9.19e-16
+ATA-006 avail.0.missing                               CALIBRATE  R=                 0       err=0
+ATA-006 avail.0.observed                              CALIBRATE  R=               288       err=0
+ATA-006 avail.0.percent_missing                       CALIBRATE  R=                 0       err=0
+ATA-006 avail.0.records                               CALIBRATE  R=               288       err=0
+ATA-006 avail.1.missing                               CALIBRATE  R=                 0       err=0
+ATA-006 avail.1.observed                              CALIBRATE  R=               288       err=0
+ATA-006 avail.1.percent_missing                       CALIBRATE  R=                 0       err=0
+ATA-006 avail.1.records                               CALIBRATE  R=               288       err=0
+ATA-006 avail.2.missing                               CALIBRATE  R=                 0       err=0
+ATA-006 avail.2.observed                              CALIBRATE  R=               288       err=0
+ATA-006 avail.2.percent_missing                       CALIBRATE  R=                 0       err=0
+ATA-006 avail.2.records                               CALIBRATE  R=               288       err=0
+ATA-006 avail.3.missing                               CALIBRATE  R=                 0       err=0
+ATA-006 avail.3.observed                              CALIBRATE  R=               288       err=0
+ATA-006 avail.3.percent_missing                       CALIBRATE  R=                 0       err=0
+ATA-006 avail.3.records                               CALIBRATE  R=               288       err=0
+ATA-006 avail.4.missing                               CALIBRATE  R=                 0       err=0
+ATA-006 avail.4.observed                              CALIBRATE  R=               288       err=0
+ATA-006 avail.4.percent_missing                       CALIBRATE  R=                 0       err=0
+ATA-006 avail.4.records                               CALIBRATE  R=               288       err=0
+ATA-006 fit.AIC                                       CALIBRATE  R=6944.0428734469915       err=3.64e-12
+ATA-006 fit.BIC                                       CALIBRATE  R=6970.4048654098415       err=3.64e-12
+ATA-006 fit.BIC_n                                     CALIBRATE  R=              1440       err=0
+ATA-006 fit.R2_conditional                            CALIBRATE  R=0.67311111256900935      err=1.14e-09
+ATA-006 fit.R2_marginal                               CALIBRATE  R=0.1623701401569316       err=3.96e-10
+ATA-006 fit.logLik                                    CALIBRATE  R=-3467.0214367234958      err=1.82e-12
+ATA-006 fit.obs_per_participant_max                   CALIBRATE  R=                 5       err=0
+ATA-006 fit.obs_per_participant_min                   CALIBRATE  R=                 5       err=0
+ATA-006 fit.observations                              CALIBRATE  R=              1440       err=0
+ATA-006 fit.parameters                                CALIBRATE  R=                 5       err=0
+ATA-006 fit.participants                              CALIBRATE  R=               288       err=0
+ATA-006 fx.(Intercept).ci_high                        CALIBRATE  R=20.445617450737124       err=6.59e-10
+ATA-006 fx.(Intercept).ci_low                         CALIBRATE  R=19.709553583659179       err=6.43e-10
+ATA-006 fx.(Intercept).df                             CALIBRATE  R=              1150       err=0
+ATA-006 fx.(Intercept).estimate                       CALIBRATE  R=20.077585517198152       err=8.43e-12
+ATA-006 fx.(Intercept).log10_p                        CALIBRATE  R=-599.55402583094951      err=8.03e-07
+ATA-006 fx.(Intercept).se                             CALIBRATE  R=0.18757721731288071      err=3.32e-10
+ATA-006 fx.(Intercept).t                              CALIBRATE  R=107.03637576469926       err=1.89e-07
+ATA-006 fx.Stress.ci_high                             CALIBRATE  R=0.69755127968524988      err=2.03e-10
+ATA-006 fx.Stress.ci_low                              CALIBRATE  R=0.45399564918906021      err=1.15e-10
+ATA-006 fx.Stress.df                                  CALIBRATE  R=              1150       err=0
+ATA-006 fx.Stress.estimate                            CALIBRATE  R=0.57577346443715505      err=1.59e-10
+ATA-006 fx.Stress.log10_p                             CALIBRATE  R=-19.075313601248613      err=3.01e-09
+ATA-006 fx.Stress.se                                  CALIBRATE  R=0.062067287191699023     err=2.25e-11
+ATA-006 fx.Stress.t                                   CALIBRATE  R=9.2766010967877435       err=7.94e-10
+ATA-006 fx.Time.ci_high                               CALIBRATE  R=1.0566533835895349       err=4.79e-11
+ATA-006 fx.Time.ci_low                                CALIBRATE  R=0.89835075486669003      err=4.32e-11
+ATA-006 fx.Time.df                                    CALIBRATE  R=              1150       err=0
+ATA-006 fx.Time.estimate                              CALIBRATE  R=0.97750206922811245      err=2.33e-12
+ATA-006 fx.Time.log10_p                               CALIBRATE  R=-104.39517197318649      err=9.69e-08
+ATA-006 fx.Time.se                                    CALIBRATE  R=0.040341562624212957     err=2.32e-11
+ATA-006 fx.Time.t                                     CALIBRATE  R=24.230644666238508       err=1.39e-08
+ATA-006 groups.groups                                 CALIBRATE  R=               288       err=0
+ATA-006 groups.max_size                               CALIBRATE  R=                 5       err=0
+ATA-006 groups.min_size                               CALIBRATE  R=                 5       err=0
+ATA-006 re.ParticipantID.sd                           CALIBRATE  R=2.7026241873801733       err=7.22e-09
+ATA-006 re.ParticipantID.variance                     CALIBRATE  R=7.3041774982123426       err=3.9e-08
+ATA-006 re.Residual.sd                                CALIBRATE  R=2.1621478502413312       err=1.24e-09
+ATA-006 re.Residual.variance                          CALIBRATE  R=4.6748833263032097       err=5.38e-09
+ATA-006 term.(Intercept).F                            CALIBRATE  R=11456.785736841901       err=4.05e-05
+ATA-006 term.(Intercept).df1                          CALIBRATE  R=                 1       err=0
+ATA-006 term.(Intercept).df2                          CALIBRATE  R=              1150       err=0
+ATA-006 term.(Intercept).log10_p                      CALIBRATE  R=-599.55402583094963      err=8.03e-07
+ATA-006 term.Stress.F                                 CALIBRATE  R=86.055327908923559       err=1.47e-08
+ATA-006 term.Stress.df1                               CALIBRATE  R=                 1       err=0
+ATA-006 term.Stress.df2                               CALIBRATE  R=              1150       err=0
+ATA-006 term.Stress.log10_p                           CALIBRATE  R=-19.075313601248613      err=3.01e-09
+ATA-006 term.Time.F                                   CALIBRATE  R=587.12414094151245       err=6.73e-07
+ATA-006 term.Time.df1                                 CALIBRATE  R=                 1       err=0
+ATA-006 term.Time.df2                                 CALIBRATE  R=              1150       err=0
+ATA-006 term.Time.log10_p                             CALIBRATE  R=-104.39517197318648      err=9.69e-08
+ATA-006 traj.1.Stress                                 CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.1.Time                                   CALIBRATE  R=                 0       err=0
+ATA-006 traj.1.ci_high                                CALIBRATE  R=20.458487098785795       err=6.54e-10
+ATA-006 traj.1.ci_low                                 CALIBRATE  R= 19.72404302103859       err=6.45e-10
+ATA-006 traj.1.predicted                              CALIBRATE  R=20.091265059912192       err=4.65e-12
+ATA-006 traj.10.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.10.Time                                  CALIBRATE  R=0.73469387755102034      err=0
+ATA-006 traj.10.ci_high                               CALIBRATE  R= 21.15567444150739       err=7.17e-10
+ATA-006 traj.10.ci_low                                CALIBRATE  R=20.463185249427692       err=7.11e-10
+ATA-006 traj.10.predicted                             CALIBRATE  R=20.809429845467541       err=2.94e-12
+ATA-006 traj.11.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.11.Time                                  CALIBRATE  R=0.81632653061224481      err=0
+ATA-006 traj.11.ci_high                               CALIBRATE  R=21.233664744188985       err=7.23e-10
+ATA-006 traj.11.ci_low                                CALIBRATE  R=20.544787121313952       err=7.17e-10
+ATA-006 traj.11.predicted                             CALIBRATE  R=20.889225932751469       err=2.75e-12
+ATA-006 traj.12.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.12.Time                                  CALIBRATE  R=0.89795918367346927      err=0
+ATA-006 traj.12.ci_high                               CALIBRATE  R=21.311766848918833       err=7.28e-10
+ATA-006 traj.12.ci_low                                CALIBRATE  R= 20.62627719115196       err=7.23e-10
+ATA-006 traj.12.predicted                             CALIBRATE  R=20.969022020035396       err=2.56e-12
+ATA-006 traj.13.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.13.Time                                  CALIBRATE  R=0.97959183673469385      err=0
+ATA-006 traj.13.ci_high                               CALIBRATE  R=21.389982421092522       err=7.33e-10
+ATA-006 traj.13.ci_low                                CALIBRATE  R=20.707653793546125       err=7.28e-10
+ATA-006 traj.13.predicted                             CALIBRATE  R=21.048818107319324       err=2.37e-12
+ATA-006 traj.14.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.14.Time                                  CALIBRATE  R=1.0612244897959182       err=0
+ATA-006 traj.14.ci_high                               CALIBRATE  R= 21.46831304450194       err=7.38e-10
+ATA-006 traj.14.ci_low                                CALIBRATE  R=20.788915344704563       err=7.33e-10
+ATA-006 traj.14.predicted                             CALIBRATE  R=21.128614194603252       err=2.18e-12
+ATA-006 traj.15.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.15.Time                                  CALIBRATE  R=1.1428571428571428       err=0
+ATA-006 traj.15.ci_high                               CALIBRATE  R=21.546760214082827       err=7.42e-10
+ATA-006 traj.15.ci_low                                CALIBRATE  R=20.870060349691531       err=7.38e-10
+ATA-006 traj.15.predicted                             CALIBRATE  R=21.208410281887179       err=1.99e-12
+ATA-006 traj.16.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.16.Time                                  CALIBRATE  R=1.2244897959183672       err=0
+ATA-006 traj.16.ci_high                               CALIBRATE  R=21.625325328850419       err=7.46e-10
+ATA-006 traj.16.ci_low                                CALIBRATE  R=20.951087409491794       err=7.42e-10
+ATA-006 traj.16.predicted                             CALIBRATE  R=21.288206369171107       err=1.8e-12
+ATA-006 traj.17.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.17.Time                                  CALIBRATE  R=1.3061224489795917       err=0
+ATA-006 traj.17.ci_high                               CALIBRATE  R=21.704009685094356       err=7.49e-10
+ATA-006 traj.17.ci_low                                CALIBRATE  R=21.031995227815713       err=7.46e-10
+ATA-006 traj.17.predicted                             CALIBRATE  R=21.368002456455034       err=1.61e-12
+ATA-006 traj.18.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.18.Time                                  CALIBRATE  R=1.3877551020408163       err=0
+ATA-006 traj.18.ci_high                               CALIBRATE  R=21.782814469904636       err=7.53e-10
+ATA-006 traj.18.ci_low                                CALIBRATE  R=21.112782617573288       err=7.5e-10
+ATA-006 traj.18.predicted                             CALIBRATE  R=21.447798543738962       err=1.42e-12
+ATA-006 traj.19.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.19.Time                                  CALIBRATE  R=1.4693877551020407       err=0
+ATA-006 traj.19.ci_high                               CALIBRATE  R=21.861740755099721       err=7.55e-10
+ATA-006 traj.19.ci_low                                CALIBRATE  R=21.193448506946059       err=7.53e-10
+ATA-006 traj.19.predicted                             CALIBRATE  R= 21.52759463102289       err=1.23e-12
+ATA-006 traj.2.Stress                                 CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.2.Time                                   CALIBRATE  R=0.081632653061224483     err=0
+ATA-006 traj.2.ci_high                                CALIBRATE  R=20.535555955245279       err=6.62e-10
+ATA-006 traj.2.ci_low                                 CALIBRATE  R=19.806566339146961       err=6.53e-10
+ATA-006 traj.2.predicted                              CALIBRATE  R= 20.17106114719612       err=4.46e-12
+ATA-006 traj.20.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.20.Time                                  CALIBRATE  R=1.5510204081632653       err=0
+ATA-006 traj.20.ci_high                               CALIBRATE  R=21.940789491625864       err=7.58e-10
+ATA-006 traj.20.ci_low                                CALIBRATE  R= 21.27399194498777       err=7.56e-10
+ATA-006 traj.20.predicted                             CALIBRATE  R=21.607390718306817       err=1.04e-12
+ATA-006 traj.21.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.21.Time                                  CALIBRATE  R=1.6326530612244896       err=0
+ATA-006 traj.21.ci_high                               CALIBRATE  R=22.019961504493587       err=7.6e-10
+ATA-006 traj.21.ci_low                                CALIBRATE  R=21.354412106687903       err=7.58e-10
+ATA-006 traj.21.predicted                             CALIBRATE  R=21.687186805590745       err=8.49e-13
+ATA-006 traj.22.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.22.Time                                  CALIBRATE  R=1.7142857142857142       err=0
+ATA-006 traj.22.ci_high                               CALIBRATE  R=22.099257488312332       err=7.61e-10
+ATA-006 traj.22.ci_low                                CALIBRATE  R=21.434708297437012       err=7.6e-10
+ATA-006 traj.22.predicted                             CALIBRATE  R=21.766982892874672       err=6.57e-13
+ATA-006 traj.23.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.23.Time                                  CALIBRATE  R=1.7959183673469385       err=0
+ATA-006 traj.23.ci_high                               CALIBRATE  R=22.178678003478645       err=7.62e-10
+ATA-006 traj.23.ci_low                                CALIBRATE  R=21.514879956838556       err=7.61e-10
+ATA-006 traj.23.predicted                             CALIBRATE  R=  21.8467789801586       err=4.69e-13
+ATA-006 traj.24.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.24.Time                                  CALIBRATE  R=1.8775510204081631       err=0
+ATA-006 traj.24.ci_high                               CALIBRATE  R=22.258223473065847       err=7.63e-10
+ATA-006 traj.24.ci_low                                CALIBRATE  R=21.594926661819201       err=7.62e-10
+ATA-006 traj.24.predicted                             CALIBRATE  R=21.926575067442524       err=2.81e-13
+ATA-006 traj.25.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.25.Time                                  CALIBRATE  R=1.9591836734693877       err=0
+ATA-006 traj.25.ci_high                               CALIBRATE  R=22.337894180455194       err=7.63e-10
+ATA-006 traj.25.ci_low                                CALIBRATE  R=21.674848128997716       err=7.63e-10
+ATA-006 traj.25.predicted                             CALIBRATE  R=22.006371154726455       err=8.88e-14
+ATA-006 traj.26.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.26.Time                                  CALIBRATE  R=2.0408163265306123       err=0
+ATA-006 traj.26.ci_high                               CALIBRATE  R=22.417690267739118       err=7.63e-10
+ATA-006 traj.26.ci_low                                CALIBRATE  R= 21.75464421628164       err=7.63e-10
+ATA-006 traj.26.predicted                             CALIBRATE  R=22.086167242010379       err=9.95e-14
+ATA-006 traj.27.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.27.Time                                  CALIBRATE  R=2.1224489795918364       err=0
+ATA-006 traj.27.ci_high                               CALIBRATE  R= 22.49761173491763       err=7.62e-10
+ATA-006 traj.27.ci_low                                CALIBRATE  R=21.834314923670984       err=7.63e-10
+ATA-006 traj.27.predicted                             CALIBRATE  R=22.165963329294307       err=2.88e-13
+ATA-006 traj.28.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.28.Time                                  CALIBRATE  R= 2.204081632653061       err=0
+ATA-006 traj.28.ci_high                               CALIBRATE  R=22.577658439898279       err=7.61e-10
+ATA-006 traj.28.ci_low                                CALIBRATE  R= 21.91386039325819       err=7.62e-10
+ATA-006 traj.28.predicted                             CALIBRATE  R=22.245759416578235       err=4.8e-13
+ATA-006 traj.29.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.29.Time                                  CALIBRATE  R=2.2857142857142856       err=0
+ATA-006 traj.29.ci_high                               CALIBRATE  R=22.657830099299822       err=7.6e-10
+ATA-006 traj.29.ci_low                                CALIBRATE  R=21.993280908424502       err=7.61e-10
+ATA-006 traj.29.predicted                             CALIBRATE  R=22.325555503862162       err=6.68e-13
+ATA-006 traj.3.Stress                                 CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.3.Time                                   CALIBRATE  R=0.16326530612244897      err=0
+ATA-006 traj.3.ci_high                                CALIBRATE  R=20.612719159417249       err=6.7e-10
+ATA-006 traj.3.ci_low                                 CALIBRATE  R=19.888995309542846       err=6.61e-10
+ATA-006 traj.3.predicted                              CALIBRATE  R=20.250857234480048       err=4.27e-12
+ATA-006 traj.30.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.30.Time                                  CALIBRATE  R=2.3673469387755102       err=0
+ATA-006 traj.30.ci_high                               CALIBRATE  R=22.738126290048932       err=7.58e-10
+ATA-006 traj.30.ci_low                                CALIBRATE  R=22.072576892243248       err=7.6e-10
+ATA-006 traj.30.predicted                             CALIBRATE  R= 22.40535159114609       err=8.6e-13
+ATA-006 traj.31.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.31.Time                                  CALIBRATE  R=2.4489795918367343       err=0
+ATA-006 traj.31.ci_high                               CALIBRATE  R=22.818546451749064       err=7.56e-10
+ATA-006 traj.31.ci_low                                CALIBRATE  R=22.151748905110971       err=7.58e-10
+ATA-006 traj.31.predicted                             CALIBRATE  R=22.485147678430017       err=1.05e-12
+ATA-006 traj.32.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.32.Time                                  CALIBRATE  R=2.5306122448979589       err=0
+ATA-006 traj.32.ci_high                               CALIBRATE  R=22.899089889790776       err=7.53e-10
+ATA-006 traj.32.ci_low                                CALIBRATE  R=22.230797641637114       err=7.55e-10
+ATA-006 traj.32.predicted                             CALIBRATE  R=22.564943765713945       err=1.24e-12
+ATA-006 traj.33.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.33.Time                                  CALIBRATE  R=2.6122448979591835       err=0
+ATA-006 traj.33.ci_high                               CALIBRATE  R=22.979755779163547       err=7.5e-10
+ATA-006 traj.33.ci_low                                CALIBRATE  R=22.309723926832199       err=7.53e-10
+ATA-006 traj.33.predicted                             CALIBRATE  R=22.644739852997873       err=1.43e-12
+ATA-006 traj.34.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.34.Time                                  CALIBRATE  R= 2.693877551020408       err=0
+ATA-006 traj.34.ci_high                               CALIBRATE  R=23.060543168921122       err=7.46e-10
+ATA-006 traj.34.ci_low                                CALIBRATE  R=22.388528711642479       err=7.49e-10
+ATA-006 traj.34.predicted                             CALIBRATE  R=  22.7245359402818       err=1.62e-12
+ATA-006 traj.35.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.35.Time                                  CALIBRATE  R=2.7755102040816326       err=0
+ATA-006 traj.35.ci_high                               CALIBRATE  R=23.141450987245037       err=7.42e-10
+ATA-006 traj.35.ci_low                                CALIBRATE  R=22.467213067886419       err=7.46e-10
+ATA-006 traj.35.predicted                             CALIBRATE  R=22.804332027565728       err=1.81e-12
+ATA-006 traj.36.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.36.Time                                  CALIBRATE  R=2.8571428571428568       err=0
+ATA-006 traj.36.ci_high                               CALIBRATE  R=23.222478047045303       err=7.38e-10
+ATA-006 traj.36.ci_low                                CALIBRATE  R=22.545778182654008       err=7.42e-10
+ATA-006 traj.36.predicted                             CALIBRATE  R=22.884128114849656       err=2e-12
+ATA-006 traj.37.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.37.Time                                  CALIBRATE  R=2.9387755102040813       err=0
+ATA-006 traj.37.ci_high                               CALIBRATE  R=23.303623052032272       err=7.33e-10
+ATA-006 traj.37.ci_low                                CALIBRATE  R=22.624225352234895       err=7.38e-10
+ATA-006 traj.37.predicted                             CALIBRATE  R=22.963924202133583       err=2.19e-12
+ATA-006 traj.38.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.38.Time                                  CALIBRATE  R=3.0204081632653059       err=0
+ATA-006 traj.38.ci_high                               CALIBRATE  R=23.384884603190709       err=7.28e-10
+ATA-006 traj.38.ci_low                                CALIBRATE  R=22.702555975644312       err=7.33e-10
+ATA-006 traj.38.predicted                             CALIBRATE  R=23.043720289417511       err=2.38e-12
+ATA-006 traj.39.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.39.Time                                  CALIBRATE  R=3.1020408163265305       err=0
+ATA-006 traj.39.ci_high                               CALIBRATE  R=23.466261205584875       err=7.23e-10
+ATA-006 traj.39.ci_low                                CALIBRATE  R=22.780771547818002       err=7.28e-10
+ATA-006 traj.39.predicted                             CALIBRATE  R=23.123516376701438       err=2.57e-12
+ATA-006 traj.4.Stress                                 CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.4.Time                                   CALIBRATE  R=0.24489795918367346      err=0
+ATA-006 traj.4.ci_high                                CALIBRATE  R= 20.68997878524781       err=6.77e-10
+ATA-006 traj.4.ci_low                                 CALIBRATE  R=19.971327858280141       err=6.69e-10
+ATA-006 traj.4.predicted                              CALIBRATE  R=20.330653321763975       err=4.08e-12
+ATA-006 traj.40.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.40.Time                                  CALIBRATE  R=3.1836734693877546       err=0
+ATA-006 traj.40.ci_high                               CALIBRATE  R=23.547751275422883       err=7.17e-10
+ATA-006 traj.40.ci_low                                CALIBRATE  R= 22.85887365254785       err=7.23e-10
+ATA-006 traj.40.predicted                             CALIBRATE  R=23.203312463985366       err=2.76e-12
+ATA-006 traj.41.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.41.Time                                  CALIBRATE  R=3.2653061224489792       err=0
+ATA-006 traj.41.ci_high                               CALIBRATE  R=23.629353147309143       err=7.11e-10
+ATA-006 traj.41.ci_low                                CALIBRATE  R=22.936863955229445       err=7.17e-10
+ATA-006 traj.41.predicted                             CALIBRATE  R=23.283108551269294       err=2.95e-12
+ATA-006 traj.42.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.42.Time                                  CALIBRATE  R=3.3469387755102038       err=0
+ATA-006 traj.42.ci_high                               CALIBRATE  R=23.711065081615409       err=7.05e-10
+ATA-006 traj.42.ci_low                                CALIBRATE  R=23.014744195491033       err=7.11e-10
+ATA-006 traj.42.predicted                             CALIBRATE  R=23.362904638553221       err=3.14e-12
+ATA-006 traj.43.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.43.Time                                  CALIBRATE  R=3.4285714285714284       err=0
+ATA-006 traj.43.ci_high                               CALIBRATE  R=23.792885271903753       err=6.98e-10
+ATA-006 traj.43.ci_low                                CALIBRATE  R=23.092516179770545       err=7.05e-10
+ATA-006 traj.43.predicted                             CALIBRATE  R=23.442700725837149       err=3.33e-12
+ATA-006 traj.44.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.44.Time                                  CALIBRATE  R= 3.510204081632653       err=0
+ATA-006 traj.44.ci_high                               CALIBRATE  R=23.874811852338311       err=6.91e-10
+ATA-006 traj.44.ci_low                                CALIBRATE  R=23.170181773903842       err=6.98e-10
+ATA-006 traj.44.predicted                             CALIBRATE  R=23.522496813121077       err=3.52e-12
+ATA-006 traj.45.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.45.Time                                  CALIBRATE  R=3.5918367346938771       err=0
+ATA-006 traj.45.ci_high                               CALIBRATE  R=23.956842905027152       err=6.84e-10
+ATA-006 traj.45.ci_low                                CALIBRATE  R=23.247742895782856       err=6.92e-10
+ATA-006 traj.45.predicted                             CALIBRATE  R=23.602292900405004       err=3.71e-12
+ATA-006 traj.46.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.46.Time                                  CALIBRATE  R=3.6734693877551017       err=0
+ATA-006 traj.46.ci_high                               CALIBRATE  R= 24.03897646724046       err=6.77e-10
+ATA-006 traj.46.ci_low                                CALIBRATE  R=23.325201508137404       err=6.85e-10
+ATA-006 traj.46.predicted                             CALIBRATE  R=23.682088987688932       err=3.9e-12
+ATA-006 traj.47.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.47.Time                                  CALIBRATE  R=3.7551020408163263       err=0
+ATA-006 traj.47.ci_high                               CALIBRATE  R=24.121210538456694       err=6.69e-10
+ATA-006 traj.47.ci_low                                CALIBRATE  R=23.402559611489025       err=6.77e-10
+ATA-006 traj.47.predicted                             CALIBRATE  R=23.761885074972859       err=4.09e-12
+ATA-006 traj.48.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.48.Time                                  CALIBRATE  R=3.8367346938775508       err=0
+ATA-006 traj.48.ci_high                               CALIBRATE  R=24.203543087193989       err=6.61e-10
+ATA-006 traj.48.ci_low                                CALIBRATE  R=23.479819237319585       err=6.7e-10
+ATA-006 traj.48.predicted                             CALIBRATE  R=23.841681162256787       err=4.28e-12
+ATA-006 traj.49.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.49.Time                                  CALIBRATE  R=3.9183673469387754       err=0
+ATA-006 traj.49.ci_high                               CALIBRATE  R=24.285972057589873       err=6.53e-10
+ATA-006 traj.49.ci_low                                CALIBRATE  R=23.556982441491556       err=6.62e-10
+ATA-006 traj.49.predicted                             CALIBRATE  R=23.921477249540715       err=4.47e-12
+ATA-006 traj.5.Stress                                 CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.5.Time                                   CALIBRATE  R=0.32653061224489793      err=0
+ATA-006 traj.5.ci_high                                CALIBRATE  R=20.767336888599431       err=6.85e-10
+ATA-006 traj.5.ci_low                                 CALIBRATE  R=20.053561929496375       err=6.77e-10
+ATA-006 traj.5.predicted                              CALIBRATE  R=20.410449409047903       err=3.89e-12
+ATA-006 traj.50.Stress                                CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.50.Time                                  CALIBRATE  R=                 4       err=0
+ATA-006 traj.50.ci_high                               CALIBRATE  R=24.368495375698245       err=6.45e-10
+ATA-006 traj.50.ci_low                                CALIBRATE  R=23.634051297951039       err=6.54e-10
+ATA-006 traj.50.predicted                             CALIBRATE  R=24.001273336824642       err=4.66e-12
+ATA-006 traj.6.Stress                                 CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.6.Time                                   CALIBRATE  R=0.4081632653061224       err=0
+ATA-006 traj.6.ci_high                                CALIBRATE  R=20.844795500953978       err=6.92e-10
+ATA-006 traj.6.ci_low                                 CALIBRATE  R=20.135695491709683       err=6.84e-10
+ATA-006 traj.6.predicted                              CALIBRATE  R=20.490245496331831       err=3.7e-12
+ATA-006 traj.7.Stress                                 CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.7.Time                                   CALIBRATE  R=0.48979591836734693      err=0
+ATA-006 traj.7.ci_high                                CALIBRATE  R=20.922356622832993       err=6.98e-10
+ATA-006 traj.7.ci_low                                 CALIBRATE  R=20.217726544398523       err=6.91e-10
+ATA-006 traj.7.predicted                              CALIBRATE  R=20.570041583615758       err=3.51e-12
+ATA-006 traj.8.Stress                                 CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.8.Time                                   CALIBRATE  R=0.5714285714285714       err=0
+ATA-006 traj.8.ci_high                                CALIBRATE  R= 21.00002221696629       err=7.05e-10
+ATA-006 traj.8.ci_low                                 CALIBRATE  R=20.299653124833082       err=6.98e-10
+ATA-006 traj.8.predicted                              CALIBRATE  R=20.649837670899686       err=3.32e-12
+ATA-006 traj.9.Stress                                 CALIBRATE  R=0.023758550122508233     err=0
+ATA-006 traj.9.Time                                   CALIBRATE  R=0.65306122448979587      err=0
+ATA-006 traj.9.ci_high                                CALIBRATE  R=21.077794201245801       err=7.11e-10
+ATA-006 traj.9.ci_low                                 CALIBRATE  R=20.381473315121426       err=7.05e-10
+ATA-006 traj.9.predicted                              CALIBRATE  R=20.729633758183613       err=3.13e-12
+ATA-006 vcov.(Intercept).(Intercept)                  CALIBRATE  R=0.035111909928896096     err=1.24e-10
+ATA-006 vcov.(Intercept).Stress                       CALIBRATE  R=-0.00020415942714929782  err=1.48e-13
+ATA-006 vcov.(Intercept).Time                         CALIBRATE  R=-0.0032494426090937853   err=3.74e-12
+ATA-006 vcov.Stress.(Intercept)                       CALIBRATE  R=-0.00020415942714929782  err=1.48e-13
+ATA-006 vcov.Stress.Stress                            CALIBRATE  R=0.0038443224140465612    err=2.78e-12
+ATA-006 vcov.Stress.Time                              CALIBRATE  R=5.6411950194045332e-05   err=4.08e-14
+ATA-006 vcov.Time.(Intercept)                         CALIBRATE  R=-0.0032494426090937853   err=3.74e-12
+ATA-006 vcov.Time.Stress                              CALIBRATE  R=5.6411950194045332e-05   err=4.08e-14
+ATA-006 vcov.Time.Time                                CALIBRATE  R=0.0016240511714737896    err=1.87e-12
+ATA-007 design.PSUs                                   CALIBRATE  R=                12       err=0
+ATA-007 design.design_df                              CALIBRATE  R=                 9       err=0
+ATA-007 design.rows_analysed                          CALIBRATE  R=                96       err=0
+ATA-007 design.rows_in_design                         CALIBRATE  R=                96       err=0
+ATA-007 design.strata                                 CALIBRATE  R=                 3       err=0
+ATA-007 design.sum_of_weights                         CALIBRATE  R=182.62484628145029       err=0
+ATA-007 mean.ci_high                                  CALIBRATE  R=6.0284665825644943       err=0
+ATA-007 mean.ci_low                                   CALIBRATE  R=5.2442431282559134       err=0
+ATA-007 mean.design_effect                            CALIBRATE  R=3.0318368444306847       err=4.44e-16
+ATA-007 mean.mean                                     CALIBRATE  R=5.6363548554102039       err=0
+ATA-007 mean.n                                        CALIBRATE  R=                96       err=0
+ATA-007 mean.se                                       CALIBRATE  R=0.20006067981208722      err=2.78e-17
+ATA-008 coef.(Intercept).Wald_chi2                    CALIBRATE  R=13658.480997801807       err=8.19e-11
+ATA-008 coef.(Intercept).ci_high                      CALIBRATE  R= 20.40691720390495       err=4.62e-14
+ATA-008 coef.(Intercept).ci_low                       CALIBRATE  R=19.733737000600339       err=4.62e-14
+ATA-008 coef.(Intercept).estimate                     CALIBRATE  R=20.070327102252644       err=4.62e-14
+ATA-008 coef.(Intercept).log10_p                      CALIBRATE  R=-2968.0672571936543      err=1.73e-11
+ATA-008 coef.(Intercept).robust_se                    CALIBRATE  R=0.17173279933064364      err=1.11e-16
+ATA-008 coef.Stress.Wald_chi2                         CALIBRATE  R= 53.04112830208431       err=5.68e-14
+ATA-008 coef.Stress.ci_high                           CALIBRATE  R=0.9041819425459009       err=5.55e-16
+ATA-008 coef.Stress.ci_low                            CALIBRATE  R= 0.520716921678963       err=1.11e-16
+ATA-008 coef.Stress.estimate                          CALIBRATE  R=0.71244943211243195      err=3.33e-16
+ATA-008 coef.Stress.log10_p                           CALIBRATE  R=-12.485934695623765      err=1.24e-14
+ATA-008 coef.Stress.robust_se                         CALIBRATE  R=0.097824506953102477     err=9.71e-17
+ATA-008 coef.Time.Wald_chi2                           CALIBRATE  R=414.80750927693475       err=2.81e-11
+ATA-008 coef.Time.ci_high                             CALIBRATE  R=1.0737687916656018       err=1.89e-14
+ATA-008 coef.Time.ci_low                              CALIBRATE  R=0.88524653890762184      err=2.12e-14
+ATA-008 coef.Time.estimate                            CALIBRATE  R=0.97950766528661182      err=2e-14
+ATA-008 coef.Time.log10_p                             CALIBRATE  R=-91.482330151041197      err=6.1e-12
+ATA-008 coef.Time.robust_se                           CALIBRATE  R=0.048093295143436209     err=6.45e-16
+ATA-008 fit.QIC                                       CALIBRATE  R= 17224.99537731017       err=0
+ATA-008 fit.clusters_max_size                         CALIBRATE  R=                 5       err=0
+ATA-008 fit.observations                              CALIBRATE  R=              1440       err=0
+ATA-008 fit.participants                              CALIBRATE  R=               288       err=0
+ATA-008 fit.scale                                     CALIBRATE  R=11.954135848542336       err=0
+ATA-008 r1.CIC                                        CALIBRATE  R=5.5198777046028322       err=1.07e-14
+ATA-008 r1.QIC                                        CALIBRATE  R= 17224.99537731017       err=0
+ATA-008 r1.QICu                                       CALIBRATE  R=17219.955621900965       err=0
+ATA-008 r1.Quasi Lik                                  CALIBRATE  R=-8606.9778109504823      err=0
+ATA-008 r1.coef.(Intercept)                           CALIBRATE  R=20.070327102252644       err=4.62e-14
+ATA-008 r1.coef.Stress                                CALIBRATE  R=0.71244943211243195      err=3.33e-16
+ATA-008 r1.coef.Time                                  CALIBRATE  R=0.97950766528661182      err=2e-14
+ATA-008 r1.naive.(Intercept).(Intercept)              CALIBRATE  R=0.02492199675131555      err=2.43e-17
+ATA-008 r1.naive.(Intercept).Stress                   CALIBRATE  R=-0.00033041130327930604  err=5.42e-19
+ATA-008 r1.naive.(Intercept).Time                     CALIBRATE  R=-0.0083063317148255982   err=3.82e-17
+ATA-008 r1.naive.Stress.(Intercept)                   CALIBRATE  R=-0.00033041130327930636  err=2.71e-19
+ATA-008 r1.naive.Stress.Stress                        CALIBRATE  R=0.0062216454894443727    err=4.34e-18
+ATA-008 r1.naive.Stress.Time                          CALIBRATE  R=9.1297013536932931e-05   err=4.2e-19
+ATA-008 r1.naive.Time.(Intercept)                     CALIBRATE  R=-0.0083063317148255964   err=3.82e-17
+ATA-008 r1.naive.Time.Stress                          CALIBRATE  R=9.1297013536932768e-05   err=2.57e-19
+ATA-008 r1.naive.Time.Time                            CALIBRATE  R=0.0041520813150767227    err=1.91e-17
+ATA-008 r1.robust.(Intercept).(Intercept)             CALIBRATE  R=0.029492154365939119     err=4.16e-17
+ATA-008 r1.robust.(Intercept).Stress                  CALIBRATE  R=0.00064331933888103223   err=1.05e-17
+ATA-008 r1.robust.(Intercept).Time                    CALIBRATE  R=-0.0025926478284668307   err=1.3e-16
+ATA-008 r1.robust.Stress.(Intercept)                  CALIBRATE  R=0.00064331933888103071   err=1.29e-17
+ATA-008 r1.robust.Stress.Stress                       CALIBRATE  R=0.0095696341606175961    err=1.73e-17
+ATA-008 r1.robust.Stress.Time                         CALIBRATE  R=0.00041428252706139635   err=3.14e-18
+ATA-008 r1.robust.Time.(Intercept)                    CALIBRATE  R=-0.0025926478284668299   err=1.4e-16
+ATA-008 r1.robust.Time.Stress                         CALIBRATE  R=0.00041428252706139608   err=2.44e-18
+ATA-008 r1.robust.Time.Time                           CALIBRATE  R=0.0023129650377536645    err=6.16e-17
+ATA-008 r1.scale                                      CALIBRATE  R=11.954135848542336       err=0
+ATA-008 term.Stress.Wald_chi2                         CALIBRATE  R=53.041128302084303       err=4.97e-14
+ATA-008 term.Stress.df                                CALIBRATE  R=                 1       err=0
+ATA-008 term.Stress.log10_p                           CALIBRATE  R=-12.485934695623763      err=1.07e-14
+ATA-008 term.Time.Wald_chi2                           CALIBRATE  R=414.80750927693487       err=2.8e-11
+ATA-008 term.Time.df                                  CALIBRATE  R=                 1       err=0
+ATA-008 term.Time.log10_p                             CALIBRATE  R=-91.482330151041211      err=6.08e-12
+
+573 keys, 0 disagreements
+exit 0

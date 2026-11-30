@@ -1,0 +1,9 @@
+iter default 4  strict 5 
+coef       maxabs 3.227e-13 maxrel 9.239e-13
+se         maxabs 3.282e-08 maxrel 2.547e-07
+vcov       maxabs 8.456e-09 maxrel 9.055e-06
+pred.se    maxabs 1.171e-07 maxrel 3.294e-07
+prob       maxabs 1.767e-13 maxrel 8.362e-13
+dev        maxabs 0.000e+00 maxrel 0.000e+00
+profileCI  maxabs 7.970e-11 maxrel 4.343e-11
+exit 0

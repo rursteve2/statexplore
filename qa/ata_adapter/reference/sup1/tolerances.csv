@@ -175,63 +175,63 @@ ATA-005,pred.6.age10,CLOSED,1e-12,1e-09,closed-form double computation; legs agr
 ATA-005,pred.6.probability,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
 ATA-005,pred.6.ci_low,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
 ATA-005,pred.6.ci_high,GLM,2e-09,2e-06,glm IRLS: application uses R defaults (epsilon 1e-8) vs reference 1e-14; archived PF024/PF019_031 convention
-ATA-006,fx.(Intercept).estimate,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.(Intercept).se,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.(Intercept).estimate,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,fx.(Intercept).se,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,fx.(Intercept).df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
-ATA-006,fx.(Intercept).t,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.(Intercept).log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.(Intercept).ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.(Intercept).ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.Time.estimate,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.Time.se,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.(Intercept).t,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.(Intercept).log10_p,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.(Intercept).ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.(Intercept).ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.Time.estimate,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,fx.Time.se,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,fx.Time.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
-ATA-006,fx.Time.t,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.Time.log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.Time.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.Time.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.Stress.estimate,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.Stress.se,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Time.t,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.Time.log10_p,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.Time.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.Time.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.Stress.estimate,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,fx.Stress.se,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,fx.Stress.df,EXACT,0.0,0.0,"count, integer df or boolean: exact"
-ATA-006,fx.Stress.t,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.Stress.log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.Stress.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fx.Stress.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,vcov.(Intercept).(Intercept),LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,vcov.(Intercept).Time,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,vcov.(Intercept).Stress,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,vcov.Time.(Intercept),LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,vcov.Time.Time,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,vcov.Time.Stress,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,vcov.Stress.(Intercept),LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,vcov.Stress.Time,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,vcov.Stress.Stress,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,term.(Intercept).F,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fx.Stress.t,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.Stress.log10_p,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.Stress.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fx.Stress.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,vcov.(Intercept).(Intercept),LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,vcov.(Intercept).Time,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,vcov.(Intercept).Stress,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,vcov.Time.(Intercept),LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,vcov.Time.Time,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,vcov.Time.Stress,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,vcov.Stress.(Intercept),LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,vcov.Stress.Time,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,vcov.Stress.Stress,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,term.(Intercept).F,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,term.(Intercept).df1,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-006,term.(Intercept).df2,EXACT,0.0,0.0,"count, integer df or boolean: exact"
-ATA-006,term.(Intercept).log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,term.Time.F,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,term.(Intercept).log10_p,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,term.Time.F,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,term.Time.df1,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-006,term.Time.df2,EXACT,0.0,0.0,"count, integer df or boolean: exact"
-ATA-006,term.Time.log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,term.Stress.F,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,term.Time.log10_p,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,term.Stress.F,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,term.Stress.df1,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-006,term.Stress.df2,EXACT,0.0,0.0,"count, integer df or boolean: exact"
-ATA-006,term.Stress.log10_p,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,re.ParticipantID.variance,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,re.ParticipantID.sd,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,re.Residual.variance,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,re.Residual.sd,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,term.Stress.log10_p,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,re.ParticipantID.variance,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,re.ParticipantID.sd,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,re.Residual.variance,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,re.Residual.sd,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,fit.observations,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-006,fit.participants,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-006,fit.obs_per_participant_min,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-006,fit.obs_per_participant_max,EXACT,0.0,0.0,"count, integer df or boolean: exact"
-ATA-006,fit.logLik,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fit.logLik,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,fit.parameters,EXACT,0.0,0.0,"count, integer df or boolean: exact"
-ATA-006,fit.AIC,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fit.BIC,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fit.AIC,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fit.BIC,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,fit.BIC_n,EXACT,0.0,0.0,"count, integer df or boolean: exact"
-ATA-006,fit.R2_marginal,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,fit.R2_conditional,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,fit.R2_marginal,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,fit.R2_conditional,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,groups.groups,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-006,groups.min_size,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-006,groups.max_size,EXACT,0.0,0.0,"count, integer df or boolean: exact"
@@ -257,254 +257,254 @@ ATA-006,avail.4.missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-006,avail.4.percent_missing,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-006,traj.1.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.1.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.1.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.1.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.1.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.1.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.1.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.1.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.2.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.2.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.2.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.2.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.2.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.2.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.2.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.2.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.3.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.3.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.3.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.3.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.3.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.3.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.3.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.3.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.4.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.4.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.4.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.4.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.4.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.4.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.4.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.4.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.5.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.5.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.5.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.5.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.5.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.5.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.5.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.5.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.6.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.6.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.6.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.6.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.6.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.6.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.6.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.6.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.7.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.7.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.7.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.7.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.7.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.7.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.7.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.7.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.8.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.8.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.8.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.8.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.8.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.8.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.8.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.8.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.9.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.9.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.9.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.9.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.9.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.9.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.9.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.9.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.10.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.10.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.10.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.10.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.10.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.10.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.10.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.10.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.11.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.11.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.11.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.11.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.11.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.11.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.11.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.11.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.12.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.12.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.12.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.12.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.12.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.12.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.12.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.12.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.13.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.13.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.13.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.13.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.13.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.13.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.13.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.13.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.14.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.14.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.14.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.14.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.14.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.14.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.14.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.14.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.15.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.15.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.15.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.15.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.15.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.15.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.15.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.15.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.16.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.16.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.16.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.16.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.16.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.16.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.16.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.16.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.17.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.17.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.17.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.17.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.17.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.17.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.17.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.17.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.18.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.18.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.18.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.18.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.18.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.18.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.18.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.18.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.19.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.19.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.19.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.19.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.19.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.19.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.19.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.19.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.20.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.20.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.20.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.20.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.20.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.20.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.20.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.20.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.21.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.21.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.21.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.21.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.21.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.21.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.21.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.21.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.22.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.22.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.22.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.22.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.22.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.22.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.22.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.22.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.23.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.23.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.23.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.23.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.23.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.23.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.23.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.23.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.24.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.24.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.24.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.24.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.24.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.24.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.24.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.24.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.25.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.25.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.25.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.25.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.25.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.25.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.25.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.25.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.26.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.26.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.26.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.26.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.26.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.26.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.26.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.26.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.27.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.27.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.27.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.27.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.27.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.27.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.27.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.27.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.28.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.28.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.28.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.28.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.28.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.28.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.28.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.28.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.29.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.29.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.29.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.29.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.29.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.29.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.29.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.29.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.30.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.30.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.30.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.30.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.30.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.30.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.30.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.30.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.31.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.31.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.31.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.31.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.31.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.31.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.31.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.31.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.32.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.32.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.32.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.32.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.32.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.32.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.32.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.32.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.33.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.33.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.33.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.33.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.33.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.33.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.33.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.33.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.34.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.34.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.34.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.34.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.34.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.34.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.34.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.34.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.35.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.35.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.35.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.35.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.35.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.35.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.35.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.35.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.36.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.36.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.36.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.36.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.36.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.36.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.36.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.36.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.37.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.37.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.37.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.37.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.37.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.37.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.37.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.37.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.38.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.38.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.38.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.38.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.38.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.38.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.38.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.38.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.39.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.39.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.39.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.39.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.39.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.39.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.39.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.39.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.40.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.40.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.40.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.40.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.40.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.40.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.40.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.40.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.41.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.41.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.41.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.41.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.41.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.41.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.41.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.41.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.42.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.42.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.42.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.42.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.42.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.42.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.42.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.42.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.43.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.43.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.43.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.43.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.43.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.43.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.43.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.43.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.44.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.44.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.44.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.44.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.44.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.44.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.44.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.44.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.45.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.45.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.45.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.45.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.45.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.45.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.45.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.45.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.46.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.46.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.46.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.46.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.46.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.46.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.46.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.46.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.47.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.47.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.47.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.47.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.47.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.47.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.47.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.47.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.48.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.48.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.48.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.48.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.48.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.48.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.48.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.48.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.49.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.49.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.49.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.49.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.49.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.49.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.49.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.49.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-006,traj.50.Time,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-006,traj.50.Stress,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
-ATA-006,traj.50.predicted,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.50.ci_low,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
-ATA-006,traj.50.ci_high,LME,0.0002,0.0005,nlme ML optimisation (application default lmeControl); archived PF025 convention for this campaign
+ATA-006,traj.50.predicted,LME_EST,1e-10,2e-08,"nlme ML fixed effects / predictions: default vs strict control <= 8e-14 rel, legs <= 2.8e-10 rel; 2e-8 still separates REML from ML estimates (1.5e-7 rel)"
+ATA-006,traj.50.ci_low,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
+ATA-006,traj.50.ci_high,LME,1e-10,1e-06,"nlme ML SE, CI, vcov, variance components, fit statistics: default vs strict control <= 1.5e-12 rel, legs <= 5.3e-9 rel; 1e-6 detects adjustSigma (1.0e-3), t vs normal quantile (1.0e-3), REML variances (4e-3)"
 ATA-007,mean.n,EXACT,0.0,0.0,"count, integer df or boolean: exact"
 ATA-007,mean.mean,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS
 ATA-007,mean.se,CLOSED,1e-12,1e-09,closed-form double computation; legs agree <= 1e-13 rel; 4 orders headroom for platform/BLAS

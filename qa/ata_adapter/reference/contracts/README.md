@@ -1,6 +1,6 @@
-# ATA-CONTRACT-1.1 — frozen statistical contracts of the eight pilot cases (W0.02)
+# ATA-CONTRACT-1.2 — frozen statistical contracts of the eight pilot cases (W0.02)
 
-Frozen before scoring. Built by `build_contract.py` → `ATA_Contract_v1.csv` (609 mandatory checks) and
+Frozen before scoring. Built by `build_contract.py` → `ATA_Contract_v1.csv` (634 mandatory checks; identity = its SHA-256, recorded in every run manifest) and
 `out_of_scope.csv`. Evaluated by `controller/contract.py`; nothing is computed from the application output.
 
 ## Oracles
@@ -44,7 +44,7 @@ CONTRACT_PASS.
 
 CLOSED 1e-12 + 1e-9·|e| · PROB rel 1e-9 · SHAPIRO 1e-9 + 1e-7 · NCT_ES 1e-9 + 1e-7 · TUKEY_CL 1e-8 + 1e-8 ·
 TUKEY_P 1e-11 + 1e-6 · GLM 2e-9 + 2e-6 (PF024 convention) · GLM_COV 2.5e-8 + 2e-6 · PROFILE 1e-6 + 5e-5 ·
-LME 2e-4 + 5e-4 (PF025 convention) · GEE_COEF / GEE_COV / GEE_QIC (PF034C-R1 provisional) · EXACT.
+LME_EST 1e-10 + 2e-8 · LME 1e-10 + 1e-6 (calibrated, revision 1.2) · GEE_COEF / GEE_COV / GEE_QIC (PF034C-R1 provisional) · EXACT.
 
 ## Revision history
 
@@ -56,6 +56,14 @@ LME 2e-4 + 5e-4 (PF025 convention) · GEE_COEF / GEE_COV / GEE_QIC (PF034C-R1 pr
   Added exact checks for every remaining stored field except the documented out-of-scope diagnostic (609 checks).
   Requires Fable review as a contract revision.
 
+- **1.2** (after Fable audit FABLE-W0-02/03): unique identity per revision (1.1 had been used for the 591-row and the
+  609-row CSV); LME split into LME_EST / LME from the oracle side (`../sup1/calibration/lme_convergence_*`: nlme at the
+  application control equals the strict fit to 1.5e-12) — the PF025 coefficient convention could not detect adjustSigma
+  omitted, a zero covariance element or REML estimates; per-case table inventory; `values.fit_check` / `n_excluded`;
+  `estimand_status` column (APPROVED / NATIVE_CONVENTION / DECISION, NATIVE_CONVENTION passes are reported separately);
+  accepted PF025 GEE-independence coefficient and robust-covariance keys bound to ATA-008 (PF025's QIC is Pan's scaled
+  convention and is not bound). 634 checks.
+
 ## Decisions and design questions for the owner
 
 - **W0-Q01** paired d_z CI: the application calls `effectsize::repeated_measures_d(method = "z")` (normal
@@ -66,3 +74,10 @@ LME 2e-4 + 5e-4 (PF025 convention) · GEE_COEF / GEE_COV / GEE_QIC (PF034C-R1 pr
 - **W0-Q02** (observation, no change made) nlme reports ML fixed-effect SEs with `adjustSigma` (×√(N/(N−p))), while
   `vcov()` — used for the trajectory CIs — is unadjusted: the two tables differ by 0.1 %. Native behaviour of both
   calls; recorded for the A-06 effect/inference review.
+- **W0-Q03** (native convention, reported separately) ATA-007 `design_effect` = `survey::svymean(deff = TRUE)`, which
+  scales the SRS variance by (Σw − n)/Σw (Σw = 182.6 for n = 96): 3.03, versus 1.44 with `deff = "replace"`. Native
+  survey behaviour; whether the application should label or change it is an owner decision.
+- **W0-Q04** PF034C's `scale.fix = TRUE` holds the initialised Pearson scale (= Σe²/N here), so its configuration and
+  the application's coincide on this dataset (`../pf034c_r1/pf034c_configuration_probe_output.txt`). Options: evaluate
+  PF034C's dynamic checks directly on the application fit, or adopt PF034C-R1 (frozen values). The earlier wording
+  "fixed scale = 1" was wrong (FABLE-W0-03-01).

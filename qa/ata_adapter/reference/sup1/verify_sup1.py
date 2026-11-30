@@ -216,7 +216,11 @@ def compute(dd):
     for kk, v in dict(n=n7, mean=mu, se=se7, ci_low=mu - zc * se7, ci_high=mu + zc * se7, design_effect=var / vsrs).items(): put(c, 'mean.' + kk, v)
     for kk, v in dict(rows_in_design=n7, rows_analysed=n7, sum_of_weights=psum, PSUs=npsu, strata=len(strata), design_df=npsu - len(strata)).items(): put(c, 'design.' + kk, v)
     # ATA-008 GEE independence, estimated scale sum(e^2)/N (geepack), robust sandwich by participant
-    c = 'ATA-008'; B = Xl.T @ Xl; inv = np.linalg.inv(B); b8 = np.linalg.solve(B, Xl.T @ yl); e = yl - Xl @ b8; phi = e @ e / N
+    # QR with rank check (FABLE-W0-03-03): beta = R^-1 Q'y, (X'X)^-1 = R^-1 R^-T
+    c = 'ATA-008'; Q, Rm = np.linalg.qr(Xl); d_ = np.abs(np.diag(Rm))
+    if d_.min() <= 1e-10 * d_.max(): raise ValueError('GEE design is rank deficient')
+    print(f'ATA-008 design: rank {Xl.shape[1]}, condition number {np.linalg.cond(Xl):.4g}')
+    B = Xl.T @ Xl; Ri = np.linalg.inv(Rm); inv = Ri @ Ri.T; b8 = Ri @ (Q.T @ yl); e = yl - Xl @ b8; phi = e @ e / N
     U = np.array([Xl[ix].T @ e[ix] for ix in groups]); Vr = inv @ (U.T @ U) @ inv; Vn = phi * inv; ql = -(e @ e) / 2; cic = np.trace((B / phi) @ Vr)
     for i, tn in enumerate(t6):
         put(c, f'r1.coef.{tn}', b8[i])

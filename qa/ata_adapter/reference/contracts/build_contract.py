@@ -24,7 +24,23 @@ rows = []
 
 def add(case, check, oracle, surface, table, selector, column, policy, note=''):
     rows.append(dict(case_id=case, check_id=check, oracle=oracle, surface=surface, table=table,
-                     selector=json.dumps(selector, sort_keys=True), column=column, policy=policy, note=note))
+                     selector=json.dumps(selector, sort_keys=True), column=column, policy=policy,
+                     estimand_status=status_of(case, check, policy), note=note))
+
+
+def status_of(case, check, policy):
+    """APPROVED: estimand fixed by an approved specification / accepted reference. NATIVE_CONVENTION: the
+    application's own (native package) convention, reproduced independently but not settled by an approved
+    specification (reported separately, FABLE-W0-02-03). DECISION: owner decision pending."""
+    if policy == 'decision':
+        return 'DECISION'
+    if case == 'ATA-001' and check.startswith('effect.') and '.ci_' in check:
+        return 'NATIVE_CONVENTION'      # C03: unpooled standardized-effect CI unresolved
+    if case == 'ATA-006' and check.startswith('traj.') and '.ci_' in check:
+        return 'NATIVE_CONVENTION'      # unadjusted vcov + normal quantile (W0-Q02)
+    if case == 'ATA-007' and check == 'mean.design_effect':
+        return 'NATIVE_CONVENTION'      # survey::svymean(deff = TRUE) pseudo-FPC with sum of weights (W0-Q03)
+    return 'APPROVED'
 
 
 def stored(case, key, table, selector, column, policy=None, note=''):
@@ -145,6 +161,28 @@ def main():
     add('ATA-008', 'corr.estimate', 'EXACT:[null]', 'stored', 'Working correlation', {}, 'estimate', 'exact_list')
     for col, v in (('time', ['0', '1', '2', '3', '4']), ('records', [288] * 5), ('observed', [288] * 5), ('missing', [0] * 5), ('percent_missing', [0] * 5)):
         add('ATA-008', f'avail.{col}', 'EXACT:' + json.dumps(v), 'stored', 'Outcome availability by time point', {}, col, 'exact_list')
+    INV = {'ATA-001': ["Welch t-test", "Group descriptives", "Effect size", "Levene's test (median-centred)"],
+           'ATA-002': ["Paired-samples t-test", "Effect size", "Assumption check"],
+           'ATA-003': ["ANOVA table", "Estimated marginal means: Group", "Pairwise comparisons: Group", "Levene's test (median-centred, across cells)"],
+           'ATA-004': ["Pearson correlation"],
+           'ATA-005': ["Coefficients", "Model fit", "Term tests (likelihood-ratio)", "Predicted probabilities"],
+           'ATA-006': ["Fixed effects", "Fixed-effect term tests", "Random effects (variance components)", "Model fit", "Grouping levels",
+                       "Optimizer attempts", "Residual autocorrelation by lag", "Outcome availability by time point", "Population-level trajectory"],
+           'ATA-007': ["Survey design", "Weighted means"],
+           'ATA-008': ["Coefficients (population-average)", "Term tests (robust Wald)", "Working correlation", "Model fit", "Outcome availability by time point"]}
+    for c, names in INV.items():   # FABLE-W0-02-04: an extra, missing or reordered table is a failure, not ignored
+        add(c, 'tables.inventory', 'EXACT:' + json.dumps(names), 'stored', '*', {}, '', 'table_inventory')
+    for c in ('ATA-006', 'ATA-008'):
+        add(c, 'values.fit_check', 'EXACT:"fitted model = requested specification"', 'stored', 'values', {}, 'fit_check', 'values_exact')
+    for c in ('ATA-006', 'ATA-007', 'ATA-008'):
+        add(c, 'values.n_excluded', 'EXACT:0', 'stored', 'values', {}, 'n_excluded', 'values_exact')
+    # FABLE-W0-03-02: accepted PF025 GEE independence keys (same configuration: OLS + participant sandwich; the scale
+    # does not enter) bound to the native fit. PF025's QIC uses Pan's scaled convention and is NOT bound to geepack's QIC.
+    for i, t in enumerate(T6, 1):
+        add('ATA-008', f'pf.PF025.gee.independence.coef.{i}', f'PF:{PF}:PF025,gee.independence.coef.{i}', 'native', 'coef', {'row': t}, '', 'numeric')
+    for k in range(9):
+        i, j = k % 3, k // 3          # R vec(): column-major
+        add('ATA-008', f'pf.PF025.gee.independence.robust.{k + 1}', f'PF:{PF}:PF025,gee.independence.robust.{k + 1}', 'native', 'covariance', {'row': T6[i], 'col': T6[j]}, '', 'numeric')
     out = HERE / 'ATA_Contract_v1.csv'
     with open(out, 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator='\n'); w.writeheader(); w.writerows(rows)

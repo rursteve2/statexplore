@@ -1,0 +1,4 @@
+scale.fix TRUE: gamma = 11.954135848542329 ; default: gamma = 11.954135848542336
+max rel diff  coef 0.00e+00  robust 1.77e-14  naive 2.67e-15  QIC-family 1.61e-15
+Pearson scale of the initial lm fit = 11.954135848542334 (sum(e^2)/N)
+exit 0

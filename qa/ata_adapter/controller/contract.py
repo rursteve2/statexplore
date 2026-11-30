@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / 'reference/contracts/ATA_Contract_v1.csv'
 SUP1 = ROOT / 'reference/sup1/ATA_SUP1_expected.csv'
-VERSION = 'ATA-CONTRACT-1.1'
+VERSION = 'ATA-CONTRACT-1.2'   # 1.2: LME classes, table inventory, values, estimand status, PF025 GEE keys
 LOG10_MIN_DOUBLE = math.log10(5e-324)          # below this a double probability can only be 0
 PF_MEMBER_PREFIX = 'StatExplore_Permanent_Fixtures_v0.16.0/'
 
@@ -130,12 +130,25 @@ def evaluate_case(case, result, cap, cfg, ref):
     out = []
     for c in (r for r in load_contract() if r['case_id'] == case):
         rec = {'case_id': case, 'check_id': c['check_id'], 'oracle': c['oracle'], 'surface': c['surface'], 'table': c['table'],
-               'selector': c['selector'], 'column': c['column'], 'policy': c['policy'], 'contract': VERSION}
+               'selector': c['selector'], 'column': c['column'], 'policy': c['policy'], 'contract': VERSION,
+               'estimand_status': c['estimand_status']}
         pol = c['policy']
         try:
             if c['oracle'].startswith('EXACT:'):
                 expected = json.loads(c['oracle'][6:])
                 rows = _rows(result, c['table'])
+                if pol == 'table_inventory':
+                    got = [t['name'] for t in result['tables']]
+                    rec.update(observed=got, expected=expected, verdict='PASS' if got == expected else 'FAIL')
+                    out.append(rec)
+                    continue
+                if pol == 'values_exact':
+                    vals = result.get('values') or {}
+                    got = vals.get(c['column'], '<absent>')
+                    ok = got != '<absent>' and type(got) is type(expected) and got == expected
+                    rec.update(observed=got, expected=expected, verdict='PASS' if ok else ('MISSING' if got == '<absent>' else 'FAIL'))
+                    out.append(rec)
+                    continue
                 if rows is None:
                     rec.update(verdict='MISSING', detail='table absent')
                 elif pol == 'row_count':
@@ -155,6 +168,18 @@ def evaluate_case(case, result, cap, cfg, ref):
                 a = _native_value(cap, cfg, c)
             else:
                 rows = _rows(result, c['table'])
+                if pol == 'table_inventory':
+                    got = [t['name'] for t in result['tables']]
+                    rec.update(observed=got, expected=expected, verdict='PASS' if got == expected else 'FAIL')
+                    out.append(rec)
+                    continue
+                if pol == 'values_exact':
+                    vals = result.get('values') or {}
+                    got = vals.get(c['column'], '<absent>')
+                    ok = got != '<absent>' and type(got) is type(expected) and got == expected
+                    rec.update(observed=got, expected=expected, verdict='PASS' if ok else ('MISSING' if got == '<absent>' else 'FAIL'))
+                    out.append(rec)
+                    continue
                 if rows is None:
                     rec.update(verdict='MISSING', detail='table absent'); out.append(rec); continue
                 hit = _select(rows, json.loads(c['selector']))
@@ -211,5 +236,6 @@ def summarize(records):
     return {'contract': VERSION, 'checks': n, 'pass': count('PASS') + count('UNDERFLOW_CONSISTENT'), 'fail': count('FAIL'),
             'missing': count('MISSING'), 'decision_pending': count('DECISION_PENDING'),
             'underflow_consistent': count('UNDERFLOW_CONSISTENT'),
+            'pass_native_convention': sum(r['verdict'] in ('PASS', 'UNDERFLOW_CONSISTENT') and r.get('estimand_status') == 'NATIVE_CONVENTION' for r in records),
             'r1_checks': sum(r['oracle'].startswith('R1:') for r in records),
             'r1_pass': sum(r['oracle'].startswith('R1:') and r['verdict'] == 'PASS' for r in records)}

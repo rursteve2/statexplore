@@ -1,0 +1,11 @@
+fixef        maxabs 1.137e-13 maxrel 7.809e-14
+vcov         maxabs 3.540e-14 maxrel 1.008e-12
+se           maxabs 9.456e-14 maxrel 5.041e-13
+t            maxabs 5.457e-11 maxrel 5.098e-13
+sigma2       maxabs 1.538e-12 maxrel 3.291e-13
+tau2         maxabs 1.114e-11 maxrel 1.525e-12
+logLik       maxabs 2.728e-12 maxrel 7.870e-16
+pred         maxabs 1.172e-13 maxrel 5.659e-15
+pred.se      maxabs 1.107e-13 maxrel 6.547e-13
+R2           maxabs 3.254e-13 maxrel 6.969e-13
+exit 0

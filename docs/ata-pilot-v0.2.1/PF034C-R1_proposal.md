@@ -1,3 +1,8 @@
+> **Erratum (W0, 2026-11-29, FABLE-W0-03-01).** PF034C is not a unit-scale fit: `scale.fix = TRUE` holds the
+> initialised Pearson scale, which here equals Σe²/N, so PF034C's configuration and the application's coincide numerically.
+> PF034C stays unscored because its dynamic relationship checks were never implemented against the application fit.
+> Corrected package: `qa/ata_adapter/reference/pf034c_r1/` (revision 2), decision W0-Q04.
+
 # Proposed reference revision PF034C-R1 (draft, NOT adopted)
 
 **Status:** proposal for owner / independent-reviewer decision. The original PF034C reference (30 dynamic
