@@ -38,6 +38,10 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False):
             try:
                 for envf in (d/'raw').glob('environment.json'):require(load(envf)['rscript_sha256']==run['rscript_sha256'],'worker used a different Rscript than the controller verified')
                 actual,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,worker_sha,run['worker_module_root']);allchecks+=cc
+                if run.get('gui'):
+                    from controller.adapter import evaluate_gui
+                    try:actual['gui']=evaluate_gui(c,d,refs,worker_sha,run['worker_module_root'])
+                    except Exception as e:actual['gui']={'status':'FAIL' if (d/'gui/gui_result.json').is_file() else 'BLOCKED','detail':str(e)}
                 if not rescore:require(actual==prior,'summary inconsistent with recomputed result '+c)
             except Exception as e:
                 actual={'case_id':c,'status':'FAIL' if (d/'raw/result.json').is_file() else 'BLOCKED','detail':str(e)}

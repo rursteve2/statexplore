@@ -8,7 +8,7 @@ sys.path.insert(0,str(ROOT))
 sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
-from controller import contract
+from controller import contract, display
 ADAPTER_VERSION='0.3.0'  # W0 (Rev4): frozen contracts ATA-CONTRACT-1, SUP-1 and PF034C-R1 references
 # Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
 # Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
@@ -129,6 +129,23 @@ def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None):
     if c=='ATA-008':summary['proposed_reference']='PF034C-R1 default-scale: %d/%d checks pass (not adopted)'%(cs['r1_pass'],cs['r1_checks'])
     return summary,checks
 
+def evaluate_gui(c,d,refs,worker_sha=None,module_root=None):
+    """A3: the case run through the real Qt pages (gui/ written by the --ata-gui seam). Display contract, the GUI-path
+    result scored on the same stored contract, exact parity with the A1 result and Copy-tables fidelity."""
+    g=d/'gui';require(load(g/'gui_status.json')['status']=='COMPLETED','GUI worker incomplete')
+    env=load(g/'gui_environment.json');require(env['dataset_sha256']==sha(d/'input.csv'),'GUI run used another dataset');require(env['app_version']=='1.4.0-alpha.2','application version mismatch (GUI)')
+    require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256']==worker_sha),'GUI worker mode/executable mismatch')
+    if module_root is not None:require(env['source_module'].replace('\\','/').casefold().startswith(module_root.replace('\\','/').rstrip('/').casefold()+'/'),'GUI run did not load the verified application module')
+    disp=load(g/'gui_display.json');gr=load(g/'gui_result.json');a1=load(d/'raw/result.json');cfg=load(d/'raw/configuration.json')
+    recs=display.evaluate_display(c,disp,gr,refs);dump(d/'gui_checks.json',recs);ds=display.summarize(recs)
+    gp=[x for x in contract.evaluate_case(c,gr,{'native':{}},cfg,refs) if x['surface']=='stored'];dump(d/'gui_path_checks.json',gp);gs=contract.summarize(gp)
+    par=display.parity(a1,gr);clip=display.clipboard_fidelity((g/'gui_clipboard.tsv').read_text(encoding='utf-8'),gr)
+    if ds['fail'] or gs['fail'] or not par or clip:status='FAIL'
+    elif ds['missing'] or gs['missing']:status='INCOMPLETE'
+    elif ds['decision_pending'] or gs['decision_pending']:status='REVIEW'
+    else:status='GUI_PASS'
+    return {'status':status,'platform':env['platform'],'page':disp['page'],'display':ds,'gui_path':{k:gs[k] for k in ('checks','pass','fail','missing','decision_pending')},'parity_with_A1':par,'clipboard_missing':clip[:20]}
+
 def mode_of(a):
     return 'FROZEN_QA_PILOT_UNACCEPTED_HOST' if a.worker_exe else ('SOURCE_CANDIDATE_UNACCEPTED' if a.candidate_src else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE')
 
@@ -160,6 +177,7 @@ def run(a):
         require(set(present)==set(listed),'QA build tree has unexpected or missing files')
         for k,(name,digest) in listed.items():require(sha(present[k])==digest,'QA build file mismatch '+name)
         print('Verified QA build files:',len(listed),flush=True)
+    require(a.gui or not a.gui_offscreen,'--gui-offscreen needs --gui')
     require(not (a.candidate_src and a.worker_exe),'--candidate-src is a source-mode option');require(a.candidate_src is None or (a.candidate_src/'statexplore/__init__.py').is_file(),'--candidate-src must be a src/ folder containing statexplore')
     require(a.worker_exe or not getattr(sys,'frozen',False),'the self-contained controller runs frozen QA mode only (--worker-exe/--worker-sha); source mode needs a Python environment')
     with zipfile.ZipFile(a.portable) as z:
@@ -177,7 +195,7 @@ def run(a):
         require(z.read(LOCK_MEMBER)==(ROOT/'reference/Accepted_R_Package_Lock.json').read_bytes(),'controller R package lock differs from the accepted portable')
     out=a.out.resolve()/('ATA_Pilot_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]);out.mkdir(parents=True)
     cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');refs=contract.load_references(a.fixtures)
-    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':'25 frozen anchors + ATA-CONTRACT-1 mandatory checks; PF034C-R1 scored but not adopted (ATA-008 BLOCKED); A1 only, not A2/A3/A4'})
+    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':'25 frozen anchors + ATA-CONTRACT-1 mandatory checks; PF034C-R1 scored but not adopted (ATA-008 BLOCKED); A1 only, not A2/A3/A4'})
     summaries=[];checks=[]
     # Keep source tree outside returned evidence. Worker gets only fixture, case and runtime paths, never reference records.
     import tempfile
@@ -204,14 +222,27 @@ def run(a):
                             else:p.kill()
                             p.wait();raise RuntimeError('worker timeout')
                     require(rc==0,'worker exit '+str(rc));summary,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,a.worker_sha,module_root);checks+=cc
+                    if a.gui:
+                        gcmd=([str(a.worker_exe.resolve()),'--ata-gui'] if a.worker_exe else [sys.executable,str(ROOT/'worker/gui_worker.py')])+['--case',c,'--dataset',str(d/'input.csv'),'--out',str(d/'gui'),'--rscript',str(a.rscript.resolve()),'--rlib',str(a.rlib.resolve())]+(['--offscreen'] if a.gui_offscreen else [])
+                        try:
+                            with (d/'gui.log').open('wb') as log:
+                                gp_=subprocess.Popen(gcmd,env=wenv,cwd=tmp,stdout=log,stderr=subprocess.STDOUT)
+                                try:grc=gp_.wait(timeout=a.timeout)
+                                except subprocess.TimeoutExpired:
+                                    if os.name=='nt':subprocess.run(['taskkill','/F','/T','/PID',str(gp_.pid)],capture_output=True)
+                                    else:gp_.kill()
+                                    gp_.wait();raise RuntimeError('GUI worker timeout')
+                            require(grc==0,'GUI worker exit '+str(grc));summary['gui']=evaluate_gui(c,d,refs,a.worker_sha,module_root)
+                        except Exception as e:
+                            summary['gui']={'status':'FAIL' if (d/'gui/gui_result.json').is_file() else 'BLOCKED','detail':str(e)};(d/'gui_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
                 except Exception as e:
                     summary={'case_id':c,'status':'FAIL' if (d/'raw/result.json').is_file() else 'BLOCKED','detail':str(e)};(d/'review_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
-                summaries.append(summary);print(c,summary['status'],flush=True)
+                summaries.append(summary);print(c,summary['status'],*(['A3',summary['gui']['status']] if 'gui' in summary else []),flush=True)
     require([s['case_id'] for s in summaries]==IDS,'missing case');dump(out/'summary.json',summaries);dump(out/'checks.json',checks);manifest(out)
     archive=shutil.make_archive(str(out),'zip',out);print('Returned evidence:',archive);return 2 # pilot never claims complete gate
 
 def main():
     p=argparse.ArgumentParser();
     for arg in ('source','portable','fixtures','rscript','rlib','out'):p.add_argument('--'+arg,type=Path,required=True)
-    p.add_argument('--worker-exe',type=Path);p.add_argument('--worker-sha');p.add_argument('--worker-tree',type=Path,help='trusted SHA-256 manifest of every QA build file except R/ and rlib/');p.add_argument('--candidate-src',type=Path,help='developer only: run the worker against this UNACCEPTED source tree (src/) instead of the pinned alpha.2 source; mode SOURCE_CANDIDATE_UNACCEPTED, tree digest recorded');p.add_argument('--timeout',type=int,default=600,help='per-case worker time limit in seconds (default 600)');return run(p.parse_args())
+    p.add_argument('--worker-exe',type=Path);p.add_argument('--worker-sha');p.add_argument('--worker-tree',type=Path,help='trusted SHA-256 manifest of every QA build file except R/ and rlib/');p.add_argument('--candidate-src',type=Path,help='developer only: run the worker against this UNACCEPTED source tree (src/) instead of the pinned alpha.2 source; mode SOURCE_CANDIDATE_UNACCEPTED, tree digest recorded');p.add_argument('--gui',action='store_true',help='also run every case through the real Qt pages (A3, --ata-gui seam)');p.add_argument('--gui-offscreen',action='store_true',help='developer only: Qt offscreen platform (recorded; the owner run uses the real display)');p.add_argument('--timeout',type=int,default=600,help='per-case worker time limit in seconds (default 600)');return run(p.parse_args())
 if __name__=='__main__':sys.exit(main())

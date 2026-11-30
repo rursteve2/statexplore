@@ -218,6 +218,10 @@ def main() -> int:
         from .ata_pilot import main as ata_main
 
         return ata_main(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "--ata-gui":    # QA seam (W0 A3): one pilot case through the real pages
+        from .ata_gui import main as ata_gui_main
+
+        return ata_gui_main(sys.argv[2:])
     if "--selftest" in sys.argv:
         return selftest()
     if "--acceptance" in sys.argv:          # v1.3.6: consolidated automated acceptance run (tests 55-61)

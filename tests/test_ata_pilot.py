@@ -88,3 +88,45 @@ def test_dataset_pins_match_the_adapter_case_map():
         cases = {r["case_id"]: r["dataset_sha256"] for r in csv.DictReader(f)}
     assert ata_pilot.DATASET_HASHES == cases
     assert all(len(h) == 64 and int(h, 16) >= 0 for h in cases.values())  # SHA-256 hex digests
+
+
+# ---- W0 A3 seam (--ata-gui): same guarantees as --ata-pilot ---------------------------------------------------------
+def test_gui_seam_module_is_the_reviewed_adapter_worker():
+    assert (ROOT / "src/statexplore/ata_gui.py").read_bytes() == (ROOT / "qa/ata_adapter/worker/gui_worker.py").read_bytes()
+    assert '"statexplore.ata_gui"' in (ROOT / "packaging/statexplore.spec").read_text(encoding="utf-8")
+
+
+def test_gui_dispatch_only_on_first_argument(monkeypatch):
+    from statexplore import ata_gui
+    seen = []
+    monkeypatch.setattr(ata_gui, "main", lambda argv: seen.append(argv) or 5)
+    monkeypatch.setattr(sys, "argv", ["StatExplore.exe", "--ata-gui", "--case", "ATA-002"])
+    assert app_main.main() == 5 and seen == [["--case", "ATA-002"]]
+    calls = []
+    monkeypatch.setattr(app_main, "selftest", lambda: calls.append("selftest") or 0)
+    monkeypatch.setattr(sys, "argv", ["StatExplore.exe", "--selftest", "--ata-gui"])
+    assert app_main.main() == 0 and calls == ["selftest"] and seen == [["--case", "ATA-002"]]
+
+
+def test_gui_seam_fixed_options_and_usage_errors(monkeypatch):
+    from statexplore import ata_gui
+    base = ["--dataset", "x", "--out", "y", "--rscript", "z", "--rlib", "w"]
+    assert ata_gui.main(["--case", "ATA-009", *base]) == 2
+    for extra in (["--code", "q()"], ["--expr", "1"]):
+        assert ata_gui.main(["--case", "ATA-001", *base, *extra]) == 2
+    assert ata_gui.CASES == ata_pilot.CASES
+    monkeypatch.setattr(sys, "stderr", None)
+    assert ata_gui.main([]) == 2
+
+
+def test_gui_seam_refuses_existing_output_and_noncanonical_input(tmp_path):
+    from statexplore import ata_gui
+    (tmp_path / "out").mkdir()
+    assert ata_gui.main(["--case", "ATA-001", "--dataset", str(tmp_path / "d.csv"), "--out", str(tmp_path / "out"),
+                         "--rscript", "z", "--rlib", "w"]) == 3
+    data = tmp_path / "d.csv"
+    data.write_bytes(b"ID,Group,Score\n1,Control,1\n")
+    assert ata_gui.main(["--case", "ATA-001", "--dataset", str(data), "--out", str(tmp_path / "new"),
+                         "--rscript", "z", "--rlib", "w", "--offscreen"]) == 1
+    status = json.loads((tmp_path / "new" / "gui_status.json").read_text(encoding="utf-8"))
+    assert status["status"] == "ERROR" and "fixture hash mismatch" in status["message"]

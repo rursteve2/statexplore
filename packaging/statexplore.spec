@@ -8,7 +8,7 @@ a = Analysis(
     datas=[(str(root / "src" / "statexplore" / "r" / "worker.R"), "statexplore/r"),
            (str(root / "src" / "statexplore" / "r" / "console_worker.R"), "statexplore/r")],
     hiddenimports=["pyreadstat._readstat_parser", "openpyxl", "docx", "pyarrow", "statexplore.gui.main_window",
-                   "statexplore.ata_pilot"],
+                   "statexplore.ata_pilot", "statexplore.ata_gui"],
     excludes=["tkinter", "pytest", "statsmodels", "matplotlib"],
 )
 pyz = PYZ(a.pure)
