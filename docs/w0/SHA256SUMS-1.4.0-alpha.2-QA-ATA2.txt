@@ -1,0 +1,4 @@
+d900a2cafe5a2bfca75d82495cdd5451da0fe21970bfefe0027821880adabc6d  StatExplore-1.4.0-alpha.2-QA-ATA2-portable.zip
+020373ea2230195cc69758bfacecd80ceefc4a93edd0696f9152d1a352e2e12c  StatExplore-1.4.0-alpha.2-QA-ATA2-Pilot-Kit.zip
+9b5f290bdbc1fa50e71ef0210ac1d57ab7813af4573052d8762c8f07bc2b834b  StatExplore-1.4.0-alpha.2-QA-ATA2-Evidence.zip
+6980b10e0a317d36dadcb4bcb9a111a407c4a8e08007e3beb048b5456943da89  statexplore-1.4.0-alpha.2-QA-ATA2-source.zip

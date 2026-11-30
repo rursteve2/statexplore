@@ -749,9 +749,14 @@ Docs + ledgers: `docs/w0/`. Audits: `E:\sx_w0_work\audits\FABLE-*.md`.
 - [x] W0.04 NC01-22 (107 adapter tests, refusal case ATA-R01)
 - [x] W0.05 A3 GUI seam + display contract, workflow trace (Fable audit running)
 - [x] App defects W0-D02..D06 fixed with red/green tests (D02 verified; D03-D06 audit running)
-- [ ] R7 full suite on the candidate
-- [ ] qa.ata.2 build, frozen runs (A1 + A3), kit 173, stress SR02/SR04/SR08, owner launcher dry run
-- [ ] W0 report, scorecard, README, commit/push, QA pre-release, STOP
+- [x] R7 full suite on the frozen candidate 1f3a3c7: 1009 passed / 0 failed / 235 baseline skips
+- [x] qa.ata.2 build 3b9d7b4 (exe a8855205…): frozen A1 + real-display A3 9/9 as expected, kit 173/173, selftest OK, stress SR02/SR04/SR08 PASS, owner kit dry run (after spec fix f4bbfed) PASS
+- [x] W0 report, scorecard, README, push, QA pre-release (owner: publish without a stop, 2026-11-30)
+
+### Review (W0)
+- Six application defects found by the adapter contracts, the real GUI layer and Fable (W0-D02..D06), all pre-existing in alpha.2, fixed with red/green tests.
+- Offscreen GUI runs hid a real-display timing issue; the fresh-extraction kit dry run caught a missing bundled data file again: both stay mandatory before any release.
+- Open: owner decisions W0-Q01 / Q03 / Q04, acceptance of the fixes, external review, owner kit run, W1 authorization.
 
 Owner decisions: W0-Q01 paired d_z CI; W0-Q03 survey design_effect convention; W0-Q04 PF034C direct vs R1 adoption;
 acceptance of app fixes D02-D06 in the W0 QA build.

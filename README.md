@@ -28,18 +28,19 @@ build manifest and a tool that checks a source archive against the portable buil
 
 Earlier highlights are listed below and in the release notes.
 
-**Separate QA build (not a new version): 1.4.0-alpha.2 QA-ATA** —
-[pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.1) ·
-[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.1.md) ·
-[pilot evidence report](docs/ata-pilot-v0.2.1/ATA_PILOT_REPORT.md). An internal test build for the independent
-**Application Testing Adapter** pilot (adapter v0.2.1, in [`qa/ata_adapter`](qa/ata_adapter)): the accepted alpha.2
-program plus one opt-in test entry point, `StatExplore.exe --ata-pilot`, that runs only eight fixed statistical pilot
-cases on pinned synthetic data (the entry point is in the source from this QA commit on; whether it stays for later builds
-is an owner scope decision). Normal use, `--selftest` and `--acceptance` are unchanged; it is not a replacement for
-the accepted alpha.2 download. Its *QA-ATA-Pilot-Kit* runs the pilot on Windows with a bundled controller (no Python or
-R packages to install). Developer pilot result: seven of eight cases pass all 25 archived reference values; the GEE case
-is blocked pending a decision on its reference (see the report). Milestones A–D have not started: they wait for
-independent acceptance of the adapter pilot.
+**Separate QA build (not a new version): 1.4.0-alpha.2 QA-ATA2 (W0)** —
+[pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.2) ·
+[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.2.md) · [W0 report](docs/w0/W0_REPORT.md). The internal
+test build of work package W0 (Application Testing Adapter v0.3.0 in [`qa/ata_adapter`](qa/ata_adapter)): the
+accepted alpha.2 program, two opt-in test entry points (`--ata-pilot`, `--ata-gui`) and five corrective fixes the
+adapter and the independent audits found in alpha.2 (GEE coefficient p-values shown as 0, log10 p and very small p
+displayed wrongly or blank, GEE specifications recording a random part GEE does not have, the GEE time-form
+comparison never computed). Eight statistical pilot cases are checked against 634 frozen contract checks per run
+(two independent reference calculations) and again through the real program pages; acceptance kit 173 / 173. It is
+not a replacement for the accepted alpha.2 download; the fixes and three statistical conventions (paired effect-size
+interval, survey design effect, GEE reference) await the owner's decisions. Milestones A–D have not started. The
+earlier QA build [1.4.0-alpha.2 QA-ATA](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.1)
+([report](docs/ata-pilot-v0.2.1/ATA_PILOT_REPORT.md)) is superseded.
 
 **New in 1.1:** a *Measurement Review* that flags variables whose declared level looks wrong (for
 example ordered answer scales stored as "nominal"), a per-analysis **"treat as continuous"** option,
@@ -620,11 +621,14 @@ Release notes: [docs/RELEASE_NOTES_v1.4.0-alpha.2.md](docs/RELEASE_NOTES_v1.4.0-
 [1.3.0](docs/RELEASE_NOTES_v1.3.0.md), [1.2.0](docs/RELEASE_NOTES_v1.2.0.md),
 [1.1.0](docs/RELEASE_NOTES_v1.1.0.md).
 The discovery grammar is in [docs/formula-grammar.md](docs/formula-grammar.md).
-Application Testing Adapter pilot (QA build only): code in [qa/ata_adapter](qa/ata_adapter) (controller, execution-only
-worker = `src/statexplore/ata_pilot.py`, references, negative controls, launcher), evidence in
-[docs/ata-pilot-v0.2.1](docs/ata-pilot-v0.2.1/ATA_PILOT_REPORT.md). Run its unit and negative-control tests with
-`python -m unittest discover -s tests -v` from `qa/ata_adapter` (set `ATA_EVIDENCE_ZIP` / `ATA_FIXTURES_ZIP` to include
-the controls that mutate a real returned evidence archive).
+Application Testing Adapter (QA builds only): code in [qa/ata_adapter](qa/ata_adapter) — controller with the frozen
+contracts (`reference/contracts`, ATA-CONTRACT-1.2) and the dual-leg reference (`reference/sup1`, PF034C-R1 in
+`reference/pf034c_r1`), execution-only workers (`src/statexplore/ata_pilot.py`, `ata_gui.py`), negative controls, stress
+runner and owner launcher; W0 evidence and ledgers in [docs/w0](docs/w0/W0_REPORT.md), the earlier pilot in
+[docs/ata-pilot-v0.2.1](docs/ata-pilot-v0.2.1/ATA_PILOT_REPORT.md). Run its tests with
+`python -m unittest discover -s tests -v` from `qa/ata_adapter` (set `ATA_EVIDENCE_ZIP`, `ATA_FIXTURES_ZIP`,
+`ATA_PORTABLE_DIR`, `ATA_SOURCE_ZIP`, `ATA_QA_SOURCE_ZIP`, `ATA_LEGACY_EVIDENCE_ZIP` to include the controls that use
+real returned evidence and archives; without them those tests are skipped, never counted as passed).
 
 Building, testing, packaging and the architecture are described in
 **[docs/DEVELOPER.md](docs/DEVELOPER.md)**. The development plan and per-phase reviews are in

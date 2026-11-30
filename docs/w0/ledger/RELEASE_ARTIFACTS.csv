@@ -1,1 +1,4 @@
 package,version,candidate_sha,artifact_name,artifact_sha,build_manifest_sha,qualification_run_ids,external_review,owner_approval,publish_status
+W0,1.4.0-alpha.2-qa.ata.2,3b9d7b4,StatExplore-1.4.0-alpha.2-QA-ATA2-portable.zip,d900a2cafe5a2bfca75d82495cdd5451da0fe21970bfefe0027821880adabc6d,bc56f628,frozen_gui_2; kit 3b9d7b4; sr02/sr04b/sr08b; owner_dry2,pending,publication requested 2026-11-30; acceptance pending,pre-release
+W0,1.4.0-alpha.2-qa.ata.2,3b9d7b4,StatExplore-1.4.0-alpha.2-QA-ATA2-Pilot-Kit.zip,020373ea2230195cc69758bfacecd80ceefc4a93edd0696f9152d1a352e2e12c,bc56f628,frozen_gui_2; kit 3b9d7b4; sr02/sr04b/sr08b; owner_dry2,pending,publication requested 2026-11-30; acceptance pending,pre-release
+W0,1.4.0-alpha.2-qa.ata.2,3b9d7b4,StatExplore.exe (QA),a885520548cb58f0b348250ec5a9a48fd1003a4cf98aa50fb5b3d42c31cc1704,bc56f628,frozen_gui_2; kit 3b9d7b4; sr02/sr04b/sr08b; owner_dry2,pending,publication requested 2026-11-30; acceptance pending,pre-release
