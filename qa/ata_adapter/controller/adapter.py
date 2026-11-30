@@ -15,7 +15,8 @@ ADAPTER_VERSION='0.3.0'  # W0 (Rev4): frozen contracts ATA-CONTRACT-1, SUP-1 and
 STDERR_ALLOW={'ATA-003':("Registered S3 method overwritten by 'lme4':",'  method           from','  na.action.merMod car','Contrasts set to contr.sum for the following variables: v002')}
 SRC_PIN='b9c24312434938cf11927f6712e19405172381e62d21a92505f51c74bee94d82'
 PORTABLE_PIN='b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b'
-IDS=[f'ATA-{i:03}' for i in range(1,9)]
+IDS=[f'ATA-{i:03}' for i in range(1,9)]+['ATA-R01']
+REFUSAL={'ATA-R01':'GEE has no random effects'}  # NC12: case -> required start of the production refusal message
 WORKER_R_PIN='d7fe1f46f05448d93014014778a7df1d0565edabf909f50d54f77f1b494ac5f5' # statexplore/r/worker.R in the pinned source zip (v0.2.1)
 LOCK_MEMBER='StatExplore/rlib/packages.lock.json' # accepted R package lock; copy in reference/ is checked against the portable at run time
 ENV_KEEP=('SYSTEMROOT','WINDIR','SYSTEMDRIVE','PATH','PATHEXT','COMSPEC','TEMP','TMP','USERPROFILE','HOMEDRIVE','HOMEPATH','APPDATA',
@@ -97,7 +98,22 @@ def verify_configuration(c,cfg,r):
         d=cfg['spec'];require(cfg['kind']==r['kind']=='survey' and r['inputs']['design']==d and r['inputs']['analysis']=='mean' and r['inputs']['variables']==['y'],'native survey configuration mismatch')
         require(all(d.get(k)==v for k,v in {'weight':'weight','psu':'psu','strata':'stratum','fpc':None,'nest':True,'lonely_psu':'fail','replicate_weights':[]}.items()) and not cfg['filters'],'survey design mismatch')
 
+def evaluate_refusal(c,d,worker_sha=None,module_root=None):
+    """NC12: the request must be refused by the production validation boundary with zero side effects: no R process,
+    no result, no session folder, no artifacts, no capture."""
+    st=load(d/'raw/worker_status.json');env=load(d/'raw/environment.json');cfg=load(d/'raw/configuration.json')
+    require(cfg['case']==c and cfg['dataset_sha256']==sha(d/'input.csv'),'fixture identity mismatch')
+    require(env['app_version']=='1.4.0-alpha.2','application version mismatch')
+    require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256']==worker_sha),'worker mode/executable mismatch')
+    if module_root is not None:require(env['source_module'].replace('\\','/').casefold().startswith(module_root.replace('\\','/').rstrip('/').casefold()+'/'),'application module not loaded from the pinned source / verified QA tree')
+    side=sorted(p.relative_to(d/'raw').as_posix() for p in (d/'raw').rglob('*') if p.name not in ('worker_status.json','environment.json','configuration.json','refusal.json'))
+    if st.get('status')!='REFUSED':
+        return {'case_id':c,'status':'FAIL','detail':'unsupported request was not refused (worker status %s)'%st.get('status'),'side_effects':side[:20]}
+    ref=load(d/'raw/refusal.json');ok=ref.get('refused') is True and ref.get('r_started') is False and str(ref.get('message','')).startswith(REFUSAL[c]) and not side
+    return {'case_id':c,'status':'REFUSAL_PASS' if ok else 'FAIL','message':ref.get('message'),'side_effects':side}
+
 def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None):
+    if c in REFUSAL:return evaluate_refusal(c,d,worker_sha,module_root),[]
     r=load(d/'raw/result.json'); cap=load(d/'raw/capture.json'); cfg=load(d/'raw/configuration.json'); env=load(d/'raw/environment.json'); prov=r['values']['analysis_provenance']; bound=load(d/'raw/bound.json')
     require(load(d/'raw/worker_status.json')['status']=='COMPLETED','worker incomplete');require(r['status'] in ('ok','warning'),'bad analysis status')
     verify_configuration(c,cfg,r)
@@ -194,7 +210,7 @@ def run(a):
         print('Verified bundled R runtime/library files:',count,flush=True)
         require(z.read(LOCK_MEMBER)==(ROOT/'reference/Accepted_R_Package_Lock.json').read_bytes(),'controller R package lock differs from the accepted portable')
     out=a.out.resolve()/('ATA_Pilot_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]);out.mkdir(parents=True)
-    cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');refs=contract.load_references(a.fixtures)
+    cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');refs=contract.load_references(a.fixtures)
     dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':'25 frozen anchors + ATA-CONTRACT-1 mandatory checks; PF034C-R1 scored but not adopted (ATA-008 BLOCKED); A1 only, not A2/A3/A4'})
     summaries=[];checks=[]
     # Keep source tree outside returned evidence. Worker gets only fixture, case and runtime paths, never reference records.
@@ -222,7 +238,7 @@ def run(a):
                             else:p.kill()
                             p.wait();raise RuntimeError('worker timeout')
                     require(rc==0,'worker exit '+str(rc));summary,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,a.worker_sha,module_root);checks+=cc
-                    if a.gui:
+                    if a.gui and c not in REFUSAL:   # refusal is a validation-boundary contract; the GUI refuses via a modal message
                         gcmd=([str(a.worker_exe.resolve()),'--ata-gui'] if a.worker_exe else [sys.executable,str(ROOT/'worker/gui_worker.py')])+['--case',c,'--dataset',str(d/'input.csv'),'--out',str(d/'gui'),'--rscript',str(a.rscript.resolve()),'--rlib',str(a.rlib.resolve())]+(['--offscreen'] if a.gui_offscreen else [])
                         try:
                             with (d/'gui.log').open('wb') as log:

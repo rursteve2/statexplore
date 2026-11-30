@@ -4,9 +4,10 @@ Run in an isolated subprocess, one case per process, on synthetic fixtures only.
 import argparse, hashlib, json, os, platform, sys, traceback, math
 from pathlib import Path
 
-CASES = ('ATA-001','ATA-002','ATA-003','ATA-004','ATA-005','ATA-006','ATA-007','ATA-008')
+CASES = ('ATA-001','ATA-002','ATA-003','ATA-004','ATA-005','ATA-006','ATA-007','ATA-008','ATA-R01')
+# ATA-R01 (NC12): an unsupported request (GEE with a random intercept) that must be refused before any R process starts
 
-DATASET_HASHES = {'ATA-001': 'd3ea4406a9e23b6c2296cd87b28287b652ec89f0457337ec8157eca579123f0f', 'ATA-002': '77e15168b85d1ab35fac89680c955888079c8200ff8a99bcb4e227da8278c90b', 'ATA-003': 'd3ea4406a9e23b6c2296cd87b28287b652ec89f0457337ec8157eca579123f0f', 'ATA-004': 'd3ea4406a9e23b6c2296cd87b28287b652ec89f0457337ec8157eca579123f0f', 'ATA-005': 'd3ea4406a9e23b6c2296cd87b28287b652ec89f0457337ec8157eca579123f0f', 'ATA-006': 'fcd572af06449f063cb670f7f31a7b637ea16ba0dc21c8ab3ba3906e1935b883', 'ATA-007': 'cc0507437e9319dfbae51005b73f2a9e7ee91228b52b4d377f22583f0d17321b', 'ATA-008': 'fcd572af06449f063cb670f7f31a7b637ea16ba0dc21c8ab3ba3906e1935b883'}
+DATASET_HASHES = {'ATA-001': 'd3ea4406a9e23b6c2296cd87b28287b652ec89f0457337ec8157eca579123f0f', 'ATA-002': '77e15168b85d1ab35fac89680c955888079c8200ff8a99bcb4e227da8278c90b', 'ATA-003': 'd3ea4406a9e23b6c2296cd87b28287b652ec89f0457337ec8157eca579123f0f', 'ATA-004': 'd3ea4406a9e23b6c2296cd87b28287b652ec89f0457337ec8157eca579123f0f', 'ATA-005': 'd3ea4406a9e23b6c2296cd87b28287b652ec89f0457337ec8157eca579123f0f', 'ATA-006': 'fcd572af06449f063cb670f7f31a7b637ea16ba0dc21c8ab3ba3906e1935b883', 'ATA-007': 'cc0507437e9319dfbae51005b73f2a9e7ee91228b52b4d377f22583f0d17321b', 'ATA-008': 'fcd572af06449f063cb670f7f31a7b637ea16ba0dc21c8ab3ba3906e1935b883', 'ATA-R01': 'fcd572af06449f063cb670f7f31a7b637ea16ba0dc21c8ab3ba3906e1935b883'}
 
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def safe(x):
@@ -50,9 +51,9 @@ def setup(case, path):
         if not all(float(a).is_integer() and 0<=a<=120 for a in ages): raise ValueError('age recode domain not satisfied')
         ds.add_derived(DerivedSpec('age10','recode',['Age'],{'mapping':[[a,(a-50)/10] for a in range(121)],'keep_other':False}))
         kind='logistic'; roles={'dependent':['Event'],'predictors':['Stress','age10']}; opts={'event':1.0,'interactions':'none','conf':.95}
-    elif case in ('ATA-006','ATA-008'):
+    elif case in ('ATA-006','ATA-008','ATA-R01'):
         for v in ('Outcome','Time','Stress'): ds.set_variable_field(v,'measure','continuous')
-        spec=mixed.MixedSpec(outcome='Outcome',id='ParticipantID',time='Time',predictors=['Stress'],interactions='none',terms=[['Time'],['Stress']],time_type='continuous',random='intercept' if case=='ATA-006' else 'none',residual='independent',cluster=None,method='ML',force_nlme=case=='ATA-006',family='gaussian',estimator='mixed' if case=='ATA-006' else 'gee',gee_corstr='independence')
+        spec=mixed.MixedSpec(outcome='Outcome',id='ParticipantID',time='Time',predictors=['Stress'],interactions='none',terms=[['Time'],['Stress']],time_type='continuous',random='none' if case=='ATA-008' else 'intercept',residual='independent',cluster=None,method='ML',force_nlme=case=='ATA-006',family='gaussian',estimator='mixed' if case=='ATA-006' else 'gee',gee_corstr='independence')
         kind='mixed'
     elif case=='ATA-007':
         ds.set_variable_field('y','measure','continuous'); ds.set_variable_field('weight','measure','continuous')
@@ -79,6 +80,14 @@ def run_case(case,path,out,rscript,rlib):
             result,raw=super().run(*a,**k)
             dump(out/'native_r_response.json',raw)
             return result,raw
+    if case=='ATA-R01':
+        # the production validation boundary decides; only if it accepts does the request go on to R (and the controller
+        # then fails the case: an unsupported request must never be fitted)
+        try:
+            mixed.validate(ds,spec)
+        except mixed.MixedInputError as e:
+            dump(out/'refusal.json',{'refused':True,'type':type(e).__name__,'message':str(e),'r_started':False})
+            dump(out/'worker_status.json',{'status':'REFUSED'}); return
     with RWorker(rscript,extra_env={'STATEXPLORE_R_LIB':str(rlib),'R_LIBS_USER':str(rlib),'R_LIBS_SITE':str(rlib)}) as w:
         sess=CaptureSession(w,out/'session')
         if kind=='mixed': res,art=mixed.run(sess,ds,spec)

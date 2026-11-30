@@ -22,7 +22,7 @@ from controller import review, contract  # noqa: E402
 
 EVID = os.environ.get('ATA_EVIDENCE_ZIP')
 FIXT = os.environ.get('ATA_FIXTURES_ZIP')
-CASES = {c['case_id']: c for c in readcsv(ROOT / 'reference/Pilot_Case_Map.csv')}
+CASES = {c['case_id']: c for c in readcsv(ROOT / 'reference/Pilot_Case_Map.csv') + readcsv(ROOT / 'reference/Refusal_Case_Map.csv')}
 KEYS = readcsv(ROOT / 'reference/Pilot_Reference_Keys.csv')
 ROSTERS = readcsv(ROOT / 'reference/Pilot_Expected_Input_Rosters.csv')
 need_evidence = unittest.skipUnless(EVID and FIXT, 'ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set')
@@ -430,6 +430,40 @@ class EvidenceControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.gui_status('ATA-004')
 
+    # --- NC12: an unsupported request must be refused with zero side effects (real refusal evidence, ATA-R01)
+    def test_nc12_baseline_refusal_passes(self):
+        s, _ = ev(self.case('ATA-R01'), 'ATA-R01')
+        self.assertEqual(s['status'], 'REFUSAL_PASS')
+        self.assertTrue(s['message'].startswith('GEE has no random effects'))
+
+    def test_nc12_fit_executed_despite_refusal_case(self):
+        (self.case('ATA-R01') / 'raw/result.json').write_text('{}', encoding='utf-8')
+        s, _ = ev(self.case('ATA-R01'), 'ATA-R01')
+        self.assertEqual(s['status'], 'FAIL'); self.assertIn('result.json', s['side_effects'])
+
+    def test_nc12_session_or_artifacts_left_behind(self):
+        (self.case('ATA-R01') / 'raw/session').mkdir(); (self.case('ATA-R01') / 'raw/session/data.csv').write_text('x', encoding='utf-8')
+        self.assertEqual(ev(self.case('ATA-R01'), 'ATA-R01')[0]['status'], 'FAIL')
+
+    def test_nc12_r_started_or_wrong_reason(self):
+        jedit(self.case('ATA-R01') / 'raw/refusal.json', lambda d: d.update(r_started=True))
+        self.assertEqual(ev(self.case('ATA-R01'), 'ATA-R01')[0]['status'], 'FAIL')
+        self.reset()
+        jedit(self.case('ATA-R01') / 'raw/refusal.json', lambda d: d.update(message='Fewer than 3 complete cases'))
+        self.assertEqual(ev(self.case('ATA-R01'), 'ATA-R01')[0]['status'], 'FAIL')
+
+    def test_nc12_not_refused_is_fail(self):
+        jedit(self.case('ATA-R01') / 'raw/worker_status.json', lambda d: d.update(status='COMPLETED'))
+        self.assertEqual(ev(self.case('ATA-R01'), 'ATA-R01')[0]['status'], 'FAIL')
+
+    # --- NC20: a required case relabelled N/A (or any status outside the closed set) is never accepted
+    def test_nc20_claimed_not_applicable_is_rejected(self):
+        jedit(self.root / 'summary.json', lambda d: next(x for x in d if x['case_id'] == 'ATA-004').update(status='NOT_APPLICABLE'))
+        out = review.audit(rezip(self.root, self.tmp / 'na.zip'), Path(FIXT))
+        self.assertIs(out['consistent_with_claimed_summary'], False)
+        got = next(x for x in out['cases'] if x['case_id'] == 'ATA-004')
+        self.assertEqual(got['status'], 'FAIL'); self.assertIn('claimed result not verified', got['detail'])
+
     def test_nc16_gee_never_passes_on_original_reference(self):
         s, checks = ev(self.case('ATA-008'), 'ATA-008')
         self.assertEqual((s['status'], checks), ('BLOCKED', []))
@@ -589,3 +623,11 @@ class EndToEndControls(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
+
+
+class StatusVocabulary(unittest.TestCase):
+    def test_nc20_controller_has_no_not_applicable_status(self):
+        # the controller can only emit these statuses; there is no N/A / skipped / waived path for a planned case
+        src = (ROOT / 'controller/adapter.py').read_text(encoding='utf-8') + (ROOT / 'controller/contract.py').read_text(encoding='utf-8')
+        for word in ('NOT_APPLICABLE', "'N/A'", 'WAIVED', "'SKIPPED'"):
+            self.assertNotIn(word, src)

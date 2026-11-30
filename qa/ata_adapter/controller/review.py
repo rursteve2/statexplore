@@ -2,7 +2,7 @@
 from pathlib import Path,PurePosixPath
 import argparse,sys,zipfile,tempfile,json,hashlib,stat,io,csv
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from controller.adapter import ROOT,IDS,PIN,SRC_PIN,PORTABLE_PIN,ADAPTER_VERSION,sha,require,load,readcsv,evaluate,verify,dump
+from controller.adapter import ROOT,IDS,REFUSAL,PIN,SRC_PIN,PORTABLE_PIN,ADAPTER_VERSION,sha,require,load,readcsv,evaluate,verify,dump
 from controller import contract
 
 RESERVED={'con','prn','aux','nul',*(f'com{i}' for i in range(1,10)),*(f'lpt{i}' for i in range(1,10))}
@@ -30,7 +30,7 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False):
         z.extractall(p)
         run=load(p/'run_manifest.json');require(run.get('adapter')==ADAPTER_VERSION and run.get('contract')==contract.VERSION and run.get('contract_sha256')==sha(contract.CONTRACT) and run.get('sup1_sha256')==sha(contract.SUP1) if not rescore else run.get('adapter') in ('0.2.1',ADAPTER_VERSION),'archive written by another adapter / contract version (use --rescore for a 0.2.1 archive)');refs=contract.load_references(fixtures);require(run['planned']==IDS and run['source_sha256']==SRC_PIN and run['portable_sha256']==PORTABLE_PIN and run['fixture_sha256']==PIN,'run contract mismatch');require(run['mode']==('FROZEN_QA_PILOT_UNACCEPTED_HOST' if worker_sha else ('SOURCE_CANDIDATE_UNACCEPTED' if run.get('candidate_src_digest') else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE')) and run.get('worker_sha256')==worker_sha and run.get('worker_tree_sha256')==worker_tree_sha,'run mode/worker mismatch')
         claimed=load(p/'summary.json');require([x['case_id'] for x in claimed]==IDS,'case summary inventory mismatch')
-        cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');results=[];allchecks=[]
+        cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');results=[];allchecks=[]
         require(set(x.name for x in (p/'cases').iterdir())==set(IDS),'raw case inventory mismatch')
         for case in cases:
             c=case['case_id'];d=p/'cases'/c;require(sha(d/'input.csv')==case['dataset_sha256']==hashlib.sha256(pf.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member'])).hexdigest(),'fixture mismatch '+c)
@@ -38,7 +38,7 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False):
             try:
                 for envf in (d/'raw').glob('environment.json'):require(load(envf)['rscript_sha256']==run['rscript_sha256'],'worker used a different Rscript than the controller verified')
                 actual,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,worker_sha,run['worker_module_root']);allchecks+=cc
-                if run.get('gui'):
+                if run.get('gui') and c not in REFUSAL:
                     from controller.adapter import evaluate_gui
                     try:actual['gui']=evaluate_gui(c,d,refs,worker_sha,run['worker_module_root'])
                     except Exception as e:actual['gui']={'status':'FAIL' if (d/'gui/gui_result.json').is_file() else 'BLOCKED','detail':str(e)}
