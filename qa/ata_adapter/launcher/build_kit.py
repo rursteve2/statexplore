@@ -1,16 +1,16 @@
 """Build the self-contained owner kit: frozen controller (own Python runtime) + launcher + reviewed source.
 
-  python launcher/build_kit.py --qa-dir E:\\...\\StatExplore-1.4.0-alpha.2-QA-ATA2 --out E:\\sx_ata_work\\kitbuild
+  python launcher/build_kit.py --qa-dir E:\\...\\StatExplore-1.4.0-alpha.2-QA-ATA3 --out E:\\sx_ata_work\\kitbuild
 
 The QA build is only hashed: QA_EXE_SHA256.txt (the exe) and QA_BUILD_SHA256SUMS.txt (every file of the QA build
 except R/ and rlib/, which the controller verifies against the accepted portable). It ships in the separate QA
-portable zip, never inside the kit. Output: <out>/StatExplore-1.4.0-alpha.2-QA-ATA2-Pilot-Kit(.zip).
+portable zip, never inside the kit. Output: <out>/StatExplore-1.4.0-alpha.2-QA-ATA3-Pilot-Kit(.zip).
 """
 import argparse, hashlib, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = 'StatExplore-1.4.0-alpha.2-QA-ATA2-Pilot-Kit'
+KIT = 'StatExplore-1.4.0-alpha.2-QA-ATA3-Pilot-Kit'
 
 
 def sha(p):

@@ -1,4 +1,4 @@
-# StatExplore ATA v0.3.0 (W0, qa.ata.2) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
+# StatExplore ATA v0.3.0 (W0, qa.ata.3) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
 # against the separately labelled QA StatExplore.exe, then the independent review of the returned evidence ZIP.
 # Nothing is installed or downloaded. Exit code 2 = run completed (never an acceptance verdict); 1 = blocked;
 # 3 = review found a summary that differs from the recomputed result.
@@ -81,14 +81,14 @@ try {
   }
   # 2. QA executable: the extracted QA portable next to this kit (also when Explorer's "Extract All" added one more
   #    folder level), otherwise you are asked.
-  $qaName = 'StatExplore-1.4.0-alpha.2-QA-ATA2'
+  $qaName = 'StatExplore-1.4.0-alpha.2-QA-ATA3'
   $exe = $null
   foreach ($base in @((Split-Path $kit -Parent), (Split-Path (Split-Path $kit -Parent) -Parent))) {
     foreach ($cand in @((Join-Path $base "$qaName\StatExplore.exe"), (Join-Path $base "$qaName\$qaName\StatExplore.exe"))) {
       if (-not $exe -and (Test-Path -LiteralPath $cand)) { $exe = $cand }
     }
   }
-  if (-not $exe) { $exe = Pick 'Select StatExplore.exe in the extracted QA-ATA2 portable folder' 'StatExplore.exe|StatExplore.exe' }
+  if (-not $exe) { $exe = Pick 'Select StatExplore.exe in the extracted QA-ATA3 portable folder' 'StatExplore.exe|StatExplore.exe' }
   if (-not $exe) { Blocked 'cancelled; no test executed.' }
   $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower()
   if ($actual -ne $qaSha) { Blocked "QA executable hash $actual does not match $qaSha" }

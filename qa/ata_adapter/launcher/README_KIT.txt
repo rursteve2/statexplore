@@ -1,20 +1,22 @@
-StatExplore 1.4.0-alpha.2 QA-ATA2 Pilot Kit  (Application Testing Adapter v0.3.0, W0 qa.ata.2)
+StatExplore 1.4.0-alpha.2 QA-ATA3 Pilot Kit  (Application Testing Adapter v0.3.1, W0 qa.ata.3)
 =============================================================================================
 
 SEPARATE INTERNAL QA BUILD. NOT the accepted 1.4.0-alpha.2 release and NOT a release acceptance certificate.
 The QA StatExplore.exe is alpha.2 plus two opt-in test seams (`--ata-pilot`, `--ata-gui`) AND the W0 corrective fixes
-W0-D02..D06 (GEE coefficient p, log10 p display, blank underflowed p, GEE random/residual descriptor, GEE time-form
-comparison) - see the release notes. Normal launch, --selftest and --acceptance are otherwise unchanged. No Milestone
+W0-D02..D07 (GEE coefficient p, log10 p display, blank underflowed p, GEE random/residual descriptor, GEE time-form
+comparison, JKn / Fay replicate refusal) and the owner's statistical decisions W0-Q01 (paired d_z noncentral-t CI),
+W0-Q03 (survey design effect relative to SRS with replacement) and W0-Q04 (GEE case scored on the original PF034C
+reference) - see the release notes. Normal launch, --selftest and --acceptance are otherwise unchanged. No Milestone
 A-D work is included.
 
 Step 0 - BEFORE extracting: check the two downloaded ZIPs against the SHA-256 values in the release notes, e.g.
-    certutil -hashfile StatExplore-1.4.0-alpha.2-QA-ATA2-Pilot-Kit.zip SHA256
-    certutil -hashfile StatExplore-1.4.0-alpha.2-QA-ATA2-portable.zip SHA256
+    certutil -hashfile StatExplore-1.4.0-alpha.2-QA-ATA3-Pilot-Kit.zip SHA256
+    certutil -hashfile StatExplore-1.4.0-alpha.2-QA-ATA3-portable.zip SHA256
   The kit contains the controller and the expected QA hashes, so only this outside check makes them trustworthy.
 
 You need (nothing is installed or downloaded):
   1. This kit, extracted.
-  2. The QA portable "StatExplore-1.4.0-alpha.2-QA-ATA2-portable.zip", extracted into the same folder as this kit
+  2. The QA portable "StatExplore-1.4.0-alpha.2-QA-ATA3-portable.zip", extracted into the same folder as this kit
      (found also when Windows "Extract All" added an extra folder level) - otherwise you are asked to pick it.
   3. The accepted baseline archives, in this folder, its parent folder or your Downloads folder (found by SHA-256;
      a wrong pick is explained and you can choose again):
@@ -33,6 +35,5 @@ Exit code 2 = run completed (deliberately never "accepted"); 1 = blocked; 3 = th
 differently from the run's own summary. Results: results\ATA_Pilot_*.zip, *.review.txt and launcher_*.log -
 return these three files to the developer.
 
-Expected: ATA-001, 003, 004, 005, 006, 007 CONTRACT_PASS and A3 GUI_PASS; ATA-002 REVIEW (owner decision W0-Q01);
-ATA-008 BLOCKED (PF034C-R1 not adopted, W0-Q04) with A3 GUI_PASS; ATA-R01 REFUSAL_PASS. Run it with the internet
+Expected: ATA-001 ... ATA-008 CONTRACT_PASS and A3 GUI_PASS; ATA-R01 REFUSAL_PASS. Run it with the internet
 disconnected if you want to confirm offline operation (and say so when you return the files).
