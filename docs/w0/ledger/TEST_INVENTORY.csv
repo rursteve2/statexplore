@@ -1,0 +1,1 @@
+case_id,requirement_ids,capability_config,task_id,layer,execution_mode,predecessor_sha,candidate_sha,input_archive_sha,input_member_sha,roles_coding,sample_or_design_id,native_call,oracle_source,oracle_case,required_keys,tolerance_policy,expected_status,warnings_policy,negative_control_id,actual_observation_path,run_id,actual_status,evidence_path,reviewer

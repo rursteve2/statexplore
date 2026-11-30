@@ -1,0 +1,2 @@
+run_id,case_id,source_sha,binary_sha,fixture_sha,environment,execution_mode,command,exit_code,start_end,raw_path,manifest_sha,status,limitations
+ATA_Pilot_20261129_184856_1f3c329e,ATA-001..008,8adcecc,6f250c1b,959c42cc,owner PC Windows NT 10.0.26100,FROZEN_QA_PILOT offline (owner-attested),,2,,private: E:/sx_w0_work/owner_pilot,b753be23,REUSED,initial frozen-pilot scope only

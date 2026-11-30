@@ -1,0 +1,1 @@
+run_id,package,group_id,stress_id,qualification_run,candidate_sha,artifact_sha,fixture_sha,workload_contract,environment_id,mode,seed,cycles_planned,cycles_completed,thresholds,baseline_run_id,raw_metric_path,accuracy_checks,elapsed_summary,peak_app_memory,peak_r_child_memory,post_cleanup_trend,cancel_latency,cleanup_status,findings_ids,verdict,reviewer

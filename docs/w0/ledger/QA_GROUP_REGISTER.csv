@@ -1,0 +1,2 @@
+group_id,package,milestone,task_id,requirement_ids,config_ids,dependencies,baseline_sha,contract_version,oracle_pins,planned_tests,affected_regression_ids,stress_ids,implementation_sha,latest_fable_audit_id,open_findings,group_status,exit_evidence
+W0.01-G01,W0,W0,W0.01,W0.01; Rev4 W0.1,,W0 authorization,bb81551,intake-1,release_pins/*; owner_pilot b753be23,test_launcher_selection (15); adapter suite,,,,,,OPEN,

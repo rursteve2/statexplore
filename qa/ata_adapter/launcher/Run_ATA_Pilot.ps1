@@ -11,18 +11,38 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $kit = $PSScriptRoot
 $ctl = Join-Path $kit 'controller\ATA_Controller\ATA_Controller.exe'
 $results = Join-Path $kit 'results'
+$DotSourced = $MyInvocation.InvocationName -eq '.'
+if (-not $DotSourced) {
 New-Item -ItemType Directory -Force -Path $results | Out-Null
 $log = Join-Path $results ('launcher_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.log')
 $transcript = $false
 try { Start-Transcript -LiteralPath $log | Out-Null; $transcript = $true } catch { Write-Host "Note: no transcript ($_)" }
+}
 function Stop-Log { if ($script:transcript) { Stop-Transcript | Out-Null; $script:transcript = $false } }
-function Blocked($msg) { Write-Host "BLOCKED: $msg" -ForegroundColor Red; Stop-Log; exit 1 }
+function Blocked($msg) { Write-Host "BLOCKED: $msg" -ForegroundColor Red; Stop-Log; if ($script:DotSourced) { throw "BLOCKED: $msg" }; exit 1 }
 function Pick($title, $filter) {
   Add-Type -AssemblyName System.Windows.Forms
   $d = New-Object System.Windows.Forms.OpenFileDialog
   $d.Title = $title; $d.Filter = $filter; $d.CheckFileExists = $true
-  if ($d.ShowDialog() -ne 'OK') { Blocked 'cancelled; no test executed.' }
+  if ($d.ShowDialog() -ne 'OK') { return $null }
   $d.FileName
+}
+# Ask for a pinned archive until the selection matches its pin (checked by the controller: SHA-256, never by name).
+# A wrong file is explained (what it is, which file is expected) and the dialog opens again; Cancel stops the run
+# before anything is executed. $picker is the dialog; tests pass a scripted one.
+$MaxPicks = 5
+function Select-Archive([string]$role, [string]$label, [scriptblock]$picker) {
+  for ($i = 1; $i -le $script:MaxPicks; $i++) {
+    $f = & $picker ("Select the $label") 'ZIP archives|*.zip'
+    if (-not $f) { Blocked "cancelled while selecting the $label; no test executed." }
+    $r = Invoke-Controller @('check', $role, $f)
+    $j = $null; try { $j = ($r.lines | Select-Object -Last 1) | ConvertFrom-Json } catch {}
+    if ($r.rc -eq 0 -and $j -and $j.ok) { return $f }
+    if (-not $j) { Blocked "archive check failed (controller exit $($r.rc))" }
+    Write-Host ("Not accepted: {0}`n  {1}`n  Expected: {2}`n  SHA-256:  {3}" -f $f, $j.message, $j.expected_name, $j.expected_sha256) -ForegroundColor Yellow
+    if ($i -lt $script:MaxPicks) { Write-Host "Please select the $label again (attempt $($i + 1) of $($script:MaxPicks))." }
+  }
+  Blocked "no matching $label selected after $($script:MaxPicks) attempts; no test executed."
 }
 # Run the controller and echo every line (stdout and stderr) so it is in the console AND the transcript.
 function Invoke-Controller([string[]]$argv) {
@@ -33,6 +53,7 @@ function Invoke-Controller([string[]]$argv) {
   $ErrorActionPreference = $old
   return @{ rc = $rc; lines = $lines }
 }
+if ($DotSourced) { return }
 try {
   if (-not (Test-Path -LiteralPath $ctl)) { Blocked "controller not found: $ctl" }
   $qaSha = ((Get-Content -LiteralPath (Join-Path $kit 'QA_EXE_SHA256.txt') | Select-Object -First 1) -split '\s+')[0].ToLower()
@@ -50,11 +71,12 @@ try {
     $r = Invoke-Controller @('find', $dir)
     if ($r.rc -ne 0) { Blocked "archive search failed in $dir" }
     $j = ($r.lines | Select-Object -Last 1) | ConvertFrom-Json
-    foreach ($p in $j.PSObject.Properties) { if (-not $found.ContainsKey($p.Name)) { $found[$p.Name] = $p.Value } }
+    foreach ($p in $j.found.PSObject.Properties) { if (-not $found.ContainsKey($p.Name)) { $found[$p.Name] = $p.Value } }
+    foreach ($sk in $j.skipped) { Write-Host "Note: could not read $($sk.path) ($($sk.error)); skipped" }
   }
   $labels = @{ source = 'accepted statexplore-1.4.0-alpha.2-source.zip'; portable = 'accepted StatExplore-1.4.0-alpha.2-portable.zip'; fixtures = 'StatExplore_Permanent_Fixtures_v0.16.0.zip' }
   foreach ($role in 'source', 'portable', 'fixtures') {
-    if (-not $found.ContainsKey($role)) { $found[$role] = Pick ('Select the ' + $labels[$role]) 'ZIP archives|*.zip' }
+    if (-not $found.ContainsKey($role)) { $found[$role] = Select-Archive $role $labels[$role] ${function:Pick} }
     Write-Host ("{0,-9} {1}" -f $role, $found[$role])
   }
   # 2. QA executable: the extracted QA portable next to this kit (also when Explorer's "Extract All" added one more
@@ -67,6 +89,7 @@ try {
     }
   }
   if (-not $exe) { $exe = Pick 'Select StatExplore.exe in the extracted QA-ATA portable folder' 'StatExplore.exe|StatExplore.exe' }
+  if (-not $exe) { Blocked 'cancelled; no test executed.' }
   $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower()
   if ($actual -ne $qaSha) { Blocked "QA executable hash $actual does not match $qaSha" }
   $base = Split-Path $exe -Parent
