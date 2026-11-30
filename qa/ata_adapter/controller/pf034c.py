@@ -17,6 +17,13 @@ For the application's configuration (independence working correlation) the PF034
 fit itself (phi_ind = phi). Numerical equivalence of PF034C's configuration (scale.fix = TRUE holding the initialised
 Pearson scale) and the application's default estimated scale is established for THIS pilot only (Gaussian identity,
 independence): it does not establish equivalence for other GEE configurations.
+
+Arithmetic (ATA-ARITH-1, AUD-ATA3-01): every reduction below is an explicit left-to-right IEEE-754 double summation
+(_seqsum), never the built-in sum(). CPython 3.12 changed sum() of floats to compensated (Neumaier) summation, so the
+same evidence scored on 3.11 and 3.13 gave different last digits and strict replay of checks.json failed. Left-to-right
+summation is exactly what CPython <= 3.11 sum() computed, so archives written by adapter 0.3.1 (frozen controller on
+CPython 3.11) replay byte-identically on any interpreter. The remaining operations are single correctly rounded IEEE
+operations (+ - * / abs) and repr() (shortest round trip), which do not depend on the interpreter version.
 """
 import csv, io, zipfile
 
@@ -45,6 +52,14 @@ def original_tolerances(fixtures_zip):
     return out, pf025
 
 
+def _seqsum(values):
+    """ATA-ARITH-1: left-to-right IEEE-754 double summation (= CPython <= 3.11 sum() of floats); version independent."""
+    s = 0.0
+    for v in values:
+        s += v
+    return s
+
+
 def _solve(A, b):
     """Gaussian elimination with partial pivoting (small dense systems; no NumPy needed in the frozen controller)."""
     n = len(A)
@@ -68,7 +83,14 @@ def _inv(A):
 
 
 def _mm(A, B):
-    return [[sum(A[i][k] * B[k][j] for k in range(len(B))) for j in range(len(B[0]))] for i in range(len(A))]
+    return [[_seqsum(A[i][k] * B[k][j] for k in range(len(B))) for j in range(len(B[0]))] for i in range(len(A))]
+
+
+def _num(v, what):
+    """A native value must be a JSON number (not a string, boolean or null): no silent coercion of returned evidence."""
+    if type(v) not in (int, float):
+        raise ValueError('PF034C: native %s is not a JSON number (%s)' % (what, type(v).__name__))
+    return float(v)
 
 
 def evaluate(data_rows, native, names, original):
@@ -83,17 +105,18 @@ def evaluate(data_rows, native, names, original):
     if sorted(names) != sorted(T):
         raise ValueError('native coefficient names not captured or not (Intercept) / Time / Stress: PF034C cannot be scored')
     idx = [names.index(t) for t in T]
-    b = [float(native['coef'][i]) for i in idx]
-    V_nat = [[float(native['covariance'][i][j]) for j in idx] for i in idx]
-    N_nat = [[float(native['naive'][i][j]) for j in idx] for i in idx]
-    phi = float(native['scale'])
+    b = [_num(native['coef'][i], 'coef') for i in idx]
+    V_nat = [[_num(native['covariance'][i][j], 'covariance') for j in idx] for i in idx]
+    N_nat = [[_num(native['naive'][i][j], 'naive covariance') for j in idx] for i in idx]
+    phi = _num(native['scale'], 'scale')
     phi_ind = phi                                   # independence comparator = the application's independence fit
     q = native['qic']
-    XtX = [[sum(X[k][i] * X[k][j] for k in range(N)) for j in range(p)] for i in range(p)]
-    b_ols = _solve(XtX, [sum(X[k][i] * y[k] for k in range(N)) for i in range(p)])
-    phi0 = sum((y[k] - sum(X[k][j] * b_ols[j] for j in range(p))) ** 2 for k in range(N)) / N
-    e = [y[k] - sum(X[k][j] * b[j] for j in range(p)) for k in range(N)]
-    score = [sum(X[k][i] * e[k] for k in range(N)) for i in range(p)]           # phi * U, Gaussian identity, R = I
+    XtX = [[_seqsum(X[k][i] * X[k][j] for k in range(N)) for j in range(p)] for i in range(p)]
+    b_ols = _solve(XtX, [_seqsum(X[k][i] * y[k] for k in range(N)) for i in range(p)])
+    r0 = [y[k] - _seqsum(X[k][j] * b_ols[j] for j in range(p)) for k in range(N)]
+    phi0 = _seqsum(v * v for v in r0) / N
+    e = [y[k] - _seqsum(X[k][j] * b[j] for j in range(p)) for k in range(N)]
+    score = [_seqsum(X[k][i] * e[k] for k in range(N)) for i in range(p)]           # phi * U, Gaussian identity, R = I
     B = [[v / phi for v in row] for row in XtX]
     Binv = _inv(B)
     Ui = {}
@@ -101,19 +124,19 @@ def evaluate(data_rows, native, names, original):
         u = Ui.setdefault(ids[k], [0.0] * p)
         for i in range(p):
             u[i] += X[k][i] * e[k] / phi
-    M = [[sum(u[i] * u[j] for u in Ui.values()) for j in range(p)] for i in range(p)]
+    M = [[_seqsum(u[i] * u[j] for u in Ui.values()) for j in range(p)] for i in range(p)]
     V = _mm(_mm(Binv, M), Binv)
     BI = [[v / phi_ind for v in row] for row in XtX]
     naive_ref = _inv(BI)
-    ql = -sum(v * v for v in e) / 2
-    cic = sum(_mm(BI, V)[i][i] for i in range(p))
+    ql = -_seqsum(v * v for v in e) / 2
+    cic = _seqsum(_mm(BI, V)[i][i] for i in range(p))
     qref = [-2 * ql + 2 * cic, -2 * ql + 2 * p, ql, cic]
     pairs = [('initialized_scale.1', phi, phi0), ('initialized_scale.2', phi_ind, phi0)]
     pairs += [(f'score_zero.{i + 1}', score[i], 0.0) for i in range(p)]
     pairs += [(f'robust_covariance.{k + 1}', V_nat[k % 3][k // 3], V[k % 3][k // 3]) for k in range(9)]     # column-major
     pairs += [(f'coef.{i + 1}', b[i], pf025[f'gee.independence.coef.{i + 1}']) for i in range(p)]
     pairs += [(f'independence_naive_covariance.{k + 1}', N_nat[k % 3][k // 3], naive_ref[k % 3][k // 3]) for k in range(9)]
-    pairs += [(f'QIC.{i + 1}', float(q[name]), qref[i]) for i, name in enumerate(('QIC', 'QICu', 'Quasi Lik', 'CIC'))]
+    pairs += [(f'QIC.{i + 1}', _num(q[name], name), qref[i]) for i, name in enumerate(('QIC', 'QICu', 'Quasi Lik', 'CIC'))]
     if sorted(k for k, _, _ in pairs) != sorted(tol):
         raise ValueError('PF034C key mapping incomplete')
     out = []

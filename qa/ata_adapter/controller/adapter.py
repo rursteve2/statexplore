@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
 from controller import contract, display
-ADAPTER_VERSION='0.3.1'  # W0 (Rev4): ATA-CONTRACT-1.3 after owner decisions W0-Q01 / Q03 / Q04
+ADAPTER_VERSION='0.3.2'  # W0 closure (SX-REV4-W0W1-01): ATA-ARITH-1 (AUD-ATA3-01), recorded process outcome (W0-D11); contract 1.3 unchanged
 # Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
 # Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
 STDERR_ALLOW={'ATA-003':("Registered S3 method overwritten by 'lme4':",'  method           from','  na.action.merMod car','Contrasts set to contr.sum for the following variables: v002')}
@@ -44,6 +44,32 @@ def mark_killed(f,reason):
         try:rec['worker_reported']=json.loads(raw)
         except ValueError:rec['worker_reported_raw']=raw
     f.parent.mkdir(parents=True,exist_ok=True);dump(f,rec)
+PROCESS_FILE='process.json'   # controller-written process outcome of each worker run (adapter >= 0.3.2)
+PROCESS_LABEL={'worker':('raw/worker_status.json','worker'),'gui':('gui/gui_status.json','GUI worker')}
+def record_process(d,kind,exit_code,killed,reason=None):
+    f=Path(d)/PROCESS_FILE;rec=load(f) if f.is_file() else {};rec[kind]={'exit_code':exit_code,'killed':killed,'reason':reason};dump(f,rec)
+def process_failure(d,kind):
+    """W0-D11: the failure detail of a worker run, derived from the returned evidence only, so the controller's run and the
+    independent replay state the same outcome. None = the process ended normally (exit 0, not killed). A killed worker
+    is a failure whatever it wrote (W0-D10). Archives of adapter 0.3.1 have no process.json: only the kill is known."""
+    status,label=PROCESS_LABEL[kind];d=Path(d)
+    killed=False
+    if (d/status).is_file():
+        try:killed=load(d/status).get('status')=='KILLED_BY_CONTROLLER'
+        except (ValueError,AttributeError):pass
+    rec=load(d/PROCESS_FILE).get(kind) if (d/PROCESS_FILE).is_file() else None
+    if rec is not None:
+        require(type(rec) is dict and set(rec)=={'exit_code','killed','reason'} and type(rec['killed']) is bool and (rec['exit_code'] is None or type(rec['exit_code']) is int),'malformed process record')
+        require(rec['killed']==killed,'process record and status file disagree about the kill')
+        if not killed and rec['exit_code']!=0:return f'{label} exit {rec["exit_code"]}'
+    return f'{label} timeout' if killed else None
+def kill_tree(p):
+    """Terminate a timed-out worker and its child processes (R). Never wait forever on a process that survived taskkill."""
+    if os.name=='nt':subprocess.run(['taskkill','/F','/T','/PID',str(p.pid)],capture_output=True)
+    else:p.kill()
+    try:p.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        p.kill();p.wait()
 def rows(r,table):
     ts=[t for t in r['tables'] if t['name']==table];require(len(ts)==1,'missing or duplicate table '+table);t=ts[0]
     require(len(t['columns'])==len(set(t['columns'])),'duplicate columns '+table)
@@ -109,6 +135,7 @@ def verify_configuration(c,cfg,r):
 def evaluate_refusal(c,d,worker_sha=None,module_root=None):
     """NC12: the request must be refused by the production validation boundary with zero side effects: no R process,
     no result, no session folder, no artifacts, no capture."""
+    f=process_failure(d,'worker');require(f is None,f)
     st=load(d/'raw/worker_status.json');env=load(d/'raw/environment.json');cfg=load(d/'raw/configuration.json')
     require(cfg['case']==c and cfg['dataset_sha256']==sha(d/'input.csv'),'fixture identity mismatch')
     sp=cfg.get('spec') or {}   # FABLE-R2-03: the request really is the declared unsupported one (GEE + random intercept)
@@ -124,6 +151,7 @@ def evaluate_refusal(c,d,worker_sha=None,module_root=None):
 
 def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None):
     if c in REFUSAL:return evaluate_refusal(c,d,worker_sha,module_root),[]
+    f=process_failure(d,'worker');require(f is None,f)
     r=load(d/'raw/result.json'); cap=load(d/'raw/capture.json'); cfg=load(d/'raw/configuration.json'); env=load(d/'raw/environment.json'); prov=r['values']['analysis_provenance']; bound=load(d/'raw/bound.json')
     require(load(d/'raw/worker_status.json')['status']=='COMPLETED','worker incomplete');require(r['status'] in ('ok','warning'),'bad analysis status')
     verify_configuration(c,cfg,r)
@@ -160,6 +188,7 @@ def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None):
 def evaluate_gui(c,d,refs,worker_sha=None,module_root=None):
     """A3: the case run through the real Qt pages (gui/ written by the --ata-gui seam). Display contract, the GUI-path
     result scored on the same stored contract, exact parity with the A1 result and Copy-tables fidelity."""
+    f=process_failure(d,'gui');require(f is None,f)
     g=d/'gui';require(load(g/'gui_status.json')['status']=='COMPLETED','GUI worker incomplete')
     env=load(g/'gui_environment.json');require(env['dataset_sha256']==sha(d/'input.csv'),'GUI run used another dataset');require(env['app_version']=='1.4.0-alpha.2','application version mismatch (GUI)')
     require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256']==worker_sha),'GUI worker mode/executable mismatch')
@@ -246,23 +275,23 @@ def run(a):
                     cmd=([str(a.worker_exe.resolve()),'--ata-pilot'] if a.worker_exe else [sys.executable,str(ROOT/'worker/pilot_worker.py')])+['--case',c,'--dataset',str(d/'input.csv'),'--out',str(d/'raw'),'--rscript',str(a.rscript.resolve()),'--rlib',str(a.rlib.resolve())]
                     with (d/'worker.log').open('wb') as log:
                         p=subprocess.Popen(cmd,env=wenv,cwd=tmp,stdout=log,stderr=subprocess.STDOUT)
-                        try:rc=p.wait(timeout=a.timeout)
+                        try:rc=p.wait(timeout=a.timeout);killed=False
                         except subprocess.TimeoutExpired:
-                            if os.name=='nt':subprocess.run(['taskkill','/F','/T','/PID',str(p.pid)],capture_output=True)
-                            else:p.kill()
-                            p.wait();mark_killed(d/'raw/worker_status.json',f'timeout after {a.timeout} s');raise RuntimeError('worker timeout')
-                    require(rc==0,'worker exit '+str(rc));summary,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,a.worker_sha,module_root);checks+=cc
+                            kill_tree(p);rc=None;killed=True;mark_killed(d/'raw/worker_status.json',f'timeout after {a.timeout} s')
+                    record_process(d,'worker',rc,killed,f'timeout after {a.timeout} s' if killed else None);f=process_failure(d,'worker')
+                    if f:raise RuntimeError(f)
+                    summary,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,a.worker_sha,module_root);checks+=cc
                     if a.gui and c not in REFUSAL:   # refusal is a validation-boundary contract; the GUI refuses via a modal message
                         gcmd=([str(a.worker_exe.resolve()),'--ata-gui'] if a.worker_exe else [sys.executable,str(ROOT/'worker/gui_worker.py')])+['--case',c,'--dataset',str(d/'input.csv'),'--out',str(d/'gui'),'--rscript',str(a.rscript.resolve()),'--rlib',str(a.rlib.resolve())]+(['--offscreen'] if a.gui_offscreen else [])
                         try:
                             with (d/'gui.log').open('wb') as log:
                                 gp_=subprocess.Popen(gcmd,env=wenv,cwd=tmp,stdout=log,stderr=subprocess.STDOUT)
-                                try:grc=gp_.wait(timeout=a.timeout)
+                                try:grc=gp_.wait(timeout=a.timeout);gkilled=False
                                 except subprocess.TimeoutExpired:
-                                    if os.name=='nt':subprocess.run(['taskkill','/F','/T','/PID',str(gp_.pid)],capture_output=True)
-                                    else:gp_.kill()
-                                    gp_.wait();mark_killed(d/'gui/gui_status.json',f'timeout after {a.timeout} s');raise RuntimeError('GUI worker timeout')
-                            require(grc==0,'GUI worker exit '+str(grc));summary['gui']=evaluate_gui(c,d,refs,a.worker_sha,module_root)
+                                    kill_tree(gp_);grc=None;gkilled=True;mark_killed(d/'gui/gui_status.json',f'timeout after {a.timeout} s')
+                            record_process(d,'gui',grc,gkilled,f'timeout after {a.timeout} s' if gkilled else None);f=process_failure(d,'gui')
+                            if f:raise RuntimeError(f)
+                            summary['gui']=evaluate_gui(c,d,refs,a.worker_sha,module_root)
                         except Exception as e:
                             summary['gui']={'status':'FAIL' if (d/'gui/gui_result.json').is_file() else 'BLOCKED','detail':str(e)};(d/'gui_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
                 except Exception as e:
