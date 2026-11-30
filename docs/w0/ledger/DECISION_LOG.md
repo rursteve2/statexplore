@@ -57,3 +57,15 @@ For each proposed change: ID/date, source requirement, question, alternatives, c
 
 Independent audit: Fable FABLE-W0-DECISIONS (Q01 HOLD → fixed 82f81ed; Q03 GO, DEC-04 fixed as W0-D07; Q04 GO, docs); external independent verification and
 owner acceptance pending.
+
+## SX-REV4-W0W1-01 — parallel W0 closure / provisional W1 (owner directive, 2026-11-30)
+- Recorded owner authorization: Track 1 (W0 closure, first priority) and Track 2 (provisional A+B on an isolated
+  branch, no merge / qualification / release / W2). Q01 / Q03 / Q04 recorded as transmitted; not reopened.
+- PF034C-R1 replacement premise of Rev4 W0.03 is historical (superseded by W0-Q04); R1 stays supplemental.
+
+## W0C-ARITH — AUD-ATA3-01 correction design (developer, Fable-challenged FABLE-W0C-01, 2026-11-30)
+- Chosen: explicitly specified deterministic arithmetic (ATA-ARITH-1: left-to-right double summation, x * x) instead
+  of a reproducibility allowance or math.fsum. Reason: it reproduces the archived 3.11 values exactly, keeps exact
+  record equality, adds no second tolerance and needs no change to any frozen scientific tolerance.
+- Legacy replay of adapter 0.3.1 archives is a separate, labelled mode (--legacy) under the identical contract;
+  diagnostic re-scoring stays separate (exit 4). Historical archives are unchanged.

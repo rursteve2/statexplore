@@ -28,9 +28,23 @@ build manifest and a tool that checks a source archive against the portable buil
 
 Earlier highlights are listed below and in the release notes.
 
+**W0 closure kit (not a new version): 1.4.0-alpha.2 QA-ATA4** —
+[pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.4) ·
+[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.4.md) · [W0 closure report](docs/w0/W0_REPORT.md).
+
+This kit completes the outstanding W0 findings (owner directive SX-REV4-W0W1-01). Only the test controller
+changes; the program does not, so keep using the QA-ATA3 program below (no new download):
+
+- the independent review now gives exactly the same verdict under Python 3.11 and 3.13 (AUD-ATA3-01);
+- a run in which test workers had to be stopped at the time limit is now replayed truthfully (W0-D11);
+- the stopped-worker labelling fix (W0-D10) was re-audited with real workers.
+
+W0 is ready for the external review; it is not yet accepted. Work on Alpha.3 (Milestones A+B) has started only as
+an isolated, provisional branch and is not part of any download.
+
 **Separate QA build (not a new version): 1.4.0-alpha.2 QA-ATA3 (W0, after the owner's decisions)** —
 [pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.3) ·
-[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.3.md) · [W0 report](docs/w0/W0_REPORT.md).
+[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.3.md) · [report](docs/w0/W0_REPORT_qa.ata.3.md).
 
 This is the internal test build of work package W0 (Application Testing Adapter v0.3.1 in
 [`qa/ata_adapter`](qa/ata_adapter)). It contains the accepted alpha.2 program, two opt-in test entry points
@@ -52,7 +66,7 @@ All eight statistical pilot cases pass 634 frozen contract checks (two independe
 real program pages. The acceptance kit passes 173 / 173.
 
 This build is not a replacement for the accepted alpha.2 download, and accepting the fixes is the owner's decision.
-Milestones A–D have not started. The earlier QA builds are superseded:
+Its pilot kit is superseded by the QA-ATA4 kit above; the program itself is unchanged. The earlier QA builds are superseded:
 [QA-ATA2](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.2)
 ([report](docs/w0/W0_REPORT_qa.ata.2.md)) and
 [QA-ATA](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.1)

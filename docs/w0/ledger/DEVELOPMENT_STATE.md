@@ -12,3 +12,13 @@
 - Never request unchanged owner pilot again.
 
 - Rev4 QA policy approved: QA4-01–06; all newly required rounds NOT_RUN. Maintain group/round/stress ledgers and scorecard; owner current computer only for Windows install/upgrade. Final Q1/Q2 NOT_RUN. No P0–P2 waivers.
+
+## 2026-11-30 — W0 closure (directive SX-REV4-W0W1-01)
+- Active directive: SX-REV4-W0W1-01 (owner, 2026-11-30): Track 1 W0 closure first; Track 2 provisional W1 (A+B)
+  isolated. Overrides only the W1 timing restriction and the obsolete PF034C-R1 replacement premise of W0.03.
+- Pins verified on start: Rev4 ZIP a61480a2…, alpha.2 source b9c24312…, portable b81784d2…, fixtures 959c42cc…, QA3
+  source 6acc4f39…, portable c81ad4a8…, kit 50144532…, evidence e4ec45f5…, QA exe 350609a0…, worker tree 48ff6601….
+- Branches: `qa/w0-closure` (from ae3db11) — candidate 18656d4 + docs; `dev/w1-ab-provisional` (from ae3db11,
+  worktree E:\sx_w1_dev) — provisional 98f4ab9. Work dirs E:\sx_w0c_work (W0), E:\sx_w1_work (W1).
+- W0 closure state: READY_FOR_EXTERNAL_REVIEW (qa.ata.4). Not accepted. W1 formal work blocked on external W0 GO,
+  owner acceptance and recorded W1 continuation authorization. No W2.

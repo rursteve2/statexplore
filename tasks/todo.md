@@ -773,3 +773,25 @@ acceptance of app fixes D02-D06 in the W0 QA build.
 - The predeclared SR04 threshold caught a real evidence-labelling race that unit controls had not modelled; kept the
   threshold, fixed the controller, reran the SR04 → SR08 pair adjacently.
 - Open: external review, owner acceptance of D02–D07 / D10, owner kit run, W1 authorization.
+
+---
+
+# W0 closure + provisional W1 (directive SX-REV4-W0W1-01, 2026-11-30)
+
+Input: `E:\Downloads\StatExplore_v1.4.0_Rev4_Parallel_W0_W1_Developer_Directive.md`. Branches `qa/w0-closure`
+(W0, main checkout) and `dev/w1-ab-provisional` (worktree `E:\sx_w1_dev`). Work dirs `E:\sx_w0c_work`, `E:\sx_w1_work`.
+
+## Plan
+- [x] Pins verified; QA3 reviewer reproduced on 3.11.1 / 3.13.9 (AUD-ATA3-01 red); root cause sum() (3.12+)
+- [x] ATA-ARITH-1 + review modes (b625857); W0-D11 found on real SR04 replay and fixed
+- [x] Fable design challenge FABLE-W0C-01 (GO-with-fixes) -> fixes 18656d4; XVER-00..07 permanent tests
+- [x] Evidence on 18656d4: GUI source pilot, kit 63638e5e, fresh owner dry run, SR04/SR02/SR08 on frozen controller, suite 155/155, app 51/51
+- [x] Fable final FABLE-W0C-02 (GO-with-fixes) -> 6023e47 (tests, sampler, texts); kit fb7f9022, dry run, SR04 f2, suite 156/156
+- [x] Records: report, closure/, ledgers, skip reconciliation (136 executed on pd 2.2.3), redacted evidence
+- [x] Release qa.ata.4 (tag = 6023e47), push
+- [x] W1 provisional: intake + W1.01 registry / typed t-test records (98f4ab9, 71 tests pass in the W1 tree)
+
+### Review (W0 closure)
+- Exact replay across interpreters needs an arithmetic specification, not a tolerance: CPython changed sum().
+- Replaying real failure evidence (SR04) found a review defect (W0-D11) that fake-worker unit tests never modelled.
+- Open: external review R10, owner offline run of the QA4 kit, owner acceptance R11, W1 continuation authorization.

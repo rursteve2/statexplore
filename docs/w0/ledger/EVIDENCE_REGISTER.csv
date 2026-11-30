@@ -1,2 +1,8 @@
 run_id,case_id,source_sha,binary_sha,fixture_sha,environment,execution_mode,command,exit_code,start_end,raw_path,manifest_sha,status,limitations
 ATA_Pilot_20261129_184856_1f3c329e,ATA-001..008,8adcecc,6f250c1b,959c42cc,owner PC Windows NT 10.0.26100,FROZEN_QA_PILOT offline (owner-attested),,2,,private: E:/sx_w0_work/owner_pilot,b753be23,REUSED,initial frozen-pilot scope only
+owner_dry (6023e47),"ATA-001..008, ATA-R01",6023e47,350609a0,959c42cc,developer PC Windows 10 19045,"frozen QA4 kit controller + QA exe, real display, fresh extraction, Run_ATA_Pilot.cmd",,2,,Evidence zip owner_kit_dry_run/,,"PASS (strict replay consistent, all pass)","developer PC, network not disconnected"
+candg_c2,"ATA-001..008, ATA-R01",18656d4,350609a0,959c42cc,developer PC Windows 10 19045,SOURCE_CANDIDATE_UNACCEPTED A1 + offscreen A3,,2,,runs/candg_c2,,PASS,offscreen GUI
+stress f1,"ATA-001..008, ATA-R01",18656d4,350609a0,959c42cc,developer PC Windows 10 19045,"frozen QA4 controller (18656d4 kit), SR04 2 s / SR02 x3 / SR08",,2,,stress/f1,,PASS,
+stress f2,"ATA-001..008, ATA-R01",6023e47,350609a0,959c42cc,developer PC Windows 10 19045,"frozen QA4 controller (6023e47 kit), SR04 2 s with R.exe/Rterm.exe sampling",,2,,stress/f2,,PASS,
+src_c1,"ATA-001..008, ATA-R01",b625857 (edited during run),350609a0,959c42cc,developer PC Windows 10 19045,SOURCE_REAL_R_PILOT against the pinned ACCEPTED alpha.2 source,,2,,runs/src_c1,,RETAINED FAIL (expected: alpha.2 lacks Q01/Q03/D02/D05),not final evidence
+cand_c1 / frz_c1 / stress s1,"ATA-001..008, ATA-R01",b625857,350609a0,959c42cc,developer PC Windows 10 19045,intermediate controller rehearsal,,2,,"runs/, stress/s1",,PASS (superseded),not final evidence

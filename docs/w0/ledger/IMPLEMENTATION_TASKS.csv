@@ -29,3 +29,7 @@ W3.03,W3,"Packaging, installation and environment",W3.02,,work_packages/W3_Quali
 W3.04,W3,Performance and resilience,W3.03,,work_packages/W3_Qualification.md,Opus,Fable,NOT_RUN,,,,
 W3.05,W3,Candidate review and owner session,W3.04,,work_packages/W3_Qualification.md,Opus,Fable,NOT_RUN,,,,
 W4.01,W4,Publish exact approved release,W3 exact candidate owner GO,,work_packages/W4_Release.md,Opus,Fable,NOT_RUN,,,,
+W0C.01,W0,AUD-ATA3-01 cross-version strict replay (SX-REV4-W0W1-01 4.1),,,,Opus,Fable,DONE (external review pending),b625857; 18656d4,XVER-00..07,docs/w0/closure,
+W0C.02,W0,W0-D10 independent re-audit; W0-D11 truthful killed-worker replay (4.2),W0C.01,,,Opus,Fable,DONE (external review pending),18656d4,"NC11 variants, XVER-07",stress/f1,
+W0C.03,W0,"Requalify Q01/Q03/Q04, D01-D10; denominators, skips, provenance, records (4.3, 4.4)",W0C.02,,,Opus,Fable,DONE (external review pending),18656d4 + docs,,docs/w0/W0_REPORT.md,
+W1P.01,W1 (PROVISIONAL),Isolated branch dev/w1-ab-provisional; W1.01 intake; registry + typed t-test records (provisional slice),none for provisional work; formal W1.01 needs W0 owner GO,,,Opus,Fable (not yet),PROVISIONAL (not qualified),98f4ab9 (dev/w1-ab-provisional),tests/test_w1_registry.py (10),E:/sx_w1_work; docs/w1 on the W1 branch,W0 external GO + owner acceptance + W1 continuation authorization

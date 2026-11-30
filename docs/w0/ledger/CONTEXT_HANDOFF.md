@@ -18,3 +18,12 @@ QA group IDs / current R round / correction cycle / Fable exact SHA and findings
 Stress cases/metrics and gate blockers:
 Candidate freeze / Q1-Q2 streak / any invalidation:
 Next external/owner stop; environment scope:
+
+## 2026-11-30 — Opus, W0 closure (SX-REV4-W0W1-01)
+- Authorization: W0 closure + provisional isolated W1; next prohibited: W1 integration / formal qualification
+  before external W0 GO and owner acceptance; any W2 work.
+- Candidate: 6023e47 on qa/w0-closure (tag v1.4.0-alpha.2-qa.ata.4), clean; kit fb7f9022…; QA exe 350609a0… reused.
+- Raw evidence: E:\sx_w0c_work (logs/, runs/candg_c2, owner_dry/, stress/f1, audits/). Report docs/w0/W0_REPORT.md.
+- Open: external review R10, owner run of the QA4 kit (offline) and acceptance R11.
+- W1 provisional: E:\sx_w1_dev (dev/w1-ab-provisional 98f4ab9), docs/w1/W1_PROVISIONAL_INTAKE.md there; next
+  provisional group W1.01 remainder. Do not resume from memory: reopen code, ledgers and contracts.

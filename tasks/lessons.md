@@ -233,3 +233,17 @@
   SR08 never ran. Derive scripts by writing them in full, and check each step's log before treating a chain as done.
 - Owner-made fixtures (tests/fixtures/v134/*.sxp) embed the owner's Windows path; any evidence that contains derived
   projects must be scanned for private strings (also inside nested ZIPs) before publishing.
+
+## Cross-version replay (W0 closure, AUD-ATA3-01)
+- CPython 3.12 changed `sum()` of floats to compensated summation: any verifier that compares serialized floats
+  exactly must specify its arithmetic (explicit left-to-right loop, `x * x` not `pow`), and must be tested by running
+  the reviewer under every interpreter it claims (spawn them; a frozen exe pins its own runtime).
+- Replay real failure archives (killed / crashed workers), not only passing ones: the reviewer can be "fail closed"
+  and still untruthful (W0-D11).
+
+## WSL -> Windows command plumbing (W0 closure)
+- `mklink /J` called from WSL with a quoted Windows path created a junction to `\C:\...` (R worker "exited
+  unexpectedly", empty stderr). Create junctions from a .bat file and check the target with `ls -la`.
+- zsh does not word-split `$var` in `for p in ...; set -- $p`; use `for a b in ...`.
+- I again edited a controller file while a pilot ran from the same checkout: run evidence only from a pinned
+  worktree at a commit, and edit only the main checkout.
