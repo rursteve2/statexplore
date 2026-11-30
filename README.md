@@ -28,19 +28,35 @@ build manifest and a tool that checks a source archive against the portable buil
 
 Earlier highlights are listed below and in the release notes.
 
-**Separate QA build (not a new version): 1.4.0-alpha.2 QA-ATA2 (W0)** —
-[pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.2) ·
-[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.2.md) · [W0 report](docs/w0/W0_REPORT.md). The internal
-test build of work package W0 (Application Testing Adapter v0.3.0 in [`qa/ata_adapter`](qa/ata_adapter)): the
-accepted alpha.2 program, two opt-in test entry points (`--ata-pilot`, `--ata-gui`) and five corrective fixes the
-adapter and the independent audits found in alpha.2 (GEE coefficient p-values shown as 0, log10 p and very small p
-displayed wrongly or blank, GEE specifications recording a random part GEE does not have, the GEE time-form
-comparison never computed). Eight statistical pilot cases are checked against 634 frozen contract checks per run
-(two independent reference calculations) and again through the real program pages; acceptance kit 173 / 173. It is
-not a replacement for the accepted alpha.2 download; the fixes and three statistical conventions (paired effect-size
-interval, survey design effect, GEE reference) await the owner's decisions. Milestones A–D have not started. The
-earlier QA build [1.4.0-alpha.2 QA-ATA](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.1)
-([report](docs/ata-pilot-v0.2.1/ATA_PILOT_REPORT.md)) is superseded.
+**Separate QA build (not a new version): 1.4.0-alpha.2 QA-ATA3 (W0, after the owner's decisions)** —
+[pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.3) ·
+[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.3.md) · [W0 report](docs/w0/W0_REPORT.md).
+
+This is the internal test build of work package W0 (Application Testing Adapter v0.3.1 in
+[`qa/ata_adapter`](qa/ata_adapter)). It contains the accepted alpha.2 program, two opt-in test entry points
+(`--ata-pilot`, `--ata-gui`) and the owner's decisions of 2026-11-30:
+
+- the paired effect-size interval is the exact noncentral-t interval;
+- the survey design effect is relative to SRS with replacement;
+- the GEE case is scored on the original PF034C reference.
+
+It also has the corrective fixes W0-D02 to W0-D07 for problems the adapter and the audits found in alpha.2:
+
+- GEE coefficient p-values were shown as 0;
+- log10 p and very small p were displayed wrongly or left blank;
+- GEE specifications recorded a random part that GEE does not have;
+- the GEE time-form comparison was never computed;
+- JKn / Fay replicate survey designs always failed.
+
+All eight statistical pilot cases pass 634 frozen contract checks (two independent reference calculations) and the
+real program pages. The acceptance kit passes 173 / 173.
+
+This build is not a replacement for the accepted alpha.2 download, and accepting the fixes is the owner's decision.
+Milestones A–D have not started. The earlier QA builds are superseded:
+[QA-ATA2](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.2)
+([report](docs/w0/W0_REPORT_qa.ata.2.md)) and
+[QA-ATA](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.1)
+([report](docs/ata-pilot-v0.2.1/ATA_PILOT_REPORT.md)).
 
 **New in 1.1:** a *Measurement Review* that flags variables whose declared level looks wrong (for
 example ordered answer scales stored as "nominal"), a per-analysis **"treat as continuous"** option,

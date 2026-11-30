@@ -229,3 +229,7 @@
 - Offscreen GUI runs are not real-display runs: on the real display MainWindow's R warm-up (300 ms after start) was
   still busy when the seam clicked Run, the button was disabled and the click silently ignored (timeout). Wait for a
   button to be enabled before clicking, and run the GUI automation on the real display before a release.
+- Deriving a batch script by deleting lines (`grep -v sr02`) silently removed a needed line (the SR08 reference), so
+  SR08 never ran. Derive scripts by writing them in full, and check each step's log before treating a chain as done.
+- Owner-made fixtures (tests/fixtures/v134/*.sxp) embed the owner's Windows path; any evidence that contains derived
+  projects must be scanned for private strings (also inside nested ZIPs) before publishing.

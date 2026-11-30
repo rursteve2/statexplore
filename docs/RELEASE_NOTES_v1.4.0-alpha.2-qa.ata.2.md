@@ -25,7 +25,7 @@ ATA-001, 003, 004, 005, 006, 007 pass both layers; ATA-002 awaits an owner decis
 (W0-Q01); ATA-008 (GEE) passes all checks but stays blocked until its reference (PF034C-R1) is adopted (W0-Q04);
 ATA-R01 is correctly refused with no side effects. Acceptance kit SX-ACC-1.4.0a2-1 on this build: **173 / 173 PASS**;
 `--selftest --full` OK; full test suite 1009 passed / 0 failed. Report:
-[docs/w0/W0_REPORT.md](w0/W0_REPORT.md).
+[docs/w0/W0_REPORT_qa.ata.2.md](w0/W0_REPORT_qa.ata.2.md).
 
 ## Running the pilot (owner)
 

@@ -760,3 +760,16 @@ Docs + ledgers: `docs/w0/`. Audits: `E:\sx_w0_work\audits\FABLE-*.md`.
 
 Owner decisions: W0-Q01 paired d_z CI; W0-Q03 survey design_effect convention; W0-Q04 PF034C direct vs R1 adoption;
 acceptance of app fixes D02-D06 in the W0 QA build.
+
+## W0 qa.ata.3 (owner decisions 2026-11-30)
+- [x] Q01 noncentral-t d_z CI (exact inversion), Q03 deff = "replace", Q04 ATA-008 on original PF034C; Fable GO (R3)
+- [x] Full suite on cd0fbfe: 1031 passed / 0 failed / 235 baseline skips
+- [x] qa.ata.3 build cd0fbfe (exe 350609a0…): frozen real-display pilot 9/9 PASS, replay 55/55, kit 173/173, selftest OK
+- [x] Stress: SR02 PASS; first SR04 found W0-D10 (killed worker left COMPLETED), fixed 5f77a74 (red/green); SR04 + SR08 rerun PASS
+- [x] Owner kit dry run (kit 5f77a74) PASS; evidence ZIP redacted and scanned; report, notes, README, ledgers
+- [x] Push, tag v1.4.0-alpha.2-qa.ata.3 = cd0fbfe, pre-release
+
+### Review (qa.ata.3)
+- The predeclared SR04 threshold caught a real evidence-labelling race that unit controls had not modelled; kept the
+  threshold, fixed the controller, reran the SR04 → SR08 pair adjacently.
+- Open: external review, owner acceptance of D02–D07 / D10, owner kit run, W1 authorization.
