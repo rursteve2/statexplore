@@ -1226,7 +1226,10 @@ SPECS: list[AnalysisSpec] = [
     AnalysisSpec("t_paired", "t-tests", "Paired-samples t-test",
                  "Compare two measurements on the same cases (two columns, wide format).",
                  [Slot("first", "First measurement", "continuous"), Slot("second", "Second measurement", "continuous")],
-                 [ALTERNATIVE, CONF], [], _paired),
+                 [ALTERNATIVE, CONF], [], _paired,
+                 # a constant measurement (e.g. every baseline 0) is valid: the test uses the differences, which the
+                 # builder checks itself (constant differences -> "data are essentially constant", nonestimable)
+                 constant_ok=("first", "second")),
     AnalysisSpec("cor_pair", "Correlation", "Correlation (two variables)", "Pearson or Spearman correlation with test.",
                  [Slot("x", "Variable X", "rankable"), Slot("y", "Variable Y", "rankable")], [METHOD, CONF],
                  [], _cor_pair, check=_cor_check),

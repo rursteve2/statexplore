@@ -219,7 +219,7 @@ combined Alpha.3 suites pass (239 + 143). Not done: C18 Kendall tau-b; rank-effe
 Hodges–Lehmann intervals (typed unavailable); one-sided and tied exact KS; aggregated count input; typed adapters for
 the new keys. Existing-code observations reported by the agent (not yet acted on): the inherited validator refuses any
 constant variable (t_paired cannot run data with a constant column), GUI slot lists hide constant variables,
-`_rank_ordinal` ranks each ordinal variable on its own categories, 4-decimal spin boxes limit margin entry.
+`_rank_ordinal` ranks each ordinal variable on its own categories, 4-decimal spin boxes limit margin entry. Acted on: C04 paired t now accepts a constant first or second measurement (`constant_ok`; constant DIFFERENCES stay nonestimable) — `test_paired_with_a_constant_measurement_runs`.
 
 ## 5. Group status (W1)
 

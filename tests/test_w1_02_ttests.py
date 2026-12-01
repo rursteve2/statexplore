@@ -219,3 +219,16 @@ def test_diagnostics_are_typed_as_screening_not_proof(r_session, tmp_path):
     # same algorithm (Royston AS R94) in two independent implementations (R C code, SciPy Fortran): close, not bit-equal
     assert sw["statistic"]["value"] == pytest.approx(ref1.statistic, rel=1e-6)
     assert sw["p"] == pytest.approx(ref1.pvalue, rel=1e-4, abs=1e-6)
+
+
+def test_paired_with_a_constant_measurement_runs(r_session, tmp_path):
+    """Inherited validator refused any constant variable; a constant FIRST or SECOND column is valid for C04 (the test
+    uses the differences). Reported by the W1.03 implementation (PF002-style data with a constant Pre)."""
+    post = np.array([3.1, 4.6, 2.2, 5.0, 3.7, 4.1, 2.9])
+    df = pd.DataFrame({"pre": [2.0] * 7, "post": post})
+    rec = typed_record(fit(r_session, load(tmp_path, df), "t_paired", first="post", second="pre"))
+    ref = st.ttest_rel(post, np.full(7, 2.0))
+    assert rec["status"] == "ok" and rec["hypotheses"][0]["statistic"]["value"] == pytest.approx(ref.statistic, rel=REL)
+    both = pd.DataFrame({"pre": [2.0] * 7, "post": [3.0] * 7})               # constant differences: nonestimable
+    assert typed_record(fit(r_session, load(tmp_path, both, "b.csv"), "t_paired", first="post", second="pre"))["status"] \
+        == "nonestimable"
