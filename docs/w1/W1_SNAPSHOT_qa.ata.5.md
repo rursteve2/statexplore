@@ -34,7 +34,7 @@ No completion percentage is claimed.
 |---|---|---|
 | W1 tests on 439c2a6 | 78 passed, 6 skipped (by design) | `logs/w1_e3.txt` |
 | Red runs | new W1.01 tests on 98f4ab9: 34 failed; W1.02 tests on 7a583f0: 11 failed (4 controls passed) | `logs/w1_red_*` |
-| Pinned full regression (snapshot = 439c2a6, verified byte-identical, 231 files) | g1 122 passed / 6 skipped; g2 222 passed; attempt-1 g3 aborted for the W0 stress window; g3–g6 rerun by the coordinator on the same snapshot: still running at the W0 publication (g3 in progress, no failures at the time); results go into the W1 ledger at the next checkpoint | `logs/pin_439c2a6_g1..g2.txt`, `logs/pin3_439c2a6_g3..g6.txt` |
+| Pinned full regression (snapshot = 439c2a6, verified byte-identical, 231 files) | g1 122 passed / 6 skipped; g2 222 passed; attempt-1 g3 aborted for the W0 stress window; g3–g6 rerun by the coordinator on the same snapshot (finished after the W0 publication): g3 548 passed / 234 skipped, g4 84 passed, g5 87 passed, g6 46 passed / 1 skipped — **0 failed**. The 235 skips match the reconciled historical set (pandas-2-only, declared no-op controls, screenshot capture) by count; a per-ID reconciliation is due at the next checkpoint | `logs/pin_439c2a6_g1..g2.txt`, `logs/pin3_439c2a6_g3..g6.txt` |
 | Independent audit W1-AUD1 (separate agent and checkout at 14baf94) | GO-with-fixes for W1.01 and W1.02 slice 1: 6 P2, 9 P3 | `audit1/W1_AUDIT1_REPORT.md` |
 
 ## Material items escalated to the owner (with the W0 delivery)

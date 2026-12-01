@@ -44,7 +44,7 @@ This is the consolidated W0 delivery (owner directive SX-REV4-W0W1-02). Only the
 W0 is ready for the external review; it is not yet accepted. W1 work found three older problems in the alpha.2
 program itself (one-column data with missing values, non-finite test options, very large effect-size intervals). The
 owner decides whether they are fixed in a new QA build or in Alpha.3. Alpha.3 (Milestones A+B) stays on an isolated,
-provisional branch and is not part of any download.
+provisional branch and is not part of any download (its pinned full regression: 0 failures).
 
 Superseded W0 kit: [QA-ATA4](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.4)
 ([report](docs/w0/W0_REPORT_qa.ata.4.md)).
