@@ -105,6 +105,28 @@ policies; PF017 (SX002 Post − Pre, 600 frozen draws): all 611 keys (every draw
 acceleration, adjusted levels); random-seed runs: intervals recomputed by an independent numpy implementation from the
 recorded draws, seed reproducibility, within-pair and within-group resampling bounds, degenerate data refused.
 
+## 4c. W1.07 Research Design (B-02, P01–P12)
+
+Engine `statexplore/design/power.py` (pure Python + SciPy, no dataset, no R session): designs one-sample / paired /
+two-group t (pooled planning, allocation ratio), one and two proportions (normal approximation), Pearson correlation
+(Fisher-z approximation), balanced one-way ANOVA (noncentral F, λ = n f²), overall and incremental regression
+(noncentral F (u, n − k − 1), λ = n f²), chi-square (λ = n w²); power at n, exhaustive minimal integer n with the
+preceding feasible n shown below target (internal check), recruitment ceil per arm for attrition, equal-cluster design
+effect 1 + (m − 1) ICC with whole clusters (labelled approximation), MDE by a growing bracket + Brent root, power curve,
+and a base-R script reproducing the calculation and rounding. SciPy's noncentral t returns NaN at large noncentrality:
+the engine falls back to exact quadrature of P(T ≤ x) = E[Φ(x√(V/df) − ncp)] (found by the MDE invariant tests).
+Workspace page **Research Design** (sidebar, after Analysis Builder): form adapts to the design, results table,
+QPainter power curve with target and minimal-n marks, "R code…" (Code dialog with Find / Copy) and "Copy summary";
+invalid designs show the reason and clear stale output.
+
+Tests `tests/test_w1_07_design.py` (33): PF007 all 86 keys (10 designs × power at n, minimal n, power at / before
+minimal n, n2, total, recruited, MDE, power at MDE) at the archive tolerance; PF015 overall regression k = 3 / 6
+(n, power, previous power, power at 100, MDE f²), signed lower / upper one-sided t, three cluster cases; R native
+`power.t.test` (one-sample, paired, two-sample, one- and two-sided) and `power.anova.test` in a fresh Rscript; minimal-n
+and MDE invariants on random specifications; 13 refusal cases; unreachable target refused; generated R script run in a
+fresh Rscript reproduces minimal n and recruitment for 5 designs; NaN fallback; GUI page without a dataset.
+Not yet: B-01 assumption assessment (diagnostics workspace), persistence of design settings in projects (W1.09).
+
 ## 5. Group status (W1)
 
 | Group | Status |
@@ -114,7 +136,8 @@ recorded draws, seed reproducibility, within-pair and within-group resampling bo
 | W1.05 GLMs | IMPLEMENTED (C43–C46 vs PF009 + statsmodels); independent audit pending |
 | W1.04 robust / bootstrap | IMPLEMENTED (C13 vs PF010, C14 vs PF017 + numpy); independent audit pending |
 | W1.03 | IN_PROGRESS (separate implementation branch `dev/alpha3-w103`) |
-| W1.06 – W1.09 | NOT_STARTED |
+| W1.07 Research Design | B-02 IMPLEMENTED (engine + workspace vs PF007 / PF015 / R); B-01 diagnostics not started |
+| W1.06, W1.08, W1.09 | NOT_STARTED |
 | W1.10 combined qualification | NOT_STARTED |
 
 ## 6. Audit log

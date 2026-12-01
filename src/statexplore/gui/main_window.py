@@ -26,13 +26,14 @@ from .pages.eda import EdaPage
 from .pages.r_console import RConsolePage
 from .pages.reports import ReportsPage
 from .pages.simple import DashboardPage, PlannedPage, SettingsPage
+from .pages.research_design import ResearchDesignPage
 from .pages.teaching import TeachingPage
 from .pages.survey import SurveyPage
 from .pages.validation import ValidationPage
 from .state import AppState
 
 SECTIONS = [
-    "Dashboard", "Dataset Explorer", "Exploratory Data Analysis", "Analysis Builder",
+    "Dashboard", "Dataset Explorer", "Exploratory Data Analysis", "Analysis Builder", "Research Design",
     "Automated Model Discovery", "Model Comparison", "Validation & Uncertainty", "Mixed & Longitudinal Models",
     "Survey Analysis", "Teaching Studio", "R Console", "Reports", "Settings",
 ]
@@ -102,6 +103,7 @@ class MainWindow(QMainWindow):
             "Dataset Explorer": DatasetExplorerPage(self.state),
             "Exploratory Data Analysis": EdaPage(self.state),
             "Analysis Builder": AnalysisBuilderPage(self.state),
+            "Research Design": ResearchDesignPage(self.state),
             "Automated Model Discovery": DiscoveryPage(self.state),
             "Model Comparison": ComparisonPage(self.state),
             "Teaching Studio": TeachingPage(self.state),

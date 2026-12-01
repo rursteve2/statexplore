@@ -1,0 +1,294 @@
+"""Research Design workspace (W1.07, Milestone B-02): prospective power, minimal sample size, minimum detectable effect
+and a power curve -- no dataset needed. All numbers come from design.power (one calculation per click); the R code view
+reproduces the calculation and its integer rounding in base R."""
+from __future__ import annotations
+
+import html
+import math
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtWidgets import (
+    QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton,
+    QSpinBox, QSplitter, QTextBrowser, QVBoxLayout, QWidget,
+)
+
+from ...design.power import DESIGNS, EFFECT_LABEL, DesignError, DesignSpec, report
+from ..state import AppState
+
+HELP = {
+    "one_t": "Cohen's d = (mean - test value) / SD.",
+    "paired_t": "Cohen's d_z = mean difference / SD of the differences; n counts pairs (participants).",
+    "two_t": "Cohen's d with a common SD (pooled-variance planning; not a Welch planning model). n1 = n, n2 = ceil(ratio x n).",
+    "one_prop": "Alternative proportion p1 against the null proportion p0 (normal approximation, not exact binomial).",
+    "two_prop": "Proportion p2 in the second group against p1 in the first (normal approximation); n2 = ceil(ratio x n).",
+    "correlation": "Population correlation r (Fisher-z normal approximation).",
+    "anova": "Cohen's f for k groups of equal size (total n a multiple of k).",
+    "regression_overall": "f^2 = R^2 / (1 - R^2) for k predictors.",
+    "regression_incremental": "f^2 = (R^2 full - R^2 reduced) / (1 - R^2 full); u tested of k total predictors.",
+    "chi_square": "Cohen's w; df = u.",
+}
+
+
+class PowerCurve(QWidget):
+    """Power against n, with the target line and the minimal n marked (pure Qt painting)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.points: list[tuple[int, float]] = []
+        self.target = 0.8
+        self.mark: int | None = None
+        self.setMinimumHeight(220)
+
+    def set_data(self, points, target, mark) -> None:
+        self.points, self.target, self.mark = list(points), target, mark
+        self.update()
+
+    def paintEvent(self, _e) -> None:  # noqa: N802
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(48, 12, max(10, self.width() - 64), max(10, self.height() - 44))
+        p.setPen(QPen(QColor("#888"), 1))
+        p.drawRect(r)
+        if len(self.points) < 2:
+            p.drawText(r, Qt.AlignCenter, "Calculate to see the power curve")
+            return
+        x0, x1 = self.points[0][0], self.points[-1][0]
+        sx = lambda n: r.left() + (n - x0) / max(1, x1 - x0) * r.width()  # noqa: E731
+        sy = lambda v: r.bottom() - v * r.height()  # noqa: E731
+        for v in (0.0, 0.5, 1.0):
+            p.drawText(QRectF(0, sy(v) - 8, 44, 16), Qt.AlignRight | Qt.AlignVCenter, f"{v:.1f}")
+        p.drawText(QRectF(r.left(), r.bottom() + 4, 80, 16), Qt.AlignLeft, str(x0))
+        p.drawText(QRectF(r.right() - 80, r.bottom() + 4, 80, 16), Qt.AlignRight, str(x1))
+        p.drawText(QRectF(r.left(), r.bottom() + 20, r.width(), 16), Qt.AlignCenter, "analysable n")
+        p.setPen(QPen(QColor("#c0392b"), 1, Qt.DashLine))
+        p.drawLine(QPointF(r.left(), sy(self.target)), QPointF(r.right(), sy(self.target)))
+        p.setPen(QPen(QColor("#2b5d8c"), 2))
+        pts = [QPointF(sx(n), sy(v)) for n, v in self.points]
+        for a, b in zip(pts, pts[1:]):
+            p.drawLine(a, b)
+        if self.mark is not None and x0 <= self.mark <= x1:
+            p.setPen(QPen(QColor("#12263f"), 1, Qt.DotLine))
+            p.drawLine(QPointF(sx(self.mark), r.top()), QPointF(sx(self.mark), r.bottom()))
+
+
+class ResearchDesignPage(QWidget):
+    def __init__(self, state: AppState):
+        super().__init__()
+        self.state = state
+        self.last: dict | None = None
+        title = QLabel("Research Design")
+        title.setObjectName("pageTitle")
+        intro = QLabel("Plan a study before collecting data: the sample size for a target power, the power of a planned "
+                       "sample, or the smallest effect it can detect. No dataset is needed. Observed (post hoc) power is "
+                       "never computed.")
+        intro.setWordWrap(True)
+
+        form_box = QGroupBox("Design")
+        f = QFormLayout(form_box)
+        self.design = QComboBox()
+        for k, v in DESIGNS.items():
+            self.design.addItem(v, k)
+        self.design.currentIndexChanged.connect(self._design_changed)
+        f.addRow("Design", self.design)
+        self.help = QLabel()
+        self.help.setWordWrap(True)
+        self.help.setObjectName("hint")
+        f.addRow(self.help)
+        self.effect = self._dspin(-10, 10, 0.5, 4)
+        self.effect_label = QLabel("Effect")
+        f.addRow(self.effect_label, self.effect)
+        self.p0 = self._dspin(0.0001, 0.9999, 0.5, 4)
+        self.p0_label = QLabel("p0")
+        f.addRow(self.p0_label, self.p0)
+        self.alpha = self._dspin(0.0001, 0.4999, 0.05, 4)
+        f.addRow("Significance level (alpha)", self.alpha)
+        self.target = self._dspin(0.06, 0.9999, 0.8, 4)
+        f.addRow("Target power", self.target)
+        self.sides = QComboBox()
+        self.sides.addItem("Two-sided", 2)
+        self.sides.addItem("One-sided (direction of the effect's sign)", 1)
+        f.addRow("Test", self.sides)
+        self.ratio = self._dspin(0.1, 10, 1.0, 3)
+        self.ratio_label = QLabel("Allocation ratio n2 / n1")
+        f.addRow(self.ratio_label, self.ratio)
+        self.k = QSpinBox()
+        self.k.setRange(1, 50)
+        self.k.setValue(3)
+        self.k_label = QLabel("k")
+        f.addRow(self.k_label, self.k)
+        self.u = QSpinBox()
+        self.u.setRange(1, 50)
+        self.u.setValue(1)
+        self.u_label = QLabel("u")
+        f.addRow(self.u_label, self.u)
+        self.attrition = self._dspin(0, 0.99, 0.0, 3)
+        f.addRow("Expected attrition (proportion)", self.attrition)
+        self.m = QSpinBox()
+        self.m.setRange(1, 10000)
+        self.m.setValue(1)
+        f.addRow("Cluster size m (1 = no clusters)", self.m)
+        self.icc = self._dspin(0, 0.99, 0.0, 4)
+        f.addRow("Intracluster correlation (ICC)", self.icc)
+        self.use_n = QCheckBox("Also evaluate a planned n")
+        self.n = QSpinBox()
+        self.n.setRange(4, 1_000_000)
+        self.n.setValue(100)
+        hn = QHBoxLayout()
+        hn.addWidget(self.use_n)
+        hn.addWidget(self.n)
+        f.addRow(hn)
+        buttons = QHBoxLayout()
+        self.calc = QPushButton("Calculate")
+        self.calc.setDefault(True)
+        self.calc.clicked.connect(self.calculate)
+        self.code_btn = QPushButton("R code…")
+        self.code_btn.setEnabled(False)
+        self.code_btn.setToolTip("Calculate first: the script reproduces that calculation.")
+        self.code_btn.clicked.connect(self._show_code)
+        self.copy_btn = QPushButton("Copy summary")
+        self.copy_btn.setEnabled(False)
+        self.copy_btn.clicked.connect(self._copy)
+        for b in (self.calc, self.code_btn, self.copy_btn):
+            buttons.addWidget(b)
+        left = QWidget()
+        ll = QVBoxLayout(left)
+        ll.addWidget(form_box)
+        ll.addLayout(buttons)
+        ll.addStretch(1)
+
+        self.out = QTextBrowser()
+        self.curve = PowerCurve()
+        right = QSplitter(Qt.Vertical)
+        right.addWidget(self.out)
+        right.addWidget(self.curve)
+        split = QSplitter()
+        split.addWidget(left)
+        split.addWidget(right)
+        split.setStretchFactor(1, 1)
+        lay = QVBoxLayout(self)
+        lay.addWidget(title)
+        lay.addWidget(intro)
+        lay.addWidget(split, 1)
+        self._design_changed()
+
+    @staticmethod
+    def _dspin(lo: float, hi: float, val: float, dec: int) -> QDoubleSpinBox:
+        s = QDoubleSpinBox()
+        s.setDecimals(dec)
+        s.setRange(lo, hi)
+        s.setSingleStep(10 ** -min(dec, 2))
+        s.setValue(val)
+        return s
+
+    def _design_changed(self, *_) -> None:
+        d = self.design.currentData()
+        self.help.setText(HELP[d])
+        self.effect_label.setText(EFFECT_LABEL[d])
+        prop = d in ("one_prop", "two_prop")
+        self.p0.setVisible(prop)
+        self.p0_label.setVisible(prop)
+        self.p0_label.setText("Null proportion p0" if d == "one_prop" else "Proportion p1 (first group)")
+        two = d in ("two_t", "two_prop")
+        self.ratio.setVisible(two)
+        self.ratio_label.setVisible(two)
+        kk = d in ("anova", "regression_overall", "regression_incremental")
+        self.k.setVisible(kk)
+        self.k_label.setVisible(kk)
+        self.k_label.setText("Groups k" if d == "anova" else "Predictors k (total)")
+        uu = d in ("regression_incremental", "chi_square")
+        self.u.setVisible(uu)
+        self.u_label.setVisible(uu)
+        self.u_label.setText("Tested predictors u" if d == "regression_incremental" else "Degrees of freedom")
+        omnibus = d in ("anova", "regression_overall", "regression_incremental", "chi_square")
+        self.sides.setEnabled(not omnibus)
+        if omnibus:
+            self.sides.setCurrentIndex(0)
+        self.sides.setToolTip("F and chi-square tests are omnibus." if omnibus else "")
+        if prop and not 0 < self.effect.value() < 1:
+            self.effect.setValue(0.4)
+
+    def spec(self) -> DesignSpec:
+        return DesignSpec(design=self.design.currentData(), effect=self.effect.value(), alpha=self.alpha.value(),
+                          target=self.target.value(), sides=int(self.sides.currentData()), ratio=self.ratio.value(),
+                          p0=self.p0.value(), k=self.k.value(), u=self.u.value(), attrition=self.attrition.value(),
+                          cluster_size=self.m.value(), icc=self.icc.value())
+
+    def calculate(self) -> None:
+        spec = self.spec()
+        try:
+            rep = report(spec, self.n.value() if self.use_n.isChecked() else None)
+        except DesignError as e:
+            self.last = None
+            self.out.setHtml(f"<p style='color:#c0392b'><b>Not calculated:</b> {html.escape(str(e))}</p>")
+            self.curve.set_data([], spec.target, None)
+            self.code_btn.setEnabled(False)
+            self.copy_btn.setEnabled(False)
+            return
+        self.last = rep
+        ss = rep["sample_size"]
+        self.curve.set_data(rep["curve"], spec.target, ss["min_n"])
+        self.out.setHtml(self._html(spec, rep))
+        self.code_btn.setEnabled(True)
+        self.copy_btn.setEnabled(True)
+
+    def summary_text(self) -> str:
+        if not self.last:
+            return ""
+        rep, ss = self.last, self.last["sample_size"]
+        c = ss["counts"]
+        s = rep["spec"]
+        lines = [f"{rep['design_label']}: {rep['effect_label']} = {s['effect']}, alpha = {s['alpha']}, "
+                 f"{'two' if s['sides'] == 2 else 'one'}-sided, target power {s['target']}.",
+                 f"Minimal analysable n = {ss['min_n']}" + (f" (n1 = {c['n1']}, n2 = {c['n2']}, total {c['total_analyzable']})"
+                                                           if c["n2"] else "")
+                 + f": power {ss['power_at_min']:.4f}; n = {ss['previous_n']} gives {ss['power_previous']:.4f}.",
+                 f"Recruit {c['recruited']} for an attrition of {s['attrition']:.0%} (rounded up per arm)."]
+        if ss.get("cluster"):
+            cl = ss["cluster"]
+            lines.append(f"Clusters of {cl['cluster_size']} (ICC {cl['icc']}): design effect {cl['design_effect']:.4g}, "
+                         f"{cl['clusters']} clusters = {cl['participants']} participants (approximation).")
+        if "power_at_n" in rep:
+            lines.append(f"Planned n = {rep['power_at_n']['n']}: power {rep['power_at_n']['power']:.4f}.")
+        if "mde" in rep:
+            lines.append(f"Minimum detectable {rep['effect_label']} at n = {rep['mde']['n']}: {rep['mde']['effect']:.4f}.")
+        return "\n".join(lines)
+
+    def _html(self, spec: DesignSpec, rep: dict) -> str:
+        ss = rep["sample_size"]
+        c = ss["counts"]
+        rows = [("Minimal analysable n" + (" (first group)" if c["n2"] else ""), ss["min_n"]),
+                ("Power at that n", f"{ss['power_at_min']:.6f}"),
+                (f"Power at n = {ss['previous_n']} (one less)", f"{ss['power_previous']:.6f}")]
+        if c["n2"]:
+            rows += [("Second group n2", c["n2"]), ("Total analysable", c["total_analyzable"])]
+        rows.append(("Recruit (attrition, rounded up per arm)", c["recruited"]))
+        cl = ss.get("cluster")
+        if cl:
+            rows += [("Design effect 1 + (m - 1) ICC", f"{cl['design_effect']:.6g}"), ("Clusters", cl["clusters"]),
+                     ("Participants", cl["participants"])]
+        if "power_at_n" in rep:
+            rows.append((f"Power at planned n = {rep['power_at_n']['n']}", f"{rep['power_at_n']['power']:.6f}"))
+        if "mde" in rep:
+            rows.append((f"Minimum detectable {html.escape(rep['effect_label'])} at n = {rep['mde']['n']}",
+                         f"{rep['mde']['effect']:.6f}"))
+        body = "".join(f"<tr><td>{html.escape(str(a))}</td><td align='right'><b>{b}</b></td></tr>" for a, b in rows)
+        notes = ["Power is for the declared model only: " + html.escape(HELP[spec.design])]
+        if cl:
+            notes.append(html.escape(cl["note"]))
+        if spec.design in ("one_prop", "two_prop", "correlation"):
+            notes.append("This design uses a normal approximation, not an exact test.")
+        return (f"<h3>{html.escape(rep['design_label'])}</h3><table cellpadding='4'>{body}</table>"
+                + "".join(f"<p><i>{n}</i></p>" for n in notes))
+
+    def _copy(self) -> None:
+        QApplication.clipboard().setText(self.summary_text())
+
+    def _show_code(self) -> None:
+        if not self.last:
+            return
+        from .eda import CodeDialog
+
+        CodeDialog(None, self, title="Research design", script=self.last["r_code"],
+                   header="Base R script reproducing this calculation and its integer rounding",
+                   educational=self.last["r_code"]).exec()

@@ -1,0 +1,361 @@
+"""Research Design (W1.07, Milestone B-02, capabilities P01-P12): prospective power, minimal integer sample size,
+minimum detectable effect (MDE) and power curves -- independent of any imported data.
+
+Declared power models (reference campaigns PF007 / PF015 / PF041B; all approximations are labelled as such):
+  one_t / paired_t   noncentral t, df = n - 1, ncp = d sqrt(n) (paired: d = d_z, n = pairs)
+  two_t              pooled-variance planning: n1 = n, n2 = ceil(ratio n), df = n1 + n2 - 2,
+                     ncp = d sqrt(n1 n2 / (n1 + n2)) (equal variances; NOT a Welch planning model)
+  correlation        Fisher-z normal approximation, mean atanh(r) sqrt(n - 3), unit variance (approximate)
+  anova              balanced one-way, k groups, total n multiple of k: noncentral F (k - 1, n - k), lambda = n f^2
+  regression         fixed-design noncentral F (u, n - k - 1), lambda = n f^2; overall: u = k, f^2 = R^2 / (1 - R^2);
+                     incremental: f^2 = (R^2_full - R^2_reduced) / (1 - R^2_full), u tested of k total predictors
+  chi_square         noncentral chi-square, df = u, lambda = n w^2
+  one_prop           normal approximation: null SD sqrt(p0 (1 - p0) / n), alternative SD sqrt(p1 (1 - p1) / n)
+  two_prop           normal approximation: pooled null SD with the n-weighted alternative proportions, separate
+                     alternative SDs; n1 = n, n2 = ceil(ratio n)
+Tests reject beyond the central critical value(s) on the indicated sides; power includes the opposite tail for two-sided
+tests. One-sided t power is for the direction of a positive effect ("greater"); a negative effect with a one-sided test
+gives the power of the "less" alternative (signed, PF015 lower / upper).
+
+Sample size: exhaustive integer search from the smallest valid n upwards (ANOVA in steps of k), the FIRST n whose
+power reaches the target; the power at the preceding feasible n is reported and must be below the target. Recruitment
+inflates each analysed arm separately: ceil(n_arm / (1 - attrition)) (ANOVA per group; paired counts participants).
+Cluster designs (equal cluster size m, ICC): design effect DE = 1 + (m - 1) ICC (approximation), clusters =
+ceil(n_eff DE / m), participants = clusters m. MDE: bracketed root of power(effect) = target at fixed n (Brent).
+No observed (post hoc) power is ever computed.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+DESIGNS = {
+    "one_t": "One-sample t test", "paired_t": "Paired t test", "two_t": "Two independent groups (t test, pooled)",
+    "one_prop": "One proportion (normal approximation)", "two_prop": "Two proportions (normal approximation)",
+    "correlation": "Pearson correlation (Fisher-z approximation)", "anova": "One-way ANOVA (balanced)",
+    "regression_overall": "Linear regression: overall R^2", "regression_incremental": "Linear regression: R^2 change",
+    "chi_square": "Chi-square test (effect size w)",
+}
+EFFECT_LABEL = {"one_t": "Cohen's d", "paired_t": "Cohen's d_z", "two_t": "Cohen's d", "one_prop": "p1 (alternative)",
+                "two_prop": "p2 (second group)", "correlation": "r", "anova": "Cohen's f",
+                "regression_overall": "f^2", "regression_incremental": "f^2", "chi_square": "Cohen's w"}
+MAX_N = 100_000
+
+
+class DesignError(ValueError):
+    """Invalid or impossible design input: refused with a reason, never approximated."""
+
+
+@dataclass
+class DesignSpec:
+    design: str
+    effect: float                 # d, d_z, r, f, f^2, w; for proportions: p1 (one_prop) / p2 (two_prop)
+    alpha: float = 0.05
+    target: float = 0.80
+    sides: int = 2
+    ratio: float = 1.0            # n2 / n1 for two-group designs
+    p0: float = 0.5               # null proportion (one_prop) / first group proportion (two_prop)
+    k: int = 0                    # groups (anova) / total predictors (regression)
+    u: int = 0                    # tested predictors (incremental regression) / chi-square df
+    attrition: float = 0.0
+    cluster_size: int = 1
+    icc: float = 0.0
+
+    def validate(self) -> "DesignSpec":
+        if self.design not in DESIGNS:
+            raise DesignError(f"Unknown design {self.design!r}.")
+        for name in ("effect", "alpha", "target", "ratio", "p0", "attrition", "icc"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                raise DesignError(f"{name} must be a finite number.")
+        if not 0 < self.alpha < 0.5:
+            raise DesignError("alpha must be between 0 and 0.5.")
+        if not self.alpha < self.target < 1:
+            raise DesignError("Target power must be above alpha and below 1.")
+        if self.sides not in (1, 2):
+            raise DesignError("sides must be 1 or 2.")
+        if not 0 <= self.attrition < 1:
+            raise DesignError("Attrition must be at least 0 and below 1.")
+        if self.cluster_size < 1 or int(self.cluster_size) != self.cluster_size:
+            raise DesignError("Cluster size must be a whole number >= 1.")
+        if not 0 <= self.icc < 1:
+            raise DesignError("ICC must be at least 0 and below 1.")
+        d = self.design
+        if d in ("two_t", "two_prop") and not 0.1 <= self.ratio <= 10:
+            raise DesignError("Allocation ratio n2 / n1 must be between 0.1 and 10.")
+        if d in ("one_prop", "two_prop"):
+            if not (0 < self.p0 < 1 and 0 < self.effect < 1):
+                raise DesignError("Proportions must be strictly between 0 and 1.")
+            if self.effect == self.p0:
+                raise DesignError("The alternative proportion equals the null / comparison proportion: no effect to detect.")
+        elif d == "correlation":
+            if not -1 < self.effect < 1 or self.effect == 0:
+                raise DesignError("r must be between -1 and 1 and not 0.")
+        elif d in ("anova", "regression_overall", "regression_incremental", "chi_square"):
+            if self.effect <= 0:
+                raise DesignError(f"{EFFECT_LABEL[d]} must be > 0.")
+        elif self.effect == 0:
+            raise DesignError("The effect must not be 0 (nothing to detect).")
+        if d == "anova" and self.k < 2:
+            raise DesignError("ANOVA needs k >= 2 groups.")
+        if d == "regression_overall" and self.k < 1:
+            raise DesignError("Regression needs k >= 1 predictors.")
+        if d == "regression_incremental" and not 1 <= self.u <= self.k:
+            raise DesignError("Tested predictors u must be between 1 and the total number of predictors k.")
+        if d == "chi_square" and self.u < 1:
+            raise DesignError("Chi-square df must be >= 1.")
+        if d in ("anova", "regression_overall", "regression_incremental", "chi_square") and self.sides != 2:
+            raise DesignError("F and chi-square tests are omnibus (sides = 2 in the design form).")
+        return self
+
+
+def _st():
+    import scipy.stats as st
+
+    return st
+
+
+def _nct_tail(x: float, df: float, nc: float, upper: bool) -> float:
+    """P(T > x) (upper) or P(T <= x) for a noncentral t. SciPy (Boost) first; where it returns a non-finite value (it
+    does for large noncentrality, power near 1) the same probability by quadrature of the exact identity
+    P(T <= x) = E[Phi(x sqrt(V / df) - nc)], V ~ chi-square(df) (the inversion used by the R builders, W0-Q01)."""
+    st = _st()
+    v = st.nct.sf(x, df, nc) if upper else st.nct.cdf(x, df, nc)
+    if math.isfinite(v):
+        return float(v)
+    from scipy import integrate
+
+    def g(w: float) -> float:
+        z = x * math.sqrt(w / df) - nc
+        return (st.norm.sf(z) if upper else st.norm.cdf(z)) * st.chi2.pdf(w, df)
+
+    lo, hi = st.chi2.ppf(1e-15, df), st.chi2.isf(1e-15, df)
+    pts = sorted({lo, hi, *[w for w in (df * ((nc + c) / x) ** 2 for c in (-8, 0, 8)) if x and lo < w < hi]})
+    return float(sum(integrate.quad(g, a, b, epsabs=1e-16, epsrel=1e-12, limit=500)[0] for a, b in zip(pts, pts[1:])))
+
+
+def n2_of(spec: DesignSpec, n: int) -> int:
+    return math.ceil(spec.ratio * n) if spec.design in ("two_t", "two_prop") else 0
+
+
+def power(spec: DesignSpec, n: int, effect: float | None = None) -> float:
+    """Power at analysable size n (first group for two-group designs, pairs for paired, total otherwise)."""
+    st = _st()
+    e = spec.effect if effect is None else effect
+    a, side, d = spec.alpha, spec.sides, spec.design
+    n2 = n2_of(spec, n)
+    if d in ("one_t", "paired_t", "two_t"):
+        df = n - 1 if d != "two_t" else n + n2 - 2
+        nc = e * math.sqrt(n if d != "two_t" else n * n2 / (n + n2))
+        q = st.t.isf(a / side, df)
+        if side == 2:
+            return _nct_tail(q, df, nc, True) + _nct_tail(-q, df, nc, False)
+        return _nct_tail(q, df, nc, True) if e > 0 else _nct_tail(-q, df, nc, False)
+    if d == "correlation":
+        crit = st.norm.isf(a / side)
+        mu = math.atanh(e) * math.sqrt(n - 3)
+        if side == 2:
+            return float(st.norm.sf(crit - mu) + st.norm.cdf(-crit - mu))
+        return float(st.norm.sf(crit - mu) if e > 0 else st.norm.cdf(-crit - mu))
+    if d in ("anova", "regression_overall", "regression_incremental"):
+        if d == "anova":
+            d1, d2, lam = spec.k - 1, n - spec.k, n * e * e
+        else:
+            u = spec.k if d == "regression_overall" else spec.u
+            d1, d2, lam = u, n - spec.k - 1, n * e
+        return float(st.ncf.sf(st.f.isf(a, d1, d2), d1, d2, lam))
+    if d == "chi_square":
+        return float(st.ncx2.sf(st.chi2.isf(a, spec.u), spec.u, n * e * e))
+    crit = st.norm.isf(a / side)
+    if d == "one_prop":
+        p0, p1 = spec.p0, e
+        se0, se1 = math.sqrt(p0 * (1 - p0) / n), math.sqrt(p1 * (1 - p1) / n)
+    else:
+        p0, p1 = spec.p0, e
+        pool = (n * p0 + n2 * p1) / (n + n2)
+        se0 = math.sqrt(pool * (1 - pool) * (1 / n + 1 / n2))
+        se1 = math.sqrt(p0 * (1 - p0) / n + p1 * (1 - p1) / n2)
+    delta = p1 - p0
+    up, down = st.norm.sf((crit * se0 - delta) / se1), st.norm.cdf((-crit * se0 - delta) / se1)
+    if side == 2:
+        return float(up + down)
+    return float(up if delta > 0 else down)
+
+
+def _start(spec: DesignSpec) -> tuple[int, int]:
+    d = spec.design
+    if d == "anova":
+        return 2 * spec.k, spec.k
+    if d in ("regression_overall", "regression_incremental"):
+        return max(4, spec.k + 3), 1        # residual df n - k - 1 >= 2
+    if d == "correlation":
+        return 4, 1
+    return 4, 1
+
+
+def recruitment(spec: DesignSpec, n: int) -> dict[str, int]:
+    """Analysable and recruited counts for analysable size n (attrition per arm, ceiling)."""
+    a = spec.attrition
+    n2 = n2_of(spec, n)
+    if n2:
+        rec = math.ceil(n / (1 - a)) + math.ceil(n2 / (1 - a))
+    elif spec.design == "anova":
+        rec = spec.k * math.ceil((n // spec.k) / (1 - a))
+    else:
+        rec = math.ceil(n / (1 - a))
+    return {"n1": n, "n2": n2, "total_analyzable": n + n2, "recruited": rec}
+
+
+def cluster(spec: DesignSpec, effective_n: int) -> dict[str, Any] | None:
+    """Equal-size cluster inflation (approximation): DE = 1 + (m - 1) ICC, whole clusters."""
+    m = int(spec.cluster_size)
+    if m <= 1:
+        return None
+    de = 1 + (m - 1) * spec.icc
+    clusters = math.ceil(effective_n * de / m)
+    return {"cluster_size": m, "icc": spec.icc, "design_effect": de, "clusters": clusters,
+            "participants": clusters * m, "effective_n": clusters * m / de,
+            "note": "Design-effect approximation for equal cluster sizes; not a mixed-model power analysis."}
+
+
+@dataclass
+class SampleSize:
+    min_n: int
+    power_at_min: float
+    previous_n: int
+    power_previous: float
+    counts: dict[str, int] = field(default_factory=dict)
+    cluster: dict[str, Any] | None = None
+
+
+def solve_n(spec: DesignSpec) -> SampleSize:
+    spec.validate()
+    start, step = _start(spec)
+    m = start
+    while m <= MAX_N:
+        if power(spec, m) >= spec.target:
+            break
+        m += step
+    else:
+        raise DesignError(f"The target power is not reached below n = {MAX_N}: the effect is too small for this design.")
+    prev = m - step
+    p_prev = power(spec, prev) if prev >= start else float("nan")
+    if prev >= start and not p_prev < spec.target:
+        raise DesignError("Internal check failed: the preceding feasible size already reaches the target.")
+    counts = recruitment(spec, m)
+    return SampleSize(m, power(spec, m), prev, p_prev, counts, cluster(spec, counts["recruited"]))
+
+
+def mde(spec: DesignSpec, n: int) -> tuple[float, float]:
+    """Smallest positive effect (in the design's effect units) reaching the target power at n; (effect, power)."""
+    from scipy.optimize import brentq
+
+    spec.validate()
+    if spec.design in ("one_prop", "two_prop"):
+        raise DesignError("MDE inversion is not offered for proportion designs (approximation boundaries).")
+    start, _ = _start(spec)
+    if n < start:
+        raise DesignError(f"n must be at least {start} for this design.")
+    limit = 0.999 if spec.design == "correlation" else 50.0
+    sign = -1.0 if spec.effect < 0 and spec.sides == 1 else 1.0
+    f = lambda e: power(spec, n, sign * e) - spec.target  # noqa: E731
+    hi = 0.05
+    while f(hi) < 0:                          # grow the bracket from a small effect (no extreme noncentrality)
+        if hi >= limit:
+            raise DesignError("No effect within the valid range reaches the target power at this n.")
+        hi = min(limit, hi * 2)
+    v = brentq(f, 1e-9, hi, xtol=1e-13, rtol=1e-14, maxiter=500)
+    return sign * v, power(spec, n, sign * v)
+
+
+def curve(spec: DesignSpec, n_from: int, n_to: int, points: int = 40) -> list[tuple[int, float]]:
+    spec.validate()
+    start, step = _start(spec)
+    lo = max(start, n_from - n_from % step if step > 1 else n_from)
+    grid = sorted({max(lo, int(round(lo + (n_to - lo) * i / max(1, points - 1)))) // step * step for i in range(points)})
+    return [(n, power(spec, n)) for n in grid if n >= start]
+
+
+def report(spec: DesignSpec, n: int | None = None) -> dict[str, Any]:
+    """Everything the workspace shows, from one specification (all numbers from the same functions)."""
+    spec.validate()
+    out: dict[str, Any] = {"spec": asdict(spec), "design_label": DESIGNS[spec.design],
+                           "effect_label": EFFECT_LABEL[spec.design]}
+    ss = solve_n(spec)
+    out["sample_size"] = asdict(ss)
+    if n is not None:
+        out["power_at_n"] = {"n": n, "power": power(spec, n), "counts": recruitment(spec, n)}
+        if spec.design not in ("one_prop", "two_prop"):
+            e, p = mde(spec, n)
+            out["mde"] = {"n": n, "effect": e, "power": p}
+    hi = max(ss.min_n * 2, (n or 0) + 10)
+    out["curve"] = curve(spec, _start(spec)[0], hi)
+    out["r_code"] = r_code(spec, n)
+    return out
+
+
+def r_code(spec: DesignSpec, n: int | None = None) -> str:
+    """A base-R script reproducing the calculation and the integer rounding (B-06 research-design view)."""
+    d, e = spec.design, spec.effect
+    head = [f"# StatExplore Research Design: {DESIGNS[d]}",
+            f"# effect ({EFFECT_LABEL[d]}) = {e!r}, alpha = {spec.alpha!r}, target power = {spec.target!r}, sides = {spec.sides}",
+            f"alpha <- {spec.alpha!r}; target <- {spec.target!r}; sides <- {spec.sides}; eff <- {e!r}"]
+    if d in ("one_t", "paired_t", "two_t"):
+        body = [f"ratio <- {spec.ratio!r}",
+                "power_at <- function(n, e = eff) {",
+                ("  n2 <- ceiling(ratio * n); df <- n + n2 - 2; ncp <- e * sqrt(n * n2 / (n + n2))" if d == "two_t"
+                 else "  df <- n - 1; ncp <- e * sqrt(n)"),
+                "  q <- qt(alpha / sides, df, lower.tail = FALSE)",
+                "  if (sides == 2) pt(q, df, ncp, lower.tail = FALSE) + pt(-q, df, ncp)",
+                "  else if (e > 0) pt(q, df, ncp, lower.tail = FALSE) else pt(-q, df, ncp) }",
+                "# note: R's pt(ncp = ) approximates for ncp > 37.62; StatExplore uses SciPy's noncentral t."]
+        start = 4
+    elif d == "correlation":
+        body = ["power_at <- function(n, e = eff) { crit <- qnorm(alpha / sides, lower.tail = FALSE); mu <- atanh(e) * sqrt(n - 3)",
+                "  if (sides == 2) pnorm(crit - mu, lower.tail = FALSE) + pnorm(-crit - mu)",
+                "  else if (e > 0) pnorm(crit - mu, lower.tail = FALSE) else pnorm(-crit - mu) }  # Fisher-z approximation"]
+        start = 4
+    elif d in ("anova", "regression_overall", "regression_incremental"):
+        if d == "anova":
+            body = [f"k <- {spec.k}", "power_at <- function(n, e = eff) { d1 <- k - 1; d2 <- n - k",
+                    "  pf(qf(alpha, d1, d2, lower.tail = FALSE), d1, d2, ncp = n * e^2, lower.tail = FALSE) }"]
+            start = 2 * spec.k
+        else:
+            u = spec.k if d == "regression_overall" else spec.u
+            body = [f"k <- {spec.k}; u <- {u}", "power_at <- function(n, e = eff) { d1 <- u; d2 <- n - k - 1",
+                    "  pf(qf(alpha, d1, d2, lower.tail = FALSE), d1, d2, ncp = n * e, lower.tail = FALSE) }"]
+            start = max(4, spec.k + 3)
+    elif d == "chi_square":
+        body = [f"u <- {spec.u}", "power_at <- function(n, e = eff) pchisq(qchisq(alpha, u, lower.tail = FALSE), u, ncp = n * e^2, "
+                "lower.tail = FALSE)"]
+        start = 4
+    else:
+        body = [f"p0 <- {spec.p0!r}; ratio <- {spec.ratio!r}",
+                "power_at <- function(n, p1 = eff) { crit <- qnorm(alpha / sides, lower.tail = FALSE); delta <- p1 - p0"]
+        if d == "one_prop":
+            body += ["  se0 <- sqrt(p0 * (1 - p0) / n); se1 <- sqrt(p1 * (1 - p1) / n)"]
+        else:
+            body += ["  n2 <- ceiling(ratio * n); pool <- (n * p0 + n2 * p1) / (n + n2)",
+                     "  se0 <- sqrt(pool * (1 - pool) * (1 / n + 1 / n2)); se1 <- sqrt(p0 * (1 - p0) / n + p1 * (1 - p1) / n2)"]
+        body += ["  up <- pnorm((crit * se0 - delta) / se1, lower.tail = FALSE); dn <- pnorm((-crit * se0 - delta) / se1)",
+                 "  if (sides == 2) up + dn else if (delta > 0) up else dn }  # normal approximation"]
+        start = 4
+    step = spec.k if d == "anova" else 1
+    tail = [f"n <- {start}; while (power_at(n) < target) n <- n + {step}   # first size reaching the target",
+            f"cat(\"minimal n:\", n, \" power:\", power_at(n), \" previous:\", power_at(n - {step}), \"\\n\")",
+            f"attrition <- {spec.attrition!r}"]
+    if d in ("two_t", "two_prop"):
+        tail.append("n2 <- ceiling(ratio * n); cat(\"recruit:\", ceiling(n / (1 - attrition)) + ceiling(n2 / (1 - attrition)), \"\\n\")")
+    elif d == "anova":
+        tail.append("cat(\"recruit:\", k * ceiling((n / k) / (1 - attrition)), \"\\n\")")
+    else:
+        tail.append("cat(\"recruit:\", ceiling(n / (1 - attrition)), \"\\n\")")
+    if spec.cluster_size > 1:
+        tail.append(f"m <- {int(spec.cluster_size)}; icc <- {spec.icc!r}; de <- 1 + (m - 1) * icc  # approximation")
+        tail.append("cat(\"clusters:\", ceiling(ceiling(n / (1 - attrition)) * de / m), \"\\n\")" if d not in ("two_t", "two_prop", "anova")
+                    else "# cluster inflation is applied to the recruited total in StatExplore")
+    if n is not None and d not in ("one_prop", "two_prop"):
+        hi = "0.999" if d == "correlation" else "50"
+        tail.append(f"mde <- uniroot(function(e) power_at({n}, e) - target, c(1e-9, {hi}), tol = 1e-13)$root; cat(\"MDE at n = {n}:\", mde, \"\\n\")")
+    return "\n".join(head + body + tail) + "\n"
