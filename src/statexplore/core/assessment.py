@@ -267,6 +267,133 @@ def _by_kind(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]
     return out
 
 
+# ------------------------------------------------------------------ mixed models, GEE, survey (not typed kinds)
+
+GEE_MIN_CLUSTERS = 40   # the inherited mixed.py check ("robust SEs can be too small with few clusters")
+FEW_GROUPS = 5          # heuristic: a variance component estimated from fewer groups is poorly determined
+
+
+def _mixed(result: AnalysisResult) -> list[dict[str, Any]]:
+    v = result.values
+    fit = (_rows(result, "Model fit") or [{}])[0]
+    diag = v.get("diagnostics") if isinstance(v.get("diagnostics"), dict) else {}
+    out = []
+    conv_flags = list(diag.get("flags") or [])
+    conv = fit.get("converged")
+    if conv is False or conv_flags or (diag and diag.get("status") not in (None, "clean")):
+        st = "serious_concern" if conv is False else "review_recommended"
+    elif diag or conv is True:
+        st = "no_detected_concern"
+    else:
+        st = "not_assessable"
+    out.append(item("Convergence", "diagnostic", st, algorithm=f"optimizer {diag.get('optimizer') or fit.get('optimizer') or ''}"
+                    .strip() + " (fit check and convergence flags)", rule="not converged: serious; any optimizer flag: "
+                    "review", reason="" if st != "not_assessable" else "no convergence information stored",
+                    limitations=tuple(str(f) for f in conv_flags)))
+    if any(t.name == "Working correlation" for t in result.tables):   # GEE (population-average)
+        k = _num(fit.get("participants"))
+        out.append(item("Number of clusters (robust standard errors)", "diagnostic",
+                        "not_assessable" if k is None else "review_recommended" if k < GEE_MIN_CLUSTERS
+                        else "no_detected_concern", algorithm="count of clusters (participants)",
+                        rule=f"< {GEE_MIN_CLUSTERS} clusters: review (sandwich SEs can be too small; inherited rule)",
+                        value=k, reason="" if k is not None else "cluster count not stored"))
+        out.append(item("Cluster size", "diagnostic", "not_assessable", algorithm="largest cluster (records)",
+                        value=fit.get("clusters_max_size"), reason="descriptive only (no rule)"))
+        for r in _rows(result, "Working correlation"):
+            est = _num(r.get("estimate"))
+            if r.get("parameter") in (None, "") or est is None:
+                out.append(item(f"Working correlation ({r.get('structure')})", "diagnostic", "not_applicable",
+                                reason="this working correlation has no estimated parameter"))
+            else:
+                out.append(item(f"Working correlation ({r.get('structure')}, {r.get('parameter')})", "diagnostic",
+                                "serious_concern" if abs(est) > 1 else "no_detected_concern",
+                                algorithm="geepack moment estimate", rule="outside [-1, 1]: invalid (serious)",
+                                value=est, limitations=("the working correlation affects efficiency, not the validity "
+                                                        "of the robust SEs",)))
+        out.append(_independence("clusters (participants)"))
+        return out
+    sing = fit.get("singular")
+    out.append(item("Singular fit", "diagnostic", "serious_concern" if sing is True else "no_detected_concern"
+                    if sing is False else "not_assessable", algorithm="lme4::isSingular",
+                    rule="a variance at 0 or a correlation at +-1: serious (the random structure is not supported)",
+                    reason="" if isinstance(sing, bool) else "no singularity flag for this engine (nlme)"))
+    re_rows = next((_rows(result, t.name) for t in result.tables if t.name.startswith("Random effects")), [])
+    variances = [_num(r.get("variance_or_cov")) for r in re_rows if not r.get("with")]
+    top = max([x for x in variances if x is not None] or [0.0])
+    for r in re_rows:
+        val = _num(r.get("variance_or_cov")) if not r.get("with") else _num(r.get("sd_or_corr"))
+        label = f"{r.get('group')}: {r.get('term')}" + (f" with {r.get('with')}" if r.get("with") else "")
+        if not r.get("with"):
+            # relative to the largest variance, or (a single component, e.g. glmer) the smallest one under a singular fit
+            smallest = val is not None and val == min(x for x in variances if x is not None)
+            at = val is not None and (val <= 1e-6 * max(top, 1e-300) and len([x for x in variances if x]) > 1
+                                      or sing is True and smallest)
+            out.append(item(f"Random-effect variance at the boundary: {label}", "diagnostic",
+                            "not_assessable" if val is None else "serious_concern" if at else "no_detected_concern",
+                            algorithm="variance component of the fit", rule="<= 1e-6 x the largest variance, or the smallest variance of a singular fit: at the "
+                            "boundary (serious)", value=val, reason="" if val is not None else "not stored"))
+        else:
+            out.append(item(f"Random-effect correlation at the boundary: {label}", "diagnostic",
+                            "not_assessable" if val is None else "serious_concern" if abs(val) >= 0.999
+                            else "no_detected_concern", algorithm="correlation of the random effects",
+                            rule="|r| >= 0.999: at the boundary (serious)", value=val,
+                            reason="" if val is not None else "not stored"))
+    for r in _rows(result, "Grouping levels"):
+        g = _num(r.get("groups"))
+        out.append(item(f"Number of groups: {r.get('level')}", "diagnostic", "not_assessable" if g is None else
+                        "review_recommended" if g < FEW_GROUPS else "no_detected_concern",
+                        algorithm="count of grouping levels", rule=f"< {FEW_GROUPS}: review (heuristic: the variance "
+                        "is poorly determined)", value=g, reason="" if g is not None else "not stored"))
+    for r in _rows(result, "Residual autocorrelation by lag")[:1]:
+        out.append(item("Residual autocorrelation (lag 1)", "diagnostic", "not_assessable",
+                        algorithm="correlation of successive residuals within participants",
+                        value=r.get("successive_rows_r"), n=r.get("successive_rows_pairs"),
+                        reason="descriptive statistic without a test"))
+    out.append(_independence("participants (groups)"))
+    return out
+
+
+def _survey(result: AnalysisResult) -> list[dict[str, Any]]:
+    out = [item(line[:300], "design_knowledge", "not_assessable", rule="declared survey design",
+                reason="the sampling design is declared, not testable from the data")
+           for line in (result.values.get("design") or []) if isinstance(line, str)]
+    for r in _rows(result, "Survey design"):
+        ddf = _num(r.get("design_df"))
+        out.append(item("Design degrees of freedom", "diagnostic", "not_assessable" if ddf is None else
+                        "serious_concern" if ddf < 1 else "review_recommended" if ddf < 10 else "no_detected_concern",
+                        algorithm="survey::degf (PSUs - strata)", rule="< 1: no design-based inference (serious); "
+                        "< 10: review (heuristic: unstable variance estimates)", value=ddf,
+                        reason="" if ddf is not None else "not stored"))
+    if any(t.name.startswith("Survey-weighted coefficients") for t in result.tables):
+        out.append(_unavailable("Model residual checks", "assumption", "no design-based residual diagnostic in this "
+                                "release"))
+    out.append(item("Independence between primary sampling units", "design_knowledge", "not_assessable",
+                    rule="design knowledge", reason="a property of the sampling design, not tested"))
+    return out
+
+
+UNTYPED_ASSESSED = ("mixed_model", "survey")
+ASSESSMENT_SCHEMA = "sx-assessment/0.1-provisional"
+
+
+def assess_untyped(result: AnalysisResult) -> dict[str, Any]:
+    """B-01 for analyses outside the typed registry (mixed models / GEE, survey): an assessment record of the stored
+    result, identified by the result and its recorded fit identity (no test ID: these kinds are not typed yet)."""
+    from statexplore.core.identity import digest
+
+    if result.kind not in UNTYPED_ASSESSED:
+        raise AssessmentError(f"{result.kind}: no assessment adapter")
+    ident = result.values.get("identity")
+    fit = digest(ident) if ident else None
+    if result.status.value not in ("ok", "warning"):
+        return {"schema": ASSESSMENT_SCHEMA, "result_id": result.id, "kind": result.kind, "fit": fit, "items": [],
+                "unavailable_reason": f"execution status {result.status.value}: no fit to assess"}
+    items = (_mixed(result) if result.kind == "mixed_model" else _survey(result)) + _native(result)
+    for x in items:
+        x["fit"] = fit
+    return {"schema": ASSESSMENT_SCHEMA, "result_id": result.id, "kind": result.kind, "fit": fit, "items": items}
+
+
 def assess(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]]:
     """The assessment items of a typed (OK / WARNING) result; each carries the record's test ID."""
     items = _by_kind(result, rec) + _native(result)
