@@ -36,11 +36,17 @@ FAMILIES = {   # key -> (label, family, inference, likelihood)
 # IRLS stops on the relative deviance change. Gamma / log is a non-canonical link with linear convergence: R's default
 # 1e-8 left a score residual of 2e-4 (coefficients ~1e-6 off). 1e-14 reaches the score root to ~3e-9 in 8 iterations.
 CONTROL = "epsilon = 1e-14, maxit = 100"
+# MASS::glm.nb alternates IRLS and theta estimation with the same epsilon. At the Poisson boundary (no overdispersion)
+# theta diverges and 1e-14 made the alternation loop error on NaN; 1e-12 converges in regular data to PF009's tolerance
+# and lets the boundary be detected (theta > 1e8 or no finite SE) and refused with a reason.
+CONTROL_NB = "epsilon = 1e-12, maxit = 100"
+NB_BOUNDARY = 1e8
 
 
 def _fit_call(family: str, form: str) -> str:
     if family == "nb2":
-        return f"MASS::glm.nb({form}, data = sx_d, link = log, control = stats::glm.control({CONTROL}))"
+        return (f"tryCatch(MASS::glm.nb({form}, data = sx_d, link = log, control = stats::glm.control({CONTROL_NB})), "
+                "error = function(e) stop(\"NB2 fit failed (theta did not converge): \", conditionMessage(e), call. = FALSE))")
     fam = {"poisson": "stats::poisson(link = \"log\")", "quasipoisson": "stats::quasipoisson(link = \"log\")",
            "gamma": "stats::Gamma(link = \"log\")"}[family]
     return f"stats::glm({form}, data = sx_d, family = {fam}, control = stats::glm.control({CONTROL}))"
@@ -94,6 +100,10 @@ def _glm(ctx: Ctx, key: str) -> str:
     L += [
         f"sx_form <- {form}",
         f"sx_fit <- {_fit_call(family, 'sx_form')}",
+        *([f"if (!is.finite(sx_fit$SE.theta) || sx_fit$theta > {NB_BOUNDARY:g}) stop(\"Not estimable as NB2: theta diverges \",",
+           "  \"(alpha = 1 / theta is ~0: no overdispersion beyond Poisson), so the NB2 likelihood is at its boundary and \",",
+           "  \"its inference is not valid. Use Poisson regression; a boundary test of Poisson against NB2 is not offered.\")"]
+          if family == "nb2" else []),
         "if (any(is.na(stats::coef(sx_fit)))) stop(\"The model is not identifiable (aliased coefficients): \",",
         "  paste(names(stats::coef(sx_fit))[is.na(stats::coef(sx_fit))], collapse = \", \"))",
         "sx_checks <- character()",
@@ -168,6 +178,8 @@ def _glm(ctx: Ctx, key: str) -> str:
         "sx_nt <- do.call(rbind, lapply(sx_drop, function(tm) {",
         "  sx_rf <- stats::update(sx_form, stats::as.formula(paste(\". ~ . -\", tm)))",
         f"  sx_r <- {_fit_call(family, 'sx_rf')}",
+        *([f"  if (!is.finite(sx_r$SE.theta) || sx_r$theta > {NB_BOUNDARY:g}) stop(\"Term test for \", tm, \": the reduced \",",
+           "    \"NB2 model's theta diverges (boundary); the likelihood-ratio test is not valid.\")"] if family == "nb2" else []),
         "  q <- stats::df.residual(sx_r) - sx_df",
     ]
     if likelihood:

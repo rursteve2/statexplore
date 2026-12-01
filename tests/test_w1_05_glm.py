@@ -321,3 +321,16 @@ def test_term_test_respects_marginality_and_uses_same_rows(r_session, tmp_path):
     lr = 2 * (full.llf - red.llf)
     assert tests[0]["LR_chi2"] == pytest.approx(lr, rel=1e-7)
     assert tests[0]["log10_p"] == pytest.approx(st.chi2.logsf(lr, 1) / math.log(10), rel=1e-6)
+
+
+def test_nb2_at_the_poisson_boundary_is_refused_with_a_reason(r_session, tmp_path):
+    """Equidispersed counts: theta diverges (alpha -> 0). Found by the frozen self-test: with epsilon 1e-14 glm.nb's
+    alternation loop errored on NaN; at looser settings it returned theta ~ 1e10 with no SE. Neither is valid NB2
+    inference: refused with the reason; Poisson on the same data runs."""
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=120)
+    y = np.array([1, 2, 1, 0, 2, 3, 1, 2, 2, 1] * 12, dtype=float)       # variance below the mean
+    ds = _small(tmp_path, y=list(y), x=list(x))
+    res = _fit(r_session, ds, "glm_nb2", "y", ["x"])
+    assert res.status is Status.FAILED and any("Not estimable as NB2" in m for m in res.messages), res.messages
+    assert _fit(r_session, ds, "glm_poisson", "y", ["x"]).status in (Status.OK, Status.WARNING)

@@ -79,10 +79,13 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
     df["y"] = df["x"] * (df["g"] == "b") + 0.3 * df["t"] + np.repeat(rng.normal(0, 1, 40), 3) + rng.normal(size=n)
     df["yb"] = (df["y"] > df["y"].median()).astype(int)
     df["lik"] = np.clip(np.round(2.5 + df["y"]), 1, 5)
+    mu = np.exp(0.8 + 0.3 * df["x"])                          # alpha.3 overdispersed counts (Poisson / NB2)
+    df["cnt"] = rng.negative_binomial(2, 2 / (2 + mu))
     df.to_csv(tmp / "full.csv", index=False)
     ds = import_file(tmp / "full.csv")
     ds.set_variable_field("lik", "measure", "ordinal")
     ds.set_variable_field("yb", "measure", "nominal")
+    ds.set_variable_field("cnt", "measure", "continuous")
     proj = Project(ds)
     ok = True
     with RWorker(rscript) as w:
@@ -126,6 +129,14 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
             ("GEE (geepack)", lambda: mixed.run(sess, ds, mixed.MixedSpec(outcome="yb", id="id", time="t", family="binomial",
                                                                           estimator="gee", random="none"))),
             ("survey (svymean)", lambda: survey.run(sess, ds, survey.SurveyDesign(psu="id", pooled_waves_ack=True), "mean", ["y"])),
+            # alpha.3 (W1): new ordinary analyses; MASS (NB2) and the base-R robust / bootstrap code paths
+            ("Poisson regression", lambda: run_analysis(sess, ds, BY_KEY["glm_poisson"], {"dependent": ["cnt"], "predictors": ["x"]}, {})),
+            ("NB2 regression (MASS)", lambda: run_analysis(sess, ds, BY_KEY["glm_nb2"], {"dependent": ["cnt"], "predictors": ["x"]}, {})),
+            ("robust (HC3) regression", lambda: run_analysis(sess, ds, BY_KEY["lm_robust"], {"dependent": ["y"], "predictors": ["x", "g"]}, {})),
+            ("bootstrap CI", lambda: run_analysis(sess, ds, BY_KEY["boot_mean"], {"dependent": ["y"]}, {"boot_draws": 1000})),
+            ("Mann-Whitney", lambda: run_analysis(sess, ds, BY_KEY["mann_whitney"], {"dependent": ["y"], "group": ["g"]}, {})),
+            ("equivalence (TOST)", lambda: run_analysis(sess, ds, BY_KEY["equivalence_tost"], {"dependent": ["y"]},
+                                                        {"lower": -1.0, "upper": 1.0})),
         ]
         for name, fn in checks:
             try:
@@ -137,6 +148,16 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
             except Exception as e:  # report and continue
                 say(f"  BAD {name}: {e}")
                 ok = False
+    try:   # alpha.3 Research Design engine: SciPy noncentral distributions must be in the frozen build
+        from .design.power import DesignSpec, solve_n
+
+        ss = solve_n(DesignSpec("two_t", 0.4, ratio=1.5, attrition=0.15))
+        good = (ss.min_n, ss.counts["recruited"]) == (83, 246)
+        say(f"  {'ok ' if good else 'BAD'} research design: n1 = {ss.min_n}, recruited = {ss.counts['recruited']}")
+        ok &= good
+    except Exception as e:  # noqa: BLE001
+        say(f"  BAD research design: {e}")
+        ok = False
     try:
         run = execute(create_run(ds, SearchSettings(outcome="y", candidates=["x", "g", "t"], workers=1,
                                                     max_models=None, max_minutes=None)), ds, rscript=str(rscript))

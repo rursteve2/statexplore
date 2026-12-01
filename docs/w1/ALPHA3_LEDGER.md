@@ -82,6 +82,10 @@ table vs x'b / sqrt(x'Vx); the 15 archived statuses (5 converged fits, 7 refused
 likelihood not applicable, Gamma not in scope); no-offset + factor predictor + missing rows vs an independent
 statsmodels oracle for Poisson, quasi-Poisson and Gamma; marginality of term tests and LRT vs statsmodels.
 
+**NB2 boundary (found by the extended self-test):** with equidispersed counts theta diverges (alpha → 0). With epsilon 1e-14 `glm.nb`'s alternation loop errored on NaN ("missing value where TRUE/FALSE needed"); at looser settings it returned theta ≈ 1.2e10 with no finite SE (`E:\sx_a3_work\nb2.R`). NB2 now uses its own declared control `epsilon = 1e-12, maxit = 100` and refuses a diverging theta (no finite SE or theta > 1e8), also in the reduced models of the term tests, with the reason and a pointer to Poisson; no Poisson-vs-NB2 boundary test is offered. Regression test `test_nb2_at_the_poisson_boundary_is_refused_with_a_reason`; PF009 nb2 keys unchanged.
+
+Self-test (`StatExplore.exe --selftest --full`) extended with Poisson, NB2, robust HC3, bootstrap, Mann–Whitney, TOST and the Research Design engine (SciPy in the frozen build); source run: all OK (`E:\sx_a3_work\logs\selftest_src.txt`).
+
 ## 4b. W1.04 robust SE (C13) and bootstrap CIs (C14)
 
 `analysis/robust.py`. **C13 `lm_robust`** (Regression): the same `stats::lm` fit with HC covariance written in base R
