@@ -45,6 +45,38 @@ def educational_from_script(script: str, dataset=None) -> str:
     return head + body
 
 
+class RHighlighter:
+    """Minimal R syntax highlighting for the code views (B-06): comments, strings, numbers, keywords, pkg::fun."""
+
+    def __new__(cls, document):
+        import re
+
+        from PySide6.QtGui import QColor, QFont, QSyntaxHighlighter, QTextCharFormat
+
+        def fmt(color: str, bold: bool = False, italic: bool = False) -> QTextCharFormat:
+            f = QTextCharFormat()
+            f.setForeground(QColor(color))
+            if bold:
+                f.setFontWeight(QFont.Bold)
+            f.setFontItalic(italic)
+            return f
+
+        rules = [(re.compile(r"\b(function|if|else|for|while|repeat|return|next|break|in|TRUE|FALSE|NULL|NA|NA_real_|"
+                             r"NA_integer_|Inf|NaN)\b"), fmt("#7a3e9d", bold=True)),
+                 (re.compile(r"\b[A-Za-z][A-Za-z0-9.]*::"), fmt("#1f6f8b")),
+                 (re.compile(r"\b\d+(\.\d+)?([eE][-+]?\d+)?L?\b"), fmt("#b35c00")),
+                 (re.compile(r"\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'"), fmt("#2e7d32")),
+                 (re.compile(r"#.*$"), fmt("#808080", italic=True))]
+
+        class _H(QSyntaxHighlighter):
+            def highlightBlock(self, text: str) -> None:  # noqa: N802
+                for rx, f in rules:
+                    for m in rx.finditer(text):
+                        self.setFormat(m.start(), m.end() - m.start(), f)
+
+        return _H(document)
+
+
 class CodeDialog(QDialog):
     """Shows the exact script the R worker executed for a result (§18)."""
 
@@ -78,6 +110,7 @@ class CodeDialog(QDialog):
         text.setStyleSheet("font-family: Consolas, monospace;")
         from ..widgets.find_bar import FindBar
 
+        self.highlighter = RHighlighter(text.document())
         self.find_bar = FindBar(text, self)
         lay.addWidget(self.find_bar)
         lay.addWidget(text)
@@ -90,6 +123,10 @@ class CodeDialog(QDialog):
         self.result = result
         find = btns.addButton("Find (Ctrl+F)", QDialogButtonBox.ActionRole)
         find.clicked.connect(self.find_bar.open)
+        export_r = btns.addButton("Save as .R…", QDialogButtonBox.ActionRole)
+        export_r.setToolTip("Save the code shown (this view only) as a plain .R file. For a self-checking runnable "
+                            "folder with the data, use 'Save reproducibility bundle'.")
+        export_r.clicked.connect(self._save_r)
         self.dataset = dataset
         self.bundle = {"provenance": provenance, "identity": identity, "engine": engine, "expected": expected,
                        "packages": packages, "extra": extra, "kind": result.kind if result is not None else None}
@@ -127,6 +164,20 @@ class CodeDialog(QDialog):
         self.text.setPlainText(self.scripts.get(key) or "")
         if self._save_btn is not None:     # a bundle always holds the complete script
             self._save_btn.setEnabled(key == "complete" and not self._code_refusal)
+
+    def _save_r(self, path: str | None = None) -> None:
+        from pathlib import Path
+
+        from PySide6.QtWidgets import QFileDialog
+
+        if path is None:
+            path, _ = QFileDialog.getSaveFileName(self, "Save R code", "analysis.R", "R script (*.R)")
+            if not path:
+                return
+        if not str(path).lower().endswith(".r"):
+            path = f"{path}.R"
+        Path(path).write_text(self.text.toPlainText(), encoding="utf-8")
+        self.copy_note.setText(f"Saved {Path(path).name}.")
 
     def _copy(self) -> None:
         """Copy the whole script and say so (UI-41: reliable copy feedback)."""

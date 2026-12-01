@@ -77,3 +77,23 @@ def test_participants_and_rows_are_kept_apart(tmp_path):
     ds = _ds(tmp_path, long)
     flow = sample_flow(ds, ["id", "cond", "y"], id_var="id")
     assert flow["steps"][0]["participants"] == 10 and flow["analysed_rows"] == 25 and flow["analysed_participants"] == 9
+
+
+def test_code_dialog_highlights_and_saves_the_shown_view(qtbot, tmp_path):
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from statexplore.gui.pages.eda import CodeDialog
+
+    script = 'x <- c(1, 2)  # numbers\nstats::t.test(x, mu = 0.5)\nif (TRUE) print("ok")\n'
+    dlg = CodeDialog(None, None, title="t", script=script, educational="# simple\nmean(x)\n")
+    qtbot.addWidget(dlg)
+    block = dlg.text.document().firstBlock()
+    qtbot.waitUntil(lambda: bool(block.layout().formats()), timeout=3000)  # applied on the next event-loop pass
+    kinds = {f.format.foreground().color().name() for f in block.layout().formats()}
+    assert {"#808080", "#b35c00"} <= kinds                                 # the comment and the numbers
+    dlg._save_r(str(tmp_path / "a"))
+    assert (tmp_path / "a.R").read_text(encoding="utf-8") == script
+    dlg.mode.setCurrentIndex(1)
+    dlg._save_r(str(tmp_path / "b.R"))
+    assert (tmp_path / "b.R").read_text(encoding="utf-8") == "# simple\nmean(x)\n"
