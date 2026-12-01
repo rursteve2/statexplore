@@ -16,6 +16,8 @@ Branch `a3/ui` (worktree `E:\sx_a3_dev_ui`), base `7d4353e`. Commits, in order:
 | `6d7e184` | ALPHA3-AUD9 corrections (section "AUD9 corrections") |
 | `17a3148` | report (audited: ALPHA3-AUD11) |
 | `c66b1d9` | ALPHA3-AUD11 corrections (section "AUD11 corrections") |
+| `ddf099b` | report (audited: ALPHA3-AUD14, HOLD) |
+| `b30b1be`, `189187c`, `934d6b2`, `5cf0a58` | ALPHA3-AUD14 corrections (section "AUD14 corrections") |
 
 Note: `e212959` already passes `project=` to `CodeDialog`, which only accepts it from `3417037` on; and
 `f64a2eb` holds the approach registry that the B-05 text uses. The branch is consistent from `3417037` / `f64a2eb` on.
@@ -314,6 +316,41 @@ already correct: the M11 quasi band and the M18 guard. Green on `6d7e184`: 18 pa
   or without the not-missing filters gives the same row set; no test can tell them apart. The original-sample mode
   differs only in being recorded without the explicit filters. If a group with differing variables is ever
   registered, the mode becomes observable and needs its own test. M03 and M13 remain equivalent, as in the audit.
+
+## AUD14 corrections (ALPHA3-AUD14 of `ddf099b`, report `E:\sx_a3_work\audit14\ALPHA3_AUDIT14_REPORT.md`)
+
+All tests are in `tests/test_alpha3_audit14.py` (19).
+- **Red on `ddf099b`:** 12 failed, 7 passed (`E:\sx_a3_work\ui\red_aud14_on_ddf099b.txt`). The 7 that pass there are
+  mutant-killers for behaviour that was already correct: Z01, Z02, Z03, Z08, Z23 and the two Z26 tests.
+- **Green on the tip:** 19 passed.
+
+| Finding | Sev. | Correction | Test |
+|---|---|---|---|
+| AUD14-01 | P2 | **Participant grouping is part of the identity.** The compare-mixed identity is now rows + outcome values + design + participant grouping (the fit's `groups` fingerprint), between the source and its "as fitted" refit and between the members. A difference names "participant grouping", the row is relabelled "refitted on the current data / coding", and `same_rows_as_fits` is False. | `test_aud14_01`: participant 2 merged into participant 1 (real R, same rows / outcome / design) is flagged |
+| AUD14-02 | P2 | **The verifier checks every drawn value, or declares it; it never claims more.** Details below the table. | `test_aud14_02a..d`: x +0.5 at one point, x +1 everywhere, band no longer containing the fit, a reassigned participant, a changed row, a held-at value and a reversed factor order are all flagged; "x positions" / "held-at values" are claimed only when checked; the NOT-checked lines appear exactly where they apply |
+| AUD14-03 | P3 | **Spreadsheet neutralisation covers headers and the Plots CSV, and leaves plain numbers alone.** It now covers column headers (Tables… CSV / Copy, Copy tables) and the Plots-window CSV labels. Text that parses as a plain number (`-1`, `+2`, `-1.5e3`) is left alone. `=`, `@`, tab and CR are always prefixed; `+` / `-` only when the text is not a number. Numbers are never touched. The history / changes CSVs handle pandas string dtypes, so pandas 3 is covered. | `test_aud14_03_*` (Z18: negative numbers and numeric labels untouched; Z27: history CSV) |
+| AUD14-05 | P3 | **A ratio interval cannot have a negative bound or a non-positive ratio**, so such a table is never judged on the ratio scale. | `test_aud14_05` (judged path: the row is reported, never judged) |
+| AUD14-06 | P3 | **Cosmetic.** Gaussian rows of the mixed-vs-GEE side-by-side no longer print "ratio = not available". The plain style no longer says "no interval is available" next to an odds-ratio interval. mblogit rows name the reference category from the table note ("x [B vs A]"). Mixed results use the specification's confidence level ("90% interval"). Rows with only a ratio interval count as inferential. | `test_aud14_06` |
+| AUD14-04 | P3 | **Killing tests.** Z01 (coefficient-scale interval beside a ratio column), Z02 (every row brackets both), Z03 (a row brackets neither), Z05 (multinomial intercepts), Z08 (impossible plan refused before R), Z18, Z23 (orientation from group1 / group2 options) and Z27, plus Z26 (the Mixed page click path refuses before R). | the auditor's runner re-pointed at a pinned copy of the tip: **all 9 KILLED** (`E:\sx_a3_work\ui\mutants14_recheck.py`; Z18 / Z27 re-anchored on the changed lines) |
+
+**Cumulative run on `5cf0a58`: 730 passed, 6 skipped, 0 failed** (605 s; `E:\sx_a3_work\ui\logs\final5.txt`, junit
+`final5.xml`; the AUD11 file set plus `test_alpha3_audit14`). **ATA:** passed on `ddf099b` (integrator); re-run on the
+tip, because the mixed plot data gained `X_names_raw` and the cells plot data gained `factor_names`. No result tables
+changed.
+
+AUD14-02 details. The verifier now does the following, and the window states exactly the checks performed:
+- **(a) Time x positions.**
+  - Continuous time: x equals the design's `sx_time` column.
+  - Categorical time: each x sits at exactly one time level of its design row, read from R's own column names (`sx_time<level>`), and at that level's value for numeric labels. The mapping must be one-to-one.
+- **(b) glmer / GEE bands.** These cannot be recomputed, because the coefficient covariance is not stored with the result. The band must contain the fit, and the window declares "NOT checked: the interval band beyond containing the fit".
+- **(c) Grey observed trajectories.**
+  - Their rows are checked against the fit's row fingerprint (`sx_put_txt` SHA-256, re-derived in Python).
+  - Their participants are checked against the fit's grouping fingerprint.
+  - Their time values have no fingerprint and are declared "NOT checked".
+- **(d) Labels.**
+  - Held-at values are checked against the prediction's design rows, numeric (4 significant digits) or level.
+  - The factorial factor order (`factor_names`) is checked against the "all cells" table's column order.
+- **Scoping.** The "NOT checked: the fitted values" line is shown only when the observed-vs-fitted panel is drawn (Gaussian).
 
 ## AUD11 corrections (ALPHA3-AUD11 of `17a3148`, report `E:\sx_a3_work\audit11\ALPHA3_AUDIT11_REPORT.md`)
 
