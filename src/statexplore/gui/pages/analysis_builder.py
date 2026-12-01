@@ -87,9 +87,15 @@ class AnalysisBuilderPage(QWidget):
                 self.tree.addTopLevelItem(fam)
             it = QTreeWidgetItem([spec.label])
             it.setData(0, Qt.UserRole, spec.key)
+            it.setToolTip(0, spec.description)
             fam.addChild(it)
         self.tree.expandAll()
         self.tree.currentItemChanged.connect(self._select)
+        # B-09: search the analyses (labels, descriptions, families, common synonyms)
+        self.analysis_search = QLineEdit()
+        self.analysis_search.setPlaceholderText("Search analyses (e.g. rank, count, equivalence, robust)…")
+        self.analysis_search.setClearButtonEnabled(True)
+        self.analysis_search.textChanged.connect(self._filter_analyses)
 
         self.form_host = QWidget()
         self.form_layout = QVBoxLayout(self.form_host)
@@ -128,7 +134,12 @@ class AnalysisBuilderPage(QWidget):
         rl.addWidget(self.output, 1)
 
         split = QSplitter()
-        split.addWidget(self.tree)
+        nav = QWidget()
+        nl = QVBoxLayout(nav)
+        nl.setContentsMargins(0, 0, 0, 0)
+        nl.addWidget(self.analysis_search)
+        nl.addWidget(self.tree, 1)
+        split.addWidget(nav)
         split.addWidget(mid)
         split.addWidget(right)
         split.setSizes([230, 380, 760])
@@ -155,6 +166,28 @@ class AnalysisBuilderPage(QWidget):
         self.output.clear()
         self.current = None
         self.code_btn.setEnabled(False)
+
+    SYNONYMS = {
+        "nonparametric": "rank wilcoxon mann whitney kruskal friedman sign dunn kolmogorov",
+        "non-parametric": "rank wilcoxon mann whitney kruskal friedman sign dunn kolmogorov",
+        "count": "poisson negative binomial nb2 quasi", "rate": "poisson negative binomial nb2 quasi exposure",
+        "robust": "hc3 heteroskedasticity sandwich", "power": "research design", "proportion": "binomial mcnemar cochran",
+        "equivalence": "tost noninferiority margin", "ci": "bootstrap interval", "bootstrap": "percentile bca",
+    }
+
+    def _filter_analyses(self, text: str) -> None:
+        words = [w for w in text.lower().split() if w]
+        for i in range(self.tree.topLevelItemCount()):
+            fam = self.tree.topLevelItem(i)
+            any_shown = False
+            for j in range(fam.childCount()):
+                it = fam.child(j)
+                spec = BY_KEY[it.data(0, Qt.UserRole)]
+                hay = " ".join([spec.label, spec.description, spec.family, spec.key.replace("_", " ")]).lower()
+                show = all(w in hay or any(t in hay for t in self.SYNONYMS.get(w, "").split()) for w in words)
+                it.setHidden(not show)
+                any_shown |= show
+            fam.setHidden(not any_shown)
 
     def _select(self, item: QTreeWidgetItem | None) -> None:
         key = item.data(0, Qt.UserRole) if item else None

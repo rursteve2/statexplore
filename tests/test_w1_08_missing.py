@@ -112,3 +112,32 @@ def test_result_view_states_the_sample_flow(r_session, tmp_path):
     assert text.split("→")[-1].strip().startswith(f"{res.n_used} analysed")
     res.values["sample_flow"]["analysed_rows"] += 1          # a flow that does not describe n used is not shown
     assert sample_flow_text(res) == ""
+
+
+def test_analysis_search_filters_the_tree(qtbot):
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import Qt
+
+    from statexplore.gui.pages.analysis_builder import AnalysisBuilderPage
+    from statexplore.gui.state import AppState
+
+    page = AnalysisBuilderPage(AppState())
+    qtbot.addWidget(page)
+
+    def shown():
+        out = []
+        for i in range(page.tree.topLevelItemCount()):
+            fam = page.tree.topLevelItem(i)
+            out += [fam.child(j).data(0, Qt.UserRole) for j in range(fam.childCount())
+                    if not fam.isHidden() and not fam.child(j).isHidden()]
+        return set(out)
+
+    everything = shown()
+    page.analysis_search.setText("count")
+    assert {"glm_poisson", "glm_nb2", "glm_quasipoisson"} <= shown() and "t_welch" not in shown()
+    page.analysis_search.setText("mann whitney")
+    assert shown() == {"mann_whitney"}
+    page.analysis_search.setText("")
+    assert shown() == everything

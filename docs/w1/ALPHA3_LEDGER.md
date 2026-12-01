@@ -221,6 +221,13 @@ the new keys. Existing-code observations reported by the agent (not yet acted on
 constant variable (t_paired cannot run data with a constant column), GUI slot lists hide constant variables,
 `_rank_ordinal` ranks each ordinal variable on its own categories, 4-decimal spin boxes limit margin entry. Acted on: C04 paired t now accepts a constant first or second measurement (`constant_ok`; constant DIFFERENCES stay nonestimable) — `test_paired_with_a_constant_measurement_runs`.
 
+## 4i. W1.09 B-09 interface (partial)
+
+Analysis Builder: a search box above the analysis tree filters by label, description, family, key and a few synonyms
+("nonparametric" → rank tests, "count" / "rate" → count GLMs, "robust", "power", "equivalence" …), hiding empty
+families; tooltips show each analysis's description. The ATA GUI seam's tree navigation is unchanged. Test
+`test_analysis_search_filters_the_tree`. Not yet: favorites, recents, drafts, keyboard help, collapsible navigation.
+
 ## 5. Group status (W1)
 
 | Group | Status |
