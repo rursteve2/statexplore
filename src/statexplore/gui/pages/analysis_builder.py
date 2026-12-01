@@ -181,7 +181,8 @@ class AnalysisBuilderPage(QWidget):
         import re
 
         text = re.sub(r"\bt[\s-]?tests?\b", "ttest", text.lower())           # "t test" / "t-test" -> the t-tests
-        words = [w for w in re.findall(r"[a-z0-9²-]+", text) if len(w) > 1]
+        raw = re.findall(r"[a-z0-9²η-]+", text)
+        words = [w for w in raw if len(w) > 1] or raw       # one-letter words only count when they are all there is
         for i in range(self.tree.topLevelItemCount()):
             fam = self.tree.topLevelItem(i)
             any_shown = False

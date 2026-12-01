@@ -393,8 +393,10 @@ class MainWindow(QMainWindow):
             orig = e.get("original")
             proj.path = Path(orig) if isinstance(orig, str) and orig else None
             lv = e.get("loaded_version")
+            if not (isinstance(lv, int) and not isinstance(lv, bool) and lv > 0) and proj.path is not None:
+                lv = persistence.file_version(proj.path)   # AUD6-06: older sidecars lack it -- ask the original file
             # AUD4B-07: the original file's format decides whether its one-time migration backup is still due
-            if isinstance(lv, int) and not isinstance(lv, bool) and 0 < lv <= proj.loaded_version:
+            if isinstance(lv, int) and 0 < lv <= proj.loaded_version:
                 proj.loaded_version = lv
             self.state.set_project(proj)
             self._recovered_entry = e       # kept until this work is saved or autosaved again (AUD4B-12)

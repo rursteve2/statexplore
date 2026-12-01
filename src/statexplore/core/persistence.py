@@ -78,6 +78,20 @@ def validate_written(tmp: Path, expect: dict[str, int], fmt: str, version: int) 
         raise SaveValidationError(f"the written project has {counts}, expected {expect}; the original file is unchanged")
 
 
+def file_version(path: Path) -> int | None:
+    """The format version stored in a project file (None if it cannot be read)."""
+    try:
+        con = sqlite3.connect(ro_uri(path), uri=True)
+        try:
+            row = con.execute("SELECT value FROM meta WHERE key = 'version'").fetchone()
+        finally:
+            con.close()
+        v = json.loads(row[0]) if row else None
+        return v if isinstance(v, int) and not isinstance(v, bool) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def backup_dir(path: Path) -> Path:
     return path.parent / f"{path.stem}.backups"
 
@@ -169,7 +183,7 @@ def autosave(project: Any, original: Path | None, session: str) -> Path:
     from .. import __version__
 
     info = {"original": str(original) if original else None, "saved_at": _dt.datetime.now().isoformat(timespec="seconds"),
-            "statexplore": __version__, "results": len(project.results), "session": session,
+            "statexplore": __version__, "results": len(project.results), "session": session, "pid": os.getpid(),
             "loaded_version": int(getattr(project, "loaded_version", 0) or 0)}   # AUD4B-07: migration backup still due
     tmp = d / f"{key}.json.tmp"
     tmp.write_text(json.dumps(info, indent=1), encoding="utf-8")
@@ -197,9 +211,29 @@ def recoverable(exclude_session: str | None = None) -> list[dict[str, Any]]:
             meta = json.loads(info.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if isinstance(meta, dict) and f.is_file() and (exclude_session is None or meta.get("session") != exclude_session):
+        if isinstance(meta, dict) and f.is_file() and (exclude_session is None or meta.get("session") != exclude_session) \
+                and not (isinstance(meta.get("pid"), int) and meta["pid"] != os.getpid() and _pid_alive(meta["pid"])):
             out.append({**meta, "file": f, "info": info})   # AUD4B-11: a damaged sidecar is skipped, never fatal
     return sorted(out, key=lambda m: str(m.get("saved_at") or ""), reverse=True)
+
+
+def _pid_alive(pid: int) -> bool:
+    """Is that process still running? (another open StatExplore window: its copy is live, not left over; AUD5-08)"""
+    if os.name == "nt":
+        import ctypes
+
+        h = ctypes.windll.kernel32.OpenProcess(0x00100000, False, pid)   # SYNCHRONIZE
+        if not h:
+            return False
+        try:
+            return ctypes.windll.kernel32.WaitForSingleObject(h, 0) == 0x102   # WAIT_TIMEOUT: still running
+        finally:
+            ctypes.windll.kernel32.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
 
 
 def discard(entry: dict[str, Any]) -> None:

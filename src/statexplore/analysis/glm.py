@@ -122,9 +122,10 @@ def _glm(ctx: Ctx, key: str) -> str:
         "if (!isTRUE(sx_fit$converged)) sx_checks <- c(sx_checks, paste0(\"The model did not converge.\",",
         "  if (sx_illc) \" The design is ill-conditioned (e.g. a covariate far from 0 relative to its spread); centring it \" else \"\",",
         "  if (sx_illc) \"usually removes this warning.\" else \"\"))",
-        *(["if (isTRUE(sx_nb_limit)) sx_checks <- c(sx_checks, \"theta estimation reached its iteration limit: theta is \",",
-           "  \"weakly identified (the data are close to the Poisson limit); estimates are reported, interpret theta with \",",
-           "  \"caution.\")"] if family == "nb2" else []),
+        *(["if (isTRUE(sx_nb_limit)) sx_checks <- c(sx_checks, paste0(\"theta estimation reached its iteration limit, so \",",
+           "  \"theta (\", format(sx_fit$theta, digits = 3), \", SE \", format(sx_fit$SE.theta, digits = 3), \") is poorly \",",
+           "  \"identified\", if (sx_fit$theta > 100) \" (the data are close to the Poisson limit)\" else \"\", \"; the \",",
+           "  \"coefficient estimates are reported, interpret theta with caution.\"))"] if family == "nb2" else []),
         *(["if (sx_weak_theta) sx_checks <- c(sx_checks, paste0(\"theta is weakly identified (SE \",",
            "  format(sx_fit$SE.theta, digits = 3), \" > theta \", format(sx_fit$theta, digits = 3), \"): the data are close \",",
            "  \"to the Poisson limit; coefficient SEs condition on the estimated theta.\"))"] if family == "nb2" else []),
@@ -301,6 +302,11 @@ def infinite_estimates(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any
     if frame.empty:
         return 0
     y = pd.to_numeric(frame[y_name], errors="coerce").to_numpy(dtype=float)
+    expo = vars_.get("exposure", [])
+    e = pd.to_numeric(frame[expo[0]], errors="coerce").to_numpy(dtype=float) if expo else None
+    if (not np.all(np.isfinite(y)) or np.any(y < 0) or np.any(y != np.round(y))
+            or e is not None and (not np.all(np.isfinite(e)) or np.any(e <= 0))):
+        return 0       # invalid input: R's own validation refuses it with the designed message (AUD6-05)
     blocks = {}
     for v in preds:
         col = frame[v]
@@ -322,15 +328,47 @@ def infinite_estimates(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any
                 cols.append(prod)
     X = np.hstack(cols)
     zero = y == 0
+    # identical design rows give identical constraints: the LP runs on the distinct rows only (AUD6-02)
+    X = np.round(X, 12)
     if not zero.any() or zero.all():
         return 0
-    Xp, Xz = X[~zero], X[zero]
+    Xp, Xz = np.unique(X[~zero], axis=0), np.unique(X[zero], axis=0)
     # maximize sum(-Xz d) s.t. Xp d = 0, -1 <= Xz d <= 0
-    res = linprog(c=Xz.sum(axis=0), A_ub=np.vstack([Xz, -Xz]), b_ub=np.r_[np.zeros(len(Xz)), np.ones(len(Xz))],
-                  A_eq=Xp, b_eq=np.zeros(len(Xp)), bounds=[(None, None)] * X.shape[1], method="highs")
+    try:   # bounded time: an unsolved LP (time limit, memory) leaves the decision to R's own fit, as before (AUD6-02)
+        res = linprog(c=Xz.sum(axis=0), A_ub=np.vstack([Xz, -Xz]), b_ub=np.r_[np.zeros(len(Xz)), np.ones(len(Xz))],
+                      A_eq=Xp, b_eq=np.zeros(len(Xp)), bounds=[(None, None)] * X.shape[1], method="highs",
+                      options={"time_limit": 20.0})
+    except (MemoryError, ValueError):
+        return 0
     if res.status != 0 or -res.fun < 1e-7:
         return 0
-    return int(np.sum(Xz @ res.x < -1e-7))
+    return 1           # some zero counts are fitted by mu -> 0 (a count is not reported: the LP vertex need not show all, AUD6-04)
+
+
+_INF_CACHE: dict = {}
+
+
+def _cached_infinite(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any]) -> int:
+    """The GUI validates before handing the run to the worker, which validates again: the second call reuses the
+    first (same dataset object and content version, variables and interactions) (AUD6-02)."""
+    key = (id(ds), len(getattr(ds, "changes", []) or []), len(ds.filters), repr(sorted((k, tuple(v)) for k, v in vars_.items())),
+           opts.get("interactions", "none"))
+    if key not in _INF_CACHE:
+        if len(_INF_CACHE) > 64:
+            _INF_CACHE.clear()
+        _INF_CACHE[key] = infinite_estimates(ds, vars_, opts)
+    return _INF_CACHE[key]
+
+
+def _preflight(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any]) -> None:
+    """Count models: exact infinite-estimate check, in the worker (AUD6-02)."""
+    from .framework import AnalysisInputError
+
+    if vars_.get("dependent") and vars_.get("predictors") and _cached_infinite(ds, vars_, opts):
+        raise AnalysisInputError(
+            "Not estimable: the predictors separate some zero counts from the rest (e.g. a category or category "
+            "combination with only zero counts), so some coefficients are infinite (the fitted mean goes to 0). Merge "
+            "or remove the category, or simplify the model.")
 
 
 def _check(key: str):
@@ -343,13 +381,7 @@ def _check(key: str):
         if out and out[0] in vars_.get("predictors", []) or vars_.get("exposure") and vars_["exposure"][0] in (
                 vars_.get("predictors", []) + vars_.get("dependent", [])):
             raise AnalysisInputError("The outcome, predictors and exposure must be different variables.")
-        if key != "glm_gamma" and out and vars_.get("predictors"):
-            k = infinite_estimates(ds, vars_, opts)
-            if k:
-                raise AnalysisInputError(
-                    f"Not estimable: the predictors separate {k} zero count(s) from the rest (e.g. a category or "
-                    "category combination with only zero counts), so some coefficients are infinite (the fitted mean "
-                    "goes to 0). Merge or remove the category, or simplify the model.")
+
     return check
 
 
@@ -368,7 +400,7 @@ def specs() -> list[AnalysisSpec]:
                 "gamma": "Positive continuous outcome, Var = phi * mean^2; mean ratios."}[family]
         out.append(AnalysisSpec(key, "Regression", label, desc, slots, [INTERACTIONS, CONF],
                                 ["MASS"] if family == "nb2" else [], (lambda k: lambda c: _glm(c, k))(key),
-                                check=_check(key),
+                                check=_check(key), preflight=None if family == "gamma" else _preflight,
                                 missing_data="Complete cases of outcome and predictors; a missing exposure on an otherwise "
                                              "complete row is refused (filter explicitly)."))
     return out

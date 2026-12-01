@@ -20,7 +20,7 @@ All three have permanent regression tests (`tests/test_alpha3_d12_d14.py`, `test
 
 Adapter 0.3.3 / ATA-CONTRACT-1.3 is on the branch unchanged. Candidate-source pilot on the Alpha.3 source (A1
 statistical + A3 Qt pages, real R): all 8 cases CONTRACT_PASS + GUI_PASS, ATA-R01 REFUSAL_PASS. One regression the
-pilot caught (a new table broke ATA-003's frozen inventory) was corrected before it was counted. Re-run on `f8ea89d` (after all audit corrections so far): 8 / 8 CONTRACT_PASS + GUI_PASS, ATA-R01 REFUSAL_PASS.
+pilot caught (a new table broke ATA-003's frozen inventory) was corrected before it was counted. Re-run on `aec482a` (after all audit corrections): 8 / 8 CONTRACT_PASS + GUI_PASS, ATA-R01 REFUSAL_PASS.
 
 ## 3. W1 group status
 
@@ -46,11 +46,12 @@ pilot caught (a new table broke ATA-003's frozen inventory) was corrected before
 | ALPHA3-AUD3 | W1.03 | GO / GO-with-fixes (2 P2, 6 P3) → corrected |
 | ALPHA3-AUD4A | corrective re-audit of AUD2 / AUD3 | GO-with-fixes: 16 / 20 closed; new 3 P2 (zero-cell false refusal, NB2 boundary at large means, ordinal grouping variable) + 7 P3 → corrected |
 | ALPHA3-AUD4B | first audit of W1.07, W1.09, W1.02 enhancements, B-04 / B-06 / B-09 | design / W1.02 / B items GO-with-fixes; **persistence NO-GO** (4 P2: unencoded paths, migration backup after recovery, cross-session recovery keys, pruning on failed saves) → corrected with 8 further P2 / P3 items |
-| ALPHA3-AUD5 | corrective re-audit of AUD4A / AUD4B | see the ledger |
+| ALPHA3-AUD5 | corrective re-audit of AUD4A / AUD4B | GO-with-fixes (persistence NO-GO → GO-with-fixes; 26 / 33 closed); 2 P2 (infinite estimates beyond zero sums, partial backup copies) + 6 P3 → corrected |
+| ALPHA3-AUD6 | corrective re-audit of AUD5 | see section 7 |
 
 ## 5. Build
 
-A development portable + Setup built from a pinned clean checkout (`a3ad698`) passes `StatExplore.exe --selftest
+A development portable + Setup built from a pinned clean checkout (`aec482a`) passes `StatExplore.exe --selftest
 --full`, including the new analyses and the Research Design engine. It is not a candidate and was not published.
 
 ## 6. Owner decisions / notes

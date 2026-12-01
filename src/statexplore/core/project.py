@@ -110,8 +110,13 @@ class Project:
             import shutil
 
             backup = path.with_name(f"{path.stem}.v{self.loaded_version}-backup{path.suffix}")
-            if not backup.exists():
-                shutil.copy2(path, backup)
+            if not backup.exists():   # AUD6-01: written under a temporary name and renamed only when complete
+                part = backup.with_name(f".{backup.name}.partial")
+                try:
+                    shutil.copy2(path, part)
+                    os.replace(part, backup)
+                finally:
+                    part.unlink(missing_ok=True)
             self.backup_path = backup
         fd, tmp = tempfile.mkstemp(suffix=".sxp.tmp", dir=path.parent)
         os.close(fd)

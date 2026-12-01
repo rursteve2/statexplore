@@ -74,6 +74,8 @@ class AnalysisSpec:
     # W1.03: slots whose variable may be constant in the analysed rows (a paired column, an all-success binary outcome);
     # the builder handles the degenerate case itself with an explicit status. Every other slot keeps the refusal.
     constant_ok: tuple[str, ...] = ()
+    # Optional expensive check run by run_analysis only (the worker), never by the GUI's pre-run validation (AUD6-02)
+    preflight: Callable[[Dataset, dict[str, list[str]], dict[str, Any]], None] | None = None
 
 
 @dataclass
@@ -280,6 +282,8 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
     if why:
         raise AnalysisInputError(why)
     clean = validate(spec, ds, vars_, opts or {})
+    if spec.preflight is not None:
+        spec.preflight(ds, vars_, clean)
     clean.update(internal or {})
     plot_paths = [session.new_plot_path() for _ in range(spec.n_plots)]
     ctx = Ctx(ds=ds, vars={k: list(v) for k, v in vars_.items()}, opts=clean,

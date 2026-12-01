@@ -335,6 +335,36 @@ closed under real fault injection incl. UNC and two-session GUI runs); 26 of 33 
 
 Red on f8ea89d: all 7 AUD5 tests fail; green: affected suites 150 + 224 + 130 passed (`E:\sx_a3_work\logs\red_aud5_on_f8ea89d.txt`).
 
+## 4n. Verification on aec482a
+
+Accepted adapter candidate-source pilot: 8 / 8 CONTRACT_PASS + GUI_PASS, ATA-R01 REFUSAL_PASS
+(`E:\sx_a3_work\logs\cand_aec482a.txt`). Development build from a pinned clean checkout (`_build.json` commit
+aec482a…, clean = true; `E:\sx_a3_build2\dist`): `StatExplore.exe --selftest --full` OK
+(`E:\sx_a3_work\logs\selftest_frozen_aec482a_report.txt`). Cumulative full regression and the corrective re-audit
+ALPHA3-AUD6: see section 6 / the checkpoint report.
+
+## 4o. Independent audit ALPHA3-AUD6 (aec482a) and corrections
+
+[ALPHA3_AUDIT6_REPORT.md](ALPHA3_AUDIT6_REPORT.md): GO-with-fixes; 13 of 14 closed, AUD5-08 partial. The exact LP check
+(AUD5-01) agreed with three independent existence oracles on 960 random designs (0 false refusals, 0 false
+acceptances); two-proportion minimal n matched an exhaustive oracle on 4 020 specifications; the other designs were
+monotone on 450 adversarial specifications.
+
+| Finding | Sev. | Correction |
+|---|---|---|
+| AUD6-01 | P2 | The one-time migration backup is written under a hidden temporary name and renamed only when complete (pre-existing; same class as AUD5-04). |
+| AUD6-02 | P3 | The LP runs only in `run_analysis` (worker) via the new `AnalysisSpec.preflight`, not in the GUI's pre-run validation; distinct design rows only; HiGHS time limit 20 s (unsolved → R's own fit decides, as before); repeated validation reuses the result. |
+| AUD6-03 | P3 | The theta iteration-limit message is one line and mentions the Poisson limit only for large theta. |
+| AUD6-04 | P3 | The refusal no longer states a count (an LP vertex need not show every separated row). |
+| AUD6-05 | P3 | The LP is skipped for invalid counts / exposures, so R's designed "Invalid outcome / exposure" message appears. |
+| AUD6-06 | P3 | A sidecar without a usable `loaded_version` takes the version from the original file, so the migration backup is still made. |
+| AUD6-07 | P3 | One-letter queries ("η²", "F") keep their words when nothing longer is typed. |
+| AUD5-08 remainder | P3 | Recovery copies of a still-running StatExplore process (pid in the sidecar) are not offered. |
+| AUD6-08 | P3 | Tests for the surviving mutants: two-way vs full with one empty 3-way cell, quasi-Poisson check, worker-only LP, the messages above. |
+
+Red on aec482a: 5 failed, 1 passed (the two-way mutant guard, already right there) — `E:\sx_a3_work\logs\red_aud6_on_aec482a.txt`.
+Green: affected suites 98 + 224 + 165 passed.
+
 ## 5. Group status (W1)
 
 | Group | Status |

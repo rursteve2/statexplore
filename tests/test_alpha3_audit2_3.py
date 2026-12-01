@@ -563,3 +563,108 @@ def test_aud5_06_spearman_label_at_1290_and_1291(r_session, tmp_path):
         df = pd.DataFrame({"x": x, "y": 0.05 * x + rng.normal(size=n)})
         res = run(r_session, _num(tmp_path, df, f"s{n}.csv"), "cor_pair", {"x": ["x"], "y": ["y"]}, {"method": "spearman"})
         assert tab(res, "Spearman correlation")[0]["p_method"].startswith(want), n
+
+
+# ============================================================================================ ALPHA3-AUD6
+
+def test_aud6_01_migration_backup_is_atomic(tmp_path, monkeypatch):
+    import shutil as _sh
+
+    from statexplore.core.project import Project
+
+    f = tmp_path / "old.sxp"
+    _sh.copy2(Path(__file__).parent / "fixtures" / "v1_0_project.sxp", f)
+    original = f.read_bytes()
+    p = Project.open(f)
+    real = _sh.copy2
+
+    def partial(src, dst, *a, **k):
+        Path(dst).write_bytes(b"x" * 100)
+        raise OSError("disk full")
+
+    monkeypatch.setattr(_sh, "copy2", partial)
+    with pytest.raises(OSError):
+        p.save(f)
+    assert not (tmp_path / "old.v1-backup.sxp").exists() and f.read_bytes() == original   # nothing half-written
+    monkeypatch.setattr(_sh, "copy2", real)
+    p.save(f)
+    assert (tmp_path / "old.v1-backup.sxp").read_bytes() == original
+
+
+def test_aud6_02_05_lp_runs_in_the_worker_and_after_input_validation(r_session, tmp_path):
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.analysis.framework import validate
+
+    g = np.repeat(["a", "b"], 10)
+    ds = load(tmp_path, pd.DataFrame({"y": np.where(g == "b", 0.0, 3.0), "g": g}), {"y": CONT})
+    validate(BY_KEY["glm_poisson"], ds, {"dependent": ["y"], "predictors": ["g"]}, {})   # GUI pre-run check: no LP
+    with pytest.raises(AnalysisInputError, match="separate"):
+        run(r_session, ds, "glm_poisson", {"dependent": ["y"], "predictors": ["g"]})
+    with pytest.raises(AnalysisInputError, match="separate"):                         # quasi-Poisson is checked too
+        run(r_session, ds, "glm_quasipoisson", {"dependent": ["y"], "predictors": ["g"]})
+    bad = load(tmp_path, pd.DataFrame({"y": np.where(g == "b", 0.0, -1.0), "g": g}), {"y": CONT}, "b.csv")
+    res = run(r_session, bad, "glm_poisson", {"dependent": ["y"], "predictors": ["g"]})
+    assert res.status is Status.FAILED and "Invalid outcome" in errors(res)            # the designed message, not the LP's
+
+
+def test_aud6_mutant_two_way_model_with_one_empty_three_way_cell_is_fitted(r_session, tmp_path):
+    rng = np.random.default_rng(601)
+    n = 400
+    a, b, c = (rng.choice(["0", "1"], n) for _ in range(3))
+    y = rng.poisson(3, n).astype(float)
+    y[(a == "1") & (b == "1") & (c == "1")] = 0                 # only a 3-way cell is empty: finite under two-way
+    ds = load(tmp_path, pd.DataFrame({"y": y, "A": a, "B": b, "C": c}), {"y": CONT})
+    res = run(r_session, ds, "glm_poisson", {"dependent": ["y"], "predictors": ["A", "B", "C"]}, {"interactions": "two_way"})
+    assert res.status in (Status.OK, Status.WARNING), res.messages
+
+
+def test_aud6_03_theta_limit_message_is_one_line():
+    from statexplore.analysis import glm
+
+    src = Path(glm.__file__).read_text(encoding="utf-8")
+    block = src[src.index("if (isTRUE(sx_nb_limit))"):]
+    block = block[:block.index('if family == "nb2" else []')]
+    assert "paste0(" in block.split("\n")[0]                       # one check element, not three
+
+
+def test_aud6_06_old_sidecar_without_version_still_gets_migration_backup(tmp_path, monkeypatch, qtbot):
+    import json
+    import shutil as _sh
+
+    from PySide6.QtWidgets import QMessageBox
+
+    from statexplore.core import persistence
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import MainWindow
+
+    monkeypatch.setenv("STATEXPLORE_RECOVERY_DIR", str(tmp_path / "rec"))
+    f = tmp_path / "old.sxp"
+    _sh.copy2(Path(__file__).parent / "fixtures" / "v1_0_project.sxp", f)
+    original = f.read_bytes()
+    persistence.autosave(Project.open(f), f, "crashed")
+    (info,) = (tmp_path / "rec").glob("*.json")
+    meta = json.loads(info.read_text(encoding="utf-8"))
+    meta.pop("loaded_version")                                      # a sidecar written before f8ea89d
+    info.write_text(json.dumps(meta), encoding="utf-8")
+    w = MainWindow()
+    qtbot.addWidget(w)
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
+    w.recover_dialog()
+    assert w._save_to(f) and (tmp_path / "old.v1-backup.sxp").read_bytes() == original
+    w.state.dirty = False
+    w.close()
+
+
+def test_aud6_07_one_letter_queries_keep_their_words(qtbot):
+    from PySide6.QtCore import Qt
+
+    from statexplore.gui.pages.analysis_builder import AnalysisBuilderPage
+    from statexplore.gui.state import AppState
+
+    page = AnalysisBuilderPage(AppState())
+    qtbot.addWidget(page)
+    total = sum(page.tree.topLevelItem(i).childCount() for i in range(page.tree.topLevelItemCount()))
+    page.analysis_search.setText("η²")
+    shown = sum(1 for i in range(page.tree.topLevelItemCount()) for j in range(page.tree.topLevelItem(i).childCount())
+                if not page.tree.topLevelItem(i).isHidden() and not page.tree.topLevelItem(i).child(j).isHidden())
+    assert shown < total

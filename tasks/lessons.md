@@ -273,3 +273,14 @@
   passed. Before changing an inherited analysis, grep the contract for its case (all policies, not just the first
   few lines), prefer adding COLUMNS to existing tables, and run the candidate-source pilot (`candg.bat`) on a pinned
   commit before calling the change done.
+
+## Regenerate the full-suite file list for every pinned run (Alpha.3)
+- `full2.bat` was generated from the test files present at 3d0b065 and reused for later commits: the cumulative run on
+  aec482a silently omitted `tests/test_alpha3_audit2_3.py` (43 tests), found only by checking the junit test count. Build
+  the group list from the PINNED tree's `tests/test_*.py` immediately before each run and assert that no file is
+  missing; check the junit totals afterwards.
+
+## Audit corrections introduce new defects; budget a re-audit per round (Alpha.3, AUD1..AUD6)
+- Several corrections created new P2s (zero-sum check → false acceptance; theta threshold → false refusal; R strings
+  split across Python list items → R syntax errors twice). Generate each changed R builder script and parse it in R
+  (`parse(file=)`) before running tests, and treat every correction as new code that needs its own red test and re-audit.
