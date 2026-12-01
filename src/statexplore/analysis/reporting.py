@@ -43,16 +43,17 @@ CARD_OF = {
 LABEL_COLS = ("term", "comparison", "contrast", "effect", "measure", "parameter", "group", "interval", "check", "test",
               "criterion", "step", "variable", "level", "outcome", "method", "model", "pair")
 EST_COLS = ("estimate", "difference", "mean_difference", "mean", "B", "log_odds", "r", "rho", "tau", "proportion",
-            "median_difference", "pseudo_median", "statistic_estimate")
+            "median_difference", "pseudo_median", "statistic_estimate", "emmean")
 RATIO_COLS = ("odds_ratio", "rate_ratio", "count_ratio", "mean_ratio", "IRR", "RRR", "risk_ratio", "ratio")
 RATIO_LOW_COLS = ("ratio_ci_low", "or_ci_low", "rr_ci_low", "rrr_ci_low")
 RATIO_HIGH_COLS = ("ratio_ci_high", "or_ci_high", "rr_ci_high", "rrr_ci_high")
-STAT_COLS = ("t", "F", "z", "chi2", "chisq", "X2", "W", "U", "V", "Q", "D", "H", "Wald", "statistic")
+STAT_COLS = ("t", "F", "z", "chi2", "chisq", "X2", "W", "U", "V", "Q", "D", "H", "Wald", "statistic", "chi_square",
+             "LR_chi2", "Wald_chi2", "t.ratio")
 DF_COLS = ("df", "df1", "df2", "df_num", "df_den", "df_effect", "df_error")
 P_COLS = ("p", "p.value", "p_value")
 P_ADJ_COLS = ("p_adj", "p_adjusted", "p_holm", "p_bh")
-LOW_COLS = ("ci_low", "lower", "conf.low", "CI_low", "ci_lower")
-HIGH_COLS = ("ci_high", "upper", "conf.high", "CI_high", "ci_upper")
+LOW_COLS = ("ci_low", "lower", "conf.low", "CI_low", "ci_lower", "lower.CL")
+HIGH_COLS = ("ci_high", "upper", "conf.high", "CI_high", "ci_upper", "upper.CL")
 
 
 # ---- formatting: the SAME rules as the result display (gui.result_view.fmt_cell / gui.models.fmt_p) ---------------------
@@ -421,6 +422,95 @@ def _limitations(fx: Facts) -> str:
     return " ".join(out)
 
 
+# ---- key facts: result-specific lines read from THIS result's tables (B-05) -----------------------------------------------
+EFFECT_COLS = ("eta2", "partial_eta2", "generalized_eta2", "omega2", "epsilon_squared", "kendalls_W", "cramers_v",
+               "R2", "adj_R2", "Tjur_R2", "McFadden_R2", "R2_marginal", "R2_conditional", "delta_R2")
+FIT_COLS = ("logLik", "log_likelihood", "AIC", "BIC", "deviance", "residual_deviance", "sigma", "pearson_over_df",
+            "inference_dispersion", "QIC", "scale", "theta")
+SAMPLE_COLS = ("observations", "participants", "events", "non_events", "n1", "n2", "n_pairs")
+SETTING_COLS = ("method", "p_method", "ci_method", "test_method", "ties", "draws_requested", "draws_successful",
+                "draws_failed", "seed", "unit", "lower_margin", "upper_margin", "margin", "alpha", "ci_level",
+                "p_lower", "p_upper", "p_tost", "decision", "equivalent", "converged", "separation", "family", "link", "optimizer", "diagnostics")
+CODING_WORDS = ("minus", "modelled event", "event =", "reference", "oriented", " vs ", "difference =",
+                "population-average", "subject-specific", "rows:", "group order", "relative to")
+
+
+def _sentences(text: str) -> list[str]:
+    return [x.strip().rstrip(".") + "." for x in re.split(r"(?<=\.)\s+", text or "") if x.strip()]
+
+
+def key_facts(fx: "Facts") -> list[str]:
+    """Short factual lines from the result's own tables: coding / direction (quoted from the table notes), sample and
+    group sizes, the main test, effect sizes, fit criteria, multiplicity and recorded settings. A line exists only when
+    the result holds the values; nothing is padded or inferred."""
+    r = fx.result
+    out: list[str] = []
+    seen: set[str] = set()
+
+    def add(line: str) -> None:
+        if line and line not in seen:
+            seen.add(line)
+            out.append(line)
+
+    for t in r.tables:                                   # 1. coding and direction, verbatim from the notes
+        for sen in _sentences(t.notes):
+            if any(w in sen.lower() for w in CODING_WORDS) and len(sen) < 220:
+                add(f"Coding / direction ({t.name}): {sen}")
+    for t in r.tables:                                   # 2. sample and group sizes
+        c = t.columns
+        if "n" in c and any(k in c for k in ("group", "level")) and len(t.rows) <= 12:
+            k = "group" if "group" in c else "level"
+            add(f"Group sizes ({t.name}): " + ", ".join(f"{row[c.index(k)]} n = {fmt_number(row[c.index('n')])}"
+                                                       for row in t.rows))
+        if len(t.rows) == 1:
+            row = dict(zip(c, t.rows[0]))
+            vals = [f"{k} = {fmt_number(row[k])}" for k in SAMPLE_COLS if k in row and row[k] is not None]
+            if vals:
+                add(f"Sample ({t.name}): " + ", ".join(vals))
+    main = next((f for f in fx.rows if f.statistic is not None and f.p is not None and not is_diagnostic(f.table)
+                 and f.label != "(Intercept)" and "context only" not in f.table), None)
+    if main is not None:                                 # 3. the first test of the result (not the intercept)
+        est = f"; {main.estimate[0]} = {fmt_number(main.estimate[1])}" if main.estimate else ""
+        ci = f", {_ci_text(main, fx.conf)}" if main.ci else ""
+        rat = f"; {main.ratio[0]} = {fmt_number(main.ratio[1])}" if main.ratio else ""
+        if rat and main.ratio_ci is not None:
+            rat += ", " + _ci_text(Fact(main.table, main.label, ci=main.ratio_ci), fx.conf)
+        add(f"First test ({main.table}{'' if main.label == main.table else ': ' + main.label}): "
+            f"{_stat_text(main)}, {fmt_p_text(main.p, main.log10_p)}{est}{ci}{rat}")
+    for t in r.tables:                                   # 4. effect sizes (named columns or measure / estimate rows)
+        c = t.columns
+        for row in t.rows[:6]:
+            d = dict(zip(c, row))
+            lab = next((str(d[k]) for k in ("effect", "term", "measure") if d.get(k) is not None), "")
+            vals = [f"{k} = {fmt_number(d[k])}" for k in EFFECT_COLS if k in d and _num(d[k]) is not None]
+            if vals:
+                add(f"Effect size ({t.name}{': ' + lab if lab and 'measure' not in c else ''}): " + ", ".join(vals))
+        if "measure" in c and "estimate" in c and (t.name.lower().startswith(("effect size", "association"))):
+            for row in t.rows:
+                d = dict(zip(c, row))
+                ci = (f" [{fmt_number(d.get('ci_low'))}, {fmt_number(d.get('ci_high'))}]"
+                      if _num(d.get("ci_low")) is not None and _num(d.get("ci_high")) is not None else "")
+                add(f"Effect size: {d['measure']} = {fmt_number(d['estimate'])}{ci}")
+    for t in r.tables:                                   # 5. fit criteria
+        if t.name.startswith("Model fit") and len(t.rows) == 1:
+            d = dict(zip(t.columns, t.rows[0]))
+            vals = [f"{k} = {fmt_number(d[k])}" for k in FIT_COLS if k in d and d[k] is not None]
+            if vals:
+                add("Model fit: " + ", ".join(vals))
+    for t in r.tables:                                   # 6. multiplicity
+        if any(c in t.columns for c in P_ADJ_COLS + ("p.value",)) and len(t.rows) > 1:
+            adj = [x for x in _sentences(t.notes) if "adjust" in x.lower()]
+            add(f"Multiple comparisons ({t.name}): {len(t.rows)} comparisons" + (f"; {adj[0]}" if adj else ""))
+    for t in r.tables:                                   # 7. recorded settings and decisions
+        if len(t.rows) == 1 or t.name.lower().startswith(("bootstrap settings",)):
+            d = dict(zip(t.columns, t.rows[0])) if t.rows else {}
+            vals = [f"{k} = {fmt_number(d[k]) if isinstance(d[k], (int, float)) else d[k]}" for k in SETTING_COLS
+                    if k in d and d[k] not in (None, "")]
+            if vals:
+                add(f"Recorded settings ({t.name}): " + ", ".join(vals))
+    return out
+
+
 # static teaching text: library section 1 (rendering contract) -------------------------------------------------------------
 UNCERTAINTY = ("A confidence interval is a method-based range of values compatible with the data under the specified "
                "model, not a probability that the fixed parameter lies inside the computed interval. The p-value "
@@ -499,6 +589,9 @@ def render(result: AnalysisResult, level: str = "intermediate", style: str = "ap
         return Report(level, style, {"Methods": f"Requested: {result.title} with {_join_roles(fx) or 'no variables'}.",
                                      "Results": msg, "Interpretation": msg, "Limitations": f"Reason: {why}"}, fx)
     sections = _teaching(fx, level)
+    facts = key_facts(fx)
+    if facts:
+        sections["Key facts (from this result)"] = "\n".join(f"- {x}" for x in facts)
     sections["Methods"] = _methods(fx, style)
     sections["Results"] = _results(fx, style, 3 if level == "beginner" else None)
     sections["Interpretation"] = _interpretation(fx)
