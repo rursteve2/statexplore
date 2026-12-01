@@ -306,8 +306,11 @@ class PlotsDialog(QDialog):
         self.canvas = PlotCanvas()
         lay.addWidget(self.canvas, 1)
         notes = std.unavailable(result) + [f"CHECK FAILED: {b}" for b in self.problems]
-        checked = ("Checked against this result: " + "; ".join(self.checks) + "." if self.checks else
-                   "No check against the result's tables was possible for this plot data.")
+        done = [c for c in self.checks if not c.startswith("NOT checked")]
+        missing = [c for c in self.checks if c.startswith("NOT checked")]
+        checked = ("Checked against this result: " + "; ".join(done) + "." if done else
+                   "No check against the result's tables was possible for this plot data.") + (
+            " " + " ".join(m + "." for m in missing) if missing else "")
         self.note = QLabel("\n".join(notes + ([] if self.problems else [checked]))
                            + ("" if notes else "\nDrawn from the plot data stored with this fit (no refit)."))
         self.note.setObjectName("hint")

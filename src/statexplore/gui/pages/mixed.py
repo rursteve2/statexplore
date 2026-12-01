@@ -814,7 +814,7 @@ class MixedPage(QWidget):
             return
         try:
             base = cm.spec_of(res)
-            labels = [lb for lb, _s, _k in cm.approaches(base)]
+            labels = [lb for lb, _s, _k in cm.check_plan(self.state.dataset, base)]   # refused before R (AUD11-02)
         except cm.CompareMixedError as e:
             QMessageBox.information(self, "Compare approaches", str(e))
             return
@@ -856,6 +856,8 @@ class MixedPage(QWidget):
             else:
                 try:
                     why = cm.refusal(cm.spec_of(res))
+                    if not why and self.state.dataset is not None:
+                        cm.check_plan(self.state.dataset, cm.spec_of(res))
                 except cm.CompareMixedError as e:
                     why = str(e)
         elif res is not None:

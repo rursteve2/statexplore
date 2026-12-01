@@ -80,8 +80,14 @@ class ResultActions(QWidget):
 
 
 def _cell(v) -> str:
+    """Exported / copied text of a stored cell: full precision; a text cell starting with = + - @ gets a leading
+    apostrophe (AUD11-05, spreadsheet safety; the stored value is unchanged)."""
+    from ...export.safe_text import neutralize
+
     if v is None:
         return ""
+    if isinstance(v, str):
+        return neutralize(v)
     if isinstance(v, float):
         return "" if v != v else repr(v)          # full precision, round-trips exactly; missing stays empty
     return str(v)
@@ -102,7 +108,7 @@ def table_csv(t: Table) -> str:
     w = csv.writer(buf, lineterminator="\n")
     w.writerow(list(table_frame(t).columns))
     for i, row in enumerate(t.rows):           # the stored cells themselves (no pandas dtype coercion)
-        w.writerow(([t.row_names[i] if i < len(t.row_names) else ""] if t.row_names else []) + [_cell(v) for v in row])
+        w.writerow(([_cell(t.row_names[i]) if i < len(t.row_names) else ""] if t.row_names else []) + [_cell(v) for v in row])
     return buf.getvalue()
 
 

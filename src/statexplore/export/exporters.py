@@ -552,6 +552,9 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
                 xw, sheet_name=sheet(f"{r.id} code"), index=False)
         for name, df in (extra_sheets or {}).items():
             df.to_excel(xw, sheet_name=sheet(name), index=False)
+        from .safe_text import as_text_cells
+
+        as_text_cells(xw.book)          # AUD11-05: a stored label starting with '=' stays text, never a formula
 
 
 # ---- Word -------------------------------------------------------------------------------
@@ -741,6 +744,10 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
                 written.append(rel)
         if not runnable:
             tx.bundle_kind = "results-only"
+    if formats & {"xlsx"} or include_history:
+        from .safe_text import NOTE as _SAFE
+
+        tx.notes.append(_SAFE)       # AUD11-05: stated in the export manifest
     if formats & {"R", "py", "xlsx"}:   # result / code exports only, not report-only (W1-AUD-15)
         written += _typed_into(tx, project, results)
     for r in results:
@@ -753,8 +760,12 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
         hist = pd.DataFrame([{"id": r.id, "run": r.created_at, "kind": r.kind, "title": r.title,
                               "status": r.status.value, "n_used": r.n_used, "engine": r.engine.version,
                               "messages": " | ".join(r.messages)} for r in project.results])
+        from .safe_text import NOTE, neutralize
+
+        hist = hist.apply(lambda col: col.map(neutralize) if col.dtype == object else col)
         hist.to_csv(tx.path("analysis_history.csv", "metadata"), index=False)
         changes = pd.DataFrame([c.to_dict() for c in project.dataset.changes])
+        changes = changes.apply(lambda col: col.map(neutralize) if col.dtype == object else col)
         changes.to_csv(tx.path("variable_changes.csv", "metadata"), index=False)
         written += ["analysis_history.csv", "variable_changes.csv"]
     return list(dict.fromkeys(written))

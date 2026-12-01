@@ -134,7 +134,7 @@ def test_aud9_02_reversed_source_keeps_its_orientation(r_session, groups3):
     assert all(r.status in (Status.OK, Status.WARNING) for r in fits) and all(r.n_used == len(d2) for r in fits)
     roster = pd.DataFrame(cmp.tables[0].rows, columns=cmp.tables[0].columns)
     assert roster.loc[roster.analysis == "mann_whitney", "orientation"].iloc[0].startswith("b vs a")
-    assert roster.loc[roster.analysis == "t_welch", "orientation"].iloc[0] == "a minus b"
+    assert roster.loc[roster.analysis == "t_welch", "orientation"].iloc[0].startswith("a vs b")
     assert any("oriented differently" in m for m in cmp.messages)        # stated, never mixed silently
 
 

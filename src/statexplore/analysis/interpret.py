@@ -90,13 +90,16 @@ def brief(result: AnalysisResult, alpha: float = 0.05) -> str:
 
 def tables_tsv(result: AnalysisResult) -> str:
     """All result tables as tab-separated text (pastes into Word or Excel as tables)."""
+    from ..export.safe_text import neutralize
+
     out = []
     for t in result.tables:
         out.append(t.name)
         head = ([""] if t.row_names else []) + list(t.columns)
         out.append("\t".join(head))
         for i, r in enumerate(t.rows):
-            cells = ([t.row_names[i]] if t.row_names else []) + ["" if v is None else str(v) for v in r]
+            cells = [neutralize(c) for c in ([t.row_names[i]] if t.row_names else [])] + [
+                "" if v is None else str(neutralize(v)) for v in r]   # AUD11-05: copied text cannot run as a formula
             out.append("\t".join(cells))
         if t.notes:
             out.append(t.notes)

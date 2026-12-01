@@ -1365,7 +1365,7 @@ def _internal_names(ds: Dataset, s: MixedSpec) -> dict[str, str]:
 
 
 def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, dict[str, bytes]]:
-    from .framework import _alias_map, _as_list, _parse_table
+    from .framework import _alias_map, _as_list, _parse_table, _rename
     from .measurement import record
 
     from .longitudinal_preflight import preflight
@@ -1437,7 +1437,19 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
     if raw.get("plot_data") is not None:
         from .plots import bind
 
-        result.values["plot_data"] = bind(parse_plot(raw["plot_data"], "mixed_model"), result)
+        pdat = parse_plot(raw["plot_data"], "mixed_model")
+
+        def _rn(text: str) -> str:            # the same names as the result tables (AUD11-04 / AUD11-08)
+            text = _rename(str(text), names)
+            for k2, v2 in extra.items():
+                text = text.replace(k2, v2)
+            return text
+        tr = pdat.get("traj") if isinstance(pdat.get("traj"), dict) else {}
+        if isinstance(tr.get("X_names"), list):
+            tr["X_names"] = [_rn(x) for x in tr["X_names"]]
+        if isinstance(pdat.get("held_names"), list):
+            pdat["held_names"] = [_rn(x) for x in pdat["held_names"]]
+        result.values["plot_data"] = bind(pdat, result)
     checks = [str(c) for c in _as_list(raw.get("checks"))]
     # an R warning that a check already reports (e.g. lme4 convergence) is shown once
     result.messages = [m for m in result.messages if not any(m.removeprefix("R warning: ") in c for c in checks)]

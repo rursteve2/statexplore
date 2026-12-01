@@ -96,22 +96,22 @@ def _source_pair(source: AnalysisResult, view: Dataset, roles: dict[str, list[st
     return by_label[labels[0]], by_label[labels[1]]
 
 
-def _orientation(res: AnalysisResult) -> str:
-    """The direction a fit actually used, read from its own tables (notes, then its group table)."""
-    import re
-
-    for t in res.tables:
-        m = re.search(r"Difference = (.+?) minus (.+?)(?:;|\.(?:\s|$)|$)", t.notes or "")
-        if m:
-            return f"{m.group(1)} minus {m.group(2)}"
-        m = re.search(r"^[^:]+: (.+?) vs (.+?)\.", t.notes or "")
-        if m:
-            return f"{m.group(1)} vs {m.group(2)}"
+def _orientation_pair(res: AnalysisResult) -> tuple[str, str] | None:
+    """The direction a fit used, from STRUCTURED fields (AUD11-06): its two-row group table in the fit's own order (the
+    first group is the first of the comparison), else its group1 / group2 options. Never parsed from note text."""
     for t in res.tables:
         if "group" in t.columns and len(t.rows) == 2:
-            g = [r[t.columns.index("group")] for r in t.rows]
-            return f"{g[0]} vs {g[1]} (first minus second)"
-    return ""
+            g = [str(r[t.columns.index("group")]) for r in t.rows]
+            return g[0], g[1]
+    o = res.inputs.get("options") or {}
+    if o.get("group1") is not None and o.get("group2") is not None:
+        return str(o["group1"]), str(o["group2"])
+    return None
+
+
+def _orientation(res: AnalysisResult) -> str:
+    p = _orientation_pair(res)
+    return "" if p is None else f"{p[0]} vs {p[1]} (first minus / relative to second)"
 
 
 def _flow_rows(ds: Dataset, names: list[str]) -> list[int]:
@@ -283,13 +283,12 @@ def summarize(p: Plan, fits: list[tuple[PlanItem, AnalysisResult]]) -> AnalysisR
         roster.append({"result_id": res.id, "label": item.label, "key": item.approach.key,
                        "options": res.inputs.get("options") or {}, "sample": p.mode, "n_used": res.n_used,
                        "rows_sha256": fsha, "orientation": _orientation(res)})
-    import re
-
     pairs = {}
+    by_id = {res.id: res for _item, res in fits}
     for row in roster:
-        m = re.match(r"(.+?) (?:minus|vs) (.+?)(?: \(|$)", row["orientation"] or "")
-        if m:
-            pairs[row["label"]] = (m.group(1), m.group(2))
+        pr = _orientation_pair(by_id[row["result_id"]]) if row["result_id"] in by_id else None
+        if pr is not None:
+            pairs[row["label"]] = pr
     if len(set(pairs.values())) > 1:     # AUD9-02: never mix orientations silently
         msgs.append("Check: the approaches are oriented differently (" + "; ".join(
             f"{k}: {a} vs {b}" for k, (a, b) in pairs.items()) + "): their signs are not directly comparable")

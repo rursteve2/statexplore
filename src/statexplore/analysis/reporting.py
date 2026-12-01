@@ -130,10 +130,21 @@ def table_facts(t: Table) -> list[Fact]:
     if not any((est, ratio, stat, pcol)):
         return []
     lab = _first(cols, LABEL_COLS + ("row",))
+    # AUD11-01: which scale do the generic interval columns hold? With a ratio column and no ratio-interval columns
+    # (multinomial RRR tables store exp(B +- z SE) in ci_low / ci_high) the generic interval is decided from the
+    # values: it must bracket the ratio and not the coefficient (or the reverse) on EVERY row; otherwise the scale is
+    # unknown and the interval is never judged.
+    ci_scale = "estimate"
+    if ratio and lo and hi and not (rlo and rhi):
+        ci_scale = _interval_scale(t, est, ratio, lo, hi)
+    cat = _first(cols, ("comparison_category", "category"))
     out = []
     for i, row in enumerate(t.rows):
         r = dict(zip(cols, row))
         label = str(r[lab]) if lab and r.get(lab) is not None else (t.row_names[i] if i < len(t.row_names) else t.name)
+        if cat and r.get(cat) is not None:      # multinomial blocks: name the category compared with the reference
+            ref = r.get("reference_category")
+            label = f"{label} [{r[cat]} vs {ref if ref is not None else 'the reference'}]"
         if r.get("approach") is not None:       # comparison tables: every row keeps its approach (AUD9-01)
             label = f"{r['approach']}: {label}"
         f = Fact(t.name, label)
@@ -150,11 +161,17 @@ def table_facts(t: Table) -> list[Fact]:
             if ratio == "ratio" and "ratio_column" in cols and r.get("ratio_column") is None:
                 f.ratio = None
         if lo and hi:
-            f.ci = (_num(r.get(lo)), _num(r.get(hi)))
+            if ci_scale == "ratio":
+                f.ratio_ci = (_num(r.get(lo)), _num(r.get(hi)))
+            elif ci_scale == "estimate":
+                f.ci = (_num(r.get(lo)), _num(r.get(hi)))
+            else:
+                f.extra["interval_scale"] = "unknown"
         if ratio and rlo and rhi:
             f.ratio_ci = (_num(r.get(rlo)), _num(r.get(rhi)))
         if stat:
-            f.statistic = (stat, _num(r.get(stat)))
+            name = str(r.get("statistic_name") or stat) if "statistic_name" in cols else stat   # AUD11-07
+            f.statistic = (name, _num(r.get(stat)))
         f.df = [(c, _num(r.get(c))) for c in DF_COLS if c in cols and _num(r.get(c)) is not None]
         if pcol:
             f.p = _num(r.get(pcol))
@@ -167,6 +184,34 @@ def table_facts(t: Table) -> list[Fact]:
                 f.extra[c] = r[c]
         out.append(f)
     return out
+
+
+def is_intercept(label: str) -> bool:
+    """'(Intercept)', 'approach: (Intercept)' or '(Intercept) [B vs A]' (AUD11-07)."""
+    return re.search(r"(^|: )\(Intercept\)( \[|$)", label) is not None
+
+
+def _interval_scale(t: Table, est: str | None, ratio: str, lo: str, hi: str) -> str:
+    """'ratio' / 'estimate' when every row's interval brackets exactly that quantity, else 'unknown' (AUD11-01)."""
+    c = list(t.columns)
+    votes = set()
+    for row in t.rows:
+        r = dict(zip(c, row))
+        a, b, q = _num(r.get(lo)), _num(r.get(hi)), _num(r.get(ratio))
+        e = _num(r.get(est)) if est else None
+        if a is None or b is None or q is None:
+            continue
+        in_q = a <= q <= b
+        in_e = e is not None and a <= e <= b
+        if in_q and not in_e:
+            votes.add("ratio")
+        elif in_e and not in_q:
+            votes.add("estimate")
+        elif not in_q and not in_e:
+            return "unknown"
+    if not votes and not any(_num(dict(zip(c, row)).get(ratio)) is not None for row in t.rows):
+        return "estimate"            # no row has a ratio: the generic interval belongs to the estimate
+    return votes.pop() if len(votes) == 1 else "unknown"
 
 
 # ---- the facts of a result ----------------------------------------------------------------------------------------------
@@ -320,14 +365,19 @@ def scaled(f: Fact) -> tuple[float, float | None, float | None, str] | None:
     A ratio is judged against 1 on the ratio scale with the ratio interval; a log-scale coefficient against 0 with its
     own interval; an effect measure by its NAME (risk / odds ratios 1, differences / standardized differences /
     correlations 0, probability of superiority 0.5); an intercept, a level mean or an unknown measure is not judged."""
-    if f.label == "(Intercept)" or f.label.endswith(": (Intercept)"):
+    if is_intercept(f.label):
         return None
     if f.ratio is not None and f.ratio_ci is not None and (f.ratio_ci[0] is not None or f.ratio_ci[1] is not None):
         return 1.0, f.ratio_ci[0], f.ratio_ci[1], f"ratio scale ({f.ratio[0]})"
     if f.measure is not None:
         if f.ci is None:
             return None
-        if "superiority" in f.measure.lower():
+        m = f.measure.lower()
+        if re.search(r"\blog\b|\blog[- ]", m):     # a log-scale measure (log odds ratio, difference in log odds)
+            if "ratio" in m or "difference" in m:   # ... is judged against 0 on its log scale (AUD11-09)
+                return 0.0, f.ci[0], f.ci[1], f.measure
+            return None
+        if "superiority" in m:
             return 0.5, f.ci[0], f.ci[1], f.measure
         if RATIO_MEASURE.search(f.measure):
             return 1.0, f.ci[0], f.ci[1], f.measure
@@ -347,7 +397,7 @@ def scaled(f: Fact) -> tuple[float, float | None, float | None, str] | None:
 def interpretation_line(f: Fact, conf: float | None) -> str:
     """What the interval / p mean for THIS row, without significance verdicts from rounded numbers. The null value
     and the interval are always on the same scale (AUD9-01); an open bound of a one-sided interval is infinite."""
-    if f.label == "(Intercept)" or f.label.endswith(": (Intercept)"):
+    if is_intercept(f.label):
         return ""                                  # an intercept is not an effect (AUD9-01)
     sc = scaled(f)
     lvl = f"{conf * 100:g}% " if conf else ""
@@ -524,7 +574,8 @@ def key_facts(fx: "Facts") -> list[str]:
             if vals:
                 add(f"Sample ({t.name}): " + ", ".join(vals))
     main = next((f for f in fx.rows if f.statistic is not None and f.p is not None and not is_diagnostic(f.table)
-                 and f.label != "(Intercept)" and "context only" not in f.table), None)
+                 and not is_intercept(f.label)
+                 and "context only" not in f.table), None)
     if main is not None:                                 # 3. the first test of the result (not the intercept)
         est = f"; {main.estimate[0]} = {fmt_number(main.estimate[1])}" if main.estimate else ""
         ci = f", {_ci_text(main, fx.conf)}" if main.ci else ""
@@ -535,7 +586,7 @@ def key_facts(fx: "Facts") -> list[str]:
             f"{_stat_text(main)}, {fmt_p_text(main.p, main.log10_p)}{est}{ci}{rat}")
     for t in r.tables:                                   # 4. effect sizes (named columns or measure / estimate rows)
         c = t.columns
-        for row in t.rows[:6]:
+        for row in t.rows:                                # every effect row (AUD11-09: no silent cap)
             d = dict(zip(c, row))
             lab = next((str(d[k]) for k in ("effect", "term", "measure") if d.get(k) is not None), "")
             vals = [f"{k} = {fmt_number(d[k])}" for k in EFFECT_COLS if k in d and _num(d[k]) is not None]

@@ -42,6 +42,16 @@ def _package_guard(packages: list[str]) -> str:
             "repos = NULL)) and run again.\", call. = FALSE)\n")
 
 
+PAYLOAD_MARKER = "# ---- StatExplore: standard plot data from the fitted object above"
+
+
+def strip_plot_payload(script: str) -> str:
+    """The analysis without the appended plot-data block (AUD11-08: the Educational view shows the analysis only; the
+    block is appended last, so everything from its marker on is plot data)."""
+    i = (script or "").find(PAYLOAD_MARKER)
+    return script if i < 0 else script[:i].rstrip("\n") + "\n"
+
+
 def visualization_view(result) -> View:
     """Plots drawn from the result's own fit: the exact script (which fits the model and computes the plot data in the
     same R run) followed by base-R drawing of exactly that plot data. Results without plot data or plots: a reason."""
@@ -132,7 +142,7 @@ def result_views(result, dataset=None, project=None, educational: str | None = N
                "(see the Sensitivity view, or open each fit)")
         return {"complete": View(reason=why), "educational": View(reason=why), "visualization": View(reason=why),
                 "sensitivity": sensitivity_view(result, project), "design": design_view(result)}
-    edu = educational or educational_from_script(result.script, dataset)
+    edu = educational or educational_from_script(strip_plot_payload(result.script), dataset)
     return {
         "complete": View(result.script) if result.script else View(reason="no script was recorded for this result"),
         "educational": View(edu) if edu else View(reason="no script was recorded for this result"),
