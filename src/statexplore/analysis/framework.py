@@ -205,7 +205,8 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
             val = "" if val is None else val
             if not isinstance(val, str):
                 raise AnalysisInputError(f"{o.label} must be text (got {type(val).__name__}).")
-            bad = sorted({f"U+{ord(c):04X}" for c in val if ord(c) < 32 and c not in "\t\n\r" or 0x7F <= ord(c) < 0xA0})
+            bad = sorted({f"U+{ord(c):04X}" for c in val if ord(c) < 32 and c not in "\t\n\r" or 0x7F <= ord(c) < 0xA0
+                          or 0xD800 <= ord(c) <= 0xDFFF or ord(c) in (0xFFFE, 0xFFFF)})   # not XML / UTF-8 safe
             if bad:   # AUD3-03: NUL broke the R run; other control characters broke DOCX export
                 raise AnalysisInputError(f"{o.label} contains control characters ({', '.join(bad)}); remove them.")
         elif o.kind == "choice" and val not in [c[0] for c in o.choices or []]:
@@ -256,6 +257,9 @@ def level_pool(o: Option, vars_: dict[str, list[str]]) -> list[str]:
 
 # ---- running & parsing --------------------------------------------------------
 
+PAIRWISE_SAMPLES = frozenset({"cor_matrix"})   # analyses whose rows differ per pair (pairwise deletion)
+
+
 def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict[str, list[str]],
                  opts: dict[str, Any] | None = None, internal: dict[str, Any] | None = None,
                  title: str | None = None, treatments: list[Any] | None = None,
@@ -296,7 +300,10 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         from ..core.missing import flow_record, sample_flow
 
         names = [n for v in ctx.vars.values() for n in v]
-        result.values["sample_flow"] = flow_record(sample_flow(ds, names, ctx.vars.get("id", [None])[0]))
+        flow = flow_record(sample_flow(ds, names, ctx.vars.get("id", [None])[0]))
+        if "pairwise" in (spec.missing_data or "").lower() or spec.key in PAIRWISE_SAMPLES:
+            flow["applies"] = False   # AUD4B-16: per-pair samples; complete cases are not this result's sample
+        result.values["sample_flow"] = flow
     except Exception as e:  # noqa: BLE001 - a summary must never block the analysis; the failure is stated
         result.values["sample_flow"] = {"status": "unavailable", "reason": f"{type(e).__name__}: {e}"}
     if dependence and raw is not None:

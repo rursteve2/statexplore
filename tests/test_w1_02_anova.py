@@ -215,8 +215,8 @@ def test_c12_hierarchical_step_matches_pf018_nested_keys(r_session, tmp_path):
 
 # ------------------------------------------------------------------------------------------- C15 / C16 correlations
 
-@pytest.mark.parametrize("method,ties,n", [("pearson", False, 25), ("spearman", False, 25), ("spearman", True, 25),
-                                          ("spearman", False, 1400)])
+@pytest.mark.parametrize("method,ties,n", [("pearson", False, 25), ("spearman", False, 7), ("spearman", False, 25),
+                                          ("spearman", True, 25), ("spearman", False, 1400)])
 def test_c15_c16_p_method_is_recorded(r_session, tmp_path, method, ties, n):
     rng = np.random.default_rng(96)
     x = rng.normal(0, 1, n)
@@ -234,8 +234,16 @@ def test_c15_c16_p_method_is_recorded(r_session, tmp_path, method, ties, n):
         assert row["p_method"] == "t on n - 2 df" and row["p"] == pytest.approx(ref.pvalue, rel=1e-9)
     else:
         assert row["r"] == pytest.approx(st.spearmanr(x, y).statistic, rel=1e-12)
-        want = ("asymptotic t" if ties else "exact (AS 89" if n <= 1290 else "Edgeworth")
+        # R's AS 89 is exact only up to n = 9; Edgeworth below 1290; asymptotic t from 1290 (ALPHA3-AUD4B AUD4B-13)
+        want = ("asymptotic t" if ties or n >= 1290 else "exact (AS 89" if n <= 9 else "AS 89 Edgeworth")
         assert row["p_method"].startswith(want)
+        if n <= 9 and not ties:                                     # exact means exact: full permutation enumeration
+            import itertools
+
+            ry, rx = st.rankdata(y), st.rankdata(x)
+            obs = abs(np.corrcoef(rx, ry)[0, 1])
+            perms = [abs(np.corrcoef(rx, np.array(q))[0, 1]) for q in itertools.permutations(ry)]
+            assert row["p"] == pytest.approx(np.mean(np.array(perms) >= obs - 1e-12), rel=1e-9)
         if ties:
             r = row["r"]
             t = r * np.sqrt((n - 2) / (1 - r * r))

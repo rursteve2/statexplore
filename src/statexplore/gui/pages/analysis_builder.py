@@ -171,23 +171,33 @@ class AnalysisBuilderPage(QWidget):
         "nonparametric": "rank wilcoxon mann whitney kruskal friedman sign dunn kolmogorov",
         "non-parametric": "rank wilcoxon mann whitney kruskal friedman sign dunn kolmogorov",
         "count": "poisson negative binomial nb2 quasi", "rate": "poisson negative binomial nb2 quasi exposure",
-        "robust": "hc3 heteroskedasticity sandwich", "power": "research design", "proportion": "binomial mcnemar cochran",
+        "robust": "hc3 heteroskedasticity sandwich", "proportion": "binomial mcnemar cochran",
         "equivalence": "tost noninferiority margin", "ci": "bootstrap interval", "bootstrap": "percentile bca",
     }
 
     def _filter_analyses(self, text: str) -> None:
-        words = [w for w in text.lower().split() if w]
+        """Word-prefix matching (AUD4B-19: "sign" no longer matches "design"); synonyms expand a query word."""
+        import re
+
+        words = [w for w in re.findall(r"[a-z0-9²-]+", text.lower()) if w]
         for i in range(self.tree.topLevelItemCount()):
             fam = self.tree.topLevelItem(i)
             any_shown = False
             for j in range(fam.childCount()):
                 it = fam.child(j)
                 spec = BY_KEY[it.data(0, Qt.UserRole)]
-                hay = " ".join([spec.label, spec.description, spec.family, spec.key.replace("_", " ")]).lower()
-                show = all(w in hay or any(t in hay for t in self.SYNONYMS.get(w, "").split()) for w in words)
+                hay = re.findall(r"[a-z0-9²-]+", " ".join([spec.label, spec.description, spec.family,
+                                                          spec.key.replace("_", " ")]).lower())
+                hit = lambda w: any(h.startswith(w) for h in hay)  # noqa: E731
+                show = all(hit(w) or any(hit(t) for t in self.SYNONYMS.get(w, "").split()) for w in words)
                 it.setHidden(not show)
                 any_shown |= show
             fam.setHidden(not any_shown)
+        power = any(w in ("power", "sample", "mde") for w in words)
+        self.analysis_search.setToolTip("Power, sample size and minimum detectable effects: the Research Design page "
+                                        "in the sidebar." if power else "")
+        if power and hasattr(self.window(), "statusBar"):
+            self.window().statusBar().showMessage("Power and sample size are planned in the Research Design page.", 6000)
 
     def _select(self, item: QTreeWidgetItem | None) -> None:
         key = item.data(0, Qt.UserRole) if item else None

@@ -194,6 +194,17 @@ def _start(spec: DesignSpec) -> tuple[int, int]:
     return 4, 1
 
 
+def recruited_arms(spec: DesignSpec, n: int) -> list[int]:
+    """Recruited count per arm (attrition, ceiling per arm)."""
+    a = spec.attrition
+    n2 = n2_of(spec, n)
+    if n2:
+        return [math.ceil(n / (1 - a)), math.ceil(n2 / (1 - a))]
+    if spec.design == "anova":
+        return [math.ceil((n // spec.k) / (1 - a))] * spec.k
+    return [math.ceil(n / (1 - a))]
+
+
 def recruitment(spec: DesignSpec, n: int) -> dict[str, int]:
     """Analysable and recruited counts for analysable size n (attrition per arm, ceiling)."""
     a = spec.attrition
@@ -207,16 +218,20 @@ def recruitment(spec: DesignSpec, n: int) -> dict[str, int]:
     return {"n1": n, "n2": n2, "total_analyzable": n + n2, "recruited": rec}
 
 
-def cluster(spec: DesignSpec, effective_n: int) -> dict[str, Any] | None:
-    """Equal-size cluster inflation (approximation): DE = 1 + (m - 1) ICC, whole clusters."""
+def cluster(spec: DesignSpec, effective_n: int | list[int]) -> dict[str, Any] | None:
+    """Equal-size cluster inflation (approximation): DE = 1 + (m - 1) ICC, whole clusters PER ARM (AUD4B-01: rounding
+    the pooled total under-recruited a two-group / ANOVA design by up to one cluster per arm)."""
     m = int(spec.cluster_size)
     if m <= 1:
         return None
     de = 1 + (m - 1) * spec.icc
-    clusters = math.ceil(effective_n * de / m)
+    arms = [effective_n] if isinstance(effective_n, int) else list(effective_n)
+    per_arm = [math.ceil(a * de / m) for a in arms]
+    clusters = sum(per_arm)
     return {"cluster_size": m, "icc": spec.icc, "design_effect": de, "clusters": clusters,
-            "participants": clusters * m, "effective_n": clusters * m / de,
-            "note": "Design-effect approximation for equal cluster sizes; not a mixed-model power analysis."}
+            "clusters_per_arm": per_arm, "participants": clusters * m, "effective_n": clusters * m / de,
+            "note": "Design-effect approximation for equal cluster sizes, whole clusters per arm; not a mixed-model "
+                    "power analysis."}
 
 
 @dataclass
@@ -232,19 +247,26 @@ class SampleSize:
 def solve_n(spec: DesignSpec) -> SampleSize:
     spec.validate()
     start, step = _start(spec)
-    m = start
-    while m <= MAX_N:
-        if power(spec, m) >= spec.target:
-            break
-        m += step
-    else:
-        raise DesignError(f"The target power is not reached below n = {MAX_N}: the effect is too small for this design.")
+    reach = lambda k: power(spec, start + k * step) >= spec.target  # noqa: E731
+    # power is non-decreasing in n for every declared model: gallop to a reaching size, then bisect to the FIRST one;
+    # the preceding feasible size is then verified below target (the PF007 minimality check), so a non-monotone
+    # model would be caught, never hidden (AUD4B-03: the exhaustive scan froze the page for small effects)
+    kmax = (MAX_N - start) // step
+    lo, hi = -1, 0
+    while not reach(hi):
+        if hi >= kmax:
+            raise DesignError(f"The target power is not reached below n = {MAX_N}: the effect is too small for this design.")
+        lo, hi = hi, min(kmax, max(1, hi * 2))
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        lo, hi = (lo, mid) if reach(mid) else (mid, hi)
+    m = start + hi * step
     prev = m - step
     p_prev = power(spec, prev) if prev >= start else float("nan")
     if prev >= start and not p_prev < spec.target:
         raise DesignError("Internal check failed: the preceding feasible size already reaches the target.")
     counts = recruitment(spec, m)
-    return SampleSize(m, power(spec, m), prev, p_prev, counts, cluster(spec, counts["recruited"]))
+    return SampleSize(m, power(spec, m), prev, p_prev, counts, cluster(spec, recruited_arms(spec, m)))
 
 
 def mde(spec: DesignSpec, n: int) -> tuple[float, float]:
@@ -285,10 +307,17 @@ def report(spec: DesignSpec, n: int | None = None) -> dict[str, Any]:
     ss = solve_n(spec)
     out["sample_size"] = asdict(ss)
     if n is not None:
+        start, step = _start(spec)
+        if n < start or (n - start) % step:
+            raise DesignError(f"The planned n must be at least {start}" + (f" and a multiple of k = {spec.k} (equal groups)"
+                                                                         if spec.design == "anova" else "") + ".")
         out["power_at_n"] = {"n": n, "power": power(spec, n), "counts": recruitment(spec, n)}
         if spec.design not in ("one_prop", "two_prop"):
-            e, p = mde(spec, n)
-            out["mde"] = {"n": n, "effect": e, "power": p}
+            try:
+                e, p = mde(spec, n)
+                out["mde"] = {"n": n, "effect": e, "power": p}
+            except DesignError as err:   # the minimal n and the power at n stay valid (AUD4B-04)
+                out["mde"] = {"n": n, "unavailable": str(err)}
     hi = max(ss.min_n * 2, (n or 0) + 10)
     out["curve"] = curve(spec, _start(spec)[0], hi)
     out["r_code"] = r_code(spec, n)
@@ -353,9 +382,16 @@ def r_code(spec: DesignSpec, n: int | None = None) -> str:
         tail.append("cat(\"recruit:\", ceiling(n / (1 - attrition)), \"\\n\")")
     if spec.cluster_size > 1:
         tail.append(f"m <- {int(spec.cluster_size)}; icc <- {spec.icc!r}; de <- 1 + (m - 1) * icc  # approximation")
-        tail.append("cat(\"clusters:\", ceiling(ceiling(n / (1 - attrition)) * de / m), \"\\n\")" if d not in ("two_t", "two_prop", "anova")
-                    else "# cluster inflation is applied to the recruited total in StatExplore")
+        if d in ("two_t", "two_prop"):
+            tail.append("cat(\"clusters:\", ceiling(ceiling(n / (1 - attrition)) * de / m) + "
+                        "ceiling(ceiling(ceiling(ratio * n) / (1 - attrition)) * de / m), \"(whole clusters per arm)\\n\")")
+        elif d == "anova":
+            tail.append("cat(\"clusters:\", k * ceiling(ceiling((n / k) / (1 - attrition)) * de / m), \"(per group)\\n\")")
+        else:
+            tail.append("cat(\"clusters:\", ceiling(ceiling(n / (1 - attrition)) * de / m), \"\\n\")")
     if n is not None and d not in ("one_prop", "two_prop"):
         hi = "0.999" if d == "correlation" else "50"
-        tail.append(f"mde <- uniroot(function(e) power_at({n}, e) - target, c(1e-9, {hi}), tol = 1e-13)$root; cat(\"MDE at n = {n}:\", mde, \"\\n\")")
+        sgn = -1 if spec.effect < 0 and spec.sides == 1 else 1
+        tail.append(f"sgn <- {sgn}; mde <- sgn * uniroot(function(e) power_at({n}, sgn * e) - target, c(1e-9, {hi}), "
+                    f"tol = 1e-13)$root; cat(\"MDE at n = {n}:\", mde, \"\\n\")")
     return "\n".join(head + body + tail) + "\n"

@@ -64,7 +64,9 @@ def _prep(ctx: Ctx, *slots: str, min_rows: int = 1) -> list[str]:
     from .builders import _rank_ordinal
 
     return [f"sx_used <- {r_vec(ctx.used(*slots))}", "sx_d <- sx_complete(dat, sx_used)",
-            *_rank_ordinal(ctx, "sx_d", slots), *_ordmap(ctx, slots), INFERENCE_R,
+            # AUD4A-06: only the analysed (outcome) variables are ranked; a grouping variable keeps its labels
+            *_rank_ordinal(ctx, "sx_d", tuple(s for s in slots if s != "group")),
+            *_ordmap(ctx, tuple(s for s in slots if s != "group")), INFERENCE_R,
             f"if (nrow(sx_d) < {min_rows}) stop(\"Invalid input: \", nrow(sx_d), \" complete rows; at least {min_rows} needed.\")"]
 
 
@@ -75,7 +77,11 @@ def _ordinal_position(ctx: Ctx, var: str, ref: float) -> float:
     from .eda import category_codes
 
     codes, _labels = category_codes(ctx.ds, var)
-    num = [float(c) for c in codes]
+    try:
+        num = [float(c) for c in codes]
+    except (TypeError, ValueError):   # AUD4A-04: text-coded categories have no numeric scale for a reference value
+        raise AnalysisInputError("The ordinal categories are text, so a numeric reference value has no position among "
+                                 "them; use a numerically coded ordinal variable.") from None
     if any(b <= a for a, b in zip(num, num[1:])):
         raise AnalysisInputError("The ordinal categories' codes are not increasing in category order, so a numeric "
                                  "reference value has no defined position; treat the variable as continuous instead.")

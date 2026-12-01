@@ -82,7 +82,7 @@ def sample_flow_text(result: AnalysisResult) -> str:
     result's sample, e.g. participant-level or pairwise analyses, so nothing contradicts n used)."""
     flow = result.values.get("sample_flow") or {}
     steps = flow.get("steps") or []
-    if not steps or flow.get("analysed_rows") != result.n_used:
+    if not steps or flow.get("applies") is False or flow.get("analysed_rows") != result.n_used:
         return ""
     parts = [f"{steps[0]['remaining']:,} rows imported"]
     parts += [f"{s['step']}: −{s['excluded']:,}" for s in steps[1:] if s.get("excluded")]

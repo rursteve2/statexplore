@@ -245,7 +245,8 @@ def _cor_pair(ctx: Ctx) -> str:
         f"sx_pm <- if ({ctx.str_('method')} == \"pearson\") \"t on n - 2 df\" else if ({ctx.str_('method')} == \"kendall\") "
         "(if (isTRUE(sx_exact)) \"exact permutation distribution (no ties, n < 50)\" else "
         "\"asymptotic normal, tie-corrected variance, no continuity correction\") else if (isTRUE(sx_exact)) "
-        "(if (nrow(sx_d) <= 1290) \"exact (AS 89 algorithm, no ties)\" else \"Edgeworth series approximation (no ties)\") else "
+        "(if (nrow(sx_d) <= 9) \"exact (AS 89, complete enumeration; no ties)\" else if (nrow(sx_d) < 1290) "
+        "\"AS 89 Edgeworth series approximation (no ties)\" else \"asymptotic t approximation (no ties, n >= 1290)\") else "
         "\"asymptotic t approximation (ties present: average ranks)\"",
         "sx_checks <- character()",
         "if (isTRUE(abs(unname(sx_ct$estimate)) >= 1 - 1e-12)) { sx_ci <- c(NA_real_, NA_real_)   # 1 up to rounding",
@@ -440,7 +441,8 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
         "      p_uncorrected = sx_uni[sx_e, \"Pr(>F)\"], GG_epsilon = sx_adj[[1]], df1_GG = sx_adj[[1]] * sx_uni[sx_e, \"num Df\"],",
         "      df2_GG = sx_adj[[1]] * sx_uni[sx_e, \"den Df\"], p_GG = sx_adj[[2]], HF_epsilon = sx_adj[[3]], p_HF = sx_adj[[4]]),",
         "    notes = paste0(\"Greenhouse-Geisser is the primary (default) correction shown in the ANOVA table. Huynh-Feldt \",",
-        "    \"epsilon is reported as estimated (it can exceed 1; car computes its p with epsilon capped at 1). Two-level \",",
+        "    \"epsilon is car's (with between-subject factors it is the Lecoutre-corrected version); it can exceed 1 and car \",",
+        "    \"computes its p with epsilon capped at 1. Two-level \",",
         "    \"within factors need no correction and are not listed.\"))",
         "}",
     ] + _emm_tables("sx_fit", within + between, adj, conf) + [

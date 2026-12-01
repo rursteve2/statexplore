@@ -141,3 +141,63 @@ def test_analysis_search_filters_the_tree(qtbot):
     assert shown() == {"mann_whitney"}
     page.analysis_search.setText("")
     assert shown() == everything
+
+
+def test_highlighter_reads_strings_before_comments(qtbot):
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from statexplore.gui.pages.eda import CodeDialog
+
+    script = 'x <- "a # not a comment \\" still string"  # real comment\n'
+    dlg = CodeDialog(None, None, title="t", script=script, educational=script)
+    qtbot.addWidget(dlg)
+    block = dlg.text.document().firstBlock()
+    qtbot.waitUntil(lambda: bool(block.layout().formats()), timeout=3000)
+    fmts = {(r.start, r.length): r.format.foreground().color().name() for r in block.layout().formats()}
+    s_end = script.index('"  #') + 1
+    assert fmts.get((script.index('"a'), s_end - script.index('"a'))) == "#2e7d32"       # the whole string, escapes included
+    c0 = script.index("# real")
+    assert fmts.get((c0, len(script.rstrip("\n")) - c0)) == "#808080"                     # only the real comment
+
+
+def test_save_as_r_reports_write_errors(qtbot, tmp_path):
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from statexplore.gui.pages.eda import CodeDialog
+
+    dlg = CodeDialog(None, None, title="t", script="x <- 1\n", educational="x <- 1\n", single_view="Design script")
+    qtbot.addWidget(dlg)
+    assert dlg.mode.count() == 1 and "self-checking" not in dlg.mode.itemText(0)
+    dlg._save_r(str(tmp_path / "missing_dir" / "a.R"))
+    assert dlg.copy_note.text().startswith("Not saved")
+
+
+def test_aud4b_16_pairwise_analyses_show_no_sample_line(r_session, tmp_path):
+    from statexplore.gui.result_view import sample_flow_text
+
+    df = _frame()
+    ds = _ds(tmp_path, df)
+    res, _ = run_analysis(r_session, ds, BY_KEY["cor_matrix"], {"variables": ["y", "x", "age"]}, {})
+    assert res.values["sample_flow"]["applies"] is False and sample_flow_text(res) == ""
+
+
+def test_aud4b_19_search_matches_word_prefixes(qtbot):
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import Qt
+
+    from statexplore.gui.pages.analysis_builder import AnalysisBuilderPage
+    from statexplore.gui.state import AppState
+
+    page = AnalysisBuilderPage(AppState())
+    qtbot.addWidget(page)
+    page.analysis_search.setText("sign")
+    shown = {page.tree.topLevelItem(i).child(j).data(0, Qt.UserRole) for i in range(page.tree.topLevelItemCount())
+             for j in range(page.tree.topLevelItem(i).childCount())
+             if not page.tree.topLevelItem(i).isHidden() and not page.tree.topLevelItem(i).child(j).isHidden()}
+    assert "sign_one_sample" in shown and "glm_poisson" not in shown            # "design" no longer matches "sign"
+    page.analysis_search.setText("power")
+    assert "Research Design" in page.analysis_search.toolTip()

@@ -163,11 +163,110 @@ def test_gui_recovery_opens_as_unsaved_and_saving_is_explicit(tmp_path, monkeypa
     w.recover_dialog()
     assert w.state.project is not None and w.state.project.path == f and w.state.dirty
     assert w.state.project.settings["changed"] == 1 and _sha(f) == before
-    assert persistence.recoverable() == []                     # consumed; a new autosave will be written if needed
+    (kept,) = persistence.recoverable()                        # kept until the recovered work is saved / autosaved
+    assert kept["session"] == "crashed-session"
     w.state.dirty = True
     w._autosave()
-    assert len(persistence.recoverable()) == 1 and _sha(f) == before
+    (now,) = persistence.recoverable()                         # this session's copy replaced the crashed one
+    assert now["session"] == w._session and _sha(f) == before
     assert w._save_to(f)
     assert persistence.recoverable() == [] and Project.open(f).settings["changed"] == 1
     w.state.dirty = False
     w.close()
+
+
+# ------------------------------------------------------------------------------------------- ALPHA3-AUD4B corrections
+
+@pytest.mark.parametrize("folder", ["a#b", "50%x", "sp ace"])
+def test_aud4b_06_paths_with_hash_percent_space_save_and_open(tmp_path, folder):
+    p = _project(tmp_path)
+    d = tmp_path / folder
+    d.mkdir()
+    f = d / "p#1.sxp"
+    p.save(f, backups=2)
+    p.save(f, backups=2)
+    assert len(Project.open(f).results) == 2
+    assert sorted(x.name for x in tmp_path.iterdir()) == sorted([folder, "d.csv"])   # no stray file next to the folder
+
+
+def test_aud4b_07_recovered_old_project_still_gets_its_migration_backup(tmp_path, monkeypatch, qtbot):
+    from PySide6.QtWidgets import QMessageBox
+
+    from statexplore.gui.main_window import MainWindow
+
+    monkeypatch.setenv("STATEXPLORE_RECOVERY_DIR", str(tmp_path / "recovery"))
+    f = tmp_path / "old.sxp"
+    shutil.copy2(Path(__file__).parent / "fixtures" / "v1_0_project.sxp", f)
+    original = _sha(f)
+    p = Project.open(f)
+    p.settings["edited"] = 1
+    persistence.autosave(p, f, "crashed")
+    w = MainWindow()
+    qtbot.addWidget(w)
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
+    w.recover_dialog()
+    assert w._save_to(f)
+    mig = tmp_path / "old.v1-backup.sxp"
+    assert mig.is_file() and _sha(mig) == original
+    w.state.dirty = False
+    w.close()
+
+
+def test_aud4b_08_another_session_never_touches_a_crashed_sessions_copy(tmp_path, monkeypatch):
+    monkeypatch.setenv("STATEXPLORE_RECOVERY_DIR", str(tmp_path / "recovery"))
+    p = _project(tmp_path)
+    f = tmp_path / "p.sxp"
+    p.save(f)
+    persistence.autosave(p, f, "crashed")
+    persistence.autosave(p, f, "second")                       # same file, later session
+    persistence.clear_autosave(f, "second")                    # the later session saves / discards
+    (left,) = persistence.recoverable()
+    assert left["session"] == "crashed"
+
+
+def test_aud4b_09_failed_saves_keep_the_backup_history(tmp_path, monkeypatch):
+    p = _project(tmp_path)
+    f = tmp_path / "p.sxp"
+    for i in range(4):
+        p.settings["i"] = i
+        p.save(f, backups=3)
+    history = [_sha(b) for b in persistence.backups(f)]
+    real = os.replace
+    monkeypatch.setattr(os, "replace", lambda a, b: (_ for _ in ()).throw(PermissionError("locked"))
+                        if str(b).endswith("p.sxp") else real(a, b))
+    for _ in range(3):
+        with pytest.raises(PermissionError):
+            p.save(f, backups=3)
+    assert [_sha(b) for b in persistence.backups(f)] == history
+
+
+def test_aud4b_10_a_truncated_data_blob_is_caught_before_replacing(tmp_path, monkeypatch):
+    p = _project(tmp_path)
+    f = tmp_path / "p.sxp"
+    p.save(f)
+    before = _sha(f)
+    real_write = Project._write
+
+    def bad(self, con):
+        real_write(self, con)
+        con.execute("UPDATE data SET parquet = substr(parquet, 1, 40) WHERE id = 1")
+
+    monkeypatch.setattr(Project, "_write", bad)
+    with pytest.raises(persistence.SaveValidationError):
+        p.save(f)
+    assert _sha(f) == before
+
+
+def test_aud4b_11_damaged_sidecars_are_skipped(tmp_path, monkeypatch):
+    monkeypatch.setenv("STATEXPLORE_RECOVERY_DIR", str(tmp_path / "recovery"))
+    p = _project(tmp_path)
+    persistence.autosave(p, None, "a")
+    persistence.autosave(p, tmp_path / "x.sxp", "b")
+    infos = sorted((tmp_path / "recovery").glob("*.json"))
+    infos[0].write_text("null", encoding="utf-8")
+    import json
+
+    meta = json.loads(infos[1].read_text(encoding="utf-8"))
+    meta["saved_at"] = 12345                                    # mixed types must not break the sort
+    infos[1].write_text(json.dumps(meta), encoding="utf-8")
+    assert len(persistence.recoverable()) == 1

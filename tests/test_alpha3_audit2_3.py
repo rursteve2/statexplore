@@ -300,3 +300,130 @@ def test_aud3_08_auto_exact_threshold_is_pinned(r_session, tmp_path, n, expect):
     t = tab(res, res.tables[0].name)[0]
     method = " ".join(str(v) for v in t.values() if isinstance(v, str)).lower()
     assert expect in method and ("asymptotic" not in method if expect == "exact" else True)
+
+
+# ============================================================================================ ALPHA3-AUD4A
+
+def test_aud4a_01_zero_cell_only_refused_when_its_term_is_in_the_model(r_session, tmp_path):
+    import statsmodels.api as sm
+
+    rng = np.random.default_rng(301)
+    n = 240
+    a = rng.choice(["a1", "a2"], n)
+    b = rng.choice(["b1", "b2"], n)
+    y = rng.poisson(3, n).astype(float)
+    y[(a == "a2") & (b == "b2")] = 0                               # an empty A x B cell, every margin non-zero
+    ds = load(tmp_path, pd.DataFrame({"y": y, "A": a, "B": b}), {"y": CONT})
+    main = run(r_session, ds, "glm_poisson", {"dependent": ["y"], "predictors": ["A", "B"]})
+    assert main.status in (Status.OK, Status.WARNING), main.messages            # finite MLE without A:B
+    X = sm.add_constant(pd.DataFrame({"A": (a == "a2") * 1.0, "B": (b == "b2") * 1.0}))
+    ref = sm.GLM(y, X, family=sm.families.Poisson()).fit(tol=1e-13)
+    coef = {r["term"]: r["B"] for r in tab(main, "Coefficients")}
+    assert coef["A=a2"] == pytest.approx(ref.params["A"], rel=1e-8)
+    inter = run(r_session, ds, "glm_poisson", {"dependent": ["y"], "predictors": ["A", "B"]}, {"interactions": "two_way"})
+    assert inter.status is Status.FAILED and "only zero counts" in errors(inter)
+
+
+def test_aud4a_02_10_nb2_large_mean_overdispersion_is_accepted(r_session, tmp_path):
+    rng = np.random.default_rng(302)
+    x = rng.normal(size=400)
+    mu = 4e5 * np.exp(0.05 * x)
+    theta = 1e6
+    y = rng.negative_binomial(theta, theta / (theta + mu)).astype(float)
+    res = run(r_session, _num(tmp_path, pd.DataFrame({"y": y, "x": x})), "glm_nb2", {"dependent": ["y"], "predictors": ["x"]})
+    assert res.status in (Status.OK, Status.WARNING), res.messages              # gain over Poisson is large: not a boundary
+    fit = tab(res, "Model fit")[0]
+    assert 1e5 < fit["theta"] < 1e7
+    eq = rng.poisson(3, 400).astype(float)                                       # equidispersed: still refused,
+    r2 = run(r_session, _num(tmp_path, pd.DataFrame({"y": eq, "x": x}), "e.csv"), "glm_nb2", {"dependent": ["y"], "predictors": ["x"]})
+    assert r2.status is Status.FAILED and "Not estimable as NB2" in errors(r2) and "-0.0" not in errors(r2)  # no impossible gain
+
+
+def test_aud4a_03_bca_jackknife_is_linear_and_unchanged(r_session, tmp_path):
+    x = np.random.default_rng(303).exponential(2.0, 3000)
+    import time
+
+    t0 = time.perf_counter()
+    res = run(r_session, _num(tmp_path, pd.DataFrame({"y": x})), "boot_mean", {"dependent": ["y"]}, {"boot_draws": 1000})
+    assert time.perf_counter() - t0 < 60
+    star = np.array(res.values["bootstrap_draws"])
+    jack = (x.sum() - x) / (len(x) - 1)
+    d = jack.mean() - jack
+    acc = np.sum(d ** 3) / (6 * np.sum(d ** 2) ** 1.5)
+    assert tab(res, "BCa parameters")[0]["acceleration"] == pytest.approx(acc, rel=1e-9, abs=1e-15)
+    assert star.size == 1000
+
+
+def test_aud4a_04_text_coded_ordinal_reference_is_refused_cleanly(r_session, tmp_path):
+    ds = load(tmp_path, pd.DataFrame({"y": ["low", "mid", "high", "mid", "low", "high", "mid"]}), {"y": "ordinal"})
+    with pytest.raises(AnalysisInputError, match="categories are text"):
+        run(r_session, ds, "sign_one_sample", {"dependent": ["y"]}, {"mu": 1.0})
+
+
+def test_aud4a_06_labelled_ordinal_grouping_variable(r_session, tmp_path):
+    rng = np.random.default_rng(306)
+    df = pd.DataFrame({"y": rng.normal(size=40), "grp": ["low"] * 20 + ["high"] * 20})
+    ds = load(tmp_path, df, {"y": CONT, "grp": "ordinal"})
+    res = run(r_session, ds, "mann_whitney", {"dependent": ["y"], "group": ["grp"]})
+    assert res.status in (Status.OK, Status.WARNING), res.messages
+    assert not any(t.name == "Ordinal category positions" for t in res.tables)   # the group is not ranked
+
+
+def test_aud4a_08_failed_reduced_refit_keeps_the_analysis(r_session, tmp_path):
+    rng = np.random.default_rng(44)                                              # the auditor's gamma_fail data
+    n, shape = 50, 0.3
+    x = rng.normal(size=n); z = rng.uniform(size=n); g = rng.choice(["a", "b", "c"], n)
+    eta = 1.0 + 0.8 * x - 0.5 * z + 0.3 * (g == "b") + 1e-3 * (g == "c")
+    y = np.maximum(rng.gamma(shape, np.exp(eta) / shape), 1e-300)
+    ds = load(tmp_path, pd.DataFrame({"y": y, "x": x, "z": z, "g": g}), {"y": CONT, "x": CONT, "z": CONT})
+    res = run(r_session, ds, "glm_gamma", {"dependent": ["y"], "predictors": ["x", "z", "g"]})
+    assert res.status in (Status.OK, Status.WARNING), res.messages
+    rows = tab(res, "Term tests (deviance F)")
+    assert all(r["status"] == "ok" or r["status"].startswith("not computable") for r in rows)
+
+
+def test_aud4a_09_uncentred_full_rank_covariate_is_fitted(r_session, tmp_path):
+    import statsmodels.api as sm
+
+    rng = np.random.default_rng(309)
+    x = 1e6 + rng.normal(0, 1e-3, 300)
+    y = rng.poisson(np.exp(1 + 300 * (x - 1e6))).astype(float)
+    res = run(r_session, _num(tmp_path, pd.DataFrame({"y": y, "x": x})), "glm_poisson", {"dependent": ["y"], "predictors": ["x"]})
+    assert res.status in (Status.OK, Status.WARNING), res.messages
+    ref = sm.GLM(y, sm.add_constant(x - 1e6), family=sm.families.Poisson()).fit(tol=1e-13)
+    c = {r["term"]: r for r in tab(res, "Coefficients")}["x"]
+    # R's native fit of the uncentred design (condition number ~1e18) is the reported estimate; it agrees with the
+    # centred MLE to a small fraction of its standard error
+    assert abs(c["B"] - ref.params[1]) < 0.05 * c["se"]
+    assert all(r["link_se"] is not None for r in tab(res, "Predicted means"))
+
+
+@pytest.mark.parametrize("bad", ["\ufffe", "\uffff", "\x85"])
+def test_aud3_03_residual_xml_incompatible_characters(r_session, tmp_path, bad):
+    ds = _num(tmp_path, pd.DataFrame({"y": [1.0, 2.0, 1.5, 2.2, 1.8]}))
+    with pytest.raises(AnalysisInputError, match="control characters"):
+        run(r_session, ds, "equivalence_tost", {"dependent": ["y"]}, {"lower": -1.0, "upper": 1.0, "rationale": f"a{bad}b"})
+
+
+def test_aud4a_mutant_guards_gui_decimals_and_in_between_reference(r_session, tmp_path, qtbot):
+    """N09: the margin WIDGET keeps 10 decimals; N08: a reference between two codes sits strictly between positions."""
+    from PySide6.QtWidgets import QDoubleSpinBox
+
+    from statexplore.gui.pages.analysis_builder import AnalysisBuilderPage
+    from statexplore.gui.state import AppState
+
+    from statexplore.core.project import Project
+
+    page = AnalysisBuilderPage(AppState())
+    qtbot.addWidget(page)
+    page.state.set_project(Project(_num(tmp_path, pd.DataFrame({"y": [1.0, 2.0, 1.5, 2.2]}), "g.csv")))
+    item = next(page.tree.topLevelItem(i).child(j) for i in range(page.tree.topLevelItemCount())
+                for j in range(page.tree.topLevelItem(i).childCount())
+                if page.tree.topLevelItem(i).child(j).data(0, 0x0100) == "equivalence_tost")
+    page.tree.setCurrentItem(item)
+    w = page.option_widgets["lower"]
+    assert isinstance(w, QDoubleSpinBox) and w.decimals() >= 10
+    codes = [0, 1, 1, 3, 3, 3, 0, 1, 3]                             # reference 2 lies between codes 1 and 3
+    ds = load(tmp_path, pd.DataFrame({"y": codes}), {"y": "ordinal"})
+    t = tab(run(r_session, ds, "sign_one_sample", {"dependent": ["y"]}, {"mu": 2.0}), "Sign test")[0]
+    assert (t["positive"], t["negative"], t["zeros"]) == (4, 5, 0)

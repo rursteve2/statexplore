@@ -33,6 +33,15 @@ class SaveValidationError(OSError):
     """The freshly written file did not read back correctly; the original was left untouched."""
 
 
+def ro_uri(path: Path) -> str:
+    """Read-only SQLite URI for any local or UNC path; '#', '%', '?' and spaces are percent-encoded (AUD4B-06: an
+    unencoded '#' cut the path and created a stray file)."""
+    from urllib.parse import quote
+
+    s = Path(path).resolve().as_posix()
+    return "file:" + quote(("//" + s) if s.startswith("//") else s, safe="/:") + "?mode=ro"
+
+
 def fsync_file(path: Path) -> None:
     fd = os.open(str(path), os.O_RDWR | getattr(os, "O_BINARY", 0))   # Windows fsync needs a writable handle
     try:
@@ -44,14 +53,21 @@ def fsync_file(path: Path) -> None:
 def validate_written(tmp: Path, expect: dict[str, int], fmt: str, version: int) -> None:
     """Read the just-written file back before it may replace anything."""
     try:
-        con = sqlite3.connect(f"file:{tmp.resolve().as_posix()}?mode=ro", uri=True)
+        con = sqlite3.connect(ro_uri(tmp), uri=True)
         try:
             (ok,) = con.execute("PRAGMA quick_check").fetchone()
             meta = {k: json.loads(v) for k, v in con.execute("SELECT key, value FROM meta")}
-            counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in expect}
+            counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in expect if t != "data_rows"}
+            if "data_rows" in expect:   # AUD4B-10: the data blob itself must be a readable table of the right size
+                import io
+
+                import pyarrow.parquet as pq
+
+                (blob,) = con.execute("SELECT parquet FROM data WHERE id = 1").fetchone()
+                counts["data_rows"] = pq.read_metadata(io.BytesIO(blob)).num_rows
         finally:
             con.close()
-    except sqlite3.DatabaseError as e:
+    except Exception as e:  # noqa: BLE001 - any read-back failure (SQLite, parquet, JSON) is a failed save
         raise SaveValidationError(f"the written project could not be read back ({e}); the original file is unchanged") from e
     if ok != "ok" or meta.get("format") != fmt or meta.get("version") != version:
         raise SaveValidationError("the written project failed its integrity check; the original file is unchanged")
@@ -73,19 +89,48 @@ def backups(path: Path) -> list[Path]:
     return sorted(found, key=lambda p: _STAMP.match(p.name).group("ts"))
 
 
-def rotate_backups(path: Path, keep: int) -> Path | None:
-    """Copy the current `path` into its backup folder and prune to the newest `keep`. Returns the new backup."""
+def copy_backup(path: Path, keep: int) -> Path | None:
+    """Copy the current `path` into its backup folder (before a save replaces it). Best effort: a folder that cannot be
+    created or written never blocks the save (AUD4B-12); returns the copy, or None."""
     path = Path(path)
     if keep <= 0 or not path.is_file():
         return None
-    d = backup_dir(path)
-    d.mkdir(exist_ok=True)
-    ts = _dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    dest = d / f"{path.stem}.{ts}.sxp"
-    shutil.copy2(path, dest)
-    for old in backups(path)[:-keep]:
-        old.unlink(missing_ok=True)
+    try:
+        d = backup_dir(path)
+        d.mkdir(exist_ok=True)
+        ts = _dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        dest = d / f"{path.stem}.{ts}.sxp"
+        shutil.copy2(path, dest)
+        return dest
+    except OSError:
+        return None
+
+
+def prune_backups(path: Path, keep: int) -> None:
+    """Keep the newest `keep` rolling backups -- only after a save succeeded (AUD4B-09: failed saves pruned history)."""
+    for old in backups(path)[:-keep] if keep > 0 else []:
+        try:
+            old.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def rotate_backups(path: Path, keep: int) -> Path | None:
+    dest = copy_backup(path, keep)
+    prune_backups(path, keep)
     return dest
+
+
+def clean_stale_temps(folder: Path, hours: float = 24.0) -> None:
+    """Remove our own '*.sxp.tmp' files left by a crash during a save, once they are a day old (AUD4B-12)."""
+    import time
+
+    try:
+        for t in Path(folder).glob("tmp*.sxp.tmp"):
+            if time.time() - t.stat().st_mtime > hours * 3600:
+                t.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 # ---- autosave / recovery ---------------------------------------------------------------------------------------
@@ -99,7 +144,9 @@ def recovery_dir() -> Path:
 
 
 def _key(original: Path | None, session: str) -> str:
-    text = str(Path(original).resolve()).lower() if original else f"untitled:{session}"
+    """Per path AND per session (AUD4B-08): another session working on the same file can never overwrite or delete a
+    crashed session's recovery copy."""
+    text = (str(Path(original).resolve()).lower() if original else "untitled") + f"|{session}"
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:20]
 
 
@@ -113,7 +160,8 @@ def autosave(project: Any, original: Path | None, session: str) -> Path:
     from .. import __version__
 
     info = {"original": str(original) if original else None, "saved_at": _dt.datetime.now().isoformat(timespec="seconds"),
-            "statexplore": __version__, "results": len(project.results)}
+            "statexplore": __version__, "results": len(project.results), "session": session,
+            "loaded_version": int(getattr(project, "loaded_version", 0) or 0)}   # AUD4B-07: migration backup still due
     tmp = d / f"{key}.json.tmp"
     tmp.write_text(json.dumps(info, indent=1), encoding="utf-8")
     os.replace(tmp, d / f"{key}.json")
@@ -139,9 +187,9 @@ def recoverable() -> list[dict[str, Any]]:
             meta = json.loads(info.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if f.is_file():
+        if isinstance(meta, dict) and f.is_file():   # AUD4B-11: a damaged sidecar is skipped, never fatal
             out.append({**meta, "file": f, "info": info})
-    return sorted(out, key=lambda m: m.get("saved_at") or "", reverse=True)
+    return sorted(out, key=lambda m: str(m.get("saved_at") or ""), reverse=True)
 
 
 def discard(entry: dict[str, Any]) -> None:

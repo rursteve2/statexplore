@@ -333,7 +333,19 @@ class MainWindow(QMainWindow):
         except Exception as e:  # noqa: BLE001 - autosave must never interrupt work
             self.statusBar().showMessage(f"Autosave failed: {e}", 8000)
             return
+        self._drop_recovered_entry()
         self.statusBar().showMessage("Autosaved a recovery copy (your project file is unchanged).", 4000)
+
+    def _drop_recovered_entry(self) -> None:
+        from ..core import persistence
+
+        e = getattr(self, "_recovered_entry", None)
+        if e is not None:
+            try:
+                persistence.discard(e)
+            except OSError:
+                pass
+            self._recovered_entry = None
 
     def _clear_autosave(self, path: Path | None) -> None:
         from ..core import persistence
@@ -374,12 +386,14 @@ class MainWindow(QMainWindow):
                 return
             try:
                 proj = Project.open(e["file"])
-            except ProjectError as err:
+            except Exception as err:  # noqa: BLE001 - a damaged recovery copy is reported, never fatal (AUD4B-11)
                 QMessageBox.warning(self, "Recover unsaved work", f"The recovery copy cannot be opened: {err}")
                 return
             proj.path = Path(e["original"]) if e.get("original") else None
+            # AUD4B-07: the original file's format decides whether its one-time migration backup is still due
+            proj.loaded_version = int(e.get("loaded_version") or proj.loaded_version)
             self.state.set_project(proj)
-            persistence.discard(e)
+            self._recovered_entry = e       # kept until this work is saved or autosaved again (AUD4B-12)
             self.state.dirty = True
             self._restore_forms()
             self._update_title()
@@ -395,6 +409,7 @@ class MainWindow(QMainWindow):
             return False
         self._clear_autosave(old)
         self._clear_autosave(path)
+        self._drop_recovered_entry()
         self.state.dirty = False
         self._update_title()
         backup = self.state.project.backup_path

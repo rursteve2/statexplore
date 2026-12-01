@@ -179,7 +179,8 @@ _T.update({
         orientation="per unit / vs reference level", contract_id="CON-C43", **_GLM_COMMON),
     "glm_nb2": Capability(
         "C44", "glm_nb2", _UNVERIFIED, "Regression", estimator="maximum likelihood, theta estimated (MASS::glm.nb)",
-        limitations=("theta at the Poisson boundary (no overdispersion) is refused, no Poisson-vs-NB2 boundary test",
+        limitations=("theta at the Poisson boundary is refused: no finite SE of theta, or an NB2 log-likelihood not above "
+                     "the Poisson one by more than 1e-6; no Poisson-vs-NB2 boundary test",
                      "log link only"), roles={"dependent": "count (integer >= 0)", "predictors": "any",
                                                               "exposure": "positive (optional)"},
         engine="R MASS::glm.nb(link = log, MASS default control; Poisson boundary refused)",
@@ -200,7 +201,7 @@ _T.update({
         estimand="log expected mean; exp(B) = mean ratio (not an incidence rate ratio)", orientation="per unit / vs reference level",
         contract_id="CON-C46",
         limitations=("Gamma likelihood comparison not in the approved scope (A-05): logLik / AIC / BIC / LRT unavailable",),
-        **_GLM_COMMON),
+        **{**_GLM_COMMON, "sample_policy": "complete cases of outcome and predictors (Gamma takes no exposure)"}),
 })
 
 

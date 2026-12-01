@@ -51,6 +51,7 @@ def test_P_existing_models_are_not_silently_changed(v1, r_session):
     for old in proj.results[:3]:
         vars_ = {k: [x["name"] for x in v] for k, v in old.inputs["variables"].items()}
         new, _ = run_analysis(r_session, ds, BY_KEY[old.kind], vars_, old.inputs["options"])
+        assert len(new.tables) == len(old.tables), (old.title, [t.name for t in new.tables])   # no added tables
         for a, b in zip(old.tables, new.tables):
             # every original column keeps its position and value; Alpha.3 may only APPEND the documented columns below
             assert a.name == b.name and b.columns[:len(a.columns)] == a.columns

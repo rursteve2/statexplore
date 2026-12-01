@@ -200,7 +200,7 @@ def _boot(ctx: Ctx, design: str) -> str:
             L += [f"set.seed({seed}, kind = \"Mersenne-Twister\", normal.kind = \"Inversion\", sample.kind = \"Rejection\")",
                   f"sx_star <- vapply(seq_len({B}), function(b) mean(sx_v[sample.int(sx_n, sx_n, replace = TRUE)]), numeric(1))",
                   "sx_rng <- paste(RNGkind(), collapse = \" / \")"]
-        L += ["sx_jack <- vapply(seq_len(sx_n), function(i) mean(sx_v[-i]), numeric(1))"]
+        L += ["sx_jack <- (sum(sx_v) - sx_v) / (sx_n - 1)   # leave-one-out means in O(n) (AUD4A-03)"]
         L += _boot_common(conf, bca=True)
         desc = "data.frame(n = sx_n, mean = sx_theta, sd = stats::sd(sx_v))"
     else:

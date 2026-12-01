@@ -230,3 +230,53 @@ def test_research_design_page_calculates_without_a_dataset(qtbot):
     page.effect.setValue(0.3)                                      # p1 = p0: refused with the reason, nothing stale shown
     page.calc.click()
     assert page.last is None and "Not calculated" in page.out.toPlainText() and not page.code_btn.isEnabled()
+
+
+# ------------------------------------------------------------------------------------------- ALPHA3-AUD4B corrections
+
+@pytest.mark.parametrize("spec", [DesignSpec("two_t", 0.5, ratio=1.0, attrition=0.1, cluster_size=10, icc=0.05),
+                                  DesignSpec("anova", 0.3, k=4, attrition=0.1, cluster_size=8, icc=0.1)])
+def test_aud4b_01_clusters_are_whole_per_arm(tmp_path, spec):
+    ss = solve_n(spec)
+    de = 1 + (spec.cluster_size - 1) * spec.icc
+    if spec.design == "two_t":
+        arms = [math.ceil(ss.min_n / (1 - spec.attrition)), math.ceil(ss.counts["n2"] / (1 - spec.attrition))]
+    else:
+        arms = [math.ceil((ss.min_n // spec.k) / (1 - spec.attrition))] * spec.k
+    want = [math.ceil(a * de / spec.cluster_size) for a in arms]
+    assert ss.cluster["clusters_per_arm"] == want and ss.cluster["clusters"] == sum(want)
+    assert sum(want) >= math.ceil(sum(arms) * de / spec.cluster_size)       # never fewer than the pooled rounding
+    out = _rscript(r_code(spec), tmp_path)
+    line = next(x for x in out.splitlines() if x.startswith("clusters:"))
+    assert int(line.split()[1]) == ss.cluster["clusters"]
+
+
+def test_aud4b_02_04_previous_n_and_planned_n_and_mde_failure():
+    ss = solve_n(DesignSpec("one_t", 3.0))                   # reached at the smallest valid n
+    assert ss.min_n == 4 and math.isnan(ss.power_previous)
+    with pytest.raises(DesignError, match="multiple of k"):
+        report(DesignSpec("anova", 0.3, k=4), n=101)
+    rep = report(DesignSpec("correlation", 0.5, target=0.99), n=4)   # no r < 1 reaches .99 at n = 4
+    assert "unavailable" in rep["mde"] and rep["sample_size"]["min_n"] > 4  # the minimal n survives
+
+
+def test_aud4b_05_r_script_mde_keeps_the_sign(tmp_path):
+    spec = DesignSpec("one_t", -0.4, sides=1)
+    out = _rscript(r_code(spec, n=40), tmp_path)
+    m = float(next(x for x in out.splitlines() if x.startswith("MDE at n")).split()[-1])
+    e, _ = mde(spec, 40)
+    assert e < 0 and m == pytest.approx(e, rel=1e-6)
+
+
+def test_aud4b_02_page_states_no_smaller_n(qtbot):
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from statexplore.gui.pages.research_design import ResearchDesignPage
+    from statexplore.gui.state import AppState
+
+    page = ResearchDesignPage(AppState())
+    qtbot.addWidget(page)
+    page.design.setCurrentIndex(page.design.findData("one_t"))
+    page.effect.setValue(3.0)
+    page.calc.click()
+    txt = page.out.toPlainText()
+    assert "nan" not in txt.lower() and "smallest valid n" in txt

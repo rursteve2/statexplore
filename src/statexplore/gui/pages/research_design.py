@@ -242,7 +242,9 @@ class ResearchDesignPage(QWidget):
                  f"{'two' if s['sides'] == 2 else 'one'}-sided, target power {s['target']}.",
                  f"Minimal analysable n = {ss['min_n']}" + (f" (n1 = {c['n1']}, n2 = {c['n2']}, total {c['total_analyzable']})"
                                                            if c["n2"] else "")
-                 + f": power {ss['power_at_min']:.4f}; n = {ss['previous_n']} gives {ss['power_previous']:.4f}.",
+                 + f": power {ss['power_at_min']:.4f}" + (f"; the previous feasible n = {ss['previous_n']} gives "
+                                                              f"{ss['power_previous']:.4f}." if ss["power_previous"] ==
+                                                              ss["power_previous"] else " (the smallest valid n)."),
                  f"Recruit {c['recruited']} for an attrition of {s['attrition']:.0%} (rounded up per arm)."]
         if ss.get("cluster"):
             cl = ss["cluster"]
@@ -250,16 +252,18 @@ class ResearchDesignPage(QWidget):
                          f"{cl['clusters']} clusters = {cl['participants']} participants (approximation).")
         if "power_at_n" in rep:
             lines.append(f"Planned n = {rep['power_at_n']['n']}: power {rep['power_at_n']['power']:.4f}.")
-        if "mde" in rep:
+        if "mde" in rep and "effect" in rep["mde"]:
             lines.append(f"Minimum detectable {rep['effect_label']} at n = {rep['mde']['n']}: {rep['mde']['effect']:.4f}.")
         return "\n".join(lines)
 
     def _html(self, spec: DesignSpec, rep: dict) -> str:
         ss = rep["sample_size"]
         c = ss["counts"]
+        prev = ss["power_previous"]
         rows = [("Minimal analysable n" + (" (first group)" if c["n2"] else ""), ss["min_n"]),
                 ("Power at that n", f"{ss['power_at_min']:.6f}"),
-                (f"Power at n = {ss['previous_n']} (one less)", f"{ss['power_previous']:.6f}")]
+                (f"Power at the previous feasible n = {ss['previous_n']}", f"{prev:.6f}") if prev == prev else
+                ("Previous feasible n", "none (this is the smallest valid n for the design)")]
         if c["n2"]:
             rows += [("Second group n2", c["n2"]), ("Total analysable", c["total_analyzable"])]
         rows.append(("Recruit (attrition, rounded up per arm)", c["recruited"]))
@@ -270,8 +274,9 @@ class ResearchDesignPage(QWidget):
         if "power_at_n" in rep:
             rows.append((f"Power at planned n = {rep['power_at_n']['n']}", f"{rep['power_at_n']['power']:.6f}"))
         if "mde" in rep:
-            rows.append((f"Minimum detectable {html.escape(rep['effect_label'])} at n = {rep['mde']['n']}",
-                         f"{rep['mde']['effect']:.6f}"))
+            label = f"Minimum detectable {html.escape(rep['effect_label'])} at n = {rep['mde']['n']}"
+            rows.append((label, f"{rep['mde']['effect']:.6f}" if "effect" in rep["mde"]
+                         else "not available: " + html.escape(rep["mde"]["unavailable"])))
         body = "".join(f"<tr><td>{html.escape(str(a))}</td><td align='right'><b>{b}</b></td></tr>" for a, b in rows)
         notes = ["Power is for the declared model only: " + html.escape(HELP[spec.design])]
         if cl:
@@ -291,4 +296,4 @@ class ResearchDesignPage(QWidget):
 
         CodeDialog(None, self, title="Research design", script=self.last["r_code"],
                    header="Base R script reproducing this calculation and its integer rounding",
-                   educational=self.last["r_code"]).exec()
+                   educational=self.last["r_code"], single_view="Research design script (base R)").exec()

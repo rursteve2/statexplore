@@ -127,14 +127,22 @@ class Project:
             ids = {r.id for r in self.results}
             persistence.validate_written(Path(tmp), {
                 "results": len(self.results), "variables": len(self.dataset.variables),
-                "typed_results": sum(1 for rid in self.typed if rid in ids), "searches": len(self.searches)},
-                PROJECT_FORMAT, PROJECT_VERSION)
+                "typed_results": sum(1 for rid in self.typed if rid in ids), "searches": len(self.searches),
+                "artifacts": len(self.artifacts), "changes": len(self.dataset.changes),
+                "data_rows": len(self.dataset.raw)}, PROJECT_FORMAT, PROJECT_VERSION)
+            copy = persistence.copy_backup(path, backups) if backups and not as_copy else None
+            try:
+                os.replace(tmp, path)
+            except BaseException:
+                if copy is not None:      # AUD4B-09: a failed save leaves the backup history exactly as it was
+                    copy.unlink(missing_ok=True)
+                raise
             if backups and not as_copy:
-                persistence.rotate_backups(path, backups)
-            os.replace(tmp, path)
+                persistence.prune_backups(path, backups)
         except BaseException:
             Path(tmp).unlink(missing_ok=True)
             raise
+        persistence.clean_stale_temps(path.parent)
         if not as_copy:
             self.loaded_version = PROJECT_VERSION
             self.path = path
@@ -187,7 +195,9 @@ class Project:
         if not path.is_file():
             raise ProjectError(f"Project file not found: {path}")
         # Read-only URI so opening can never alter the project file.
-        con = sqlite3.connect(f"file:{path.resolve().as_posix()}?mode=ro", uri=True)
+        from .persistence import ro_uri
+
+        con = sqlite3.connect(ro_uri(path), uri=True)   # encoded: '#', '%', spaces, UNC paths (AUD4B-06)
         try:
             meta = {k: json.loads(v) for k, v in con.execute("SELECT key, value FROM meta")}
             if meta.get("format") != PROJECT_FORMAT:

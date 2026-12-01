@@ -3,8 +3,7 @@ quasi-Poisson and Gamma, log link only, fixed effects, independent observations,
 
 Conventions (exactly those of the reference campaign PF009, calculate_R.R):
   - fit: stats::glm(family = poisson / quasipoisson / Gamma, link = "log") or MASS::glm.nb(link = log), with the
-    DECLARED control epsilon = 1e-11, maxit = 200 (PF009's reference control; NB2: MASS default), with an explicit
-    QR rank check (tol 1e-7) before fitting;
+    DECLARED control epsilon = 1e-11, maxit = 200 (PF009's reference control; NB2: MASS default);
   - count families take an optional exposure: offset(log(exposure)) enters the linear predictor once, coefficient fixed
     at 1; the raw exposure is kept; Gamma never takes one;
   - coefficient inference: Poisson / NB2 z with dispersion 1 (NB2 covariance conditional on the estimated theta, as
@@ -37,12 +36,13 @@ FAMILIES = {   # key -> (label, family, inference, likelihood)
 # Declared IRLS control = PF009's reference control (calculate_R.R: epsilon 1e-11, maxit 200). R's stopping rule is a
 # relative deviance change; a tighter value (1e-14 in a first version) is below its floating-point floor: correct fits
 # were reported as non-converged, glm.fit's rank tolerance min(1e-7, epsilon / 1000) stopped detecting exact aliasing,
-# and glm.nb's alternation failed (ALPHA3-AUD2 AUD2-01). Aliasing is checked explicitly (QR, tol 1e-7) before fitting.
+# and glm.nb's alternation failed (ALPHA3-AUD2 AUD2-01). At 1e-11 R's own rank tolerance (1e-14) detects exact aliasing;
+# an extra QR check at 1e-7 refused full-rank uncentred covariates (ALPHA3-AUD4A AUD4A-09) and was removed.
 CONTROL = "epsilon = 1e-11, maxit = 200"
 # NB2: MASS's own default control (theta / beta alternation). The Poisson boundary (no overdispersion: theta -> Inf) is
-# detected by the likelihood comparison with the Poisson fit of the same data, not by a theta threshold alone.
+# detected by the likelihood comparison with the Poisson fit of the same data (or no finite SE of theta), never by a
+# theta threshold: whether a theta is 'large' depends on the mean (AUD4A-02).
 CONTROL_NB = "maxit = 25"
-NB_BOUNDARY = 1e6      # theta above this, or no finite SE, or no likelihood gain over Poisson: boundary
 
 
 def _fit_call(family: str, form: str) -> str:
@@ -101,11 +101,11 @@ def _glm(ctx: Ctx, key: str) -> str:
         ]
     L += [
         f"sx_form <- {form}",
-        "sx_X0 <- stats::model.matrix(sx_form, sx_d); sx_qr0 <- qr(sx_X0, tol = 1e-7)",
-        "if (sx_qr0$rank < ncol(sx_X0)) stop(\"The model is not identifiable (aliased coefficients): \",",
-        "  paste(colnames(sx_X0)[sx_qr0$pivot[(sx_qr0$rank + 1):ncol(sx_X0)]], collapse = \", \"))",
-        *([f"sx_fcols <- {r_vec(preds)}[vapply(sx_d[{r_vec(preds)}], is.factor, logical(1))]",
-           "if (length(sx_fcols)) for (sx_cell in c(as.list(sx_fcols), if (length(sx_fcols) > 1) list(sx_fcols))) {",
+        *(["# a factor term (main effect or factor-only interaction) with an all-zero cell has an infinite coefficient;",
+           "# only the terms actually in the model are checked (an empty cell of A x B is fine without A:B)",
+           "sx_fac <- names(sx_d)[vapply(sx_d, is.factor, logical(1))]",
+           "for (sx_tl in attr(stats::terms(sx_form), \"term.labels\")) { sx_cell <- strsplit(sx_tl, \":\", fixed = TRUE)[[1]]",
+           "  if (!all(sx_cell %in% sx_fac)) next",
            "  sx_sums <- tapply(sx_y, interaction(sx_d[sx_cell], drop = TRUE), sum)",
            "  if (any(sx_sums == 0)) stop(\"Not estimable: \", paste(sx_names[sx_cell], collapse = \" x \"), \" = \",",
            "    paste(names(sx_sums)[sx_sums == 0], collapse = \", \"), \" has only zero counts, so its log-scale coefficient \",",
@@ -114,15 +114,19 @@ def _glm(ctx: Ctx, key: str) -> str:
         f"sx_fit <- {_fit_call(family, 'sx_form')}",
         *([f"sx_pois <- stats::glm(sx_form, data = sx_d, family = stats::poisson(link = \"log\"), control = stats::glm.control({CONTROL}))",
            "sx_gain <- as.numeric(stats::logLik(sx_fit)) - as.numeric(stats::logLik(sx_pois))",
-           f"if (!is.finite(sx_fit$SE.theta) || sx_fit$theta > {NB_BOUNDARY:g} || !(sx_gain > 1e-6)) stop(\"Not estimable as \",",
-           "  \"NB2: theta diverges (alpha = 1 / theta is ~0: no overdispersion beyond Poisson; NB2 log-likelihood gain over \",",
-           "  \"Poisson \", format(sx_gain, digits = 3), \"), so the NB2 likelihood is at its boundary and its inference is \",",
-           "  \"not valid. Use Poisson regression; a boundary test of Poisson against NB2 is not offered.\")"]
+           "if (!is.finite(sx_fit$SE.theta) || !(sx_gain > 1e-6)) stop(\"Not estimable as NB2: theta diverges (alpha = 1 / \",",
+           "  \"theta is ~0: the NB2 log-likelihood does not exceed the Poisson one by more than 1e-6), so the NB2 likelihood \",",
+           "  \"is at its boundary and its inference is not valid. Use Poisson regression; a boundary test of Poisson \",",
+           "  \"against NB2 is not offered.\")",
+           "if (sx_fit$SE.theta > sx_fit$theta) sx_weak_theta <- TRUE else sx_weak_theta <- FALSE"]
           if family == "nb2" else []),
         "if (any(is.na(stats::coef(sx_fit)))) stop(\"The model is not identifiable (aliased coefficients): \",",
         "  paste(names(stats::coef(sx_fit))[is.na(stats::coef(sx_fit))], collapse = \", \"))",
         "sx_checks <- character()",
         "if (!isTRUE(sx_fit$converged)) sx_checks <- c(sx_checks, \"The model did not converge.\")",
+        *(["if (sx_weak_theta) sx_checks <- c(sx_checks, paste0(\"theta is weakly identified (SE \",",
+           "  format(sx_fit$SE.theta, digits = 3), \" > theta \", format(sx_fit$theta, digits = 3), \"): the data are close \",",
+           "  \"to the Poisson limit; coefficient SEs condition on the estimated theta.\"))"] if family == "nb2" else []),
         "sx_df <- stats::df.residual(sx_fit)",
         "sx_pearson <- sum(stats::residuals(sx_fit, type = \"pearson\")^2)",
         *(["if (sx_df < 1) stop(\"Not estimable: no residual degrees of freedom, so the dispersion (and every test) is \",",
@@ -198,9 +202,15 @@ def _glm(ctx: Ctx, key: str) -> str:
         "sx_drop <- stats::drop.scope(sx_form)",
         "sx_nt <- do.call(rbind, lapply(sx_drop, function(tm) {",
         "  sx_rf <- stats::update(sx_form, stats::as.formula(paste(\". ~ . -\", tm)))",
-        f"  sx_r <- {_fit_call(family, 'sx_rf')}",
-        *([f"  if (!is.finite(sx_r$SE.theta) || sx_r$theta > {NB_BOUNDARY:g}) stop(\"Term test for \", tm, \": the reduced \",",
-           "    \"NB2 model's theta diverges (boundary); the likelihood-ratio test is not valid.\")"] if family == "nb2" else []),
+        f"  sx_r <- tryCatch({_fit_call(family, 'sx_rf')}, error = function(e) e)",
+        "  if (inherits(sx_r, \"error\")) return(" + ("data.frame(term = tm, df = NA_real_, LR_chi2 = NA_real_, p = NA_real_, "
+        "log10_p = NA_real_, reduced_log_likelihood = NA_real_" + (", reduced_theta = NA_real_" if family == "nb2" else "")
+        if likelihood else "data.frame(term = tm, df1 = NA_real_, df2 = NA_real_, F = NA_real_, p = NA_real_, "
+        "log10_p = NA_real_, reduced_deviance = NA_real_") + ", status = paste(\"not computable: the reduced model did not \","
+        " \"fit (\", conditionMessage(sx_r), \")\")))",
+        *(["  if (!is.finite(sx_r$SE.theta)) return(data.frame(term = tm, df = NA_real_, LR_chi2 = NA_real_, p = NA_real_,",
+           "    log10_p = NA_real_, reduced_log_likelihood = NA_real_, reduced_theta = sx_r$theta, status = \"not computable: \",",
+           "    \"the reduced NB2 model's theta is at its boundary\"))"] if family == "nb2" else []),
         "  q <- stats::df.residual(sx_r) - sx_df",
     ]
     if likelihood:
@@ -209,7 +219,7 @@ def _glm(ctx: Ctx, key: str) -> str:
             "  lp <- stats::pchisq(stat, q, lower.tail = FALSE, log.p = TRUE)",
             "  data.frame(term = tm, df = q, LR_chi2 = stat, p = exp(lp), log10_p = lp / log(10),",
             "    reduced_log_likelihood = as.numeric(stats::logLik(sx_r))"
-            + (", reduced_theta = sx_r$theta" if family == "nb2" else "") + ") }))",
+            + (", reduced_theta = sx_r$theta" if family == "nb2" else "") + ", status = \"ok\") }))",
         ]
         test_note = ("Likelihood-ratio test of each term against the model without it, refitted on the same rows"
                      + (" with its own theta" if family == "nb2" else "") + "; marginality respected.")
@@ -219,7 +229,7 @@ def _glm(ctx: Ctx, key: str) -> str:
             "  stat <- (stats::deviance(sx_r) - stats::deviance(sx_fit)) / q / sx_scale",
             "  lp <- stats::pf(stat, q, sx_df, lower.tail = FALSE, log.p = TRUE)",
             "  data.frame(term = tm, df1 = q, df2 = sx_df, F = stat, p = exp(lp), log10_p = lp / log(10),",
-            "    reduced_deviance = stats::deviance(sx_r)) }))",
+            "    reduced_deviance = stats::deviance(sx_r), status = \"ok\") }))",
         ]
         test_note = ("Deviance F test of each term: ((D_reduced - D_full) / q) / phi_full, phi = Pearson dispersion of the "
                      "full model; reduced model refitted on the same rows; marginality respected (approximate).")
@@ -243,8 +253,17 @@ def _glm(ctx: Ctx, key: str) -> str:
     if e:
         L += [f"sx_nd${e} <- 1"]
     L += [
-        "sx_pr <- stats::predict(sx_fit, newdata = sx_nd, type = \"link\", se.fit = TRUE)",
+        "# link and its SE from THIS fit's coefficients and covariance: eta = x'b (+ offset), SE = sqrt(x'Vx); predict()'s",
+        "# own se.fit calls solve() and failed on ill-conditioned (e.g. uncentred) designs (ALPHA3-AUD4A AUD4A-09)",
+        "sx_pr <- tryCatch({ sx_eta <- stats::predict(sx_fit, newdata = sx_nd, type = \"link\")",
+        "  sx_Xn <- stats::model.matrix(stats::delete.response(stats::terms(sx_fit)), sx_nd, xlev = sx_fit$xlevels)",
+        "  sx_qr <- sx_fit$qr; sx_p1 <- seq_len(sx_qr$rank)",
+        "  sx_Ri <- backsolve(qr.R(sx_qr)[sx_p1, sx_p1, drop = FALSE], diag(length(sx_p1)))   # V = scale * Ri Ri'",
+        "  list(fit = unname(sx_eta), se.fit = sqrt(sx_scale * rowSums((sx_Xn[, sx_qr$pivot[sx_p1], drop = FALSE] %*% sx_Ri)^2)))",
+        "}, error = function(e) e)",
         f"sx_zc <- stats::qnorm(1 - (1 - {conf}) / 2)",
+        "if (inherits(sx_pr, \"error\")) sx_pr <- list(fit = rep(NA_real_, nrow(sx_nd)), se.fit = rep(NA_real_, nrow(sx_nd)),",
+        "  why = conditionMessage(sx_pr))",
         "sx_nd$link <- unname(sx_pr$fit); sx_nd$link_se <- unname(sx_pr$se.fit)",
         "sx_nd$expected <- exp(sx_nd$link)",
         "sx_nd$ci_low <- exp(sx_nd$link - sx_zc * sx_nd$link_se); sx_nd$ci_high <- exp(sx_nd$link + sx_zc * sx_nd$link_se)",

@@ -287,9 +287,9 @@ def test_no_offset_factor_predictor_and_missing_rows_vs_statsmodels(r_session, t
     ref = _sm_glm(cc, "y", X, fam, scale=None if key == "glm_poisson" else "X2")
     coefs = {r["term"]: r for r in _tab(res, "Coefficients")}
     names = {"const": "(Intercept)", "x": "x", "grpb": "grp=b", "grpc": "grp=c"}
-    # Tolerance from the DECLARED IRLS stop (relative deviance change < 1e-11, PF009's control): canonical-link families
-    # converge quadratically (coefficients ~1e-12); Gamma / log converges linearly, leaving ~5e-7 relative (still inside
-    # PF009's archived 1e-6). The exact score root (statsmodels, tol 1e-12) is the oracle.
+    # Canonical links converge quadratically under the DECLARED stop (relative deviance change < 1e-11, PF009's control):
+    # 1e-7 relative. Gamma / log converges linearly: the native IRLS solution can sit up to ~1e-5 SE from the exact score
+    # root on other data (ALPHA3-AUD4A AUD4A-05), so 2e-6 relative is this dataset's bound, not a general accuracy claim.
     rel = 2e-6 if key == "glm_gamma" else 1e-7
     for sm_name, r_name in names.items():
         c = coefs[r_name]

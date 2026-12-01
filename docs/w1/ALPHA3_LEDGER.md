@@ -273,6 +273,46 @@ that was already right (direct log p, labels, regenerated draws, strict z0, exac
 `E:\sx_a3_work\logs\red_aud23_on_f7f433b.txt` (+ the large-count case re-run red after it was made to reproduce
 the audited configuration). Green: all affected suites (260 + 126 passed).
 
+## 4l. Independent audits ALPHA3-AUD4A / AUD4B (ebf977c) and corrections
+
+[ALPHA3_AUDIT4A_REPORT.md](ALPHA3_AUDIT4A_REPORT.md): corrective re-audit of AUD2 / AUD3 — 16 of 20 closed, GO-with-fixes.
+[ALPHA3_AUDIT4B_REPORT.md](ALPHA3_AUDIT4B_REPORT.md): first audit of W1.07 (GO-with-fixes), W1.09 persistence (**NO-GO**,
+4 P2), W1.02 enhancements and B-04 / B-06 / B-09 (GO-with-fixes).
+
+| Finding | Sev. | Correction |
+|---|---|---|
+| AUD4A-01 | P2 | Zero-count cells are checked only for the factor terms in the model (`terms()` labels): an empty A × B cell is fine without A:B. |
+| AUD4A-02 / -10 | P2 / P3 | NB2 boundary = no finite SE of theta or no likelihood gain over Poisson (> 1e-6); no theta threshold; the message prints no (impossible) gain value. |
+| AUD4A-03 | P3 | Leave-one-out means in O(n) (`(sum − x_i) / (n − 1)`); the B × n bound now bounds the work. |
+| AUD4A-04 | P3 | Text-coded ordinal + numeric reference → typed refusal, not a ValueError. |
+| AUD4A-05 | P3 | Gamma claim corrected: coefficients are R's native IRLS solution at PF009's control (PF009 tolerance met); the statsmodels comparison tolerance (2e-6) is documented as dataset-specific, not a general accuracy claim. |
+| AUD4A-06 | P2 | Rank tests rank only the analysed variables; a (labelled) ordinal grouping variable keeps its labels. |
+| AUD4A-07 | P3 | NB2 with SE(theta) > theta adds a typed "weakly identified" check message. |
+| AUD4A-08 | P3 | A reduced model that fails to refit gives that term-test row status "not computable: …"; the analysis is kept. |
+| AUD4A-09 | P3 | Explicit QR rank check removed (R's own fit at 1e-11 detects exact aliasing); prediction SE from the fit's QR factor (no `solve()`), so ill-conditioned uncentred designs are fitted and predicted. |
+| AUD2-09 / AUD3-03 residuals | P3 | Gamma sample policy without exposure; C44 boundary wording; U+FFFE / U+FFFF / surrogates refused. |
+| AUD4B-01 | P2 | Cluster counts are whole clusters per arm (two groups, ANOVA groups); the R script computes the same. |
+| AUD4B-02 | P3 | No "previous n" row below the smallest valid n; the label says "previous feasible n". |
+| AUD4B-03 | P3 | Minimal n by galloping + bisection with the preceding-n minimality check (power is non-decreasing in n for every declared model); tests 26 s → 3 s. |
+| AUD4B-04 | P3 | An MDE that cannot be found no longer discards the result; an ANOVA planned n must be a multiple of k. |
+| AUD4B-05 | P3 | The R script keeps the sign of a one-sided negative MDE. |
+| AUD4B-06 | P2 | SQLite read-only URIs percent-encoded (`#`, `%`, spaces, UNC) for save validation and open. |
+| AUD4B-07 | P2 | The recovery sidecar records the original file's format version; a recovered old-format project still gets its one-time migration backup. |
+| AUD4B-08 | P2 | Recovery copies are keyed per path AND session; another session can neither overwrite nor delete them. |
+| AUD4B-09 | P2 | Backup copy before the replace, pruning only after success; a failed replace removes its own copy, so history is unchanged. |
+| AUD4B-10 | P3 | Read-back validation also checks the data blob (parquet metadata row count), artifacts and change log. |
+| AUD4B-11 | P3 | Damaged sidecars / recovery copies are skipped or reported, never fatal. |
+| AUD4B-12 | P3 | The recovery copy is kept until the recovered work is saved or autosaved; stale own temp files (> 1 day) cleaned; an unwritable backup folder never blocks a save (concurrent saves: not changed). |
+| AUD4B-13 | P2 | Spearman `p_method`: exact (AS 89 enumeration) only for n ≤ 9, Edgeworth for 10–1289, asymptotic t from 1290 (R's actual behaviour); test checks n = 7 against full enumeration. |
+| AUD4B-14 | P3 | The HF note says car's ε (Lecoutre-corrected with between-subject factors). |
+| AUD4B-15 | P3 | The backward-compat check also requires the same number of tables. |
+| AUD4B-16 | P2 | Pairwise-deletion analyses (`cor_matrix`) store the flow with `applies = false`; no "Sample:" line. |
+| AUD4B-17 / -18 | P3 | Highlighter scans strings (with escapes) before comments; "Save as .R" reports write errors; the Research Design code view is a single plain "Research design script (base R)" view. |
+| AUD4B-19 | P3 | Analysis search matches word prefixes ("sign" no longer matches "design"); "power" points to the Research Design page. |
+
+Red on ebf977c: 27 failed, 7 passed (guards for behaviour already right there) — `E:\sx_a3_work\logs\red_aud4_on_ebf977c.txt`.
+Green: all affected suites (224 + 167 + 56 + 58 passed).
+
 ## 5. Group status (W1)
 
 | Group | Status |

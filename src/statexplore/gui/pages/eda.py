@@ -46,7 +46,8 @@ def educational_from_script(script: str, dataset=None) -> str:
 
 
 class RHighlighter:
-    """Minimal R syntax highlighting for the code views (B-06): comments, strings, numbers, keywords, pkg::fun."""
+    """Minimal R syntax highlighting for the code views (B-06): strings (with escapes) first, then comments only outside
+    strings ('#' inside a string is text, AUD4B-17), numbers, keywords and pkg::."""
 
     def __new__(cls, document):
         import re
@@ -61,18 +62,46 @@ class RHighlighter:
             f.setFontItalic(italic)
             return f
 
-        rules = [(re.compile(r"\b(function|if|else|for|while|repeat|return|next|break|in|TRUE|FALSE|NULL|NA|NA_real_|"
-                             r"NA_integer_|Inf|NaN)\b"), fmt("#7a3e9d", bold=True)),
-                 (re.compile(r"\b[A-Za-z][A-Za-z0-9.]*::"), fmt("#1f6f8b")),
-                 (re.compile(r"\b\d+(\.\d+)?([eE][-+]?\d+)?L?\b"), fmt("#b35c00")),
-                 (re.compile(r"\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'"), fmt("#2e7d32")),
-                 (re.compile(r"#.*$"), fmt("#808080", italic=True))]
+        keyword = (re.compile(r"\b(function|if|else|for|while|repeat|return|next|break|in|TRUE|FALSE|NULL|NA|NA_real_|"
+                              r"NA_integer_|Inf|NaN)\b"), fmt("#7a3e9d", bold=True))
+        pkg = (re.compile(r"\b[A-Za-z][A-Za-z0-9.]*::"), fmt("#1f6f8b"))
+        number = (re.compile(r"\b\d+(\.\d+)?([eE][-+]?\d+)?L?\b"), fmt("#b35c00"))
+        string_fmt, comment_fmt = fmt("#2e7d32"), fmt("#808080", italic=True)
+
+        def spans(text: str):
+            """(strings, comment start): a single left-to-right scan, so quotes and '#' are read in context."""
+            strings, i, quote, start = [], 0, "", 0
+            while i < len(text):
+                ch = text[i]
+                if quote:
+                    if ch == "\\":
+                        i += 2
+                        continue
+                    if ch == quote:
+                        strings.append((start, i + 1))
+                        quote = ""
+                elif ch in "\"'":
+                    quote, start = ch, i
+                elif ch == "#":
+                    return strings, i
+                i += 1
+            if quote:
+                strings.append((start, len(text)))
+            return strings, None
 
         class _H(QSyntaxHighlighter):
             def highlightBlock(self, text: str) -> None:  # noqa: N802
-                for rx, f in rules:
-                    for m in rx.finditer(text):
-                        self.setFormat(m.start(), m.end() - m.start(), f)
+                strings, comment = spans(text)
+                code_end = len(text) if comment is None else comment
+                inside = lambda k: any(a <= k < b for a, b in strings)  # noqa: E731
+                for rx, f in (number, keyword, pkg):
+                    for m in rx.finditer(text, 0, code_end):
+                        if not inside(m.start()):
+                            self.setFormat(m.start(), m.end() - m.start(), f)
+                for a2, b2 in strings:
+                    self.setFormat(a2, b2 - a2, string_fmt)
+                if comment is not None:
+                    self.setFormat(comment, len(text) - comment, comment_fmt)
 
         return _H(document)
 
@@ -83,7 +112,8 @@ class CodeDialog(QDialog):
     def __init__(self, result: AnalysisResult | None, parent: QWidget | None = None, *,
                  title: str = "", script: str = "", header: str = "", dataset=None, provenance: dict | None = None,
                  identity: dict | None = None, engine=None, expected: dict | None = None,
-                 packages: list[str] | None = None, extra: dict | None = None, educational: str | None = None):
+                 packages: list[str] | None = None, extra: dict | None = None, educational: str | None = None,
+                 single_view: str | None = None):
         super().__init__(parent)
         if result is not None:
             title, script = result.title, result.script
@@ -98,8 +128,11 @@ class CodeDialog(QDialog):
 
         self.scripts = {"complete": script, "educational": educational or educational_from_script(script, dataset)}
         self.mode = QComboBox()
-        self.mode.addItem("Complete reproducible script (exact; self-checking)", "complete")
-        self.mode.addItem("Educational R code (short, readable; didactic, not an exact reproduction)", "educational")
+        if single_view:   # one plain view (e.g. the Research Design script): no "exact; self-checking" claim (AUD4B-18)
+            self.mode.addItem(single_view, "complete")
+        else:
+            self.mode.addItem("Complete reproducible script (exact; self-checking)", "complete")
+            self.mode.addItem("Educational R code (short, readable; didactic, not an exact reproduction)", "educational")
         self.mode.setToolTip("Complete: the code StatExplore actually ran, with checks against the recorded results.\n"
                              "Educational: the same analysis written for reading and adapting, with original "
                              "variable names; it states what it simplifies.")
@@ -176,7 +209,11 @@ class CodeDialog(QDialog):
                 return
         if not str(path).lower().endswith(".r"):
             path = f"{path}.R"
-        Path(path).write_text(self.text.toPlainText(), encoding="utf-8")
+        try:
+            Path(path).write_text(self.text.toPlainText(), encoding="utf-8")
+        except OSError as e:
+            self.copy_note.setText(f"Not saved: {e}")
+            return
         self.copy_note.setText(f"Saved {Path(path).name}.")
 
     def _copy(self) -> None:
