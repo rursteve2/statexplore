@@ -339,6 +339,29 @@ _PERFECT_STOP = ("stop(\"Not estimable: the residual variance is zero (every obs
                  "value) or no residual df is left, so no F test or p-value can be computed.\")")
 
 
+# B-01 assumption assessment rows (diagnostic statistic of the EXACT fit + a declared status rule). Status vocabulary
+# (B annex): no_detected_concern, review_recommended, serious_concern, not_assessable, not_applicable (+ unavailable /
+# failed in the typed record). A non-significant diagnostic is "no detected concern", never "assumption holds"; no row
+# ever changes the method, the sample or the variables.
+ASSESS_R = [
+    "sx_st_p <- function(p) if (is.na(p)) \"not_assessable\" else if (p < 0.05) \"review_recommended\" else \"no_detected_concern\"",
+    "sx_arow <- function(check, algorithm, status, rule, statistic_name = NA_character_, statistic = NA_real_, df = NA_real_,",
+    "  p = NA_real_, value = NA_real_, n = NA_real_) data.frame(check = check, algorithm = algorithm,",
+    "  statistic_name = statistic_name, statistic = statistic, df = df, p = p, value = value, n = n, status = status,",
+    "  rule = rule, stringsAsFactors = FALSE)",
+    "sx_rule_p <- \"p < .05 at this diagnostic's own test: review recommended (a larger p is no detected concern, not proof)\"",
+]
+ASSESS_NOTE = ("paste0(\"Diagnostics of the fitted model. A non-significant check means no concern was detected, not that \", "
+               "\"the assumption holds; nothing here changes the analysis. Independence is a property of the design.\")")
+
+
+def _residual_normality(model: str) -> list[str]:
+    return [f"sx_rsw <- sx_shapiro(stats::residuals({model}))",
+            "sx_assess <- rbind(sx_assess, sx_arow(\"Residual normality\", \"stats::shapiro.test on the model residuals (3 <= n <= 5000)\",",
+            "  sx_st_p(sx_rsw[[\"p\"]]), sx_rule_p, \"W\", sx_rsw[[\"W\"]], p = sx_rsw[[\"p\"]],",
+            f"  n = length(stats::residuals({model}))))"]
+
+
 def _perfect_fit_guard(formula: str) -> list[str]:
     return _PERFECT_FIT_R + [f"if (sx_perfect(stats::lm({formula}, data = sx_d))) {_PERFECT_STOP}"]
 
@@ -458,6 +481,9 @@ def _anova_between(ctx: Ctx) -> str:
         f"sx_lev <- car::leveneTest({y} ~ interaction({', '.join(fs)}), data = sx_d, center = stats::median)",
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Levene's test (median-centred, across cells)\",",
         "  data.frame(F = sx_lev[1, \"F value\"], df1 = sx_lev[1, \"Df\"], df2 = sx_lev[2, \"Df\"], p = sx_lev[1, \"Pr(>F)\"]))",
+        *ASSESS_R, "sx_assess <- NULL", *_residual_normality("sx_lm0"),
+        *(["sx_values$assessment <- sx_assess   # one-way: the ANOVA inventory is frozen (ATA-003): no new table"]
+          if len(fs) == 1 else [f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Assumption assessment\", data.frame(sx_assess, row.names = NULL), notes = {ASSESS_NOTE})"]),
         f"sx_result <- list(tables = sx_tabs, {'values = sx_values, ' if len(fs) == 1 else ''}{COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
@@ -563,6 +589,11 @@ def _ancova(ctx: Ctx) -> str:
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Homogeneity of regression slopes\", data.frame(",
         "  F = sx_hs$F[2], df1 = sx_hs$Df[2], df2 = sx_hs$Res.Df[2], p = sx_hs[[\"Pr(>F)\"]][2]),",
         "  notes = \"Tests all factor-by-covariate interactions together. A small p suggests slopes differ across groups.\")",
+        *ASSESS_R, "sx_assess <- NULL", *_residual_normality("sx_h0"),
+        "sx_assess <- rbind(sx_assess, sx_arow(\"Homogeneity of regression slopes\",",
+        "  \"stats::anova(common slopes vs all factor x covariate interactions)\", sx_st_p(sx_hs[[\"Pr(>F)\"]][2]), sx_rule_p, \"F\", sx_hs$F[2], sx_hs$Df[2],",
+        "  sx_hs[[\"Pr(>F)\"]][2], n = nrow(sx_d)))",
+        f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Assumption assessment\", data.frame(sx_assess, row.names = NULL), notes = {ASSESS_NOTE})",
         f"sx_result <- list(tables = sx_tabs, {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
@@ -755,25 +786,49 @@ def _linear(ctx: Ctx) -> str:
         "  notes = paste0(\"Each row compares the model with and without that term; terms contained in a higher-order \",",
         "  \"interaction are not tested on their own (marginality).\"))",
     ] + _slopes(ctx, "sx_fit") + _prediction_lines(ctx, conf) + _diagnostics(ctx, n_main) + [
+        *ASSESS_R, *_LM_ASSESS,
         f"sx_ident <- sx_identity(sx_d, {y} ~ {rhs}, \"{y}\")",
-        f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})",
+        f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, values = list(assessment = sx_assess), "
+        f"{COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
+
+
+# B-01 for OLS beyond the inherited Diagnostics table (whose inventory is kept: lm is a frozen backward-compatibility
+# kind): Bonferroni outlier test on the externally studentized residuals, maximum leverage, model rank.
+_LM_ASSESS = [
+    "sx_rs <- stats::rstudent(sx_fit); sx_h <- stats::hatvalues(sx_fit); sx_rdf <- stats::df.residual(sx_fit) - 1",
+    "sx_bp1 <- if (sx_rdf >= 1 && all(is.finite(sx_rs))) min(1, length(sx_rs) * 2 * stats::pt(-max(abs(sx_rs)), sx_rdf)) else NA_real_",
+    "sx_assess <- rbind(",
+    "  sx_arow(\"Outlying observation (largest |studentized residual|)\",",
+    "    \"externally studentized residual, t on n - p - 1 df, Bonferroni over n (car::outlierTest convention)\",",
+    "    sx_st_p(sx_bp1), \"Bonferroni p < .05: review recommended\",",
+    "    \"t\", max(abs(sx_rs)), sx_rdf, sx_bp1, n = length(sx_rs)),",
+    "  sx_arow(\"Leverage (largest hat value)\", \"stats::hatvalues\", if (max(sx_h) >= 1 - 1e-8) \"serious_concern\" else",
+    "    \"no_detected_concern\", \"hat = 1: a point determines its own fitted value (serious); otherwise reported, no cutoff\",",
+    "    value = max(sx_h), n = length(sx_h)),",
+    "  sx_arow(\"Rank / aliasing\", \"QR rank of the model matrix\", \"no_detected_concern\",",
+    "    \"full rank (aliased designs are refused before any result)\", value = sx_fit$rank, n = nrow(sx_d)))",
+]
 
 
 def _diagnostics(ctx: Ctx, n_main: int) -> list[str]:
     L = [
         "sx_res <- stats::residuals(sx_fit); sx_cook <- stats::cooks.distance(sx_fit)",
+        "# B-01: Cook's distance is NaN at unit leverage (hat = 1); it is then not assessable for that row, never an error",
+        "sx_cmax <- if (all(!is.finite(sx_cook))) NA_real_ else max(sx_cook[is.finite(sx_cook)])",
         "sx_bp <- lmtest::bptest(sx_fit)",
         "sx_sw <- sx_shapiro(sx_res)",
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Diagnostics\", data.frame(",
         "  check = c(\"Breusch-Pagan (constant variance)\", \"Shapiro-Wilk (residual normality)\",",
         "    \"Cook's distance > 4/n (count)\", \"Max Cook's distance\"),",
-        "  statistic = c(unname(sx_bp$statistic), sx_sw[[\"W\"]], sum(sx_cook > 4 / nrow(sx_d)), max(sx_cook)),",
+        "  statistic = c(unname(sx_bp$statistic), sx_sw[[\"W\"]], sum(sx_cook > 4 / nrow(sx_d), na.rm = TRUE), sx_cmax),",
         "  p = c(sx_bp$p.value, sx_sw[[\"p\"]], NA, NA)),",
         "  notes = \"With large samples these tests flag trivial departures; read them with the residual plots.\")",
         "sx_checks <- character()",
-        "if (max(sx_cook) > 1) sx_checks <- c(sx_checks, \"At least one observation has Cook's distance > 1 (highly influential).\")",
+        "if (isTRUE(sx_cmax > 1)) sx_checks <- c(sx_checks, \"At least one observation has Cook's distance > 1 (highly influential).\")",
+        "if (any(stats::hatvalues(sx_fit) >= 1 - 1e-8)) sx_checks <- c(sx_checks, \"At least one observation has leverage 1 \",",
+        "  \"(it alone determines a coefficient, e.g. the only row of a factor level); its Cook's distance is undefined.\")",
     ]
     if n_main >= 2:
         L += [
@@ -1180,9 +1235,14 @@ def _logistic(ctx: Ctx) -> str:
             f"ggplot2::ggsave({r_str(ctx.plot_paths[0])}, sx_p, width = 6.5, height = 4.5, dpi = 120)",
         ]
     L += [   # C40: typed facts outside the (frozen, ATA-005) table inventory: separated terms, CI method, coding
+        *ASSESS_R,
+        "sx_ck <- stats::cooks.distance(sx_fit)",
+        "sx_assess <- sx_arow(\"Influence (largest Cook's distance)\", \"stats::cooks.distance on the binomial GLM\",",
+        "  if (any(!is.finite(sx_ck))) \"not_assessable\" else if (max(sx_ck) > 1) \"review_recommended\" else \"no_detected_concern\",",
+        "  \"> 1: review recommended (inherited heuristic, not a universal cutoff)\", value = max(sx_ck), n = nrow(sx_d))",
         "sx_values <- list(separated = I(names(sx_sep$coefficients)[is.infinite(sx_sep$coefficients)]),",
         "  or_ci_method = sx_ci_method, event = sx_event_label,",
-        "  reference = setdiff(as.character(sx_lv), as.character(sx_event_label))[1])",
+        "  reference = setdiff(as.character(sx_lv), as.character(sx_event_label))[1], assessment = sx_assess)",
         "sx_ident <- sx_identity(sx_d, sx_form, \"sx_event\")",
         f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, values = sx_values, {COMMON_TAIL})",
     ]

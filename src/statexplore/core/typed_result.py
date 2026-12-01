@@ -19,12 +19,13 @@ from statexplore.core import registry as reg
 from statexplore.core.identity import digest
 from statexplore.core.schema import AnalysisResult, Status
 
-TYPED_SCHEMA = "sx-typed-result/0.5-provisional"   # 0.5: W1.06 effect records (library fields), W1.02 kinds
+TYPED_SCHEMA = "sx-typed-result/0.6-provisional"   # 0.6: B-01 assumption assessment; more typed kinds
+SCHEMA_05 = "sx-typed-result/0.5-provisional"      # 0.5: W1.06 effect records (library fields), W1.02 kinds
 SCHEMA_04 = "sx-typed-result/0.4-provisional"      # 0.4: C01-C04 only; effects without library fields
 # Stored records this version can read. 0.1 - 0.3 existed only inside provisional test runs (never in a released
 # project); a 0.4 record is verified against the 0.4 projection of a fresh derivation (versioned reader). A record with
 # any other schema (older, newer, unknown) is preserved verbatim by the project and refused here, never re-derived over.
-READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_04)
+READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_05, SCHEMA_04)
 ORIGINS = ("at_fit", "migrated", "derived")
 
 # execution status (Architecture section 3), distinct from the capability's feature status
@@ -280,7 +281,7 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
     if result.status not in (Status.OK, Status.WARNING):
         status, reason = _failure_class(result)
         rec.update(status=status, test_id=None, sample=None, estimand=None, contrast=None, descriptives=None,
-                   hypotheses=[], effects=[], diagnostics=[], unavailable_reason=reason)
+                   hypotheses=[], effects=[], diagnostics=[], unavailable_reason=reason, assessment=[])
         return rec
     rec["test_id"] = test_identity(result, cap)
     try:
@@ -290,6 +291,12 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
             _adapters()[result.kind](result, cap, rec, opts)
     except fx.EffectError as e:
         raise TypedResultError(f"{result.kind}: {e}") from None
+    from statexplore.core.assessment import AssessmentError, assess
+
+    try:   # B-01: assumption assessment of this exact fit
+        rec["assessment"] = assess(result, rec)
+    except AssessmentError as e:
+        raise TypedResultError(f"{result.kind}: assessment: {e}") from None
     return rec
 
 
@@ -370,7 +377,7 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     if record.get("config_id") != fresh.get("config_id"):
         raise TypedResultError("stored typed record was made under another statistical configuration "
                                f"({record.get('config_id')!r}, the result reads as {fresh.get('config_id')!r})")
-    compare = _as_schema_04(fresh) if schema == SCHEMA_04 else fresh
+    compare = _as_schema_04(fresh) if schema == SCHEMA_04 else _as_schema_05(fresh) if schema == SCHEMA_05 else fresh
     if _canonical_json(_facts(record)) != _canonical_json(_facts(compare)):
         raise TypedResultError("stored typed record differs from its result (edited or stale record)")
     # The facts are the stored ones (identical); the descriptions are the registry's CURRENT ones. Returning the stored
@@ -383,6 +390,13 @@ _EFFECT_04 = ("measure", "estimand", "denominator", "orientation", "null", "esti
 _CI_04 = ("low", "high", "level", "sides", "method", "status", "method_label")
 
 
+def _as_schema_05(rec: dict[str, Any]) -> dict[str, Any]:
+    """The 0.5 projection of a fresh record: 0.5 had no assessment."""
+    out = {k: v for k, v in rec.items() if k != "assessment"}
+    out["schema"] = SCHEMA_05
+    return out
+
+
 def _as_schema_04(rec: dict[str, Any]) -> dict[str, Any]:
     """The 0.4 projection of a fresh record (versioned reader): 0.4 existed for C01-C04 only and typed each effect
     without the W1.06 library fields."""
@@ -390,7 +404,7 @@ def _as_schema_04(rec: dict[str, Any]) -> dict[str, Any]:
 
     if rec.get("capability_id") not in ("C01", "C02", "C03", "C04"):
         raise TypedResultError(f"a {SCHEMA_04} record can only belong to C01-C04")
-    out = copy.deepcopy(rec)
+    out = copy.deepcopy({k: v for k, v in rec.items() if k != "assessment"})
     out["schema"] = SCHEMA_04
     out["effects"] = [{**{k: e[k] for k in _EFFECT_04 if k != "ci"}, "ci": {k: e["ci"].get(k) for k in _CI_04}}
                       for e in out.get("effects") or []]
@@ -412,6 +426,7 @@ _METADATA = {"": ("registry_version", "feature_status", "limitations"), "engine"
              "diagnostics": ("algorithm", "interpretation"), "hypotheses.ci": ("method",),
              "hypotheses.family": ("scope",), "families": ("scope",), "hypotheses.corrections.huynh_feldt": ("note",),
              "hypotheses.log10_p": ("reason", "source"),
+             "assessment": ("check", "algorithm", "rule", "reason", "limitations"),
              "predictions.rows.mean_ci": ("type",), "predictions.rows.prediction_interval": ("type",)}
 
 

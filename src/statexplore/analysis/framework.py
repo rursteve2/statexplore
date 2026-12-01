@@ -328,6 +328,8 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         result.values["identity"] = parse_identity(raw["identity"])
     if isinstance(raw.get("values"), dict):   # W1.02 / W1.06: supplementary typed values (e.g. an effect interval)
         def ren(v: Any) -> Any:                  # term names in display form, as in the tables
+            if isinstance(v, dict):
+                return {k: ren(x) for k, x in v.items()}
             return _rename(v, names) if isinstance(v, str) else [ren(x) for x in v] if isinstance(v, list) else v
         names = _alias_map(ds)
         result.values["supplement"] = {k: ren(v) for k, v in raw["values"].items()}   # kept out of the tables:
