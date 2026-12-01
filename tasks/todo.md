@@ -814,7 +814,7 @@ Input: `E:\Downloads\StatExplore_v1.4.0_Rev4_Parallel_W0_W1_Developer_Directive.
 - [x] Integrate provisional W1 branch onto the accepted W0 line (adapter 0.3.3)
 - [x] W0-D12 / D13 / D14 root-cause corrections, red on alpha.2, permanent regressions
 - [x] W1 audit-1 P2/P3 findings corrected; independent audit ALPHA3-AUD1 → AUD-A3-01..10 corrected (red/green)
-- [ ] Independent corrective re-audit (ALPHA3-AUD2: AUD-A3 fixes + C13/C14 + C43–C46) — running
+- [x] Independent audits ALPHA3-AUD2..AUD6 with corrections (AUD7 re-audit of the last corrections running)
 - [x] W1.05 GLMs C43–C46 vs PF009 + statsmodels
 - [x] W1.04 C13 HC (PF010) and C14 bootstrap (PF017)
 - [x] W1.07 B-02 Research Design workspace (PF007, PF015, R power functions)
@@ -822,7 +822,7 @@ Input: `E:\Downloads\StatExplore_v1.4.0_Rev4_Parallel_W0_W1_Developer_Directive.
 - [x] W1.02 C05/C06/C09/C10/C12/C17 enhancements (oracles, PF018)
 - [x] Accepted adapter revalidated on the alpha.3 source (8/8 A1 + A3, R01)
 - [x] W1.08 B-04 sample flow (stored + shown); B-06 highlighting / .R export
-- [ ] W1.03 C19–C22, C25–C26, C28–C39 (implementation agent, branch dev/alpha3-w103) → integrate + independent audit
+- [x] W1.03 C18–C22, C25–C26, C28–C39 integrated, audited (AUD3) and corrected
 - [ ] W1.02 rest: typed records for C05–C12, C07 Type I/II, C08, C11 PI/CI, C15/C16, C40–C42 checks
 - [ ] W1.06 effect-size library (typed, all effects), W1.07 B-01 assumption assessment
 - [ ] W1.08 B-03 comparisons, B-05 teaching levels, B-06 five views, B-07 integrated plots

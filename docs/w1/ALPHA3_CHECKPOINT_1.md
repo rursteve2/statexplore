@@ -47,7 +47,8 @@ pilot caught (a new table broke ATA-003's frozen inventory) was corrected before
 | ALPHA3-AUD4A | corrective re-audit of AUD2 / AUD3 | GO-with-fixes: 16 / 20 closed; new 3 P2 (zero-cell false refusal, NB2 boundary at large means, ordinal grouping variable) + 7 P3 → corrected |
 | ALPHA3-AUD4B | first audit of W1.07, W1.09, W1.02 enhancements, B-04 / B-06 / B-09 | design / W1.02 / B items GO-with-fixes; **persistence NO-GO** (4 P2: unencoded paths, migration backup after recovery, cross-session recovery keys, pruning on failed saves) → corrected with 8 further P2 / P3 items |
 | ALPHA3-AUD5 | corrective re-audit of AUD4A / AUD4B | GO-with-fixes (persistence NO-GO → GO-with-fixes; 26 / 33 closed); 2 P2 (infinite estimates beyond zero sums, partial backup copies) + 6 P3 → corrected |
-| ALPHA3-AUD6 | corrective re-audit of AUD5 | see section 7 |
+| ALPHA3-AUD6 | corrective re-audit of AUD5 | GO-with-fixes; 13 / 14 closed; exact LP check confirmed on 960 random designs; 1 P2 (non-atomic migration backup, pre-existing) + 7 P3 → corrected |
+| ALPHA3-AUD7 | corrective re-audit of AUD6 | see section 7 |
 
 ## 5. Build
 
@@ -60,3 +61,20 @@ A development portable + Setup built from a pinned clean checkout (`aec482a`) pa
   a waiver.
 - New dependency note: the Research Design engine uses SciPy (already a declared dependency; now in the frozen build,
   48 MB).
+
+## 7. Cumulative regression and remaining verification
+
+Full suite on the pinned clean checkout `aec482a` (59 test files, 7 groups; logs `E:\sx_a3_work\logs\full_aec482a_*`):
+**1 430 passed, 241 skipped, 1 failed**. g0 `test_alpha3_audit2_3` 43 passed (omitted from the generated run list and
+run separately on the same checkout — lesson recorded), g1 398 passed / 6 skipped, g2 108, g3 166, g4 547 passed / 234
+skipped / 1 failed, g5 163, g6 46 passed / 1 skipped. The 241 skips are the documented historical set (pandas-2-only,
+declared no-op controls, screenshot capture) plus 6 design skips of the W1 tests. The one failure is a **timeout**, not
+an assertion: `test_v140a1::test_review_bootstrap_on_100k_rows_keeps_row_100000` (a 100 000-row bootstrap replayed in a
+fresh Rscript) exceeded its 1 800 s limit while an audit, a frozen build and the adapter pilot ran on the same machine;
+its isolated re-run result is recorded in the ledger. The AUD6 corrections after `aec482a` (`767b77e`) were verified by
+their own red / green tests and the affected suites (98 + 224 + 165 passed), not by another full run.
+
+Not done in this checkpoint (required before Alpha.3 can be offered for external review): the remaining W1 groups listed
+in section 3, the Application Testing Adapter expansion to the new methods (contract revision + independent audit), the
+self-contained Windows testing launcher / kit, performance (A4), stress and recovery qualification, physical display
+scaling, and a final cumulative audit of the whole change.
