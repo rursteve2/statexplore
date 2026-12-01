@@ -326,6 +326,8 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         from .descriptor import parse_identity
 
         result.values["identity"] = parse_identity(raw["identity"])
+    if isinstance(raw.get("values"), dict):   # W1.02 / W1.06: supplementary typed values (e.g. an effect interval)
+        result.values["supplement"] = raw["values"]   # kept out of the tables: accepted adapter inventories unchanged
     if raw.get("draws") is not None:       # bootstrap distribution (W1.04): kept with the result for verification
         result.values["bootstrap_draws"] = [float(x) for x in _as_list(raw["draws"])]
     excluded = _scalar(raw.get("n_excluded"))
