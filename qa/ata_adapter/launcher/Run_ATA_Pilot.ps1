@@ -1,4 +1,4 @@
-# StatExplore ATA v0.3.2 (W0 closure, qa.ata.4 kit; QA-ATA3 portable unchanged) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
+# StatExplore ATA v0.3.3 (W0 closure, qa.ata.5 kit; QA-ATA3 portable unchanged) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
 # against the separately labelled QA StatExplore.exe, then the independent review of the returned evidence ZIP.
 # Nothing is installed or downloaded. Exit code 2 = run completed (never an acceptance verdict); 1 = blocked;
 # 3 = review found a summary that differs from the recomputed result. The review's last line (REVIEW: ...) states
@@ -112,6 +112,13 @@ try {
   Write-Host "`nIndependent review of $(Split-Path $zip -Leaf):"
   $v = Invoke-Controller @('review', $zip, $found.fixtures, '--worker-sha', $qaSha, '--worker-tree-sha', $treeSha)
   $v.lines | Out-File -Encoding utf8 -LiteralPath ($zip + '.review.txt')
+  # AUD-ATA4-01: state the outcome explicitly; only a consistent review whose last line says all cases pass is reported so
+  $verdict = $v.lines | Where-Object { $_ -clike 'REVIEW*' } | Select-Object -Last 1
+  if ($v.rc -eq 2 -and $verdict -clike '*. All cases pass. Not an acceptance verdict.') {
+    Write-Host "`nPILOT OUTCOME: all cases pass and the review reproduced every claim (not an acceptance verdict)." -ForegroundColor Green
+  } else {
+    Write-Host "`nPILOT OUTCOME: NOT all cases pass, or the review did not reproduce the claims (review exit $($v.rc)). See the REVIEW line above." -ForegroundColor Yellow
+  }
   Write-Host "`nReturn these files to the developer: $zip, $zip.review.txt, $log"
   Stop-Log
   if ($v.rc -eq 2) { exit 2 } elseif ($v.rc -eq 3) { exit 3 } else { exit 1 }

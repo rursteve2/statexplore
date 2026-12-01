@@ -219,12 +219,13 @@ class LegacyReplay(unittest.TestCase):
         self.assertIsNone(out['consistent_with_claimed_summary'])
 
     def test_xver01_relabelled_legacy_archive_is_not_current_evidence(self):
-        # FABLE-W0C-01 S00: a 0.3.1 archive whose manifest is edited to claim adapter 0.3.2 must not pass strict replay
+        # FABLE-W0C-01 S00: a 0.3.1 archive whose manifest is edited to claim the current adapter must not pass strict replay
+        from controller.adapter import ADAPTER_VERSION
         tmp = Path(tempfile.mkdtemp(prefix='ata-xver-r-'))
         try:
             with zipfile.ZipFile(QA3) as z:
                 z.extractall(tmp / 'run')
-            jedit(tmp / 'run/run_manifest.json', lambda d: d.__setitem__('adapter', '0.3.2'))
+            jedit(tmp / 'run/run_manifest.json', lambda d: d.__setitem__('adapter', ADAPTER_VERSION))
             rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r.zip'), python=PYTHONS[0])
             self.assertEqual(rc, 1, text[-400:])
             self.assertIn('other controller code', text)
@@ -421,6 +422,8 @@ class SemanticTampering(_Tamper):
         jedit(self.case('ATA-001') / 'process.json', lambda d: d['worker'].__setitem__('exit_code', 3))
         self.rejected(reason='worker exit 3')
         jedit(self.case('ATA-001') / 'process.json', lambda d: d['worker'].__setitem__('killed', True))
+        self.rejected(reason='a killed worker must have exit_code null')        # AUD-ATA4-01: contradictory record
+        jedit(self.case('ATA-001') / 'process.json', lambda d: d['worker'].update(killed=True, exit_code=None, reason='timeout after 2 s'))
         self.rejected(reason='disagree')
 
 

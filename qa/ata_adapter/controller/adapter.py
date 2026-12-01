@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
 from controller import contract, display
-ADAPTER_VERSION='0.3.2'  # W0 closure (SX-REV4-W0W1-01): ATA-ARITH-1 (AUD-ATA3-01), recorded process outcome (W0-D11); contract 1.3 unchanged
+ADAPTER_VERSION='0.3.3'  # W0 closure (SX-REV4-W0W1-02): fail-closed process records (AUD-ATA4-01); 0.3.2: ATA-ARITH-1, W0-D11; contract 1.3 unchanged
 # Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
 # Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
 STDERR_ALLOW={'ATA-003':("Registered S3 method overwritten by 'lme4':",'  method           from','  na.action.merMod car','Contrasts set to contr.sum for the following variables: v002')}
@@ -46,23 +46,64 @@ def mark_killed(f,reason):
     f.parent.mkdir(parents=True,exist_ok=True);dump(f,rec)
 PROCESS_FILE='process.json'   # controller-written process outcome of each worker run (adapter >= 0.3.2)
 PROCESS_LABEL={'worker':('raw/worker_status.json','worker'),'gui':('gui/gui_status.json','GUI worker')}
+class ProcessEvidenceError(ValueError):
+    """AUD-ATA4-01: the process evidence itself is missing or invalid (not a worker failure). Never a pass; reported as
+    EVIDENCE_INVALID so that it stays distinguishable from a worker that really failed."""
 def record_process(d,kind,exit_code,killed,reason=None):
     f=Path(d)/PROCESS_FILE;rec=load(f) if f.is_file() else {};rec[kind]={'exit_code':exit_code,'killed':killed,'reason':reason};dump(f,rec)
-def process_failure(d,kind):
+def _valid_record(kind,rec):
+    """Schema of one process record: a killed worker has no exit code and a non-empty reason; a worker that exited has
+    an integer exit code (not a boolean) and no reason. Anything else is invalid evidence, never 'no record'."""
+    label=PROCESS_LABEL[kind][1]
+    if type(rec) is not dict:raise ProcessEvidenceError(f'{label} process record is not an object ({type(rec).__name__})')
+    if set(rec)!={'exit_code','killed','reason'}:raise ProcessEvidenceError(f'{label} process record fields {sorted(rec)}, expected exit_code, killed, reason')
+    k,x,why=rec['killed'],rec['exit_code'],rec['reason']
+    if type(k) is not bool:raise ProcessEvidenceError(f'{label} process record: killed is not a boolean')
+    if k and not (x is None and type(why) is str and why.strip()):raise ProcessEvidenceError(f'{label} process record: a killed worker must have exit_code null and a reason')
+    if not k and not (type(x) is int and why is None):raise ProcessEvidenceError(f'{label} process record: an exited worker must have an integer exit_code and reason null')
+    return rec
+def _process_file(d):
+    f=Path(d)/PROCESS_FILE
+    if not f.is_file():raise ProcessEvidenceError('missing process record file')
+    try:pr=load(f)
+    except ValueError as e:raise ProcessEvidenceError(f'unreadable process record file: {e}')
+    if type(pr) is not dict:raise ProcessEvidenceError('process record file is not an object')
+    return pr
+def process_records(d,gui_planned):
+    """Current evidence (adapter >= 0.3.2): process.json must exist, be an object with only worker / gui records, hold a
+    valid worker record (every planned case starts its worker) and no GUI record for a case whose GUI is not planned
+    (refusal case, run without --gui). Whether a planned GUI record must exist depends on the A1 outcome (see review)."""
+    pr=_process_file(d)
+    if not set(pr)<={'worker','gui'}:raise ProcessEvidenceError(f'unknown process records {sorted(set(pr)-{"worker","gui"})}')
+    if 'worker' not in pr:raise ProcessEvidenceError('missing worker process record')
+    if 'gui' in pr and not gui_planned:raise ProcessEvidenceError('GUI process record for a case without a planned GUI run')
+    for k,v in pr.items():_valid_record(k,v)
+    return pr
+def process_failure(d,kind,required=True):
     """W0-D11: the failure detail of a worker run, derived from the returned evidence only, so the controller's run and the
     independent replay state the same outcome. None = the process ended normally (exit 0, not killed). A killed worker
-    is a failure whatever it wrote (W0-D10). Archives of adapter 0.3.1 have no process.json: only the kill is known."""
+    is a failure whatever it wrote (W0-D10). required=True (current evidence): the record must be present and valid
+    (AUD-ATA4-01: a null or malformed record is never 'absent'). required=False only for archives of adapter 0.3.1,
+    which have no process.json: only the kill is known there."""
     status,label=PROCESS_LABEL[kind];d=Path(d)
     killed=False
     if (d/status).is_file():
         try:killed=load(d/status).get('status')=='KILLED_BY_CONTROLLER'
         except (ValueError,AttributeError):pass
-    rec=load(d/PROCESS_FILE).get(kind) if (d/PROCESS_FILE).is_file() else None
+    rec=None
+    if required or (d/PROCESS_FILE).is_file():
+        pr=_process_file(d)
+        if kind not in pr:
+            if required:raise ProcessEvidenceError(f'missing {label} process record')
+        else:rec=_valid_record(kind,pr[kind])
     if rec is not None:
-        require(type(rec) is dict and set(rec)=={'exit_code','killed','reason'} and type(rec['killed']) is bool and (rec['exit_code'] is None or type(rec['exit_code']) is int),'malformed process record')
-        require(rec['killed']==killed,'process record and status file disagree about the kill')
+        if rec['killed']!=killed:raise ProcessEvidenceError(f'{label} process record and status file disagree about the kill')
         if not killed and rec['exit_code']!=0:return f'{label} exit {rec["exit_code"]}'
     return f'{label} timeout' if killed else None
+def failed_status(e,d,result):
+    """Status of a case / GUI run whose evaluation raised: invalid process evidence, else FAIL when the worker wrote a
+    result and BLOCKED when it did not."""
+    return 'EVIDENCE_INVALID' if isinstance(e,ProcessEvidenceError) else ('FAIL' if (Path(d)/result).is_file() else 'BLOCKED')
 def kill_tree(p):
     """Terminate a timed-out worker and its child processes (R). Never wait forever on a process that survived taskkill."""
     if os.name=='nt':subprocess.run(['taskkill','/F','/T','/PID',str(p.pid)],capture_output=True)
@@ -132,10 +173,10 @@ def verify_configuration(c,cfg,r):
         d=cfg['spec'];require(cfg['kind']==r['kind']=='survey' and r['inputs']['design']==d and r['inputs']['analysis']=='mean' and r['inputs']['variables']==['y'],'native survey configuration mismatch')
         require(all(d.get(k)==v for k,v in {'weight':'weight','psu':'psu','strata':'stratum','fpc':None,'nest':True,'lonely_psu':'fail','replicate_weights':[]}.items()) and not cfg['filters'],'survey design mismatch')
 
-def evaluate_refusal(c,d,worker_sha=None,module_root=None):
+def evaluate_refusal(c,d,worker_sha=None,module_root=None,process_required=True):
     """NC12: the request must be refused by the production validation boundary with zero side effects: no R process,
     no result, no session folder, no artifacts, no capture."""
-    f=process_failure(d,'worker');require(f is None,f)
+    f=process_failure(d,'worker',process_required);require(f is None,f)
     st=load(d/'raw/worker_status.json');env=load(d/'raw/environment.json');cfg=load(d/'raw/configuration.json')
     require(cfg['case']==c and cfg['dataset_sha256']==sha(d/'input.csv'),'fixture identity mismatch')
     sp=cfg.get('spec') or {}   # FABLE-R2-03: the request really is the declared unsupported one (GEE + random intercept)
@@ -149,9 +190,9 @@ def evaluate_refusal(c,d,worker_sha=None,module_root=None):
     ref=load(d/'raw/refusal.json');ok=ref.get('refused') is True and ref.get('r_started') is False and str(ref.get('message','')).startswith(REFUSAL[c]) and not side
     return {'case_id':c,'status':'REFUSAL_PASS' if ok else 'FAIL','message':ref.get('message'),'side_effects':side}
 
-def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None):
-    if c in REFUSAL:return evaluate_refusal(c,d,worker_sha,module_root),[]
-    f=process_failure(d,'worker');require(f is None,f)
+def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None,process_required=True):
+    if c in REFUSAL:return evaluate_refusal(c,d,worker_sha,module_root,process_required),[]
+    f=process_failure(d,'worker',process_required);require(f is None,f)
     r=load(d/'raw/result.json'); cap=load(d/'raw/capture.json'); cfg=load(d/'raw/configuration.json'); env=load(d/'raw/environment.json'); prov=r['values']['analysis_provenance']; bound=load(d/'raw/bound.json')
     require(load(d/'raw/worker_status.json')['status']=='COMPLETED','worker incomplete');require(r['status'] in ('ok','warning'),'bad analysis status')
     verify_configuration(c,cfg,r)
@@ -185,10 +226,10 @@ def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None):
     if c=='ATA-008':summary['supplemental_reference']='PF034C-R1 (supplemental, W0-Q04): %d/%d checks pass'%(cs['r1_pass'],cs['r1_checks'])
     return summary,checks
 
-def evaluate_gui(c,d,refs,worker_sha=None,module_root=None):
+def evaluate_gui(c,d,refs,worker_sha=None,module_root=None,process_required=True):
     """A3: the case run through the real Qt pages (gui/ written by the --ata-gui seam). Display contract, the GUI-path
     result scored on the same stored contract, exact parity with the A1 result and Copy-tables fidelity."""
-    f=process_failure(d,'gui');require(f is None,f)
+    f=process_failure(d,'gui',process_required);require(f is None,f)
     g=d/'gui';require(load(g/'gui_status.json')['status']=='COMPLETED','GUI worker incomplete')
     env=load(g/'gui_environment.json');require(env['dataset_sha256']==sha(d/'input.csv'),'GUI run used another dataset');require(env['app_version']=='1.4.0-alpha.2','application version mismatch (GUI)')
     require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256']==worker_sha),'GUI worker mode/executable mismatch')
@@ -306,9 +347,9 @@ def run(a):
                             if f:raise RuntimeError(f)
                             summary['gui']=evaluate_gui(c,d,refs,a.worker_sha,module_root)
                         except Exception as e:
-                            summary['gui']={'status':'FAIL' if (d/'gui/gui_result.json').is_file() else 'BLOCKED','detail':str(e)};(d/'gui_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
+                            summary['gui']={'status':failed_status(e,d,'gui/gui_result.json'),'detail':str(e)};(d/'gui_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
                 except Exception as e:
-                    summary={'case_id':c,'status':'FAIL' if (d/'raw/result.json').is_file() else 'BLOCKED','detail':str(e)};(d/'review_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
+                    summary={'case_id':c,'status':failed_status(e,d,'raw/result.json'),'detail':str(e)};(d/'review_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
                 summaries.append(summary);print(c,summary['status'],*(['A3',summary['gui']['status']] if 'gui' in summary else []),flush=True)
     require([s['case_id'] for s in summaries]==IDS,'missing case');dump(out/'summary.json',summaries);dump(out/'checks.json',checks);manifest(out)
     archive=shutil.make_archive(str(out),'zip',out);print('Returned evidence:',archive);return 2 # pilot never claims complete gate

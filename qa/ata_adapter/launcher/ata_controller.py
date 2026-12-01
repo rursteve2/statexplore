@@ -29,6 +29,9 @@ KNOWN_OTHER = {
     '50144532d7c1abffa03d63e0ee17cebe68d86e549d23cdf487dc04de6c50233d': 'the older QA-ATA3 pilot kit ZIP',
     'e4ec45f53501cabe8e29d5922e0fd8e482e05cd23526db95489febbe97c1695f': 'the QA-ATA3 evidence archive',
     '6acc4f39de04c65c2ff983a1dfba660178173643f2cc52cdd1fc75dbc7c3cdba': 'the QA-ATA3 source archive, not the accepted alpha.2 source',
+    'fb7f902242cc696bef8c90bd6db6128f847e7cbbf05e07bff1cc0c438ec39acf': 'the older QA-ATA4 pilot kit ZIP',
+    'e5f4e64c1dad4b92967a1cacdf1d8336186b6fb77d1068c67e5256315c39bc77': 'the QA-ATA4 evidence archive',
+    '55d2bca53ee53317bc062e87547c8fc4074fb8ce9966a556bf1d91da48b743dc': 'the QA-ATA4 source archive, not the accepted alpha.2 source',
 }
 SIZES = {19883560, 311324391, 12346449}  # byte sizes of the three pinned archives: hash only candidates
 

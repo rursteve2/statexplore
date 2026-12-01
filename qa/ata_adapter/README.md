@@ -59,13 +59,15 @@ Independent review (same trusted controller, not code from returned ZIP):
 python controller/review.py results/ATA_Pilot_....zip PATH/StatExplore_Permanent_Fixtures_v0.16.0.zip
 ```
 
-**Review modes (v0.3.2, W0 closure).** These are the modes:
+**Review modes (v0.3.3, W0 closure).** These are the modes:
 
-- Default `STRICT_REPLAY`: for archives of this adapter. It needs the archive's process records and controller digest.
-- `--legacy` (`LEGACY_STRICT_REPLAY`): for adapter 0.3.1 archives under the identical contract. Exact equality is still required.
+- Default `STRICT_REPLAY`: for archives of this adapter. It needs the archive's controller digest and a valid process record file in every case (AUD-ATA4-01, below).
+- `--legacy` (`LEGACY_STRICT_REPLAY`): historical replay under the identical contract. Exact equality is still required. Adapter 0.3.1 archives (QA-ATA.3) have no process records (only a kill is known). Adapter 0.3.2 archives (QA-ATA.4) are accepted only with the pinned 0.3.2 controller digest, and their process records are validated by the 0.3.3 rules. A legacy replay is never evidence for the current candidate.
 - `--rescore` (`DIAGNOSTIC_RESCORE`, exit 4): never a strict consistency claim.
 
 Exit codes are 2 (claims match the recomputation), 3 (claims differ), 1 (rejected) and 64 (usage). The final `REVIEW:` line says whether all cases passed. Scoring arithmetic is ATA-ARITH-1 (explicit left-to-right double summation), so the verdict is identical under Python 3.11 and 3.13.
+
+**Process records (AUD-ATA4-01, v0.3.3).** Each case's `process.json` must be a JSON object. It may hold only `worker` and `gui` records. The `worker` record is mandatory. A `gui` record exists only where the GUI was planned (not the refusal case, not a run without `--gui`). It is mandatory once the A1 evaluation completed, and must be absent when it did not (the controller starts the GUI only after it). Each record has exactly `exit_code`, `killed` and `reason`: a killed worker has `exit_code` null and a non-empty reason, and an exited worker has an integer `exit_code` (a boolean is not an exit code) and `reason` null. The `killed` flag must agree with the status file. A null, missing, malformed or contradictory record is `EVIDENCE_INVALID` (never a pass, and distinct from a worker that really failed). QA-ATA.4's reviewer treated a JSON-null record like an absent legacy record.
 
 **What a replay can and cannot detect.** Numbers, verdicts, identities, inventories and the manifest are recomputed or checked against trusted references. However, the controller digest and the per-case process records (exit code, kill) are labels written by the controller, not cryptographic attestations. An archive whose labels are rewritten consistently can pass: for example, a 0.3.1 archive relabelled with the public digest and fabricated process records, or a nonzero exit rewritten to 0 together with its status file (FABLE-W0C-12). Only one-sided or inconsistent edits are detected. The trust anchors are the hashes published outside the archive and the chain of custody of the returned ZIP.
 

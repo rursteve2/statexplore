@@ -1,7 +1,8 @@
-StatExplore 1.4.0-alpha.2 QA-ATA4 Pilot Kit  (Application Testing Adapter v0.3.2, W0 closure qa.ata.4)
+StatExplore 1.4.0-alpha.2 QA-ATA5 Pilot Kit  (Application Testing Adapter v0.3.3, W0 closure qa.ata.5)
 =====================================================================================================
 
-This kit replaces only the controller (cross-version strict replay AUD-ATA3-01, truthful killed-worker review W0-D11).
+This kit replaces only the controller (fail-closed process records AUD-ATA4-01; kept: cross-version strict replay
+AUD-ATA3-01, truthful killed-worker review W0-D11). It supersedes the QA-ATA4 kit; do not use the older kit.
 The QA program is UNCHANGED: use the same QA-ATA3 portable (StatExplore.exe SHA-256 350609a0...afdcb). If you
 already have StatExplore-1.4.0-alpha.2-QA-ATA3-portable.zip, do not download it again.
 
@@ -14,7 +15,7 @@ reference) - see the release notes. Normal launch, --selftest and --acceptance a
 A-D work is included.
 
 Step 0 - BEFORE extracting: check the two downloaded ZIPs against the SHA-256 values in the release notes, e.g.
-    certutil -hashfile StatExplore-1.4.0-alpha.2-QA-ATA4-Pilot-Kit.zip SHA256
+    certutil -hashfile StatExplore-1.4.0-alpha.2-QA-ATA5-Pilot-Kit.zip SHA256
     certutil -hashfile StatExplore-1.4.0-alpha.2-QA-ATA3-portable.zip SHA256
   The kit contains the controller and the expected QA hashes, so only this outside check makes them trustworthy.
 
@@ -37,7 +38,8 @@ windows open and close by themselves (the GUI part drives the real program pages
   - replays the returned evidence ZIP with the independent review.
 Exit code 2 = run completed (deliberately never "accepted"); 1 = blocked; 3 = the review recomputed a case
 differently from the run's own summary. The last line of the review ("REVIEW: ...") says whether all cases
-passed. Results: results\ATA_Pilot_*.zip, *.review.txt and launcher_*.log -
+passed, and the launcher repeats it as "PILOT OUTCOME: ..." (green only when every case passed and the review
+reproduced every claim). Results: results\ATA_Pilot_*.zip, *.review.txt and launcher_*.log -
 return these three files to the developer. The launcher log contains your Windows user and computer name
 (as part of folder paths); remove them first if you prefer.
 
