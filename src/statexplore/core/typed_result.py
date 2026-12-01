@@ -19,13 +19,14 @@ from statexplore.core import registry as reg
 from statexplore.core.identity import digest
 from statexplore.core.schema import AnalysisResult, Status
 
-TYPED_SCHEMA = "sx-typed-result/0.6-provisional"   # 0.6: B-01 assumption assessment; more typed kinds
+TYPED_SCHEMA = "sx-typed-result/0.7-provisional"   # 0.7: assessment n / package / source, AUD13 fields
+SCHEMA_06 = "sx-typed-result/0.6-provisional"      # 0.6: B-01 assumption assessment; more typed kinds
 SCHEMA_05 = "sx-typed-result/0.5-provisional"      # 0.5: W1.06 effect records (library fields), W1.02 kinds
 SCHEMA_04 = "sx-typed-result/0.4-provisional"      # 0.4: C01-C04 only; effects without library fields
 # Stored records this version can read. 0.1 - 0.3 existed only inside provisional test runs (never in a released
 # project); a 0.4 record is verified against the 0.4 projection of a fresh derivation (versioned reader). A record with
 # any other schema (older, newer, unknown) is preserved verbatim by the project and refused here, never re-derived over.
-READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_05, SCHEMA_04)
+READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_06, SCHEMA_05, SCHEMA_04)
 ORIGINS = ("at_fit", "migrated", "derived")
 
 # execution status (Architecture section 3), distinct from the capability's feature status
@@ -145,6 +146,7 @@ _NONESTIMABLE = {
     "data are essentially constant": "zero variance: the t statistic and the standardized effects are not estimable",
     "the t statistic is not finite": "zero variance: the t statistic and the standardized effects are not estimable",
     "Not estimable:": None,                           # the builders' own W1.02 guards: their text is the reason
+    "Not estimable (": None,                          # the W1.03 guards: "Not estimable (code): ..." (AUD13-08)
     "residual sum of squares is 0": "zero residual variance: no F test is estimable",
     "have no observations": "an empty factor cell: the full factorial model is not estimable",
     "not identifiable (aliased": "aliased (rank-deficient) design: some coefficients are not estimable",
@@ -387,7 +389,7 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     if record.get("config_id") != fresh.get("config_id"):
         raise TypedResultError("stored typed record was made under another statistical configuration "
                                f"({record.get('config_id')!r}, the result reads as {fresh.get('config_id')!r})")
-    compare = _as_schema_04(fresh) if schema == SCHEMA_04 else _as_schema_05(fresh) if schema == SCHEMA_05 else fresh
+    compare = {SCHEMA_04: _as_schema_04, SCHEMA_05: _as_schema_05, SCHEMA_06: _as_schema_06}.get(schema, lambda r: r)(fresh)
     if _canonical_json(_facts(record)) != _canonical_json(_facts(compare)):
         raise TypedResultError("stored typed record differs from its result (edited or stale record)")
     # The facts are the stored ones (identical); the descriptions are the registry's CURRENT ones. Returning the stored
@@ -400,6 +402,26 @@ _EFFECT_04 = ("measure", "estimand", "denominator", "orientation", "null", "esti
 _CI_04 = ("low", "high", "level", "sides", "method", "status", "method_label")
 
 
+def _as_schema_06(rec: dict[str, Any]) -> dict[str, Any]:
+    """The 0.6 projection of a fresh record (AUD13-03): 0.6 assessment items had no package, an n only where the
+    check carried its own, and the builder's residual-normality / slope rows typed as diagnostics; hypotheses had no
+    reported degenerate p, within-contrast count or sphericity flag."""
+    import copy
+
+    out = copy.deepcopy(rec)
+    out["schema"] = SCHEMA_06
+    for x in out.get("assessment") or []:
+        x.pop("package", None)
+        if x.pop("n_source", None) == "fit":
+            x["n"] = None
+        if x.pop("source", None) == "builder" and x.get("kind") == "assumption":
+            x["kind"] = "diagnostic"
+    for h in out.get("hypotheses") or []:
+        for k in ("p_reported", "within_df", "sphericity"):
+            h.pop(k, None)
+    return out
+
+
 def _as_schema_05(rec: dict[str, Any]) -> dict[str, Any]:
     """The 0.5 projection of a fresh record (AUD12-02): everything typed after 0.5 is removed and the values 0.5
     recorded differently are restored -- no assessment, no conditional-slope hypotheses / effects (c645ffd), no
@@ -410,6 +432,9 @@ def _as_schema_05(rec: dict[str, Any]) -> dict[str, Any]:
     out = copy.deepcopy({k: v for k, v in rec.items() if k != "assessment"})
     out["schema"] = SCHEMA_05
     out["hypotheses"] = [h for h in out.get("hypotheses") or [] if not str(h.get("key", "")).startswith("slope:")]
+    for h in out["hypotheses"]:
+        h.pop("within_df", None)
+        h.pop("sphericity", None)
     out["effects"] = [e for e in out.get("effects") or [] if e.get("effect_id") != "coef.conditional_slope"]
     if isinstance(out.get("predictions"), dict):
         out["predictions"].pop("pi_assumptions", None)

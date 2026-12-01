@@ -121,6 +121,7 @@ def _r_rows(result: AnalysisResult) -> list[dict[str, Any]]:
                         statistic=(r.get("statistic_name"), r.get("statistic")) if r.get("statistic_name") else None,
                         df=r.get("df"), p=r.get("p"), value=r.get("value"), n=r.get("n"), reason=reason,
                         limitations=(NOT_PROOF,) if r.get("p") is not None else ()))
+        out[-1]["source"] = "builder"
     return out
 
 
@@ -238,8 +239,13 @@ def _by_kind(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]
         for h in rec.get("hypotheses") or []:
             term = h["key"].removeprefix("term:")
             if h["key"].startswith("term:") and term not in tested and any(w in term.split(":") for w in within):
-                out.append(item(f"Sphericity: {term}", "assumption", "not_applicable",
-                                reason="a within factor with two levels has a single contrast: sphericity holds trivially"))
+                if h.get("within_df", 2) > 1:   # AUD13-01: more than one within contrast: never "trivially"
+                    out.append(item(f"Sphericity: {term}", "assumption", "not_assessable",
+                                    reason="sphericity could not be computed for this term; its df and p are uncorrected"))
+                else:
+                    out.append(item(f"Sphericity: {term}", "assumption", "not_applicable",
+                                    reason="a within factor with two levels has a single contrast: sphericity holds "
+                                           "trivially"))
         if k == "anova_mixed":
             out.append(_unavailable("Equal covariance matrices across between groups", "assumption",
                                     "not computed by this analysis (no Box's M)"))
@@ -358,9 +364,10 @@ def _mixed(result: AnalysisResult) -> list[dict[str, Any]]:
     fit = (_rows(result, "Model fit") or [{}])[0]
     diag = v.get("diagnostics") if isinstance(v.get("diagnostics"), dict) else {}
     out = []
-    conv_flags = list(diag.get("flags") or [])
+    conv_flags = [f for f in (diag.get("flags") or []) if "singular" not in str(f).lower()]   # AUD13-10: singularity
+    #                                                                     is its own item, not a convergence failure
     conv = fit.get("converged")
-    if conv is False or conv_flags or (diag and diag.get("status") not in (None, "clean")):
+    if conv is False or conv_flags or (diag and diag.get("status") not in (None, "clean", "singular")):
         st = "serious_concern" if conv is False else "review_recommended"
     elif diag or conv is True:
         st = "no_detected_concern"
@@ -400,14 +407,20 @@ def _mixed(result: AnalysisResult) -> list[dict[str, Any]]:
     re_rows = next((_rows(result, t.name) for t in result.tables if t.name.startswith("Random effects")), [])
     variances = [_num(r.get("variance_or_cov")) for r in re_rows if not r.get("with")]
     top = max([x for x in variances if x is not None] or [0.0])
+    # AUD13-10: the "smallest variance of a singular fit" clause applies only to random-effect variances (never the
+    # residual) and only when no random-effect correlation is at +-1 (that would explain the singularity instead)
+    re_var = [_num(r.get("variance_or_cov")) for r in re_rows if not r.get("with") and r.get("group") != "Residual"]
+    corr_at_1 = any(r.get("with") and _num(r.get("sd_or_corr")) is not None and abs(_num(r.get("sd_or_corr"))) >= 0.999
+                    for r in re_rows)
     for r in re_rows:
         val = _num(r.get("variance_or_cov")) if not r.get("with") else _num(r.get("sd_or_corr"))
         label = f"{r.get('group')}: {r.get('term')}" + (f" with {r.get('with')}" if r.get("with") else "")
         if not r.get("with"):
             # relative to the largest variance, or (a single component, e.g. glmer) the smallest one under a singular fit
-            smallest = val is not None and val == min(x for x in variances if x is not None)
-            at = val is not None and (val <= 1e-6 * max(top, 1e-300) and len([x for x in variances if x]) > 1
-                                      or sing is True and smallest)
+            is_re = r.get("group") != "Residual"
+            smallest = is_re and val is not None and val == min(x for x in re_var if x is not None)
+            at = val is not None and is_re and (val <= 1e-6 * max(top, 1e-300) and len([x for x in variances if x]) > 1
+                                                or sing is True and smallest and not corr_at_1)
             out.append(item(f"Random-effect variance at the boundary: {label}", "diagnostic",
                             "not_assessable" if val is None else "serious_concern" if at else "no_detected_concern",
                             algorithm="variance component of the fit", rule="<= 1e-6 x the largest variance, or the smallest variance of a singular fit: at the "
@@ -491,7 +504,7 @@ def _enrich(result: AnalysisResult, items: list[dict[str, Any]]) -> list[dict[st
     for x in items:
         if x["n"] is None and x["kind"] in ("assumption", "diagnostic") and x["status"] not in ("unavailable",
                                                                                                "not_applicable"):
-            x["n"] = _num(result.n_used)
+            x["n"], x["n_source"] = _num(result.n_used), "fit"
         m = re.match(r"\s*([A-Za-z][A-Za-z0-9.]*)::", x.get("algorithm") or "")
         name = m.group(1) if m else ""
         x["package"] = {"name": name, "version": pk.get(name) or (result.engine.version if name in ("stats", "base")

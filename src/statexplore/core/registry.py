@@ -244,6 +244,10 @@ _T.update({
         "(1 - 2 alpha) CI descriptive only", null_value=None, alternatives=("greater", "less"),
         estimand="mean difference d vs a raw-unit margin M in the user-stated beneficial direction",
         orientation="higher_better: H0 d <= M; lower_better: H0 d >= M", contract_id="CON-C39",
+        # AUD13-05: the beneficial direction is part of the configuration (it decides the hypothesis' side)
+        variants={"direction": {"higher_better": MappingProxyType(dict(alternatives=("greater",))),
+                                "lower_better": MappingProxyType(dict(alternatives=("less",))),
+                                "unstated": MappingProxyType({})}},
         limitations=("margin 0 refused (that is a superiority test)", "failure to demonstrate noninferiority is not "
                      "evidence of inferiority", "the direction must be stated (no default)", _MARGIN_SPEC_GAPS),
         **_MARGIN_COMMON),

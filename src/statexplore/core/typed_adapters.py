@@ -166,7 +166,8 @@ def _emm_descriptives(result: AnalysisResult) -> dict[str, Any]:
 
 
 def _anova_terms(result: AnalysisResult, cap: reg.Capability, rows: list[dict], label: str, conf: float,
-                 corrections: dict[str, dict] | None = None) -> tuple[list[dict], list[dict]]:
+                 corrections: dict[str, dict] | None = None,
+                 within_terms: set[str] | None = None) -> tuple[list[dict], list[dict]]:
     d = _defs(cap)
     hyps, effs = [], []
     for r in rows:
@@ -186,9 +187,18 @@ def _anova_terms(result: AnalysisResult, cap: reg.Capability, rows: list[dict], 
             if corr == "not stored":
                 h["correction"] = ("Greenhouse-Geisser (afex default, df and p corrected); the uncorrected and "
                                    "Huynh-Feldt values were not stored by the version that produced this result")
+            elif corr:
+                h["correction"] = "Greenhouse-Geisser (df and p corrected)"
+            elif term in (within_terms or set()) and _within_df(result, term) > 1:
+                # AUD13-01: never "two levels" for a term with more than one df: sphericity was not computable
+                h["correction"] = ("none: sphericity could not be computed for this within-subject term; its df and p "
+                                   "are UNCORRECTED")
+                h["sphericity"] = "not computed"
             else:
-                h["correction"] = "Greenhouse-Geisser (df and p corrected)" if corr else (
-                    "none (between-subject term, or a within factor with two levels: sphericity holds trivially)")
+                h["correction"] = ("none (between-subject term, or a within factor with two levels: sphericity holds "
+                                   "trivially)")
+            if term in (within_terms or set()):
+                h["within_df"] = _within_df(result, term)
             if corr and corr != "not stored":
                 h["corrections"] = corr
         hyps.append(h)
@@ -251,6 +261,18 @@ def _anova_between(result: AnalysisResult, cap: reg.Capability, rec: dict, opts:
                diagnostics=diags)
 
 
+def _within_df(result: AnalysisResult, term: str) -> int:
+    """Number of within-subject contrasts of a term (product of (levels - 1) over its within factors): sphericity is
+    trivial only when it is 1, whatever between factors the term also contains."""
+    win = {v["name"] for v in (result.inputs.get("variables") or {}).get("within", [])}
+    out = 1
+    for f in str(term).split(":"):
+        if f in win:
+            rows = _maybe(result, f"Estimated marginal means: {f}") or []
+            out *= max(len(rows) - 1, 1) if rows else 2   # unknown level count: never assume trivial
+    return out
+
+
 def _anova_rm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
     """anova_rm / anova_mixed (C09): GG-corrected terms (primary), uncorrected and HF alongside; participants."""
     conf, adjust = opts.get("conf", 0.95), opts.get("adjust", "holm")
@@ -279,7 +301,10 @@ def _anova_rm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict
         # relative comparison: p values can be tiny (an absolute tolerance passed any two of them: AUD10-05 M26)
         if c and c != "not stored" and (pa is None or pg is None or abs(pa - pg) > 1e-9 * max(abs(pa), abs(pg))):
             raise TypedResultError(f"{result.kind}: ANOVA p of {r.get('effect')} is not the Greenhouse-Geisser p")
-    hyps, effs = _anova_terms(result, cap, rows, "Type III, within-subject error stratum for within terms", conf, corr)
+    win = {v["name"] for v in (result.inputs.get("variables") or {}).get("within", [])}
+    wterms = {r.get("effect") for r in rows if set(str(r.get("effect")).split(":")) & win}
+    hyps, effs = _anova_terms(result, cap, rows, "Type III, within-subject error stratum for within terms", conf, corr,
+                              wterms)
     ph, pe, fams = _pairwise(result, cap, conf, adjust)
     diags = []
     for r in _maybe(result, "Sphericity (Mauchly) and corrections") or []:
@@ -860,6 +885,8 @@ def _w103_rest(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dic
     k = result.kind
     conf = opts.get("conf", 0.95)
     alt = opts.get("alternative", "two.sided")
+    if k == "noninferiority":   # AUD13-05: the one-sided side follows the stated beneficial direction
+        alt = {"higher_better": "greater", "lower_better": "less"}[opts.get("direction")]
     defs = _defs(cap)
     hyps, effs, fams = [], [], []
     if k in ("sign_one_sample", "sign_paired"):
@@ -895,6 +922,10 @@ def _w103_rest(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dic
                 raise TypedResultError(f"mcnemar: undeclared effect {e.get('measure')!r}")
             est = e.get("estimate")
             stt = str(e.get("status") or "ok")
+            if eid == "ratio.matched_or" and stt == "ok" and est == 0:
+                # AUD13-04: b = 0 puts the matched odds ratio at its boundary 0 (log scale -infinity): typed not
+                # estimable with the reason, mirroring c = 0 (infinite)
+                est, stt = None, "b = 0: the matched odds ratio is 0, on the boundary (its log is -infinite)"
             effs.append(fx.typed_effect(defs[eid], est if stt == "ok" else None, level=conf, hypothesis="test",
                                         reason=stt))
     elif k == "cochran_q":
@@ -907,15 +938,17 @@ def _w103_rest(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dic
         pw = next((t.name for t in result.tables if t.name.startswith("Pairwise McNemar")), None)
         if pw:
             rows = _table(result, pw)
-            fam = _family(rows, opts.get("adjust", "holm"), lambda x: f"{x.get('first')} - {x.get('second')}",
-                          "all pairs of conditions (exact McNemar)")
+            # AUD13-09: the family is the TESTED pairs (the adjustment ran over them only)
+            fam = _family([x for x in rows if x.get("status") == "tested"], opts.get("adjust", "holm"),
+                          lambda x: f"{x.get('first')} - {x.get('second')}", "tested pairs of conditions (exact McNemar)")
             fams.append(fam)
             for x in rows:
                 tested = x.get("status") == "tested"
                 hyps.append(_hyp(f"pair:{x.get('first')} - {x.get('second')}", f"{x.get('first')} vs {x.get('second')}",
                                  stat_name="b", stat=x.get("b"), dist="exact binomial on discordant pairs",
                                  p=x.get("p"), log10_direct=x.get("log10_p"), estimate=x.get("difference"),
-                                 p_adjusted=x.get("p_adjusted"), family=dict(fam), rule="exact McNemar",
+                                 p_adjusted=x.get("p_adjusted"), family=dict(fam) if tested else None,
+                                 rule="exact McNemar",
                                  status="ok" if tested else "nonestimable", reason="" if tested else str(x.get("status"))))
     elif k == "ks_two_sample":
         (r,) = _table(result, "Two-sample Kolmogorov-Smirnov test")
@@ -942,8 +975,9 @@ def _w103_rest(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dic
         rows = _table(result, "Pairwise Wilcoxon tests")
         paired = "earlier" in (rows[0] if rows else {})
         a, b = ("earlier", "later") if paired else ("group_1", "group_2")
-        fam = _family(rows, opts.get("adjust", "holm"), lambda x: f"{x.get(a)} - {x.get(b)}",
-                      "complete-block pairs of conditions" if paired else "all pairs of groups (re-ranked per pair)")
+        tested_rows = [x for x in rows if not (x.get("p") is None and "untested" in str(x.get("method")))]
+        fam = _family(tested_rows, opts.get("adjust", "holm"), lambda x: f"{x.get(a)} - {x.get(b)}",
+                      "tested complete-block pairs of conditions" if paired else "all pairs of groups (re-ranked per pair)")
         fams.append(fam)
         d = defs["rank.matched_rank_biserial" if paired else "rank.rank_biserial"]
         for x in rows:
@@ -953,7 +987,7 @@ def _w103_rest(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dic
             untested = x.get("p") is None and "untested" in str(x.get("method"))
             h = _hyp(key, f"{x.get(a)} vs {x.get(b)}", stat_name=stat, stat=x.get(stat if exact else "z"),
                      dist=str(x.get("method")), p=x.get("p"), log10_direct=x.get("log10_p"),
-                     p_adjusted=x.get("p_adjusted"), family=dict(fam), rule=cap.inference,
+                     p_adjusted=x.get("p_adjusted"), family=None if untested else dict(fam), rule=cap.inference,
                      status="nonestimable" if untested else "ok", reason=str(x.get("method")) if untested else "")
             h["log10_p_adjusted"] = _num(x.get("log10_p_adjusted"), "log10_p_adjusted")
             hyps.append(h)

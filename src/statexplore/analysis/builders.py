@@ -371,28 +371,35 @@ _CI_ADJ_R = ("sx_ci_adj <- function(s) { m <- attr(s, \"mesg\"); m <- m[grepl(\"
 
 
 def _emm_tables(fit: str, factors: list[str], adjust: str, conf: str, label_suffix: str = "",
-                weights: str = "", emm_note: str = "", shift: str = "") -> list[str]:
+                weights: str = "", emm_note: str = "", shift: str = "", scale: str = "",
+                pair_fits: dict[str, tuple[str, str]] | None = None) -> list[str]:
     """`weights`: "" = emmeans' default (equal weights), or "proportional" (C08 option); `emm_note`: R expression of the
-    marginal-means table notes (C08 declares the covariate reference and the weights)."""
-    L = list(_CI_ADJ_R) + [   # a model fitted to a centred outcome: its constant is added back to the marginal means
-        "sx_shift <- function(t) { for (cc in intersect(c(\"emmean\", \"lower.CL\", \"upper.CL\"), names(t))) t[[cc]] <- "
-        f"t[[cc]] + {shift or 0}; t }}"]
+    marginal-means table notes (C08 declares the covariate reference and the weights). A model fitted to a centred /
+    rescaled outcome (C09, AUD12-01 / AUD13-01): `scale` and `shift` map its means back to the user's units;
+    `pair_fits`: factor -> (fit, scale) whose pairwise contrasts are used instead (C09 within-subject factors: the
+    participant-centred fit, AUD13-02)."""
+    L = list(_CI_ADJ_R) + [
+        "sx_units <- function(t, s, m = 0) { for (cc in intersect(c(\"emmean\", \"estimate\", \"lower.CL\", \"upper.CL\"), "
+        "names(t))) t[[cc]] <- t[[cc]] * s + m; if (\"SE\" %in% names(t)) t$SE <- t$SE * s; t }"]
     w = f", weights = {r_str(weights)}" if weights else ""
+    sc, sh = scale or "1", shift or "0"
     for f in factors:
+        pfit, psc = (pair_fits or {}).get(f, (fit, sc))
         L += [
             f"sx_em <- emmeans::emmeans({fit}, ~ {f}{w})",
             f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"{f}\"]]{label_suffix}),",
-            f"  sx_shift(as.data.frame(summary(sx_em, level = {conf}))){', notes = ' + emm_note if emm_note else ''})",
+            f"  sx_units(as.data.frame(summary(sx_em, level = {conf})), {sc}, {sh}){', notes = ' + emm_note if emm_note else ''})",
+            *([] if pfit == fit else [f"sx_em <- emmeans::emmeans({pfit}, ~ {f}{w})"]),
             f"sx_pw <- summary(pairs(sx_em, adjust = {adjust}), infer = c(TRUE, TRUE), level = {conf})",
             f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"{f}\"]]),",
-            f"  as.data.frame(sx_pw), notes = paste0(\"p-values adjusted: \", {adjust}, \" (family: all pairs of this \",",
+            f"  sx_units(as.data.frame(sx_pw), {psc}), notes = paste0(\"p-values adjusted: \", {adjust}, \" (family: all pairs of this \",",
             "  \"factor). Confidence intervals: \", sx_ci_adj(sx_pw), \".\"))",
         ]
     if len(factors) > 1:
         L += [
             f"sx_em <- emmeans::emmeans({fit}, ~ {' * '.join(factors)})",
             "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Estimated marginal means: all cells\",",
-            f"  sx_shift(as.data.frame(summary(sx_em, level = {conf}))))",
+            f"  sx_units(as.data.frame(summary(sx_em, level = {conf})), {sc}, {sh}))",
         ]
     return L
 
@@ -534,36 +541,53 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
     between = ctx.aliases("between") if mixed else []
     adj, conf = ctx.str_("adjust"), ctx.num("conf")
     L = _prologue(ctx, "dependent", "id", "within", "between") + [_require_levels(w) for w in within + between] + [
-        "# AUD12-01: numerically exact strata. Between-subject terms and the marginal means come from a fit to the",
-        "# grand-mean-centred outcome (every F, p and eta^2 is invariant to adding a constant; the mean is added back",
-        "# to the marginal means). Within-subject terms (F, df, p, partial eta^2, sphericity, GG / HF) come from a fit",
-        "# to the participant-centred outcome: a participant's own level cancels exactly in every within-subject",
-        "# contrast, so a large mean or a huge between-participant spread cannot swamp a small within-subject error.",
+        "# AUD12-01 / AUD13-01: numerically exact strata at any scale. Between-subject terms and the marginal means come",
+        "# from a fit to the grand-mean-centred outcome; within-subject terms (F, df, p, partial eta^2, sphericity, GG / HF",
+        "# and the within pairwise contrasts) from a fit to the participant-centred outcome, where each participant's",
+        "# own level cancels exactly. Both are divided by their SD first: every F, p, epsilon and eta^2 is scale-invariant,",
+        "# and car's ABSOLUTE singularity tolerance can no longer drop GG / HF / Mauchly for data in small units. MSE,",
+        "# means, SEs and intervals are mapped back to the user's units (x SD, + mean).",
         f"sx_ybar <- mean(sx_d${y}); sx_d$sx_y0 <- sx_d${y} - sx_ybar",
         f"sx_d$sx_yw <- sx_d${y} - stats::ave(sx_d${y}, sx_d${idv})",
+        "# the within fit is scaled by its ERROR SD (participant-centred values minus their cell means), so that car's",
+        "# absolute singularity tolerance applies to an error SSP of order n whatever the units or the signal-to-noise",
+        f"sx_cell <- interaction(sx_d[, {r_vec(within + between)}, drop = FALSE], drop = TRUE)",
+        "sx_sg <- stats::sd(sx_d$sx_y0); sx_sw <- stats::sd(sx_d$sx_yw - stats::ave(sx_d$sx_yw, sx_cell))",
+        "if (!is.finite(sx_sw) || sx_sw <= 0) sx_sw <- stats::sd(sx_d$sx_yw)",
+        "if (!is.finite(sx_sg) || sx_sg <= 0) sx_sg <- 1; if (!is.finite(sx_sw) || sx_sw <= 0) sx_sw <- 1",
+        "sx_d$sx_y0 <- sx_d$sx_y0 / sx_sg; sx_d$sx_yw <- sx_d$sx_yw / sx_sw",
         f"sx_aov <- function(dv) afex::aov_ez(id = \"{idv}\", dv = dv, data = sx_d, within = {r_vec(within)},"
         + (f" between = {r_vec(between)}," if between else "") + " anova_table = list(es = c(\"pes\", \"ges\"), correction = \"GG\"))",
-        "sx_quiet_ssp <- function(expr) withCallingHandlers(expr, warning = function(w)   # the centred fit's between",
-        "  if (grepl(\"error SSP matrix\", conditionMessage(w))) invokeRestart(\"muffleWarning\"))   # stratum is empty by design",
-        "sx_fit <- sx_aov(\"sx_y0\")",
-        "sx_fitW <- sx_quiet_ssp(sx_aov(\"sx_yw\"))",
+        "# AUD13-07: afex's data warnings (missing cells, aggregation) are raised once, by a fit to the user's own values;",
+        "# the two centred fits repeat them with transformed numbers and are silenced for exactly those warnings",
+        "sx_ssp <- FALSE",
+        "sx_centred <- function(expr) withCallingHandlers(expr, warning = function(w) {",
+        "  m <- conditionMessage(w)",
+        "  if (grepl(\"error SSP matrix\", m)) { sx_ssp <<- TRUE; invokeRestart(\"muffleWarning\") }   # judged below",
+        "  if (grepl(\"^Missing values for|^More than one observation|aggregat\", m)) invokeRestart(\"muffleWarning\") })",
+        f"invisible(tryCatch(withCallingHandlers(afex::aov_ez(id = \"{idv}\", dv = \"{y}\", data = sx_d, within = {r_vec(within)},"
+        + (f" between = {r_vec(between)}," if between else "") + "),",
+        "  warning = function(w) if (grepl(\"error SSP matrix\", conditionMessage(w))) invokeRestart(\"muffleWarning\")),",
+        "  error = function(e) NULL))   # only for its data warnings; any error surfaces from the centred fits below",
+        "sx_fit <- sx_centred(sx_aov(\"sx_y0\"))",
+        "sx_fitW <- sx_centred(sx_aov(\"sx_yw\"))",
         f"sx_win <- {r_vec(within)}",
         "sx_atG <- as.data.frame(sx_fit$anova_table); sx_atW <- as.data.frame(sx_fitW$anova_table)",
+        "sx_atG$MSE <- sx_atG$MSE * sx_sg^2; sx_atW$MSE <- sx_atW$MSE * sx_sw^2",
         "sx_isw <- vapply(rownames(sx_atG), function(e) any(strsplit(e, \":\")[[1]] %in% sx_win), TRUE)",
         "sx_cols <- c(\"num Df\", \"den Df\", \"MSE\", \"F\", \"Pr(>F)\", \"pes\")",
         "sx_at <- sx_atG; sx_at[sx_isw, sx_cols] <- sx_atW[rownames(sx_atG)[sx_isw], sx_cols]",
-        "# AUD10-01 / AUD12-01: an error stratum without variance leaves the F undefined. Judged relative to the",
-        "# participant-centred (within) or grand-centred (between) variation, so neither an added constant nor the",
-        "# between-participant spread can trigger it; the floor covers exact zeros stored at a large magnitude.",
+        "# AUD10-01 / AUD12-01 / AUD13-06: an error stratum without variance leaves the F undefined. Judged against the",
+        "# rounding floor of the user's values only (the strata are exact), so neither an added constant, the between-",
+        "# participant spread nor a very high signal-to-noise ratio can trigger it; exact zeros stay not estimable.",
         f"sx_floor <- 100 * (max(abs(sx_d${y})) * .Machine$double.eps)^2",
-        "sx_tol <- ifelse(sx_isw, 1e-10 * stats::var(sx_d$sx_yw), 1e-10 * stats::var(sx_d$sx_y0)) + sx_floor",
-        "if (any(!is.finite(sx_at$F)) || any(!is.finite(sx_at$MSE)) || any(sx_at$MSE <= sx_tol)) stop(\"Not estimable: \",",
+        "if (any(!is.finite(sx_at$F)) || any(!is.finite(sx_at$MSE)) || any(sx_at$MSE <= sx_floor)) stop(\"Not estimable: \",",
         "  \"an error stratum has zero residual variance (every participant shows the same condition differences, or every \",",
         "  \"participant has the same mean within a group), so the F test and its p-value are undefined.\")",
         "# generalized eta^2 (all factors manipulated): SS_effect / (SS_effect + every error stratum's SS), exact strata",
         "sx_sseff <- sx_at$F * sx_at$MSE * sx_at[[\"num Df\"]]; sx_sserr <- sx_at$MSE * sx_at[[\"den Df\"]]",
         "sx_key <- vapply(rownames(sx_at), function(e) paste(sort(intersect(strsplit(e, \":\")[[1]], sx_win)), collapse = \":\"), \"\")",
-        "sx_wide <- as.matrix(sx_fit$data$wide[, vapply(sx_fit$data$wide, is.numeric, TRUE), drop = FALSE])",
+        "sx_wide <- as.matrix(sx_fit$data$wide[, vapply(sx_fit$data$wide, is.numeric, TRUE), drop = FALSE]) * sx_sg",
         "sx_errtot <- sum(sx_sserr[!duplicated(sx_key)]) + (if (any(sx_key == \"\")) 0 else",
         "  ncol(sx_wide) * sum((rowMeans(sx_wide) - mean(sx_wide))^2))   # no between term: the participants' stratum",
         "sx_at$ges <- sx_sseff / (sx_sseff + sx_errtot)",
@@ -571,7 +595,7 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
         "sx_ids_all <- length(unique(sx_d[[sx_used[2]]]))",
         "sx_ids_used <- nrow(sx_fit$data$wide)",
     ] + _anova_table("sx_fitT", "Type III; within-subject effects use the Greenhouse-Geisser correction (afex default).") + [
-        "sx_sum <- sx_quiet_ssp(summary(sx_fitW))   # within-subject strata: the participant-centred fit",
+        "sx_sum <- sx_centred(summary(sx_fitW))   # within-subject strata: the participant-centred fit",
         "if (length(sx_sum$sphericity.tests)) {",
         "  sx_sph <- as.data.frame(unclass(sx_sum$sphericity.tests)); sx_adj <- as.data.frame(unclass(sx_sum$pval.adjustments))",
         "  sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Sphericity (Mauchly) and corrections\", data.frame(effect = rownames(sx_sph),",
@@ -588,8 +612,19 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
         "    \"computes its p with epsilon capped at 1. Two-level \",",
         "    \"within factors need no correction and are not listed.\"))",
         "}",
-    ] + _emm_tables("sx_fit", within + between, adj, conf, shift="sx_ybar") + [
-        "sx_result <- list(tables = sx_tabs, n_used = sx_ids_used, n_excluded = sx_ids_all - sx_ids_used,",
+        "# AUD13-01: a within term with more than one df whose sphericity could not be computed is stated, never typed as",
+        "# 'two levels': its df and p are then UNCORRECTED (the ANOVA note says so) and the result is a warning",
+        "sx_sph_terms <- if (length(sx_sum$pval.adjustments)) rownames(as.data.frame(unclass(sx_sum$pval.adjustments))) else character()",
+        "sx_nosph <- rownames(sx_at)[sx_isw & sx_at[[\"num Df\"]] > 1 & !(rownames(sx_at) %in% sx_sph_terms)]",
+        "sx_checks <- if (length(sx_nosph)) paste0(\"Sphericity (Mauchly, Greenhouse-Geisser, Huynh-Feldt) could not be computed \",",
+        "  \"for: \", paste(sx_nosph, collapse = \", \"), \". Their df and p in the ANOVA table are UNCORRECTED.\") else character()",
+        "if (length(sx_nosph)) sx_tabs[[1]]$notes <- paste0(\"Type III. UNCORRECTED df and p for \", paste(sx_nosph, collapse = \", \"),",
+        "  \" (sphericity could not be computed); other within-subject effects use the Greenhouse-Geisser correction.\")",
+        "if (sx_ssp && !length(sx_nosph) && !all(rownames(sx_at)[sx_isw] %in% c(sx_sph_terms, rownames(sx_at)[sx_isw & sx_at[[\"num Df\"]] <= 1])))",
+        "  sx_checks <- c(sx_checks, \"car reported a singular error SSP matrix for a within-subject term.\")",
+    ] + _emm_tables("sx_fit", within + between, adj, conf, shift="sx_ybar", scale="sx_sg",
+                    pair_fits={w: ("sx_fitW", "sx_sw") for w in within}) + [
+        "sx_result <- list(tables = sx_tabs, checks = sx_checks, n_used = sx_ids_used, n_excluded = sx_ids_all - sx_ids_used,",
         "  notes = c(paste0(\"n counts participants. \", sx_ids_all - sx_ids_used, \" participant(s) with a missing \",",
         "    \"within-subject cell were excluded (afex requires complete data per participant).\"),",
         "    \"Data must be in long format: one row per participant per within-level.\"))",

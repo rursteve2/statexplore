@@ -167,7 +167,7 @@ def test_tost_and_noninferiority_typed(r_session, data):
     assert hyp(t, "tost")["p_raw"] == pytest.approx(max(pl, pu), rel=1e-8) and "C38" in t["effects_defined"]
     ni = typed_record(ok(run(r_session, ds, "noninferiority", {"dependent": ["y"]},
                              {"design": "one_sample", "margin": -0.4, "direction": "higher_better"})))
-    assert ni["config_id"] == reg.capability("noninferiority").config_id
+    assert ni["config_id"] == "C39:noninferiority:cfg1:direction=higher_better" and ni["estimand"]["alternative"] == "greater"
     assert hyp(ni, "ni")["p_raw"] == pytest.approx(st.t.sf((m + 0.4) / se, n - 1), rel=1e-8)
     with pytest.raises(reg.RegistryError):
         reg.configured("noninferiority", {"direction": "unstated"})
