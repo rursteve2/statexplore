@@ -14,6 +14,8 @@ Branch `a3/ui` (worktree `E:\sx_a3_dev_ui`), base `7d4353e`. Commits, in order:
 | `01697d0` | gap 2: B-07 ANOVA cell means / interaction, mixed trajectories, GEE marginal predictions |
 | `e900ccf` | gap 3: B-05 result-specific key facts for every analysis |
 | `6d7e184` | ALPHA3-AUD9 corrections (section "AUD9 corrections") |
+| `17a3148` | report (audited: ALPHA3-AUD11) |
+| `c66b1d9` | ALPHA3-AUD11 corrections (section "AUD11 corrections") |
 
 Note: `e212959` already passes `project=` to `CodeDialog`, which only accepts it from `3417037` on; and
 `f64a2eb` holds the approach registry that the B-05 text uses. The branch is consistent from `3417037` / `f64a2eb` on.
@@ -313,6 +315,37 @@ already correct: the M11 quasi band and the M18 guard. Green on `6d7e184`: 18 pa
   differs only in being recorded without the explicit filters. If a group with differing variables is ever
   registered, the mode becomes observable and needs its own test. M03 and M13 remain equivalent, as in the audit.
 
+## AUD11 corrections (ALPHA3-AUD11 of `17a3148`, report `E:\sx_a3_work\audit11\ALPHA3_AUDIT11_REPORT.md`)
+
+All tests are in `tests/test_alpha3_audit11.py` (15). **Red on `17a3148`: 15 of 15 failed**
+(`E:\sx_a3_work\ui\red_aud11_on_17a3148.txt`). AUD11-02 fails there with an AttributeError, because its
+refuse-before-R API is new. **Green on `c66b1d9`: 15 passed.** `builders.py` is **not** touched: the multinomial
+tables keep their columns, and the scale is decided where the columns are read.
+
+| Finding | Sev. | Correction | Test (oracle) |
+|---|---|---|---|
+| AUD11-01 | P1 | **How the scale is decided.** `reporting.table_facts` decides what the generic interval columns hold (`_interval_scale`). A ratio column with no ratio-interval columns, as in multinomial C42 / mblogit (`ci_* = exp(B ± zSE)`), is read as follows: the interval must bracket the ratio and not the coefficient on every row, and it is then the RATIO interval. If it brackets the coefficient on every row, it is the coefficient interval. Anything else is "unknown" and is never judged. **Other fixes:** a multinomial row names its block ("x [B vs A]"); B is never paired with the RRR interval in Results or Key facts; log-named measures ("log odds ratio", "difference in log odds") are judged against 0 on their scale. | `test_aud11_01_*`: the C42 and mixed mblogit RRR intervals vs exp(statsmodels MNLogit CI) (rel 3 %); the null category includes 1; the associated category excludes 1 and is positive; no "null value 0"; all four styles; the latent log-measure case; the superiority null 0.5 (N11) |
+| AUD11-02 | P2 | **Kenward-Roger.** The ML refit of a KR source declares Satterthwaite df, and its label says so. GEE specs declare their inference too. `compare_mixed.check_plan(ds, base)` validates every planned spec **before R**; the run and the Mixed page button use it, so an impossible plan is refused with its reason. | `test_aud11_02_*`: a KR source runs: 4 fits plus the comparison, all OK |
+| AUD11-03 | P2 | **Identity is rows + response + design.** The source is compared with the "as fitted" refit on all three. On any difference: a Check naming what differs (rows / outcome values / design); the row is relabelled "refitted on the current data / coding"; `same_rows_as_fits` = False. The fits are compared with each other on rows + outcome values, never positions alone. | `test_aud11_03_*`: the measurement change of d is flagged as design; the control is not flagged; synthetic fits with other outcome values get no criterion deltas (N03); the caution is on the side-by-side table (N04) |
+| AUD11-04 | P2 | **Plot verifier.** It now checks every drawn value or states that it does not: (1) factorial: every cell's mean / interval / labels vs "Estimated marginal means: all cells"; (2) one-way: vs its EMM table; (3) Welch: every drawn mean and interval recomputed (SciPy t) from "Group descriptives"; (4) trajectories (lme4 / glmer / GEE): the fit recomputed from the stored grid design rows and the result's coefficient table, x positions against the time column of that design, series labels against its group dummies, and Gaussian fit / lo / hi / series against "Population-level trajectory"; (5) observed values: against the fit's response fingerprint (R's `sx_put_num` SHA-256 reproduced in Python, canonical row order); (6) the fitted values of the observed-vs-fitted panel are listed as "NOT checked" in the window. | `test_aud11_04_*`: factorial mean / lo / labels (N17); Welch mean / hi (N21); binding rows (N15); lme4 / glmer / GEE fit, x, series and observed tampering all flagged; window wording |
+| AUD11-05 | P2 / P3 | **Spreadsheet safety.** `.xlsx`: every formula-typed cell is written as text with the same string (`safe_text.as_text_cells`), so no formula is created. CSV / TSV / clipboard: a TEXT cell starting with = + - @ (tab, CR) gets a leading apostrophe in the exported / copied text only; numbers are never touched. This applies to Tables… Copy / CSV, Copy tables and the history / changes CSVs. The data CSV for R is untouched. Stored values are unchanged. The rule is stated on the Reports page and in the export manifest notes. | `test_aud11_05_*`: openpyxl `data_type == "s"` and no `f` cells anywhere; `'=1+1` in CSV / TSV / clipboard; stored label unchanged |
+| AUD11-06 | P3 | **Orientation from structured fields.** It comes from each fit's two-row group table (or its group1 / group2 options), never parsed from note text. | `test_aud11_06_*`: decimal labels 0.5 / 1.5 give no false Check |
+| AUD11-07 | P3 | **Comparison tables.** Binary mixed rows keep their odds-ratio interval (`ratio`, `ratio_ci_*` columns) and state the "log-odds" scale. The statistic keeps its name (Wald_chi2). Key facts never take "approach: (Intercept)" as the first test. REML values move to their own "REML_values_not_comparable" column (blank AIC / BIC). The roster carries each fit's diagnostics (status and flags). | `test_aud11_07_*` |
+| AUD11-08 | P3 | **Trajectory labels.** Held predictors are named by display name (no aliases) and rounded to 4 significant digits. "Not marginal" is stated only for the logit model (with an identity link the conditional and marginal means coincide). The Educational view no longer shows the plot-payload block. | `test_aud11_07_08_*` |
+| AUD11-09 | P3 | **Key facts.** Every effect row is a key fact (no cap). Log-named measures and the superiority null are covered in AUD11-01. | `test_aud11_09_*` (N19) |
+
+**Mutants.** The auditor's runner was re-pointed at a pinned copy of `c66b1d9` (`E:\sx_a3_work\ui\mutants11_recheck.out`).
+N03, N04, N11, N15, N17, N19 and N21 are all **KILLED**. Four of them were moved to the new code: the N03 / N17 / N19 / N21
+patterns now point at the same logic in its new place (`same = len(keys) …`, the EMM early return, the Welch early return,
+the effect-row loop).
+
+**Cumulative run on `c66b1d9`: 711 passed, 6 skipped, 0 failed** (477 s; `E:\sx_a3_work\ui\logs\final4.txt`,
+junit `final4.xml`; same file set as below plus `test_alpha3_audit11`).
+
+**Note for the ATA re-run.** Copy tables now prefixes text cells starting with = + - @ with an apostrophe. A
+contract that compares the ATA clipboard of a table with such a label would see it. No ATA dataset is known to have
+one. Results / tables are unchanged.
+
 ## Cumulative run on `6d7e184`
 
 **696 passed, 6 skipped, 0 failed** (466 s; `E:\sx_a3_work\ui\logs\final3.txt`, junit `final3.xml`). It covered
@@ -323,7 +356,8 @@ already correct: the M11 quasi band and the M18 guard. Green on `6d7e184`: 18 pa
 
 ## Not done / open
 
-- **ATA candidate pilot.** Re-run on `a7eb040` by the integrator: 8 / 8 plus R01. Since then, the payload has also been
+- **ATA candidate pilot.** Passed on `17a3148` (integrator: 8 / 8 plus R01). **Re-run on `c66b1d9`** (mixed payload: X /
+  row names; xlsx / clipboard safety). Earlier: re-run on `a7eb040` by the integrator: 8 / 8 plus R01. Since then, the payload has also been
   appended for one-way / factorial / Welch ANOVA (ATA-003 is one-way ANOVA) and Mixed results, the plot data is bound
   to the result, and GLM coefficient names in it are renamed. No tables or columns changed, but `executed.R` /
   `result.json` change again: **re-run `candg.bat` on `6d7e184`.**
@@ -332,7 +366,8 @@ already correct: the M11 quasi band and the M18 guard. Green on `6d7e184`: 18 pa
   shown.
 - B-03 for repeated measures covers Gaussian / binary, two-level, independent-residual models (the rest is refused
   with a reason). There is no likelihood test between a mixed model and a GEE, by design.
-- AUD9-08 formula-injection escaping of labels in Copy / Export: an owner decision.
+- Spreadsheet-formula neutralisation (AUD11-05) is ON by default for CSV / TSV / clipboard text; an owner may prefer
+  an opt-in. The `.xlsx` text typing is not a design choice (it keeps the stored text).
 - M16 is equivalent (see above).
 - The B-09 drafts are stored per project; favourites, recents and the report level / style are in QSettings.
 - Known risk: Esc on the builder page is captured by its shortcut (it cancels only while a run is pending).
