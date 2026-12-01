@@ -140,6 +140,26 @@ if (!file.exists(sx_data_file)) {{  # source("analysis.R") from another folder: 
 if (!file.exists(sx_data_file)) stop("Data file not found: put ", sx_data_file, " next to this script or set sx_data_file.")"""
 
 
+_READ_OPEN = 'sx_data_file, na.strings = "", fileEncoding = "UTF-8", check.names = FALSE,'
+
+
+def _one_column_read(script: str) -> str:
+    """A pruned script that reads ONE column needs blank.lines.skip = FALSE (see codegen.ONE_COLUMN_READ): the data
+    file written for it has one column, where a missing value is an empty line."""
+    from ..rbridge.codegen import ONE_COLUMN_READ
+
+    lines = script.split("\n")
+    try:
+        start = next(i for i, x in enumerate(lines) if x.strip() == _READ_OPEN or x.strip() == _READ_OPEN + ONE_COLUMN_READ)
+        cc = next(i for i in range(start, len(lines)) if lines[i].strip() == "colClasses = c(")
+        end = next(i for i in range(cc, len(lines)) if lines[i].strip() == ")")
+    except StopIteration:
+        return script
+    if end - cc - 1 == 1 and not lines[start].endswith(ONE_COLUMN_READ):
+        lines[start] += ONE_COLUMN_READ
+    return "\n".join(lines)
+
+
 def portable_text(script: str, data_name: str = "data.csv", data_check: str = "") -> tuple[str, set[str] | None]:
     """A shareable copy of a recorded script: relative data reference (no temporary or personal paths), only
     the analysis columns, manageable line lengths. `data_check` is R code run right after the data file is located.
@@ -147,6 +167,7 @@ def portable_text(script: str, data_name: str = "data.csv", data_check: str = ""
     used = used_aliases(script)
     if used is not None:
         script = prune_script(script, used)
+        script = _one_column_read(script)
     script = _DATA_FILE.sub(lambda _m: DATA_LOCATOR.format(name=data_name) + ("\n" + data_check if data_check else ""),
                             script)
     script = _PLOT_PATH.sub(lambda m: f'"plots/{m.group(1)}"', script)

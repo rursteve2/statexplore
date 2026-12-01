@@ -18,6 +18,13 @@ from ..core.variables import Storage
 _ALIAS_RE = re.compile(r"^v\d{3,}$")
 
 
+
+# W1.02 (defect found by the C01 adverse cases): in a ONE-column data file a missing value is an empty line. R's default
+# blank.lines.skip = TRUE silently dropped those rows, and pandas' quoted "" made read.csv fail for numeric columns
+# ("scan() expected 'a real'"). One-column files are written with bare empty lines (session.export_data) and read with
+# blank.lines.skip = FALSE; files with two or more columns (and their scripts) are byte-identical to before.
+ONE_COLUMN_READ = " blank.lines.skip = FALSE,"
+
 def r_str(s: Any) -> str:
     """Safe R double-quoted string literal (ASCII-only output)."""
     out = ['"']
@@ -350,7 +357,8 @@ def data_load_parts(ds: Dataset, csv_path: str) -> tuple[str, str]:
         "# Values declared as user-missing in the source were exported as NA.",
         f"sx_data_file <- {r_str(csv_path)}",
         "sx_raw <- utils::read.csv(",
-        "  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,",
+        "  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,"
+        + (ONE_COLUMN_READ if len(base) + bool(ds.holdout) == 1 else ""),
         "  colClasses = c(", *r_vec_lines([_COLCLASS[v.storage] for v in base]
                                           + (["character"] if ds.holdout else []),
                                           [v.alias for v in base] + (["sx_split"] if ds.holdout else [])),

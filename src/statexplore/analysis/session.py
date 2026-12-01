@@ -216,6 +216,12 @@ def export_data(ds: Dataset, path: Path, aliases: set[str] | None = None) -> Non
     labels = ds.holdout_labels()
     if labels is not None:
         frame["sx_split"] = labels  # train/holdout assignment computed in Python (seeded)
+    if frame.shape[1] == 1:   # one column: a missing value must be an empty line, never a quoted "" (codegen.ONE_COLUMN_READ)
+        text = frame.to_csv(index=False, na_rep="", lineterminator="\n")
+        head, _, rows = text.partition("\n")
+        body = "\n".join("" if line == '""' else line for line in rows.split("\n"))
+        Path(path).write_bytes((head + "\n" + body).encode("utf-8"))
+        return
     frame.to_csv(path, index=False, na_rep="", encoding="utf-8", lineterminator="\n")
 
 

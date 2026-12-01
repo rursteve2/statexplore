@@ -16,9 +16,10 @@ from statexplore.core import registry as reg
 from statexplore.core.identity import digest
 from statexplore.core.schema import AnalysisResult, Status
 
-TYPED_SCHEMA = "sx-typed-result/0.2-provisional"
-# Stored records this version can read. 0.1 was never persisted (first slice: derived views only); a record with any
-# other schema (newer, or unknown) is preserved verbatim by the project and refused here, never re-derived over.
+TYPED_SCHEMA = "sx-typed-result/0.3-provisional"   # 0.3: contrast, descriptives, diagnostics, failure class
+# Stored records this version can read. 0.1 / 0.2 existed only inside provisional test runs (never in a user project); a
+# record with any other schema (older, newer, unknown) is preserved verbatim by the project and refused here, never
+# re-derived over.
 READABLE_SCHEMAS = (TYPED_SCHEMA,)
 ORIGINS = ("at_fit", "migrated", "derived")
 
@@ -105,6 +106,83 @@ def test_identity(result: AnalysisResult, cap: reg.Capability | str) -> str:
                    "view_id": prov["view_id"], "request": request})
 
 
+# W1.02: why a t-test produced no estimate. Matched only against the builder's OWN guard texts and R's exact t.test
+# message; anything else stays fit_failed. No p value or effect is ever produced for these.
+_INVALID = ("Fewer than 3 complete cases", "groups in the analysed data")
+_NONESTIMABLE = ("data are essentially constant",)
+
+
+def _failure_class(result: AnalysisResult) -> tuple[str, str]:
+    status = _EXECUTION[result.status]
+    if result.status is not Status.FAILED:
+        return status, f"execution status {status}"
+    text = " | ".join(m for m in result.messages if m.startswith("R error:"))
+    if any(k in text for k in _NONESTIMABLE):
+        return "nonestimable", "zero variance: the t statistic and the standardized effects are not estimable"
+    if any(k in text for k in _INVALID):
+        return "invalid_input", text.removeprefix("R error: ").split(" | ")[0]
+    return status, f"execution status {status}"
+
+
+def _close(a: float, b: float) -> bool:
+    return abs(a - b) <= 1e-12 * max(1.0, abs(a), abs(b))
+
+
+def _contrast(result: AnalysisResult, r: dict[str, Any], est: float | None) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The explicit orientation of the estimate (which level / variable is first) and the descriptives it comes from.
+    The estimate must equal first minus second (or mean minus test value) from those descriptives (fail closed)."""
+    kind = result.kind
+    names = {k: [v["name"] for v in vs] for k, vs in (result.inputs.get("variables") or {}).items()}
+    if kind == "t_one_sample":
+        n, mean, sd = _num(r.get("n"), "n"), _num(r.get("mean"), "mean"), _num(r.get("sd"), "sd")
+        mu = _num(r.get("test_value"), "test_value")
+        if n != result.n_used:
+            raise TypedResultError("t_one_sample: n differs from n_used")
+        return ({"type": "mean vs test value", "variable": names["dependent"][0], "test_value": mu},
+                {"n": n, "mean": mean, "sd": sd})
+    if kind == "t_paired":
+        return ({"type": "paired difference", "first": names["first"][0], "second": names["second"][0],
+                 "difference": "first minus second"},
+                {"n_pairs": _num(r.get("n_pairs"), "n_pairs"), "mean_difference": est,
+                 "sd_difference": _num(r.get("sd_difference"), "sd_difference")})
+    groups = _table(result, "Group descriptives")
+    if len(groups) != 2:
+        raise TypedResultError(f"{kind}: expected two groups in 'Group descriptives', found {len(groups)}")
+    desc = [{"level": g.get("group"), "n": _num(g.get("n"), "n"), "mean": _num(g.get("mean"), "mean"),
+             "sd": _num(g.get("sd"), "sd")} for g in groups]
+    if any(not isinstance(d["level"], str) for d in desc) or desc[0]["level"] == desc[1]["level"]:
+        raise TypedResultError(f"{kind}: group levels are not two distinct labels")
+    if desc[0]["n"] + desc[1]["n"] != result.n_used:
+        raise TypedResultError(f"{kind}: group sizes do not add up to n_used")
+    if est is None or not _close(est, desc[0]["mean"] - desc[1]["mean"]):
+        raise TypedResultError(f"{kind}: difference is not first level minus second level")
+    return ({"type": "two independent groups", "variable": names["dependent"][0], "group": names["group"][0],
+             "first": desc[0]["level"], "second": desc[1]["level"], "difference": "first level minus second level"},
+            {"groups": desc})
+
+
+_DIAG = {   # table -> (check column / fixed name, algorithm)
+    "Assumption check": "stats::shapiro.test (reported for 3 <= n <= 5000)",
+    "Levene's test (median-centred)": "car::leveneTest(center = median) (Brown-Forsythe)",
+}
+_DIAG_NOTE = ("descriptive screening only: a non-significant result does not prove the assumption, and it never "
+              "changes the test that was run")
+
+
+def _diagnostics(result: AnalysisResult) -> list[dict[str, Any]]:
+    out = []
+    for t in result.tables:
+        if t.name not in _DIAG:
+            continue
+        for row in _table(result, t.name):
+            stat_name = "W" if "W" in row else "F"
+            out.append({"check": row.get("check", t.name), "algorithm": _DIAG[t.name],
+                        "statistic": {"name": stat_name, "value": _num(row.get(stat_name), stat_name)},
+                        "df": [_num(row[k], k) for k in ("df1", "df2") if k in row] or None,
+                        "p": _num(row.get("p"), "p"), "interpretation": _DIAG_NOTE})
+    return out
+
+
 def typeable(kind: str) -> bool:
     return kind in _TEST_TABLE
 
@@ -136,8 +214,9 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
         "warnings": list(result.messages),
     }
     if result.status not in (Status.OK, Status.WARNING):
-        rec.update(test_id=None, sample=None, estimand=None, hypotheses=[], effects=[],
-                   unavailable_reason=f"execution status {rec['status']}")
+        status, reason = _failure_class(result)
+        rec.update(status=status, test_id=None, sample=None, estimand=None, contrast=None, descriptives=None,
+                   hypotheses=[], effects=[], diagnostics=[], unavailable_reason=reason)
         return rec
     rec["test_id"] = test_identity(result, cap)
     row = _table(result, _TEST_TABLE[result.kind])
@@ -173,6 +252,8 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
     if sorted(x["measure"] for x in effects) != sorted(defs):
         raise TypedResultError(f"{result.kind}: effect table does not match the declared effects")
     rec["effects"] = effects
+    rec["contrast"], rec["descriptives"] = _contrast(result, r, est)
+    rec["diagnostics"] = _diagnostics(result)
     return rec
 
 
