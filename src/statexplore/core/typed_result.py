@@ -401,9 +401,25 @@ _CI_04 = ("low", "high", "level", "sides", "method", "status", "method_label")
 
 
 def _as_schema_05(rec: dict[str, Any]) -> dict[str, Any]:
-    """The 0.5 projection of a fresh record: 0.5 had no assessment."""
-    out = {k: v for k, v in rec.items() if k != "assessment"}
+    """The 0.5 projection of a fresh record (AUD12-02): everything typed after 0.5 is removed and the values 0.5
+    recorded differently are restored -- no assessment, no conditional-slope hypotheses / effects (c645ffd), no
+    prediction-interval assumption statuses (AUD10-07), and a degenerate test's p as 0.5 stored it (the reported p
+    with its log10, AUD10-04)."""
+    import copy
+
+    out = copy.deepcopy({k: v for k, v in rec.items() if k != "assessment"})
     out["schema"] = SCHEMA_05
+    out["hypotheses"] = [h for h in out.get("hypotheses") or [] if not str(h.get("key", "")).startswith("slope:")]
+    out["effects"] = [e for e in out.get("effects") or [] if e.get("effect_id") != "coef.conditional_slope"]
+    if isinstance(out.get("predictions"), dict):
+        out["predictions"].pop("pi_assumptions", None)
+    for h in out["hypotheses"]:
+        if h.get("status") == "degenerate" and "p_reported" in h:
+            p = h.pop("p_reported")
+            h.pop("p_raw_status", None)
+            h["p_raw"] = p
+            h["log10_p"] = ({"value": None, "status": "unavailable", "reason": "", "source": ""} if not p else
+                            {"value": math.log10(p), "status": "ok", "reason": "", "source": "log10(p)"})
     return out
 
 

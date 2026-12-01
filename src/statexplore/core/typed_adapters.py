@@ -80,7 +80,8 @@ def _hyp(key: str, label: str, *, stat_name: str, stat: Any, dist: str, df: Any 
     if not p_raw_reported:
         h["p_raw_status"] = "not reported: the stored table reports the adjusted p only"
     if status == "degenerate":
-        h["p_raw"], h["p_raw_status"] = None, f"degenerate test: the reported p ({pv!r}) is not a valid p-value"
+        h["p_raw"], h["p_raw_status"] = None, "degenerate test: the reported p is not a valid p-value"
+        h["p_reported"] = pv            # the number the table shows (kept for the 0.5 reader and for audit)
     if reason:
         h["reason"] = reason
     return h

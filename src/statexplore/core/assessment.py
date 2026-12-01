@@ -61,9 +61,40 @@ def _rows(result: AnalysisResult, name: str) -> list[dict[str, Any]]:
     return [] if t is None else [dict(zip(t.columns, r)) for r in t.rows]
 
 
+def _value_status(v: Any, limit: float, above: str = "review_recommended") -> str:
+    v = _num(v)
+    return "not_assessable" if v is None else above if v > limit else "no_detected_concern"
+
+
+# AUD12-03: every declared rule of a builder row, recomputed from the row's own numbers (fail closed: a status that
+# does not follow its rule, or an undeclared rule, is refused).
+_RULES = {
+    P_RULE: lambda r: p_status(r.get("p")),
+    "Bonferroni p < .05: review recommended": lambda r: p_status(r.get("p")),
+    "hat = 1: a point determines its own fitted value (serious); otherwise reported, no cutoff":
+        lambda r: "not_assessable" if _num(r.get("value")) is None else
+        "serious_concern" if _num(r.get("value")) >= 1 - 1e-8 else "no_detected_concern",
+    "full rank (aliased designs are refused before any result)": lambda r: "no_detected_concern",
+    "> 1: review recommended (inherited heuristic, not a universal cutoff)": lambda r: _value_status(r.get("value"), 1.0),
+    "dispersion is a model parameter": lambda r: "not_applicable",
+    "the dispersion is estimated and used for inference": lambda r: "not_applicable",
+    "quasi-likelihood specifies no count distribution": lambda r: "not_assessable",
+    "|z| > 1.96: review recommended (approximate)":
+        lambda r: "not_assessable" if _num(r.get("statistic")) is None else
+        "review_recommended" if abs(_num(r.get("statistic"))) > 1.959963984540054 else "no_detected_concern",
+    "eligibility rule, enforced": lambda r: "no_detected_concern",
+}
+_ASSUMPTION_CHECKS = ("Residual normality", "Homogeneity of regression slopes")
+_NOT_COMPUTED = {   # why a builder row could not be computed (AUD12-05: a real reason, not the rule)
+    "Outlying observation (largest |studentized residual|)": "studentized residuals are undefined when a point has "
+                                                             "leverage 1 (or no residual df is left)",
+    "Residual normality": "Shapiro-Wilk needs 3-5000 non-constant residuals",
+}
+
+
 def _r_rows(result: AnalysisResult) -> list[dict[str, Any]]:
     """The builder's own assessment rows: the 'Assumption assessment' table, or the supplement where the table
-    inventory is frozen. Their status must follow the declared rule (recomputed here: fail closed)."""
+    inventory is frozen. Every status is recomputed from its declared rule (fail closed)."""
     rows = _rows(result, "Assumption assessment")
     if not rows:
         sup = result.values.get("supplement") or {}
@@ -71,15 +102,53 @@ def _r_rows(result: AnalysisResult) -> list[dict[str, Any]]:
         rows = [a] if isinstance(a, dict) else list(a or [])
     out = []
     for r in rows:
-        st = r.get("status")
-        if r.get("rule") == P_RULE and st != p_status(r.get("p")):
-            raise AssessmentError(f"{r.get('check')}: status {st!r} does not follow the p rule")
-        kind = "eligibility" if "eligibility" in str(r.get("rule")) else "diagnostic"
-        out.append(item(str(r.get("check")), kind, st, algorithm=str(r.get("algorithm") or ""), rule=str(r.get("rule") or ""),
+        st, rule = r.get("status"), str(r.get("rule") or "")
+        fn = _RULES.get(rule)
+        if fn is None:
+            raise AssessmentError(f"{r.get('check')}: undeclared assessment rule {rule!r}")
+        if st != fn(r):
+            raise AssessmentError(f"{r.get('check')}: status {st!r} does not follow its rule"
+                                  + (" (the p rule)" if rule == P_RULE else ""))
+        check = str(r.get("check"))
+        kind = "eligibility" if "eligibility" in rule else "assumption" if check in _ASSUMPTION_CHECKS else "diagnostic"
+        if st in ("no_detected_concern", "review_recommended", "serious_concern"):
+            reason = ""
+        elif st == "not_assessable" and rule not in ("quasi-likelihood specifies no count distribution",):
+            reason = _NOT_COMPUTED.get(check, "the statistic could not be computed for this fit (not finite)")
+        else:
+            reason = rule
+        out.append(item(check, kind, st, algorithm=str(r.get("algorithm") or ""), rule=rule,
                         statistic=(r.get("statistic_name"), r.get("statistic")) if r.get("statistic_name") else None,
-                        df=r.get("df"), p=r.get("p"), value=r.get("value"), n=r.get("n"),
-                        reason="" if st in ("no_detected_concern", "review_recommended", "serious_concern")
-                        else str(r.get("rule") or ""), limitations=(NOT_PROOF,) if r.get("p") is not None else ()))
+                        df=r.get("df"), p=r.get("p"), value=r.get("value"), n=r.get("n"), reason=reason,
+                        limitations=(NOT_PROOF,) if r.get("p") is not None else ()))
+    return out
+
+
+# AUD12-05: the builder rows each kind produces now; a result made before them lists them as unavailable
+_EXPECTED_R_ROWS = {
+    "anova_oneway": ("Residual normality",), "anova_factorial": ("Residual normality",),
+    "ancova": ("Residual normality", "Homogeneity of regression slopes"),
+    "lm": ("Outlying observation (largest |studentized residual|)", "Leverage (largest hat value)", "Rank / aliasing"),
+    "logistic": ("Influence (largest Cook's distance)",),
+}
+
+
+def _missing_r_rows(result: AnalysisResult, got: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    have = {x["check"] for x in got}
+    out = []
+    for c in _EXPECTED_R_ROWS.get(result.kind, ()):
+        if c in have:
+            continue
+        if c == "Homogeneity of regression slopes":     # older ANCOVA results kept this as their own table
+            for r in _rows(result, "Homogeneity of regression slopes"):
+                out.append(item(c, "assumption", p_status(r.get("p")), algorithm="stats::anova(common slopes vs all "
+                                "factor x covariate interactions)", rule=P_RULE, statistic=("F", r.get("F")),
+                                df=[_num(r.get("df1")), _num(r.get("df2"))], p=r.get("p"), n=result.n_used,
+                                limitations=(NOT_PROOF,)))
+            if out:
+                continue
+        out.append(_unavailable(c, "assumption" if c in _ASSUMPTION_CHECKS else "diagnostic",
+                                "not computed by the version that produced this result"))
     return out
 
 
@@ -148,10 +217,8 @@ def _by_kind(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]
         out.append(_independence("observations"))
     elif k in ("anova_oneway", "anova_factorial", "ancova"):
         out += _levene(_rows(result, "Levene's test (median-centred, across cells)"), True, "across cells")
-        out += _r_rows(result)
-        if not any(x["check"] == "Residual normality" for x in out):
-            out.append(_unavailable("Residual normality", "assumption", "not computed by the version that produced "
-                                    "this result"))
+        rr = _r_rows(result)
+        out += rr + _missing_r_rows(result, rr)
         out.append(_independence("observations"))
     elif k == "anova_welch":
         out.append(item("Equal variances", "assumption", "not_applicable", reason="Welch's ANOVA does not assume "
@@ -203,7 +270,8 @@ def _by_kind(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]
                             limitations=("term-level: a factor's GVIF is adjusted for its df",)))
         else:
             out.append(item("Multicollinearity", "diagnostic", "not_applicable", reason="a single main-effect term"))
-        out += _r_rows(result)
+        rr = _r_rows(result)
+        out += rr + _missing_r_rows(result, rr)
         out.append(_independence("observations"))
     elif k == "lm_hierarchical":
         for c in ("Residual normality", "Constant residual variance", "Influence"):
@@ -221,17 +289,27 @@ def _by_kind(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]
         out.append(_independence("pairs of observations"))
     elif k == "logistic":
         fit = (_rows(result, "Model fit") or [{}])[0]
-        out.append(item("Separation", "diagnostic", "serious_concern" if fit.get("separation") else "no_detected_concern",
-                        algorithm="detectseparation::detect_separation (linear programming)",
-                        rule="any infinite maximum-likelihood estimate: serious (those terms are not estimable)"))
-        out.append(item("Convergence", "diagnostic", "no_detected_concern" if fit.get("converged") else "serious_concern",
-                        algorithm="stats::glm IRLS convergence flag", rule="not converged: serious"))
-        epp = _num(fit.get("events_per_parameter"))
-        out.append(item("Events per parameter", "diagnostic", "not_assessable" if epp is None else
-                        "review_recommended" if epp < 10 else "no_detected_concern", algorithm="min(events, non-events) "
-                        "/ estimated slopes", rule="< 10: review recommended (inherited heuristic)", value=epp,
-                        reason="" if epp is not None else "not computed"))
-        out += _r_rows(result)
+        if "separation" in fit:
+            out.append(item("Separation", "diagnostic", "serious_concern" if fit.get("separation") else
+                            "no_detected_concern", algorithm="detectseparation::detect_separation (linear programming)",
+                            rule="any infinite maximum-likelihood estimate: serious (those terms are not estimable)"))
+        else:
+            out.append(_unavailable("Separation", "diagnostic", "not stored by this result"))
+        if "converged" in fit:
+            out.append(item("Convergence", "diagnostic", "no_detected_concern" if fit.get("converged") else
+                            "serious_concern", algorithm="stats::glm IRLS convergence flag", rule="not converged: serious"))
+        else:
+            out.append(_unavailable("Convergence", "diagnostic", "not stored by this result"))
+        if "events_per_parameter" in fit:
+            epp = _num(fit.get("events_per_parameter"))
+            out.append(item("Events per parameter", "diagnostic", "not_assessable" if epp is None else
+                            "review_recommended" if epp < 10 else "no_detected_concern", algorithm="min(events, "
+                            "non-events) / estimated slopes", rule="< 10: review recommended (inherited heuristic)",
+                            value=epp, reason="" if epp is not None else "not finite for this fit"))
+        else:
+            out.append(_unavailable("Events per parameter", "diagnostic", "not stored by this result"))
+        rr = _r_rows(result)
+        out += rr + _missing_r_rows(result, rr)
         out.append(_unavailable("Linearity on the logit scale", "assumption", "no verified link-linearity check in this "
                                 "release"))
         out.append(_independence("observations"))
@@ -257,7 +335,9 @@ def _by_kind(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]
                         rule="a singular Hessian is refused before any result (not estimable)"))
         out.append(_independence("observations"))
     elif k.startswith("glm_"):
-        out += _r_rows(result)
+        rr = _r_rows(result)
+        out += rr or [_unavailable("Count / support diagnostics", "diagnostic",
+                                   "not computed by the version that produced this result")]
         fit = (_rows(result, "Model fit") or [{}])[0]
         out.append(item("Convergence", "diagnostic", "no_detected_concern" if fit.get("converged") else "serious_concern",
                         algorithm="IRLS convergence flag (declared control)", rule="not converged: serious"))
@@ -388,7 +468,7 @@ def assess_untyped(result: AnalysisResult) -> dict[str, Any]:
     if result.status.value not in ("ok", "warning"):
         return {"schema": ASSESSMENT_SCHEMA, "result_id": result.id, "kind": result.kind, "fit": fit, "items": [],
                 "unavailable_reason": f"execution status {result.status.value}: no fit to assess"}
-    items = (_mixed(result) if result.kind == "mixed_model" else _survey(result)) + _native(result)
+    items = _enrich(result, (_mixed(result) if result.kind == "mixed_model" else _survey(result)) + _native(result))
     for x in items:
         x["fit"] = fit
     return {"schema": ASSESSMENT_SCHEMA, "result_id": result.id, "kind": result.kind, "fit": fit, "items": items}
@@ -396,7 +476,24 @@ def assess_untyped(result: AnalysisResult) -> dict[str, Any]:
 
 def assess(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]]:
     """The assessment items of a typed (OK / WARNING) result; each carries the record's test ID."""
-    items = _by_kind(result, rec) + _native(result)
+    items = _enrich(result, _by_kind(result, rec) + _native(result))
     for x in items:
         x["fit"] = rec.get("test_id")
+    return items
+
+
+def _enrich(result: AnalysisResult, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """AUD12-05: every item records the sample size it used (the fit's n unless the check has its own, e.g. a group)
+    and the package (with version) its algorithm names."""
+    import re
+
+    pk = dict(result.engine.packages or {})
+    for x in items:
+        if x["n"] is None and x["kind"] in ("assumption", "diagnostic") and x["status"] not in ("unavailable",
+                                                                                               "not_applicable"):
+            x["n"] = _num(result.n_used)
+        m = re.match(r"\s*([A-Za-z][A-Za-z0-9.]*)::", x.get("algorithm") or "")
+        name = m.group(1) if m else ""
+        x["package"] = {"name": name, "version": pk.get(name) or (result.engine.version if name in ("stats", "base")
+                                                                   else None)} if name else None
     return items

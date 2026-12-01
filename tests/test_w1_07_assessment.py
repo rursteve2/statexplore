@@ -221,5 +221,5 @@ def test_a_tampered_assessment_status_is_refused(r_session, tmp_path):
     a = bad.values["supplement"]["assessment"]
     row = a[0] if isinstance(a, list) else a
     row["status"] = "review_recommended" if row["status"] == "no_detected_concern" else "no_detected_concern"
-    with pytest.raises(TypedResultError, match="does not follow the p rule"):
+    with pytest.raises(TypedResultError, match="does not follow its rule"):
         typed_record(bad)

@@ -371,16 +371,18 @@ _CI_ADJ_R = ("sx_ci_adj <- function(s) { m <- attr(s, \"mesg\"); m <- m[grepl(\"
 
 
 def _emm_tables(fit: str, factors: list[str], adjust: str, conf: str, label_suffix: str = "",
-                weights: str = "", emm_note: str = "") -> list[str]:
+                weights: str = "", emm_note: str = "", shift: str = "") -> list[str]:
     """`weights`: "" = emmeans' default (equal weights), or "proportional" (C08 option); `emm_note`: R expression of the
     marginal-means table notes (C08 declares the covariate reference and the weights)."""
-    L = list(_CI_ADJ_R)
+    L = list(_CI_ADJ_R) + [   # a model fitted to a centred outcome: its constant is added back to the marginal means
+        "sx_shift <- function(t) { for (cc in intersect(c(\"emmean\", \"lower.CL\", \"upper.CL\"), names(t))) t[[cc]] <- "
+        f"t[[cc]] + {shift or 0}; t }}"]
     w = f", weights = {r_str(weights)}" if weights else ""
     for f in factors:
         L += [
             f"sx_em <- emmeans::emmeans({fit}, ~ {f}{w})",
             f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"{f}\"]]{label_suffix}),",
-            f"  as.data.frame(summary(sx_em, level = {conf})){', notes = ' + emm_note if emm_note else ''})",
+            f"  sx_shift(as.data.frame(summary(sx_em, level = {conf}))){', notes = ' + emm_note if emm_note else ''})",
             f"sx_pw <- summary(pairs(sx_em, adjust = {adjust}), infer = c(TRUE, TRUE), level = {conf})",
             f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"{f}\"]]),",
             f"  as.data.frame(sx_pw), notes = paste0(\"p-values adjusted: \", {adjust}, \" (family: all pairs of this \",",
@@ -390,7 +392,7 @@ def _emm_tables(fit: str, factors: list[str], adjust: str, conf: str, label_suff
         L += [
             f"sx_em <- emmeans::emmeans({fit}, ~ {' * '.join(factors)})",
             "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Estimated marginal means: all cells\",",
-            f"  as.data.frame(summary(sx_em, level = {conf})))",
+            f"  sx_shift(as.data.frame(summary(sx_em, level = {conf}))))",
         ]
     return L
 
@@ -532,19 +534,44 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
     between = ctx.aliases("between") if mixed else []
     adj, conf = ctx.str_("adjust"), ctx.num("conf")
     L = _prologue(ctx, "dependent", "id", "within", "between") + [_require_levels(w) for w in within + between] + [
-        f"sx_fit <- afex::aov_ez(id = \"{idv}\", dv = \"{y}\", data = sx_d, within = {r_vec(within)},"
-        + (f" between = {r_vec(between)}," if between else ""),
-        "  anova_table = list(es = c(\"pes\", \"ges\"), correction = \"GG\"))",
-        "# AUD10-01: an error stratum without variance (e.g. every participant changes by the same amount) leaves the F",
-        "# undefined (afex returns F = NA or a negative MSE with p = 0 / 1): not estimable, never a fake F or p",
-        "sx_at0 <- as.data.frame(sx_fit$anova_table)",
-        f"if (any(!is.finite(sx_at0$F)) || any(!is.finite(sx_at0$MSE)) || any(sx_at0$MSE <= 1e-12 * (mean(sx_d${y})^2 + "
-        f"stats::var(sx_d${y})))) stop(\"Not estimable: an error stratum has zero residual variance (every participant \",",
-        "  \"shows the same condition differences), so the F test and its p-value are undefined.\")",
+        "# AUD12-01: numerically exact strata. Between-subject terms and the marginal means come from a fit to the",
+        "# grand-mean-centred outcome (every F, p and eta^2 is invariant to adding a constant; the mean is added back",
+        "# to the marginal means). Within-subject terms (F, df, p, partial eta^2, sphericity, GG / HF) come from a fit",
+        "# to the participant-centred outcome: a participant's own level cancels exactly in every within-subject",
+        "# contrast, so a large mean or a huge between-participant spread cannot swamp a small within-subject error.",
+        f"sx_ybar <- mean(sx_d${y}); sx_d$sx_y0 <- sx_d${y} - sx_ybar",
+        f"sx_d$sx_yw <- sx_d${y} - stats::ave(sx_d${y}, sx_d${idv})",
+        f"sx_aov <- function(dv) afex::aov_ez(id = \"{idv}\", dv = dv, data = sx_d, within = {r_vec(within)},"
+        + (f" between = {r_vec(between)}," if between else "") + " anova_table = list(es = c(\"pes\", \"ges\"), correction = \"GG\"))",
+        "sx_quiet_ssp <- function(expr) withCallingHandlers(expr, warning = function(w)   # the centred fit's between",
+        "  if (grepl(\"error SSP matrix\", conditionMessage(w))) invokeRestart(\"muffleWarning\"))   # stratum is empty by design",
+        "sx_fit <- sx_aov(\"sx_y0\")",
+        "sx_fitW <- sx_quiet_ssp(sx_aov(\"sx_yw\"))",
+        f"sx_win <- {r_vec(within)}",
+        "sx_atG <- as.data.frame(sx_fit$anova_table); sx_atW <- as.data.frame(sx_fitW$anova_table)",
+        "sx_isw <- vapply(rownames(sx_atG), function(e) any(strsplit(e, \":\")[[1]] %in% sx_win), TRUE)",
+        "sx_cols <- c(\"num Df\", \"den Df\", \"MSE\", \"F\", \"Pr(>F)\", \"pes\")",
+        "sx_at <- sx_atG; sx_at[sx_isw, sx_cols] <- sx_atW[rownames(sx_atG)[sx_isw], sx_cols]",
+        "# AUD10-01 / AUD12-01: an error stratum without variance leaves the F undefined. Judged relative to the",
+        "# participant-centred (within) or grand-centred (between) variation, so neither an added constant nor the",
+        "# between-participant spread can trigger it; the floor covers exact zeros stored at a large magnitude.",
+        f"sx_floor <- 100 * (max(abs(sx_d${y})) * .Machine$double.eps)^2",
+        "sx_tol <- ifelse(sx_isw, 1e-10 * stats::var(sx_d$sx_yw), 1e-10 * stats::var(sx_d$sx_y0)) + sx_floor",
+        "if (any(!is.finite(sx_at$F)) || any(!is.finite(sx_at$MSE)) || any(sx_at$MSE <= sx_tol)) stop(\"Not estimable: \",",
+        "  \"an error stratum has zero residual variance (every participant shows the same condition differences, or every \",",
+        "  \"participant has the same mean within a group), so the F test and its p-value are undefined.\")",
+        "# generalized eta^2 (all factors manipulated): SS_effect / (SS_effect + every error stratum's SS), exact strata",
+        "sx_sseff <- sx_at$F * sx_at$MSE * sx_at[[\"num Df\"]]; sx_sserr <- sx_at$MSE * sx_at[[\"den Df\"]]",
+        "sx_key <- vapply(rownames(sx_at), function(e) paste(sort(intersect(strsplit(e, \":\")[[1]], sx_win)), collapse = \":\"), \"\")",
+        "sx_wide <- as.matrix(sx_fit$data$wide[, vapply(sx_fit$data$wide, is.numeric, TRUE), drop = FALSE])",
+        "sx_errtot <- sum(sx_sserr[!duplicated(sx_key)]) + (if (any(sx_key == \"\")) 0 else",
+        "  ncol(sx_wide) * sum((rowMeans(sx_wide) - mean(sx_wide))^2))   # no between term: the participants' stratum",
+        "sx_at$ges <- sx_sseff / (sx_sseff + sx_errtot)",
+        "sx_fitT <- list(anova_table = sx_at)",
         "sx_ids_all <- length(unique(sx_d[[sx_used[2]]]))",
         "sx_ids_used <- nrow(sx_fit$data$wide)",
-    ] + _anova_table("sx_fit", "Type III; within-subject effects use the Greenhouse-Geisser correction (afex default).") + [
-        "sx_sum <- summary(sx_fit)",
+    ] + _anova_table("sx_fitT", "Type III; within-subject effects use the Greenhouse-Geisser correction (afex default).") + [
+        "sx_sum <- sx_quiet_ssp(summary(sx_fitW))   # within-subject strata: the participant-centred fit",
         "if (length(sx_sum$sphericity.tests)) {",
         "  sx_sph <- as.data.frame(unclass(sx_sum$sphericity.tests)); sx_adj <- as.data.frame(unclass(sx_sum$pval.adjustments))",
         "  sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Sphericity (Mauchly) and corrections\", data.frame(effect = rownames(sx_sph),",
@@ -561,7 +588,7 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
         "    \"computes its p with epsilon capped at 1. Two-level \",",
         "    \"within factors need no correction and are not listed.\"))",
         "}",
-    ] + _emm_tables("sx_fit", within + between, adj, conf) + [
+    ] + _emm_tables("sx_fit", within + between, adj, conf, shift="sx_ybar") + [
         "sx_result <- list(tables = sx_tabs, n_used = sx_ids_used, n_excluded = sx_ids_all - sx_ids_used,",
         "  notes = c(paste0(\"n counts participants. \", sx_ids_all - sx_ids_used, \" participant(s) with a missing \",",
         "    \"within-subject cell were excluded (afex requires complete data per participant).\"),",
@@ -833,8 +860,9 @@ def _diagnostics(ctx: Ctx, n_main: int) -> list[str]:
         "  notes = \"With large samples these tests flag trivial departures; read them with the residual plots.\")",
         "sx_checks <- character()",
         "if (isTRUE(sx_cmax > 1)) sx_checks <- c(sx_checks, \"At least one observation has Cook's distance > 1 (highly influential).\")",
-        "if (any(stats::hatvalues(sx_fit) >= 1 - 1e-8)) sx_checks <- c(sx_checks, \"At least one observation has leverage 1 \",",
-        "  \"(it alone determines a coefficient, e.g. the only row of a factor level); its Cook's distance is undefined.\")",
+        "if (any(stats::hatvalues(sx_fit) >= 1 - 1e-8)) sx_checks <- c(sx_checks, paste0(\"At least one observation has \",",
+        "  \"leverage 1 (it alone determines a coefficient, e.g. the only row of a factor level); its Cook's distance and \",",
+        "  \"standardized residual are undefined (left out of the Q-Q plot).\"))",
     ]
     if n_main >= 2:
         L += [
@@ -854,7 +882,8 @@ def _diagnostics(ctx: Ctx, n_main: int) -> list[str]:
             "  ggplot2::geom_smooth(method = \"loess\", formula = y ~ x, se = FALSE, colour = \"#b2182b\") +",
             "  ggplot2::labs(title = \"Residuals vs fitted\", x = \"Fitted values\", y = \"Residuals\") + ggplot2::theme_minimal()",
             f"ggplot2::ggsave({r_str(ctx.plot_paths[0])}, sx_p1, width = 6.5, height = 4.5, dpi = 120)",
-            "sx_p2 <- ggplot2::ggplot(sx_pd, ggplot2::aes(sample = std_res)) + ggplot2::stat_qq(alpha = 0.35) +",
+            "sx_p2 <- ggplot2::ggplot(sx_pd[is.finite(sx_pd$std_res), , drop = FALSE], ggplot2::aes(sample = std_res)) +",
+            "  ggplot2::stat_qq(alpha = 0.35) +",
             "  ggplot2::stat_qq_line(colour = \"#2166ac\") +",
             "  ggplot2::labs(title = \"Normal Q-Q plot of standardized residuals\", x = \"Theoretical quantiles\",",
             "    y = \"Standardized residuals\") + ggplot2::theme_minimal()",

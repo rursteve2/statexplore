@@ -302,3 +302,23 @@ ks_2samp / mannwhitneyu, statsmodels proportion_confint and multipletests, own Q
 6 skipped, 1 failed — my own library test asserting every ratio has a log interval scale, which the new matched OR
 (no interval) legitimately breaks; corrected in `239c43c` and re-run green (15 passed). Log
 `E:\sx_a3_work\stats\green_round4.txt`. Teaching SS-type awareness deferred until after the a3/ui merge (instruction).
+
+## 9. ALPHA3-AUD12 corrections (audit of 41491ee)
+
+| Finding | Sev. | Correction | Test (red on 41491ee) |
+|---|---|---|---|
+| AUD12-01 | P1 | `_anova_rm` (RM and mixed) fits twice: on the grand-mean-centred outcome (between-subject terms, marginal means with the mean added back) and on the participant-centred outcome (within-subject F, df, p, partial eta^2, Mauchly, GG / HF: a participant's own level cancels exactly in every within contrast). Generalized eta^2 is recomputed from the exact strata (SS_effect / (SS_effect + every error stratum's SS), Bakeman, all factors manipulated). The zero-variance guard is relative to the participant-centred (within) or grand-centred (between) variation plus a floor of 100 (max\|y\| eps)^2: invariant to an added constant and to the between-participant spread; exact zeros (offsets 0, 1e6, 1e9) stay not estimable. The centred fit's empty between stratum produces car's "error SSP matrix" warning, which is muffled for that fit only. | `test_aud12_01_*`: RM offsets 1e9 (SD 10, 1), 1e6 (SD 1e-3), 1e3 (SD 1e-4), between-participant SD 1e6 with error SD 0.1, unbalanced mixed at 1e6 / 1e9 — F and p against an own orthonormal-contrast multivariate oracle (rel 1e-7), means added back; generalized / partial eta^2 against the Bakeman SS formula; exact zeros refused. 7 red (the generalized-eta^2 and exact-zero tests are guards that pass on 41491ee). |
+| AUD12-02 | P2 | Versioned 0.5 reader: removes conditional-slope hypotheses / effects and `pi_assumptions`, and restores a degenerate test's p as 0.5 stored it (the reported p kept as `p_reported`). Fixtures: genuine records made at fit time by a `git archive a82cda5` export (`tests/fixtures/a3/a82cda5/make_a82_records.py`, SHA-256 pinned; E:\sx_a3_aud10b untouched). | `test_aud12_02_*` (6): lm two-way, lm predict_at, cor \|r\| = 1 red; plain records and the tamper refusal pass on both. |
+| AUD12-03 | P3 | Every builder rule is re-checked from the row's numbers (table rule → function: p rule, Bonferroni, leverage, rank, Cook, NB2 / quasi dispersion, zeros z, Gamma eligibility); an undeclared rule is refused. | lm leverage / rank flips, undeclared rule, NB2 excess zeros: red |
+| AUD12-04 | P3 | Unit-leverage message on one line (paste0); the Q-Q plot drops non-finite standardized residuals (no ggplot warnings). | red |
+| AUD12-05 | P3 | Every assessed item records n (the fit's n unless the check has its own) and the package with its version from the algorithm's `pkg::`; not-assessable builder rows carry a real reason (e.g. "studentized residuals are undefined when a point has leverage 1"); residual normality and slope homogeneity are assumptions everywhere; results made before a check existed list it as unavailable (alpha.2 ANCOVA reads its stored slopes table); missing logistic columns are unavailable (not a default status); non-finite EPP is not assessable with a reason. | 3 red |
+| AUD12-06 | P3 | Killing tests: A07 NB2 expected zeros vs own formula with statsmodels mu at the fitted theta; A09 EPP = 7 is review; A13 GVIF with a factor vs the determinant formula; A14 mixed Box's M unavailable; A15 a non-converged GLM is serious; T02 tampered ratio CI refused. | guards (pass on 41491ee by design; they kill the mutants) |
+
+Known limitation found while testing AUD12-01: with an error SD around 1e-5 at unit scale, car's summary treats the
+within error SSP as singular (an absolute tolerance) and gives no sphericity / GG table; the ANOVA table is then
+uncorrected. This is unchanged from earlier versions and is not refused; recorded as open.
+
+Red log `E:\sx_a3_work\stats\red_aud12_on_41491ee.txt` (16 failed; the rest are guards).
+
+Verification after the AUD12 corrections: 43 files (§8.3 set + `test_alpha3_audit12`): **805 passed, 6 skipped** (the
+declared W1 design skips), 0 failed — `E:\sx_a3_work\stats\green_round5.txt`.
