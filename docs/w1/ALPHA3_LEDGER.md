@@ -163,12 +163,25 @@ Independent auditor (fresh context, separate pinned checkout `E:\sx_a3_aud1`), r
 Red on c195134: 10 failed, 1 passed (the CI-tamper guard already held there; it pins mutant M3) —
 `E:\sx_a3_work\logs\red_auda3_on_c195134.txt`. Green: 81 passed, 6 design skips (audit + contracts files).
 
+## 4f. W1.02 ANOVA family (C05, C06, C09, C10)
+
+C05 one-way ANOVA: new "Effect sizes (one-way)" table — eta² = SS_effect / SS_total and omega² = (SS_effect −
+df_effect·MSE) / (SS_total + MSE), untruncated, with the sums of squares shown. C06 Welch ANOVA: "Pairwise Welch t-tests"
+on the original groups (no pooled variance), adjustment option Holm (default) / Bonferroni / BH / none (Tukey not
+offered: it assumes a common variance), raw and adjusted p, log10 p, per-comparison CIs labelled unadjusted. C09
+repeated / mixed ANOVA: "Within-subject tests: uncorrected, Greenhouse-Geisser, Huynh-Feldt" table (F, df, uncorrected
+p, ε and corrected df / p; the ANOVA table keeps GG as the default; HF ε reported as estimated, car caps it at 1 for
+the p). C10 pairwise emmeans tables: notes state the p adjustment and, separately, the interval adjustment emmeans
+actually applied ("simultaneous, …" or "unadjusted"). Tests `tests/test_w1_02_anova.py` (10) vs statsmodels anova_lm,
+SciPy Welch t + statsmodels multipletests, and an own numpy RM-ANOVA with GG / HF ε. Not yet: typed records / registry
+configurations for C05–C12, ANCOVA slope-model reporting beyond the inherited table, Type I / II options.
+
 ## 5. Group status (W1)
 
 | Group | Status |
 |---|---|
 | W1.01 registry / typed records | IMPLEMENTED (provisional slice + audit-1 corrections); corrective re-audit pending |
-| W1.02 existing methods | C01–C04 IMPLEMENTED; C05–C12, C15–C18, C40–C42 open |
+| W1.02 existing methods | C01–C04 IMPLEMENTED; C05 / C06 / C09 / C10 enhancements IMPLEMENTED; C07, C08, C11, C12, C15–C18, C40–C42 open |
 | W1.05 GLMs | IMPLEMENTED (C43–C46 vs PF009 + statsmodels); independent audit pending |
 | W1.04 robust / bootstrap | IMPLEMENTED (C13 vs PF010, C14 vs PF017 + numpy); independent audit pending |
 | W1.03 | IN_PROGRESS (separate implementation branch `dev/alpha3-w103`) |

@@ -294,8 +294,12 @@ def _cells_check(factors: list[str]) -> list[str]:
     ]
 
 
+_CI_ADJ_R = ("sx_ci_adj <- function(s) { m <- attr(s, \"mesg\"); m <- m[grepl(\"^Conf-level adjustment\", m)]",
+             "  if (length(m)) sub(\"^Conf-level adjustment: \", \"simultaneous, \", m[1]) else \"unadjusted (per comparison)\" }")
+
+
 def _emm_tables(fit: str, factors: list[str], adjust: str, conf: str, label_suffix: str = "") -> list[str]:
-    L = []
+    L = list(_CI_ADJ_R)
     for f in factors:
         L += [
             f"sx_em <- emmeans::emmeans({fit}, ~ {f})",
@@ -303,7 +307,8 @@ def _emm_tables(fit: str, factors: list[str], adjust: str, conf: str, label_suff
             f"  as.data.frame(summary(sx_em, level = {conf})))",
             f"sx_pw <- summary(pairs(sx_em, adjust = {adjust}), infer = c(TRUE, TRUE), level = {conf})",
             f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"{f}\"]]),",
-            f"  as.data.frame(sx_pw), notes = paste0(\"p-values and CIs adjusted: \", {adjust}, \".\"))",
+            f"  as.data.frame(sx_pw), notes = paste0(\"p-values adjusted: \", {adjust}, \" (family: all pairs of this \",",
+            "  \"factor). Confidence intervals: \", sx_ci_adj(sx_pw), \".\"))",
         ]
     if len(factors) > 1:
         L += [
@@ -323,6 +328,21 @@ def _anova_table(fit: str, note: str) -> list[str]:
     ]
 
 
+def _oneway_effects(y: str, f: str) -> list[str]:
+    """C05: eta^2 = SS_effect / SS_total and omega^2 = (SS_effect - df_effect MSE) / (SS_total + MSE), reported
+    untruncated (a negative omega^2 is a valid unbiased estimate, never set to 0)."""
+    return [
+        f"sx_ow1 <- summary(stats::aov({y} ~ {f}, data = sx_d))[[1]]",
+        "sx_sse <- sx_ow1[[\"Sum Sq\"]][1]; sx_ssr <- sx_ow1[[\"Sum Sq\"]][2]; sx_mse <- sx_ow1[[\"Mean Sq\"]][2]",
+        "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Effect sizes (one-way)\", data.frame(",
+        "  measure = c(\"eta squared\", \"omega squared\"), estimate = c(sx_sse / (sx_sse + sx_ssr),",
+        "  (sx_sse - sx_ow1$Df[1] * sx_mse) / (sx_sse + sx_ssr + sx_mse)), SS_effect = sx_sse, SS_total = sx_sse + sx_ssr,",
+        "  df_effect = sx_ow1$Df[1], MSE = sx_mse), notes = paste0(\"eta^2 = SS_effect / SS_total; omega^2 = (SS_effect - \",",
+        "  \"df_effect x MSE) / (SS_total + MSE), not truncated at 0. Magnitudes describe this sample; they are not \",",
+        "  \"clinical or practical importance thresholds.\"))",
+    ]
+
+
 def _anova_between(ctx: Ctx) -> str:
     y = ctx.one("dependent")
     fs = ctx.aliases("factors")
@@ -331,7 +351,8 @@ def _anova_between(ctx: Ctx) -> str:
         "sx_d$sx_id <- factor(seq_len(nrow(sx_d)))",
         f"sx_fit <- afex::aov_car({y} ~ {' * '.join(fs)} + Error(sx_id), data = sx_d, type = 3,",
         "  anova_table = list(es = c(\"pes\", \"ges\")))",
-    ] + _anova_table("sx_fit", "Type III sums of squares with sum-to-zero contrasts (afex).") + _emm_tables(
+    ] + _anova_table("sx_fit", "Type III sums of squares with sum-to-zero contrasts (afex).") + (_oneway_effects(y, fs[0])
+                                                                                               if len(fs) == 1 else []) + _emm_tables(
         "sx_fit", fs, adj, conf) + [
         f"sx_lev <- car::leveneTest({y} ~ interaction({', '.join(fs)}), data = sx_d, center = stats::median)",
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Levene's test (median-centred, across cells)\",",
@@ -349,13 +370,25 @@ def _anova_welch(ctx: Ctx) -> str:
         f"sx_es <- suppressMessages(effectsize::effectsize(sx_ow, ci = {ctx.num('conf')}))",
         f"sx_desc <- do.call(rbind, lapply(levels(sx_d${g}), function(l) {{ x <- sx_d${y}[sx_d${g} == l]",
         "  data.frame(group = l, n = length(x), mean = mean(x), sd = stats::sd(x)) }))",
+        f"sx_lv <- levels(sx_d${g}); sx_pairs <- utils::combn(length(sx_lv), 2)",
+        "sx_pw <- do.call(rbind, lapply(seq_len(ncol(sx_pairs)), function(j) { i1 <- sx_pairs[1, j]; i2 <- sx_pairs[2, j]",
+        f"  tt <- stats::t.test(sx_d${y}[sx_d${g} == sx_lv[i1]], sx_d${y}[sx_d${g} == sx_lv[i2]], var.equal = FALSE,",
+        f"    conf.level = {ctx.num('conf')})",
+        "  lp <- log(2) + stats::pt(abs(unname(tt$statistic)), unname(tt$parameter), lower.tail = FALSE, log.p = TRUE)",
+        "  data.frame(first = sx_lv[i1], second = sx_lv[i2], difference = unname(tt$estimate[1] - tt$estimate[2]),",
+        "    t = unname(tt$statistic), df = unname(tt$parameter), p = tt$p.value, log10_p = lp / log(10),",
+        "    ci_low = tt$conf.int[1], ci_high = tt$conf.int[2]) }))",
+        f"sx_pw$p_adjusted <- stats::p.adjust(sx_pw$p, method = {ctx.str_('adjust')})",
+        "rownames(sx_pw) <- NULL",
         "sx_result <- list(tables = list(",
         "  sx_table(\"Welch one-way ANOVA\", data.frame(F = unname(sx_ow$statistic), df1 = unname(sx_ow$parameter[1]),",
         "    df2 = unname(sx_ow$parameter[2]), p = sx_ow$p.value), notes = \"Does not assume equal variances.\"),",
         "  sx_table(\"Effect size\", data.frame(measure = \"eta squared (approximation)\", estimate = sx_es$Eta2,",
         "    ci_low = sx_es$CI_low, ci_high = sx_es$CI_high), notes = \"effectsize: eta^2 from Welch F is an approximation.\"),",
-        "  sx_table(\"Group descriptives\", sx_desc)),",
-        "  notes = \"Post hoc comparisons for Welch ANOVA (Games-Howell) are not available yet.\",",
+        "  sx_table(\"Group descriptives\", sx_desc),",
+        f"  sx_table(\"Pairwise Welch t-tests\", sx_pw, notes = paste0(\"Each pair of the original groups by a Welch t test \",",
+        f"    \"(no pooled variance). p adjusted over all \", nrow(sx_pw), \" pairs: \", {ctx.str_('adjust')}, \". The \",",
+        "    format(100 * " + ctx.num('conf') + "), \"% CIs are per comparison (unadjusted). Difference = first minus second group.\"))),",
         f"  {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
@@ -379,6 +412,15 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
         "  sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Sphericity (Mauchly) and corrections\", data.frame(effect = rownames(sx_sph),",
         "    mauchly_W = sx_sph[[1]], mauchly_p = sx_sph[[2]], GG_epsilon = sx_adj[[1]], HF_epsilon = sx_adj[[3]]),",
         "    notes = \"Only defined for within factors with more than two levels.\")",
+        "  sx_uni <- as.data.frame(unclass(sx_sum$univariate.tests))",
+        "  sx_e <- rownames(sx_adj)",
+        "  sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Within-subject tests: uncorrected, Greenhouse-Geisser, Huynh-Feldt\",",
+        "    data.frame(effect = sx_e, F = sx_uni[sx_e, \"F value\"], df1 = sx_uni[sx_e, \"num Df\"], df2 = sx_uni[sx_e, \"den Df\"],",
+        "      p_uncorrected = sx_uni[sx_e, \"Pr(>F)\"], GG_epsilon = sx_adj[[1]], df1_GG = sx_adj[[1]] * sx_uni[sx_e, \"num Df\"],",
+        "      df2_GG = sx_adj[[1]] * sx_uni[sx_e, \"den Df\"], p_GG = sx_adj[[2]], HF_epsilon = sx_adj[[3]], p_HF = sx_adj[[4]]),",
+        "    notes = paste0(\"Greenhouse-Geisser is the primary (default) correction shown in the ANOVA table. Huynh-Feldt \",",
+        "    \"epsilon is reported as estimated (it can exceed 1; car computes its p with epsilon capped at 1). Two-level \",",
+        "    \"within factors need no correction and are not listed.\"))",
         "}",
     ] + _emm_tables("sx_fit", within + between, adj, conf) + [
         "sx_result <- list(tables = sx_tabs, n_used = sx_ids_used, n_excluded = sx_ids_all - sx_ids_used,",
@@ -1149,6 +1191,11 @@ ASSOC_TEST = Option("test", "Inferential test", "choice", "fisher",
 # ============================================================================ specs
 
 DV = Slot("dependent", "Dependent variable", "continuous")
+# C06 (owner decision A-01): pairwise Welch tests on the original groups, Holm by default; Tukey is not offered (it
+# assumes a common variance)
+WELCH_ADJUST = Option("adjust", "Pairwise p-value adjustment", "choice", "holm",
+                      [("holm", "Holm"), ("bonferroni", "Bonferroni"), ("BH", "Benjamini-Hochberg (exploratory)"),
+                       ("none", "None")])
 
 SPECS: list[AnalysisSpec] = [
     AnalysisSpec("t_one_sample", "t-tests", "One-sample t-test", "Compare a mean with a fixed test value.",
@@ -1184,7 +1231,7 @@ SPECS: list[AnalysisSpec] = [
     AnalysisSpec("anova_oneway", "ANOVA", "One-way ANOVA", "Compare means across groups of one factor.",
                  [DV, Slot("factors", "Factor", "categorical")], [ADJUST, CONF], ["afex", "emmeans", "car"], _anova_between),
     AnalysisSpec("anova_welch", "ANOVA", "Welch one-way ANOVA", "One-way ANOVA without assuming equal variances.",
-                 [DV, Slot("factor", "Factor", "categorical")], [CONF], ["effectsize"], _anova_welch),
+                 [DV, Slot("factor", "Factor", "categorical")], [WELCH_ADJUST, CONF], ["effectsize"], _anova_welch),
     AnalysisSpec("anova_factorial", "ANOVA", "Factorial ANOVA (2-5 factors)",
                  "Main effects and interactions of between-subject factors (3 by default; up to 5 after a cell check).",
                  [DV, Slot("factors", "Factors", "categorical", 2, 3)], [ADJUST, CONF], ["afex", "emmeans", "car"],

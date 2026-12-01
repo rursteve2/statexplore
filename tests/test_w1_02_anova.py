@@ -1,0 +1,146 @@
+"""W1.02 ANOVA family enhancements (Milestone A C05, C06, C09, C10; owner decision A-01).
+
+Oracles: statsmodels OLS + anova_lm (one-way sums of squares), SciPy Welch t tests with statsmodels multipletests
+(pairwise family), and an own numpy implementation of the univariate repeated-measures F with Greenhouse-Geisser and
+Huynh-Feldt epsilons (orthonormal contrasts). Expected values are never copied from application output.
+"""
+from __future__ import annotations
+
+import itertools
+
+import numpy as np
+import pandas as pd
+import pytest
+import scipy.stats as st
+
+from statexplore.analysis.builders import BY_KEY
+from statexplore.analysis.framework import run_analysis
+from statexplore.core.importers import import_file
+from statexplore.core.schema import Status
+
+REL = 1e-9
+
+
+def _load(tmp_path, df, name="a.csv"):
+    p = tmp_path / name
+    df.to_csv(p, index=False)
+    ds = import_file(p)
+    for v in df.columns:
+        if v in ("y", "score") and ds.var(v).measure.value != "continuous":
+            ds.set_variable_field(v, "measure", "continuous")
+    return ds
+
+
+def _tab(res, name):
+    t = next(t for t in res.tables if t.name == name)
+    return [dict(zip(t.columns, r)) for r in t.rows], t.notes
+
+
+@pytest.mark.parametrize("shift", [0.9, 0.0])          # a real effect, and none (omega^2 then negative: not truncated)
+def test_c05_one_way_eta2_and_untruncated_omega2(r_session, tmp_path, shift):
+    import statsmodels.api as sm
+    from statsmodels.formula.api import ols
+
+    rng = np.random.default_rng(91)
+    g = np.repeat(["a", "b", "c"], [9, 12, 7])
+    y = rng.normal(0, 1, len(g)) + np.where(g == "b", shift, 0.0)
+    if shift == 0.0:
+        y = y - np.array([y[g == lv].mean() for lv in g]) + y.mean()   # identical group means: SS_effect ~ 0
+        y[0] += 0.05
+    df = pd.DataFrame({"y": y, "g": g})
+    res, _ = run_analysis(r_session, _load(tmp_path, df), BY_KEY["anova_oneway"], {"dependent": ["y"], "factors": ["g"]}, {})
+    assert res.status in (Status.OK, Status.WARNING), res.messages
+    rows, notes = _tab(res, "Effect sizes (one-way)")
+    a = sm.stats.anova_lm(ols("y ~ C(g)", df).fit(), typ=1)
+    sse, ssr, mse, dfe = a.sum_sq.iloc[0], a.sum_sq.iloc[1], a.mean_sq.iloc[1], a.df.iloc[0]
+    e = {r["measure"]: r["estimate"] for r in rows}
+    assert e["eta squared"] == pytest.approx(sse / (sse + ssr), rel=REL)
+    assert e["omega squared"] == pytest.approx((sse - dfe * mse) / (sse + ssr + mse), rel=1e-8, abs=1e-12)
+    if shift == 0.0:
+        assert e["omega squared"] < 0                       # unbiased estimate kept as computed
+    assert "not truncated" in notes and "clinical" in notes
+
+
+@pytest.mark.parametrize("adjust,method", [("holm", "holm"), ("BH", "fdr_bh"), ("bonferroni", "bonferroni"), ("none", None)])
+def test_c06_welch_anova_pairwise_welch_tests(r_session, tmp_path, adjust, method):
+    from statsmodels.stats.multitest import multipletests
+
+    rng = np.random.default_rng(92)
+    sizes, sds, means = {"a": 10, "b": 16, "c": 8, "d": 13}, {"a": 1, "b": 3, "c": 0.5, "d": 2}, {"a": 0, "b": 1.2, "c": 0.4, "d": 2}
+    df = pd.DataFrame({"y": np.concatenate([rng.normal(means[k], sds[k], n) for k, n in sizes.items()]),
+                       "g": np.concatenate([[k] * n for k, n in sizes.items()])})
+    res, _ = run_analysis(r_session, _load(tmp_path, df), BY_KEY["anova_welch"], {"dependent": ["y"], "factor": ["g"]},
+                          {"adjust": adjust, "conf": 0.9})
+    rows, notes = _tab(res, "Pairwise Welch t-tests")
+    pairs = list(itertools.combinations("abcd", 2))
+    assert [(r["first"], r["second"]) for r in rows] == pairs
+    raw = []
+    for r, (u, v) in zip(rows, pairs):
+        x1, x2 = df.y[df.g == u].to_numpy(), df.y[df.g == v].to_numpy()
+        ref = st.ttest_ind(x1, x2, equal_var=False)
+        ci = ref.confidence_interval(0.9)
+        assert r["difference"] == pytest.approx(x1.mean() - x2.mean(), rel=REL)
+        assert (r["t"], r["df"], r["p"]) == (pytest.approx(ref.statistic, rel=REL), pytest.approx(ref.df, rel=REL),
+                                             pytest.approx(ref.pvalue, rel=REL))
+        assert (r["ci_low"], r["ci_high"]) == (pytest.approx(ci.low, rel=REL), pytest.approx(ci.high, rel=REL))
+        assert r["log10_p"] == pytest.approx(np.log10(ref.pvalue), rel=1e-9)
+        raw.append(ref.pvalue)
+    want = raw if method is None else multipletests(raw, method=method)[1]
+    assert [r["p_adjusted"] for r in rows] == [pytest.approx(w, rel=1e-9) for w in want]
+    assert "unadjusted" in notes and adjust in notes
+    assert BY_KEY["anova_welch"].options[0].key == "adjust" and "tukey" not in [c[0] for c in BY_KEY["anova_welch"].options[0].choices]
+
+
+def _rm_oracle(Y: np.ndarray):
+    """Univariate RM ANOVA for one within factor (n subjects x k levels) with GG and HF epsilons."""
+    n, k = Y.shape
+    gm = Y.mean()
+    ss_cond = n * ((Y.mean(axis=0) - gm) ** 2).sum()
+    ss_subj = k * ((Y.mean(axis=1) - gm) ** 2).sum()
+    ss_err = ((Y - gm) ** 2).sum() - ss_cond - ss_subj
+    df1, df2 = k - 1, (k - 1) * (n - 1)
+    F = (ss_cond / df1) / (ss_err / df2)
+    # orthonormal contrasts (Helmert, normalized)
+    C = np.zeros((k - 1, k))
+    for i in range(1, k):
+        C[i - 1, :i] = 1.0
+        C[i - 1, i] = -i
+        C[i - 1] /= np.linalg.norm(C[i - 1])
+    S = np.cov(Y @ C.T, rowvar=False)
+    gg = np.trace(S) ** 2 / ((k - 1) * np.trace(S @ S))
+    hf = (n * (k - 1) * gg - 2) / ((k - 1) * (n - 1 - (k - 1) * gg))
+    p = st.f.sf(F, df1, df2)
+    return F, df1, df2, p, gg, st.f.sf(F, gg * df1, gg * df2), hf, st.f.sf(F, min(1, hf) * df1, min(1, hf) * df2)
+
+
+def test_c09_uncorrected_gg_and_hf_side_by_side(r_session, tmp_path):
+    rng = np.random.default_rng(93)
+    n, k = 14, 4
+    subj = rng.normal(0, 2, n)[:, None]
+    Y = subj + np.array([0, 0.4, 0.9, 1.0]) + rng.normal(0, 1, (n, k)) * np.array([0.5, 1, 1.5, 2.5])   # non-spherical
+    long = pd.DataFrame({"id": np.repeat(np.arange(n), k), "cond": np.tile(["t1", "t2", "t3", "t4"], n), "y": Y.ravel()})
+    res, _ = run_analysis(r_session, _load(tmp_path, long), BY_KEY["anova_rm"],
+                          {"dependent": ["y"], "id": ["id"], "within": ["cond"]}, {})
+    assert res.status in (Status.OK, Status.WARNING), res.messages
+    (row,), notes = _tab(res, "Within-subject tests: uncorrected, Greenhouse-Geisser, Huynh-Feldt")
+    F, df1, df2, p, gg, p_gg, hf, p_hf = _rm_oracle(Y)
+    assert row["F"] == pytest.approx(F, rel=1e-9) and (row["df1"], row["df2"]) == (df1, df2)
+    assert row["p_uncorrected"] == pytest.approx(p, rel=1e-8)
+    assert row["GG_epsilon"] == pytest.approx(gg, rel=1e-9) and row["p_GG"] == pytest.approx(p_gg, rel=1e-8)
+    assert row["df1_GG"] == pytest.approx(gg * df1, rel=1e-9) and row["df2_GG"] == pytest.approx(gg * df2, rel=1e-9)
+    assert row["HF_epsilon"] == pytest.approx(hf, rel=1e-9) and row["p_HF"] == pytest.approx(p_hf, rel=1e-8)
+    assert "primary" in notes
+    (main,), _ = _tab(res, "ANOVA table")
+    assert main["p"] == pytest.approx(p_gg, rel=1e-8)               # the ANOVA table keeps GG as the default
+
+
+@pytest.mark.parametrize("adjust,expect", [("holm", "simultaneous"), ("tukey", "tukey"), ("none", "unadjusted")])
+def test_c10_pairwise_notes_state_the_interval_adjustment_separately(r_session, tmp_path, adjust, expect):
+    rng = np.random.default_rng(94)
+    g = np.repeat(["a", "b", "c"], 10)
+    df = pd.DataFrame({"y": rng.normal(0, 1, 30) + (g == "c"), "g": g})
+    res, _ = run_analysis(r_session, _load(tmp_path, df), BY_KEY["anova_oneway"], {"dependent": ["y"], "factors": ["g"]},
+                          {"adjust": adjust})
+    _, notes = _tab(res, "Pairwise comparisons: g")
+    assert f"p-values adjusted: {adjust}" in notes and "Confidence intervals: " in notes
+    assert expect in notes.split("Confidence intervals: ")[1].lower()
