@@ -37,6 +37,13 @@ def test_P_v1_project_opens_with_defaults(v1):
     assert ds.is_derived("x_c") and len(ds.filters) == 1 and ds.var("pid").role.value == "id"
 
 
+# Documented additive columns (docs/w1/ALPHA3_LEDGER.md): C05 one-way effect sizes; C15 / C16 p method; C12 partial R2;
+# C01-C03 effect-interval method label (W0-D14).
+ADDITIVE_COLUMNS = {"ANOVA table": {"eta2", "omega2", "SS_effect", "SS_total"},
+                    "Pearson correlation": {"p_method"}, "Spearman correlation": {"p_method"},
+                    "Hierarchical steps": {"partial_R2", "log10_p_change"}, "Effect size": {"ci_method"}}
+
+
 @pytest.mark.r
 def test_P_existing_models_are_not_silently_changed(v1, r_session):
     proj = Project.open(v1)
@@ -45,10 +52,12 @@ def test_P_existing_models_are_not_silently_changed(v1, r_session):
         vars_ = {k: [x["name"] for x in v] for k, v in old.inputs["variables"].items()}
         new, _ = run_analysis(r_session, ds, BY_KEY[old.kind], vars_, old.inputs["options"])
         for a, b in zip(old.tables, new.tables):
-            assert a.name == b.name and a.columns == b.columns
+            # every original column keeps its position and value; Alpha.3 may only APPEND the documented columns below
+            assert a.name == b.name and b.columns[:len(a.columns)] == a.columns
+            assert set(b.columns[len(a.columns):]) <= ADDITIVE_COLUMNS.get(a.name, set()), (a.name, b.columns)
             assert len(a.rows) == len(b.rows)
             for ra, rb in zip(a.rows, b.rows):
-                for xa, xb in zip(ra, rb):
+                for xa, xb in zip(ra, rb[:len(ra)]):
                     if isinstance(xa, float):
                         assert xb == pytest.approx(xa, rel=1e-9, abs=1e-12), (old.title, a.name)
                     else:
