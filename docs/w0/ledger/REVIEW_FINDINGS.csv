@@ -6,3 +6,13 @@ FABLE-W0C-04,W0 closure,P3,diagnostics,b625857,,,controller/review.py,,,"rejecti
 FABLE-W0C-05,W0 closure,P3,test hygiene,b625857,,,tests/test_negative_controls.py,,,classes defined after the __main__ guard,,guard moved to the end,18656d4,FABLE-W0C-02,pending,FIXED
 FABLE-W0C-06,W0 closure,P3,test coverage,b625857,,,tests/test_negative_controls.py NC11,,,killed-after-COMPLETED covered only BLOCKED and no replay,,NC11 asserts strict replay consistency and process records; killed-after-result (FAIL) and crash-after-COMPLETED variants,18656d4,FABLE-W0C-02,pending,FIXED
 FABLE-W0C-07,W0 closure,P3,exit semantics / records,b625857,,,"review.cli, Run_ATA_Pilot.ps1, ledgers",,,rescore exited 2 like a strict replay; ps1 header stale; W0-D11 not registered,,rescore exit 4; header and README updated; W0-D11 and AUD-ATA3-01 registered,18656d4,FABLE-W0C-02,pending,FIXED
+AUD-W0D-01,W0 closure qa.ata.5,P3,independent internal audit,4a91fb6,,,,,,legacy/rescore relabel bypass,E:/sx_w0d_work/audits/aud1,,fc29f70,aud2 CLOSED,pending,FIXED
+AUD-W0D-02,W0 closure qa.ata.5,P3,independent internal audit,4a91fb6,,,,,,recomputed status lost on mismatch,aud1,,fc29f70,aud2 CLOSED,pending,FIXED
+AUD-W0D-03,W0 closure qa.ata.5,P3,independent internal audit,4a91fb6,,,,,,never-started worker not replayable,aud1,,fc29f70,aud2 CLOSED,pending,FIXED
+AUD-W0D-04,W0 closure qa.ata.5,P3,independent internal audit,4a91fb6,,,,,,path in failure detail,aud1,,fc29f70,aud2 CLOSED,pending,FIXED
+AUD-W0D-05,W0 closure qa.ata.5,P3,independent internal audit,4a91fb6,,,,,,kill reason unchecked,aud1,,fc29f70,aud2 CLOSED,pending,FIXED
+AUD-W0D-06,W0 closure qa.ata.5,P3,independent internal audit,4a91fb6,,,,,,recursion / pre-seeded process.json / unreadable status,aud1,,fc29f70,"aud2 CLOSED (b by design, auditor agrees)",pending,FIXED
+AUD-W0D-07,W0 closure qa.ata.5,P3,independent internal audit,fc29f70,,,,,,self-note consistency,E:/sx_w0d_work/audits/aud2,,fb965be,aud3 CLOSED (aud3 fb965be; confirmed aud4 1907845),pending,FIXED
+AUD-W0D-08,W0 closure qa.ata.5,P3,independent internal audit,fc29f70,,,,,,legacy label trust,aud2,,fb965be,aud3 CLOSED (aud3 fb965be; confirmed aud4 1907845),pending,FIXED
+AUD-W0D-09,W0 closure qa.ata.5,P3,independent internal audit,fc29f70,,,,,,not-started with output,aud2,,fb965be,aud3 CLOSED (aud3 fb965be; confirmed aud4 1907845),pending,FIXED
+AUD-W0D-10,W0 closure qa.ata.5,P3,independent internal audit,fc29f70,,,,,,stale test assertions,aud2,,fb965be,aud3 CLOSED (aud3 fb965be; confirmed aud4 1907845),pending,FIXED

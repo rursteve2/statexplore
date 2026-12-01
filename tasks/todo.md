@@ -795,3 +795,16 @@ Input: `E:\Downloads\StatExplore_v1.4.0_Rev4_Parallel_W0_W1_Developer_Directive.
 - Exact replay across interpreters needs an arithmetic specification, not a tolerance: CPython changed sum().
 - Replaying real failure evidence (SR04) found a review defect (W0-D11) that fake-worker unit tests never modelled.
 - Open: external review R10, owner offline run of the QA4 kit, owner acceptance R11, W1 continuation authorization.
+
+## W0 closure qa.ata.5 (directive SX-REV4-W0W1-02 rev 1.1) — 2026-11-30
+- [x] Reproduce AUD-ATA4-01 on the untouched QA-ATA.4 archive (red on the 0.3.2 reviewer)
+- [x] Adapter 0.3.3: fail-closed process records, EVIDENCE_INVALID, historical replay rules
+- [x] W0-PROC-01..14 tests (source + frozen), red/green for every correction
+- [x] Independent audits aud1..aud4 (C1..C4); AUD-W0D-01..12 fixed; final GO, nothing open
+- [x] Fresh evidence on C4: source pilot, kit build, owner-path dry run, SR04/SR02/SR08 (quiet machine), suite 211/211
+- [x] Records: report, ledgers, scorecard, gates, stop report, traceability, test inventory, standing policies
+- [x] Evidence ZIP (originals where clean, redacted text with index), privacy scan 0 hits
+- [x] W1 snapshot (W1.01 + W1.02 slice 1, independent audit GO-with-fixes)
+### Review
+- Candidate 1907845 internally qualified; W0 not accepted. Open: external review, owner offline run, owner decision on
+  inherited application defects W0-D12..D14, W1 continuation authorization, W1-AUD1 corrections.

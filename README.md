@@ -28,19 +28,26 @@ build manifest and a tool that checks a source archive against the portable buil
 
 Earlier highlights are listed below and in the release notes.
 
-**W0 closure kit (not a new version): 1.4.0-alpha.2 QA-ATA4** —
-[pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.4) ·
-[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.4.md) · [W0 closure report](docs/w0/W0_REPORT.md).
+**W0 closure kit (not a new version): 1.4.0-alpha.2 QA-ATA5** —
+[pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.5) ·
+[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.5.md) · [W0 closure report](docs/w0/W0_REPORT.md) ·
+[W1 snapshot](docs/w1/W1_SNAPSHOT_qa.ata.5.md).
 
-This kit completes the outstanding W0 findings (owner directive SX-REV4-W0W1-01). Only the test controller
-changes; the program does not, so keep using the QA-ATA3 program below (no new download):
+This is the consolidated W0 delivery (owner directive SX-REV4-W0W1-02). Only the test controller changes (adapter
+0.3.3); the program does not, so keep using the QA-ATA3 program below (no new download):
 
-- the independent review now gives exactly the same verdict under Python 3.11 and 3.13 (AUD-ATA3-01);
-- a run in which test workers had to be stopped at the time limit is now replayed truthfully (W0-D11);
-- the stopped-worker labelling fix (W0-D10) was re-audited with real workers.
+- the independent review no longer accepts a missing or empty ("null") worker record as a pass; every process
+  record is checked and invalid evidence is reported as such (AUD-ATA4-01);
+- four rounds of independent audits found 12 further edge cases, all fixed; the final audit found nothing open;
+- the launcher now ends with a plain "PILOT OUTCOME" line.
 
-W0 is ready for the external review; it is not yet accepted. Work on Alpha.3 (Milestones A+B) has started only as
-an isolated, provisional branch and is not part of any download.
+W0 is ready for the external review; it is not yet accepted. W1 work found three older problems in the alpha.2
+program itself (one-column data with missing values, non-finite test options, very large effect-size intervals). The
+owner decides whether they are fixed in a new QA build or in Alpha.3. Alpha.3 (Milestones A+B) stays on an isolated,
+provisional branch and is not part of any download.
+
+Superseded W0 kit: [QA-ATA4](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.4)
+([report](docs/w0/W0_REPORT_qa.ata.4.md)).
 
 **Separate QA build (not a new version): 1.4.0-alpha.2 QA-ATA3 (W0, after the owner's decisions)** —
 [pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.3) ·
@@ -66,7 +73,7 @@ All eight statistical pilot cases pass 634 frozen contract checks (two independe
 real program pages. The acceptance kit passes 173 / 173.
 
 This build is not a replacement for the accepted alpha.2 download, and accepting the fixes is the owner's decision.
-Its pilot kit is superseded by the QA-ATA4 kit above; the program itself is unchanged. The earlier QA builds are superseded:
+Its pilot kit is superseded by the QA-ATA5 kit above; the program itself is unchanged. The earlier QA builds are superseded:
 [QA-ATA2](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.2)
 ([report](docs/w0/W0_REPORT_qa.ata.2.md)) and
 [QA-ATA](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.1)

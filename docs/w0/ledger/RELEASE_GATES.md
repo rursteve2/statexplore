@@ -23,3 +23,15 @@ For A, B, C, D and final release create a separate G0–G6 table; all future gat
 | ATA-G4 | Internally verified within scope | A3 real display 8/8; A2 via inherited suite (unchanged app); impacted app tests 51/51 |
 | ATA-G5 | PENDING | external independent review (R10) |
 | ATA-G6 | PENDING | owner acceptance (R11) |
+
+## W0 closure — qa.ata.5 (candidate 1907845, kit 8b54a3c3…, QA exe 350609a0… unchanged; directive SX-REV4-W0W1-02)
+
+| Gate | Status | Evidence / scope |
+|---|---|---|
+| ATA-G0 | Accepted baseline | alpha.2 1e6b388 (owner) |
+| ATA-G1 | Internally verified | ATA-CONTRACT-1.3 unchanged; 634 checks + PF034C 30 + 55 anchors; Q01 / Q03 / Q04 preserved |
+| ATA-G2 | Internally verified | AUD-ATA4-01 corrected; W0-PROC-01..14; NC01–22 + XVER-00..07; adapter suite 211 / 211 (3.11, 3.13, frozen reviewers); independent audits aud1..aud4, final GO |
+| ATA-G3 | Internally verified (developer PC) | owner-path dry run of the fresh QA5 kit: 9 / 9 as expected, PILOT OUTCOME green; owner offline run pending |
+| ATA-G4 | Internally verified within scope | A3 real display 8 / 8; SR04 / SR02 / SR08 PASS; A2 via the inherited suite (unchanged application) |
+| ATA-G5 | PENDING | external independent review |
+| ATA-G6 | PENDING | owner acceptance; also needs the owner's disposition of inherited application defects W0-D12..D14 (P2) |

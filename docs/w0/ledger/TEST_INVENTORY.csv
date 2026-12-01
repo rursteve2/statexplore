@@ -1,1 +1,212 @@
-case_id,requirement_ids,capability_config,task_id,layer,execution_mode,predecessor_sha,candidate_sha,input_archive_sha,input_member_sha,roles_coding,sample_or_design_id,native_call,oracle_source,oracle_case,required_keys,tolerance_policy,expected_status,warnings_policy,negative_control_id,actual_observation_path,run_id,actual_status,evidence_path,reviewer
+test_id,requirement_ids,candidate_sha,suite_c4,suite_c3,suite_c2,suite_c1
+test_adapter.Tests.test_archived_key_inventory,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_boolean_not_number,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_duplicate,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_duplicate_term,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_extra,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_gee_block_not_fake_anchors,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_malformed_table,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_missing,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_missing_table,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_nonfinite_and_wrong_types,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_roster,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_semantic_order,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_sign,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_wrong_value,ADAPTER,1907845,OK,OK,OK,OK
+test_adapter.Tests.test_zero_p,ADAPTER,1907845,OK,OK,OK,OK
+test_launcher_selection.Check.test_archive_of_another_role,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Check.test_expected_name_with_wrong_bytes_is_rejected,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Check.test_known_wrong_archive_is_named,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Check.test_match,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Check.test_missing_and_folder,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Check.test_unknown_role,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Check.test_unreadable_file,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Check.test_usage_error_is_64,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Check.test_wrong_hash_is_explained_not_accepted,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Find.test_missing_folder_is_reported,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Find.test_really_inaccessible_folder_is_reported_not_fatal,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.Find.test_unreadable_file_is_skipped,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.FrozenControllerData.test_every_reference_file_the_controller_reads_is_bundled,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.LauncherRetry.test_cancel_blocks_before_execution,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.LauncherRetry.test_expected_name_wrong_bytes_then_right,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.LauncherRetry.test_five_wrong_picks_block,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.LauncherRetry.test_inaccessible_selection_is_explained,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.LauncherRetry.test_unreadable_selection_is_explained,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.LauncherRetry.test_wrong_then_cancel,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_launcher_selection.LauncherRetry.test_wrong_then_right,W0-D01 launcher,1907845,OK,OK,OK,OK
+test_negative_controls.ArchitectureControls.test_nc17_worker_refuses_existing_output,NC NC17,1907845,OK,OK,OK,OK
+test_negative_controls.ArchitectureControls.test_nc17_worker_rejects_unknown_case,NC NC17,1907845,OK,OK,OK,OK
+test_negative_controls.ArchitectureControls.test_nc19_worker_command_carries_no_reference_paths,NC NC19,1907845,OK,OK,OK,OK
+test_negative_controls.ArchitectureControls.test_nc19_worker_has_no_oracle_access,NC NC19,1907845,OK,OK,OK,OK
+test_negative_controls.EndToEndControls.test_nc11_crash,NC NC11,1907845,OK,OK,OK,OK
+test_negative_controls.EndToEndControls.test_nc11_crash_after_reporting_completed,NC NC11,1907845,OK,OK,OK,OK
+test_negative_controls.EndToEndControls.test_nc11_killed_after_reporting_completed,NC NC11,1907845,OK,OK,OK,OK
+test_negative_controls.EndToEndControls.test_nc11_killed_after_writing_its_result,NC NC11,1907845,OK,OK,OK,OK
+test_negative_controls.EndToEndControls.test_nc11_timeout,NC NC11,1907845,OK,OK,OK,OK
+test_negative_controls.EndToEndControls.test_w0d03_worker_that_cannot_start,NC W0D03,1907845,OK,OK,OK,NOT_IN_RUN
+test_negative_controls.EndToEndControls.test_w0d04_exit0_without_result_replays_consistently,NC W0D04,1907845,OK,OK,OK,NOT_IN_RUN
+test_negative_controls.EvidenceControls.test_application_module_root,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_baseline_unmodified,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_decision_pending_is_never_a_pass,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_duplicate_json_keys_refused,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_extra_table_is_not_ignored,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_lme_native_covariance_off_diagonal_zero,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_lme_reml_estimate,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_lme_se_without_adjust_sigma,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_lme_trajectory_ci_with_t_quantile,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc01_audit_recomputes_even_with_rebuilt_manifest,NC NC01,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc01_changed_coefficient_same_rows,NC NC01,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc02_cancellation_zero_vs_genuine_underflow,NC NC02,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc02_pearson_p_zero,NC NC02,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc02_tiny_nonzero_p_where_reference_underflows,NC NC02,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc02_zero_and_out_of_range_p,NC NC02,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc03_exceptional_and_wrong_types,NC NC03,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc04_missing_duplicate_table_and_row,NC NC04,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc05_capture_group_mapping,NC NC05,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc05_prediction_grid_row_order,NC NC05,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc05_swapped_contrast_labels,NC NC05,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc05_swapped_factor_direction,NC NC05,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc05_swapped_term_labels,NC NC05,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc06_changed_data_same_size,NC NC06,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc06_changed_fit_input_same_size,NC NC06,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc06_changed_membership_same_n,NC NC06,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc07_tamper_without_manifest,NC NC07,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc07_unlisted_extra_file,NC NC07,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc08_tamper_value_and_claims_consistently,NC NC08,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc09_failed_case_never_falls_back,NC NC09,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc10_claimed_frozen_mode_without_executable,NC NC10,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc10_frozen_evidence_reviewed_as_wrong_executable,NC NC10,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc10_mode_and_runtime_provenance,NC NC10,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc11_missing_result_is_blocked_not_pass,NC NC11,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc12_baseline_refusal_passes,NC NC12,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc12_fit_executed_despite_refusal_case,NC NC12,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc12_not_refused_is_fail,NC NC12,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc12_r_started_or_wrong_reason,NC NC12,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc12_refusal_case_must_be_the_declared_request,NC NC12,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc12_session_or_artifacts_left_behind,NC NC12,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc13_nonconverged_logistic,NC NC13,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc13_warning_or_message_is_review,NC NC13,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc15_missing_displayed_metric,NC NC15,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc15_missing_native_covariance,NC NC15,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc16_gee_fixed_scale_or_other_corstr,NC NC16,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc16_gee_scale_convention_mismatch_fails,NC NC16,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc18_unsafe_archive_entries,NC NC18,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc20_claimed_not_applicable_is_rejected,NC NC20,1907845,OK,OK,FAIL,OK
+test_negative_controls.EvidenceControls.test_nc21_baseline_gui_pass,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_clipboard_drops_a_value,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_clipboard_label_or_row_order,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_displayed_n_used,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_displayed_number_wrong,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_displayed_rows_swapped,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_false_underflow_and_blank_p,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_gui_path_computed_other_numbers,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_gui_run_on_other_dataset_or_exe,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_gui_session_identity,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_misrounded_display,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_precision_loss_is_a_display_defect,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc21_table_not_displayed,NC NC21,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_nc22_omitted_case,NC NC22,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_pf025_gee_binding_detects_wrong_cluster_sandwich,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_positive_control_audit_accepts_untampered_evidence,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_q04_coefficients_off_the_solution_fail_score_zero,NC Q04,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_q04_missing_coefficient_names_is_not_a_pass,NC Q04,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_q04_pf034c_original_keys_baseline,NC Q04,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_q04_scale_one_fails_initialized_scale,NC Q04,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_q04_unit_scale_naive_covariance_fails,NC Q04,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_r_package_versions_pinned_to_accepted_lock,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_review_flags_changed_ata008_capture,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_review_rscript_consistency,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_stderr_allowlist_is_per_case,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_string_or_bool_typed_native_values_refused,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_unexpected_r_stderr_is_review,NC,1907845,OK,OK,OK,OK
+test_negative_controls.EvidenceControls.test_worker_r_script_pinned,NC,1907845,OK,OK,OK,OK
+test_negative_controls.GuiSeamFailFast.test_mixed_and_survey_page_errors_fail_fast,NC,1907845,OK,OK,OK,OK
+test_negative_controls.GuiSeamFailFast.test_page_error_message_fails_fast_with_diagnostics,NC,1907845,OK,OK,OK,OK
+test_negative_controls.KilledWorkerStatus.test_killed_worker_status_is_overwritten_and_keeps_the_report,NC,1907845,OK,OK,OK,OK
+test_negative_controls.KilledWorkerStatus.test_killed_worker_without_status_file_gets_one,NC,1907845,OK,OK,OK,OK
+test_negative_controls.KilledWorkerStatus.test_unreadable_status_is_kept_verbatim,NC,1907845,OK,OK,OK,OK
+test_negative_controls.LegacyRescore.test_rescore_of_an_eight_case_v021_archive,NC,1907845,OK,OK,OK,OK
+test_negative_controls.StatusVocabulary.test_nc20_controller_has_no_not_applicable_status,NC NC20,1907845,OK,OK,OK,OK
+test_process_records.CurrentInterrupted.test_proc09_10_killed_and_never_started_gui,W0-PROC PROC09_10,1907845,OK,OK,OK,OK
+test_process_records.CurrentInterrupted.test_proc09_erasing_the_kill_cannot_make_a_pass,W0-PROC PROC09,1907845,OK,OK,OK,OK
+test_process_records.CurrentInterrupted.test_proc10_fabricated_gui_record_after_failed_a1,W0-PROC PROC10,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc01_original_is_strict_consistent_every_runtime,W0-PROC PROC01,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc01_positive_control,W0-PROC PROC01,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc02_03_null_in_every_case,W0-PROC PROC02_03,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc02_worker_null_every_runtime,W0-PROC PROC02,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc03_gui_null_every_runtime,W0-PROC PROC03,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc04_05_missing_keys,W0-PROC PROC04_05,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc06_file_level,W0-PROC PROC06,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc07_types_fields_contradictions,W0-PROC PROC07,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc11_fabricated_gui_record_on_refusal,W0-PROC PROC11,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc14_checksum_failure_without_regenerated_manifest,W0-PROC PROC14,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_proc14_identity_tampering_no_fallback,W0-PROC PROC14,1907845,OK,FAIL,OK,OK
+test_process_records.CurrentMutations.test_proc_rescore_also_validates_process_records,W0-PROC,1907845,OK,OK,OK,OK
+test_process_records.CurrentMutations.test_w0d01_relabelled_as_older_adapter,W0-PROC W0D01,1907845,OK,OK,OK,NOT_IN_RUN
+test_process_records.CurrentMutations.test_w0d02_inconsistent_replay_keeps_the_recomputed_outcome,W0-PROC W0D02,1907845,OK,OK,OK,NOT_IN_RUN
+test_process_records.CurrentMutations.test_w0d07_reviewer_note_in_the_claim_is_not_consistent,W0-PROC W0D07,1907845,OK,OK,NOT_IN_RUN,NOT_IN_RUN
+test_process_records.CurrentMutations.test_w0d09_not_started_record_beside_real_output,W0-PROC W0D09,1907845,OK,OK,NOT_IN_RUN,NOT_IN_RUN
+test_process_records.CurrentMutations.test_w0d11_not_started_with_output_elsewhere,W0-PROC W0D11,1907845,OK,NOT_IN_RUN,NOT_IN_RUN,NOT_IN_RUN
+test_process_records.ProcessFile.test_evidence_invalid_is_distinguishable,W0-PROC,1907845,OK,OK,OK,OK
+test_process_records.ProcessFile.test_legacy_031_without_file_knows_only_the_kill,W0-PROC,1907845,OK,OK,OK,OK
+test_process_records.ProcessFile.test_proc01_valid,W0-PROC PROC01,1907845,OK,OK,OK,OK
+test_process_records.ProcessFile.test_proc02_03_null_records,W0-PROC PROC02_03,1907845,OK,OK,OK,OK
+test_process_records.ProcessFile.test_proc04_05_missing_keys,W0-PROC PROC04_05,1907845,OK,OK,OK,OK
+test_process_records.ProcessFile.test_proc06_missing_malformed_nonobject_empty,W0-PROC PROC06,1907845,OK,OK,OK,OK
+test_process_records.ProcessFile.test_proc07_types_fields_contradictions,W0-PROC PROC07,1907845,OK,OK,OK,OK
+test_process_records.ProcessFile.test_proc08_nonzero_exit_is_a_failure_not_invalid,W0-PROC PROC08,1907845,OK,OK,OK,OK
+test_process_records.ProcessFile.test_proc09_kill_after_completed_is_a_timeout,W0-PROC PROC09,1907845,OK,OK,OK,OK
+test_process_records.ProcessFile.test_proc11_refusal_case_has_no_gui_record,W0-PROC PROC11,1907845,OK,OK,OK,OK
+test_process_records.ProcessFile.test_w0d03_not_started_is_a_failure_with_its_reason,W0-PROC W0D03,1907845,OK,OK,OK,NOT_IN_RUN
+test_process_records.ProcessFile.test_w0d05_kill_reason_must_match_the_status_file,W0-PROC W0D05,1907845,OK,OK,OK,NOT_IN_RUN
+test_process_records.QA4Interrupted.test_proc13_truthful_replay_every_runtime,W0-PROC PROC13,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_original_identity,W0-PROC,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc01_original_legacy_replay_every_runtime,W0-PROC PROC01,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc01_positive_control,W0-PROC PROC01,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc02_03_null_in_every_case,W0-PROC PROC02_03,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc02_worker_null_every_runtime,W0-PROC PROC02,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc03_gui_null_every_runtime,W0-PROC PROC03,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc04_05_missing_keys,W0-PROC PROC04_05,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc06_file_level,W0-PROC PROC06,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc07_types_fields_contradictions,W0-PROC PROC07,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc11_fabricated_gui_record_on_refusal,W0-PROC PROC11,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc14_checksum_failure_without_regenerated_manifest,W0-PROC PROC14,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_proc14_legacy_digest_pin,W0-PROC PROC14,1907845,OK,OK,OK,OK
+test_process_records.QA4Mutations.test_w0d08_unpinned_copy_is_refused,W0-PROC W0D08,1907845,OK,OK,NOT_IN_RUN,NOT_IN_RUN
+test_process_records.RecordSchema.test_controller_writes_only_valid_records,W0-PROC,1907845,OK,OK,OK,OK
+test_process_records.RecordSchema.test_invalid_records,W0-PROC,1907845,OK,OK,OK,OK
+test_process_records.RecordSchema.test_valid_records,W0-PROC,1907845,OK,OK,OK,OK
+test_process_records.RecordSchema.test_w0d03_not_started_record,W0-PROC W0D03,1907845,OK,OK,OK,NOT_IN_RUN
+test_process_records.RecordSchema.test_w0d04_detail_is_relative_to_the_case,W0-PROC W0D04,1907845,OK,OK,OK,NOT_IN_RUN
+test_process_records.RecordSchema.test_w0d06_controller_owns_the_process_file,W0-PROC W0D06,1907845,OK,OK,OK,NOT_IN_RUN
+test_process_records.RecordSchema.test_w0d06_deep_nesting_is_invalid_evidence,W0-PROC W0D06,1907845,OK,OK,OK,NOT_IN_RUN
+test_xver.Arithmetic.test_native_values_must_be_json_numbers,XVER,1907845,OK,OK,OK,OK
+test_xver.Arithmetic.test_no_builtin_sum_pow_or_fsum_in_pf034c,XVER,1907845,OK,OK,OK,OK
+test_xver.Arithmetic.test_seqsum_is_left_to_right_not_compensated,XVER,1907845,OK,OK,OK,OK
+test_xver.Boundaries.test_verdicts_identical_and_predetermined_on_every_runtime,XVER,1907845,OK,OK,OK,OK
+test_xver.CurrentReplay.test_xver02_current_archive_rejected_by_legacy_mode,XVER XVER02,1907845,OK,OK,OK,OK
+test_xver.CurrentReplay.test_xver02_strict_replay_identical_on_every_runtime,XVER XVER02,1907845,OK,OK,OK,OK
+test_xver.KilledCurrent.test_xver07_current_killed_archive,XVER XVER07,1907845,OK,OK,OK,OK
+test_xver.KilledLegacy.test_xver07_killed_archive_replays_truthfully_on_every_runtime,XVER XVER07,1907845,OK,OK,OK,OK
+test_xver.KilledLegacy.test_xver07_killed_case_cannot_be_turned_into_a_pass,XVER XVER07,1907845,OK,OK,OK,OK
+test_xver.LegacyReplay.test_xver01_legacy_and_rescore_are_exclusive,XVER XVER01,1907845,OK,OK,OK,OK
+test_xver.LegacyReplay.test_xver01_legacy_strict_replay_every_runtime,XVER XVER01,1907845,OK,OK,OK,OK
+test_xver.LegacyReplay.test_xver01_pinned_initialised_scale,XVER XVER01,1907845,OK,OK,OK,OK
+test_xver.LegacyReplay.test_xver01_relabelled_legacy_archive_is_not_current_evidence,XVER XVER01,1907845,OK,OK,OK,OK
+test_xver.LegacyReplay.test_xver01_rescore_is_diagnostic_only,XVER XVER01,1907845,OK,OK,OK,OK
+test_xver.LegacyReplay.test_xver01_strict_mode_does_not_relabel_a_legacy_archive,XVER XVER01,1907845,OK,OK,OK,OK
+test_xver.PF034CProduction.test_material_deviation_and_nonfinite_fail_their_own_keys,XVER,1907845,OK,OK,OK,OK
+test_xver.PF034CProduction.test_unmodified_evidence_reproduces_the_archived_records,XVER,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver03_native_qic_outside_tolerance_detected_as_numerical_fail,XVER XVER03,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver03_native_scale_outside_tolerance,XVER XVER03,1907845,OK,OK,FAIL,OK
+test_xver.SemanticTampering.test_xver04_claimed_anchor_pass_changed,XVER XVER04,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver04_claimed_case_identity,XVER XVER04,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver04_claimed_summary_status,XVER XVER04,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver04_reference_key_tolerance_error_expected,XVER XVER04,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver04_sample_identity,XVER XVER04,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver05_controller_digest,XVER XVER05,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver05_modified_hash_is_tampering,XVER XVER05,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver05_nonfinite_and_type_invalid,XVER XVER05,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver05_process_record_tampering,XVER XVER05,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver05_remove_duplicate_reorder_substitute_records,XVER XVER05,1907845,OK,OK,OK,OK
+test_xver.SemanticTampering.test_xver05_unsafe_path,XVER XVER05,1907845,OK,OK,OK,OK

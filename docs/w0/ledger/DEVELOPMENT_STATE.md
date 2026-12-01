@@ -22,3 +22,11 @@
   worktree E:\sx_w1_dev) — provisional 98f4ab9. Work dirs E:\sx_w0c_work (W0), E:\sx_w1_work (W1).
 - W0 closure state: READY_FOR_EXTERNAL_REVIEW (qa.ata.4). Not accepted. W1 formal work blocked on external W0 GO,
   owner acceptance and recorded W1 continuation authorization. No W2.
+
+## 2026-11-30 (late) — W0 closure qa.ata.5 (directive SX-REV4-W0W1-02 rev 1.1)
+- Candidate 1907845 on qa/w0-closure (adapter 0.3.3, AUD-ATA4-01 + AUD-W0D-01..12), kit 8b54a3c3…, QA exe reused.
+  Internally qualified; READY_FOR_EXTERNAL_REVIEW. Not accepted.
+- Open: external review (G5), owner offline run + acceptance (G6), owner disposition of inherited application
+  defects W0-D12..D14 (P2), W1 continuation authorization.
+- W1 provisional: dev/w1-ab-provisional 14baf94 (W1.01 + W1.02 slice 1), independent audit W1-AUD1 GO-with-fixes
+  (6 P2, 9 P3 open on the branch). Snapshot docs/w1/W1_SNAPSHOT_qa.ata.5.md.
