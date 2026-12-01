@@ -230,10 +230,75 @@ _T.update({
 })
 
 
+# W1.03 categorical tests (C19-C22, C25-C26, owner decision A-02). Row-level data only (frequency tables expanded).
+_CAT = dict(family="Categorical and proportions", operations=_ops(ordinary=True, code=True), packages=("stats",))
+_ROWS = "complete cases; row-level data (one row per case), never weights as counts"
+_T.update({
+    "prop_one": Capability(
+        "C19", "prop_one", _UNVERIFIED, design="one sample of a categorical outcome", roles={"outcome": "categorical"},
+        estimator="sample proportion k / n of the chosen event category", engine="R stats::prop.test(k, n, p0)",
+        inference="score chi-square (1 df), signed root for one-sided alternatives; continuity correction explicit "
+                  "option, default off", interval="Wilson score (continuity-corrected Wilson when the correction is on)",
+        null_value=None, alternatives=_T_ALTS, estimand="P(event)", orientation="event category chosen by the user",
+        sample_policy=_ROWS, contract_id="CON-C19", reference_candidates=("PF022", "PF002"),
+        limitations=("small-count warning offers the exact binomial test but never substitutes it",), **_CAT),
+    "binom_exact": Capability(
+        "C21", "binom_exact", _UNVERIFIED, design="one sample of a categorical outcome", roles={"outcome": "categorical"},
+        estimator="sample proportion k / n", engine="R stats::binom.test(k, n, p0)",
+        inference="exact binomial; two-sided = sum of probabilities <= P(observed) (relative tolerance 1e-7)",
+        interval="Clopper-Pearson exact", null_value=None, alternatives=_T_ALTS, estimand="P(event)",
+        orientation="event category chosen by the user", sample_policy=_ROWS, contract_id="CON-C21",
+        reference_candidates=("PF022", "PF002"),
+        limitations=("log10_p is log10 of the exact p (no closed-form log tail): NA when p underflows",
+                     "an unobserved event category can be chosen only when it is a labelled category of the variable"),
+        **_CAT),
+    "prop_two": Capability(
+        "C20", "prop_two", _UNVERIFIED, design="two independent groups", roles={"outcome": "categorical",
+                                                                                "group": "categorical (two chosen)"},
+        estimator="p1 - p2, p1 / p2, odds ratio", engine="R stats::prop.test(c(e1, e2), c(n1, n2)) + base formulas",
+        inference="pooled-null score chi-square (1 df); continuity correction explicit option, default off",
+        interval="RD: Wald unpooled and Newcombe hybrid score (separately labelled); RR Katz log; OR Woolf log",
+        null_value=0.0, alternatives=_T_ALTS, estimand="P(event | group 1) - P(event | group 2)",
+        orientation="first group minus / over second group", sample_policy=_ROWS, contract_id="CON-C20",
+        reference_candidates=("PF022",),
+        limitations=("zero cells: RR / OR typed unavailable (no automatic 0.5 correction)",), **_CAT),
+    "gof_chisq": Capability(
+        "C22", "gof_chisq", _UNVERIFIED, design="one categorical variable", roles={"variable": "categorical"},
+        estimator="observed category counts", engine="R stats::chisq.test(counts, p = prespecified)",
+        inference="Pearson chi-square, df = k - 1", interval="none", null_value=None, alternatives=("two.sided",),
+        estimand="category distribution vs prespecified probabilities", orientation="category order",
+        effects=(EffectDef("Cohen's w", "sqrt(X2 / n)", "n", "nondirectional", "none", _UNVERIFIED),),
+        sample_policy=_ROWS, contract_id="CON-C22", reference_candidates=("PF022",),
+        limitations=("no estimated-parameter df adjustment, no structural zeros (probabilities must be > 0 and sum to 1)",),
+        **_CAT),
+    "mcnemar": Capability(
+        "C25", "mcnemar", _UNVERIFIED, design="paired binary (two columns, wide)",
+        roles={"first": "categorical (binary)", "second": "categorical (same two categories)"},
+        estimator="discordant counts b (event first only), c (event second only)",
+        engine="R stats::binom.test(b, b + c) (exact, default) or base chi-square (asymptotic)",
+        inference="exact binomial on discordants (default); asymptotic chi-square 1 df, continuity option off by default",
+        interval="unavailable (no verified paired effect interval)", null_value=None, alternatives=("two.sided",),
+        estimand="P(event, first) - P(event, second)", orientation="first minus second",
+        sample_policy="complete pairs", contract_id="CON-C25", reference_candidates=("PF002",),
+        limitations=("b + c = 0: descriptive only, status no_informative_pairs", "paired RD / matched OR intervals not "
+                     "provided"), **_CAT),
+    "cochran_q": Capability(
+        "C26", "cochran_q", _UNVERIFIED, design="k >= 3 matched binary conditions (wide), complete blocks",
+        roles={"conditions": "categorical (binary, same categories)"}, estimator="condition event proportions",
+        engine="R base direct Q formula; optional pairwise stats::binom.test (exact McNemar)",
+        inference="chi-square, df = k - 1 (asymptotic); pairwise exact McNemar, Holm default / BH / Bonferroni / none",
+        interval="none", null_value=None, alternatives=("two.sided",), estimand="equality of k matched proportions",
+        orientation="condition order as selected", sample_policy="complete blocks", contract_id="CON-C26",
+        reference_candidates=("PF022",),
+        limitations=("no varying block: status no_informative_blocks (descriptive only)",), **_CAT),
+})
+
+
 # Production analyses that are NEW in Alpha.3 (not inherited from the accepted alpha.2 baseline): their records are
 # IMPLEMENTED_UNVERIFIED until the formal W1.10 gate; every other unconfigured key stays RETAINED_LEGACY.
 NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma",
-                      "equivalence_tost", "noninferiority"})
+                      "equivalence_tost", "noninferiority",
+                      "prop_one", "binom_exact", "prop_two", "gof_chisq", "mcnemar", "cochran_q"})
 
 
 def _surfaces(spec: Any) -> Mapping[str, bool]:
