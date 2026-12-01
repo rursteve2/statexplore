@@ -8,6 +8,7 @@ Conventions for every body:
 """
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from ..core.variables import Measure
@@ -617,6 +618,101 @@ def _slopes(ctx: Ctx, fit: str) -> list[str]:
     return L
 
 
+# C11: optional predictions at user-declared points: mean-response confidence interval and new-observation prediction
+# interval (distinct quantities). "Stress = -1, 0, 1; Age = 40, 50, 60": one list per predictor, lists of equal length
+# (or one value, repeated); unlisted predictors at their mean / reference (first) level.
+PREDICT_AT = Option("predict_at", "Predictions at (optional)", "text", "",
+                    help="e.g. Stress = -1, 0, 1; Age = 40, 50, 60. Gives the fitted mean with its confidence interval "
+                         "and the prediction interval for one new observation at each point. Unlisted predictors are "
+                         "held at their mean or reference category.")
+_PREDICT_MAX = 50
+
+
+def parse_predict_at(ds, vars_: dict[str, list[str]], text: str) -> list[tuple[str, list[Any]]]:
+    """[(variable name, values)] of a predict_at text; AnalysisInputError on anything malformed (refused before R)."""
+    from .eda import category_codes
+
+    text = (text or "").strip()
+    if not text:
+        return []
+    model = [n for s in ("predictors", "nonlinear") for n in vars_.get(s, [])]
+    by_name = {n: n for n in model} | {ds.var(n).display_name: n for n in model}
+    out: list[tuple[str, list[Any]]] = []
+    for part in [p for p in text.split(";") if p.strip()]:
+        if "=" not in part:
+            raise AnalysisInputError(f"Predictions at: '{part.strip()}' must look like 'Variable = value, value'.")
+        name, values = (x.strip() for x in part.split("=", 1))
+        if name not in by_name:
+            raise AnalysisInputError(f"Predictions at: '{name}' is not a predictor of this model.")
+        n = by_name[name]
+        if any(n == m for m, _ in out):
+            raise AnalysisInputError(f"Predictions at: '{name}' is listed twice.")
+        items = [v.strip() for v in values.split(",")]
+        if not items or any(not v for v in items):
+            raise AnalysisInputError(f"Predictions at: '{name}' needs a comma-separated list of values.")
+        if ds.var(n).is_categorical:
+            codes, labels = category_codes(ds, n)
+            lab = {str(lb): lb for lb in labels} | {str(c): lb for c, lb in zip(codes, labels)}
+            bad = [v for v in items if v not in lab]
+            if bad:
+                raise AnalysisInputError(f"Predictions at: {', '.join(bad)} is not a category of {name}.")
+            out.append((n, [lab[v] for v in items]))
+        else:
+            try:
+                nums = [float(v) for v in items]
+            except ValueError:
+                raise AnalysisInputError(f"Predictions at: '{name}' needs numbers.") from None
+            if not all(math.isfinite(x) for x in nums):
+                raise AnalysisInputError(f"Predictions at: '{name}' needs finite numbers.")
+            out.append((n, nums))
+    lengths = {len(v) for _, v in out} - {1}
+    if len(lengths) > 1:
+        raise AnalysisInputError("Predictions at: every list must have the same number of values (or one value).")
+    if max([len(v) for _, v in out] + [1]) > _PREDICT_MAX:
+        raise AnalysisInputError(f"Predictions at: at most {_PREDICT_MAX} points.")
+    return out
+
+
+def _check_linear(ds, vars_: dict[str, list[str]], opts: dict[str, Any]) -> None:
+    parse_predict_at(ds, vars_, opts.get("predict_at", ""))
+
+
+def _prediction_lines(ctx: Ctx, conf: str) -> list[str]:
+    spec = parse_predict_at(ctx.ds, ctx.vars, ctx.opts.get("predict_at", ""))
+    if not spec:
+        return []
+    k = max(len(v) for _, v in spec)
+    listed = {ctx.a(n): v for n, v in spec}
+    model = ctx.used("predictors", "nonlinear")
+    cols = []
+    for a in model:
+        if a in listed:
+            vals = listed[a] * (k if len(listed[a]) == 1 else 1)
+            if ctx.is_cat(a):
+                cols.append(f"{a} = factor({r_vec(vals)}, levels = levels(sx_d${a}))")
+            else:
+                cols.append(f"{a} = {r_vec(vals)}")
+        else:
+            cols.append(f"{a} = if (is.factor(sx_d${a})) factor(rep(levels(sx_d${a})[1], {k}), levels = levels(sx_d${a})) "
+                        f"else rep(mean(sx_d${a}), {k})")
+    return [
+        "sx_nd <- data.frame(" + ", ".join(cols) + ")",
+        "if (anyNA(sx_nd)) stop(\"Predictions at: a category is not observed in the analysed rows.\")",
+        f"sx_pc <- stats::predict(sx_fit, sx_nd, interval = \"confidence\", level = {conf}, se.fit = TRUE)",
+        f"sx_pp <- stats::predict(sx_fit, sx_nd, interval = \"prediction\", level = {conf})",
+        "sx_ex <- Reduce(`|`, lapply(names(sx_nd), function(v) if (is.numeric(sx_nd[[v]])) sx_nd[[v]] < min(sx_d[[v]]) |",
+        "  sx_nd[[v]] > max(sx_d[[v]]) else rep(FALSE, nrow(sx_nd))))",
+        "sx_po <- cbind(sx_nd, data.frame(fit = sx_pc$fit[, \"fit\"], se_fit = sx_pc$se.fit, ci_low = sx_pc$fit[, \"lwr\"],",
+        "  ci_high = sx_pc$fit[, \"upr\"], pi_low = sx_pp[, \"lwr\"], pi_high = sx_pp[, \"upr\"], extrapolation = sx_ex))",
+        "for (sx_v in names(sx_nd)) if (is.factor(sx_po[[sx_v]])) sx_po[[sx_v]] <- as.character(sx_po[[sx_v]])",
+        "names(sx_po)[seq_along(sx_nd)] <- unname(sx_names[names(sx_nd)])",
+        "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Predictions: mean (confidence) and new-observation (prediction) intervals\",",
+        "  sx_po, notes = paste0(\"ci: confidence interval of the MEAN outcome at each point; pi: prediction interval for ONE \",",
+        "  \"new observation (assumes independent, constant-variance Gaussian errors). Unlisted predictors at their mean / \",",
+        "  \"reference category. extrapolation = TRUE: a value outside the observed range. Level \", " + conf + ", \".\"))",
+    ]
+
+
 def _linear(ctx: Ctx) -> str:
     y = ctx.one("dependent")
     rhs = _rhs(ctx)
@@ -626,6 +722,7 @@ def _linear(ctx: Ctx) -> str:
         f"sx_fit <- stats::lm({y} ~ {rhs}, data = sx_d)",
         "if (any(is.na(stats::coef(sx_fit)))) stop(\"The model is not identifiable (aliased coefficients): \",",
         "  paste(names(stats::coef(sx_fit))[is.na(stats::coef(sx_fit))], collapse = \", \"))",
+        *_PERFECT_FIT_R, f"if (sx_perfect(sx_fit)) {_PERFECT_STOP}",
         "sx_s <- summary(sx_fit)",
         f"sx_ci <- stats::confint(sx_fit, level = {conf})",
         f"sx_std <- tryCatch(as.data.frame(effectsize::standardize_parameters(sx_fit, method = \"refit\", ci = {conf})),",
@@ -647,7 +744,7 @@ def _linear(ctx: Ctx) -> str:
         "  F = sx_dr[[\"F value\"]], p = sx_dr[[\"Pr(>F)\"]], delta_R2 = sx_dr[[\"Sum of Sq\"]] / sx_tss),",
         "  notes = paste0(\"Each row compares the model with and without that term; terms contained in a higher-order \",",
         "  \"interaction are not tested on their own (marginality).\"))",
-    ] + _slopes(ctx, "sx_fit") + _diagnostics(ctx, n_main) + [
+    ] + _slopes(ctx, "sx_fit") + _prediction_lines(ctx, conf) + _diagnostics(ctx, n_main) + [
         f"sx_ident <- sx_identity(sx_d, {y} ~ {rhs}, \"{y}\")",
         f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})",
     ]
@@ -708,6 +805,11 @@ def _hierarchical(ctx: Ctx) -> str:
         cumulative.append(list(acc))
     L = _prologue(ctx, "dependent", "block1", "block2", "block3") + [
         "sx_fits <- list(" + ", ".join(f"stats::lm({y} ~ {' + '.join(c)}, data = sx_d)" for c in cumulative) + ")",
+        "# C12: a step whose added columns are aliased has no F-change (0 df); a perfect final fit has no error term",
+        "for (sx_k in seq_along(sx_fits)) if (any(is.na(stats::coef(sx_fits[[sx_k]])))) stop(\"Not estimable: step \", sx_k,",
+        "  \" adds aliased (linearly dependent) columns: \", paste(names(stats::coef(sx_fits[[sx_k]]))[is.na(stats::coef(",
+        "  sx_fits[[sx_k]]))], collapse = \", \"), \". Remove them or combine the blocks.\")",
+        *_PERFECT_FIT_R, f"if (sx_perfect(sx_fits[[length(sx_fits)]])) {_PERFECT_STOP}",
         "sx_r2 <- vapply(sx_fits, function(m) summary(m)$r.squared, 0)",
         "# Each step vs the previous one (F-change uses that step's residual variance, as in SPSS)",
         "sx_cmp <- do.call(rbind, lapply(seq_along(sx_fits)[-1], function(k) {",
@@ -1377,8 +1479,8 @@ SPECS: list[AnalysisSpec] = [
                        "Adds a polynomial or natural-spline term for this variable.")],
                  [INTERACTIONS, Option("nl_type", "Nonlinear type", "choice", "poly",
                                        [("poly", "Polynomial"), ("spline", "Natural spline")]),
-                  Option("nl_degree", "Polynomial degree / spline df", "int", 2, min=2, max=5), CONF],
-                 ["effectsize", "emmeans", "lmtest", "car", "ggplot2"], _linear, n_plots=2),
+                  Option("nl_degree", "Polynomial degree / spline df", "int", 2, min=2, max=5), PREDICT_AT, CONF],
+                 ["effectsize", "emmeans", "lmtest", "car", "ggplot2"], _linear, n_plots=2, check=_check_linear),
     AnalysisSpec("lm_hierarchical", "Regression", "Hierarchical (blockwise) regression",
                  "Add predictor blocks in steps and test the R-squared change.",
                  [DV, Slot("block1", "Block 1", "any", 1, 10), Slot("block2", "Block 2", "any", 1, 10),

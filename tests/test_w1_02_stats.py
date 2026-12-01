@@ -368,3 +368,136 @@ def test_c09_repeated_measures_match_pf021_and_type_the_corrections(r_session, t
     assert c["uncorrected"]["df"] == [2, 238] and c["greenhouse_geisser"]["epsilon"] == pytest.approx(keys["rm.7"][0], rel=2e-6)
     assert rec["sample"]["unit"] == "participants" and rec["sample"]["n_used"] == 120
     assert any(x["check"].startswith("Mauchly") for x in rec["diagnostics"])
+
+
+# ============================================================================================= C11 linear regression
+
+def test_c11_mean_ci_and_prediction_interval_match_pf020(r_session, tmp_path):
+    keys = pf_keys(PF, "PF020", "ols.")
+    res = ok(run(r_session, sx001(tmp_path), "lm", {"dependent": ["Score"], "predictors": ["Stress", "Age"]},
+                 {"predict_at": "Stress = -1, 0, 1; Age = 40, 50, 60"}))
+    rows = tab(res, "Predictions: mean (confidence) and new-observation (prediction) intervals")
+    assert [(r["Stress"], r["Age"]) for r in rows] == [(-1, 40), (0, 50), (1, 60)]
+    for i, r in enumerate(rows, 1):
+        check(keys, f"ols.fit.{i}", r["fit"])
+        check(keys, f"ols.lwr.{i}", r["ci_low"])
+        check(keys, f"ols.upr.{i}", r["ci_high"])
+        check(keys, f"ols.pi.lwr.{i}", r["pi_low"])
+        check(keys, f"ols.pi.upr.{i}", r["pi_high"])
+    rec = typed_record(res)
+    pr = rec["predictions"]["rows"]
+    assert len(pr) == 3 and pr[0]["mean_ci"]["level"] == 0.95 and "new observation" in pr[0]["prediction_interval"]["type"]
+    assert pr[1]["prediction_interval"]["low"] < pr[1]["mean_ci"]["low"]          # distinct quantities
+
+
+def test_c11_typed_coefficients_and_intervals_against_statsmodels(r_session, tmp_path):
+    import statsmodels.formula.api as smf
+
+    rng = np.random.default_rng(1111)
+    n = 60
+    d = pd.DataFrame({"x": rng.normal(0, 1, n), "grp": rng.choice(["a", "b", "c"], n)})
+    d["y"] = 2 + 0.7 * d.x + (d.grp == "b") * 1.1 - (d.grp == "c") * 0.4 + rng.normal(0, 1, n)
+    res = ok(run(r_session, load(tmp_path, d, {"y": "continuous", "x": "continuous"}), "lm",
+                 {"dependent": ["y"], "predictors": ["x", "grp"]},
+                 {"conf": 0.9, "predict_at": "x = -1, 0.5, 4; grp = a, c, b"}))
+    rec = typed_record(res)
+    fit = smf.ols("y ~ x + C(grp)", d).fit()
+    ci = fit.conf_int(alpha=0.1)
+    names = {"(Intercept)": "Intercept", "x": "x", "grp=b": "C(grp)[T.b]", "grp=c": "C(grp)[T.c]"}
+    for term, sm in names.items():
+        h = hyp(rec, f"coef:{term}")
+        assert h["estimate"] == pytest.approx(fit.params[sm], rel=1e-9)
+        assert h["se"] == pytest.approx(fit.bse[sm], rel=1e-9) and h["p_raw"] == pytest.approx(fit.pvalues[sm], rel=1e-7)
+        assert h["distribution"]["df"] == fit.df_resid
+        e = eff(rec, "coef.ols", f"coef:{term}")
+        assert (e["ci"]["low"], e["ci"]["high"]) == (pytest.approx(ci.loc[sm, 0], rel=1e-9), pytest.approx(ci.loc[sm, 1], rel=1e-9))
+    assert eff(rec, "var.r2")["estimate"] == pytest.approx(fit.rsquared, rel=1e-10)
+    assert eff(rec, "var.adj_r2")["estimate"] == pytest.approx(fit.rsquared_adj, rel=1e-10)
+    m = hyp(rec, "model")
+    assert m["statistic"]["value"] == pytest.approx(fit.fvalue, rel=1e-9) and m["p_raw"] == pytest.approx(fit.f_pvalue, rel=1e-7)
+    sb = eff(rec, "coef.std_beta", "coef:x")
+    assert sb["ci"]["status"] == "unavailable" and "refit" in sb["ci"]["reason"]
+    grid = pd.DataFrame({"x": [-1, 0.5, 4], "grp": ["a", "c", "b"]})
+    sf = fit.get_prediction(grid).summary_frame(alpha=0.1)
+    for r, (_, o) in zip(rec["predictions"]["rows"], sf.iterrows()):
+        assert r["fit"] == pytest.approx(o["mean"], rel=1e-9)
+        assert r["mean_ci"]["low"] == pytest.approx(o["mean_ci_lower"], rel=1e-9)
+        assert r["prediction_interval"]["high"] == pytest.approx(o["obs_ci_upper"], rel=1e-9)
+    assert [r["extrapolation"] for r in rec["predictions"]["rows"]] == [False, False, d.x.max() < 4]
+
+
+@pytest.mark.parametrize("text,match", [("Stress -1", "must look like"), ("Nope = 1", "not a predictor"),
+                                        ("Stress = 1, x", "needs numbers"), ("Stress = 1, 2; Age = 1, 2, 3", "same number"),
+                                        ("Stress = 1; Stress = 2", "listed twice"), ("Stress = inf", "finite")])
+def test_c11_malformed_prediction_points_are_refused_before_r(tmp_path, text, match):
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.analysis.framework import AnalysisInputError, run_analysis
+
+    class NoR:
+        def new_plot_path(self):
+            return tmp_path / "p.png"
+
+        def run(self, *a, **k):
+            raise AssertionError("reached R")
+    with pytest.raises(AnalysisInputError, match=match):
+        run_analysis(NoR(), sx001(tmp_path), BY_KEY["lm"], {"dependent": ["Score"], "predictors": ["Stress", "Age"]},
+                     {"predict_at": text})
+
+
+def test_c11_perfect_fit_is_not_estimable_never_a_fake_p(r_session, tmp_path):
+    x = np.arange(1.0, 9.0)
+    d = pd.DataFrame({"y": 3 + 2 * x, "x": x})
+    res = run(r_session, load(tmp_path, d, {"y": "continuous", "x": "continuous"}), "lm",
+              {"dependent": ["y"], "predictors": ["x"]})
+    assert res.status is Status.FAILED and "Not estimable" in errors(res) and not res.tables
+    rec = typed_record(res)
+    assert rec["status"] == "nonestimable" and rec["hypotheses"] == []
+
+
+def test_c11_aliased_design_is_typed_nonestimable(r_session, tmp_path):
+    rng = np.random.default_rng(1112)
+    d = pd.DataFrame({"x": rng.normal(0, 1, 20)})
+    d["x2"] = 2 * d.x
+    d["y"] = d.x + rng.normal(0, 1, 20)
+    res = run(r_session, load(tmp_path, d, {c: "continuous" for c in d}), "lm",
+              {"dependent": ["y"], "predictors": ["x", "x2"]})
+    assert res.status is Status.FAILED
+    rec = typed_record(res)
+    assert rec["status"] == "nonestimable" and "aliased" in rec["unavailable_reason"]
+
+
+# ============================================================================================= C12 hierarchical
+
+def test_c12_typed_steps_against_statsmodels(r_session, tmp_path):
+    import statsmodels.formula.api as smf
+
+    rng = np.random.default_rng(1212)
+    n = 50
+    d = pd.DataFrame({"a": rng.normal(0, 1, n), "b": rng.normal(0, 1, n), "c": rng.normal(0, 1, n)})
+    d["y"] = 0.5 * d.a + 0.3 * d.b + 0.2 * d.c + rng.normal(0, 1, n)
+    res = ok(run(r_session, load(tmp_path, d, {c: "continuous" for c in d}), "lm_hierarchical",
+                 {"dependent": ["y"], "block1": ["a"], "block2": ["b", "c"]}))
+    rec = typed_record(res)
+    m1, m2 = smf.ols("y ~ a", d).fit(), smf.ols("y ~ a + b + c", d).fit()
+    rss0 = ((d.y - d.y.mean()) ** 2).sum()
+    assert eff(rec, "var.delta_r2", "step:2")["estimate"] == pytest.approx(m2.rsquared - m1.rsquared, rel=1e-9)
+    assert eff(rec, "var.partial_r2_step", "step:2")["estimate"] == pytest.approx((m1.ssr - m2.ssr) / m1.ssr, rel=1e-9)
+    assert eff(rec, "f2.incremental", "step:2")["estimate"] == pytest.approx(
+        (m2.rsquared - m1.rsquared) / (1 - m2.rsquared), rel=1e-9)
+    assert eff(rec, "var.partial_r2_step", "step:1")["estimate"] == pytest.approx((rss0 - m1.ssr) / rss0, rel=1e-9)
+    F = ((m1.ssr - m2.ssr) / 2) / (m2.ssr / m2.df_resid)
+    h = hyp(rec, "step:2")
+    assert h["statistic"]["value"] == pytest.approx(F, rel=1e-9) and h["distribution"]["df2"] == m2.df_resid
+    assert h["log10_p"]["source"] == "direct log tail"
+    assert h["log10_p"]["value"] == pytest.approx(np.log10(st.f.sf(F, 2, m2.df_resid)), rel=1e-8)
+
+
+def test_c12_aliased_step_is_not_estimable(r_session, tmp_path):
+    rng = np.random.default_rng(1213)
+    d = pd.DataFrame({"a": rng.normal(0, 1, 30), "b": rng.normal(0, 1, 30)})
+    d["c"] = d.a + d.b
+    d["y"] = d.a + rng.normal(0, 1, 30)
+    res = run(r_session, load(tmp_path, d, {c: "continuous" for c in d}), "lm_hierarchical",
+              {"dependent": ["y"], "block1": ["a", "b"], "block2": ["c"]})
+    assert res.status is Status.FAILED and "Not estimable: step 2" in errors(res)
+    assert typed_record(res)["status"] == "nonestimable"
