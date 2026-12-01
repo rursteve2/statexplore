@@ -416,6 +416,47 @@ def fit_expectations(result: AnalysisResult) -> dict | None:
     return {k: v for k, v in out.items() if isinstance(v, (int, float))} or None
 
 
+TYPED_EXPORT = "typed_results.json"
+
+
+def _typed_into(tx: Any, project: Project, results: list[AnalysisResult]) -> list[str]:
+    """W1.01 (provisional): the typed records STORED with the exported results, each verified against its result now
+    (core.typed_result.verify_stored). Only the selected results; never a derived or migrated record (an export of an
+    older project is unchanged); a stored record that fails verification is left out and named in the export notes.
+    Written fresh into this export's own staging folder: nothing from an earlier export is read or reused."""
+    from ..core.typed_result import TypedResultError, verify_stored
+
+    records = []
+    for r in results:
+        stored = getattr(project, "typed", {}).get(r.id)
+        if stored is None:
+            continue
+        try:
+            records.append(verify_stored(stored, r))
+        except TypedResultError as e:
+            tx.notes.append(f"result {r.id}: typed record not exported ({e})")
+    if not records:
+        return []
+    from ..core.typed_result import TYPED_SCHEMA
+
+    doc = {"schema": TYPED_SCHEMA, "status": "PROVISIONAL (W1, not qualified)",
+           "result_ids": [x["result_id"] for x in records], "records": records}
+    tx.write_text(TYPED_EXPORT, json.dumps(doc, indent=1, allow_nan=False), "results")
+    return [TYPED_EXPORT]
+
+
+def code_refusal(kind: str) -> str:
+    """Why the capability registry does not offer recorded-code export for this analysis ("" = offered). Kinds outside
+    the registry (mixed models, descriptives, comparisons ...) keep their existing behaviour (W1.01 parity)."""
+    from ..core import registry as reg
+
+    try:
+        ok = reg.allows(kind, "code")
+    except reg.RegistryError:
+        return ""
+    return "" if ok else f"code export is not an available operation for '{kind}' in the capability registry"
+
+
 def python_launcher(result: AnalysisResult, r_name: str) -> str:
     return f'''"""StatExplore analysis: {result.title} (result {result.id}).
 
@@ -638,6 +679,9 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
         for r in results:
             sub = f"{slug(r.title)}_{r.id}"
             try:
+                why = code_refusal(r.kind)
+                if why:
+                    raise Unverified(why)
                 view = resolve(r, project.dataset, tx.scratch())
             except Unverified as e:
                 written.append(tx.write_text(f"{sub}/REPRODUCTION_UNAVAILABLE.txt", refusal_text(r, str(e)),
@@ -664,6 +708,7 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
                 written.append(rel)
         if not runnable:
             tx.bundle_kind = "results-only"
+    written += _typed_into(tx, project, results)
     for r in results:
         for key in r.plots:
             if key in project.artifacts:

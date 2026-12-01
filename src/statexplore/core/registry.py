@@ -14,12 +14,19 @@ Feature status follows the Milestone A draft (section 2.1): nothing here is VERI
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from enum import Enum
 from types import MappingProxyType
 from typing import Any, Mapping
 
-REGISTRY_VERSION = "W1.01-provisional-1"
+REGISTRY_VERSION = "W1.01-provisional-2"
+
+# Single-level AMD (discovery) family -> the production analysis a candidate is opened / transferred into. This is the
+# ONLY copy of the mapping: discovery.detail (full analysis) and analysis.models (comparison-set transfer) read it here,
+# and the parity tests check it against discovery.space.FAMILIES and analysis.comparison.FAMILY_LABELS.
+AMD_DESTINATIONS: Mapping[str, str] = MappingProxyType(
+    {"gaussian": "lm", "binomial": "logistic", "ordinal": "ordinal_reg", "multinomial": "multinom_reg"})
 
 
 class FeatureStatus(str, Enum):
@@ -71,10 +78,13 @@ class Capability:
     reference_candidates: tuple[str, ...] = ()
     contract_id: str = ""
     evidence_ids: tuple[str, ...] = ()
+    config_version: int = 1      # bumped only when the STATISTICAL configuration changes (estimand, CI, df, sample ...)
 
     @property
     def config_id(self) -> str:
-        return f"{self.capability_id}:{self.production_key}:{REGISTRY_VERSION}"
+        """Identity of the statistical configuration. Deliberately independent of REGISTRY_VERSION: registry metadata
+        (operations, wording, evidence) can change without changing what a stored test means."""
+        return f"{self.capability_id}:{self.production_key}:cfg{self.config_version}"
 
 
 def _ops(**on: bool) -> Mapping[str, bool]:
@@ -141,18 +151,30 @@ _T = {
 }
 
 
+def _surfaces(spec: Any) -> Mapping[str, bool]:
+    """The operations an existing production analysis actually has (parity, Architecture contract section 3):
+    ordinary run; recorded-code export (exporters write a reproduction bundle for every ordinary result, subject to
+    historical.resolve); standard plots exactly when the builder allocates plot files (n_plots); AMD when a single-level
+    discovery family opens / transfers its candidates into it. An available operation is NOT a verified one: feature
+    status says that."""
+    return _ops(ordinary=True, code=True, plot=spec.n_plots > 0, amd=spec.key in AMD_DESTINATIONS.values())
+
+
 def _build() -> Mapping[str, Capability]:
+    from dataclasses import replace
+
     from statexplore.analysis.builders import SPECS
     out: dict[str, Capability] = {}
     for i, spec in enumerate(SPECS):
         if spec.key in out:
             raise RegistryError(f"duplicate production key {spec.key}")
-        out[spec.key] = _T.get(spec.key) or Capability(
+        typed = _T.get(spec.key)
+        out[spec.key] = replace(typed, operations=_surfaces(spec)) if typed else Capability(
             f"L{i + 1:03d}", spec.key, FeatureStatus.RETAINED_LEGACY, spec.family,
             roles={s.key: s.kind for s in spec.slots}, packages=tuple(spec.packages),
-            operations=_ops(ordinary=True), sample_policy=spec.missing_data or "",
+            operations=_surfaces(spec), sample_policy=spec.missing_data or "",
             limitations=("retained legacy behaviour; no configuration, estimand or effect contract in the registry yet",))
-    missing = set(_T) - set(out)
+    missing = (set(_T) | set(AMD_DESTINATIONS.values())) - set(out)
     if missing:
         raise RegistryError(f"registry records without a production analysis: {sorted(missing)}")
     return MappingProxyType(out)
@@ -175,15 +197,53 @@ def capability(production_key: str) -> Capability:
         raise RegistryError(f"unknown analysis {production_key!r}: not in the capability registry") from None
 
 
+def allows(production_key: str, operation: str) -> bool:
+    """Whether `operation` is available for a registered analysis (unknown key or operation: RegistryError)."""
+    if operation not in OPERATIONS:
+        raise RegistryError(f"unknown operation {operation!r}")
+    return bool(capability(production_key).operations[operation])
+
+
+def require(production_key: str, operation: str) -> Capability:
+    if not allows(production_key, operation):
+        raise RegistryError(f"{production_key}: operation {operation!r} is not available in the capability registry")
+    return capability(production_key)
+
+
+def amd_destination(family: str) -> str:
+    """The production analysis an AMD candidate of a single-level `family` is opened in (fail closed)."""
+    key = AMD_DESTINATIONS.get(family)
+    if key is None:
+        raise RegistryError(f"discovery family {family!r} has no registered single-level destination")
+    require(key, "amd")
+    return key
+
+
 def configured(production_key: str, options: Mapping[str, Any]) -> Capability:
-    """The capability of an explicit configuration; refuses one the record does not declare (fail closed)."""
+    """The capability of an explicit configuration; refuses one the record does not declare (fail closed).
+
+    The admissible option domains are the production analysis's own Option definitions (the same ones
+    framework.validate enforces before a fit), intersected with what the record declares: the registry can never
+    accept a configuration the builder would refuse, or the reverse (parity)."""
+    from statexplore.analysis.builders import BY_KEY
+
     cap = capability(production_key)
     if cap.feature_status is FeatureStatus.RETAINED_LEGACY:
         raise RegistryError(f"{production_key}: retained legacy analysis has no typed configuration yet")
-    alt = options.get("alternative", "two.sided")
-    if alt not in cap.alternatives:
+    spec_opts = {o.key: o for o in BY_KEY[production_key].options}
+    unknown = set(options) - set(spec_opts)
+    if unknown:
+        raise RegistryError(f"{production_key}: undeclared option(s) {sorted(unknown)}")
+    alt_opt = spec_opts["alternative"]
+    alt = options.get("alternative", alt_opt.default)
+    if alt not in cap.alternatives or alt not in [c[0] for c in alt_opt.choices or []]:
         raise RegistryError(f"{production_key}: alternative {alt!r} is not a declared configuration")
-    conf = options.get("conf", 0.95)
-    if type(conf) not in (int, float) or not 0 < conf < 1:
-        raise RegistryError(f"{production_key}: confidence level {conf!r} outside (0, 1)")
+    conf_opt = spec_opts["conf"]
+    conf = options.get("conf", conf_opt.default)
+    if type(conf) not in (int, float) or not math.isfinite(conf) or not conf_opt.min <= conf <= conf_opt.max:
+        raise RegistryError(f"{production_key}: confidence level {conf!r} outside [{conf_opt.min}, {conf_opt.max}]")
+    if "mu" in spec_opts:
+        mu = options.get("mu", spec_opts["mu"].default)
+        if type(mu) not in (int, float) or not math.isfinite(mu):
+            raise RegistryError(f"{production_key}: test value {mu!r} is not a finite number")
     return cap

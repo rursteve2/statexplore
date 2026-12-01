@@ -16,7 +16,11 @@ from statexplore.core import registry as reg
 from statexplore.core.identity import digest
 from statexplore.core.schema import AnalysisResult, Status
 
-TYPED_SCHEMA = "sx-typed-result/0.1-provisional"
+TYPED_SCHEMA = "sx-typed-result/0.2-provisional"
+# Stored records this version can read. 0.1 was never persisted (first slice: derived views only); a record with any
+# other schema (newer, or unknown) is preserved verbatim by the project and refused here, never re-derived over.
+READABLE_SCHEMAS = (TYPED_SCHEMA,)
+ORIGINS = ("at_fit", "migrated", "derived")
 
 # execution status (Architecture section 3), distinct from the capability's feature status
 _EXECUTION = {Status.OK: "ok", Status.WARNING: "warning", Status.INVALID: "invalid_input", Status.FAILED: "fit_failed",
@@ -74,21 +78,43 @@ def _interval(r: dict[str, Any], alt: str, conf: float) -> dict[str, Any]:
     return {"low": low, "high": high, "level": conf, "sides": alt, "unbounded": open_side}
 
 
-def test_identity(result: AnalysisResult, cap: reg.Capability) -> str:
-    """Identity of the TEST (not a model fit): capability configuration, data view and the exact request.
-    Same rows and settings -> same ID; a different view with the same n, other options or roles -> another ID."""
+def _verified_provenance(result: AnalysisResult) -> dict[str, Any]:
+    """The recorded data identity of a result, only when it is a CURRENT-schema identity. Older identity schemas
+    (v1.3.6 memo-based schema 3 and earlier) are UNVERIFIED by core.identity's contract: they never receive a test ID."""
+    from statexplore.core.identity import IDENTITY_SCHEMA
+
     prov = result.values.get("analysis_provenance") or {}
     if not prov.get("view_id") or not prov.get("content_id"):
         raise TypedResultError("result has no verified data identity (provenance): no test ID")
+    if prov.get("identity_schema") != IDENTITY_SCHEMA:
+        raise TypedResultError(f"result data identity uses identity schema {prov.get('identity_schema')!r}, not "
+                               f"{IDENTITY_SCHEMA}: unverified, no test ID")
+    return prov
+
+
+def test_identity(result: AnalysisResult, cap: reg.Capability | str) -> str:
+    """Identity of the TEST (not a model fit): capability configuration, data view and the exact request.
+    Same rows and settings -> same ID; a different view with the same n, other options or roles -> another ID.
+    `cap` may be a stored record's config_id (verification of a persisted record under its own configuration)."""
+    prov = _verified_provenance(result)
+    config_id = cap if isinstance(cap, str) else cap.config_id
     request = {"variables": {k: [v["name"] for v in vs] for k, vs in (result.inputs.get("variables") or {}).items()},
                "options": result.inputs.get("options") or {}, "filters": result.inputs.get("filters") or [],
                "treatments": result.inputs.get("treatments") or []}
-    return digest({"kind": "test", "config_id": cap.config_id, "content_id": prov["content_id"],
+    return digest({"kind": "test", "config_id": config_id, "content_id": prov["content_id"],
                    "view_id": prov["view_id"], "request": request})
 
 
-def typed_record(result: AnalysisResult) -> dict[str, Any]:
-    """The typed record of a t-test result (C01-C04). Raises TypedResultError for anything it cannot type exactly."""
+def typeable(kind: str) -> bool:
+    return kind in _TEST_TABLE
+
+
+def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, Any]:
+    """The typed record of a t-test result (C01-C04). Raises TypedResultError for anything it cannot type exactly.
+    `origin`: at_fit (created when the result was added), migrated (derived later for a stored result that has no
+    record, e.g. an older project), derived (an unpersisted view)."""
+    if origin not in ORIGINS:
+        raise TypedResultError(f"unknown record origin {origin!r}")
     if result.kind not in _TEST_TABLE:
         raise TypedResultError(f"{result.kind}: no typed adapter yet (W1.01 first slice covers C01-C04)")
     opts = result.inputs.get("options") or {}
@@ -99,7 +125,7 @@ def typed_record(result: AnalysisResult) -> dict[str, Any]:
     alt, conf = opts.get("alternative", "two.sided"), opts.get("conf", 0.95)
     prov = result.values.get("analysis_provenance") or {}
     rec: dict[str, Any] = {
-        "schema": TYPED_SCHEMA, "registry_version": reg.REGISTRY_VERSION,
+        "schema": TYPED_SCHEMA, "origin": origin, "registry_version": reg.REGISTRY_VERSION,
         "capability_id": cap.capability_id, "config_id": cap.config_id, "production_key": cap.production_key,
         "feature_status": cap.feature_status.value, "status": _EXECUTION[result.status],
         "limitations": list(cap.limitations), "result_id": result.id, "created_at": result.created_at,
@@ -148,3 +174,51 @@ def typed_record(result: AnalysisResult) -> dict[str, Any]:
         raise TypedResultError(f"{result.kind}: effect table does not match the declared effects")
     rec["effects"] = effects
     return rec
+
+
+def _canonical_json(rec: Any) -> str:
+    import json
+
+    return json.dumps(rec, sort_keys=True, allow_nan=False, separators=(",", ":"))
+
+
+def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
+    """A persisted record, verified against the result it is stored with; TypedResultError if it cannot be trusted.
+
+    Refused: an unreadable / newer schema; a record of another result; a record whose configuration or test ID does not
+    match the result's own recorded request and data identity (stale, copied or edited records). The numbers are checked
+    against a fresh derivation from the stored result under the record's own adapter version (identical schema only)."""
+    if not isinstance(record, dict):
+        raise TypedResultError("stored typed record is not an object")
+    schema = record.get("schema")
+    if schema not in READABLE_SCHEMAS:
+        raise TypedResultError(f"stored typed record schema {schema!r} is not readable by this version")
+    if record.get("result_id") != result.id or record.get("production_key") != result.kind:
+        raise TypedResultError("stored typed record belongs to another result")
+    if record.get("origin") not in ("at_fit", "migrated"):
+        raise TypedResultError(f"stored typed record has origin {record.get('origin')!r}")
+    if record.get("test_id") is not None and record["test_id"] != test_identity(result, str(record.get("config_id"))):
+        raise TypedResultError("stored typed record does not match its result's request and data identity (stale)")
+    fresh = typed_record(result, origin=record["origin"])
+    volatile = ("registry_version", "feature_status", "limitations")      # registry metadata may have moved on
+    a = {k: v for k, v in record.items() if k not in volatile}
+    b = {k: v for k, v in fresh.items() if k not in volatile}
+    if _canonical_json(a) != _canonical_json(b):
+        raise TypedResultError("stored typed record differs from its result (edited or stale record)")
+    return record
+
+
+def resolve(result: AnalysisResult, stored: Any = None) -> tuple[dict[str, Any] | None, str]:
+    """(record, how) for display / export. `how` is "stored", "migrated" (derived now for a result that has no stored
+    record; labelled, never presented as created at fit time) or the reason no record is available."""
+    if stored is not None:
+        try:
+            return verify_stored(stored, result), "stored"
+        except TypedResultError as e:
+            return None, f"stored typed record refused: {e}"
+    if not typeable(result.kind):
+        return None, f"{result.kind}: no typed adapter yet"
+    try:
+        return typed_record(result, origin="migrated"), "migrated"
+    except TypedResultError as e:
+        return None, str(e)

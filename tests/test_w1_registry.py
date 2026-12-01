@@ -50,7 +50,13 @@ def test_nothing_is_verified_before_the_formal_gate():
     assert all(c.feature_status is not reg.FeatureStatus.VERIFIED_SUPPORTED for c in reg.registry().values())
     legacy = [c for c in reg.registry().values() if c.production_key not in ("t_one_sample", "t_independent", "t_welch", "t_paired")]
     assert legacy and all(c.feature_status is reg.FeatureStatus.RETAINED_LEGACY for c in legacy)
-    assert all(not any(v for k, v in c.operations.items() if k != "ordinary") for c in legacy)
+    # W1.01 remainder (parity): operations now state the surfaces each existing analysis actually has (ordinary, code,
+    # plot iff the builder draws plots, AMD iff a discovery family opens into it) -- see test_w1_01_contracts. An
+    # available operation is not a verified one; no legacy key advertises an operation without an existing surface.
+    from statexplore.analysis.builders import BY_KEY
+    for c in legacy:
+        assert dict(c.operations) == dict(reg._surfaces(BY_KEY[c.production_key]))
+        assert not any(c.operations[k] for k in ("screening", "diagnostics", "comparison", "prediction"))
 
 
 def test_unknown_key_and_configuration_fail_closed():

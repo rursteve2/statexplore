@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from enum import Enum
 from typing import Any
 
@@ -62,12 +62,43 @@ class AnalysisResult:
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["status"] = self.status.value
-        return d
+        # top-level fields this version does not know (written by a later version with the same result schema) are
+        # carried through unchanged; known fields always win
+        unknown = getattr(self, "_unknown", None) or {}
+        return {**{k: v for k, v in unknown.items() if k not in d}, **d}
+
+    @property
+    def unknown_fields(self) -> dict[str, Any]:
+        """Top-level fields read from a stored result that this version does not know (viewable, preserved)."""
+        return dict(getattr(self, "_unknown", None) or {})
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "AnalysisResult":
-        d = dict(d)
-        d["status"] = Status(d["status"])
-        d["engine"] = EngineInfo(**d["engine"])
-        d["tables"] = [Table(**t) for t in d["tables"]]
-        return cls(**d)
+        """W1.01 forward compatibility: an unknown top-level key no longer raises TypeError (which made a whole project
+        unreadable); it is kept aside, stays viewable and is written back unchanged. A result written under a NEWER
+        result schema, or one missing a required field, is refused with ResultSchemaError (never half-read)."""
+        if not isinstance(d, dict):
+            raise ResultSchemaError(f"stored result is not an object ({type(d).__name__})")
+        ver = d.get("schema_version", SCHEMA_VERSION)
+        if type(ver) is not int or ver < 1:
+            raise ResultSchemaError(f"invalid result schema version {ver!r}")
+        if ver > SCHEMA_VERSION:
+            raise ResultSchemaError(f"result {d.get('id', '?')} uses result schema {ver}, newer than this version "
+                                    f"({SCHEMA_VERSION}); it was saved by a newer StatExplore")
+        names = {f.name for f in fields(cls)}
+        known = {k: v for k, v in d.items() if k in names}
+        unknown = {k: v for k, v in d.items() if k not in names}
+        try:
+            known["status"] = Status(known["status"])
+            known["engine"] = EngineInfo(**known["engine"])
+            known["tables"] = [Table(**t) for t in known["tables"]]
+            out = cls(**known)
+        except (KeyError, TypeError, ValueError) as e:
+            raise ResultSchemaError(f"stored result {d.get('id', '?')} is malformed: {e}") from None
+        if unknown:
+            out._unknown = unknown
+        return out
+
+
+class ResultSchemaError(ValueError):
+    """A stored result this version cannot read faithfully (newer schema or malformed)."""

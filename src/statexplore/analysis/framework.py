@@ -5,6 +5,7 @@ A spec knows nothing about Qt. The Analysis Builder generates its form from
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -191,6 +192,8 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
         val = opts.get(o.key, o.default)
         if o.kind == "float":
             val = float(val)
+            if not math.isfinite(val):   # W1.01 parity: NaN / infinity never reach R (inf mu gave t = -Inf, p = 0)
+                raise AnalysisInputError(f"{o.label} must be a finite number.")
         elif o.kind == "int":
             val = int(val)
         elif o.kind == "bool":
