@@ -45,10 +45,14 @@ CONTROL = "epsilon = 1e-11, maxit = 200"
 CONTROL_NB = "maxit = 25"
 
 
-def _fit_call(family: str, form: str) -> str:
+def _fit_call(family: str, form: str, track: bool = False) -> str:
     if family == "nb2":
-        return (f"tryCatch(MASS::glm.nb({form}, data = sx_d, link = log, control = stats::glm.control({CONTROL_NB})), "
-                "error = function(e) stop(\"NB2 fit failed (theta did not converge): \", conditionMessage(e), call. = FALSE))")
+        call = f"MASS::glm.nb({form}, data = sx_d, link = log, control = stats::glm.control({CONTROL_NB}))"
+        if track:   # the main fit only: theta's iteration limit becomes a typed check message (AUD4A-07)
+            call = (f"withCallingHandlers({call}, warning = function(w) if (grepl(\"limit reached\", "
+                    "conditionMessage(w))) sx_nb_limit <<- TRUE)")
+        return (f"tryCatch({call}, error = function(e) stop(\"NB2 fit failed (theta did not converge): \", "
+                "conditionMessage(e), call. = FALSE))")
     fam = {"poisson": "stats::poisson(link = \"log\")", "quasipoisson": "stats::quasipoisson(link = \"log\")",
            "gamma": "stats::Gamma(link = \"log\")"}[family]
     return f"stats::glm({form}, data = sx_d, family = {fam}, control = stats::glm.control({CONTROL}))"
@@ -101,17 +105,8 @@ def _glm(ctx: Ctx, key: str) -> str:
         ]
     L += [
         f"sx_form <- {form}",
-        *(["# a factor term (main effect or factor-only interaction) with an all-zero cell has an infinite coefficient;",
-           "# only the terms actually in the model are checked (an empty cell of A x B is fine without A:B)",
-           "sx_fac <- names(sx_d)[vapply(sx_d, is.factor, logical(1))]",
-           "for (sx_tl in attr(stats::terms(sx_form), \"term.labels\")) { sx_cell <- strsplit(sx_tl, \":\", fixed = TRUE)[[1]]",
-           "  if (!all(sx_cell %in% sx_fac)) next",
-           "  sx_sums <- tapply(sx_y, interaction(sx_d[sx_cell], drop = TRUE), sum)",
-           "  if (any(sx_sums == 0)) stop(\"Not estimable: \", paste(sx_names[sx_cell], collapse = \" x \"), \" = \",",
-           "    paste(names(sx_sums)[sx_sums == 0], collapse = \", \"), \" has only zero counts, so its log-scale coefficient \",",
-           "    \"is infinite (separation-like). Merge or remove that category, or analyse without it.\") }"]
-          if count else []),
-        f"sx_fit <- {_fit_call(family, 'sx_form')}",
+        "sx_nb_limit <- FALSE",
+        f"sx_fit <- {_fit_call(family, 'sx_form', track=True)}",
         *([f"sx_pois <- stats::glm(sx_form, data = sx_d, family = stats::poisson(link = \"log\"), control = stats::glm.control({CONTROL}))",
            "sx_gain <- as.numeric(stats::logLik(sx_fit)) - as.numeric(stats::logLik(sx_pois))",
            "if (!is.finite(sx_fit$SE.theta) || !(sx_gain > 1e-6)) stop(\"Not estimable as NB2: theta diverges (alpha = 1 / \",",
@@ -123,7 +118,13 @@ def _glm(ctx: Ctx, key: str) -> str:
         "if (any(is.na(stats::coef(sx_fit)))) stop(\"The model is not identifiable (aliased coefficients): \",",
         "  paste(names(stats::coef(sx_fit))[is.na(stats::coef(sx_fit))], collapse = \", \"))",
         "sx_checks <- character()",
-        "if (!isTRUE(sx_fit$converged)) sx_checks <- c(sx_checks, \"The model did not converge.\")",
+        "sx_illc <- isTRUE(tryCatch(kappa(sx_fit$qr) > 1e12, error = function(e) FALSE))",
+        "if (!isTRUE(sx_fit$converged)) sx_checks <- c(sx_checks, paste0(\"The model did not converge.\",",
+        "  if (sx_illc) \" The design is ill-conditioned (e.g. a covariate far from 0 relative to its spread); centring it \" else \"\",",
+        "  if (sx_illc) \"usually removes this warning.\" else \"\"))",
+        *(["if (isTRUE(sx_nb_limit)) sx_checks <- c(sx_checks, \"theta estimation reached its iteration limit: theta is \",",
+           "  \"weakly identified (the data are close to the Poisson limit); estimates are reported, interpret theta with \",",
+           "  \"caution.\")"] if family == "nb2" else []),
         *(["if (sx_weak_theta) sx_checks <- c(sx_checks, paste0(\"theta is weakly identified (SE \",",
            "  format(sx_fit$SE.theta, digits = 3), \" > theta \", format(sx_fit$theta, digits = 3), \"): the data are close \",",
            "  \"to the Poisson limit; coefficient SEs condition on the estimated theta.\"))"] if family == "nb2" else []),
@@ -209,8 +210,8 @@ def _glm(ctx: Ctx, key: str) -> str:
         "log10_p = NA_real_, reduced_deviance = NA_real_") + ", status = paste(\"not computable: the reduced model did not \","
         " \"fit (\", conditionMessage(sx_r), \")\")))",
         *(["  if (!is.finite(sx_r$SE.theta)) return(data.frame(term = tm, df = NA_real_, LR_chi2 = NA_real_, p = NA_real_,",
-           "    log10_p = NA_real_, reduced_log_likelihood = NA_real_, reduced_theta = sx_r$theta, status = \"not computable: \",",
-           "    \"the reduced NB2 model's theta is at its boundary\"))"] if family == "nb2" else []),
+           "    log10_p = NA_real_, reduced_log_likelihood = NA_real_, reduced_theta = sx_r$theta,",
+           "    status = \"not computable: the reduced NB2 model's theta is at its boundary\"))"] if family == "nb2" else []),
         "  q <- stats::df.residual(sx_r) - sx_df",
     ]
     if likelihood:
@@ -281,6 +282,57 @@ def _glm(ctx: Ctx, key: str) -> str:
     return "\n".join(L) + "\n"
 
 
+def infinite_estimates(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any]) -> int:
+    """Exact existence check for a log-link count model (AUD5-01; replaces a zero-cell heuristic that was necessary but
+    not sufficient). The MLE is infinite iff a direction d has X_i d = 0 on every row with y > 0 and X_i d <= 0 on the
+    rows with y = 0, strictly on at least one (the zero counts are then fitted by mu -> 0). Solved as a bounded linear
+    program (SciPy HiGHS) on a design with the same column space as R's: intercept, numeric predictors, all-level
+    dummies, and products for the requested interactions. Returns the number of zero-count rows driven to mu -> 0."""
+    import itertools
+
+    import numpy as np
+    import pandas as pd
+    from scipy.optimize import linprog
+
+    y_name = vars_["dependent"][0]
+    preds = list(vars_.get("predictors", []))
+    used = [y_name, *preds] + list(vars_.get("exposure", []))
+    frame = ds.analysis_frame(list(dict.fromkeys(used))).dropna()
+    if frame.empty:
+        return 0
+    y = pd.to_numeric(frame[y_name], errors="coerce").to_numpy(dtype=float)
+    blocks = {}
+    for v in preds:
+        col = frame[v]
+        if ds.var(v).is_categorical or not pd.api.types.is_numeric_dtype(col):
+            blocks[v] = pd.get_dummies(col.astype(str)).to_numpy(dtype=float)
+        else:
+            c = col.to_numpy(dtype=float)
+            sd = c.std()
+            blocks[v] = ((c - c.mean()) / (sd if sd > 0 else 1.0))[:, None]   # scaling keeps the LP well conditioned
+    cols = [np.ones((len(frame), 1))] + list(blocks.values())
+    mode = opts.get("interactions", "none")
+    if mode != "none" and len(preds) > 1:
+        orders = [2] if mode == "two_way" else range(2, len(preds) + 1)
+        for k in orders:
+            for combo in itertools.combinations(preds, k):
+                prod = blocks[combo[0]]
+                for v in combo[1:]:
+                    prod = np.einsum("ni,nj->nij", prod, blocks[v]).reshape(len(frame), -1)
+                cols.append(prod)
+    X = np.hstack(cols)
+    zero = y == 0
+    if not zero.any() or zero.all():
+        return 0
+    Xp, Xz = X[~zero], X[zero]
+    # maximize sum(-Xz d) s.t. Xp d = 0, -1 <= Xz d <= 0
+    res = linprog(c=Xz.sum(axis=0), A_ub=np.vstack([Xz, -Xz]), b_ub=np.r_[np.zeros(len(Xz)), np.ones(len(Xz))],
+                  A_eq=Xp, b_eq=np.zeros(len(Xp)), bounds=[(None, None)] * X.shape[1], method="highs")
+    if res.status != 0 or -res.fun < 1e-7:
+        return 0
+    return int(np.sum(Xz @ res.x < -1e-7))
+
+
 def _check(key: str):
     def check(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any]) -> None:
         from .framework import AnalysisInputError
@@ -291,6 +343,13 @@ def _check(key: str):
         if out and out[0] in vars_.get("predictors", []) or vars_.get("exposure") and vars_["exposure"][0] in (
                 vars_.get("predictors", []) + vars_.get("dependent", [])):
             raise AnalysisInputError("The outcome, predictors and exposure must be different variables.")
+        if key != "glm_gamma" and out and vars_.get("predictors"):
+            k = infinite_estimates(ds, vars_, opts)
+            if k:
+                raise AnalysisInputError(
+                    f"Not estimable: the predictors separate {k} zero count(s) from the rest (e.g. a category or "
+                    "category combination with only zero counts), so some coefficients are infinite (the fitted mean "
+                    "goes to 0). Merge or remove the category, or simplify the model.")
     return check
 
 

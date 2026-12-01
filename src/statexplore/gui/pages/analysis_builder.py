@@ -173,13 +173,15 @@ class AnalysisBuilderPage(QWidget):
         "count": "poisson negative binomial nb2 quasi", "rate": "poisson negative binomial nb2 quasi exposure",
         "robust": "hc3 heteroskedasticity sandwich", "proportion": "binomial mcnemar cochran",
         "equivalence": "tost noninferiority margin", "ci": "bootstrap interval", "bootstrap": "percentile bca",
+        "spearman": "correlation", "kendall": "correlation", "pearson": "correlation", "ttest": "t-tests",
     }
 
     def _filter_analyses(self, text: str) -> None:
         """Word-prefix matching (AUD4B-19: "sign" no longer matches "design"); synonyms expand a query word."""
         import re
 
-        words = [w for w in re.findall(r"[a-z0-9²-]+", text.lower()) if w]
+        text = re.sub(r"\bt[\s-]?tests?\b", "ttest", text.lower())           # "t test" / "t-test" -> the t-tests
+        words = [w for w in re.findall(r"[a-z0-9²-]+", text) if len(w) > 1]
         for i in range(self.tree.topLevelItemCount()):
             fam = self.tree.topLevelItem(i)
             any_shown = False

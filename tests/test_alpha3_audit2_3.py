@@ -81,10 +81,13 @@ def test_aud2_02_all_zero_count_level_is_refused(r_session, tmp_path):
     rng = np.random.default_rng(204)
     g = np.repeat(["a", "b", "c"], 20)
     y = np.where(g == "c", 0, rng.poisson(3, 60)).astype(float)
-    res = run(r_session, load(tmp_path, pd.DataFrame({"y": y, "grp": g}), {"y": CONT}), "glm_poisson",
-              {"dependent": ["y"], "predictors": ["grp"]})
-    assert res.status is Status.FAILED and "only zero counts" in errors(res) and "grp" in errors(res)
-    assert "v00" not in errors(res)                                # AUD2-10: names, not internal aliases
+    with pytest.raises(AnalysisInputError, match="separate .* zero count"):     # exact LP check, before R (AUD5-01)
+        run(r_session, load(tmp_path, pd.DataFrame({"y": y, "grp": g}), {"y": CONT}), "glm_poisson",
+            {"dependent": ["y"], "predictors": ["grp"]})
+    # AUD2-10 (names, not internal aliases) is covered by a failure that R itself reports:
+    res = run(r_session, load(tmp_path, pd.DataFrame({"y": y + 1, "grp": g, "x": np.arange(60.0)}), {"y": CONT, "x": CONT},
+                              "n.csv"), "glm_gamma", {"dependent": ["y"], "predictors": ["grp", "x"]}, {"interactions": "full"})
+    assert "v00" not in errors(res)
 
 
 def test_aud2_03_degenerate_dispersion_is_refused(r_session, tmp_path):
@@ -320,8 +323,8 @@ def test_aud4a_01_zero_cell_only_refused_when_its_term_is_in_the_model(r_session
     ref = sm.GLM(y, X, family=sm.families.Poisson()).fit(tol=1e-13)
     coef = {r["term"]: r["B"] for r in tab(main, "Coefficients")}
     assert coef["A=a2"] == pytest.approx(ref.params["A"], rel=1e-8)
-    inter = run(r_session, ds, "glm_poisson", {"dependent": ["y"], "predictors": ["A", "B"]}, {"interactions": "two_way"})
-    assert inter.status is Status.FAILED and "only zero counts" in errors(inter)
+    with pytest.raises(AnalysisInputError, match="separate"):
+        run(r_session, ds, "glm_poisson", {"dependent": ["y"], "predictors": ["A", "B"]}, {"interactions": "two_way"})
 
 
 def test_aud4a_02_10_nb2_large_mean_overdispersion_is_accepted(r_session, tmp_path):
@@ -427,3 +430,136 @@ def test_aud4a_mutant_guards_gui_decimals_and_in_between_reference(r_session, tm
     ds = load(tmp_path, pd.DataFrame({"y": codes}), {"y": "ordinal"})
     t = tab(run(r_session, ds, "sign_one_sample", {"dependent": ["y"]}, {"mu": 2.0}), "Sign test")[0]
     assert (t["positive"], t["negative"], t["zeros"]) == (4, 5, 0)
+
+
+# ============================================================================================ ALPHA3-AUD5
+
+def test_aud5_01_infinite_estimates_beyond_zero_sums_are_refused(r_session, tmp_path):
+    """2 x 2 x 2 with zeros in two opposite cells and a two-way model: every two-way margin has positive counts, yet
+    the MLE is infinite (the zero-sum check passed it). A numeric 0/1 indicator of all-zero counts likewise."""
+    rng = np.random.default_rng(501)
+    n = 400
+    a, b, c = (rng.choice(["0", "1"], n) for _ in range(3))
+    y = rng.poisson(3, n).astype(float)
+    y[(a == "0") & (b == "0") & (c == "0")] = 0
+    y[(a == "1") & (b == "1") & (c == "1")] = 0
+    ds = load(tmp_path, pd.DataFrame({"y": y, "A": a, "B": b, "C": c}), {"y": CONT})
+    from statexplore.analysis.glm import infinite_estimates
+
+    full = infinite_estimates(ds, {"dependent": ["y"], "predictors": ["A", "B", "C"]}, {"interactions": "full"})
+    assert full > 0                       # the three-way cells are empty: infinite under the full model
+    with pytest.raises(AnalysisInputError, match="separate"):
+        run(r_session, ds, "glm_poisson", {"dependent": ["y"], "predictors": ["A", "B", "C"]}, {"interactions": "full"})
+    d = rng.integers(0, 2, n).astype(float)
+    y2 = np.where(d == 1, 0.0, rng.poisson(3, n))
+    ds2 = load(tmp_path, pd.DataFrame({"y": y2, "d": d}), {"y": CONT, "d": CONT}, "i.csv")
+    with pytest.raises(AnalysisInputError, match="separate"):
+        run(r_session, ds2, "glm_nb2", {"dependent": ["y"], "predictors": ["d"]})
+
+
+def test_aud5_01_lp_check_never_refuses_finite_estimates(r_session, tmp_path):
+    import statsmodels.api as sm
+
+    from statexplore.analysis.glm import infinite_estimates
+
+    rng = np.random.default_rng(502)
+    for trial in range(5):
+        n = 200
+        g = rng.choice(["a", "b", "c"], n)
+        x = rng.normal(size=n)
+        y = rng.poisson(np.exp(-1 + 0.5 * x + (g == "b"))).astype(float)    # many zeros, finite MLE
+        ds = load(tmp_path, pd.DataFrame({"y": y, "g": g, "x": x}), {"y": CONT, "x": CONT}, f"f{trial}.csv")
+        assert infinite_estimates(ds, {"dependent": ["y"], "predictors": ["g", "x"]}, {"interactions": "two_way"}) == 0
+        X = pd.get_dummies(pd.DataFrame({"g": g}), drop_first=True).astype(float).assign(x=x)
+        ref = sm.GLM(y, sm.add_constant(X), family=sm.families.Poisson()).fit()
+        assert np.all(np.abs(ref.params) < 20)
+
+
+def test_aud5_02_nb2_reduced_boundary_row_keeps_the_analysis():
+    """The term-test row for a reduced NB2 model at its boundary is a well-formed 8-column row (no stray column)."""
+    import re
+
+    from statexplore.analysis import glm
+
+    src = Path(glm.__file__).read_text(encoding="utf-8")
+    row = src[src.index("if (!is.finite(sx_r$SE.theta)) return(data.frame("):]
+    row = row[:row.index('))"]')]
+    assert len(re.findall(r"\b(term|df|LR_chi2|p|log10_p|reduced_log_likelihood|reduced_theta|status) =", row)) == 8
+    assert '\\"not computable: the reduced NB2 model' in row or "not computable: the reduced NB2 model" in row
+
+
+def test_aud5_03_two_proportions_minimal_n_is_exhaustive():
+    from statexplore.design.power import DesignSpec, power, solve_n
+
+    spec = DesignSpec("two_prop", 0.10, p0=0.01, ratio=0.17, alpha=0.2, target=0.5)   # the audited non-monotone case
+    ss = solve_n(spec)
+    first = next(n for n in range(4, 200) if power(spec, n) >= spec.target)
+    assert ss.min_n == first == 10
+
+
+def test_aud5_04_failed_backup_copy_leaves_no_partial_backup(tmp_path, monkeypatch):
+    import shutil as _sh
+
+    from statexplore.core import persistence
+    from statexplore.core.project import Project
+    from statexplore.core.schema import AnalysisResult, EngineInfo
+
+    csv = tmp_path / "d.csv"
+    pd.DataFrame({"y": [1.0, 2.0, 4.0]}).to_csv(csv, index=False)
+    from statexplore.core.importers import import_file
+
+    p = Project(import_file(csv))
+    f = tmp_path / "p.sxp"
+    for i in range(3):
+        p.settings["i"] = i
+        p.save(f, backups=2)
+    before = [b.name for b in persistence.backups(f)]
+
+    def broken_copy(src, dst, *a, **k):
+        Path(dst).write_bytes(b"x" * 100)                  # partial write, then the disk fills
+        raise OSError("disk full")
+
+    monkeypatch.setattr(_sh, "copy2", broken_copy)
+    p.settings["i"] = 9
+    p.save(f, backups=2)                                    # the save itself still succeeds (backup is best effort)
+    assert [b.name for b in persistence.backups(f)] == before
+    assert not list(persistence.backup_dir(f).glob(".*partial"))
+
+
+def test_aud5_05_08_recovery_dialog_robustness(tmp_path, monkeypatch, qtbot):
+    import json
+
+    from PySide6.QtWidgets import QMessageBox
+
+    from statexplore.core import persistence
+    from statexplore.core.importers import import_file
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import MainWindow
+
+    monkeypatch.setenv("STATEXPLORE_RECOVERY_DIR", str(tmp_path / "rec"))
+    csv = tmp_path / "d.csv"
+    pd.DataFrame({"y": [1.0, 2.0, 4.0]}).to_csv(csv, index=False)
+    p = Project(import_file(csv))
+    persistence.autosave(p, tmp_path / "x.sxp", "other")
+    (info,) = (tmp_path / "rec").glob("*.json")
+    meta = json.loads(info.read_text(encoding="utf-8"))
+    meta.update(loaded_version="abc", original=123)
+    info.write_text(json.dumps(meta), encoding="utf-8")
+    w = MainWindow()
+    qtbot.addWidget(w)
+    persistence.autosave(p, tmp_path / "mine.sxp", w._session)          # this session's own copy is not offered
+    assert [e["session"] for e in persistence.recoverable(exclude_session=w._session)] == ["other"]
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
+    w.recover_dialog()                                                   # malformed values: no exception
+    assert w.state.project is not None and w.state.project.path is None
+    w.state.dirty = False
+    w.close()
+
+
+def test_aud5_06_spearman_label_at_1290_and_1291(r_session, tmp_path):
+    rng = np.random.default_rng(506)
+    for n, want in ((1290, "AS 89 Edgeworth"), (1291, "asymptotic t")):
+        x = rng.normal(size=n)
+        df = pd.DataFrame({"x": x, "y": 0.05 * x + rng.normal(size=n)})
+        res = run(r_session, _num(tmp_path, df, f"s{n}.csv"), "cor_pair", {"x": ["x"], "y": ["y"]}, {"method": "spearman"})
+        assert tab(res, "Spearman correlation")[0]["p_method"].startswith(want), n

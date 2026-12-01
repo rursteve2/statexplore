@@ -358,14 +358,14 @@ class MainWindow(QMainWindow):
     def _announce_recovery(self) -> None:
         from ..core import persistence
 
-        if persistence.recoverable():
+        if persistence.recoverable(exclude_session=self._session):
             self.statusBar().showMessage("Unsaved work from an earlier session can be recovered: File > Recover Unsaved "
                                          "Work…", 20000)
 
     def recover_dialog(self) -> None:
         from ..core import persistence
 
-        entries = persistence.recoverable()
+        entries = persistence.recoverable(exclude_session=self._session)
         if not entries:
             QMessageBox.information(self, "Recover unsaved work", "There is no unsaved work to recover.")
             return
@@ -389,9 +389,13 @@ class MainWindow(QMainWindow):
             except Exception as err:  # noqa: BLE001 - a damaged recovery copy is reported, never fatal (AUD4B-11)
                 QMessageBox.warning(self, "Recover unsaved work", f"The recovery copy cannot be opened: {err}")
                 return
-            proj.path = Path(e["original"]) if e.get("original") else None
+            # AUD5-05: sidecar values are validated; malformed ones fall back to safe defaults
+            orig = e.get("original")
+            proj.path = Path(orig) if isinstance(orig, str) and orig else None
+            lv = e.get("loaded_version")
             # AUD4B-07: the original file's format decides whether its one-time migration backup is still due
-            proj.loaded_version = int(e.get("loaded_version") or proj.loaded_version)
+            if isinstance(lv, int) and not isinstance(lv, bool) and 0 < lv <= proj.loaded_version:
+                proj.loaded_version = lv
             self.state.set_project(proj)
             self._recovered_entry = e       # kept until this work is saved or autosaved again (AUD4B-12)
             self.state.dirty = True

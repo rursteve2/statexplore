@@ -17,8 +17,9 @@ Tests reject beyond the central critical value(s) on the indicated sides; power 
 tests. One-sided t power is for the direction of a positive effect ("greater"); a negative effect with a one-sided test
 gives the power of the "less" alternative (signed, PF015 lower / upper).
 
-Sample size: exhaustive integer search from the smallest valid n upwards (ANOVA in steps of k), the FIRST n whose
-power reaches the target; the power at the preceding feasible n is reported and must be below the target. Recruitment
+Sample size: the FIRST n (from the smallest valid n; ANOVA in steps of k) whose power reaches the target; the power at
+the preceding feasible n is reported and must be below the target. Two proportions (power not monotone in n): an
+exhaustive vectorized scan; every other design (power non-decreasing in n): galloping + bisection with that check. Recruitment
 inflates each analysed arm separately: ceil(n_arm / (1 - attrition)) (ANOVA per group; paired counts participants).
 Cluster designs (equal cluster size m, ICC): design effect DE = 1 + (m - 1) ICC (approximation), clusters =
 ceil(n_eff DE / m), participants = clusters m. MDE: bracketed root of power(effect) = target at fixed n (Brent).
@@ -247,6 +248,8 @@ class SampleSize:
 def solve_n(spec: DesignSpec) -> SampleSize:
     spec.validate()
     start, step = _start(spec)
+    if spec.design == "two_prop":
+        return _solve_two_prop(spec, start)
     reach = lambda k: power(spec, start + k * step) >= spec.target  # noqa: E731
     # power is non-decreasing in n for every declared model: gallop to a reaching size, then bisect to the FIRST one;
     # the preceding feasible size is then verified below target (the PF007 minimality check), so a non-monotone
@@ -265,6 +268,41 @@ def solve_n(spec: DesignSpec) -> SampleSize:
     p_prev = power(spec, prev) if prev >= start else float("nan")
     if prev >= start and not p_prev < spec.target:
         raise DesignError("Internal check failed: the preceding feasible size already reaches the target.")
+    counts = recruitment(spec, m)
+    return SampleSize(m, power(spec, m), prev, p_prev, counts, cluster(spec, recruited_arms(spec, m)))
+
+
+def _two_prop_power_vec(spec: DesignSpec, n: "np.ndarray") -> "np.ndarray":
+    """power() for two proportions over an array of n (same formulas)."""
+    import numpy as np
+
+    st = _st()
+    crit = st.norm.isf(spec.alpha / spec.sides)
+    n = n.astype(float)
+    n2 = np.ceil(spec.ratio * n)
+    p0, p1 = spec.p0, spec.effect
+    pool = (n * p0 + n2 * p1) / (n + n2)
+    se0 = np.sqrt(pool * (1 - pool) * (1 / n + 1 / n2))
+    se1 = np.sqrt(p0 * (1 - p0) / n + p1 * (1 - p1) / n2)
+    delta = p1 - p0
+    up, down = st.norm.sf((crit * se0 - delta) / se1), st.norm.cdf((-crit * se0 - delta) / se1)
+    return up + down if spec.sides == 2 else (up if delta > 0 else down)
+
+
+def _solve_two_prop(spec: DesignSpec, start: int) -> SampleSize:
+    """Two proportions: power is NOT monotone in n (n2 = ceil(ratio n) and the n-weighted pooled null SD; 808 of 3840
+    grid specifications, ALPHA3-AUD5 AUD5-03), so the minimal n is found by an exhaustive (vectorized) scan, PF007's
+    own rule: the first n reaching the target."""
+    import numpy as np
+
+    ns = np.arange(start, MAX_N + 1)
+    pw = _two_prop_power_vec(spec, ns)
+    hit = np.flatnonzero(pw >= spec.target)
+    if not hit.size:
+        raise DesignError(f"The target power is not reached below n = {MAX_N}: the effect is too small for this design.")
+    m = int(ns[hit[0]])
+    prev = m - 1
+    p_prev = power(spec, prev) if prev >= start else float("nan")
     counts = recruitment(spec, m)
     return SampleSize(m, power(spec, m), prev, p_prev, counts, cluster(spec, recruited_arms(spec, m)))
 
@@ -392,6 +430,8 @@ def r_code(spec: DesignSpec, n: int | None = None) -> str:
     if n is not None and d not in ("one_prop", "two_prop"):
         hi = "0.999" if d == "correlation" else "50"
         sgn = -1 if spec.effect < 0 and spec.sides == 1 else 1
-        tail.append(f"sgn <- {sgn}; mde <- sgn * uniroot(function(e) power_at({n}, sgn * e) - target, c(1e-9, {hi}), "
-                    f"tol = 1e-13)$root; cat(\"MDE at n = {n}:\", mde, \"\\n\")")
+        tail.append(f"sgn <- {sgn}; mde <- tryCatch(sgn * uniroot(function(e) power_at({n}, sgn * e) - target, "
+                    f"c(1e-9, {hi}), tol = 1e-13)$root, error = function(e) NA_real_)")
+        tail.append(f"if (is.na(mde)) cat(\"MDE at n = {n}: not available (no effect in range reaches the target)\\n\") "
+                    f"else cat(\"MDE at n = {n}:\", mde, \"\\n\")")
     return "\n".join(head + body + tail) + "\n"

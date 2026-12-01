@@ -64,7 +64,10 @@ def validate_written(tmp: Path, expect: dict[str, int], fmt: str, version: int) 
                 import pyarrow.parquet as pq
 
                 (blob,) = con.execute("SELECT parquet FROM data WHERE id = 1").fetchone()
-                counts["data_rows"] = pq.read_metadata(io.BytesIO(blob)).num_rows
+                counts["data_rows"] = pq.read_table(io.BytesIO(blob)).num_rows   # every page decodes (AUD4B-10)
+                for table, col in (("results", "result"), ("variables", "meta"), ("changes", "change")):
+                    for (text,) in con.execute(f"SELECT {col} FROM {table}"):
+                        json.loads(text)                                     # every stored JSON row parses
         finally:
             con.close()
     except Exception as e:  # noqa: BLE001 - any read-back failure (SQLite, parquet, JSON) is a failed save
@@ -100,7 +103,13 @@ def copy_backup(path: Path, keep: int) -> Path | None:
         d.mkdir(exist_ok=True)
         ts = _dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         dest = d / f"{path.stem}.{ts}.sxp"
-        shutil.copy2(path, dest)
+        part = d / f".{dest.name}.partial"          # never matched by backups(): a failed copy cannot prune history
+        try:
+            shutil.copy2(path, part)
+            os.replace(part, dest)                   # AUD5-04: a backup appears only when it is complete
+        except OSError:
+            part.unlink(missing_ok=True)
+            return None
         return dest
     except OSError:
         return None
@@ -175,8 +184,9 @@ def clear_autosave(original: Path | None, session: str) -> None:
         (d / f"{key}{suffix}").unlink(missing_ok=True)
 
 
-def recoverable() -> list[dict[str, Any]]:
-    """Recovery copies left by a session that did not end normally, newest first."""
+def recoverable(exclude_session: str | None = None) -> list[dict[str, Any]]:
+    """Recovery copies left by another session (one that did not end normally, or another open window), newest first;
+    `exclude_session` hides the running session's own copies (AUD5-08)."""
     d = recovery_dir()
     if not d.is_dir():
         return []
@@ -187,8 +197,8 @@ def recoverable() -> list[dict[str, Any]]:
             meta = json.loads(info.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if isinstance(meta, dict) and f.is_file():   # AUD4B-11: a damaged sidecar is skipped, never fatal
-            out.append({**meta, "file": f, "info": info})
+        if isinstance(meta, dict) and f.is_file() and (exclude_session is None or meta.get("session") != exclude_session):
+            out.append({**meta, "file": f, "info": info})   # AUD4B-11: a damaged sidecar is skipped, never fatal
     return sorted(out, key=lambda m: str(m.get("saved_at") or ""), reverse=True)
 
 

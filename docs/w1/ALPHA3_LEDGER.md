@@ -313,6 +313,28 @@ the audited configuration). Green: all affected suites (260 + 126 passed).
 Red on ebf977c: 27 failed, 7 passed (guards for behaviour already right there) — `E:\sx_a3_work\logs\red_aud4_on_ebf977c.txt`.
 Green: all affected suites (224 + 167 + 56 + 58 passed).
 
+## 4m. Independent audit ALPHA3-AUD5 (f8ea89d) and corrections
+
+[ALPHA3_AUDIT5_REPORT.md](ALPHA3_AUDIT5_REPORT.md): overall GO-with-fixes; persistence NO-GO → GO-with-fixes (AUD4B-06..09
+closed under real fault injection incl. UNC and two-session GUI runs); 26 of 33 prior items closed, 7 partial; new 2 P2 +
+6 P3.
+
+| Finding | Sev. | Correction |
+|---|---|---|
+| AUD5-01 | P2 | Infinite count-model estimates are detected EXACTLY before R: a linear program (SciPy HiGHS) for a recession direction (X d = 0 on positive counts, X d ≤ 0 on zeros, strict somewhere) on a design with R's column space (`glm.infinite_estimates`); the zero-sum heuristic (necessary, not sufficient) is removed. |
+| AUD5-02 | P3 | The reduced-NB2-boundary term-test row is a well-formed row (the status text was a stray column). |
+| AUD5-03 | P3 | Two-proportion power is not monotone in n: its minimal n is an exhaustive vectorized scan (PF007's rule); other designs keep galloping + bisection with the preceding-n check; docstrings corrected; the R script reports an unavailable MDE instead of stopping. |
+| AUD5-04 | P2 | Backup copies are written to a hidden `.partial` name and renamed only when complete; a failed copy is removed and never counted or pruned against. |
+| AUD5-05 / -08 | P3 | Recovery sidecar values are validated (malformed `loaded_version` / `original` → safe defaults); the running session's own copies are never offered. |
+| AUD5-06 | P3 | Spearman: Edgeworth up to and including n = 1290, t from 1291 (R's `pspearman`). |
+| AUD5-07 | P3 | Non-convergence on an ill-conditioned design (QR condition number > 1e12) says so and suggests centring. |
+| AUD4A-07 residual | P3 | A theta iteration limit in the main NB2 fit adds a typed "weakly identified" message. |
+| AUD4B-10 residual | P3 | Read-back validation decodes the whole data table and parses every stored result / variable / change JSON row. |
+| AUD4B-17 residual | P3 | Highlighter: backticked names and strings continuing over lines (block state). |
+| AUD4B-19 residual | P3 | Search ignores one-letter words, maps "t test" to the t-tests, and Spearman / Kendall / Pearson find every correlation analysis. |
+
+Red on f8ea89d: all 7 AUD5 tests fail; green: affected suites 150 + 224 + 130 passed (`E:\sx_a3_work\logs\red_aud5_on_f8ea89d.txt`).
+
 ## 5. Group status (W1)
 
 | Group | Status |

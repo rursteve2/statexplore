@@ -68,30 +68,33 @@ class RHighlighter:
         number = (re.compile(r"\b\d+(\.\d+)?([eE][-+]?\d+)?L?\b"), fmt("#b35c00"))
         string_fmt, comment_fmt = fmt("#2e7d32"), fmt("#808080", italic=True)
 
-        def spans(text: str):
-            """(strings, comment start): a single left-to-right scan, so quotes and '#' are read in context."""
-            strings, i, quote, start = [], 0, "", 0
+        def spans(text: str, carry: int):
+            """(strings, comment start, open quote at the end): a left-to-right scan; quotes ", ' and ` (backticked
+            names may contain '#'); a string still open at the end of a line continues on the next (AUD4B-17)."""
+            quotes = {1: '"', 2: "'", 3: "`"}
+            strings, i, quote, start = [], 0, quotes.get(carry, ""), 0
             while i < len(text):
                 ch = text[i]
                 if quote:
-                    if ch == "\\":
+                    if ch == "\\" and quote != "`":
                         i += 2
                         continue
                     if ch == quote:
                         strings.append((start, i + 1))
                         quote = ""
-                elif ch in "\"'":
+                elif ch in "\"'`":
                     quote, start = ch, i
                 elif ch == "#":
-                    return strings, i
+                    return strings, i, 0
                 i += 1
             if quote:
                 strings.append((start, len(text)))
-            return strings, None
+            return strings, None, {v: k for k, v in quotes.items()}.get(quote, 0)
 
         class _H(QSyntaxHighlighter):
             def highlightBlock(self, text: str) -> None:  # noqa: N802
-                strings, comment = spans(text)
+                strings, comment, open_quote = spans(text, max(self.previousBlockState(), 0))
+                self.setCurrentBlockState(open_quote)
                 code_end = len(text) if comment is None else comment
                 inside = lambda k: any(a <= k < b for a, b in strings)  # noqa: E731
                 for rx, f in (number, keyword, pkg):

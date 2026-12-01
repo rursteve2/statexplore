@@ -245,8 +245,8 @@ def _cor_pair(ctx: Ctx) -> str:
         f"sx_pm <- if ({ctx.str_('method')} == \"pearson\") \"t on n - 2 df\" else if ({ctx.str_('method')} == \"kendall\") "
         "(if (isTRUE(sx_exact)) \"exact permutation distribution (no ties, n < 50)\" else "
         "\"asymptotic normal, tie-corrected variance, no continuity correction\") else if (isTRUE(sx_exact)) "
-        "(if (nrow(sx_d) <= 9) \"exact (AS 89, complete enumeration; no ties)\" else if (nrow(sx_d) < 1290) "
-        "\"AS 89 Edgeworth series approximation (no ties)\" else \"asymptotic t approximation (no ties, n >= 1290)\") else "
+        "(if (nrow(sx_d) <= 9) \"exact (AS 89, complete enumeration; no ties)\" else if (nrow(sx_d) <= 1290) "
+        "\"AS 89 Edgeworth series approximation (no ties)\" else \"asymptotic t approximation (no ties, n > 1290)\") else "
         "\"asymptotic t approximation (ties present: average ranks)\"",
         "sx_checks <- character()",
         "if (isTRUE(abs(unname(sx_ct$estimate)) >= 1 - 1e-12)) { sx_ci <- c(NA_real_, NA_real_)   # 1 up to rounding",
