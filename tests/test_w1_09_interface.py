@@ -175,7 +175,8 @@ def test_disabled_actions_state_their_reason(page):
     assert page.code_btn.isEnabled()
     assert not page.copy_btn.isEnabled() and "no tables (status FAILED)" in page.copy_btn.toolTip()
     page._show(_result(), {})
-    assert all(b.isEnabled() for b in page.actions.buttons.values()) and page.actions.reasons.text() == ""
+    assert all(b.isEnabled() for k, b in page.actions.buttons.items() if k != "plots")
+    assert not page.plots_btn.isEnabled() and page.actions.reasons.text().startswith("Plots: this result has no plot data")
     from statexplore.gui.widgets.result_actions import ResultActions
 
     ra = ResultActions()
@@ -306,3 +307,21 @@ def test_report_action_opens_offline_text_without_r(page):
     assert page.state.calls == []                     # opening and re-rendering never submits R work
     dlg.level.setCurrentIndex(dlg.level.findData("advanced"))
     assert page.state.calls == []
+
+
+def test_plots_action_reason_for_results_without_plot_data(page):
+    page._show(_result(), {})
+    assert not page.plots_btn.isEnabled() and "not refitted" in page.plots_btn.toolTip()
+    r = _result(kind="anova_factorial")
+    page._show(r, {})
+    assert not page.plots_btn.isEnabled() and "no standard plots are defined" in page.plots_btn.toolTip()
+    r = _result()
+    r.n_used = 4
+    r.values["plot_data"] = {"schema": "sx-plot-data/1", "status": "ok", "kind": "two_groups", "n": 4, "conf": 0.95,
+                             "groups": ["a", "b"], "group_mean": [1.0, 2.0], "group_lo": [0.5, 1.5],
+                             "group_hi": [1.5, 2.5], "raw_group": ["a", "a", "b", "b"], "raw_y": [1.0, 1.0, 2.0, 2.0],
+                             "estimate": -1.0, "est_lo": -2.0, "est_hi": 0.0, "alternative": "two.sided"}
+    page._show(r, {})
+    assert page.plots_btn.isEnabled()
+    page._open_plots()
+    assert page.plots_dialog.choice.count() == 2 and page.state.calls == []

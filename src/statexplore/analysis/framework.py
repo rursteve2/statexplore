@@ -289,6 +289,9 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
     ctx = Ctx(ds=ds, vars={k: list(v) for k, v in vars_.items()}, opts=clean,
               plot_paths=[p.as_posix() for p in plot_paths])
     body = spec.build(ctx)
+    from .plots import payload_r
+
+    body += payload_r(spec.key, ctx)     # B-07: plot data from the SAME fitted object, in the same run (never fatal)
     inputs = {
         "analysis": spec.key,
         "variables": {k: [{"name": n, "alias": ds.var(n).alias} for n in v] for k, v in ctx.vars.items()},
@@ -332,6 +335,10 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
     if excluded:
         result.values["n_excluded"] = excluded
     result.values["notes"] = [_rename(str(n), names) for n in _as_list(raw.get("notes"))]
+    if raw.get("plot_data") is not None:
+        from .plots import parse as parse_plot
+
+        result.values["plot_data"] = parse_plot(raw["plot_data"], spec.key)
     checks = [_rename(str(c), names) for c in _as_list(raw.get("checks"))]
     if checks:
         result.messages.extend(f"Check: {c}" for c in checks)

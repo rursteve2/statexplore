@@ -40,6 +40,7 @@ KEYS = [
     ("Ctrl+Shift+C", "copy", "Copy all result tables"),
     ("Ctrl+Shift+R", "code", "View the R code of the result"),
     ("Ctrl+R", "report", "Open the teaching / reporting text of the result"),
+    ("Ctrl+Shift+P", "plots", "Open the standard plots of the result (stored plot data; nothing is refitted)"),
     ("Ctrl+Shift+A", "compare", "Compare approaches (registered compatible methods) for the result"),
     ("Ctrl+Shift+N", "navigation", "Hide / show the analysis list"),
     ("F1", "keys", "Show these keyboard shortcuts"),
@@ -177,6 +178,8 @@ class AnalysisBuilderPage(QWidget):
         self.report_btn = self.actions.add("report", "Report…", "Teaching and reporting text (beginner / intermediate "
                                            "/ advanced; Methods, Results, Interpretation, Limitations), offline and "
                                            "deterministic", self._open_report)
+        self.plots_btn = self.actions.add("plots", "Plots…", "Standard plots drawn from the plot data stored with "
+                                          "this fit (raw vs fitted, intervals, scale); no refit", self._open_plots)
         self.compare_btn = self.actions.add("compare", "Compare approaches…", "Fit the registered compatible "
                                             "approaches again (common sample by default) and show them side by side; "
                                             "the original result is kept", self._compare)
@@ -241,7 +244,7 @@ class AnalysisBuilderPage(QWidget):
         handlers = {"search": self._focus_search, "run": self._run, "cancel": self._cancel,
                     "favourite": self._toggle_favourite, "save_draft": self._save_draft, "load_draft": self._load_draft,
                     "tables": self._open_tables, "copy": self._copy_tables, "code": self._view_code,
-                    "report": self._open_report, "compare": self._compare,
+                    "report": self._open_report, "compare": self._compare, "plots": self._open_plots,
                     "navigation": self._toggle_navigation, "keys": self._show_keys}
         for seq, key, _text in KEYS:
             sc = QShortcut(QKeySequence(seq), self, context=Qt.WidgetWithChildrenShortcut)
@@ -570,10 +573,14 @@ class AnalysisBuilderPage(QWidget):
         none = "no result yet: run an analysis or pick one from the results history"
         self.actions.set_state("code", cur is not None, none)
         if cur is None:
-            for k in ("copy", "tables", "report", "compare"):
+            for k in ("copy", "tables", "report", "compare", "plots"):
                 self.actions.set_state(k, False, none)
             return
         self.actions.set_state("report", True)
+        from ...analysis import plots as std
+
+        ok = std.has_panels(cur)              # lazy: panels are built only when the Plots window opens
+        self.actions.set_state("plots", ok, "" if ok else "; ".join(std.unavailable(cur)) or "no plot data")
         from ...analysis.approaches import refusal as compare_refusal
 
         why = (f"the result did not complete (status {cur.status.value.upper()})"
@@ -634,6 +641,14 @@ class AnalysisBuilderPage(QWidget):
         for res, art in out:          # every fit is its own result; the comparison comes last
             self.state.add_result(res, art)
         self._show(*out[-1])
+
+    def _open_plots(self) -> None:
+        if not (self.current and self.plots_btn.isEnabled()):
+            return
+        from ..widgets.plot_view import PlotsDialog
+
+        self.plots_dialog = PlotsDialog(self.current[0], self)    # lazy: built only when asked for
+        self.plots_dialog.show()
 
     def _open_report(self) -> None:
         if not (self.current and self.report_btn.isEnabled()):
