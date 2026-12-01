@@ -211,3 +211,43 @@ def test_c12_hierarchical_step_matches_pf018_nested_keys(r_session, tmp_path):
     assert res.n_used == 257 and s2["df1"] == 1
     assert s2["log10_p_change"] == pytest.approx(np.log10(0.21172261483753221), rel=1e-7)
     assert "INCREMENTAL f2" in notes and "not the change in R2" in notes
+
+
+# ------------------------------------------------------------------------------------------- C15 / C16 correlations
+
+@pytest.mark.parametrize("method,ties,n", [("pearson", False, 25), ("spearman", False, 25), ("spearman", True, 25),
+                                          ("spearman", False, 1400)])
+def test_c15_c16_p_method_is_recorded(r_session, tmp_path, method, ties, n):
+    rng = np.random.default_rng(96)
+    x = rng.normal(0, 1, n)
+    y = 0.3 * x + rng.normal(0, 1, n)
+    if ties:
+        x = np.round(x, 0)
+    df = pd.DataFrame({"x": x, "score": y})
+    ds = _load(tmp_path, df)
+    if ds.var("x").measure.value != "continuous":
+        ds.set_variable_field("x", "measure", "continuous")
+    res, _ = run_analysis(r_session, ds, BY_KEY["cor_pair"], {"x": ["x"], "y": ["score"]}, {"method": method})
+    (row,), _ = _tab(res, f"{method.capitalize()} correlation")
+    if method == "pearson":
+        ref = st.pearsonr(x, y)
+        assert row["p_method"] == "t on n - 2 df" and row["p"] == pytest.approx(ref.pvalue, rel=1e-9)
+    else:
+        assert row["r"] == pytest.approx(st.spearmanr(x, y).statistic, rel=1e-12)
+        want = ("asymptotic t" if ties else "exact (AS 89" if n <= 1290 else "Edgeworth")
+        assert row["p_method"].startswith(want)
+        if ties:
+            r = row["r"]
+            t = r * np.sqrt((n - 2) / (1 - r * r))
+            assert row["p"] == pytest.approx(2 * st.t.sf(abs(t), n - 2), rel=1e-9)
+
+
+def test_c15_perfect_correlation_is_stated(r_session, tmp_path):
+    df = pd.DataFrame({"x": np.arange(10, dtype=float), "score": 2 * np.arange(10, dtype=float) + 1})
+    ds = _load(tmp_path, df)
+    if ds.var("x").measure.value != "continuous":
+        ds.set_variable_field("x", "measure", "continuous")
+    res, _ = run_analysis(r_session, ds, BY_KEY["cor_pair"], {"x": ["x"], "y": ["score"]}, {})
+    (row,), _ = _tab(res, "Pearson correlation")
+    assert row["r"] == pytest.approx(1.0) and row["ci_low"] is None and res.status is Status.WARNING
+    assert any("Perfect correlation" in m for m in res.messages)

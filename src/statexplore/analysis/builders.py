@@ -231,13 +231,20 @@ def _cor_pair(ctx: Ctx) -> str:
         f"sx_exact <- if ({ctx.str_('method')} == \"spearman\") !(anyDuplicated(sx_d${x}) || anyDuplicated(sx_d${y})) else NULL",
         f"sx_ct <- stats::cor.test(sx_d${x}, sx_d${y}, method = {ctx.str_('method')}, conf.level = {ctx.num('conf')}, exact = sx_exact)",
         "sx_ci <- if (is.null(sx_ct$conf.int)) c(NA_real_, NA_real_) else sx_ct$conf.int",
+        "# C15 / C16: the p-value method actually used, and perfect correlation stated (no Fisher-z interval at |r| = 1)",
+        f"sx_pm <- if ({ctx.str_('method')} == \"pearson\") \"t on n - 2 df\" else if (isTRUE(sx_exact)) "
+        "(if (nrow(sx_d) <= 1290) \"exact (AS 89 algorithm, no ties)\" else \"Edgeworth series approximation (no ties)\") else "
+        "\"asymptotic t approximation (ties present: average ranks)\"",
+        "sx_checks <- character()",
+        "if (isTRUE(abs(unname(sx_ct$estimate)) >= 1 - 1e-12)) { sx_ci <- c(NA_real_, NA_real_)   # 1 up to rounding",
+        "  sx_checks <- \"Perfect correlation (|r| = 1): the test is degenerate and no confidence interval is reported.\" }",
         "sx_result <- list(tables = list(",
         f"  sx_table(paste(if ({ctx.str_('method')} == \"pearson\") \"Pearson\" else \"Spearman\", \"correlation\"), data.frame(",
         "    n = nrow(sx_d), r = unname(sx_ct$estimate), statistic = unname(sx_ct$statistic),",
         "    df = if (is.null(sx_ct$parameter)) NA_real_ else unname(sx_ct$parameter), p = sx_ct$p.value,",
-        "    ci_low = sx_ci[1], ci_high = sx_ci[2]),",
+        "    ci_low = sx_ci[1], ci_high = sx_ci[2], p_method = sx_pm),",
         "    notes = \"Pearson CI uses Fisher's z; no CI is reported for Spearman's rho.\")),",
-        f"  {COMMON_TAIL})",
+        f"  checks = sx_checks, {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
 
