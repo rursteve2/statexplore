@@ -1,0 +1,16 @@
+case,metric,status
+poisson,fit,CONVERGED
+poisson_overdispersed,fit,CONVERGED
+nb2,fit,CONVERGED
+quasi,fit,CONVERGED
+gamma,fit,CONVERGED
+count_negative,preflight,REFUSE_INVALID_OUTCOME
+count_fraction,preflight,REFUSE_INVALID_OUTCOME
+exposure_zero,preflight,REFUSE_INVALID_EXPOSURE
+exposure_negative,preflight,REFUSE_INVALID_EXPOSURE
+exposure_missing,preflight,REFUSE_INVALID_EXPOSURE
+gamma_zero,preflight,REFUSE_INVALID_OUTCOME
+gamma_negative,preflight,REFUSE_INVALID_OUTCOME
+valid_count_zero,preflight,INPUT_VALID
+quasi,likelihood_comparison,NOT_APPLICABLE
+gamma,likelihood_comparison,NOT_IN_SCOPE

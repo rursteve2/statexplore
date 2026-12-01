@@ -1268,6 +1268,9 @@ SPECS.append(AnalysisSpec(
     [Slot("items", "Items", "any", 2, 40)], [], ["psych"], _alpha,
     missing_data="Complete cases on all items."))
 
+from .glm import specs as _glm_specs  # noqa: E402  (W1.05: C43-C46 ordinary GLMs)
+
+SPECS.extend(_glm_specs())
 from .complexity import install as _install_limits  # noqa: E402  (M §10 configurable limits)
 
 _install_limits(SPECS)

@@ -179,7 +179,9 @@ def test_plot_and_code_operations_match_the_builders():
 def test_nothing_advertised_as_verified_and_legacy_stays_legacy():
     for c in reg.registry().values():
         assert c.feature_status is not reg.FeatureStatus.VERIFIED_SUPPORTED
-        if c.production_key not in T_KEYS:
+        if c.production_key in reg.NEW_KEYS:
+            assert c.feature_status is reg.FeatureStatus.IMPLEMENTED_UNVERIFIED
+        elif c.production_key not in T_KEYS:
             assert c.feature_status is reg.FeatureStatus.RETAINED_LEGACY
 
 

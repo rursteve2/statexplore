@@ -48,8 +48,11 @@ def test_registry_parity_with_production_specs():
 
 def test_nothing_is_verified_before_the_formal_gate():
     assert all(c.feature_status is not reg.FeatureStatus.VERIFIED_SUPPORTED for c in reg.registry().values())
-    legacy = [c for c in reg.registry().values() if c.production_key not in ("t_one_sample", "t_independent", "t_welch", "t_paired")]
+    legacy = [c for c in reg.registry().values()
+              if c.production_key not in {"t_one_sample", "t_independent", "t_welch", "t_paired"} | reg.NEW_KEYS]
     assert legacy and all(c.feature_status is reg.FeatureStatus.RETAINED_LEGACY for c in legacy)
+    new = [reg.registry()[k] for k in reg.NEW_KEYS]          # Alpha.3 additions: implemented, never verified yet
+    assert all(c.feature_status is reg.FeatureStatus.IMPLEMENTED_UNVERIFIED for c in new)
     # W1.01 remainder (parity): operations now state the surfaces each existing analysis actually has (ordinary, code,
     # plot iff the builder draws plots, AMD iff a discovery family opens into it) -- see test_w1_01_contracts. An
     # available operation is not a verified one; no legacy key advertises an operation without an existing surface.

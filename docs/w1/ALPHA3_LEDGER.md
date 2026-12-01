@@ -57,16 +57,42 @@ Tests: `tests/test_alpha3_d12_d14.py` (30). Red log: `E:\sx_a3_work\logs\red_d12
 Tests: `tests/test_alpha3_audit1.py` (17) + updated provisional W1 tests. Red on the provisional W1 head `14baf94`:
 16 failed, 1 passed (d_z control) — `E:\sx_a3_work\logs\red_audit1_on_w1_14baf94.txt`.
 
-## 4. Group status (W1)
+## 4. W1.05 ordinary GLMs (C43–C46)
+
+`analysis/glm.py` (keys `glm_poisson`, `glm_nb2`, `glm_quasipoisson`, `glm_gamma`; Analysis Builder → Regression),
+registry records C43–C46 IMPLEMENTED_UNVERIFIED (`registry.NEW_KEYS`), ordinary only (no AMD). Conventions = PF009
+(`calculate_R.R`): log link; optional count exposure as `offset(log(exposure))` (Gamma refuses one); Poisson / NB2 Wald
+z (NB2 covariance conditional on theta), quasi-Poisson / Gamma Wald t on the residual df with the Pearson scale; direct
+log-tail p (`log10_p`); full coefficient covariance table; nested term tests with marginality on the same rows (LRT for
+Poisson / NB2 with NB2 refitting theta; deviance F for quasi / Gamma); likelihood criteria only for Poisson / NB2
+(quasi: not applicable; Gamma: not in scope — typed "Unavailable fit criteria" table, never 0); predicted means with
+the pointwise log-scale normal interval. Invalid input refused before fitting (counts must be finite whole numbers ≥ 0,
+Gamma outcome > 0, exposure finite > 0, missing exposure on an otherwise complete row refused).
+
+Declared IRLS control `epsilon = 1e-14, maxit = 100`: Gamma / log converges only linearly; R's default 1e-8 left a score
+residual of 2e-4 (coefficients ~1e-6 relative off the score root found independently by SciPy root-finding and
+statsmodels); 1e-14 reaches it to ~3e-9 in 8 iterations (`E:\sx_a3_work\eps.R`).
+
+Tests `tests/test_w1_05_glm.py` (21): all 5 PF009 fitted cases, EVERY archived key (n, rank, df, deviance, Pearson,
+dispersions, sum of fitted, theta / alpha / reduced theta, logLik / AIC / BIC, nested LRT / F with p and log10 p,
+coefficients, SE, statistic, Wald CI, ratios, p / log10 p, all 16 covariance elements, the 5-point prediction grid
+recomputed from the application's coefficients and covariance) at the archive's own per-key tolerance, with the
+fixture files pinned by SHA-256 (`tests/fixtures/a3/PF009`, `.gitattributes -text`); the application's own prediction
+table vs x'b / sqrt(x'Vx); the 15 archived statuses (5 converged fits, 7 refused inputs, valid zero count, quasi
+likelihood not applicable, Gamma not in scope); no-offset + factor predictor + missing rows vs an independent
+statsmodels oracle for Poisson, quasi-Poisson and Gamma; marginality of term tests and LRT vs statsmodels.
+
+## 5. Group status (W1)
 
 | Group | Status |
 |---|---|
 | W1.01 registry / typed records | IMPLEMENTED (provisional slice + audit-1 corrections); corrective re-audit pending |
 | W1.02 existing methods | C01–C04 IMPLEMENTED; C05–C12, C15–C18, C40–C42 open |
-| W1.03 – W1.09 | NOT_STARTED |
+| W1.05 GLMs | IMPLEMENTED (C43–C46 vs PF009 + statsmodels); independent audit pending |
+| W1.03, W1.04, W1.06 – W1.09 | NOT_STARTED |
 | W1.10 combined qualification | NOT_STARTED |
 
-## 5. Audit log
+## 6. Audit log
 
 | Date | Scope | Reviewer | Outcome |
 |---|---|---|---|

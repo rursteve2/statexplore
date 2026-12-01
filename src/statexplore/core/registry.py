@@ -161,6 +161,50 @@ _T = {
 }
 
 
+# W1.05 ordinary GLMs (C43-C46, owner decision A-05). Ordinary support only: no AMD eligibility (amd=False by the
+# surface rule, the keys are not AMD destinations).
+_GLM_COMMON = dict(design="independent observations, unweighted, fixed effects", estimator="maximum likelihood (IRLS)",
+                   interval="Wald interval est +- crit * SE (log scale), exponentiated for ratios", null_value=0.0,
+                   alternatives=("two.sided",), sample_policy="complete cases of outcome and predictors; missing exposure "
+                   "on an otherwise complete row refused", operations=_ops(ordinary=True, code=True),
+                   reference_candidates=("PF009", "PF028"))
+_T.update({
+    "glm_poisson": Capability(
+        "C43", "glm_poisson", _UNVERIFIED, "Regression", roles={"dependent": "count (integer >= 0)",
+                                                                  "predictors": "any", "exposure": "positive (optional)"},
+        engine="R stats::glm(family = poisson(link = \"log\"), control epsilon 1e-14, maxit 100)",
+        inference="Wald z, dispersion 1", estimand="log expected count (rate with exposure); exp(B) = rate / count ratio",
+        orientation="per unit / vs reference level", contract_id="CON-C43", **_GLM_COMMON),
+    "glm_nb2": Capability(
+        "C44", "glm_nb2", _UNVERIFIED, "Regression", roles={"dependent": "count (integer >= 0)", "predictors": "any",
+                                                              "exposure": "positive (optional)"},
+        engine="R MASS::glm.nb(link = log, control epsilon 1e-14, maxit 100)",
+        inference="Wald z, covariance conditional on estimated theta; nested LRT refits theta",
+        estimand="log expected count (rate with exposure); theta, alpha = 1 / theta", orientation="per unit / vs reference level",
+        contract_id="CON-C44", packages=("MASS",), **_GLM_COMMON),
+    "glm_quasipoisson": Capability(
+        "C45", "glm_quasipoisson", _UNVERIFIED, "Regression", roles={"dependent": "count (integer >= 0)",
+                                                                       "predictors": "any", "exposure": "positive (optional)"},
+        engine="R stats::glm(family = quasipoisson(link = \"log\"), control epsilon 1e-14, maxit 100)",
+        inference="Wald t on residual df, Pearson scale; nested deviance F", estimand="log expected count; exp(B) ratio",
+        orientation="per unit / vs reference level", contract_id="CON-C45",
+        limitations=("no likelihood: logLik / AIC / BIC / LRT unavailable (typed, not 0)",), **_GLM_COMMON),
+    "glm_gamma": Capability(
+        "C46", "glm_gamma", _UNVERIFIED, "Regression", roles={"dependent": "positive continuous", "predictors": "any"},
+        engine="R stats::glm(family = Gamma(link = \"log\"), control epsilon 1e-14, maxit 100)",
+        inference="Wald t on residual df, Pearson scale; nested deviance F (approximate)",
+        estimand="log expected mean; exp(B) = mean ratio (not an incidence rate ratio)", orientation="per unit / vs reference level",
+        contract_id="CON-C46",
+        limitations=("Gamma likelihood comparison not in the approved scope (A-05): logLik / AIC / BIC / LRT unavailable",),
+        **_GLM_COMMON),
+})
+
+
+# Production analyses that are NEW in Alpha.3 (not inherited from the accepted alpha.2 baseline): their records are
+# IMPLEMENTED_UNVERIFIED until the formal W1.10 gate; every other unconfigured key stays RETAINED_LEGACY.
+NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma"})
+
+
 def _surfaces(spec: Any) -> Mapping[str, bool]:
     """The operations an existing production analysis actually has (parity, Architecture contract section 3):
     ordinary run; recorded-code export (exporters write a reproduction bundle for every ordinary result, subject to
@@ -257,9 +301,9 @@ def configured(production_key: str, options: Mapping[str, Any]) -> Capability:
     unknown = set(options) - set(spec_opts)
     if unknown:
         raise RegistryError(f"{production_key}: undeclared option(s) {sorted(unknown)}")
-    alt_opt = spec_opts["alternative"]
-    alt = options.get("alternative", alt_opt.default)
-    if alt not in cap.alternatives or alt not in [c[0] for c in alt_opt.choices or []]:
+    alt_opt = spec_opts.get("alternative")
+    alt = options.get("alternative", alt_opt.default) if alt_opt else "two.sided"
+    if alt not in cap.alternatives or alt_opt and alt not in [c[0] for c in alt_opt.choices or []]:
         raise RegistryError(f"{production_key}: alternative {alt!r} is not a declared configuration")
     conf_opt = spec_opts["conf"]
     conf = options.get("conf", conf_opt.default)
