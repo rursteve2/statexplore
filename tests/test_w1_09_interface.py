@@ -294,3 +294,15 @@ def test_keyboard_navigation_and_help(page, qtbot):
     page._toggle_navigation()
     assert page.split.sizes()[0] > 0 and before > 0
     assert set(page._shortcuts) == {a for _k, a, _t in KEYS}
+
+
+def test_report_action_opens_offline_text_without_r(page):
+    assert not page.report_btn.isEnabled() and "no result yet" in page.report_btn.toolTip()
+    page._show(_result(), {})
+    assert page.report_btn.isEnabled()
+    page._open_report()
+    dlg = page.report_dialog
+    assert dlg.report is not None and "Results" in dlg.report.sections
+    assert page.state.calls == []                     # opening and re-rendering never submits R work
+    dlg.level.setCurrentIndex(dlg.level.findData("advanced"))
+    assert page.state.calls == []

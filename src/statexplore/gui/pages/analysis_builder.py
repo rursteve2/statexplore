@@ -39,6 +39,7 @@ KEYS = [
     ("Ctrl+T", "tables", "Open the result tables (sort, copy, export)"),
     ("Ctrl+Shift+C", "copy", "Copy all result tables"),
     ("Ctrl+Shift+R", "code", "View the R code of the result"),
+    ("Ctrl+R", "report", "Open the teaching / reporting text of the result"),
     ("Ctrl+Shift+N", "navigation", "Hide / show the analysis list"),
     ("F1", "keys", "Show these keyboard shortcuts"),
 ]
@@ -172,6 +173,9 @@ class AnalysisBuilderPage(QWidget):
                                          "as tables into Word or Excel)", self._copy_tables)
         self.tables_btn = self.actions.add("tables", "Tables…", "Sort, copy and export the result tables (stored "
                                            "values, not the rounded display)", self._open_tables)
+        self.report_btn = self.actions.add("report", "Report…", "Teaching and reporting text (beginner / intermediate "
+                                           "/ advanced; Methods, Results, Interpretation, Limitations), offline and "
+                                           "deterministic", self._open_report)
         ml.addWidget(self.actions)
 
         right = QWidget()
@@ -233,6 +237,7 @@ class AnalysisBuilderPage(QWidget):
         handlers = {"search": self._focus_search, "run": self._run, "cancel": self._cancel,
                     "favourite": self._toggle_favourite, "save_draft": self._save_draft, "load_draft": self._load_draft,
                     "tables": self._open_tables, "copy": self._copy_tables, "code": self._view_code,
+                    "report": self._open_report,
                     "navigation": self._toggle_navigation, "keys": self._show_keys}
         for seq, key, _text in KEYS:
             sc = QShortcut(QKeySequence(seq), self, context=Qt.WidgetWithChildrenShortcut)
@@ -561,9 +566,10 @@ class AnalysisBuilderPage(QWidget):
         none = "no result yet: run an analysis or pick one from the results history"
         self.actions.set_state("code", cur is not None, none)
         if cur is None:
-            for k in ("copy", "tables"):
+            for k in ("copy", "tables", "report"):
                 self.actions.set_state(k, False, none)
             return
+        self.actions.set_state("report", True)
         no_tables = f"this result has no tables (status {cur.status.value.upper()})"
         self.actions.set_state("copy", bool(cur.tables), no_tables)
         self.actions.set_state("tables", bool(cur.tables), no_tables)
@@ -577,6 +583,17 @@ class AnalysisBuilderPage(QWidget):
         if self.current and self.tables_btn.isEnabled():
             self.tables_dialog = ResultTablesDialog(self.current[0], self)
             self.tables_dialog.show()
+
+    def _open_report(self) -> None:
+        if not (self.current and self.report_btn.isEnabled()):
+            return
+        from ..widgets.report_view import ReportDialog
+
+        res = self.current[0]
+        typed = self.state.project.typed_record(res)[0] if self.state.project is not None else None
+        self.report_dialog = ReportDialog(res, self, typed=typed, dataset=self.state.dataset,
+                                          settings=self.state.settings)
+        self.report_dialog.show()
 
     def _copy_tables(self) -> None:
         from PySide6.QtWidgets import QApplication
