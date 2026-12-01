@@ -77,6 +77,18 @@ def render(view: QTextBrowser, result: AnalysisResult, artifacts: dict[str, byte
     view.setHtml(build_html(view.document(), result, artifacts, width, plots_first))
 
 
+def sample_flow_text(result: AnalysisResult) -> str:
+    """B-04: the sequential exclusions behind n used, in their recorded order ("" when the flow does not describe this
+    result's sample, e.g. participant-level or pairwise analyses, so nothing contradicts n used)."""
+    flow = result.values.get("sample_flow") or {}
+    steps = flow.get("steps") or []
+    if not steps or flow.get("analysed_rows") != result.n_used:
+        return ""
+    parts = [f"{steps[0]['remaining']:,} rows imported"]
+    parts += [f"{s['step']}: −{s['excluded']:,}" for s in steps[1:] if s.get("excluded")]
+    return " → ".join(parts) + f" → {flow['analysed_rows']:,} analysed (complete cases; exclusions counted once, in this order)"
+
+
 def build_html(doc: QTextDocument, result: AnalysisResult, artifacts: dict[str, bytes], width: int = 760,
                plots_first: bool | None = None) -> str:
     """HTML for a result; images are registered as resources on `doc` (shared by screen and PDF)."""
@@ -99,6 +111,9 @@ def build_html(doc: QTextDocument, result: AnalysisResult, artifacts: dict[str, 
                      f"<tr><td><b>Interpretation.</b> {html.escape(result.values['interpretation'])}</td></tr></table>")
     if result.missing_data:
         parts.append(f"<p class='note'>Missing data: {html.escape(result.missing_data)}</p>")
+    flow_line = sample_flow_text(result)
+    if flow_line:
+        parts.append(f"<p class='note'>Sample: {html.escape(flow_line)}</p>")
     if result.values.get("analysis_range"):
         parts.append(f"<p class='note'>Analysis range: {html.escape(str(result.values['analysis_range']))}"
                      + (f"; observed time points: {html.escape(str(result.values['observed_time_points']))}"

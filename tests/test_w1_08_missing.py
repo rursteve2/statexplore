@@ -97,3 +97,18 @@ def test_code_dialog_highlights_and_saves_the_shown_view(qtbot, tmp_path):
     dlg.mode.setCurrentIndex(1)
     dlg._save_r(str(tmp_path / "b.R"))
     assert (tmp_path / "b.R").read_text(encoding="utf-8") == "# simple\nmean(x)\n"
+
+
+def test_result_view_states_the_sample_flow(r_session, tmp_path):
+    from statexplore.gui.result_view import sample_flow_text
+
+    df = _frame()
+    ds = _ds(tmp_path, df)
+    res, _ = run_analysis(r_session, ds, BY_KEY["lm"], {"dependent": ["y"], "predictors": ["x"]}, {})
+    text = sample_flow_text(res)
+    n_y = int(df.y.isna().sum())
+    n_x = int((df.y.notna() & df.x.isna()).sum())
+    assert text.startswith("60 rows imported") and f"missing y: −{n_y}" in text and f"missing x: −{n_x}" in text
+    assert text.split("→")[-1].strip().startswith(f"{res.n_used} analysed")
+    res.values["sample_flow"]["analysed_rows"] += 1          # a flow that does not describe n used is not shown
+    assert sample_flow_text(res) == ""

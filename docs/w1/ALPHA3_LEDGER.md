@@ -194,8 +194,7 @@ holdout, each analysis variable's missing values in analysis order; user-missing
 rows, participants beside rows when an ID variable is part of the analysis, per-variable (overlapping) counts, and the
 1-based row positions. Every ordinary result stores `values.sample_flow` (no new table — accepted inventories) with the
 SHA-256 of the row positions instead of the positions (exact membership verifiable without storing identifiers).
-Tests `tests/test_w1_08_missing.py` (3) vs pandas masks. Not yet: a display of the flow in the result view / Dataset
-Explorer, comparison of sample identities across results (B-03).
+Tests `tests/test_w1_08_missing.py` vs pandas masks. The result view shows the flow as a one-line "Sample:" note (only when it describes n used; participant-level and pairwise analyses are left out rather than contradicted). Not yet: comparison of sample identities across results (B-03).
 
 **B-06 (partial):** the Code dialog (every result's code view, the Research Design script) now has R syntax highlighting and "Save as .R…" for the view shown, beside Find (Ctrl+F), Copy and the reproducibility bundle. The five named views (educational, exact, visualization, sensitivity, research design) are not all present yet: exact + educational per result, research design in its workspace. Test in `tests/test_w1_08_missing.py`.
 
