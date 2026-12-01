@@ -201,9 +201,16 @@ class RSession:
         return result, resp.result
 
 
-def export_data(ds: Dataset, path: Path, aliases: set[str] | None = None) -> None:
-    """Source variables only, unfiltered: derived variables and filters are applied by
-    the R load script itself so the recorded code reproduces them. `aliases` limits the columns."""
+ROW_COLUMN = "sx_row"
+
+
+def csv_frame(ds: Dataset, aliases: set[str] | None = None) -> pd.DataFrame:
+    """The frame `export_data` writes. A file with ONE column cannot tell an empty field from an empty line: pandas
+    quotes it (\"\"), which R's read.csv refused for numbers and silently dropped for text, while a bare empty line is
+    dropped by every default reader (W0-D12). So a one-column frame with an empty field also carries the row number
+    (`sx_row`, 1..n): every line then has a comma, no reader can skip it, and R's load script drops the column right
+    after reading (codegen.data_load_parts). Files that had no empty field, and all files with 2+ columns, are
+    byte-identical to earlier versions (historical input hashes still verify)."""
     base = [n for n in ds.variables if not ds.is_derived(n)
             and (aliases is None or ds.var(n).alias in aliases)]
     frame = ds.analysis_frame(base, filtered=False)
@@ -212,17 +219,29 @@ def export_data(ds: Dataset, path: Path, aliases: set[str] | None = None) -> Non
         if n.storage is Storage.DATETIME and n.alias in frame.columns:
             col = frame[n.alias]
             frame[n.alias] = col.map(lambda x: "" if pd.isna(x) else pd.Timestamp(x).isoformat())
-    # Default float formatting is repr(), so values round-trip exactly.
     labels = ds.holdout_labels()
     if labels is not None:
         frame["sx_split"] = labels  # train/holdout assignment computed in Python (seeded)
-    if frame.shape[1] == 1:   # one column: a missing value must be an empty line, never a quoted "" (codegen.ONE_COLUMN_READ)
-        text = frame.to_csv(index=False, na_rep="", lineterminator="\n")
-        head, _, rows = text.partition("\n")
-        body = "\n".join("" if line == '""' else line for line in rows.split("\n"))
-        Path(path).write_bytes((head + "\n" + body).encode("utf-8"))
-        return
-    frame.to_csv(path, index=False, na_rep="", encoding="utf-8", lineterminator="\n")
+    if frame.shape[1] == 1:
+        col = frame.iloc[:, 0]
+        if bool((col.isna() | col.map(lambda x: isinstance(x, str) and x == "")).any()):
+            frame[ROW_COLUMN] = range(1, len(frame) + 1)
+    return frame
+
+
+def row_column_needed(ds: Dataset, aliases: set[str] | None = None) -> bool:
+    """Does the data file for these columns carry the `sx_row` column (see csv_frame)?"""
+    base = [n for n in ds.variables if not ds.is_derived(n) and (aliases is None or ds.var(n).alias in aliases)]
+    if len(base) + bool(ds.holdout) != 1:
+        return False
+    return ROW_COLUMN in csv_frame(ds, aliases).columns
+
+
+def export_data(ds: Dataset, path: Path, aliases: set[str] | None = None) -> None:
+    """Source variables only, unfiltered: derived variables and filters are applied by
+    the R load script itself so the recorded code reproduces them. `aliases` limits the columns."""
+    # Default float formatting is repr(), so values round-trip exactly.
+    csv_frame(ds, aliases).to_csv(path, index=False, na_rep="", encoding="utf-8", lineterminator="\n")
 
 
 R_ERROR_HINTS = [

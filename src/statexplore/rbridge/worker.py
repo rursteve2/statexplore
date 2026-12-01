@@ -89,6 +89,7 @@ class RWorker:
         env = os.environ.copy()
         env["STATEXPLORE_R_LIB"] = str(r_library())
         env["R_DEFAULT_PACKAGES"] = "utils,stats,graphics,grDevices,methods"
+        env["LANGUAGE"] = "en"   # R messages in English: error hints and typed failure classes match them (W1-AUD-13)
         env.update(self.extra_env)
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         self._responses = queue.Queue()

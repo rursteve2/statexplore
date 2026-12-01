@@ -1,0 +1,73 @@
+# Alpha.3 (Milestones A+B) — development ledger
+
+**Authority:** owner "Formal W0 Acceptance and W1 Authorization" (2026-11-30, copy:
+[W0_ACCEPTANCE_AND_W1_AUTHORIZATION.md](W0_ACCEPTANCE_AND_W1_AUTHORIZATION.md)): W0 and adapter 0.3.3 accepted within
+the verified scope; W1 fully authorized; W0-D12..D14 transferred as mandatory P2 corrections that block Alpha.3
+acceptance; no C+D (W2) before Alpha.3 external verification and owner acceptance.
+
+**Branch:** `dev/alpha3` = `main` at `336489d` (W0 qa.ata.5 records, adapter 0.3.3) + merge of the provisional
+`dev/w1-ab-provisional` (`14baf94`; clean merge, no conflicts). Evidence folder: `E:\sx_a3_work` (logs, pinned
+worktrees). Standing policies DP-01..DP-04 (docs/w0/ledger/STANDING_POLICIES.md) apply: model-agnostic; implementation
+and independent internal audit are separate roles; every correction is independently re-audited.
+
+**Status vocabulary:** IMPLEMENTED (code + red/green tests), AUDIT_PENDING, AUDITED (independent audit closed),
+QUALIFIED (W1.10). Nothing in this ledger is QUALIFIED.
+
+## 1. Integration
+
+| Step | Result | Evidence |
+|---|---|---|
+| Merge `dev/w1-ab-provisional` into the accepted W0 line | clean; 15 files, +1859 / −13 | `git log dev/alpha3` |
+| Provisional W1 tests after the merge, before any change | 78 passed, 6 skipped (declared design skips) | console run (t.bat w1) |
+
+## 2. Mandatory corrections W0-D12..D14
+
+| ID | Root cause | Correction | Red (faulty code) | Green |
+|---|---|---|---|---|
+| W0-D12 | A one-column CSV cannot tell an empty field from an empty line. pandas wrote a missing value as a quoted `""` line: R `read.csv` failed for numbers and silently dropped the row for text. The provisional W1 fix (bare empty lines + `blank.lines.skip = FALSE`) corrupted multi-line text containing a `"`-only line (W1-AUD-04) and made the user-facing bundle data file lose rows in pandas, R default `read.csv` and StatExplore's own importer (W1-AUD-05). | `session.csv_frame`: a one-column frame **with an empty field** also carries the row number `sx_row` (1..n). No line is ever empty, every standard reader keeps every row, and the R load script reads `sx_row` as integer and drops it immediately (`codegen.data_load_parts`; pruned bundle scripts via `exporters._row_column`, decided by `session.row_column_needed`). The blank-line rewrite and `ONE_COLUMN_READ` are removed. Files with 2+ columns and one-column files without an empty field are byte-identical to alpha.2, so historical input hashes still verify (narrows W1-AUD-08 to the previously broken files). | main `336489d`: 7 D12 tests failed (4 worker-input cases, standard readers, 2 bundle replays); byte-identity control passed | all pass |
+| W0-D13 | `framework.validate` converted float options with `float()`: NaN / ±inf (`mu = inf` gave t = −Inf, p = 0), `10**400` (OverflowError), booleans and text were accepted or crashed. | `framework._finite_number`: a numeric option must be a finite real number (bool, str, non-finite, overflow refused with the option's name; int options must be whole). `run_analysis` is the only path to a builder. | main: 11 of 12 cases reached R or crashed (conf = inf was already refused by its range) | all refused, no R call |
+| W0-D14 | effectsize 1.0.3 finds the noncentrality bounds of d / g with `optim()` on `qt(ncp = )`, which R approximates above ncp ≈ 37.6 (same class as W0-Q01). Errors of 1e-3 relative at t ≈ 67 and ~3e-8 at moderate t. | `builders._NCT_R` (the exact CDF / inversion accepted for d_z in W0-Q01, now shared) + `_d_g_lines`: one-sample, Student and Welch d / g computed in the builder with effectsize's own estimator, standardizer, noncentrality df, `sqrt(hn)` scaling and exact Hedges J; the Effect size table gains `ci_method = "noncentral t"`. effectsize is no longer loaded by these analyses. Paired d_z code text unchanged. | main: all 8 one-/two-sample cases failed at rel 1e-8 (t ≈ 13 … 67, positive and negative); d_z control passed | all pass; oracle = SciPy noncentral-t CDF (Boost) inverted by Brent, each bound cross-checked by an independent quadrature CDF to 1e-9 |
+
+Typed records: results computed before D14 (no `ci_method` column) are read as configuration 1 with the interval method
+`LEGACY_D_G_CI`, typed **unsupported** — never relabelled as exact (`typed_result._configuration`). New results are
+configuration 2 for C01–C03.
+
+Tests: `tests/test_alpha3_d12_d14.py` (30). Red log: `E:\sx_a3_work\logs\red_d12_d14_on_main_336489d.txt`
+(26 failed, 4 passed = the declared controls).
+
+## 3. Independent W1 audit 1 findings (docs/w1/W1_AUDIT1_REPORT.md)
+
+| Finding | Sev. | Disposition |
+|---|---|---|
+| W1-AUD-01 | P2 | = W0-D14, corrected above. |
+| W1-AUD-02 | P2 | C01 hypothesis is now labelled "population mean (tested against the test value mu)", estimate and CI = raw mean; `difference_from_null` carries mean − mu and its CI (one-sided bounds keep their unbounded side). |
+| W1-AUD-03 | P2 | `verify_stored` compares the record's FACTS (numbers, counts, labels from the result, identities, configuration, status); registry-sourced descriptions (wording, feature / interval status, method text) are metadata and may change. A different `config_id` is refused with its own message. |
+| W1-AUD-04 / -05 | P2 | = W0-D12, corrected above. |
+| W1-AUD-06 | P2 | `registry.refusal(kind, op)` is the one eligibility check, consulted by: ordinary runs (`run_analysis`, before R), plots (not attached, message), code (multi-result export, `write_portable(kind=)`, Code dialog save button disabled with the reason), AMD (`models.from_candidate` and `detail.full_analysis` via `amd_destination`). Unregistered kinds keep their behaviour. One test per surface. |
+| W1-AUD-07 | P3 | A corrupt `typed_results` cell no longer blocks opening: it is kept as `UnreadableRecord`, refused on use and written back unchanged. |
+| W1-AUD-08 | P3 | Narrowed by the D12 design: only one-column files WITH an empty field change bytes (those analyses failed or dropped rows before). Disclosed here. |
+| W1-AUD-09 | P3 | Documented: `origin` is a claim recorded by the program, not tamper-proof evidence (a project file can be edited); verification proves the record matches its result, not when it was made. |
+| W1-AUD-10 | P3 | `source.verified` is true only for a current identity schema with view and content IDs. |
+| W1-AUD-11 | P3 | The vacuous "no typed adapter" assertion now uses `anova_oneway`; d / g interval oracles added (D14 tests). |
+| W1-AUD-12 | P3 | = W0-D13 hardening (bool / str / overflow). |
+| W1-AUD-13 | P3 | Execution status uses the contract vocabulary (`invalid`, `failed`); the R worker runs with `LANGUAGE=en`. Typed schema → `sx-typed-result/0.4-provisional` (0.1–0.3 existed only in provisional test runs). |
+| W1-AUD-14 | P3 | Per-group Shapiro–Wilk of C02 / C03 typed as screening diagnostics. |
+| W1-AUD-15 | P3 | `typed_results.json` only in result / code exports (R, py, xlsx), not report-only (docx / pdf). |
+
+Tests: `tests/test_alpha3_audit1.py` (17) + updated provisional W1 tests. Red on the provisional W1 head `14baf94`:
+16 failed, 1 passed (d_z control) — `E:\sx_a3_work\logs\red_audit1_on_w1_14baf94.txt`.
+
+## 4. Group status (W1)
+
+| Group | Status |
+|---|---|
+| W1.01 registry / typed records | IMPLEMENTED (provisional slice + audit-1 corrections); corrective re-audit pending |
+| W1.02 existing methods | C01–C04 IMPLEMENTED; C05–C12, C15–C18, C40–C42 open |
+| W1.03 – W1.09 | NOT_STARTED |
+| W1.10 combined qualification | NOT_STARTED |
+
+## 5. Audit log
+
+| Date | Scope | Reviewer | Outcome |
+|---|---|---|---|
+| 2026-12-01 | D12–D14 + audit-1 corrections | implementation (self) | red/green as above; independent re-audit requested |

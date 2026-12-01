@@ -187,10 +187,9 @@ def test_typed_record_fails_closed(r_session, data):
     old.values.pop("analysis_provenance")                               # pre-provenance result (old project)
     with pytest.raises(TypedResultError, match="no verified data identity"):
         typed_record(old)
-    other = run(r_session, ds, "describe", variables="y") if "describe" in BY_KEY else None
-    if other is not None:
-        with pytest.raises(TypedResultError, match="no typed adapter"):
-            typed_record(other)
+    other = run(r_session, ds, "anova_oneway", dependent="y", factors="g")     # a real non-t key (W1-AUD-11)
+    with pytest.raises(TypedResultError, match="no typed adapter"):
+        typed_record(other)
 
 
 def test_failed_result_is_typed_without_numbers(r_session, data):
@@ -199,4 +198,4 @@ def test_failed_result_is_typed_without_numbers(r_session, data):
     failed = AnalysisResult.from_dict(res.to_dict())
     failed.status = Status.FAILED
     rec = typed_record(failed)
-    assert rec["status"] == "fit_failed" and rec["hypotheses"] == [] and rec["test_id"] is None
+    assert rec["status"] == "failed" and rec["hypotheses"] == [] and rec["test_id"] is None

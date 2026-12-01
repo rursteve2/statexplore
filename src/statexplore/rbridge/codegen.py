@@ -19,11 +19,11 @@ _ALIAS_RE = re.compile(r"^v\d{3,}$")
 
 
 
-# W1.02 (defect found by the C01 adverse cases): in a ONE-column data file a missing value is an empty line. R's default
-# blank.lines.skip = TRUE silently dropped those rows, and pandas' quoted "" made read.csv fail for numeric columns
-# ("scan() expected 'a real'"). One-column files are written with bare empty lines (session.export_data) and read with
-# blank.lines.skip = FALSE; files with two or more columns (and their scripts) are byte-identical to before.
-ONE_COLUMN_READ = " blank.lines.skip = FALSE,"
+# W0-D12: a one-column data file with an empty field also carries the row number column sx_row (session.csv_frame),
+# so that no line is empty; the load script reads it as integer and drops it at once. Every other file is unchanged.
+ROW_COLUMN = "sx_row"
+ROW_COLUMN_DROP = "sx_raw$sx_row <- NULL  # row-number column of a one-column data file (no empty lines)"
+
 
 def r_str(s: Any) -> str:
     """Safe R double-quoted string literal (ASCII-only output)."""
@@ -76,7 +76,7 @@ def r_vec(items: Iterable[Any], names: Iterable[str] | None = None) -> str:
 def r_vec_lines(items: Iterable[Any], names: Iterable[str], indent: str = "    ") -> list[str]:
     """A named vector written one element per line (no trailing comma), so a column can be removed by
     deleting its line (portable exports keep only the analysis columns)."""
-    vals = [f"{indent}{n if n == 'sx_split' else alias(n)} = {r_value(x)}" for n, x in zip(names, items)]
+    vals = [f"{indent}{n if n in ('sx_split', ROW_COLUMN) else alias(n)} = {r_value(x)}" for n, x in zip(names, items)]
     return [v + ("," if i < len(vals) - 1 else "") for i, v in enumerate(vals)]
 
 
@@ -350,6 +350,7 @@ def data_load_parts(ds: Dataset, csv_path: str) -> tuple[str, str]:
     treatment changed; the recorded script is always read + prepare."""
     variables = list(ds.variables.values())
     base = [v for v in variables if not ds.is_derived(v.name)]
+    rowcol = len(base) + bool(ds.holdout) == 1 and _row_column_needed(ds)
     read = [
         R_HELPERS,
         "# ---- StatExplore: data preparation ----",
@@ -357,12 +358,13 @@ def data_load_parts(ds: Dataset, csv_path: str) -> tuple[str, str]:
         "# Values declared as user-missing in the source were exported as NA.",
         f"sx_data_file <- {r_str(csv_path)}",
         "sx_raw <- utils::read.csv(",
-        "  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,"
-        + (ONE_COLUMN_READ if len(base) + bool(ds.holdout) == 1 else ""),
+        "  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,",
         "  colClasses = c(", *r_vec_lines([_COLCLASS[v.storage] for v in base]
-                                          + (["character"] if ds.holdout else []),
-                                          [v.alias for v in base] + (["sx_split"] if ds.holdout else [])),
+                                          + (["character"] if ds.holdout else []) + (["integer"] if rowcol else []),
+                                          [v.alias for v in base] + (["sx_split"] if ds.holdout else [])
+                                          + ([ROW_COLUMN] if rowcol else [])),
         "  )", ")",
+        *([ROW_COLUMN_DROP] if rowcol else []),
         "sx_result <- list(n_raw = nrow(sx_raw))",
     ]
     lines = [
@@ -411,6 +413,12 @@ def data_load_parts(ds: Dataset, csv_path: str) -> tuple[str, str]:
         ]
     lines.append("sx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))")
     return "\n".join(read) + "\n", "\n".join(lines) + "\n"
+
+
+def _row_column_needed(ds: Dataset) -> bool:
+    from ..analysis.session import row_column_needed
+
+    return row_column_needed(ds)
 
 
 def data_load_script(ds: Dataset, csv_path: str) -> str:

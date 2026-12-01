@@ -140,34 +140,36 @@ if (!file.exists(sx_data_file)) {{  # source("analysis.R") from another folder: 
 if (!file.exists(sx_data_file)) stop("Data file not found: put ", sx_data_file, " next to this script or set sx_data_file.")"""
 
 
-_READ_OPEN = 'sx_data_file, na.strings = "", fileEncoding = "UTF-8", check.names = FALSE,'
-
-
-def _one_column_read(script: str) -> str:
-    """A pruned script that reads ONE column needs blank.lines.skip = FALSE (see codegen.ONE_COLUMN_READ): the data
-    file written for it has one column, where a missing value is an empty line."""
-    from ..rbridge.codegen import ONE_COLUMN_READ
+def _row_column(script: str) -> str:
+    """A pruned script whose data file has ONE column with an empty field reads the row-number column too (W0-D12; see
+    session.csv_frame): add the `sx_row` class after the last kept column and drop the column right after reading."""
+    from ..rbridge.codegen import ROW_COLUMN, ROW_COLUMN_DROP
 
     lines = script.split("\n")
+    if any(x.strip() == ROW_COLUMN_DROP for x in lines):
+        return script
     try:
-        start = next(i for i, x in enumerate(lines) if x.strip() == _READ_OPEN or x.strip() == _READ_OPEN + ONE_COLUMN_READ)
-        cc = next(i for i in range(start, len(lines)) if lines[i].strip() == "colClasses = c(")
+        cc = next(i for i, x in enumerate(lines) if x.strip() == "colClasses = c(")
         end = next(i for i in range(cc, len(lines)) if lines[i].strip() == ")")
     except StopIteration:
         return script
-    if end - cc - 1 == 1 and not lines[start].endswith(ONE_COLUMN_READ):
-        lines[start] += ONE_COLUMN_READ
+    last = lines[end - 1]
+    indent = last[:len(last) - len(last.lstrip())]
+    lines[end - 1:end + 2] = [last + ",", f'{indent}{ROW_COLUMN} = "integer"', lines[end], lines[end + 1], ROW_COLUMN_DROP]
     return "\n".join(lines)
 
 
-def portable_text(script: str, data_name: str = "data.csv", data_check: str = "") -> tuple[str, set[str] | None]:
+def portable_text(script: str, data_name: str = "data.csv", data_check: str = "",
+                  row_column: bool = False) -> tuple[str, set[str] | None]:
     """A shareable copy of a recorded script: relative data reference (no temporary or personal paths), only
     the analysis columns, manageable line lengths. `data_check` is R code run right after the data file is located.
+    `row_column`: the data file written for the kept columns carries `sx_row` (session.row_column_needed).
     Returns (script, columns the data file must contain)."""
     used = used_aliases(script)
     if used is not None:
         script = prune_script(script, used)
-        script = _one_column_read(script)
+        if row_column:
+            script = _row_column(script)
     script = _DATA_FILE.sub(lambda _m: DATA_LOCATOR.format(name=data_name) + ("\n" + data_check if data_check else ""),
                             script)
     script = _PLOT_PATH.sub(lambda m: f'"plots/{m.group(1)}"', script)
@@ -319,7 +321,7 @@ def build_id() -> str:
         return __version__
 
 
-def write_portable(script: str, folder: Path, ds: Dataset, name: str = "analysis",
+def write_portable(script: str, folder: Path, ds: Dataset, name: str = "analysis", kind: str | None = None,
                    pseudonymize_ids: bool = True, provenance: dict | None = None, identity: dict | None = None,
                    engine: Any = None, expected: dict | None = None, include_data: bool = False,
                    packages: list[str] | None = None, extra: dict | None = None) -> list[Path]:
@@ -329,6 +331,9 @@ def write_portable(script: str, folder: Path, ds: Dataset, name: str = "analysis
     `portable_into`."""
     from .bundle import export_transaction
 
+    why = code_refusal(kind) if kind else ""
+    if why:   # W1-AUD-06: the registry governs this surface too (nothing is written)
+        raise ValueError(f"No reproducibility bundle: {why}.")
     with export_transaction(folder, name, include_data) as tx:
         rels = portable_into(tx, "", script, ds, name=name, pseudonymize_ids=pseudonymize_ids, provenance=provenance,
                              identity=identity, engine=engine, expected=expected, packages=packages, extra=extra)
@@ -370,7 +375,9 @@ def portable_into(tx: Any, sub: str, script: str, ds: Dataset, name: str = "anal
              "       \"Use the exported file, or set sx_skip_checksum <- TRUE before source() to run anyway (the run is then \",\n"
              "       \"UNVERIFIED and is not a reproduction).\", call. = FALSE)\n"
              "if (isTRUE(get0(\"sx_skip_checksum\"))) message(\"WARNING: the data checksum was skipped - this run is UNVERIFIED.\")")
-    text, used = portable_text(script, data_name, check)
+    from ..analysis.session import row_column_needed
+
+    text, used = portable_text(script, data_name, check, row_column=row_column_needed(ds, used))
     found = required_packages(text)
     if packages is not None:
         found = sorted(set(found) & set(packages))
@@ -467,15 +474,11 @@ def _typed_into(tx: Any, project: Project, results: list[AnalysisResult]) -> lis
 
 
 def code_refusal(kind: str) -> str:
-    """Why the capability registry does not offer recorded-code export for this analysis ("" = offered). Kinds outside
-    the registry (mixed models, descriptives, comparisons ...) keep their existing behaviour (W1.01 parity)."""
-    from ..core import registry as reg
+    """Why the capability registry does not offer recorded-code export for this analysis ("" = offered); see
+    registry.refusal. Used by every code surface: multi-result export, write_portable, the Code dialog."""
+    from ..core.registry import refusal
 
-    try:
-        ok = reg.allows(kind, "code")
-    except reg.RegistryError:
-        return ""
-    return "" if ok else f"code export is not an available operation for '{kind}' in the capability registry"
+    return refusal(kind, "code")
 
 
 def python_launcher(result: AnalysisResult, r_name: str) -> str:
@@ -729,7 +732,8 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
                 written.append(rel)
         if not runnable:
             tx.bundle_kind = "results-only"
-    written += _typed_into(tx, project, results)
+    if formats & {"R", "py", "xlsx"}:   # result / code exports only, not report-only (W1-AUD-15)
+        written += _typed_into(tx, project, results)
     for r in results:
         for key in r.plots:
             if key in project.artifacts:

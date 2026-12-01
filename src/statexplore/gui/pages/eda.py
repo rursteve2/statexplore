@@ -92,7 +92,7 @@ class CodeDialog(QDialog):
         find.clicked.connect(self.find_bar.open)
         self.dataset = dataset
         self.bundle = {"provenance": provenance, "identity": identity, "engine": engine, "expected": expected,
-                       "packages": packages, "extra": extra}
+                       "packages": packages, "extra": extra, "kind": result.kind if result is not None else None}
         if result is not None:                       # V133-EXP-01/03: a result carries its own identity and fit
             from ...export.exporters import fit_expectations
 
@@ -114,13 +114,19 @@ class CodeDialog(QDialog):
         btns.rejected.connect(self.reject)
         lay.addWidget(btns)
         self._save_btn = save if dataset is not None else None
+        from ...export.exporters import code_refusal
+
+        self._code_refusal = code_refusal(result.kind) if result is not None else ""
+        if self._save_btn is not None and self._code_refusal:   # W1-AUD-06: disabled, with the registry's reason
+            self._save_btn.setEnabled(False)
+            self._save_btn.setToolTip(self._code_refusal)
         self.mode.currentIndexChanged.connect(self._mode_changed)
 
     def _mode_changed(self, *_) -> None:
         key = self.mode.currentData()
         self.text.setPlainText(self.scripts.get(key) or "")
         if self._save_btn is not None:     # a bundle always holds the complete script
-            self._save_btn.setEnabled(key == "complete")
+            self._save_btn.setEnabled(key == "complete" and not self._code_refusal)
 
     def _copy(self) -> None:
         """Copy the whole script and say so (UI-41: reliable copy feedback)."""

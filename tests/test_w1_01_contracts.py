@@ -185,7 +185,7 @@ def test_nothing_advertised_as_verified_and_legacy_stays_legacy():
 
 def test_config_id_is_independent_of_registry_metadata_version():
     cap = reg.capability("t_welch")
-    assert cap.config_id == "C03:t_welch:cfg1" and reg.REGISTRY_VERSION not in cap.config_id
+    assert cap.config_id == "C03:t_welch:cfg2" and reg.REGISTRY_VERSION not in cap.config_id
 
 
 class FakeSession:

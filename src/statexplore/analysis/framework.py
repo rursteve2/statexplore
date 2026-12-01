@@ -6,6 +6,7 @@ A spec knows nothing about Qt. The Analysis Builder generates its form from
 from __future__ import annotations
 
 import math
+import numbers
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -190,12 +191,8 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
     clean: dict[str, Any] = {}
     for o in spec.options:
         val = opts.get(o.key, o.default)
-        if o.kind == "float":
-            val = float(val)
-            if not math.isfinite(val):   # W1.01 parity: NaN / infinity never reach R (inf mu gave t = -Inf, p = 0)
-                raise AnalysisInputError(f"{o.label} must be a finite number.")
-        elif o.kind == "int":
-            val = int(val)
+        if o.kind in ("float", "int"):
+            val = _finite_number(o, val)
         elif o.kind == "bool":
             val = bool(val)
         elif o.kind == "choice" and val not in [c[0] for c in o.choices or []]:
@@ -214,6 +211,25 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
     return clean
 
 
+def _finite_number(o: Option, val: Any) -> float | int:
+    """W0-D13: a numeric option must be a finite real number before anything reaches R. NaN / +-inf (mu = inf gave
+    t = -Inf, p = 0; conf = NaN reached t.test), values too large for a double (10**400), booleans and text (coerced
+    by float()) are refused with the option's name, never converted."""
+    if isinstance(val, bool) or not isinstance(val, numbers.Real):
+        raise AnalysisInputError(f"{o.label} must be a number (got {type(val).__name__}).")
+    try:
+        x = float(val)
+    except OverflowError:
+        raise AnalysisInputError(f"{o.label} must be a finite number.") from None
+    if not math.isfinite(x):
+        raise AnalysisInputError(f"{o.label} must be a finite number.")
+    if o.kind == "int":
+        if x != int(x):
+            raise AnalysisInputError(f"{o.label} must be a whole number.")
+        return int(x)
+    return x
+
+
 # ---- running & parsing --------------------------------------------------------
 
 def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict[str, list[str]],
@@ -230,6 +246,11 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         ds = apply_treatments(ds, as_treatments(treatments))
     except TreatmentError as e:
         raise AnalysisInputError(str(e)) from None
+    from ..core.registry import refusal
+
+    why = refusal(spec.key, "ordinary")       # W1-AUD-06: the registry governs direct invocation too
+    if why:
+        raise AnalysisInputError(why)
     clean = validate(spec, ds, vars_, opts or {})
     clean.update(internal or {})
     plot_paths = [session.new_plot_path() for _ in range(spec.n_plots)]
@@ -271,8 +292,11 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         result.messages.extend(f"Check: {c}" for c in checks)
         if result.status is Status.OK:
             result.status = Status.WARNING
+    plot_refused = refusal(spec.key, "plot") if plot_paths else ""
+    if plot_refused:                          # W1-AUD-06: a withdrawn plot operation attaches no plot
+        result.messages.append(f"Plots not attached: {plot_refused}.")
     for p in plot_paths:
-        if p.is_file():
+        if p.is_file() and not plot_refused:
             key = f"plots/{p.name}"
             artifacts[key] = p.read_bytes()
             result.plots.append(key)

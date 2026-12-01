@@ -41,6 +41,18 @@ CREATE TABLE typed_results (result_id TEXT PRIMARY KEY, schema TEXT NOT NULL, re
 # the persistence group (W1.09).
 
 
+
+class UnreadableRecord(str):
+    """A typed_results cell that is not valid JSON (W1-AUD-07). The table is auxiliary: the project still opens, the
+    record is refused on use (core.typed_result.verify_stored: not an object) and written back unchanged on save."""
+
+
+def _typed_cell(text: str) -> Any:
+    try:
+        return json.loads(text)
+    except (TypeError, ValueError):
+        return UnreadableRecord(text)
+
 class ProjectError(Exception):
     pass
 
@@ -142,7 +154,8 @@ class Project:
         ids = {r.id for r in self.results}
         con.executemany(   # only records of results in this project; stored verbatim (no re-derivation on save)
             "INSERT INTO typed_results VALUES (?, ?, ?)",
-            [(rid, str(rec.get("schema") if isinstance(rec, dict) else ""), json.dumps(rec))
+            [(rid, str(rec.get("schema") if isinstance(rec, dict) else ""),
+              str(rec) if isinstance(rec, UnreadableRecord) else json.dumps(rec))
              for rid, rec in self.typed.items() if rid in ids])
         for i, run in enumerate(self.searches):
             buf = io.BytesIO()
@@ -187,7 +200,7 @@ class Project:
             except ResultSchemaError as e:
                 raise ProjectError(f"Project contains a result this version cannot read: {e}") from None
             if con.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'typed_results'").fetchone():
-                project.typed = {rid: json.loads(rec) for rid, rec in
+                project.typed = {rid: _typed_cell(rec) for rid, rec in
                                  con.execute("SELECT result_id, record FROM typed_results")}
             project.artifacts = dict(con.execute("SELECT key, content FROM artifacts"))
             project.searches = _load_searches(con)

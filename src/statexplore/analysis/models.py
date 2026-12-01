@@ -115,12 +115,18 @@ def from_candidate(run: Any, row: dict[str, Any]) -> ModelSpec:
     else:
         terms = [focal] + [(v,) for v in list(row["covariates"]) + list(s.required)]
     sample = [s.outcome] + s.candidates + s.required if s.sample == "shared" else []
-    from ..core.registry import AMD_DESTINATIONS
+    from ..core.registry import AMD_DESTINATIONS, RegistryError, amd_destination
 
     if run.family not in AMD_DESTINATIONS:
         from .descriptor import TransferError
 
         raise TransferError("Longitudinal candidates are mixed / marginal models; they are not single-level models.")
+    try:
+        amd_destination(run.family)   # W1-AUD-06: the destination must still offer the AMD operation
+    except RegistryError as e:
+        from .descriptor import TransferError
+
+        raise TransferError(str(e)) from None
     from .descriptor import from_discovery
 
     d = from_discovery(run, row)

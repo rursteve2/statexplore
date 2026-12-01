@@ -16,15 +16,18 @@ from statexplore.core import registry as reg
 from statexplore.core.identity import digest
 from statexplore.core.schema import AnalysisResult, Status
 
-TYPED_SCHEMA = "sx-typed-result/0.3-provisional"   # 0.3: contrast, descriptives, diagnostics, failure class
-# Stored records this version can read. 0.1 / 0.2 existed only inside provisional test runs (never in a user project); a
-# record with any other schema (older, newer, unknown) is preserved verbatim by the project and refused here, never
-# re-derived over.
+TYPED_SCHEMA = "sx-typed-result/0.4-provisional"   # 0.4: contract status vocabulary, C01 difference_from_null,
+#                                                   per-group screening, versioned d / g interval reader
+# Stored records this version can read. 0.1 - 0.3 existed only inside provisional test runs (never in a released
+# project); a record with any other schema (older, newer, unknown) is preserved verbatim by the project and refused
+# here, never re-derived over.
 READABLE_SCHEMAS = (TYPED_SCHEMA,)
 ORIGINS = ("at_fit", "migrated", "derived")
 
 # execution status (Architecture section 3), distinct from the capability's feature status
-_EXECUTION = {Status.OK: "ok", Status.WARNING: "warning", Status.INVALID: "invalid_input", Status.FAILED: "fit_failed",
+# Vocabulary of Architecture contract section 3: ok / warning / invalid / nonestimable / failed / blocked / cancelled /
+# partial (W1-AUD-13).
+_EXECUTION = {Status.OK: "ok", Status.WARNING: "warning", Status.INVALID: "invalid", Status.FAILED: "failed",
               Status.CANCELLED: "cancelled"}
 
 _TEST_TABLE = {"t_one_sample": "One-sample t-test", "t_independent": "Independent-samples t-test (Student)",
@@ -93,6 +96,27 @@ def _verified_provenance(result: AnalysisResult) -> dict[str, Any]:
     return prov
 
 
+def _current_identity(prov: dict[str, Any]) -> bool:
+    from statexplore.core.identity import IDENTITY_SCHEMA
+
+    return bool(prov.get("view_id") and prov.get("content_id")) and prov.get("identity_schema") == IDENTITY_SCHEMA
+
+
+def _configuration(result: AnalysisResult, cap: reg.Capability) -> reg.Capability:
+    """Versioned reader: the configuration a result was actually COMPUTED under. C01-C03 results from before W0-D14 have
+    no ci_method column in their effect table: their d / g intervals came from effectsize's approximate inversion, so
+    they are read as configuration 1 with that interval method typed unsupported (never relabelled as exact)."""
+    from dataclasses import replace
+
+    if cap.capability_id not in ("C01", "C02", "C03") or result.status not in (Status.OK, Status.WARNING):
+        return cap
+    effect = [t for t in result.tables if t.name == "Effect size"]
+    if effect and "ci_method" in effect[0].columns:
+        return cap
+    legacy = tuple(replace(e, ci_method=reg.LEGACY_D_G_CI, ci_status=reg.FeatureStatus.UNSUPPORTED) for e in cap.effects)
+    return replace(cap, config_version=1, effects=legacy)
+
+
 def test_identity(result: AnalysisResult, cap: reg.Capability | str) -> str:
     """Identity of the TEST (not a model fit): capability configuration, data view and the exact request.
     Same rows and settings -> same ID; a different view with the same n, other options or roles -> another ID.
@@ -107,7 +131,8 @@ def test_identity(result: AnalysisResult, cap: reg.Capability | str) -> str:
 
 
 # W1.02: why a t-test produced no estimate. Matched only against the builder's OWN guard texts and R's exact t.test
-# message; anything else stays fit_failed. No p value or effect is ever produced for these.
+# message (the worker runs R with LANGUAGE=en, rbridge.worker); anything else stays failed. No p value or effect is
+# ever produced for these.
 _INVALID = ("Fewer than 3 complete cases", "groups in the analysed data")
 _NONESTIMABLE = ("data are essentially constant",)
 
@@ -120,7 +145,7 @@ def _failure_class(result: AnalysisResult) -> tuple[str, str]:
     if any(k in text for k in _NONESTIMABLE):
         return "nonestimable", "zero variance: the t statistic and the standardized effects are not estimable"
     if any(k in text for k in _INVALID):
-        return "invalid_input", text.removeprefix("R error: ").split(" | ")[0]
+        return "invalid", text.removeprefix("R error: ").split(" | ")[0]
     return status, f"execution status {status}"
 
 
@@ -183,6 +208,20 @@ def _diagnostics(result: AnalysisResult) -> list[dict[str, Any]]:
     return out
 
 
+def _group_screening(result: AnalysisResult) -> list[dict[str, Any]]:
+    """C02 / C03: the per-group Shapiro-Wilk W and p reported in 'Group descriptives' (W1-AUD-14)."""
+    if result.kind not in ("t_independent", "t_welch"):
+        return []
+    out = []
+    for g in _table(result, "Group descriptives"):
+        if "shapiro_W" not in g:
+            continue
+        out.append({"check": f"Shapiro-Wilk normality, group {g.get('group')}", "algorithm": _DIAG["Assumption check"],
+                    "statistic": {"name": "W", "value": _num(g.get("shapiro_W"), "shapiro_W")}, "df": None,
+                    "p": _num(g.get("shapiro_p"), "shapiro_p"), "interpretation": _DIAG_NOTE})
+    return out
+
+
 def typeable(kind: str) -> bool:
     return kind in _TEST_TABLE
 
@@ -200,6 +239,7 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
         cap = reg.configured(result.kind, opts)
     except reg.RegistryError as e:
         raise TypedResultError(str(e)) from None
+    cap = _configuration(result, cap)
     alt, conf = opts.get("alternative", "two.sided"), opts.get("conf", 0.95)
     prov = result.values.get("analysis_provenance") or {}
     rec: dict[str, Any] = {
@@ -208,7 +248,7 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
         "feature_status": cap.feature_status.value, "status": _EXECUTION[result.status],
         "limitations": list(cap.limitations), "result_id": result.id, "created_at": result.created_at,
         "source": {"content_id": prov.get("content_id"), "view_id": prov.get("view_id"),
-                   "input_sha256": prov.get("input_sha256"), "verified": bool(prov.get("view_id"))},
+                   "input_sha256": prov.get("input_sha256"), "verified": _current_identity(prov)},
         "engine": {"engine": result.engine.engine, "version": result.engine.version, "native_call": cap.engine,
                    "packages": dict(result.engine.packages)},
         "warnings": list(result.messages),
@@ -239,6 +279,12 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
         "distribution": {"name": "t", "df": _num(r.get("df"), "df"), "rule": cap.inference},
         "p_raw": p, "log10_p": _log10_p(p), "p_adjusted": None, "family": None,
         "ci": _interval(r, alt, conf)}]
+    if result.kind == "t_one_sample":   # the raw mean and the mean - mu interval, kept separate (W1-AUD-02)
+        ci = rec["hypotheses"][0]["ci"]
+        rec["hypotheses"][0]["difference_from_null"] = {
+            "quantity": "mean - test value mu", "estimate": None if est is None else est - null,
+            "ci": {**ci, "low": None if ci["low"] is None else ci["low"] - null,
+                   "high": None if ci["high"] is None else ci["high"] - null}}
     effects = []
     defs = {e.measure: e for e in cap.effects}
     for e in _table(result, "Effect size"):
@@ -248,12 +294,13 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
         effects.append({"measure": d.measure, "estimand": d.estimand, "denominator": d.denominator,
                         "orientation": d.orientation, "null": 0.0, "estimate": _num(e.get("estimate"), "effect"),
                         "ci": {"low": _num(e.get("ci_low"), "effect ci_low"), "high": _num(e.get("ci_high"), "effect ci_high"),
-                               "level": conf, "sides": "two.sided", "method": d.ci_method, "status": d.ci_status.value}})
+                               "level": conf, "sides": "two.sided", "method": d.ci_method, "status": d.ci_status.value,
+                               "method_label": e.get("ci_method")}})
     if sorted(x["measure"] for x in effects) != sorted(defs):
         raise TypedResultError(f"{result.kind}: effect table does not match the declared effects")
     rec["effects"] = effects
     rec["contrast"], rec["descriptives"] = _contrast(result, r, est)
-    rec["diagnostics"] = _diagnostics(result)
+    rec["diagnostics"] = _diagnostics(result) + _group_screening(result)
     return rec
 
 
@@ -268,7 +315,9 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
 
     Refused: an unreadable / newer schema; a record of another result; a record whose configuration or test ID does not
     match the result's own recorded request and data identity (stale, copied or edited records). The numbers are checked
-    against a fresh derivation from the stored result under the record's own adapter version (identical schema only)."""
+    against a fresh derivation from the stored result under the record's own adapter version (identical schema only).
+    `origin` is a claim recorded by the program, not tamper-proof evidence (W1-AUD-09): verification proves that the
+    record matches its result, not when it was created."""
     if not isinstance(record, dict):
         raise TypedResultError("stored typed record is not an object")
     schema = record.get("schema")
@@ -281,12 +330,44 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     if record.get("test_id") is not None and record["test_id"] != test_identity(result, str(record.get("config_id"))):
         raise TypedResultError("stored typed record does not match its result's request and data identity (stale)")
     fresh = typed_record(result, origin=record["origin"])
-    volatile = ("registry_version", "feature_status", "limitations")      # registry metadata may have moved on
-    a = {k: v for k, v in record.items() if k not in volatile}
-    b = {k: v for k, v in fresh.items() if k not in volatile}
-    if _canonical_json(a) != _canonical_json(b):
+    if record.get("config_id") != fresh.get("config_id"):
+        raise TypedResultError("stored typed record was made under another statistical configuration "
+                               f"({record.get('config_id')!r}, the result reads as {fresh.get('config_id')!r})")
+    if _canonical_json(_facts(record)) != _canonical_json(_facts(fresh)):
         raise TypedResultError("stored typed record differs from its result (edited or stale record)")
     return record
+
+
+# Registry-sourced DESCRIPTIONS copied into a record (wording, feature / interval status, method text). They are
+# metadata of the registry version, not facts of the result: a wording edit or a status promotion must never make a
+# genuine stored record "edited or stale" (W1-AUD-03). Everything else -- numbers, counts, labels from the result,
+# identities, configuration, status -- is compared exactly.
+_METADATA = {"": ("registry_version", "feature_status", "limitations"), "engine": ("native_call",),
+             "sample": ("policy",), "estimand": ("quantity", "orientation", "interval"),
+             "hypotheses": ("label",), "hypotheses.distribution": ("rule",), "hypotheses.difference_from_null": ("quantity",),
+             "effects": ("estimand", "denominator", "orientation"), "effects.ci": ("method", "status"),
+             "diagnostics": ("algorithm", "interpretation")}
+
+
+def _facts(rec: Any) -> Any:
+    import copy
+
+    out = copy.deepcopy(rec)
+
+    def strip(obj: Any, path: str) -> None:
+        if isinstance(obj, list):
+            for x in obj:
+                strip(x, path)
+            return
+        if not isinstance(obj, dict):
+            return
+        for k in _METADATA.get(path, ()):
+            obj.pop(k, None)
+        for k, v in obj.items():
+            strip(v, f"{path}.{k}" if path else k)
+
+    strip(out, "")
+    return out
 
 
 def resolve(result: AnalysisResult, stored: Any = None) -> tuple[dict[str, Any] | None, str]:

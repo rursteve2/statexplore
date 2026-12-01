@@ -28,6 +28,14 @@ build manifest and a tool that checks a source archive against the portable buil
 
 Earlier highlights are listed below and in the release notes.
 
+**In development: 1.4.0-alpha.3 (Milestones A+B)** — the owner formally accepted W0 and adapter 0.3.3 on
+2026-11-30 and authorized W1 ([acceptance and authorization](docs/w1/W0_ACCEPTANCE_AND_W1_AUTHORIZATION.md)). Work
+happens on the branch `dev/alpha3` and is not yet in any download. Done so far: the accepted adapter is integrated with
+the provisional W1 work, and the three mandatory alpha.2 defects are corrected with permanent regression tests
+(W0-D12 one-column data with missing values, W0-D13 non-finite or non-numeric test options, W0-D14 Cohen's d / Hedges'
+g intervals at very large effects), together with the P2 / P3 findings of the first independent W1 audit. Progress:
+[alpha.3 ledger](docs/w1/ALPHA3_LEDGER.md).
+
 **W0 closure kit (not a new version): 1.4.0-alpha.2 QA-ATA5** —
 [pre-release page](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.5) ·
 [release notes](docs/RELEASE_NOTES_v1.4.0-alpha.2-qa.ata.5.md) · [W0 closure report](docs/w0/W0_REPORT.md) ·
@@ -41,10 +49,9 @@ This is the consolidated W0 delivery (owner directive SX-REV4-W0W1-02). Only the
 - four rounds of independent audits found 12 further edge cases, all fixed; the final audit found nothing open;
 - the launcher now ends with a plain "PILOT OUTCOME" line.
 
-W0 is ready for the external review; it is not yet accepted. W1 work found three older problems in the alpha.2
-program itself (one-column data with missing values, non-finite test options, very large effect-size intervals). The
-owner decides whether they are fixed in a new QA build or in Alpha.3. Alpha.3 (Milestones A+B) stays on an isolated,
-provisional branch and is not part of any download (its pinned full regression: 0 failures).
+W0 was accepted by the owner within its verified scope on 2026-11-30. The three older alpha.2 problems that W1 work
+found (one-column data with missing values, non-finite test options, very large effect-size intervals) were
+transferred to Alpha.3 as mandatory corrections (W0-D12..D14).
 
 Superseded W0 kit: [QA-ATA4](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.2-qa.ata.4)
 ([report](docs/w0/W0_REPORT_qa.ata.4.md)).

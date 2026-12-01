@@ -20,7 +20,7 @@ from enum import Enum
 from types import MappingProxyType
 from typing import Any, Mapping
 
-REGISTRY_VERSION = "W1.01-provisional-2"
+REGISTRY_VERSION = "alpha3-dev-3"
 
 # Single-level AMD (discovery) family -> the production analysis a candidate is opened / transferred into. This is the
 # ONLY copy of the mapping: discovery.detail (full analysis) and analysis.models (comparison-set transfer) read it here,
@@ -97,20 +97,28 @@ def _ops(**on: bool) -> Mapping[str, bool]:
 _COMPLETE = "complete cases of the assigned variables (>= 3 required); excluded rows counted in n_excluded"
 _T_ALTS = ("two.sided", "less", "greater")
 _UNVERIFIED = FeatureStatus.IMPLEMENTED_UNVERIFIED
+# W0-D14: d / g intervals are the exact noncentral-t inversion (analysis.builders._NCT_R), keeping effectsize 1.0.3's
+# estimator, standardizer, noncentrality df and Hedges J. Results computed before the correction carry no ci_method
+# column; core.typed_result reads them under configuration 1 with LEGACY_D_G_CI (unsupported: inaccurate at large t).
+NCT_EXACT = "exact noncentral-t inversion (numerically integrated CDF), d limits = ncp limits x sqrt(1/n terms); g = d x J"
+LEGACY_D_G_CI = ("effectsize 1.0.3 optim() inversion of qt(ncp = ) (results before W0-D14): inaccurate when a bound's "
+                 "noncentrality exceeds about 37.6")
 _D_ONE = EffectDef("Cohen's d", "(mean - test value) / SD", "sample SD", "mean minus test value",
-                   "effectsize::cohens_d (two-sided, noncentral t)", _UNVERIFIED)
-_G_ONE = EffectDef("Hedges' g", "small-sample corrected d", "sample SD", "mean minus test value",
-                   "effectsize::hedges_g (two-sided)", _UNVERIFIED)
+                   NCT_EXACT + " (df = n - 1)", _UNVERIFIED)
+_G_ONE = EffectDef("Hedges' g", "d x J(n - 1), J = exact gamma-ratio correction", "sample SD", "mean minus test value",
+                   NCT_EXACT + " (df = n - 1)", _UNVERIFIED)
 
 _T = {
     "t_one_sample": Capability(
         "C01", "t_one_sample", _UNVERIFIED, "t-tests", design="one sample",
         roles={"dependent": "continuous"}, estimator="sample mean", engine="R stats::t.test",
         inference="Student t, df = n - 1", interval="t interval for the mean (level conf; one-sided alternatives give one-sided bounds)",
-        null_value=None, alternatives=_T_ALTS, estimand="population mean minus test value mu",
-        orientation="mean - mu", effects=(_D_ONE, _G_ONE), sample_policy=_COMPLETE, packages=("effectsize",),
+        null_value=None, alternatives=_T_ALTS, estimand="population mean (tested against the test value mu)",
+        orientation="mean (null = mu)", effects=(_D_ONE, _G_ONE), sample_policy=_COMPLETE, packages=(),
         operations=_ops(ordinary=True, code=True), contract_id="CON-C01", reference_candidates=("PF011",),
-        limitations=("null value is the user's test value mu (option), not 0",)),
+        limitations=("null value is the user's test value mu (option), not 0; the hypothesis estimate and CI are the raw "
+                     "mean, and difference_from_null carries mean - mu with its CI (W1-AUD-02)",),
+        config_version=2),
     "t_independent": Capability(
         "C02", "t_independent", _UNVERIFIED, "t-tests", design="two independent groups",
         roles={"dependent": "continuous", "group": "categorical (exactly 2 levels)"}, estimator="difference of group means",
@@ -118,11 +126,11 @@ _T = {
         interval="t interval for the mean difference", null_value=0.0, alternatives=_T_ALTS,
         estimand="mean(level 1) - mean(level 2), factor level order", orientation="first level minus second level",
         effects=(EffectDef("Cohen's d", "mean difference / pooled SD", "pooled SD", "first minus second level",
-                           "effectsize::cohens_d(pooled_sd = TRUE), noncentral t", _UNVERIFIED),
-                 EffectDef("Hedges' g", "small-sample corrected d", "pooled SD", "first minus second level",
-                           "effectsize::hedges_g(pooled_sd = TRUE)", _UNVERIFIED)),
-        sample_policy=_COMPLETE, packages=("effectsize", "car"), operations=_ops(ordinary=True, code=True),
-        contract_id="CON-C02", reference_candidates=("PF011_pooled", "PF018:student")),
+                           NCT_EXACT + " (Student t, df = n1 + n2 - 2)", _UNVERIFIED),
+                 EffectDef("Hedges' g", "d x J(n1 + n2 - 2), J = exact gamma-ratio correction", "pooled SD",
+                           "first minus second level", NCT_EXACT + " (Student t, df = n1 + n2 - 2)", _UNVERIFIED)),
+        sample_policy=_COMPLETE, packages=("car",), operations=_ops(ordinary=True, code=True),
+        contract_id="CON-C02", reference_candidates=("PF011_pooled", "PF018:student"), config_version=2),
     "t_welch": Capability(
         "C03", "t_welch", _UNVERIFIED, "t-tests", design="two independent groups",
         roles={"dependent": "continuous", "group": "categorical (exactly 2 levels)"}, estimator="difference of group means",
@@ -130,10 +138,12 @@ _T = {
         interval="Welch t interval for the mean difference", null_value=0.0, alternatives=_T_ALTS,
         estimand="mean(level 1) - mean(level 2), factor level order", orientation="first level minus second level",
         effects=(EffectDef("Cohen's d", "mean difference / unpooled (average) SD", "sqrt((s1^2 + s2^2) / 2)",
-                           "first minus second level", "effectsize::cohens_d(pooled_sd = FALSE)", FeatureStatus.PROPOSED),
-                 EffectDef("Hedges' g", "small-sample corrected unpooled d", "sqrt((s1^2 + s2^2) / 2)",
-                           "first minus second level", "effectsize::hedges_g(pooled_sd = FALSE)", FeatureStatus.PROPOSED)),
-        sample_policy=_COMPLETE, packages=("effectsize", "car"), operations=_ops(ordinary=True, code=True),
+                           "first minus second level", NCT_EXACT + " (Welch t and Welch df; effectsize convention)",
+                           FeatureStatus.PROPOSED),
+                 EffectDef("Hedges' g", "unpooled d x J(Welch df)", "sqrt((s1^2 + s2^2) / 2)",
+                           "first minus second level", NCT_EXACT + " (Welch t and Welch df; effectsize convention)",
+                           FeatureStatus.PROPOSED)),
+        sample_policy=_COMPLETE, packages=("car",), operations=_ops(ordinary=True, code=True), config_version=2,
         contract_id="CON-C03", reference_candidates=("PF001B", "PF018:welch"),
         limitations=("Milestone A C03: the unpooled d / g interval must not reuse the pooled noncentral-t interval; its "
                      "method is not yet established, so the interval is typed PROPOSED (not verified)",)),
@@ -208,6 +218,19 @@ def require(production_key: str, operation: str) -> Capability:
     if not allows(production_key, operation):
         raise RegistryError(f"{production_key}: operation {operation!r} is not available in the capability registry")
     return capability(production_key)
+
+
+def refusal(production_key: str, operation: str) -> str:
+    """The ONE eligibility check every surface consults (W1-AUD-06): "" when `operation` is available, otherwise the
+    reason it is not. Kinds outside the registry (mixed models, survey, comparisons, descriptives ...) are not governed
+    by it yet and keep their existing behaviour ("")."""
+    try:
+        ok = allows(production_key, operation)
+    except RegistryError as e:
+        if operation not in OPERATIONS:
+            raise
+        return "" if "unknown analysis" in str(e) else str(e)
+    return "" if ok else f"'{operation}' is not an available operation for '{production_key}' in the capability registry"
 
 
 def amd_destination(family: str) -> str:

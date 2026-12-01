@@ -43,14 +43,50 @@ def _require_levels(var: str, n: int | None = None, at_least: int = 2) -> str:
 
 # ============================================================================ t-tests
 
+# Exact noncentral-t CDF and confidence interval for a noncentrality parameter (W0-Q01 for d_z; W0-D14 for d / g).
+_NCT_R = [
+    "sx_pnct <- function(t, df, ncp) {   # t >= 0",
+    "  f <- function(v) stats::pnorm(t * sqrt(v / df) - ncp) * stats::dchisq(v, df)",
+    "  q <- c(stats::qchisq(c(1e-15, 1e-3, 0.5, 0.999), df), stats::qchisq(1e-15, df, lower.tail = FALSE))",
+    "  # break points across the whole pnorm transition (t * sqrt(v / df) - ncp = -40 ... 40) and the chi-square body, so a",
+    "  # narrow transition is always sampled and no sub-interval is degenerate (W0 DEC-10 / DEC-11)",
+    "  tr <- if (t > 0) df * (pmax(ncp + c(-40, -8, -2, 0, 2, 8, 40), 0) / t)^2 else numeric(0)",
+    "  pts <- sort(unique(c(q, tr[tr > q[1] & tr < q[5]])))",
+    "  sum(vapply(seq_len(length(pts) - 1), function(i) stats::integrate(f, pts[i], pts[i + 1], rel.tol = 1e-10,",
+    "    abs.tol = 1e-17, subdivisions = 2000L)$value, numeric(1))) }",
+    "sx_nct_ci <- function(t, df, conf) {",
+    "  if (t < 0) return(-rev(sx_nct_ci(-t, df, conf)))   # symmetry: P(T <= t; ncp) = P(T >= -t; -ncp)",
+    "  w <- 8 * sqrt(1 + t^2 / (2 * df)) + 1",
+    "  g <- function(p) stats::uniroot(function(nc) sx_pnct(t, df, nc) - p, c(t - w, t + w), extendInt = \"yes\",",
+    "    tol = 1e-12)$root",
+    "  c(g(1 - (1 - conf) / 2), g((1 - conf) / 2)) }",
+]
+
+
+def _d_g_lines(conf: str) -> list[str]:
+    """Cohen's d and Hedges' g with two-sided noncentral-t CIs, from `sx_dd` (difference minus test value), `sx_s`
+    (standardizer), `sx_se`, `sx_df1` and `sx_hn` set by the caller. Same estimator, standardizer, df and Hedges J as
+    effectsize 1.0.3 (whose values these replace), but the noncentrality interval is the exact inversion sx_nct_ci:
+    effectsize inverts R's qt(ncp = ) with optim(), which approximates above ncp ~ 37.6 (W0-D14)."""
+    return [
+        "sx_t1 <- sx_dd / sx_se",
+        f"sx_dci <- if (is.finite(sx_t1) && is.finite(sx_df1)) sx_nct_ci(sx_t1, sx_df1, {conf}) * sqrt(sx_hn) else c(NA_real_, NA_real_)",
+        "sx_J <- exp(lgamma(sx_df1 / 2) - log(sqrt(sx_df1 / 2)) - lgamma((sx_df1 - 1) / 2))   # Hedges' exact correction",
+        "sx_es <- list(Cohens_d = sx_dd / sx_s, CI_low = sx_dci[1], CI_high = sx_dci[2])",
+        "sx_g <- list(Hedges_g = sx_J * sx_dd / sx_s, CI_low = sx_J * sx_dci[1], CI_high = sx_J * sx_dci[2])",
+    ]
+
+
 def _one_sample(ctx: Ctx) -> str:
     x = ctx.one("dependent")
     L = _prologue(ctx, "dependent") + [
         f"sx_x <- sx_d${x}",
         f"sx_tt <- stats::t.test(sx_x, mu = {ctx.num('mu')}, alternative = {ctx.str_('alternative')}, "
         f"conf.level = {ctx.num('conf')})",
-        f"sx_es <- effectsize::cohens_d(sx_x, mu = {ctx.num('mu')}, ci = {ctx.num('conf')})",
-        f"sx_g <- effectsize::hedges_g(sx_x, mu = {ctx.num('mu')}, ci = {ctx.num('conf')})",
+        *_NCT_R,
+        f"sx_dd <- mean(sx_x) - {ctx.num('mu')}; sx_s <- stats::sd(sx_x); sx_hn <- 1 / length(sx_x)",
+        "sx_se <- sx_s * sqrt(sx_hn); sx_df1 <- length(sx_x) - 1",
+        *_d_g_lines(ctx.num('conf')),
         "sx_sw <- sx_shapiro(sx_x)",
         "sx_result <- list(tables = list(",
         "  sx_table(\"One-sample t-test\", data.frame(n = length(sx_x), mean = mean(sx_x), sd = stats::sd(sx_x),",
@@ -59,7 +95,9 @@ def _one_sample(ctx: Ctx) -> str:
         "    notes = paste0(\"CI is for the mean (\", sx_tt$alternative, \").\")),",
         "  sx_table(\"Effect size\", data.frame(measure = c(\"Cohen's d\", \"Hedges' g\"),",
         "    estimate = c(sx_es$Cohens_d, sx_g$Hedges_g), ci_low = c(sx_es$CI_low, sx_g$CI_low),",
-        "    ci_high = c(sx_es$CI_high, sx_g$CI_high)), notes = \"d = (mean - test value) / SD; two-sided CI.\"),",
+        "    ci_high = c(sx_es$CI_high, sx_g$CI_high), ci_method = \"noncentral t\"), notes = paste0(\"d = (mean - test value) / SD; \",",
+        "    \"g = d x Hedges' exact correction J(n - 1). Two-sided CIs by exact inversion of the noncentral t distribution \",",
+        "    \"(numerically integrated CDF); the g limits are the d limits x J.\")),",
         "  sx_table(\"Assumption check\", data.frame(check = \"Shapiro-Wilk normality\", W = sx_sw[[\"W\"]],",
         "    p = sx_sw[[\"p\"]]), notes = \"Reported for 3 <= n <= 5000. With large n, small deviations are 'significant'.\")),",
         f"  {COMMON_TAIL})",
@@ -74,8 +112,17 @@ def _independent(ctx: Ctx, welch: bool) -> str:
         _require_levels(g, 2),
         f"sx_tt <- stats::t.test({y} ~ {g}, data = sx_d, var.equal = {eq}, alternative = {ctx.str_('alternative')}, "
         f"conf.level = {ctx.num('conf')})",
-        f"sx_es <- effectsize::cohens_d({y} ~ {g}, data = sx_d, pooled_sd = {eq}, ci = {ctx.num('conf')})",
-        f"sx_g <- effectsize::hedges_g({y} ~ {g}, data = sx_d, pooled_sd = {eq}, ci = {ctx.num('conf')})",
+        *_NCT_R,
+        f"sx_a <- sx_d${y}[sx_d${g} == levels(sx_d${g})[1]]; sx_b <- sx_d${y}[sx_d${g} == levels(sx_d${g})[2]]",
+        "sx_n1 <- length(sx_a); sx_n2 <- length(sx_b); sx_v1 <- stats::var(sx_a); sx_v2 <- stats::var(sx_b)",
+        "sx_dd <- mean(sx_a) - mean(sx_b)",
+        *(["# unpooled: RMS of the two SDs; Welch SE and df (effectsize pooled_sd = FALSE convention)",
+           "sx_s <- sqrt((sx_v1 + sx_v2) / 2); sx_hn <- 2 * (sx_n2 * sx_v1 + sx_n1 * sx_v2) / (sx_n1 * sx_n2 * (sx_v1 + sx_v2))",
+           "sx_se <- sqrt(sx_v1 / sx_n1 + sx_v2 / sx_n2)",
+           "sx_df1 <- sx_se^4 / ((sx_v1 / sx_n1)^2 / (sx_n1 - 1) + (sx_v2 / sx_n2)^2 / (sx_n2 - 1))"] if welch else
+          ["sx_s <- sqrt(((sx_n1 - 1) * sx_v1 + (sx_n2 - 1) * sx_v2) / (sx_n1 + sx_n2 - 2))   # pooled SD",
+           "sx_hn <- 1 / sx_n1 + 1 / sx_n2; sx_se <- sx_s * sqrt(sx_hn); sx_df1 <- sx_n1 + sx_n2 - 2"]),
+        *_d_g_lines(ctx.num('conf')),
         f"sx_lev <- car::leveneTest({y} ~ {g}, data = sx_d, center = stats::median)",
         f"sx_lv <- levels(sx_d${g})",
         f"sx_desc <- do.call(rbind, lapply(sx_lv, function(l) {{ x <- sx_d${y}[sx_d${g} == l]; sw <- sx_shapiro(x)",
@@ -89,8 +136,11 @@ def _independent(ctx: Ctx, welch: bool) -> str:
         "  sx_table(\"Group descriptives\", sx_desc),",
         "  sx_table(\"Effect size\", data.frame(measure = c(\"Cohen's d\", \"Hedges' g\"),",
         "    estimate = c(sx_es$Cohens_d, sx_g$Hedges_g), ci_low = c(sx_es$CI_low, sx_g$CI_low),",
-        "    ci_high = c(sx_es$CI_high, sx_g$CI_high)), notes = "
-        + ("\"Standardized by the unpooled (average) SD.\"" if welch else "\"Standardized by the pooled SD.\"") + "),",
+        "    ci_high = c(sx_es$CI_high, sx_g$CI_high), ci_method = \"noncentral t\"), notes = paste0("
+        + ("\"Standardized by the unpooled (average) SD; noncentrality from the Welch t and df. \", "
+           if welch else "\"Standardized by the pooled SD. \", ")
+        + "\"g = d x Hedges' exact correction J(df). Two-sided CIs by exact inversion of the noncentral t distribution \","
+        "\"(numerically integrated CDF); the g limits are the d limits x J.\")),",
         "  sx_table(\"Levene's test (median-centred)\", data.frame(F = sx_lev[1, \"F value\"], df1 = sx_lev[1, \"Df\"],",
         "    df2 = sx_lev[2, \"Df\"], p = sx_lev[1, \"Pr(>F)\"]))),",
         f"  {COMMON_TAIL})",
@@ -108,21 +158,7 @@ def _paired(ctx: Ctx) -> str:
         "# (owner decision W0-Q01; accepted PF026 / PF037): the noncentrality interval of the paired t statistic, divided by",
         "# sqrt(n). The noncentral-t CDF is integrated exactly, P(T <= t) = E[pnorm(t * sqrt(V / df) - ncp)], V ~ chi-square(df):",
         "# R's pt(ncp = ) switches to an approximation for ncp > 37.62, which made large effects' intervals wrong (W0 DEC-01).",
-        "sx_pnct <- function(t, df, ncp) {   # t >= 0",
-        "  f <- function(v) stats::pnorm(t * sqrt(v / df) - ncp) * stats::dchisq(v, df)",
-        "  q <- c(stats::qchisq(c(1e-15, 1e-3, 0.5, 0.999), df), stats::qchisq(1e-15, df, lower.tail = FALSE))",
-        "  # break points across the whole pnorm transition (t * sqrt(v / df) - ncp = -40 ... 40) and the chi-square body, so a",
-        "  # narrow transition is always sampled and no sub-interval is degenerate (W0 DEC-10 / DEC-11)",
-        "  tr <- if (t > 0) df * (pmax(ncp + c(-40, -8, -2, 0, 2, 8, 40), 0) / t)^2 else numeric(0)",
-        "  pts <- sort(unique(c(q, tr[tr > q[1] & tr < q[5]])))",
-        "  sum(vapply(seq_len(length(pts) - 1), function(i) stats::integrate(f, pts[i], pts[i + 1], rel.tol = 1e-10,",
-        "    abs.tol = 1e-17, subdivisions = 2000L)$value, numeric(1))) }",
-        "sx_nct_ci <- function(t, df, conf) {",
-        "  if (t < 0) return(-rev(sx_nct_ci(-t, df, conf)))   # symmetry: P(T <= t; ncp) = P(T >= -t; -ncp)",
-        "  w <- 8 * sqrt(1 + t^2 / (2 * df)) + 1",
-        "  g <- function(p) stats::uniroot(function(nc) sx_pnct(t, df, nc) - p, c(t - w, t + w), extendInt = \"yes\",",
-        "    tol = 1e-12)$root",
-        "  c(g(1 - (1 - conf) / 2), g((1 - conf) / 2)) }",
+        *_NCT_R,
         "sx_n <- length(sx_diff); sx_t1 <- mean(sx_diff) / (stats::sd(sx_diff) / sqrt(sx_n))",
         f"sx_dz <- list(d = mean(sx_diff) / stats::sd(sx_diff), ci = sx_nct_ci(sx_t1, sx_n - 1, {ctx.num('conf')}) / sqrt(sx_n))",
         "sx_sw <- sx_shapiro(sx_diff)",
@@ -1104,14 +1140,14 @@ DV = Slot("dependent", "Dependent variable", "continuous")
 SPECS: list[AnalysisSpec] = [
     AnalysisSpec("t_one_sample", "t-tests", "One-sample t-test", "Compare a mean with a fixed test value.",
                  [DV], [Option("mu", "Test value", "float", 0.0), ALTERNATIVE, CONF],
-                 ["effectsize"], _one_sample),
+                 [], _one_sample),
     AnalysisSpec("t_independent", "t-tests", "Independent-samples t-test (Student)",
                  "Compare two group means assuming equal variances.",
                  [DV, Slot("group", "Grouping variable (2 groups)", "categorical")], [ALTERNATIVE, CONF],
-                 ["effectsize", "car"], lambda c: _independent(c, welch=False)),
+                 ["car"], lambda c: _independent(c, welch=False)),
     AnalysisSpec("t_welch", "t-tests", "Welch t-test", "Compare two group means without assuming equal variances.",
                  [DV, Slot("group", "Grouping variable (2 groups)", "categorical")], [ALTERNATIVE, CONF],
-                 ["effectsize", "car"], lambda c: _independent(c, welch=True)),
+                 ["car"], lambda c: _independent(c, welch=True)),
     AnalysisSpec("t_paired", "t-tests", "Paired-samples t-test",
                  "Compare two measurements on the same cases (two columns, wide format).",
                  [Slot("first", "First measurement", "continuous"), Slot("second", "Second measurement", "continuous")],
