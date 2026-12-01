@@ -268,6 +268,13 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
                               packages=spec.packages, inputs=inputs)
     result.missing_data = spec.missing_data
     record(result, ds)
+    try:   # B-04: sequential sample flow (complete cases of the analysis variables), stored as a value, not a table
+        from ..core.missing import flow_record, sample_flow
+
+        names = [n for v in ctx.vars.values() for n in v]
+        result.values["sample_flow"] = flow_record(sample_flow(ds, names, ctx.vars.get("id", [None])[0]))
+    except Exception as e:  # noqa: BLE001 - a summary must never block the analysis; the failure is stated
+        result.values["sample_flow"] = {"status": "unavailable", "reason": f"{type(e).__name__}: {e}"}
     if dependence and raw is not None:
         result.messages.append(f"Check: {dependence}")
         if result.status is Status.OK:

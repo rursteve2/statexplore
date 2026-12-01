@@ -1,0 +1,79 @@
+"""W1.08 B-04 missing data: sequential, mutually exclusive sample flow (filters, holdout, variables in analysis order),
+per-variable counts, participants vs rows, stored with every ordinary result. Oracle: pandas boolean masks built here."""
+from __future__ import annotations
+
+import hashlib
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from statexplore.analysis.builders import BY_KEY
+from statexplore.analysis.framework import run_analysis
+from statexplore.core.derive import FilterSpec
+from statexplore.core.importers import import_file
+from statexplore.core.missing import sample_flow
+from statexplore.core.schema import Status
+
+
+def _ds(tmp_path, df):
+    p = tmp_path / "m.csv"
+    df.to_csv(p, index=False)
+    ds = import_file(p)
+    for v in ("y", "x", "age"):
+        if v in df and ds.var(v).measure.value != "continuous":
+            ds.set_variable_field(v, "measure", "continuous")
+    return ds
+
+
+def _frame():
+    rng = np.random.default_rng(101)
+    n = 60
+    df = pd.DataFrame({"y": rng.normal(0, 1, n), "x": rng.normal(0, 1, n), "age": rng.integers(18, 80, n).astype(float),
+                       "g": rng.choice(["a", "b"], n)})
+    df.loc[[1, 5, 9, 33], "y"] = np.nan
+    df.loc[[5, 7, 40], "x"] = np.nan                # row 5 missing on both: counted once, at y (analysis order)
+    df.loc[[2, 7], "age"] = np.nan
+    return df
+
+
+def test_sequential_flow_reconciles_and_matches_masks(tmp_path):
+    df = _frame()
+    ds = _ds(tmp_path, df)
+    ds.add_filter(FilterSpec("age", ">=", 30.0))
+    flow = sample_flow(ds, ["y", "x"])
+    keep = df.age >= 30                               # missing age fails the filter (which() semantics)
+    s = {st["step"]: st for st in flow["steps"]}
+    assert s["imported rows"]["remaining"] == 60
+    assert list(s)[1].startswith("filter:") and flow["steps"][1]["excluded"] == int((~keep).sum())
+    after_y = keep & df.y.notna()
+    after_x = after_y & df.x.notna()
+    assert s["missing y"]["excluded"] == int((keep & df.y.isna()).sum())
+    assert s["missing x"]["excluded"] == int((after_y & df.x.isna()).sum())
+    assert flow["analysed_rows"] == int(after_x.sum())
+    assert sum(x["excluded"] for x in flow["steps"]) == 60 - flow["analysed_rows"]
+    assert flow["row_positions"] == [i + 1 for i in range(60) if after_x.iloc[i]]
+    per = {r["variable"]: r["missing_in_filtered_rows"] for r in flow["per_variable"]}
+    assert per == {"y": int((keep & df.y.isna()).sum()), "x": int((keep & df.x.isna()).sum())}
+
+
+def test_every_ordinary_result_carries_its_flow(r_session, tmp_path):
+    df = _frame()
+    ds = _ds(tmp_path, df)
+    res, _ = run_analysis(r_session, ds, BY_KEY["lm"], {"dependent": ["y"], "predictors": ["x", "age"]}, {})
+    assert res.status in (Status.OK, Status.WARNING)
+    flow = res.values["sample_flow"]
+    cc = df[["y", "x", "age"]].notna().all(axis=1)
+    assert flow["analysed_rows"] == res.n_used == int(cc.sum())
+    want = hashlib.sha256(",".join(str(i + 1) for i in range(60) if cc.iloc[i]).encode()).hexdigest()
+    assert flow["row_positions_sha256"] == want and "row_positions" not in flow   # membership verifiable, not stored
+
+
+def test_participants_and_rows_are_kept_apart(tmp_path):
+    long = pd.DataFrame({"id": np.repeat(np.arange(10), 3), "cond": np.tile(["a", "b", "c"], 10),
+                         "y": np.arange(30, dtype=float)})
+    long.loc[[4, 5], "y"] = np.nan                        # participant 1 loses two rows, keeps one
+    long.loc[[27, 28, 29], "y"] = np.nan                  # participant 9 loses all three rows
+    ds = _ds(tmp_path, long)
+    flow = sample_flow(ds, ["id", "cond", "y"], id_var="id")
+    assert flow["steps"][0]["participants"] == 10 and flow["analysed_rows"] == 25 and flow["analysed_participants"] == 9

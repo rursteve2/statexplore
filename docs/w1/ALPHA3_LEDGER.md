@@ -179,6 +179,22 @@ actually applied ("simultaneous, …" or "unadjusted"). Tests `tests/test_w1_02_
 SciPy Welch t + statsmodels multipletests, and an own numpy RM-ANOVA with GG / HF ε. Not yet: typed records / registry
 configurations for C05–C12, ANCOVA slope-model reporting beyond the inherited table, Type I / II options.
 
+## 4g. Accepted adapter on the Alpha.3 source; W1.08 B-04 sample flow
+
+**Adapter revalidation (authorization §4):** candidate-source pilot of the accepted adapter 0.3.3 / ATA-CONTRACT-1.3
+(A1 statistical + A3 real Qt pages offscreen, real R, pinned checkouts): on `2ec00c2` ATA-003 failed its frozen table
+inventory (new one-way effect-size table; all 49 numbers passed) → corrected in `5d85685`; on `5d85685` all 8 cases
+CONTRACT_PASS + GUI_PASS and ATA-R01 REFUSAL_PASS (`E:\sx_a3_work\logs\cand_5d85685.txt`, evidence
+`E:\sx_a3_work\runs\cand_5d85685\…zip`; exit code 2 is the controller's design: a pilot never claims a gate).
+
+**B-04:** `core.missing.sample_flow` — imported rows, then mutually exclusive SEQUENTIAL exclusions (each filter, the
+holdout, each analysis variable's missing values in analysis order; user-missing codes count as missing), realized
+rows, participants beside rows when an ID variable is part of the analysis, per-variable (overlapping) counts, and the
+1-based row positions. Every ordinary result stores `values.sample_flow` (no new table — accepted inventories) with the
+SHA-256 of the row positions instead of the positions (exact membership verifiable without storing identifiers).
+Tests `tests/test_w1_08_missing.py` (3) vs pandas masks. Not yet: a display of the flow in the result view / Dataset
+Explorer, comparison of sample identities across results (B-03).
+
 ## 5. Group status (W1)
 
 | Group | Status |

@@ -48,3 +48,58 @@ def usable_n(ds: Dataset, models: list[tuple[str, list[str]]]) -> pd.DataFrame:
     if not out.empty:
         out["difference_from_largest"] = out["usable_n"] - out["usable_n"].max()
     return out
+
+
+def sample_flow(ds: Dataset, names: list[str], id_var: str | None = None) -> dict[str, Any]:
+    """How the analysed sample arises (Milestone B-04): imported rows, then mutually exclusive SEQUENTIAL exclusions in
+    the recorded order -- each filter, the holdout, then each analysis variable's missing values (user-missing codes
+    count as missing) among the rows still in -- and the realized complete-case rows. Per-variable missing counts are
+    reported separately (not sequential; they overlap). No imputation; nothing is dropped beyond complete cases.
+    With `id_var`, the unique participants at each step are counted too (rows vs participants kept apart)."""
+    from .derive import filter_mask
+
+    names = list(dict.fromkeys(names))
+    keep = pd.Series(True, index=ds.raw.index)
+    ids = ds.analysis_column(id_var) if id_var else None
+
+    def n_ids(mask: pd.Series) -> int | None:
+        return None if ids is None else int(ids[mask].dropna().nunique())
+
+    steps = [{"step": "imported rows", "excluded": 0, "remaining": int(keep.sum()), "participants": n_ids(keep)}]
+    for f in ds.filters:
+        new = keep & filter_mask(f, ds.analysis_column(f.variable))
+        steps.append({"step": f"filter: {f.describe()}", "excluded": int((keep & ~new).sum()), "remaining": int(new.sum()),
+                      "participants": n_ids(new)})
+        keep = new
+    hold = getattr(ds, "_holdout_mask", None)
+    if hold is not None:
+        new = keep & ~hold
+        steps.append({"step": "holdout (reserved for validation)", "excluded": int((keep & ~new).sum()),
+                      "remaining": int(new.sum()), "participants": n_ids(new)})
+        keep = new
+    per_variable = []
+    for n in names:
+        col = ds.analysis_column(n)
+        miss = col.isna()
+        per_variable.append({"variable": ds.var(n).display_name, "missing_in_filtered_rows": int((keep & miss).sum()),
+                             "user_missing_codes": int((keep & ds.user_missing_mask(n)).sum())})
+    for n in names:
+        new = keep & ds.analysis_column(n).notna()
+        steps.append({"step": f"missing {ds.var(n).display_name}", "excluded": int((keep & ~new).sum()),
+                      "remaining": int(new.sum()), "participants": n_ids(new)})
+        keep = new
+    total_excluded = sum(s["excluded"] for s in steps)
+    assert steps[0]["remaining"] - total_excluded == int(keep.sum())   # mutually exclusive steps reconcile
+    return {"steps": steps, "per_variable": per_variable, "analysed_rows": int(keep.sum()),
+            "analysed_participants": n_ids(keep), "order": "filters, holdout, then variables in analysis order",
+            "row_positions": [int(i) + 1 for i in range(len(keep)) if keep.iloc[i]]}
+
+
+def flow_record(flow: dict[str, Any]) -> dict[str, Any]:
+    """What a result stores: the flow without the row list, plus the SHA-256 of the 1-based row positions (exact sample
+    membership can be verified without storing or exporting identifying values)."""
+    import hashlib
+
+    rec = {k: v for k, v in flow.items() if k != "row_positions"}
+    rec["row_positions_sha256"] = hashlib.sha256(",".join(map(str, flow["row_positions"])).encode()).hexdigest()
+    return rec
