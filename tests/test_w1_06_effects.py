@@ -37,8 +37,8 @@ def test_every_registry_effect_is_a_library_entry_with_complete_contract():
                                fx.FeatureStatus.RETAINED_LEGACY):
             assert e.ci_reason, e.effect_id                       # an interval not offered always says why
         assert e.ci_status is not fx.FeatureStatus.VERIFIED_SUPPORTED   # nothing verified before the W1.10 gate
-        if e.scale == "ratio":
-            assert e.null == 1.0 and e.ci_scale == "log"
+        if e.scale == "ratio":                                  # an offered ratio interval lives on the log scale
+            assert e.null == 1.0 and e.ci_scale in (("log",) if not e.ci_reason else ("log", "none")), e.effect_id
         if not e.signed:
             assert e.orientation == "nondirectional"
         text = " ".join((e.estimand, e.hypothesis, *e.limitations)).lower()
