@@ -257,3 +257,48 @@ acceptance workflow, gui_v11): **741 passed, 6 skipped** (the declared W1 design
 AUD10-06 interval dispositions (owner); teaching SS-type awareness; mixed-model / GEE / survey assessment (B-01 for
 those families not covered); W1.03 kinds without effects untyped; RM zero-variance guard threshold 1e-12 of the data
 scale (data with a tiny error relative to a huge mean would be refused — numerically unreliable anyway).
+
+## 8. Round 3: B-01 for mixed models / GEE / survey; remaining W1.03 kinds typed
+
+Commits: `b993721` B-01 mixed / GEE / survey · `3cd5f71` remaining W1.03 typed records · `239c43c` test fix.
+
+### 8.1 B-01 for mixed models, GEE and survey (`core/assessment.py`, `Project.assessment`)
+
+These kinds are not typed, so their assessment is a separate record (`sx-assessment/0.1-provisional`: result ID, fit =
+digest of the stored fit identity, items with the same vocabulary and rules as §7.1), returned by
+`assess_untyped(result)` and `Project.assessment(result)` (which returns the typed record's assessment for typed kinds).
+* Mixed (lme4 / nlme / glmer): convergence (stored fit check, flags, glmer `converged`), singular fit (lme4 flag;
+  nlme: not assessable with the reason), each random-effect variance at the boundary (<= 1e-6 x the largest variance,
+  or the smallest variance of a singular fit — glmer has a single component), random-effect correlations at +-1,
+  number of groups (< 5: review, labelled heuristic), lag-1 residual autocorrelation (descriptive, not assessable),
+  independence of the groups as design knowledge, native warnings (e.g. the singular-fit check).
+* GEE: convergence, number of clusters (< 40: review — the inherited mixed.py rule), cluster size (descriptive),
+  working correlation (outside [-1, 1] serious; independence: not applicable), independence between clusters as design
+  knowledge; no random-effect checks.
+* Survey: every declared design line (weights, PSUs, strata, lonely-PSU policy) and independence between PSUs as design
+  knowledge; design df (< 1 serious, < 10 review, heuristic); regression residual checks typed unavailable.
+* Tests `tests/test_w1_07_assessment_mixed.py` (7; oracles: counts and design df from the data, the fit's own stored
+  variances / correlation). Red on 41491ee: collection error (`assess_untyped` absent) —
+  `E:\sx_a3_work\stats\red_b01_mixed_on_41491ee.txt`.
+* Not done: these assessments are not yet shown in the result view nor written to exports (no typed record exists for
+  these kinds); mixed-model residual / random-effect distribution checks are not computed.
+
+### 8.2 Typed records for the remaining W1.03 kinds
+
+sign (C28 / C29), exact binomial (C21), one proportion (C19), McNemar (C25), Cochran's Q with its pairwise family
+(C26), KS (C35), Dunn (C36), pairwise Wilcoxon (C37, independent and paired families), TOST (C38: both one-sided
+tests, max p, margins, decision) and noninferiority (C39: decision bound and side). Effects only where the A annex
+defines one: positive-sign probability with its Clopper-Pearson interval (new catalogue entry `prob.positive_sign`),
+McNemar paired RD and matched OR (new `diff.paired_risk_difference`, `ratio.matched_or`; intervals unavailable with the
+C25 reason; c = 0 → matched OR not estimable), the pair rank-biserial of C37. Every other kind states
+`effects_defined: "the A annex defines no effect for Cxx …"`. The registry derives the C39 side from the stated
+beneficial direction (unstated is refused, as by the builder). Tests `tests/test_w1_03_typed.py` (9; SciPy binomtest /
+ks_2samp / mannwhitneyu, statsmodels proportion_confint and multipletests, own Q / Dunn z / t tail formulas). Red on
+41491ee: 9 / 9 failed (`red_w103_typed_on_41491ee.txt`).
+
+### 8.3 Verification
+
+40 files (§7.4 set + `test_w1_03_typed`, `test_w1_07_assessment_mixed`, `test_mixed`, `test_survey`): 774 passed,
+6 skipped, 1 failed — my own library test asserting every ratio has a log interval scale, which the new matched OR
+(no interval) legitimately breaks; corrected in `239c43c` and re-run green (15 passed). Log
+`E:\sx_a3_work\stats\green_round4.txt`. Teaching SS-type awareness deferred until after the a3/ui merge (instruction).
