@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from controller.adapter import (ProcessEvidenceError, _valid_record, process_records, process_failure,  # noqa: E402
-                                failed_status, record_process, mark_killed, ADAPTER_VERSION, IDS, REFUSAL)
+                                failed_status, record_process, mark_killed, detail, load, ADAPTER_VERSION, IDS, REFUSAL)
 from controller import review as R  # noqa: E402
 from test_xver import review, rezip, jedit, runtimes, PYTHONS, FIXT, QA3  # noqa: E402
 
@@ -75,9 +75,45 @@ class RecordSchema(unittest.TestCase):
 
     def test_controller_writes_only_valid_records(self):
         with tempfile.TemporaryDirectory() as td:
-            record_process(td, 'worker', 0, False)
-            record_process(td, 'gui', None, True, 'timeout after 2 s')
+            proc = {}
+            record_process(td, proc, 'worker', 0, False)
+            record_process(td, proc, 'gui', None, True, 'timeout after 2 s')
             self.assertEqual(sorted(process_records(td, True)), ['gui', 'worker'])
+
+    def test_w0d06_controller_owns_the_process_file(self):
+        # a worker writes below the case folder: a pre-seeded or edited process.json is never merged (AUD-W0D-06)
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / 'process.json').write_text(json.dumps({'gui': OK}), encoding='utf-8')
+            with self.assertRaisesRegex(ProcessEvidenceError, 'changed outside the controller'):
+                record_process(td, {}, 'worker', 0, False)
+        with tempfile.TemporaryDirectory() as td:
+            proc = {}
+            record_process(td, proc, 'worker', 0, False)
+            (Path(td) / 'process.json').write_text(json.dumps({'worker': OK, 'gui': OK}), encoding='utf-8')
+            with self.assertRaisesRegex(ProcessEvidenceError, 'changed outside the controller'):
+                record_process(td, proc, 'gui', 0, False)
+
+    def test_w0d03_not_started_record(self):
+        rec = {'exit_code': None, 'killed': False, 'reason': 'not started: OSError: [WinError 193] not a valid Win32 application'}
+        self.assertEqual(_valid_record('worker', dict(rec)), rec)
+        for why in (None, 'not started: ', 'not started:', 'never ran', ' not started: x'):
+            with self.assertRaises(ProcessEvidenceError, msg=why):
+                _valid_record('worker', dict(rec, reason=why))
+
+    def test_w0d06_deep_nesting_is_invalid_evidence(self):
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / 'process.json').write_text('[' * 200000 + ']' * 200000, encoding='utf-8')
+            with self.assertRaises(ProcessEvidenceError):
+                process_records(td, True)
+            with self.assertRaisesRegex(ValueError, 'nested too deeply'):
+                load(Path(td) / 'process.json')
+
+    def test_w0d04_detail_is_relative_to_the_case(self):
+        d = Path(tempfile.gettempdir()) / 'tmpabc' / 'cases' / 'ATA-001'
+        for e in (FileNotFoundError(2, 'No such file or directory', str(d / 'raw' / 'result.json')), ValueError(f'bad {d.as_posix()}/raw/x')):
+            t = detail(e, d)
+            self.assertNotIn('tmpabc', t)
+            self.assertIn('<case>', t)
 
 
 class ProcessFile(unittest.TestCase):
@@ -148,6 +184,19 @@ class ProcessFile(unittest.TestCase):
         self.write({'worker': {'exit_code': 5, 'killed': False, 'reason': None}})
         self.assertEqual(process_failure(self.td, 'worker'), 'worker exit 5')
         self.assertEqual(failed_status(ValueError('worker exit 5'), self.td, 'raw/result.json'), 'FAIL')
+
+    def test_w0d05_kill_reason_must_match_the_status_file(self):
+        mark_killed(self.td / 'raw/worker_status.json', 'timeout after 2 s')
+        self.write({'worker': dict(KILLED, reason='timeout after 600 s')})
+        with self.assertRaisesRegex(ProcessEvidenceError, 'kill reason'):
+            process_failure(self.td, 'worker')
+        self.write({'worker': KILLED})
+        self.assertEqual(process_failure(self.td, 'worker'), 'worker timeout')
+
+    def test_w0d03_not_started_is_a_failure_with_its_reason(self):
+        self.write({'worker': {'exit_code': None, 'killed': False, 'reason': 'not started: OSError: denied'}})
+        self.assertEqual(process_failure(self.td, 'worker'), 'worker not started: OSError: denied')
+        self.assertEqual(failed_status(ValueError('worker not started: OSError: denied'), self.td, 'raw/result.json'), 'BLOCKED')
 
     def test_proc09_kill_after_completed_is_a_timeout(self):
         (self.td / 'raw/worker_status.json').write_text('{"status": "COMPLETED"}', encoding='utf-8')
@@ -305,6 +354,43 @@ class CurrentMutations(Mutations, unittest.TestCase):
         rc, out, text = self.replay('--rescore')
         self.assertEqual(rc, 4)
         self.assertIsNone(out['consistent_with_claimed_summary'])
+
+    def test_w0d01_relabelled_as_older_adapter(self):
+        # a current archive relabelled 0.3.1 / 0.3.0 does not escape the process-record validation (AUD-W0D-01)
+        m = self.tmp / 'run/run_manifest.json'
+        jedit(m, lambda d: [d.__setitem__('adapter', '0.3.1'), None][1])
+        rc, out, text = self.replay('--legacy')
+        self.assertEqual(rc, 1, text[-400:]); self.assertIn('other run-manifest fields', text)
+        def as031(d):
+            d['adapter'] = '0.3.1'; d['controller_tree_sha256'] = d.pop('controller_digest')
+        jedit(m, as031)
+        jedit(self.pj(), lambda d: [d.pop('worker'), None][1])
+        rc, out, text = self.replay('--legacy')
+        self.assertEqual(rc, 1, text[-400:]); self.assertIn('have no process records', text)
+        jedit(m, lambda d: [d.__setitem__('adapter', '0.3.0'), None][1])
+        jedit(self.pj(), lambda d: [d.pop('worker'), None][1])
+        rc, out, text = self.replay('--rescore')
+        self.assertEqual(rc, 4)
+        self.assertIs(out['all_cases_pass'], False)
+        self.assertEqual(next(x for x in out['cases'] if x['case_id'] == 'ATA-001')['status'], 'EVIDENCE_INVALID')
+        self.assertNotIn('All cases pass.', text)
+
+    def test_w0d02_inconsistent_replay_keeps_the_recomputed_outcome(self):
+        jedit(self.pj(), lambda d: [d.pop('gui'), None][1])
+        rc, out, text = self.replay()
+        self.assertEqual(rc, 3, text[-600:])
+        self.assertIs(out['all_cases_pass'], False)
+        a1 = next(x for x in out['cases'] if x['case_id'] == 'ATA-001')
+        self.assertEqual(a1['status'], 'CONTRACT_PASS', a1)               # the A1 result really recomputes as a pass
+        self.assertEqual(a1['gui']['status'], 'EVIDENCE_INVALID', a1)     # ... and the A3 evidence is invalid
+        self.assertIn('claimed result not verified', a1['detail'])
+        self.assertEqual(out['a3_status_counts'].get('EVIDENCE_INVALID'), 1)
+        # a recomputed all-pass whose claims differ is never reported as all-pass
+        jedit(self.tmp / 'run/summary.json', lambda d: [d[0].__setitem__('note', 'x'), None][1])
+        rc, out, text = self.replay()
+        self.assertEqual(rc, 3)
+        self.assertIs(out['all_cases_pass'], False)
+        self.assertIn('NOT all cases pass', text)
 
     def test_proc_rescore_also_validates_process_records(self):
         jedit(self.pj(), lambda d: d.__setitem__('worker', None))

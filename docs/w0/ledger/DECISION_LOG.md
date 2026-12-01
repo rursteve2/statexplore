@@ -69,3 +69,25 @@ owner acceptance pending.
   record equality, adds no second tolerance and needs no change to any frozen scientific tolerance.
 - Legacy replay of adapter 0.3.1 archives is a separate, labelled mode (--legacy) under the identical contract;
   diagnostic re-scoring stays separate (exit 4). Historical archives are unchanged.
+
+## SX-REV4-W0W1-02 rev 1.1 — W0 closure (AUD-ATA4-01) and Alpha.3 continuation (owner directive, 2026-11-30)
+- Recorded owner authorization: continue W0 closure (correct AUD-ATA4-01, complete records, one consolidated
+  internally qualified candidate) and provisional A+B on the isolated branch concurrently. No W1 integration, formal
+  qualification or Alpha.3 release before external W0 verification, owner acceptance and continuation authorization;
+  no C+D.
+- Owner-approved standing policies DP-01..DP-04 recorded with their precedence in
+  [STANDING_POLICIES.md](STANDING_POLICIES.md); they supersede model-specific assignments everywhere.
+- Q01 / Q03 / Q04 unchanged and not reopened.
+
+## W0D-PROC — AUD-ATA4-01 correction design (developer, 2026-11-30)
+- Chosen: validate the whole `process.json` of current evidence (object; only `worker` / `gui`; worker mandatory; GUI
+  record only where the GUI is planned, mandatory after a completed A1 evaluation and absent otherwise; exact fields
+  with typed, mutually consistent `exit_code` / `killed` / `reason`; kill flag equal to the status file). Invalid or
+  missing evidence raises `ProcessEvidenceError` and is reported as `EVIDENCE_INVALID`, never folded into a worker
+  failure or treated as absent.
+- Historical archives: 0.3.1 (QA-ATA.3) keep "no process records, only the kill is known". 0.3.2 (QA-ATA.4) archives
+  are replayed only under `--legacy`, only with the pinned 0.3.2 controller digest `f94e7f11…`, with the 0.3.3 process
+  validation; such a replay is historical and never qualifies the current candidate. Current qualification uses fresh
+  0.3.3 evidence only. Scoring, references, tolerances and contract 1.3 are unchanged.
+- Rejected: a reviewer that accepts 0.3.2 archives in strict mode (would relabel historical evidence as current), and a
+  status vocabulary change for ordinary failures (would break exact replay of every earlier archive).

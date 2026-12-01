@@ -670,14 +670,14 @@ E2E = all(os.environ.get(k) for k in ('ATA_SOURCE_ZIP', 'ATA_PORTABLE_ZIP', 'ATA
 class EndToEndControls(unittest.TestCase):
     """NC11 + NC22: crashing / hanging worker executables are BLOCKED with logs, every planned case returned."""
 
-    def run_with_fake_worker(self, body, timeout, inspect=None):
+    def run_with_fake_worker(self, body, timeout, inspect=None, name='fake_worker.cmd'):
         with tempfile.TemporaryDirectory(prefix='ata-e2e-') as td:
             (Path(td) / 'qa').mkdir()
-            fake = Path(td) / 'qa' / 'fake_worker.cmd'
+            fake = Path(td) / 'qa' / name
             fake.write_bytes(body.encode('ascii'))
             shaval = hashlib.sha256(fake.read_bytes()).hexdigest()
             tree = Path(td) / 'QA_BUILD_SHA256SUMS.txt'
-            tree.write_bytes(f'{shaval}  fake_worker.cmd\n'.encode())
+            tree.write_bytes(f'{shaval}  {name}\n'.encode())
             base = Path(os.environ['ATA_PORTABLE_DIR'])
             cmd = [sys.executable, str(ROOT / 'controller/adapter.py'), '--source', os.environ['ATA_SOURCE_ZIP'],
                    '--portable', os.environ['ATA_PORTABLE_ZIP'], '--fixtures', os.environ['ATA_FIXTURES_ZIP'],
@@ -737,6 +737,18 @@ class EndToEndControls(unittest.TestCase):
         s = self.run_with_fake_worker(body, 3)
         self.assertTrue(all(x['detail'] == 'worker timeout' for x in s), s)
         self.assertTrue(all(x['status'] == 'FAIL' for x in s), s)
+
+    def test_w0d03_worker_that_cannot_start(self):
+        """AUD-W0D-03: Popen fails (not an executable). BLOCKED with the start error, a 'not started' process record and a
+        consistent strict replay (run_with_fake_worker asserts it) - not an 'invalid evidence' replay."""
+        s = self.run_with_fake_worker('this is not a program', 60, name='fake_worker.exe')
+        self.assertTrue(all(x['status'] == 'BLOCKED' and x['detail'].startswith('worker not started: OSError') for x in s), s)
+
+    def test_w0d04_exit0_without_result_replays_consistently(self):
+        """AUD-W0D-04: a worker that exits 0 without writing anything; the missing-file detail names the file relative to
+        the case folder, so the controller's run and the replay state the same detail."""
+        s = self.run_with_fake_worker('@echo off\r\nexit /b 0\r\n', 60)
+        self.assertTrue(all(x['status'] == 'BLOCKED' and '<case>' in x['detail'] for x in s), s)
 
     def test_nc11_crash_after_reporting_completed(self):
         """W0-D11: a worker that wrote COMPLETED and then exited nonzero is a failure; the replay says so, too."""

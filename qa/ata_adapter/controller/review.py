@@ -2,7 +2,7 @@
 from pathlib import Path,PurePosixPath
 import argparse,sys,zipfile,tempfile,json,hashlib,stat,io,csv
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from controller.adapter import controller_digest,ROOT,IDS,REFUSAL,PROCESS_FILE,PIN,SRC_PIN,PORTABLE_PIN,ADAPTER_VERSION,sha,require,load,readcsv,evaluate,evaluate_gui,verify,dump,ProcessEvidenceError,process_records,failed_status
+from controller.adapter import controller_digest,ROOT,IDS,REFUSAL,PROCESS_FILE,PIN,SRC_PIN,PORTABLE_PIN,ADAPTER_VERSION,sha,require,load,readcsv,evaluate,evaluate_gui,verify,dump,ProcessEvidenceError,process_records,failed_status,detail
 from controller import contract
 
 RESERVED={'con','prn','aux','nul',*(f'com{i}' for i in range(1,10)),*(f'lpt{i}' for i in range(1,10))}
@@ -18,8 +18,12 @@ MAX_TOTAL=256_000_000;MAX_ENTRIES=5000
 # Adapter 0.3.2 (qa.ata.4) scored exactly as 0.3.3 and wrote the process records, but its own reviewer accepted a JSON-null
 # record as 'absent' (AUD-ATA4-01). Its archives are replayed here with the 0.3.3 process validation and only for the
 # pinned 0.3.2 controller digest: a historical replay, never evidence for the current candidate.
-LEGACY={'0.3.1':{'basis':'adapter 0.3.1 (qa.ata.3), ATA-CONTRACT-1.3, scored on CPython 3.11 before ATA-ARITH-1; equivalence verified on the pinned archives; no process records (only a kill is known)','process_records':False,'controller_digest':None},
-        '0.3.2':{'basis':'adapter 0.3.2 (qa.ata.4), ATA-CONTRACT-1.3, same scoring as 0.3.3; process records validated by the 0.3.3 rules (AUD-ATA4-01); historical replay, not current qualification','process_records':True,'controller_digest':'f94e7f115500122ca5e46cac82d2a48d3bfea4f38fc8ba0118ed6e72cdbe8ace'}}
+_M031=('adapter','baseline','candidate_src_digest','contract','contract_sha256','controller_tree_sha256','fixture_sha256','gui','gui_offscreen','mode','note','planned','portable_sha256','rscript_sha256','source_sha256','sup1_sha256','timeout_seconds','worker_module_root','worker_sha256','worker_tree_sha256')
+_M032=tuple(sorted(set(_M031)-{'controller_tree_sha256'}|{'controller_digest'}))
+# Each historical version must also look like what it wrote (AUD-W0D-01): the exact run-manifest fields and the presence
+# or absence of process records. A newer archive relabelled as 0.3.1 (to skip the process records) is rejected.
+LEGACY={'0.3.1':{'manifest_keys':_M031,'basis':'adapter 0.3.1 (qa.ata.3), ATA-CONTRACT-1.3, scored on CPython 3.11 before ATA-ARITH-1; equivalence verified on the pinned archives; no process records (only a kill is known)','process_records':False,'controller_digest':None},
+        '0.3.2':{'manifest_keys':_M032,'basis':'adapter 0.3.2 (qa.ata.4), ATA-CONTRACT-1.3, same scoring as 0.3.3; process records validated by the 0.3.3 rules (AUD-ATA4-01); historical replay, not current qualification','process_records':True,'controller_digest':'f94e7f115500122ca5e46cac82d2a48d3bfea4f38fc8ba0118ed6e72cdbe8ace'}}
 PASS_STATUS=('CONTRACT_PASS','REFUSAL_PASS')
 def _first_diff(claimed,recomputed):
     """Name the first claimed anchor record that differs from the recomputation (diagnostic text only)."""
@@ -61,9 +65,13 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
         if rescore:require(run.get('adapter') in ('0.2.1','0.3.0','0.3.1','0.3.2',ADAPTER_VERSION),'archive written by an unknown adapter version')
         elif legacy:require(run.get('adapter') in LEGACY and same_contract and LEGACY[run['adapter']]['controller_digest'] in (None,run.get('controller_digest')),'--legacy replays only adapter %s archives under %s with their pinned controller digest (this archive: adapter %s, %s, controller digest %s)'%('/'.join(LEGACY),contract.VERSION,run.get('adapter'),run.get('contract'),run.get('controller_digest')))
         else:require(run.get('adapter')==ADAPTER_VERSION and same_contract,'archive written by adapter %s / %s, not %s / %s (use --legacy for a strict replay of a %s archive, --rescore for a diagnostic re-scoring)'%(run.get('adapter'),run.get('contract'),ADAPTER_VERSION,contract.VERSION,'/'.join(LEGACY)))
+        has_records=any(n.rsplit('/',1)[-1].casefold()==PROCESS_FILE for n in names)
+        if legacy:
+            L=LEGACY[run['adapter']];require(tuple(sorted(run))==L['manifest_keys'],'adapter %s archives have other run-manifest fields'%run['adapter'])
+            require(has_records==L['process_records'],'adapter %s archives %s process records'%(run['adapter'],'have' if L['process_records'] else 'have no'))
         if not (rescore or legacy):require(run.get('controller_digest')==controller_digest(),'archive written by other controller code (controller digest %s, this reviewer %s)'%(run.get('controller_digest'),controller_digest()))
         # AUD-ATA4-01: process records are mandatory and validated wherever the writing adapter recorded them
-        process_required=(LEGACY[run['adapter']]['process_records'] if legacy else (run.get('adapter') not in ('0.2.1','0.3.0','0.3.1') if rescore else True))
+        process_required=(LEGACY[run['adapter']]['process_records'] if legacy else (run.get('adapter') not in ('0.2.1','0.3.0','0.3.1') or has_records or 'controller_digest' in run if rescore else True))
         refs=contract.load_references(fixtures);planned=run['planned'];require((planned==IDS or (rescore and planned==IDS[:8])) and run['source_sha256']==SRC_PIN and run['portable_sha256']==PORTABLE_PIN and run['fixture_sha256']==PIN,'run contract mismatch');require(run['mode']==('FROZEN_QA_PILOT_UNACCEPTED_HOST' if worker_sha else ('SOURCE_CANDIDATE_UNACCEPTED' if run.get('candidate_src_digest') else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE')) and run.get('worker_sha256')==worker_sha and run.get('worker_tree_sha256')==worker_tree_sha,'run mode/worker mismatch')
         claimed=load(p/'summary.json');require([x['case_id'] for x in claimed]==planned,'case summary inventory mismatch')
         cases=[x for x in readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv') if x['case_id'] in planned];  # a 0.2.1 archive planned the 8 pilot cases only
@@ -79,12 +87,18 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
                 if gui_planned:   # the controller starts the GUI only after a completed A1 evaluation: its record is then mandatory
                     try:actual['gui']=evaluate_gui(c,d,refs,worker_sha,run['worker_module_root'],process_required)
                     except Exception as e:actual['gui']={'status':failed_status(e,d,'gui/gui_result.json'),'detail':str(e)}
-                if not rescore:require(actual==prior,'summary inconsistent with recomputed result %s (recomputed %s%s)'%(c,actual['status'],' / A3 %s%s'%(actual['gui']['status'],': '+actual['gui']['detail'] if 'detail' in actual['gui'] else '') if 'gui' in actual else ''))
+                    if 'detail' in actual['gui']:actual['gui']['detail']=detail(actual['gui']['detail'],d)
             except Exception as e:
-                actual={'case_id':c,'status':failed_status(e,d,'raw/result.json'),'detail':str(e)};case_errors.append('%s: %s'%(c,e))
+                actual={'case_id':c,'status':failed_status(e,d,'raw/result.json'),'detail':detail(e,d)};case_errors.append('%s: %s'%(c,detail(e,d)))
                 if process_required and gui_planned and not a1_done and not isinstance(e,ProcessEvidenceError) and 'gui' in load(d/PROCESS_FILE):
                     actual.update(status='EVIDENCE_INVALID',detail='GUI process record present although the recomputed A1 evaluation did not complete (the controller starts the GUI only after it): '+str(e))
                 if prior.get('status') not in ('FAIL','BLOCKED','EVIDENCE_INVALID'):actual['detail']='claimed result not verified: '+actual['detail']
+            # AUD-W0D-02: a claim that differs keeps the RECOMPUTED outcome (status and A3 stay as recomputed, e.g.
+            # EVIDENCE_INVALID); the mismatch is stated in the detail and the replay is INCONSISTENT, never all-pass.
+            if not rescore and actual!=prior:
+                note='claimed result not verified: summary inconsistent with recomputed result %s'%c
+                if 'claimed result not verified' not in actual.get('detail',''):actual['detail']=note+('; '+actual['detail'] if actual.get('detail') else '')
+                if a1_done:case_errors.append('%s: %s'%(c,note))
             if rescore:actual['claimed_by_archive']={k:prior.get(k) for k in ('status','anchors','passed')}
             results.append(actual)
         if not rescore:require(load(p/'checks.json')==allchecks,'claimed anchor checks inconsistent with raw evidence'+_first_diff(load(p/'checks.json'),allchecks)+(' (cases whose evidence did not verify: %s)'%'; '.join(case_errors) if case_errors else ''))
@@ -92,7 +106,7 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
         mode='DIAGNOSTIC_RESCORE' if rescore else ('LEGACY_STRICT_REPLAY' if legacy else 'STRICT_REPLAY')
         a1={s:sum(x['status']==s for x in results) for s in sorted({x['status'] for x in results})}
         a3={s:sum(x['gui']['status']==s for x in results if 'gui' in x) for s in sorted({x['gui']['status'] for x in results if 'gui' in x})}
-        all_pass=all(x['status'] in PASS_STATUS and ('gui' not in x or x['gui']['status']=='GUI_PASS') for x in results) and (not run.get('gui') or all('gui' in x for x in results if x['case_id'] not in REFUSAL))
+        all_pass=consistent is not False and all(x['status'] in PASS_STATUS and ('gui' not in x or x['gui']['status']=='GUI_PASS') for x in results) and (not run.get('gui') or all('gui' in x for x in results if x['case_id'] not in REFUSAL))
         return {'mode':mode,'legacy_basis':LEGACY[run['adapter']]['basis'] if legacy else None,'process_records':'required and validated' if process_required else 'not recorded by adapter %s (only a kill is known)'%run.get('adapter'),'archive_adapter':run.get('adapter'),'archive_contract':run.get('contract'),'archive_contract_sha256':run.get('contract_sha256'),'current_contract_sha256':sha(contract.CONTRACT),'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'scope':'review of source or QA pilot only; full adapter gates still pending','consistent_with_claimed_summary':consistent,'a1_status_counts':a1,'a3_status_counts':a3,'all_cases_pass':all_pass,'cases':results,'anchor_checks':len(allchecks),'anchor_passes':sum(x['anchor_verdict']=='PASS' for x in allchecks)}
 def verdict_line(out):
     """One human line: the replay mode, whether the claims match the recomputation, and the case outcomes."""

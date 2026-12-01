@@ -33,7 +33,9 @@ def readcsv(p):
     with Path(p).open(newline='',encoding='utf-8-sig') as f:return list(csv.DictReader(f))
 def _unique(pairs):
     keys=[k for k,_ in pairs];require(len(keys)==len(set(keys)),'duplicate JSON object key');return dict(pairs)
-def load(p):return json.loads(Path(p).read_text(encoding='utf-8'),object_pairs_hook=_unique,parse_constant=lambda v: (_ for _ in ()).throw(ValueError('nonstandard JSON '+v)))
+def load(p):
+    try:return json.loads(Path(p).read_text(encoding='utf-8'),object_pairs_hook=_unique,parse_constant=lambda v: (_ for _ in ()).throw(ValueError('nonstandard JSON '+v)))
+    except RecursionError:raise ValueError('JSON nested too deeply: '+Path(p).name) from None   # AUD-W0D-06
 def lock():return load(ROOT/'reference/Accepted_R_Package_Lock.json')
 def dump(p,d):Path(p).write_text(json.dumps(d,indent=2,allow_nan=False),encoding='utf-8')
 def mark_killed(f,reason):
@@ -46,11 +48,20 @@ def mark_killed(f,reason):
     f.parent.mkdir(parents=True,exist_ok=True);dump(f,rec)
 PROCESS_FILE='process.json'   # controller-written process outcome of each worker run (adapter >= 0.3.2)
 PROCESS_LABEL={'worker':('raw/worker_status.json','worker'),'gui':('gui/gui_status.json','GUI worker')}
+NOT_STARTED='not started: '   # reason prefix of a worker the controller could not start (adapter >= 0.3.3)
 class ProcessEvidenceError(ValueError):
     """AUD-ATA4-01: the process evidence itself is missing or invalid (not a worker failure). Never a pass; reported as
     EVIDENCE_INVALID so that it stays distinguishable from a worker that really failed."""
-def record_process(d,kind,exit_code,killed,reason=None):
-    f=Path(d)/PROCESS_FILE;rec=load(f) if f.is_file() else {};rec[kind]={'exit_code':exit_code,'killed':killed,'reason':reason};dump(f,rec)
+def record_process(d,proc,kind,exit_code,killed,reason=None):
+    """Write the controller's own record of one worker run. proc = the records this controller already wrote for the
+    case: the file must still hold exactly them (a worker writes below the case folder and could otherwise pre-seed or
+    edit process.json; AUD-W0D-06)."""
+    f=Path(d)/PROCESS_FILE
+    if f.is_file() or proc:
+        try:same=load(f)==proc
+        except (ValueError,OSError):same=False
+        if not same:raise ProcessEvidenceError('process record file changed outside the controller')
+    proc[kind]={'exit_code':exit_code,'killed':killed,'reason':reason};dump(f,proc)
 def _valid_record(kind,rec):
     """Schema of one process record: a killed worker has no exit code and a non-empty reason; a worker that exited has
     an integer exit code (not a boolean) and no reason. Anything else is invalid evidence, never 'no record'."""
@@ -60,7 +71,9 @@ def _valid_record(kind,rec):
     k,x,why=rec['killed'],rec['exit_code'],rec['reason']
     if type(k) is not bool:raise ProcessEvidenceError(f'{label} process record: killed is not a boolean')
     if k and not (x is None and type(why) is str and why.strip()):raise ProcessEvidenceError(f'{label} process record: a killed worker must have exit_code null and a reason')
-    if not k and not (type(x) is int and why is None):raise ProcessEvidenceError(f'{label} process record: an exited worker must have an integer exit_code and reason null')
+    if not k and x is None:   # AUD-W0D-03: the process could not be started (no exit code, the start error as reason)
+        if not (type(why) is str and why.startswith(NOT_STARTED) and why[len(NOT_STARTED):].strip()):raise ProcessEvidenceError(f'{label} process record: an exited worker must have an integer exit_code and reason null (or reason "{NOT_STARTED}<error>" when it never started)')
+    elif not k and not (type(x) is int and why is None):raise ProcessEvidenceError(f'{label} process record: an exited worker must have an integer exit_code and reason null')
     return rec
 def _process_file(d):
     f=Path(d)/PROCESS_FILE
@@ -86,9 +99,9 @@ def process_failure(d,kind,required=True):
     (AUD-ATA4-01: a null or malformed record is never 'absent'). required=False only for archives of adapter 0.3.1,
     which have no process.json: only the kill is known there."""
     status,label=PROCESS_LABEL[kind];d=Path(d)
-    killed=False
-    if (d/status).is_file():
-        try:killed=load(d/status).get('status')=='KILLED_BY_CONTROLLER'
+    killed=False;st=None
+    if (d/status).is_file():   # written by the worker unless the controller killed it: an unreadable file means 'not killed'
+        try:st=load(d/status);killed=st.get('status')=='KILLED_BY_CONTROLLER'
         except (ValueError,AttributeError):pass
     rec=None
     if required or (d/PROCESS_FILE).is_file():
@@ -98,8 +111,16 @@ def process_failure(d,kind,required=True):
         else:rec=_valid_record(kind,pr[kind])
     if rec is not None:
         if rec['killed']!=killed:raise ProcessEvidenceError(f'{label} process record and status file disagree about the kill')
+        if killed and st.get('reason')!=rec['reason']:raise ProcessEvidenceError(f'{label} process record and status file disagree about the kill reason')   # AUD-W0D-05
+        if not killed and rec['exit_code'] is None:return f'{label} {rec["reason"]}'
         if not killed and rec['exit_code']!=0:return f'{label} exit {rec["exit_code"]}'
     return f'{label} timeout' if killed else None
+def detail(e,d):
+    """Failure detail without the absolute evidence folder (it differs between the run and every replay; AUD-W0D-04)."""
+    t=str(e)
+    for v in {str(Path(d).resolve()),str(Path(d))}:
+        for form in (v,v.replace('\\','\\\\'),Path(v).as_posix()):t=t.replace(form,'<case>')
+    return t
 def failed_status(e,d,result):
     """Status of a case / GUI run whose evaluation raised: invalid process evidence, else FAIL when the worker wrote a
     result and BLOCKED when it did not."""
@@ -323,33 +344,39 @@ def run(a):
         mf=load(out/'run_manifest.json');mf['worker_module_root']=module_root;dump(out/'run_manifest.json',mf)
         with zipfile.ZipFile(a.fixtures) as z:
             for case in cases:
-                c=case['case_id'];d=out/'cases'/c;d.mkdir(parents=True);data=z.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member']);(d/'input.csv').write_bytes(data)
+                c=case['case_id'];d=out/'cases'/c;d.mkdir(parents=True);proc={};data=z.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member']);(d/'input.csv').write_bytes(data)
                 try:
                     require(sha(d/'input.csv')==case['dataset_sha256'],'wrong dataset')
                     cmd=([str(a.worker_exe.resolve()),'--ata-pilot'] if a.worker_exe else [sys.executable,str(ROOT/'worker/pilot_worker.py')])+['--case',c,'--dataset',str(d/'input.csv'),'--out',str(d/'raw'),'--rscript',str(a.rscript.resolve()),'--rlib',str(a.rlib.resolve())]
                     with (d/'worker.log').open('wb') as log:
-                        p=subprocess.Popen(cmd,env=wenv,cwd=tmp,stdout=log,stderr=subprocess.STDOUT)
-                        try:rc=p.wait(timeout=a.timeout);killed=False
-                        except subprocess.TimeoutExpired:
-                            kill_tree(p);rc=None;killed=True;mark_killed(d/'raw/worker_status.json',f'timeout after {a.timeout} s')
-                    record_process(d,'worker',rc,killed,f'timeout after {a.timeout} s' if killed else None);f=process_failure(d,'worker')
+                        try:p=subprocess.Popen(cmd,env=wenv,cwd=tmp,stdout=log,stderr=subprocess.STDOUT)
+                        except OSError as e:p=None;rc=None;killed=False;why=NOT_STARTED+(f'{type(e).__name__}: {e.strerror or e}')
+                        if p is not None:
+                            why=None
+                            try:rc=p.wait(timeout=a.timeout);killed=False
+                            except subprocess.TimeoutExpired:
+                                kill_tree(p);rc=None;killed=True;why=f'timeout after {a.timeout} s';mark_killed(d/'raw/worker_status.json',why)
+                    record_process(d,proc,'worker',rc,killed,why);f=process_failure(d,'worker')
                     if f:raise RuntimeError(f)
                     summary,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,a.worker_sha,module_root);checks+=cc
                     if a.gui and c not in REFUSAL:   # refusal is a validation-boundary contract; the GUI refuses via a modal message
                         gcmd=([str(a.worker_exe.resolve()),'--ata-gui'] if a.worker_exe else [sys.executable,str(ROOT/'worker/gui_worker.py')])+['--case',c,'--dataset',str(d/'input.csv'),'--out',str(d/'gui'),'--rscript',str(a.rscript.resolve()),'--rlib',str(a.rlib.resolve())]+(['--offscreen'] if a.gui_offscreen else [])
                         try:
                             with (d/'gui.log').open('wb') as log:
-                                gp_=subprocess.Popen(gcmd,env=wenv,cwd=tmp,stdout=log,stderr=subprocess.STDOUT)
-                                try:grc=gp_.wait(timeout=a.timeout);gkilled=False
-                                except subprocess.TimeoutExpired:
-                                    kill_tree(gp_);grc=None;gkilled=True;mark_killed(d/'gui/gui_status.json',f'timeout after {a.timeout} s')
-                            record_process(d,'gui',grc,gkilled,f'timeout after {a.timeout} s' if gkilled else None);f=process_failure(d,'gui')
+                                try:gp_=subprocess.Popen(gcmd,env=wenv,cwd=tmp,stdout=log,stderr=subprocess.STDOUT)
+                                except OSError as e:gp_=None;grc=None;gkilled=False;gwhy=NOT_STARTED+(f'{type(e).__name__}: {e.strerror or e}')
+                                if gp_ is not None:
+                                    gwhy=None
+                                    try:grc=gp_.wait(timeout=a.timeout);gkilled=False
+                                    except subprocess.TimeoutExpired:
+                                        kill_tree(gp_);grc=None;gkilled=True;gwhy=f'timeout after {a.timeout} s';mark_killed(d/'gui/gui_status.json',gwhy)
+                            record_process(d,proc,'gui',grc,gkilled,gwhy);f=process_failure(d,'gui')
                             if f:raise RuntimeError(f)
                             summary['gui']=evaluate_gui(c,d,refs,a.worker_sha,module_root)
                         except Exception as e:
-                            summary['gui']={'status':failed_status(e,d,'gui/gui_result.json'),'detail':str(e)};(d/'gui_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
+                            summary['gui']={'status':failed_status(e,d,'gui/gui_result.json'),'detail':detail(e,d)};(d/'gui_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
                 except Exception as e:
-                    summary={'case_id':c,'status':failed_status(e,d,'raw/result.json'),'detail':str(e)};(d/'review_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
+                    summary={'case_id':c,'status':failed_status(e,d,'raw/result.json'),'detail':detail(e,d)};(d/'review_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
                 summaries.append(summary);print(c,summary['status'],*(['A3',summary['gui']['status']] if 'gui' in summary else []),flush=True)
     require([s['case_id'] for s in summaries]==IDS,'missing case');dump(out/'summary.json',summaries);dump(out/'checks.json',checks);manifest(out)
     archive=shutil.make_archive(str(out),'zip',out);print('Returned evidence:',archive);return 2 # pilot never claims complete gate
