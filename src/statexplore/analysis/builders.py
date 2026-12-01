@@ -248,14 +248,16 @@ def _cor_partial(ctx: Ctx) -> str:
     L = _prologue(ctx, "x", "y", "controls") + _rank_ordinal(ctx, "sx_d", ("x", "y", "controls")) + [
         f"sx_pc <- ppcor::pcor.test(sx_d${x}, sx_d${y}, sx_d[, {r_vec(z)}, drop = FALSE], method = {ctx.str_('method')})",
         f"sx_k <- {len(z)}",
-        "sx_se <- 1 / sqrt(nrow(sx_d) - 3 - sx_k)",
         f"sx_zc <- stats::qnorm(1 - (1 - {ctx.num('conf')}) / 2)",
-        f"sx_ci <- if ({ctx.str_('method')} == \"pearson\") tanh(atanh(sx_pc$estimate) + c(-1, 1) * sx_zc * sx_se) else c(NA_real_, NA_real_)",
+        "# C17: Fisher-z interval only when n - 3 - k > 0 and |r| < 1 (otherwise no interval, with the reason)",
+        f"sx_ci_ok <- {ctx.str_('method')} == \"pearson\" && nrow(sx_d) - 3 - sx_k > 0 && abs(sx_pc$estimate) < 1",
+        "sx_ci <- if (sx_ci_ok) tanh(atanh(sx_pc$estimate) + c(-1, 1) * sx_zc / sqrt(nrow(sx_d) - 3 - sx_k)) else c(NA_real_, NA_real_)",
+        f"sx_ci_note <- if (sx_ci_ok) \"Pearson CI uses Fisher's z with n - 3 - k.\" else if ({ctx.str_('method')} != \"pearson\") "
+        "\"No CI is reported for a partial Spearman correlation.\" else \"No CI: Fisher's z needs n - 3 - k > 0 and |r| < 1.\"",
         "sx_result <- list(tables = list(",
         "  sx_table(\"Partial correlation\", data.frame(n = nrow(sx_d), controls = sx_k, r_partial = sx_pc$estimate,",
         "    statistic = sx_pc$statistic, p = sx_pc$p.value, ci_low = sx_ci[1], ci_high = sx_ci[2]),",
-        f"    notes = paste0(\"Controlling for: \", paste(sx_names[{r_vec(z)}], collapse = \", \"),",
-        "      \". Pearson CI uses Fisher's z with n - 3 - k.\"))),",
+        f"    notes = paste0(\"Controlling for: \", paste(sx_names[{r_vec(z)}], collapse = \", \"), \". \", sx_ci_note))),",
         f"  {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
@@ -319,28 +321,27 @@ def _emm_tables(fit: str, factors: list[str], adjust: str, conf: str, label_suff
     return L
 
 
-def _anova_table(fit: str, note: str) -> list[str]:
+def _anova_table(fit: str, note: str, extra: str = "", extra_note: str = "") -> list[str]:
+    """`extra`: further columns of the ANOVA table (R data.frame arguments); kept in this table (no new table), so the
+    accepted adapter's table inventory for the inherited ANOVA output is unchanged."""
     return [
         f"sx_at <- as.data.frame({fit}$anova_table)",
         "sx_tabs <- list(sx_table(\"ANOVA table\", data.frame(effect = rownames(sx_at), df1 = sx_at[[\"num Df\"]],",
         "  df2 = sx_at[[\"den Df\"]], MSE = sx_at$MSE, F = sx_at$F, p = sx_at[[\"Pr(>F)\"]], partial_eta2 = sx_at$pes,",
-        f"  generalized_eta2 = sx_at$ges), notes = {r_str(note)}))",
+        f"  generalized_eta2 = sx_at$ges{', ' + extra if extra else ''}), notes = paste0({r_str(note)}{', ' + extra_note if extra_note else ''})))",
     ]
 
 
-def _oneway_effects(y: str, f: str) -> list[str]:
-    """C05: eta^2 = SS_effect / SS_total and omega^2 = (SS_effect - df_effect MSE) / (SS_total + MSE), reported
-    untruncated (a negative omega^2 is a valid unbiased estimate, never set to 0)."""
-    return [
-        f"sx_ow1 <- summary(stats::aov({y} ~ {f}, data = sx_d))[[1]]",
-        "sx_sse <- sx_ow1[[\"Sum Sq\"]][1]; sx_ssr <- sx_ow1[[\"Sum Sq\"]][2]; sx_mse <- sx_ow1[[\"Mean Sq\"]][2]",
-        "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Effect sizes (one-way)\", data.frame(",
-        "  measure = c(\"eta squared\", \"omega squared\"), estimate = c(sx_sse / (sx_sse + sx_ssr),",
-        "  (sx_sse - sx_ow1$Df[1] * sx_mse) / (sx_sse + sx_ssr + sx_mse)), SS_effect = sx_sse, SS_total = sx_sse + sx_ssr,",
-        "  df_effect = sx_ow1$Df[1], MSE = sx_mse), notes = paste0(\"eta^2 = SS_effect / SS_total; omega^2 = (SS_effect - \",",
-        "  \"df_effect x MSE) / (SS_total + MSE), not truncated at 0. Magnitudes describe this sample; they are not \",",
-        "  \"clinical or practical importance thresholds.\"))",
-    ]
+# C05 (one factor): eta^2 = SS_effect / SS_total and omega^2 = (SS_effect - df_effect MSE) / (SS_total + MSE), reported
+# untruncated (a negative omega^2 is a valid unbiased estimate, never set to 0), as columns of the ANOVA table.
+_ONEWAY_SS = [
+    "sx_ow1 <- summary(stats::aov(stats::as.formula(paste(sx_used[1], \"~\", sx_used[2])), data = sx_d))[[1]]",
+    "sx_sse <- sx_ow1[[\"Sum Sq\"]][1]; sx_ssr <- sx_ow1[[\"Sum Sq\"]][2]; sx_mse <- sx_ow1[[\"Mean Sq\"]][2]",
+]
+_ONEWAY_COLS = ("eta2 = sx_sse / (sx_sse + sx_ssr), omega2 = (sx_sse - sx_ow1$Df[1] * sx_mse) / (sx_sse + sx_ssr + sx_mse), "
+                "SS_effect = sx_sse, SS_total = sx_sse + sx_ssr")
+_ONEWAY_NOTE = ("\" eta2 = SS_effect / SS_total; omega2 = (SS_effect - df1 x MSE) / (SS_total + MSE), not truncated at 0. \", "
+                "\"Magnitudes describe this sample; they are not clinical or practical importance thresholds.\"")
 
 
 def _anova_between(ctx: Ctx) -> str:
@@ -351,9 +352,9 @@ def _anova_between(ctx: Ctx) -> str:
         "sx_d$sx_id <- factor(seq_len(nrow(sx_d)))",
         f"sx_fit <- afex::aov_car({y} ~ {' * '.join(fs)} + Error(sx_id), data = sx_d, type = 3,",
         "  anova_table = list(es = c(\"pes\", \"ges\")))",
-    ] + _anova_table("sx_fit", "Type III sums of squares with sum-to-zero contrasts (afex).") + (_oneway_effects(y, fs[0])
-                                                                                               if len(fs) == 1 else []) + _emm_tables(
-        "sx_fit", fs, adj, conf) + [
+    ] + (_ONEWAY_SS if len(fs) == 1 else []) + _anova_table(
+        "sx_fit", "Type III sums of squares with sum-to-zero contrasts (afex).",
+        *((_ONEWAY_COLS, _ONEWAY_NOTE) if len(fs) == 1 else ())) + _emm_tables("sx_fit", fs, adj, conf) + [
         f"sx_lev <- car::leveneTest({y} ~ interaction({', '.join(fs)}), data = sx_d, center = stats::median)",
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Levene's test (median-centred, across cells)\",",
         "  data.frame(F = sx_lev[1, \"F value\"], df1 = sx_lev[1, \"Df\"], df2 = sx_lev[2, \"Df\"], p = sx_lev[1, \"Pr(>F)\"]))",

@@ -165,8 +165,11 @@ Red on c195134: 10 failed, 1 passed (the CI-tamper guard already held there; it 
 
 ## 4f. W1.02 ANOVA family (C05, C06, C09, C10)
 
-C05 one-way ANOVA: new "Effect sizes (one-way)" table — eta² = SS_effect / SS_total and omega² = (SS_effect −
-df_effect·MSE) / (SS_total + MSE), untruncated, with the sums of squares shown. C06 Welch ANOVA: "Pairwise Welch t-tests"
+C05 one-way ANOVA: columns `eta2`, `omega2`, `SS_effect`, `SS_total` added to the ANOVA table — eta² = SS_effect /
+SS_total and omega² = (SS_effect − df1·MSE) / (SS_total + MSE), untruncated. (A first version added a separate table;
+the accepted adapter's candidate pilot failed ATA-003 on its frozen table inventory although all 49 numbers passed —
+`E:\sx_a3_work\logs\cand_2ec00c2.txt` — so the values moved into the existing table.) C17 partial correlation:
+Fisher-z interval only when n − 3 − k > 0 and |r| < 1, otherwise no interval with the reason (was NaN). C06 Welch ANOVA: "Pairwise Welch t-tests"
 on the original groups (no pooled variance), adjustment option Holm (default) / Bonferroni / BH / none (Tukey not
 offered: it assumes a common variance), raw and adjusted p, log10 p, per-comparison CIs labelled unadjusted. C09
 repeated / mixed ANOVA: "Within-subject tests: uncorrected, Greenhouse-Geisser, Huynh-Feldt" table (F, df, uncorrected

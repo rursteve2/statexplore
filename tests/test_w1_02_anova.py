@@ -50,10 +50,11 @@ def test_c05_one_way_eta2_and_untruncated_omega2(r_session, tmp_path, shift):
     df = pd.DataFrame({"y": y, "g": g})
     res, _ = run_analysis(r_session, _load(tmp_path, df), BY_KEY["anova_oneway"], {"dependent": ["y"], "factors": ["g"]}, {})
     assert res.status in (Status.OK, Status.WARNING), res.messages
-    rows, notes = _tab(res, "Effect sizes (one-way)")
+    assert "Effect sizes (one-way)" not in [t.name for t in res.tables]   # accepted adapter inventory (ATA-003) kept
+    (row,), notes = _tab(res, "ANOVA table")
     a = sm.stats.anova_lm(ols("y ~ C(g)", df).fit(), typ=1)
     sse, ssr, mse, dfe = a.sum_sq.iloc[0], a.sum_sq.iloc[1], a.mean_sq.iloc[1], a.df.iloc[0]
-    e = {r["measure"]: r["estimate"] for r in rows}
+    e = {"eta squared": row["eta2"], "omega squared": row["omega2"]}
     assert e["eta squared"] == pytest.approx(sse / (sse + ssr), rel=REL)
     assert e["omega squared"] == pytest.approx((sse - dfe * mse) / (sse + ssr + mse), rel=1e-8, abs=1e-12)
     if shift == 0.0:
@@ -144,3 +145,38 @@ def test_c10_pairwise_notes_state_the_interval_adjustment_separately(r_session, 
     _, notes = _tab(res, "Pairwise comparisons: g")
     assert f"p-values adjusted: {adjust}" in notes and "Confidence intervals: " in notes
     assert expect in notes.split("Confidence intervals: ")[1].lower()
+
+
+# ------------------------------------------------------------------------------------------- C17 partial correlation
+
+def test_c17_partial_pearson_ci_and_small_sample_refusal(r_session, tmp_path):
+    rng = np.random.default_rng(95)
+    n = 30
+    z1, z2 = rng.normal(0, 1, n), rng.normal(0, 1, n)
+    x = 0.6 * z1 + rng.normal(0, 1, n)
+    y = 0.4 * x - 0.5 * z2 + rng.normal(0, 1, n)
+    df = pd.DataFrame({"x": x, "score": y, "z1": z1, "z2": z2})
+    ds = _load(tmp_path, df)
+    for v in ("x", "z1", "z2"):
+        if ds.var(v).measure.value != "continuous":
+            ds.set_variable_field(v, "measure", "continuous")
+    res, _ = run_analysis(r_session, ds, BY_KEY["cor_partial"], {"x": ["x"], "y": ["score"], "controls": ["z1", "z2"]},
+                          {"conf": 0.9})
+    (row,), notes = _tab(res, "Partial correlation")
+    Z = np.column_stack([np.ones(n), z1, z2])
+    rx = x - Z @ np.linalg.lstsq(Z, x, rcond=None)[0]
+    ry = y - Z @ np.linalg.lstsq(Z, y, rcond=None)[0]
+    r = np.corrcoef(rx, ry)[0, 1]                               # residual correlation (independent oracle)
+    se = 1 / np.sqrt(n - 3 - 2)
+    zc = st.norm.ppf(0.95)
+    assert row["r_partial"] == pytest.approx(r, rel=1e-9)
+    assert (row["ci_low"], row["ci_high"]) == (pytest.approx(np.tanh(np.arctanh(r) - zc * se), rel=1e-9),
+                                               pytest.approx(np.tanh(np.arctanh(r) + zc * se), rel=1e-9))
+    t = r * np.sqrt((n - 2 - 2) / (1 - r * r))
+    assert row["statistic"] == pytest.approx(t, rel=1e-8) and row["p"] == pytest.approx(2 * st.t.sf(abs(t), n - 4), rel=1e-7)
+    small = df.iloc[:5]                                         # n - 3 - k = 0: no interval, stated
+    res2, _ = run_analysis(r_session, _load(tmp_path, small, "s.csv"), BY_KEY["cor_partial"],
+                           {"x": ["x"], "y": ["score"], "controls": ["z1", "z2"]}, {})
+    assert res2.status in (Status.OK, Status.WARNING), res2.messages     # the test itself is still reported
+    (row2,), notes2 = _tab(res2, "Partial correlation")
+    assert row2["ci_low"] is None and row2["ci_high"] is None and "n - 3 - k > 0" in notes2

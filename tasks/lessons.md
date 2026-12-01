@@ -266,3 +266,10 @@
   sampling, pause every other job that launches R / StatExplore, and record what else was running.
 - The kit launcher run inherits the user's %TEMP%: GUI results (generated R code) embed C:/Users/<name>/... . Runs meant
   for publication use a neutral TEMP; launcher dry runs on the developer PC stay private.
+
+## Accepted contracts freeze output shapes, not only numbers (Alpha.3, ATA-003)
+- The accepted adapter contract checks EXACT table inventories (`table_inventory` policy) for inherited analyses, e.g.
+  ATA-003 one-way ANOVA. A new table ("Effect sizes (one-way)") failed the frozen check although all 49 numbers
+  passed. Before changing an inherited analysis, grep the contract for its case (all policies, not just the first
+  few lines), prefer adding COLUMNS to existing tables, and run the candidate-source pilot (`candg.bat`) on a pinned
+  commit before calling the change done.
