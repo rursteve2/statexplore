@@ -311,6 +311,8 @@ class AnalysisBuilderPage(QWidget):
         elif o.kind == "bool":
             w = QCheckBox()
             w.setChecked(bool(o.default))
+        elif o.kind == "text":
+            w = QLineEdit(str(o.default or ""))
         elif o.kind == "int":
             w = QSpinBox()
             w.setRange(int(o.min if o.min is not None else -10**6), int(o.max if o.max is not None else 10**6))
@@ -334,6 +336,8 @@ class AnalysisBuilderPage(QWidget):
                 opts[k] = w.currentData()
             elif isinstance(w, QCheckBox):
                 opts[k] = w.isChecked()
+            elif isinstance(w, QLineEdit):
+                opts[k] = w.text()
             else:
                 opts[k] = w.value()
         return vars_, opts

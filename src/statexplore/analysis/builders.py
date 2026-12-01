@@ -1271,6 +1271,9 @@ SPECS.append(AnalysisSpec(
 from .glm import specs as _glm_specs  # noqa: E402  (W1.05: C43-C46 ordinary GLMs)
 
 SPECS.extend(_glm_specs())
+from .margin import specs as _margin_specs  # noqa: E402  (W1.03: C38-C39 equivalence / noninferiority)
+
+SPECS.extend(_margin_specs())
 from .complexity import install as _install_limits  # noqa: E402  (M §10 configurable limits)
 
 _install_limits(SPECS)

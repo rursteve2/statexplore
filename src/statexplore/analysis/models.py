@@ -157,8 +157,10 @@ class ModelCheckError(ValueError):
     """User-facing reason why a model cannot be fitted."""
 
 
-def variable_problem(ds: Dataset, name: str, frame=None, allow_many_levels: bool = False) -> str:
-    """Why a variable cannot be used as a predictor/outcome in the analysed rows ('' if fine)."""
+def variable_problem(ds: Dataset, name: str, frame=None, allow_many_levels: bool = False,
+                     allow_constant: bool = False) -> str:
+    """Why a variable cannot be used as a predictor/outcome in the analysed rows ('' if fine). `allow_constant`
+    (W1.03, opt-in per slot): a constant variable is accepted; the analysis reports the degenerate case itself."""
     from ..core.variables import Role
 
     v = ds.var(name)
@@ -166,7 +168,7 @@ def variable_problem(ds: Dataset, name: str, frame=None, allow_many_levels: bool
     k = col.nunique()
     if k == 0:
         return f"{v.display_name} has no non-missing values in the rows analysed."
-    if k == 1:
+    if k == 1 and not allow_constant:
         return (f"{v.display_name} has the same value in every row analysed ({col.iloc[0]!r}), so it cannot "
                 f"explain anything. Remove it from the model.")
     if v.role is Role.ID and not allow_many_levels:

@@ -1,0 +1,10 @@
+case,metric,status
+PF010_full,fit,full_rank
+PF010_missing,fit,full_rank
+PF010_high_leverage,fit,full_rank
+PF010_rank_deficient,robust_policy,refuse_full_covariance
+PF010_unit_leverage,HC2_HC5_policy,refuse_undefined
+PF011_zero_cell,log_wald_policy,refuse_undefined
+PF011_all_zero,matched_rank_policy,undefined
+PF012_constant,dunn_policy,undefined
+PF012_all_zero,signed_rank_policy,undefined

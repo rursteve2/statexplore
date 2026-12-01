@@ -1,0 +1,13 @@
+Scenario,Row,Col,Count
+Sparse,A,Event,1
+Sparse,A,NoEvent,9
+Sparse,B,Event,8
+Sparse,B,NoEvent,2
+ZeroCell,A,Event,0
+ZeroCell,A,NoEvent,5
+ZeroCell,B,Event,4
+ZeroCell,B,NoEvent,1
+ZeroMargin,A,Event,0
+ZeroMargin,A,NoEvent,5
+ZeroMargin,B,Event,0
+ZeroMargin,B,NoEvent,6

@@ -200,9 +200,40 @@ _T.update({
 })
 
 
+# W1.03 equivalence / noninferiority (C38-C39, owner decision A-02): raw-unit margins, three explicit designs.
+_MARGIN_COMMON = dict(
+    family="Equivalence / noninferiority",
+    design="one sample vs reference value | paired (complete pairs) | two independent groups (Welch); explicit option",
+    roles={"dependent": "continuous (one-sample, Welch)", "group": "categorical (Welch; first / second group chosen)",
+           "first": "continuous (paired)", "second": "continuous (paired)"},
+    estimator="mean difference d (mean - reference; mean(first - second); mean(first group) - mean(second group))",
+    engine="R base formulas (pt / qt, direct log tails), cross-checked against shifted native stats::t.test",
+    inference="Student t, df = n - 1 (one-sample, paired) or Welch-Satterthwaite (independent)",
+    sample_policy="complete cases of the design's variables; n >= 2 (each group >= 2) else insufficient_n; SE = 0 -> zero_se",
+    operations=_ops(ordinary=True, code=True), reference_candidates=("PF005", "PF027", "PF037"))
+_T.update({
+    "equivalence_tost": Capability(
+        "C38", "equivalence_tost", _UNVERIFIED, interval="two-sided (1 - 2 alpha) t interval, limits = one-sided "
+        "(1 - alpha) bounds; equivalence iff strictly inside (L, U)", null_value=None, alternatives=("two.sided",),
+        estimand="mean difference d vs raw-unit margins L < U (asymmetric allowed)",
+        orientation="mean - reference | first - second | first group - second group", contract_id="CON-C38",
+        limitations=("raw outcome-unit margins only: no standardized, proportion or ratio equivalence",
+                     "decision strict p < alpha with a 1e-9 relative boundary band reported as 'boundary' (not equivalent)",
+                     "L >= U refused before R (invalid_margin); never reordered"), **_MARGIN_COMMON),
+    "noninferiority": Capability(
+        "C39", "noninferiority", _UNVERIFIED, interval="one-sided (1 - alpha) bound on the decision side; two-sided "
+        "(1 - 2 alpha) CI descriptive only", null_value=None, alternatives=("greater", "less"),
+        estimand="mean difference d vs a raw-unit margin M in the user-stated beneficial direction",
+        orientation="higher_better: H0 d <= M; lower_better: H0 d >= M", contract_id="CON-C39",
+        limitations=("margin 0 refused (that is a superiority test)", "failure to demonstrate noninferiority is not "
+                     "evidence of inferiority"), **_MARGIN_COMMON),
+})
+
+
 # Production analyses that are NEW in Alpha.3 (not inherited from the accepted alpha.2 baseline): their records are
 # IMPLEMENTED_UNVERIFIED until the formal W1.10 gate; every other unconfigured key stays RETAINED_LEGACY.
-NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma"})
+NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma",
+                      "equivalence_tost", "noninferiority"})
 
 
 def _surfaces(spec: Any) -> Mapping[str, bool]:
