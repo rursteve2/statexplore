@@ -262,7 +262,8 @@ class AnalysisBuilderPage(QWidget):
         for o in self.spec.options:
             if o.kind == "level":
                 self._fill_levels(o)
-                self.slot_widgets[o.slot].changed.connect(lambda o=o: self._fill_levels(o))
+                for s in (o.slot, *o.extra_slots):
+                    self.slot_widgets[s].changed.connect(lambda o=o: self._fill_levels(o))
                 self.option_widgets[o.key].currentIndexChanged.connect(lambda _i: self._update_preview())
         self._update_preview()
         self.form_layout.addStretch()
@@ -278,10 +279,16 @@ class AnalysisBuilderPage(QWidget):
         w.blockSignals(True)
         w.clear()
         w.addItem("— choose —", None)
-        chosen = self.slot_widgets[o.slot].values()
-        if ds is not None and chosen:
-            for code in ds.levels(chosen[0])[:200]:
-                w.addItem(f"{fmt_code(code)} = {ds.level_label(chosen[0], code)}", code)
+        from ...analysis.framework import level_pool
+
+        pool = level_pool(o, {k: sw.values() for k, sw in self.slot_widgets.items()})
+        if ds is not None and pool:
+            seen = []
+            for n in pool:
+                for code in ds.levels(n)[:200]:
+                    if code not in seen:
+                        seen.append(code)
+                        w.addItem(f"{fmt_code(code)} = {ds.level_label(n, code)}", code)
         idx = w.findData(keep) if keep is not None else -1
         w.setCurrentIndex(max(idx, 0))
         w.blockSignals(False)
@@ -352,7 +359,7 @@ class AnalysisBuilderPage(QWidget):
             w.setValue(int(o.default))
         else:
             w = QDoubleSpinBox()
-            w.setDecimals(4)
+            w.setDecimals(o.decimals)   # AUD3-02: raw-unit margins / reference values keep their precision
             w.setRange(o.min if o.min is not None else -1e9, o.max if o.max is not None else 1e9)
             w.setSingleStep(0.01 if (o.max or 2) <= 1 else 1)
             w.setValue(float(o.default))

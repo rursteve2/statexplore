@@ -32,7 +32,7 @@ SLOTS = [Slot("dependent", "Outcome (one-sample and Welch designs)", "continuous
          Slot("second", "Second measurement (paired design)", "continuous", 0, 1)]
 NEEDS = {"one_sample": ("dependent",), "paired": ("first", "second"), "welch": ("dependent", "group")}
 DESIGN = Option("design", "Design", "choice", "one_sample", DESIGNS)
-MU = Option("mu", "Reference value (one-sample design)", "float", 0.0)
+MU = Option("mu", "Reference value (one-sample design)", "float", 0.0, decimals=10)
 G1 = Option("first_group", "First group (Welch: difference = first minus second)", "level", None, slot="group",
             required=False, help="Leave unset only when the grouping variable has exactly two categories (category order).")
 G2 = Option("second_group", "Second group (Welch)", "level", None, slot="group", required=False)
@@ -65,6 +65,9 @@ def _check(ni: bool):
                 raise AnalysisInputError(f"{ds.var(g).display_name} has {len(ds.levels(g))} categories: choose the "
                                          "first and second groups explicitly.")
         if ni:
+            if opts.get("direction") == "unstated":
+                raise AnalysisInputError("State which direction is better before running a noninferiority test "
+                                         "(it is part of the prespecified hypothesis; there is no default).")
             if opts["margin"] == 0:
                 raise AnalysisInputError("Invalid margin (invalid_margin): a noninferiority margin of 0 is a one-sided "
                                          "superiority test against 0. Enter the prespecified margin in outcome units.")
@@ -251,17 +254,20 @@ def specs() -> list[AnalysisSpec]:
             "Two one-sided t tests against a lower and an upper margin in outcome units (one-sample, paired or Welch "
             "design). Equivalence requires both tests to reject; nonsignificance is never equivalence.",
             SLOTS, [DESIGN, MU, G1, G2,
-                    Option("lower", "Lower equivalence margin L (outcome units)", "float", 0.0),
-                    Option("upper", "Upper equivalence margin U (outcome units)", "float", 0.0), ALPHA, RATIONALE],
+                    Option("lower", "Lower equivalence margin L (outcome units)", "float", 0.0, decimals=10),
+                    Option("upper", "Upper equivalence margin U (outcome units)", "float", 0.0, decimals=10), ALPHA, RATIONALE],
             build=_tost, check=_check(False), **common),
         AnalysisSpec(
             "noninferiority", "Equivalence / noninferiority", "Noninferiority test (raw-unit margin)",
             "One one-sided t test of the difference against a prespecified margin, in the direction you state "
             "(one-sample, paired or Welch design).",
             SLOTS, [DESIGN, MU, G1, G2,
-                    Option("margin", "Noninferiority margin M (outcome units, on the difference scale)", "float", 0.0),
-                    Option("direction", "Which direction is better", "choice", "higher_better",
-                           [("higher_better", "Higher difference is better: H0 d <= M"),
+                    Option("margin", "Noninferiority margin M (outcome units, on the difference scale)", "float", 0.0,
+                           decimals=10),
+                    # AUD3-06: no default -- the user states the direction before running (spec section 4.2)
+                    Option("direction", "Which direction is better", "choice", "unstated",
+                           [("unstated", "— state the direction —"),
+                            ("higher_better", "Higher difference is better: H0 d <= M"),
                             ("lower_better", "Lower difference is better: H0 d >= M")]), ALPHA, RATIONALE],
             build=_noninf, check=_check(True), **common),
     ]

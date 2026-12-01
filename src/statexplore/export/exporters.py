@@ -544,7 +544,9 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
                 xw, sheet_name=sheet(f"{r.id} summary"), index=False)
             for t in r.tables:
                 table_frame(t).to_excel(xw, sheet_name=sheet(f"{r.id} {t.name}"), index=False)
-            pd.DataFrame({"R code": r.script.splitlines()}).to_excel(xw, sheet_name=sheet(f"{r.id} code"), index=False)
+            why = code_refusal(r.kind)            # AUD2-07: a withdrawn code operation is withheld on every surface
+            pd.DataFrame({"R code": [f"(not exported: {why})"] if why else r.script.splitlines()}).to_excel(
+                xw, sheet_name=sheet(f"{r.id} code"), index=False)
         for name, df in (extra_sheets or {}).items():
             df.to_excel(xw, sheet_name=sheet(name), index=False)
 
@@ -603,7 +605,8 @@ def write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path:
         if include_code:
             doc.add_heading("R code", 2)
             para = doc.add_paragraph()
-            run = para.add_run(r.script)
+            why = code_refusal(r.kind)                # AUD2-07
+            run = para.add_run(f"(not exported: {why})" if why else r.script)
             run.font.name = "Consolas"
             run.font.size = Pt(7)
     doc.save(path)

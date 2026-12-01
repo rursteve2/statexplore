@@ -287,10 +287,14 @@ def test_no_offset_factor_predictor_and_missing_rows_vs_statsmodels(r_session, t
     ref = _sm_glm(cc, "y", X, fam, scale=None if key == "glm_poisson" else "X2")
     coefs = {r["term"]: r for r in _tab(res, "Coefficients")}
     names = {"const": "(Intercept)", "x": "x", "grpb": "grp=b", "grpc": "grp=c"}
+    # Tolerance from the DECLARED IRLS stop (relative deviance change < 1e-11, PF009's control): canonical-link families
+    # converge quadratically (coefficients ~1e-12); Gamma / log converges linearly, leaving ~5e-7 relative (still inside
+    # PF009's archived 1e-6). The exact score root (statsmodels, tol 1e-12) is the oracle.
+    rel = 2e-6 if key == "glm_gamma" else 1e-7
     for sm_name, r_name in names.items():
         c = coefs[r_name]
-        assert c["B"] == pytest.approx(ref.params[sm_name], rel=1e-7, abs=1e-9), r_name
-        assert c["se"] == pytest.approx(ref.bse[sm_name], rel=1e-6), r_name
+        assert c["B"] == pytest.approx(ref.params[sm_name], rel=rel, abs=1e-9), r_name
+        assert c["se"] == pytest.approx(ref.bse[sm_name], rel=max(rel, 1e-6)), r_name
     fit = _tab(res, "Model fit")[0]
     assert fit["deviance"] == pytest.approx(ref.deviance, rel=1e-8)
     assert fit["pearson_chisq"] == pytest.approx(ref.pearson_chi2, rel=1e-7)

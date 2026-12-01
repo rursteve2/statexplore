@@ -163,35 +163,39 @@ _T = {
 
 # W1.05 ordinary GLMs (C43-C46, owner decision A-05). Ordinary support only: no AMD eligibility (amd=False by the
 # surface rule, the keys are not AMD destinations).
-_GLM_COMMON = dict(design="independent observations, unweighted, fixed effects", estimator="maximum likelihood (IRLS)",
+_GLM_COMMON = dict(design="independent observations, unweighted, fixed effects",
                    interval="Wald interval est +- crit * SE (log scale), exponentiated for ratios", null_value=0.0,
                    alternatives=("two.sided",), sample_policy="complete cases of outcome and predictors; missing exposure "
-                   "on an otherwise complete row refused", operations=_ops(ordinary=True, code=True),
+                   "on an otherwise complete row refused", operations=_ops(ordinary=True, code=True, prediction=True),
                    reference_candidates=("PF009", "PF028"))
 _T.update({
     "glm_poisson": Capability(
-        "C43", "glm_poisson", _UNVERIFIED, "Regression", roles={"dependent": "count (integer >= 0)",
+        "C43", "glm_poisson", _UNVERIFIED, "Regression", estimator="maximum likelihood (IRLS)",
+        limitations=("log link only; no zero-inflation / hurdle / mixed counts; Pearson dispersion is a diagnostic, "
+                     "never an automatic correction", "an all-zero count level / cell is refused (infinite estimate)"), roles={"dependent": "count (integer >= 0)",
                                                                   "predictors": "any", "exposure": "positive (optional)"},
-        engine="R stats::glm(family = poisson(link = \"log\"), control epsilon 1e-14, maxit 100)",
+        engine="R stats::glm(family = poisson(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald z, dispersion 1", estimand="log expected count (rate with exposure); exp(B) = rate / count ratio",
         orientation="per unit / vs reference level", contract_id="CON-C43", **_GLM_COMMON),
     "glm_nb2": Capability(
-        "C44", "glm_nb2", _UNVERIFIED, "Regression", roles={"dependent": "count (integer >= 0)", "predictors": "any",
+        "C44", "glm_nb2", _UNVERIFIED, "Regression", estimator="maximum likelihood, theta estimated (MASS::glm.nb)",
+        limitations=("theta at the Poisson boundary (no overdispersion) is refused, no Poisson-vs-NB2 boundary test",
+                     "log link only"), roles={"dependent": "count (integer >= 0)", "predictors": "any",
                                                               "exposure": "positive (optional)"},
-        engine="R MASS::glm.nb(link = log, control epsilon 1e-14, maxit 100)",
+        engine="R MASS::glm.nb(link = log, MASS default control; Poisson boundary refused)",
         inference="Wald z, covariance conditional on estimated theta; nested LRT refits theta",
         estimand="log expected count (rate with exposure); theta, alpha = 1 / theta", orientation="per unit / vs reference level",
         contract_id="CON-C44", packages=("MASS",), **_GLM_COMMON),
     "glm_quasipoisson": Capability(
-        "C45", "glm_quasipoisson", _UNVERIFIED, "Regression", roles={"dependent": "count (integer >= 0)",
+        "C45", "glm_quasipoisson", _UNVERIFIED, "Regression", estimator="quasi-likelihood (IRLS), Pearson scale", roles={"dependent": "count (integer >= 0)",
                                                                        "predictors": "any", "exposure": "positive (optional)"},
-        engine="R stats::glm(family = quasipoisson(link = \"log\"), control epsilon 1e-14, maxit 100)",
+        engine="R stats::glm(family = quasipoisson(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald t on residual df, Pearson scale; nested deviance F", estimand="log expected count; exp(B) ratio",
         orientation="per unit / vs reference level", contract_id="CON-C45",
         limitations=("no likelihood: logLik / AIC / BIC / LRT unavailable (typed, not 0)",), **_GLM_COMMON),
     "glm_gamma": Capability(
-        "C46", "glm_gamma", _UNVERIFIED, "Regression", roles={"dependent": "positive continuous", "predictors": "any"},
-        engine="R stats::glm(family = Gamma(link = \"log\"), control epsilon 1e-14, maxit 100)",
+        "C46", "glm_gamma", _UNVERIFIED, "Regression", estimator="maximum quasi-likelihood (IRLS), Pearson scale", roles={"dependent": "positive continuous", "predictors": "any"},
+        engine="R stats::glm(family = Gamma(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald t on residual df, Pearson scale; nested deviance F (approximate)",
         estimand="log expected mean; exp(B) = mean ratio (not an incidence rate ratio)", orientation="per unit / vs reference level",
         contract_id="CON-C46",
@@ -201,10 +205,13 @@ _T.update({
 
 
 # W1.04 robust and bootstrap inference (C13 / C14, owner decisions A-03 / A-04)
-_BOOT = dict(design="", estimator="nonparametric bootstrap of the stated estimand", engine="base R sample.int, set.seed "
+_BOOT = dict(design="independent units (rows / participants); no cluster, block or survey bootstrap", estimator="nonparametric bootstrap of the stated estimand", engine="base R sample.int, set.seed "
              "(Mersenne-Twister / Inversion / Rejection)", inference="bootstrap distribution, B = 5000 default, seed 1",
              null_value=None, alternatives=("two.sided",), operations=_ops(ordinary=True, code=True),
-             reference_candidates=("PF017", "PF011", "PF002"))
+             reference_candidates=("PF017", "PF011", "PF002"),
+             limitations=("three estimands only (mean, paired mean difference, two-group mean difference)",
+                          "BCa only for the one-sample / paired mean; refused when z0 or the acceleration is undefined",
+                          "draw indices reproducible from the seed (not stored); work bound B x n <= 2e8"))
 _T.update({
     "lm_robust": Capability(
         "C13", "lm_robust", _UNVERIFIED, "Regression", design="independent observations, unweighted OLS",
@@ -212,7 +219,8 @@ _T.update({
         engine="R stats::lm + HC sandwich in base R (sandwich::vcovHC conventions)",
         inference="t on residual df with HC covariance (HC3 default; HC0-HC5)", interval="Wald t interval",
         null_value=0.0, alternatives=("two.sided",), estimand="OLS coefficients and level contrasts",
-        orientation="per unit / level minus reference", sample_policy=_COMPLETE, operations=_ops(ordinary=True, code=True),
+        orientation="coefficients: per unit / level minus reference; contrasts: every pair of levels (later minus earlier)",
+        sample_policy=_COMPLETE, operations=_ops(ordinary=True, code=True),
         contract_id="CON-C13", reference_candidates=("PF010",),
         limitations=("no robust joint F / Wald test", "HC2-HC5 refused at unit leverage; rank-deficient designs refused",
                      "no cluster / survey / GLM robust covariance")),
@@ -233,6 +241,8 @@ _T.update({
 
 
 # W1.03 equivalence / noninferiority (C38-C39, owner decision A-02): raw-unit margins, three explicit designs.
+_MARGIN_SPEC_GAPS = ("no separate specification timestamp (the result's run time is when the margin was applied) and no "
+                     "plot of the interval against the margins yet (ALPHA3-AUD3 AUD3-06)")
 _MARGIN_COMMON = dict(
     family="Equivalence / noninferiority",
     design="one sample vs reference value | paired (complete pairs) | two independent groups (Welch); explicit option",
@@ -251,14 +261,15 @@ _T.update({
         orientation="mean - reference | first - second | first group - second group", contract_id="CON-C38",
         limitations=("raw outcome-unit margins only: no standardized, proportion or ratio equivalence",
                      "decision strict p < alpha with a 1e-9 relative boundary band reported as 'boundary' (not equivalent)",
-                     "L >= U refused before R (invalid_margin); never reordered"), **_MARGIN_COMMON),
+                     "L >= U refused before R (invalid_margin); never reordered", _MARGIN_SPEC_GAPS), **_MARGIN_COMMON),
     "noninferiority": Capability(
         "C39", "noninferiority", _UNVERIFIED, interval="one-sided (1 - alpha) bound on the decision side; two-sided "
         "(1 - 2 alpha) CI descriptive only", null_value=None, alternatives=("greater", "less"),
         estimand="mean difference d vs a raw-unit margin M in the user-stated beneficial direction",
         orientation="higher_better: H0 d <= M; lower_better: H0 d >= M", contract_id="CON-C39",
         limitations=("margin 0 refused (that is a superiority test)", "failure to demonstrate noninferiority is not "
-                     "evidence of inferiority"), **_MARGIN_COMMON),
+                     "evidence of inferiority", "the direction must be stated (no default)", _MARGIN_SPEC_GAPS),
+        **_MARGIN_COMMON),
 })
 
 
@@ -338,7 +349,8 @@ _MRB = EffectDef("Matched rank-biserial correlation", "(W+ - W-) / (W+ + W-) ove
                  "positive = differences tend to be positive", "unavailable (no verified interval)", FeatureStatus.PROPOSED)
 _T.update({
     "sign_one_sample": Capability(
-        "C28", "sign_one_sample", _UNVERIFIED, design="one sample", roles={"dependent": "continuous or ordinal"},
+        "C28", "sign_one_sample", _UNVERIFIED, design="one sample",
+        roles={"dependent": "continuous or ordinal (ordinal: reference mapped to its category position)"},
         estimator="#positive among nonzero differences x - reference", engine="R stats::binom.test(#pos, #nonzero, 0.5)",
         inference="exact binomial", interval="Clopper-Pearson for P(difference > 0 | difference != 0)",
         alternatives=_T_ALTS, estimand="P(x > reference | x != reference)", orientation="x minus reference",
@@ -353,14 +365,14 @@ _T.update({
         sample_policy="complete pairs; zeros excluded and counted; all zero -> no_nonzero_differences",
         contract_id="CON-C29", **_RANK),
     "wilcoxon_one_sample": Capability(
-        "C30", "wilcoxon_one_sample", _UNVERIFIED, design="one sample", roles={"dependent": "continuous or ordinal"},
+        "C30", "wilcoxon_one_sample", _UNVERIFIED, design="one sample", roles={"dependent": "continuous (ordinal refused)"},
         estimator="V = sum of positive ranks of x - reference (zeros dropped)", engine="R base (DP exact / normal)",
         inference=_EXACT_ASYM, interval="none (no Hodges-Lehmann interval)", alternatives=_T_ALTS,
         estimand="symmetry of x - reference about 0", orientation="x minus reference", effects=(_MRB,),
         sample_policy="complete cases; zeros dropped and counted; all zero refused", contract_id="CON-C30", **_RANK),
     "wilcoxon_paired": Capability(
-        "C31", "wilcoxon_paired", _UNVERIFIED, design="paired (two columns)", roles={"first": "continuous or ordinal",
-                                                                                     "second": "continuous or ordinal"},
+        "C31", "wilcoxon_paired", _UNVERIFIED, design="paired (two columns)", roles={"first": "continuous (ordinal refused)",
+                                                                                     "second": "continuous (ordinal refused)"},
         estimator="V = sum of positive ranks of first - second (zeros dropped)", engine="R base (DP exact / normal)",
         inference=_EXACT_ASYM, interval="none", alternatives=_T_ALTS, estimand="symmetry of first - second about 0",
         orientation="first minus second", effects=(_MRB,),
@@ -413,7 +425,7 @@ _T.update({
         "C37", "pairwise_wilcoxon", _UNVERIFIED,
         design="independent groups (re-ranked per pair) | 3+ related conditions (signed rank per pair, complete blocks)",
         roles={"dependent": "continuous or ordinal (independent)", "group": "categorical (independent)",
-               "conditions": "continuous or ordinal (paired)"},
+               "conditions": "continuous (paired; ordinal refused)"},
         estimator="U for the earlier group | V of later minus earlier", engine="R base (DP exact / normal)",
         inference=_EXACT_ASYM + "; Holm default, BH / Bonferroni / none", interval="none", alternatives=("two.sided",),
         estimand="pairwise stochastic ordering / symmetry of paired differences",

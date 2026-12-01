@@ -53,6 +53,8 @@ class Option:
     help: str = ""
     slot: str = ""            # kind "level": the slot whose variable's categories are offered
     required: bool = True     # kind "level": False = may be left unset (the builder's default applies)
+    extra_slots: tuple[str, ...] = ()   # kind "level": further slots whose categories are offered too (union)
+    decimals: int = 4         # kind "float": decimals shown / accepted by the form (raw-unit margins need more)
 
 
 @dataclass
@@ -203,14 +205,19 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
             val = "" if val is None else val
             if not isinstance(val, str):
                 raise AnalysisInputError(f"{o.label} must be text (got {type(val).__name__}).")
+            bad = sorted({f"U+{ord(c):04X}" for c in val if ord(c) < 32 and c not in "\t\n\r" or 0x7F <= ord(c) < 0xA0})
+            if bad:   # AUD3-03: NUL broke the R run; other control characters broke DOCX export
+                raise AnalysisInputError(f"{o.label} contains control characters ({', '.join(bad)}); remove them.")
         elif o.kind == "choice" and val not in [c[0] for c in o.choices or []]:
             raise AnalysisInputError(f"{o.label}: invalid choice {val!r}.")
         elif o.kind == "level":
             chosen = vars_.get(o.slot, [])
             if val is None and o.required:
                 raise AnalysisInputError(f"{o.label}: choose a category.")
-            if val is not None and chosen and val not in ds.levels(chosen[0]):
-                raise AnalysisInputError(f"{o.label}: {val!r} is not a category of {ds.var(chosen[0]).display_name}.")
+            pool = level_pool(o, vars_)
+            if val is not None and chosen and not any(val in ds.levels(n) for n in pool):
+                raise AnalysisInputError(f"{o.label}: {val!r} is not a category of "
+                                         f"{' / '.join(ds.var(n).display_name for n in pool)}.")
         if o.min is not None and val < o.min or o.max is not None and val > o.max:
             raise AnalysisInputError(f"{o.label} must be between {o.min} and {o.max}.")
         clean[o.key] = val
@@ -236,6 +243,15 @@ def _finite_number(o: Option, val: Any) -> float | int:
             raise AnalysisInputError(f"{o.label} must be a whole number.")
         return int(x)
     return x
+
+
+def level_pool(o: Option, vars_: dict[str, list[str]]) -> list[str]:
+    """Variables whose categories a 'level' option may take: the slot's first variable (inherited behaviour) or, with
+    `extra_slots` / a multi-variable slot of such an option, every chosen variable of those slots (AUD3-04)."""
+    chosen = vars_.get(o.slot, [])
+    if not o.extra_slots:
+        return chosen[:1]
+    return [n for s in (o.slot, *o.extra_slots) for n in vars_.get(s, [])]
 
 
 # ---- running & parsing --------------------------------------------------------
@@ -288,9 +304,10 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         if result.status is Status.OK:
             result.status = Status.WARNING
     artifacts: dict[str, bytes] = {}
-    if raw is None:
-        return result, artifacts
     names = _alias_map(ds)
+    if raw is None:
+        result.messages = [_rename(m, names) for m in result.messages]   # AUD2-10: v003 -> the variable's name
+        return result, artifacts
     for t in raw.get("tables") or []:
         result.tables.append(_parse_table(t, names))
     result.n_used = _scalar(raw.get("n_used"))

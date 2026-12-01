@@ -68,8 +68,9 @@ _NCT_R = [
     "  c(NA_real_, NA_real_) })",
 ]
 # AUD-A3-07: the t statistic must be finite (a test value far beyond the data's precision)
-_T_FINITE = ("if (!is.finite(unname(sx_tt$statistic))) stop(\"Not estimable: the t statistic is not finite (the test \",\n"
-             "  \"value or the data are beyond double precision).\")")
+_T_FINITE = ("if (!is.finite(unname(sx_tt$statistic)) || any(abs(c(unlist(sx_tt[c(\"estimate\", \"null.value\")]))) > 1e150)) "
+             "stop(\"Not estimable: the t statistic is not finite \",\n"
+             "  \"or the means / test value exceed 1e150 in magnitude (squares overflow double precision).\")")
 
 
 def _d_g_lines(conf: str) -> list[str]:
@@ -80,7 +81,8 @@ def _d_g_lines(conf: str) -> list[str]:
     return [
         "sx_t1 <- sx_dd / sx_se",
         f"sx_dci <- if (is.finite(sx_t1) && is.finite(sx_df1)) sx_nct_ci_safe(sx_t1, sx_df1, {conf}) * sqrt(sx_hn) else c(NA_real_, NA_real_)",
-        "sx_J <- exp(lgamma(sx_df1 / 2) - log(sqrt(sx_df1 / 2)) - lgamma((sx_df1 - 1) / 2))   # Hedges' exact correction",
+        "# Hedges' exact correction J(df); undefined for df <= 1 (gamma((df - 1) / 2) has a pole): g is then not reported",
+        "sx_J <- if (sx_df1 > 1) exp(lgamma(sx_df1 / 2) - log(sqrt(sx_df1 / 2)) - lgamma((sx_df1 - 1) / 2)) else NA_real_",
         "sx_es <- list(Cohens_d = sx_dd / sx_s, CI_low = sx_dci[1], CI_high = sx_dci[2])",
         "sx_g <- list(Hedges_g = sx_J * sx_dd / sx_s, CI_low = sx_J * sx_dci[1], CI_high = sx_J * sx_dci[2])",
     ]

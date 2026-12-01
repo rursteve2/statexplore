@@ -34,7 +34,12 @@ CORRECT = Option("correct", "Continuity correction (Yates)", "bool", False,
 
 
 def _event(ctx: Ctx, slot: str) -> str:
-    return factor_label(ctx.ds, ctx.vars[slot][0], ctx.opts["event"])
+    """Label of the event category, taken from a variable that has it (AUD3-04: it may occur only at a later
+    measurement, e.g. incidence with no event at baseline)."""
+    names = [n for s in ((slot, "second") if slot == "first" else (slot,)) for n in ctx.vars.get(s, [])]
+    code = ctx.opts["event"]
+    owner = next((n for n in names if code in ctx.ds.levels(n)), names[0])
+    return factor_label(ctx.ds, owner, code)
 
 
 def _sample(ctx: Ctx, *slots: str) -> list[str]:
@@ -416,7 +421,7 @@ def specs() -> list[AnalysisSpec]:
                      "Two binary measurements on the same cases: exact (default) or asymptotic McNemar test.",
                      [Slot("first", "First measurement (binary)", "categorical"),
                       Slot("second", "Second measurement (same categories)", "categorical")],
-                     [Option("event", "Event category", "level", None, slot="first"),
+                     [Option("event", "Event category", "level", None, slot="first", extra_slots=("second",)),
                       Option("method", "Test", "choice", "exact", [("exact", "Exact binomial on discordant pairs"),
                                                                    ("asymptotic", "Asymptotic chi-square")]),
                       CORRECT],
@@ -425,7 +430,7 @@ def specs() -> list[AnalysisSpec]:
         AnalysisSpec("cochran_q", fam, "Cochran's Q (3+ matched binary conditions)",
                      "Matched binary outcomes in wide format (one column per condition), complete blocks.",
                      [Slot("conditions", "Conditions (binary, same categories)", "categorical", 3, 10)],
-                     [Option("event", "Event category", "level", None, slot="conditions"),
+                     [Option("event", "Event category", "level", None, slot="conditions", extra_slots=("conditions",)),
                       Option("pairwise", "Pairwise comparisons", "choice", "none",
                              [("none", "None"), ("mcnemar_exact", "Exact McNemar for every pair")]), ADJUST_HOLM],
                      ["stats"], _cochran, missing_data="Complete blocks (rows observed on every condition).",

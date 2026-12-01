@@ -228,15 +228,58 @@ Analysis Builder: a search box above the analysis tree filters by label, descrip
 families; tooltips show each analysis's description. The ATA GUI seam's tree navigation is unchanged. Test
 `test_analysis_search_filters_the_tree`. Not yet: favorites, recents, drafts, keyboard help, collapsible navigation.
 
+## 4j. Development build (not a release)
+
+Frozen portable + Setup built from a pinned Windows-git checkout of `a3ad698` (`E:\sx_a3_build\dist`; `_build.json`
+commit a3ad698…, clean = true, src_digest 1d0ea382…; version string still 1.4.0-alpha.2 because no Alpha.3 version is
+claimed). SciPy is bundled (48 MB; used by the Research Design engine). `StatExplore.exe --selftest --full` on the
+frozen build: OK, including the new Poisson, NB2, HC3, bootstrap, Mann–Whitney, TOST and research-design checks
+(`E:\sx_a3_work\logs\selftest_frozen_a3ad698_report.txt`). Not a candidate: no kit, no performance / stress
+qualification, no ATA expansion yet.
+
+## 4k. Independent audits ALPHA3-AUD2 (17825a3) and ALPHA3-AUD3 (f7f433b) and corrections
+
+Reports: [ALPHA3_AUDIT2_REPORT.md](ALPHA3_AUDIT2_REPORT.md) (AUD-A3 corrections GO-with-fixes; C43–C46 NO-GO on
+AUD2-01; C13 GO; C14 / registry GO-with-fixes) and [ALPHA3_AUDIT3_REPORT.md](ALPHA3_AUDIT3_REPORT.md) (W1.03: margin
+and rank GO-with-fixes, categorical / framework / registry GO, tests GO-with-fixes; 25 of 26 mutants caught).
+
+| Finding | Sev. | Correction |
+|---|---|---|
+| AUD2-01 | P1 | GLM control = PF009's declared control (epsilon 1e-11, maxit 200); explicit QR rank check (tol 1e-7) before fitting; NB2 with MASS's default control. Quasi-Poisson / Gamma inference uses phi = Pearson X² / df on the final fit (`summary(dispersion =)`), not the last IRLS iteration's working weights. The statsmodels comparison tolerance for Gamma is derived from the declared stop (linear convergence: rel 2e-6; PF009's archived 1e-6 still met), 1e-7 for the canonical links. |
+| AUD2-02 | P2 | Count models refuse a factor level / factor cell with only zero counts (infinite coefficient), naming the variable and level. |
+| AUD2-03 | P2 | Quasi-Poisson / Gamma refuse zero residual df and an exact fit (Pearson dispersion 0). |
+| AUD2-04 | P2 | NB2 boundary decided by the likelihood gain over the Poisson fit of the same data (and theta > 1e6 or no finite SE): refused with the reason; no likelihood numbers from the cancelling region. |
+| AUD2-05 | P2 | Hedges' J undefined at df ≤ 1: g and its interval are not reported (was g = 0). |
+| AUD2-06 | P3 | t-tests refuse means / test values beyond 1e150 in magnitude (squares overflow). |
+| AUD2-07 | P3 | A registry-withdrawn code operation also withholds the xlsx code sheet and the docx R-code section. |
+| AUD2-08 | P3 | Tests: direct GLM log10 p at underflow, prediction labels, bootstrap draws regenerated in a separate Rscript (catches pooled resampling), strict z0 and the BCa refusal via frozen manifests. |
+| AUD2-09 | P3 | Registry: GLM `prediction` operation, per-family estimator wording, C43 / C44 limitations, C14 design and limitations, C13 contrast orientation. |
+| AUD2-10 | P3 | Failed results show variable names, not internal aliases. |
+| AUD2-11 | P3 | Robust contrasts omitted for interaction models are stated in the notes; bootstrap constants use the bootstrap's own message. |
+| AUD2-12 | P3 | Bootstrap work bound B × n ≤ 2e8 refused before R; draw indices documented as exactly reproducible from the seed (not stored). |
+| AUD3-01 | P2 | Ordinal one-sample sign test: the reference value is mapped to the same category-position scale as the data. |
+| AUD3-02 | P2 | `Option.decimals`: 10 for raw-unit margins and reference values (was 4 for every float). |
+| AUD3-03 | P3 | Text options refuse control characters (NUL broke R; others broke DOCX). |
+| AUD3-04 | P3 | `Option.extra_slots`: the McNemar / Cochran event may be a category seen only at a later measurement. |
+| AUD3-05 | P3 | Rank analyses with ordinal variables add an "Ordinal category positions" table (code → position). |
+| AUD3-06 | P3 | The NI direction has no default (must be stated); missing spec timestamp and CI-vs-margin plot recorded as registry limitations. |
+| AUD3-07 | P3 | Registry roles: signed-rank / paired pairwise families say "ordinal refused"; C28 states the ordinal mapping. |
+| AUD3-08 | P3 | Tests: auto exact threshold (n 49 exact / 50 asymptotic), ordinal sign test, margin precision. |
+
+Tests `tests/test_alpha3_audit2_3.py` (25). Red on f7f433b: 18 failed, 7 passed — the 7 are mutant guards for behaviour
+that was already right (direct log p, labels, regenerated draws, strict z0, exact threshold); log
+`E:\sx_a3_work\logs\red_aud23_on_f7f433b.txt` (+ the large-count case re-run red after it was made to reproduce
+the audited configuration). Green: all affected suites (260 + 126 passed).
+
 ## 5. Group status (W1)
 
 | Group | Status |
 |---|---|
 | W1.01 registry / typed records | IMPLEMENTED (provisional slice + audit-1 corrections); corrective re-audit pending |
 | W1.02 existing methods | C01–C04 IMPLEMENTED; C05 / C06 / C09 / C10 enhancements IMPLEMENTED; C07, C08, C11, C12, C15–C18, C40–C42 open |
-| W1.05 GLMs | IMPLEMENTED (C43–C46 vs PF009 + statsmodels); independent audit pending |
-| W1.04 robust / bootstrap | IMPLEMENTED (C13 vs PF010, C14 vs PF017 + numpy); independent audit pending |
-| W1.03 | IMPLEMENTED for 18 / 21 capabilities (C18 Kendall not done); independent audit pending |
+| W1.05 GLMs | IMPLEMENTED; ALPHA3-AUD2 NO-GO (AUD2-01) → corrected; corrective re-audit pending |
+| W1.04 robust / bootstrap | IMPLEMENTED; ALPHA3-AUD2: C13 GO, C14 GO-with-fixes → corrected; re-audit pending |
+| W1.03 | IMPLEMENTED for 18 / 21 (C18 Kendall not done); ALPHA3-AUD3 GO-with-fixes → corrected; re-audit pending |
 | W1.07 Research Design | B-02 IMPLEMENTED (engine + workspace vs PF007 / PF015 / R); B-01 diagnostics not started |
 | W1.09 persistence / interface | B-08 persistence IMPLEMENTED; B-09 interface items open |
 | W1.06, W1.08 | NOT_STARTED |

@@ -3,7 +3,8 @@ quasi-Poisson and Gamma, log link only, fixed effects, independent observations,
 
 Conventions (exactly those of the reference campaign PF009, calculate_R.R):
   - fit: stats::glm(family = poisson / quasipoisson / Gamma, link = "log") or MASS::glm.nb(link = log), with the
-    DECLARED control epsilon = 1e-14, maxit = 100 (results do not depend on R's looser default);
+    DECLARED control epsilon = 1e-11, maxit = 200 (PF009's reference control; NB2: MASS default), with an explicit
+    QR rank check (tol 1e-7) before fitting;
   - count families take an optional exposure: offset(log(exposure)) enters the linear predictor once, coefficient fixed
     at 1; the raw exposure is kept; Gamma never takes one;
   - coefficient inference: Poisson / NB2 z with dispersion 1 (NB2 covariance conditional on the estimated theta, as
@@ -33,14 +34,15 @@ FAMILIES = {   # key -> (label, family, inference, likelihood)
     "glm_quasipoisson": ("Quasi-Poisson regression (log link)", "quasipoisson", "t", False),
     "glm_gamma": ("Gamma regression (log link)", "gamma", "t", False),
 }
-# IRLS stops on the relative deviance change. Gamma / log is a non-canonical link with linear convergence: R's default
-# 1e-8 left a score residual of 2e-4 (coefficients ~1e-6 off). 1e-14 reaches the score root to ~3e-9 in 8 iterations.
-CONTROL = "epsilon = 1e-14, maxit = 100"
-# MASS::glm.nb alternates IRLS and theta estimation with the same epsilon. At the Poisson boundary (no overdispersion)
-# theta diverges and 1e-14 made the alternation loop error on NaN; 1e-12 converges in regular data to PF009's tolerance
-# and lets the boundary be detected (theta > 1e8 or no finite SE) and refused with a reason.
-CONTROL_NB = "epsilon = 1e-12, maxit = 100"
-NB_BOUNDARY = 1e8
+# Declared IRLS control = PF009's reference control (calculate_R.R: epsilon 1e-11, maxit 200). R's stopping rule is a
+# relative deviance change; a tighter value (1e-14 in a first version) is below its floating-point floor: correct fits
+# were reported as non-converged, glm.fit's rank tolerance min(1e-7, epsilon / 1000) stopped detecting exact aliasing,
+# and glm.nb's alternation failed (ALPHA3-AUD2 AUD2-01). Aliasing is checked explicitly (QR, tol 1e-7) before fitting.
+CONTROL = "epsilon = 1e-11, maxit = 200"
+# NB2: MASS's own default control (theta / beta alternation). The Poisson boundary (no overdispersion: theta -> Inf) is
+# detected by the likelihood comparison with the Poisson fit of the same data, not by a theta threshold alone.
+CONTROL_NB = "maxit = 25"
+NB_BOUNDARY = 1e6      # theta above this, or no finite SE, or no likelihood gain over Poisson: boundary
 
 
 def _fit_call(family: str, form: str) -> str:
@@ -99,10 +101,23 @@ def _glm(ctx: Ctx, key: str) -> str:
         ]
     L += [
         f"sx_form <- {form}",
+        "sx_X0 <- stats::model.matrix(sx_form, sx_d); sx_qr0 <- qr(sx_X0, tol = 1e-7)",
+        "if (sx_qr0$rank < ncol(sx_X0)) stop(\"The model is not identifiable (aliased coefficients): \",",
+        "  paste(colnames(sx_X0)[sx_qr0$pivot[(sx_qr0$rank + 1):ncol(sx_X0)]], collapse = \", \"))",
+        *([f"sx_fcols <- {r_vec(preds)}[vapply(sx_d[{r_vec(preds)}], is.factor, logical(1))]",
+           "if (length(sx_fcols)) for (sx_cell in c(as.list(sx_fcols), if (length(sx_fcols) > 1) list(sx_fcols))) {",
+           "  sx_sums <- tapply(sx_y, interaction(sx_d[sx_cell], drop = TRUE), sum)",
+           "  if (any(sx_sums == 0)) stop(\"Not estimable: \", paste(sx_names[sx_cell], collapse = \" x \"), \" = \",",
+           "    paste(names(sx_sums)[sx_sums == 0], collapse = \", \"), \" has only zero counts, so its log-scale coefficient \",",
+           "    \"is infinite (separation-like). Merge or remove that category, or analyse without it.\") }"]
+          if count else []),
         f"sx_fit <- {_fit_call(family, 'sx_form')}",
-        *([f"if (!is.finite(sx_fit$SE.theta) || sx_fit$theta > {NB_BOUNDARY:g}) stop(\"Not estimable as NB2: theta diverges \",",
-           "  \"(alpha = 1 / theta is ~0: no overdispersion beyond Poisson), so the NB2 likelihood is at its boundary and \",",
-           "  \"its inference is not valid. Use Poisson regression; a boundary test of Poisson against NB2 is not offered.\")"]
+        *([f"sx_pois <- stats::glm(sx_form, data = sx_d, family = stats::poisson(link = \"log\"), control = stats::glm.control({CONTROL}))",
+           "sx_gain <- as.numeric(stats::logLik(sx_fit)) - as.numeric(stats::logLik(sx_pois))",
+           f"if (!is.finite(sx_fit$SE.theta) || sx_fit$theta > {NB_BOUNDARY:g} || !(sx_gain > 1e-6)) stop(\"Not estimable as \",",
+           "  \"NB2: theta diverges (alpha = 1 / theta is ~0: no overdispersion beyond Poisson; NB2 log-likelihood gain over \",",
+           "  \"Poisson \", format(sx_gain, digits = 3), \"), so the NB2 likelihood is at its boundary and its inference is \",",
+           "  \"not valid. Use Poisson regression; a boundary test of Poisson against NB2 is not offered.\")"]
           if family == "nb2" else []),
         "if (any(is.na(stats::coef(sx_fit)))) stop(\"The model is not identifiable (aliased coefficients): \",",
         "  paste(names(stats::coef(sx_fit))[is.na(stats::coef(sx_fit))], collapse = \", \"))",
@@ -110,9 +125,15 @@ def _glm(ctx: Ctx, key: str) -> str:
         "if (!isTRUE(sx_fit$converged)) sx_checks <- c(sx_checks, \"The model did not converge.\")",
         "sx_df <- stats::df.residual(sx_fit)",
         "sx_pearson <- sum(stats::residuals(sx_fit, type = \"pearson\")^2)",
-        "sx_s <- summary(sx_fit)",
+        *(["if (sx_df < 1) stop(\"Not estimable: no residual degrees of freedom, so the dispersion (and every test) is \",",
+           "  \"undefined.\")",
+           "if (!(sx_pearson > 1e-10 * sum(sx_y))) stop(\"Not estimable: the model fits the data exactly (Pearson dispersion \",",
+           "  \"0), so standard errors and tests are undefined.\")"] if not likelihood else []),
+        # quasi / Gamma: phi = Pearson X2 / df_resid on the final fit (spec C45 / C46), passed to summary(); R's own
+        # default estimates phi from the last IRLS iteration's working weights, which depends on where IRLS stopped
+        "sx_s <- " + ("summary(sx_fit)" if likelihood else "summary(sx_fit, dispersion = sx_pearson / sx_df)"),
         "sx_scale <- sx_s$dispersion",
-        "sx_V <- stats::vcov(sx_fit)",
+        "sx_V <- sx_s$cov.scaled",
         "sx_b <- stats::coef(sx_fit); sx_se <- sqrt(diag(sx_V)); sx_stat <- sx_b / sx_se",
     ]
     if infer == "z":

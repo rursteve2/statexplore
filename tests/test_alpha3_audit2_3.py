@@ -1,0 +1,302 @@
+"""Corrections of the independent audits ALPHA3-AUD2 (AUD-A3 re-audit, C13 / C14, C43–C46) and ALPHA3-AUD3 (W1.03),
+reports in docs/w1/. Each test reproduces the audited failure on the faulty code (red) and pins the correction.
+
+Oracles: statsmodels / SciPy, a fresh Rscript regenerating bootstrap draws independently, hand-made data with a known
+answer. Expected values are never taken from application output.
+"""
+from __future__ import annotations
+
+import math
+import os
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+import scipy.stats as st
+
+from statexplore.analysis.framework import AnalysisInputError
+from statexplore.core.schema import Status
+from w103_util import errors, load, run, tab
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+CONT = "continuous"
+
+
+def _num(tmp_path, df, name="d.csv"):
+    return load(tmp_path, df, {c: CONT for c in df.columns if pd.api.types.is_numeric_dtype(df[c])}, name)
+
+
+# ============================================================================================ AUD2-01 .. AUD2-04 (GLMs)
+
+@pytest.mark.parametrize("key", ["glm_poisson", "glm_quasipoisson"])
+def test_aud2_01_large_counts_converge_without_false_warnings(r_session, tmp_path, key):
+    import statsmodels.api as sm
+
+    rng = np.random.default_rng(201)
+    n = 1000
+    x = rng.normal(size=n)
+    g = rng.choice(list("abcde"), n)
+    y = rng.poisson(np.exp(13 + 0.3 * x)).astype(float)          # counts ~ 4e5 (the audited configuration)
+    df = pd.DataFrame({"y": y, "x": x, "g": g})
+    res = run(r_session, load(tmp_path, df, {"y": CONT, "x": CONT}), key, {"dependent": ["y"], "predictors": ["x", "g"]})
+    assert res.status is Status.OK, res.messages                  # no "did not converge"
+    fit = tab(res, "Model fit")[0]
+    assert fit["converged"] is True
+    X = sm.add_constant(pd.DataFrame({"x": x} | {f"g{c}": (g == c) * 1.0 for c in "bcde"}))
+    ref = sm.GLM(y, X, family=sm.families.Poisson()).fit(tol=1e-13)
+    b = {r["term"]: r["B"] for r in tab(res, "Coefficients")}
+    assert b["x"] == pytest.approx(ref.params["x"], rel=1e-9)
+
+
+def test_aud2_01_nb2_ordinary_theta_runs_cleanly(r_session, tmp_path):
+    import statsmodels.api as sm
+
+    rng = np.random.default_rng(202)
+    x = rng.normal(size=1500)
+    mu = np.exp(1.0 + 0.4 * x)
+    y = rng.negative_binomial(20, 20 / (20 + mu)).astype(float)    # theta 20
+    res = run(r_session, _num(tmp_path, pd.DataFrame({"y": y, "x": x})), "glm_nb2", {"dependent": ["y"], "predictors": ["x"]})
+    assert res.status is Status.OK, res.messages                  # no "alternation limit reached"
+    fit = tab(res, "Model fit")[0]
+    ref = sm.NegativeBinomial(y, sm.add_constant(x), loglike_method="nb2").fit(disp=0, maxiter=200, tol=1e-12)
+    assert 1 / fit["theta"] == pytest.approx(ref.params[-1], rel=1e-3)     # alpha (MASS default control)
+    assert fit["log_likelihood"] == pytest.approx(ref.llf, rel=1e-8)
+
+
+@pytest.mark.parametrize("cols", [("x", "x3"), ("g", "gb")])
+def test_aud2_01_exact_aliasing_is_refused_with_the_designed_message(r_session, tmp_path, cols):
+    rng = np.random.default_rng(203)
+    n = 60
+    x = rng.normal(size=n)
+    g = rng.choice(["a", "b"], n)
+    df = pd.DataFrame({"y": rng.poisson(3, n).astype(float), "x": x, "x3": 3 * x - 2, "g": g, "gb": (g == "b") * 1.0})
+    res = run(r_session, load(tmp_path, df, {"y": CONT, "x": CONT, "x3": CONT, "gb": CONT}), "glm_poisson",
+              {"dependent": ["y"], "predictors": list(cols)})
+    assert res.status is Status.FAILED and "not identifiable (aliased" in errors(res), res.messages
+
+
+def test_aud2_02_all_zero_count_level_is_refused(r_session, tmp_path):
+    rng = np.random.default_rng(204)
+    g = np.repeat(["a", "b", "c"], 20)
+    y = np.where(g == "c", 0, rng.poisson(3, 60)).astype(float)
+    res = run(r_session, load(tmp_path, pd.DataFrame({"y": y, "grp": g}), {"y": CONT}), "glm_poisson",
+              {"dependent": ["y"], "predictors": ["grp"]})
+    assert res.status is Status.FAILED and "only zero counts" in errors(res) and "grp" in errors(res)
+    assert "v00" not in errors(res)                                # AUD2-10: names, not internal aliases
+
+
+def test_aud2_03_degenerate_dispersion_is_refused(r_session, tmp_path):
+    x = np.arange(1.0, 7.0)
+    perfect = pd.DataFrame({"y": 2.0 ** x, "x": x})                # log(y) exactly linear: Pearson X2 = 0
+    res = run(r_session, _num(tmp_path, perfect), "glm_quasipoisson", {"dependent": ["y"], "predictors": ["x"]})
+    assert res.status is Status.FAILED and "fits the data exactly" in errors(res), res.messages
+    tiny = pd.DataFrame({"y": [1.2, 3.4, 2.2], "x": [0.0, 1.0, 2.5], "g": ["a", "b", "b"]})   # n = 3 parameters
+    res2 = run(r_session, load(tmp_path, tiny, {"y": CONT, "x": CONT}, "t.csv"), "glm_gamma",
+               {"dependent": ["y"], "predictors": ["x", "g"]})
+    assert res2.status is Status.FAILED and "no residual degrees of freedom" in errors(res2), res2.messages
+
+
+def test_aud2_04_nb2_at_the_boundary_on_pf009_count_poisson(r_session):
+    from statexplore.core.importers import import_file
+
+    ds = import_file(Path(__file__).parent / "fixtures" / "a3" / "PF009" / "SX003_Count_Regression.csv")
+    for v in ("Intervention", "Workload", "ExposureDays", "Count_Poisson"):
+        if ds.var(v).measure.value != CONT:
+            ds.set_variable_field(v, "measure", CONT)
+    res = run(r_session, ds, "glm_nb2", {"dependent": ["Count_Poisson"], "predictors": ["Intervention", "Workload"],
+                                         "exposure": ["ExposureDays"]}, {"interactions": "two_way"})
+    assert res.status is Status.FAILED and "Not estimable as NB2" in errors(res)   # no logLik below the Poisson limit
+
+
+def test_aud2_08_glm_log10_p_is_direct_when_p_underflows(r_session, tmp_path):
+    rng = np.random.default_rng(205)
+    x = rng.normal(size=2000)
+    y = rng.poisson(np.exp(1 + 1.5 * x)).astype(float)
+    res = run(r_session, _num(tmp_path, pd.DataFrame({"y": y, "x": x})), "glm_poisson", {"dependent": ["y"], "predictors": ["x"]})
+    r = next(r for r in tab(res, "Coefficients") if r["term"] == "x")
+    z = r["z"]
+    assert r["p"] == 0.0                                           # ordinary p underflows ...
+    want = (math.log(2) + st.norm.logsf(abs(z))) / math.log(10)
+    assert r["log10_p"] == pytest.approx(want, rel=1e-10) and r["log10_p"] < -320   # ... the log tail does not
+
+
+@pytest.mark.parametrize("exposure,label", [(True, "rate"), (False, "Expected count")])
+def test_aud2_08_prediction_labels_follow_the_exposure(r_session, tmp_path, exposure, label):
+    rng = np.random.default_rng(206)
+    x = rng.normal(size=80)
+    e = rng.uniform(1, 5, 80)
+    df = pd.DataFrame({"y": rng.poisson(np.exp(0.2 + 0.3 * x) * e).astype(float), "x": x, "e": e})
+    vars_ = {"dependent": ["y"], "predictors": ["x"]} | ({"exposure": ["e"]} if exposure else {})
+    res = run(r_session, _num(tmp_path, df), "glm_poisson", vars_)
+    note = next(t.notes for t in res.tables if t.name == "Predicted means")
+    assert label in note and (("per 1 unit of exposure" in note) == exposure)
+
+
+# ============================================================================================ AUD2-05 / -06 (t-tests)
+
+def test_aud2_05_hedges_g_is_not_reported_at_df_1(r_session, tmp_path):
+    df = pd.DataFrame({"y": [3.1, 1.2, 2.0], "g": ["a", "b", "b"]})
+    res = run(r_session, load(tmp_path, df, {"y": CONT}), "t_independent", {"dependent": ["y"], "group": ["g"]})
+    e = {r["measure"]: r for r in tab(res, "Effect size")}
+    sp = np.sqrt(((np.array([1.2, 2.0]) - 1.6) ** 2).sum() / 1)
+    assert e["Cohen's d"]["estimate"] == pytest.approx((3.1 - 1.6) / sp, rel=1e-12)
+    assert e["Hedges' g"]["estimate"] is None and e["Hedges' g"]["ci_low"] is None   # J(1) undefined, not 0
+
+
+@pytest.mark.parametrize("values,mu", [([1.0, 2.5, 2.0, 3.5], 1e300), ([1e300, 1.1e300, 0.9e300, 1.05e300], 0.0)])
+def test_aud2_06_values_beyond_double_precision_are_not_estimable(r_session, tmp_path, values, mu):
+    res = run(r_session, _num(tmp_path, pd.DataFrame({"y": values})), "t_one_sample", {"dependent": ["y"]}, {"mu": mu})
+    assert res.status is Status.FAILED and "Not estimable" in errors(res), res.messages
+
+
+# ============================================================================================ AUD2-07 / -11 / -12
+
+def test_aud2_07_withdrawn_code_is_not_in_xlsx_or_docx(r_session, tmp_path, monkeypatch):
+    import dataclasses
+
+    import openpyxl
+    from docx import Document
+
+    from statexplore.core import registry as reg
+    from statexplore.core.project import Project
+    from statexplore.export.exporters import export
+
+    df = pd.DataFrame({"y": np.r_[np.arange(10.0), np.arange(10.0) + 2], "g": ["a"] * 10 + ["b"] * 10})
+    ds = load(tmp_path, df, {"y": CONT})
+    res = run(r_session, ds, "t_welch", {"dependent": ["y"], "group": ["g"]})
+    proj = Project(ds)
+    proj.add_result(res)
+    caps = dict(reg.registry())
+    caps["t_welch"] = dataclasses.replace(caps["t_welch"], operations=reg._ops(ordinary=True))
+    monkeypatch.setattr(reg, "_REGISTRY", caps)
+    out = export(proj, [res.id], tmp_path / "x", {"xlsx", "docx"}, include_history=False, include_data=False)
+    wb = openpyxl.load_workbook(next(p for p in out if p.suffix == ".xlsx"))
+    code_sheet = next(ws for ws in wb.worksheets if ws.title.endswith("code"))
+    cells = [c.value for row in code_sheet.iter_rows() for c in row if c.value]
+    assert not any("t.test" in str(v) for v in cells) and any("not exported" in str(v) for v in cells)
+    text = "\n".join(p.text for p in Document(next(p for p in out if p.suffix == ".docx")).paragraphs)
+    assert "t.test" not in text and "not exported" in text
+
+
+def test_aud2_11_contrast_omission_is_stated_and_bootstrap_constant_wording(r_session, tmp_path):
+    rng = np.random.default_rng(207)
+    df = pd.DataFrame({"y": rng.normal(size=40), "x": rng.normal(size=40), "g": rng.choice(["a", "b", "c"], 40)})
+    res = run(r_session, load(tmp_path, df, {"y": CONT, "x": CONT}), "lm_robust", {"dependent": ["y"], "predictors": ["x", "g"]},
+              {"interactions": "two_way"})
+    assert any("not reported for models with interactions" in n for n in res.values.get("notes", []))
+    const = run(r_session, _num(tmp_path, pd.DataFrame({"y": [2.0] * 6}), "c.csv"), "boot_mean", {"dependent": ["y"]},
+                {"boot_draws": 1000})
+    assert const.status is Status.FAILED and "no variation" in errors(const)
+
+
+def test_aud2_12_bootstrap_work_is_bounded(r_session, tmp_path):
+    ds = _num(tmp_path, pd.DataFrame({"y": np.arange(5000.0)}))
+    with pytest.raises(AnalysisInputError, match="work limit"):
+        run(r_session, ds, "boot_mean", {"dependent": ["y"]}, {"boot_draws": 100000})
+
+
+# ============================================================================================ AUD2-08 bootstrap oracles
+
+def test_aud2_08_bootstrap_draws_regenerated_independently_in_fresh_r(r_session, tmp_path):
+    """Catches resampling from the pooled sample (a spec negative control): a separate Rscript implements the declared
+    algorithm (per draw: first group, then second group, sample.int) and must give bit-identical draws."""
+    from statexplore.rbridge.locate import find_rscript
+
+    a = [5.1, 4.2, 6.3, 5.5, 4.9, 5.8, 6.0]
+    b = [7.4, 9.9, 6.1, 8.8, 12.0, 7.7, 9.1, 10.4, 8.2]
+    df = pd.DataFrame({"y": a + b, "g": ["a"] * 7 + ["b"] * 9})
+    res = run(r_session, load(tmp_path, df, {"y": CONT}), "boot_two_group", {"dependent": ["y"], "group": ["g"]},
+              {"boot_draws": 1000, "seed": 11})
+    code = ("set.seed(11, kind = 'Mersenne-Twister', normal.kind = 'Inversion', sample.kind = 'Rejection')\n"
+            f"a <- c({', '.join(map(repr, a))}); b <- c({', '.join(map(repr, b))})\n"
+            "s <- vapply(1:1000, function(i) mean(a[sample.int(7, 7, TRUE)]) - mean(b[sample.int(9, 9, TRUE)]), 0)\n"
+            "cat(sprintf('%.17g', s), sep = '\\n')\n")
+    (tmp_path / "o.R").write_text(code, encoding="utf-8")
+    out = subprocess.run([str(find_rscript()), "--vanilla", "o.R"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    want = [float(v) for v in out.stdout.split()]
+    assert res.values["bootstrap_draws"] == want
+
+
+def test_aud2_08_bca_strict_z0_and_its_refusal_with_frozen_draws(r_session, tmp_path):
+    """z0 = qnorm(mean(theta* < theta)) with STRICT less-than (draws tied with the estimate are not counted), and BCa is
+    refused when every draw is on one side. Frozen manifests make both cases deterministic (verification route)."""
+    x = np.array([1.0, 2.0, 3.0, 4.0, 10.0])
+    ds = _num(tmp_path, pd.DataFrame({"y": x}))
+    ident = [[1, 2, 3, 4, 5]] * 40                                   # theta* == theta exactly
+    low = [[1, 1, 2, 3, 4]] * 30 + [[2, 2, 3, 4, 4]] * 30           # below theta
+    high = [[5, 5, 1, 2, 3]] * 50
+    for name, rows in (("tied", ident + low + high), ("one_side", ident)):
+        f = tmp_path / f"{name}.csv"
+        f.write_text("\n".join(",".join(map(str, r)) for r in rows) + "\n", encoding="utf-8")
+        from statexplore.analysis.builders import BY_KEY
+        from statexplore.analysis.framework import run_analysis
+
+        res, _ = run_analysis(r_session, ds, BY_KEY["boot_mean"], {"dependent": ["y"]}, {}, internal={"index_file": f.as_posix()})
+        rows_ = {r["interval"]: r for r in tab(res, "Bootstrap confidence intervals")}
+        star = np.array(res.values["bootstrap_draws"])
+        if name == "one_side":
+            assert rows_["BCa"]["status"] == "unavailable" and "undefined" in rows_["BCa"]["reason"]
+        else:
+            z0 = tab(res, "BCa parameters")[0]["z0"]
+            assert z0 == pytest.approx(st.norm.ppf(np.mean(star < x.mean())), rel=1e-12)
+            assert z0 != pytest.approx(st.norm.ppf(np.mean(star <= x.mean())), rel=1e-6)
+
+
+# ============================================================================================ AUD3
+
+def test_aud3_01_ordinal_sign_test_uses_the_reference_category(r_session, tmp_path):
+    codes = [0, 1, 2, 2, 2, 3, 4, 3, 4, 2, 1, 3]                  # codes 0..4, reference code 2
+    ds = load(tmp_path, pd.DataFrame({"y": codes}), {"y": "ordinal"})
+    res = run(r_session, ds, "sign_one_sample", {"dependent": ["y"]}, {"mu": 2.0})
+    pos = sum(c > 2 for c in codes)
+    neg = sum(c < 2 for c in codes)
+    want = st.binomtest(pos, pos + neg, 0.5).pvalue
+    t = tab(res, "Sign test")[0]
+    assert (t["positive"], t["negative"], t["zeros"]) == (pos, neg, codes.count(2))   # 4 / 3 here, not positions
+    assert t["p"] == pytest.approx(want, rel=1e-12)
+    assert any(t.name == "Ordinal category positions" for t in res.tables)        # AUD3-05 mapping stated
+    assert next(r for r in res.tables if r.name == "Ordinal category positions").rows
+
+
+def test_aud3_02_margin_entry_keeps_ten_decimals(qtbot):
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.gui.pages.analysis_builder import AnalysisBuilderPage
+    from statexplore.gui.state import AppState
+
+    page = AnalysisBuilderPage(AppState())
+    qtbot.addWidget(page)
+    opts = {o.key: o for o in BY_KEY["equivalence_tost"].options}
+    assert opts["lower"].decimals >= 10 and opts["upper"].decimals >= 10
+    assert {o.key: o for o in BY_KEY["noninferiority"].options}["margin"].decimals >= 10
+
+
+def test_aud3_03_control_characters_in_text_options_are_refused(r_session, tmp_path):
+    ds = _num(tmp_path, pd.DataFrame({"y": [1.0, 2.0, 1.5, 2.2, 1.8]}))
+    with pytest.raises(AnalysisInputError, match="control characters"):
+        run(r_session, ds, "equivalence_tost", {"dependent": ["y"]},
+            {"lower": -1.0, "upper": 1.0, "rationale": "prior study\x0bsee table"})
+    ok = run(r_session, ds, "equivalence_tost", {"dependent": ["y"]},
+             {"lower": -1.0, "upper": 1.0, "rationale": "prior study\nsee table\t2"})
+    assert ok.status in (Status.OK, Status.WARNING)
+
+
+def test_aud3_04_mcnemar_event_seen_only_at_the_second_measurement(r_session, tmp_path):
+    first = ["no"] * 12
+    second = ["yes"] * 5 + ["no"] * 7                                 # incidence: nobody had the event at baseline
+    ds = load(tmp_path, pd.DataFrame({"pre": first, "post": second}))
+    res = run(r_session, ds, "mcnemar", {"first": ["pre"], "second": ["post"]}, {"event": "yes"})
+    assert res.status in (Status.OK, Status.WARNING), res.messages
+    r = tab(res, next(t.name for t in res.tables if "McNemar" in t.name))[0]
+    assert (r["b"], r["c"]) == (0, 5)                                # b = event at first only, c = at second only
+    assert r["p"] == pytest.approx(st.binomtest(0, 5, 0.5).pvalue, rel=1e-12)
+
+
+@pytest.mark.parametrize("n,expect", [(49, "exact"), (50, "asymptotic")])
+def test_aud3_08_auto_exact_threshold_is_pinned(r_session, tmp_path, n, expect):
+    d = np.linspace(0.37, 9.1, n) * np.where(np.arange(n) % 3 == 0, -1, 1)    # untied, nonzero differences
+    res = run(r_session, _num(tmp_path, pd.DataFrame({"y": d})), "wilcoxon_one_sample", {"dependent": ["y"]}, {"mu": 0.0})
+    t = tab(res, res.tables[0].name)[0]
+    method = " ".join(str(v) for v in t.values() if isinstance(v, str)).lower()
+    assert expect in method and ("asymptotic" not in method if expect == "exact" else True)

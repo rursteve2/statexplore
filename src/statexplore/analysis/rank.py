@@ -29,20 +29,60 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..core.variables import Measure
 from ..rbridge.codegen import r_num, r_str, r_vec
 from .categorical import _check_groups, group_labels
 from .framework import ALTERNATIVE, CONF, AnalysisInputError, AnalysisSpec, Ctx, Option, Slot
 from .inference_r import ADJUST_HOLM, ADJUST_LABEL, INFERENCE_R, RANK_METHOD
 
-MU = Option("mu", "Reference value (differences x - reference)", "float", 0.0)
+MU = Option("mu", "Reference value (differences x - reference)", "float", 0.0, decimals=10)
+
+
+def _ordmap(ctx: Ctx, slots: tuple[str, ...]) -> list[str]:
+    """AUD3-05: ordinal variables are analysed as category positions 1..k; this table states the mapping, so medians,
+    locations and ECDF values reported on that scale can be read back as categories."""
+    from ..core.variables import Measure
+    from .eda import category_codes
+
+    rows = []
+    for n in [n for sl in slots for n in ctx.vars.get(sl, [])]:
+        if ctx.ds.var(n).measure is Measure.ORDINAL:
+            codes, labels = category_codes(ctx.ds, n)
+            rows += [(ctx.ds.var(n).display_name, lab, str(c), i + 1) for i, (c, lab) in enumerate(zip(codes, labels))]
+    if not rows:
+        return ["sx_ordmap <- NULL"]
+    return [f"sx_ordmap <- data.frame(variable = {r_vec([r[0] for r in rows])}, category = {r_vec([r[1] for r in rows])}, "
+            f"code = {r_vec([r[2] for r in rows])}, position = {r_vec([r[3] for r in rows])})"]
+
+
+ORDMAP_TABLE = ("if (!is.null(sx_ordmap)) sx_result$tables[[length(sx_result$tables) + 1]] <- sx_table(\"Ordinal category "
+                "positions\", sx_ordmap, notes = paste0(\"Ordinal variables are analysed as their category positions \",\n"
+                "  \"1..k; medians, locations and ECDF values of those variables are on this position scale.\"))\n")
 
 
 def _prep(ctx: Ctx, *slots: str, min_rows: int = 1) -> list[str]:
     from .builders import _rank_ordinal
 
     return [f"sx_used <- {r_vec(ctx.used(*slots))}", "sx_d <- sx_complete(dat, sx_used)",
-            *_rank_ordinal(ctx, "sx_d", slots), INFERENCE_R,
+            *_rank_ordinal(ctx, "sx_d", slots), *_ordmap(ctx, slots), INFERENCE_R,
             f"if (nrow(sx_d) < {min_rows}) stop(\"Invalid input: \", nrow(sx_d), \" complete rows; at least {min_rows} needed.\")"]
+
+
+def _ordinal_position(ctx: Ctx, var: str, ref: float) -> float:
+    """The reference value of a one-sample test on an ordinal variable, on the same scale as the data (category
+    positions 1..k, builders._rank_ordinal): a category's own code maps to its position; a value between two codes maps
+    halfway between their positions (strictly between, so the sign of every observation is preserved)."""
+    from .eda import category_codes
+
+    codes, _labels = category_codes(ctx.ds, var)
+    num = [float(c) for c in codes]
+    if any(b <= a for a, b in zip(num, num[1:])):
+        raise AnalysisInputError("The ordinal categories' codes are not increasing in category order, so a numeric "
+                                 "reference value has no defined position; treat the variable as continuous instead.")
+    if ref in num:
+        return float(num.index(ref) + 1)
+    below = sum(1 for c in num if c < ref)
+    return below + 0.5
 
 
 def _diffs(ctx: Ctx, paired: bool) -> tuple[list[str], str]:
@@ -51,7 +91,11 @@ def _diffs(ctx: Ctx, paired: bool) -> tuple[list[str], str]:
         return (_prep(ctx, "first", "second") + [f"sx_x <- sx_d${a} - sx_d${b}"],
                 f"paste0(sx_names[[\"{a}\"]], \" minus \", sx_names[[\"{b}\"]], \" (complete pairs)\")")
     y = ctx.one("dependent")
-    return (_prep(ctx, "dependent") + [f"sx_x <- sx_d${y} - {r_num(ctx.opts['mu'])}"],
+    ref = r_num(ctx.opts["mu"])
+    yname = ctx.vars["dependent"][0]
+    if ctx.ds.var(yname).measure is Measure.ORDINAL:   # AUD3-01: the data are category positions; so is the reference
+        ref = r_num(_ordinal_position(ctx, yname, float(ctx.opts["mu"])))
+    return (_prep(ctx, "dependent") + [f"sx_x <- sx_d${y} - {ref}"],
             f"paste0(sx_names[[\"{y}\"]], \" minus the reference value \", format({r_num(ctx.opts['mu'])}, digits = 15))")
 
 
@@ -358,7 +402,18 @@ def _pairwise(ctx: Ctx) -> str:
     return "\n".join(L) + "\n"
 
 
+def _with_ordmap(build):
+    return lambda c: build(c) + ORDMAP_TABLE
+
+
 def specs() -> list[AnalysisSpec]:
+    out = _specs()
+    for sp in out:
+        sp.build = _with_ordmap(sp.build)
+    return out
+
+
+def _specs() -> list[AnalysisSpec]:
     fam = "Nonparametric"
     G1 = Option("group1", "First group", "level", None, slot="group", required=False,
                 help="Leave unset only when the grouping variable has exactly two categories (category order).")

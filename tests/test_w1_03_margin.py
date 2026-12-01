@@ -330,7 +330,7 @@ def test_welch_zero_se_and_small_groups(r_session, tmp_path):
     assert res.status is Status.FAILED and "Not estimable (zero_se)" in errors(res)
     ds = load(tmp_path, pd.DataFrame({"y": [1.0, 1.4, 1.1, 2.0], "g": ["a", "a", "a", "b"]}), {"y": "continuous"})
     res = run(r_session, ds, "noninferiority", {"dependent": ["y"], "group": ["g"]},
-              {"design": "welch", "margin": -1.0})
+              {"design": "welch", "margin": -1.0, "direction": "higher_better"})
     assert res.status is Status.FAILED and "Not estimable (insufficient_n)" in errors(res)
 
 
@@ -338,7 +338,8 @@ def test_welch_zero_se_and_small_groups(r_session, tmp_path):
     ("equivalence_tost", {"dependent": ["y"]}, {"design": "paired", "lower": -1.0, "upper": 1.0}, "needs the slot 'first'"),
     ("equivalence_tost", {"first": ["y"], "second": ["z"], "dependent": ["w"]}, {"design": "paired", "lower": -1.0,
                                                                                   "upper": 1.0}, "not used by"),
-    ("noninferiority", {"dependent": ["y"]}, {"design": "one_sample"}, "margin of 0"),
+    ("noninferiority", {"dependent": ["y"]}, {"design": "one_sample", "direction": "higher_better"}, "margin of 0"),
+    ("noninferiority", {"dependent": ["y"]}, {"design": "one_sample", "margin": -1.0}, "State which direction"),
     ("equivalence_tost", {"dependent": ["y"]}, {"design": "one_sample"}, "invalid_margin"),       # defaults 0 / 0
     ("equivalence_tost", {"dependent": ["y"], "group": ["g3"]}, {"design": "welch", "lower": -1.0, "upper": 1.0},
      "choose the first and second groups"),

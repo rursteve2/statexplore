@@ -91,6 +91,10 @@ def _lm_robust(ctx: Ctx) -> str:
     ]
     if ctx.opts.get("interactions", "none") == "none" and not ctx.opts.get("rhs"):   # level contrasts: main effects only
         L[-2:-2] = _CONTRASTS
+    else:   # AUD2-11: stated, never silently dropped
+        L[-1] = L[-1].replace("sx_result <- list(", "sx_result <- list(notes = \"Robust pairwise level contrasts are not "
+                              "reported for models with interactions (a level difference then depends on the other "
+                              "predictors).\", ", 1)
     return "\n".join(L) + "\n"
 
 
@@ -225,13 +229,27 @@ def _boot(ctx: Ctx, design: str) -> str:
         + ", draws_successful = sum(is.finite(sx_star)), draws_failed = sum(!is.finite(sx_star)),",
         f"    seed = {seed if not idx else 'NA_integer_'}, rng = sx_rng, unit = sx_unit, bootstrap_mean = mean(sx_star),",
         "    bootstrap_se = stats::sd(sx_star), bias = mean(sx_star) - sx_theta),",
-        "    notes = \"The draws are reproducible from the seed and RNG settings shown (R sample.int).\"))",
+        "    notes = paste0(\"Draw indices are not stored: they are exactly reproducible from the seed and RNG settings \",",
+        "    \"shown and the algorithm (per draw, in order: sample.int(n, n, replace = TRUE); two groups: first group, then \",",
+        "    \"second group). Every draw's statistic is kept with the result.\")))",
         "if (!is.null(sx_bca)) sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"BCa parameters\", sx_bca, notes = paste0(",
         "  \"z0 = qnorm(share of draws strictly below the estimate); acceleration from the leave-one-unit-out jackknife; \",",
         "  \"the BCa limits are the type-7 quantiles of the draws at the adjusted levels.\"))",
         f"sx_result <- list(tables = sx_tabs, draws = sx_star, {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
+
+
+BOOT_WORK_LIMIT = 200_000_000   # resampled values per run (B x n); ~15 s here; well inside the worker's time limit
+
+
+def _boot_budget(ds, vars_: dict[str, list[str]], opts: dict[str, Any]) -> None:
+    """AUD2-12: bounded work. B x n above the limit is refused before R (choose fewer draws), never truncated."""
+    n = ds.n_rows_filtered
+    B = int(opts.get("boot_draws", 5000))
+    if B * n > BOOT_WORK_LIMIT:
+        raise AnalysisInputError(f"{B:,} draws x {n:,} rows exceeds the bootstrap work limit ({BOOT_WORK_LIMIT:,} "
+                                 f"resampled values); choose at most {BOOT_WORK_LIMIT // max(n, 1):,} draws.")
 
 
 BOOT_OPTIONS = [Option("boot_draws", "Bootstrap draws (B)", "int", 5000, min=1000, max=100000),
@@ -250,15 +268,17 @@ def specs() -> list[AnalysisSpec]:
                       INTERACTIONS, CONF], [], _lm_robust),
         AnalysisSpec("boot_mean", "Bootstrap", "Bootstrap CI: one-sample mean",
                      "Percentile, basic and BCa bootstrap intervals for a mean (rows resampled).",
-                     [Slot("dependent", "Variable", cont)], BOOT_OPTIONS, [], lambda c: _boot(c, "one")),
+                     [Slot("dependent", "Variable", cont)], BOOT_OPTIONS, [], lambda c: _boot(c, "one"),
+                     constant_ok=("dependent",), check=_boot_budget),
         AnalysisSpec("boot_paired", "Bootstrap", "Bootstrap CI: paired mean difference",
                      "Percentile, basic and BCa bootstrap intervals for the mean of paired differences (participants "
                      "resampled with both measurements).",
                      [Slot("first", "First measurement", cont), Slot("second", "Second measurement", cont)],
-                     BOOT_OPTIONS, [], lambda c: _boot(c, "paired")),
+                     BOOT_OPTIONS, [], lambda c: _boot(c, "paired"), constant_ok=("first", "second"),
+                     check=_boot_budget),
         AnalysisSpec("boot_two_group", "Bootstrap", "Bootstrap CI: difference of two independent means",
                      "Percentile and basic bootstrap intervals for a difference of group means (resampling within each "
                      "group).",
                      [Slot("dependent", "Outcome", cont), Slot("group", "Grouping variable (2 groups)", "categorical")],
-                     BOOT_OPTIONS, [], lambda c: _boot(c, "two")),
+                     BOOT_OPTIONS, [], lambda c: _boot(c, "two"), constant_ok=("dependent",), check=_boot_budget),
     ]
