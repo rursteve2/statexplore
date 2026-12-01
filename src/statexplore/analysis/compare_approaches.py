@@ -341,6 +341,7 @@ def summarize(p: Plan, fits: list[tuple[PlanItem, AnalysisResult]]) -> AnalysisR
         script="# This comparison runs no R code of its own: each approach is a separate fit whose exact script is "
                "its own result\n# (View Code > Sensitivity on this comparison shows them in roster order).\n",
         inputs={"source_result": src.id, "group": p.group.id, "mode": p.mode,
+                "options": {"conf": (src.inputs.get("options") or {}).get("conf", 0.95)},
                 "approaches": [i.label for i in p.items]},
         status=status, n_used=len(common), tables=tables, messages=msgs,
         missing_data=("Common eligible sample: rows complete on every approach's variables (explicit 'is not missing' "

@@ -331,6 +331,8 @@ def fact_sentence(f: Fact, conf: float | None, style: str) -> str:
     if rat and f.ratio_ci is not None:
         rat += " (" + _ci_text(Fact(f.table, f.label, ci=f.ratio_ci), conf) + ")"
     ci, stat, p = _ci_text(f, conf), _stat_text(f), _p_text(f)
+    if rat and f.ratio_ci is not None and f.ci is not None and f.ci == (None, None):
+        ci = ""                     # AUD17-05: the row's interval is the ratio interval; no "CI not available" beside it
     if est and ci and rat:          # two intervals: each stays next to its own quantity (AUD9-01)
         est, ci = f"{est} ({ci})", ""
     if style == "apa":
@@ -344,7 +346,7 @@ def fact_sentence(f: Fact, conf: float | None, style: str) -> str:
         lt = (f" (log10 p = {f.log10_p:.4f})" if f.log10_p is not None and f.p is not None and f.p > 0 else "")
         body = "; ".join(x for x in (est, rat, ci, stat, p + lt if p else "", meth) if x)
     else:   # plain language: magnitude and uncertainty first, symbols last
-        lead = "; ".join(f"the estimated {x}" for x in (rat, est) if x)
+        lead = "; ".join(x if x.startswith("estimate ") else f"the estimated {x}" for x in (rat, est) if x)
         rng = ""
         if f.ci and f.ci[0] is not None and f.ci[1] is not None:
             rng = (f"values from {fmt_number(f.ci[0])} to {fmt_number(f.ci[1])} are compatible with the data under "

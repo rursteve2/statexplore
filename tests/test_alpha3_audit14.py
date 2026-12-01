@@ -105,7 +105,8 @@ def test_aud14_02a_categorical_time_x_positions(r_session, tmp_path):
 def test_aud14_02b_binary_bands_checked_or_declared(r_session, tmp_path, kind):
     res = _mixed(r_session, tmp_path, binary=True, name=f"{kind}.csv", kind="gee" if kind == "gee" else "mixed")
     _bad, done = std.verify_report(res)
-    assert any(d.startswith("NOT checked: the interval band") for d in done)
+    assert any("interval band from the stored coefficient covariance" in d for d in done)    # AUD17-03: checked
+    assert not any(d.startswith("NOT checked: the interval band") for d in done)
     assert not any("fitted values of the observed-vs-fitted" in d for d in done)   # that panel is not drawn
     bad = copy.deepcopy(res)
     tr = bad.values["plot_data"]["traj"]

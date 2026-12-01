@@ -253,7 +253,7 @@ def test_aud11_04_trajectories_are_verified(r_session, tmp_path, kind, qtbot):
     assert "Checked against this result:" in dlg.note.text()
     # AUD14-02: declared only for panels that are drawn (Gaussian observed-vs-fitted) / bands not recomputed
     assert ("NOT checked: the fitted values" in dlg.note.text()) is (not binary)
-    assert ("NOT checked: the interval band" in dlg.note.text()) is (kind != "lme4")
+    assert "NOT checked: the interval band" not in dlg.note.text()     # AUD17-03: recomputed from the stored V
 
 
 # ---- AUD11-05 (P2 xlsx / P3 text) --------------------------------------------------------------------------------------------

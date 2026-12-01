@@ -7,6 +7,8 @@ with such cells typed as text instead, so their content is exactly the stored te
 """
 from __future__ import annotations
 
+import math
+import re
 from typing import Any
 
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
@@ -16,12 +18,18 @@ NOTE = ("Spreadsheet safety: in CSV / TSV files and copied text (column headers 
         "workbooks such cells are stored as text. The stored results are unchanged.")
 
 
+_PLAIN_NUMBER = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?", re.ASCII)
+
+
 def _numeric(text: str) -> bool:
+    """A plain ASCII decimal number as a spreadsheet reads it (AUD17-04: not inf / nan / 1_000 / non-ASCII digits,
+    and not a number that overflows a double)."""
+    if not _PLAIN_NUMBER.fullmatch(text):
+        return False
     try:
-        float(text.strip())
+        return math.isfinite(float(text))
     except ValueError:
         return False
-    return text.strip() != "" and text == text.strip()
 
 
 def neutralize(value: Any) -> Any:

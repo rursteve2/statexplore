@@ -261,6 +261,7 @@ def summarize(cid: str, source: AnalysisResult, fits: list[tuple[str, str, Mixed
         script="# This comparison runs no R code of its own: each approach is a separate fit whose exact script is its "
                "own result\n# (View Code > Sensitivity shows them in roster order).\n",
         inputs={"source_result": source.id, "group": "repeated_measures", "mode": "same variables",
+                "options": {"conf": (source.inputs.get("spec") or {}).get("conf", 0.95)},   # AUD17-05: the level
                 "approaches": [f[0] for f in fits]},
         status=Status.WARNING if msgs else Status.OK, n_used=ok[0][3].n_used if ok else None, tables=tables,
         messages=msgs, missing_data="Every approach on the complete cases of the same model variables (verified)")
