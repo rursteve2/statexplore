@@ -179,6 +179,8 @@ actually applied ("simultaneous, …" or "unadjusted"). Tests `tests/test_w1_02_
 SciPy Welch t + statsmodels multipletests, and an own numpy RM-ANOVA with GG / HF ε. Not yet: typed records / registry
 configurations for C05–C12, ANCOVA slope-model reporting beyond the inherited table, Type I / II options.
 
+C12 hierarchical regression: `partial_R2` = (RSS_previous − RSS_step) / RSS_previous and `log10_p_change` columns; notes label f² as INCREMENTAL f² of the added block (global only for step 1) and partial R² as distinct from ΔR². Test: step 2 of Score_MAR ~ Stress, then z = (Age − 50) / 10 on SX001 equals all PF018 nested keys (n 257, full / reduced R², ΔR², F, p, df, partial R², f²) within PF018's tolerance.
+
 ## 4g. Accepted adapter on the Alpha.3 source; W1.08 B-04 sample flow
 
 **Adapter revalidation (authorization §4):** candidate-source pilot of the accepted adapter 0.3.3 / ATA-CONTRACT-1.3

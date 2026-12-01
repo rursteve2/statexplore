@@ -180,3 +180,34 @@ def test_c17_partial_pearson_ci_and_small_sample_refusal(r_session, tmp_path):
     assert res2.status in (Status.OK, Status.WARNING), res2.messages     # the test itself is still reported
     (row2,), notes2 = _tab(res2, "Partial correlation")
     assert row2["ci_low"] is None and row2["ci_high"] is None and "n - 3 - k > 0" in notes2
+
+
+# ------------------------------------------------------------------------------------------- C12 nested OLS (PF018)
+
+def test_c12_hierarchical_step_matches_pf018_nested_keys(r_session, tmp_path):
+    from pathlib import Path
+
+    fix = Path(__file__).parent / "fixtures" / "a3" / "PF010_012" / "SX001_Independent_Groups.csv"   # same SX001 bytes
+    d = pd.read_csv(fix)
+    d = d[d[["Score_MAR", "Stress", "Age"]].notna().all(axis=1)].copy()
+    d["z"] = (d["Age"] - 50) / 10
+    p = tmp_path / "pf018.csv"
+    d[["Score_MAR", "Stress", "z"]].to_csv(p, index=False)
+    ds = import_file(p)
+    for v in ("Score_MAR", "Stress", "z"):
+        if ds.var(v).measure.value != "continuous":
+            ds.set_variable_field(v, "measure", "continuous")
+    res, _ = run_analysis(r_session, ds, BY_KEY["lm_hierarchical"],
+                          {"dependent": ["Score_MAR"], "block1": ["Stress"], "block2": ["z"]}, {})
+    rows, notes = _tab(res, "Hierarchical steps")
+    s2 = rows[1]
+    # PF018 (PF013_018/evidence/expected.csv, tolerance 1e-8 abs + 2e-7 rel there)
+    want = {"full_r2": 0.054470804461976385, "reduced_r2": 0.048635711131888693, "delta_r2": 0.0058350933300876928,
+            "F": 1.5674965012570667, "p": 0.21172261483753221, "partial_r2": 0.0061333953758448958, "f2": 0.006171246067941262}
+    got = {"full_r2": s2["R2"], "reduced_r2": rows[0]["R2"], "delta_r2": s2["delta_R2"], "F": s2["F_change"],
+           "p": s2["p_change"], "partial_r2": s2["partial_R2"], "f2": s2["f2"]}
+    for k, v in want.items():
+        assert got[k] == pytest.approx(v, rel=2e-7, abs=1e-8), k
+    assert res.n_used == 257 and s2["df1"] == 1
+    assert s2["log10_p_change"] == pytest.approx(np.log10(0.21172261483753221), rel=1e-7)
+    assert "INCREMENTAL f2" in notes and "not the change in R2" in notes
