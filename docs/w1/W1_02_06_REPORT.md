@@ -1,0 +1,182 @@
+# W1.02 (remainder) and W1.06 — implementation report
+
+Branch `a3/stats` (worktree `E:\sx_a3_dev_stats`), base `7d4353e` (dev/alpha3 after ALPHA3-AUD8 corrections).
+Implementation role only; nothing here is audited. Status vocabulary of the ledger: everything below is
+**IMPLEMENTED** (code + red/green tests), feature status `implemented_unverified`; nothing is VERIFIED_SUPPORTED.
+
+Commits (in order): `fceb45c` effect library + ANOVA family (C05-C10) · `75b810f` C11 / C12 · `2790982` C15-C18 /
+C17 · `ed0b0ec` C40-C42 · `7b0e5d0` 2 x 2 / GLM effect catalogue, persistence fix for the new kinds.
+
+## 1. What was built
+
+### 1.1 Effect library (W1.06) — `src/statexplore/core/effects.py`
+
+* `EffectDef` (moved here from the registry, re-exported by `core.registry` with `FeatureStatus`) now carries, besides
+  the original measure / estimand / denominator / orientation / CI method / CI status: `effect_id`, `hypothesis`
+  (the hypothesis / contrast / estimand it belongs to), `signed`, `null` (ratio = 1, enforced), `scale`,
+  `correction`, `ci_scale` (`direct | log | fisher_z | noncentral_t | noncentral_f | none`), `ci_reason` (mandatory
+  whenever the interval is not offered — enforced at construction), parameter-space `bounds`,
+  `negative_estimate_possible`, `limitations`, `version`.
+* Catalogue `EFFECTS` (44 entries), one per effect / estimand: C01-C04 d / g / d_z (pooled, one-sample, **unpooled
+  Welch as its own estimand**, paired d_z — no universal d from t); C05 eta² (noncentral-F interval, PF026 convention)
+  and omega² (no interval, reason); C06 Welch eta² approximation (retained legacy, labelled; no omega² from Welch F);
+  partial / generalized eta² bound to the term's tested hypothesis (SS type / error stratum); C10 EMM differences;
+  C06 Welch pairwise differences; C11 B, standardized refit beta (no interval, reason), R², adjusted R²; C12 ΔR²,
+  partial R², incremental f²; C15 Pearson r (Fisher z), C16 Spearman, C18 Kendall tau-b (no interval, reasons),
+  C17 partial Pearson (Fisher z, n − 3 − k) / partial Spearman (no interval); C40 OR, C41 cumulative OR, C42 RRR (log
+  scale), McFadden / Tjur pseudo-R² (labelled not ordinary R²); 2 x 2 / two-proportion RD, RR (Katz), OR (Woolf and
+  conditional MLE), phi, Cramér's V; GLM rate / mean ratios; the W1.03 rank / categorical effects (Cohen's w, matched
+  rank-biserial, PS, rank-biserial, epsilon², Kendall's W) with their definitions unchanged. The registry now refers
+  to catalogue entries (identical values for every pre-existing EffectDef).
+* `typed_effect(defn, estimate, low, high, …)` builds the typed effect record (definition, hypothesis, direction,
+  null, scale, denominator, correction, CI method / scale / status / reason, library + definition version) and
+  enforces: negative unbiased estimates (omega², epsilon², adjusted R²) **kept and labelled**, never truncated;
+  estimates outside the parameter space refused (eta² < 0); ratio estimate / bound ≤ 0 refused, ratio intervals
+  recorded on the **log scale** they are computed on (`ci.transformed`); Fisher-z intervals recorded on the z scale;
+  an interval must contain the estimate (except noncentral-F intervals of the biased eta², labelled — found by the
+  tests: at tiny F the PF026 interval is [0, 0] while the sample eta² > 0); every unavailable interval and every
+  nonestimable estimate carries a reason; no small / medium / large labels anywhere.
+* Historical effects through a versioned adapter: `HISTORICAL` + `historical_def(effect_id, key, version)`: C01-C03
+  results before W0-D14 keep `LEGACY_D_G_CI` (typed `unsupported`, shown as computed, never relabelled — replaces
+  the inline code previously in `typed_result._configuration`); one-way ANOVA results from before Alpha.3 (no eta² /
+  omega² columns) are read as effect version 1 (partial / generalized eta² only).
+
+### 1.2 Registry (W1.02) — `src/statexplore/core/registry.py`
+
+* New records (all `implemented_unverified`, contract IDs CON-Cxx): C05 `anova_oneway`, C06 `anova_welch`, C07
+  `anova_factorial`, C08 `ancova`, C09 `anova_rm` + `anova_mixed`, C11 `lm`, C12 `lm_hierarchical`, C15/C16/C18
+  `cor_pair`, C17 `cor_partial`, C40 `logistic`, C41 `ordinal_reg`, C42 `multinom_reg`. `TYPED_EXISTING` lists the
+  inherited keys that now carry a configuration (C01-C04 + these). C10 is typed inside each ANOVA record (pairwise
+  families), it has no production key of its own.
+* **Declared configuration variants** (`Capability.variants` / `variant`): an option whose value changes the estimand
+  is part of the configuration identity — `ss_type` (C07), `emm_weights` (C08), `method` (C15/C16/C18 change even
+  the capability ID; C17 Pearson / Spearman). `config_id` = `C07:anova_factorial:cfg1:ss_type=2`. An undeclared
+  value is refused (fail closed); `_build` refuses a registry variant table that differs from the builder's own
+  option choices (parity). `configured()` generalized: analyses without `conf` / `alternative`, every choice option
+  checked against the builder's domain. `REGISTRY_VERSION` → `alpha3-dev-4`.
+
+### 1.3 Typed records — `core/typed_result.py` + new `core/typed_adapters.py`
+
+* Schema `sx-typed-result/0.5-provisional` (effects with library fields). 0.4 records (C01-C04 only) remain
+  readable: they are verified against the 0.4 projection of a fresh derivation (`_as_schema_04`).
+* One adapter per kind (reads numeric table cells, options and the new `values["supplement"]`, never display text):
+  terms / omnibus F, coefficient Wald tests, LR term tests, pairwise families (method, size, members; adjusted p;
+  CI adjustment exactly as emmeans states it), direct log10 tails where the builder computes them, effects via the
+  library, descriptives (EMMs / group descriptives), diagnostics (Levene, homogeneity of slopes, Mauchly, BP / SW /
+  Cook, VIF, proportional-odds checks — typed as screening, never as proof), fit (coefficients keyed by term,
+  residual df, metrics with applicability), predictions (C11 mean CI vs PI; C40 probabilities; C41 / C42 category
+  probabilities, rows must sum to 1 — fail closed). Unexpected layouts are refused (`TypedResultError`).
+* Failure typing extended: the builders' own "Not estimable: …" guards, empty cells, aliased designs, afex's zero
+  residual SS and singular multinomial information → `nonestimable` with the reason; invalid-input texts →
+  `invalid`. A failed result never carries numbers.
+* `analysis.framework`: an R result may return `values = list(...)`, stored as `result.values["supplement"]` (term
+  names renamed to display names like the tables). Used where the table inventory is frozen (§4).
+
+### 1.4 Statistical changes in the builders (`analysis/builders.py`)
+
+| ID | Change |
+|---|---|
+| C05 | Two-sided 95 % (level `conf`) eta² interval by noncentral-F inversion, lambda / (lambda + N) (PF026 convention), delivered as a supplementary value. |
+| C05/C07/C08 | Zero residual variance (or no residual df) → stop "Not estimable" before afex (base returned a WARNING result with a degenerate F / p for constant cells). |
+| C06 | A group with < 2 observations or zero variance → "Not estimable" naming the group (base: NaN F with WARNING, or "not enough observations"). |
+| C07 | Option `ss_type`: Type III with sum-to-zero contrasts stays the **default**; Type II (afex / car) and Type I (sequential, factor order, `stats::anova` on the same full-factorial lm) on explicit choice, each with its own estimand label in the notes and the record. Empty cells stay refused for every type (nonestimable). |
+| C08 | Option `emm_weights` = equal (default, unchanged) / proportional; the adjusted-means tables state the covariate reference (means of the analysed rows, mean-centred) and the weights; slope homogeneity stays a separate test (no switching). |
+| C11 | Option `predict_at` ("Stress = -1, 0, 1; Age = 40, 50, 60"): table "Predictions: mean (confidence) and new-observation (prediction) intervals" with fit, SE, mean CI, PI, extrapolation flag; malformed text refused before R. Perfect fit → "Not estimable" (base: t ≈ 1e16, p < 2e-16, or an obscure R error). |
+| C12 | A step adding aliased columns → "Not estimable: step k adds aliased …"; perfect final fit → not estimable. |
+| C17 | Collinear controls (on the ranked scale for Spearman), x or y an exact linear function of the controls, or n − 2 − k < 1 → "Not estimable" (base: "system is computationally singular" or NaN); new column `df` = n − 2 − k. |
+| C40 | Supplementary values: separated terms (detectseparation), OR interval method, event and reference categories. Separated terms are typed **nonestimable** (estimate, p, OR, interval withheld from the record; the table still shows the flagged diverged numbers as before). |
+| C41/C42 | New table "Predicted category probabilities" (first predictor over 5 points / its levels, others at mean / reference); rows checked to sum to 1 in R and in the typed record. |
+
+## 2. Requirement → evidence
+
+New tests: `tests/test_w1_02_stats.py` (31 functions, 49 cases), `tests/test_w1_06_effects.py` (15). Oracles are
+archived PF keys at the archive's own per-key tolerance (fixtures pinned by SHA-256; `SX022_Factorial.csv` added,
+bytes identical to PF v0.16.0) or independent SciPy / statsmodels / own-formula computations — never the
+application's output.
+
+| Requirement | Tests | Oracle |
+|---|---|---|
+| C05 eta², omega², eta² interval | `test_c05_eta2_omega2_and_eta2_interval_match_pf026_and_pf037`, `test_c05_eta2_interval_against_scipy_noncentral_f[0.9/0.99]` | PF026 anova.effects.1-2, eta.ncf.lower/upper; PF037 eta.1 / omega.1; SciPy `ncf` inversion |
+| negative omega² retained | `test_c05_negative_omega2_is_retained_and_labelled`, `test_negative_unbiased_estimate_is_retained_not_truncated` | direct SS formula |
+| C05 zero variance | `test_c05_zero_residual_variance_is_not_estimable_never_p_zero` | — (status / no numbers) |
+| historical effects | `test_c05_old_result_without_eta2_columns_is_read_by_its_own_version`, `test_historical_reader_keeps_the_old_definition`, `test_effect_records_of_a_stored_04_record_still_verify` | — |
+| C10 contrasts, families, adjusted vs raw p | `test_c10_pairwise_contrasts_typed_against_pooled_t_oracle[holm/bonferroni/none]` | own pooled-MSE t + statsmodels `multipletests` |
+| C06 Welch | `test_c06_welch_omnibus_matches_pf021_and_is_typed`, `test_c06_welch_group_without_variance_is_not_estimable[2]` | PF021 welch.1-4 |
+| C07 Type I / II / III | `test_c07_ss_types_match_pf021[6]` (balanced / unbalanced x 3 types, SS, F, p, df), `test_c07_type1_is_order_sensitive_pf021_reverse[2]`, `test_c07_three_factor_unbalanced_against_statsmodels[3]` | PF021 (= PF033 car keys), statsmodels `anova_lm(typ=1/2/3)` with Sum coding |
+| C07 adverse | `test_c07_empty_cell_is_refused_as_not_estimable` (SX022 empty_cell scenario, all types), `test_c07_perfect_fit_is_not_estimable`, `test_c07_undeclared_ss_type_is_refused_everywhere` | — |
+| C08 weights | `test_c08_adjusted_means_and_contrast_match_pf032[equal/proportional]` | PF032 means / SE / limits / contrast / SE |
+| C09 | `test_c09_repeated_measures_match_pf021_and_type_the_corrections`, `test_mixed_design_typing_between_vs_within_terms` | PF021 rm (F, df, p, GG eps / p, Mauchly W / p); one-way ANOVA on participant means |
+| C11 | `test_c11_mean_ci_and_prediction_interval_match_pf020`, `test_c11_typed_coefficients_and_intervals_against_statsmodels`, `test_c11_malformed_prediction_points_are_refused_before_r[6]`, `test_c11_perfect_fit_is_not_estimable_never_a_fake_p`, `test_c11_aliased_design_is_typed_nonestimable` | PF020 ols fit / lwr / upr / pi; statsmodels OLS + `get_prediction` |
+| C12 | `test_c12_typed_steps_against_statsmodels`, `test_c12_aliased_step_is_not_estimable` (+ existing PF018 test) | statsmodels OLS, SciPy F tail |
+| C15/C16/C18 | `test_c15_c16_c18_typed_against_pf023`, `test_c15_perfect_correlation_has_no_interval_and_a_reason` | PF023 pearson.1-4, spearman.1-2, kendall.1-2 |
+| C17 | `test_c17_partial_typed_against_pf023_with_df`, `test_c17_degenerate_controls_are_not_estimable[3]` | PF023 partial.1-4 |
+| C40 | `test_c40_binary_logit_typed_against_pf024`, `test_c40_separated_term_is_typed_not_estimable` | PF024 binary coef / se / AIC / BIC; own profile-likelihood CI (statsmodels GLM with offset, rel 2e-4 because R's `confint` interpolates the profile); PF040 separation design |
+| C41 | `test_c41_ordinal_typed_against_pf024_and_probabilities` | PF024 ordinal coef / thresholds / logLik; probabilities from the archived coefficients |
+| C42 | `test_c42_multinomial_typed_against_pf024_and_reference_orientation` | PF024 multi coef / logLik / AIC / BIC; probabilities from archived coefficients; reversed reference flips B |
+| effect library contract | `test_every_registry_effect_is_a_library_entry_with_complete_contract`, `test_welch_and_repeated_effects_are_not_a_universal_d_from_t`, `test_unsupported_interval_without_reason_cannot_be_declared`, `test_ratio_interval_is_carried_on_the_log_scale`, `test_fisher_z_interval_and_perfect_correlation_reason`, `test_missing_estimate_is_nonestimable_with_reason`, `test_ratio_interval_on_log_scale_reproduces_pf026_woolf_odds_ratio` | formulas; PF026 or.wald |
+| sign, small n, constant data | `test_d_and_g_sign_follow_the_group_order` (SciPy noncentral t), `test_pooled_g_at_df_one_is_not_estimable_with_reason`, `test_constant_differences_are_nonestimable_no_effect_reported` | SciPy `nct`, own pooled SD |
+| persistence | `test_typed_records_of_new_kinds_persist_and_verify_on_reopen` (save / reopen / tamper / other SS type) | — |
+
+Existing tests changed only where they encoded the old scope: `test_w1_registry.py` (C09 shares its ID like C14; the
+"legacy" set is now everything outside `TYPED_EXISTING | NEW_KEYS`; the untyped-kind probes use `cor_matrix`), and
+`test_w1_01_contracts.py` (same legacy set).
+
+## 3. Red / green
+
+* **Red** on the base source `7d4353e` (exported with `git archive`, own `r\library` junction, new tests from this
+  branch): `test_w1_02_stats.py` **49 failed / 0 passed** (`E:\sx_a3_work\stats\red_w102_on_base_7d4353e.txt`). The
+  new safety rules fail for the right reason: zero-residual one-way / factorial and Welch zero variance gave
+  WARNING results (degenerate F / p) or unrelated R errors; lm perfect fit "missing value where TRUE/FALSE needed";
+  collinear partial-correlation controls "system is computationally singular"; malformed prediction points reached
+  R; Type I / II requests silently ran Type III (PF021 keys fail). `test_w1_06_effects.py`: collection error on base
+  (`core.effects` does not exist) — `red_w106_on_base_7d4353e.txt`.
+* **Green**: see §6 counts. One defect of my own was caught by the new persistence test and fixed before commit: a
+  pairwise family dict shared between hypotheses made a genuine stored record read as "edited" after a save /
+  reopen (`7b0e5d0`).
+
+## 4. Frozen-inventory (ATA-001..008) handling — no conflict introduced
+
+* ATA-003 (`anova_oneway`) and ATA-005 (`logistic`) tables are unchanged (asserted in the tests). The new
+  information for them (eta² interval; separated terms, OR interval method, event / reference) travels in
+  `values["supplement"]`, not in a table or column. **Integrator decision needed** if the eta² interval and the
+  separation verdict should be *displayed*: that requires either a new table (inventory change → ATA contract
+  revision) or a display of the typed record.
+* ATA-001 / -002 / -004 (t_welch, t_paired, cor_pair Pearson): untouched.
+* `tests/test_backward_compat.py` passes (no table or column added to lm / logistic / anova_oneway default output).
+* Non-frozen additions: `cor_partial` column `df`; `ordinal_reg` / `multinom_reg` table "Predicted category
+  probabilities"; `lm` predictions table only when `predict_at` is set; factorial notes for Type I / II; ANCOVA
+  marginal-means notes.
+
+## 5. Not done / open (honest list)
+
+1. Interval conventions not anchored, typed **unavailable with a reason** (A annex §7 says required effects with an
+   unresolved interval contract need a fix or an owner disposition): omega², partial and generalized eta², R² /
+   adjusted R² / ΔR² / partial R² / f², standardized refit beta, pseudo-R², Spearman / Kendall / partial Spearman;
+   the Welch d / g interval stays PROPOSED (unchanged). Proposed for owner disposition.
+2. C10: when p is adjusted the stored emmeans table has the adjusted p only; the record types raw p as "not
+   reported" (adding a raw-p column would change ATA-003's pairwise table).
+3. C09 Huynh-Feldt: the application reports car's (Lecoutre-corrected) epsilon; it was not compared with PF021's
+   rm.8 / rm.13 (different HF convention; the existing W1.02 test checks car's value with an own implementation).
+4. C07: empty cells are refused for every SS type (conservative; some Type I / II hypotheses would be estimable).
+   Generalized eta² assumes all factors manipulated (stated).
+5. Not typed: `cor_matrix` (C15/C16 matrix route stays retained legacy), conditional-slope (`emtrends`) tables of
+   `lm`, `likert_sensitivity`, and the W1.03 / W1.05 kinds (their effects are catalogued only).
+6. C11: the PI is labelled with its assumptions; no automatic check refuses it under heteroskedasticity (no switching
+   by design). Standardized coefficients still come from effectsize's refit (estimate only).
+7. GUI: the new options appear through the generated Analysis Builder form (`tests/test_w1_02_gui.py` checks the
+   widgets, defaults and the resulting registry configuration); no other GUI change. Teaching text
+   (`interpret.brief`) is not SS-type aware yet.
+8. Not run: the accepted adapter's candidate-source pilot (integrator), full 59-file regression, frozen build.
+
+## 6. Verification runs (final code, commit before this report; real R 4.6.2, Windows venv)
+
+| Run | Files | Result | Log |
+|---|---|---|---|
+| New tests | `test_w1_02_stats.py`, `test_w1_06_effects.py`, `test_w1_02_gui.py` | 49 + 15 + 1 passed | in the runs below |
+| Group 1 | all `test_alpha3_*.py` (3), all `test_w1_*.py` (15 incl. the new ones), `test_backward_compat.py`, `test_gui.py` | **548 passed, 6 skipped** (the declared W1 design skips), 0 failed | `E:\sx_a3_work\stats\green_group1.txt` |
+| Group 2 (suites touching the changed code) | `test_analyses`, `test_codegen`, `test_export`, `test_project`, `test_teaching`, `test_association`, `test_discovery_families`, `test_research_tools`, `test_v12_manual_limits`, `test_v131`, `test_ata_pilot`, `test_validation`, `test_v140a2`, `test_acceptance_workflow`, `test_gui_v11` | **252 passed, 234 skipped**, 0 failed; all 234 skips are `test_v140a2`'s documented historical set (pandas >= 3 copy-on-write, no-op controls) | `E:\sx_a3_work\stats\green_group2.txt` |
+| GUI form | `test_w1_02_gui.py`, `test_w1_03_gui.py` | 2 passed | console |
+| Red on base `7d4353e` | `test_w1_02_stats.py` / `test_w1_06_effects.py` | 49 failed / collection error | `E:\sx_a3_work\stats\red_w102_on_base_7d4353e.txt`, `red_w106_on_base_7d4353e.txt` |
+
+Runner: `E:\sx_a3_work\stats\pt.bat` (PYTHONPATH = this worktree, basetemp `E:\sx_tmp\stats`); base runner
+`ptbase.bat` (PYTHONPATH = `E:\sx_a3_work\stats\base\src`, a `git archive` export of `7d4353e`).
