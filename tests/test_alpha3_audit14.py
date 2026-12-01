@@ -281,3 +281,25 @@ def test_aud14_z26_mixed_page_refuses_an_impossible_plan(qtbot, tmp_path):
                         inputs={"spec": mixed.MixedSpec("y", "id", "t", predictors=["g"], interactions="none").to_dict()})
     page._sync_approaches()
     assert not page.approaches_btn.isEnabled() and "cannot be fitted" in page.approaches_btn.toolTip()
+
+
+def test_aud14_z26_compare_click_refuses_before_r(qtbot, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    from statexplore.analysis import mixed
+    from statexplore.core.project import Project
+    from statexplore.gui.pages.mixed import MixedPage
+    from statexplore.gui.state import AppState
+
+    ds = _load(tmp_path, _long(n=2, T=4), cont=("t", "y", "x"))
+    st = AppState()
+    calls, boxes = [], []
+    st.run_r = lambda *a: calls.append(a)
+    monkeypatch.setattr(QMessageBox, "information", staticmethod(lambda *a, **k: boxes.append(a[2])))
+    page = MixedPage(st)
+    qtbot.addWidget(page)
+    st.set_project(Project(ds))
+    page.current = _res([], kind="mixed_model",
+                        inputs={"spec": mixed.MixedSpec("y", "id", "t", predictors=["g"], interactions="none").to_dict()})
+    page._compare_approaches()
+    assert calls == [] and boxes and "cannot be fitted" in boxes[0]
