@@ -194,7 +194,7 @@ class ProcessFile(unittest.TestCase):
         self.assertEqual(process_failure(self.td, 'worker'), 'worker timeout')
 
     def test_w0d03_not_started_is_a_failure_with_its_reason(self):
-        shutil.rmtree(self.td / 'raw')                                     # a worker that never started wrote nothing
+        shutil.rmtree(self.td / 'raw'); shutil.rmtree(self.td / 'gui')     # a worker that never started wrote nothing
         self.write({'worker': {'exit_code': None, 'killed': False, 'reason': 'not started: OSError: denied'}})
         self.assertEqual(process_failure(self.td, 'worker'), 'worker not started: OSError: denied')
         self.assertEqual(failed_status(ValueError('worker not started: OSError: denied'), self.td, 'raw/result.json'), 'BLOCKED')
@@ -365,11 +365,17 @@ class CurrentMutations(Mutations, unittest.TestCase):
         for field, value, why in (('adapter', '0.3.2', 'use --legacy'), ('worker_sha256', '0' * 64, 'run mode/worker mismatch'),
                                   ('contract_sha256', '0' * 64, 'use --legacy'), ('fixture_sha256', '0' * 64, 'run contract mismatch')):
             self.check_rejected(lambda: jedit(self.tmp / 'run/run_manifest.json', lambda d: d.__setitem__(field, value)), why)
-        # legacy mode never accepts the current archive, and an archive relabelled as 0.3.2 fails the pinned 0.3.2 digest
+        # legacy mode never accepts the current archive or a copy relabelled 0.3.2: neither is a pinned historical archive
+        # (AUD-W0D-08); behind the pin, the 0.3.2 digest check is exercised by QA4Mutations.test_proc14_legacy_digest_pin
         rc, out, text = self.replay('--legacy')
         self.assertEqual(rc, 1, text[-400:])
+        self.assertIn('only the pinned historical archives', text)
         jedit(self.tmp / 'run/run_manifest.json', lambda d: d.__setitem__('adapter', '0.3.2'))
         rc, out, text = self.replay('--legacy')
+        self.assertEqual(rc, 1, text[-400:])
+        self.assertIn('only the pinned historical archives', text)
+        jedit(self.tmp / 'run/run_manifest.json', lambda d: d.__setitem__('adapter', '0.3.2'))
+        rc, out, text = review_pinned(rezip(self.tmp / 'run', self.tmp / 'p32.zip'), ['--legacy']); self.reset()
         self.assertEqual(rc, 1, text[-400:])
         self.assertIn('pinned controller digest', text)
         rc, out, text = self.replay('--rescore')
@@ -428,7 +434,17 @@ class CurrentMutations(Mutations, unittest.TestCase):
         jedit(self.pj(), lambda d: [d.__setitem__('worker', {'exit_code': None, 'killed': False, 'reason': 'not started: OSError: x'}), None][1])
         rc, out, text = self.replay()
         never_all_pass(self, rc, out, text)
-        self.assertIn('says not started, but its output folder is not empty', text)
+        self.assertIn('says not started, but the case folder holds output', text)
+
+    def test_w0d11_not_started_with_output_elsewhere(self):
+        # AUD-W0D-11: output in another layout (raw as a file, another folder) is also a contradiction
+        import shutil as sh
+        jedit(self.pj(), lambda d: [d.__setitem__('worker', {'exit_code': None, 'killed': False, 'reason': 'not started: OSError: x'}), d.pop('gui'), None][2])
+        c = self.tmp / 'run' / 'cases' / 'ATA-001'
+        sh.move(str(c / 'raw'), str(c / 'raw_elsewhere'))
+        rc, out, text = self.replay()
+        never_all_pass(self, rc, out, text)
+        self.assertIn('says not started, but the case folder holds output', text)
 
     def test_proc_rescore_also_validates_process_records(self):
         jedit(self.pj(), lambda d: d.__setitem__('worker', None))
