@@ -1,0 +1,6 @@
+fixture,case,status
+SX006,mcnemar_no_discordance,NO_INFORMATIVE_PAIRS
+SX006,fisher_zeromargin,ZERO_MARGIN
+SX006,pearson_constant,UNDEFINED_ZERO_VARIANCE
+SX006,t_constant,UNDEFINED_ZERO_VARIANCE
+SX006,signed_all_zero,NO_NONZERO_DIFFERENCES

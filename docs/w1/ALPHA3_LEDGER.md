@@ -200,6 +200,23 @@ Tests `tests/test_w1_08_missing.py` vs pandas masks. The result view shows the f
 
 **B-06 (partial):** the Code dialog (every result's code view, the Research Design script) now has R syntax highlighting and "Save as .R…" for the view shown, beside Find (Ctrl+F), Copy and the reproducibility bundle. The five named views (educational, exact, visualization, sensitivity, research design) are not all present yet: exact + educational per result, research design in its workspace. Test in `tests/test_w1_08_missing.py`.
 
+## 4h. W1.03 categorical, rank, equivalence and noninferiority (C19–C22, C25–C26, C28–C39)
+
+Implemented on `dev/alpha3-w103` by a separate implementation agent (own worktree), merged here; full report
+[W1_03_REPORT.md](W1_03_REPORT.md). New modules `analysis/margin.py` (C38 `equivalence_tost`, C39 `noninferiority`:
+raw-unit margins, one-sample / paired / Welch designs as an explicit option, strict decisions with a boundary state),
+`analysis/categorical.py` (C19 `prop_one`, C20 `prop_two`, C21 `binom_exact`, C22 `gof_chisq`, C25 `mcnemar`,
+C26 `cochran_q`), `analysis/rank.py` (C28–C37 sign, signed-rank, Mann–Whitney, Kruskal–Wallis, Friedman, KS, Dunn,
+pairwise Wilcoxon), `analysis/inference_r.py`; framework additions `AnalysisSpec.constant_ok` and a `text` option
+kind. Verified against PF005 (all 9 cases), PF027, PF037, PF022, PF002, PF011, PF012, PF023 keys at their tolerances
+plus SciPy / statsmodels / brute-force enumeration; forced exact requests that cannot be honoured are refused, never
+switched. Red on base `b522866`: 119 failed, 3 passed (fixture-hash tests); green 123; on the integrated branch the
+combined Alpha.3 suites pass (239 + 143). Not done: C18 Kendall tau-b; rank-effect / paired RD / matched OR /
+Hodges–Lehmann intervals (typed unavailable); one-sided and tied exact KS; aggregated count input; typed adapters for
+the new keys. Existing-code observations reported by the agent (not yet acted on): the inherited validator refuses any
+constant variable (t_paired cannot run data with a constant column), GUI slot lists hide constant variables,
+`_rank_ordinal` ranks each ordinal variable on its own categories, 4-decimal spin boxes limit margin entry.
+
 ## 5. Group status (W1)
 
 | Group | Status |
@@ -208,7 +225,7 @@ Tests `tests/test_w1_08_missing.py` vs pandas masks. The result view shows the f
 | W1.02 existing methods | C01–C04 IMPLEMENTED; C05 / C06 / C09 / C10 enhancements IMPLEMENTED; C07, C08, C11, C12, C15–C18, C40–C42 open |
 | W1.05 GLMs | IMPLEMENTED (C43–C46 vs PF009 + statsmodels); independent audit pending |
 | W1.04 robust / bootstrap | IMPLEMENTED (C13 vs PF010, C14 vs PF017 + numpy); independent audit pending |
-| W1.03 | IN_PROGRESS (separate implementation branch `dev/alpha3-w103`) |
+| W1.03 | IMPLEMENTED for 18 / 21 capabilities (C18 Kendall not done); independent audit pending |
 | W1.07 Research Design | B-02 IMPLEMENTED (engine + workspace vs PF007 / PF015 / R); B-01 diagnostics not started |
 | W1.09 persistence / interface | B-08 persistence IMPLEMENTED; B-09 interface items open |
 | W1.06, W1.08 | NOT_STARTED |

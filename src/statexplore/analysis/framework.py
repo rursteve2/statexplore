@@ -45,7 +45,7 @@ class Slot:
 class Option:
     key: str
     label: str
-    kind: str                 # float | int | choice | bool | level (a category of the variable in `slot`)
+    kind: str                 # float | int | choice | bool | level (a category of the variable in `slot`) | text
     default: Any
     choices: list[tuple[str, str]] | None = None   # (value, label)
     min: float | None = None
@@ -69,6 +69,9 @@ class AnalysisSpec:
     missing_data: str = "Complete cases on the analysis variables (listwise deletion)."
     # Optional extra validation (ds, variables, cleaned options) -> raises AnalysisInputError.
     check: Callable[[Dataset, dict[str, list[str]], dict[str, Any]], None] | None = None
+    # W1.03: slots whose variable may be constant in the analysed rows (a paired column, an all-success binary outcome);
+    # the builder handles the degenerate case itself with an explicit status. Every other slot keeps the refusal.
+    constant_ok: tuple[str, ...] = ()
 
 
 @dataclass
@@ -185,7 +188,8 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
         frame = ds.analysis_frame(list(dict.fromkeys(chosen_all))).dropna()
         for slot in spec.slots:
             for n in vars_.get(slot.key, []):
-                why = variable_problem(ds, n, frame, allow_many_levels=slot.key in ("id", "variables"))
+                why = variable_problem(ds, n, frame, allow_many_levels=slot.key in ("id", "variables"),
+                                       allow_constant=slot.key in spec.constant_ok)
                 if why:
                     raise AnalysisInputError(why)
     clean: dict[str, Any] = {}
@@ -195,6 +199,10 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
             val = _finite_number(o, val)
         elif o.kind == "bool":
             val = bool(val)
+        elif o.kind == "text":
+            val = "" if val is None else val
+            if not isinstance(val, str):
+                raise AnalysisInputError(f"{o.label} must be text (got {type(val).__name__}).")
         elif o.kind == "choice" and val not in [c[0] for c in o.choices or []]:
             raise AnalysisInputError(f"{o.label}: invalid choice {val!r}.")
         elif o.kind == "level":

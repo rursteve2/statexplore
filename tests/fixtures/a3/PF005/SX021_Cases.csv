@@ -1,0 +1,10 @@
+case,design,group,lower,upper,mode,alpha
+paired_equiv,paired,paired,-1,1,tost,0.050000000000000003
+paired_narrow,paired,paired,-0.10000000000000001,0.10000000000000001,tost,0.050000000000000003
+welch_equiv,welch,both,-2,2,tost,0.050000000000000003
+welch_lower,welch,both,-1,2,lower,0.050000000000000003
+welch_upper,welch,both,-2,2,upper,0.050000000000000003
+boundary,one,boundary,1,3,tost,0.050000000000000003
+zero,one,zero_variance,-1,1,tost,0.050000000000000003
+small,one,too_small,-1,1,tost,0.050000000000000003
+bad_margin,paired,paired,1,-1,tost,0.050000000000000003
