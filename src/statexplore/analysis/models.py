@@ -115,7 +115,9 @@ def from_candidate(run: Any, row: dict[str, Any]) -> ModelSpec:
     else:
         terms = [focal] + [(v,) for v in list(row["covariates"]) + list(s.required)]
     sample = [s.outcome] + s.candidates + s.required if s.sample == "shared" else []
-    if run.family not in ("gaussian", "binomial", "ordinal", "multinomial"):
+    from ..core.registry import AMD_DESTINATIONS
+
+    if run.family not in AMD_DESTINATIONS:
         from .descriptor import TransferError
 
         raise TransferError("Longitudinal candidates are mixed / marginal models; they are not single-level models.")

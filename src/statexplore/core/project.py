@@ -18,7 +18,7 @@ import pandas as pd
 
 from .dataset import Change, Dataset, HoldoutSpec, SourceInfo
 from .derive import DerivedSpec, FilterSpec
-from .schema import AnalysisResult
+from .schema import AnalysisResult, ResultSchemaError
 from .variables import VariableMeta
 
 PROJECT_FORMAT = "statexplore-project"
@@ -32,7 +32,13 @@ CREATE TABLE data (id INTEGER PRIMARY KEY CHECK (id = 1), parquet BLOB NOT NULL)
 CREATE TABLE results (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, result TEXT NOT NULL);
 CREATE TABLE artifacts (key TEXT PRIMARY KEY, content BLOB NOT NULL);
 CREATE TABLE searches (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, meta TEXT NOT NULL, rows BLOB NOT NULL);
+CREATE TABLE typed_results (result_id TEXT PRIMARY KEY, schema TEXT NOT NULL, record TEXT NOT NULL);
 """
+# W1.01 (provisional): typed result records are an ADDITIVE table. The results table and its JSON are unchanged, so an
+# older StatExplore opens the file exactly as before (it ignores the table). A project without the table (any older
+# file) gets no stored records: typed views of its results are derived on demand and labelled "migrated"
+# (core.typed_result.resolve); nothing is written into the old file. A format-version bump with its backup is left to
+# the persistence group (W1.09).
 
 
 class ProjectError(Exception):
@@ -52,11 +58,26 @@ class Project:
         self.path: Path | None = None
         self.loaded_version = PROJECT_VERSION   # format version of the file this project was opened from
         self.backup_path: Path | None = None
+        # result id -> stored typed record, kept VERBATIM (also records this version cannot read: never overwritten)
+        self.typed: dict[str, Any] = {}
 
     def add_result(self, result: AnalysisResult, artifacts: dict[str, bytes] | None = None) -> None:
+        from .typed_result import TypedResultError, typeable, typed_record
+
+        if typeable(result.kind):
+            try:   # typed at fit time; a result that cannot be typed exactly stays an ordinary (untyped) result
+                self.typed[result.id] = typed_record(result, origin="at_fit")
+            except TypedResultError:
+                pass
         self.results.append(result)
         if artifacts:
             self.artifacts.update(artifacts)
+
+    def typed_record(self, result: AnalysisResult) -> tuple[dict[str, Any] | None, str]:
+        """(verified stored record | migrated record | None, how / reason); see core.typed_result.resolve."""
+        from .typed_result import resolve
+
+        return resolve(result, self.typed.get(result.id))
 
     # ---- save -------------------------------------------------------
     def save(self, path: str | os.PathLike) -> None:
@@ -118,6 +139,11 @@ class Project:
             [(i, r.id, json.dumps(r.to_dict())) for i, r in enumerate(self.results)],
         )
         con.executemany("INSERT INTO artifacts VALUES (?, ?)", list(self.artifacts.items()))
+        ids = {r.id for r in self.results}
+        con.executemany(   # only records of results in this project; stored verbatim (no re-derivation on save)
+            "INSERT INTO typed_results VALUES (?, ?, ?)",
+            [(rid, str(rec.get("schema") if isinstance(rec, dict) else ""), json.dumps(rec))
+             for rid, rec in self.typed.items() if rid in ids])
         for i, run in enumerate(self.searches):
             buf = io.BytesIO()
             pd.DataFrame([_flat_row(r) for r in run.rows]).to_parquet(buf, engine="pyarrow", index=False)
@@ -155,8 +181,14 @@ class Project:
             ds.changes = [Change(**json.loads(c)) for (c,) in
                           con.execute("SELECT change FROM changes ORDER BY seq")]
             project = cls(ds)
-            project.results = [AnalysisResult.from_dict(json.loads(r)) for (r,) in
-                               con.execute("SELECT result FROM results ORDER BY seq")]
+            try:
+                project.results = [AnalysisResult.from_dict(json.loads(r)) for (r,) in
+                                   con.execute("SELECT result FROM results ORDER BY seq")]
+            except ResultSchemaError as e:
+                raise ProjectError(f"Project contains a result this version cannot read: {e}") from None
+            if con.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'typed_results'").fetchone():
+                project.typed = {rid: json.loads(rec) for rid, rec in
+                                 con.execute("SELECT result_id, record FROM typed_results")}
             project.artifacts = dict(con.execute("SELECT key, content FROM artifacts"))
             project.searches = _load_searches(con)
             from ..analysis.models import ModelSpec

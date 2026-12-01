@@ -1,0 +1,249 @@
+"""Central capability registry (W1.01, ARCH-01, PDS-27) -- PROVISIONAL (directive SX-REV4-W0W1-01, track 2).
+
+One record per production analysis key. A record states what the method is (design, roles and scales, estimator and
+engine, inference, interval, null / alternatives, effect definitions, sample policy), which operations it is eligible
+for, and its FEATURE status, which is distinct from a result's EXECUTION status (core/typed_result.py).
+
+Only the four t-test configurations (C01-C04) carry an explicit configuration in this first slice; every other key
+of analysis.builders.SPECS is registered as RETAINED_LEGACY with no advertised operation beyond the existing ordinary
+analysis. Unknown keys and unknown configurations fail closed (RegistryError). Production keys stay the method IDs used
+by results, projects and exports; capability IDs are separate and never shown as UI labels.
+
+Feature status follows the Milestone A draft (section 2.1): nothing here is VERIFIED_SUPPORTED until the formal W1 gate
+(capability contract, independent oracle, Fable and external review); C01-C04 are IMPLEMENTED_UNVERIFIED.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from enum import Enum
+from types import MappingProxyType
+from typing import Any, Mapping
+
+REGISTRY_VERSION = "W1.01-provisional-2"
+
+# Single-level AMD (discovery) family -> the production analysis a candidate is opened / transferred into. This is the
+# ONLY copy of the mapping: discovery.detail (full analysis) and analysis.models (comparison-set transfer) read it here,
+# and the parity tests check it against discovery.space.FAMILIES and analysis.comparison.FAMILY_LABELS.
+AMD_DESTINATIONS: Mapping[str, str] = MappingProxyType(
+    {"gaussian": "lm", "binomial": "logistic", "ordinal": "ordinal_reg", "multinomial": "multinom_reg"})
+
+
+class FeatureStatus(str, Enum):
+    PROPOSED = "proposed"
+    IMPLEMENTED_UNVERIFIED = "implemented_unverified"
+    VERIFIED_SUPPORTED = "verified_supported"
+    UNSUPPORTED = "unsupported"
+    RETAINED_LEGACY = "retained_legacy"
+
+
+OPERATIONS = ("ordinary", "amd", "screening", "diagnostics", "comparison", "code", "plot", "prediction")
+
+
+class RegistryError(LookupError):
+    """Unknown capability or configuration: refused, never guessed."""
+
+
+@dataclass(frozen=True)
+class EffectDef:
+    measure: str              # label as produced by the builder ("Cohen's d", "Hedges' g", "Cohen's d_z")
+    estimand: str             # explicit definition
+    denominator: str
+    orientation: str
+    ci_method: str
+    ci_status: FeatureStatus  # an interval whose method is not yet established is never advertised as verified
+
+
+@dataclass(frozen=True)
+class Capability:
+    capability_id: str
+    production_key: str
+    feature_status: FeatureStatus
+    family: str
+    design: str = ""
+    roles: Mapping[str, str] = field(default_factory=dict)      # slot -> measurement scale
+    estimator: str = ""
+    engine: str = ""
+    inference: str = ""                                          # distribution and df rule
+    interval: str = ""
+    null_value: float | None = None
+    alternatives: tuple[str, ...] = ()
+    estimand: str = ""
+    orientation: str = ""
+    effects: tuple[EffectDef, ...] = ()
+    sample_policy: str = ""
+    packages: tuple[str, ...] = ()
+    operations: Mapping[str, bool] = field(default_factory=dict)
+    limitations: tuple[str, ...] = ()
+    reference_candidates: tuple[str, ...] = ()
+    contract_id: str = ""
+    evidence_ids: tuple[str, ...] = ()
+    config_version: int = 1      # bumped only when the STATISTICAL configuration changes (estimand, CI, df, sample ...)
+
+    @property
+    def config_id(self) -> str:
+        """Identity of the statistical configuration. Deliberately independent of REGISTRY_VERSION: registry metadata
+        (operations, wording, evidence) can change without changing what a stored test means."""
+        return f"{self.capability_id}:{self.production_key}:cfg{self.config_version}"
+
+
+def _ops(**on: bool) -> Mapping[str, bool]:
+    bad = set(on) - set(OPERATIONS)
+    if bad:
+        raise RegistryError(f"unknown operation(s) {sorted(bad)}")
+    return MappingProxyType({k: bool(on.get(k, False)) for k in OPERATIONS})
+
+
+_COMPLETE = "complete cases of the assigned variables (>= 3 required); excluded rows counted in n_excluded"
+_T_ALTS = ("two.sided", "less", "greater")
+_UNVERIFIED = FeatureStatus.IMPLEMENTED_UNVERIFIED
+_D_ONE = EffectDef("Cohen's d", "(mean - test value) / SD", "sample SD", "mean minus test value",
+                   "effectsize::cohens_d (two-sided, noncentral t)", _UNVERIFIED)
+_G_ONE = EffectDef("Hedges' g", "small-sample corrected d", "sample SD", "mean minus test value",
+                   "effectsize::hedges_g (two-sided)", _UNVERIFIED)
+
+_T = {
+    "t_one_sample": Capability(
+        "C01", "t_one_sample", _UNVERIFIED, "t-tests", design="one sample",
+        roles={"dependent": "continuous"}, estimator="sample mean", engine="R stats::t.test",
+        inference="Student t, df = n - 1", interval="t interval for the mean (level conf; one-sided alternatives give one-sided bounds)",
+        null_value=None, alternatives=_T_ALTS, estimand="population mean minus test value mu",
+        orientation="mean - mu", effects=(_D_ONE, _G_ONE), sample_policy=_COMPLETE, packages=("effectsize",),
+        operations=_ops(ordinary=True, code=True), contract_id="CON-C01", reference_candidates=("PF011",),
+        limitations=("null value is the user's test value mu (option), not 0",)),
+    "t_independent": Capability(
+        "C02", "t_independent", _UNVERIFIED, "t-tests", design="two independent groups",
+        roles={"dependent": "continuous", "group": "categorical (exactly 2 levels)"}, estimator="difference of group means",
+        engine="R stats::t.test(var.equal = TRUE)", inference="Student t, df = n1 + n2 - 2 (pooled variance)",
+        interval="t interval for the mean difference", null_value=0.0, alternatives=_T_ALTS,
+        estimand="mean(level 1) - mean(level 2), factor level order", orientation="first level minus second level",
+        effects=(EffectDef("Cohen's d", "mean difference / pooled SD", "pooled SD", "first minus second level",
+                           "effectsize::cohens_d(pooled_sd = TRUE), noncentral t", _UNVERIFIED),
+                 EffectDef("Hedges' g", "small-sample corrected d", "pooled SD", "first minus second level",
+                           "effectsize::hedges_g(pooled_sd = TRUE)", _UNVERIFIED)),
+        sample_policy=_COMPLETE, packages=("effectsize", "car"), operations=_ops(ordinary=True, code=True),
+        contract_id="CON-C02", reference_candidates=("PF011_pooled", "PF018:student")),
+    "t_welch": Capability(
+        "C03", "t_welch", _UNVERIFIED, "t-tests", design="two independent groups",
+        roles={"dependent": "continuous", "group": "categorical (exactly 2 levels)"}, estimator="difference of group means",
+        engine="R stats::t.test(var.equal = FALSE)", inference="Welch t, Welch-Satterthwaite df",
+        interval="Welch t interval for the mean difference", null_value=0.0, alternatives=_T_ALTS,
+        estimand="mean(level 1) - mean(level 2), factor level order", orientation="first level minus second level",
+        effects=(EffectDef("Cohen's d", "mean difference / unpooled (average) SD", "sqrt((s1^2 + s2^2) / 2)",
+                           "first minus second level", "effectsize::cohens_d(pooled_sd = FALSE)", FeatureStatus.PROPOSED),
+                 EffectDef("Hedges' g", "small-sample corrected unpooled d", "sqrt((s1^2 + s2^2) / 2)",
+                           "first minus second level", "effectsize::hedges_g(pooled_sd = FALSE)", FeatureStatus.PROPOSED)),
+        sample_policy=_COMPLETE, packages=("effectsize", "car"), operations=_ops(ordinary=True, code=True),
+        contract_id="CON-C03", reference_candidates=("PF001B", "PF018:welch"),
+        limitations=("Milestone A C03: the unpooled d / g interval must not reuse the pooled noncentral-t interval; its "
+                     "method is not yet established, so the interval is typed PROPOSED (not verified)",)),
+    "t_paired": Capability(
+        "C04", "t_paired", _UNVERIFIED, "t-tests", design="paired (two columns, wide)",
+        roles={"first": "continuous", "second": "continuous"}, estimator="mean of paired differences",
+        engine="R stats::t.test(paired = TRUE)", inference="Student t on differences, df = n_pairs - 1",
+        interval="t interval for the mean difference", null_value=0.0, alternatives=_T_ALTS,
+        estimand="mean(first - second) over complete pairs", orientation="first minus second",
+        effects=(EffectDef("Cohen's d_z", "mean(d) / sd(d), d = first - second", "SD of the paired differences",
+                           "first minus second", "exact noncentral-t inversion (owner decision W0-Q01)", _UNVERIFIED),),
+        sample_policy="complete pairs only (>= 3)", packages=(), operations=_ops(ordinary=True, code=True),
+        contract_id="CON-C04", reference_candidates=("PF011_paired", "PF026", "PF037"),
+        limitations=("no g_z (optional in Milestone A, not implemented)",)),
+}
+
+
+def _surfaces(spec: Any) -> Mapping[str, bool]:
+    """The operations an existing production analysis actually has (parity, Architecture contract section 3):
+    ordinary run; recorded-code export (exporters write a reproduction bundle for every ordinary result, subject to
+    historical.resolve); standard plots exactly when the builder allocates plot files (n_plots); AMD when a single-level
+    discovery family opens / transfers its candidates into it. An available operation is NOT a verified one: feature
+    status says that."""
+    return _ops(ordinary=True, code=True, plot=spec.n_plots > 0, amd=spec.key in AMD_DESTINATIONS.values())
+
+
+def _build() -> Mapping[str, Capability]:
+    from dataclasses import replace
+
+    from statexplore.analysis.builders import SPECS
+    out: dict[str, Capability] = {}
+    for i, spec in enumerate(SPECS):
+        if spec.key in out:
+            raise RegistryError(f"duplicate production key {spec.key}")
+        typed = _T.get(spec.key)
+        out[spec.key] = replace(typed, operations=_surfaces(spec)) if typed else Capability(
+            f"L{i + 1:03d}", spec.key, FeatureStatus.RETAINED_LEGACY, spec.family,
+            roles={s.key: s.kind for s in spec.slots}, packages=tuple(spec.packages),
+            operations=_surfaces(spec), sample_policy=spec.missing_data or "",
+            limitations=("retained legacy behaviour; no configuration, estimand or effect contract in the registry yet",))
+    missing = (set(_T) | set(AMD_DESTINATIONS.values())) - set(out)
+    if missing:
+        raise RegistryError(f"registry records without a production analysis: {sorted(missing)}")
+    return MappingProxyType(out)
+
+
+_REGISTRY: Mapping[str, Capability] | None = None
+
+
+def registry() -> Mapping[str, Capability]:
+    global _REGISTRY
+    if _REGISTRY is None:
+        _REGISTRY = _build()
+    return _REGISTRY
+
+
+def capability(production_key: str) -> Capability:
+    try:
+        return registry()[production_key]
+    except KeyError:
+        raise RegistryError(f"unknown analysis {production_key!r}: not in the capability registry") from None
+
+
+def allows(production_key: str, operation: str) -> bool:
+    """Whether `operation` is available for a registered analysis (unknown key or operation: RegistryError)."""
+    if operation not in OPERATIONS:
+        raise RegistryError(f"unknown operation {operation!r}")
+    return bool(capability(production_key).operations[operation])
+
+
+def require(production_key: str, operation: str) -> Capability:
+    if not allows(production_key, operation):
+        raise RegistryError(f"{production_key}: operation {operation!r} is not available in the capability registry")
+    return capability(production_key)
+
+
+def amd_destination(family: str) -> str:
+    """The production analysis an AMD candidate of a single-level `family` is opened in (fail closed)."""
+    key = AMD_DESTINATIONS.get(family)
+    if key is None:
+        raise RegistryError(f"discovery family {family!r} has no registered single-level destination")
+    require(key, "amd")
+    return key
+
+
+def configured(production_key: str, options: Mapping[str, Any]) -> Capability:
+    """The capability of an explicit configuration; refuses one the record does not declare (fail closed).
+
+    The admissible option domains are the production analysis's own Option definitions (the same ones
+    framework.validate enforces before a fit), intersected with what the record declares: the registry can never
+    accept a configuration the builder would refuse, or the reverse (parity)."""
+    from statexplore.analysis.builders import BY_KEY
+
+    cap = capability(production_key)
+    if cap.feature_status is FeatureStatus.RETAINED_LEGACY:
+        raise RegistryError(f"{production_key}: retained legacy analysis has no typed configuration yet")
+    spec_opts = {o.key: o for o in BY_KEY[production_key].options}
+    unknown = set(options) - set(spec_opts)
+    if unknown:
+        raise RegistryError(f"{production_key}: undeclared option(s) {sorted(unknown)}")
+    alt_opt = spec_opts["alternative"]
+    alt = options.get("alternative", alt_opt.default)
+    if alt not in cap.alternatives or alt not in [c[0] for c in alt_opt.choices or []]:
+        raise RegistryError(f"{production_key}: alternative {alt!r} is not a declared configuration")
+    conf_opt = spec_opts["conf"]
+    conf = options.get("conf", conf_opt.default)
+    if type(conf) not in (int, float) or not math.isfinite(conf) or not conf_opt.min <= conf <= conf_opt.max:
+        raise RegistryError(f"{production_key}: confidence level {conf!r} outside [{conf_opt.min}, {conf_opt.max}]")
+    if "mu" in spec_opts:
+        mu = options.get("mu", spec_opts["mu"].default)
+        if type(mu) not in (int, float) or not math.isfinite(mu):
+            raise RegistryError(f"{production_key}: test value {mu!r} is not a finite number")
+    return cap

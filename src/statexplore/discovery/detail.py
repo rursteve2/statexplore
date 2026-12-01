@@ -52,7 +52,9 @@ def full_analysis(session: RSession, ds: Dataset, run: DiscoveryRun,
         internal = {"rhs": rhs, "focal": [a(v) for v in c.focal]}
     if s.sample == "shared":
         internal["complete_on"] = [a(n) for n in [s.outcome] + s.candidates + s.required]
-    key = {"gaussian": "lm", "binomial": "logistic", "ordinal": "ordinal_reg", "multinomial": "multinom_reg"}[run.family]
+    from ..core.registry import amd_destination
+
+    key = amd_destination(run.family)   # the registry's single AMD -> production mapping (fails closed)
     spec = BY_KEY[key]
     vars_ = {"dependent": [s.outcome], "predictors": list(c.variables)}
     opts: dict[str, Any] = {"conf": s.conf}
