@@ -560,10 +560,9 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
         + (f" between = {r_vec(between)}," if between else "") + " anova_table = list(es = c(\"pes\", \"ges\"), correction = \"GG\"))",
         "# AUD13-07: afex's data warnings (missing cells, aggregation) are raised once, by a fit to the user's own values;",
         "# the two centred fits repeat them with transformed numbers and are silenced for exactly those warnings",
-        "sx_ssp <- FALSE",
         "sx_centred <- function(expr) withCallingHandlers(expr, warning = function(w) {",
         "  m <- conditionMessage(w)",
-        "  if (grepl(\"error SSP matrix\", m)) { sx_ssp <<- TRUE; invokeRestart(\"muffleWarning\") }   # judged below",
+        "  if (grepl(\"error SSP matrix\", m)) invokeRestart(\"muffleWarning\")   # judged below from finite values",
         "  if (grepl(\"^Missing values for|^More than one observation|aggregat\", m)) invokeRestart(\"muffleWarning\") })",
         f"invisible(tryCatch(withCallingHandlers(afex::aov_ez(id = \"{idv}\", dv = \"{y}\", data = sx_d, within = {r_vec(within)},"
         + (f" between = {r_vec(between)}," if between else "") + "),",

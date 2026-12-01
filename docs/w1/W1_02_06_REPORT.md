@@ -360,3 +360,21 @@ Red log `E:\sx_a3_work\stats\red_aud15_on_b01506e.txt`.
 Red on b01506e: 23 failed (the remaining tests are mutant guards). Verification after the AUD15 corrections: 45 files
 (§10 set + `test_alpha3_audit15`): **868 passed, 6 skipped** (the declared W1 design skips), 0 failed —
 `E:\sx_a3_work\stats\green_round7.txt`.
+
+## 12. ALPHA3-AUD16 corrections (audit of 686c4a6)
+
+| Finding | Sev. | Correction | Evidence |
+|---|---|---|---|
+| AUD16-01 | P3 | Killing tests for the surviving mutants. N19: genuine b01506e McNemar b = 0 records (b = 0 with c = 5 and c = 1; stored by that build as OR 0 "ok"), generated from a `git archive b01506e` export (`tests/fixtures/a3/rb01506e`, SHA-256 pinned), verify as stored with the matched OR not estimable. K05: a 3-group mixed design with a 4-level within factor — Mauchly W / p against `stats::mauchly.test(lm(Y %*% C ~ g))` in a fresh Rscript (n − G). K18 / K20: n = 2 x 3 x 3 — the message and the ANOVA note list "A, B, A:B". The dead `sx_ssp` flag is removed. | Each mutant applied to a copy of this tree: all four make their test fail (`E:\sx_a3_work\stats\mutants_aud16.txt`); the tests pass on 686c4a6 by design (coverage). |
+| AUD16-02 | P3 | Mauchly provenance: the typed diagnostic and the B-01 algorithm name the method actually used, read from the stored result's own Sphericity note: "W from car; p as stats::mauchly.test on the term's orthonormal contrasts" (686c4a6 on), or "W and p from car … before 686c4a6" for older results. RM records carry the fact `mauchly_method` (`stats_contrasts` / `car`). Following the versioning rule this is a layout change: schema **0.8** with a 0.7 reader (drops the field; the 0.6 / 0.5 / 0.4 readers drop it too). The rule is now enforced by a test: a layout fingerprint per schema version (key paths of fresh records over a fixed corpus of genuine stored results — 20 kinds of the 577908e fixture plus the b01506e McNemar / RM records); a layout change without a new schema version and fingerprint fails. | red on 686c4a6: the provenance test (a genuine b01506e 0.7 RM record verifies and reads as `car`; a new run is `stats_contrasts`, labels agree) and the fingerprint test. |
+
+Withdrawn claim: report §11 said the abs = 0 assertion kills M03. It does not (AUD16 observation): afex's generalized
+eta^2 from the grand-mean-centred fit agrees with the exact-strata value to about 4e-7 even at a between-participant SD
+of 1e9, so the recomputation is a safeguard whose mutant is effectively equivalent on reachable data. M03 is recorded
+as equivalent, not killed. Also recorded: results made before 686c4a6 carry car's Mauchly p for terms with 3 or more
+within contrasts (their records say so through `mauchly_method`).
+
+Verification after the AUD16 corrections: 46 files (§11 set + `test_alpha3_audit16`): **874 passed, 6 skipped** (the
+declared W1 design skips), 0 failed — `E:\sx_a3_work\stats\green_round8.txt`; red log
+`E:\sx_a3_work\stats\red_aud16_on_686c4a6.txt` (the two AUD16-02 tests; the AUD16-01 tests are mutant guards,
+shown killing their mutants in `mutants_aud16.txt`).

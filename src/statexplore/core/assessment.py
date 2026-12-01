@@ -228,10 +228,14 @@ def _by_kind(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]
         out.append(_independence("observations"))
     elif k in ("anova_rm", "anova_mixed"):
         tested = set()
+        from statexplore.core.typed_adapters import MAUCHLY_ALGORITHM, mauchly_method
+
+        sph_t = next((t for t in result.tables if t.name == "Sphericity (Mauchly) and corrections"), None)
+        mauchly_alg = MAUCHLY_ALGORITHM[mauchly_method(sph_t.notes if sph_t else "")]
         for r in _rows(result, "Sphericity (Mauchly) and corrections"):
             tested.add(r.get("effect"))
             out.append(item(f"Sphericity: {r.get('effect')}", "assumption", p_status(r.get("mauchly_p")),
-                            algorithm="Mauchly's test (car, via afex)", rule=P_RULE,
+                            algorithm=mauchly_alg, rule=P_RULE,
                             statistic=("W", r.get("mauchly_W")), p=r.get("mauchly_p"), value=r.get("GG_epsilon"),
                             limitations=(NOT_PROOF, "the Greenhouse-Geisser correction is applied by default "
                                          "whatever the Mauchly result (value = GG epsilon)")))

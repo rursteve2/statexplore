@@ -19,14 +19,15 @@ from statexplore.core import registry as reg
 from statexplore.core.identity import digest
 from statexplore.core.schema import AnalysisResult, Status
 
-TYPED_SCHEMA = "sx-typed-result/0.7-provisional"   # 0.7: assessment n / package / source, AUD13 fields
+TYPED_SCHEMA = "sx-typed-result/0.8-provisional"   # 0.8: RM records state the Mauchly p method (AUD16-02)
+SCHEMA_07 = "sx-typed-result/0.7-provisional"      # 0.7: assessment n / package / source, AUD13 fields
 SCHEMA_06 = "sx-typed-result/0.6-provisional"      # 0.6: B-01 assumption assessment; more typed kinds
 SCHEMA_05 = "sx-typed-result/0.5-provisional"      # 0.5: W1.06 effect records (library fields), W1.02 kinds
 SCHEMA_04 = "sx-typed-result/0.4-provisional"      # 0.4: C01-C04 only; effects without library fields
 # Stored records this version can read. 0.1 - 0.3 existed only inside provisional test runs (never in a released
 # project); a 0.4 record is verified against the 0.4 projection of a fresh derivation (versioned reader). A record with
 # any other schema (older, newer, unknown) is preserved verbatim by the project and refused here, never re-derived over.
-READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_06, SCHEMA_05, SCHEMA_04)
+READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_07, SCHEMA_06, SCHEMA_05, SCHEMA_04)
 ORIGINS = ("at_fit", "migrated", "derived")
 
 # execution status (Architecture section 3), distinct from the capability's feature status
@@ -392,7 +393,8 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     # one projection per known layout of the stored schema label (0.6 had two layouts: 41491ee and 577908e, AUD15-03);
     # from 0.7 on, every change of the record layout gets its own schema version
     projections = {SCHEMA_04: (_as_schema_04,), SCHEMA_05: (_as_schema_05,),
-                   SCHEMA_06: (_as_schema_06, _as_schema_06_577908e)}.get(schema, (lambda r: r,))
+                   SCHEMA_06: (_as_schema_06, _as_schema_06_577908e), SCHEMA_07: (_as_schema_07,)
+                   }.get(schema, (lambda r: r,))
     facts = _canonical_json(_facts(record))
     if not any(facts == _canonical_json(_facts(p(fresh))) for p in projections):
         raise TypedResultError("stored typed record differs from its result (edited or stale record)")
@@ -412,7 +414,7 @@ def _as_schema_06(rec: dict[str, Any]) -> dict[str, Any]:
     reported degenerate p, within-contrast count or sphericity flag."""
     import copy
 
-    out = copy.deepcopy(rec)
+    out = copy.deepcopy(_drop_08(rec))
     out["schema"] = SCHEMA_06
     for x in out.get("assessment") or []:
         x.pop("package", None)
@@ -426,12 +428,24 @@ def _as_schema_06(rec: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _drop_08(rec: dict[str, Any]) -> dict[str, Any]:
+    out = {k: v for k, v in rec.items() if k != "mauchly_method"}
+    return out
+
+
+def _as_schema_07(rec: dict[str, Any]) -> dict[str, Any]:
+    """The 0.7 projection (b01506e / 686c4a6): no mauchly_method field."""
+    out = _drop_08(rec)
+    out["schema"] = SCHEMA_07
+    return out
+
+
 def _as_schema_06_577908e(rec: dict[str, Any]) -> dict[str, Any]:
     """The second 0.6 layout (AUD12-05 fields, written by 577908e): items already carried package, fit-level n and
     assumption kinds, hypotheses p_reported; only the b01506e markers and the AUD13 hypothesis fields are absent."""
     import copy
 
-    out = copy.deepcopy(rec)
+    out = copy.deepcopy(_drop_08(rec))
     out["schema"] = SCHEMA_06
     for x in out.get("assessment") or []:
         x.pop("n_source", None)
@@ -449,7 +463,7 @@ def _as_schema_05(rec: dict[str, Any]) -> dict[str, Any]:
     with its log10, AUD10-04)."""
     import copy
 
-    out = copy.deepcopy({k: v for k, v in rec.items() if k != "assessment"})
+    out = copy.deepcopy({k: v for k, v in rec.items() if k not in ("assessment", "mauchly_method")})
     out["schema"] = SCHEMA_05
     out["hypotheses"] = [h for h in out.get("hypotheses") or [] if not str(h.get("key", "")).startswith("slope:")]
     for h in out["hypotheses"]:
@@ -475,7 +489,7 @@ def _as_schema_04(rec: dict[str, Any]) -> dict[str, Any]:
 
     if rec.get("capability_id") not in ("C01", "C02", "C03", "C04"):
         raise TypedResultError(f"a {SCHEMA_04} record can only belong to C01-C04")
-    out = copy.deepcopy({k: v for k, v in rec.items() if k != "assessment"})
+    out = copy.deepcopy({k: v for k, v in rec.items() if k not in ("assessment", "mauchly_method")})
     out["schema"] = SCHEMA_04
     out["effects"] = [{**{k: e[k] for k in _EFFECT_04 if k != "ci"}, "ci": {k: e["ci"].get(k) for k in _CI_04}}
                       for e in out.get("effects") or []]

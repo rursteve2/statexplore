@@ -261,6 +261,21 @@ def _anova_between(result: AnalysisResult, cap: reg.Capability, rec: dict, opts:
                diagnostics=diags)
 
 
+# AUD16-02: which implementation produced a stored Mauchly p, read from the result's own table note (a fact of the
+# result): from 686c4a6 the p is stats::mauchly.test on the term's orthonormal contrasts; earlier results carry car's
+# summary.Anova.mlm p (which differs for terms with 3+ contrasts). W is car's in both.
+MAUCHLY_ALGORITHM = {
+    "stats_contrasts": "Mauchly W from car (summary.Anova.mlm); p as stats::mauchly.test on the term's orthonormal "
+                       "contrasts (Anderson's approximation)",
+    "car": "Mauchly W and p from car (summary.Anova.mlm), the version before 686c4a6 (p differs from stats::mauchly.test "
+           "for terms with 3+ contrasts)",
+}
+
+
+def mauchly_method(note: str) -> str:
+    return "stats_contrasts" if "stats::mauchly.test" in (note or "") else "car"
+
+
 def _within_df(result: AnalysisResult, term: str) -> int:
     """Number of within-subject contrasts of a term (product of (levels - 1) over its within factors): sphericity is
     trivial only when it is 1, whatever between factors the term also contains."""
@@ -307,9 +322,13 @@ def _anova_rm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict
                               wterms)
     ph, pe, fams = _pairwise(result, cap, conf, adjust)
     diags = []
+    sph_t = next((t for t in result.tables if t.name == "Sphericity (Mauchly) and corrections"), None)
+    method = mauchly_method(sph_t.notes if sph_t else "")
     for r in _maybe(result, "Sphericity (Mauchly) and corrections") or []:
-        diags.append(_diag(f"Mauchly sphericity: {r.get('effect')}", "car (via afex summary) Mauchly test", "W",
+        diags.append(_diag(f"Mauchly sphericity: {r.get('effect')}", MAUCHLY_ALGORITHM[method], "W",
                            r.get("mauchly_W"), r.get("mauchly_p")))
+    if sph_t is not None:
+        rec["mauchly_method"] = method      # a fact of the result (schema 0.8)
     rec.update(sample=_sample(result, cap, unit="participants"), estimand=_estimand(
         cap, conf, correction="Greenhouse-Geisser primary for within-subject terms with > 2 levels"),
         contrast={"type": "pairwise contrasts of estimated marginal means", "orientation": cap.orientation},
