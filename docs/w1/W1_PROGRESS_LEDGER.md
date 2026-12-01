@@ -24,8 +24,8 @@ authorization). Self-review recorded here is NOT an independent audit.
 
 | Group | Scope | Status | Commits | Independent audit |
 |---|---|---|---|---|
-| W1.01 | Registry, architecture, result contracts, identities | PROVISIONAL_PASS (implementation + self-review; awaiting independent audit) | 98f4ab9 (slice 1), see W1.01 entry | AWAITING |
-| W1.02 | Existing ordinary tests and enhancements | IN_PROGRESS (see entry) | see W1.02 entry | AWAITING |
+| W1.01 | Registry, architecture, result contracts, identities | PROVISIONAL_PASS (implementation + self-review; awaiting independent audit) | 98f4ab9 (slice 1), 7a583f0 (remainder) | AWAITING |
+| W1.02 | Existing ordinary tests and enhancements | IN_PROGRESS — slice 1 (C01–C04 t-tests) implemented; C05–C10, C11–C12, C15–C18, C40–C42 not started | 439c2a6 (slice 1) | AWAITING |
 | W1.03 | Categorical, rank, equivalence / noninferiority | NOT_STARTED | — | — |
 | W1.04 | Robust SE and bootstrap | NOT_STARTED | — | — |
 | W1.05 | Poisson, NB2, quasi-Poisson, Gamma | NOT_STARTED | — | — |
@@ -68,7 +68,9 @@ exports and worksheet collisions. Dependencies: `core/schema.py`, `core/project.
 | Green, new + slice-1 tests | worktree | 63 passed, 6 skipped (design skips) | `E:\sx_w1_work\logs\w1_d1.txt` |
 | Red, new tests on slice-1 code 98f4ab9 (import shim for the new exception only) | `E:\sx_w1_work\base` | 34 failed (all items above), controls passed: xlsx sheet collisions, unchanged longitudinal transfer refusal, defaults accepted, wrong-spelling alternative / conf 1.0 already refused | `E:\sx_w1_work\logs\w1_red_d1_on_98f4ab9.txt` |
 | Affected historical: project, export, backward compat, codegen, import | worktree | all passed (44) | `E:\sx_w1_work\logs\w1_d2_persist_export.txt` |
-| Affected historical, broad (analyses, W0, discovery, v1.2–v1.4 suites, validation, teaching, acceptance) | worktree | see audit log | `E:\sx_w1_work\logs\w1_d3_*.txt` |
+| Green at the W1.01 commit state (before the W1.02 edits were restored) | worktree = 7a583f0 | 63 passed, 6 skipped | `E:\sx_w1_work\logs\w1_f1_w101_green.txt` |
+| Broad affected run (8 files: analyses, W0, discovery, discovery families, v1.2 discovery, v1.3, v1.3.1, v1.3.2) | worktree, **not valid as evidence**: W1.02 source edits were made while it ran (lesson "never edit the checkout during a suite run"); 222 passed | superseded by the pinned full run below | `E:\sx_w1_work\logs\w1_d3_broad.txt` |
+| Full suite from a pinned snapshot of 439c2a6 (W1.01 + W1.02 slice 1), 47 files in 6 sequential groups | `E:\sx_w1_work\pin` | see W1.02 entry | `E:\sx_w1_work\logs\pin_439c2a6_g1..g6.txt` |
 
 **Negative controls covered.** Stale export: second export into the same parent is a new folder, the first is
 byte-identical afterwards; selection never leaks other results' records; edited number, record filed under another
@@ -96,10 +98,66 @@ against another's result. Workbook sheet names: 27 tables with names colliding a
 
 ## W1.02 — existing ordinary tests and enhancements
 
-See entry below (added as work proceeds).
+**Dependency.** Requires W1.01 (registry, typed record). W1.01's independent audit is pending; slice 1 proceeds
+provisionally (DP-02) and must be re-checked against any W1.01 finding.
+
+### Slice 1 — C01–C04 t-tests (439c2a6)
+
+**Scope.** Verify the existing native fit and analysed sample on adverse inputs against an independent oracle, add the
+typed metrics the Milestone A C01–C04 rows require and that the existing builders already compute (explicit contrast
+orientation with level / variable names, descriptives, typed diagnostics), and type non-estimable / invalid executions
+without numbers. No new method, estimator, interval or default; no builder R code changed; Student is never switched
+to Welch by a diagnostic. Not in this slice: g_z (optional, not implemented), Welch d/g interval (still PROPOSED, C03),
+UI exposure of typed fields, replay self-check of t-test numbers (`export.fit_expectations` still reads only "Model
+fit" tables), teaching text (`interpret.brief`) — all open.
+
+**Oracle and tolerances (set before implementation).** SciPy `ttest_1samp / ttest_ind(equal_var) / ttest_rel`,
+`levene(center="median")`, `shapiro`, numpy means / SDs / hand formulas for d (pooled; unpooled RMS SD for C03) and
+d_z, on frames built in the test. rel 1e-9 for t, df, p, CI, means, SDs, d (R and SciPy evaluate the same closed forms
+in double precision; slice-1 calibration). Shapiro-Wilk: rel 1e-6 (W) / rel 1e-4, abs 1e-6 (p) — same Royston AS R94
+algorithm in two independent implementations, not bit-identical. Counts, labels, orientation, status exact.
+
+**Typed record schema 0.3** (`sx-typed-result/0.3-provisional`): `contrast` (C02/C03 first / second level from the
+"Group descriptives" order; the estimate must equal first minus second there, rel 1e-12, else refused; C04 first /
+second variable; C01 variable and test value), `descriptives`, `diagnostics` (algorithm, statistic, df, p,
+"descriptive screening only; never changes the test"), and the execution status of a failed run: `nonestimable`
+(R t.test "data are essentially constant") or `invalid_input` (the builder's own guards: < 3 complete cases, not
+exactly 2 groups); anything else stays `fit_failed`. No numbers for any of them.
+
+**Defects found and fixed.**
+
+| ID | Severity (proposed) | Finding | Fix | Regression |
+|---|---|---|---|---|
+| W1-DEF-01 | P2 (inherited from the accepted alpha.2 baseline) | A ONE-column worker / bundle data file with a missing value: pandas writes the missing value as a quoted `""` line; R `read.csv` then failed for numeric columns ("scan() expected 'a real'", no result) and **silently dropped the row** for text columns (default `blank.lines.skip = TRUE`). Reached by any one-variable analysis on a one-column dataset, and by every runnable export bundle whose analysis uses a single column with missing values (the bundle data file holds the analysis columns only). | One-column files write a missing value as an empty line (`session.export_data`); one-column reads add `blank.lines.skip = FALSE` (`codegen.ONE_COLUMN_READ`; `exporters._one_column_read` for pruned bundle scripts). Files and scripts with 2+ columns are byte-identical to before. | `test_one_column_data_with_missing_values_loads_every_row` (numeric and text, raw bytes), `test_one_column_bundle_replays_in_fresh_r` (fresh Rscript replay vs SciPy), `test_one_sample_boundary_n3_and_n2` |
+| W1-DEF-02 | P2 (inherited) | Recorded in W1.01: NaN / ±inf float options (conf, mu) passed validation and reached R. | `framework.validate` (W1.01, 7a583f0) | W1.01 option-perturbation tests |
+
+Both inherited defects also exist on the W0 / alpha.2 line; escalated to the coordinating agent for a W0 decision
+(this branch does not touch W0).
+
+**Tests.** `tests/test_w1_02_ttests.py` (15): Welch unequal n / variance with explicit orientation and unpooled d;
+level order (not row order) decides the sign for Student and Welch; Student one-sided (less / greater, conf 0.9) with
+overlapping missing rows (n_excluded counted once); Welch with one constant group (df = n_b − 1); both groups constant
+→ nonestimable (Student, Welch); three groups → invalid_input; one-sample n = 3 boundary vs SciPy and n = 2 refused;
+one-sample constant refused before fitting (no R call); paired with missing in either / both columns and both
+orientations; constant paired differences → nonestimable; Levene and Shapiro typed as screening (Student stays C02);
+one-column data and fresh-R bundle replay.
+
+| Run | Code | Result | Log |
+|---|---|---|---|
+| Red: slice-1 tests on the W1.01 commit (7a583f0) | worktree before restoring W1.02 edits | 11 failed (every new assertion and W1-DEF-01), 4 passed (controls: Student one-sided ×2, Welch one constant group, constant one-sample refused) | `E:\sx_w1_work\logs\w1_red_w102_on_w101.txt` |
+| Green: W1.02 + W1.01 + slice-1 tests | worktree = 439c2a6 | 78 passed, 6 skipped (design) | `E:\sx_w1_work\logs\w1_e3.txt` |
+| Full suite, pinned 439c2a6, attempt 1 (ABORTED) (snapshot = `git archive` of src/tests/pyproject only, CRLF) | `E:\sx_w1_work\pin` | g1 (W1 tests, project, export, backward compat, codegen, import) 122 passed, 6 skipped (design); g2 (analyses, W0, discovery x3, v1.3, v1.3.1, v1.3.2) 222 passed; g3 INCOMPLETE — stopped at ~64 % on the coordinator's request (machine needed quiet for W0 stress), 3 failures all in tests that read `packaging/` (missing from the snapshot: `test_v136::test_acceptance_runner_source_mode_writes_evidence_zip`, `test_v140a1::test_aud136_03_launcher_never_falls_back_and_refuses_wrong_builds`, `test_v140a1::test_aud136_04_kit_manifest_equals_the_release_pin`) = snapshot defect, not attributed to the code; g4–g6 not run | `E:\sx_w1_work\logs\pin_439c2a6_g1..g3.txt`, failure mapping `pin_g3_collect.txt` |
+| Full suite, pinned 439c2a6, attempt 2 (complete tracked tree, `core.autocrlf=false`) | `E:\sx_w1_work\pin` | NOT RUN: after "resume", the launch of groups g3–g6 was denied by this session's permission system; it must be run (`E:\sx_w1_work\bat\full_pin.bat`, groups g3–g6, from the complete LF snapshot `E:\sx_w1_work\pin`) before either slice counts as regression-clean | — |
+
+**Open items (W1.02).** C05–C10 (ANOVA family, ANCOVA, repeated / mixed, contrasts / post hoc), C11–C12, C15–C18 and
+C40–C42 not started; registry configurations for them not yet declared. For C01–C04: g_z, Welch d/g interval method,
+replay numeric self-check, UI / teaching exposure of typed fields, mapping of Milestone A reference keys (PF001B /
+PF011 / PF018 / PF037) to exact cases (this slice uses SciPy only).
 
 ## Internal audit log (self-review — NOT an independent audit)
 
 | Date | Group | Reviewer role | Scope | Outcome |
 |---|---|---|---|---|
 | 2026-11-30 | W1.01 | implementation agent (self) | Diff of the remainder; red run on 98f4ab9; affected historical suites | No open self-found defect after fixes above; independent audit requested |
+| 2026-11-30 | W1.01 | implementation agent (self) | Evidence hygiene | Broad run `w1_d3_broad.txt` invalidated (source edited during the run); replaced by the pinned full run. |
+| 2026-11-30 | W1.02 s1 | implementation agent (self) | Diff, red on 7a583f0, oracle independence (no application value used as expected), tolerance derivation | W1-DEF-01 found by the n = 3 boundary case and fixed; independent audit requested (adverse cases suggested: one-column text data with empty strings, bundle replay of a pruned one-column script, level order from SAV value labels) |
