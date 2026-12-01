@@ -76,8 +76,9 @@ def sensitivity_view(result, project=None) -> View:
     if project is not None:
         runs = [r for r in project.results if r.kind == "approach_comparison"
                 and (r.values.get("comparison") or {}).get("source_result") == result.id]
-        if runs:
-            return _comparison_scripts(runs[-1], project)
+        views = [v for v in (_comparison_scripts(r, project) for r in runs) if v.available]
+        if views:                          # every recorded comparison of this result, oldest first (AUD9-06)
+            return View("\n\n".join(v.text for v in views))
     return View(reason="no alternative fits were recorded for this result: use Compare approaches to fit explicit "
                        "alternatives (they are kept as their own results); no alternative is chosen or fitted here")
 
@@ -126,6 +127,11 @@ def design_curve_code(design: dict[str, Any]) -> str:
 def result_views(result, dataset=None, project=None, educational: str | None = None) -> dict[str, View]:
     from ..gui.pages.eda import educational_from_script
 
+    if result.kind == "approach_comparison":   # AUD9-05: no R code of its own; the fits' scripts are the sensitivity view
+        why = ("a comparison runs no R code of its own: each approach is a separate result with its own exact script "
+               "(see the Sensitivity view, or open each fit)")
+        return {"complete": View(reason=why), "educational": View(reason=why), "visualization": View(reason=why),
+                "sensitivity": sensitivity_view(result, project), "design": design_view(result)}
     edu = educational or educational_from_script(result.script, dataset)
     return {
         "complete": View(result.script) if result.script else View(reason="no script was recorded for this result"),

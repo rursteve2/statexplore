@@ -1435,7 +1435,9 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
                                         "apvar": str(_as_list(dg.get("apvar"))[0] if dg.get("apvar") else "")}
     result.values["model_spec"] = canonical_spec(ds, s)
     if raw.get("plot_data") is not None:
-        result.values["plot_data"] = parse_plot(raw["plot_data"], "mixed_model")
+        from .plots import bind
+
+        result.values["plot_data"] = bind(parse_plot(raw["plot_data"], "mixed_model"), result)
     checks = [str(c) for c in _as_list(raw.get("checks"))]
     # an R warning that a check already reports (e.g. lme4 convergence) is shown once
     result.messages = [m for m in result.messages if not any(m.removeprefix("R warning: ") in c for c in checks)]

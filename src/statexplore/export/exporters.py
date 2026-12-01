@@ -480,6 +480,9 @@ def code_refusal(kind: str) -> str:
     registry.refusal. Used by every code surface: multi-result export, write_portable, the Code dialog."""
     from ..core.registry import refusal
 
+    if kind == "approach_comparison":   # AUD9-05: the true reason (not "produced by 1.3.5 or earlier")
+        return ("a comparison runs no R code of its own: each compared approach is a separate result with its own "
+                "reproducible script")
     return refusal(kind, "code")
 
 

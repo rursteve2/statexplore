@@ -178,9 +178,12 @@ class ResultTablesDialog(QDialog):
         return "\n".join(lines)
 
     def _raw(self, row: int, col: int):
-        from ..models import plain
-
-        return plain(self.model.frame.iat[row, col])
+        """The STORED cell (AUD9-08: never the pandas frame, which turns an int column with a gap into floats)."""
+        t = self.table()
+        off = 1 if t.row_names else 0
+        if col < off:
+            return t.row_names[row] if row < len(t.row_names) else ""
+        return t.rows[row][col - off]
 
     def copy(self) -> None:
         from PySide6.QtWidgets import QApplication

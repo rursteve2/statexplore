@@ -83,7 +83,7 @@ class PlotCanvas(QWidget):
                     xs += [v for v in rx if _finite(v)]
                     ys += [v for v in ry if _finite(v)]
         if p.get("log"):
-            ys = [math.log(v) for v in ys if v > 0]
+            ys = [math.log(v) for v in ys if v > 0]       # a 0 / negative bound has no log position (AUD9-07b)
         if not xs or not ys:
             return 0.0, 1.0, 0.0, 1.0
         x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
@@ -98,7 +98,7 @@ class PlotCanvas(QWidget):
         r = self._plot_rect
         x0, x1, y0, y1 = self._rng
         if self.panel and self.panel.get("log"):
-            y = math.log(y)
+            y = math.log(y) if y > 0 else y0 - (y1 - y0)     # beyond the bottom edge, never log(0) (AUD9-07b)
         return (r.left() + (x - x0) / (x1 - x0) * r.width(), r.bottom() - (y - y0) / (y1 - y0) * r.height())
 
     # ---- painting ----------------------------------------------------------------------------------------------------------
@@ -143,6 +143,7 @@ class PlotCanvas(QWidget):
         r = self._plot_rect
         top = self.to_px(x, hi)[1] if _finite(hi) else r.top()             # an infinite bound is drawn open
         bot = self.to_px(x, lo)[1] if _finite(lo) else r.bottom()
+        top, bot = max(top, r.top()), min(bot, r.bottom())                  # clipped to the plot area
         px = self.to_px(x, 1.0 if self.panel.get("log") else 0.0)[0]
         qp.setPen(QPen(QColor("#12263f"), 2))
         qp.drawLine(QPointF(px, top), QPointF(px, bot))
@@ -285,7 +286,7 @@ class PlotsDialog(QDialog):
         self.resize(820, 620)
         lay = QVBoxLayout(self)
         self.panels = std.panels(result)       # stored data only (B-07: no fit, no R)
-        self.problems = std.verify(result)
+        self.problems, self.checks = std.verify_report(result)
         top = QHBoxLayout()
         top.addWidget(QLabel("Plot:"))
         self.choice = QComboBox()
@@ -305,8 +306,10 @@ class PlotsDialog(QDialog):
         self.canvas = PlotCanvas()
         lay.addWidget(self.canvas, 1)
         notes = std.unavailable(result) + [f"CHECK FAILED: {b}" for b in self.problems]
-        self.note = QLabel("\n".join(notes) if notes else "Drawn from the plot data stored with this fit (no refit). "
-                           "The coordinates were checked against the result's tables.")
+        checked = ("Checked against this result: " + "; ".join(self.checks) + "." if self.checks else
+                   "No check against the result's tables was possible for this plot data.")
+        self.note = QLabel("\n".join(notes + ([] if self.problems else [checked]))
+                           + ("" if notes else "\nDrawn from the plot data stored with this fit (no refit)."))
         self.note.setObjectName("hint")
         self.note.setWordWrap(True)
         lay.addWidget(self.note)
@@ -350,6 +353,10 @@ class PlotsDialog(QDialog):
                 xs = se.get("x") or p.get("categories") or []
                 for row in zip(xs, se["y"], se["lo"], se["hi"]):
                     w.writerow([se["name"]] + ["" if v is None else (repr(v) if isinstance(v, float) else v) for v in row])
+            return buf.getvalue()
+        if p.get("type") == "estimate_ci":      # scalars (AUD9-07a): one row
+            w.writerow(["estimate", "lo", "hi", "null"])
+            w.writerow(["" if p.get(k) is None else repr(float(p[k])) for k in ("y", "lo", "hi", "null")])
             return buf.getvalue()
         cols = [k for k in ("labels", "x", "y", "lo", "hi", "a", "b") if isinstance(p.get(k), list)]
         w.writerow(cols)

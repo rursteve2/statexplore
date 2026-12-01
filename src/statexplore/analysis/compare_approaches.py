@@ -28,6 +28,7 @@ from ..core.derive import FilterSpec
 from ..core.schema import AnalysisResult, EngineInfo, Status, Table
 from .approaches import Approach, ApproachGroup, group_of
 
+TWO_GROUP_KEYS = ("t_independent", "t_welch", "boot_two_group", "mann_whitney", "ks_two_sample")
 CARRY = ("alternative", "conf", "mu", "p0", "event", "interactions", "seed", "boot_draws", "correct", "max_predictors")
 MODES = ("common", "original")
 
@@ -43,6 +44,7 @@ class PlanItem:
     options: dict[str, Any]
     refused: str = ""
     rows: list[int] = field(default_factory=list)       # planned 1-based row positions
+    orientation: str = ""
 
     @property
     def label(self) -> str:
@@ -74,6 +76,42 @@ def _roles(source: AnalysisResult, me: Approach) -> dict[str, list[str]]:
     by_slot = {k: [v.get("name") if isinstance(v, dict) else str(v) for v in vs]
                for k, vs in (source.inputs.get("variables") or {}).items()}
     return {role: list(by_slot.get(slot, [])) for role, slot in me.slots.items()}
+
+
+def _source_pair(source: AnalysisResult, view: Dataset, roles: dict[str, list[str]]) -> tuple | None:
+    """The two groups the source compared, in its order: its group1 / group2 options, otherwise the first two rows of
+    its group table (labels mapped back to codes). None when the source does not record them."""
+    opts = source.inputs.get("options") or {}
+    if opts.get("group1") is not None and opts.get("group2") is not None:
+        return opts["group1"], opts["group2"]
+    g = roles["group"][0]
+    t = next((t for t in source.tables if "group" in t.columns and t.name in ("Group descriptives", "Sample")
+              and len(t.rows) == 2), None)
+    if t is None:
+        return None
+    by_label = {view.level_label(g, c): c for c in view.levels(g)}
+    labels = [r[t.columns.index("group")] for r in t.rows]
+    if not all(lb in by_label for lb in labels):
+        return None
+    return by_label[labels[0]], by_label[labels[1]]
+
+
+def _orientation(res: AnalysisResult) -> str:
+    """The direction a fit actually used, read from its own tables (notes, then its group table)."""
+    import re
+
+    for t in res.tables:
+        m = re.search(r"Difference = (.+?) minus (.+?)(?:;|\.(?:\s|$)|$)", t.notes or "")
+        if m:
+            return f"{m.group(1)} minus {m.group(2)}"
+        m = re.search(r"^[^:]+: (.+?) vs (.+?)\.", t.notes or "")
+        if m:
+            return f"{m.group(1)} vs {m.group(2)}"
+    for t in res.tables:
+        if "group" in t.columns and len(t.rows) == 2:
+            g = [r[t.columns.index("group")] for r in t.rows]
+            return f"{g[0]} vs {g[1]} (first minus second)"
+    return ""
 
 
 def _flow_rows(ds: Dataset, names: list[str]) -> list[int]:
@@ -122,6 +160,15 @@ def plan(source: AnalysisResult, ds: Dataset, keys: list[tuple[str, tuple]] | No
     except TreatmentError as e:
         raise CompareError(f"the source result's variable treatment no longer applies: {e}") from None
     names = list(dict.fromkeys(n for role in group.roles for n in roles.get(role, [])))
+    pair = _source_pair(source, tview, roles) if "group" in roles else None
+    if pair is not None:
+        # AUD9-02: the source compared exactly these two groups (in this order); every approach uses the same subset
+        g = roles["group"][0]
+        rows_g = set(tview.analysis_column(g).iloc[[r - 1 for r in _flow_rows(tview, names)]].dropna())
+        if rows_g - set(pair):
+            tview = copy.copy(tview)
+            tview.filters = list(tview.filters) + [FilterSpec(g, "in", list(pair))]
+            tview.changes = []
     own = _flow_rows(tview, names)
     view = tview
     if mode == "common":
@@ -142,14 +189,18 @@ def plan(source: AnalysisResult, ds: Dataset, keys: list[tuple[str, tuple]] | No
                     opts[k] = opts0[k]
         opts.update(a.options)
         item = PlanItem(a, vars_, opts)
-        if "group1" in sopts and "group2" in sopts and "group" in roles:
+        if "group" in roles and a.key in TWO_GROUP_KEYS:
             g = roles["group"][0]
             present = [c for c in view.levels(g) if c in set(view.analysis_column(g).iloc[[r - 1 for r in common]])]
-            if len(present) != 2:
+            if len(present) != 2:      # refused BEFORE R (AUD9-02), never sent to fail there
                 item.refused = (f"{view.var(g).display_name} has {len(present)} categories in the analysed rows; "
                                 f"{a.label} compares exactly two")
+            elif "group1" in sopts and "group2" in sopts:
+                opts["group1"], opts["group2"] = pair if pair is not None else present   # the source's orientation
+                lab = lambda c: view.level_label(g, c)  # noqa: E731
+                item.orientation = f"{lab(opts['group1'])} vs {lab(opts['group2'])}"
             else:
-                opts["group1"], opts["group2"] = present
+                item.orientation = "first level minus second level of the factor (read back from the fit)"
         if not item.refused:
             try:
                 validate(spec, view, vars_, opts)
@@ -212,7 +263,8 @@ def summarize(p: Plan, fits: list[tuple[PlanItem, AnalysisResult]]) -> AnalysisR
 
     def roster_row(label, key, res, sample, sha, note=""):
         opts = json.dumps(res.inputs.get("options") or {}, sort_keys=True, default=str)
-        roster_rows.append([label, key, res.id, sample, res.status.value, res.n_used, sha, opts, note])
+        roster_rows.append([label, key, res.id, sample, res.status.value, res.n_used, sha, _orientation(res), opts,
+                            note])
 
     roster_row(f"{src.title} (original result, as recorded)", src.kind, src, "original (as recorded)", src_sha or "",
                "" if reproducible else ("its rows are not the current complete cases (data, filters or coding changed "
@@ -230,14 +282,25 @@ def summarize(p: Plan, fits: list[tuple[PlanItem, AnalysisResult]]) -> AnalysisR
                    "cases", fsha, note)
         roster.append({"result_id": res.id, "label": item.label, "key": item.approach.key,
                        "options": res.inputs.get("options") or {}, "sample": p.mode, "n_used": res.n_used,
-                       "rows_sha256": fsha})
+                       "rows_sha256": fsha, "orientation": _orientation(res)})
+    import re
+
+    pairs = {}
+    for row in roster:
+        m = re.match(r"(.+?) (?:minus|vs) (.+?)(?: \(|$)", row["orientation"] or "")
+        if m:
+            pairs[row["label"]] = (m.group(1), m.group(2))
+    if len(set(pairs.values())) > 1:     # AUD9-02: never mix orientations silently
+        msgs.append("Check: the approaches are oriented differently (" + "; ".join(
+            f"{k}: {a} vs {b}" for k, (a, b) in pairs.items()) + "): their signs are not directly comparable")
     for item in p.items:
         if item.refused:
-            roster_rows.append([item.label, item.approach.key, None, "not fitted", "refused", None, "",
+            roster_rows.append([item.label, item.approach.key, None, "not fitted", "refused", None, "", item.orientation,
                                 json.dumps(item.options, sort_keys=True, default=str), item.refused])
             msgs.append(f"Check: {item.label} was not fitted: {item.refused}")
     tables = [Table("Approaches compared (exact roster)",
-                    ["approach", "analysis", "result_id", "sample", "status", "n", "rows_sha256", "options", "note"],
+                    ["approach", "analysis", "result_id", "sample", "status", "n", "rows_sha256", "orientation", "options",
+                     "note"],
                     roster_rows, notes="Every fit is its own result in the history (the original result is unchanged). "
                     "rows_sha256 = SHA-256 of the 1-based analysed row positions (the B-04 sample identity); equal "
                     "values mean exactly the same rows. No approach is selected, and nothing is ranked by p.")]
@@ -293,25 +356,28 @@ def summarize(p: Plan, fits: list[tuple[PlanItem, AnalysisResult]]) -> AnalysisR
 
 def _criteria(p: Plan, fits: list[tuple[PlanItem, AnalysisResult]]) -> Table:
     """AIC / BIC only between ordinary likelihoods fitted to identical rows; a reason for everything else."""
-    rows, ml = [], []
-    for item, res in fits:
-        lk = item.approach.likelihood
-        fr = _fit_row(res)
-        sha = (res.values.get("sample_flow") or {}).get("row_positions_sha256")
-        if lk == "ml" and fr.get("AIC") is not None and res.status in (Status.OK, Status.WARNING):
-            ml.append((item, res, fr, sha))
+    ml = [(item, res, _fit_row(res), (res.values.get("sample_flow") or {}).get("row_positions_sha256"))
+          for item, res in fits if item.approach.likelihood == "ml" and _fit_row(res).get("AIC") is not None
+          and res.status in (Status.OK, Status.WARNING)]
+    shas = {m[3] for m in ml}
+    comparable = len(ml) >= 2 and len(shas) == 1 and None not in shas
+    in_ml = {id(m[1]) for m in ml}
+    rows = []
+    for item, res in fits:                 # roster order (AUD9-06)
+        if id(res) in in_ml:
+            fr = _fit_row(res)
+            why = "" if comparable else ("only one likelihood fit" if len(ml) < 2 else
+                                         "the likelihood fits use different rows: differences not computed")
+            rows.append([item.label, fr.get("logLik"), fr.get("AIC"), fr.get("BIC"), None, None, why])
             continue
+        lk = item.approach.likelihood
         why = {"quasi": "quasi-likelihood: no ordinary likelihood, so no AIC / BIC (never compared)",
                "same_fit": "the same fitted model as the classical fit; information criteria cannot compare "
                            "covariance estimators",
                "": "a test, not a likelihood model: no information criterion"}.get(lk, "no AIC reported by this fit")
+        if lk == "ml" and res.status not in (Status.OK, Status.WARNING):
+            why = "the fit did not complete"
         rows.append([item.label, None, None, None, None, None, why])
-    shas = {m[3] for m in ml}
-    comparable = len(ml) >= 2 and len(shas) == 1 and None not in shas
-    for item, res, fr, sha in ml:
-        why = "" if comparable else ("only one likelihood fit" if len(ml) < 2 else
-                                     "the likelihood fits use different rows: differences not computed")
-        rows.append([item.label, fr.get("logLik"), fr.get("AIC"), fr.get("BIC"), None, None, why])
     if comparable:
         a0 = min(r[2] for r in rows if r[2] is not None)
         b0 = min(r[3] for r in rows if r[3] is not None)

@@ -338,7 +338,12 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
     if raw.get("plot_data") is not None:
         from .plots import parse as parse_plot
 
-        result.values["plot_data"] = parse_plot(raw["plot_data"], spec.key)
+        from .plots import bind
+
+        pdat = parse_plot(raw["plot_data"], spec.key)
+        if isinstance(pdat.get("coef_names"), list):     # the same names as the coefficient table (aliases renamed)
+            pdat["coef_names"] = [_rename(str(n), names) for n in pdat["coef_names"]]
+        result.values["plot_data"] = bind(pdat, result)
     checks = [_rename(str(c), names) for c in _as_list(raw.get("checks"))]
     if checks:
         result.messages.extend(f"Check: {c}" for c in checks)

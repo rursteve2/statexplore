@@ -232,8 +232,8 @@ class CodeDialog(QDialog):
                                          "bundle'.")):
             b.setEnabled(not why)
             b.setToolTip(f"Unavailable: {why}" if why else tip)
-        if self._save_btn is not None:     # a bundle always holds the complete script
-            self._save_btn.setEnabled(key == "complete" and not self._code_refusal and not why)
+        if self._save_btn is not None:     # a bundle holds the exact script, or the visualization built on it (AUD9-09)
+            self._save_btn.setEnabled(key in ("complete", "visualization") and not self._code_refusal and not why)
 
     def _save_r(self, path: str | None = None) -> None:
         from pathlib import Path
@@ -307,7 +307,8 @@ class CodeDialog(QDialog):
         if ans == QMessageBox.Cancel:
             return
         try:
-            written = write_portable(self.scripts["complete"], Path(folder), data,
+            key = self.mode.currentData() if self.mode.currentData() in ("complete", "visualization") else "complete"
+            written = write_portable(self.scripts[key], Path(folder), data,
                                      include_data=ans == QMessageBox.Yes, **self.bundle)
         except Exception as e:  # file system errors are user-facing
             QMessageBox.warning(self, "Save", f"Could not save: {e}")

@@ -110,6 +110,8 @@ class Fact:
     log10_p: float | None = None
     p_adj: tuple[str, float | None] | None = None
     extra: dict[str, Any] = field(default_factory=dict)
+    measure: str | None = None                             # the effect measure named in a 'measure' column
+    open_side: str | None = None                           # "high" / "low": an infinite bound of a one-sided interval
 
     def has_inference(self) -> bool:
         return self.p is not None or self.statistic is not None or self.ci is not None
@@ -127,16 +129,26 @@ def table_facts(t: Table) -> list[Fact]:
     rlo, rhi = _first(cols, RATIO_LOW_COLS), _first(cols, RATIO_HIGH_COLS)
     if not any((est, ratio, stat, pcol)):
         return []
-    lab = _first(cols, LABEL_COLS)
+    lab = _first(cols, LABEL_COLS + ("row",))
     out = []
     for i, row in enumerate(t.rows):
         r = dict(zip(cols, row))
         label = str(r[lab]) if lab and r.get(lab) is not None else (t.row_names[i] if i < len(t.row_names) else t.name)
+        if r.get("approach") is not None:       # comparison tables: every row keeps its approach (AUD9-01)
+            label = f"{r['approach']}: {label}"
         f = Fact(t.name, label)
+        if r.get("measure") is not None:
+            f.measure = str(r["measure"])
         if est:
-            f.estimate = (est, _num(r.get(est)))
+            # a comparison table names each row's estimate in 'estimate_column' (difference, B, r ...)
+            f.estimate = (str(r.get("estimate_column") or est) if "estimate_column" in cols else est,
+                          _num(r.get(est)))
+            if "estimate_column" in cols and r.get("estimate_column") is None:
+                f.estimate = None
         if ratio:
-            f.ratio = (ratio, _num(r.get(ratio)))
+            f.ratio = (str(r.get("ratio_column") or ratio) if "ratio_column" in cols else ratio, _num(r.get(ratio)))
+            if ratio == "ratio" and "ratio_column" in cols and r.get("ratio_column") is None:
+                f.ratio = None
         if lo and hi:
             f.ci = (_num(r.get(lo)), _num(r.get(hi)))
         if ratio and rlo and rhi:
@@ -209,6 +221,12 @@ def gather(result: AnalysisResult, typed: dict[str, Any] | None = None, dataset=
         estimand = CARDS[cid]["design"]
     unavailable = []
     for f in rows + effects:
+        alt = str(f.extra.get("alternative") or opts.get("alternative") or "two.sided")
+        if f.ci is not None and alt in ("less", "greater") and not f.table.lower().startswith("effect size"):
+            side = "high" if alt == "greater" else "low"    # AUD9-03: the infinite bound of a one-sided interval
+            if (f.ci[1] if side == "high" else f.ci[0]) is None and (f.ci[0] if side == "high" else f.ci[1]) is not None:
+                f.open_side = side
+                continue
         if f.ci is not None and (f.ci[0] is None or f.ci[1] is None) and f.extra.get("status") != "ok":
             why = f.extra.get("reason") or f.extra.get("ci_method") or "no interval returned"
             unavailable.append(f"{f.table}: {f.label} — interval not available ({why})")
@@ -258,6 +276,8 @@ def fact_sentence(f: Fact, conf: float | None, style: str) -> str:
     if rat and f.ratio_ci is not None:
         rat += " (" + _ci_text(Fact(f.table, f.label, ci=f.ratio_ci), conf) + ")"
     ci, stat, p = _ci_text(f, conf), _stat_text(f), _p_text(f)
+    if est and ci and rat:          # two intervals: each stays next to its own quantity (AUD9-01)
+        est, ci = f"{est} ({ci})", ""
     if style == "apa":
         body = ", ".join(x for x in (stat, p, est, rat, ci) if x)
     elif style == "biomedical":
@@ -289,34 +309,70 @@ def is_diagnostic(table: str) -> bool:
     return any(k in table.lower() for k in DIAGNOSTIC_TABLES)
 
 
-def _null_of(f: Fact) -> float | None:
-    if f.ratio is not None:
-        return 1.0
-    if f.estimate is not None and f.estimate[0] in ("difference", "mean_difference", "estimate", "B", "log_odds",
-                                                    "r", "rho", "tau", "median_difference"):
-        return 0.0
+RATIO_MEASURE = re.compile(r"(ratio|odds|\bOR\b|\bRR\b|\bIRR\b)", re.I)
+ZERO_MEASURE = re.compile(r"(difference|cohen|hedges|d_z|correlation|rank-biserial|cliff|\bdelta\b|\brho\b|\btau\b)",
+                          re.I)
+ZERO_COLUMNS = ("difference", "mean_difference", "median_difference", "B", "log_odds", "r", "rho", "tau")
+
+
+def scaled(f: Fact) -> tuple[float, float | None, float | None, str] | None:
+    """(null, low, high, scale) on ONE scale, or None when the null of this row is not known (fail closed, AUD9-01).
+    A ratio is judged against 1 on the ratio scale with the ratio interval; a log-scale coefficient against 0 with its
+    own interval; an effect measure by its NAME (risk / odds ratios 1, differences / standardized differences /
+    correlations 0, probability of superiority 0.5); an intercept, a level mean or an unknown measure is not judged."""
+    if f.label == "(Intercept)" or f.label.endswith(": (Intercept)"):
+        return None
+    if f.ratio is not None and f.ratio_ci is not None and (f.ratio_ci[0] is not None or f.ratio_ci[1] is not None):
+        return 1.0, f.ratio_ci[0], f.ratio_ci[1], f"ratio scale ({f.ratio[0]})"
+    if f.measure is not None:
+        if f.ci is None:
+            return None
+        if "superiority" in f.measure.lower():
+            return 0.5, f.ci[0], f.ci[1], f.measure
+        if RATIO_MEASURE.search(f.measure):
+            return 1.0, f.ci[0], f.ci[1], f.measure
+        if ZERO_MEASURE.search(f.measure):
+            return 0.0, f.ci[0], f.ci[1], f.measure
+        return None
+    if f.estimate is not None and f.ci is not None:
+        name = f.estimate[0]
+        coef_table = f.table.startswith(("Coefficients", "Fixed effects", "Robust"))
+        if name in ZERO_COLUMNS or (name == "estimate" and coef_table):
+            scale = "log scale (coefficient)" if (f.ratio is not None or name in ("B", "log_odds")) and \
+                not f.table.startswith("Fixed effects") else name
+            return 0.0, f.ci[0], f.ci[1], scale
     return None
 
 
 def interpretation_line(f: Fact, conf: float | None) -> str:
-    """What the interval / p mean for THIS row, without significance verdicts from rounded numbers."""
-    null = _null_of(f)
-    if f.ci is None or null is None or f.ci[0] is None or f.ci[1] is None:
+    """What the interval / p mean for THIS row, without significance verdicts from rounded numbers. The null value
+    and the interval are always on the same scale (AUD9-01); an open bound of a one-sided interval is infinite."""
+    if f.label == "(Intercept)" or f.label.endswith(": (Intercept)"):
+        return ""                                  # an intercept is not an effect (AUD9-01)
+    sc = scaled(f)
+    lvl = f"{conf * 100:g}% " if conf else ""
+    if sc is not None:
+        null, lo, hi = sc[0], sc[1], sc[2]
+        if lo is None and f.open_side == "low":
+            lo = -math.inf
+        if hi is None and f.open_side == "high":
+            hi = math.inf
+    if sc is None or lo is None or hi is None:
         if f.p is not None:
             return (f"{f.label}: {fmt_p_text(f.p, f.log10_p)} measures how surprising the statistic would be if the "
                     "null hypothesis and the model assumptions held; it is not the probability that the null is true.")
         return ""
-    lo, hi = f.ci
     inside = lo <= null <= hi
-    lvl = f"{conf * 100:g}%" if conf else "the"
-    what = (f"{lvl} interval [{fmt_number(lo)}, {fmt_number(hi)}] "
+    txt = lambda v: "−∞" if v == -math.inf else "∞" if v == math.inf else fmt_number(v)  # noqa: E731
+    where = f" on the {sc[3]}" if sc[3] else ""
+    what = (f"the {lvl}interval [{txt(lo)}, {txt(hi)}]{where} "
             + (f"includes the null value {fmt_number(null)}: the data are compatible with no difference / no "
                "association as well as with the effects inside the interval (this is not evidence of no effect)."
                if inside else
                f"excludes the null value {fmt_number(null)}; the direction of the estimate is "
                f"{'positive (above' if lo > null else 'negative (below'} {fmt_number(null)}). Whether its size "
                "matters is a substantive judgement this report does not make."))
-    return f"{f.label}: the {what}"
+    return f"{f.label}: {what}"
 
 
 # ---- the report -----------------------------------------------------------------------------------------------------------
