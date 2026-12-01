@@ -61,18 +61,26 @@ def _hyp(key: str, label: str, *, stat_name: str, stat: Any, dist: str, df: Any 
          family: dict | None = None, ci: dict | None = None, status: str = "ok", reason: str = "",
          p_raw_reported: bool = True) -> dict[str, Any]:
     pv = _num(p, f"{key} p")
+    if not p_raw_reported:
+        lg = {"value": None, "status": "unavailable", "reason": "the stored table reports the adjusted p only", "source": ""}
+    elif status == "degenerate":   # AUD10-04: a degenerate test's p (0 or an artifact of rounding) is not an underflow
+        lg = {"value": None, "status": "unavailable", "reason": "degenerate test: the p-value is not meaningful (not an "
+              "underflow)", "source": ""}
+    else:
+        lg = _log10(pv, log10_direct)
     h: dict[str, Any] = {
         "key": key, "label": label, "estimate": _num(estimate, f"{key} estimate"),
         "statistic": {"name": stat_name, "value": _num(stat, f"{key} statistic")},
         "distribution": {"name": dist, "df": _num(df, f"{key} df"), "rule": rule},
-        "p_raw": pv if p_raw_reported else None, "log10_p": _log10(pv, log10_direct) if p_raw_reported else
-        {"value": None, "status": "unavailable", "reason": "the stored table reports the adjusted p only", "source": ""},
+        "p_raw": pv if p_raw_reported else None, "log10_p": lg,
         "p_adjusted": _num(p_adjusted, f"{key} p_adjusted"), "family": family, "ci": ci, "status": status,
     }
     if df2 is not None:
         h["distribution"]["df2"] = _num(df2, f"{key} df2")
     if not p_raw_reported:
         h["p_raw_status"] = "not reported: the stored table reports the adjusted p only"
+    if status == "degenerate":
+        h["p_raw"], h["p_raw_status"] = None, f"degenerate test: the reported p ({pv!r}) is not a valid p-value"
     if reason:
         h["reason"] = reason
     return h
@@ -124,9 +132,14 @@ def _pairwise(result: AnalysisResult, cap: reg.Capability, conf: float, adjust: 
     d = _defs(cap)["diff.emm_pairwise"]
     for factor, rows, notes in _prefixed(result, "Pairwise comparisons: "):
         m = re.search(r"Confidence intervals: (.+?)\.?$", notes.strip())
-        if not m or f"p-values adjusted: {adjust} " not in notes:
+        if m and f"p-values adjusted: {adjust} " in notes:
+            ci_adj = m.group(1)
+        elif notes.strip() == f"p-values and CIs adjusted: {adjust}.":
+            # versions before Alpha.3 (AUD10-02): one combined note; which interval adjustment emmeans actually
+            # applied was not recorded (for Holm it applies Bonferroni to intervals), so it is typed as not recorded
+            ci_adj = (f"not recorded separately by the version that produced this result (its note: '{notes.strip()}')")
+        else:
             raise TypedResultError(f"{result.kind}: pairwise table {factor!r} does not state its adjustments")
-        ci_adj = m.group(1)
         fam = {"id": f"pairwise:{factor}", "method": adjust, "size": len(rows),
                "members": [r.get("contrast") for r in rows], "scope": "all pairs of this factor's levels"}
         for r in rows:
@@ -160,14 +173,22 @@ def _anova_terms(result: AnalysisResult, cap: reg.Capability, rows: list[dict], 
         if not isinstance(term, str) or not term:
             raise TypedResultError(f"{result.kind}: ANOVA term without a name")
         key = f"term:{term}"
+        mse, F = _num(r.get("MSE"), "MSE"), _num(r.get("F"), "F")
+        if mse is None or mse <= 0 or F is None:   # AUD10-01: never type an F / p without a positive error term
+            raise TypedResultError(f"{result.kind}: term {term!r} has no positive error mean square / finite F: the test "
+                                   "is not estimable")
         corr = (corrections or {}).get(term)
         h = _hyp(key, f"{term}: {label}", stat_name="F", stat=r.get("F"), dist="F", df=r.get("df1"),
                  df2=r.get("df2"), p=r.get("p"), rule=cap.inference)
         h["mse"] = _num(r.get("MSE"), "MSE")
         if corrections is not None:
-            h["correction"] = "Greenhouse-Geisser (df and p corrected)" if corr else (
-                "none (between-subject term, or a within factor with two levels: sphericity holds trivially)")
-            if corr:
+            if corr == "not stored":
+                h["correction"] = ("Greenhouse-Geisser (afex default, df and p corrected); the uncorrected and "
+                                   "Huynh-Feldt values were not stored by the version that produced this result")
+            else:
+                h["correction"] = "Greenhouse-Geisser (df and p corrected)" if corr else (
+                    "none (between-subject term, or a within factor with two levels: sphericity holds trivially)")
+            if corr and corr != "not stored":
                 h["corrections"] = corr
         hyps.append(h)
         effs.append(fx.typed_effect(d["var.partial_eta2"], r.get("partial_eta2"), level=conf, hypothesis=key))
@@ -205,8 +226,12 @@ def _anova_between(result: AnalysisResult, cap: reg.Capability, rec: dict, opts:
                                                          "computed before the eta^2 interval was added")))
             effs.insert(1, fx.typed_effect(d["var.omega2.oneway"], r.get("omega2"), level=conf, hypothesis=key))
             rec["effect_version"] = 2
-        else:
-            rec["effect_version"] = 1   # results before Alpha.3: afex partial / generalized eta^2 only
+        else:   # results before Alpha.3: afex partial / generalized eta^2 only (effects.HISTORICAL, version 1)
+            rec["effect_version"] = 1
+            hist = {e: fx.historical_def(e, "anova_oneway", 1) for e in fx.HISTORICAL["anova_oneway", 1]}
+            for x in effs:
+                if x["effect_id"] in hist:
+                    x["definition_version"] = hist[x["effect_id"]].version
     ph, pe, fams = _pairwise(result, cap, conf, adjust)
     diags = []
     for r in _maybe(result, "Levene's test (median-centred, across cells)") or []:
@@ -243,10 +268,15 @@ def _anova_rm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict
             "huynh_feldt": {"epsilon": _num(r.get("HF_epsilon"), "HF_epsilon"), "p": _num(r.get("p_HF"), "p_HF"),
                             "note": "car's epsilon (Lecoutre-corrected with between factors); can exceed 1, p uses "
                                     "min(epsilon, 1)"}}
+    if within is None:   # versions before Alpha.3: only the Mauchly table names the GG-corrected terms
+        corr = {r.get("effect"): "not stored" for r in _maybe(result, "Sphericity (Mauchly) and corrections") or []}
+        rec["corrections_version"] = 1
     rows = _table(result, "ANOVA table")
     for r in rows:   # the ANOVA table's p of a corrected term must be the GG p of the within table (consistency)
         c = corr.get(r.get("effect"))
-        if c and not _close(_num(r.get("p"), "p") or 0.0, c["greenhouse_geisser"]["p"] or 0.0):
+        pa, pg = _num(r.get("p"), "p"), c["greenhouse_geisser"]["p"] if c and c != "not stored" else None
+        # relative comparison: p values can be tiny (an absolute tolerance passed any two of them: AUD10-05 M26)
+        if c and c != "not stored" and (pa is None or pg is None or abs(pa - pg) > 1e-9 * max(abs(pa), abs(pg))):
             raise TypedResultError(f"{result.kind}: ANOVA p of {r.get('effect')} is not the Greenhouse-Geisser p")
     hyps, effs = _anova_terms(result, cap, rows, "Type III, within-subject error stratum for within terms", conf, corr)
     ph, pe, fams = _pairwise(result, cap, conf, adjust)
@@ -278,7 +308,11 @@ def _anova_welch(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: d
         if x["ci"].get("high") == 1.0:     # effectsize's default: one-sided interval with the upper bound fixed at 1
             x["ci"]["sides"] = "one-sided (greater): upper bound fixed at 1 by effectsize's default"
         effs.append(x)
-    pw = _table(result, "Pairwise Welch t-tests")
+    pw = _maybe(result, "Pairwise Welch t-tests")
+    if pw is None:   # versions before Alpha.3 (AUD10-02): no pairwise Welch family was computed
+        rec["effect_version"] = 1
+        fx.historical_def("var.eta2.welch_approx", "anova_welch", 1)
+        pw = []
     fam = {"id": "pairwise:welch", "method": adjust, "size": len(pw),
            "members": [f"{r.get('first')} - {r.get('second')}" for r in pw], "scope": "all pairs of the groups"}
     for r in pw:
@@ -296,7 +330,8 @@ def _anova_welch(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: d
         raise TypedResultError("anova_welch: group sizes do not add up to n_used")
     rec.update(sample=_sample(result, cap), estimand=_estimand(cap, conf),
                contrast={"type": "pairwise Welch t tests", "orientation": cap.orientation},
-               descriptives={"groups": groups}, hypotheses=hyps, effects=effs, families=[fam], diagnostics=[])
+               descriptives={"groups": groups}, hypotheses=hyps, effects=effs, families=[fam] if pw else [],
+               diagnostics=[])
 
 
 # ------------------------------------------------------------------------------------------- C11 / C12 regression

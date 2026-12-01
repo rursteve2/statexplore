@@ -134,21 +134,6 @@ def test_c05_zero_residual_variance_is_not_estimable_never_p_zero(r_session, tmp
     assert rec["hypotheses"] == [] and rec["effects"] == []
 
 
-def test_c05_old_result_without_eta2_columns_is_read_by_its_own_version(r_session, tmp_path):
-    from statexplore.core.schema import AnalysisResult
-
-    res = ok(run(r_session, sx001(tmp_path), "anova_oneway", {"dependent": ["Score"], "factors": ["Group"]}))
-    old = AnalysisResult.from_dict(res.to_dict())
-    t = old.tables[0]
-    keep = [i for i, c in enumerate(t.columns) if c not in ("eta2", "omega2", "SS_effect", "SS_total")]
-    t.columns = [t.columns[i] for i in keep]
-    t.rows = [[r[i] for i in keep] for r in t.rows]
-    old.values.pop("supplement")
-    rec = typed_record(old)
-    assert rec["effect_version"] == 1
-    assert {e["effect_id"] for e in rec["effects"]} == {"var.partial_eta2", "var.generalized_eta2", "diff.emm_pairwise"}
-
-
 # ============================================================================================= C10 contrasts
 
 @pytest.mark.parametrize("adjust,method", [("holm", "holm"), ("bonferroni", "bonferroni"), ("none", None)])

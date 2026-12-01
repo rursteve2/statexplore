@@ -330,6 +330,8 @@ HISTORICAL: Mapping[tuple[str, int], tuple[str, ...]] = MappingProxyType({
     ("t_welch", 1): ("smd.d.unpooled", "smd.g.unpooled"),
     # C05 before Alpha.3 (no eta2 / omega2 columns): only the afex partial / generalized eta^2 of the ANOVA table
     ("anova_oneway", 1): ("var.partial_eta2", "var.generalized_eta2"),
+    # C06 before Alpha.3: the effectsize Welch eta^2 approximation only (no pairwise Welch family)
+    ("anova_welch", 1): ("var.eta2.welch_approx",),
 })
 
 

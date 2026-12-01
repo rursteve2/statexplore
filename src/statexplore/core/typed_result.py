@@ -297,6 +297,11 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
         rec["assessment"] = assess(result, rec)
     except AssessmentError as e:
         raise TypedResultError(f"{result.kind}: assessment: {e}") from None
+    pr = rec.get("predictions")
+    if result.kind == "lm" and pr:   # AUD10-07: the PI carries the status of the assumptions it relies on
+        pr["pi_assumptions"] = {x["check"]: x["status"] for x in rec["assessment"]
+                                if x["check"] in ("Residual normality", "Constant residual variance",
+                                                  "Independence of the observations")}
     return rec
 
 
@@ -330,10 +335,15 @@ def _ttest(result: AnalysisResult, cap: reg.Capability, rec: dict[str, Any], opt
                    "high": None if ci["high"] is None else ci["high"] - null}}
     effects = []
     defs = {e.measure: e for e in cap.effects}
+    df_t = _num(r.get("df"), "df")
     for e in _table(result, "Effect size"):
         d = defs.get(e.get("measure"))
         if d is None:
             raise TypedResultError(f"{result.kind}: effect {e.get('measure')!r} is not declared by {cap.capability_id}")
+        if d.measure == "Hedges' g" and df_t is not None and df_t <= 1:
+            # AUD10-03: Hedges' J is undefined at df <= 1. Results before W0-D14 stored effectsize's approximate J
+            # (1 - 3 / (4 df - 1) = 0 at df = 1), i.e. g = 0: that number is never typed as an estimate
+            e = {**e, "estimate": None, "ci_low": None, "ci_high": None}
         effects.append(_effect(d, e.get("estimate"), e.get("ci_low"), e.get("ci_high"), level=conf,
                                method_label=e.get("ci_method"),
                                reason="not estimable: Hedges' J is undefined at df <= 1" if d.measure == "Hedges' g"

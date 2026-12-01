@@ -535,6 +535,12 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
         f"sx_fit <- afex::aov_ez(id = \"{idv}\", dv = \"{y}\", data = sx_d, within = {r_vec(within)},"
         + (f" between = {r_vec(between)}," if between else ""),
         "  anova_table = list(es = c(\"pes\", \"ges\"), correction = \"GG\"))",
+        "# AUD10-01: an error stratum without variance (e.g. every participant changes by the same amount) leaves the F",
+        "# undefined (afex returns F = NA or a negative MSE with p = 0 / 1): not estimable, never a fake F or p",
+        "sx_at0 <- as.data.frame(sx_fit$anova_table)",
+        f"if (any(!is.finite(sx_at0$F)) || any(!is.finite(sx_at0$MSE)) || any(sx_at0$MSE <= 1e-12 * (mean(sx_d${y})^2 + "
+        f"stats::var(sx_d${y})))) stop(\"Not estimable: an error stratum has zero residual variance (every participant \",",
+        "  \"shows the same condition differences), so the F test and its p-value are undefined.\")",
         "sx_ids_all <- length(unique(sx_d[[sx_used[2]]]))",
         "sx_ids_used <- nrow(sx_fit$data$wide)",
     ] + _anova_table("sx_fit", "Type III; within-subject effects use the Greenhouse-Geisser correction (afex default).") + [

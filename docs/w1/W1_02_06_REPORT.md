@@ -180,3 +180,80 @@ Existing tests changed only where they encoded the old scope: `test_w1_registry.
 
 Runner: `E:\sx_a3_work\stats\pt.bat` (PYTHONPATH = this worktree, basetemp `E:\sx_tmp\stats`); base runner
 `ptbase.bat` (PYTHONPATH = `E:\sx_a3_work\stats\base\src`, a `git archive` export of `7d4353e`).
+
+## 7. Round 2 (after hand-back 1): B-01, further typed kinds, ALPHA3-AUD10 corrections
+
+Commits: `6101600` B-01 · `c645ffd` further typed kinds · AUD10 corrections + this section (next commit). Typed schema
+→ `sx-typed-result/0.6-provisional` (adds `assessment`; 0.5 and 0.4 stored records verify against their projections).
+
+### 7.1 B-01 assumption assessment (W1.07) — `core/assessment.py`, builders, `analysis/glm.py`
+
+* Every typed result carries `assessment`: items of the EXACT fit (`fit` = the record's test ID) with kind
+  (`eligibility`, `assumption`, `diagnostic`, `design_knowledge`, `native_warning`), status
+  (`no_detected_concern`, `review_recommended`, `serious_concern`, `not_assessable`, `not_applicable`, `unavailable`,
+  `failed`), algorithm, statistic / df / p / log10 p, value, n, the declared status rule and limitations. A
+  non-significant diagnostic is "no detected concern" with the limitation "does not show that the assumption holds";
+  independence (and pairing) is design knowledge, never tested; nothing changes the method, the sample or a variable.
+  Unavailable (not computed by this analysis), not applicable (the method does not assume it) and not assessable (the
+  check cannot be computed for these data) are distinct.
+* Coverage: paired differences (C04), per-group normality and equal variances (assumption for Student, not
+  applicable for Welch), residual normality of the ANOVA / ANCOVA models, homogeneity of slopes, sphericity per
+  within term (two-level factors not applicable; GG applied regardless), OLS: Koenker Breusch-Pagan (PF016
+  convention), residual normality, Cook's distance, VIF / GVIF, Bonferroni outlier test on studentized residuals,
+  leverage (hat = 1 serious), rank; logistic: separation, convergence, events per parameter, Cook's distance, link
+  linearity typed unavailable; ordinal: proportional-odds rows, convergence; multinomial: convergence, information
+  matrix; counts: Pearson overdispersion test (Poisson), observed vs expected zeros (Poisson / NB2, approximate z),
+  NB2 / quasi dispersion not applicable, Gamma positive support (eligibility); every "Check:" / R warning as a native
+  warning. Hierarchical regression and correlations: what is not computed is typed unavailable.
+* Tables: a new table "Assumption assessment" only where the inventory is not frozen (factorial, ANCOVA, GLMs);
+  one-way ANOVA (ATA-003), logistic (ATA-005) and lm (backward-compat) carry the rows in `values["supplement"]`.
+  The typed reader recomputes every p-rule status and refuses a tampered one.
+* Inherited defect found and fixed: `lm` with a unit-leverage row (e.g. the only row of a factor level) failed with
+  "missing value where TRUE/FALSE needed" (Cook's distance NaN); it now runs, says so (check) and types the leverage
+  as a serious concern.
+* Tests `tests/test_w1_07_assessment.py` (14): oracles SciPy Shapiro / Levene, own Koenker n R^2, statsmodels
+  studentized residuals / leverage / Cook's distance / Pearson X2, own expected-zero z, PF021 rm.7 / rm.11. Red on
+  base 7d4353e: 14 / 14 failed (`E:\sx_a3_work\stats\red_b01_on_base_7d4353e.txt`).
+
+### 7.2 Further typed kinds (`core/typed_adapters.py`, registry)
+
+* `cor_matrix` (C15 / C16 matrix route, variant by method; pairwise n, raw / adjusted p, family, Fisher interval at the
+  builder's fixed 95 %), lm conditional slopes (`coef.conditional_slope`, unadjusted emtrends), `likert_sensitivity`
+  (stays RETAINED_LEGACY with its legacy ID; its Gaussian and ordinal estimates are typed as two estimands, intervals
+  unavailable with a reason), typed records with effects for the W1.03 tests that carry an effect (signed-rank,
+  Mann-Whitney, Kruskal-Wallis, Friedman, goodness of fit, two proportions: RD Wald and Newcombe, RR Katz, OR Woolf;
+  zero cells nonestimable with the builder's reason) and the four GLMs (rate / mean ratios on the log scale, Wald
+  symmetric check, LR / deviance-F term tests). W1.03 kinds without a catalogued effect (sign, binomial, McNemar,
+  Cochran, KS, Dunn, pairwise Wilcoxon, margins) remain untyped.
+* Tests `tests/test_w1_02_typed_more.py` (8) vs SciPy / statsmodels / PF022 rd / rr keys. Red on base: 8 / 8 failed
+  (`red_typed_more_on_base_7d4353e.txt`).
+* Teaching text (item 3): `interpret.brief` has no ANOVA path at all, so SS-type awareness is not a small change; left
+  **open** (no teaching file touched).
+
+### 7.3 ALPHA3-AUD10 corrections (audit of a82cda5)
+
+| Finding | Sev. | Correction | Test (red on a82cda5) |
+|---|---|---|---|
+| AUD10-01 | P1 | `_anova_rm` (RM and mixed): any error stratum with non-finite F or MSE <= 1e-12 (mean^2 + var) stops "Not estimable … zero residual variance" before any table; the typed adapter also refuses a term with a non-positive MSE or a missing F (never typed as underflow). | `test_aud10_01_*` (4) red |
+| AUD10-02 | P2 | Historical readers built from GENUINE v1.4.0-alpha.2 output (`tests/fixtures/a3/alpha2/alpha2_results.json`, generated by `make_alpha2_results.py` from a `git archive v1.4.0-alpha.2` export, SHA-256 pinned): the alpha.2 pairwise note "p-values and CIs adjusted: <m>." is read with the interval adjustment typed "not recorded separately"; one-way effect version 1 goes through `historical_def` (no longer dead); Welch without a pairwise family is effect version 1 (`HISTORICAL[("anova_welch", 1)]`); RM / mixed without the Alpha.3 within table are `corrections_version` 1 ("GG; uncorrected / HF not stored"). The fabricated-layout test was removed. | `test_aud10_02_*` (7) red |
+| AUD10-03 | P2 | A Hedges' g at df <= 1 is typed not estimable whatever was stored (alpha.2 stored effectsize's g = 0). | `test_aud10_03_*` red |
+| AUD10-04 | P3 | A degenerate test (|r| = 1) types p_raw as not valid and its log tail as "degenerate test", never "underflow". | `test_aud10_04_*` red |
+| AUD10-05 | P3 | Tests for the surviving mutants: M03 (both Fisher-z bounds), M12 (Spearman exp-collinear controls refused, Pearson accepted), M14 / M29 (category-sum and multinomial-reference tamper), M23 / M24 / M28 (Welch eta^2 one-sided label, tiny-F [0, 0] interval note, eta^2 tamper), M26 (RM GG consistency) + PF021 rm.8 / rm.13. M26's test exposed a real weakness: the GG-consistency check used an absolute 1e-12 tolerance, so any two tiny p values passed; now relative 1e-9. | M26 test red; the M03 / M12 / M14 / M29 / M23 / M24 / M28 guards pass on a82cda5 by design (they kill the mutants) |
+| AUD10-07 | P3 | Cheap part done: every lm prediction record carries `pi_assumptions` (status of residual normality, constant variance, independence from B-01). The PI is still always offered (no switching); whether labelling suffices stays an owner decision. | `test_aud10_07_*` red |
+| AUD10-06 | P2 | Not changed (owner decision; frozen ATA tables untouched). | — |
+
+Red log: `E:\sx_a3_work\stats\red_aud10_on_a82cda5.txt` (15 failed, 4 passed = the mutant guards above);
+`tests/test_alpha3_audit10.py` 19 passed on the corrected code.
+
+### 7.4 Verification (final code)
+
+38 files (all `test_alpha3_*`, all `test_w1_*`, backward compatibility, GUI, analyses, codegen, export, project,
+teaching, association, discovery families, research tools, v12 manual limits, v131, ATA pilot, validation,
+acceptance workflow, gui_v11): **741 passed, 6 skipped** (the declared W1 design skips), 0 failed —
+`E:\sx_a3_work\stats\green_round3.txt`. (`test_v140a2` was green in round 1 and is untouched by round 2.)
+
+### 7.5 Still open
+
+AUD10-06 interval dispositions (owner); teaching SS-type awareness; mixed-model / GEE / survey assessment (B-01 for
+those families not covered); W1.03 kinds without effects untyped; RM zero-variance guard threshold 1e-12 of the data
+scale (data with a tiny error relative to a huge mean would be refused — numerically unreliable anyway).
