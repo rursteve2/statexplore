@@ -300,6 +300,7 @@ _T.update({
         inference="exact binomial on discordants (default); asymptotic chi-square 1 df, continuity option off by default",
         interval="unavailable (no verified paired effect interval)", null_value=None, alternatives=("two.sided",),
         estimand="P(event, first) - P(event, second)", orientation="first minus second",
+        effects=(_E["diff.paired_risk_difference"], _E["ratio.matched_or"]),
         sample_policy="complete pairs", contract_id="CON-C25", reference_candidates=("PF002",),
         limitations=("b + c = 0: descriptive only, status no_informative_pairs", "paired RD / matched OR intervals not "
                      "provided"), **_CAT),
@@ -329,6 +330,7 @@ _T.update({
         "C28", "sign_one_sample", _UNVERIFIED, design="one sample",
         roles={"dependent": "continuous or ordinal (ordinal: reference mapped to its category position)"},
         estimator="#positive among nonzero differences x - reference", engine="R stats::binom.test(#pos, #nonzero, 0.5)",
+        effects=(_E["prob.positive_sign"],),
         inference="exact binomial", interval="Clopper-Pearson for P(difference > 0 | difference != 0)",
         alternatives=_T_ALTS, estimand="P(x > reference | x != reference)", orientation="x minus reference",
         sample_policy="complete cases; zeros excluded and counted; all zero -> no_nonzero_differences",
@@ -337,6 +339,7 @@ _T.update({
         "C29", "sign_paired", _UNVERIFIED, design="paired (two columns)", roles={"first": "continuous or ordinal",
                                                                                  "second": "continuous or ordinal"},
         estimator="#positive among nonzero differences first - second", engine="R stats::binom.test(#pos, #nonzero, 0.5)",
+        effects=(_E["prob.positive_sign"],),
         inference="exact binomial", interval="Clopper-Pearson for P(first > second | first != second)",
         alternatives=_T_ALTS, estimand="P(first > second | different)", orientation="first minus second",
         sample_policy="complete pairs; zeros excluded and counted; all zero -> no_nonzero_differences",
@@ -404,7 +407,8 @@ _T.update({
         estimand="pairwise stochastic ordering / symmetry of paired differences",
         orientation="independent: earlier vs later group; paired: later minus earlier condition",
         sample_policy="independent: complete cases; paired: blocks complete on every condition (one family sample)",
-        contract_id="CON-C37", limitations=("pairwise deletion for the paired family is not offered",), **_RANK),
+        contract_id="CON-C37", limitations=("pairwise deletion for the paired family is not offered",),
+        effects=(_E["rank.rank_biserial"], _E["rank.matched_rank_biserial"]), **_RANK),
 })
 
 
@@ -771,7 +775,11 @@ def configured(production_key: str, options: Mapping[str, Any]) -> Capability:
     if unknown:
         raise RegistryError(f"{production_key}: undeclared option(s) {sorted(unknown)}")
     alt_opt = spec_opts.get("alternative")
-    alt = options.get("alternative", alt_opt.default) if alt_opt else "two.sided"
+    if alt_opt:
+        alt = options.get("alternative", alt_opt.default)
+    else:   # C39 states its side through the beneficial direction (no default: unstated is refused)
+        alt = {"higher_better": "greater", "lower_better": "less"}.get(options.get("direction"), "two.sided") \
+            if "direction" in spec_opts else "two.sided"
     if alt not in cap.alternatives or alt_opt and alt not in [c[0] for c in alt_opt.choices or []]:
         raise RegistryError(f"{production_key}: alternative {alt!r} is not a declared configuration")
     if "conf" in spec_opts:

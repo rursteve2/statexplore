@@ -282,6 +282,22 @@ _LIST = [
        "> 1: higher expected mean", "Wald t on the residual df (Pearson scale), log scale, exponentiated", _U,
        null=1.0, hypothesis="H0: B = 0", scale="ratio", ci_scale="log", bounds=(0.0, None),
        limitations=("not an incidence rate ratio",)),
+    # ---- C25 McNemar (A annex: paired RD = (b - c) / n, matched OR = b / c where valid; no verified intervals)
+    _e("diff.paired_risk_difference", "Paired risk difference", "(b - c) / n = P(event, first) - P(event, second), "
+       "b = event at the first measurement only", "n complete pairs", "first minus second", "none", _NO_CI,
+       hypothesis="P(event, first) = P(event, second) (McNemar)", scale="probability difference", ci_scale="none",
+       bounds=(-1.0, 1.0), ci_reason="no verified interval for the paired risk difference (A annex C25)"),
+    _e("ratio.matched_or", "Matched odds ratio", "b / c (conditional odds ratio of the discordant pairs)", "c",
+       "> 1: the event is more frequent at the first measurement", "none", _NO_CI, null=1.0,
+       hypothesis="P(event, first) = P(event, second) (McNemar)", scale="ratio", ci_scale="none", bounds=(0.0, None),
+       ci_reason="no verified interval for the matched odds ratio (A annex C25)",
+       limitations=("undefined when c = 0 (typed not estimable)",)),
+    # ---- C28 / C29 sign tests (A annex: positive-sign probability among nonzero differences, exact CI)
+    _e("prob.positive_sign", "Positive-sign probability", "#positive / #nonzero differences", "number of nonzero "
+       "differences", "> 0.5: differences tend to be positive", "Clopper-Pearson exact (stats::binom.test), sides as "
+       "the test's alternative", _U, null=0.5, hypothesis="P(difference > 0 | difference != 0) = 0.5",
+       scale="probability", bounds=(0.0, 1.0),
+       limitations=("not a median difference without further assumptions", "zero differences are excluded (counted)")),
     # ---- W1.03 categorical / rank effects (catalogued here; definitions unchanged from the W1.03 registry)
     _e("assoc.cohen_w", "Cohen's w", "sqrt(X2 / n)", "n", "nondirectional", "none", _U, signed=False,
        hypothesis="goodness of fit vs prespecified probabilities", scale="association", ci_scale="none",

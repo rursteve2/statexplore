@@ -834,7 +834,168 @@ def _glm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> 
              "pearson_over_df": _num(fit.get("pearson_over_df"), "pearson_over_df")})
 
 
+# ---------------------------------------------------- remaining W1.03 kinds (C19, C21, C25, C26, C28-C29, C35-C39)
+
+_NO_EFFECT = {
+    "binom_exact": "the A annex defines no effect for C21: the estimand is the proportion itself (hypothesis estimate, "
+                   "Clopper-Pearson interval)",
+    "prop_one": "the A annex defines no effect for C19: the estimand is the proportion itself (hypothesis estimate, "
+                "Wilson interval)",
+    "cochran_q": "the A annex defines no effect for C26 (Q, df, p and the condition proportions only)",
+    "ks_two_sample": "the A annex defines no effect for C35: D is the test statistic, not a location effect",
+    "dunn": "the A annex defines no effect for C36 (mean-rank contrasts with raw and adjusted p)",
+    "equivalence_tost": "the A annex defines no standardized effect for C38: the raw-unit difference and its "
+                        "(1 - 2 alpha) interval are the hypothesis estimate",
+    "noninferiority": "the A annex defines no standardized effect for C39: the raw-unit difference and its one-sided "
+                      "bound are the hypothesis estimate",
+}
+
+
+def _family(rows: list[dict], adjust: str, label: Callable[[dict], str], scope: str) -> dict[str, Any]:
+    return {"id": "pairs", "method": adjust, "size": len(rows), "members": [label(r) for r in rows], "scope": scope}
+
+
+def _w103_rest(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
+    k = result.kind
+    conf = opts.get("conf", 0.95)
+    alt = opts.get("alternative", "two.sided")
+    defs = _defs(cap)
+    hyps, effs, fams = [], [], []
+    if k in ("sign_one_sample", "sign_paired"):
+        (r,) = _table(result, "Sign test")
+        ci = {**_ci(r.get("ci_low"), r.get("ci_high"), conf, "Clopper-Pearson exact"), "sides": alt}
+        h = _hyp("test", "P(difference > 0 | difference != 0) = 0.5", stat_name="positive signs", stat=r.get("positive"),
+                 dist=str(r.get("method")), p=r.get("p"), log10_direct=r.get("log10_p"), estimate=r.get("prop_positive"),
+                 ci=ci, rule=cap.inference)
+        h["counts"] = {c: _num(r.get(c), c) for c in ("n", "zeros", "positive", "negative", "nonzero")}
+        hyps.append(h)
+        effs.append(fx.typed_effect(defs["prob.positive_sign"], r.get("prop_positive"), r.get("ci_low"), r.get("ci_high"),
+                                    level=conf, sides=alt, hypothesis="test",
+                                    reason="no nonzero difference: the sign probability is undefined"))
+    elif k in ("binom_exact", "prop_one"):
+        (r,) = _table(result, "Exact binomial test" if k == "binom_exact" else "One-proportion score test")
+        ci = {**_ci(r.get("ci_low"), r.get("ci_high"), conf, str(r.get("ci_method"))), "sides": alt}
+        hyps.append(_hyp("test", f"P(event) = {r.get('p0')}", stat_name="events" if k == "binom_exact" else "chi-square",
+                         stat=r.get("events") if k == "binom_exact" else r.get("chi_square"),
+                         dist="exact binomial" if k == "binom_exact" else str(r.get("test_method")), df=r.get("df"),
+                         p=r.get("p"), log10_direct=r.get("log10_p"), estimate=r.get("proportion"), ci=ci,
+                         rule=cap.inference))
+    elif k == "mcnemar":
+        (r,) = _table(result, "McNemar test")
+        st = str(r.get("status") or "ok")
+        hyps.append(_hyp("test", "P(event, first) = P(event, second)", stat_name="statistic", stat=r.get("statistic"),
+                         dist=str(r.get("method")), df=r.get("df"), p=r.get("p"), log10_direct=r.get("log10_p"),
+                         rule=cap.inference, status="ok" if st == "ok" else "nonestimable",
+                         reason="" if st == "ok" else st))
+        by = {"Paired risk difference": "diff.paired_risk_difference", "Matched odds ratio": "ratio.matched_or"}
+        for e in _table(result, "Paired effect measures"):
+            eid = by.get(e.get("measure"))
+            if eid is None:
+                raise TypedResultError(f"mcnemar: undeclared effect {e.get('measure')!r}")
+            est = e.get("estimate")
+            stt = str(e.get("status") or "ok")
+            effs.append(fx.typed_effect(defs[eid], est if stt == "ok" else None, level=conf, hypothesis="test",
+                                        reason=stt))
+    elif k == "cochran_q":
+        (r,) = _table(result, "Cochran's Q test")
+        st = str(r.get("status") or "ok")
+        hyps.append(_hyp("test", "equal event proportions across the conditions", stat_name="Q", stat=r.get("Q"),
+                         dist="chi-square", df=r.get("df"), p=r.get("p"), log10_direct=r.get("log10_p"),
+                         rule=cap.inference, status="ok" if st == "ok" else "nonestimable",
+                         reason="" if st == "ok" else st))
+        pw = next((t.name for t in result.tables if t.name.startswith("Pairwise McNemar")), None)
+        if pw:
+            rows = _table(result, pw)
+            fam = _family(rows, opts.get("adjust", "holm"), lambda x: f"{x.get('first')} - {x.get('second')}",
+                          "all pairs of conditions (exact McNemar)")
+            fams.append(fam)
+            for x in rows:
+                tested = x.get("status") == "tested"
+                hyps.append(_hyp(f"pair:{x.get('first')} - {x.get('second')}", f"{x.get('first')} vs {x.get('second')}",
+                                 stat_name="b", stat=x.get("b"), dist="exact binomial on discordant pairs",
+                                 p=x.get("p"), log10_direct=x.get("log10_p"), estimate=x.get("difference"),
+                                 p_adjusted=x.get("p_adjusted"), family=dict(fam), rule="exact McNemar",
+                                 status="ok" if tested else "nonestimable", reason="" if tested else str(x.get("status"))))
+    elif k == "ks_two_sample":
+        (r,) = _table(result, "Two-sample Kolmogorov-Smirnov test")
+        h = _hyp("test", cap.estimand, stat_name="D", stat=r.get("D"), dist=str(r.get("method")), p=r.get("p"),
+                 log10_direct=r.get("log10_p"), rule=cap.inference)
+        h["ties"] = r.get("ties")
+        hyps.append(h)
+    elif k == "dunn":
+        rows = _table(result, "Dunn pairwise comparisons")
+        fam = _family(rows, opts.get("adjust", "holm"), lambda x: f"{x.get('group_1')} - {x.get('group_2')}",
+                      "all pairs of groups (pooled ranks)")
+        fams.append(fam)
+        for x in rows:
+            h = _hyp(f"pair:{x.get('group_1')} - {x.get('group_2')}", "mean-rank difference = 0", stat_name="z",
+                     stat=x.get("z"), dist="normal", p=x.get("p"), log10_direct=x.get("log10_p"),
+                     p_adjusted=x.get("p_adjusted"), family=dict(fam), rule=cap.inference,
+                     estimate=(_num(x.get("mean_rank_1"), "mean_rank_1") or 0) - (_num(x.get("mean_rank_2"), "m") or 0))
+            h["log10_p_adjusted"] = _num(x.get("log10_p_adjusted"), "log10_p_adjusted")
+            hyps.append(h)
+        for r in _maybe(result, "Kruskal-Wallis test") or []:
+            hyps.insert(0, _hyp("omnibus", "identical distributions (Kruskal-Wallis)", stat_name="H", stat=r.get("H"),
+                                dist="chi-square", df=r.get("df"), p=r.get("p"), log10_direct=r.get("log10_p")))
+    elif k == "pairwise_wilcoxon":
+        rows = _table(result, "Pairwise Wilcoxon tests")
+        paired = "earlier" in (rows[0] if rows else {})
+        a, b = ("earlier", "later") if paired else ("group_1", "group_2")
+        fam = _family(rows, opts.get("adjust", "holm"), lambda x: f"{x.get(a)} - {x.get(b)}",
+                      "complete-block pairs of conditions" if paired else "all pairs of groups (re-ranked per pair)")
+        fams.append(fam)
+        d = defs["rank.matched_rank_biserial" if paired else "rank.rank_biserial"]
+        for x in rows:
+            key = f"pair:{x.get(a)} - {x.get(b)}"
+            exact = "exact" in str(x.get("method"))
+            stat = ("V" if paired else "U") if exact else "z"
+            untested = x.get("p") is None and "untested" in str(x.get("method"))
+            h = _hyp(key, f"{x.get(a)} vs {x.get(b)}", stat_name=stat, stat=x.get(stat if exact else "z"),
+                     dist=str(x.get("method")), p=x.get("p"), log10_direct=x.get("log10_p"),
+                     p_adjusted=x.get("p_adjusted"), family=dict(fam), rule=cap.inference,
+                     status="nonestimable" if untested else "ok", reason=str(x.get("method")) if untested else "")
+            h["log10_p_adjusted"] = _num(x.get("log10_p_adjusted"), "log10_p_adjusted")
+            hyps.append(h)
+            effs.append(fx.typed_effect(d, x.get("rank_biserial"), level=conf, hypothesis=key,
+                                        reason="every difference is 0: no rank-biserial"))
+    elif k == "equivalence_tost":
+        (r,) = _table(result, "Equivalence test (TOST, raw-unit margins)")
+        ci = {**_ci(r.get("ci_low"), r.get("ci_high"), _num(r.get("ci_level"), "ci_level"),
+                    "t interval at 1 - 2 alpha (TOST convention)")}
+        for side in ("lower", "upper"):
+            hyps.append(_hyp(f"tost:{side}", f"one-sided test against the {side} margin", stat_name="t",
+                             stat=r.get(f"t_{side}"), dist="t", df=r.get("df"), p=r.get(f"p_{side}"),
+                             log10_direct=r.get(f"log10_p_{side}"), estimate=r.get("estimate"), ci=ci,
+                             rule=cap.inference))
+        h = _hyp("tost", "equivalence: both one-sided tests reject (p_TOST = max)", stat_name="max p", stat=r.get("p_tost"),
+                 dist="t", df=r.get("df"), p=r.get("p_tost"), log10_direct=r.get("log10_p_tost"),
+                 estimate=r.get("estimate"), ci=ci, rule=cap.inference)
+        h["margins"] = [_num(r.get("lower_margin"), "lower"), _num(r.get("upper_margin"), "upper")]
+        h["decision"] = {"equivalent": r.get("equivalent"), "text": r.get("decision"), "alpha": _num(r.get("alpha"), "a")}
+        hyps.append(h)
+    elif k == "noninferiority":
+        (r,) = _table(result, "Noninferiority test (raw-unit margin)")
+        h = _hyp("ni", str(r.get("null_hypothesis")), stat_name="t", stat=r.get("t"), dist="t", df=r.get("df"),
+                 p=r.get("p"), log10_direct=r.get("log10_p"), estimate=r.get("estimate"), rule=cap.inference,
+                 ci={"low": _num(r.get("ci_low"), "ci_low"), "high": _num(r.get("ci_high"), "ci_high"),
+                     "level": _num(r.get("ci_level"), "ci_level"), "sides": "two.sided (descriptive only)",
+                     "method": "t interval at 1 - 2 alpha"})
+        h["margin"] = _num(r.get("margin"), "margin")
+        h["decision"] = {"noninferior": r.get("noninferior"), "text": r.get("decision"),
+                         "bound": _num(r.get("decision_bound"), "decision_bound"), "side": r.get("bound_side")}
+        hyps.append(h)
+    else:
+        raise TypedResultError(f"{k}: no adapter")
+    if not cap.effects:
+        rec["effects_defined"] = _NO_EFFECT[k]
+    rec.update(sample=_sample(result, cap), estimand=_estimand(cap, conf if "conf" in opts else 0.95, alternative=alt),
+               contrast={"type": "test", "orientation": cap.orientation}, descriptives=None, hypotheses=hyps,
+               effects=effs, families=fams, diagnostics=[])
+
+
 ADAPTERS: dict[str, Adapter] = {
+    **{k: _w103_rest for k in ("sign_one_sample", "sign_paired", "binom_exact", "prop_one", "mcnemar", "cochran_q",
+                               "ks_two_sample", "dunn", "pairwise_wilcoxon", "equivalence_tost", "noninferiority")},
     "cor_matrix": _cor_matrix, "likert_sensitivity": _likert,
     **{k: _w103 for k in _RANK_TABLE}, **{k: _glm for k in ("glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma")},
     "anova_oneway": _anova_between, "anova_factorial": _anova_between, "ancova": _anova_between,
