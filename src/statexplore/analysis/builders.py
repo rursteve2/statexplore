@@ -1277,6 +1277,9 @@ SPECS.extend(_margin_specs())
 from .categorical import specs as _categorical_specs  # noqa: E402  (W1.03: C19-C22, C25-C26 categorical tests)
 
 SPECS.extend(_categorical_specs())
+from .rank import specs as _rank_specs  # noqa: E402  (W1.03: C28-C37 rank and distribution tests)
+
+SPECS.extend(_rank_specs())
 from .complexity import install as _install_limits  # noqa: E402  (M §10 configurable limits)
 
 _install_limits(SPECS)

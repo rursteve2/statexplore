@@ -85,6 +85,9 @@ sx_signed_rank <- function(d, method, alternative, max_exact = 200) {
 sx_rank_sum <- function(x, y, method, alternative, max_exact = 100) {
   n1 <- length(x); n2 <- length(y); N <- n1 + n2; r <- rank(c(x, y))
   U <- sum(r[seq_len(n1)]) - n1 * (n1 + 1) / 2
+  if (length(unique(c(x, y))) == 1) return(data.frame(n1 = n1, n2 = n2, U = U, z = NA_real_, p = NA_real_,
+    log10_p = NA_real_, method = "untested: all values identical (ranks carry no information)", ties = TRUE,
+    prob_superiority = 0.5, rank_biserial = 0, stringsAsFactors = FALSE))
   tt <- as.numeric(table(r)); ties <- any(tt > 1)
   use_exact <- switch(method, auto = !ties && n1 < 50 && n2 < 50, exact = TRUE, asymptotic = FALSE)
   if (use_exact && N > max_exact) stop("Exact p-value refused: ", N, " observations exceed the exact enumeration ",

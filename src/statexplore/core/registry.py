@@ -294,11 +294,110 @@ _T.update({
 })
 
 
+# W1.03 rank and distribution tests (C28-C37, owner decision A-02). Exact = permutation distribution (DP over doubled
+# average ranks; conditional on ties when forced), asymptotic = tie-corrected normal / chi-square without continuity
+# correction; auto is exact only for untied small samples; a forced exact beyond the enumeration limits is refused.
+_RANK = dict(family="Nonparametric", operations=_ops(ordinary=True, code=True), packages=("stats",),
+             reference_candidates=("PF002", "PF011", "PF012", "PF023"))
+_EXACT_ASYM = ("exact permutation (auto when untied and n < 50; forced exact with ties = conditional on the tied ranks, "
+               "<= 200 nonzero differences / <= 100 observations) or asymptotic normal, tie-corrected, no continuity "
+               "correction; two-sided exact = doubled smaller inclusive tail")
+_MRB = EffectDef("Matched rank-biserial correlation", "(W+ - W-) / (W+ + W-) over nonzero differences", "W+ + W-",
+                 "positive = differences tend to be positive", "unavailable (no verified interval)", FeatureStatus.PROPOSED)
+_T.update({
+    "sign_one_sample": Capability(
+        "C28", "sign_one_sample", _UNVERIFIED, design="one sample", roles={"dependent": "continuous or ordinal"},
+        estimator="#positive among nonzero differences x - reference", engine="R stats::binom.test(#pos, #nonzero, 0.5)",
+        inference="exact binomial", interval="Clopper-Pearson for P(difference > 0 | difference != 0)",
+        alternatives=_T_ALTS, estimand="P(x > reference | x != reference)", orientation="x minus reference",
+        sample_policy="complete cases; zeros excluded and counted; all zero -> no_nonzero_differences",
+        contract_id="CON-C28", **_RANK),
+    "sign_paired": Capability(
+        "C29", "sign_paired", _UNVERIFIED, design="paired (two columns)", roles={"first": "continuous or ordinal",
+                                                                                 "second": "continuous or ordinal"},
+        estimator="#positive among nonzero differences first - second", engine="R stats::binom.test(#pos, #nonzero, 0.5)",
+        inference="exact binomial", interval="Clopper-Pearson for P(first > second | first != second)",
+        alternatives=_T_ALTS, estimand="P(first > second | different)", orientation="first minus second",
+        sample_policy="complete pairs; zeros excluded and counted; all zero -> no_nonzero_differences",
+        contract_id="CON-C29", **_RANK),
+    "wilcoxon_one_sample": Capability(
+        "C30", "wilcoxon_one_sample", _UNVERIFIED, design="one sample", roles={"dependent": "continuous or ordinal"},
+        estimator="V = sum of positive ranks of x - reference (zeros dropped)", engine="R base (DP exact / normal)",
+        inference=_EXACT_ASYM, interval="none (no Hodges-Lehmann interval)", alternatives=_T_ALTS,
+        estimand="symmetry of x - reference about 0", orientation="x minus reference", effects=(_MRB,),
+        sample_policy="complete cases; zeros dropped and counted; all zero refused", contract_id="CON-C30", **_RANK),
+    "wilcoxon_paired": Capability(
+        "C31", "wilcoxon_paired", _UNVERIFIED, design="paired (two columns)", roles={"first": "continuous or ordinal",
+                                                                                     "second": "continuous or ordinal"},
+        estimator="V = sum of positive ranks of first - second (zeros dropped)", engine="R base (DP exact / normal)",
+        inference=_EXACT_ASYM, interval="none", alternatives=_T_ALTS, estimand="symmetry of first - second about 0",
+        orientation="first minus second", effects=(_MRB,),
+        sample_policy="complete pairs; zeros dropped and counted; all zero refused", contract_id="CON-C31", **_RANK),
+    "mann_whitney": Capability(
+        "C32", "mann_whitney", _UNVERIFIED, design="two independent groups",
+        roles={"dependent": "continuous or ordinal", "group": "categorical (two chosen)"},
+        estimator="U for the first group (ties 1/2)", engine="R base (DP exact / normal)", inference=_EXACT_ASYM,
+        interval="none", alternatives=_T_ALTS, estimand="P(first > second) + 0.5 P(first = second)",
+        orientation="first group vs second group",
+        effects=(EffectDef("Probability of superiority", "U / (n1 n2)", "n1 n2", "first vs second", "unavailable",
+                           FeatureStatus.PROPOSED),
+                 EffectDef("Rank-biserial correlation (= Cliff's delta)", "2 U / (n1 n2) - 1", "n1 n2",
+                           "first vs second", "unavailable", FeatureStatus.PROPOSED)),
+        sample_policy=_COMPLETE.replace(" (>= 3 required)", ""), contract_id="CON-C32",
+        limitations=("distributional test; a location / median claim needs equal shapes",), **_RANK),
+    "kruskal_wallis": Capability(
+        "C33", "kruskal_wallis", _UNVERIFIED, design="k >= 2 independent groups",
+        roles={"dependent": "continuous or ordinal", "group": "categorical"}, estimator="H (global tie correction)",
+        engine="R stats::kruskal.test", inference="chi-square, df = k - 1 (asymptotic)", interval="none",
+        alternatives=("two.sided",), estimand="identical distributions across groups", orientation="group order",
+        effects=(EffectDef("epsilon squared", "(H - k + 1) / (n - k), untruncated", "n - k", "nondirectional", "none",
+                           _UNVERIFIED),),
+        sample_policy="complete cases", contract_id="CON-C33", **_RANK),
+    "friedman": Capability(
+        "C34", "friedman", _UNVERIFIED, design="k >= 3 related conditions (wide), complete blocks",
+        roles={"conditions": "continuous or ordinal"}, estimator="Friedman Q (within-block ranks, tie-corrected)",
+        engine="R stats::friedman.test", inference="chi-square, df = k - 1 (asymptotic)", interval="none",
+        alternatives=("two.sided",), estimand="identical within-block distributions", orientation="condition order",
+        effects=(EffectDef("Kendall's W", "Q / (n (k - 1))", "n (k - 1)", "nondirectional", "none", _UNVERIFIED),),
+        sample_policy="complete blocks; all blocks tied -> all_blocks_tied", contract_id="CON-C34", **_RANK),
+    "ks_two_sample": Capability(
+        "C35", "ks_two_sample", _UNVERIFIED, design="two independent groups",
+        roles={"dependent": "continuous or ordinal", "group": "categorical (two chosen)"},
+        estimator="D = sup |F1 - F2|", engine="R stats::ks.test",
+        inference="exact (continuous null; untied only) or asymptotic Kolmogorov limit; ties: exact refused, asymptotic "
+                  "flagged conservative", interval="none", alternatives=("two.sided",),
+        estimand="equality of the two distributions", orientation="nondirectional (two-sided)",
+        sample_policy="complete cases", contract_id="CON-C35",
+        limitations=("two-sided only", "no exact tied / discrete KS method"), **_RANK),
+    "dunn": Capability(
+        "C36", "dunn", _UNVERIFIED, design="k >= 2 independent groups",
+        roles={"dependent": "continuous or ordinal", "group": "categorical"},
+        estimator="difference of pooled mean ranks (all groups ranked together)", engine="R base formulas",
+        inference="z with tie-corrected pooled variance, two-sided normal, no continuity correction; Holm default, BH / "
+                  "Bonferroni / none; adjustment on the log scale", interval="none", alternatives=("two.sided",),
+        estimand="pairwise mean-rank differences", orientation="earlier group minus later group (group order)",
+        sample_policy="complete cases", contract_id="CON-C36", **_RANK),
+    "pairwise_wilcoxon": Capability(
+        "C37", "pairwise_wilcoxon", _UNVERIFIED,
+        design="independent groups (re-ranked per pair) | 3+ related conditions (signed rank per pair, complete blocks)",
+        roles={"dependent": "continuous or ordinal (independent)", "group": "categorical (independent)",
+               "conditions": "continuous or ordinal (paired)"},
+        estimator="U for the earlier group | V of later minus earlier", engine="R base (DP exact / normal)",
+        inference=_EXACT_ASYM + "; Holm default, BH / Bonferroni / none", interval="none", alternatives=("two.sided",),
+        estimand="pairwise stochastic ordering / symmetry of paired differences",
+        orientation="independent: earlier vs later group; paired: later minus earlier condition",
+        sample_policy="independent: complete cases; paired: blocks complete on every condition (one family sample)",
+        contract_id="CON-C37", limitations=("pairwise deletion for the paired family is not offered",), **_RANK),
+})
+
+
 # Production analyses that are NEW in Alpha.3 (not inherited from the accepted alpha.2 baseline): their records are
 # IMPLEMENTED_UNVERIFIED until the formal W1.10 gate; every other unconfigured key stays RETAINED_LEGACY.
 NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma",
                       "equivalence_tost", "noninferiority",
-                      "prop_one", "binom_exact", "prop_two", "gof_chisq", "mcnemar", "cochran_q"})
+                      "prop_one", "binom_exact", "prop_two", "gof_chisq", "mcnemar", "cochran_q",
+                      "sign_one_sample", "sign_paired", "wilcoxon_one_sample", "wilcoxon_paired", "mann_whitney",
+                      "kruskal_wallis", "friedman", "ks_two_sample", "dunn", "pairwise_wilcoxon"})
 
 
 def _surfaces(spec: Any) -> Mapping[str, bool]:
