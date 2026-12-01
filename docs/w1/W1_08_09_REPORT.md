@@ -9,6 +9,11 @@ Branch `a3/ui` (worktree `E:\sx_a3_dev_ui`), base `7d4353e`. Commits, in order:
 | `f64a2eb` | B-05 teaching / reporting text; B-03 approach registry (`comparison` operation) |
 | `abffe93` | B-03 compare approaches by explicit refits; Model Comparison needs identical rows |
 | `b4cda3e` | B-07 standard plots from the native fit's stored plot data |
+| `a7eb040` | this report (audited: ALPHA3-AUD9) |
+| `abdb72c` | gap 1: B-03 mixed vs GEE approaches as explicit refits; REML never compared by likelihood |
+| `01697d0` | gap 2: B-07 ANOVA cell means / interaction, mixed trajectories, GEE marginal predictions |
+| `e900ccf` | gap 3: B-05 result-specific key facts for every analysis |
+| `6d7e184` | ALPHA3-AUD9 corrections (section "AUD9 corrections") |
 
 Note: `e212959` already passes `project=` to `CodeDialog`, which only accepts it from `3417037` on; and
 `f64a2eb` holds the approach registry that the B-05 text uses. The branch is consistent from `3417037` / `f64a2eb` on.
@@ -201,22 +206,134 @@ gave **242 passed** (`E:\sx_a3_work\ui\logs\reg_b07.txt`). Code-dialog callers (
 `test_v136_gui`, `test_gui_v11`, `test_acceptance_workflow`, `test_export`, `test_project`. The 6 skips are the
 documented W1 design skips. The full 59-file suite (including the 100k-row bootstrap timing test) was not run.
 
+## Gap work after the first hand-back (coordinator request)
+
+### Gap 1: B-03 repeated measures, mixed vs GEE (`analysis/compare_mixed.py`, `approaches.REPEATED_MEASURES`, Mixed page)
+
+- **Registered approaches.** The approaches for a Gaussian or binary Mixed & Longitudinal result are registered as
+  `approaches.REPEATED_MEASURES` and planned by `compare_mixed.approaches()`:
+  - for a Gaussian REML source: the REML fit as fitted, an **explicit ML refit** of the same model, and GEE with
+    exchangeable and with independence working correlation;
+  - for a binary (glmer) source: the ML fit and the two GEEs;
+  - for a GEE source: the GEE fit, a random-intercept mixed model (ML) and the other working correlation.
+- **Refused with a reason:** ordinal / multinomial, mmrm (unstructured), three-level (cluster) and AR(1) / CAR(1)
+  residual models. The Mixed page button "Approaches: mixed vs GEE…" is disabled with that reason.
+- **Every approach is a new result**, and the original is unchanged.
+- **Rows are verified identical** from each fit's row identity, never assumed.
+- **REML rows are never compared by likelihood.** They carry the stated reason. AIC / BIC are compared only between ML
+  fits on identical rows. GEE rows carry no likelihood; QIC differences are shown only between GEE working
+  correlations of the same mean model.
+- **The conditional vs marginal caution** appears in the side-by-side table and the notes. There is no likelihood test
+  between a mixed model and a GEE, and no approach is chosen.
+- Evidence, `tests/test_w1_08_compare_mixed.py` (4, real R):
+  - The ML log-likelihood and fixed effects match statsmodels MixedLM (ML).
+  - GEE-independence coefficients and robust SE match statsmodels GEE (rel 1e-9 / 1e-6).
+  - Unbalanced data, the binary family, the refusals and the page reasons are covered.
+- The Mixed page's own time / random / residual comparisons were already correct: fixed-effect time-form comparisons
+  refit with ML; covariance comparisons use REML with the same fixed part. They are unchanged.
+
+### Gap 2: B-07 ANOVA, mixed trajectories, GEE marginal predictions
+
+- **ANOVA.** For `anova_oneway` and `anova_factorial`, the payload stores model-based cell means from `emmeans` on the
+  afex fit (pooled error, df_error) with the raw cell n and mean. For `anova_welch` it stores per-group t intervals
+  (no pooled variance). These are drawn as an interaction plot: first factor on x, the other factors as series.
+- **Mixed & Longitudinal results** (lme4, nlme, glmer, geepack; Gaussian / binary). The payload is appended in
+  `mixed.run`, in the same R run, with no refit. It stores per-row participant, time, observed value and population /
+  participant-specific fitted values. It also stores the population-level grid over time with a Wald band from the
+  fit's own covariance:
+  - mixed: random effects = 0 (labelled conditional, not marginal);
+  - GEE: marginal, with the robust covariance and the probability scale for binary outcomes.
+  These are drawn as raw trajectories plus the model lines with their bands. mmrm, clmm and mblogit state that they
+  are unavailable.
+- **Verification.** The trajectory grid is the same grid as the result's own "Population-level trajectory" table and
+  is verified against it value by value.
+- Evidence, `tests/test_w1_08_plots_more.py` (6, real R), against oracles:
+  - factorial cell means and pooled intervals vs statsmodels OLS (unbalanced);
+  - Welch per-group intervals vs SciPy;
+  - lme4 trajectory and band vs an independent GLS computation from statsmodels MixedLM variance components; per-row
+    population / participant fitted values vs statsmodels (Xb, Xb + BLUP);
+  - GEE (Gaussian and binary) marginal predictions and robust bands vs statsmodels GEE;
+  - drawn marks equal the stored data; styling and opening issue no R call; tamper detection; unsupported engines
+    state the reason.
+- Hook: `mixed.py` gains two additive lines (append the payload, store the bound plot data).
+
+### Gap 3: B-05 key facts (`reporting.key_facts`)
+
+- Every report now has a "Key facts (from this result)" section at all levels, read from the result's own tables:
+  - coding and direction, quoted verbatim from the table notes;
+  - sample and group sizes, events / participants;
+  - the first test (never the intercept, never a "context only" test), with its estimate and interval(s);
+  - effect sizes (named columns or measure rows);
+  - fit criteria;
+  - multiplicity (count and adjustment);
+  - recorded settings: method, seed and draws, margins, TOST p-values and decision.
+- A line exists only when the table holds the value. Removing a table removes its lines.
+- Evidence, `tests/test_w1_08_key_facts.py` (7, real R):
+  - one-way ANOVA F / eta² vs SciPy / numpy;
+  - chi-square and Cramér's V vs SciPy;
+  - logistic modelled event, event counts, OR and AIC vs statsmodels;
+  - Kruskal-Wallis H and ε² vs SciPy;
+  - Mann-Whitney sizes and orientation;
+  - bootstrap draws and seed;
+  - TOST margins, one-sided p-values (SciPy) and decision;
+  - GEE facts;
+  - the no-padding rule.
+- Red: 7 failed on `01697d0` (`E:\sx_a3_work\ui\red_keyfacts.txt`).
+
+## AUD9 corrections (ALPHA3-AUD9 of `a7eb040`, report `E:\sx_a3_work\audit9\ALPHA3_AUDIT9_REPORT.md`)
+
+All tests are in `tests/test_alpha3_audit9.py` (18). **Red on `a7eb040`: 16 failed, 2 passed**
+(`E:\sx_a3_work\ui\red_aud9_on_a7eb040.txt`). The 2 tests that passed are mutant-killers for behaviour that was
+already correct: the M11 quasi band and the M18 guard. Green on `6d7e184`: 18 passed.
+
+| Finding | Sev. | Correction | Test (oracle) |
+|---|---|---|---|
+| AUD9-01 | P1 | The interpretation judges each row on ONE scale (`reporting.scaled`): a ratio against 1 with the **ratio** interval; a log-scale coefficient against 0 with its own interval; effect measures by name (risk / odds ratios 1; differences, standardized differences and correlations 0; probability of superiority 0.5). An unknown measure, a level mean or an intercept is never judged (fail closed). Comparison tables keep the approach label on every row and use each row's `estimate_column`. "the the" is fixed. A row with two intervals keeps each next to its own quantity. | `test_aud9_01_*`: Poisson ratio CI vs statsmodels, positive direction, no intercept; prop_two RR Katz interval includes 1; 2×2 OR Woolf interval includes 1; comparison labels and the Welch difference vs 0; unknown measure not judged |
+| AUD9-02 | P2 | The source's two groups and their order are carried: `group1` / `group2`, or the source's group table mapped back to codes. A 2-of-k source restricts EVERY approach to the same subset with an explicit "is one of" filter. Each approach's orientation is read back from its fit (roster column), and differing orientations raise a Check. Every two-group approach is refused **before R** when the rows do not hold exactly two groups. | `test_aud9_02_*`: reversed MW source keeps b vs a, t orientation stated, Check raised; 2-of-3 subset, every fit OK with n and Welch t vs SciPy; unknown subset refused before R |
+| AUD9-03 | P2 | The infinite bound of a one-sided interval is marked open and is never "not available". The interpretation uses ±∞. | `test_aud9_03_*` |
+| AUD9-04 | P2 | `verify_report` returns problems AND the checks actually performed. The window lists exactly those checks (no blanket "were checked"). The plot data is bound at fit time to the result ID and the analysed-row identity. The checks are: group means / sizes vs "Group descriptives"; cell means and intervals vs the emmeans table; the fitted line recomputed from the coefficients through the link; fitted values vs observed values and residuals (Gaussian, Poisson, quasi-Poisson, binomial, Gamma Pearson residuals; NB2 not re-derived and not claimed); coefficient values and the exact key set; trajectory vs table. | `test_aud9_04_*`: +5 group mean, n, foreign binding, copied result, shifted line, sign-flipped fitted values and renamed keys are all flagged (lm and Poisson); window wording |
+| AUD9-05 | P3 | A comparison's Exact / Educational / Visualization views state "runs no R code of its own"; its Sensitivity view lists the fits. `code_refusal` gives the true reason, so the export writes REPRODUCTION_UNAVAILABLE with it (no "1.3.5" text, no recorded_code_not_runnable.R). The Report is correct through AUD9-01. | `test_aud9_05_*` |
+| AUD9-06 | P3 | Criteria rows are in roster order. The Sensitivity view lists every comparison of a result. AIC deltas across different rows are tested with synthetic fits (kills M02). | `test_aud9_06_*` |
+| AUD9-07 | P3 | (a) estimate-panel CSV writes its scalar row; (b) a 0 / negative bound on a log axis is clipped, never `log(0)`; (c) `has_offset` keeps "per ONE unit of exposure" when exposure is omitted (n > 20 000); (d) logistic gets its odds-ratio forest from the profile OR intervals, and a missing coefficient panel states why; (e) the offset column comment is corrected (the column is needed by `model.frame`; its value does not matter). | `test_aud9_07_*` |
+| AUD9-08 | P3 | Copy reads the STORED cells (3 stays "3"; 2**60+1 is exact). The formula-injection escaping of a leading "=" is left as an owner design question: escaping would change stored text in Copy / Export. | `test_aud9_08_*` |
+| AUD9-09 | P3 | "Save reproducibility bundle" also works on the Visualization view and writes a self-contained bundle. | `test_aud9_09_*`: the saved bundle runs in a fresh Rscript |
+
+**Mutants** (auditor runner re-pointed at a pinned copy of `6d7e184`; `E:\sx_a3_work\ui\mutants9_recheck.out`):
+
+- Killed:
+  - M02 (`test_aud9_06`);
+  - M11 (`test_aud9_11`, quasi-Poisson band vs statsmodels with Pearson scale and t);
+  - M18 (`test_aud9_m18`);
+  - M20 and a new M20b for measure ratios (`test_aud9_01`);
+  - M21 (`test_aud9_04`).
+- **M16 still survives, and it is an equivalent mutant**, as the audit itself notes ("the mode difference is labelling
+  only"). Every member of every registered group takes exactly the same role variables, and `check_registry` enforces
+  that. So the common eligible sample equals each approach's own complete cases, and computing the planned rows with
+  or without the not-missing filters gives the same row set; no test can tell them apart. The original-sample mode
+  differs only in being recorded without the explicit filters. If a group with differing variables is ever
+  registered, the mode becomes observable and needs its own test. M03 and M13 remain equivalent, as in the audit.
+
+## Cumulative run on `6d7e184`
+
+**696 passed, 6 skipped, 0 failed** (466 s; `E:\sx_a3_work\ui\logs\final3.txt`, junit `final3.xml`). It covered
+`test_backward_compat`, all `test_alpha3_*` (including `audit9`) and `test_w1_*` (including the gap and AUD9 files),
+`test_gui`, `test_teaching`, `test_v134_gui`, `test_v136_gui`, `test_gui_v11`, `test_acceptance_workflow`,
+`test_export`, `test_project`, `test_mixed`, `test_mixed_families`, `test_v12_longitudinal`, `test_v133_gui`,
+`test_codegen` and `test_analyses`. Before the corrections, `e900ccf` gave 642 passed, 6 skipped (`final2.txt`).
+
 ## Not done / open
 
-- **ATA candidate pilot not re-run.** B-07 appends plot-data code to the recorded script of t-tests, lm, logistic,
-  the GLMs and lm_robust, and adds `values["plot_data"]`. No tables or columns changed, so the frozen inventories
-  (ATA-001..008) should hold. However, `executed.R` and `result.json` of those cases change. The integrator should run
-  `candg.bat` on a pinned checkout. I did not create a pinned worktree in the main repo (brief: do not touch it).
-- B-03 "mixed fixed effects REML invalid; mixed vs GEE conditional / marginal caution" is not implemented. Mixed and
-  GEE models are not in the approach registry, and the mixed page's own comparisons were not changed.
-- B-07 plots cover the 11 analyses above. ANOVA means / interaction, mixed trajectories, GEE marginal predictions and
-  power curves in the result view are not added (power curves exist on the Research Design page). Fitted lines are
-  drawn only for a single numeric predictor; otherwise a reason is shown. The Teaching Studio draws conditional lines.
-- B-05 covers every analysis through the generic table reader plus cards. Results text is richest for typed C01–C04,
-  where direction comes from the typed contrast. For other analyses the direction is in the table notes (advanced
-  level). Section lengths are below the library's flexible word targets for the advanced level (~900 words for a
-  Welch test); they are not padded.
-- The B-09 "drafts" are stored per project (variable names are project-specific) rather than in QSettings. Favourites,
-  recents and the report level / style are in QSettings.
-- Known risk: `ResultActions` shortcuts use `WidgetWithChildrenShortcut`, and Esc on the builder page is captured
-  (it cancels only while a run is pending).
+- **ATA candidate pilot.** Re-run on `a7eb040` by the integrator: 8 / 8 plus R01. Since then, the payload has also been
+  appended for one-way / factorial / Welch ANOVA (ATA-003 is one-way ANOVA) and Mixed results, the plot data is bound
+  to the result, and GLM coefficient names in it are renamed. No tables or columns changed, but `executed.R` /
+  `result.json` change again: **re-run `candg.bat` on `6d7e184`.**
+- B-07 does not draw interaction lines for covariate-adjusted ANCOVA, repeated / mixed ANOVA, mmrm, clmm or mblogit
+  results; a reason is shown. Model fitted lines are drawn only for a single numeric predictor; otherwise a reason is
+  shown.
+- B-03 for repeated measures covers Gaussian / binary, two-level, independent-residual models (the rest is refused
+  with a reason). There is no likelihood test between a mixed model and a GEE, by design.
+- AUD9-08 formula-injection escaping of labels in Copy / Export: an owner decision.
+- M16 is equivalent (see above).
+- The B-09 drafts are stored per project; favourites, recents and the report level / style are in QSettings.
+- Known risk: Esc on the builder page is captured by its shortcut (it cancels only while a run is pending).
+- The full 59-file suite (including the 100k-row bootstrap timing test) was not run.
