@@ -501,3 +501,75 @@ def test_c12_aliased_step_is_not_estimable(r_session, tmp_path):
               {"dependent": ["y"], "block1": ["a", "b"], "block2": ["c"]})
     assert res.status is Status.FAILED and "Not estimable: step 2" in errors(res)
     assert typed_record(res)["status"] == "nonestimable"
+
+
+# ============================================================================================= C15-C18 correlations
+
+def _sx001_ord(tmp_path):
+    return load(tmp_path, pinned(SX001), {"Score": "continuous", "Stress": "continuous", "Age": "continuous",
+                                          "OrdinalRating": "ordinal"})
+
+
+def test_c15_c16_c18_typed_against_pf023(r_session, tmp_path):
+    keys = pf_keys(PF, "PF023")
+    ds = _sx001_ord(tmp_path)
+    p = typed_record(ok(run(r_session, ds, "cor_pair", {"x": ["Stress"], "y": ["Score"]}, {"method": "pearson"})))
+    assert p["capability_id"] == "C15" and p["config_id"] == "C15:cor_pair:cfg1:method=pearson"
+    e = eff(p, "cor.pearson")
+    check(keys, "pearson.1", e["estimate"])
+    check(keys, "pearson.2", hyp(p, "association")["p_raw"])
+    check(keys, "pearson.3", e["ci"]["low"])
+    check(keys, "pearson.4", e["ci"]["high"])
+    assert e["ci"]["scale"] == "fisher_z" and e["ci"]["transformed"]["estimate"] == pytest.approx(np.arctanh(e["estimate"]))
+    s = typed_record(ok(run(r_session, ds, "cor_pair", {"x": ["Stress"], "y": ["OrdinalRating"]}, {"method": "spearman"})))
+    assert s["capability_id"] == "C16"
+    check(keys, "spearman.1", eff(s, "cor.spearman")["estimate"])
+    check(keys, "spearman.2", hyp(s, "association")["p_raw"])
+    assert eff(s, "cor.spearman")["ci"]["status"] == "unavailable" and "ties" in hyp(s, "association")["p_method"]
+    k = typed_record(ok(run(r_session, ds, "cor_pair", {"x": ["Stress"], "y": ["OrdinalRating"]}, {"method": "kendall"})))
+    assert k["capability_id"] == "C18" and hyp(k, "association")["statistic"]["name"] == "z"
+    check(keys, "kendall.1", eff(k, "cor.kendall_tau_b")["estimate"])
+    check(keys, "kendall.2", hyp(k, "association")["p_raw"])
+
+
+def test_c15_perfect_correlation_has_no_interval_and_a_reason(r_session, tmp_path):
+    d = pd.DataFrame({"x": np.arange(1.0, 11.0)})
+    d["y"] = 5 - 2 * d.x
+    res = ok(run(r_session, load(tmp_path, d, {"x": "continuous", "y": "continuous"}), "cor_pair",
+                 {"x": ["x"], "y": ["y"]}))
+    rec = typed_record(res)
+    e = eff(rec, "cor.pearson")
+    assert e["estimate"] == pytest.approx(-1.0) and e["ci"]["status"] == "unavailable" and "|r| = 1" in e["ci"]["reason"]
+    assert hyp(rec, "association")["status"] == "degenerate"
+
+
+def test_c17_partial_typed_against_pf023_with_df(r_session, tmp_path):
+    keys = pf_keys(PF, "PF023", "partial.")
+    res = ok(run(r_session, sx001(tmp_path), "cor_partial", {"x": ["Stress"], "y": ["Score"], "controls": ["Age"]}))
+    (row,) = tab(res, "Partial correlation")
+    rec = typed_record(res)
+    h = hyp(rec, "association")
+    check(keys, "partial.1", eff(rec, "cor.partial_pearson")["estimate"])
+    check(keys, "partial.2", h["statistic"]["value"])
+    check(keys, "partial.3", h["distribution"]["df"])
+    check(keys, "partial.4", h["p_raw"])
+    assert row["df"] == keys["partial.3"][0] == row["n"] - 3
+    sp = typed_record(ok(run(r_session, _sx001_ord(tmp_path), "cor_partial",
+                             {"x": ["Stress"], "y": ["OrdinalRating"], "controls": ["Age"]}, {"method": "spearman"})))
+    e = eff(sp, "cor.partial_spearman")
+    assert e["ci"]["status"] == "unavailable" and "C17" in e["ci"]["reason"]
+    assert sp["config_id"] == "C17:cor_partial:cfg1:method=spearman"
+
+
+@pytest.mark.parametrize("case", ["collinear_controls", "x_explained", "no_df"])
+def test_c17_degenerate_controls_are_not_estimable(r_session, tmp_path, case):
+    rng = np.random.default_rng(1717)
+    n = 4 if case == "no_df" else 25
+    d = pd.DataFrame({"z1": rng.normal(0, 1, n), "z2": rng.normal(0, 1, n), "y": rng.normal(0, 1, n)})
+    d["x"] = rng.normal(0, 1, n) if case != "x_explained" else 1 + 2 * d.z1 - d.z2
+    if case == "collinear_controls":
+        d["z2"] = 3 * d.z1 + 1
+    res = run(r_session, load(tmp_path, d, {c: "continuous" for c in d}), "cor_partial",
+              {"x": ["x"], "y": ["y"], "controls": ["z1", "z2"]})
+    assert res.status is Status.FAILED and "Not estimable" in errors(res), errors(res)
+    assert typed_record(res)["status"] == "nonestimable"

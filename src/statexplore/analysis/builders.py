@@ -268,8 +268,18 @@ def _cor_partial(ctx: Ctx) -> str:
     x, y = ctx.one("x"), ctx.one("y")
     z = ctx.aliases("controls")
     L = _prologue(ctx, "x", "y", "controls") + _rank_ordinal(ctx, "sx_d", ("x", "y", "controls")) + [
-        f"sx_pc <- ppcor::pcor.test(sx_d${x}, sx_d${y}, sx_d[, {r_vec(z)}, drop = FALSE], method = {ctx.str_('method')})",
         f"sx_k <- {len(z)}",
+        "# C17: the test's df n - 2 - k needs k linearly independent controls (on the analysed scale: ranks for Spearman),",
+        "# x and y must not be explained exactly by them, and n - 2 - k >= 1",
+        f"sx_rk <- function(v) if ({ctx.str_('method')} == \"spearman\") rank(v) else v",
+        f"sx_Z <- cbind(1, sapply(sx_d[, {r_vec(z)}, drop = FALSE], sx_rk))",
+        "if (qr(sx_Z)$rank < ncol(sx_Z)) stop(\"Not estimable: the control variables are collinear (linearly dependent), \",",
+        "  \"so the partial correlation's df n - 2 - k would be wrong. Remove a redundant control.\")",
+        "if (nrow(sx_d) - 2 - sx_k < 1) stop(\"Not estimable: n - 2 - k = \", nrow(sx_d) - 2 - sx_k, \" leaves no df for the test.\")",
+        f"for (sx_v in c({r_str(x)}, {r_str(y)})) {{ sx_e <- stats::lm.fit(sx_Z, sx_rk(sx_d[[sx_v]]))$residuals",
+        "  if (sum(sx_e^2) <= 1e-24 * sum((sx_rk(sx_d[[sx_v]]) - mean(sx_rk(sx_d[[sx_v]])))^2)) stop(\"Not estimable: \",",
+        "    sx_names[[sx_v]], \" is an exact linear function of the controls (zero residual variance).\") }",
+        f"sx_pc <- ppcor::pcor.test(sx_d${x}, sx_d${y}, sx_d[, {r_vec(z)}, drop = FALSE], method = {ctx.str_('method')})",
         f"sx_zc <- stats::qnorm(1 - (1 - {ctx.num('conf')}) / 2)",
         "# C17: Fisher-z interval only when n - 3 - k > 0 and |r| < 1 (otherwise no interval, with the reason)",
         f"sx_ci_ok <- {ctx.str_('method')} == \"pearson\" && nrow(sx_d) - 3 - sx_k > 0 && abs(sx_pc$estimate) < 1",
@@ -278,7 +288,7 @@ def _cor_partial(ctx: Ctx) -> str:
         "\"No CI is reported for a partial Spearman correlation.\" else \"No CI: Fisher's z needs n - 3 - k > 0 and |r| < 1.\"",
         "sx_result <- list(tables = list(",
         "  sx_table(\"Partial correlation\", data.frame(n = nrow(sx_d), controls = sx_k, r_partial = sx_pc$estimate,",
-        "    statistic = sx_pc$statistic, p = sx_pc$p.value, ci_low = sx_ci[1], ci_high = sx_ci[2]),",
+        "    statistic = sx_pc$statistic, p = sx_pc$p.value, ci_low = sx_ci[1], ci_high = sx_ci[2], df = nrow(sx_d) - 2 - sx_k),",
         f"    notes = paste0(\"Controlling for: \", paste(sx_names[{r_vec(z)}], collapse = \", \"), \". \", sx_ci_note))),",
         f"  {COMMON_TAIL})",
     ]
