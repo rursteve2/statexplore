@@ -391,7 +391,7 @@ def test_stale_export_controls(r_session, data, tmp_path):
     with pytest.raises(tr.TypedResultError, match="origin"):
         tr.verify_stored({**good, "origin": "derived"}, r1)
     proj.typed[r1.id] = good
-    assert tr.verify_stored(good, r1) is good
+    assert tr.verify_stored(good, r1) == good      # verified: same facts; descriptions from the current registry
 
 
 # ---- worksheet-collision negative controls

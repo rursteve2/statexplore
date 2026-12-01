@@ -134,7 +134,7 @@ def test_identity(result: AnalysisResult, cap: reg.Capability | str) -> str:
 # message (the worker runs R with LANGUAGE=en, rbridge.worker); anything else stays failed. No p value or effect is
 # ever produced for these.
 _INVALID = ("Fewer than 3 complete cases", "groups in the analysed data")
-_NONESTIMABLE = ("data are essentially constant",)
+_NONESTIMABLE = ("data are essentially constant", "the t statistic is not finite")
 
 
 def _failure_class(result: AnalysisResult) -> tuple[str, str]:
@@ -335,7 +335,10 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
                                f"({record.get('config_id')!r}, the result reads as {fresh.get('config_id')!r})")
     if _canonical_json(_facts(record)) != _canonical_json(_facts(fresh)):
         raise TypedResultError("stored typed record differs from its result (edited or stale record)")
-    return record
+    # The facts are the stored ones (identical); the descriptions are the registry's CURRENT ones. Returning the stored
+    # copy verbatim would let an edited status / method / limitation claim (not compared above) reach displays and
+    # exports (AUD-A3-03).
+    return fresh
 
 
 # Registry-sourced DESCRIPTIONS copied into a record (wording, feature / interval status, method text). They are

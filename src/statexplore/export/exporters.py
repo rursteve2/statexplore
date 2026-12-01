@@ -367,6 +367,8 @@ def portable_into(tx: Any, sub: str, script: str, ds: Dataset, name: str = "anal
     ids = _pseudonymize(data_path, sorted(set(_ID_COLUMN.findall(script)))) if pseudonymize_ids else []
     md5, sha = _md5(data_path), _sha256(data_path)
     rows = sum(1 for _ in open(data_path, encoding="utf-8")) - 1
+    with open(data_path, encoding="utf-8") as fh:   # the columns the file really has (helper sx_row / sx_split too)
+        file_columns = fh.readline().rstrip("\n").split(",")
     if not include_data:
         data_path.unlink()
     check = (f'sx_data_sha256 <- "{sha}"  # SHA-256 of {data_name} as exported (see {name}_manifest.json)\n'
@@ -399,7 +401,7 @@ def portable_into(tx: Any, sub: str, script: str, ds: Dataset, name: str = "anal
                 "bundle_kind": "runnable" if include_data else "code-only",
                 "script": f"{name}.R", "data": {"file": data_name, "included": bool(include_data), "sha256": sha,
                                                 "md5": md5, "rows": rows,
-                                                "columns": sorted(used) if used is not None else None,
+                                                "columns": file_columns if used is not None else None,
                                                 "pseudonymized_id_columns": ids,
                                                 "source_dataset": getattr(ds, "source_path", None) and str(ds.source_path)},
                 "r_packages": found,
@@ -710,11 +712,12 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
             except Unverified as e:
                 written.append(tx.write_text(f"{sub}/REPRODUCTION_UNAVAILABLE.txt", refusal_text(r, str(e)),
                                              "metadata").relative_to(tx.stage).as_posix())
-                written.append(tx.write_text(
-                    f"{sub}/recorded_code_not_runnable.R",
-                    "# HISTORICAL RECORD - NOT A RUNNABLE REPRODUCTION: " + str(e).replace("\n", " ") + "\n"
-                    "# The exact code StatExplore ran for this result (its data file is not part of this export).\n"
-                    + r.script, "metadata").relative_to(tx.stage).as_posix())
+                if not why:   # a registry refusal withdraws code export entirely (AUD-A3-10); history keeps its record
+                    written.append(tx.write_text(
+                        f"{sub}/recorded_code_not_runnable.R",
+                        "# HISTORICAL RECORD - NOT A RUNNABLE REPRODUCTION: " + str(e).replace("\n", " ") + "\n"
+                        "# The exact code StatExplore ran for this result (its data file is not part of this export).\n"
+                        + r.script, "metadata").relative_to(tx.stage).as_posix())
                 tx.notes.append(f"result {r.id}: reproduction refused ({e})")
                 continue
             vals = r.values

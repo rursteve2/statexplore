@@ -60,7 +60,16 @@ _NCT_R = [
     "  g <- function(p) stats::uniroot(function(nc) sx_pnct(t, df, nc) - p, c(t - w, t + w), extendInt = \"yes\",",
     "    tol = 1e-12)$root",
     "  c(g(1 - (1 - conf) / 2), g((1 - conf) / 2)) }",
+    "# AUD-A3-02: at astronomically large |t| (precise values far from the null) the integration cannot resolve the CDF;",
+    "# the interval is then reported as not computable (labelled), and the test itself is unaffected.",
+    "sx_ci_label <- \"noncentral t\"",
+    "sx_nct_ci_safe <- function(t, df, conf) tryCatch(sx_nct_ci(t, df, conf), error = function(e) {",
+    "  sx_ci_label <<- paste0(\"not computable: the noncentral-t inversion failed at |t| = \", format(abs(t), digits = 4))",
+    "  c(NA_real_, NA_real_) })",
 ]
+# AUD-A3-07: the t statistic must be finite (a test value far beyond the data's precision)
+_T_FINITE = ("if (!is.finite(unname(sx_tt$statistic))) stop(\"Not estimable: the t statistic is not finite (the test \",\n"
+             "  \"value or the data are beyond double precision).\")")
 
 
 def _d_g_lines(conf: str) -> list[str]:
@@ -70,7 +79,7 @@ def _d_g_lines(conf: str) -> list[str]:
     effectsize inverts R's qt(ncp = ) with optim(), which approximates above ncp ~ 37.6 (W0-D14)."""
     return [
         "sx_t1 <- sx_dd / sx_se",
-        f"sx_dci <- if (is.finite(sx_t1) && is.finite(sx_df1)) sx_nct_ci(sx_t1, sx_df1, {conf}) * sqrt(sx_hn) else c(NA_real_, NA_real_)",
+        f"sx_dci <- if (is.finite(sx_t1) && is.finite(sx_df1)) sx_nct_ci_safe(sx_t1, sx_df1, {conf}) * sqrt(sx_hn) else c(NA_real_, NA_real_)",
         "sx_J <- exp(lgamma(sx_df1 / 2) - log(sqrt(sx_df1 / 2)) - lgamma((sx_df1 - 1) / 2))   # Hedges' exact correction",
         "sx_es <- list(Cohens_d = sx_dd / sx_s, CI_low = sx_dci[1], CI_high = sx_dci[2])",
         "sx_g <- list(Hedges_g = sx_J * sx_dd / sx_s, CI_low = sx_J * sx_dci[1], CI_high = sx_J * sx_dci[2])",
@@ -83,6 +92,7 @@ def _one_sample(ctx: Ctx) -> str:
         f"sx_x <- sx_d${x}",
         f"sx_tt <- stats::t.test(sx_x, mu = {ctx.num('mu')}, alternative = {ctx.str_('alternative')}, "
         f"conf.level = {ctx.num('conf')})",
+        _T_FINITE,
         *_NCT_R,
         f"sx_dd <- mean(sx_x) - {ctx.num('mu')}; sx_s <- stats::sd(sx_x); sx_hn <- 1 / length(sx_x)",
         "sx_se <- sx_s * sqrt(sx_hn); sx_df1 <- length(sx_x) - 1",
@@ -95,7 +105,7 @@ def _one_sample(ctx: Ctx) -> str:
         "    notes = paste0(\"CI is for the mean (\", sx_tt$alternative, \").\")),",
         "  sx_table(\"Effect size\", data.frame(measure = c(\"Cohen's d\", \"Hedges' g\"),",
         "    estimate = c(sx_es$Cohens_d, sx_g$Hedges_g), ci_low = c(sx_es$CI_low, sx_g$CI_low),",
-        "    ci_high = c(sx_es$CI_high, sx_g$CI_high), ci_method = \"noncentral t\"), notes = paste0(\"d = (mean - test value) / SD; \",",
+        "    ci_high = c(sx_es$CI_high, sx_g$CI_high), ci_method = sx_ci_label), notes = paste0(\"d = (mean - test value) / SD; \",",
         "    \"g = d x Hedges' exact correction J(n - 1). Two-sided CIs by exact inversion of the noncentral t distribution \",",
         "    \"(numerically integrated CDF); the g limits are the d limits x J.\")),",
         "  sx_table(\"Assumption check\", data.frame(check = \"Shapiro-Wilk normality\", W = sx_sw[[\"W\"]],",
@@ -112,6 +122,7 @@ def _independent(ctx: Ctx, welch: bool) -> str:
         _require_levels(g, 2),
         f"sx_tt <- stats::t.test({y} ~ {g}, data = sx_d, var.equal = {eq}, alternative = {ctx.str_('alternative')}, "
         f"conf.level = {ctx.num('conf')})",
+        _T_FINITE,
         *_NCT_R,
         f"sx_a <- sx_d${y}[sx_d${g} == levels(sx_d${g})[1]]; sx_b <- sx_d${y}[sx_d${g} == levels(sx_d${g})[2]]",
         "sx_n1 <- length(sx_a); sx_n2 <- length(sx_b); sx_v1 <- stats::var(sx_a); sx_v2 <- stats::var(sx_b)",
@@ -120,7 +131,8 @@ def _independent(ctx: Ctx, welch: bool) -> str:
            "sx_s <- sqrt((sx_v1 + sx_v2) / 2); sx_hn <- 2 * (sx_n2 * sx_v1 + sx_n1 * sx_v2) / (sx_n1 * sx_n2 * (sx_v1 + sx_v2))",
            "sx_se <- sqrt(sx_v1 / sx_n1 + sx_v2 / sx_n2)",
            "sx_df1 <- sx_se^4 / ((sx_v1 / sx_n1)^2 / (sx_n1 - 1) + (sx_v2 / sx_n2)^2 / (sx_n2 - 1))"] if welch else
-          ["sx_s <- sqrt(((sx_n1 - 1) * sx_v1 + (sx_n2 - 1) * sx_v2) / (sx_n1 + sx_n2 - 2))   # pooled SD",
+          ["# pooled SD from the within-group sums of squares: a one-observation group contributes 0 (var() is NA)",
+           "sx_s <- sqrt((sum((sx_a - mean(sx_a))^2) + sum((sx_b - mean(sx_b))^2)) / (sx_n1 + sx_n2 - 2))",
            "sx_hn <- 1 / sx_n1 + 1 / sx_n2; sx_se <- sx_s * sqrt(sx_hn); sx_df1 <- sx_n1 + sx_n2 - 2"]),
         *_d_g_lines(ctx.num('conf')),
         f"sx_lev <- car::leveneTest({y} ~ {g}, data = sx_d, center = stats::median)",
@@ -136,7 +148,7 @@ def _independent(ctx: Ctx, welch: bool) -> str:
         "  sx_table(\"Group descriptives\", sx_desc),",
         "  sx_table(\"Effect size\", data.frame(measure = c(\"Cohen's d\", \"Hedges' g\"),",
         "    estimate = c(sx_es$Cohens_d, sx_g$Hedges_g), ci_low = c(sx_es$CI_low, sx_g$CI_low),",
-        "    ci_high = c(sx_es$CI_high, sx_g$CI_high), ci_method = \"noncentral t\"), notes = paste0("
+        "    ci_high = c(sx_es$CI_high, sx_g$CI_high), ci_method = sx_ci_label), notes = paste0("
         + ("\"Standardized by the unpooled (average) SD; noncentrality from the Welch t and df. \", "
            if welch else "\"Standardized by the pooled SD. \", ")
         + "\"g = d x Hedges' exact correction J(df). Two-sided CIs by exact inversion of the noncentral t distribution \","
@@ -153,6 +165,7 @@ def _paired(ctx: Ctx) -> str:
     L = _prologue(ctx, "first", "second") + [
         f"sx_tt <- stats::t.test(sx_d${a}, sx_d${b}, paired = TRUE, alternative = {ctx.str_('alternative')}, "
         f"conf.level = {ctx.num('conf')})",
+        _T_FINITE,
         f"sx_diff <- sx_d${a} - sx_d${b}",
         "# Cohen's d_z = mean / SD of the paired differences, with its two-sided noncentral-t confidence interval",
         "# (owner decision W0-Q01; accepted PF026 / PF037): the noncentrality interval of the paired t statistic, divided by",
@@ -160,7 +173,7 @@ def _paired(ctx: Ctx) -> str:
         "# R's pt(ncp = ) switches to an approximation for ncp > 37.62, which made large effects' intervals wrong (W0 DEC-01).",
         *_NCT_R,
         "sx_n <- length(sx_diff); sx_t1 <- mean(sx_diff) / (stats::sd(sx_diff) / sqrt(sx_n))",
-        f"sx_dz <- list(d = mean(sx_diff) / stats::sd(sx_diff), ci = sx_nct_ci(sx_t1, sx_n - 1, {ctx.num('conf')}) / sqrt(sx_n))",
+        f"sx_dz <- list(d = mean(sx_diff) / stats::sd(sx_diff), ci = sx_nct_ci_safe(sx_t1, sx_n - 1, {ctx.num('conf')}) / sqrt(sx_n))",
         "sx_sw <- sx_shapiro(sx_diff)",
         "sx_result <- list(tables = list(",
         "  sx_table(\"Paired-samples t-test\", data.frame(n_pairs = length(sx_diff), mean_difference = mean(sx_diff),",
@@ -168,7 +181,7 @@ def _paired(ctx: Ctx) -> str:
         "    p = sx_tt$p.value, ci_low = sx_tt$conf.int[1], ci_high = sx_tt$conf.int[2]),",
         f"    notes = paste0(\"Difference = \", sx_names[[\"{a}\"]], \" minus \", sx_names[[\"{b}\"]], \".\")),",
         "  sx_table(\"Effect size\", data.frame(measure = \"Cohen's d_z\", estimate = sx_dz$d, ci_low = sx_dz$ci[1],",
-        "    ci_high = sx_dz$ci[2], ci_method = \"noncentral t\"), notes = paste0(\"d_z = mean difference / SD of differences \",",
+        "    ci_high = sx_dz$ci[2], ci_method = sx_ci_label), notes = paste0(\"d_z = mean difference / SD of differences \",",
         f"    \"(no small-sample correction). Its \", format(100 * {ctx.num('conf')}), \"% CI is two-sided, by exact inversion of \",",
         "    \"the noncentral t distribution of the paired t statistic (numerically integrated CDF).\")),",
         "  sx_table(\"Assumption check\", data.frame(check = \"Shapiro-Wilk on differences\", W = sx_sw[[\"W\"]], p = sx_sw[[\"p\"]]))),",

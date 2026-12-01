@@ -142,6 +142,27 @@ write / validation / replace failures, a real truncated write caught by the vali
 migration copy, copy saves, the recovery cycle with a broken sidecar, and the GUI recovery path. Not yet: drafts,
 recents / favorites, search and the other B-09 interface items.
 
+## 4e. Independent audit ALPHA3-AUD1 of c195134 and corrections
+
+Independent auditor (fresh context, separate pinned checkout `E:\sx_a3_aud1`), report
+[ALPHA3_AUDIT1_REPORT.md](ALPHA3_AUDIT1_REPORT.md): D13 GO; D12, D14, audit-1 corrections GO-with-fixes; 4 P2 + 6 P3.
+
+| Finding | Sev. | Correction | Regression test |
+|---|---|---|---|
+| AUD-A3-01 | P2 | Student pooled SD from within-group sums of squares (a one-observation group contributes 0; `var()` of one value is NA) | `test_aud_a3_01_*` vs SciPy nct oracle, conf 0.9 |
+| AUD-A3-02 | P2 | `sx_nct_ci_safe`: if the inversion cannot resolve the CDF (|t| ≳ 1e8), the d / g / d_z interval is NA with `ci_method` "not computable …" and the t test is unaffected (also C04, exposed since W0) | `test_aud_a3_02_*` one-sample and paired at |t| ~ 1e11 |
+| AUD-A3-03 | P2 | `verify_stored` returns the record re-derived now (identical facts, CURRENT registry descriptions): an edited status / method / limitation claim never reaches display or export | `test_aud_a3_03_*` (forged status + export; tampered CI bounds refused) |
+| AUD-A3-04 | P2 | Console import reads R's one-column CSV with `skip_blank_lines=False` and refuses a row-count mismatch with R's own count (W0-D12 class) | `test_aud_a3_04_05_*` with a CSV written by Rscript |
+| AUD-A3-05 | P3 | Console import carries the stored typed records; the pre-import snapshot uses `save(as_copy=True)` | same test |
+| AUD-A3-06 | P3 | An unreadable typed cell keeps its schema column on save | `test_aud_a3_06_*` |
+| AUD-A3-07 | P3 | t-test builders stop with "Not estimable: the t statistic is not finite" (typed nonestimable) | `test_aud_a3_07_*` |
+| AUD-A3-08 | P3 | Bundle manifest `columns` = the data file's real header (incl. `sx_row` / `sx_split`) | `test_aud_a3_08_*` |
+| AUD-A3-09 | P3 | Gaps closed: datetime one-column missing value (mutant M1), whole-number int options and numpy scalars (M2), CI-bound tampering (M3), worker-input oracle from the input list | `test_aud_a3_09_*`, `test_aud_a3_03_*tampered*`, D12 test rewritten |
+| AUD-A3-10 | P3 | A registry refusal withdraws code export entirely (no `recorded_code_not_runnable.R`); the Code dialog still SHOWS / copies the recorded script (the historical record on screen), its Save bundle is disabled | `test_aud_a3_10_*` |
+
+Red on c195134: 10 failed, 1 passed (the CI-tamper guard already held there; it pins mutant M3) —
+`E:\sx_a3_work\logs\red_auda3_on_c195134.txt`. Green: 81 passed, 6 design skips (audit + contracts files).
+
 ## 5. Group status (W1)
 
 | Group | Status |
@@ -161,3 +182,4 @@ recents / favorites, search and the other B-09 interface items.
 | Date | Scope | Reviewer | Outcome |
 |---|---|---|---|
 | 2026-12-01 | D12–D14 + audit-1 corrections | implementation (self) | red/green as above; independent re-audit requested |
+| 2026-12-01 | c195134 (D12–D14, audit-1 corrections) | independent auditor ALPHA3-AUD1 | D13 GO; D12 / D14 / audit-1 GO-with-fixes (4 P2, 6 P3) → corrected (4e) |

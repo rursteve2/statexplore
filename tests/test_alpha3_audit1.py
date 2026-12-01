@@ -102,7 +102,10 @@ def test_aud03_registry_wording_or_status_change_keeps_stored_records_valid(r_se
     caps["t_one_sample"] = dataclasses.replace(c01, effects=promoted, estimand="reworded estimand",
                                                interval="reworded interval", sample_policy="reworded policy")
     monkeypatch.setattr(reg, "_REGISTRY", caps)
-    assert tr.verify_stored(stored, res) is stored            # wording / status promotion: not tampering
+    got = tr.verify_stored(stored, res)                       # wording / status promotion: not tampering ...
+    assert tr._facts(got) == tr._facts(stored)
+    assert got["estimand"]["quantity"] == "reworded estimand"   # ... and the record now carries the current wording
+    assert all(e["ci"]["status"] == "verified_supported" for e in got["effects"])
 
 
 def test_aud03_edited_number_or_other_configuration_is_still_refused(r_session, data, monkeypatch):
@@ -275,3 +278,187 @@ def test_aud15_typed_records_only_in_result_or_code_exports(r_session, data, tmp
     assert not any(p.name == TYPED_EXPORT for p in rep)
     code = export(proj, [res.id], tmp_path / "r", {"R"}, include_history=False, include_data=False)
     assert any(p.name == TYPED_EXPORT for p in code)
+
+
+# ================================================================================ corrective audit AUD-A3-01..10
+
+def _effects(res):
+    t = next(t for t in res.tables if t.name == "Effect size")
+    return {r[t.columns.index("measure")]: dict(zip(t.columns, r)) for r in t.rows}
+
+
+def _ncp_ci(t, df, conf):
+    from scipy import optimize
+
+    f = lambda nc, p: st.nct.cdf(abs(t), df, nc) - p  # noqa: E731
+    w = 10 * np.sqrt(1 + t * t / (2 * df)) + 5
+    lo = optimize.brentq(f, abs(t) - w, abs(t) + w, args=(1 - (1 - conf) / 2,), xtol=1e-14)
+    hi = optimize.brentq(f, abs(t) - w, abs(t) + w, args=((1 - conf) / 2,), xtol=1e-14)
+    return (lo, hi) if t >= 0 else (-hi, -lo)
+
+
+def test_aud_a3_01_student_d_g_with_a_one_observation_group(r_session, tmp_path):
+    a, b = np.array([3.1]), np.array([1.2, 2.0, 1.7, 2.6, 1.1])
+    df = pd.DataFrame({"y": np.r_[a, b], "g": ["a"] + ["b"] * 5})
+    res, _ = run(r_session, load(tmp_path, df), "t_independent", {"conf": 0.9}, dependent="y", group="g")
+    sp = np.sqrt(((b - b.mean()) ** 2).sum() / (1 + 5 - 2))        # group a contributes 0 to the pooled SS
+    d = (a.mean() - b.mean()) / sp
+    hn = 1 / 1 + 1 / 5
+    lo, hi = _ncp_ci(d / np.sqrt(hn), 4, 0.9)
+    e = _effects(res)["Cohen's d"]
+    assert e["estimate"] == pytest.approx(d, rel=1e-12)
+    assert (e["ci_low"], e["ci_high"]) == (pytest.approx(lo * np.sqrt(hn), rel=1e-8), pytest.approx(hi * np.sqrt(hn), rel=1e-8))
+
+
+@pytest.mark.parametrize("key", ["t_one_sample", "t_paired"])
+def test_aud_a3_02_huge_t_keeps_the_test_and_labels_the_interval(r_session, tmp_path, key):
+    rng = np.random.default_rng(81)
+    x = 101325 + rng.normal(0, 1e-6, 12)                         # precise readings far from mu = 0: |t| ~ 1e11
+    df = pd.DataFrame({"y": x, "z": rng.normal(0, 1e-6, 12)})
+    if key == "t_one_sample":
+        res, _ = run(r_session, load(tmp_path, df), key, dependent="y")
+        ref = st.ttest_1samp(x, 0.0)
+        table = "One-sample t-test"
+    else:
+        res, _ = run(r_session, load(tmp_path, df), key, first="y", second="z")
+        ref = st.ttest_rel(df.y, df.z)
+        table = "Paired-samples t-test"
+    t = next(t for t in res.tables if t.name == table)
+    row = dict(zip(t.columns, t.rows[0]))
+    assert row["t"] == pytest.approx(ref.statistic, rel=1e-9)       # the test survives
+    for e in _effects(res).values():
+        assert e["ci_low"] is None and e["ci_high"] is None and e["ci_method"].startswith("not computable")
+        assert e["estimate"] is not None
+
+
+def test_aud_a3_03_an_edited_status_claim_never_reaches_display_or_export(r_session, data, tmp_path):
+    from statexplore.export.exporters import TYPED_EXPORT, export
+
+    df, ds = data
+    proj = Project(ds)
+    res, art = run(r_session, ds, "t_welch", dependent="y", group="g")
+    proj.add_result(res, art)
+    forged = dict(proj.typed[res.id])
+    forged["feature_status"], forged["limitations"] = "verified_supported", []
+    forged["effects"] = [dict(e, ci={**e["ci"], "status": "verified_supported"}) for e in forged["effects"]]
+    got = tr.verify_stored(forged, res)
+    assert got["feature_status"] == "implemented_unverified" and got["limitations"]
+    assert all(e["ci"]["status"] == "proposed" for e in got["effects"])
+    proj.typed[res.id] = forged
+    out = export(proj, [res.id], tmp_path / "x", {"R"}, include_history=False, include_data=False)
+    import json
+
+    doc = json.loads(next(p for p in out if p.name == TYPED_EXPORT).read_text(encoding="utf-8"))
+    assert doc["records"][0]["feature_status"] == "implemented_unverified"
+
+
+def test_aud_a3_03_a_tampered_interval_bound_is_refused(r_session, data):
+    df, ds = data
+    proj = Project(ds)
+    res, art = run(r_session, ds, "t_welch", dependent="y", group="g")
+    proj.add_result(res, art)
+    bad = dict(proj.typed[res.id])
+    bad["hypotheses"] = [dict(h, ci={**h["ci"], "low": h["ci"]["low"] - 1e-6}) for h in bad["hypotheses"]]
+    with pytest.raises(tr.TypedResultError, match="differs"):
+        tr.verify_stored(bad, res)
+    bad2 = dict(proj.typed[res.id])
+    bad2["effects"] = [dict(e, ci={**e["ci"], "high": e["ci"]["high"] + 1e-6}) for e in bad2["effects"]]
+    with pytest.raises(tr.TypedResultError, match="differs"):
+        tr.verify_stored(bad2, res)
+
+
+def test_aud_a3_04_05_console_import_keeps_missing_rows_and_typed_records(r_session, data, tmp_path):
+    import json
+    import subprocess
+
+    from statexplore.core.console_import import apply_import, diff_import
+    from statexplore.rbridge.locate import find_rscript
+
+    csv = tmp_path / "my_data_export.csv"
+    code = ('d <- data.frame(score = c(1.5, NA, 4, NA, 2)); '
+            f'utils::write.csv(d, "{csv.as_posix()}", row.names = FALSE, na = "", fileEncoding = "UTF-8")')
+    subprocess.run([str(find_rscript()), "--vanilla", "-e", code], check=True, capture_output=True, timeout=120)
+    assert b"\r\n\r\n" in csv.read_bytes() or b"\n\n" in csv.read_bytes()   # R really writes empty lines here
+    meta = {"rows": 5, "columns": [{"name": "score", "class": "numeric", "levels": None, "ordered": False}]}
+    one = load(tmp_path, pd.DataFrame({"score": [1.0, 2.0, 3.0, 4.0, 5.0]}), "one.csv")
+    diff, new_ds = diff_import(one, csv, meta)
+    col = new_ds.analysis_frame(["score"], filtered=False)["score"]
+    assert len(col) == 5 and int(col.isna().sum()) == 2
+    with pytest.raises(ValueError, match="nothing was imported"):
+        diff_import(one, csv, {**meta, "rows": 6})
+    df, ds = data
+    proj = Project(ds)
+    res, art = run(r_session, ds, "t_welch", dependent="y", group="g")
+    proj.add_result(res, art)
+    new, snap = apply_import(proj, ds, tmp_path / "snaps")
+    assert new.typed == proj.typed and new.typed_record(new.results[0])[1] == "stored"
+    assert proj.path is None and snap.is_file()
+
+
+def test_aud_a3_06_unreadable_record_keeps_its_schema_cell(r_session, data, tmp_path):
+    df, ds = data
+    proj = Project(ds)
+    res, art = run(r_session, ds, "t_welch", dependent="y", group="g")
+    proj.add_result(res, art)
+    f = tmp_path / "p.sxp"
+    proj.save(f)
+    con = sqlite3.connect(f)
+    con.execute("UPDATE typed_results SET record = ?, schema = ?", ('{"broken', "future-schema/9"))
+    con.commit()
+    con.close()
+    Project.open(f).save(tmp_path / "q.sxp")
+    con = sqlite3.connect(tmp_path / "q.sxp")
+    assert con.execute("SELECT schema, record FROM typed_results").fetchone() == ("future-schema/9", '{"broken')
+    con.close()
+
+
+def test_aud_a3_07_non_finite_t_is_not_estimable(r_session, tmp_path):
+    ds = load(tmp_path, pd.DataFrame({"y": [1.0, 2.5, 2.0, 3.5]}))
+    res, _ = run_analysis(r_session, ds, BY_KEY["t_one_sample"], {"dependent": ["y"]}, {"mu": 1.7e308})
+    assert res.status is Status.FAILED and any("not finite" in m for m in res.messages)
+    assert tr.typed_record(res)["status"] == "nonestimable"
+
+
+def test_aud_a3_08_code_only_manifest_lists_the_real_file_columns(r_session, tmp_path):
+    import json
+
+    from statexplore.export.exporters import export
+
+    ds = load(tmp_path, pd.DataFrame({"y": [1.5, np.nan, 4.0, 3.0, 2.5]}))
+    res, art = run(r_session, ds, "t_one_sample", dependent="y")
+    proj = Project(ds)
+    proj.add_result(res, art)
+    out = export(proj, [res.id], tmp_path / "x", {"R"}, include_history=False, include_data=False)
+    man = json.loads(next(p for p in out if p.name.endswith("_manifest.json")).read_text(encoding="utf-8"))
+    assert man["data"]["columns"] == ["v001", "sx_row"] and man["data"]["included"] is False
+
+
+def test_aud_a3_09_datetime_one_column_and_integer_options(r_session, tmp_path):
+    from statexplore.analysis.session import export_data
+
+    p = tmp_path / "dt.csv"
+    pd.DataFrame({"when": pd.to_datetime(["2024-01-02", None, "2024-03-04"])}).to_csv(p, index=False)
+    ds = import_file(p)
+    assert ds.n_rows == 3
+    out = tmp_path / "o.csv"
+    export_data(ds, out)
+    assert len(pd.read_csv(out)) == 3 and "sx_row" in out.read_text(encoding="utf-8").splitlines()[0]
+    d2 = load(tmp_path, pd.DataFrame({"y": np.r_[np.random.default_rng(2).normal(0, 1, 12)]}), "b.csv")
+    with pytest.raises(AnalysisInputError, match="whole number"):
+        run_analysis(r_session, d2, BY_KEY["boot_mean"], {"dependent": ["y"]}, {"seed": 2.5, "boot_draws": 1000})
+    ok, _ = run_analysis(r_session, d2, BY_KEY["boot_mean"], {"dependent": ["y"]},
+                         {"seed": np.int64(3), "boot_draws": 1000.0})
+    assert ok.status is Status.OK and ok.inputs["options"]["seed"] == 3 and type(ok.inputs["options"]["seed"]) is int
+
+
+def test_aud_a3_10_withdrawn_code_writes_no_code_file(r_session, data, tmp_path, monkeypatch):
+    from statexplore.export.exporters import export
+
+    df, ds = data
+    proj = Project(ds)
+    res, art = run(r_session, ds, "t_welch", dependent="y", group="g")
+    proj.add_result(res, art)
+    withdraw(monkeypatch, "t_welch", code=False)
+    out = export(proj, [res.id], tmp_path / "x", {"R"}, include_history=False, include_data=False)
+    names = {p.name for p in out}
+    assert "REPRODUCTION_UNAVAILABLE.txt" in names and not any(n.endswith(".R") for n in names)

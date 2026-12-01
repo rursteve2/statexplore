@@ -81,13 +81,12 @@ def _probe(r_session, ds):
 ])
 def test_d12_one_column_worker_input_keeps_every_row(r_session, tmp_path, values):
     ds = import_file(_csv(tmp_path, pd.DataFrame({"c": values}), "one.csv"))
-    expect = ds.analysis_frame(["c"], filtered=False)["c"]       # what the dataset holds after import (oracle side)
+    missing = [v is None or (isinstance(v, float) and np.isnan(v)) for v in values]   # oracle: the input list itself
     raw = _probe(r_session, ds)
-    assert raw["n"] == len(values) and raw["na"] == int(expect.isna().sum())
+    assert raw["n"] == len(values) and raw["na"] == sum(missing)
     assert raw["cols"] == ds.var("c").alias                    # no helper column reaches the analysis
-    if not pd.api.types.is_numeric_dtype(expect):
-        got = [None if v is None else v for v in raw["v"]]
-        assert got == [None if pd.isna(v) else v for v in expect]
+    if isinstance(values[0], str):
+        assert raw["v"] == [None if m else v for v, m in zip(values, missing)]
 
 
 def test_d12_one_column_data_file_is_read_whole_by_standard_readers(r_session, tmp_path):

@@ -51,7 +51,10 @@ def diff_import(ds: Dataset, csv: Path, meta: dict[str, Any]) -> tuple[ImportDif
     from .importers import _infer_meta, exact_numeric, file_sha256
 
     info = {c["name"]: c for c in meta["columns"]}
-    raw = pd.read_csv(csv, keep_default_na=False, na_values=[""], dtype=str, encoding="utf-8")
+    # skip_blank_lines=False: in a ONE-column my_data R writes a missing value as an empty line (AUD-A3-04, W0-D12 class)
+    raw = pd.read_csv(csv, keep_default_na=False, na_values=[""], dtype=str, encoding="utf-8", skip_blank_lines=False)
+    if "rows" in meta and len(raw) != int(meta["rows"]):
+        raise ValueError(f"my_data has {meta['rows']} rows in R but {len(raw)} were read back; nothing was imported.")
     by_display = {v.display_name: v for v in ds.variables.values()}
     diff = ImportDiff(ds.n_rows, ds.n_cols, len(raw), raw.shape[1])
     if ds.filters or ds.holdout:
@@ -139,12 +142,11 @@ def apply_import(project: Project, new_ds: Dataset, directory: Path | None = Non
     stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     stem = project.path.stem if project.path else "untitled"
     snap = directory / f"{stem}-before-R-import-{stamp}.sxp"
-    path_before, version_before = project.path, project.loaded_version
-    project.save(snap)
-    project.path, project.loaded_version = path_before, version_before   # the snapshot is not the working file
+    project.save(snap, as_copy=True)                                      # the snapshot is not the working file
     new = Project(new_ds)
     new.results, new.artifacts, new.models, new.searches = (list(project.results), dict(project.artifacts),
                                                             list(project.models), list(project.searches))
+    new.typed = dict(project.typed)          # stored typed records stay with their results (AUD-A3-05)
     new.path = None
     return new, snap
 
