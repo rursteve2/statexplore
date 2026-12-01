@@ -340,8 +340,7 @@ Red on f8ea89d: all 7 AUD5 tests fail; green: affected suites 150 + 224 + 130 pa
 Accepted adapter candidate-source pilot: 8 / 8 CONTRACT_PASS + GUI_PASS, ATA-R01 REFUSAL_PASS
 (`E:\sx_a3_work\logs\cand_aec482a.txt`). Development build from a pinned clean checkout (`_build.json` commit
 aec482a…, clean = true; `E:\sx_a3_build2\dist`): `StatExplore.exe --selftest --full` OK
-(`E:\sx_a3_work\logs\selftest_frozen_aec482a_report.txt`). Cumulative full regression and the corrective re-audit
-ALPHA3-AUD6: see section 6 / the checkpoint report.
+(`E:\sx_a3_work\logs\selftest_frozen_aec482a_report.txt`). Cumulative full regression (59 files): 1 430 passed, 241 skipped, 1 failed — the failure a 1 800 s Rscript timeout of `test_v140a1::test_review_bootstrap_on_100k_rows_keeps_row_100000` under concurrent load; isolated re-run on the same checkout: passed in 1 608 s.
 
 ## 4o. Independent audit ALPHA3-AUD6 (aec482a) and corrections
 
@@ -364,6 +363,21 @@ monotone on 450 adversarial specifications.
 
 Red on aec482a: 5 failed, 1 passed (the two-way mutant guard, already right there) — `E:\sx_a3_work\logs\red_aud6_on_aec482a.txt`.
 Green: affected suites 98 + 224 + 165 passed.
+
+## 4p. Independent audit ALPHA3-AUD7 (767b77e) and corrections
+
+[ALPHA3_AUDIT7_REPORT.md](ALPHA3_AUDIT7_REPORT.md): **NO-GO** on AUD7-01 (P1, introduced by the AUD6-02 correction),
+otherwise GO-with-fixes; 6 of 9 closed, 2 partial, 1 closed with that regression.
+
+| Finding | Sev. | Correction |
+|---|---|---|
+| AUD7-01 | P1 | The LP verdict cache (keyed on the dataset object and change counts) is removed: after undo + another edit it reused a stale verdict and ran an infinite-MLE Poisson model with status OK, or refused a finite one. The LP now runs once per run in the worker, so the cache had no purpose. |
+| AUD7-02 | P3 | Recovery copies whose pid belongs to a running process are no longer hidden (pid reuse could hide a crashed session's copy): they are offered with a "possibly in use by another window" label and can be opened or kept but never deleted from the dialog; malformed / oversized pids never raise. |
+| AUD7-03 | P3 | η / ω queries: synonyms ("η²", "eta", "ω²") map to the ANOVA effect-size analyses. |
+| AUD7-04 / AUD6-08 | P3 | Tests: the auditor's exact undo sequence, pid handling and the live-copy rule, η search; new GUI tests close their main window only after its R warm-up (a closed window's late warm-up callbacks were charged to the next test). |
+
+Red on 767b77e: the 3 AUD7 tests fail; green: affected suites 79 + 224 + 165 passed. The AUD7 corrections have NOT yet
+been through an independent re-audit (next checkpoint).
 
 ## 5. Group status (W1)
 

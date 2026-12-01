@@ -6,6 +6,8 @@ answer. Expected values are never taken from application output.
 """
 from __future__ import annotations
 
+from conftest import close_main_window  # noqa: E402
+
 import math
 import os
 import subprocess
@@ -552,8 +554,7 @@ def test_aud5_05_08_recovery_dialog_robustness(tmp_path, monkeypatch, qtbot):
     monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
     w.recover_dialog()                                                   # malformed values: no exception
     assert w.state.project is not None and w.state.project.path is None
-    w.state.dirty = False
-    w.close()
+    close_main_window(w, qtbot)
 
 
 def test_aud5_06_spearman_label_at_1290_and_1291(r_session, tmp_path):
@@ -651,8 +652,7 @@ def test_aud6_06_old_sidecar_without_version_still_gets_migration_backup(tmp_pat
     monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
     w.recover_dialog()
     assert w._save_to(f) and (tmp_path / "old.v1-backup.sxp").read_bytes() == original
-    w.state.dirty = False
-    w.close()
+    close_main_window(w, qtbot)
 
 
 def test_aud6_07_one_letter_queries_keep_their_words(qtbot):
@@ -668,3 +668,70 @@ def test_aud6_07_one_letter_queries_keep_their_words(qtbot):
     shown = sum(1 for i in range(page.tree.topLevelItemCount()) for j in range(page.tree.topLevelItem(i).childCount())
                 if not page.tree.topLevelItem(i).isHidden() and not page.tree.topLevelItem(i).child(j).isHidden())
     assert shown < total
+
+
+# ============================================================================================ ALPHA3-AUD7
+
+def test_aud7_01_no_stale_verdict_after_measure_change_and_undo(r_session, tmp_path):
+    """The auditor's sequence (ALPHA3-AUD7 test_aud7_e2e): x = 1 has only zero counts. As a NUMBER the slope is finite;
+    as a CATEGORY level 1's coefficient is infinite. ordinal -> continuous -> run -> undo -> nominal -> run: a verdict
+    cached on id / change count was reused at the same count and the infinite-MLE model ran with status OK."""
+    x = np.repeat([1, 2, 3, 4], 10)
+    rng = np.random.default_rng(7)
+    y = rng.poisson(4, 40).astype(float)
+    y[x == 1] = 0
+    y[np.where(x == 3)[0][:2]] = 0
+    y[np.where(x == 4)[0][:2]] = 0
+    ds = load(tmp_path, pd.DataFrame({"y": y, "x": x}), {"y": CONT, "x": "ordinal"})
+    vars_ = {"dependent": ["y"], "predictors": ["x"]}
+    ds.set_variable_field("x", "measure", "continuous")
+    assert run(r_session, ds, "glm_poisson", vars_).status in (Status.OK, Status.WARNING)
+    ds.undo()
+    ds.set_variable_field("x", "measure", "nominal")
+    with pytest.raises(AnalysisInputError, match="separate"):
+        run(r_session, ds, "glm_poisson", vars_)
+
+
+def test_aud7_02_recovery_listing_never_fails_and_never_deletes_live_copies(tmp_path, monkeypatch, qtbot):
+    import json
+    import os as _os
+
+    from PySide6.QtWidgets import QMessageBox
+
+    from statexplore.core import persistence
+    from statexplore.core.importers import import_file
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import MainWindow
+
+    monkeypatch.setenv("STATEXPLORE_RECOVERY_DIR", str(tmp_path / "rec"))
+    csv = tmp_path / "d.csv"
+    pd.DataFrame({"y": [1.0, 2.0, 4.0]}).to_csv(csv, index=False)
+    p = Project(import_file(csv))
+    persistence.autosave(p, tmp_path / "a.sxp", "s1")
+    persistence.autosave(p, tmp_path / "b.sxp", "s2")
+    infos = sorted((tmp_path / "rec").glob("*.json"))
+    for info, pid in zip(infos, (2 ** 40, _os.getppid())):          # absurd pid; a live (parent) process
+        meta = json.loads(info.read_text(encoding="utf-8"))
+        meta["pid"] = pid
+        info.write_text(json.dumps(meta), encoding="utf-8")
+    entries = persistence.recoverable()
+    assert len(entries) == 2 and sum(e["possibly_live"] for e in entries) == 1
+    w = MainWindow()
+    qtbot.addWidget(w)
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.No)
+    w.recover_dialog()                                                # "No" deletes only the copy of a dead session
+    left = persistence.recoverable()
+    assert len(left) == 1 and left[0]["possibly_live"]
+    close_main_window(w, qtbot)
+
+
+def test_aud7_03_eta_queries_find_effect_size_analyses(qtbot):
+    from statexplore.gui.pages.analysis_builder import AnalysisBuilderPage
+    from statexplore.gui.state import AppState
+
+    page = AnalysisBuilderPage(AppState())
+    qtbot.addWidget(page)
+    page.analysis_search.setText("η² anova")
+    shown = sum(1 for i in range(page.tree.topLevelItemCount()) for j in range(page.tree.topLevelItem(i).childCount())
+                if not page.tree.topLevelItem(i).isHidden() and not page.tree.topLevelItem(i).child(j).isHidden())
+    assert shown > 0

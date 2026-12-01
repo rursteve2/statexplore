@@ -211,14 +211,24 @@ def recoverable(exclude_session: str | None = None) -> list[dict[str, Any]]:
             meta = json.loads(info.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if isinstance(meta, dict) and f.is_file() and (exclude_session is None or meta.get("session") != exclude_session) \
-                and not (isinstance(meta.get("pid"), int) and meta["pid"] != os.getpid() and _pid_alive(meta["pid"])):
-            out.append({**meta, "file": f, "info": info})   # AUD4B-11: a damaged sidecar is skipped, never fatal
+        if isinstance(meta, dict) and f.is_file() and (exclude_session is None or meta.get("session") != exclude_session):
+            pid = meta.get("pid")
+            # AUD7-02: a running process with that pid MAY be another open window (or a reused pid): such copies are
+            # still offered, labelled, and can be opened or kept but never deleted from the dialog
+            live = isinstance(pid, int) and not isinstance(pid, bool) and pid > 0 and pid != os.getpid() and _pid_alive(pid)
+            out.append({**meta, "file": f, "info": info, "possibly_live": live})   # AUD4B-11: damaged ones skipped
     return sorted(out, key=lambda m: str(m.get("saved_at") or ""), reverse=True)
 
 
 def _pid_alive(pid: int) -> bool:
     """Is that process still running? (another open StatExplore window: its copy is live, not left over; AUD5-08)"""
+    try:
+        return _pid_alive_raw(pid)
+    except Exception:  # noqa: BLE001 - unknown means "not known to be alive"
+        return False
+
+
+def _pid_alive_raw(pid: int) -> bool:
     if os.name == "nt":
         import ctypes
 

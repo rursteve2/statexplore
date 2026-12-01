@@ -48,7 +48,7 @@ pilot caught (a new table broke ATA-003's frozen inventory) was corrected before
 | ALPHA3-AUD4B | first audit of W1.07, W1.09, W1.02 enhancements, B-04 / B-06 / B-09 | design / W1.02 / B items GO-with-fixes; **persistence NO-GO** (4 P2: unencoded paths, migration backup after recovery, cross-session recovery keys, pruning on failed saves) → corrected with 8 further P2 / P3 items |
 | ALPHA3-AUD5 | corrective re-audit of AUD4A / AUD4B | GO-with-fixes (persistence NO-GO → GO-with-fixes; 26 / 33 closed); 2 P2 (infinite estimates beyond zero sums, partial backup copies) + 6 P3 → corrected |
 | ALPHA3-AUD6 | corrective re-audit of AUD5 | GO-with-fixes; 13 / 14 closed; exact LP check confirmed on 960 random designs; 1 P2 (non-atomic migration backup, pre-existing) + 7 P3 → corrected |
-| ALPHA3-AUD7 | corrective re-audit of AUD6 | see section 7 |
+| ALPHA3-AUD7 | corrective re-audit of AUD6 | NO-GO on one P1 introduced by the AUD6-02 correction (stale LP verdict cache) → cache removed; 3 P3 corrected; **these last corrections are not yet independently re-audited** |
 
 ## 5. Build
 
@@ -71,7 +71,7 @@ skipped / 1 failed, g5 163, g6 46 passed / 1 skipped. The 241 skips are the docu
 declared no-op controls, screenshot capture) plus 6 design skips of the W1 tests. The one failure is a **timeout**, not
 an assertion: `test_v140a1::test_review_bootstrap_on_100k_rows_keeps_row_100000` (a 100 000-row bootstrap replayed in a
 fresh Rscript) exceeded its 1 800 s limit while an audit, a frozen build and the adapter pilot ran on the same machine;
-its isolated re-run result is recorded in the ledger. The AUD6 corrections after `aec482a` (`767b77e`) were verified by
+re-run alone on the same pinned checkout it **passed in 1 608 s** (`E:\sx_a3_work\logs\rerun_v140a1_100k_aec482a.txt`). The work it times (a pure-R replay script) is not touched by Alpha.3, but the margin to its 1 800 s limit is thin on this machine — a performance observation for the A4 qualification. The AUD6 corrections after `aec482a` (`767b77e`) were verified by
 their own red / green tests and the affected suites (98 + 224 + 165 passed), not by another full run.
 
 Not done in this checkpoint (required before Alpha.3 can be offered for external review): the remaining W1 groups listed

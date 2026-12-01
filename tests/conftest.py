@@ -95,3 +95,12 @@ def _isolated_recovery_dir(tmp_path_factory):
     """W1.09: autosave recovery copies of test windows never go to the user's real recovery folder."""
     os.environ["STATEXPLORE_RECOVERY_DIR"] = str(tmp_path_factory.mktemp("recovery"))
     yield
+
+
+def close_main_window(w, qtbot) -> None:
+    """Let the window's R warm-up (started 300 ms after creation) finish before closing, so no callback reaches
+    deleted widgets during a later test."""
+    qtbot.waitUntil(lambda: w.r_label.text() != "Starting R…", timeout=120000)
+    w.state.wait_idle(120000)
+    w.state.dirty = False
+    w.close()

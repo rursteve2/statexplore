@@ -371,16 +371,20 @@ class MainWindow(QMainWindow):
             return
         for e in entries:
             name = e.get("original") or "an untitled project"
+            live = bool(e.get("possibly_live"))
             r = QMessageBox.question(
                 self, "Recover unsaved work",
                 f"Recovery copy of {name}, autosaved {e.get('saved_at')} ({e.get('results', '?')} results).\n\n"
-                "Open it? It opens as an unsaved project; your original file is changed only if you save.\n"
-                "No: delete this recovery copy. Cancel: keep it for later.",
+                + ("Another StatExplore window may still be using this copy; it can be opened but not deleted here.\n\n"
+                   if live else "")
+                + "Open it? It opens as an unsaved project; your original file is changed only if you save.\n"
+                + ("No / Cancel: keep it." if live else "No: delete this recovery copy. Cancel: keep it for later."),
                 QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel, QMessageBox.Yes)
             if r == QMessageBox.Cancel:
                 continue
             if r == QMessageBox.No:
-                persistence.discard(e)
+                if not live:
+                    persistence.discard(e)
                 continue
             if not self._confirm_discard():
                 return

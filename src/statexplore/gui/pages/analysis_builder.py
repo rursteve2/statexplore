@@ -174,6 +174,7 @@ class AnalysisBuilderPage(QWidget):
         "robust": "hc3 heteroskedasticity sandwich", "proportion": "binomial mcnemar cochran",
         "equivalence": "tost noninferiority margin", "ci": "bootstrap interval", "bootstrap": "percentile bca",
         "spearman": "correlation", "kendall": "correlation", "pearson": "correlation", "ttest": "t-tests",
+        "η²": "eta omega anova", "η": "eta omega anova", "eta": "anova omega", "ω²": "omega anova",
     }
 
     def _filter_analyses(self, text: str) -> None:
@@ -181,7 +182,7 @@ class AnalysisBuilderPage(QWidget):
         import re
 
         text = re.sub(r"\bt[\s-]?tests?\b", "ttest", text.lower())           # "t test" / "t-test" -> the t-tests
-        raw = re.findall(r"[a-z0-9²η-]+", text)
+        raw = re.findall(r"[a-z0-9²ηω-]+", text)
         words = [w for w in raw if len(w) > 1] or raw       # one-letter words only count when they are all there is
         for i in range(self.tree.topLevelItemCount()):
             fam = self.tree.topLevelItem(i)
@@ -189,8 +190,8 @@ class AnalysisBuilderPage(QWidget):
             for j in range(fam.childCount()):
                 it = fam.child(j)
                 spec = BY_KEY[it.data(0, Qt.UserRole)]
-                hay = re.findall(r"[a-z0-9²-]+", " ".join([spec.label, spec.description, spec.family,
-                                                          spec.key.replace("_", " ")]).lower())
+                hay = re.findall(r"[a-z0-9²η-]+", " ".join([spec.label, spec.description, spec.family,
+                                                           spec.key.replace("_", " ")]).lower())
                 hit = lambda w: any(h.startswith(w) for h in hay)  # noqa: E731
                 show = all(hit(w) or any(hit(t) for t in self.SYNONYMS.get(w, "").split()) for w in words)
                 it.setHidden(not show)

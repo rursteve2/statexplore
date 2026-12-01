@@ -345,26 +345,12 @@ def infinite_estimates(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any
     return 1           # some zero counts are fitted by mu -> 0 (a count is not reported: the LP vertex need not show all, AUD6-04)
 
 
-_INF_CACHE: dict = {}
-
-
-def _cached_infinite(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any]) -> int:
-    """The GUI validates before handing the run to the worker, which validates again: the second call reuses the
-    first (same dataset object and content version, variables and interactions) (AUD6-02)."""
-    key = (id(ds), len(getattr(ds, "changes", []) or []), len(ds.filters), repr(sorted((k, tuple(v)) for k, v in vars_.items())),
-           opts.get("interactions", "none"))
-    if key not in _INF_CACHE:
-        if len(_INF_CACHE) > 64:
-            _INF_CACHE.clear()
-        _INF_CACHE[key] = infinite_estimates(ds, vars_, opts)
-    return _INF_CACHE[key]
-
-
 def _preflight(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any]) -> None:
-    """Count models: exact infinite-estimate check, in the worker (AUD6-02)."""
+    """Count models: exact infinite-estimate check, once per run in the worker (AUD6-02). No cache: a cached verdict
+    survived dataset edits and could accept an infinite-MLE model (ALPHA3-AUD7 AUD7-01)."""
     from .framework import AnalysisInputError
 
-    if vars_.get("dependent") and vars_.get("predictors") and _cached_infinite(ds, vars_, opts):
+    if vars_.get("dependent") and vars_.get("predictors") and infinite_estimates(ds, vars_, opts):
         raise AnalysisInputError(
             "Not estimable: the predictors separate some zero counts from the rest (e.g. a category or category "
             "combination with only zero counts), so some coefficients are infinite (the fitted mean goes to 0). Merge "

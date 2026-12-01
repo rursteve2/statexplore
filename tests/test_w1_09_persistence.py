@@ -6,6 +6,8 @@ application's own report of success.
 """
 from __future__ import annotations
 
+from conftest import close_main_window  # noqa: E402
+
 import hashlib
 import os
 import shutil
@@ -171,8 +173,7 @@ def test_gui_recovery_opens_as_unsaved_and_saving_is_explicit(tmp_path, monkeypa
     assert now["session"] == w._session and _sha(f) == before
     assert w._save_to(f)
     assert persistence.recoverable() == [] and Project.open(f).settings["changed"] == 1
-    w.state.dirty = False
-    w.close()
+    close_main_window(w, qtbot)
 
 
 # ------------------------------------------------------------------------------------------- ALPHA3-AUD4B corrections
@@ -208,8 +209,7 @@ def test_aud4b_07_recovered_old_project_still_gets_its_migration_backup(tmp_path
     assert w._save_to(f)
     mig = tmp_path / "old.v1-backup.sxp"
     assert mig.is_file() and _sha(mig) == original
-    w.state.dirty = False
-    w.close()
+    close_main_window(w, qtbot)
 
 
 def test_aud4b_08_another_session_never_touches_a_crashed_sessions_copy(tmp_path, monkeypatch):
