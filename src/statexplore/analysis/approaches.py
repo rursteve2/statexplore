@@ -170,3 +170,18 @@ def check_registry() -> None:
             for k, v in a.options.items():
                 if k not in opts or (opts[k].choices and v not in [c[0] for c in opts[k].choices]):
                     raise ValueError(f"{g.id}/{a.key}: fixed option {k}={v!r} is not offered")
+
+
+# B-03 repeated measures: the Mixed & Longitudinal results (kind "mixed_model") are not builder analyses, so they are
+# registered here separately; analysis.compare_mixed fits them (refusals: compare_mixed.refusal).
+REPEATED_MEASURES = ApproachGroup(
+    "repeated_measures", "Repeated measures: mixed model vs GEE", ("outcome", "id", "time", "predictors"), (
+        Approach("mixed_model", "Mixed model (REML, as fitted)", "CONDITIONAL (subject-specific) fixed effects; REML "
+                 "likelihood not comparable across fixed effects or estimators", likelihood="reml"),
+        Approach("mixed_model", "Mixed model (ML, explicit refit)", "the same conditional fixed effects estimated by "
+                 "ML: the only likelihood that is compared", likelihood="ml"),
+        Approach("mixed_model", "GEE (exchangeable / independence working correlation)", "a DIFFERENT estimand: "
+                 "MARGINAL (population-average) effects with robust SE; no likelihood", likelihood="quasi"),
+    ), "Mixed models estimate conditional (subject-specific) effects, GEE marginal (population-average) effects; with "
+       "a logit link they differ in magnitude. There is no likelihood test between them, and REML fits are never "
+       "compared by likelihood.")

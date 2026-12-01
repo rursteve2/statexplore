@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 
 from ...analysis import mixed
 from ...core.project import Project
+from ...core.schema import Status
 from ...core.structure import ReshapeSpec, suggest_structure, wide_to_long
 from ...core.variables import Measure, Role, Storage
 from ...analysis.measurement import TreatmentError, apply_treatments
@@ -299,6 +300,11 @@ class MixedPage(QWidget):
             b.setToolTip(mixed.COMPARISONS[key])
             b.clicked.connect(lambda _=False, k=key: self._compare(k))
             crow.addWidget(b)
+        self.approaches_btn = QPushButton("Approaches: mixed vs GEE…")
+        self.approaches_btn.setEnabled(False)
+        self.approaches_btn.setToolTip("Unavailable: fit a model first")
+        self.approaches_btn.clicked.connect(self._compare_approaches)
+        crow.addWidget(self.approaches_btn)
         ll.addLayout(crow)
         ll.addStretch()
         scroll = section_scroll(left, 440)
@@ -794,6 +800,56 @@ class MixedPage(QWidget):
         self.state.run_r(lambda sess: mixed.compare_specs(sess, ds, s, which), self._done,
                          lambda m: self.output.setHtml(f"<p style='color:#c62828'>{m}</p>"))
 
+    def _compare_approaches(self) -> None:
+        """B-03: refit the registered compatible approaches (mixed REML / explicit ML refit / GEE) as new results."""
+        from ...analysis import compare_mixed as cm
+
+        res = self.current
+        if res is None or res.kind != "mixed_model" or getattr(self, "_approach_pending", False):
+            return
+        try:
+            base = cm.spec_of(res)
+            labels = [lb for lb, _s, _k in cm.approaches(base)]
+        except cm.CompareMixedError as e:
+            QMessageBox.information(self, "Compare approaches", str(e))
+            return
+        ds = self.state.dataset
+        self._approach_pending = True
+        project = self.state.project
+        self.output.setHtml("<p>Fitting the approaches in R: " + ", ".join(labels) + ".</p>")
+
+        def done(out) -> None:
+            self._approach_pending = False
+            if project is not self.state.project:      # late answer of a closed project: not recorded
+                return
+            for r, a in out[:-1]:
+                self.state.add_result(r, a)
+            self._done(out[-1])
+
+        def failed(m: str) -> None:
+            self._approach_pending = False
+            self.output.setHtml(f"<p style='color:#c62828'>{m}</p>")
+
+        self.state.run_r(lambda sess: cm.run(sess, ds, res, base), done, failed)
+
+    def _sync_approaches(self) -> None:
+        from ...analysis import compare_mixed as cm
+
+        res = self.current
+        why = "fit a model first"
+        if res is not None and res.kind == "mixed_model":
+            if res.status not in (Status.OK, Status.WARNING):
+                why = "the fit did not complete"
+            else:
+                try:
+                    why = cm.refusal(cm.spec_of(res))
+                except cm.CompareMixedError as e:
+                    why = str(e)
+        elif res is not None:
+            why = "this result is not a single fitted model"
+        self.approaches_btn.setEnabled(not why)
+        self.approaches_btn.setToolTip(f"Unavailable: {why}" if why else cm.CAUTION)
+
     def _fit_done(self, out, s: "mixed.MixedSpec") -> None:
         from copy import deepcopy
 
@@ -809,6 +865,7 @@ class MixedPage(QWidget):
         self.current = result
         self.code_btn.setEnabled(True)
         render(self.output, result, artifacts, plots_first=False)
+        self._sync_approaches()
 
     def _detect(self) -> None:
         ds = self.state.dataset
