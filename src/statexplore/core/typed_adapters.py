@@ -474,7 +474,8 @@ def _ratio_rows(result: AnalysisResult, d: fx.EffectDef, rows: list[dict], conf:
             why = ("separation: the maximum-likelihood estimate of this coefficient is infinite (detectseparation); "
                    "its estimate, test and interval are not estimable")
             hyps.append(_hyp(k, label(r), stat_name="z", stat=None, dist="normal", status="nonestimable", reason=why))
-            effs.append(fx.typed_effect(d, None, level=conf, hypothesis=k, reason=why))
+            if r.get("term") != "(Intercept)":
+                effs.append(fx.typed_effect(d, None, level=conf, hypothesis=k, reason=why))
             continue
         h = _hyp(k, label(r), stat_name="z", stat=r.get("z"), dist="normal", p=r.get("p"), estimate=r.get("B"),
                  rule="Wald z", ci=None)

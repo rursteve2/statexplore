@@ -573,3 +573,131 @@ def test_c17_degenerate_controls_are_not_estimable(r_session, tmp_path, case):
               {"x": ["x"], "y": ["y"], "controls": ["z1", "z2"]})
     assert res.status is Status.FAILED and "Not estimable" in errors(res), errors(res)
     assert typed_record(res)["status"] == "nonestimable"
+
+
+# ============================================================================================= C40-C42 logit family
+
+def _sx001_age10(tmp_path):
+    d = pd.read_csv(pinned(SX001))
+    d["age10"] = (d.Age - 50) / 10                      # PF024's own transformation of the archived input
+    return load(tmp_path, d, {"Stress": "continuous", "age10": "continuous", "OrdinalRating": "ordinal",
+                              "Score": "continuous", "Age": "continuous"}, name="sx001_age10.csv"), d
+
+
+def test_c40_binary_logit_typed_against_pf024(r_session, tmp_path):
+    keys = pf_keys(PF, "PF024", "binary.")
+    ds, d = _sx001_age10(tmp_path)
+    res = ok(run(r_session, ds, "logistic", {"dependent": ["Event"], "predictors": ["Stress", "age10"]},
+                 {"event": 1.0}))
+    assert [t.name for t in res.tables] == ["Coefficients", "Model fit", "Term tests (likelihood-ratio)",
+                                            "Predicted probabilities"]                     # ATA-005 inventory kept
+    rec = typed_record(res)
+    for i, term in enumerate(["(Intercept)", "Stress", "age10"], 1):
+        h = hyp(rec, f"coef:{term}")
+        check(keys, f"binary.coef.{i}", h["estimate"])
+        check(keys, f"binary.se.{i}", h["se"])
+    check(keys, "binary.ic.2", rec["fit"]["metrics"]["AIC"]["value"])
+    check(keys, "binary.ic.3", rec["fit"]["metrics"]["BIC"]["value"])
+    assert rec["contrast"]["event"] == "1" and rec["contrast"]["reference"] == "0"
+    assert rec["fit"]["or_ci_method"] == "profile likelihood" and rec["fit"]["separated_terms"] == []
+    e = eff(rec, "ratio.or.logistic", "coef:Stress")
+    assert e["estimate"] == pytest.approx(np.exp(hyp(rec, "coef:Stress")["estimate"]), rel=1e-12)
+    assert e["ci"]["transformed"]["low"] == pytest.approx(np.log(e["ci"]["low"]), rel=1e-12) and e["null"] == 1.0
+    lo, hi = _profile_ci(d, "Stress", 0.95)                  # independent profile-likelihood oracle (statsmodels)
+    assert (e["ci"]["low"], e["ci"]["high"]) == (pytest.approx(np.exp(lo), rel=2e-4), pytest.approx(np.exp(hi), rel=2e-4))
+    assert not [x for x in rec["effects"] if x["hypothesis"] == "coef:(Intercept)"]   # an intercept is no ratio effect
+
+
+def _profile_ci(d, term, conf):
+    import statsmodels.api as sm
+    from scipy.optimize import brentq
+
+    X = sm.add_constant(d[["Stress", "age10"]])
+    y = d.Event
+    full = sm.GLM(y, X, family=sm.families.Binomial()).fit(tol=1e-12)
+    crit = st.chi2.ppf(conf, 1)
+    rest = X.drop(columns=[term])
+
+    def dev(b):
+        return sm.GLM(y, rest, family=sm.families.Binomial(), offset=b * X[term]).fit(tol=1e-12).deviance - full.deviance - crit
+    b, se = full.params[term], full.bse[term]
+    return brentq(dev, b - 6 * se, b, xtol=1e-12), brentq(dev, b, b + 6 * se, xtol=1e-12)
+
+
+def test_c40_separated_term_is_typed_not_estimable(r_session, tmp_path):
+    rng = np.random.default_rng(4040)
+    d = pd.DataFrame({"x": np.repeat([0.0, 1.0], 12), "z": rng.normal(0, 1, 24)})
+    d["y"] = d.x.astype(int)                                   # PF040 complete separation: infinite positive slope
+    res = ok(run(r_session, load(tmp_path, d, {"x": "continuous", "z": "continuous"}), "logistic",
+                 {"dependent": ["y"], "predictors": ["x", "z"]}, {"event": 1.0}))
+    assert res.status is Status.WARNING and "Separation" in errors(res)
+    rec = typed_record(res)
+    sep = rec["fit"]["separated_terms"]                      # detectseparation's own verdict (LP recession directions)
+    assert "x" in sep and rec["fit"]["separation"] is True
+    for term in sep:
+        h = hyp(rec, f"coef:{term}")
+        assert h["status"] == "nonestimable" and h["p_raw"] is None and h["estimate"] is None
+        if term != "(Intercept)":
+            e = eff(rec, "ratio.or.logistic", f"coef:{term}")
+            assert e["status"] == "nonestimable" and e["estimate"] is None and "infinite" in e["reason"]
+    (row,) = [r for r in tab(res, "Coefficients") if r["term"] == "x"]
+    assert row["odds_ratio"] > 1e3          # the table still shows the diverged numbers (flagged); the typed record never
+
+
+def test_c41_ordinal_typed_against_pf024_and_probabilities(r_session, tmp_path):
+    keys = pf_keys(PF, "PF024", "ordinal.")
+    ds, d = _sx001_age10(tmp_path)
+    res = ok(run(r_session, ds, "ordinal_reg", {"dependent": ["OrdinalRating"], "predictors": ["Stress", "age10"]}))
+    rec = typed_record(res)
+    b = [hyp(rec, f"coef:{t}")["estimate"] for t in ("Stress", "age10")]
+    for i, v in enumerate(b, 1):
+        check(keys, f"ordinal.coef.{i}", v)
+    th = [x["estimate"] for x in rec["contrast"]["thresholds"]]
+    for i, v in enumerate(th, 1):
+        check(keys, f"ordinal.thresholds.{i}", v)
+    check(keys, "ordinal.ll", rec["fit"]["metrics"]["logLik"])
+    assert rec["estimand"]["model"] == "logit P(Y <= j) = theta_j - x'B"
+    e = eff(rec, "ratio.cumulative_or", "coef:Stress")
+    assert e["estimate"] == pytest.approx(np.exp(b[0]), rel=1e-12) and e["ci"]["scale"] == "log"
+    pr = rec["predictions"]
+    assert pr["categories"] == ["1", "2", "3", "4", "5"]
+    grid = np.linspace(d.Stress.min(), d.Stress.max(), 5)
+    eta = np.array(b) @ np.vstack([grid, np.full(5, d.age10.mean())])
+    thr = np.array([keys[f"ordinal.thresholds.{i}"][0] for i in range(1, 5)])
+    bb = np.array([keys["ordinal.coef.1"][0], keys["ordinal.coef.2"][0]])
+    eta = bb @ np.vstack([grid, np.full(5, d.age10.mean())])
+    cum = 1 / (1 + np.exp(-(thr[None, :] - eta[:, None])))
+    want = np.diff(np.c_[np.zeros(5), cum, np.ones(5)], axis=1)
+    for row, w in zip(pr["rows"], want):
+        assert list(row["probabilities"].values()) == pytest.approx(list(w), rel=5e-4, abs=1e-6)
+        assert sum(row["probabilities"].values()) == pytest.approx(1.0, abs=1e-9)
+
+
+def test_c42_multinomial_typed_against_pf024_and_reference_orientation(r_session, tmp_path):
+    keys = pf_keys(PF, "PF024", "multi.")
+    ds, d = _sx001_age10(tmp_path)
+    res = ok(run(r_session, ds, "multinom_reg", {"dependent": ["Group"], "predictors": ["Stress", "age10"]}))
+    rec = typed_record(res)
+    assert rec["contrast"]["reference_category"] == "Control"
+    i = 0
+    for cat in ("Education", "Simulation"):
+        for term in ("(Intercept)", "Stress", "age10"):
+            i += 1
+            check(keys, f"multi.coef.{i}", hyp(rec, f"coef:{cat}:{term}")["estimate"])
+    check(keys, "multi.ic.1", rec["fit"]["metrics"]["logLik"])
+    check(keys, "multi.ic.2", rec["fit"]["metrics"]["AIC"]["value"])
+    check(keys, "multi.ic.3", rec["fit"]["metrics"]["BIC"]["value"])
+    B = np.array([[keys[f"multi.coef.{3 * c + j}"][0] for j in (1, 2, 3)] for c in (0, 1)])
+    grid = np.linspace(d.Stress.min(), d.Stress.max(), 5)
+    X = np.c_[np.ones(5), grid, np.full(5, d.age10.mean())]
+    ex = np.exp(X @ B.T)
+    want = np.c_[np.ones(5), ex] / (1 + ex.sum(axis=1))[:, None]
+    for row, w in zip(rec["predictions"]["rows"], want):
+        assert [row["probabilities"][c] for c in ("Control", "Education", "Simulation")] == pytest.approx(list(w), rel=5e-4)
+    e = eff(rec, "ratio.rrr.multinomial", "coef:Education:Stress")
+    assert e["ci"]["transformed"]["estimate"] == pytest.approx(hyp(rec, "coef:Education:Stress")["estimate"], rel=1e-12)
+    rec2 = typed_record(ok(run(r_session, ds, "multinom_reg", {"dependent": ["Group"], "predictors": ["Stress", "age10"]},
+                               {"reference": "Education"})))
+    assert rec2["contrast"]["reference_category"] == "Education"
+    assert hyp(rec2, "coef:Control:Stress")["estimate"] == pytest.approx(-hyp(rec, "coef:Education:Stress")["estimate"],
+                                                                         rel=1e-4)      # reversed reference flips B

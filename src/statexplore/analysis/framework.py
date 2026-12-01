@@ -327,7 +327,11 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
 
         result.values["identity"] = parse_identity(raw["identity"])
     if isinstance(raw.get("values"), dict):   # W1.02 / W1.06: supplementary typed values (e.g. an effect interval)
-        result.values["supplement"] = raw["values"]   # kept out of the tables: accepted adapter inventories unchanged
+        def ren(v: Any) -> Any:                  # term names in display form, as in the tables
+            return _rename(v, names) if isinstance(v, str) else [ren(x) for x in v] if isinstance(v, list) else v
+        names = _alias_map(ds)
+        result.values["supplement"] = {k: ren(v) for k, v in raw["values"].items()}   # kept out of the tables:
+        #                                                                               accepted inventories unchanged
     if raw.get("draws") is not None:       # bootstrap distribution (W1.04): kept with the result for verification
         result.values["bootstrap_draws"] = [float(x) for x in _as_list(raw["draws"])]
     excluded = _scalar(raw.get("n_excluded"))

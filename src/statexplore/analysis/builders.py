@@ -878,6 +878,32 @@ def _fmt_code(c: Any) -> str:
     return str(int(c)) if isinstance(c, float) and c.is_integer() else str(c)
 
 
+def _category_probability_lines(ctx: Ctx, predict: str) -> list[str]:
+    """C41 / C42: predicted category probabilities across the first predictor (5 points over its observed range, or
+    every level), other predictors at their mean / reference level; `predict` is the R call giving the n x K matrix for
+    `sx_nd`. Every row must sum to 1 (checked here and again by the typed record)."""
+    preds = ctx.aliases("predictors")
+    focal, others = preds[0], preds[1:]
+    return [
+        f"sx_gb <- lapply(sx_d[, {r_vec(others) if others else 'character(0)'}, drop = FALSE],",
+        "  function(v) if (is.factor(v)) factor(levels(v)[1], levels = levels(v)) else mean(v))",
+        f"sx_fv <- sx_d${focal}",
+        "sx_fx <- if (is.factor(sx_fv)) factor(levels(sx_fv), levels = levels(sx_fv)) else seq(min(sx_fv), max(sx_fv), length.out = 5)",
+        f"sx_nd <- do.call(data.frame, c(list({focal} = sx_fx), sx_gb))",
+        f"sx_P <- {predict}",
+        "if (is.null(dim(sx_P))) sx_P <- matrix(sx_P, nrow = 1)",
+        "if (any(abs(rowSums(sx_P) - 1) > 1e-9)) stop(\"Predicted category probabilities do not sum to 1.\")",
+        "sx_pp <- data.frame(sx_nd[, 1, drop = FALSE], matrix(sx_P, nrow = nrow(sx_nd)), check.names = FALSE)",
+        "names(sx_pp) <- c(sx_names[[names(sx_nd)[1]]], paste0(\"P_\", colnames(sx_P)))",
+        "if (is.factor(sx_pp[[1]])) sx_pp[[1]] <- as.character(sx_pp[[1]])",
+        "sx_held <- if (length(sx_gb)) paste(sprintf(\"%s = %s\", sx_names[names(sx_gb)], vapply(sx_gb, function(v)",
+        "  if (is.factor(v)) as.character(v) else format(signif(v, 4)), \"\")), collapse = \"; \") else \"none\"",
+        "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Predicted category probabilities\", sx_pp, notes = paste0(\"Model \",",
+        "  \"probabilities of each outcome category (they sum to 1 in every row) across \", sx_names[[names(sx_nd)[1]]],",
+        "  \"; other predictors held at: \", sx_held, \".\"))",
+    ]
+
+
 def _ordinal_reg(ctx: Ctx) -> str:
     """Cumulative-logit (proportional odds) model, ordinal::clm. P(Y <= j) = logit^-1(theta_j - x'b),
     so a positive coefficient shifts responses towards HIGHER categories."""
@@ -940,6 +966,7 @@ def _ordinal_reg(ctx: Ctx) -> str:
         "if (any(sx_po$status == \"tested\" & sx_po$p < 0.05)) sx_checks <- c(sx_checks, paste0(\"The proportional-odds \",",
         "  \"assumption is doubtful for: \", paste(sx_po$term[sx_po$status == \"tested\" & sx_po$p < 0.05], collapse = \", \"),",
         "  \" (p < .05).\"))",
+        *_category_probability_lines(ctx, "stats::predict(sx_fit, newdata = sx_nd, type = \"prob\")$fit"),
         f"sx_ident <- sx_identity(sx_d, sx_form, \"{y}\")",
         f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})",
     ]
@@ -997,6 +1024,7 @@ def _multinom_reg(ctx: Ctx) -> str:
         "if (!is.null(sx_an)) sx_tabs[[3]] <- sx_table(\"Term tests (likelihood-ratio, Type II)\", data.frame(term = rownames(sx_an),",
         "  LR_chi2 = sx_an[[\"LR Chisq\"]], df = sx_an$Df, p = sx_an[[\"Pr(>Chisq)\"]]),",
         "  notes = \"car::Anova: joint test of each term over all outcome contrasts.\")",
+        *_category_probability_lines(ctx, "stats::predict(sx_fit, newdata = sx_nd, type = \"probs\")"),
         f"sx_ident <- sx_identity(sx_d, sx_form, \"{y}\")",
         f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})",
     ]
@@ -1151,8 +1179,13 @@ def _logistic(ctx: Ctx) -> str:
             "  ggplot2::theme_minimal()",
             f"ggplot2::ggsave({r_str(ctx.plot_paths[0])}, sx_p, width = 6.5, height = 4.5, dpi = 120)",
         ]
-    L.append("sx_ident <- sx_identity(sx_d, sx_form, \"sx_event\")")
-    L.append(f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})")
+    L += [   # C40: typed facts outside the (frozen, ATA-005) table inventory: separated terms, CI method, coding
+        "sx_values <- list(separated = I(names(sx_sep$coefficients)[is.infinite(sx_sep$coefficients)]),",
+        "  or_ci_method = sx_ci_method, event = sx_event_label,",
+        "  reference = setdiff(as.character(sx_lv), as.character(sx_event_label))[1])",
+        "sx_ident <- sx_identity(sx_d, sx_form, \"sx_event\")",
+        f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, values = sx_values, {COMMON_TAIL})",
+    ]
     return "\n".join(L) + "\n"
 
 
