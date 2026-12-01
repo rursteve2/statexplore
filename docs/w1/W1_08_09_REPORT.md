@@ -18,6 +18,8 @@ Branch `a3/ui` (worktree `E:\sx_a3_dev_ui`), base `7d4353e`. Commits, in order:
 | `c66b1d9` | ALPHA3-AUD11 corrections (section "AUD11 corrections") |
 | `ddf099b` | report (audited: ALPHA3-AUD14, HOLD) |
 | `b30b1be`, `189187c`, `934d6b2`, `5cf0a58` | ALPHA3-AUD14 corrections (section "AUD14 corrections") |
+| `77602ab` | report (audited: ALPHA3-AUD17, HOLD) |
+| `08a9917` | ALPHA3-AUD17 corrections (section "AUD17 corrections") |
 
 Note: `e212959` already passes `project=` to `CodeDialog`, which only accepts it from `3417037` on; and
 `f64a2eb` holds the approach registry that the B-05 text uses. The branch is consistent from `3417037` / `f64a2eb` on.
@@ -316,6 +318,32 @@ already correct: the M11 quasi band and the M18 guard. Green on `6d7e184`: 18 pa
   or without the not-missing filters gives the same row set; no test can tell them apart. The original-sample mode
   differs only in being recorded without the explicit filters. If a group with differing variables is ever
   registered, the mode becomes observable and needs its own test. M03 and M13 remain equivalent, as in the audit.
+
+## AUD17 corrections (ALPHA3-AUD17 of `77602ab`, report `E:\sx_a3_work\audit17\ALPHA3_AUDIT17_REPORT.md`)
+
+Commit `08a9917`; all tests are in `tests/test_alpha3_audit17.py` (18).
+- **Red on `77602ab`:** 15 failed, 3 passed (`E:\sx_a3_work\ui\red_aud17_on_77602ab.txt`). The 3 that pass there are the Z16 / Y11 / Y21 / Y23 mutant-killers of behaviour that was already correct.
+- **Green:** 18 passed.
+- **Unchanged:** the alphabetical order of text time levels is left as it is (owner design question).
+
+| Finding | Sev. | Correction | Test (oracle) |
+|---|---|---|---|
+| AUD17-03 | P2 | **The bands are recomputed from the fit's covariance.** The longitudinal plot data stores the fit's coefficient covariance `V` (the matrix the band was computed from, in coefficient order). The verifier recomputes lo / hi = linkinv(η ∓ z·√(x V xᵀ)) at every grid row (rel 1e-8) for every engine (lme4, glmer, GEE). "NOT checked: the interval band" remains only for results fitted before `V` was stored. | `test_aud17_03` (glmer, GEE): a **fresh Rscript refit** (`lme4::glmer` / `geepack::geeglm`, X V Xᵀ at the stored grid rows) reproduces the stored band (rel 1e-6); narrowing lo[3] by 1e-6 and shifting the band +0.02 are flagged |
+| AUD17-01 | P2 | **Every x is checked or declared.** (1) Categorical time: the plot data stores the time levels and their time values, and each row's level is read from its design dummies (none = the reference, the first level). x must equal that level's value, so the reference and text levels are covered and the mapping is exact. (2) Quadratic (raw polynomial) time: x is checked against the polynomial's first column. (3) Clustered models: the grey participants are checked against R's grouping fingerprint over (participant, cluster). (4) Wherever x, series labels or held-at values cannot be checked, the window says "NOT checked: …" and never claims them. | `test_aud17_01_*`: reference-level x +10 / +0.5 (lme4, glmer, GEE); a consistent exchange of text levels (reference included); quadratic x +1 / x[0] +0.5; a reassigned participant in a clustered model; Y05 (an older result without levels: x declared, not claimed) |
+| AUD17-02 | P3 | **Labels.** Series labels are checked against the stored factor levels: the reference label (all dummies 0) must be the first level. A held level must exist and match the dummies (reference = first level). A held number must equal the design value at the shown 4 significant digits. A held check that cannot run is declared. Factor order is declared unchecked for results without `factor_names`. | `test_aud17_02_*`: reference series renamed `placebo`; held level `zz` and another real level (Y07); held number +1 in the last shown digit; held text: declared and not claimed (Y08); factor order declared; panel title uses `factor_names` (Y34) |
+| AUD17-04 | P3 | **ASCII numbers only.** The plain-number exemption is an ASCII decimal pattern plus a finiteness check, so `-inf`, `+inf`, `-nan`, `-Infinity`, `-1_000`, `+1_0`, `-1e309` and `-١` are prefixed, while `-1`, `+2`, `-1.5e3`, `-.5` and `+3.` are not. | `test_aud17_04` |
+| AUD17-05 | P3 | **Killing tests and cosmetics.** Killing tests for Z16 (a fit change inside the band), Y11 (the row-fingerprint message), Y21 / Y23 (Plots CSV series and forest labels) and the rest above. Comparisons record the confidence level (mixed vs GEE: the source specification's; builder: the source's options), so the text says "90% interval". A binary side-by-side row no longer prints "CI not available" next to its odds-ratio interval or "the estimated estimate". | `test_aud17_y11`, `_y21_y23`, `_z16`, `_05_*` |
+
+**Mutants** (the auditor's runner re-pointed at a pinned copy of `08a9917`; Y04 / Y08 re-anchored on the rewritten lines):
+Z16, Y04, Y05, Y07, Y08, Y11, Y21, Y23 and Y34 are all **KILLED** (`E:\sx_a3_work\ui\mut17_run.log`;
+runner `mutants17_recheck.py`).
+
+**Regression: NOT completed on `08a9917` (open).**
+- The new and directly affected suites pass. That set is test_alpha3_audit9 / 11 / 14 / 17, test_w1_08_plots / plots_more / compare / compare_mixed / reporting / key_facts and test_w1_09_interface: 110 + 18 passed.
+- The cumulative run (`E:\sx_a3_work\ui\logs\final6.txt`) was aborted at about 85 %. Up to that point it had one failure. Then the run hit "Windows fatal exception: stack overflow" while pytest-timeout started its timer thread, and the dump shows many R worker reader threads alive.
+- Right after that, Windows interop from WSL stopped working (`UtilAcceptVsock: accept4 failed 110` for every `cmd.exe`, retried for 5 minutes). No Windows process, R or pytest could be started again.
+- The failing test is therefore **not identified**: the summary is printed only at the end. By position (test ~669 of ~748, files in alphabetical order) it lies in the `test_w1_*` block.
+- **The cumulative run must be repeated on `08a9917`** (or its successor) before this correction is accepted.
 
 ## AUD14 corrections (ALPHA3-AUD14 of `ddf099b`, report `E:\sx_a3_work\audit14\ALPHA3_AUDIT14_REPORT.md`)
 
