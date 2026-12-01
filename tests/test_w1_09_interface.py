@@ -312,7 +312,7 @@ def test_report_action_opens_offline_text_without_r(page):
 def test_plots_action_reason_for_results_without_plot_data(page):
     page._show(_result(), {})
     assert not page.plots_btn.isEnabled() and "not refitted" in page.plots_btn.toolTip()
-    r = _result(kind="anova_factorial")
+    r = _result(kind="ancova")
     page._show(r, {})
     assert not page.plots_btn.isEnabled() and "no standard plots are defined" in page.plots_btn.toolTip()
     r = _result()

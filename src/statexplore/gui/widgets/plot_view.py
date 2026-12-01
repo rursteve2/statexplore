@@ -66,6 +66,22 @@ class PlotCanvas(QWidget):
         elif t == "pairs":
             xs = [0.5, 2.5]
             ys = [v for v in p["a"] + p["b"] if _finite(v)]
+        elif t == "interaction":
+            xs = [0.5, len(p["categories"]) + 0.5]
+            for se in p["series"]:
+                ys += [v for v in se["y"] if _finite(v)]
+                if self.show_intervals:
+                    ys += [v for v in se["lo"] + se["hi"] if _finite(v)]
+        elif t == "trajectories":
+            for se in p["series"]:
+                xs += [v for v in se["x"] if _finite(v)]
+                ys += [v for v in se["y"] if _finite(v)]
+                if self.show_intervals:
+                    ys += [v for v in se["lo"] + se["hi"] if _finite(v)]
+            if self.show_raw:
+                for rx, ry in p["raw"].values():
+                    xs += [v for v in rx if _finite(v)]
+                    ys += [v for v in ry if _finite(v)]
         if p.get("log"):
             ys = [math.log(v) for v in ys if v > 0]
         if not xs or not ys:
@@ -202,6 +218,65 @@ class PlotCanvas(QWidget):
         self.marks.append(("line", tuple(pts), tuple(seg)))
 
 
+PALETTE = ("#12263f", "#b2182b", "#2e7d32", "#7a3e9d", "#b35c00", "#1f6f8b")
+
+
+def _draw_interaction(self, qp, p) -> None:
+    k = len(p["series"])
+    for si, se in enumerate(p["series"]):
+        off = (si - (k - 1) / 2) * 0.08
+        col = PALETTE[si % len(PALETTE)]
+        pts = []
+        for i, (y, lo, hi) in enumerate(zip(se["y"], se["lo"], se["hi"]), start=1):
+            if not _finite(y):
+                continue
+            self._vline_ci(qp, i + off, lo, hi)
+            self._dot(qp, i + off, y, f"cell:{se['name']}", col)
+            pts.append(self.to_px(i + off, y))
+        qp.setPen(QPen(QColor(col), 1.5))
+        for a, b in zip(pts, pts[1:]):
+            qp.drawLine(QPointF(*a), QPointF(*b))
+        if k > 1:
+            qp.drawText(QRectF(self._plot_rect.right() - 160, self._plot_rect.top() + 4 + 14 * si, 156, 14),
+                        Qt.AlignRight, str(se["name"]))
+    qp.setPen(QColor("#333"))
+    for i, name in enumerate(p["categories"], start=1):
+        px = self.to_px(i, self._rng[2])[0]
+        qp.drawText(QRectF(px - 60, self._plot_rect.bottom() + 2, 120, 14), Qt.AlignCenter, str(name))
+
+
+def _draw_trajectories(self, qp, p) -> None:
+    if self.show_raw:
+        qp.setPen(QPen(QColor("#c8d0da"), 1))
+        for pid, (rx, ry) in p["raw"].items():
+            seg = [self.to_px(x, y) for x, y in sorted(zip(rx, ry)) if _finite(x) and _finite(y)]
+            for a, b in zip(seg, seg[1:]):
+                qp.drawLine(QPointF(*a), QPointF(*b))
+            self.marks.append(("raw_trajectory", (pid, tuple(rx), tuple(ry)), tuple(seg)))
+    for si, se in enumerate(p["series"]):
+        col = PALETTE[si % len(PALETTE)]
+        if self.show_intervals:
+            qp.setPen(QPen(QColor(col), 1, Qt.DashLine))
+            for arr in (se["lo"], se["hi"]):
+                seg = [self.to_px(x, y) for x, y in zip(se["x"], arr) if _finite(x) and _finite(y)]
+                for a, b in zip(seg, seg[1:]):
+                    qp.drawLine(QPointF(*a), QPointF(*b))
+            self.marks.append(("band", (se["name"], tuple(zip(se["x"], se["lo"], se["hi"]))), ()))
+        qp.setPen(QPen(QColor(col), 2))
+        pts = [(x, y) for x, y in zip(se["x"], se["y"]) if _finite(x) and _finite(y)]
+        seg = [self.to_px(x, y) for x, y in pts]
+        for a, b in zip(seg, seg[1:]):
+            qp.drawLine(QPointF(*a), QPointF(*b))
+        self.marks.append(("line", (se["name"], tuple(pts)), tuple(seg)))
+        if len(p["series"]) > 1:
+            qp.drawText(QRectF(self._plot_rect.right() - 160, self._plot_rect.top() + 4 + 14 * si, 156, 14),
+                        Qt.AlignRight, str(se["name"]))
+
+
+PlotCanvas._draw_interaction = _draw_interaction
+PlotCanvas._draw_trajectories = _draw_trajectories
+
+
 class PlotsDialog(QDialog):
     def __init__(self, result, parent: QWidget | None = None):
         super().__init__(parent)
@@ -269,6 +344,13 @@ class PlotsDialog(QDialog):
         w = csv.writer(buf, lineterminator="\n")
         if p is None:
             return ""
+        if isinstance(p.get("series"), list):
+            w.writerow(["series", "x", "y", "lo", "hi"])
+            for se in p["series"]:
+                xs = se.get("x") or p.get("categories") or []
+                for row in zip(xs, se["y"], se["lo"], se["hi"]):
+                    w.writerow([se["name"]] + ["" if v is None else (repr(v) if isinstance(v, float) else v) for v in row])
+            return buf.getvalue()
         cols = [k for k in ("labels", "x", "y", "lo", "hi", "a", "b") if isinstance(p.get(k), list)]
         w.writerow(cols)
         for row in zip(*(p[k] for k in cols)):

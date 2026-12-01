@@ -292,6 +292,11 @@ class MixedPage(QWidget):
         row.addWidget(self.fit_btn)
         row.addWidget(self.code_btn)
         row.addWidget(self.copy_btn)
+        self.plots_btn = QPushButton("Plots…")
+        self.plots_btn.setEnabled(False)
+        self.plots_btn.setToolTip("Unavailable: fit a model first")
+        self.plots_btn.clicked.connect(self._open_plots)
+        row.addWidget(self.plots_btn)
         ll.addLayout(row)
         crow = QHBoxLayout()
         crow.addWidget(QLabel("Compare:"))
@@ -832,6 +837,14 @@ class MixedPage(QWidget):
 
         self.state.run_r(lambda sess: cm.run(sess, ds, res, base), done, failed)
 
+    def _open_plots(self) -> None:
+        if self.current is None or not self.plots_btn.isEnabled():
+            return
+        from ..widgets.plot_view import PlotsDialog
+
+        self.plots_dialog = PlotsDialog(self.current, self)
+        self.plots_dialog.show()
+
     def _sync_approaches(self) -> None:
         from ...analysis import compare_mixed as cm
 
@@ -866,6 +879,12 @@ class MixedPage(QWidget):
         self.code_btn.setEnabled(True)
         render(self.output, result, artifacts, plots_first=False)
         self._sync_approaches()
+        from ...analysis import plots as std
+
+        ok = std.has_panels(result)       # stored plot data only (B-07): nothing is refitted to draw
+        self.plots_btn.setEnabled(ok)
+        self.plots_btn.setToolTip("Standard plots from the plot data stored with this fit" if ok else
+                                  "Unavailable: " + ("; ".join(std.unavailable(result)) or "no plot data"))
 
     def _detect(self) -> None:
         ds = self.state.dataset

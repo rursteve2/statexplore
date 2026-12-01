@@ -1374,6 +1374,9 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
     pre = preflight(ds, s.outcome, s.id, s.time, s.predictors, s)
     paths = [session.new_plot_path() for _ in range(5)]  # 3 trajectory/diagnostic + random effects + ACF
     body = build(ds, s, [p.as_posix() for p in paths])
+    from .plots import mixed_payload_r, parse as parse_plot
+
+    body += mixed_payload_r(ds, s)        # B-07: plot data from the same fitted object, same run (never fatal)
     pk = ENGINE_PACKAGES[s.engine] + (["pbkrtest"] if s.inference == "kenward_roger" else [])
     title = ENGINE_TITLES[s.engine]
     result, raw = session.run(ds, kind="mixed_model", title=title, body=body, packages=pk + ["ggplot2"],
@@ -1431,6 +1434,8 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
                                         "optimizer": str(_as_list(dg.get("optimizer"))[0] if dg.get("optimizer") else ""),
                                         "apvar": str(_as_list(dg.get("apvar"))[0] if dg.get("apvar") else "")}
     result.values["model_spec"] = canonical_spec(ds, s)
+    if raw.get("plot_data") is not None:
+        result.values["plot_data"] = parse_plot(raw["plot_data"], "mixed_model")
     checks = [str(c) for c in _as_list(raw.get("checks"))]
     # an R warning that a check already reports (e.g. lme4 convergence) is shown once
     result.messages = [m for m in result.messages if not any(m.removeprefix("R warning: ") in c for c in checks)]

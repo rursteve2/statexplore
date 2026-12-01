@@ -18,7 +18,10 @@ SCHEMA = "sx-plot-data/1"
 MAX_POINTS = 20000          # above this the per-row points are not stored (stated); summaries still are
 T_KINDS = ("t_one_sample", "t_independent", "t_welch", "t_paired")
 MODEL_KINDS = ("lm", "lm_robust", "logistic", "glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma")
-KINDS = T_KINDS + MODEL_KINDS
+ANOVA_KINDS = ("anova_oneway", "anova_factorial", "anova_welch")
+KINDS = T_KINDS + MODEL_KINDS + ANOVA_KINDS
+MIXED_ENGINES = ("lme4", "nlme", "glmer", "geepack")     # standard plots of Mixed & Longitudinal results
+RESULT_KINDS = KINDS + ("mixed_model",)
 # the covariance the RESULT reports (objects left in the worker by earlier runs are never consulted)
 _COV = {"lm": "stats::vcov(sx_fit)", "logistic": "stats::vcov(sx_fit)", "lm_robust": "sx_V",
         "glm_poisson": "sx_V", "glm_nb2": "sx_V", "glm_quasipoisson": "sx_V", "glm_gamma": "sx_V"}
@@ -70,6 +73,35 @@ def payload_r(key: str, ctx) -> str:
             f"  raw_first = {_cap(f'sx_d${a}')}, raw_second = {_cap(f'sx_d${b}')}, raw_diff = {_cap('sx_diff')},",
             "  estimate = unname(sx_tt$estimate), est_lo = sx_tt$conf.int[1], est_hi = sx_tt$conf.int[2],",
             "  alternative = sx_tt$alternative)",
+        ]
+    elif key in ("anova_oneway", "anova_factorial"):
+        y, fs = ctx.one("dependent"), ctx.aliases("factors")
+        fv = "c(" + ", ".join(f'"{f}"' for f in fs) + ")"
+        body = [
+            f"sx_pd_fs <- {fv}",
+            "# model-based cell means of the fitted ANOVA (emmeans on the afex fit: pooled error variance, df_error)",
+            f"sx_pd_em <- as.data.frame(emmeans::emmeans(sx_fit, specs = sx_pd_fs, level = {conf}))",
+            "sx_pd_key <- function(d) do.call(paste, c(lapply(sx_pd_fs, function(f) as.character(d[[f]])), sep = \"\\r\"))",
+            "sx_pd_k <- sx_pd_key(sx_pd_em); sx_pd_kr <- sx_pd_key(sx_d)",
+            f"sx_pd_raw_n <- vapply(sx_pd_k, function(k) sum(sx_pd_kr == k), 0)",
+            f"sx_pd_raw_m <- vapply(sx_pd_k, function(k) mean(sx_d${y}[sx_pd_kr == k]), 0)",
+            head + f"kind = \"cells\", n = nrow(sx_d), conf = {conf}, factors = I(sx_pd_fs),",
+            "  levels = lapply(sx_pd_fs, function(f) I(as.character(sx_pd_em[[f]]))),",
+            "  mean = I(unname(sx_pd_em$emmean)), lo = I(unname(sx_pd_em$lower.CL)), hi = I(unname(sx_pd_em$upper.CL)),",
+            "  df = I(unname(sx_pd_em$df)), raw_n = I(unname(sx_pd_raw_n)), raw_mean = I(unname(sx_pd_raw_m)),",
+            "  interval = \"model-based (pooled error variance)\")",
+        ]
+    elif key == "anova_welch":
+        y, g = ctx.one("dependent"), ctx.one("factor")
+        body = [
+            f"sx_pd_lv <- levels(sx_d${g})",
+            f"sx_pd_s <- t(vapply(sx_pd_lv, function(l) {{ x <- sx_d${y}[sx_d${g} == l]; n <- length(x); m <- mean(x)",
+            f"  h <- if (n > 1) stats::qt((1 + {conf}) / 2, n - 1) * stats::sd(x) / sqrt(n) else NA_real_",
+            "  c(n, m, m - h, m + h, n - 1) }, numeric(5)))",
+            head + f"kind = \"cells\", n = nrow(sx_d), conf = {conf}, factors = I(\"{g}\"), levels = list(I(sx_pd_lv)),",
+            "  mean = I(unname(sx_pd_s[, 2])), lo = I(unname(sx_pd_s[, 3])), hi = I(unname(sx_pd_s[, 4])),",
+            "  df = I(unname(sx_pd_s[, 5])), raw_n = I(unname(sx_pd_s[, 1])), raw_mean = I(unname(sx_pd_s[, 2])),",
+            "  interval = \"per-group t interval (each group's own SD; no pooled variance)\")",
         ]
     else:
         q = (f"stats::qt((1 + {conf}) / 2, stats::df.residual(sx_fit))" if _QUANT[key] == "t"
@@ -134,7 +166,8 @@ def _arr(v: Any) -> list[float | None] | str | None:
 
 
 _ARRAYS = {"group_n", "group_mean", "group_lo", "group_hi", "raw_y", "raw_first", "raw_second", "raw_diff", "observed",
-           "fitted", "residual", "exposure", "coef"}
+           "fitted", "residual", "exposure", "coef", "mean", "lo", "hi", "df", "raw_n", "raw_mean", "time",
+           "fitted_population", "fitted_subject"}
 _GRID_ARRAYS = {"x", "fit", "lo", "hi", "eta", "se_link", "raw_x"}
 
 
@@ -143,16 +176,24 @@ def parse(raw: Any, key: str) -> dict[str, Any]:
     if not isinstance(raw, dict):
         return {"schema": SCHEMA, "status": "failed", "reason": "no plot data returned"}
     if raw.get("status") != "ok":
-        return {"schema": SCHEMA, "status": "failed", "reason": str(raw.get("reason") or "unknown")}
+        st = "unavailable" if raw.get("status") == "unavailable" else "failed"
+        return {"schema": SCHEMA, "status": st, "reason": str(raw.get("reason") or "unknown")}
     out: dict[str, Any] = {"analysis": key}
     for k, v in raw.items():
         if isinstance(v, dict) and not v:      # R NULL arrives as {} (jsonlite)
             v = None
+        if k == "traj" and isinstance(v, dict):
+            out[k] = {tk: (_arr(tv) if tk in ("x", "fit", "lo", "hi") else (tv if isinstance(tv, list) else [tv]))
+                      for tk, tv in v.items()}
+            continue
         if k == "grid":
             out[k] = None if not isinstance(v, dict) else {gk: (_arr(gv) if gk in _GRID_ARRAYS else gv)
                                                           for gk, gv in v.items()}
-        elif k in ("groups", "raw_group", "coef_names"):
+        elif k in ("groups", "raw_group", "coef_names", "factors", "id", "held", "held_names"):
             out[k] = v if isinstance(v, (list, str)) else [v]
+        elif k == "levels":
+            out[k] = [x if isinstance(x, list) else [x] for x in (v if isinstance(v, list) and v and isinstance(v[0], list)
+                                                                   else [v])]
         elif k in _ARRAYS:
             out[k] = _arr(v)
         else:
@@ -222,19 +263,85 @@ def panels(result) -> list[dict[str, Any]]:
         coef = _coef_panel(result)
         if coef:
             out.append(coef)
+    if k == "cells":
+        out.append(_cells_panel(result, pd_, lvl))
+    if k == "longitudinal":
+        out += _longitudinal_panels(result, pd_, lvl)
+    return out
+
+
+def _names(result) -> dict[str, str]:
+    """alias -> variable name, from the result's own inputs (the stored plot data keeps R's aliases)."""
+    out = {}
+    for vs in (result.inputs.get("variables") or {}).values():
+        for v in vs:
+            if isinstance(v, dict) and v.get("alias"):
+                out[v["alias"]] = v.get("name", v["alias"])
+    return out
+
+
+def _cells_panel(result, pd_: dict[str, Any], lvl: str) -> dict[str, Any]:
+    nm = _names(result)
+    fs = [nm.get(f, f) for f in pd_["factors"]]
+    levels = pd_["levels"]
+    first = list(dict.fromkeys(levels[0]))
+    keys = [" × ".join(str(levels[j][i]) for j in range(1, len(levels))) or "all" for i in range(len(levels[0]))]
+    series = []
+    for name in dict.fromkeys(keys):
+        idx = [i for i, k in enumerate(keys) if k == name]
+        pos = {levels[0][i]: i for i in idx}
+        series.append({"name": name, "y": [pd_["mean"][pos[c]] if c in pos else None for c in first],
+                       "lo": [pd_["lo"][pos[c]] if c in pos else None for c in first],
+                       "hi": [pd_["hi"][pos[c]] if c in pos else None for c in first]})
+    return {"id": "cell_means", "type": "interaction", "categories": first, "series": series,
+            "title": ("Interaction plot: cell means of " + " × ".join(fs)) if len(fs) > 1 else f"Group means by {fs[0]}",
+            "xlab": fs[0], "legend": " × ".join(fs[1:]),
+            "scale": "outcome units", "interval": f"{lvl} " + str(pd_.get("interval"))}
+
+
+def _longitudinal_panels(result, pd_: dict[str, Any], lvl: str) -> list[dict[str, Any]]:
+    gee = pd_.get("estimator") == "gee"
+    tr = pd_["traj"]
+    series = []
+    for name in dict.fromkeys(tr["series"]):
+        idx = [i for i, s_ in enumerate(tr["series"]) if s_ == name]
+        series.append({"name": name, "x": [tr["x"][i] for i in idx], "y": [tr["fit"][i] for i in idx],
+                       "lo": [tr["lo"][i] for i in idx], "hi": [tr["hi"][i] for i in idx]})
+    raw: dict[str, tuple[list, list]] = {}
+    if pd_.get("id") != "omitted" and pd_.get("observed") != "omitted":
+        for i, t, y in zip(pd_["id"], pd_["time"], pd_["observed"]):
+            raw.setdefault(i, ([], []))
+            raw[i][0].append(t)
+            raw[i][1].append(y)
+    held = ", ".join(f"{_names(result).get(n, n)} = {v}" for n, v in zip(pd_.get("held_names") or [],
+                                                                           pd_.get("held") or []))
+    scale = "probability of the event" if pd_.get("family") == "binomial" else "outcome units"
+    out = [{"id": "trajectories", "type": "trajectories", "series": series, "raw": raw,
+            "title": ("Marginal (population-average) predictions over time — GEE" if gee else
+                      "Population-level trajectory (random effects = 0: conditional, not marginal"
+                      + (" for this logit model)" if pd_.get("family") == "binomial" else ")")),
+            "scale": scale + ("" if not held else f"; other predictors held at {held}") + "; grey: observed data",
+            "interval": f"{lvl} Wald interval on the linear-predictor scale, transformed; "
+            + ("robust (sandwich) covariance" if gee else "model-based fixed-effect covariance")}]
+    if pd_.get("family") == "gaussian" and pd_.get("observed") != "omitted":
+        fit = pd_.get("fitted_subject") or pd_.get("fitted_population")
+        out.append({"id": "observed_fitted", "type": "scatter", "title": "Observed vs fitted ("
+                    + ("marginal" if gee else "participant-specific, including random effects") + ")",
+                    "x": fit, "y": pd_["observed"], "identity_line": True, "xlab": "fitted", "ylab": "observed",
+                    "scale": "outcome units", "interval": "none"})
     return out
 
 
 def has_panels(result) -> bool:
     """Cheap check (no panel is built): does this result carry usable plot data?"""
     pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
-    return result.kind in KINDS and isinstance(pd_, dict) and pd_.get("status") == "ok"
+    return result.kind in RESULT_KINDS and isinstance(pd_, dict) and pd_.get("status") == "ok"
 
 
 def unavailable(result) -> list[str]:
     """Reasons for panels that are not drawn (shown in the Plots window)."""
     pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
-    if result.kind not in KINDS:
+    if result.kind not in RESULT_KINDS:
         return ["no standard plots are defined for this analysis yet"]
     if not isinstance(pd_, dict):
         return ["this result has no plot data (fitted before Alpha.3 or by another route); it is not refitted to make "
@@ -242,7 +349,7 @@ def unavailable(result) -> list[str]:
     if pd_.get("status") != "ok":
         return [f"plot data {pd_.get('status')}: {pd_.get('reason')}"]
     out = []
-    if any(pd_.get(k) == "omitted" for k in ("raw_y", "observed", "raw_diff")):
+    if any(pd_.get(k) == "omitted" for k in ("raw_y", "observed", "raw_diff", "time")):
         out.append(f"per-row points not stored (n > {MAX_POINTS:,}); summaries are drawn")
     if pd_.get("kind") == "model" and not isinstance(pd_.get("grid"), dict):
         out.append("fitted relationship: " + str(pd_.get("grid_unavailable") or "not available"))
@@ -290,6 +397,25 @@ def verify(result) -> list[str]:
                                (pd_.get("est_hi"), r.get("ci_high"), "ci_high")):
                 if (a is None) != (b is None) or (a is not None and not math.isclose(a, b, rel_tol=1e-12, abs_tol=1e-12)):
                     bad.append(f"plotted {what} {a} differs from the table's {b}")
+    if pd_.get("kind") == "cells" and isinstance(pd_.get("raw_n"), list):
+        if sum(pd_["raw_n"]) != result.n_used:
+            bad.append(f"cell sizes add up to {sum(pd_['raw_n'])}, not n used {result.n_used}")
+    if pd_.get("kind") == "longitudinal":
+        if isinstance(pd_.get("observed"), list) and len(pd_["observed"]) != result.n_used:
+            bad.append("plot data rows differ from n used")
+        tab = next((t for t in result.tables if t.name == "Population-level trajectory"), None)
+        tr = pd_.get("traj") or {}
+        if tab is not None and isinstance(tr.get("fit"), list):   # same grid as the result's own trajectory table
+            c = tab.columns
+            if len(tab.rows) != len(tr["fit"]):
+                bad.append("plotted trajectory grid differs from the result's trajectory table")
+            else:
+                for i, r in enumerate(tab.rows):
+                    for col, key in (("predicted", "fit"), ("ci_low", "lo"), ("ci_high", "hi")):
+                        v, w = r[c.index(col)], tr[key][i]
+                        if v is None or w is None or not math.isclose(v, w, rel_tol=1e-9, abs_tol=1e-12):
+                            bad.append(f"plotted trajectory {key}[{i}] {w} differs from the table's {v}")
+                            break
     if pd_.get("kind") == "model" and isinstance(pd_.get("coef"), list):
         t = next((t for t in result.tables if t.name.startswith("Coefficients")), None)
         if t is not None and "term" in t.columns:
@@ -348,3 +474,68 @@ def drawing_code(result) -> str:
               "  print(head(data.frame(x = g$x, fit = g$fit, lo = g$lo, hi = g$hi))) }",
               "par(op)"]
     return "\n".join(L) + "\n"
+
+
+# ---- Mixed & Longitudinal results (B-07): trajectories and GEE marginal predictions --------------------------------------
+def mixed_payload_r(ds, s) -> str:
+    """Appended to a Mixed & Longitudinal fit (analysis.mixed.run): per-row observed / fitted values and the
+    population-level (mixed: random effects = 0, conditional; GEE: marginal) prediction grid over time with a Wald band
+    from the fit's own covariance (sx_V: model-based for mixed, robust sandwich for GEE), from the same fitted object."""
+    from ..rbridge.codegen import alias, r_num, r_vec
+
+    if s.engine not in MIXED_ENGINES or not s.time or s.family not in ("gaussian", "binomial"):
+        return ("\n# ---- StatExplore: no standard plot data for this engine / family (B-07) ----\n"
+                "sx_result$plot_data <- list(status = \"unavailable\", reason = \"standard plots are defined for Gaussian "
+                "and binary models fitted by lme4, nlme, glmer or geepack with a time variable\")\n")
+    a = lambda n: alias(ds.var(n).alias)  # noqa: E731
+    group = next((p for p in s.predictors if ds.var(p).is_categorical), None)
+    g = a(group) if group else None
+    others = [a(p) for p in s.predictors if p != group]
+    conf = r_num(s.conf)
+    pop = {"lme4": "stats::predict(sx_fit, re.form = NA, type = \"response\")",
+           "glmer": "stats::predict(sx_fit, re.form = NA, type = \"response\")",
+           "nlme": "stats::fitted(sx_fit, level = 0)", "geepack": "stats::fitted(sx_fit)"}[s.engine]
+    subj = "NULL" if s.engine == "geepack" else "stats::fitted(sx_fit)"
+    inv = "stats::plogis" if s.family == "binomial" else "identity"
+    body = [
+        "sx_pd_n <- nrow(sx_d)",
+        f"sx_pd_y <- if (is.null(sx_d$sx_y)) sx_d${a(s.outcome)} else sx_d$sx_y   # the modelled response",
+        "stopifnot(is.numeric(sx_pd_y), length(sx_pd_y) == sx_pd_n)",
+        "sx_pd_pop <- unname(as.numeric(" + pop + "))",
+        "sx_pd_sub <- " + subj,
+        "if (!is.null(sx_pd_sub)) sx_pd_sub <- unname(as.numeric(sx_pd_sub))",
+        "stopifnot(length(sx_pd_pop) == sx_pd_n)",
+        "sx_pd_tv <- if (is.factor(sx_d$sx_time)) factor(levels(sx_d$sx_time), levels = levels(sx_d$sx_time)) else",
+        "  seq(min(sx_d$sx_time), max(sx_d$sx_time), length.out = 50)   # the grid of the result's trajectory table",
+        "sx_pd_grid <- list(sx_time = sx_pd_tv)",
+        *([f"sx_pd_grid${g} <- factor(levels(sx_d${g}), levels = levels(sx_d${g}))"] if g else []),
+        f"sx_pd_held <- lapply(sx_d[, {r_vec(others) if others else 'character(0)'}, drop = FALSE],",
+        "  function(v) if (is.factor(v)) factor(levels(v)[1], levels = levels(v)) else mean(v))",
+        "sx_pd_nd <- do.call(expand.grid, c(sx_pd_grid, sx_pd_held, list(KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)))",
+        "sx_pd_nd$sx_tnum <- if (is.factor(sx_pd_nd$sx_time)) as.numeric(as.character(sx_pd_nd$sx_time)) else sx_pd_nd$sx_time",
+        "if (is.factor(sx_d$sx_time)) sx_pd_nd$sx_tnum <- sx_d$sx_tnum[match(as.character(sx_pd_nd$sx_time), as.character(sx_d$sx_time))]",
+        "sx_pd_tt <- stats::delete.response(stats::terms(sx_fixed))",
+        "sx_pd_xl <- lapply(Filter(is.factor, sx_d[, intersect(names(sx_d), all.vars(sx_pd_tt)), drop = FALSE]), levels)",
+        "sx_pd_X <- stats::model.matrix(sx_pd_tt, stats::model.frame(sx_pd_tt, sx_pd_nd, xlev = sx_pd_xl))",
+        "sx_pd_X <- sx_pd_X[, names(sx_beta), drop = FALSE]",
+        "sx_pd_eta <- as.vector(sx_pd_X %*% sx_beta)",
+        "sx_pd_se <- sqrt(pmax(rowSums((sx_pd_X %*% sx_V) * sx_pd_X), 0))",
+        f"sx_pd_z <- stats::qnorm((1 + {conf}) / 2)",
+        f"sx_pd_inv <- {inv}",
+        f"list(status = \"ok\", schema = \"{SCHEMA}\", kind = \"longitudinal\", n = sx_pd_n, conf = {conf},",
+        f"  engine = \"{s.engine}\", estimator = \"{s.estimator}\", family = \"{s.family}\",",
+        "  id = if (sx_pd_n <= " + str(MAX_POINTS) + ") I(as.character(sx_d$sx_id)) else \"omitted\",",
+        "  time = " + _cap("sx_d$sx_tnum") + ", observed = " + _cap("sx_pd_y") + ",",
+        "  fitted_population = " + _cap("sx_pd_pop") + ",",
+        "  fitted_subject = if (is.null(sx_pd_sub)) NULL else " + _cap("sx_pd_sub") + ",",
+        "  time_categorical = is.factor(sx_d$sx_time),",
+        "  traj = list(x = I(as.numeric(sx_pd_nd$sx_tnum)), fit = I(sx_pd_inv(sx_pd_eta)),",
+        "    lo = I(sx_pd_inv(sx_pd_eta - sx_pd_z * sx_pd_se)), hi = I(sx_pd_inv(sx_pd_eta + sx_pd_z * sx_pd_se)),",
+        "    series = I(" + (f"as.character(sx_pd_nd${g})" if g else "rep(\"all\", nrow(sx_pd_nd))") + ")),",
+        "  series_variable = " + (f"\"{group}\"" if group else "NULL") + ",",
+        "  held = I(vapply(sx_pd_held, function(v) if (is.factor(v)) as.character(v) else format(v, digits = 15), \"\")),",
+        "  held_names = I(names(sx_pd_held)))",
+    ]
+    return ("\n# ---- StatExplore: standard plot data from the fitted object above (B-07; no refit) ----\n"
+            "sx_result$plot_data <- tryCatch(local({\n" + "\n".join("  " + ln for ln in body) + "\n}), error = "
+            "function(e) list(status = \"failed\", reason = conditionMessage(e)))\n")
