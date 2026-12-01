@@ -264,3 +264,20 @@ def test_aud14_06_comparison_rows_reference_and_level():
     r = _res([mb], kind="mixed_model", inputs={"spec": {"conf": 0.9}})
     txt = _interp(r)
     assert "x [B vs A]" in txt and "90% interval" in txt
+
+
+def test_aud14_z26_mixed_page_refuses_an_impossible_plan(qtbot, tmp_path):
+    from statexplore.analysis import mixed
+    from statexplore.core.project import Project
+    from statexplore.gui.pages.mixed import MixedPage
+    from statexplore.gui.state import AppState
+
+    ds = _load(tmp_path, _long(n=2, T=4), cont=("t", "y", "x"))          # 8 rows: every plan is impossible
+    st = AppState()
+    page = MixedPage(st)
+    qtbot.addWidget(page)
+    st.set_project(Project(ds))
+    page.current = _res([], kind="mixed_model",
+                        inputs={"spec": mixed.MixedSpec("y", "id", "t", predictors=["g"], interactions="none").to_dict()})
+    page._sync_approaches()
+    assert not page.approaches_btn.isEnabled() and "cannot be fitted" in page.approaches_btn.toolTip()
