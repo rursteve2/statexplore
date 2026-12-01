@@ -88,3 +88,10 @@ def r_session(r_worker, tmp_path):
     from statexplore.analysis.session import RSession
 
     return RSession(r_worker, tmp_path / "rsession")
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _isolated_recovery_dir(tmp_path_factory):
+    """W1.09: autosave recovery copies of test windows never go to the user's real recovery folder."""
+    os.environ["STATEXPLORE_RECOVERY_DIR"] = str(tmp_path_factory.mktemp("recovery"))
+    yield

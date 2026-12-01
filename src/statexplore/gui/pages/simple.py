@@ -80,6 +80,30 @@ class SettingsPage(QWidget):
         row.addWidget(browse)
         form.addRow("Rscript.exe", row)
         form.addRow("R package library", QLabel(str(r_library())))
+        from PySide6.QtWidgets import QSpinBox
+
+        from ...core import persistence
+
+        self.autosave = QSpinBox()
+        self.autosave.setRange(0, 240)
+        self.autosave.setSuffix(" min")
+        self.autosave.setSpecialValueText("off")
+        self.autosave.setToolTip("Every few minutes an unsaved project is copied to a recovery folder (your project file "
+                                 "is never overwritten); after a crash use File > Recover Unsaved Work. 0 = off.")
+        self.backups = QSpinBox()
+        self.backups.setRange(0, 100)
+        self.backups.setSpecialValueText("none")
+        self.backups.setToolTip("Each save keeps the previous version in a '<name>.backups' folder next to the project; "
+                                "only the newest copies are kept. Migration backups of older-format files are never removed.")
+        for w, key, default in ((self.autosave, "autosave_minutes", persistence.DEFAULT_AUTOSAVE_MINUTES),
+                                (self.backups, "backups", persistence.DEFAULT_BACKUPS)):
+            try:
+                w.setValue(int(state.settings.value(f"persistence/{key}", default)))
+            except (TypeError, ValueError):
+                w.setValue(default)
+            w.valueChanged.connect(lambda v, k=key: self._persistence_changed(k, v))
+        form.addRow("Autosave recovery copy every", self.autosave)
+        form.addRow("Backups kept per project", self.backups)
         lay.addLayout(form)
         btns = QHBoxLayout()
         save = QPushButton("Save R path")
@@ -99,6 +123,12 @@ class SettingsPage(QWidget):
         self.status.setTextInteractionFlags(Qt.TextSelectableByMouse)
         lay.addWidget(self.status)
         lay.addStretch()
+
+    def _persistence_changed(self, key: str, value: int) -> None:
+        self.state.settings.setValue(f"persistence/{key}", int(value))
+        win = self.window()
+        if hasattr(win, "apply_persistence_settings"):
+            win.apply_persistence_settings()
 
     def _packages(self) -> None:
         from .r_console import PackageManagerDialog

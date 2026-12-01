@@ -127,6 +127,21 @@ and MDE invariants on random specifications; 13 refusal cases; unreachable targe
 fresh Rscript reproduces minimal n and recruitment for 5 designs; NaN fallback; GUI page without a dataset.
 Not yet: B-01 assumption assessment (diagnostics workspace), persistence of design settings in projects (W1.09).
 
+## 4d. W1.09 persistence (B-08)
+
+`core/persistence.py` + `Project.save(path, backups=, as_copy=)`: temp file in the same folder, fsync, read-back
+validation (SQLite quick_check, format / version, exact counts of results, variables, typed records, searches) before
+the atomic replace; failures leave the previous file byte-identical and remove the temp file. Rolling backups
+(`<name>.backups/<name>.<timestamp>.sxp`, newest N kept, default 5, Settings); the one-time migration copy of an
+older-format file is outside that folder and never pruned. Autosave (default every 5 minutes, Settings, 0 = off) writes
+a recovery copy to the per-user recovery folder (`%LOCALAPPDATA%\StatExplore\recovery`, overridable by
+`STATEXPLORE_RECOVERY_DIR`), never over the user's file and without moving the project; a save or a discard removes it;
+File > Recover Unsaved Work… reopens a copy as an unsaved project (saving is the user's explicit act); the start-up
+notice is non-modal (automation and the ATA seam are never blocked). Tests `tests/test_w1_09_persistence.py` (8):
+write / validation / replace failures, a real truncated write caught by the validator, rotation order and the
+migration copy, copy saves, the recovery cycle with a broken sidecar, and the GUI recovery path. Not yet: drafts,
+recents / favorites, search and the other B-09 interface items.
+
 ## 5. Group status (W1)
 
 | Group | Status |
@@ -137,7 +152,8 @@ Not yet: B-01 assumption assessment (diagnostics workspace), persistence of desi
 | W1.04 robust / bootstrap | IMPLEMENTED (C13 vs PF010, C14 vs PF017 + numpy); independent audit pending |
 | W1.03 | IN_PROGRESS (separate implementation branch `dev/alpha3-w103`) |
 | W1.07 Research Design | B-02 IMPLEMENTED (engine + workspace vs PF007 / PF015 / R); B-01 diagnostics not started |
-| W1.06, W1.08, W1.09 | NOT_STARTED |
+| W1.09 persistence / interface | B-08 persistence IMPLEMENTED; B-09 interface items open |
+| W1.06, W1.08 | NOT_STARTED |
 | W1.10 combined qualification | NOT_STARTED |
 
 ## 6. Audit log

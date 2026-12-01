@@ -92,12 +92,16 @@ class Project:
         return resolve(result, self.typed.get(result.id))
 
     # ---- save -------------------------------------------------------
-    def save(self, path: str | os.PathLike) -> None:
-        """Atomically write the project: build a temp file, then replace. Overwriting a file written by
-        an older StatExplore first keeps a copy of it (reversible migration)."""
+    def save(self, path: str | os.PathLike, *, backups: int = 0, as_copy: bool = False) -> None:
+        """Atomically write the project: build a temporary file in the same folder, flush it, VALIDATE it by reading it
+        back, then replace (core.persistence). Overwriting a file written by an older StatExplore first keeps a copy of
+        it (reversible migration). `backups` > 0 keeps that many rolling copies of the replaced file. `as_copy` writes
+        a copy (autosave recovery) without changing the project's own path or format state."""
+        from . import persistence
+
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        if self.loaded_version < PROJECT_VERSION and path.is_file() and self.path is not None \
+        if not as_copy and self.loaded_version < PROJECT_VERSION and path.is_file() and self.path is not None \
                 and path.resolve() == self.path.resolve():
             import shutil
 
@@ -115,12 +119,21 @@ class Project:
                 con.commit()
             finally:
                 con.close()
+            persistence.fsync_file(Path(tmp))
+            ids = {r.id for r in self.results}
+            persistence.validate_written(Path(tmp), {
+                "results": len(self.results), "variables": len(self.dataset.variables),
+                "typed_results": sum(1 for rid in self.typed if rid in ids), "searches": len(self.searches)},
+                PROJECT_FORMAT, PROJECT_VERSION)
+            if backups and not as_copy:
+                persistence.rotate_backups(path, backups)
             os.replace(tmp, path)
         except BaseException:
             Path(tmp).unlink(missing_ok=True)
             raise
-        self.loaded_version = PROJECT_VERSION
-        self.path = path
+        if not as_copy:
+            self.loaded_version = PROJECT_VERSION
+            self.path = path
 
     def _write(self, con: sqlite3.Connection) -> None:
         ds = self.dataset

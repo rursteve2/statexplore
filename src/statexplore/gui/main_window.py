@@ -139,6 +139,14 @@ class MainWindow(QMainWindow):
         # Start R in the background now, so the first analysis is fast and the status bar shows
         # whether R is available.
         QTimer.singleShot(300, self._warm_up_r)
+        # W1.09 persistence: autosave recovery copies (never over the user's file) and rolling backups on save
+        import uuid
+
+        self._session = uuid.uuid4().hex
+        self.autosave_timer = QTimer(self)
+        self.autosave_timer.timeout.connect(self._autosave)
+        self.apply_persistence_settings()
+        QTimer.singleShot(1000, self._announce_recovery)
         self.stop_r_btn = QPushButton("Stop R")
         self.stop_r_btn.setToolTip("Stop the running R computation (a long model fit, for example). Nothing is recorded "
                                    "for the stopped analysis; R restarts on next use. Discovery searches have their own "
@@ -174,6 +182,7 @@ class MainWindow(QMainWindow):
             ("&Open Project…", self.open_dialog, QKeySequence.Open),
             ("&Save Project", self.save_project, QKeySequence.Save),
             ("Save Project &As…", self.save_project_as, QKeySequence.SaveAs),
+            ("&Recover Unsaved Work…", self.recover_dialog, QKeySequence()),
             ("E&xit", self.close, QKeySequence.Quit),
         ]:
             act = QAction(text, self)
@@ -296,13 +305,96 @@ class MainWindow(QMainWindow):
                 except Exception:  # noqa: BLE001 - variables may have been removed since
                     pass
 
-    def _save_to(self, path: Path) -> bool:
+    # ---- persistence (W1.09) ----------------------------------------
+    def persistence_setting(self, key: str) -> int:
+        from ..core import persistence
+
+        default = {"autosave_minutes": persistence.DEFAULT_AUTOSAVE_MINUTES, "backups": persistence.DEFAULT_BACKUPS}[key]
+        try:
+            return max(0, int(self.state.settings.value(f"persistence/{key}", default)))
+        except (TypeError, ValueError):
+            return default
+
+    def apply_persistence_settings(self) -> None:
+        minutes = self.persistence_setting("autosave_minutes")
+        self.autosave_timer.stop()
+        if minutes > 0:
+            self.autosave_timer.start(minutes * 60_000)
+
+    def _autosave(self) -> None:
+        from ..core import persistence
+
+        p = self.state.project
+        if p is None or not self.state.dirty or self.state._busy:   # never while a task may be changing the project
+            return
         try:
             self._collect_forms()
-            self.state.project.save(path)
+            persistence.autosave(p, p.path, self._session)
+        except Exception as e:  # noqa: BLE001 - autosave must never interrupt work
+            self.statusBar().showMessage(f"Autosave failed: {e}", 8000)
+            return
+        self.statusBar().showMessage("Autosaved a recovery copy (your project file is unchanged).", 4000)
+
+    def _clear_autosave(self, path: Path | None) -> None:
+        from ..core import persistence
+
+        try:
+            persistence.clear_autosave(path, self._session)
+        except OSError:
+            pass
+
+    def _announce_recovery(self) -> None:
+        from ..core import persistence
+
+        if persistence.recoverable():
+            self.statusBar().showMessage("Unsaved work from an earlier session can be recovered: File > Recover Unsaved "
+                                         "Work…", 20000)
+
+    def recover_dialog(self) -> None:
+        from ..core import persistence
+
+        entries = persistence.recoverable()
+        if not entries:
+            QMessageBox.information(self, "Recover unsaved work", "There is no unsaved work to recover.")
+            return
+        for e in entries:
+            name = e.get("original") or "an untitled project"
+            r = QMessageBox.question(
+                self, "Recover unsaved work",
+                f"Recovery copy of {name}, autosaved {e.get('saved_at')} ({e.get('results', '?')} results).\n\n"
+                "Open it? It opens as an unsaved project; your original file is changed only if you save.\n"
+                "No: delete this recovery copy. Cancel: keep it for later.",
+                QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel, QMessageBox.Yes)
+            if r == QMessageBox.Cancel:
+                continue
+            if r == QMessageBox.No:
+                persistence.discard(e)
+                continue
+            if not self._confirm_discard():
+                return
+            try:
+                proj = Project.open(e["file"])
+            except ProjectError as err:
+                QMessageBox.warning(self, "Recover unsaved work", f"The recovery copy cannot be opened: {err}")
+                return
+            proj.path = Path(e["original"]) if e.get("original") else None
+            self.state.set_project(proj)
+            persistence.discard(e)
+            self.state.dirty = True
+            self._restore_forms()
+            self._update_title()
+            return
+
+    def _save_to(self, path: Path) -> bool:
+        old = self.state.project.path
+        try:
+            self._collect_forms()
+            self.state.project.save(path, backups=self.persistence_setting("backups"))
         except Exception as e:
             QMessageBox.warning(self, "Save project", f"Could not save: {e}")
             return False
+        self._clear_autosave(old)
+        self._clear_autosave(path)
         self.state.dirty = False
         self._update_title()
         backup = self.state.project.backup_path
@@ -317,7 +409,10 @@ class MainWindow(QMainWindow):
                                  QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
         if r == QMessageBox.Save:
             return self.save_project()
-        return r == QMessageBox.Discard
+        if r == QMessageBox.Discard:
+            self._clear_autosave(self.state.project.path)
+            return True
+        return False
 
     def closeEvent(self, e) -> None:
         if not self._confirm_discard():
