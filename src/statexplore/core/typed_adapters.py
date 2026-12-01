@@ -345,6 +345,9 @@ def _lm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> N
     for r in _maybe(result, "Multicollinearity") or []:
         diags.append(_diag(f"VIF: {r.get('term')}", "car::vif on the main-effects model",
                            "GVIF" if "GVIF" in r else "VIF", r.get("GVIF", r.get("VIF")), None))
+    sh, se_ = _conditional_slopes(result, conf)
+    hyps += sh
+    effs += se_
     rec.update(sample=_sample(result, cap), estimand=_estimand(cap, conf), contrast={
         "type": "regression coefficients", "orientation": cap.orientation, "coding": "treatment (dummy)"},
         descriptives=None, hypotheses=hyps, effects=effs, diagnostics=diags,
@@ -353,6 +356,33 @@ def _lm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> N
                          "AIC": {"value": _num(fit.get("AIC"), "AIC"), "applicable": True},
                          "BIC": {"value": _num(fit.get("BIC"), "BIC"), "applicable": True}}},
         predictions=_lm_predictions(result, conf))
+
+
+def _conditional_slopes(result: AnalysisResult, conf: float) -> tuple[list[dict], list[dict]]:
+    """'Conditional slopes of X by M' (emmeans::emtrends): one unadjusted t test per moderator value / level."""
+    d = fx.effect("coef.conditional_slope")
+    hyps, effs = [], []
+    for t in result.tables:
+        m = re.fullmatch(r"Conditional slopes of (.+) by (.+)", t.name)
+        if not m:
+            continue
+        rows = _table(result, t.name)
+        trend = [c for c in t.columns if c.endswith(".trend")]
+        if len(trend) != 1 or t.columns[0] == trend[0]:
+            raise TypedResultError(f"lm: unexpected layout of {t.name!r}")
+        mod = t.columns[0]
+        for r in rows:
+            at = r.get(mod)
+            key = f"slope:{m.group(1)}|{m.group(2)}={at:.10g}" if isinstance(at, float) else f"slope:{m.group(1)}|{m.group(2)}={at}"
+            ci = _ci(r.get("lower.CL"), r.get("upper.CL"), conf, "emmeans t interval", "unadjusted (per moderator value)")
+            h = _hyp(key, f"slope of {m.group(1)} at {m.group(2)} = {at}", stat_name="t", stat=r.get("t.ratio"), dist="t",
+                     df=r.get("df"), p=r.get("p.value"), estimate=r.get(trend[0]), ci=ci,
+                     rule="emmeans::emtrends on the fitted model, unadjusted")
+            h["se"] = _num(r.get("SE"), "SE")
+            hyps.append(h)
+            effs.append(fx.typed_effect(d, r.get(trend[0]), r.get("lower.CL"), r.get("upper.CL"), level=conf,
+                                        hypothesis=key, method_label="unadjusted (per moderator value)"))
+    return hyps, effs
 
 
 def _lm_predictions(result: AnalysisResult, conf: float) -> dict[str, Any] | None:
@@ -624,7 +654,154 @@ def _multinom(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict
                          "BIC": {"value": _num(fit.get("BIC"), "BIC"), "applicable": True}}})
 
 
+# ------------------------------------------------------------------------------------------- cor_matrix, likert
+
+def _cor_matrix(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
+    adjust, method = opts.get("adjust", "holm"), opts.get("method", "pearson")
+    (d,) = cap.effects
+    rows = _table(result, "Correlation matrix (pairs)")
+    fam = {"id": "pairs", "method": adjust, "size": len(rows),
+           "members": [f"{r.get('variable_1')} ~ {r.get('variable_2')}" for r in rows], "scope": "all pairs"}
+    hyps, effs = [], []
+    for r in rows:
+        key = f"pair:{r.get('variable_1')} ~ {r.get('variable_2')}"
+        rv, n = _num(r.get("r"), "r"), _num(r.get("n"), "n")
+        perfect = rv is not None and abs(rv) >= 1 - 1e-12
+        h = _hyp(key, f"H0: no association ({r.get('variable_1')}, {r.get('variable_2')})", stat_name="t", stat=None,
+                 dist="t", df=None if n is None else n - 2, p=r.get("p_raw"), estimate=rv, p_adjusted=r.get("p_adjusted"),
+                 family=dict(fam), rule="psych::corr.test t on n_pair - 2 df", status="degenerate" if perfect else "ok")
+        h["n"] = n
+        hyps.append(h)
+        why = ("|r| = 1: the Fisher z transform is infinite, no interval" if perfect else
+               "n_pair <= 3: no Fisher z standard error" if (n or 0) <= 3 else "no interval returned for this pair")
+        lo, hi = (None, None) if perfect else (r.get("ci_low"), r.get("ci_high"))
+        effs.append(fx.typed_effect(d, rv, lo, hi, level=0.95, hypothesis=key, ci_reason=why))
+    rec.update(sample={**_sample(result, cap, unit="pairwise complete rows"), "per_pair_n": True},
+               estimand=_estimand(cap, 0.95), contrast={"type": "association", "orientation": cap.orientation},
+               descriptives=None, hypotheses=hyps, effects=effs, families=[fam], diagnostics=[])
+
+
+def _likert(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
+    conf = opts.get("conf", 0.95)
+    gauss, ordl = cap.effects
+    rows = _table(result, "Gaussian vs ordinal: estimated relationships")
+    hyps, effs = [], []
+    why = "not reported by the comparison table (see the separate linear / ordinal analyses for intervals)"
+    for r in rows:
+        term = r.get("term")
+        hyps.append(_hyp(f"gaussian:{term}", f"{term}: Gaussian B = 0 (mean code change)", stat_name="t", stat=None,
+                         dist="t", p=r.get("gaussian_p"), estimate=r.get("gaussian_B"), rule="Wald t, stats::lm"))
+        hyps.append(_hyp(f"ordinal:{term}", f"{term}: cumulative log odds = 0", stat_name="z", stat=None, dist="normal",
+                         p=r.get("ordinal_p"), estimate=r.get("ordinal_log_odds"), rule="Wald z, ordinal::clm"))
+        effs.append(fx.typed_effect(gauss, r.get("gaussian_B"), level=conf, hypothesis=f"gaussian:{term}", ci_reason=why))
+        x = fx.typed_effect(ordl, r.get("ordinal_OR"), level=conf, hypothesis=f"ordinal:{term}", ci_reason=why)
+        if not _close(x["estimate"], math.exp(_num(r.get("ordinal_log_odds"), "ordinal_log_odds"))):
+            raise TypedResultError("likert_sensitivity: ordinal_OR is not exp(ordinal_log_odds)")
+        effs.append(x)
+    agree = [{"term": r.get("term"), "same_direction": r.get("same_direction"),
+              "same_significance": r.get("same_significance")} for r in rows]
+    rec.update(sample=_sample(result, cap), estimand=_estimand(cap, conf), contrast={
+        "type": "two fits of one outcome", "orientation": cap.orientation}, descriptives={"agreement": agree},
+        hypotheses=hyps, effects=effs, diagnostics=[])
+
+
+# ------------------------------------------------------------------------------- W1.03 / W1.05 effect-bearing kinds
+
+_RANK_TABLE = {"wilcoxon_one_sample": "Wilcoxon signed-rank test", "wilcoxon_paired": "Wilcoxon signed-rank test",
+               "mann_whitney": "Mann-Whitney U test", "kruskal_wallis": "Kruskal-Wallis test", "friedman": "Friedman test",
+               "gof_chisq": "Chi-square goodness-of-fit test", "prop_two": "Two-proportion test"}
+_STAT = {"wilcoxon_one_sample": "V", "wilcoxon_paired": "V", "mann_whitney": "U", "kruskal_wallis": "H",
+         "friedman": "Q", "gof_chisq": "chi_square", "prop_two": "chi_square"}
+_INLINE_EFFECT = {"kruskal_wallis": ("epsilon_squared", "rank.epsilon2_kw"), "friedman": ("kendalls_W", "rank.kendall_w"),
+                  "gof_chisq": ("cohens_w", "assoc.cohen_w")}
+_PROP_EFFECT = {"Risk difference": "diff.risk_difference", "Risk ratio": "ratio.risk_ratio",
+                "Odds ratio": "ratio.odds_ratio.woolf"}
+
+
+def _w103(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
+    """W1.03 tests that carry an effect: the main test (statistic, distribution / exact method, p with its direct log
+    tail) and the effect records of the library. Intervals not established stay unavailable with their reason."""
+    k = result.kind
+    conf = opts.get("conf", 0.95)
+    (r,) = _table(result, _RANK_TABLE[k])
+    stat = _STAT[k]
+    exact = isinstance(r.get("method"), str) and "exact" in r["method"]
+    name = stat if exact or k in ("kruskal_wallis", "friedman", "gof_chisq", "prop_two") else "z"
+    h = _hyp("test", cap.estimand, stat_name=name, stat=r.get(stat) if name == stat else r.get("z"),
+             dist=str(r.get("method") or ("chi-square" if "df" in r else "")), df=r.get("df"), p=r.get("p"),
+             log10_direct=r.get("log10_p"), rule=cap.inference)
+    h["alternative"] = r.get("alternative", "two.sided")
+    defs = _defs(cap)
+    effs = []
+    if k in _INLINE_EFFECT:
+        col, eid = _INLINE_EFFECT[k]
+        effs.append(fx.typed_effect(defs[eid], r.get(col), level=conf, hypothesis="test"))
+    elif k == "prop_two":
+        for e in _table(result, "Effect measures (unadjusted)"):
+            eid = _PROP_EFFECT.get(e.get("measure"))
+            if eid is None:
+                raise TypedResultError(f"prop_two: undeclared effect {e.get('measure')!r}")
+            status = str(e.get("status") or "")
+            effs.append(fx.typed_effect(defs[eid], e.get("estimate"), e.get("ci_low"), e.get("ci_high"), level=conf,
+                                        hypothesis="test", method_label=e.get("ci_method"),
+                                        reason=status.removeprefix("unavailable: "), ci_reason=status or "not returned"))
+    else:
+        by = {e.measure: e for e in cap.effects}
+        for e in _table(result, "Effect size"):
+            dd = by.get(e.get("measure"))
+            if dd is None:
+                raise TypedResultError(f"{k}: undeclared effect {e.get('measure')!r}")
+            effs.append(fx.typed_effect(dd, e.get("estimate"), level=conf, hypothesis="test",
+                                        reason="not estimable for this result"))
+        if sorted(x["measure"] for x in effs) != sorted(by):
+            raise TypedResultError(f"{k}: effect table does not match the declared effects")
+    rec.update(sample=_sample(result, cap), estimand=_estimand(cap, conf), contrast={
+        "type": "test", "orientation": cap.orientation}, descriptives=None, hypotheses=[h], effects=effs, diagnostics=[])
+
+
+def _glm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
+    conf = opts.get("conf", 0.95)
+    (d,) = cap.effects
+    (fit,) = _table(result, "Model fit")
+    ratio = "mean_ratio" if result.kind == "glm_gamma" else "count_ratio"
+    t_dist = result.kind in ("glm_quasipoisson", "glm_gamma")
+    df = _num(fit.get("df_residual"), "df_residual") if t_dist else None
+    hyps, effs, coefs = [], [], {}
+    for r in _table(result, "Coefficients"):
+        key = f"coef:{r.get('term')}"
+        coefs[r.get("term")] = _num(r.get("B"), "B")
+        h = _hyp(key, f"{r.get('term')}: B = 0 (ratio = 1)", stat_name="t" if t_dist else "z",
+                 stat=r.get("t" if t_dist else "z"), dist="t" if t_dist else "normal", df=df, p=r.get("p"),
+                 log10_direct=r.get("log10_p"), estimate=r.get("B"),
+                 ci=_ci(r.get("ci_low"), r.get("ci_high"), conf, "Wald, log scale"), rule=cap.inference)
+        h["se"] = _num(r.get("se"), "se")
+        hyps.append(h)
+        if r.get("term") != "(Intercept)":
+            x = fx.typed_effect(d, r.get(ratio), r.get("ratio_ci_low"), r.get("ratio_ci_high"), level=conf,
+                                hypothesis=key, method_label="Wald, log scale")
+            if not _close(x["ci"]["transformed"]["low"], _num(r.get("ci_low"), "ci_low")):
+                raise TypedResultError(f"{result.kind}: ratio interval is not exp of the log-scale interval")
+            effs.append(x)
+    for name in ("Term tests (likelihood-ratio)", "Term tests (deviance F)"):
+        for r in _maybe(result, name) or []:
+            lr = "LR_chi2" in r
+            hyps.append(_hyp(f"term:{r.get('term')}", f"{r.get('term')}: nested {'LRT' if lr else 'deviance F'}",
+                             stat_name="LR chi2" if lr else "F", stat=r.get("LR_chi2" if lr else "F"),
+                             dist="chi-square" if lr else "F", df=r.get("df" if lr else "df1"),
+                             df2=None if lr else r.get("df2"), p=r.get("p"), log10_direct=r.get("log10_p"),
+                             rule=name, status="ok" if r.get("status") in (None, "ok") else "nonestimable",
+                             reason="" if r.get("status") in (None, "ok") else str(r.get("status"))))
+    rec.update(sample=_sample(result, cap), estimand=_estimand(cap, conf), contrast={
+        "type": "regression coefficients (log link)", "orientation": cap.orientation}, descriptives=None,
+        hypotheses=hyps, effects=effs, diagnostics=[],
+        fit={"coefficients": coefs, "converged": bool(fit.get("converged")),
+             "dispersion": _num(fit.get("inference_dispersion"), "inference_dispersion"),
+             "pearson_over_df": _num(fit.get("pearson_over_df"), "pearson_over_df")})
+
+
 ADAPTERS: dict[str, Adapter] = {
+    "cor_matrix": _cor_matrix, "likert_sensitivity": _likert,
+    **{k: _w103 for k in _RANK_TABLE}, **{k: _glm for k in ("glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma")},
     "anova_oneway": _anova_between, "anova_factorial": _anova_between, "ancova": _anova_between,
     "anova_rm": _anova_rm, "anova_mixed": _anova_rm, "anova_welch": _anova_welch,
     "lm": _lm, "lm_hierarchical": _lm_hierarchical, "cor_pair": _cor_pair, "cor_partial": _cor_partial,

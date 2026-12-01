@@ -168,6 +168,11 @@ _LIST = [
        "reference level, other terms fixed)", "none (outcome units per predictor unit)",
        "per unit increase / level minus reference level", "t interval on the residual df (stats::confint)", _U,
        hypothesis="H0: B = 0 (Wald t)", scale="raw coefficient"),
+    _e("coef.conditional_slope", "conditional slope", "slope of the focal predictor at a value / level of the moderator "
+       "(emmeans::emtrends on the fitted interaction model), other predictors at their means / averaged over levels",
+       "none (outcome units per predictor unit)", "per unit increase at the stated moderator value",
+       "emmeans t interval on the residual df, unadjusted per moderator value", _U,
+       hypothesis="H0: conditional slope = 0 (t, unadjusted)", scale="raw coefficient"),
     _e("coef.std_beta", "standardized coefficient (refit)", "coefficient of the model refitted on z-scored "
        "variables (effectsize::standardize_parameters, method refit)", "SD of outcome / SD of predictor",
        "per SD increase", "none", _NO_CI, hypothesis="same terms as the original fit, on standardized variables",

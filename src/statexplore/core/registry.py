@@ -152,7 +152,7 @@ _T.update({
                                                                   "predictors": "any", "exposure": "positive (optional)"},
         engine="R stats::glm(family = poisson(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald z, dispersion 1", estimand="log expected count (rate with exposure); exp(B) = rate / count ratio",
-        orientation="per unit / vs reference level", contract_id="CON-C43", **_GLM_COMMON),
+        orientation="per unit / vs reference level", effects=(_E["ratio.rate_ratio.glm"],), contract_id="CON-C43", **_GLM_COMMON),
     "glm_nb2": Capability(
         "C44", "glm_nb2", _UNVERIFIED, "Regression", estimator="maximum likelihood, theta estimated (MASS::glm.nb)",
         limitations=("theta at the Poisson boundary is refused: no finite SE of theta, or an NB2 log-likelihood not above "
@@ -162,20 +162,20 @@ _T.update({
         engine="R MASS::glm.nb(link = log, MASS default control; Poisson boundary refused)",
         inference="Wald z, covariance conditional on estimated theta; nested LRT refits theta",
         estimand="log expected count (rate with exposure); theta, alpha = 1 / theta", orientation="per unit / vs reference level",
-        contract_id="CON-C44", packages=("MASS",), **_GLM_COMMON),
+        effects=(_E["ratio.rate_ratio.glm"],), contract_id="CON-C44", packages=("MASS",), **_GLM_COMMON),
     "glm_quasipoisson": Capability(
         "C45", "glm_quasipoisson", _UNVERIFIED, "Regression", estimator="quasi-likelihood (IRLS), Pearson scale", roles={"dependent": "count (integer >= 0)",
                                                                        "predictors": "any", "exposure": "positive (optional)"},
         engine="R stats::glm(family = quasipoisson(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald t on residual df, Pearson scale; nested deviance F", estimand="log expected count; exp(B) ratio",
-        orientation="per unit / vs reference level", contract_id="CON-C45",
+        orientation="per unit / vs reference level", effects=(_E["ratio.rate_ratio.glm"],), contract_id="CON-C45",
         limitations=("no likelihood: logLik / AIC / BIC / LRT unavailable (typed, not 0)",), **_GLM_COMMON),
     "glm_gamma": Capability(
         "C46", "glm_gamma", _UNVERIFIED, "Regression", estimator="maximum quasi-likelihood (IRLS), Pearson scale", roles={"dependent": "positive continuous", "predictors": "any"},
         engine="R stats::glm(family = Gamma(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald t on residual df, Pearson scale; nested deviance F (approximate)",
         estimand="log expected mean; exp(B) = mean ratio (not an incidence rate ratio)", orientation="per unit / vs reference level",
-        contract_id="CON-C46",
+        effects=(_E["ratio.mean_ratio.gamma"],), contract_id="CON-C46",
         limitations=("Gamma likelihood comparison not in the approved scope (A-05): logLik / AIC / BIC / LRT unavailable",),
         **{**_GLM_COMMON, "sample_policy": "complete cases of outcome and predictors (Gamma takes no exposure)"}),
 })
@@ -278,6 +278,7 @@ _T.update({
         estimator="p1 - p2, p1 / p2, odds ratio", engine="R stats::prop.test(c(e1, e2), c(n1, n2)) + base formulas",
         inference="pooled-null score chi-square (1 df); continuity correction explicit option, default off",
         interval="RD: Wald unpooled and Newcombe hybrid score (separately labelled); RR Katz log; OR Woolf log",
+        effects=(_E["diff.risk_difference"], _E["ratio.risk_ratio"], _E["ratio.odds_ratio.woolf"]),
         null_value=0.0, alternatives=_T_ALTS, estimand="P(event | group 1) - P(event | group 2)",
         orientation="first group minus / over second group", sample_policy=_ROWS, contract_id="CON-C20",
         reference_candidates=("PF022",),
@@ -615,10 +616,45 @@ _T.update({
                      "non-convergence is flagged, never presented as a converged fit"),
         **_LOGIT_COMMON),
 })
+_T.update({
+    "cor_matrix": Capability(
+        "C15", "cor_matrix", _UNVERIFIED, "Correlation", design="pairwise correlations of 2-15 variables (pairwise deletion)",
+        roles={"variables": "continuous or ordinal (2-15)"}, estimator="correlation per pair on that pair's complete rows",
+        engine="R psych::corr.test(use = \"pairwise\")", inference="t on n_pair - 2 df per pair; family adjustment over all "
+        "pairs (Holm default, BH, Bonferroni, none)", interval="Fisher z, fixed 95 % (Pearson only, n_pair > 3)",
+        null_value=0.0, alternatives=("two.sided",), estimand="Pearson correlation of each pair",
+        orientation="variable_1 with variable_2 (symmetric)", effects=(_E["cor.pearson"],),
+        sample_policy="pairwise deletion: every pair has its own complete rows and n", packages=("psych",),
+        contract_id="CON-C15", reference_candidates=("PF013:pairwise",),
+        variants={"method": {
+            "pearson": MappingProxyType(dict(capability_id="C15", contract_id="CON-C15", effects=(_E["cor.pearson"],))),
+            "spearman": MappingProxyType(dict(capability_id="C16", contract_id="CON-C16", effects=(_E["cor.spearman"],),
+                                              estimand="Spearman correlation of each pair (average ranks)",
+                                              interval="none (no validated rank interval)"))}},
+        limitations=("the interval level is fixed at 95 % (no confidence option)", "pairs differ in their rows: n per pair",
+                     "psych's Spearman p uses the t approximation")),
+    # inherited comparison of a Gaussian and an ordinal fit of the same Likert outcome: not a Milestone A capability
+    # (feature status stays RETAINED_LEGACY, its legacy capability ID is kept); typed so that its two estimates are
+    # never presented as one estimand
+    "likert_sensitivity": Capability(
+        "", "likert_sensitivity", FeatureStatus.RETAINED_LEGACY, "Regression",
+        design="one numeric ordinal outcome fitted twice: Gaussian (codes) and cumulative logit",
+        roles={"dependent": "ordinal (numeric codes)", "predictors": "any"},
+        estimator="stats::lm on the codes and ordinal::clm on the ordered categories", engine="R stats::lm + ordinal::clm",
+        inference="Wald t (Gaussian) and Wald z (ordinal) per term; agreement of direction and significance",
+        interval="none reported by the comparison table", null_value=0.0, alternatives=("two.sided",),
+        estimand="two different estimands per term: mean code change (Gaussian) and cumulative log odds (ordinal)",
+        orientation="per unit / vs reference level", effects=(_E["coef.ols"], _E["ratio.cumulative_or"]),
+        sample_policy="complete cases of the outcome and predictors", packages=("ordinal", "stats"),
+        limitations=("the two coefficients are on different scales and are never compared by size",
+                     "AIC values of the two fits are not comparable")),
+})
+
 # Inherited (alpha.2) analyses typed in W1.02: IMPLEMENTED_UNVERIFIED like C01-C04 (never VERIFIED before the W1.10 gate)
 TYPED_EXISTING = frozenset({"t_one_sample", "t_independent", "t_welch", "t_paired", "anova_oneway", "anova_welch",
                             "anova_factorial", "ancova", "anova_rm", "anova_mixed", "lm", "lm_hierarchical",
-                            "cor_pair", "cor_partial", "logistic", "ordinal_reg", "multinom_reg"})
+                            "cor_pair", "cor_partial", "logistic", "ordinal_reg", "multinom_reg",
+                            "cor_matrix", "likert_sensitivity"})
 
 
 # Production analyses that are NEW in Alpha.3 (not inherited from the accepted alpha.2 baseline): their records are
@@ -654,6 +690,8 @@ def _build() -> Mapping[str, Capability]:
             for k, table in typed.variants.items():
                 if k not in opts or sorted(map(str, table)) != sorted(str(c[0]) for c in opts[k].choices or []):
                     raise RegistryError(f"{spec.key}: variant option {k!r} does not match the analysis's choices")
+        if typed is not None and not typed.capability_id:   # a typed legacy analysis keeps its legacy capability ID
+            typed = replace(typed, capability_id=f"L{i + 1:03d}")
         out[spec.key] = replace(typed, operations=_surfaces(spec)) if typed else Capability(
             f"L{i + 1:03d}", spec.key, FeatureStatus.RETAINED_LEGACY, spec.family,
             roles={s.key: s.kind for s in spec.slots}, packages=tuple(spec.packages),
@@ -726,7 +764,7 @@ def configured(production_key: str, options: Mapping[str, Any]) -> Capability:
     from statexplore.analysis.builders import BY_KEY
 
     cap = capability(production_key)
-    if cap.feature_status is FeatureStatus.RETAINED_LEGACY:
+    if cap.feature_status is FeatureStatus.RETAINED_LEGACY and production_key not in _T:
         raise RegistryError(f"{production_key}: retained legacy analysis has no typed configuration yet")
     spec_opts = {o.key: o for o in BY_KEY[production_key].options}
     unknown = set(options) - set(spec_opts)
