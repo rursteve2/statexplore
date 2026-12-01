@@ -114,7 +114,7 @@ class Fact:
     open_side: str | None = None                           # "high" / "low": an infinite bound of a one-sided interval
 
     def has_inference(self) -> bool:
-        return self.p is not None or self.statistic is not None or self.ci is not None
+        return self.p is not None or self.statistic is not None or self.ci is not None or self.ratio_ci is not None
 
 
 def _first(cols: list[str], names: tuple[str, ...]) -> str | None:
@@ -143,7 +143,7 @@ def table_facts(t: Table) -> list[Fact]:
         r = dict(zip(cols, row))
         label = str(r[lab]) if lab and r.get(lab) is not None else (t.row_names[i] if i < len(t.row_names) else t.name)
         if cat and r.get(cat) is not None:      # multinomial blocks: name the category compared with the reference
-            ref = r.get("reference_category")
+            ref = r.get("reference_category") or _note_reference(t.notes)
             label = f"{label} [{r[cat]} vs {ref if ref is not None else 'the reference'}]"
         if r.get("approach") is not None:       # comparison tables: every row keeps its approach (AUD9-01)
             label = f"{r['approach']}: {label}"
@@ -160,6 +160,8 @@ def table_facts(t: Table) -> list[Fact]:
             f.ratio = (str(r.get("ratio_column") or ratio) if "ratio_column" in cols else ratio, _num(r.get(ratio)))
             if ratio == "ratio" and "ratio_column" in cols and r.get("ratio_column") is None:
                 f.ratio = None
+            if "approach" in cols and f.ratio is not None and f.ratio[1] is None:
+                f.ratio = None           # a comparison row of a model without ratios (AUD14-06): nothing to show
         if lo and hi:
             if ci_scale == "ratio":
                 f.ratio_ci = (_num(r.get(lo)), _num(r.get(hi)))
@@ -186,6 +188,12 @@ def table_facts(t: Table) -> list[Fact]:
     return out
 
 
+def _note_reference(notes: str) -> str | None:
+    """The reference category named in a table note ("... the reference category 'A'"), AUD14-06."""
+    m = re.search(r"reference(?: category)?(?: is)? '([^']+)'", notes or "")
+    return m.group(1) if m else None
+
+
 def is_intercept(label: str) -> bool:
     """'(Intercept)', 'approach: (Intercept)' or '(Intercept) [B vs A]' (AUD11-07)."""
     return re.search(r"(^|: )\(Intercept\)( \[|$)", label) is not None
@@ -201,7 +209,7 @@ def _interval_scale(t: Table, est: str | None, ratio: str, lo: str, hi: str) -> 
         e = _num(r.get(est)) if est else None
         if a is None or b is None or q is None:
             continue
-        in_q = a <= q <= b
+        in_q = a <= q <= b and a >= 0 and q > 0      # AUD14-05: a ratio interval has no negative bound
         in_e = e is not None and a <= e <= b
         if in_q and not in_e:
             votes.add("ratio")
@@ -253,6 +261,8 @@ def gather(result: AnalysisResult, typed: dict[str, Any] | None = None, dataset=
         names = {k: [dn(n) for n in v] for k, v in names.items()}
     opts = dict(result.inputs.get("options") or {})
     conf = _num(opts.get("conf"))
+    if conf is None and isinstance(result.inputs.get("spec"), dict):   # Mixed & Longitudinal results (AUD14-06)
+        conf = _num(result.inputs["spec"].get("conf"))
     rows, effects = [], []
     for t in result.tables:
         fs = table_facts(t)
@@ -339,7 +349,7 @@ def fact_sentence(f: Fact, conf: float | None, style: str) -> str:
         if f.ci and f.ci[0] is not None and f.ci[1] is not None:
             rng = (f"values from {fmt_number(f.ci[0])} to {fmt_number(f.ci[1])} are compatible with the data under "
                    "the model" + (f" ({conf * 100:g}% interval)" if conf else ""))
-        elif f.ci:
+        elif f.ci and not (f.ratio_ci and None not in f.ratio_ci):
             rng = "no interval is available"
         body = "; ".join(x for x in (lead, rng, p, stat and f"test statistic {stat}") if x)
     head = f.label if f.label == f.table else f"{f.label} ({f.table})"

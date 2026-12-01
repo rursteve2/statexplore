@@ -179,7 +179,7 @@ def test_aud11_03_n03_n04_fits_with_other_outcome_values_are_not_compared():
     src = fit("src", "mixed_reml", "Y")[3]
     fits = [fit("ML a", "mixed_ml", "Y"), fit("ML b", "mixed_ml", "Y2")]
     cmp = cm.summarize("c1", src, fits)
-    assert any("different rows or outcome values" in m for m in cmp.messages)        # N03
+    assert any("different rows, outcome values" in m for m in cmp.messages)        # N03
     crit = pd.DataFrame(cmp.tables[3].rows, columns=cmp.tables[3].columns)
     assert crit.delta_AIC.isna().all()
     assert cmp.tables[2].name == "Fixed effects side by side" and cmp.tables[2].notes == cm.CAUTION   # N04
@@ -250,7 +250,10 @@ def test_aud11_04_trajectories_are_verified(r_session, tmp_path, kind, qtbot):
         assert std.verify(bad), (kind, name)
     dlg = PlotsDialog(res)
     qtbot.addWidget(dlg)
-    assert "NOT checked: the fitted values" in dlg.note.text() and "Checked against this result:" in dlg.note.text()
+    assert "Checked against this result:" in dlg.note.text()
+    # AUD14-02: declared only for panels that are drawn (Gaussian observed-vs-fitted) / bands not recomputed
+    assert ("NOT checked: the fitted values" in dlg.note.text()) is (not binary)
+    assert ("NOT checked: the interval band" in dlg.note.text()) is (kind != "lme4")
 
 
 # ---- AUD11-05 (P2 xlsx / P3 text) --------------------------------------------------------------------------------------------

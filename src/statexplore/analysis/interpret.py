@@ -95,7 +95,7 @@ def tables_tsv(result: AnalysisResult) -> str:
     out = []
     for t in result.tables:
         out.append(t.name)
-        head = ([""] if t.row_names else []) + list(t.columns)
+        head = ([""] if t.row_names else []) + [str(neutralize(str(c))) for c in t.columns]   # AUD14-03
         out.append("\t".join(head))
         for i, r in enumerate(t.rows):
             cells = [neutralize(c) for c in ([t.row_names[i]] if t.row_names else [])] + [

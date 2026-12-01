@@ -86,6 +86,7 @@ def payload_r(key: str, ctx) -> str:
             f"sx_pd_raw_n <- vapply(sx_pd_k, function(k) sum(sx_pd_kr == k), 0)",
             f"sx_pd_raw_m <- vapply(sx_pd_k, function(k) mean(sx_d${y}[sx_pd_kr == k]), 0)",
             head + f"kind = \"cells\", n = nrow(sx_d), conf = {conf}, factors = I(sx_pd_fs),",
+            "  factor_names = I(unname(vapply(sx_pd_fs, function(f) sx_names[[f]], \"\"))),",
             "  levels = lapply(sx_pd_fs, function(f) I(as.character(sx_pd_em[[f]]))),",
             "  mean = I(unname(sx_pd_em$emmean)), lo = I(unname(sx_pd_em$lower.CL)), hi = I(unname(sx_pd_em$upper.CL)),",
             "  df = I(unname(sx_pd_em$df)), raw_n = I(unname(sx_pd_raw_n)), raw_mean = I(unname(sx_pd_raw_m)),",
@@ -99,6 +100,7 @@ def payload_r(key: str, ctx) -> str:
             f"  h <- if (n > 1) stats::qt((1 + {conf}) / 2, n - 1) * stats::sd(x) / sqrt(n) else NA_real_",
             "  c(n, m, m - h, m + h, n - 1) }, numeric(5)))",
             head + f"kind = \"cells\", n = nrow(sx_d), conf = {conf}, factors = I(\"{g}\"), levels = list(I(sx_pd_lv)),",
+            f"  factor_names = I(sx_names[[\"{g}\"]]),",
             "  mean = I(unname(sx_pd_s[, 2])), lo = I(unname(sx_pd_s[, 3])), hi = I(unname(sx_pd_s[, 4])),",
             "  df = I(unname(sx_pd_s[, 5])), raw_n = I(unname(sx_pd_s[, 1])), raw_mean = I(unname(sx_pd_s[, 2])),",
             "  interval = \"per-group t interval (each group's own SD; no pooled variance)\")",
@@ -192,7 +194,8 @@ def parse(raw: Any, key: str) -> dict[str, Any]:
         if k == "grid":
             out[k] = None if not isinstance(v, dict) else {gk: (_arr(gv) if gk in _GRID_ARRAYS else gv)
                                                           for gk, gv in v.items()}
-        elif k in ("groups", "raw_group", "coef_names", "factors", "id", "held", "held_names", "rownames"):
+        elif k in ("groups", "raw_group", "coef_names", "factors", "id", "held", "held_names", "rownames",
+                   "factor_names"):
             out[k] = v if isinstance(v, (list, str)) else [v]
         elif k == "levels":
             out[k] = [x if isinstance(x, list) else [x] for x in (v if isinstance(v, list) and v and isinstance(v[0], list)
@@ -286,7 +289,7 @@ def _names(result) -> dict[str, str]:
 
 def _cells_panel(result, pd_: dict[str, Any], lvl: str) -> dict[str, Any]:
     nm = _names(result)
-    fs = [nm.get(f, f) for f in pd_["factors"]]
+    fs = list(pd_["factor_names"]) if isinstance(pd_.get("factor_names"), list) else [nm.get(f, f) for f in pd_["factors"]]
     levels = pd_["levels"]
     first = list(dict.fromkeys(levels[0]))
     keys = [" × ".join(str(levels[j][i]) for j in range(1, len(levels))) or "all" for i in range(len(levels[0]))]
@@ -498,6 +501,9 @@ def _verify_cells(result, pd_, bad: list[str], done: list[str]) -> None:
     if len(fcols) != k:
         bad.append(f"'{em.name}' does not have the plotted factors")
         return
+    fn = pd_.get("factor_names")
+    if isinstance(fn, list) and [str(x) for x in fn] != fcols:       # AUD14-02d: axis / legend order
+        bad.append(f"plotted factor order {fn} differs from '{em.name}' ({fcols})")
     tab = {tuple(str(r[c.index(f)]) for f in fcols): r for r in em.rows}
     for i, cell in enumerate(cells):
         r = tab.get(tuple(str(x) for x in cell))
@@ -571,24 +577,131 @@ def _verify_longitudinal(result, pd_, bad: list[str], done: list[str]) -> None:
                 if not _close(f, tr["fit"][i], 1e-8, 1e-10):
                     bad.append(f"plotted trajectory fit[{i}] is not the model's prediction from its coefficients")
                     break
-            tname = next((n for n in xn if n == str(pd_.get("time_name") or "")), None)
-            if tname is not None and not pd_.get("time_categorical"):
-                j = xn.index(tname)
-                if any(not _close(row[j], x) for row, x in zip(X, tr["x"])):
-                    bad.append("plotted trajectory x positions differ from the time values the prediction used")
+            what = ["fit"]
+            x_ok = _check_x(pd_, X, xn, tr, bad)
+            if x_ok:
+                what.append("x positions")
             sv = pd_.get("series_variable")
             if sv and isinstance(tr.get("series"), list):
                 dummies = [n for n in xn if n.startswith(f"{sv}=") and ":" not in n]
                 for row, lab in zip(X, tr["series"]):
                     want = f"{sv}={lab}"
-                    if any(not _close(row[xn.index(d)], 1.0 if d == want else 0.0) for d in dummies) or \
-                            (want not in dummies and len(dummies) and any(row[xn.index(d)] for d in dummies)):
+                    if any(not _close(row[xn.index(d)], 1.0 if d == want else 0.0) for d in dummies):
                         bad.append(f"plotted series label {lab} does not match the prediction's design row")
                         break
-            done.append("the trajectory fit recomputed from the coefficient table and its design rows"
-                        + (" (x positions and series labels included)" if sv or tname else ""))
-    if pd_.get("fitted_subject") is not None or pd_.get("fitted_population") is not None:
+                what.append("series labels")
+            if _check_held(pd_, X, xn, bad):
+                what.append("held-at values")
+            done.append("the trajectory recomputed from the coefficient table and its design rows ("
+                        + ", ".join(what) + ")")
+    lo, hi, fit = tr.get("lo"), tr.get("hi"), tr.get("fit")
+    if tab is None and all(isinstance(v, list) for v in (lo, hi, fit)):
+        if any(a is not None and b is not None and f is not None and not (a - 1e-12 <= f <= b + 1e-12)
+               for a, f, b in zip(lo, fit, hi)):
+            bad.append("the plotted interval band does not contain the plotted fit")
+        done.append("NOT checked: the interval band beyond containing the fit (the coefficient covariance is not "
+                    "stored with the result)")
+    _check_raw_rows(result, pd_, bad, done)
+    if pd_.get("family") == "gaussian" and isinstance(obs, list):        # the observed-vs-fitted panel is drawn
         done.append("NOT checked: the fitted values of the observed-vs-fitted panel (no stored per-row design)")
+
+
+def _check_x(pd_, X, xn, tr, bad) -> bool:
+    """Continuous time: the design's time column equals x. Categorical time: each x sits at exactly one time level
+    (its design dummy, read from R's own column names sx_time<level>) and, for numeric level labels, at that label's
+    value (AUD14-02a). False = not checked (and then not claimed)."""
+    raw = tr.get("X_names_raw") if isinstance(tr.get("X_names_raw"), list) else None
+    if raw is None or len(raw) != len(xn):
+        return False
+    if not pd_.get("time_categorical"):
+        if "sx_time" not in raw:
+            return False
+        j = raw.index("sx_time")
+        if any(not _close(row[j], x) for row, x in zip(X, tr["x"])):
+            bad.append("plotted trajectory x positions differ from the time values the prediction used")
+        return True
+    dummies = [(j, n[len("sx_time"):]) for j, n in enumerate(raw)
+               if n.startswith("sx_time") and n != "sx_time" and ":" not in n and not n.startswith("sx_tnum")]
+    if not dummies:
+        return False
+    seen: dict[str, float] = {}
+    for row, x in zip(X, tr["x"]):
+        on = [lab for j, lab in dummies if _close(row[j], 1.0)]
+        lab = on[0] if len(on) == 1 else ("(reference)" if not on else None)
+        try:
+            if lab not in (None, "(reference)") and not _close(float(lab), x):
+                bad.append(f"plotted trajectory x {x} is not the time level {lab} of its design row")
+                return True
+        except ValueError:
+            pass
+        if lab is None or (lab in seen and not _close(seen[lab], x)) or \
+                any(_close(v, x) and k != lab for k, v in seen.items()):
+            bad.append("plotted trajectory x positions do not map one-to-one onto the time levels of the design rows")
+            return True
+        seen[lab] = x
+    return True
+
+
+def _check_held(pd_, X, xn, bad) -> bool:
+    """The 'held at' values shown in the panel are the values in the prediction's design rows (AUD14-02d)."""
+    names, vals = pd_.get("held_names") or [], pd_.get("held") or []
+    if not names:
+        return False
+    for n, v in zip(names, vals):
+        if n in xn:
+            j = xn.index(n)
+            try:
+                want = float(v)
+            except ValueError:
+                return False
+            if any(not _close(row[j], want, 1e-3, 1e-9) for row in X):
+                bad.append(f"the held-at value {n} = {v} is not the value the prediction used")
+        else:
+            dummies = [d for d in xn if d.startswith(f"{n}=") and ":" not in d]
+            if not dummies:
+                return False
+            if any(not _close(row[xn.index(d)], 1.0 if d == f"{n}={v}" else 0.0) for row in X for d in dummies):
+                bad.append(f"the held-at value {n} = {v} is not the level the prediction used")
+    return True
+
+
+def _r_txt_sha(values: list) -> str:
+    """SHA-256 of R's sx_put_txt (int32 count, then '<bytes>:<text>' for every string)."""
+    import hashlib
+    import struct
+
+    enc = [str(v).encode("utf-8") for v in values]
+    return hashlib.sha256(struct.pack("<i", len(enc)) + b"".join(str(len(e)).encode() + b":" + e for e in enc)).hexdigest()
+
+
+def _check_raw_rows(result, pd_, bad, done) -> None:
+    """The grey observed trajectories: their rows against the fit's row fingerprint and their participants against
+    its grouping fingerprint; their time values have no stored fingerprint and are declared (AUD14-02c)."""
+    ident = result.values.get("identity") or {}
+    rn, ids = pd_.get("rownames"), pd_.get("id")
+    if not (isinstance(rn, list) and isinstance(ids, list) and len(rn) == len(ids)):
+        return
+    try:
+        order = sorted(range(len(rn)), key=lambda i: float(rn[i]))
+    except ValueError:
+        return
+    checked = []
+    if ident.get("rows"):
+        if _r_txt_sha([rn[i] for i in order]) != ident["rows"]:
+            bad.append("the plotted rows are not the fit's analysed rows (row fingerprint differs)")
+        checked.append("rows")
+    spec = (result.inputs.get("spec") or {}) if isinstance(result.inputs, dict) else {}
+    if ident.get("groups") and not spec.get("cluster"):
+        first: dict[str, int] = {}
+        codes = []
+        for i in order:
+            codes.append(first.setdefault(str(ids[i]), len(first) + 1))
+        if _r_num_sha(codes) != ident["groups"]:
+            bad.append("the participants of the grey observed trajectories differ from the fit's grouping")
+        checked.append("participants")
+    if checked:
+        done.append("the grey observed trajectories' " + " and ".join(checked) + " against the fit's fingerprints")
+    done.append("NOT checked: the time values of the grey observed trajectories (no stored fingerprint)")
 
 
 _LINKINV = {"identity": lambda e: e, "log": math.exp, "logit": lambda e: 1 / (1 + math.exp(-e))}

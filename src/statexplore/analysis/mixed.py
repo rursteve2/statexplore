@@ -1446,6 +1446,7 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
             return text
         tr = pdat.get("traj") if isinstance(pdat.get("traj"), dict) else {}
         if isinstance(tr.get("X_names"), list):
+            tr["X_names_raw"] = list(tr["X_names"])        # R's own column names (sx_time<level> ...), AUD14-02a
             tr["X_names"] = [_rn(x) for x in tr["X_names"]]
         if isinstance(pdat.get("held_names"), list):
             pdat["held_names"] = [_rn(x) for x in pdat["held_names"]]

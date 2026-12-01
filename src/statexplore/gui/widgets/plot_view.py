@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...analysis import plots as std
+from ...export.safe_text import neutralize
 
 
 def _finite(v: Any) -> bool:
@@ -355,7 +356,8 @@ class PlotsDialog(QDialog):
             for se in p["series"]:
                 xs = se.get("x") or p.get("categories") or []
                 for row in zip(xs, se["y"], se["lo"], se["hi"]):
-                    w.writerow([se["name"]] + ["" if v is None else (repr(v) if isinstance(v, float) else v) for v in row])
+                    w.writerow([neutralize(se["name"])] + ["" if v is None else (repr(v) if isinstance(v, float)
+                                                                            else neutralize(v)) for v in row])
             return buf.getvalue()
         if p.get("type") == "estimate_ci":      # scalars (AUD9-07a): one row
             w.writerow(["estimate", "lo", "hi", "null"])
@@ -364,7 +366,7 @@ class PlotsDialog(QDialog):
         cols = [k for k in ("labels", "x", "y", "lo", "hi", "a", "b") if isinstance(p.get(k), list)]
         w.writerow(cols)
         for row in zip(*(p[k] for k in cols)):
-            w.writerow(["" if v is None else (repr(v) if isinstance(v, float) else v) for v in row])
+            w.writerow(["" if v is None else (repr(v) if isinstance(v, float) else neutralize(v)) for v in row])
         return buf.getvalue()
 
     def export_png(self, path: str | None = None) -> None:

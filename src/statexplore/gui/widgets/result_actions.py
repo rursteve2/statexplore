@@ -106,7 +106,7 @@ def table_frame(t: Table) -> pd.DataFrame:
 def table_csv(t: Table) -> str:
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerow(list(table_frame(t).columns))
+    w.writerow([_cell(str(c)) for c in table_frame(t).columns])     # headers are data-derived too (AUD14-03)
     for i, row in enumerate(t.rows):           # the stored cells themselves (no pandas dtype coercion)
         w.writerow(([_cell(t.row_names[i]) if i < len(t.row_names) else ""] if t.row_names else []) + [_cell(v) for v in row])
     return buf.getvalue()
@@ -177,7 +177,7 @@ class ResultTablesDialog(QDialog):
             cols = sorted({i.column() for i in idx})
         else:
             rows, cols = list(range(self.proxy.rowCount())), list(range(self.proxy.columnCount()))
-        lines = ["\t".join(str(frame.columns[c]) for c in cols)]
+        lines = ["\t".join(_cell(str(frame.columns[c])) for c in cols)]
         for r in rows:
             src = self.proxy.mapToSource(self.proxy.index(r, 0)).row()
             lines.append("\t".join(_cell(self._raw(src, c)) for c in cols))

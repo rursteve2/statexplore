@@ -762,10 +762,11 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
                               "messages": " | ".join(r.messages)} for r in project.results])
         from .safe_text import NOTE, neutralize
 
-        hist = hist.apply(lambda col: col.map(neutralize) if col.dtype == object else col)
+        txt = lambda col: col.dtype == object or pd.api.types.is_string_dtype(col)  # noqa: E731 (pandas 2 / 3)
+        hist = hist.apply(lambda col: col.map(neutralize) if txt(col) else col)
         hist.to_csv(tx.path("analysis_history.csv", "metadata"), index=False)
         changes = pd.DataFrame([c.to_dict() for c in project.dataset.changes])
-        changes = changes.apply(lambda col: col.map(neutralize) if col.dtype == object else col)
+        changes = changes.apply(lambda col: col.map(neutralize) if txt(col) else col)
         changes.to_csv(tx.path("variable_changes.csv", "metadata"), index=False)
         written += ["analysis_history.csv", "variable_changes.csv"]
     return list(dict.fromkeys(written))

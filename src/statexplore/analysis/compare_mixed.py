@@ -125,13 +125,13 @@ def _ident(res: AnalysisResult) -> tuple | None:
     i = res.values.get("identity") if isinstance(res.values, dict) else None
     if not isinstance(i, dict) or not i.get("rows"):
         return None
-    return (i.get("rows"), i.get("response"), i.get("design"))
+    return (i.get("rows"), i.get("response"), i.get("design"), i.get("groups"))   # AUD14-01: + participant grouping
 
 
 def _data_key(res: AnalysisResult) -> tuple | None:
-    """Rows + outcome values: what every member must share (members legitimately differ in estimator, not data)."""
+    """Rows + outcome values + participant grouping: what every member must share (they differ in estimator only)."""
     i = _ident(res)
-    return None if i is None else i[:2]
+    return None if i is None else (i[0], i[1], i[3])
 
 
 def _ident_diff(a: tuple | None, b: tuple | None) -> str:
@@ -139,7 +139,8 @@ def _ident_diff(a: tuple | None, b: tuple | None) -> str:
         return "the original result records no identity"
     if b is None:
         return "the refit records no identity"
-    names = ("analysed rows", "outcome values", "design: terms, coding or predictor values")
+    names = ("analysed rows", "outcome values", "design: terms, coding or predictor values",
+             "participant grouping (which rows belong to which participant)")
     return ", ".join(n for n, x, y in zip(names, a, b) if x != y) or "identity"
 
 
@@ -188,7 +189,8 @@ def summarize(cid: str, source: AnalysisResult, fits: list[tuple[str, str, Mixed
     rows = {_rows(r) for _lb, _k, _s, r in ok}
     same = len(keys) == 1 and None not in keys
     if not same:
-        msgs.append("Check: the fits used different rows or outcome values; no criterion is compared")
+        msgs.append("Check: the fits used different rows, outcome values or participant grouping; no criterion is "
+                    "compared")
     tables = [Table("Approaches compared (exact roster)", ["approach", "kind", "result_id", "status", "n",
                                                           "rows_sha256", "diagnostics", "note"], roster_rows,
                     notes="Every approach is its own result (the original is unchanged). rows_sha256: the SHA-256 of "
