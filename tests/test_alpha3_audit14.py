@@ -198,8 +198,9 @@ def test_aud14_03_z27_history_csv_neutralised(tmp_path):
 
 # ---- AUD14-05 / Z01 / Z02 / Z03 / Z05: the interval scale --------------------------------------------------------------------------
 def test_aud14_05_negative_bound_is_never_a_ratio_interval():
-    t = Table("Coefficients", ["term", "rate_ratio", "ci_low", "ci_high"], [["x", 1.5, -0.8, 1.8]])
-    assert "null value" not in _interp(_res([t]))
+    t = Table("Coefficients", ["term", "rate_ratio", "ci_low", "ci_high", "p"], [["x", 1.5, -0.8, 1.8, 0.3]])
+    txt = _interp(_res([t]))
+    assert "null value" not in txt and "x: p = 0.3000" in txt        # reported, never judged on a wrong scale
 
 
 def test_aud14_z01_coefficient_scale_interval_with_a_ratio_column():
@@ -209,15 +210,17 @@ def test_aud14_z01_coefficient_scale_interval_with_a_ratio_column():
 
 
 def test_aud14_z02_rows_bracketing_both_are_not_judged():
-    t = Table("Coefficients", ["term", "B", "ci_low", "ci_high", "RRR"],
-              [["x", 0.5, 0.3, 2.0, 1.6487], ["z", 0.2, 0.1, 1.5, 1.2214]])     # every row brackets both
-    assert "null value" not in _interp(_res([t]))
+    t = Table("Coefficients", ["term", "B", "ci_low", "ci_high", "RRR", "p"],
+              [["x", 0.5, 0.3, 2.0, 1.6487, 0.2], ["z", 0.2, 0.1, 1.5, 1.2214, 0.3]])     # every row brackets both
+    txt = _interp(_res([t]))
+    assert "null value" not in txt and "x: p = 0.2000" in txt
 
 
 def test_aud14_z03_a_row_bracketing_neither_makes_the_scale_unknown():
-    t = Table("Coefficients", ["term", "B", "ci_low", "ci_high", "RRR"],
-              [["x", 0.5, 1.2, 2.0, 1.6487], ["z", 3.0, 0.5, 1.0, 20.09]])
-    assert "null value" not in _interp(_res([t]))
+    t = Table("Coefficients", ["term", "B", "ci_low", "ci_high", "RRR", "p"],
+              [["x", 0.5, 1.2, 2.0, 1.6487, 0.2], ["z", 3.0, 0.5, 1.0, 20.09, 0.3]])
+    txt = _interp(_res([t]))
+    assert "null value" not in txt and "x: p = 0.2000" in txt
 
 
 def test_aud14_z05_multinomial_intercepts_are_not_judged():
