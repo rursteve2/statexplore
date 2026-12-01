@@ -103,7 +103,7 @@ def test_aud13_02_within_pairs_from_the_exact_error(r_session, tmp_path):
     E = Y - Y.mean(1, keepdims=True) - Y.mean(0) + gm
     ss_e = (E ** 2).sum()
     (a,) = tab(res, "ANOVA table")
-    assert a["generalized_eta2"] == pytest.approx(ss_t / (ss_t + ss_s + ss_e), rel=1e-6)
+    assert a["generalized_eta2"] == pytest.approx(ss_t / (ss_t + ss_s + ss_e), rel=1e-6, abs=0)
 
 
 # ------------------------------------------------------------------------------------------------ AUD13-03

@@ -389,8 +389,12 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     if record.get("config_id") != fresh.get("config_id"):
         raise TypedResultError("stored typed record was made under another statistical configuration "
                                f"({record.get('config_id')!r}, the result reads as {fresh.get('config_id')!r})")
-    compare = {SCHEMA_04: _as_schema_04, SCHEMA_05: _as_schema_05, SCHEMA_06: _as_schema_06}.get(schema, lambda r: r)(fresh)
-    if _canonical_json(_facts(record)) != _canonical_json(_facts(compare)):
+    # one projection per known layout of the stored schema label (0.6 had two layouts: 41491ee and 577908e, AUD15-03);
+    # from 0.7 on, every change of the record layout gets its own schema version
+    projections = {SCHEMA_04: (_as_schema_04,), SCHEMA_05: (_as_schema_05,),
+                   SCHEMA_06: (_as_schema_06, _as_schema_06_577908e)}.get(schema, (lambda r: r,))
+    facts = _canonical_json(_facts(record))
+    if not any(facts == _canonical_json(_facts(p(fresh))) for p in projections):
         raise TypedResultError("stored typed record differs from its result (edited or stale record)")
     # The facts are the stored ones (identical); the descriptions are the registry's CURRENT ones. Returning the stored
     # copy verbatim would let an edited status / method / limitation claim (not compared above) reach displays and
@@ -419,6 +423,22 @@ def _as_schema_06(rec: dict[str, Any]) -> dict[str, Any]:
     for h in out.get("hypotheses") or []:
         for k in ("p_reported", "within_df", "sphericity"):
             h.pop(k, None)
+    return out
+
+
+def _as_schema_06_577908e(rec: dict[str, Any]) -> dict[str, Any]:
+    """The second 0.6 layout (AUD12-05 fields, written by 577908e): items already carried package, fit-level n and
+    assumption kinds, hypotheses p_reported; only the b01506e markers and the AUD13 hypothesis fields are absent."""
+    import copy
+
+    out = copy.deepcopy(rec)
+    out["schema"] = SCHEMA_06
+    for x in out.get("assessment") or []:
+        x.pop("n_source", None)
+        x.pop("source", None)
+    for h in out.get("hypotheses") or []:
+        h.pop("within_df", None)
+        h.pop("sphericity", None)
     return out
 
 

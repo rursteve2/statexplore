@@ -1,4 +1,4 @@
-"""Generate GENUINE schema-0.5 typed records (ALPHA3-AUD13-03): run with PYTHONPATH pointing at a `git archive 41491ee`
+"""Generate GENUINE schema-0.6 typed records (ALPHA3-AUD13-03): run with PYTHONPATH pointing at a `git archive 41491ee`
 export of the source (its own r\\library junction), never at the current tree. Writes r41491ee_records.json next to this file:
 {case: {"result": AnalysisResult.to_dict(), "typed": the record stored at fit time}}."""
 import json

@@ -343,3 +343,20 @@ Red log `E:\sx_a3_work\stats\red_aud13_on_577908e.txt`: 30 failed; the AUD13-11 
 
 Verification after the AUD13 corrections: 44 files (§9 set + `test_alpha3_audit13`): **839 passed, 6 skipped** (the
 declared W1 design skips), 0 failed — `E:\sx_a3_work\stats\green_round6.txt`.
+
+## 11. ALPHA3-AUD15 corrections (audit of b01506e)
+
+| Finding | Sev. | Correction | Test (red on b01506e) |
+|---|---|---|---|
+| AUD15-01 | P1 | Sphericity is AVAILABLE for a term only when car returned a finite GG epsilon and a Mauchly W for it (car keeps NA rows when every within term is singular — fewer participants than conditions, or an error confined to some contrasts). Every within term with more than one within contrast and no available sphericity is stated: WARNING "could not be computed … UNCORRECTED", the ANOVA note says "UNCORRECTED df and p for …" and no longer claims Greenhouse-Geisser when nothing was corrected; the Sphericity / Within-subject tables list available terms only. Display, typed record and B-01 now agree. | real runs through the builder and the displayed tables: n 4 x k 6, n 3 x k 4, and a rank-1 within error (n 12, k 3): WARNING, note, uncorrected F / p against an own double-centred oracle, no sphericity table, typed "could not be computed" / not_assessable (kills N06 / N07). |
+| AUD15-02 | P2 | "Needs sphericity" counts WITHIN contrasts only (product of (levels − 1) over the term's within factors, as `_within_df`), never the between df. | 3 groups (5 / 6 / 7) x A(3) x B(2): no "could not be computed" message, unchanged note, B-01 g:B not_applicable and no contradicting native item. |
+| AUD15-03 | P2 | The 0.6 label covered two layouts; the reader tries one projection per known layout (41491ee and 577908e: the latter keeps package / fit n / assumption kinds / p_reported and only lacks the b01506e markers and the AUD13 hypothesis fields). From 0.7 on, any change of the record layout gets its own schema version (recorded in `typed_result.py`). Fixtures: genuine records from a `git archive 577908e` export (20 kinds), SHA-256 pinned. | 17 of 18 cases red (the failed NB2 record has no assessment); a tampered n is refused. Noninferiority records of 577908e are refused as made under another configuration (they typed the wrong side; accepted by the auditor). |
+| AUD15-04 | P3 | McNemar b = 0: the displayed "Paired effect measures" row now shows no estimate with "unavailable: b = 0 (the matched odds ratio is 0, on its boundary)", consistent with the record (the table is not part of any frozen ATA inventory). | red |
+| AUD15-05 | P3 | Mauchly's p is computed in the builder as `stats::mauchly.test` on the term's own orthonormal contrasts (Anderson's second-order term with the number of contrasts; car's summary — and `mauchly.test` called with M / X on all cells — put the number of cells there). Terms with <= 2 contrasts are unchanged (w2 = 0), so PF021 rm.11 is unaffected. | 3 x 3 RM: W and p of A, B and A:B against `stats::mauchly.test(lm(Y %*% C ~ 1))` in a fresh Rscript: A:B red (0.004752 vs 0.004742). |
+| Mutants | — | M03: the generalized-eta^2 assertions use `abs=0` (pytest's default absolute tolerance 1e-12 hid a wrong value of order 1e-15 — why §10's claim did not hold); W01: the hypothesis interval's sides are asserted (only the effect's were); W07: a non-equivalent TOST case; N04: a between-term MSE in the user's units at scale 1e-5; N24: the paired pairwise-Wilcoxon family without its all-zero pair; N25 / N27: a tiny residual is never "at the boundary" and singularity is not a convergence concern. | guards except where noted |
+
+Red log `E:\sx_a3_work\stats\red_aud15_on_b01506e.txt`.
+
+Red on b01506e: 23 failed (the remaining tests are mutant guards). Verification after the AUD15 corrections: 45 files
+(§10 set + `test_alpha3_audit15`): **868 passed, 6 skipped** (the declared W1 design skips), 0 failed —
+`E:\sx_a3_work\stats\green_round7.txt`.
