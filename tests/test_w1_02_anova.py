@@ -251,3 +251,38 @@ def test_c15_perfect_correlation_is_stated(r_session, tmp_path):
     (row,), _ = _tab(res, "Pearson correlation")
     assert row["r"] == pytest.approx(1.0) and row["ci_low"] is None and res.status is Status.WARNING
     assert any("Perfect correlation" in m for m in res.messages)
+
+
+# ------------------------------------------------------------------------------------------- C18 Kendall tau-b
+
+def test_c18_kendall_pf023_tied_asymptotic(r_session, tmp_path):
+    """PF023 kendall.1 / .2: Stress vs OrdinalRating on SX001, tau-b, asymptotic, no continuity (PF023 tolerance)."""
+    from pathlib import Path
+
+    fix = Path(__file__).parent / "fixtures" / "a3" / "PF010_012" / "SX001_Independent_Groups.csv"
+    d = pd.read_csv(fix)[["Stress", "OrdinalRating"]]
+    ds = import_file(fix)
+    for v in ("Stress", "OrdinalRating"):
+        if ds.var(v).measure.value != "continuous":
+            ds.set_variable_field(v, "measure", "continuous")
+    res, _ = run_analysis(r_session, ds, BY_KEY["cor_pair"], {"x": ["Stress"], "y": ["OrdinalRating"]}, {"method": "kendall"})
+    (row,), notes = _tab(res, "Kendall tau-b correlation")
+    assert row["r"] == pytest.approx(0.29646837497549589, rel=2e-6, abs=2e-9)
+    assert row["p"] == pytest.approx(3.3780705359156921e-12, rel=2e-6)
+    ref = st.kendalltau(d.Stress, d.OrdinalRating, variant="b", method="asymptotic")   # independent tau-b oracle
+    assert row["r"] == pytest.approx(ref.statistic, rel=1e-12) and row["p"] == pytest.approx(ref.pvalue, rel=1e-9)
+    assert row["p_method"].startswith("asymptotic normal, tie-corrected") and row["ci_low"] is None
+
+
+def test_c18_kendall_exact_without_ties(r_session, tmp_path):
+    rng = np.random.default_rng(97)
+    x = rng.normal(size=20)
+    y = 0.5 * x + rng.normal(size=20)
+    ds = _load(tmp_path, pd.DataFrame({"x": x, "score": y}))
+    if ds.var("x").measure.value != "continuous":
+        ds.set_variable_field("x", "measure", "continuous")
+    res, _ = run_analysis(r_session, ds, BY_KEY["cor_pair"], {"x": ["x"], "y": ["score"]}, {"method": "kendall"})
+    (row,), _ = _tab(res, "Kendall tau-b correlation")
+    ref = st.kendalltau(x, y, method="exact")
+    assert row["r"] == pytest.approx(ref.statistic, rel=1e-12) and row["p"] == pytest.approx(ref.pvalue, rel=1e-9)
+    assert row["p_method"].startswith("exact permutation")

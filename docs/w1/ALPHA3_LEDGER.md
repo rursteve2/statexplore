@@ -187,6 +187,8 @@ C12 hierarchical regression: `partial_R2` = (RSS_previous − RSS_step) / RSS_pr
 
 C15 / C16 pairwise correlation: `p_method` column records the p route actually used (Pearson t on n − 2 df; Spearman exact AS 89 for n ≤ 1290 without ties, Edgeworth above, asymptotic t with average ranks when tied); |r| = 1 (up to 1e-12) gives a warning and no interval. Tests vs SciPy pearsonr / spearmanr and the tie-corrected t.
 
+C18 Kendall tau-b (the W1.03 item not done on its branch): a third method of the two-variable correlation only (`METHOD_PAIR`; partial / matrix keep Pearson / Spearman): `cor.test(method = "kendall")`, exact permutation p without ties for n < 50, otherwise asymptotic normal with tie-corrected variance and no continuity correction (A-02), labelled in `p_method`; no interval. Tests: PF023 kendall.1 / .2 (tied, asymptotic) within PF023's tolerance and vs SciPy `kendalltau(variant = 'b')`; untied exact vs SciPy exact.
+
 ## 4g. Accepted adapter on the Alpha.3 source; W1.08 B-04 sample flow
 
 **Adapter revalidation (authorization §4):** candidate-source pilot of the accepted adapter 0.3.3 / ATA-CONTRACT-1.3
@@ -279,7 +281,7 @@ the audited configuration). Green: all affected suites (260 + 126 passed).
 | W1.02 existing methods | C01–C04 IMPLEMENTED; C05 / C06 / C09 / C10 enhancements IMPLEMENTED; C07, C08, C11, C12, C15–C18, C40–C42 open |
 | W1.05 GLMs | IMPLEMENTED; ALPHA3-AUD2 NO-GO (AUD2-01) → corrected; corrective re-audit pending |
 | W1.04 robust / bootstrap | IMPLEMENTED; ALPHA3-AUD2: C13 GO, C14 GO-with-fixes → corrected; re-audit pending |
-| W1.03 | IMPLEMENTED for 18 / 21 (C18 Kendall not done); ALPHA3-AUD3 GO-with-fixes → corrected; re-audit pending |
+| W1.03 | IMPLEMENTED (C18 Kendall added on dev/alpha3); ALPHA3-AUD3 GO-with-fixes → corrected; re-audit pending |
 | W1.07 Research Design | B-02 IMPLEMENTED (engine + workspace vs PF007 / PF015 / R); B-01 diagnostics not started |
 | W1.09 persistence / interface | B-08 persistence IMPLEMENTED; B-09 interface items open |
 | W1.06, W1.08 | NOT_STARTED |

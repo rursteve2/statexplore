@@ -199,6 +199,12 @@ METHOD = Option("method", "Method", "choice", "pearson", [("pearson", "Pearson")
                      "interval values: an ordinal variable must be treated as continuous for the analysis.")
 
 
+# C18 (W1.03): Kendall's tau-b for the two-variable correlation only (partial / matrix keep Pearson / Spearman)
+METHOD_PAIR = Option("method", "Method", "choice", "pearson",
+                     [("pearson", "Pearson"), ("spearman", "Spearman"), ("kendall", "Kendall tau-b")],
+                     help=METHOD.help + " Kendall's tau-b counts concordant and discordant pairs, corrected for ties.")
+
+
 def _cor_check(ds, vars_: dict[str, list[str]], opts: dict[str, Any]) -> None:
     """§8.5: Spearman accepts ordinal variables; Pearson needs an explicit numeric treatment."""
     if opts.get("method") != "pearson":
@@ -230,22 +236,27 @@ def _rank_ordinal(ctx: Ctx, frame: str, slots: tuple[str, ...]) -> list[str]:
 def _cor_pair(ctx: Ctx) -> str:
     x, y = ctx.one("x"), ctx.one("y")
     L = _prologue(ctx, "x", "y") + _rank_ordinal(ctx, "sx_d", ("x", "y")) + [
-        f"sx_exact <- if ({ctx.str_('method')} == \"spearman\") !(anyDuplicated(sx_d${x}) || anyDuplicated(sx_d${y})) else NULL",
-        f"sx_ct <- stats::cor.test(sx_d${x}, sx_d${y}, method = {ctx.str_('method')}, conf.level = {ctx.num('conf')}, exact = sx_exact)",
+        f"sx_exact <- if ({ctx.str_('method')} != \"pearson\") !(anyDuplicated(sx_d${x}) || anyDuplicated(sx_d${y})) else NULL",
+        f"if ({ctx.str_('method')} == \"kendall\" && isTRUE(sx_exact) && nrow(sx_d) >= 50) sx_exact <- FALSE   # R's exact limit",
+        f"sx_ct <- stats::cor.test(sx_d${x}, sx_d${y}, method = {ctx.str_('method')}, conf.level = {ctx.num('conf')}, exact = sx_exact,",
+        "  continuity = FALSE)   # owner decision A-02: no continuity correction for asymptotic rank procedures",
         "sx_ci <- if (is.null(sx_ct$conf.int)) c(NA_real_, NA_real_) else sx_ct$conf.int",
         "# C15 / C16: the p-value method actually used, and perfect correlation stated (no Fisher-z interval at |r| = 1)",
-        f"sx_pm <- if ({ctx.str_('method')} == \"pearson\") \"t on n - 2 df\" else if (isTRUE(sx_exact)) "
+        f"sx_pm <- if ({ctx.str_('method')} == \"pearson\") \"t on n - 2 df\" else if ({ctx.str_('method')} == \"kendall\") "
+        "(if (isTRUE(sx_exact)) \"exact permutation distribution (no ties, n < 50)\" else "
+        "\"asymptotic normal, tie-corrected variance, no continuity correction\") else if (isTRUE(sx_exact)) "
         "(if (nrow(sx_d) <= 1290) \"exact (AS 89 algorithm, no ties)\" else \"Edgeworth series approximation (no ties)\") else "
         "\"asymptotic t approximation (ties present: average ranks)\"",
         "sx_checks <- character()",
         "if (isTRUE(abs(unname(sx_ct$estimate)) >= 1 - 1e-12)) { sx_ci <- c(NA_real_, NA_real_)   # 1 up to rounding",
         "  sx_checks <- \"Perfect correlation (|r| = 1): the test is degenerate and no confidence interval is reported.\" }",
         "sx_result <- list(tables = list(",
-        f"  sx_table(paste(if ({ctx.str_('method')} == \"pearson\") \"Pearson\" else \"Spearman\", \"correlation\"), data.frame(",
+        f"  sx_table(switch({ctx.str_('method')}, pearson = \"Pearson correlation\", spearman = \"Spearman correlation\",",
+        "    kendall = \"Kendall tau-b correlation\"), data.frame(",
         "    n = nrow(sx_d), r = unname(sx_ct$estimate), statistic = unname(sx_ct$statistic),",
         "    df = if (is.null(sx_ct$parameter)) NA_real_ else unname(sx_ct$parameter), p = sx_ct$p.value,",
         "    ci_low = sx_ci[1], ci_high = sx_ci[2], p_method = sx_pm),",
-        "    notes = \"Pearson CI uses Fisher's z; no CI is reported for Spearman's rho.\")),",
+        "    notes = \"Pearson CI uses Fisher's z; no CI is reported for Spearman's rho or Kendall's tau-b.\")),",
         f"  checks = sx_checks, {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
@@ -1232,8 +1243,8 @@ SPECS: list[AnalysisSpec] = [
                  # a constant measurement (e.g. every baseline 0) is valid: the test uses the differences, which the
                  # builder checks itself (constant differences -> "data are essentially constant", nonestimable)
                  constant_ok=("first", "second")),
-    AnalysisSpec("cor_pair", "Correlation", "Correlation (two variables)", "Pearson or Spearman correlation with test.",
-                 [Slot("x", "Variable X", "rankable"), Slot("y", "Variable Y", "rankable")], [METHOD, CONF],
+    AnalysisSpec("cor_pair", "Correlation", "Correlation (two variables)", "Pearson, Spearman or Kendall correlation with test.",
+                 [Slot("x", "Variable X", "rankable"), Slot("y", "Variable Y", "rankable")], [METHOD_PAIR, CONF],
                  [], _cor_pair, check=_cor_check),
     AnalysisSpec("cor_partial", "Correlation", "Partial correlation",
                  "Correlation between X and Y controlling for other variables.",
