@@ -33,7 +33,7 @@ Earlier highlights are listed below and in the release notes.
 happens on the branch `dev/alpha3` and is not yet in any download. Done so far: the accepted adapter is integrated with
 the provisional W1 work, and the three mandatory alpha.2 defects are corrected with permanent regression tests
 (W0-D12 one-column data with missing values, W0-D13 non-finite or non-numeric test options, W0-D14 Cohen's d / Hedges'
-g intervals at very large effects), together with the P2 / P3 findings of the first independent W1 audit. New analyses (Regression): Poisson, negative binomial (NB2), quasi-Poisson and Gamma regression with a log link, optional exposure offset for counts, rate / mean ratios and model-appropriate tests. Progress:
+g intervals at very large effects), together with the P2 / P3 findings of the first independent W1 audit. New analyses (Regression): Poisson, negative binomial (NB2), quasi-Poisson and Gamma regression with a log link, optional exposure offset for counts, rate / mean ratios and model-appropriate tests; linear regression with robust (HC0–HC5, HC3 recommended) standard errors; bootstrap confidence intervals (percentile, basic, BCa) for a mean, a paired mean difference and a difference of two means. Progress:
 [alpha.3 ledger](docs/w1/ALPHA3_LEDGER.md).
 
 **W0 closure kit (not a new version): 1.4.0-alpha.2 QA-ATA5** —

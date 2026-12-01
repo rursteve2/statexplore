@@ -82,6 +82,29 @@ table vs x'b / sqrt(x'Vx); the 15 archived statuses (5 converged fits, 7 refused
 likelihood not applicable, Gamma not in scope); no-offset + factor predictor + missing rows vs an independent
 statsmodels oracle for Poisson, quasi-Poisson and Gamma; marginality of term tests and LRT vs statsmodels.
 
+## 4b. W1.04 robust SE (C13) and bootstrap CIs (C14)
+
+`analysis/robust.py`. **C13 `lm_robust`** (Regression): the same `stats::lm` fit with HC covariance written in base R
+using the sandwich::vcovHC conventions (sandwich is not in the bundled library; adding a network-installed package was
+avoided): HC3 default, HC0 / HC1 / HC2 / HC4 / HC4m / HC5 selectable; t on the residual df; Wald t CIs; robust
+pairwise level contrasts a'b, sqrt(a'Va) for main-effects models; classical SE shown alongside; refusals: aliased
+design, HC2–HC5 at leverage 1; no robust joint F. The inherited `lm` analysis is unchanged (separate inference identity).
+**C14** `boot_mean`, `boot_paired`, `boot_two_group` (Bootstrap): B = 5000 / seed 1 defaults, Mersenne-Twister /
+Inversion / Rejection, `sample.int`; resampling unit rows / participants (pairs kept together) / within groups (sizes
+preserved); percentile and basic (type-7); BCa for one-sample and paired means (strict-less-than z0, leave-one-out
+jackknife acceleration), refused with a reason when z0 or the acceleration is undefined, and not offered for the
+two-group difference; constant data refused; every draw is recorded with the result (`values.bootstrap_draws`) and the
+BCa parameters are a table. A frozen draw manifest can replace the RNG only through the internal (non-UI) option
+`index_file`, used for verification.
+
+Tests `tests/test_w1_04_robust_boot.py` (32): PF010 full / missing / high-leverage × HC0–HC5 — every archived key
+(n, rank, df, max leverage, RSS, betas, all 25 covariance elements, estimate / SE / t / p / natural-log p / CI for the 5
+coefficients and the Simulation − Education contrast) at the archive's tolerance (the archive's normal-reference keys
+are not an application option); classical SE column vs PF010 classical; rank-deficient and unit-leverage refusal
+policies; PF017 (SX002 Post − Pre, 600 frozen draws): all 611 keys (every draw, percentile / basic / BCa limits, z0,
+acceleration, adjusted levels); random-seed runs: intervals recomputed by an independent numpy implementation from the
+recorded draws, seed reproducibility, within-pair and within-group resampling bounds, degenerate data refused.
+
 ## 5. Group status (W1)
 
 | Group | Status |
@@ -89,7 +112,9 @@ statsmodels oracle for Poisson, quasi-Poisson and Gamma; marginality of term tes
 | W1.01 registry / typed records | IMPLEMENTED (provisional slice + audit-1 corrections); corrective re-audit pending |
 | W1.02 existing methods | C01–C04 IMPLEMENTED; C05–C12, C15–C18, C40–C42 open |
 | W1.05 GLMs | IMPLEMENTED (C43–C46 vs PF009 + statsmodels); independent audit pending |
-| W1.03, W1.04, W1.06 – W1.09 | NOT_STARTED |
+| W1.04 robust / bootstrap | IMPLEMENTED (C13 vs PF010, C14 vs PF017 + numpy); independent audit pending |
+| W1.03 | IN_PROGRESS (separate implementation branch `dev/alpha3-w103`) |
+| W1.06 – W1.09 | NOT_STARTED |
 | W1.10 combined qualification | NOT_STARTED |
 
 ## 6. Audit log

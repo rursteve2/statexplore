@@ -200,9 +200,42 @@ _T.update({
 })
 
 
+# W1.04 robust and bootstrap inference (C13 / C14, owner decisions A-03 / A-04)
+_BOOT = dict(design="", estimator="nonparametric bootstrap of the stated estimand", engine="base R sample.int, set.seed "
+             "(Mersenne-Twister / Inversion / Rejection)", inference="bootstrap distribution, B = 5000 default, seed 1",
+             null_value=None, alternatives=("two.sided",), operations=_ops(ordinary=True, code=True),
+             reference_candidates=("PF017", "PF011", "PF002"))
+_T.update({
+    "lm_robust": Capability(
+        "C13", "lm_robust", _UNVERIFIED, "Regression", design="independent observations, unweighted OLS",
+        roles={"dependent": "continuous", "predictors": "any"}, estimator="OLS (stats::lm), unchanged",
+        engine="R stats::lm + HC sandwich in base R (sandwich::vcovHC conventions)",
+        inference="t on residual df with HC covariance (HC3 default; HC0-HC5)", interval="Wald t interval",
+        null_value=0.0, alternatives=("two.sided",), estimand="OLS coefficients and level contrasts",
+        orientation="per unit / level minus reference", sample_policy=_COMPLETE, operations=_ops(ordinary=True, code=True),
+        contract_id="CON-C13", reference_candidates=("PF010",),
+        limitations=("no robust joint F / Wald test", "HC2-HC5 refused at unit leverage; rank-deficient designs refused",
+                     "no cluster / survey / GLM robust covariance")),
+    "boot_mean": Capability("C14", "boot_mean", _UNVERIFIED, "Bootstrap", roles={"dependent": "continuous"},
+                            estimand="population mean", orientation="mean", interval="percentile, basic, BCa",
+                            sample_policy="complete values; rows resampled", contract_id="CON-C14", **_BOOT),
+    "boot_paired": Capability("C14", "boot_paired", _UNVERIFIED, "Bootstrap", roles={"first": "continuous", "second": "continuous"},
+                              estimand="mean of paired differences", orientation="first minus second",
+                              interval="percentile, basic, BCa", sample_policy="complete pairs; participants resampled",
+                              contract_id="CON-C14", **_BOOT),
+    "boot_two_group": Capability("C14", "boot_two_group", _UNVERIFIED, "Bootstrap",
+                                 roles={"dependent": "continuous", "group": "categorical (2 levels)"},
+                                 estimand="difference of two independent means", orientation="first level minus second",
+                                 interval="percentile, basic (BCa unavailable)",
+                                 sample_policy="complete cases; resampling within groups (sizes preserved)",
+                                 contract_id="CON-C14", **_BOOT),
+})
+
+
 # Production analyses that are NEW in Alpha.3 (not inherited from the accepted alpha.2 baseline): their records are
 # IMPLEMENTED_UNVERIFIED until the formal W1.10 gate; every other unconfigured key stays RETAINED_LEGACY.
-NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma"})
+NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma", "lm_robust", "boot_mean", "boot_paired",
+                      "boot_two_group"})
 
 
 def _surfaces(spec: Any) -> Mapping[str, bool]:

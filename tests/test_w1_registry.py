@@ -41,7 +41,13 @@ def test_registry_parity_with_production_specs():
     keys = [s.key for s in SPECS]
     assert sorted(reg.registry()) == sorted(keys)
     ids = [c.capability_id for c in reg.registry().values()]
-    assert len(ids) == len(set(ids))
+    # one capability may have several estimand configurations, each its own production analysis: only C14 (bootstrap:
+    # one-sample mean, paired mean difference, two-group mean difference) is declared so; every config_id is unique
+    shared = {i for i in ids if ids.count(i) > 1}
+    assert shared <= {"C14"} and sorted(k for k, c in reg.registry().items() if c.capability_id == "C14") == \
+        ["boot_mean", "boot_paired", "boot_two_group"]
+    cfg = [c.config_id for c in reg.registry().values()]
+    assert len(cfg) == len(set(cfg))
     assert {k: reg.capability(k).capability_id for k in ("t_one_sample", "t_independent", "t_welch", "t_paired")} == \
         {"t_one_sample": "C01", "t_independent": "C02", "t_welch": "C03", "t_paired": "C04"}
 
