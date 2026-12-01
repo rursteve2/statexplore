@@ -509,7 +509,10 @@ class EvidenceControls(unittest.TestCase):
         out = review.audit(rezip(self.root, self.tmp / 'na.zip'), Path(FIXT))
         self.assertIs(out['consistent_with_claimed_summary'], False)
         got = next(x for x in out['cases'] if x['case_id'] == 'ATA-004')
-        self.assertEqual(got['status'], 'FAIL'); self.assertIn('claimed result not verified', got['detail'])
+        # AUD-W0D-02: the report keeps the RECOMPUTED status (ATA-004 really passes); the claim is not verified and the
+        # replay is inconsistent, so it is never an all-pass
+        self.assertEqual(got['status'], 'CONTRACT_PASS'); self.assertIn('claimed result not verified', got['detail'])
+        self.assertIs(out['all_cases_pass'], False)
 
     # --- W0-Q04: ATA-008 scored on the 30 ORIGINAL PF034C keys (dynamic, original tolerances)
     def test_q04_pf034c_original_keys_baseline(self):

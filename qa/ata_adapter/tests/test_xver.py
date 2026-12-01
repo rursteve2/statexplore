@@ -316,7 +316,7 @@ class SemanticTampering(_Tamper):
     def test_xver03_native_scale_outside_tolerance(self):
         jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native'].__setitem__('scale', d['native']['scale'] * 1.01))
         rc, out, text = self.rejected(reason='initialized_scale.1 field abs_error')
-        self.assertIn('ATA-008: summary inconsistent with recomputed result', text)   # the case no longer passes
+        self.assertIn('summary inconsistent with recomputed result ATA-008', text)   # the case no longer passes
 
     def test_xver03_native_qic_outside_tolerance_detected_as_numerical_fail(self):
         jedit(self.case('ATA-008') / 'raw/capture.json', lambda d: d['native']['qic'].__setitem__('QIC', d['native']['qic']['QIC'] + 50.0))

@@ -22,6 +22,12 @@ _M031=('adapter','baseline','candidate_src_digest','contract','contract_sha256',
 _M032=tuple(sorted(set(_M031)-{'controller_tree_sha256'}|{'controller_digest'}))
 # Each historical version must also look like what it wrote (AUD-W0D-01): the exact run-manifest fields and the presence
 # or absence of process records. A newer archive relabelled as 0.3.1 (to skip the process records) is rejected.
+# AUD-W0D-08: the labels above are self-declared, so --legacy replays only the historical archives it exists for,
+# identified by their SHA-256 (published outside the archives). Any other archive needs a fresh current run.
+LEGACY_ARCHIVES={'03f9ddebf2a81284e9d46317d594e9192f7f2f24e4f6c0075b433f6961f3324a':'QA-ATA.3 owner-kit dry run ATA_Pilot_20261130_122223_a30a5377 (0.3.1)',
+                 'aba0dd61357df4a2cbc67820a94d9852724f6bf28729f19aa3f3b579e65e3587':'QA-ATA.3 SR04 forced termination (0.3.1)',
+                 '1d797ce51bb00dc9f9197d3452c799f3300632132761384abe370f8798b01de7':'QA-ATA.4 final dry run ATA_Pilot_20261130_155143_340ded39 (0.3.2)',
+                 '01957c2d7806f21f4be5f2b64eb4e5af241de25aa937f77dc558290c4af5eb53':'QA-ATA.4 forced termination ATA_Pilot_20261130_155258_23c05f7d (0.3.2)'}
 LEGACY={'0.3.1':{'manifest_keys':_M031,'basis':'adapter 0.3.1 (qa.ata.3), ATA-CONTRACT-1.3, scored on CPython 3.11 before ATA-ARITH-1; equivalence verified on the pinned archives; no process records (only a kill is known)','process_records':False,'controller_digest':None},
         '0.3.2':{'manifest_keys':_M032,'basis':'adapter 0.3.2 (qa.ata.4), ATA-CONTRACT-1.3, same scoring as 0.3.3; process records validated by the 0.3.3 rules (AUD-ATA4-01); historical replay, not current qualification','process_records':True,'controller_digest':'f94e7f115500122ca5e46cac82d2a48d3bfea4f38fc8ba0118ed6e72cdbe8ace'}}
 PASS_STATUS=('CONTRACT_PASS','REFUSAL_PASS')
@@ -48,6 +54,7 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
     if worker_tree_sha:worker_tree_sha=worker_tree_sha.lower()
     require((worker_sha is None)==(worker_tree_sha is None),'frozen review needs both --worker-sha and --worker-tree-sha')
     verify(fixtures)
+    if legacy:require(sha(archive) in LEGACY_ARCHIVES,'--legacy replays only the pinned historical archives (%s); this archive (SHA-256 %s) is not one of them'%('; '.join(LEGACY_ARCHIVES.values()),sha(archive)))
     with tempfile.TemporaryDirectory() as td,zipfile.ZipFile(archive) as z,zipfile.ZipFile(fixtures) as pf:
         p=Path(td); infos=z.infolist();seen=set();names=[];total=0;require(len(infos)<=MAX_ENTRIES,'archive entry limit')
         for i in infos:
@@ -75,7 +82,7 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
         refs=contract.load_references(fixtures);planned=run['planned'];require((planned==IDS or (rescore and planned==IDS[:8])) and run['source_sha256']==SRC_PIN and run['portable_sha256']==PORTABLE_PIN and run['fixture_sha256']==PIN,'run contract mismatch');require(run['mode']==('FROZEN_QA_PILOT_UNACCEPTED_HOST' if worker_sha else ('SOURCE_CANDIDATE_UNACCEPTED' if run.get('candidate_src_digest') else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE')) and run.get('worker_sha256')==worker_sha and run.get('worker_tree_sha256')==worker_tree_sha,'run mode/worker mismatch')
         claimed=load(p/'summary.json');require([x['case_id'] for x in claimed]==planned,'case summary inventory mismatch')
         cases=[x for x in readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv') if x['case_id'] in planned];  # a 0.2.1 archive planned the 8 pilot cases only
-        keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');results=[];allchecks=[];case_errors=[]
+        keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');results=[];allchecks=[];case_errors=[];mismatch=[]
         require(set(x.name for x in (p/'cases').iterdir())==set(planned),'raw case inventory mismatch')
         for case in cases:
             c=case['case_id'];d=p/'cases'/c;require(sha(d/'input.csv')==case['dataset_sha256']==hashlib.sha256(pf.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member'])).hexdigest(),'fixture mismatch '+c)
@@ -95,14 +102,16 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
                 if prior.get('status') not in ('FAIL','BLOCKED','EVIDENCE_INVALID'):actual['detail']='claimed result not verified: '+actual['detail']
             # AUD-W0D-02: a claim that differs keeps the RECOMPUTED outcome (status and A3 stay as recomputed, e.g.
             # EVIDENCE_INVALID); the mismatch is stated in the detail and the replay is INCONSISTENT, never all-pass.
-            if not rescore and actual!=prior:
+            # AUD-W0D-07: the mismatch is decided BEFORE the reviewer annotates the detail.
+            mismatch.append(not rescore and actual!=prior)
+            if mismatch[-1]:
                 note='claimed result not verified: summary inconsistent with recomputed result %s'%c
                 if 'claimed result not verified' not in actual.get('detail',''):actual['detail']=note+('; '+actual['detail'] if actual.get('detail') else '')
                 if a1_done:case_errors.append('%s: %s'%(c,note))
             if rescore:actual['claimed_by_archive']={k:prior.get(k) for k in ('status','anchors','passed')}
             results.append(actual)
         if not rescore:require(load(p/'checks.json')==allchecks,'claimed anchor checks inconsistent with raw evidence'+_first_diff(load(p/'checks.json'),allchecks)+(' (cases whose evidence did not verify: %s)'%'; '.join(case_errors) if case_errors else ''))
-        consistent=all(a==b for a,b in zip(results,claimed)) if not rescore else None
+        consistent=not any(mismatch) if not rescore else None
         mode='DIAGNOSTIC_RESCORE' if rescore else ('LEGACY_STRICT_REPLAY' if legacy else 'STRICT_REPLAY')
         a1={s:sum(x['status']==s for x in results) for s in sorted({x['status'] for x in results})}
         a3={s:sum(x['gui']['status']==s for x in results if 'gui' in x) for s in sorted({x['gui']['status'] for x in results if 'gui' in x})}
@@ -113,7 +122,9 @@ def verdict_line(out):
     if out['consistent_with_claimed_summary'] is None:head='%s (diagnostic, not a strict consistency claim)'%out['mode']
     else:head='%s %s'%(out['mode'],'CONSISTENT: every claimed record matches the recomputation' if out['consistent_with_claimed_summary'] else 'INCONSISTENT: claimed results differ from the recomputation')
     cases=', '.join('%d %s'%(n,s) for s,n in out['a1_status_counts'].items())+(('; A3 '+', '.join('%d %s'%(n,s) for s,n in out['a3_status_counts'].items())) if out['a3_status_counts'] else '')
-    return 'REVIEW: %s. Cases: %s. Anchors %d/%d. %s Not an acceptance verdict.'%(head,cases,out['anchor_passes'],out['anchor_checks'],'All cases pass.' if out['all_cases_pass'] else 'NOT all cases pass.')
+    if out['consistent_with_claimed_summary'] is None:tail='Diagnostic recomputation only (no claim about this archive): %s.'%('every recomputed case passes' if out['all_cases_pass'] else 'NOT every recomputed case passes')
+    else:tail='All cases pass.' if out['all_cases_pass'] else 'NOT all cases pass.'
+    return 'REVIEW: %s. Cases: %s. Anchors %d/%d. %s Not an acceptance verdict.'%(head,cases,out['anchor_passes'],out['anchor_checks'],tail)
 def cli(argv,prog='review.py'):
     """Exit 2 = review completed and the archive's claims match the recomputation;
     3 = claims differ from the recomputation; 1 = archive rejected (integrity, identity or version); 64 = usage error.

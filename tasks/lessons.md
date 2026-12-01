@@ -247,3 +247,22 @@
 - zsh does not word-split `$var` in `for p in ...; set -- $p`; use `for a b in ...`.
 - I again edited a controller file while a pilot ran from the same checkout: run evidence only from a pinned
   worktree at a commit, and edit only the main checkout.
+
+## Process evidence must be validated, not just present (W0 closure, AUD-ATA4-01 / AUD-W0D)
+- `'worker' in pr` accepted `{"worker": null}`, and `.get(kind)` folded null into "absent legacy record": a null
+  record replayed as STRICT CONSISTENT all-pass. Validate type, exact fields and cross-field semantics; a null,
+  missing or malformed record is invalid evidence (its own status), never "not recorded".
+- A legacy / diagnostic mode keyed only on the archive's self-declared version is a bypass: a current archive
+  relabelled "0.3.1" skipped the new checks. Each historical mode must also check that the archive looks like what that
+  version wrote (exact manifest fields, presence or absence of records).
+- When a claim mismatches, keep the RECOMPUTED outcome in the report (do not replace it by the exception's FAIL):
+  otherwise EVIDENCE_INVALID disappears from the counts. An inconsistent replay is never "all pass".
+- Failure details that embed absolute paths (FileNotFoundError) differ between the run and every replay: make them
+  relative to the case folder, and test an honest failure (exit 0 without result, Popen failure) for a CONSISTENT
+  replay, not only tampered archives for rejection.
+
+## Shared machine during stress runs (W0 closure)
+- SR08's orphan count picked up an Rscript.exe started by a parallel agent's pytest (same image name). Before orphan
+  sampling, pause every other job that launches R / StatExplore, and record what else was running.
+- The kit launcher run inherits the user's %TEMP%: GUI results (generated R code) embed C:/Users/<name>/... . Runs meant
+  for publication use a neutral TEMP; launcher dry runs on the developer PC stay private.

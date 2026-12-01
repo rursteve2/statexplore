@@ -194,6 +194,7 @@ class ProcessFile(unittest.TestCase):
         self.assertEqual(process_failure(self.td, 'worker'), 'worker timeout')
 
     def test_w0d03_not_started_is_a_failure_with_its_reason(self):
+        shutil.rmtree(self.td / 'raw')                                     # a worker that never started wrote nothing
         self.write({'worker': {'exit_code': None, 'killed': False, 'reason': 'not started: OSError: denied'}})
         self.assertEqual(process_failure(self.td, 'worker'), 'worker not started: OSError: denied')
         self.assertEqual(failed_status(ValueError('worker not started: OSError: denied'), self.td, 'raw/result.json'), 'BLOCKED')
@@ -225,6 +226,21 @@ class ProcessFile(unittest.TestCase):
         self.assertNotIn('EVIDENCE_INVALID', R.PASS_STATUS)
 
 
+def review_pinned(z, args):
+    """In-process review with the test copy temporarily added to the legacy archive pins (AUD-W0D-08 pins the
+    historical archives by SHA-256, so a mutated copy is otherwise refused before any semantic validation). Test only:
+    the reviewer has no switch or environment hook for this."""
+    import contextlib, hashlib, io
+    from unittest import mock
+    from test_xver import FROZEN_ARGS
+    buf = io.StringIO()
+    with mock.patch.dict(R.LEGACY_ARCHIVES, {hashlib.sha256(Path(z).read_bytes()).hexdigest(): 'test copy'}), contextlib.redirect_stdout(buf):
+        rc = R.cli([str(z), FIXT, *FROZEN_ARGS, *args])
+    text = buf.getvalue()
+    out = json.loads(text[text.index('{'):text.rindex('}') + 1]) if '{' in text else None
+    return rc, out, text
+
+
 class Mutations:
     """Mixin: mutate a test copy of SOURCE, regenerate its manifest, run the reviewer with EXTRA arguments."""
     SOURCE = None
@@ -249,9 +265,14 @@ class Mutations:
     def replay(self, *extra, runtime=None):
         self.n += 1
         z = rezip(self.tmp / 'run', self.tmp / f'm{self.n}.zip')
-        rc, out, text, ver = review(z, *self.EXTRA, *extra, **(runtime or dict(python=PYTHONS[0])))
+        rc, out, text = self.run_review(z, [*self.EXTRA, *extra], runtime)
         self.reset()
         return rc, out, text
+
+    def run_review(self, z, args, runtime):
+        rc, out, text, ver = review(z, *args, **(runtime or dict(python=PYTHONS[0])))
+        return rc, out, text
+
 
     def check_rejected(self, mutate, reason, runtime=None):
         mutate()
@@ -319,7 +340,7 @@ class Mutations:
                 if i.filename == 'cases/ATA-001/process.json':
                     b = json.dumps(dict(json.loads(b), worker=None)).encode()
                 dst.writestr(i, b)
-        rc, out, text, ver = review(z, *self.EXTRA, python=PYTHONS[0])
+        rc, out, text = self.run_review(z, list(self.EXTRA), None)
         self.assertEqual(rc, 1)
         self.assertIn('tampered artifact cases/ATA-001/process.json', text)
 
@@ -359,13 +380,17 @@ class CurrentMutations(Mutations, unittest.TestCase):
         # a current archive relabelled 0.3.1 / 0.3.0 does not escape the process-record validation (AUD-W0D-01)
         m = self.tmp / 'run/run_manifest.json'
         jedit(m, lambda d: [d.__setitem__('adapter', '0.3.1'), None][1])
-        rc, out, text = self.replay('--legacy')
+        rc, out, text = self.replay('--legacy')                         # AUD-W0D-08: not a pinned historical archive
+        self.assertEqual(rc, 1, text[-400:]); self.assertIn('only the pinned historical archives', text)
+        # the manifest-shape checks behind the pin, exercised with the copy pinned in-process
+        jedit(m, lambda d: [d.__setitem__('adapter', '0.3.1'), None][1])
+        rc, out, text = review_pinned(rezip(self.tmp / 'run', self.tmp / 'p1.zip'), ['--legacy']); self.reset()
         self.assertEqual(rc, 1, text[-400:]); self.assertIn('other run-manifest fields', text)
         def as031(d):
             d['adapter'] = '0.3.1'; d['controller_tree_sha256'] = d.pop('controller_digest')
         jedit(m, as031)
         jedit(self.pj(), lambda d: [d.pop('worker'), None][1])
-        rc, out, text = self.replay('--legacy')
+        rc, out, text = review_pinned(rezip(self.tmp / 'run', self.tmp / 'p2.zip'), ['--legacy']); self.reset()
         self.assertEqual(rc, 1, text[-400:]); self.assertIn('have no process records', text)
         jedit(m, lambda d: [d.__setitem__('adapter', '0.3.0'), None][1])
         jedit(self.pj(), lambda d: [d.pop('worker'), None][1])
@@ -392,6 +417,19 @@ class CurrentMutations(Mutations, unittest.TestCase):
         self.assertIs(out['all_cases_pass'], False)
         self.assertIn('NOT all cases pass', text)
 
+    def test_w0d07_reviewer_note_in_the_claim_is_not_consistent(self):
+        note = 'claimed result not verified: summary inconsistent with recomputed result ATA-001'
+        jedit(self.tmp / 'run/summary.json', lambda d: [d[0].__setitem__('detail', note), None][1])
+        rc, out, text = self.replay()
+        self.assertEqual(rc, 3, text[-600:])
+        self.assertIs(out['all_cases_pass'], False)
+
+    def test_w0d09_not_started_record_beside_real_output(self):
+        jedit(self.pj(), lambda d: [d.__setitem__('worker', {'exit_code': None, 'killed': False, 'reason': 'not started: OSError: x'}), None][1])
+        rc, out, text = self.replay()
+        never_all_pass(self, rc, out, text)
+        self.assertIn('says not started, but its output folder is not empty', text)
+
     def test_proc_rescore_also_validates_process_records(self):
         jedit(self.pj(), lambda d: d.__setitem__('worker', None))
         rc, out, text = self.replay('--rescore')
@@ -406,6 +444,16 @@ class QA4Mutations(Mutations, unittest.TestCase):
     """The original AUD-ATA4-01 controls: the untouched QA-ATA.4 dry-run archive (adapter 0.3.2), historical replay."""
     SOURCE = QA4
     EXTRA = ('--legacy',)
+
+    def run_review(self, z, args, runtime):   # semantic validation of mutated historical copies (see review_pinned)
+        return review_pinned(z, args)
+
+    def test_w0d08_unpinned_copy_is_refused(self):
+        z = rezip(self.tmp / 'run', self.tmp / 'u.zip')          # same content, re-packed: another SHA-256
+        for rt in runtimes():
+            rc, out, text, ver = review(z, '--legacy', **rt)
+            self.assertEqual(rc, 1, text[-400:])
+            self.assertIn('only the pinned historical archives', text)
 
     def test_original_identity(self):
         import hashlib

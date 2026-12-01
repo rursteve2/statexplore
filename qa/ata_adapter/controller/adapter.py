@@ -112,7 +112,9 @@ def process_failure(d,kind,required=True):
     if rec is not None:
         if rec['killed']!=killed:raise ProcessEvidenceError(f'{label} process record and status file disagree about the kill')
         if killed and st.get('reason')!=rec['reason']:raise ProcessEvidenceError(f'{label} process record and status file disagree about the kill reason')   # AUD-W0D-05
-        if not killed and rec['exit_code'] is None:return f'{label} {rec["reason"]}'
+        if not killed and rec['exit_code'] is None:   # never started: it cannot have produced output (AUD-W0D-09)
+            if (d/status).parent.is_dir() and any((d/status).parent.iterdir()):raise ProcessEvidenceError(f'{label} process record says not started, but its output folder is not empty')
+            return f'{label} {rec["reason"]}'
         if not killed and rec['exit_code']!=0:return f'{label} exit {rec["exit_code"]}'
     return f'{label} timeout' if killed else None
 def detail(e,d):
