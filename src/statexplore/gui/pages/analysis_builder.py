@@ -17,7 +17,7 @@ from ...analysis.framework import (
     KIND_LABELS, AnalysisInputError, AnalysisSpec, eligible, run_analysis, treatable, validate,
 )
 from ...analysis.measurement import TreatmentError, apply_treatments
-from ...core.schema import AnalysisResult
+from ...core.schema import AnalysisResult, Status
 from ..result_view import render
 from ..widgets.layout import make_responsive, section_scroll
 from ..state import AppState
@@ -40,6 +40,7 @@ KEYS = [
     ("Ctrl+Shift+C", "copy", "Copy all result tables"),
     ("Ctrl+Shift+R", "code", "View the R code of the result"),
     ("Ctrl+R", "report", "Open the teaching / reporting text of the result"),
+    ("Ctrl+Shift+A", "compare", "Compare approaches (registered compatible methods) for the result"),
     ("Ctrl+Shift+N", "navigation", "Hide / show the analysis list"),
     ("F1", "keys", "Show these keyboard shortcuts"),
 ]
@@ -176,6 +177,9 @@ class AnalysisBuilderPage(QWidget):
         self.report_btn = self.actions.add("report", "Report…", "Teaching and reporting text (beginner / intermediate "
                                            "/ advanced; Methods, Results, Interpretation, Limitations), offline and "
                                            "deterministic", self._open_report)
+        self.compare_btn = self.actions.add("compare", "Compare approaches…", "Fit the registered compatible "
+                                            "approaches again (common sample by default) and show them side by side; "
+                                            "the original result is kept", self._compare)
         ml.addWidget(self.actions)
 
         right = QWidget()
@@ -237,7 +241,7 @@ class AnalysisBuilderPage(QWidget):
         handlers = {"search": self._focus_search, "run": self._run, "cancel": self._cancel,
                     "favourite": self._toggle_favourite, "save_draft": self._save_draft, "load_draft": self._load_draft,
                     "tables": self._open_tables, "copy": self._copy_tables, "code": self._view_code,
-                    "report": self._open_report,
+                    "report": self._open_report, "compare": self._compare,
                     "navigation": self._toggle_navigation, "keys": self._show_keys}
         for seq, key, _text in KEYS:
             sc = QShortcut(QKeySequence(seq), self, context=Qt.WidgetWithChildrenShortcut)
@@ -566,10 +570,17 @@ class AnalysisBuilderPage(QWidget):
         none = "no result yet: run an analysis or pick one from the results history"
         self.actions.set_state("code", cur is not None, none)
         if cur is None:
-            for k in ("copy", "tables", "report"):
+            for k in ("copy", "tables", "report", "compare"):
                 self.actions.set_state(k, False, none)
             return
         self.actions.set_state("report", True)
+        from ...analysis.approaches import refusal as compare_refusal
+
+        why = (f"the result did not complete (status {cur.status.value.upper()})"
+               if cur.status not in (Status.OK, Status.WARNING) else compare_refusal(cur.kind, cur.inputs.get("options")))
+        if cur.kind == "approach_comparison":
+            why = "this is already a comparison; open its source result to compare again"
+        self.actions.set_state("compare", not why, why)
         no_tables = f"this result has no tables (status {cur.status.value.upper()})"
         self.actions.set_state("copy", bool(cur.tables), no_tables)
         self.actions.set_state("tables", bool(cur.tables), no_tables)
@@ -583,6 +594,46 @@ class AnalysisBuilderPage(QWidget):
         if self.current and self.tables_btn.isEnabled():
             self.tables_dialog = ResultTablesDialog(self.current[0], self)
             self.tables_dialog.show()
+
+    def _compare(self) -> None:
+        """B-03: plan the explicit refits (pure Python, refused before R when impossible), then fit them in R."""
+        if not (self.current and self.compare_btn.isEnabled()) or self._pending is not None:
+            return
+        from ...analysis import compare_approaches as ca
+        from ..widgets.compare_view import CompareDialog
+
+        src = self.current[0]
+        dlg = CompareDialog(src, self)
+        self.compare_dialog = dlg
+        if dlg.exec() != CompareDialog.Accepted:
+            return
+        self.start_comparison(src, dlg.keys(), dlg.mode())
+
+    def start_comparison(self, src: AnalysisResult, keys, mode: str) -> bool:
+        from ...analysis import compare_approaches as ca
+
+        if self._pending is not None:        # B-09: one submission at a time
+            return False
+        try:
+            plan = ca.plan(src, self.state.dataset, keys, mode)
+        except ca.CompareError as e:
+            QMessageBox.information(self, "Compare approaches", str(e))
+            return False
+        self.output.setHtml("<p>Fitting the approaches in R…</p>")
+        token = self._pending = object()
+        project = self.state.project
+        self.cancel_btn.setEnabled(True)
+        self.state.run_r(lambda s: ca.run(s, plan), lambda out: self._compared(out, token, project),
+                         lambda msg: self._error(msg, token))
+        return True
+
+    def _compared(self, out, token: object, project) -> None:
+        if not self._finish(token) or project is not self.state.project:
+            self.status_note.setText("A comparison arrived after its project was closed; it was not added.")
+            return
+        for res, art in out:          # every fit is its own result; the comparison comes last
+            self.state.add_result(res, art)
+        self._show(*out[-1])
 
     def _open_report(self) -> None:
         if not (self.current and self.report_btn.isEnabled()):
@@ -628,7 +679,7 @@ class AnalysisBuilderPage(QWidget):
         p = self.state.project
         if p is None:
             return
-        rows = [r for r in p.results if r.kind in BY_KEY]
+        rows = [r for r in p.results if r.kind in BY_KEY or r.kind == "approach_comparison"]
         for r in self.HISTORY_ORDERS[self.history_order.currentData() or "newest"](rows):
             self.history.addItem(f"{r.created_at} — {r.title} [{r.status.value}]", r.id)
         if keep is not None and self.history.findData(keep) >= 0:
