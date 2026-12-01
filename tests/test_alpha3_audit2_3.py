@@ -735,3 +735,104 @@ def test_aud7_03_eta_queries_find_effect_size_analyses(qtbot):
     shown = sum(1 for i in range(page.tree.topLevelItemCount()) for j in range(page.tree.topLevelItem(i).childCount())
                 if not page.tree.topLevelItem(i).isHidden() and not page.tree.topLevelItem(i).child(j).isHidden())
     assert shown > 0
+
+
+# ============================================================================================ ALPHA3-AUD8
+
+def _aud8_frame():
+    x = np.repeat([1, 2, 3, 4], 10)
+    rng = np.random.default_rng(7)
+    y = rng.poisson(4, 40).astype(float)
+    y[x == 1] = 0
+    y[np.where(x == 3)[0][:2]] = 0
+    y[np.where(x == 4)[0][:2]] = 0
+    return pd.DataFrame({"y": y, "x": x, "g": np.tile(["a", "b"], 20), "k": np.where(x == 1, "drop", "keep")})
+
+
+@pytest.mark.parametrize("key", ["glm_poisson", "glm_quasipoisson"])
+@pytest.mark.parametrize("first,second,second_infinite", [("k", "g", True), ("g", "k", False)])
+def test_aud8_04_no_stale_verdict_after_filter_swap_and_undo(r_session, tmp_path, key, first, second,
+                                                             second_infinite):
+    """The auditor's filter-swap sequence (AUD8 M03): x nominal; filter -> run -> undo -> another filter -> run. The
+    change and filter counts are equal at both runs; only the filter's content differs. Keeping k = "keep" drops the
+    all-zero level x = 1 (finite); keeping g = "a" keeps it (infinite)."""
+    from statexplore.core.derive import FilterSpec
+
+    flt = {"k": FilterSpec("k", "in", ["keep"]), "g": FilterSpec("g", "in", ["a"])}
+    vars_ = {"dependent": ["y"], "predictors": ["x"]}
+    ds = load(tmp_path, _aud8_frame(), {"y": CONT, "x": "nominal"})
+
+    def outcome():
+        try:
+            return run(r_session, ds, key, vars_).status
+        except AnalysisInputError:
+            return "REFUSED"
+
+    ds.add_filter(flt[first])
+    assert (outcome() == "REFUSED") == (not second_infinite)
+    ds.undo()
+    ds.add_filter(flt[second])
+    assert (outcome() == "REFUSED") == second_infinite
+
+
+def test_aud8_01_02_a_live_windows_copy_survives_recovery_save_and_autosave(tmp_path, monkeypatch, qtbot):
+    import json
+    import os as _os
+
+    from PySide6.QtWidgets import QMessageBox
+
+    from statexplore.core import persistence
+    from statexplore.core.importers import import_file
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import MainWindow
+
+    monkeypatch.setenv("STATEXPLORE_RECOVERY_DIR", str(tmp_path / "rec"))
+    csv = tmp_path / "d.csv"
+    pd.DataFrame({"y": [1.0, 2.0, 4.0]}).to_csv(csv, index=False)
+    persistence.autosave(Project(import_file(csv)), tmp_path / "other.sxp", "other-live")
+    (info,) = (tmp_path / "rec").glob("*.json")
+    meta = json.loads(info.read_text(encoding="utf-8"))
+    assert meta["pid"] == _os.getpid()                               # AUD8-04 / N18: the sidecar records the pid
+    meta["pid"] = _os.getppid()                                       # a live process other than this one
+    info.write_text(json.dumps(meta), encoding="utf-8")
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.statusBar().clearMessage()
+    w._announce_recovery()                                            # AUD8-02: not "an earlier session"
+    assert "earlier session" not in w.statusBar().currentMessage()
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
+    w.recover_dialog()
+    assert w.state.project is not None and w.state.dirty
+    w._autosave()                                                     # AUD8-01: adopting must not delete it
+    assert w._save_to(tmp_path / "mine.sxp")
+    assert [e["session"] for e in persistence.recoverable(exclude_session=w._session)] == ["other-live"]
+    close_main_window(w, qtbot)
+
+
+@pytest.mark.parametrize("query", ["η²", "η2", "eta", "eta squared", "eta²", "eta2", "partial η²", "ω", "ω²", "omega",
+                                   "omega squared"])
+def test_aud8_03_effect_size_spellings_find_exactly_the_anova_family(qtbot, query):
+    from statexplore.gui.pages.analysis_builder import AnalysisBuilderPage
+    from statexplore.gui.state import AppState
+
+    page = AnalysisBuilderPage(AppState())
+    qtbot.addWidget(page)
+    page.analysis_search.setText(query)
+    shown = {page.tree.topLevelItem(i).child(j).data(0, 0x0100) for i in range(page.tree.topLevelItemCount())
+             for j in range(page.tree.topLevelItem(i).childCount())
+             if not page.tree.topLevelItem(i).isHidden() and not page.tree.topLevelItem(i).child(j).isHidden()}
+    assert shown == {"anova_oneway", "anova_welch", "anova_factorial", "anova_rm", "anova_mixed", "ancova"}
+
+
+@pytest.mark.parametrize("query", ["χ²", "chi²", "chi"])
+def test_aud8_03_chi_square_spellings(qtbot, query):
+    from statexplore.gui.pages.analysis_builder import AnalysisBuilderPage
+    from statexplore.gui.state import AppState
+
+    page = AnalysisBuilderPage(AppState())
+    qtbot.addWidget(page)
+    page.analysis_search.setText(query)
+    shown = {page.tree.topLevelItem(i).child(j).data(0, 0x0100) for i in range(page.tree.topLevelItemCount())
+             for j in range(page.tree.topLevelItem(i).childCount())
+             if not page.tree.topLevelItem(i).isHidden() and not page.tree.topLevelItem(i).child(j).isHidden()}
+    assert shown == {"assoc_table", "gof_chisq"}

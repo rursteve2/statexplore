@@ -48,7 +48,8 @@ pilot caught (a new table broke ATA-003's frozen inventory) was corrected before
 | ALPHA3-AUD4B | first audit of W1.07, W1.09, W1.02 enhancements, B-04 / B-06 / B-09 | design / W1.02 / B items GO-with-fixes; **persistence NO-GO** (4 P2: unencoded paths, migration backup after recovery, cross-session recovery keys, pruning on failed saves) → corrected with 8 further P2 / P3 items |
 | ALPHA3-AUD5 | corrective re-audit of AUD4A / AUD4B | GO-with-fixes (persistence NO-GO → GO-with-fixes; 26 / 33 closed); 2 P2 (infinite estimates beyond zero sums, partial backup copies) + 6 P3 → corrected |
 | ALPHA3-AUD6 | corrective re-audit of AUD5 | GO-with-fixes; 13 / 14 closed; exact LP check confirmed on 960 random designs; 1 P2 (non-atomic migration backup, pre-existing) + 7 P3 → corrected |
-| ALPHA3-AUD7 | corrective re-audit of AUD6 | NO-GO on one P1 introduced by the AUD6-02 correction (stale LP verdict cache) → cache removed; 3 P3 corrected; **these last corrections are not yet independently re-audited** |
+| ALPHA3-AUD7 | corrective re-audit of AUD6 | NO-GO on one P1 introduced by the AUD6-02 correction (stale LP verdict cache) → cache removed; 3 P3 corrected |
+| ALPHA3-AUD8 | corrective re-audit of AUD7 | GO-with-fixes: AUD7-01 P1 closed (15 / 15 edit sequences, real R); 4 P3 → corrected (ledger 4q) |
 
 ## 5. Build
 

@@ -379,6 +379,22 @@ otherwise GO-with-fixes; 6 of 9 closed, 2 partial, 1 closed with that regression
 Red on 767b77e: the 3 AUD7 tests fail; green: affected suites 79 + 224 + 165 passed. The AUD7 corrections have NOT yet
 been through an independent re-audit (next checkpoint).
 
+## 4q. Independent audit ALPHA3-AUD8 (7b28de4) and corrections
+
+[ALPHA3_AUDIT8_REPORT.md](ALPHA3_AUDIT8_REPORT.md): **GO-with-fixes**. AUD7-01 (P1) is CLOSED: 15 / 15 edit sequences
+(measure and filter swaps, Poisson / quasi-Poisson / NB2, real R, two oracles) pass on 7b28de4 and fail on 767b77e. AUD7-02
+and AUD7-03 are closed; AUD7-04 and the AUD5-08 remainder are partial. No P0–P2 open; 4 new P3.
+
+| Finding | Sev. | Correction |
+|---|---|---|
+| AUD8-01 | P3 | Opening another live window's recovery copy no longer adopts it: this window's later save or autosave cannot delete it. |
+| AUD8-02 | P3 | The start-up notice appears only for copies of sessions that are not running, not for another open window's work. |
+| AUD8-03 | P3 | One tokenizer for the query and the analysis text; "ω", "omega", "eta squared", "partial η²", "η2" / "eta2" / "eta²", "χ²" / "chi²" and "effect size" now find the expected analyses. |
+| AUD8-04 | P3 | Tests: the filter-swap sequence (kills mutant M03 on 4 of 4; `test_aud7_01` alone did not), exact result sets for every η / ω / χ² spelling (fail on 7b28de4), the sidecar pid, and the live copy surviving recover + autosave + save. |
+
+Red on 7b28de4: 11 of the 19 new tests fail (live copy, search spellings); the 8 filter-swap / pid tests pass there by
+design and fail on the auditor's M03 mutant. Green: affected suites 186 passed; GUI suites 15 passed / 1 skipped.
+
 ## 5. Group status (W1)
 
 | Group | Status |
@@ -399,3 +415,4 @@ been through an independent re-audit (next checkpoint).
 |---|---|---|---|
 | 2026-12-01 | D12–D14 + audit-1 corrections | implementation (self) | red/green as above; independent re-audit requested |
 | 2026-12-01 | c195134 (D12–D14, audit-1 corrections) | independent auditor ALPHA3-AUD1 | D13 GO; D12 / D14 / audit-1 GO-with-fixes (4 P2, 6 P3) → corrected (4e) |
+| 2026-12-01 | 7b28de4 (AUD7 corrections) | independent auditor ALPHA3-AUD8 | GO-with-fixes; AUD7-01 closed; 4 P3 → corrected (4q) |

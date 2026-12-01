@@ -358,7 +358,8 @@ class MainWindow(QMainWindow):
     def _announce_recovery(self) -> None:
         from ..core import persistence
 
-        if persistence.recoverable(exclude_session=self._session):
+        # AUD8-02: a copy another running window is still autosaving is that window's work, not an earlier session's
+        if any(not e.get("possibly_live") for e in persistence.recoverable(exclude_session=self._session)):
             self.statusBar().showMessage("Unsaved work from an earlier session can be recovered: File > Recover Unsaved "
                                          "Work…", 20000)
 
@@ -403,7 +404,9 @@ class MainWindow(QMainWindow):
             if isinstance(lv, int) and 0 < lv <= proj.loaded_version:
                 proj.loaded_version = lv
             self.state.set_project(proj)
-            self._recovered_entry = e       # kept until this work is saved or autosaved again (AUD4B-12)
+            # kept until this work is saved or autosaved again (AUD4B-12); AUD8-01: another live window's copy is
+            # only read here, never adopted, so saving / autosaving this window cannot delete it
+            self._recovered_entry = None if live else e
             self.state.dirty = True
             self._restore_forms()
             self._update_title()

@@ -174,15 +174,24 @@ class AnalysisBuilderPage(QWidget):
         "robust": "hc3 heteroskedasticity sandwich", "proportion": "binomial mcnemar cochran",
         "equivalence": "tost noninferiority margin", "ci": "bootstrap interval", "bootstrap": "percentile bca",
         "spearman": "correlation", "kendall": "correlation", "pearson": "correlation", "ttest": "t-tests",
-        "η²": "eta omega anova", "η": "eta omega anova", "eta": "anova omega", "ω²": "omega anova",
+        "η²": "anova", "η": "anova", "eta": "anova", "ω²": "anova", "ω": "anova", "omega": "anova",
+        "squared": "anova", "partial": "anova", "χ²": "chi", "χ": "chi", "effect": "anova t-tests", "size": "anova t-tests",
     }
+    TOKEN = r"[a-z0-9²ηωχ-]+"       # AUD8-03: one tokenizer for the query and the analysis text
+
+    @staticmethod
+    def _normalize_query(text: str) -> str:
+        import re
+
+        text = re.sub(r"\bt[\s-]?tests?\b", "ttest", text.lower())          # "t test" / "t-test" -> the t-tests
+        text = re.sub(r"\b(eta|omega|chi)(?=[2²])", lambda m: {"eta": "η", "omega": "ω", "chi": "χ"}[m[1]], text)
+        return re.sub(r"([ηωχ])2\b", r"\1²", text)                           # "eta2" / "η2" -> "η²"
 
     def _filter_analyses(self, text: str) -> None:
         """Word-prefix matching (AUD4B-19: "sign" no longer matches "design"); synonyms expand a query word."""
         import re
 
-        text = re.sub(r"\bt[\s-]?tests?\b", "ttest", text.lower())           # "t test" / "t-test" -> the t-tests
-        raw = re.findall(r"[a-z0-9²ηω-]+", text)
+        raw = re.findall(self.TOKEN, self._normalize_query(text))
         words = [w for w in raw if len(w) > 1] or raw       # one-letter words only count when they are all there is
         for i in range(self.tree.topLevelItemCount()):
             fam = self.tree.topLevelItem(i)
@@ -190,7 +199,7 @@ class AnalysisBuilderPage(QWidget):
             for j in range(fam.childCount()):
                 it = fam.child(j)
                 spec = BY_KEY[it.data(0, Qt.UserRole)]
-                hay = re.findall(r"[a-z0-9²η-]+", " ".join([spec.label, spec.description, spec.family,
+                hay = re.findall(self.TOKEN, " ".join([spec.label, spec.description, spec.family,
                                                            spec.key.replace("_", " ")]).lower())
                 hit = lambda w: any(h.startswith(w) for h in hay)  # noqa: E731
                 show = all(hit(w) or any(hit(t) for t in self.SYNONYMS.get(w, "").split()) for w in words)
