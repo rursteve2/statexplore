@@ -243,6 +243,40 @@ _LIST = [
        "none (probability difference)", "nondirectional", "none", _NO_CI,
        hypothesis="discrimination of the binary model", signed=False, scale="pseudo-R2", ci_scale="none",
        bounds=(-1.0, 1.0), ci_reason="no pseudo-R2 interval is offered", limitations=("binary outcomes only",)),
+    # ---- 2 x 2 / two-proportion effects (C20, C27 assoc_2x2; inherited conventions; PF022 / PF026 anchors). Catalogued
+    # with their definitions; their typed result adapters belong to W1.03 / W1.08 and are not built here.
+    _e("diff.risk_difference", "risk difference", "P(event | exposed / first) - P(event | comparison / second)",
+       "none (probability scale)", "exposed (first) minus comparison (second)", "Wald (unpooled) and Newcombe hybrid "
+       "score, separately labelled", _U, hypothesis="equal event probabilities", scale="probability difference",
+       bounds=(-1.0, 1.0)),
+    _e("ratio.risk_ratio", "risk ratio", "P(event | exposed) / P(event | comparison)", "P(event | comparison)",
+       "> 1: the event is more likely when exposed", "Katz log interval: exp(log RR +- z sqrt(1/a - 1/n1 + 1/c - 1/n2))",
+       _U, null=1.0, hypothesis="equal event probabilities", scale="ratio", ci_scale="log", bounds=(0.0, None),
+       limitations=("a zero cell makes it undefined: typed unavailable, no automatic 0.5 correction",)),
+    _e("ratio.odds_ratio.woolf", "odds ratio (cross-product)", "ad / bc", "odds of the event in the comparison group",
+       "> 1: higher odds when exposed", "Woolf log interval: exp(log OR +- z sqrt(1/a + 1/b + 1/c + 1/d))", _U,
+       null=1.0, hypothesis="independence of exposure and event", scale="ratio", ci_scale="log", bounds=(0.0, None),
+       limitations=("a zero cell makes it undefined unless the explicit Haldane-Anscombe option is chosen",)),
+    _e("ratio.odds_ratio.conditional", "odds ratio (conditional MLE, Fisher)", "conditional maximum-likelihood odds "
+       "ratio of the noncentral hypergeometric distribution (stats::fisher.test)", "noncentral hypergeometric",
+       "> 1: higher odds when exposed", "exact conditional interval (stats::fisher.test), inverted on the log-odds "
+       "scale", _U, null=1.0, hypothesis="independence (conditional on the margins)", scale="ratio", ci_scale="log",
+       bounds=(0.0, None), limitations=("not the cross-product odds ratio",)),
+    _e("assoc.phi", "phi", "(ad - bc) / sqrt(row and column margin products)", "sqrt of the margin products",
+       "sign follows the table orientation", "none", _NO_CI, hypothesis="independence (2 x 2)",
+       scale="association", ci_scale="none", bounds=(-1.0, 1.0), ci_reason="no phi interval is offered"),
+    _e("assoc.cramer_v", "Cramer's V", "sqrt(X2 / (n (min(r, c) - 1)))", "n (min(r, c) - 1)", "nondirectional",
+       "none", _NO_CI, signed=False, hypothesis="independence (r x c)", scale="association", ci_scale="none",
+       bounds=(0.0, 1.0), ci_reason="no Cramer's V interval is offered"),
+    # ---- C43-C46 GLM ratios (W1.05; log link): Wald interval on the log scale, exponentiated
+    _e("ratio.rate_ratio.glm", "rate / count ratio", "exp(B) of a log-link count model (rate ratio with an exposure "
+       "offset)", "expected count (rate) at the reference", "> 1: higher expected count / rate",
+       "Wald on the log scale (z for Poisson / NB2, t on the residual df for quasi-Poisson), exponentiated", _U,
+       null=1.0, hypothesis="H0: B = 0", scale="ratio", ci_scale="log", bounds=(0.0, None)),
+    _e("ratio.mean_ratio.gamma", "mean ratio", "exp(B) of the Gamma log-link model", "expected mean at the reference",
+       "> 1: higher expected mean", "Wald t on the residual df (Pearson scale), log scale, exponentiated", _U,
+       null=1.0, hypothesis="H0: B = 0", scale="ratio", ci_scale="log", bounds=(0.0, None),
+       limitations=("not an incidence rate ratio",)),
     # ---- W1.03 categorical / rank effects (catalogued here; definitions unchanged from the W1.03 registry)
     _e("assoc.cohen_w", "Cohen's w", "sqrt(X2 / n)", "n", "nondirectional", "none", _U, signed=False,
        hypothesis="goodness of fit vs prespecified probabilities", scale="association", ci_scale="none",

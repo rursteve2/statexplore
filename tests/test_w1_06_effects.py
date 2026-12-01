@@ -186,3 +186,84 @@ def test_effect_records_of_a_stored_04_record_still_verify(r_session, tmp_path):
     anova.kind = "anova_oneway"
     with pytest.raises(TypedResultError):
         _as_schema_04(dict(rec04, capability_id="C05"))
+
+
+def test_ratio_interval_on_log_scale_reproduces_pf026_woolf_odds_ratio():
+    """PF026 or.wald (2 x 2 table 18 / 42 / 9 / 51): the library's log-scale record of the Woolf interval equals the
+    independent formula log OR +- z sqrt(1/a + 1/b + 1/c + 1/d)."""
+    from w103_util import pf_keys
+
+    k = pf_keys("PF019_031/expected.csv", "PF026", "or.wald.")
+    a, b, c, d = 18, 42, 9, 51
+    rec = fx.typed_effect(E["ratio.odds_ratio.woolf"], k["or.wald.1"][0], k["or.wald.2"][0], k["or.wald.3"][0],
+                          level=0.95)
+    se = math.sqrt(1 / a + 1 / b + 1 / c + 1 / d)
+    tr = rec["ci"]["transformed"]
+    assert tr["estimate"] == pytest.approx(math.log(a * d / (b * c)), rel=1e-12)
+    assert tr["high"] - tr["estimate"] == pytest.approx(st.norm.ppf(0.975) * se, rel=1e-8)
+    assert tr["estimate"] - tr["low"] == pytest.approx(st.norm.ppf(0.975) * se, rel=1e-8)
+
+
+def test_mixed_design_typing_between_vs_within_terms(r_session, tmp_path):
+    rng = np.random.default_rng(909)
+    n_per, k = 9, 3
+    rows = []
+    for grp, shift in (("ctl", 0.0), ("trt", 0.9)):
+        for i in range(n_per):
+            subj = rng.normal(0, 1.5)
+            for j in range(k):
+                rows.append({"id": f"{grp}{i}", "grp": grp, "time": f"t{j}", "y": subj + shift + 0.4 * j * (grp == "trt")
+                             + rng.normal(0, 1)})
+    d = pd.DataFrame(rows)
+    res = run(r_session, load(tmp_path, d, {"y": "continuous"}), "anova_mixed",
+              {"dependent": ["y"], "id": ["id"], "within": ["time"], "between": ["grp"]})
+    assert res.status in (Status.OK, Status.WARNING), errors(res)
+    rec = typed_record(res)
+    h_b = next(h for h in rec["hypotheses"] if h["key"] == "term:grp")
+    h_w = next(h for h in rec["hypotheses"] if h["key"] == "term:time")
+    assert h_b["correction"].startswith("none") and "corrections" not in h_b        # GG never on a between term
+    assert h_w["correction"].startswith("Greenhouse-Geisser") and h_w["corrections"]["greenhouse_geisser"]["epsilon"] <= 1
+    means = d.groupby(["id", "grp"]).y.mean().reset_index()                         # between effect = one-way ANOVA
+    o = st.f_oneway(*[means.y[means.grp == g].to_numpy() for g in ("ctl", "trt")])   # on the participant means
+    assert h_b["statistic"]["value"] == pytest.approx(o.statistic, rel=1e-9)
+    assert h_b["p_raw"] == pytest.approx(o.pvalue, rel=1e-8)
+    assert rec["sample"]["unit"] == "participants" and rec["sample"]["n_used"] == 2 * n_per
+    pes = next(e for e in rec["effects"] if e["effect_id"] == "var.partial_eta2" and e["hypothesis"] == "term:grp")
+    ss_b = o.statistic * 1 * (((means.y - means.groupby("grp").y.transform("mean")) ** 2).sum() / (2 * n_per - 2))
+    ss_e = ((means.y - means.groupby("grp").y.transform("mean")) ** 2).sum()
+    assert pes["estimate"] == pytest.approx(ss_b / (ss_b + ss_e), rel=1e-9)
+
+
+def test_typed_records_of_new_kinds_persist_and_verify_on_reopen(r_session, tmp_path):
+    import sqlite3
+    import json
+
+    from statexplore.core.project import Project
+    from statexplore.core.typed_result import TYPED_SCHEMA, verify_stored
+    rng = np.random.default_rng(910)
+    d = pd.DataFrame({"y": rng.normal(0, 1, 36), "a": np.repeat(["p", "q"], 18), "b": np.tile(["r", "s", "t"], 12),
+                      "x": rng.normal(0, 1, 36)})
+    ds = load(tmp_path, d, {"y": "continuous", "x": "continuous"})
+    proj = Project(ds)
+    for key, vars_, opts in (("anova_factorial", {"dependent": ["y"], "factors": ["a", "b"]}, {"ss_type": "2"}),
+                             ("lm", {"dependent": ["y"], "predictors": ["x", "a"]}, {"predict_at": "x = 0, 1"}),
+                             ("cor_pair", {"x": ["x"], "y": ["y"]}, {"method": "kendall"})):
+        res = run(r_session, ds, key, vars_, opts)
+        assert res.status in (Status.OK, Status.WARNING), errors(res)
+        proj.add_result(res)
+        assert proj.typed[res.id]["schema"] == TYPED_SCHEMA and proj.typed[res.id]["origin"] == "at_fit"
+    f = tmp_path / "p.sxp"
+    proj.save(f)
+    q = Project.open(f)
+    for r in q.results:
+        rec, how = q.typed_record(r)
+        assert how == "stored" and rec == proj.typed[r.id]
+    first = q.results[0]
+    bad = json.loads(json.dumps(q.typed[first.id]))
+    bad["effects"][0]["estimate"] = 0.5                                              # an edited effect is refused
+    with pytest.raises(TypedResultError, match="differs"):
+        verify_stored(bad, first)
+    bad = json.loads(json.dumps(q.typed[first.id]))
+    bad["config_id"] = "C07:anova_factorial:cfg1:ss_type=3"                           # another SS type: refused
+    with pytest.raises(TypedResultError):
+        verify_stored(bad, first)

@@ -4,9 +4,10 @@ One record per production analysis key. A record states what the method is (desi
 engine, inference, interval, null / alternatives, effect definitions, sample policy), which operations it is eligible
 for, and its FEATURE status, which is distinct from a result's EXECUTION status (core/typed_result.py).
 
-Only the four t-test configurations (C01-C04) carry an explicit configuration in this first slice; every other key
-of analysis.builders.SPECS is registered as RETAINED_LEGACY with no advertised operation beyond the existing ordinary
-analysis. Unknown keys and unknown configurations fail closed (RegistryError). Production keys stay the method IDs used
+The t-tests (C01-C04), the W1.02 inherited analyses (C05-C12, C15-C18, C40-C42: TYPED_EXISTING) and the Alpha.3 new
+analyses (NEW_KEYS) carry explicit configurations (with declared variants: SS type, adjusted-mean weights, correlation
+method); every other key of analysis.builders.SPECS is registered as RETAINED_LEGACY with no advertised operation
+beyond the existing ordinary analysis. Effect definitions come from the W1.06 library (core.effects). Unknown keys and unknown configurations fail closed (RegistryError). Production keys stay the method IDs used
 by results, projects and exports; capability IDs are separate and never shown as UI labels.
 
 Feature status follows the Milestone A draft (section 2.1): nothing here is VERIFIED_SUPPORTED until the formal W1 gate
@@ -23,7 +24,7 @@ from typing import Any, Mapping
 from .effects import EFFECTS as _E  # noqa: F401
 from .effects import LEGACY_D_G_CI, NCT_EXACT, EffectDef, FeatureStatus  # noqa: F401  (re-exported)
 
-REGISTRY_VERSION = "alpha3-dev-3"
+REGISTRY_VERSION = "alpha3-dev-4"
 
 # Single-level AMD (discovery) family -> the production analysis a candidate is opened / transferred into. This is the
 # ONLY copy of the mapping: discovery.detail (full analysis) and analysis.models (comparison-set transfer) read it here,

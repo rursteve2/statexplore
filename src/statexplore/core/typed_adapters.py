@@ -135,7 +135,7 @@ def _pairwise(result: AnalysisResult, cap: reg.Capability, conf: float, adjust: 
             raw = adjust == "none"
             hyps.append(_hyp(key, f"{factor}: {r.get('contrast')} (earlier minus later level)", stat_name="t",
                              stat=r.get("t.ratio"), dist="t", df=r.get("df"), estimate=r.get("estimate"),
-                             p=r.get("p.value") if raw else None, p_adjusted=r.get("p.value"), family=fam, ci=ci,
+                             p=r.get("p.value") if raw else None, p_adjusted=r.get("p.value"), family=dict(fam), ci=ci,
                              rule="emmeans contrast on the fitted model", p_raw_reported=raw))
             effs.append(fx.typed_effect(d, r.get("estimate"), r.get("lower.CL"), r.get("upper.CL"), level=conf,
                                         method_label=ci_adj, hypothesis=key))
@@ -286,7 +286,7 @@ def _anova_welch(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: d
         ci = _ci(r.get("ci_low"), r.get("ci_high"), conf, "Welch t interval", "unadjusted (per comparison)")
         hyps.append(_hyp(key, f"{r.get('first')} minus {r.get('second')} (Welch t)", stat_name="t", stat=r.get("t"),
                          dist="t", df=r.get("df"), p=r.get("p"), log10_direct=r.get("log10_p"),
-                         estimate=r.get("difference"), p_adjusted=r.get("p_adjusted"), family=fam, ci=ci,
+                         estimate=r.get("difference"), p_adjusted=r.get("p_adjusted"), family=dict(fam), ci=ci,
                          rule="Welch t on the two original groups (Welch-Satterthwaite df)"))
         effs.append(fx.typed_effect(d["diff.welch_pairwise"], r.get("difference"), r.get("ci_low"), r.get("ci_high"),
                                     level=conf, hypothesis=key, method_label="unadjusted (per comparison)"))

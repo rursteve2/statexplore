@@ -410,7 +410,7 @@ _METADATA = {"": ("registry_version", "feature_status", "limitations"), "engine"
                          "library_version", "definition_version", "reason"),
              "effects.ci": ("method", "status", "scale", "reason", "adjustment"),
              "diagnostics": ("algorithm", "interpretation"), "hypotheses.ci": ("method",),
-             "hypotheses.family": ("scope",), "hypotheses.corrections.huynh_feldt": ("note",),
+             "hypotheses.family": ("scope",), "families": ("scope",), "hypotheses.corrections.huynh_feldt": ("note",),
              "hypotheses.log10_p": ("reason", "source"),
              "predictions.rows.mean_ci": ("type",), "predictions.rows.prediction_interval": ("type",)}
 
