@@ -140,6 +140,11 @@ def contrast(small: Structure, large: Structure) -> Contrast:
     return Contrast(False, reason="removing the cluster is not a nested test in this direction")
 
 
+# Largest sum |x_j V_jk x_k| / x V x' for which a Wald interval is reported (AUD19-04): the rounding of the sum is
+# then below ~1e-7 relative, and against a centred refit the raw-basis band was accurate to 3e-5 or better up to
+# 5e7 (lme4 / geepack, linear and quadratic time), 6e-5..2e-4 at 3e8, wrong by 1e-2..1e2 at 4e11..1e13.
+WALD_COND_MAX = 1e8
+
 # ---- shared R helpers ------------------------------------------------------------------------------------------------
 
 MIXED_R_HELPERS = r"""# ---- StatExplore: shared longitudinal model helpers (v1.3.2) ----
@@ -391,7 +396,19 @@ sx_pf <- function(F, df1, df2) {
   lp <- stats::pf(F, df1, df2, lower.tail = FALSE, log.p = TRUE) / log(10)
   data.frame(p = p, log10_p = lp)
 }
-"""
+# Wald variance x V x' of each prediction row (AUD19-04). The sum's terms cancel when the design is ill-conditioned (a raw
+# quadratic in uncentred calendar years: terms 1e13 times the result) and the fitted covariance is then itself inaccurate,
+# so where sum |x_j V_jk x_k| > 1e8 * x V x' the variance is NA: no interval rather than a wrong one. The plot
+# verifier (analysis/plots.py) applies the same bound.
+sx_pred_var <- function(X, V) {
+  q <- rowSums((X %*% V) * X)
+  a <- rowSums((abs(X) %*% abs(V)) * abs(X))
+  ifelse(a <= @COND@ * q, q, NA_real_)
+}
+sx_ill_ci <- paste("Confidence limits are not reported (NA) where the prediction's Wald variance is too ill-conditioned to",
+  "be reliable (e.g. a raw quadratic in uncentred calendar years): centre or rescale the time variable (e.g. years since",
+  "the first wave).")
+""".replace("@COND@", f"{WALD_COND_MAX:g}")
 
 # ---- model identity v2 (STAT-22 / H4) -----------------------------------------------------------------------------
 

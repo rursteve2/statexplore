@@ -597,7 +597,7 @@ def _verify_longitudinal(result, pd_, bad: list[str], done: list[str]) -> None:
                     bad.append(f"plotted trajectory fit[{i}] is not the model's prediction from its coefficients")
                     break
             what = ["fit"]
-            if _check_band(pd_, X, b, inv, tr, bad):
+            if _check_band(pd_, X, b, inv, tr, bad, done):
                 what.append("interval band from the stored coefficient covariance")
                 band_checked = True
             x_ok = _check_x(pd_, X, xn, tr, bad)
@@ -630,26 +630,58 @@ def _verify_longitudinal(result, pd_, bad: list[str], done: list[str]) -> None:
         done.append("NOT checked: the fitted values of the observed-vs-fitted panel (no stored per-row design)")
 
 
-def _check_band(pd_, X, b, inv, tr, bad) -> bool:
-    """AUD17-03: lo / hi = linkinv(eta -+ z sqrt(x V x')) with the coefficient covariance V stored at fit time."""
+def _check_band(pd_, X, b, inv, tr, bad, done) -> bool:
+    """AUD17-03: lo / hi = linkinv(eta -+ z sqrt(x V x')) with the coefficient covariance V stored at fit time.
+    AUD19-04: x V x' sums n^2 terms that cancel on an ill-conditioned design (a raw quadratic in uncentred calendar
+    years: terms 1e13 times the result), so R and Python agree only within the rounding bound of that sum,
+    4 (n^2 + 2) u sum|x_j V_jk x_k| (u = 2^-53), and the stored V itself is then inaccurate: R reports no band (NA)
+    where sum|x_j V_jk x_k| > WALD_COND_MAX x V x' (sx_pred_var). A withheld row must be ill-conditioned, a drawn one
+    must not be."""
+    from statistics import NormalDist
+
+    from .covstruct import WALD_COND_MAX
+
     V = tr.get("V")
     if not (isinstance(V, list) and V and isinstance(V[0], list) and len(V) == len(b)):
         return False
-    from statistics import NormalDist
-
     z = NormalDist().inv_cdf((1 + (pd_.get("conf") or 0.95)) / 2)
+    u = 2.0 ** -53
+    withheld = 0
     for i, row in enumerate(X):
+        n = len(row)
         eta = sum(bb * v for bb, v in zip(b, row))
-        var = sum(row[j] * V[j][k] * row[k] for j in range(len(row)) for k in range(len(row)))
-        se = math.sqrt(max(var, 0.0))
+        terms = [row[j] * V[j][k] * row[k] for j in range(n) for k in range(n)]
+        var, a = sum(terms), sum(abs(t) for t in terms)
+        lo_r, hi_r = tr["lo"][i], tr["hi"][i]
+        if lo_r is None and hi_r is None and not a <= WALD_COND_MAX * (1 - 1e-3) * var:
+            withheld += 1                       # R's NA: ill-conditioned here too (margin: the two roundings of a / var)
+            continue
+        if lo_r is None or hi_r is None:
+            bad.append(f"the interval band at grid row {i} is missing although its Wald variance is well conditioned")
+            break
+        if not a <= WALD_COND_MAX * (1 + 1e-3) * var:
+            bad.append(f"the plotted interval band at grid row {i} cannot be computed reliably from the coefficient "
+                       f"covariance (sum |x_j V_jk x_k| = {a / var if var > 0 else math.inf:.1e} x V x'): centre or "
+                       "rescale the time variable")
+            break
+        tol = 4 * (n * n + 2) * u * a           # rounding bound of x V x' (any summation order, both sides)
         try:
-            lo, hi = inv(eta - z * se), inv(eta + z * se)
+            ses = [math.sqrt(max(var + d, 0.0)) for d in (-tol, 0.0, tol)]
+            los, his = [inv(eta - z * se) for se in ses], [inv(eta + z * se) for se in ses]
         except OverflowError:
-            lo = hi = float("nan")
-        if not _close(lo, tr["lo"][i], 1e-8, 1e-12) or not _close(hi, tr["hi"][i], 1e-8, 1e-12):
+            los = his = [float("nan")]
+        if not _within(lo_r, los) or not _within(hi_r, his):
             bad.append(f"the plotted interval band at grid row {i} is not the model's Wald band")
             break
+    if withheld:
+        done.append(f"the absence of the interval band at {withheld} of {len(X)} grid rows (its Wald variance is too "
+                    "ill-conditioned there to be reliable: centre or rescale the time variable)")
     return True
+
+
+def _within(v: float, ends: list[float]) -> bool:
+    """v equals one of the ends (rel 1e-8) or lies between them."""
+    return any(_close(v, e, 1e-8, 1e-12) for e in ends) or min(ends) <= v <= max(ends)
 
 
 def _check_x(pd_, X, xn, tr, bad) -> bool:
@@ -673,9 +705,9 @@ def _check_x(pd_, X, xn, tr, bad) -> bool:
     levels, values = pd_.get("time_levels"), pd_.get("time_level_values")
     if not (isinstance(levels, list) and isinstance(values, list) and len(levels) == len(values) and levels):
         return False                                   # results fitted before the levels were stored
-    col = {n[len("sx_time"):]: j for j, n in enumerate(raw)
-           if n.startswith("sx_time") and n != "sx_time" and ":" not in n}
-    if set(col) - set(levels[1:]):
+    col = _factor_columns(raw, xn, None, levels)
+    mains = {raw[j] for j in (col or {}).values()}
+    if col is None or any(n.startswith("sx_time") and n not in mains and not _interacts(n, mains) for n in raw):
         bad.append("the trajectory design's time columns are not the stored time levels")
         return True
     val = dict(zip(levels, values))
@@ -694,25 +726,51 @@ def _check_series(pd_, X, xn, tr, bad) -> bool:
     dummies 0) must be the factor's first stored level (AUD17-02)."""
     sv = pd_.get("series_variable")
     levels = pd_.get("series_levels")
-    if not sv or not isinstance(tr.get("series"), list) or not isinstance(levels, list) or not levels:
+    raw = tr.get("X_names_raw")
+    if not sv or not isinstance(tr.get("series"), list) or not isinstance(levels, list) or not levels or not (
+            isinstance(raw, list) and len(raw) == len(xn)):
         return False
-    dummies = [n for n in xn if n.startswith(f"{sv}=") and ":" not in n]
-    for row, lab in zip(X, tr["series"]):
-        on = [d[len(sv) + 1:] for d in dummies if _close(row[xn.index(d)], 1.0)]
-        want = on[0] if len(on) == 1 else (levels[0] if not on else None)
-        if lab not in levels or want != lab or any(
-                not _close(row[xn.index(d)], 1.0 if d == f"{sv}={lab}" else 0.0) for d in dummies):
+    col = _factor_columns(raw, xn, sv, levels)
+    if col is None:
+        bad.append(f"the trajectory design's columns for {sv} are not its stored levels")
+        return True
+    for row, lab in zip(X, tr["series"]):      # its own dummy 1, every other 0 (the reference: all 0)
+        if lab not in levels or any(not _close(row[j], 1.0 if lv == lab else 0.0) for lv, j in col.items()):
             bad.append(f"plotted series label {lab} does not match the prediction's design row")
             break
     return True
 
 
+def _factor_columns(raw: list, xn: list, name: str | None, levels: list) -> dict[str, int] | None:
+    """{level: design column} of a factor's main-effect dummies (levels[1:]), found by EXACT name - never by dropping
+    names that contain ':' (a level may contain ':', AUD19-03). Time (name None): R's 'sx_time<level>'. A predictor:
+    R's '<alias><level>' (alias v + 3-4 digits) whose display name is '<name>=<level>' ('<name><level>' when the level
+    starts with a separator). None when a level has no such column."""
+    import re
+
+    col = {}
+    for lv in levels[1:]:
+        js = [j for j, n in enumerate(raw) if (n == "sx_time" + lv if name is None else (
+            n.endswith(lv) and re.fullmatch(r"v\d{3,4}", n[:len(n) - len(lv)]) is not None
+            and xn[j] in (f"{name}={lv}", f"{name}{lv}")))]
+        if len(js) != 1:
+            return None
+        col[lv] = js[0]
+    return col
+
+
+def _interacts(n: str, mains: set) -> bool:
+    """R names an interaction column by joining its factors' columns with ':' (sx_time09:00:v003trt)."""
+    return any(n.startswith(m + ":") or n.endswith(":" + m) or f":{m}:" in n for m in mains)
+
+
 def _check_held(pd_, X, xn, bad) -> bool:
-    """The 'held at' values shown in the panel are the prediction's values (AUD17-02): numbers equal the design
-    value at the shown 4 significant digits; levels must exist and match the dummies (reference = first level).
+    """The 'held at' values shown in the panel are the prediction's values (AUD17-02): a number is the design value
+    rounded to the 4 significant digits shown; levels must exist and match the dummies (reference = first level).
     False = not checked (declared by the caller)."""
     names, vals = pd_.get("held_names") or [], pd_.get("held") or []
     levels = pd_.get("held_levels")
+    raw = (pd_.get("traj") or {}).get("X_names_raw")
     if not names or len(names) != len(vals) or not isinstance(levels, list) or len(levels) != len(names):
         return False
     for n, v, lv in zip(names, vals, levels):
@@ -720,8 +778,10 @@ def _check_held(pd_, X, xn, bad) -> bool:
             if v not in lv:
                 bad.append(f"the held-at value {n} = {v} is not a level of {n}")
                 continue
-            dummies = [d for d in xn if d.startswith(f"{n}=") and ":" not in d]
-            if any(not _close(row[xn.index(d)], 1.0 if d == f"{n}={v}" else 0.0) for row in X for d in dummies):
+            col = _factor_columns(raw, xn, n, lv) if isinstance(raw, list) and len(raw) == len(xn) else None
+            if col is None:
+                return False
+            if any(not _close(row[j], 1.0 if l2 == v else 0.0) for row in X for l2, j in col.items()):
                 bad.append(f"the held-at value {n} = {v} is not the level the prediction used")
         else:
             if n not in xn:
@@ -731,9 +791,18 @@ def _check_held(pd_, X, xn, bad) -> bool:
             except ValueError:
                 return False
             j = xn.index(n)
-            if any(float(f"{row[j]:.4g}") != shown for row in X):
+            if any(not _rounds_to(row[j], shown) for row in X):
                 bad.append(f"the held-at value {n} = {v} is not the value the prediction used")
     return True
+
+
+def _rounds_to(v: float, shown: float) -> bool:
+    """`shown` (R's format(signif(v, 4))) is v to 4 significant digits: within half a unit of v's 4th significant
+    digit (+1e-9 relative for the binary representation of a 5th-digit tie). AUD19-01: not equality with Python's own
+    rounding - R's signif rounds some ties the other way (3.0785 -> 3.078, Python 3.079)."""
+    if v == 0 or not math.isfinite(v):
+        return shown == v
+    return abs(v - shown) <= 0.5 * 10.0 ** (math.floor(math.log10(abs(v))) - 3) * (1 + 1e-9)
 
 
 def _r_txt_sha(values: list) -> str:
@@ -763,9 +832,12 @@ def _check_raw_rows(result, pd_, bad, done) -> None:
         checked.append("rows")
     spec = (result.inputs.get("spec") or {}) if isinstance(result.inputs, dict) else {}
     clusters = pd_.get("cluster")
-    if ident.get("groups") and (not spec.get("cluster") or (isinstance(clusters, list) and len(clusters) == len(rn))):
+    # R hashes the cluster block only when the cluster has its own variance (mixed.py: s.cluster and s.cluster_random);
+    # cluster_random=False keeps composite (cluster, ID) participants under one grouping (AUD19-02)
+    by_cluster = bool(spec.get("cluster")) and spec.get("cluster_random", True) is not False
+    if ident.get("groups") and (not by_cluster or (isinstance(clusters, list) and len(clusters) == len(rn))):
         blocks = b""                                  # R writes one sx_put_num block per grouping (id, then cluster)
-        for col in [ids] + ([clusters] if spec.get("cluster") else []):
+        for col in [ids] + ([clusters] if by_cluster else []):
             first: dict[str, int] = {}
             blocks += _r_num_bytes([first.setdefault(str(col[i]), len(first) + 1) for i in order])
         import hashlib
@@ -920,7 +992,7 @@ def mixed_payload_r(ds, s) -> str:
         "sx_pd_X <- stats::model.matrix(sx_pd_tt, stats::model.frame(sx_pd_tt, sx_pd_nd, xlev = sx_pd_xl))",
         "sx_pd_X <- sx_pd_X[, names(sx_beta), drop = FALSE]",
         "sx_pd_eta <- as.vector(sx_pd_X %*% sx_beta)",
-        "sx_pd_se <- sqrt(pmax(rowSums((sx_pd_X %*% sx_V) * sx_pd_X), 0))",
+        "sx_pd_se <- sqrt(sx_pred_var(sx_pd_X, sx_V))   # NA (no band drawn) where ill-conditioned, AUD19-04",
         f"sx_pd_z <- stats::qnorm((1 + {conf}) / 2)",
         f"sx_pd_inv <- {inv}",
         f"list(status = \"ok\", schema = \"{SCHEMA}\", kind = \"longitudinal\", n = sx_pd_n, conf = {conf},",

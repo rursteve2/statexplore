@@ -1148,7 +1148,7 @@ def _glmm_probabilities(ds: Dataset, s: MixedSpec, paths: list[str]) -> list[str
         "sx_tt <- stats::delete.response(stats::terms(sx_fixed))",
         "sx_xlev <- lapply(Filter(is.factor, sx_d[, intersect(names(sx_d), all.vars(sx_tt)), drop = FALSE]), levels)",
         "sx_X <- stats::model.matrix(sx_tt, stats::model.frame(sx_tt, sx_nd, xlev = sx_xlev))[, names(sx_beta), drop = FALSE]",
-        "sx_eta <- as.vector(sx_X %*% sx_beta); sx_eta_se <- sqrt(rowSums((sx_X %*% sx_V) * sx_X))",
+        "sx_eta <- as.vector(sx_X %*% sx_beta); sx_eta_se <- sqrt(sx_pred_var(sx_X, sx_V))   # NA: ill-conditioned (AUD19-04)",
         f"set.seed({int(s.seed)})",
         "sx_tot <- matrix(0, 4000, nrow(sx_nd))",
         "for (sx_g in names(lme4::VarCorr(sx_fit))) {",
@@ -1164,7 +1164,8 @@ def _glmm_probabilities(ds: Dataset, s: MixedSpec, paths: list[str]) -> list[str
         f"names(sx_pred)[1] <- {r_str(xvar)}",
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Predicted probabilities\", sx_pred[unique(round(seq(1, nrow(sx_pred), length.out = min(nrow(sx_pred), 8)))), ],",
         f"  notes = paste0(\"P(\", sx_event, \"). conditional = for a participant with random effects at 0 (CI from the fixed effects); \",",
-        f"    \"population_average = averaged over 4,000 simulated participants (seed {int(s.seed)}). Other predictors held at their mean or first category.\"))",
+        f"    \"population_average = averaged over 4,000 simulated participants (seed {int(s.seed)}). Other predictors held at their mean or first category.\",",
+        "    if (anyNA(sx_eta_se)) paste0(\" \", sx_ill_ci) else \"\"))",
     ]
     if paths:
         L += [
@@ -1288,7 +1289,7 @@ def _trajectory(ds: Dataset, s: MixedSpec, paths: list[str]) -> list[str]:
         "sx_X <- stats::model.matrix(sx_tt, stats::model.frame(sx_tt, sx_nd, xlev = sx_xlev))",
         "sx_X <- sx_X[, names(sx_beta), drop = FALSE]",
         "sx_nd$predicted <- as.vector(sx_X %*% sx_beta)",
-        "sx_se <- sqrt(rowSums((sx_X %*% sx_V) * sx_X))",
+        "sx_se <- sqrt(sx_pred_var(sx_X, sx_V))   # NA where x V x' is too ill-conditioned for a reliable interval (AUD19-04)",
         f"sx_z <- stats::qnorm(1 - (1 - {r_num(s.conf)}) / 2)",
         "sx_nd$ci_low <- sx_nd$predicted - sx_z * sx_se; sx_nd$ci_high <- sx_nd$predicted + sx_z * sx_se",
         "# P1-03: predictions between or at time points without observed outcomes are model-based, not data",
@@ -1302,7 +1303,8 @@ def _trajectory(ds: Dataset, s: MixedSpec, paths: list[str]) -> list[str]:
         "  notes = paste0(\"Fixed-effects (marginal, population-average) predictions with normal-approximation CI. \",",
         "    \"Rows marked model-based lie between observed time points or at a time with no observed outcome \",",
         "    \"(e.g. a wave missing for everyone): they are model predictions, not observed data\",",
-        "    if (nzchar(sx_held_txt)) paste0(\"; other predictors held at: \", sx_held_txt) else \"\", \".\"))",
+        "    if (nzchar(sx_held_txt)) paste0(\"; other predictors held at: \", sx_held_txt) else \"\", \".\",",
+        "    if (anyNA(sx_se)) paste0(\" \", sx_ill_ci) else \"\"))",
         f"set.seed({int(s.seed)})",
         f"sx_ids <- sample(levels(droplevels(sx_d$sx_id)), min({int(s.n_trajectories)}, nlevels(droplevels(sx_d$sx_id))))",
         "sx_obs <- sx_d[sx_d$sx_id %in% sx_ids, ]",
