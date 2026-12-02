@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from controller.adapter import (ProcessEvidenceError, _valid_record, process_records, process_failure,  # noqa: E402
-                                failed_status, record_process, mark_killed, detail, load, ADAPTER_VERSION, IDS, REFUSAL)
+                                failed_status, record_process, mark_killed, detail, load, ADAPTER_VERSION, IDS, IDS_13, REFUSAL)
 from controller import review as R  # noqa: E402
 from test_xver import review, rezip, jedit, runtimes, PYTHONS, FIXT, QA3  # noqa: E402
 
@@ -232,10 +232,10 @@ def review_pinned(z, args):
     the reviewer has no switch or environment hook for this."""
     import contextlib, hashlib, io
     from unittest import mock
-    from test_xver import FROZEN_ARGS
+    from test_xver import frozen_args
     buf = io.StringIO()
     with mock.patch.dict(R.LEGACY_ARCHIVES, {hashlib.sha256(Path(z).read_bytes()).hexdigest(): 'test copy'}), contextlib.redirect_stdout(buf):
-        rc = R.cli([str(z), FIXT, *FROZEN_ARGS, *args])
+        rc = R.cli([str(z), FIXT, *frozen_args(z), *args])
     text = buf.getvalue()
     out = json.loads(text[text.index('{'):text.rindex('}') + 1]) if '{' in text else None
     return rc, out, text
@@ -270,7 +270,8 @@ class Mutations:
         return rc, out, text
 
     def run_review(self, z, args, runtime):
-        rc, out, text, ver = review(z, *args, **(runtime or dict(python=PYTHONS[0])))
+        from test_xver import frozen_args
+        rc, out, text, ver = review(z, *args, pins=frozen_args(self.SOURCE), **(runtime or dict(python=PYTHONS[0])))
         return rc, out, text
 
 
@@ -385,23 +386,35 @@ class CurrentMutations(Mutations, unittest.TestCase):
     def test_w0d01_relabelled_as_older_adapter(self):
         # a current archive relabelled 0.3.1 / 0.3.0 does not escape the process-record validation (AUD-W0D-01)
         m = self.tmp / 'run/run_manifest.json'
+        from controller import x14
+
+        def as13(d):   # adapter >= 0.4.0 archives: also relabel the contract and drop the 1.4.x digests, so that the
+            d['contract'] = 'ATA-CONTRACT-1.3'   # replay reaches the manifest-shape / process-record checks it targets
+            for k in x14.FILES_142.keys() | x14.FILES.keys():
+                d.pop(k, None)
         jedit(m, lambda d: [d.__setitem__('adapter', '0.3.1'), None][1])
         rc, out, text = self.replay('--legacy')                         # AUD-W0D-08: not a pinned historical archive
         self.assertEqual(rc, 1, text[-400:]); self.assertIn('only the pinned historical archives', text)
         # the manifest-shape checks behind the pin, exercised with the copy pinned in-process
-        jedit(m, lambda d: [d.__setitem__('adapter', '0.3.1'), None][1])
+        jedit(m, lambda d: [d.__setitem__('adapter', '0.3.1'), as13(d), None][2])
         rc, out, text = review_pinned(rezip(self.tmp / 'run', self.tmp / 'p1.zip'), ['--legacy']); self.reset()
         self.assertEqual(rc, 1, text[-400:]); self.assertIn('other run-manifest fields', text)
         def as031(d):
-            d['adapter'] = '0.3.1'; d['controller_tree_sha256'] = d.pop('controller_digest')
+            d['adapter'] = '0.3.1'; d['controller_tree_sha256'] = d.pop('controller_digest'); as13(d)
         jedit(m, as031)
         jedit(self.pj(), lambda d: [d.pop('worker'), None][1])
         rc, out, text = review_pinned(rezip(self.tmp / 'run', self.tmp / 'p2.zip'), ['--legacy']); self.reset()
         self.assertEqual(rc, 1, text[-400:]); self.assertIn('have no process records', text)
         jedit(m, lambda d: [d.__setitem__('adapter', '0.3.0'), None][1])
         jedit(self.pj(), lambda d: [d.pop('worker'), None][1])
+        planned = json.loads(m.read_text(encoding='utf-8'))['planned']
+        if planned != IDS_13:   # adapter >= 0.4.0 archive: as a 0.3.0 archive it may only hold the 1.3 cases
+            jedit(m, lambda d: [d.__setitem__('planned', list(IDS_13)), as13(d), None][2])
+            for c in set(planned) - set(IDS_13):
+                shutil.rmtree(self.tmp / 'run' / 'cases' / c)
+            jedit(self.tmp / 'run' / 'summary.json', lambda d: d.__setitem__(slice(None), [x for x in d if x['case_id'] in IDS_13]))
         rc, out, text = self.replay('--rescore')
-        self.assertEqual(rc, 4)
+        self.assertEqual(rc, 4, text[-600:])
         self.assertIs(out['all_cases_pass'], False)
         self.assertEqual(next(x for x in out['cases'] if x['case_id'] == 'ATA-001')['status'], 'EVIDENCE_INVALID')
         self.assertNotIn('All cases pass.', text)

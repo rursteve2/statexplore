@@ -8,6 +8,9 @@ the developer runs CPython 3.11 and 3.13). Archives:
   ATA_CURRENT_ARCHIVE    a FROZEN QA pilot archive written by THIS adapter (fresh evidence, A1 + A3)
   ATA_CURRENT_KILLED     a FROZEN QA pilot archive written by THIS adapter in which real workers were killed (SR04)
   ATA_FROZEN_CONTROLLER  optional: ATA_Controller.exe of the kit, reviewed as a further runtime
+  ATA_CURRENT_QA_SHA256 / ATA_CURRENT_TREE_SHA256  the trust anchors of the QA program the CURRENT archives ran (published
+                         outside the archive, e.g. the kit's RELEASE_HASHES.txt); required with ATA_CURRENT_ARCHIVE /
+                         ATA_CURRENT_KILLED (adapter 0.4.4: the W0 QA-ATA3 pins below apply only to the historical archives)
 Without them the tests are SKIPPED (never counted as passed). XVER-00 and XVER-06 need no archive.
 """
 import ast, copy, hashlib, json, math, os, shutil, subprocess, sys, tempfile, unittest, zipfile
@@ -24,18 +27,48 @@ CURRENT = os.environ.get('ATA_CURRENT_ARCHIVE')
 CURRENT_KILLED = os.environ.get('ATA_CURRENT_KILLED')
 FROZEN = os.environ.get('ATA_FROZEN_CONTROLLER')
 PYTHONS = [p for p in os.environ.get('ATA_XVER_PYTHONS', '').split(os.pathsep) if p] or [sys.executable]
-QA_SHA = '350609a0c29b91e65a03ce810c4ee135feadd1a14bcaae07c9c67bd0be1afdcb'
+QA_SHA = '350609a0c29b91e65a03ce810c4ee135feadd1a14bcaae07c9c67bd0be1afdcb'    # W0 QA-ATA3 program (historical archives)
 TREE_SHA = '48ff6601e84020537c182f56919de704feeb4a4b46a9633ab1f34cd789c1d8a0'
 FROZEN_ARGS = ['--worker-sha', QA_SHA, '--worker-tree-sha', TREE_SHA]
+CURRENT_QA_SHA = os.environ.get('ATA_CURRENT_QA_SHA256')
+CURRENT_TREE_SHA = os.environ.get('ATA_CURRENT_TREE_SHA256')
 
 
-def review(archive, *extra, python=None, frozen_exe=None):
-    """Run the reviewer as its own process; return (exit code, parsed JSON or None, stdout, interpreter version)."""
+def written_by_this_adapter(archive):
+    from controller.adapter import ADAPTER_VERSION
+    with zipfile.ZipFile(archive) as z:
+        return json.loads(z.read('run_manifest.json')).get('adapter') == ADAPTER_VERSION
+
+
+def qa_sha_for(adapter_version):
+    """The QA program pin to review an archive of this adapter version with: the current QA program (outside trust anchor
+    from the environment) for archives of THIS adapter, the W0 QA-ATA3 program otherwise. Choosing by the archive's
+    adapter label never weakens the review: a wrong label meets a pin that does not match and is rejected."""
+    from controller.adapter import ADAPTER_VERSION
+    if adapter_version != ADAPTER_VERSION:
+        return QA_SHA
+    if not CURRENT_QA_SHA:
+        raise RuntimeError('ATA_CURRENT_QA_SHA256 must be set to review an archive of this adapter')
+    return CURRENT_QA_SHA
+
+
+def frozen_args(archive):
+    if not written_by_this_adapter(archive):
+        return FROZEN_ARGS
+    if not (CURRENT_QA_SHA and CURRENT_TREE_SHA):
+        raise RuntimeError('ATA_CURRENT_QA_SHA256 / ATA_CURRENT_TREE_SHA256 must be set to review an archive of this adapter')
+    return ['--worker-sha', CURRENT_QA_SHA, '--worker-tree-sha', CURRENT_TREE_SHA]
+
+
+def review(archive, *extra, python=None, frozen_exe=None, pins=None):
+    """Run the reviewer as its own process; return (exit code, parsed JSON or None, stdout, interpreter version). `pins`:
+    the QA program pins to review with (default: by the archive's adapter, frozen_args); a mutated copy passes the pins of
+    the original archive it was made from."""
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith('PYTHON')}
     if frozen_exe:
-        cmd, ver = [frozen_exe, 'review', str(archive), FIXT, *FROZEN_ARGS, *extra], 'frozen'
+        cmd, ver = [frozen_exe, 'review', str(archive), FIXT, *(pins or frozen_args(archive)), *extra], 'frozen'
     else:
-        cmd = [python, '-X', 'utf8', str(ROOT / 'controller/review.py'), str(archive), FIXT, *FROZEN_ARGS, *extra]
+        cmd = [python, '-X', 'utf8', str(ROOT / 'controller/review.py'), str(archive), FIXT, *(pins or frozen_args(archive)), *extra]
         ver = subprocess.run([python, '-c', 'import sys;print(sys.version.split()[0])'], capture_output=True, text=True).stdout.strip()
     p = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', env=env, timeout=900)
     out = None
@@ -340,7 +373,7 @@ class SemanticTampering(_Tamper):
         run = json.loads((self.root / 'run_manifest.json').read_text())
         allc = []
         for c in [x for x in run['planned'] if x in cases]:
-            s, cc = evaluate(c, self.case(c), cases[c], [r for r in rosters if r['case_id'] == c], [k for k in keys if k['case_id'] == c], refs, QA_SHA, run['worker_module_root'])
+            s, cc = evaluate(c, self.case(c), cases[c], [r for r in rosters if r['case_id'] == c], [k for k in keys if k['case_id'] == c], refs, qa_sha_for(run['adapter']), run['worker_module_root'])
             allc += cc
         (self.root / 'checks.json').write_text(json.dumps(allc, indent=2), encoding='utf-8')
         # leave summary.json claiming the original CONTRACT_PASS: the replay must recompute FAIL, never accept the claim
