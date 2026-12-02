@@ -320,7 +320,9 @@ class ArchiveControls(unittest.TestCase):
             d['identities']['ID'][0] = 'X'
         jedit(self.root / 'cases/ATA-112/raw/capture.json', f)
         out = self.audit(); c = next(x for x in out['cases'] if x['case_id'] == 'ATA-112')
-        self.assertIn(c['status'], ('FAIL', 'BLOCKED')); self.assertIn('identity', c['detail'])
+        # A1 no longer completes, so the existing GUI record is itself inconsistent evidence (AUD-ATA4-01 rule)
+        self.assertIn(c['status'], ('FAIL', 'BLOCKED', 'EVIDENCE_INVALID')); self.assertIn('wrong raw identity', c['detail'])
+        self.assertFalse(out['consistent_with_claimed_summary'])
 
     def test_unrefused_bad_margin_fails(self):
         jedit(self.root / 'cases/ATA-R02/raw/worker_status.json', lambda d: d.update(status='COMPLETED'))

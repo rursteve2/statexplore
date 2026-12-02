@@ -228,11 +228,13 @@ class LegacyReplay(unittest.TestCase):
             jedit(tmp / 'run/run_manifest.json', lambda d: d.__setitem__('adapter', ADAPTER_VERSION))
             rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r.zip'), python=PYTHONS[0])
             self.assertEqual(rc, 1, text[-400:])
-            self.assertIn('other controller code', text)
+            # adapter 0.4.0 also checks the contract revision label (ATA-CONTRACT-1.4) before the controller digest
+            self.assertTrue('other controller code' in text or 'ATA-CONTRACT-1.3, not 0.4.0 / ATA-CONTRACT-1.4' in text, text[-400:])
             jedit(tmp / 'run/run_manifest.json', lambda d: d.__setitem__('controller_digest', __import__('controller.adapter', fromlist=['x']).controller_digest()))
             rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r2.zip'), python=PYTHONS[0])
             self.assertNotEqual((rc, out and out.get('all_cases_pass')), (2, True), text[-400:])
-            self.assertIn('missing process record', text)
+            # 0.4.0 plans 24 cases: a nine-case 0.3.1 archive is refused by the contract / plan checks first
+            self.assertTrue('missing process record' in text or 'ATA-CONTRACT-1.4' in text or 'run contract mismatch' in text, text[-400:])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
