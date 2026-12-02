@@ -1,0 +1,61 @@
+{
+ "version": "1.4.0-alpha.3",
+ "repeats": 3,
+ "workloads": {
+  "FP": {
+   "runs": [
+    {
+     "cold_signature_s": 0.015,
+     "warm_1000_signature_and_fit_identity_s": 1.791,
+     "save_reopen_signature_s": 0.302,
+     "signature_stable_after_reopen": true,
+     "wall_s": 2.108,
+     "peak_mb": 141
+    },
+    {
+     "cold_signature_s": 0.011,
+     "warm_1000_signature_and_fit_identity_s": 1.744,
+     "save_reopen_signature_s": 0.256,
+     "signature_stable_after_reopen": true,
+     "wall_s": 2.011,
+     "peak_mb": 160
+    },
+    {
+     "cold_signature_s": 0.012,
+     "warm_1000_signature_and_fit_identity_s": 1.693,
+     "save_reopen_signature_s": 0.236,
+     "signature_stable_after_reopen": true,
+     "wall_s": 1.941,
+     "peak_mb": 166
+    }
+   ],
+   "median_s": 2.011
+  },
+  "VAL": {
+   "runs": [
+    {
+     "wall_s": 2.737,
+     "export_s": 0.622,
+     "status": "complete",
+     "fits_used": 42,
+     "peak_mb": 273
+    },
+    {
+     "wall_s": 2.627,
+     "export_s": 0.646,
+     "status": "complete",
+     "fits_used": 42,
+     "peak_mb": 297
+    },
+    {
+     "wall_s": 2.755,
+     "export_s": 0.571,
+     "status": "complete",
+     "fits_used": 42,
+     "peak_mb": 300
+    }
+   ],
+   "median_s": 2.737
+  }
+ }
+}

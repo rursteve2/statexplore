@@ -1,0 +1,12 @@
+test_file,skip_reason,count
+tests/test_v132_gui.py,"screenshots only when STATEXPLORE_SHOTS is set (evidence run, not a functional test)",1
+tests/test_v140a2.py,chained_iloc does not change a writeable frame here (no-op control),10
+tests/test_v140a2.py,chained_item does not change a writeable frame here (no-op control),9
+tests/test_v140a2.py,fillna_inplace does not change a writeable frame here (no-op control),9
+tests/test_v140a2.py,frame_to_numpy does not change a writeable frame here (no-op control),9
+tests/test_v140a2.py,frame_values does not change a writeable frame here (no-op control),9
+tests/test_v140a2.py,np_asarray does not change a writeable frame here (no-op control),9
+tests/test_v140a2.py,pandas >= N: copy-on-write is always on,164
+tests/test_v140a2.py,series_to_numpy does not change a writeable frame here (no-op control),10
+tests/test_v140a2.py,series_values does not change a writeable frame here (no-op control),5
+tests/test_w1_01_contracts.py,mu exists only for the one-sample test,6

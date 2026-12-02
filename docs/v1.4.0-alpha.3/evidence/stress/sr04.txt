@@ -1,0 +1,115 @@
+{
+ "tag": "sr04",
+ "cycles": [
+  {
+   "cycle": 1,
+   "rc": 2,
+   "elapsed_s": 85.9,
+   "peak_new_processes": 2,
+   "peak_working_set_mb": 318.8,
+   "orphans_after_10s": 0,
+   "orphan_detail": [],
+   "evidence": "E:\\sx_a3_work\\qual\\stress\\sr04_1\\ATA_Pilot_20261202_142202_be85cc1b.zip",
+   "identical_to_first": true,
+   "statuses": {
+    "ATA-001": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-002": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-003": [
+     "BLOCKED",
+     null
+    ],
+    "ATA-004": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-005": [
+     "FAIL",
+     null
+    ],
+    "ATA-006": [
+     "BLOCKED",
+     null
+    ],
+    "ATA-007": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-008": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-R01": [
+     "REFUSAL_PASS",
+     null
+    ],
+    "ATA-101": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-102": [
+     "BLOCKED",
+     null
+    ],
+    "ATA-103": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-104": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-105": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-106": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-107": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-108": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-109": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-110": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-111": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-112": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-113": [
+     "BLOCKED",
+     null
+    ],
+    "ATA-114": [
+     "CONTRACT_PASS",
+     "BLOCKED"
+    ],
+    "ATA-R02": [
+     "REFUSAL_PASS",
+     null
+    ]
+   }
+  }
+ ],
+ "elapsed_ratio": 1.0
+}

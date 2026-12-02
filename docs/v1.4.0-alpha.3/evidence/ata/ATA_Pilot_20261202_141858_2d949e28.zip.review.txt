@@ -1,0 +1,981 @@
+﻿PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+{
+  "mode": "STRICT_REPLAY",
+  "legacy_basis": null,
+  "process_records": "required and validated",
+  "archive_adapter": "0.4.4",
+  "archive_contract": "ATA-CONTRACT-1.4.3",
+  "archive_contract_sha256": "7d3f03370e0434fe8d2152430cfb0a4011bac73e8a0da9fc63db34af6c5504a8",
+  "current_contract_sha256": "7d3f03370e0434fe8d2152430cfb0a4011bac73e8a0da9fc63db34af6c5504a8",
+  "adapter": "0.4.4",
+  "contract": "ATA-CONTRACT-1.4.3",
+  "scope": "review of source or QA pilot only; full adapter gates still pending",
+  "consistent_with_claimed_summary": true,
+  "a1_status_counts": {
+    "CONTRACT_PASS": 22,
+    "REFUSAL_PASS": 2
+  },
+  "a3_status_counts": {
+    "GUI_PASS": 22
+  },
+  "all_cases_pass": true,
+  "cases": [
+    {
+      "case_id": "ATA-001",
+      "status": "CONTRACT_PASS",
+      "n_used": 200,
+      "anchors": 3,
+      "passed": 3,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.3",
+        "checks": 28,
+        "pass": 28,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "underflow_consistent": 0,
+        "pass_native_convention": 4,
+        "r1_checks": 0,
+        "r1_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 28,
+          "pass": 28,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 28,
+          "pass": 28,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-002",
+      "status": "CONTRACT_PASS",
+      "n_used": 120,
+      "anchors": 3,
+      "passed": 3,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.3",
+        "checks": 18,
+        "pass": 18,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "underflow_consistent": 0,
+        "pass_native_convention": 0,
+        "r1_checks": 0,
+        "r1_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 18,
+          "pass": 18,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 18,
+          "pass": 18,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-003",
+      "status": "CONTRACT_PASS",
+      "n_used": 300,
+      "anchors": 3,
+      "passed": 3,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.3",
+        "checks": 50,
+        "pass": 50,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "underflow_consistent": 0,
+        "pass_native_convention": 0,
+        "r1_checks": 0,
+        "r1_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 50,
+          "pass": 50,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 50,
+          "pass": 50,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-004",
+      "status": "CONTRACT_PASS",
+      "n_used": 300,
+      "anchors": 4,
+      "passed": 4,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.3",
+        "checks": 8,
+        "pass": 8,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "underflow_consistent": 0,
+        "pass_native_convention": 0,
+        "r1_checks": 0,
+        "r1_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 8,
+          "pass": 8,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 8,
+          "pass": 8,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-005",
+      "status": "CONTRACT_PASS",
+      "n_used": 300,
+      "anchors": 3,
+      "passed": 3,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.3",
+        "checks": 88,
+        "pass": 88,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "underflow_consistent": 0,
+        "pass_native_convention": 0,
+        "r1_checks": 0,
+        "r1_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 79,
+          "pass": 79,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 79,
+          "pass": 79,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-006",
+      "status": "CONTRACT_PASS",
+      "n_used": 1440,
+      "anchors": 6,
+      "passed": 6,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.3",
+        "checks": 349,
+        "pass": 349,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "underflow_consistent": 2,
+        "pass_native_convention": 100,
+        "r1_checks": 0,
+        "r1_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Mixed & Longitudinal Models",
+        "display": {
+          "checks": 338,
+          "pass": 238,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 100
+        },
+        "gui_path": {
+          "checks": 340,
+          "pass": 340,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-007",
+      "status": "CONTRACT_PASS",
+      "n_used": 96,
+      "anchors": 3,
+      "passed": 3,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.3",
+        "checks": 15,
+        "pass": 15,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "underflow_consistent": 0,
+        "pass_native_convention": 0,
+        "r1_checks": 0,
+        "r1_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Survey Analysis",
+        "display": {
+          "checks": 14,
+          "pass": 14,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 15,
+          "pass": 15,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-008",
+      "status": "CONTRACT_PASS",
+      "n_used": 1440,
+      "anchors": 30,
+      "passed": 30,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.3",
+        "checks": 78,
+        "pass": 78,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "underflow_consistent": 1,
+        "pass_native_convention": 0,
+        "r1_checks": 34,
+        "r1_pass": 34
+      },
+      "decisions_pending": [],
+      "supplemental_reference": "PF034C-R1 (supplemental, W0-Q04): 34/34 checks pass",
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Mixed & Longitudinal Models",
+        "display": {
+          "checks": 38,
+          "pass": 38,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 40,
+          "pass": 40,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-R01",
+      "status": "REFUSAL_PASS",
+      "message": "GEE has no random effects and no residual-correlation structure (it is a population-average model); choose its working correlation instead.",
+      "side_effects": []
+    },
+    {
+      "case_id": "ATA-101",
+      "status": "CONTRACT_PASS",
+      "n_used": 300,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 40,
+        "pass": 40,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 0,
+        "archived_pf_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 39,
+          "pass": 39,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 39,
+          "pass": 39,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-102",
+      "status": "CONTRACT_PASS",
+      "n_used": 95,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 29,
+        "pass": 29,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 0,
+        "archived_pf_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 28,
+          "pass": 28,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 28,
+          "pass": 28,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-103",
+      "status": "CONTRACT_PASS",
+      "n_used": 300,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 42,
+        "pass": 42,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 0,
+        "archived_pf_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 41,
+          "pass": 41,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 41,
+          "pass": 41,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-104",
+      "status": "CONTRACT_PASS",
+      "n_used": 300,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 12,
+        "pass": 12,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 0,
+        "archived_pf_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 11,
+          "pass": 11,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 11,
+          "pass": 11,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-105",
+      "status": "CONTRACT_PASS",
+      "n_used": 9,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 18,
+        "pass": 18,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 2,
+        "archived_pf_pass": 2
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 11,
+          "pass": 11,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 11,
+          "pass": 11,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-106",
+      "status": "CONTRACT_PASS",
+      "n_used": 300,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 17,
+        "pass": 17,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 0,
+        "archived_pf_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 16,
+          "pass": 16,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 16,
+          "pass": 16,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-107",
+      "status": "CONTRACT_PASS",
+      "n_used": 49,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 24,
+        "pass": 24,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 12,
+        "archived_pf_pass": 12
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 23,
+          "pass": 23,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 23,
+          "pass": 23,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-108",
+      "status": "CONTRACT_PASS",
+      "n_used": 300,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 73,
+        "pass": 73,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 0,
+        "archived_pf_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 32,
+          "pass": 32,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 46,
+          "pass": 46,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-109",
+      "status": "CONTRACT_PASS",
+      "n_used": 120,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 53,
+        "pass": 53,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 0,
+        "archived_pf_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 28,
+          "pass": 28,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 29,
+          "pass": 29,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-110",
+      "status": "CONTRACT_PASS",
+      "n_used": 800,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 163,
+        "pass": 163,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 73,
+        "archived_pf_pass": 73
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 162,
+          "pass": 162,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 162,
+          "pass": 162,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-111",
+      "status": "CONTRACT_PASS",
+      "n_used": 800,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 152,
+        "pass": 152,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 69,
+        "archived_pf_pass": 69
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 151,
+          "pass": 151,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 151,
+          "pass": 151,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-112",
+      "status": "CONTRACT_PASS",
+      "n_used": 180,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 44,
+        "pass": 44,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 0,
+        "archived_pf_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 29,
+          "pass": 29,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 29,
+          "pass": 29,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-113",
+      "status": "CONTRACT_PASS",
+      "n_used": 300,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 38,
+        "pass": 38,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 0,
+        "archived_pf_pass": 0
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Analysis Builder",
+        "display": {
+          "checks": 33,
+          "pass": 33,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 0
+        },
+        "gui_path": {
+          "checks": 33,
+          "pass": 33,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-114",
+      "status": "CONTRACT_PASS",
+      "n_used": null,
+      "anchors": 0,
+      "passed": 0,
+      "messages": [],
+      "unexpected_r_output": [],
+      "contract": {
+        "contract": "ATA-CONTRACT-1.4.3",
+        "checks": 12,
+        "pass": 12,
+        "fail": 0,
+        "missing": 0,
+        "decision_pending": 0,
+        "archived_pf": 9,
+        "archived_pf_pass": 9
+      },
+      "decisions_pending": [],
+      "gui": {
+        "status": "GUI_PASS",
+        "platform": "windows",
+        "page": "Research Design",
+        "display": {
+          "checks": 9,
+          "pass": 8,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0,
+          "not_displayed_by_design": 1
+        },
+        "gui_path": {
+          "checks": 12,
+          "pass": 12,
+          "fail": 0,
+          "missing": 0,
+          "decision_pending": 0
+        },
+        "parity_with_A1": true,
+        "clipboard_missing": []
+      }
+    },
+    {
+      "case_id": "ATA-R02",
+      "status": "REFUSAL_PASS",
+      "message": "Invalid margin (invalid_margin): the lower margin (1) must be below the upper margin (-1); equivalence bounds are never reordered or mirrored automatically.",
+      "side_effects": []
+    }
+  ],
+  "anchor_checks": 55,
+  "anchor_passes": 55
+}
+REVIEW: STRICT_REPLAY CONSISTENT: every claimed record matches the recomputation. Cases: 22 CONTRACT_PASS, 2 REFUSAL_PASS; A3 22 GUI_PASS. Anchors 55/55. All cases pass. Not an acceptance verdict.

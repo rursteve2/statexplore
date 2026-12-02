@@ -1,0 +1,216 @@
+[13:55:28] env: contract SX-ACC-1.4.0a3-1; mode full; requested ['D', 'I', '55', '56', '57', '58', '59', '60', '61', 'A3']
+[13:55:28] env: fixture AUD135_06_two_sheets.xlsx: PASS expected b22ed8f4b06dc3964b96413ca2bfa88863ed168db2bcd24747b5c204731ce02e observed b22ed8f4b06dc3964b96413ca2bfa88863ed168db2bcd24747b5c204731ce02e
+[13:55:28] env: fixture StatExplore_Test48D_GEE.csv: PASS expected 9ba50462f9ee7d758f8457972aa859a15e1982c4a66f875028438264b4cbe7cb observed 9ba50462f9ee7d758f8457972aa859a15e1982c4a66f875028438264b4cbe7cb
+[13:55:28] env: fixture StatExplore_Test50E_ModifiedValues.csv: PASS expected 8b7d2a4fc8075c74791cc2498f9b1965037694366c43c0e55d1a0ee90269478c observed 8b7d2a4fc8075c74791cc2498f9b1965037694366c43c0e55d1a0ee90269478c
+[13:55:28] env: fixture StatExplore_Test50_Reproducibility.sxp: PASS expected 2a1733cb0f1f60773a9856707b2fb93e496f1be53b39094acb1362251aa99ad4 observed 2a1733cb0f1f60773a9856707b2fb93e496f1be53b39094acb1362251aa99ad4
+[13:55:28] env: fixture StatExplore_Test51C_ThreeWayInteraction.csv: PASS expected 04d6e34f47d2192a8f6e28d71f8d034e3051175b3b2b878c32923510660a63ce observed 04d6e34f47d2192a8f6e28d71f8d034e3051175b3b2b878c32923510660a63ce
+[13:55:28] env: fixture StatExplore_Test51F_Null_13.csv: PASS expected 2975c585c995fa9c4bba52fd1b9e2214176b2be1366accaa29320e46b3ebef68 observed 2975c585c995fa9c4bba52fd1b9e2214176b2be1366accaa29320e46b3ebef68
+[13:55:28] env: fixture StatExplore_Test52D_Persistence.sxp: PASS expected 2d7e6b80d26b135aaf4f66bd0f8a07747d86c702f9f81f1146c5dff73b743f89 observed 2d7e6b80d26b135aaf4f66bd0f8a07747d86c702f9f81f1146c5dff73b743f89
+[13:55:28] env: fixture StatExplore_Test53A_30Predictors.csv: PASS expected c5938ce4a8f50e26888299f1d01775ffc113191d6323168f3d5a78b1c340b879 observed c5938ce4a8f50e26888299f1d01775ffc113191d6323168f3d5a78b1c340b879
+[13:55:28] env: fixture StatExplore_Test54B_100K.csv: PASS expected 8a8dc4e4841d4381bb534f32309c49e0d708a00d9cdddea4aec7105ac48f6876 observed 8a8dc4e4841d4381bb534f32309c49e0d708a00d9cdddea4aec7105ac48f6876
+[13:55:28] env: fixture StatExplore_Test55L_LegacyUnderflow.csv: PASS expected b9a5c11dfbaebc2cb7754e73b2401e75be8bed64f4effb71f0e867867f0b62a4 observed b9a5c11dfbaebc2cb7754e73b2401e75be8bed64f4effb71f0e867867f0b62a4
+[13:55:29] D: start (Owner R diagnostic NUM-01..09, ID-01, SEL-01..03 + 17 extra controls, and SUM-01..07 (named failing checks), plus a)
+[13:55:29] D: PASS [D.diag.ran] diagnostic script exit 0 with one row per declared test: expected [0, 30], actual [0, 30]
+[13:55:29] D: PASS [D.NUM-01] diagnostic NUM-01 identical finite: expected TRUE, actual TRUE
+[13:55:29] D: PASS [D.NUM-02] diagnostic NUM-02 different finite: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.NUM-03] diagnostic NUM-03 both missing: expected TRUE, actual TRUE
+[13:55:29] D: PASS [D.NUM-04] diagnostic NUM-04 same positive infinity: expected TRUE, actual TRUE
+[13:55:29] D: PASS [D.NUM-05] diagnostic NUM-05 same negative infinity: expected TRUE, actual TRUE
+[13:55:29] D: PASS [D.NUM-06] diagnostic NUM-06 opposite infinities: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.NUM-07] diagnostic NUM-07 finite versus infinity: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.NUM-08] diagnostic NUM-08 invalid text versus missing: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.NUM-09] diagnostic NUM-09 both invalid numeric text: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.ID-01] diagnostic ID-01 numeric-looking string identity: expected FAIL, actual FAIL
+[13:55:29] D: PASS [D.SEL-01] diagnostic SEL-01 underflowed ordinary p distinct log tails: expected 2, actual 2
+[13:55:29] D: PASS [D.SEL-02] diagnostic SEL-02 true tie: expected 1, actual 1
+[13:55:29] D: PASS [D.SEL-03] diagnostic SEL-03 withheld test rejected: expected TRUE, actual TRUE
+[13:55:29] D: PASS [D.X-01] diagnostic X-01 decimal overflow is malformed: expected bad, actual bad
+[13:55:29] D: PASS [D.X-02] diagnostic X-02 silent underflow is malformed: expected bad, actual bad
+[13:55:29] D: PASS [D.X-03] diagnostic X-03 subnormal is a number: expected num, actual num
+[13:55:29] D: PASS [D.X-04] diagnostic X-04 NaN text is malformed: expected bad, actual bad
+[13:55:29] D: PASS [D.X-05] diagnostic X-05 hex text is malformed: expected bad, actual bad
+[13:55:29] D: PASS [D.X-06] diagnostic X-06 reproduced NaN is malformed: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.X-07] diagnostic X-07 missing not allowed by the field: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.X-08] diagnostic X-08 infinity not allowed by the field: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.X-09] diagnostic X-09 integer text 007 vs 7: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.X-10] diagnostic X-10 integer 7 vs 7: expected TRUE, actual TRUE
+[13:55:29] D: PASS [D.X-11] diagnostic X-11 non-integer reproduced count: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.X-12] diagnostic X-12 delimiter-collision keys differ: expected TRUE, actual TRUE
+[13:55:29] D: PASS [D.X-13] diagnostic X-13 empty vs literal NA text: expected FALSE, actual FALSE
+[13:55:29] D: PASS [D.X-14] diagnostic X-14 Unicode text exact: expected TRUE, actual TRUE
+[13:55:29] D: PASS [D.X-15] diagnostic X-15 NA comparison is FAIL: expected FAIL, actual FAIL
+[13:55:29] D: PASS [D.X-16] diagnostic X-16 NOT APPLICABLE only when declared: expected NOT APPLICABLE, actual NOT APPLICABLE
+[13:55:29] D: PASS [D.X-17] diagnostic X-17 a vector is not a pass: expected FAIL, actual FAIL
+[13:55:30] D: PASS [D.SUM-01] SUM-01 clean summary: ACCEPTED (exit 0, no FAIL): expected True, actual True
+[13:55:30] D: PASS [D.SUM-02] SUM-02 corrupted coefficient: REJECTED naming bootstrap coefficients: estimate: expected True, actual True
+[13:55:31] D: PASS [D.SUM-03] SUM-03 corrupted count: REJECTED naming stability (recomputed from the reproduced draws and the declared pool): selected: expected True, actual True
+[13:55:31] D: PASS [D.SUM-04] SUM-04 altered estimand median: REJECTED naming bootstrap estimands (recomputed from the reproduced coefficients): estimate_median: expected True, actual True
+[13:55:32] D: PASS [D.SUM-05] SUM-05 altered selection frequency: REJECTED naming stability (recomputed from the reproduced draws and the declared pool): freq_of_attempted: expected True, actual True
+[13:55:32] D: PASS [D.SUM-06] SUM-06 altered sign stability: REJECTED naming stability (recomputed from the reproduced draws and the declared pool): positive_sign: expected True, actual True
+[13:55:33] D: PASS [D.SUM-07] SUM-07 altered candidate key: REJECTED naming stability (recomputed from the reproduced draws and the declared pool): candidate_key: expected True, actual True
+[13:55:33] D: PASS [D.SUM-CTL] SUM-CTL syntax error control: nonzero exit, NOT credited as a rejection: expected [true, false], actual [true, false]
+[13:55:33] I: start (Realized analysis-view identity and worker reuse (AUD136-01): same nominal holdout spec with different realized)
+[13:55:33] I: PASS [I.control.precondition] controlled probe: same content and nominal spec, different realized mask, training means 10.2 / 10.8: expected [true, true, true, 10.2, 10.8], actual [true, true, true, 10.2, 10.8]
+[13:55:33] I: PASS [I.view.differs.ab] view identities differ (a then b): expected True, actual True
+[13:55:33] I: PASS [I.view.differs.ba] view identities differ (b then a), order-independent: expected True, actual True
+[13:55:33] I: PASS [I.prepare.differs] worker prepare signatures differ: expected True, actual True
+[13:55:33] I: PASS [I.view.same.repeat_reimport] same view repeated and an equivalent reimport: same identity: expected [true, true], actual [true, true]
+[13:55:33] I: PASS [I.view.changes] filter / derived variable / coding change each give a new identity: expected True, actual True
+[13:55:33] I: PASS [I.view.row_order] same values in another row order: other content and view identity: expected [true, true], actual [true, true]
+[13:55:33] I: PASS [I.raw.inplace_refused] in-place edit of imported values is refused, or re-identified (never stale): expected True, actual True
+[13:55:33] I: PASS [I.raw.alias_refused] write through the imported column's numpy array is refused; values and identity unchanged: expected [true, true, true], actual [true, true, true]
+[13:55:33] I: PASS [I.raw.buffers_read_only] every numpy buffer of the installed frame is read-only along its base chain: expected True, actual True
+[13:55:33] I: PASS [I.raw.alias_before_install] edits through the frame handed to a Dataset (and an array taken before) never reach the installed values: expected [true, true], actual [true, true]
+[13:55:33] I: PASS [I.worker.reuse_and_reload] same view reused (no call); other realized view reloads and rewrites the CSV: expected [2, 2, 4, true], actual [2, 2, 4, true]
+[13:55:33] I: PASS [I.worker.generation] a new worker generation reloads: expected 6, actual 6
+[13:55:33] I: PASS [I.provenance.bound] provenance is refused for a view the worker was not synchronized with: expected True, actual True
+[13:55:33] I: PASS [I.worker.failed_read] failed read: no signature claims the data; the next call reloads: expected [true, true, true, true], actual [true, true, true, true]
+[13:55:33] I: PASS [I.worker.failed_prepare] failed prepare: no signature claims the data; the next call reloads: expected [true, true, true, true], actual [true, true, true, true]
+[13:55:33] I: PASS [I.project.reopen] save / reopen: same view identity: expected b6d0a4d6b62cf8c70d8c7016351c7ec77a93ddcf6a4131eec22a103341dcd476, actual b6d0a4d6b62cf8c70d8c7016351c7ec77a93ddcf6a4131eec22a103341dcd476
+[13:55:33] I: PASS [I.schema.legacy3] identity schema 4; a schema-3 (v1.3.6) record is unverified (no resume / cache): expected [4, "", true], actual [4, "", true]
+[13:55:34] I: PASS [I.realR.t.a] real R t on realized view a = independent t.test on the exact worker CSV (mean 10.2): expected True, actual True
+[13:55:34] I: PASS [I.realR.t.b] real R t on realized view b = independent t.test on the exact worker CSV (mean 10.8): expected True, actual True
+[13:55:34] I: PASS [I.realR.t.a_again] real R t on realized view a_again = independent t.test on the exact worker CSV (mean 10.2): expected True, actual True
+[13:55:34] I: PASS [I.realR.sample_ids] training row ids of each fit = the realized mask of that view (a, b, a): expected ["1|3|4|5|6|7|9|10|12|13|14|15|16|18|20", "1|2|4|5|6|9|10|12|13|14|15|16|17|18|20", "1|3|4|5|6|7|9|10|12|13|14|15|16|18|20"], actual ["1|3|4|5|6|7|9|10|12|13|14|15|16|18|20", "1|2|4|5|6|9|10|12|13|14|15|16|17|18|20", "1|3|4|5|6|7|9|10|12|13|14|15|16|18|20"]
+[13:55:34] I: PASS [I.realR.means] means 10.2 / 10.8 / 10.2 (no stale worker data): expected [10.2, 10.8, 10.2], actual [10.2, 10.8, 10.2]
+[13:55:34] 55: start (Extreme probabilities, bootstrap and reproduction (55L legacy tails, 51C tails + AMD bootstrap, exported)
+[13:55:35] 55: PASS [55.L.log10p.0] 55L #0 log10 p (lm + pf log.p oracle): expected -605.1564926814, actual -605.1564926813567
+[13:55:35] 55: PASS [55.L.log10p.1] 55L #1 log10 p (lm + pf log.p oracle): expected -1018.4094049971, actual -1018.4094049971008
+[13:55:35] 55: PASS [55.L.log10p.2] 55L #2 log10 p (lm + pf log.p oracle): expected -1.8622025458, actual -1.8622025457920799
+[13:55:35] 55: PASS [55.L.ranking] 55L ranking by log tail: #1 (x1 x x2) first, #0 second: expected [1, 0], actual [1, 0]
+[13:55:35] 55: PASS [55.L.underflow] 55L both p underflow to 0 but log tails differ: expected True, actual True
+[13:55:37] 55: PASS [55.L.val.status] 55L AMD validation status: expected complete, actual complete
+[13:55:37] 55: PASS [55.L.val.selects] 55L every part selects #1 (training log tail): expected True, actual True
+[13:56:21] 55: PASS [55.L.repro.clean] 55L exported reproduction: exit 0, complete check table, no FAIL: expected True, actual True
+[13:56:21] 55: PASS [55.L.repro.exact_identity_checks] 55L clean reproduction verifies exact manifest identity (named checks present and PASS): expected True, actual True
+[13:56:21] 55: PASS [55.L.repro.complete] 55L reproduction says complete: expected True, actual True
+[13:57:04] 55: PASS [55.L.tamper.predictions] 55L predictions.csv: exit 1 naming predictions: predicted: expected True, actual True
+[13:57:48] 55: PASS [55.L.tamper.stability] 55L stability.csv: exit 1 naming stability (recomputed from the reproduced draws and the declared pool): estimate_median: expected True, actual True
+[13:58:31] 55: PASS [55.L.tamper.ledger] 55L execution_ledger.csv: exit 1 naming execution ledger: status: expected True, actual True
+[13:59:14] 55: PASS [55.L.id.relabel] 55L consistent leading-zero relabel of split + draw manifests: exit 1 naming split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map): expected True, actual True
+[13:59:58] 55: PASS [55.L.id.merge] 55L two participants merged in the split manifest: exit 1 naming split manifest: participant and cluster keys are the exact recorded identities (fit-time unit map): expected True, actual True
+[14:00:41] 55: PASS [55.L.id.one_field] 55L one original participant label altered in the draw manifest: exit 1 naming bootstrap draw manifest: original participant and cluster keys are the exact recorded identities (fit-time unit map): expected True, actual True
+[14:01:23] 55: PASS [55.L.id.missing_row] 55L one split manifest row removed: exit 1 naming split manifest: same rows: expected True, actual True
+[14:02:07] 55: PASS [55.L.id.duplicate_row] 55L one split manifest row duplicated: exit 1 naming split manifest: unique keys (app): expected True, actual True
+[14:02:50] 55: PASS [55.L.id.extra_row] 55L an unexpected row added to the split manifest: exit 1 naming split manifest: same rows: expected True, actual True
+[14:03:33] 55: PASS [55.L.control.syntax_error] 55L syntax-error control: nonzero exit but NOT credited as a rejection: expected [true, false], actual [true, false]
+[14:03:33] 55: PASS [55.L.partial.status] 55L cancelled validation: status and committed parts: expected ["cancelled", 1, 3], actual ["cancelled", 1, 3]
+[14:03:40] 55: PASS [55.L.partial.repro] 55L partial reproduction exits 0 and reports 1 of 3 parts, not complete: expected True, actual True
+[14:03:45] 55: PASS [55.C.counts] 51C candidates / tests: expected [18, 48], actual [18, 48]
+[14:03:45] 55: PASS [55.C.schema] 51C tests frame has the family / log-domain columns: expected [], actual []
+[14:03:45] 55: PASS [55.C.17.types] 51C #17 has exactly one whole-model and one joint test: expected True, actual True
+[14:03:45] 55: PASS [55.C.overall.log10p] 51C #17 whole-model log10 p: expected -485.200773, actual -485.20077284262527
+[14:03:45] 55: PASS [55.C.joint.log10p] 51C #17 joint log10 p: expected -419.542529, actual -419.5425289778919
+[14:03:45] 55: PASS [55.C.family.denominators] 51C whole-model and joint tests are separate families with their own denominators (recorded size = tests of that type): expected [true, true, {"interaction_term": 16, "joint_interaction": 5, "main_term": 9, "overall": 18}], actual [true, true, {"interaction_term": 16, "joint_interaction": 5, "main_term": 9, "overall": 18}]
+[14:03:45] 55: PASS [55.C.family.adjusted_oracle] 51C adjusted log p per family = independent log-domain BH: expected True, actual True
+[14:04:48] 55: PASS [55.C.boot] 51C bootstrap selects #17 in 20/20 draws, complete: expected [20, "complete"], actual [20, "complete"]
+[14:07:00] 55: PASS [55.C.repro] 51C exported reproduction exits 0, no FAIL, complete: expected True, actual True
+[14:09:11] 55: PASS [55.C.id.cluster_relabel] 51C consistent cluster relabel in the draw manifest: exit 1 naming the exact identity check: expected True, actual True
+[14:11:22] 55: PASS [55.C.id.participant_relabel] 51C consistent participant relabel in the draw manifest: exit 1 naming the exact identity check: expected True, actual True
+[14:11:22] 56: start (GEE structures and QIC (48D): structure-specific working correlation, QIC/QICu/CIC vs owner references and an)
+[14:11:23] 56: PASS [56.oracle.QIC.independence] 48D oracle QIC independence vs owner reference: expected 1146.365433, actual 1146.36543260012
+[14:11:23] 56: PASS [56.oracle.QIC.exchangeable] 48D oracle QIC exchangeable vs owner reference: expected 1147.731438, actual 1147.73143783733
+[14:11:23] 56: PASS [56.oracle.QIC.ar1] 48D oracle QIC ar1 vs owner reference: expected 1149.21553, actual 1149.21553063716
+[14:11:24] 56: PASS [56.order1.independence.corstr] 48D gee_ind/gee_exch/gee_ar1: independence fitted working correlation: expected independence, actual independence
+[14:11:24] 56: PASS [56.order1.independence.QIC] 48D independence QIC vs geepack oracle (gee_ind/gee_exch/gee_ar1): expected 1146.36543260012, actual 1146.3654326001204
+[14:11:24] 56: PASS [56.order1.independence.QICu] 48D independence QICu vs geepack oracle (gee_ind/gee_exch/gee_ar1): expected 1141.48932235494, actual 1141.4893223549373
+[14:11:24] 56: PASS [56.order1.independence.CIC] 48D independence CIC vs geepack oracle (gee_ind/gee_exch/gee_ar1): expected 6.43805512259154, actual 6.438055122591535
+[14:11:24] 56: PASS [56.order1.exchangeable.corstr] 48D gee_ind/gee_exch/gee_ar1: exchangeable fitted working correlation: expected exchangeable, actual exchangeable
+[14:11:24] 56: PASS [56.order1.exchangeable.QIC] 48D exchangeable QIC vs geepack oracle (gee_ind/gee_exch/gee_ar1): expected 1147.73143783733, actual 1147.731437837328
+[14:11:24] 56: PASS [56.order1.exchangeable.QICu] 48D exchangeable QICu vs geepack oracle (gee_ind/gee_exch/gee_ar1): expected 1143.57071773571, actual 1143.5707177357076
+[14:11:24] 56: PASS [56.order1.exchangeable.CIC] 48D exchangeable CIC vs geepack oracle (gee_ind/gee_exch/gee_ar1): expected 6.08036005081024, actual 6.080360050810246
+[14:11:24] 56: PASS [56.order1.ar1.corstr] 48D gee_ind/gee_exch/gee_ar1: ar1 fitted working correlation: expected ar1, actual ar1
+[14:11:24] 56: PASS [56.order1.ar1.QIC] 48D ar1 QIC vs geepack oracle (gee_ind/gee_exch/gee_ar1): expected 1149.21553063716, actual 1149.2155306371558
+[14:11:24] 56: PASS [56.order1.ar1.QICu] 48D ar1 QICu vs geepack oracle (gee_ind/gee_exch/gee_ar1): expected 1146.84394846674, actual 1146.8439484667442
+[14:11:24] 56: PASS [56.order1.ar1.CIC] 48D ar1 CIC vs geepack oracle (gee_ind/gee_exch/gee_ar1): expected 5.18579108520579, actual 5.185791085205803
+[14:11:24] 56: PASS [56.order1.noaic] 48D no AIC for GEE rows: expected True, actual True
+[14:11:25] 56: PASS [56.order2.ar1.corstr] 48D gee_ar1/gee_exch/gee_ind: ar1 fitted working correlation: expected ar1, actual ar1
+[14:11:25] 56: PASS [56.order2.ar1.QIC] 48D ar1 QIC vs geepack oracle (gee_ar1/gee_exch/gee_ind): expected 1149.21553063716, actual 1149.2155306371558
+[14:11:25] 56: PASS [56.order2.ar1.QICu] 48D ar1 QICu vs geepack oracle (gee_ar1/gee_exch/gee_ind): expected 1146.84394846674, actual 1146.8439484667442
+[14:11:25] 56: PASS [56.order2.ar1.CIC] 48D ar1 CIC vs geepack oracle (gee_ar1/gee_exch/gee_ind): expected 5.18579108520579, actual 5.185791085205803
+[14:11:25] 56: PASS [56.order2.exchangeable.corstr] 48D gee_ar1/gee_exch/gee_ind: exchangeable fitted working correlation: expected exchangeable, actual exchangeable
+[14:11:25] 56: PASS [56.order2.exchangeable.QIC] 48D exchangeable QIC vs geepack oracle (gee_ar1/gee_exch/gee_ind): expected 1147.73143783733, actual 1147.731437837328
+[14:11:25] 56: PASS [56.order2.exchangeable.QICu] 48D exchangeable QICu vs geepack oracle (gee_ar1/gee_exch/gee_ind): expected 1143.57071773571, actual 1143.5707177357076
+[14:11:25] 56: PASS [56.order2.exchangeable.CIC] 48D exchangeable CIC vs geepack oracle (gee_ar1/gee_exch/gee_ind): expected 6.08036005081024, actual 6.080360050810246
+[14:11:25] 56: PASS [56.order2.independence.corstr] 48D gee_ar1/gee_exch/gee_ind: independence fitted working correlation: expected independence, actual independence
+[14:11:25] 56: PASS [56.order2.independence.QIC] 48D independence QIC vs geepack oracle (gee_ar1/gee_exch/gee_ind): expected 1146.36543260012, actual 1146.3654326001204
+[14:11:25] 56: PASS [56.order2.independence.QICu] 48D independence QICu vs geepack oracle (gee_ar1/gee_exch/gee_ind): expected 1141.48932235494, actual 1141.4893223549373
+[14:11:25] 56: PASS [56.order2.independence.CIC] 48D independence CIC vs geepack oracle (gee_ar1/gee_exch/gee_ind): expected 6.43805512259154, actual 6.438055122591535
+[14:11:25] 56: PASS [56.order2.noaic] 48D no AIC for GEE rows: expected True, actual True
+[14:11:26] 56: PASS [56.transfer] 48D transfer keeps the exchangeable working correlation: expected ["exchangeable", true, true], actual ["exchangeable", true, true]
+[14:11:26] 56: PASS [56.cache] 48D same verified view: fit identity unchanged and all 3 rows reusable: expected ["8a569c86a4974d12eaca2a53d1031c06eae4eb4108a62823e2d3a86896425cfa", 3], actual ["8a569c86a4974d12eaca2a53d1031c06eae4eb4108a62823e2d3a86896425cfa", 3]
+[14:11:26] 57: start (Historical project and resume compatibility (52D refusal, linked new search, save / reopen / resume to 15;)
+[14:11:26] 57: PASS [57.52D.refused] 52D resume refused with fit rules 3 reason: expected True, actual True
+[14:11:26] 57: PASS [57.52D.unverified] 52D legacy identity: context unverified: expected unverified, actual unverified
+[14:11:28] 57: PASS [57.restart] restarted search: new id, parent link, partial 5/15: expected [true, "ea77ac2fedc4", "partial", 5, 15], actual [true, "ea77ac2fedc4", "partial", 5, 15]
+[14:11:28] 57: PASS [57.reopen] after save / reopen: resumable, no reason: expected [true, ""], actual [true, ""]
+[14:11:31] 57: PASS [57.resume] resumed: complete 15/15, every candidate once, budgets 5 then 10: expected ["complete", 15, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], [5, 10]], actual ["complete", 15, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], [5, 10]]
+[14:11:31] 57: PASS [57.original_unchanged] original 52D search unchanged: expected [{"adj_r2": null, "aic": 3697.7146612123424, "bic": 3735.1915550336857, "bic_n": 800.0, "cache_reason": "reused from search a35d5cf01722: identical fit identity (data, coding, structure, sample) and R/package versions", "cached": true, "candidate_id": "ea77ac2fedc4:0", "ci_high": 0.22168644636235302, "ci_low": -0.07994001252417891, "clustered": true, "covariates": [], "df1": 1.0, "df2": null, "dia, actual [{"adj_r2": null, "aic": 3697.7146612123424, "bic": 3735.1915550336857, "bic_n": 800.0, "cache_reason": "reused from search a35d5cf01722: identical fit identity (data, coding, structure, sample) and R/package versions", "cached": true, "candidate_id": "ea77ac2fedc4:0", "ci_high": 0.22168644636235302, "ci_low": -0.07994001252417891, "clustered": true, "covariates": [], "df1": 1.0, "df2": null, "dia
+[14:11:31] 57: PASS [57.wb.signatures] workbook: same source SHA-256, different signatures: expected [true, true], actual [true, true]
+[14:11:31] 57: PASS [57.wb.noresume_B] workbook: sheet-A partial cannot resume on sheet B: expected True, actual True
+[14:11:31] 57: PASS [57.wb.resume_A] workbook: sheet-A partial resumes on sheet A (re-imported): expected , actual 
+[14:11:31] 57: PASS [57.wb.nocache] workbook: no cache admission across sheets: expected 0, actual 0
+[14:11:31] 58: start (Candidate enumeration and cumulative validation (Null13: minimum count, 5 + 10 = 15 cumulative, 7 restricted,)
+[14:11:31] 58: PASS [58.min3.focal] min 3 candidates, focal covariates: refused or empty (a pair has 2): expected True, actual True
+[14:11:31] 58: PASS [58.min3.subsets] min 3, subsets: exactly 3 models, each with X01, X02, X03: expected [3, true], actual [3, true]
+[14:11:35] 58: PASS [58.modeD] mode D 5 then 10: complete 15: expected ["complete", 15], actual ["complete", 15]
+[14:11:35] 58: PASS [58.pools] pool sizes cumulative / original / prefix 7: expected [15, 5, 7], actual [15, 5, 7]
+[14:11:35] 58: PASS [58.label] cumulative label names 5 + 10 and ADAPTIVE: expected True, actual True
+[14:11:38] 58: PASS [58.val] validation complete; training trace holds the 15 declared candidates: expected ["complete", 15], actual ["complete", 15]
+[14:11:38] 58: PASS [58.ledger] ledger: 1 planned part, committed: expected [1, 1], actual [1, 1]
+[14:11:41] 58: PASS [58.repro] Null13 reproduction exits 0, no FAIL (incl. exact manifest identity): expected True, actual True
+[14:11:41] 59: start (Historical dataset and model identity (50/50E audit, reused folders + consent, ordinary holdout result)
+[14:11:41] 59: PASS [59.50.sha] 50: historical source SHA-256 (3586bd71...): expected True, actual True
+[14:11:41] 59: PASS [59.50.unverified] 50: legacy search identity is labelled unverified: expected [false, "unverified"], actual [false, "unverified"]
+[14:11:41] 59: PASS [59.50.validation_runs] 50: the pinned project records no validation run (its export check is not applicable to this fixture): expected 0, actual 0
+[14:11:41] 59: PASS [59.50E.historical] 50E: historical block identical: expected {"analysis_signature": "86f2c8977182b62786920860e5acf523302b09a49824fd8fd669cdcafb8383ad", "content_id": "unknown (not recorded by the version that ran this search)", "derived": [], "filters": [], "fingerprints": {"analysis_signature": "identity schema 2 (StatExplore 1.3.5 or earlier): SHA-256 of (source FILE SHA-256, variable metadata, derived variables, filters, holdout); it does NOT identify th, actual {"analysis_signature": "86f2c8977182b62786920860e5acf523302b09a49824fd8fd669cdcafb8383ad", "content_id": "unknown (not recorded by the version that ran this search)", "derived": [], "filters": [], "fingerprints": {"analysis_signature": "identity schema 2 (StatExplore 1.3.5 or earlier): SHA-256 of (source FILE SHA-256, variable metadata, derived variables, filters, holdout); it does NOT identify th
+[14:11:41] 59: PASS [59.50E.current] 50E: current context differs (8b7d2a4f...): expected [false, true], actual [false, true]
+[14:11:41] 59: PASS [59.audit.folders] audit exports went to two new folders: expected True, actual True
+[14:11:42] 59: PASS [59.t.oracle] t oracle: same n, means 9.7 vs 10.3: expected [15, 15, 9.7, 10.3], actual [15, 15, 9.7, 10.3]
+[14:11:42] 59: PASS [59.fit.seed1] app result of seed 1 = t.test oracle on its training rows: expected True, actual True
+[14:11:42] 59: PASS [59.fit.seed2] app result of seed 2 = t.test oracle on its training rows: expected True, actual True
+[14:11:42] 59: PASS [59.reports.folders] reports: two new folders, older file untouched: expected [true, "an older export\n"], actual [true, "an older export\n"]
+[14:11:42] 59: PASS [59.reports.noconsent] no consent: no data file anywhere in that export: expected 0, actual 0
+[14:11:42] 59: PASS [59.bundle.seed1] bundle of the seed-1 result reproduces its own rows / n / mean / t / CI (t.test oracle, documented split): expected True, actual True
+[14:11:42] 59: PASS [59.bundle.seed2] bundle of the seed-2 result reproduces its own rows / n / mean / t / CI (t.test oracle, documented split): expected True, actual True
+[14:11:42] 60: start (Large model spaces, cancellation and computational budgets (53A counts and bounded retrieval, budget 100,)
+[14:11:43] 60: PASS [60.count] 53A count 147,713,444 without materializing (< 2 s): expected [147713444, true], actual [147713444, true]
+[14:11:47] 60: PASS [60.budget100] 53A mode D budget 100: 100 attempted, partial: expected [100, "partial"], actual [100, "partial"]
+[14:11:47] 60: PASS [60.fixed50] fixed candidate #50 feasibility immediate, verified key, pool 1: expected [true, 1, true], actual [true, 1, true]
+[14:11:53] 60: PASS [60.cancel] cancel: status cancelled, no rows after acknowledgement: expected ["cancelled", 0], actual ["cancelled", 0]
+[14:11:53] 60: PASS [60.cancel_latency] cancel latency < 30 s: expected True, actual True
+[14:11:53] 60: MEASURED [60.cancel_latency_s] cancel acknowledgement latency: 1.07 s
+[14:11:53] 60: PASS [60.precancel] pre-cancelled, all cached: nothing committed: expected ["cancelled", 0], actual ["cancelled", 0]
+[14:11:55] 60: PASS [60.cap.exact] exact cap 7: complete, used == cap, not exhausted: expected ["complete", 7, false], actual ["complete", 7, false]
+[14:11:55] 60: PASS [60.cap.short] cap 6: partial, part stopped by the budget, cap not exceeded: expected ["partial", "budget", true], actual ["partial", "budget", true]
+[14:11:59] 60: PASS [60.cap.repro] budget-stopped export reproduces exactly (same guard), exit 0, not complete: expected True, actual True
+[14:11:59] 61: start (Large-dataset performance and sorting (54B 100k: real search; full adjusted ranking against the adjusted)
+[14:12:00] 61: PASS [61.fingerprint_budget] 100k identity: cold value hash < 5 s, cached content + realized view identity < 50 ms: expected True, actual True
+[14:12:00] 61: MEASURED [61.load_s] 54B import: 1.73 s
+[14:12:00] 61: MEASURED [61.identity_cold_s] 54B value digest (cold): 0.014 s
+[14:12:00] 61: MEASURED [61.identity_warm_ms] 54B content + view identity (warm): 1.05 ms
+[14:12:44] 61: MEASURED [61.search_wall_s] 54B search wall time (15 lmer fits on 100k rows, 4 workers): 43.4 s
+[14:12:44] 61: MEASURED [61.peak_memory_mb] peak working set of the application process (R workers not included): 270.7 MB
+[14:12:44] 61: PASS [61.counts] 54B: 15 candidates fitted on 100,000 rows, 2 BH-significant: expected [15, true, 2], actual [15, true, 2]
+[14:12:46] 61: PASS [61.sort.planted] adjusted sort: the two planted interactions (independent lm oracle) are first, in the oracle's order: expected [["X01", "X02"], ["X03", "X04"]], actual [["X01", "X02"], ["X03", "X04"]]
+[14:12:46] 61: PASS [61.sort.adjusted_field] adjusted ranking is ordered by the adjusted log-tail field (within the family), both planted below log10 -300: expected [true, true], actual [true, true]
+[14:12:46] 61: PASS [61.adj.oracle] 54B adjusted log p = independent log-domain BH per family: expected True, actual True
+[14:12:46] 61: PASS [61.sort.family_order] raw sort is one list by log p; adjusted sort is within families in the fixed family order: expected [[2, 0, 1, 3], [0, 1, 2, 3]], actual [[2, 0, 1, 3], [0, 1, 2, 3]]
+[14:12:46] 61: PASS [61.no_zero] 54B no literal 0 shown for underflowed p: expected True, actual True
+[14:12:46] A3: start (Alpha.3 additions on the delivered executable: Poisson GLM (C43) and HC3 robust SE (C13) vs independent R,)
+[14:12:46] A3: PASS [A3.glm.poisson] Poisson GLM coefficients and SE = independent R glm (epsilon 1e-11): expected True, actual True
+[14:12:46] A3: PASS [A3.robust.hc3] HC3 robust SE = (X'X)^-1 X' diag(e^2 / (1 - h)^2) X (X'X)^-1 written here in base R: expected True, actual True
+[14:12:47] A3: PASS [A3.design.two_t] Research Design two-sample t (d 0.5, alpha 0.05, power 0.8): minimal n per group = ceiling(power.t.test n); power at 64 = power.t.test(strict = TRUE): expected [64, true], actual [64, true]
+[14:12:47] A3: PASS [A3.save.faults] injected read-back failure and a truncated write: save refused, previous file byte-identical, no temporary file, 2 results: expected [["validate", true, true, true, 2], ["truncated", true, true, true, 2]], actual [["validate", true, true, true, 2], ["truncated", true, true, true, 2]]
+[14:12:47] A3: PASS [A3.save.backups] 6 saves with 3 backups: exactly the 3 most recently replaced versions, oldest first: expected ["9b7e0f5d1190cd603666c3abc85619c66d9e47f39f890b6e4422a03e69a408f0", "6c3d9fb6f9f7ba51f980759a0200a917cb9a58e0a2f6b0c8073cb441cf9bf291", "9d56396debf682db14f8e0378663bd2c1077c86db5d8726b4f07d24d26d3e387"], actual ["9b7e0f5d1190cd603666c3abc85619c66d9e47f39f890b6e4422a03e69a408f0", "6c3d9fb6f9f7ba51f980759a0200a917cb9a58e0a2f6b0c8073cb441cf9bf291", "9d56396debf682db14f8e0378663bd2c1077c86db5d8726b4f07d24d26d3e387"]
+[14:12:47] A3: PASS [A3.recovery] autosave writes a recovery copy (user's file untouched), offered with its original path and 2 results, reopens with the unsaved edit; cleared afterwards: expected [true, 1, "E:\\sx_tmp\\qual\\sx_acceptance_20261202_135528_762_tztv3chy\\artifacts\\A3\\projects\\a3.sxp", 2, "autosaved only", true, []], actual [true, 1, "E:\\sx_tmp\\qual\\sx_acceptance_20261202_135528_762_tztv3chy\\artifacts\\A3\\projects\\a3.sxp", 2, "autosaved only", true, []]
+[14:12:48] A3: PASS [A3.reopen.cycles] 25 open / save cycles: identical content and view identity, result ids and typed records every time; 2 backups kept: expected [25, 2], actual [25, 2]
+[14:12:48] A3: MEASURED [A3.reopen_cycle_s] mean open + save cycle (2 results): 0.046 s
+[14:12:50] A3: PASS [A3.large.project] 100k-row project: validated save and reopen keep every row and the content identity: expected [100000, "11adb550f44a9038e3e41beb9d81fb9e45813ef8afed70146e55da627fcea8ad"], actual [100000, "11adb550f44a9038e3e41beb9d81fb9e45813ef8afed70146e55da627fcea8ad"]
+[14:12:50] A3: MEASURED [A3.large_save_s] 54B 100k-row project save (validated): 0.15 s
+[14:12:50] A3: MEASURED [A3.large_open_s] 54B 100k-row project open: 0.02 s
+[14:12:56] A3: PASS [A3.cancel.stopped] a 2000-draw bootstrap of 100k rows, still running 3 s after its request, is stopped by killing the worker: the analysis fails with an R engine error and records nothing: expected [true, true, true, "REngineError"], actual [true, true, true, "REngineError"]
+[14:12:56] A3: PASS [A3.cancel.latency] cancellation acknowledged within 10 s: expected True, actual True
+[14:12:56] A3: MEASURED [A3.cancel_latency_s] R analysis cancellation latency: 0.31 s
+[14:12:56] A3: PASS [A3.cancel.no_orphan] the killed Rscript process no longer exists (Windows tasklist): expected [true, false], actual [true, false]
+[14:12:57] A3: PASS [A3.cancel.restart] the next analysis restarts R (new generation) and is correct (mean of y, n 240): expected [true, 240, true], actual [true, 240, true]

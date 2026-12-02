@@ -1,0 +1,10 @@
+full_fc01c93_g1.xml: tests 251, failures 0, errors 0, skipped 0
+full_fc01c93_g2.xml: tests 496, failures 0, errors 0, skipped 234
+full_fc01c93_g3.xml: tests 181, failures 0, errors 0, skipped 0
+full_fc01c93_g4.xml: tests 149, failures 0, errors 0, skipped 0
+full_fc01c93_g5.xml: tests 438, failures 0, errors 0, skipped 6
+full_fc01c93_g6.xml: tests 247, failures 0, errors 0, skipped 0
+full_fc01c93_g7.xml: tests 215, failures 0, errors 0, skipped 0
+full_fc01c93_g8.xml: tests 212, failures 0, errors 0, skipped 1
+TOTAL: tests 2189, passed 1948, failed 0, errors 0, skipped 241
+88 test files (tests/test_*.py at fc01c93); per-file counts: test_inventory_fc01c93.csv; skip reasons: skips_fc01c93.csv

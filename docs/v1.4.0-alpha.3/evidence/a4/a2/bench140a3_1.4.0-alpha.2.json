@@ -1,0 +1,446 @@
+{
+ "version": "1.4.0-alpha.2",
+ "module": "E:\\sx_a3_work\\qual\\base_a2\\statexplore-1.4.0-alpha.2\\src\\statexplore\\__init__.py",
+ "repeats": 3,
+ "python": "3.11.1 (tags/v3.11.1:a7a450f, Dec  6 2022, 19:58:39) [MSC v.1934 64 bit (AMD64)]",
+ "platform": "Windows-10-10.0.19045-SP0",
+ "workloads": {
+  "500": {
+   "INH": {
+    "runs": [
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.918,
+        "status": "ok"
+       },
+       "anova_oneway": {
+        "s": 2.964,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.013,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 0.937,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 0.064,
+      "peak_mb": 432
+     },
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.426,
+        "status": "ok"
+       },
+       "anova_oneway": {
+        "s": 2.021,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.011,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 0.735,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 0.061,
+      "peak_mb": 476
+     },
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.428,
+        "status": "ok"
+       },
+       "anova_oneway": {
+        "s": 1.926,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.016,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 0.694,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 0.062,
+      "peak_mb": 477
+     }
+    ],
+    "median_s": {
+     "t_welch": 0.428,
+     "anova_oneway": 2.021,
+     "cor_pair": 0.013,
+     "lm": 0.735
+    },
+    "median_data_load_s": 0.062
+   },
+   "NEW": {
+    "runs": [
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.343,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "skipped": "not in this version"
+       },
+       "glm_gamma": {
+        "skipped": "not in this version"
+       },
+       "lm_robust": {
+        "skipped": "not in this version"
+       },
+       "mann_whitney": {
+        "skipped": "not in this version"
+       },
+       "kruskal_wallis": {
+        "skipped": "not in this version"
+       },
+       "equivalence_tost": {
+        "skipped": "not in this version"
+       },
+       "binom_exact": {
+        "skipped": "not in this version"
+       },
+       "boot_mean": {
+        "skipped": "not in this version"
+       }
+      },
+      "data_load_s": 0.061,
+      "peak_mb": 165
+     },
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.353,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "skipped": "not in this version"
+       },
+       "glm_gamma": {
+        "skipped": "not in this version"
+       },
+       "lm_robust": {
+        "skipped": "not in this version"
+       },
+       "mann_whitney": {
+        "skipped": "not in this version"
+       },
+       "kruskal_wallis": {
+        "skipped": "not in this version"
+       },
+       "equivalence_tost": {
+        "skipped": "not in this version"
+       },
+       "binom_exact": {
+        "skipped": "not in this version"
+       },
+       "boot_mean": {
+        "skipped": "not in this version"
+       }
+      },
+      "data_load_s": 0.065,
+      "peak_mb": 165
+     },
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.356,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "skipped": "not in this version"
+       },
+       "glm_gamma": {
+        "skipped": "not in this version"
+       },
+       "lm_robust": {
+        "skipped": "not in this version"
+       },
+       "mann_whitney": {
+        "skipped": "not in this version"
+       },
+       "kruskal_wallis": {
+        "skipped": "not in this version"
+       },
+       "equivalence_tost": {
+        "skipped": "not in this version"
+       },
+       "binom_exact": {
+        "skipped": "not in this version"
+       },
+       "boot_mean": {
+        "skipped": "not in this version"
+       }
+      },
+      "data_load_s": 0.064,
+      "peak_mb": 165
+     }
+    ],
+    "median_s": {
+     "anova_welch": 0.353
+    },
+    "median_data_load_s": 0.064
+   },
+   "PRJ": {
+    "runs": [
+     {
+      "save_s": 0.039,
+      "open_s": 0.028,
+      "results": 4,
+      "rows": 500,
+      "file_mb": 0.2
+     },
+     {
+      "save_s": 0.034,
+      "open_s": 0.005,
+      "results": 4,
+      "rows": 500,
+      "file_mb": 0.2
+     },
+     {
+      "save_s": 0.035,
+      "open_s": 0.007,
+      "results": 4,
+      "rows": 500,
+      "file_mb": 0.2
+     }
+    ],
+    "median_save_s": 0.035,
+    "median_open_s": 0.007,
+    "validated_backups": false
+   }
+  },
+  "100000": {
+   "INH": {
+    "runs": [
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.692,
+        "status": "warning"
+       },
+       "anova_oneway": {
+        "s": 2.924,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.069,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 58.415,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.382,
+      "peak_mb": 593
+     },
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.729,
+        "status": "warning"
+       },
+       "anova_oneway": {
+        "s": 2.807,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.063,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 58.566,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.408,
+      "peak_mb": 597
+     },
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.724,
+        "status": "warning"
+       },
+       "anova_oneway": {
+        "s": 2.745,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.068,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 58.662,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.396,
+      "peak_mb": 598
+     }
+    ],
+    "median_s": {
+     "t_welch": 0.724,
+     "anova_oneway": 2.807,
+     "cor_pair": 0.068,
+     "lm": 58.566
+    },
+    "median_data_load_s": 1.396
+   },
+   "NEW": {
+    "runs": [
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.457,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "skipped": "not in this version"
+       },
+       "glm_gamma": {
+        "skipped": "not in this version"
+       },
+       "lm_robust": {
+        "skipped": "not in this version"
+       },
+       "mann_whitney": {
+        "skipped": "not in this version"
+       },
+       "kruskal_wallis": {
+        "skipped": "not in this version"
+       },
+       "equivalence_tost": {
+        "skipped": "not in this version"
+       },
+       "binom_exact": {
+        "skipped": "not in this version"
+       },
+       "boot_mean": {
+        "skipped": "not in this version"
+       }
+      },
+      "data_load_s": 1.52,
+      "peak_mb": 219
+     },
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.463,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "skipped": "not in this version"
+       },
+       "glm_gamma": {
+        "skipped": "not in this version"
+       },
+       "lm_robust": {
+        "skipped": "not in this version"
+       },
+       "mann_whitney": {
+        "skipped": "not in this version"
+       },
+       "kruskal_wallis": {
+        "skipped": "not in this version"
+       },
+       "equivalence_tost": {
+        "skipped": "not in this version"
+       },
+       "binom_exact": {
+        "skipped": "not in this version"
+       },
+       "boot_mean": {
+        "skipped": "not in this version"
+       }
+      },
+      "data_load_s": 1.522,
+      "peak_mb": 221
+     },
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.397,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "skipped": "not in this version"
+       },
+       "glm_gamma": {
+        "skipped": "not in this version"
+       },
+       "lm_robust": {
+        "skipped": "not in this version"
+       },
+       "mann_whitney": {
+        "skipped": "not in this version"
+       },
+       "kruskal_wallis": {
+        "skipped": "not in this version"
+       },
+       "equivalence_tost": {
+        "skipped": "not in this version"
+       },
+       "binom_exact": {
+        "skipped": "not in this version"
+       },
+       "boot_mean": {
+        "skipped": "not in this version"
+       }
+      },
+      "data_load_s": 1.382,
+      "peak_mb": 224
+     }
+    ],
+    "median_s": {
+     "anova_welch": 0.457
+    },
+    "median_data_load_s": 1.52
+   },
+   "PRJ": {
+    "runs": [
+     {
+      "save_s": 0.146,
+      "open_s": 0.025,
+      "results": 4,
+      "rows": 100000,
+      "file_mb": 5.07
+     },
+     {
+      "save_s": 0.141,
+      "open_s": 0.026,
+      "results": 4,
+      "rows": 100000,
+      "file_mb": 5.07
+     },
+     {
+      "save_s": 0.159,
+      "open_s": 0.024,
+      "results": 4,
+      "rows": 100000,
+      "file_mb": 5.07
+     }
+    ],
+    "median_save_s": 0.146,
+    "median_open_s": 0.025,
+    "validated_backups": false
+   }
+  },
+  "DES": {
+   "skipped": "not in this version"
+  }
+ }
+}

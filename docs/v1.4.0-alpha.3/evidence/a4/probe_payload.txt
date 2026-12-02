@@ -1,0 +1,8 @@
+t_welch 0.578 result bytes 27414 large values {} artifacts {}
+anova_oneway 3.396 result bytes 30634 large values {} artifacts {}
+cor_pair 0.373 result bytes 21810 large values {} artifacts {}
+lm 56.916 result bytes 35708 large values {} artifacts {'plots/f178a44cca91.png': 40978, 'plots/80bb80069f30.png': 10827}
+t_welch 0.701 result bytes 21640 large values {} artifacts {}
+anova_oneway 2.718 result bytes 22548 large values {} artifacts {}
+cor_pair 0.064 result bytes 19866 large values {} artifacts {}
+lm 56.887 result bytes 26616 large values {} artifacts {'plots/02fbdf3b5cd1.png': 40978, 'plots/ab200f38ecbf.png': 10827}

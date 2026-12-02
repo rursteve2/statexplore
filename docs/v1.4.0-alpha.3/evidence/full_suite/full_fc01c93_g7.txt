@@ -1,0 +1,10 @@
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+.......................................................................  [100%]
+============================== warnings summary ===============================
+tests/test_alpha3_audit2_3.py::test_aud2_01_nb2_ordinary_theta_runs_cleanly
+  C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\statsmodels\base\optimizer.py:634: FutureWarning: Keyword arguments have been passed to the optimizer that have no effect. The list of allowed keyword arguments for method bfgs is: gtol, norm, epsilon. The list of unsupported keyword arguments passed include: tol. After release 0.14, this will raise.
+    check_kwargs(kwargs, ("gtol", "norm", "epsilon"), "bfgs")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+215 passed, 1 warning in 161.61s (0:02:41)
