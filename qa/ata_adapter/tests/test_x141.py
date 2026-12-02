@@ -36,12 +36,13 @@ def sha(p):
 class Revision(unittest.TestCase):
     def test_14_files_unchanged_and_141_is_additive(self):
         self.assertEqual({k: sha(f) for k, f in x14.FILES_14.items()}, FILES_040)
-        self.assertEqual(set(x14.FILES) - set(x14.FILES_14), {'contract_x141_sha256'})
-        self.assertEqual((adapter.ADAPTER_VERSION, x14.VERSION, x14.VERSION_14), ('0.4.1', 'ATA-CONTRACT-1.4.1', 'ATA-CONTRACT-1.4'))
+        self.assertEqual(set(x14.FILES_141) - set(x14.FILES_14), {'contract_x141_sha256'})
+        self.assertEqual((x14.VERSION_141, x14.VERSION_14), ('ATA-CONTRACT-1.4.1', 'ATA-CONTRACT-1.4'))
         rows141 = x14._csv(x14.CONTRACT_141); rows14 = x14._csv(x14.CONTRACT)
         self.assertEqual({r['case_id'] for r in rows141}, {'ATA-102', 'ATA-108', 'ATA-109'})
         self.assertFalse({(r['case_id'], r['check_id']) for r in rows141} & {(r['case_id'], r['check_id']) for r in rows14})
-        self.assertEqual(x14.load_contract(), rows14 + rows141)
+        with x14.revision(x14.VERSION_141):
+            self.assertEqual(x14.load_contract(), rows14 + rows141)
         with x14.revision(x14.VERSION_14):
             self.assertEqual(x14.load_contract(), rows14)
             self.assertEqual(x14.summarize([])['contract'], x14.VERSION_14)
@@ -75,7 +76,7 @@ class Scoring141(unittest.TestCase):
             res, extra = synthetic(case, self.ref)
             s = self.score(case, res, extra)
             self.assertEqual({k: r['verdict'] for k, r in s.items() if r['verdict'] != 'PASS'}, {}, case)
-            self.assertTrue(all(r['contract'] == x14.VERSION for r in s.values()))
+            self.assertTrue(all(r['contract'] == x14.ACTIVE for r in s.values()))
 
     def test_typed_robust_value_tampered_or_absent(self):
         res, extra = synthetic('ATA-108', self.ref)

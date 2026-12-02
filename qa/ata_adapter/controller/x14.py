@@ -1,8 +1,9 @@
-"""ATA-CONTRACT-1.4 / 1.4.1: evaluation of the NEW cases (ATA-101 ... ATA-114, ATA-R02) added for the Alpha.3 W1 methods.
+"""ATA-CONTRACT-1.4 / 1.4.1 / 1.4.2: evaluation of the NEW cases (ATA-101 ... ATA-114, ATA-R02) added for the Alpha.3 W1 methods.
 
 Revision 1.4.1 (adapter 0.4.1) = 1.4 unchanged + reference/contracts/ATA_Contract_v1_4_1.csv (additive: typed records of
 ATA-108 / ATA-109, the ATA-102 emmeans note stored with and shown under its table). An adapter-0.4.0 archive is replayed
-under 1.4 (x14.revision, review.py --legacy).
+under 1.4 (x14.revision, review.py --legacy). Revision 1.4.2 (adapter 0.4.2) = 1.4.1 + ATA_Contract_v1_4_2.csv (additive:
+every dual-leg GLM reference key of ATA-110 / ATA-111, oracle X142:, p tails under the log-p rule; ALPHA3-AUD21-05).
 
 Revision 1.4 = ATA-CONTRACT-1.3 (reference/contracts/ATA_Contract_v1.csv, cases ATA-001 ... ATA-008, ATA-R01; evaluated
 by controller/contract.py, unchanged) + reference/contracts/ATA_Contract_v1_4.csv (this module). Expected values come
@@ -18,20 +19,26 @@ from pathlib import Path
 from controller import contract, display
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = 'ATA-CONTRACT-1.4.1'   # 1.4 + ATA_Contract_v1_4_1.csv (additive: C13 / C14 typed records, ATA-102 emmeans note)
+VERSION = 'ATA-CONTRACT-1.4.2'   # 1.4.1 + ATA_Contract_v1_4_2.csv (additive: dual-leg GLM keys of ATA-110 / ATA-111)
 VERSION_14 = 'ATA-CONTRACT-1.4'
-REVISIONS = (VERSION_14, VERSION)
+VERSION_141 = 'ATA-CONTRACT-1.4.1'
+REVISIONS = (VERSION_14, VERSION_141, VERSION)
 CONTRACT = ROOT / 'reference/contracts/ATA_Contract_v1_4.csv'
 CONTRACT_141 = ROOT / 'reference/contracts/ATA_Contract_v1_4_1.csv'
+CONTRACT_142 = ROOT / 'reference/contracts/ATA_Contract_v1_4_2.csv'
 EXPECTED = ROOT / 'reference/x14/ATA_X14_expected.csv'
+EXPECTED_142 = ROOT / 'reference/x14/ATA_X142_glm_expected.csv'
 ROSTERS = ROOT / 'reference/x14/ATA_X14_rosters.csv'
 DRAWS = ROOT / 'reference/x14/ATA_X14_boot_draws.csv'
 CASE_MAP = ROOT / 'reference/x14/X14_Case_Map.csv'
 FILES_14 = {'contract_x14_sha256': CONTRACT, 'x14_expected_sha256': EXPECTED, 'x14_rosters_sha256': ROSTERS,
             'x14_draws_sha256': DRAWS, 'x14_case_map_sha256': CASE_MAP}          # what a 1.4 (adapter 0.4.0) run recorded
-FILES = {**FILES_14, 'contract_x141_sha256': CONTRACT_141}                     # 1.4.1: + the additive contract file
-# The revision the scoring functions apply: the current one, or 1.4 while the reviewer replays an adapter-0.4.0 archive
-# (review.py --legacy, `revision()`): its records are then exactly what 0.4.0 wrote (no 1.4.1 rows, label 1.4).
+FILES_141 = {**FILES_14, 'contract_x141_sha256': CONTRACT_141}                 # 1.4.1 (adapter 0.4.1)
+FILES = {**FILES_141, 'contract_x142_sha256': CONTRACT_142, 'x142_expected_sha256': EXPECTED_142}   # 1.4.2 (0.4.2)
+REVISION_FILES = {VERSION_14: FILES_14, VERSION_141: FILES_141, VERSION: FILES}
+REVISION_CONTRACTS = {VERSION_14: (CONTRACT,), VERSION_141: (CONTRACT, CONTRACT_141), VERSION: (CONTRACT, CONTRACT_141, CONTRACT_142)}
+# The revision the scoring functions apply: the current one, or an earlier one while the reviewer replays a legacy archive
+# (review.py --legacy, `revision()`): its records are then exactly what that adapter wrote (its rows, its label).
 ACTIVE = VERSION
 
 
@@ -83,7 +90,7 @@ def case_map():
 
 
 def load_contract():
-    rows = _csv(CONTRACT) + (_csv(CONTRACT_141) if ACTIVE == VERSION else [])
+    rows = [r for f in REVISION_CONTRACTS[ACTIVE] for r in _csv(f)]
     ids = [(r['case_id'], r['check_id']) for r in rows]
     if len(ids) != len(set(ids)) or not {r['case_id'] for r in rows} <= set(IDS):
         raise contract.ContractError('duplicate or undeclared 1.4 contract check')
@@ -102,6 +109,8 @@ def load_references(fixtures_zip):
     ref = {}
     for r in _csv(EXPECTED):
         ref['X14:' + r['key'], r['case_id']] = (r['expected'], float(r['abs_tol']), float(r['rel_tol']), r['class'])
+    for r in _csv(EXPECTED_142):   # 1.4.2: the GLM keys under the 1.4.2 classes (values verbatim from EXPECTED)
+        ref['X142:' + r['key'], r['case_id']] = (r['expected'], float(r['abs_tol']), float(r['rel_tol']), r['class'])
     dr = [float(r['value']) for r in _csv(DRAWS) if r['case_id'] == 'ATA-109']
     ref['X14V:ATA-109:draws', 'ATA-109'] = (dr, 1e-12, 1e-9, 'CLOSED')
     with zipfile.ZipFile(fixtures_zip) as z:

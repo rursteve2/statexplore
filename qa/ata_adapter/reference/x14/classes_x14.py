@@ -9,6 +9,10 @@ CLASSES = {
     'NCT_ES':  (1e-9, 1e-7, 'exact noncentral-t inversion (iterative root finding), same class as ATA-SUP-1'),
     'GLM14':   (1e-9, 1e-7, 'GLM fitted to the score root (R IRLS epsilon 1e-14 / statsmodels Newton 1e-14); quantities derived from the fit'),
     'POWER':   (1e-10, 1e-8, 'power by the noncentral t distribution (R pt / SciPy nct) and root finding to 1e-14'),
+    # ATA-CONTRACT-1.4.2 (AUD21-05): a GLM p-value has no absolute floor. Its tolerance follows from the GLM14 relative
+    # tolerance of the statistic through the tail: |d ln p / d ln s| ~ z^2 (normal) or x / 2 (chi-square / F), both about
+    # 2 |ln p| for small p, so rel(p) = 1e-7 * max(1, 2 |ln p_ref|) -- from the reference value only (glm_p_tolerance).
+    'GLM14_P': (0.0, 1e-7, 'GLM p-value: relative tolerance 1e-7 x max(1, 2 |ln p|) (log-p rule), no absolute floor'),
 }
 EXACT_TAIL = {'n', 'n1', 'n2', 'events', 'df1', 'U', 'rank', 'df_residual', 'likelihood_df', 'converged', 'equivalent', 'p0',
               'draws_requested', 'draws_successful', 'draws_failed', 'seed', 'min_n', 'min_n2', 'total_analyzable', 'recruited'}
@@ -42,3 +46,21 @@ def tolerance(case, key):
     a, r, why = CLASSES[k]
     return k, a, r, why
 
+
+
+P_TAILS = ('p', 'p_adjusted', 'p_change', 'p_lower', 'p_upper', 'p_tost')
+
+
+def klass_142(case, key):
+    """ATA-CONTRACT-1.4.2 classes (the 1.4 classes, which produced the frozen 1.4 file, are unchanged): p tails of the
+    GLM cases are routed to GLM14_P BEFORE the case rule (the 1.4 rule gave them GLM14, an absolute floor of 1e-9)."""
+    if case in ('ATA-110', 'ATA-111') and key.split('.')[-1] in P_TAILS:
+        return 'GLM14_P'
+    return klass(case, key)
+
+
+def glm_p_tolerance(p_ref):
+    """(abs, rel) of a GLM14_P key from its reference value only."""
+    import math
+    a, r, _ = CLASSES['GLM14_P']
+    return a, r * max(1.0, 2.0 * abs(math.log(p_ref)))

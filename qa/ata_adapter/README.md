@@ -1,3 +1,20 @@
+# StatExplore Application Testing Adapter v0.4.2 (ATA-CONTRACT-1.4.2)
+
+**v0.4.2 (2026-12-02, ALPHA3-AUD21 corrections).**
+- **ATA-CONTRACT-1.4.2** = 1.4.1 unchanged + `reference/contracts/ATA_Contract_v1_4_2.csv` (`build_contract_x142.py`, 147
+  additive checks): every dual-leg reference key of ATA-110 (Poisson with exposure) and ATA-111 (Gamma) — coefficients,
+  ratios, covariance, fit, the nested interaction test — in addition to the PF009 archive keys, oracle `X142:` =
+  `reference/x14/ATA_X142_glm_expected.csv` (`build_x142.py`: values verbatim from the frozen 1.4 reference). GLM p-values
+  get class `GLM14_P` (`classes_x14.klass_142`): relative 1e-7 x max(1, 2 |ln p_ref|), **no absolute floor** (the 1.4
+  class GLM14 gave them 1e-9; the 1.4 file and `klass` are unchanged). Manifest: `contract_x142_sha256`, `x142_expected_sha256`.
+- **Reviewer** (AUD21-03): every per-case claimed check file (`contract_checks.json`, `gui_checks.json`,
+  `gui_path_checks.json`) must equal the recomputation (removed from the extraction before it, so an absent recomputation
+  cannot pass); a difference makes the replay INCONSISTENT. Applied to `--legacy` replays as well.
+- Adapter **0.4.1** archives (`2778eeeb`, the auditor's `238cf614`) are replayed with `--legacy` (pinned SHA-256, digest
+  `a8c3f4fb…`, the 0.4.1 manifest fields, scored by the 1.4 + 1.4.1 rows via `x14.revision`).
+
+---
+
 # StatExplore Application Testing Adapter v0.4.1 (ATA-CONTRACT-1.4.1)
 
 **v0.4.1 (2026-12-02, after the ATA-X14 application corrections).** Two changes, both versioned:

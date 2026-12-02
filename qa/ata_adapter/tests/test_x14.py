@@ -38,6 +38,9 @@ def expected_refs():
     with open(x14.EXPECTED, newline='', encoding='utf-8') as f:
         for r in csv.DictReader(f):
             ref['X14:' + r['key'], r['case_id']] = (r['expected'], float(r['abs_tol']), float(r['rel_tol']), r['class'])
+    with open(x14.EXPECTED_142, newline='', encoding='utf-8') as f:   # 1.4.2 GLM keys
+        for r in csv.DictReader(f):
+            ref['X142:' + r['key'], r['case_id']] = (r['expected'], float(r['abs_tol']), float(r['rel_tol']), r['class'])
     with open(x14.DRAWS, newline='', encoding='utf-8') as f:
         ref['X14V:ATA-109:draws', 'ATA-109'] = ([float(r['value']) for r in csv.DictReader(f)], 1e-12, 1e-9, 'CLOSED')
     for o, (case, key) in bc.pf_bindings():
@@ -230,6 +233,12 @@ class Scoring(unittest.TestCase):
         res['values']['bootstrap_draws'] = res['values']['bootstrap_draws'][:-1]
         self.assertEqual(self.score('ATA-109', res, extra)['draws']['verdict'], 'FAIL')
 
+    def test_two_bootstrap_draws_swapped_fails(self):
+        """AUD21-04 / A04: the draws are compared in draw order (a permutation is not the recorded sequence)."""
+        res, extra = synthetic('ATA-109', self.ref); d = res['values']['bootstrap_draws']
+        i = next(i for i in range(len(d) - 1) if d[i] != d[i + 1]); d[i], d[i + 1] = d[i + 1], d[i]
+        self.assertEqual(self.score('ATA-109', res, extra)['draws']['verdict'], 'FAIL')
+
     def test_plot_band_point_moved_fails(self):
         res, extra = synthetic('ATA-108', self.ref)
         res['values']['plot_data']['grid']['hi'][29] += 1e-6
@@ -325,6 +334,26 @@ class ArchiveControls(unittest.TestCase):
         jedit(p, f)
         out = self.audit(); c = next(x for x in out['cases'] if x['case_id'] == 'ATA-104')
         self.assertFalse(out['consistent_with_claimed_summary']); self.assertEqual(c['status'], 'FAIL'); self.assertFalse(out['all_cases_pass'])
+
+    def test_claimed_check_files_are_compared(self):
+        """AUD21-03 / T24: a forged per-case claim file (observed values x 1.5; summary untouched) is INCONSISTENT; so is
+        a deleted one and a gui_checks / gui_path_checks edit."""
+        def scale(recs):
+            for r in recs:
+                if isinstance(r.get('observed'), float):
+                    r['observed'] *= 1.5
+        for case, f, edit in (('ATA-110', 'contract_checks.json', scale), ('ATA-102', 'gui_checks.json', scale),
+                              ('ATA-108', 'gui_path_checks.json', scale), ('ATA-104', 'contract_checks.json', None)):
+            with self.subTest(case=case, file=f):
+                shutil.rmtree(self.root); zipfile.ZipFile(EVID).extractall(self.root)
+                p = self.root / 'cases' / case / f
+                if edit is None:
+                    p.unlink()
+                else:
+                    jedit(p, edit)
+                out = self.audit(); c = next(x for x in out['cases'] if x['case_id'] == case)
+                self.assertFalse(out['consistent_with_claimed_summary']); self.assertFalse(out['all_cases_pass'])
+                self.assertIn(f, c['detail']); self.assertIn('INCONSISTENT', review.verdict_line(out))
 
     def test_missing_process_record_is_evidence_invalid(self):
         (self.root / 'cases/ATA-110/process.json').unlink()
