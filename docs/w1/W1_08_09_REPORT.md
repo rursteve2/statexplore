@@ -21,7 +21,9 @@ Branch `a3/ui` (worktree `E:\sx_a3_dev_ui`), base `7d4353e`. Commits, in order:
 | `77602ab` | report (audited: ALPHA3-AUD17, HOLD) |
 | `08a9917` | ALPHA3-AUD17 corrections (section "AUD17 corrections") |
 | `c7d2574` | report (audited: ALPHA3-AUD19, HOLD) |
-| `8243e2f` | ALPHA3-AUD19 corrections (section "AUD19 corrections") |
+| `8243e2f`, `0a80e9b`, `77cc4b1` | ALPHA3-AUD19 corrections (section "AUD19 corrections") |
+| `ea74df6` | report (audited: ALPHA3-AUD20, GO-with-fixes) |
+| `77ee814`, `4a8e529` | ALPHA3-AUD20 corrections (section "AUD20 corrections") |
 
 Note: `e212959` already passes `project=` to `CodeDialog`, which only accepts it from `3417037` on; and
 `f64a2eb` holds the approach registry that the B-05 text uses. The branch is consistent from `3417037` / `f64a2eb` on.
@@ -321,6 +323,54 @@ already correct: the M11 quasi band and the M18 guard. Green on `6d7e184`: 18 pa
   differs only in being recorded without the explicit filters. If a group with differing variables is ever
   registered, the mode becomes observable and needs its own test. M03 and M13 remain equivalent, as in the audit.
 
+## AUD20 corrections (ALPHA3-AUD20 of `ea74df6`, report `E:\sx_a3_work\audit20\ALPHA3_AUDIT20_REPORT.md`)
+
+Commits `77ee814`, `4a8e529`. New tests are in `tests/test_alpha3_audit20.py` (9). The AUD19 rounding sweep in
+`tests/test_alpha3_audit19.py` now uses a stricter oracle (below). Evidence is in `E:\sx_a3_work\ui\aud20\`.
+- **Red on `ea74df6`** (its `src` with these tests; `red_aud20_on_ea74df6.txt`): 7 failed, 23 passed across
+  `test_alpha3_audit20` + `test_alpha3_audit19`.
+  - Red: the decade-boundary test, the AUD19 sweep with its new oracle, the two covariate-offset band tests
+    (lme4, GEE), the Plots-window reason, the glmer probabilities note, and the threshold / margin test.
+  - Not red: the V01 / V02, V16 and V17 / V18 killers, which test behaviour that was already correct.
+- **Green:** 9 + 21 passed.
+
+| Finding | Correction | Test (oracle) |
+|---|---|---|
+| AUD20-01 | **Threshold.** `WALD_COND_MAX` is raised from 1e8 to 1e10, the point where the measured error becomes material. **Sweep, saved this time:** `sweep20.R` / `sweep20.out` / `sweep20.csv`, 83 fits, each compared with a fresh refit with the offending variable centred. It contains my AUD19 synthetic offsets (lme4 / geepack, linear / quadratic, offsets 0-50,000), an uncentred covariate (mean 2000, sd 1 to 0.002) and the auditor's 20 HRS cases. Below c = 1e10 the largest relative variance error was 1.3e-3 (HRS binary GEE, raw quadratic YEAR, c 2.1e9); every other case was ≤ 2.7e-4. Above 1e10: 9.5e-3 at 2.0e10, 1.9e-2 at 7.7e10, 0.92 at 2.5e11, up to 1.3e2 at ≥ 3.6e11. The code comment cites exactly these measurements. It also says that c does not certify accuracy: an HRS lme4 random-slope fit that stopped early (c 4.6e5, with a convergence warning) was off by 0.14. **Effect:** the HRS raw-quadratic YEAR fits (c 1.7e9-2.4e9) and a covariate with sd 0.1 or 0.02 now draw their bands and trajectory CIs; the year-scale fits of AUD19 (c ≥ 7e12) stay withheld. **Advice.** One text, `covstruct.ILL_CONDITIONED_CAUSE`, used in the R table notes, the verifier messages and the Plots window: "a predictor or the time variable lies on a large offset relative to its spread (e.g. calendar years, or a covariate with mean 2000 and SD 0.005): centre or rescale it". **Plots window.** `plots.unavailable` now states "interval band not drawn at k of N grid points: …" whenever band rows are missing. This matters for GEE, which has no trajectory table to carry the note. Model fitting is unchanged (the centred refit remains an owner decision). | `test_aud20_01_covariate_offset_band_drawn_below_threshold` (lme4, GEE): sd 0.1 (c ≈ 2e8) and sd 0.02 (c ≈ 5e9) bands are drawn and verify `[]`. At c ≈ 5e9, R and Python can only agree within the rounding bound, which makes this the real near-threshold case. A widening of 1e-3 × width is flagged. `_withheld_reason_names_the_cause_and_the_plots_window_says_why`: GEE, sd 0.004 (c ≈ 1e11); the note names the cause and no longer blames "the time variable" |
+| AUD20-02 | `_rounds_to` takes half a unit of the **finer** 4th-digit unit of the value and of the text, `min(floor(log10\|v\|), floor(log10\|shown\|))`. Zero matches only zero. **Why not the text's decade alone,** as the finding proposed: that would accept "10" for 9.996, the mirror case one decade down. The correct rounding always passes: its unit is v's, or ten times v's when it rounds up to a power of ten. | `test_aud20_02_decade_boundaries`: 10.0004 with "9.996".."9.999", 100.04 with "99.99" and 9.996 with "10" are flagged; "10", "100", "9.996" and −100.04 with "-100" pass. **AUD19 sweep re-run (5,011 values, fresh Rscript):** every R string still passes. The oracle is now the decimal module's own 4-significant-digit rounding (half up / half down, ±1e-9 of half a unit for binary ties). It is checked against every valid 4-digit text one unit off, including the finer units of the decade below |
+| AUD20-03 | Killing tests. The held level whose design column is not found was already declared ("NOT checked: the held-at values", `return False`), so no code change was needed there; V18 now has a test. | `test_aud20_03_v01_v02_*` (1.0004 half-units off rejected; ties; zero); `_glmer_predicted_probabilities_withheld` (V05 / V07); `_rounding_bound_and_margins` (synthetic V with c set by construction; V08-V12); `_v16_alias_pattern_required` (synthetic); `_v17_v18_*` (real fit, g and h both with levels a / b; a held level renamed in `held_levels`). **glmer note:** glmer does not converge on any covariate offset with c > 1e10 that I tried (PIRLS step-halving fails at sd 0.012 to 0.005, `probe_glmer.py`). The glmer test therefore sets the R helper's threshold to 0 by monkeypatch, which exercises the wiring of `sx_pred_var` into the probabilities table; the threshold itself is tested on lme4 / GEE |
+
+**Mutants.** The auditor's runner is copied to `mutants20_recheck.py`, re-pointed at this worktree with
+`test_alpha3_audit20.py` added, and V03 / V04 re-anchored on `1e10`. It runs one worker. Results: `mutants20_recheck_run1.out` (all 43 on `77ee814`) and `mutants20_recheck_run2.out` (the 9 band mutants
+re-run on `4a8e529`, with X06 / V10 re-anchored on `fit_max`).
+- **The 12 AUD20-03 survivors are all KILLED:** V01, V02, V05, V07, V08, V09, V10, V11, V12, V16, V17, V18.
+  - V08 (bound removed) is killed by the *real* near-threshold fit: at c ≈ 5e9, R's and Python's sums differ by more
+    than rel 1e-8, as the auditor suspected.
+- **The rest of the set:** every other mutant is KILLED as well (AUD19 survivors, X01-X09, V03, V04, V06, V13-V15,
+  V19, V20). X10, the no-op control, survived as expected: 42 / 43 killed.
+
+**Backward compatibility.** - **Projects from earlier versions.** The `c7d2574` project (11 results) and the `77602ab` project (8) open on
+  `4a8e529` (`bc.out`). Everything verifies `[]` except the `c7d2574` year-scale quadratic (c = 1.8e13), which reports
+  the named cause.
+- **Projects saved on `ea74df6`.** These withheld bands between c = 1e8 and 1e10. The payload now stores the
+  threshold the fit used (`cond_max`). For a withheld row, the verifier accepts c above *that* threshold; when the
+  field is absent, it assumes 1e8.
+  - Probe `bc20_probe.py` / `bc20.out`: 4 covariate fits saved on `ea74df6` (c 1.3e8 to 2.4e11, all bands withheld)
+    open on `4a8e529` and verify `[]`. The Plots window says "interval band not drawn at 100 of 100 grid points: …";
+    the report renders; save + reopen works.
+  - Without `cond_max` these would have shown a false "missing although … well conditioned". Test:
+    `test_aud20_01_covariate_offset_band_drawn_below_threshold`, `cond_max` removed.
+- **The c values quoted for the tests** are measured on the test data (`probe_c.out`): sd 0.1 → 1.3e8-3.0e8;
+  sd 0.02 → 3.2e9-7.6e9; sd 0.004 → 8.5e10-2.4e11.
+
+**Runs** (on `77ee814`, one pytest process at a time): **671 passed, 6 skipped, 0 failed** (logs in `E:\sx_a3_work\ui\aud20\logs\`).
+- AUD tests: `test_alpha3_audit20` 9; `audit19` 21; `audit17` 18; `audit11` 15; `audit14` 19.
+- Other `test_alpha3_*`: `audit1` 28; `audit2_3` 71; `audit9` 18; `d12_d14` 30.
+- `test_backward_compat` 5; `test_gui` 8; `test_mixed` 12; `test_mixed_families` 12.
+- All 21 `test_w1_*` files: 405 passed, 6 skipped (the usual `test_w1_01_contracts` skips).
+
+The full 72-file suite was not run.
+
 ## AUD19 corrections (ALPHA3-AUD19 of `c7d2574`, report `E:\sx_a3_work\audit19\ALPHA3_AUDIT19_REPORT.md`)
 
 Commit `8243e2f`. All tests are in `tests/test_alpha3_audit19.py` (21; 20 at `8243e2f`, plus the X08 killer). Evidence and scripts are in `E:\sx_a3_work\ui\aud19\`.
@@ -330,6 +380,7 @@ Commit `8243e2f`. All tests are in `tests/test_alpha3_audit19.py` (21; 20 at `82
     controls. Their only red is a message that this correction introduces ("missing although … well conditioned").
   - The 6 that pass are the AUD19-05 mutant-killers of behaviour that was already correct.
 - **Green:** 20 passed.
+- **Superseded in part by AUD20:** the threshold is now 1e10, the advice text is generic, and the held-at unit is the finer of value and text (section "AUD20 corrections").
 
 | Finding | Sev. | Root cause and correction | Test (oracle) |
 |---|---|---|---|
