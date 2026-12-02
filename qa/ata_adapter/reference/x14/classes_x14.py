@@ -16,6 +16,8 @@ EXACT_TAIL = {'n', 'n1', 'n2', 'events', 'df1', 'U', 'rank', 'df_residual', 'lik
 
 def klass(case, key):
     tail = key.split('.')[-1]
+    if key.endswith('.p.value'):         # emmeans column name contains a dot (the tail alone would read "value")
+        return 'PROB'
     if tail in EXACT_TAIL:
         return 'EXACT'
     if tail in ('df', 'df2') and case not in ('ATA-101', 'ATA-107'):     # Welch df are fractional

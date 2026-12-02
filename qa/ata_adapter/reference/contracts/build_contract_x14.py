@@ -14,8 +14,9 @@ One row = one check of ONE application surface against ONE oracle value:
                                  the archive's own tolerance)
            EXACT:<json>          a declared configuration / label fact
   policy   numeric | exact | boolean | probability | table_inventory | exact_cell (selected cell equals the JSON
-           value, same type) | text_prefix (selected text starts with the value) | nonempty_text | vector_numeric
-           (every element within the class tolerance) | displayed (number in displayed text, display rule)
+           value, same type) | exact_length | text_prefix (selected text starts with the value) | nonempty_text |
+           vector_numeric (every element within the class tolerance) | displayed / displayed_probability (number in a
+           displayed sentence, display rule) | typed_record (the typed record exists, derived without error)
 
   python build_contract_x14.py   (writes ATA_Contract_v1_4.csv and out_of_scope_x14.csv next to this file)
 """
@@ -328,8 +329,19 @@ def build():
     exact(c, 'design.design', 'two_t', 'design', {'path': ['spec', 'design']}, 'value', surface='design')
 
 
+TYPED = ('ATA-101', 'ATA-102', 'ATA-103', 'ATA-104', 'ATA-105', 'ATA-106', 'ATA-107', 'ATA-110', 'ATA-111', 'ATA-112', 'ATA-113')
+
+
+def typed_checks():
+    """Every case whose analysis the registry declares typed (W1.01) must yield its typed record (lm_robust and the bootstrap
+    analyses have no typed adapter in this release: reported as a gap, not checked)."""
+    for c in TYPED:
+        add(c, 'typed.record', 'EXACT:"ok"', 'typed', 'record', {}, 'record', 'typed_record',
+            note='the application derives the typed record of this result without error')
+
+
 def main():
-    build()
+    build(); typed_checks()
     with open(HERE / 'ATA_Contract_v1_4.csv', 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator='\n'); w.writeheader(); w.writerows(rows)
     with open(HERE / 'out_of_scope_x14.csv', 'w', newline='', encoding='utf-8') as f:

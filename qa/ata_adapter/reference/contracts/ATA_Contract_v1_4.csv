@@ -472,21 +472,21 @@ ATA-113,pair.Control - Education.SE,X14:pair.Control - Education.SE,stored,Pairw
 ATA-113,pair.Control - Education.df,X14:pair.Control - Education.df,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Education""}",df,exact,APPROVED,
 ATA-113,pair.Control - Education.estimate,X14:pair.Control - Education.estimate,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Education""}",estimate,numeric,APPROVED,
 ATA-113,pair.Control - Education.lower.CL,X14:pair.Control - Education.lower.CL,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Education""}",lower.CL,numeric,APPROVED,
-ATA-113,pair.Control - Education.p.value,X14:pair.Control - Education.p.value,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Education""}",p.value,numeric,APPROVED,
+ATA-113,pair.Control - Education.p.value,X14:pair.Control - Education.p.value,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Education""}",p.value,probability,APPROVED,
 ATA-113,pair.Control - Education.t.ratio,X14:pair.Control - Education.t.ratio,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Education""}",t.ratio,numeric,APPROVED,
 ATA-113,pair.Control - Education.upper.CL,X14:pair.Control - Education.upper.CL,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Education""}",upper.CL,numeric,APPROVED,
 ATA-113,pair.Control - Simulation.SE,X14:pair.Control - Simulation.SE,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Simulation""}",SE,numeric,APPROVED,
 ATA-113,pair.Control - Simulation.df,X14:pair.Control - Simulation.df,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Simulation""}",df,exact,APPROVED,
 ATA-113,pair.Control - Simulation.estimate,X14:pair.Control - Simulation.estimate,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Simulation""}",estimate,numeric,APPROVED,
 ATA-113,pair.Control - Simulation.lower.CL,X14:pair.Control - Simulation.lower.CL,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Simulation""}",lower.CL,numeric,APPROVED,
-ATA-113,pair.Control - Simulation.p.value,X14:pair.Control - Simulation.p.value,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Simulation""}",p.value,numeric,APPROVED,
+ATA-113,pair.Control - Simulation.p.value,X14:pair.Control - Simulation.p.value,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Simulation""}",p.value,probability,APPROVED,
 ATA-113,pair.Control - Simulation.t.ratio,X14:pair.Control - Simulation.t.ratio,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Simulation""}",t.ratio,numeric,APPROVED,
 ATA-113,pair.Control - Simulation.upper.CL,X14:pair.Control - Simulation.upper.CL,stored,Pairwise comparisons: Group,"{""contrast"": ""Control - Simulation""}",upper.CL,numeric,APPROVED,
 ATA-113,pair.Education - Simulation.SE,X14:pair.Education - Simulation.SE,stored,Pairwise comparisons: Group,"{""contrast"": ""Education - Simulation""}",SE,numeric,APPROVED,
 ATA-113,pair.Education - Simulation.df,X14:pair.Education - Simulation.df,stored,Pairwise comparisons: Group,"{""contrast"": ""Education - Simulation""}",df,exact,APPROVED,
 ATA-113,pair.Education - Simulation.estimate,X14:pair.Education - Simulation.estimate,stored,Pairwise comparisons: Group,"{""contrast"": ""Education - Simulation""}",estimate,numeric,APPROVED,
 ATA-113,pair.Education - Simulation.lower.CL,X14:pair.Education - Simulation.lower.CL,stored,Pairwise comparisons: Group,"{""contrast"": ""Education - Simulation""}",lower.CL,numeric,APPROVED,
-ATA-113,pair.Education - Simulation.p.value,X14:pair.Education - Simulation.p.value,stored,Pairwise comparisons: Group,"{""contrast"": ""Education - Simulation""}",p.value,numeric,APPROVED,
+ATA-113,pair.Education - Simulation.p.value,X14:pair.Education - Simulation.p.value,stored,Pairwise comparisons: Group,"{""contrast"": ""Education - Simulation""}",p.value,probability,APPROVED,
 ATA-113,pair.Education - Simulation.t.ratio,X14:pair.Education - Simulation.t.ratio,stored,Pairwise comparisons: Group,"{""contrast"": ""Education - Simulation""}",t.ratio,numeric,APPROVED,
 ATA-113,pair.Education - Simulation.upper.CL,X14:pair.Education - Simulation.upper.CL,stored,Pairwise comparisons: Group,"{""contrast"": ""Education - Simulation""}",upper.CL,numeric,APPROVED,
 ATA-113,typed.eta2.estimate,X14:anova.Group.eta2,typed,effects,"{""effect_id"": ""var.eta2.oneway""}",estimate,numeric,APPROVED,
@@ -505,3 +505,14 @@ ATA-114,pf.two_t.power_at_mde,"PFX:PF004_007/evidence/PF007_expected.csv:two_t,p
 ATA-114,design.planned_n,EXACT:60,design,design,"{""path"": [""power_at_n"", ""n""]}",value,exact_cell,APPROVED,
 ATA-114,design.previous_n,EXACT:63,design,design,"{""path"": [""sample_size"", ""previous_n""]}",value,exact_cell,APPROVED,the n before the PF007 minimal n (64): the power_previous key is evaluated there
 ATA-114,design.design,"EXACT:""two_t""",design,design,"{""path"": [""spec"", ""design""]}",value,exact_cell,APPROVED,
+ATA-101,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
+ATA-102,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
+ATA-103,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
+ATA-104,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
+ATA-105,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
+ATA-106,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
+ATA-107,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
+ATA-110,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
+ATA-111,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
+ATA-112,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
+ATA-113,typed.record,"EXACT:""ok""",typed,record,{},record,typed_record,APPROVED,the application derives the typed record of this result without error
