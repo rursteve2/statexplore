@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
+
 import pandas as pd
 
 from .dataset import Dataset
@@ -92,7 +94,8 @@ def sample_flow(ds: Dataset, names: list[str], id_var: str | None = None) -> dic
     assert steps[0]["remaining"] - total_excluded == int(keep.sum())   # mutually exclusive steps reconcile
     return {"steps": steps, "per_variable": per_variable, "analysed_rows": int(keep.sum()),
             "analysed_participants": n_ids(keep), "order": "filters, holdout, then variables in analysis order",
-            "row_positions": [int(i) + 1 for i in range(len(keep)) if keep.iloc[i]]}
+            # AUD22-02: vectorized (was one .iloc access per row: ~0.3 s per analysis at 100k rows); same list
+            "row_positions": (np.flatnonzero(keep.to_numpy(dtype=bool)) + 1).tolist()}
 
 
 def flow_record(flow: dict[str, Any]) -> dict[str, Any]:

@@ -659,7 +659,17 @@ def _check_band(pd_, X, b, inv, tr, bad, done) -> bool:
     withheld = 0
     # a row may be withheld above the threshold the fit itself used: results saved before it was stored (ea74df6) used
     # 1e8 (AUD20-01 raised it to WALD_COND_MAX); a drawn row is judged by the current threshold
-    fit_max = float(pd_.get("cond_max") or 1e8)
+    # AUD22-01: the stored value is a claim of the project file; only thresholds a version actually used are accepted
+    # (absent = 1e8 before ea74df6), anything else fails closed, so a tampered threshold cannot excuse a missing band
+    stored = pd_.get("cond_max")
+    if stored is None:
+        fit_max = 1e8
+    elif isinstance(stored, (int, float)) and not isinstance(stored, bool) and float(stored) in (1e8, WALD_COND_MAX):
+        fit_max = float(stored)
+    else:
+        bad.append(f"the stored band-withholding threshold {stored!r} is not one this program uses (1e8, "
+                   f"{WALD_COND_MAX:g})")
+        return True
     for i, row in enumerate(X):
         n = len(row)
         eta = sum(bb * v for bb, v in zip(b, row))

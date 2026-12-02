@@ -44,8 +44,10 @@ def main() -> None:
         sys.exit("R not found: install R or set STATEXPLORE_RSCRIPT")
     r_home = rscript.parents[2] if rscript.parent.name == "x64" else rscript.parents[1]
     print("Bundling R from", r_home)
+    # AUD22-06: unins000.* is the R installer's uninstall log (it records the installing user and computer); a
+    # portable R does not need it
     shutil.copytree(r_home, DIST / "R", dirs_exist_ok=True,
-                    ignore=shutil.ignore_patterns("doc", "tests", "*.html", "*.pdf"))
+                    ignore=shutil.ignore_patterns("doc", "tests", "*.html", "*.pdf", "unins000.*"))
     shutil.copytree(DEFAULT_R_LIB, DIST / "rlib", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("doc", "tests", "help", "html"))
     lock = subprocess.run([str(rscript), "--vanilla", "-e",
@@ -58,8 +60,48 @@ def main() -> None:
     shutil.copy2(DIST / "rlib" / "packages.lock.json", ROOT / "r" / "packages.lock.json")
     for f in ("LICENSE", "THIRD-PARTY-NOTICES.md", "README.md"):
         shutil.copy2(ROOT / f, DIST / f)
+    privacy_check(DIST)
     print("Done:", DIST)
     release_artifacts()
+
+
+def identity_patterns(env: dict[str, str] | None = None) -> list[tuple[str, bytes]]:
+    """Byte patterns that identify the person / machine building (AUD22-06), read from the build environment, never
+    hard-coded: the computer name anywhere, and the user name where it identifies the builder (home folder,
+    `Users\\<name>`, `Users/<name>`, `<computer>\\<name>`). The bare user name is not a pattern: a common first name
+    occurs legitimately in third-party R package authorship. Each in UTF-8 and UTF-16-LE, compared case-insensitively."""
+    env = dict(os.environ if env is None else env)
+    user, host, home = env.get("USERNAME", ""), env.get("COMPUTERNAME", ""), env.get("USERPROFILE", "")
+    texts = []
+    if host:
+        texts.append(("computer name", host))
+    if user:
+        texts += [("user folder", f"Users\\{user}"), ("user folder", f"Users/{user}")]
+        if host:
+            texts.append(("account", f"{host}\\{user}"))
+    if home:
+        texts += [("home folder", home), ("home folder", home.replace("\\", "/"))]
+    out = []
+    for what, t in texts:
+        for enc in ("utf-8", "utf-16-le"):
+            out.append((what, t.lower().encode(enc)))
+    return out
+
+
+def privacy_check(root: Path, env: dict[str, str] | None = None) -> None:
+    """Fail the build when any bundled file carries the builder's identity (AUD22-06)."""
+    pats = identity_patterns(env)
+    if not pats:
+        sys.exit("privacy check: USERNAME / COMPUTERNAME are not set, so the bundle cannot be checked")
+    hits = []
+    for f in sorted(p for p in root.rglob("*") if p.is_file()):
+        data = f.read_bytes().lower()   # ASCII-only case folding is enough for names and paths
+        found = sorted({what for what, b in pats if b in data})
+        if found:
+            hits.append(f"{f.relative_to(root).as_posix()}: {', '.join(found)}")
+    if hits:
+        sys.exit("privacy check FAILED - the bundle contains the builder's identity:\n  " + "\n  ".join(hits))
+    print(f"privacy check: {sum(1 for p in root.rglob('*') if p.is_file())} files, no builder identity")
 
 
 def build_manifest(sha: str, dirty: str) -> dict:

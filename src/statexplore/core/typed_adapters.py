@@ -1160,7 +1160,9 @@ def _boot(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) ->
     intervals = []
     for r in rows:
         status = str(r.get("status") or "")
-        if status not in ("ok", "unavailable") or (status == "ok") != (r.get("ci_low") is not None):
+        # AUD22-03: an "ok" interval needs BOTH limits, an unavailable one neither
+        limits = (r.get("ci_low") is not None, r.get("ci_high") is not None)
+        if status not in ("ok", "unavailable") or limits != ((True, True) if status == "ok" else (False, False)):
             raise TypedResultError(f"{k}: interval {r.get('interval')!r} has status {status!r}")
         intervals.append({"method": r.get("interval"), "low": _num(r.get("ci_low"), "ci_low"),
                           "high": _num(r.get("ci_high"), "ci_high"), "level": conf, "sides": "two.sided",
