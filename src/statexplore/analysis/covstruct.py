@@ -141,8 +141,8 @@ def contrast(small: Structure, large: Structure) -> Contrast:
 
 
 # Largest sum |x_j V_jk x_k| / x V x' for which a Wald interval is reported (AUD19-04): the rounding of the sum is
-# then below ~1e-7 relative, and against a centred refit the raw-basis band was accurate to 3e-5 or better up to
-# 5e7 (lme4 / geepack, linear and quadratic time), 6e-5..2e-4 at 3e8, wrong by 1e-2..1e2 at 4e11..1e13.
+# then below ~1e-7 relative, and against a centred refit the raw-basis band variance was accurate to 2.4e-5 up to
+# 5.4e7 (lme4 / geepack, linear and quadratic time), 6e-5..2e-4 at 2.6e8..4.2e8, off by up to 1.3e2 at 3.6e11..1e13.
 WALD_COND_MAX = 1e8
 
 # ---- shared R helpers ------------------------------------------------------------------------------------------------
