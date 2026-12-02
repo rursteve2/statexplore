@@ -814,7 +814,7 @@ Input: `E:\Downloads\StatExplore_v1.4.0_Rev4_Parallel_W0_W1_Developer_Directive.
 - [x] Integrate provisional W1 branch onto the accepted W0 line (adapter 0.3.3)
 - [x] W0-D12 / D13 / D14 root-cause corrections, red on alpha.2, permanent regressions
 - [x] W1 audit-1 P2/P3 findings corrected; independent audit ALPHA3-AUD1 → AUD-A3-01..10 corrected (red/green)
-- [x] Independent audits ALPHA3-AUD2..AUD6 with corrections (AUD7 re-audit of the last corrections running)
+- [x] Independent audits ALPHA3-AUD2..AUD8 with corrections (AUD8: AUD7-01 P1 closed; 4 P3 corrected in 7d4353e)
 - [x] W1.05 GLMs C43–C46 vs PF009 + statsmodels
 - [x] W1.04 C13 HC (PF010) and C14 bootstrap (PF017)
 - [x] W1.07 B-02 Research Design workspace (PF007, PF015, R power functions)
@@ -823,9 +823,10 @@ Input: `E:\Downloads\StatExplore_v1.4.0_Rev4_Parallel_W0_W1_Developer_Directive.
 - [x] Accepted adapter revalidated on the alpha.3 source (8/8 A1 + A3, R01)
 - [x] W1.08 B-04 sample flow (stored + shown); B-06 highlighting / .R export
 - [x] W1.03 C18–C22, C25–C26, C28–C39 integrated, audited (AUD3) and corrected
-- [ ] W1.02 rest: typed records for C05–C12, C07 Type I/II, C08, C11 PI/CI, C15/C16, C40–C42 checks
-- [ ] W1.06 effect-size library (typed, all effects), W1.07 B-01 assumption assessment
-- [ ] W1.08 B-03 comparisons, B-05 teaching levels, B-06 five views, B-07 integrated plots
-- [ ] W1.09 B-09 interface (search, favorites, recents, drafts)
+- [x] (agent, branch a3/stats) W1.02 rest: typed records for C05–C12, C07 Type I/II, C08, C11 PI/CI, C15/C16, C40–C42 checks
+- [x] (agent, a3/stats) W1.06 effect-size library (typed, all effects); then W1.07 B-01 assumption assessment
+- [x] (agent, a3/ui) W1.08 B-03 comparisons, B-05 teaching levels, B-06 five views, B-07 integrated plots
+- [x] (agent, a3/ui) W1.09 B-09 interface (search, favorites, recents, drafts)
+- [x] a3/stats + a3/ui audited (AUD9–AUD20), merged into dev/alpha3 (full suite 1896/241/0)
 - [ ] ATA expansion to the new methods (contract revision + independent audit)
 - [ ] W1.10 combined qualification: full regression, frozen build, kit, performance, stress, external review package

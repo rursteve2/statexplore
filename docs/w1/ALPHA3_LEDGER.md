@@ -395,19 +395,39 @@ and AUD7-03 are closed; AUD7-04 and the AUD5-08 remainder are partial. No P0–P
 Red on 7b28de4: 11 of the 19 new tests fail (live copy, search spellings); the 8 filter-swap / pid tests pass there by
 design and fail on the auditor's M03 mutant. Green: affected suites 186 passed; GUI suites 15 passed / 1 skipped.
 
+## 4r. Agent branches a3/stats and a3/ui, audits AUD9–AUD20, integration (2026-12-01 / 02)
+
+Two implementation branches, each with its own chain of independent audits (fresh-context auditor, separate pinned
+checkout, independent oracles, mutants); reports `ALPHA3_AUDIT9..20_REPORT.md`, branch reports `W1_02_06_REPORT.md`
+(a3/stats) and `W1_08_09_REPORT.md` (a3/ui).
+
+| Branch | Scope | Audit chain | Final |
+|---|---|---|---|
+| a3/stats (tip c3baae1) | W1.02 rest (typed records C05–C12, C07 Type I/II, C08, C11 PI/CI, C15/C16, C40–C42), W1.06 effect-size library (`core/effects.py`), `core/typed_adapters.py`, B-01 assumption assessment (`core/assessment.py`), typed-record schema 0.8 with an explicit reader per older schema | AUD10, 12, 13, 15, 16, 18 | AUD18 HOLD (minor: AUD18-01/02 test strength) → corrected in 7f1ba06 / ddf35a5: genuine af23913 / a82cda5 fixtures, per-kind layout fingerprints, exact Mauchly labels; 6 red on af23913, all 8 target mutants killed |
+| a3/ui (tip 491a70b) | B-03 comparisons, B-05 teaching levels / key facts, B-06 code views, B-07 integrated plots with drawn-coordinate verification, B-09 favourites / recents / drafts, spreadsheet-safe exports | AUD9, 11, 14, 17, 19, 20 | AUD20 GO-with-fixes (3 P3) → corrected in 77ee814 / 4a8e529 (interval-withholding threshold 1e10 measured against centred refits, stored per fit; held-at label rule; 12 surviving mutants killed); verified by the integrator (red 7 on ea74df6, mutant logs) and to be covered by the final cumulative audit |
+
+Integration branch `a3/integ2` (dev/alpha3 7d4353e + a3/ui + a3/stats, no conflicts), fast-forwarded into dev/alpha3:
+full suite, 87 files in 8 groups, **1896 passed, 241 skipped, 0 failed** (logs `E:\sx_a3_work\logs\full_integ2_g*.txt`).
+The 100k-row bootstrap replay test needs ~1700 s of its 1800 s limit: run it on a quiet machine.
+
 ## 5. Group status (W1)
 
 | Group | Status |
 |---|---|
-| W1.01 registry / typed records | IMPLEMENTED (provisional slice + audit-1 corrections); corrective re-audit pending |
-| W1.02 existing methods | C01–C04 IMPLEMENTED; C05 / C06 / C09 / C10 enhancements IMPLEMENTED; C07, C08, C11, C12, C15–C18, C40–C42 open |
-| W1.05 GLMs | IMPLEMENTED; ALPHA3-AUD2 NO-GO (AUD2-01) → corrected; corrective re-audit pending |
-| W1.04 robust / bootstrap | IMPLEMENTED; ALPHA3-AUD2: C13 GO, C14 GO-with-fixes → corrected; re-audit pending |
-| W1.03 | IMPLEMENTED (C18 Kendall added on dev/alpha3); ALPHA3-AUD3 GO-with-fixes → corrected; re-audit pending |
-| W1.07 Research Design | B-02 IMPLEMENTED (engine + workspace vs PF007 / PF015 / R); B-01 diagnostics not started |
-| W1.09 persistence / interface | B-08 persistence IMPLEMENTED; B-09 interface items open |
-| W1.06, W1.08 | NOT_STARTED |
-| W1.10 combined qualification | NOT_STARTED |
+| W1.01 registry / typed records | IMPLEMENTED; typed records for all adapters, schema 0.8 with explicit older-schema readers |
+| W1.02 existing methods | IMPLEMENTED (C01–C12, C15–C18, C40–C42) |
+| W1.03 / W1.04 / W1.05 | IMPLEMENTED and audited |
+| W1.06 effect-size library | IMPLEMENTED; 13 effect CIs typed unavailable pending owner decision AUD10-06 |
+| W1.07 Research Design + B-01 | IMPLEMENTED |
+| W1.08 B-03 / B-04 / B-05 / B-06 / B-07 | IMPLEMENTED |
+| W1.09 persistence / interface | IMPLEMENTED (B-08, B-09) |
+| ATA expansion (contract revision) | NOT_STARTED |
+| W1.10 combined qualification | NOT_STARTED (full regression on the merge done; kit, A4 performance, stress, frozen build, final cumulative audit open) |
+
+Owner decisions open: AUD10-06 (eta² CI display, needs an ATA frozen-table revision), AUD10-07 (PI assumptions labelled
+only), CSV / clipboard apostrophe prefix default-on, alphabetical order of text time levels, AUD19-04 centred /
+orthogonal polynomial time (raw quadratic calendar-year fits are ~1.5 % off in the quadratic coefficient; intervals
+are withheld above the measured conditioning threshold instead).
 
 ## 6. Audit log
 
@@ -416,3 +436,7 @@ design and fail on the auditor's M03 mutant. Green: affected suites 186 passed; 
 | 2026-12-01 | D12–D14 + audit-1 corrections | implementation (self) | red/green as above; independent re-audit requested |
 | 2026-12-01 | c195134 (D12–D14, audit-1 corrections) | independent auditor ALPHA3-AUD1 | D13 GO; D12 / D14 / audit-1 GO-with-fixes (4 P2, 6 P3) → corrected (4e) |
 | 2026-12-01 | 7b28de4 (AUD7 corrections) | independent auditor ALPHA3-AUD8 | GO-with-fixes; AUD7-01 closed; 4 P3 → corrected (4q) |
+| 2026-12-01 | a3/stats, a3/ui branch chains | independent auditors ALPHA3-AUD9..AUD18 | see 4r and the reports |
+| 2026-12-02 | c7d2574 (a3/ui, AUD17 corrections) | independent auditor ALPHA3-AUD19 | HOLD (AUD19-01 P2, 4 P3) → corrected |
+| 2026-12-02 | ea74df6 (a3/ui, AUD19 corrections) | independent auditor ALPHA3-AUD20 | GO-with-fixes (3 P3) → corrected, integrator-verified |
+| 2026-12-02 | d0b266b (merge of both branches) | full suite | 1896 passed, 241 skipped, 0 failed |
