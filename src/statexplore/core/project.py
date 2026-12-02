@@ -79,9 +79,10 @@ class Project:
         self.backup_path: Path | None = None
         # result id -> stored typed record, kept VERBATIM (also records this version cannot read: never overwritten)
         self.typed: dict[str, Any] = {}
-        # result id -> why no typed record was made when the result was added in this session (not persisted: a
-        # reopened project re-derives and reports the reason through typed_record / resolve)
+        # result id -> why no typed record was made (added in this session, or a defect found by typed_error() for a
+        # reopened project's result); not persisted: derived again after reopening
         self.typed_errors: dict[str, str] = {}
+        self._typed_checked: set[str] = set()   # results whose derivation typed_error() already tried (no defect)
 
     def add_result(self, result: AnalysisResult, artifacts: dict[str, bytes] | None = None) -> None:
         from .typed_result import TypedRecordDefect, TypedResultError, typeable, typed_record
@@ -107,6 +108,28 @@ class Project:
         rec, _how = self.typed_record(result)
         return None if rec is None else {"result_id": result.id, "kind": result.kind, "fit": rec.get("test_id"),
                                          "items": rec.get("assessment") or []}
+
+    def typed_error(self, result: AnalysisResult) -> str | None:
+        """Why this result has no typed record, when that must be shown: the reason recorded when it was added in this
+        session, or -- for a result of a reopened project that has no stored record -- a PROGRAM DEFECT found by deriving
+        the record now (typed_result.TypedRecordDefect). Derived, not persisted: a corrected program shows no stale note,
+        and an ordinary refusal of an old result (e.g. computed before data identities) stays as quiet as before."""
+        from .typed_result import TypedRecordDefect, TypedResultError, typeable, typed_record
+
+        if result.id in self.typed_errors:
+            return self.typed_errors[result.id]
+        if result.id in self.typed or result.id in self._typed_checked or not typeable(result.kind):
+            return None
+        self._typed_checked.add(result.id)
+        try:
+            typed_record(result, origin="migrated")
+        except TypedRecordDefect as e:
+            self.typed_errors[result.id] = str(e)
+            log.error("typed record of result %s: %s", result.id, e, exc_info=e)
+            return str(e)
+        except TypedResultError:
+            pass
+        return None
 
     def typed_record(self, result: AnalysisResult) -> tuple[dict[str, Any] | None, str]:
         """(verified stored record | migrated record | None, how / reason); see core.typed_result.resolve."""

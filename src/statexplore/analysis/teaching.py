@@ -204,26 +204,29 @@ def build(ds: Dataset, m: ModelSpec, p: PlotSpec, plot_path: str) -> str:
     mod = g or pn
     if mod and m.focal and len(m.focal) == 2 and set(m.focal) == {p.x, p.group or p.panel}:
         at_others = ", ".join(f"{o} = sx_held${o}" for o in others)
+        from .builders import EMM_NOTES_R
+
+        L += list(EMM_NOTES_R)      # ATA-X14-F02: emmeans' notes are shown with the table, not left on stderr
         if ds.var(p.x).is_categorical:
             L += [
-                f"sx_em <- emmeans::emmeans(sx_fit, ~ {x} | {mod}, at = list({mod} = sx_grid${mod}"
-                + (f", {at_others}" if others else "") + "))",
+                f"sx_em <- sx_emq(emmeans::emmeans(sx_fit, ~ {x} | {mod}, at = list({mod} = sx_grid${mod}"
+                + (f", {at_others}" if others else "") + ")))",
                 f"sx_se <- as.data.frame(summary(pairs(sx_em, reverse = TRUE, adjust = \"none\"), infer = c(TRUE, TRUE), level = {conf}"
                 + ("" if gauss else ", type = \"response\"") + "))",
-                "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Simple effects\", sx_se, notes = paste0(\"Differences between \",",
-                f"  sx_names[[\"{x}\"]], \" levels at each value of \", sx_names[[\"{mod}\"]], "
-                + ("\". Unadjusted p-values.\"" if gauss else "\" (odds ratios). Unadjusted p-values.\"") + "))",
+                "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Simple effects\", sx_se, notes = sx_emnote(paste0(\"Differences \",",
+                f"  \"between \", sx_names[[\"{x}\"]], \" levels at each value of \", sx_names[[\"{mod}\"]], "
+                + ("\". Unadjusted p-values.\"" if gauss else "\" (odds ratios). Unadjusted p-values.\"") + ")))",
                 "sx_slopes <- sx_se",
             ]
         else:
             L += [
-                f"sx_et <- emmeans::emtrends(sx_fit, ~ {mod}, var = \"{x}\", at = list({mod} = sx_grid${mod}"
-                + (f", {at_others}" if others else "") + "))",
+                f"sx_et <- sx_emq(emmeans::emtrends(sx_fit, ~ {mod}, var = \"{x}\", at = list({mod} = sx_grid${mod}"
+                + (f", {at_others}" if others else "") + ")))",
                 f"sx_slopes <- as.data.frame(summary(sx_et, infer = c(TRUE, TRUE), level = {conf}))",
                 f"sx_slopes$label <- sx_{'group' if g else 'panel'}_labels",
-                "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Conditional slopes\", sx_slopes, notes = paste0(\"Slope of \",",
-                f"  sx_names[[\"{x}\"]], \" at each value of \", sx_names[[\"{mod}\"]], "
-                + ("\". Unadjusted p-values.\"" if gauss else "\" (log-odds per unit). Unadjusted p-values.\"") + "))",
+                "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Conditional slopes\", sx_slopes, notes = sx_emnote(paste0(\"Slope \",",
+                f"  \"of \", sx_names[[\"{x}\"]], \" at each value of \", sx_names[[\"{mod}\"]], "
+                + ("\". Unadjusted p-values.\"" if gauss else "\" (log-odds per unit). Unadjusted p-values.\"") + ")))",
             ]
             if not ds.var(p.group or p.panel).is_categorical and gauss:
                 L += _johnson_neyman(x, mod, focal, conf)

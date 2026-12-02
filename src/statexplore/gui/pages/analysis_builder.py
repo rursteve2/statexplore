@@ -567,7 +567,7 @@ class AnalysisBuilderPage(QWidget):
         render(self.output, result, artifacts)
         self._update_actions()
         p = self.state.project
-        why = getattr(p, "typed_errors", {}).get(result.id) if p is not None else None
+        why = p.typed_error(result) if p is not None else None
         if why:   # ATA-X14-F01: the result is shown; that its typed record failed is stated, never hidden
             self.status_note.setText(f"{self.TYPED_ERROR_MARK} for this result: {html.escape(why)}</span>")
         elif self.status_note.text().startswith(self.TYPED_ERROR_MARK):

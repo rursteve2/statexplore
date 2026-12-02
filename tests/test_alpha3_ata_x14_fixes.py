@@ -550,3 +550,150 @@ def test_w101_new_kinds_have_no_older_schema_records(pf010_full):
     with pytest.raises(TypedResultError, match="had no adapter"):
         verify_stored({**rec, "schema": SCHEMA_08}, res)
     assert verify_stored(rec, res)["config_id"] == rec["config_id"]
+
+
+# ============================================================================== integrator round 2
+
+# F-02, every emmeans call site: a test-only shim makes emmeans / emtrends raise a message (what emmeans does for its
+# own NOTEs) inside the persistent worker session; the message must reach the user-visible output, not stderr.
+_SHIM = """local({
+  ns <- asNamespace("emmeans")
+  for (fn in c("emmeans", "emtrends")) {
+    f <- get(fn, envir = ns)
+    assign(paste0(".sx_test_orig_", fn), f, envir = globalenv())
+    g <- local({ f0 <- f; function(...) { message("NOTE: shim note from emmeans"); f0(...) } })
+    unlockBinding(fn, ns); assign(fn, g, envir = ns); lockBinding(fn, ns)
+  }
+})
+sx_result <- list()
+"""
+_UNSHIM = """local({
+  ns <- asNamespace("emmeans")
+  for (fn in c("emmeans", "emtrends")) {
+    unlockBinding(fn, ns); assign(fn, get(paste0(".sx_test_orig_", fn), envir = globalenv()), envir = ns)
+    lockBinding(fn, ns)
+  }
+})
+sx_result <- list()
+"""
+SHIM_NOTE = "emmeans reported: NOTE: shim note from emmeans"
+
+
+@pytest.fixture
+def emmeans_shim(r_worker):
+    r_worker.request("run", {"script": _SHIM, "packages": ["emmeans"]})
+    r_worker.stderr_tail = []
+    try:
+        yield r_worker
+    finally:
+        r_worker.request("run", {"script": _UNSHIM, "packages": ["emmeans"]})
+
+
+def _no_shim_on_stderr(w):
+    w.request("ping", {})
+    time.sleep(1.0)
+    assert not any("shim note" in line for line in w.stderr_tail), w.stderr_tail
+
+
+@pytest.mark.r
+def test_f02_plot_data_emmeans_note_goes_to_the_result_notes(emmeans_shim, r_session, tmp_path):
+    """analysis.plots (B-07 cell means). Red on f85b6ad: the plot payload's note went to stderr."""
+    rng = np.random.default_rng(31)
+    df = pd.DataFrame({"A": rng.choice(["a1", "a2"], 48), "B": rng.choice(["b1", "b2"], 48), "y": rng.normal(size=48)})
+    p = tmp_path / "pl.csv"
+    df.to_csv(p, index=False)
+    res, _ = run_analysis(r_session, _continuous(import_file(p), ("y",)), BY_KEY["anova_factorial"],
+                          {"dependent": ["y"], "factors": ["A", "B"]}, {"ss_type": "2"})
+    assert res.values["plot_data"]["status"] == "ok"
+    assert "emmeans reported (plot data): NOTE: shim note from emmeans" in res.values["notes"]
+    assert next(t for t in res.tables if t.name == "Estimated marginal means: A").notes.startswith(SHIM_NOTE)
+    _no_shim_on_stderr(emmeans_shim)
+
+
+@pytest.mark.r
+def test_f02_lm_conditional_slopes_emtrends_note_is_shown(emmeans_shim, r_session, tmp_path):
+    rng = np.random.default_rng(32)
+    df = pd.DataFrame({"x": rng.normal(size=60), "m": rng.normal(size=60)})
+    df["y"] = df.x * (1 + df.m) + rng.normal(size=60)
+    p = tmp_path / "sl.csv"
+    df.to_csv(p, index=False)
+    res, _ = run_analysis(r_session, _continuous(import_file(p), ("x", "m", "y")), BY_KEY["lm"],
+                          {"dependent": ["y"], "predictors": ["x", "m"]}, {"interactions": "two_way"})
+    (t,) = [t for t in res.tables if t.name.startswith("Conditional slopes of")]
+    assert t.notes.endswith(SHIM_NOTE) and t.notes.startswith("Slope of")
+    typed_record(res)
+    _no_shim_on_stderr(emmeans_shim)
+
+
+@pytest.mark.r
+def test_f02_teaching_simple_effects_and_slopes_notes_are_shown(emmeans_shim, r_session, tmp_path):
+    """analysis.teaching (Teaching Studio). Red on f85b6ad: both notes went to stderr."""
+    from statexplore.analysis import teaching
+    from statexplore.analysis.models import ModelSpec
+
+    rng = np.random.default_rng(33)
+    n = 120
+    df = pd.DataFrame({"x": rng.normal(size=n), "m": rng.normal(size=n), "g": rng.choice(["a", "b"], n),
+                       "h": rng.choice(["p", "q", "r"], n)})
+    df["y"] = df.x * df.m + (df.g == "b") * (df.h == "r") + rng.normal(size=n)
+    p = tmp_path / "te.csv"
+    df.to_csv(p, index=False)
+    ds = _continuous(import_file(p), ("x", "m", "y"))
+    res, _ = teaching.run(r_session, ds, ModelSpec("y", [("g", "h")], "gaussian"), teaching.PlotSpec(x="h", group="g"))
+    assert next(t for t in res.tables if t.name == "Simple effects").notes.endswith(SHIM_NOTE)
+    res2, _ = teaching.run(r_session, ds, ModelSpec("y", [("x", "m")], "gaussian"), teaching.PlotSpec(x="x", group="m"))
+    assert next(t for t in res2.tables if t.name == "Conditional slopes").notes.endswith(SHIM_NOTE)
+    _no_shim_on_stderr(emmeans_shim)
+
+
+# F-01 systemic, after reopening: derived from the result again (never a persisted second copy)
+
+def _project_with_broken_record(monkeypatch, tmp_path):
+    from statexplore.core import typed_adapters
+    from statexplore.core.project import Project
+
+    monkeypatch.setitem(typed_adapters.ADAPTERS, "glm_poisson", _broken_adapter)
+    p = tmp_path / "d.csv"
+    pd.DataFrame({"x": [1.0, 2.0, 3.0]}).to_csv(p, index=False)
+    project = Project(import_file(p))
+    res = _genuine("glm_poisson")
+    project.add_result(res)
+    project.save(tmp_path / "p.sxp")
+    return Project.open(tmp_path / "p.sxp"), res.id
+
+
+def test_f01_defect_is_reported_again_after_save_and_reopen(monkeypatch, tmp_path):
+    """Red on f85b6ad: a reopened project had no record of the defect (session-only typed_errors)."""
+    loaded, rid = _project_with_broken_record(monkeypatch, tmp_path)
+    res = next(r for r in loaded.results if r.id == rid)
+    assert rid not in loaded.typed                                   # nothing persisted for it
+    why = loaded.typed_error(res)
+    assert why and "KeyError" in why and "program defect" in why
+    monkeypatch.undo()                                               # a corrected program: no stale note
+    from statexplore.core.project import Project
+
+    assert Project.open(tmp_path / "p.sxp").typed_error(res) is None
+
+
+def test_f01_reopened_old_result_refusal_stays_quiet(tmp_path):
+    """An ordinary refusal of a stored result (here: computed before data identities) is not reported as a defect."""
+    from statexplore.core.project import Project
+
+    res = _genuine("glm_poisson")
+    res.values.pop("analysis_provenance")
+    p = tmp_path / "d.csv"
+    pd.DataFrame({"x": [1.0, 2.0]}).to_csv(p, index=False)
+    project = Project(import_file(p))
+    project.results.append(res)                                      # as an old project would hold it
+    assert project.typed_error(res) is None
+
+
+@pytest.mark.r
+def test_f01_gui_note_after_reopening_a_project(window, qtbot, monkeypatch, tmp_path, r_worker):
+    loaded, rid = _project_with_broken_record(monkeypatch, tmp_path)
+    window.state.set_project(loaded)
+    page = window.pages["Analysis Builder"]
+    res = next(r for r in loaded.results if r.id == rid)
+    page._show(res, loaded.artifacts)
+    note = page.status_note.text()
+    assert "Typed record not created" in note and "KeyError" in note and "program defect" in note

@@ -370,10 +370,11 @@ _CI_ADJ_R = ("sx_ci_adj <- function(s) { m <- attr(s, \"mesg\"); m <- m[grepl(\"
              "  if (length(m)) sub(\"^Conf-level adjustment: \", \"simultaneous, \", m[1]) else \"unadjusted (per comparison)\" }")
 
 
-# ATA-X14-F02 (W1.07 "every native warning is shown"): a note emmeans writes while computing marginal means (e.g. "NOTE:
-# Results may be misleading due to involvement in interactions") went to R's stderr, which the user never sees. It is
-# captured (muffled only after it is recorded) and shown verbatim in the notes of the marginal-means table it concerns.
-_EMM_NOTES_R = (
+# ATA-X14-F02 (W1.07 "every native warning is shown"): a note emmeans writes while computing marginal means / trends (e.g.
+# "NOTE: Results may be misleading due to involvement in interactions") went to R's stderr, which the user never sees. It
+# is captured (muffled only after it is recorded) and shown verbatim with the output it concerns: the notes of that table
+# (here, Teaching Studio's simple effects / slopes) or, for the plot data, the result's notes (analysis.plots).
+EMM_NOTES_R = _EMM_NOTES_R = (
     "sx_emn <- character()",
     "sx_emq <- function(expr) { sx_emn <<- character(); withCallingHandlers(expr, message = function(m) {",
     "  sx_emn <<- unique(c(sx_emn, trimws(conditionMessage(m)))); invokeRestart(\"muffleMessage\") }) }",
@@ -748,11 +749,13 @@ def _slopes(ctx: Ctx, fit: str) -> list[str]:
             at = (f", at = list({m} = mean(sx_d${m}) + c(-1, 0, 1) * stats::sd(sx_d${m}))")
             note = "moderator at mean - 1 SD, mean, mean + 1 SD"
         L += [
-            f"sx_et <- emmeans::emtrends({fit}, ~ {m}, var = \"{x}\"{at})",
+            *([] if L else _EMM_NOTES_R),
+            f"sx_et <- sx_emq(emmeans::emtrends({fit}, ~ {m}, var = \"{x}\"{at}))",
             "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(",
             f"  paste0(\"Conditional slopes of \", sx_names[[\"{x}\"]], \" by \", sx_names[[\"{m}\"]]),",
             f"  as.data.frame(summary(sx_et, infer = c(TRUE, TRUE), level = {ctx.num('conf')})),",
-            f"  notes = \"Slope of {x} at {note}; other predictors at their means / averaged over factor levels. Unadjusted p-values.\")",
+            f"  notes = sx_emnote(\"Slope of {x} at {note}; other predictors at their means / averaged over factor levels. "
+            "Unadjusted p-values.\"))",
         ]
     return L
 

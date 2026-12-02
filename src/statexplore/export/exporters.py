@@ -460,7 +460,7 @@ def _typed_into(tx: Any, project: Project, results: list[AnalysisResult]) -> lis
     for r in results:
         stored = getattr(project, "typed", {}).get(r.id)
         if stored is None:
-            why = getattr(project, "typed_errors", {}).get(r.id)
+            why = project.typed_error(r) if hasattr(project, "typed_error") else None
             if why:   # ATA-X14-F01: a typed record that failed when the result was added is named, not omitted silently
                 tx.notes.append(f"result {r.id}: no typed record ({why})")
             continue

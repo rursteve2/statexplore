@@ -40,6 +40,7 @@ def _cap(expr: str) -> str:
 
 def payload_r(key: str, ctx) -> str:
     """R code appended after the analysis body: `sx_result$plot_data` from the fitted object, never fatal."""
+    from .builders import EMM_NOTES_R
     if key not in KINDS:
         return ""
     conf = ctx.num("conf") if "conf" in ctx.opts else "0.95"
@@ -80,7 +81,9 @@ def payload_r(key: str, ctx) -> str:
         body = [
             f"sx_pd_fs <- {fv}",
             "# model-based cell means of the fitted ANOVA (emmeans on the afex fit: pooled error variance, df_error)",
-            f"sx_pd_em <- as.data.frame(emmeans::emmeans(sx_fit, specs = sx_pd_fs, level = {conf}))",
+            *EMM_NOTES_R,   # ATA-X14-F02: a note of this emmeans call goes to the result's notes (shown), not stderr
+            f"sx_pd_em <- as.data.frame(sx_emq(emmeans::emmeans(sx_fit, specs = sx_pd_fs, level = {conf})))",
+            "if (length(sx_emn)) sx_result$notes <<- c(sx_result$notes, paste0(\"emmeans reported (plot data): \", sx_emn))",
             "sx_pd_key <- function(d) do.call(paste, c(lapply(sx_pd_fs, function(f) as.character(d[[f]])), sep = \"\\r\"))",
             "sx_pd_k <- sx_pd_key(sx_pd_em); sx_pd_kr <- sx_pd_key(sx_d)",
             f"sx_pd_raw_n <- vapply(sx_pd_k, function(k) sum(sx_pd_kr == k), 0)",
