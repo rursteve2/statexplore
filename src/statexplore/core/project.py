@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 import os
 import sqlite3
 import tempfile
@@ -20,6 +21,8 @@ from .dataset import Change, Dataset, HoldoutSpec, SourceInfo
 from .derive import DerivedSpec, FilterSpec
 from .schema import AnalysisResult, ResultSchemaError
 from .variables import VariableMeta
+
+log = logging.getLogger(__name__)
 
 PROJECT_FORMAT = "statexplore-project"
 PROJECT_VERSION = 2     # 2 = v1.1: measurement review fields, analysis treatments, outcome families (additive)
@@ -76,15 +79,20 @@ class Project:
         self.backup_path: Path | None = None
         # result id -> stored typed record, kept VERBATIM (also records this version cannot read: never overwritten)
         self.typed: dict[str, Any] = {}
+        # result id -> why no typed record was made when the result was added in this session (not persisted: a
+        # reopened project re-derives and reports the reason through typed_record / resolve)
+        self.typed_errors: dict[str, str] = {}
 
     def add_result(self, result: AnalysisResult, artifacts: dict[str, bytes] | None = None) -> None:
-        from .typed_result import TypedResultError, typeable, typed_record
+        from .typed_result import TypedRecordDefect, TypedResultError, typeable, typed_record
 
         if typeable(result.kind):
             try:   # typed at fit time; a result that cannot be typed exactly stays an ordinary (untyped) result
                 self.typed[result.id] = typed_record(result, origin="at_fit")
-            except TypedResultError:
-                pass
+            except TypedResultError as e:   # recorded with its reason (shown by the result page and named in
+                self.typed_errors[result.id] = str(e)   # exports), never dropped silently
+                if isinstance(e, TypedRecordDefect):
+                    log.error("typed record of result %s: %s", result.id, e, exc_info=e)
         self.results.append(result)
         if artifacts:
             self.artifacts.update(artifacts)

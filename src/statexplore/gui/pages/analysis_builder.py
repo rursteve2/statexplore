@@ -566,6 +566,14 @@ class AnalysisBuilderPage(QWidget):
         self.current = (result, artifacts)
         render(self.output, result, artifacts)
         self._update_actions()
+        p = self.state.project
+        why = getattr(p, "typed_errors", {}).get(result.id) if p is not None else None
+        if why:   # ATA-X14-F01: the result is shown; that its typed record failed is stated, never hidden
+            self.status_note.setText(f"{self.TYPED_ERROR_MARK} for this result: {html.escape(why)}</span>")
+        elif self.status_note.text().startswith(self.TYPED_ERROR_MARK):
+            self.status_note.setText("")        # that note belonged to another result
+
+    TYPED_ERROR_MARK = "<span style='color:#c62828'>Typed record not created"
 
     def _update_actions(self) -> None:
         """B-09: every result action is either available or disabled with its reason."""

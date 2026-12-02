@@ -370,6 +370,18 @@ _CI_ADJ_R = ("sx_ci_adj <- function(s) { m <- attr(s, \"mesg\"); m <- m[grepl(\"
              "  if (length(m)) sub(\"^Conf-level adjustment: \", \"simultaneous, \", m[1]) else \"unadjusted (per comparison)\" }")
 
 
+# ATA-X14-F02 (W1.07 "every native warning is shown"): a note emmeans writes while computing marginal means (e.g. "NOTE:
+# Results may be misleading due to involvement in interactions") went to R's stderr, which the user never sees. It is
+# captured (muffled only after it is recorded) and shown verbatim in the notes of the marginal-means table it concerns.
+_EMM_NOTES_R = (
+    "sx_emn <- character()",
+    "sx_emq <- function(expr) { sx_emn <<- character(); withCallingHandlers(expr, message = function(m) {",
+    "  sx_emn <<- unique(c(sx_emn, trimws(conditionMessage(m)))); invokeRestart(\"muffleMessage\") }) }",
+    "sx_emnote <- function(base) paste(c(base[nzchar(base)], if (length(sx_emn)) paste0(\"emmeans reported: \", sx_emn)),",
+    "  collapse = \" \")",
+)
+
+
 def _emm_tables(fit: str, factors: list[str], adjust: str, conf: str, label_suffix: str = "",
                 weights: str = "", emm_note: str = "", shift: str = "", scale: str = "",
                 pair_fits: dict[str, tuple[str, str]] | None = None) -> list[str]:
@@ -378,28 +390,30 @@ def _emm_tables(fit: str, factors: list[str], adjust: str, conf: str, label_suff
     rescaled outcome (C09, AUD12-01 / AUD13-01): `scale` and `shift` map its means back to the user's units;
     `pair_fits`: factor -> (fit, scale) whose pairwise contrasts are used instead (C09 within-subject factors: the
     participant-centred fit, AUD13-02)."""
-    L = list(_CI_ADJ_R) + [
+    L = list(_CI_ADJ_R) + list(_EMM_NOTES_R) + [
         "sx_units <- function(t, s, m = 0) { for (cc in intersect(c(\"emmean\", \"estimate\", \"lower.CL\", \"upper.CL\"), "
         "names(t))) t[[cc]] <- t[[cc]] * s + m; if (\"SE\" %in% names(t)) t$SE <- t$SE * s; t }"]
     w = f", weights = {r_str(weights)}" if weights else ""
     sc, sh = scale or "1", shift or "0"
+    base = emm_note or '""'
     for f in factors:
         pfit, psc = (pair_fits or {}).get(f, (fit, sc))
+        own = pfit != fit         # contrasts from another fit: its own emmeans notes go with the contrasts table
         L += [
-            f"sx_em <- emmeans::emmeans({fit}, ~ {f}{w})",
+            f"sx_em <- sx_emq(emmeans::emmeans({fit}, ~ {f}{w}))",
             f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"{f}\"]]{label_suffix}),",
-            f"  sx_units(as.data.frame(summary(sx_em, level = {conf})), {sc}, {sh}){', notes = ' + emm_note if emm_note else ''})",
-            *([] if pfit == fit else [f"sx_em <- emmeans::emmeans({pfit}, ~ {f}{w})"]),
+            f"  sx_units(as.data.frame(summary(sx_em, level = {conf})), {sc}, {sh}), notes = sx_emnote({base}))",
+            *([f"sx_em <- sx_emq(emmeans::emmeans({pfit}, ~ {f}{w}))"] if own else []),
             f"sx_pw <- summary(pairs(sx_em, adjust = {adjust}), infer = c(TRUE, TRUE), level = {conf})",
             f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"{f}\"]]),",
-            f"  sx_units(as.data.frame(sx_pw), {psc}), notes = paste0(\"p-values adjusted: \", {adjust}, \" (family: all pairs of this \",",
-            "  \"factor). Confidence intervals: \", sx_ci_adj(sx_pw), \".\"))",
+            f"  sx_units(as.data.frame(sx_pw), {psc}), notes = {'sx_emnote(' if own else ''}paste0(\"p-values adjusted: \", {adjust}, \" (family: all pairs of this \",",
+            "  \"factor). Confidence intervals: \", sx_ci_adj(sx_pw), \".\")" + (")" if own else "") + ")",
         ]
     if len(factors) > 1:
         L += [
-            f"sx_em <- emmeans::emmeans({fit}, ~ {' * '.join(factors)})",
+            f"sx_em <- sx_emq(emmeans::emmeans({fit}, ~ {' * '.join(factors)}))",
             "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Estimated marginal means: all cells\",",
-            f"  sx_units(as.data.frame(summary(sx_em, level = {conf})), {sc}, {sh}))",
+            f"  sx_units(as.data.frame(summary(sx_em, level = {conf})), {sc}, {sh}), notes = sx_emnote(\"\"))",
         ]
     return L
 

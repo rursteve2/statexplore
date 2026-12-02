@@ -200,7 +200,11 @@ _T.update({
         sample_policy=_COMPLETE, operations=_ops(ordinary=True, code=True),
         contract_id="CON-C13", reference_candidates=("PF010",),
         limitations=("no robust joint F / Wald test", "HC2-HC5 refused at unit leverage; rank-deficient designs refused",
-                     "no cluster / survey / GLM robust covariance")),
+                     "no cluster / survey / GLM robust covariance"),
+        # the covariance type changes every SE, t, p and interval: a declared configuration variant (typed records, W1.01)
+        variants={"hc_type": {t: MappingProxyType(dict(inference=f"t on the residual df with the {t} heteroskedasticity-"
+                                                                  "consistent covariance"))
+                              for t in ("HC3", "HC0", "HC1", "HC2", "HC4", "HC4m", "HC5")}}),
     "boot_mean": Capability("C14", "boot_mean", _UNVERIFIED, "Bootstrap", roles={"dependent": "continuous"},
                             estimand="population mean", orientation="mean", interval="percentile, basic, BCa",
                             sample_policy="complete values; rows resampled", contract_id="CON-C14", **_BOOT),

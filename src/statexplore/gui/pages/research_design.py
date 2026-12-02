@@ -274,10 +274,13 @@ class ResearchDesignPage(QWidget):
         if "power_at_n" in rep:
             rows.append((f"Power at planned n = {rep['power_at_n']['n']}", f"{rep['power_at_n']['power']:.6f}"))
         if "mde" in rep:
-            label = f"Minimum detectable {html.escape(rep['effect_label'])} at n = {rep['mde']['n']}"
+            label = f"Minimum detectable {rep['effect_label']} at n = {rep['mde']['n']}"
             rows.append((label, f"{rep['mde']['effect']:.6f}" if "effect" in rep["mde"]
-                         else "not available: " + html.escape(rep["mde"]["unavailable"])))
-        body = "".join(f"<tr><td>{html.escape(str(a))}</td><td align='right'><b>{b}</b></td></tr>" for a, b in rows)
+                         else "not available: " + rep["mde"]["unavailable"]))
+        # rows hold plain text; escaped exactly once, here (ATA-X14-F03: a pre-escaped label was escaped again and the
+        # user saw "Cohen&#x27;s d")
+        body = "".join(f"<tr><td>{html.escape(str(a))}</td><td align='right'><b>{html.escape(str(b))}</b></td></tr>"
+                       for a, b in rows)
         notes = ["Power is for the declared model only: " + html.escape(HELP[spec.design])]
         if cl:
             notes.append(html.escape(cl["note"]))

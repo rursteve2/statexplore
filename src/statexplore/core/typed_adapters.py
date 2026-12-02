@@ -843,15 +843,26 @@ def _glm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> 
     conf = opts.get("conf", 0.95)
     (d,) = cap.effects
     (fit,) = _table(result, "Model fit")
-    ratio = "mean_ratio" if result.kind == "glm_gamma" else "count_ratio"
-    t_dist = result.kind in ("glm_quasipoisson", "glm_gamma")
+    from statexplore.analysis.glm import FAMILIES, ratio_column
+
+    _label, family, infer, _ll = FAMILIES[result.kind]
+    # ATA-X14-F01: the exp(B) column depends on the request (exposure offset or not); named by the builder's own rule
+    # and required to be the table's only ratio column -- never a missing column read as "no estimate"
+    ratio = ratio_column(family, bool((result.inputs.get("variables") or {}).get("exposure")))
+    cols = set(next((t.columns for t in result.tables if t.name == "Coefficients"), ()))
+    present = {"rate_ratio", "count_ratio", "mean_ratio"} & cols
+    if present != {ratio} or infer not in cols:
+        raise TypedResultError(f"{result.kind}: unexpected Coefficients layout (ratio column(s) {sorted(present)}, "
+                               f"statistic column {infer!r} {'present' if infer in cols else 'missing'}); this request "
+                               f"needs {ratio!r}")
+    t_dist = infer == "t"
     df = _num(fit.get("df_residual"), "df_residual") if t_dist else None
     hyps, effs, coefs = [], [], {}
     for r in _table(result, "Coefficients"):
         key = f"coef:{r.get('term')}"
         coefs[r.get("term")] = _num(r.get("B"), "B")
-        h = _hyp(key, f"{r.get('term')}: B = 0 (ratio = 1)", stat_name="t" if t_dist else "z",
-                 stat=r.get("t" if t_dist else "z"), dist="t" if t_dist else "normal", df=df, p=r.get("p"),
+        h = _hyp(key, f"{r.get('term')}: B = 0 (ratio = 1)", stat_name=infer,
+                 stat=r.get(infer), dist="t" if t_dist else "normal", df=df, p=r.get("p"),
                  log10_direct=r.get("log10_p"), estimate=r.get("B"),
                  ci=_ci(r.get("ci_low"), r.get("ci_high"), conf, "Wald, log scale"), rule=cap.inference)
         h["se"] = _num(r.get("se"), "se")
@@ -859,7 +870,9 @@ def _glm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> 
         if r.get("term") != "(Intercept)":
             x = fx.typed_effect(d, r.get(ratio), r.get("ratio_ci_low"), r.get("ratio_ci_high"), level=conf,
                                 hypothesis=key, method_label="Wald, log scale")
-            if not _close(x["ci"]["transformed"]["low"], _num(r.get("ci_low"), "ci_low")):
+            tci = (x.get("ci") or {}).get("transformed") or {}
+            low, log_low = tci.get("low"), _num(r.get("ci_low"), "ci_low")
+            if low is None or log_low is None or not _close(low, log_low):
                 raise TypedResultError(f"{result.kind}: ratio interval is not exp of the log-scale interval")
             effs.append(x)
     for name in ("Term tests (likelihood-ratio)", "Term tests (deviance F)"):
@@ -1047,6 +1060,128 @@ def _w103_rest(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dic
                effects=effs, families=fams, diagnostics=[])
 
 
+# ------------------------------------------------------------------------- W1.04 robust (C13) and bootstrap (C14)
+
+_NO_EFFECT_W104 = {
+    "lm_robust": "the A annex defines no standardized effect for C13: the OLS coefficients and level contrasts (raw units, "
+                 "robust covariance) are the hypothesis estimates",
+    "boot": "the A annex defines no standardized effect for C14: the bootstrapped mean / mean difference and its intervals "
+            "are the estimate",
+}
+
+
+def _lm_robust(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
+    """C13: OLS coefficients with the requested HC covariance (t on the residual df), the robust covariance matrix and
+    the unadjusted robust level contrasts. The covariance type is read from the request and must be the one the tables
+    were computed with (table names and the Model fit column), never assumed."""
+    conf = opts.get("conf", 0.95)
+    hc = opts.get("hc_type", "HC3")
+    (fit,) = _table(result, "Model fit")
+    if fit.get("covariance") != hc:
+        raise TypedResultError(f"lm_robust: tables computed with {fit.get('covariance')!r}, request says {hc!r}")
+    if _num(fit.get("n"), "n") != result.n_used:
+        raise TypedResultError("lm_robust: model n differs from n_used")
+    dfr = _num(fit.get("df_residual"), "df_residual")
+    method = f"Wald t interval, {hc} covariance, residual df"
+    hyps, coefs = [], {}
+    for r in _table(result, f"Coefficients ({hc} robust)"):
+        term = r.get("term")
+        if _num(r.get("df"), "df") != dfr:
+            raise TypedResultError(f"lm_robust: df of {term!r} is not the residual df")
+        coefs[term] = _num(r.get("estimate"), "estimate")
+        h = _hyp(f"coef:{term}", f"{term}: B = 0", stat_name="t", stat=r.get("t"), dist="t", df=dfr, p=r.get("p"),
+                 log10_direct=r.get("log10_p"), estimate=r.get("estimate"),
+                 ci=_ci(r.get("ci_low"), r.get("ci_high"), conf, method), rule=cap.inference)
+        h["se"] = _num(r.get("robust_se"), "robust_se")
+        h["classical_se"] = _num(r.get("classical_se"), "classical_se")
+        hyps.append(h)
+    cov: dict[str, dict[str, float | None]] = {}
+    for r in _table(result, f"Robust covariance ({hc})"):
+        cov.setdefault(str(r.get("row")), {})[str(r.get("col"))] = _num(r.get("covariance"), "covariance")
+    if sorted(cov) != sorted(coefs) or any(sorted(v) != sorted(coefs) for v in cov.values()):
+        raise TypedResultError("lm_robust: the covariance matrix does not cover exactly the coefficients")
+    for term, h in zip(coefs, (x for x in hyps if x["key"].startswith("coef:"))):
+        v = cov[term][term]
+        if v is None or h["se"] is None or not _close(math.sqrt(v), h["se"]):
+            raise TypedResultError(f"lm_robust: robust SE of {term!r} is not the root of its covariance diagonal")
+    contrasts = _maybe(result, "Robust pairwise level contrasts") or []
+    for r in contrasts:
+        if _num(r.get("df"), "df") != dfr:
+            raise TypedResultError("lm_robust: contrast df is not the residual df")
+        h = _hyp(f"contrast:{r.get('factor')}:{r.get('contrast')}", f"{r.get('factor')}: {r.get('contrast')} = 0",
+                 stat_name="t", stat=r.get("t"), dist="t", df=dfr, p=r.get("p"), log10_direct=r.get("log10_p"),
+                 estimate=r.get("estimate"), ci=_ci(r.get("ci_low"), r.get("ci_high"), conf, method, "unadjusted"),
+                 rule=cap.inference + "; contrast a'b with SE sqrt(a'Va), unadjusted for multiplicity")
+        h["se"] = _num(r.get("robust_se"), "robust_se")
+        hyps.append(h)
+    rec["effects_defined"] = _NO_EFFECT_W104["lm_robust"]
+    rec.update(sample=_sample(result, cap), estimand=_estimand(cap, conf, covariance=hc), contrast={
+        "type": "regression coefficients and level contrasts", "orientation": cap.orientation,
+        "coding": "treatment (dummy)"}, descriptives=None, hypotheses=hyps, effects=[], diagnostics=[],
+        fit={"coefficients": coefs, "residual_df": dfr, "rank": _num(fit.get("rank"), "rank"),
+             "sigma": _num(fit.get("sigma"), "sigma"), "rss": _num(fit.get("rss"), "rss"),
+             "max_leverage": _num(fit.get("max_leverage"), "max_leverage"),
+             "metrics": {"R2": _num(fit.get("R2"), "R2"), "adj_R2": _num(fit.get("adj_R2"), "adj_R2")},
+             "covariance": {"type": hc, "matrix": cov}})
+
+
+_BOOT_ESTIMATE = {"boot_mean": "mean", "boot_paired": "mean", "boot_two_group": "difference"}
+
+
+def _boot(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
+    """C14: the observed estimate with its percentile / basic / BCa intervals (an unavailable interval keeps its stated
+    reason), the declared resampling protocol (draws, seed, RNG, unit) and the BCa parameters. Consistency with the
+    stored draws and the sample table is required; there is no hypothesis test (hypotheses empty by design)."""
+    k = result.kind
+    conf = opts.get("conf", 0.95)
+    rows = _table(result, "Bootstrap confidence intervals")
+    (st,) = _table(result, "Bootstrap settings")
+    sample = _table(result, "Sample")
+    draws = result.values.get("bootstrap_draws")
+    if [r.get("interval") for r in rows] != ["percentile", "basic", "BCa"]:
+        raise TypedResultError(f"{k}: unexpected interval rows {[r.get('interval') for r in rows]}")
+    est = _num(rows[0].get("estimate"), "estimate")
+    if any(_num(r.get("estimate"), "estimate") != est for r in rows):
+        raise TypedResultError(f"{k}: the interval rows disagree on the estimate")
+    if k == "boot_two_group":
+        if len(sample) != 2 or not _close(est, _num(sample[0].get("mean"), "mean") - _num(sample[1].get("mean"), "mean")):
+            raise TypedResultError(f"{k}: the estimate is not the difference of the two group means")
+        n = sum(_num(r.get("n"), "n") for r in sample)
+    else:
+        if len(sample) != 1 or not _close(est, _num(sample[0].get("mean"), "mean")):
+            raise TypedResultError(f"{k}: the estimate is not the sample mean")
+        n = _num(sample[0].get("n"), "n")
+    if n != result.n_used:
+        raise TypedResultError(f"{k}: sample n differs from n_used")
+    requested, ok, failed = (_num(st.get(c), c) for c in ("draws_requested", "draws_successful", "draws_failed"))
+    if not isinstance(draws, list) or len(draws) != ok or failed != 0 or ok != requested \
+            or requested != opts.get("boot_draws", 5000) or _num(st.get("seed"), "seed") != opts.get("seed", 1):
+        raise TypedResultError(f"{k}: the stored draws / settings do not match the request")
+    intervals = []
+    for r in rows:
+        status = str(r.get("status") or "")
+        if status not in ("ok", "unavailable") or (status == "ok") != (r.get("ci_low") is not None):
+            raise TypedResultError(f"{k}: interval {r.get('interval')!r} has status {status!r}")
+        intervals.append({"method": r.get("interval"), "low": _num(r.get("ci_low"), "ci_low"),
+                          "high": _num(r.get("ci_high"), "ci_high"), "level": conf, "sides": "two.sided",
+                          "status": status, "reason": str(r.get("reason") or "")})
+    bca = _maybe(result, "BCa parameters")
+    if (bca is not None) != (intervals[2]["status"] == "ok"):
+        raise TypedResultError(f"{k}: BCa parameters and the BCa interval disagree")
+    rec["effects_defined"] = _NO_EFFECT_W104["boot"]
+    rec.update(sample=_sample(result, cap, unit=str(st.get("unit"))), estimand=_estimand(cap, conf),
+               contrast={"type": "estimate", "orientation": cap.orientation}, descriptives=None, hypotheses=[],
+               effects=[], diagnostics=[],
+               estimate={"key": _BOOT_ESTIMATE[k], "value": est, "intervals": intervals},
+               bootstrap={"draws_requested": requested, "draws_successful": ok, "draws_failed": failed,
+                          "draws_stored": len(draws), "seed": _num(st.get("seed"), "seed"), "rng": st.get("rng"),
+                          "unit": st.get("unit"), "bootstrap_mean": _num(st.get("bootstrap_mean"), "bootstrap_mean"),
+                          "bootstrap_se": _num(st.get("bootstrap_se"), "bootstrap_se"),
+                          "bias": _num(st.get("bias"), "bias"),
+                          "bca": None if bca is None else {c: _num(bca[0].get(c), c) for c in (
+                              "z0", "acceleration", "adjusted_level_low", "adjusted_level_high")}})
+
+
 ADAPTERS: dict[str, Adapter] = {
     **{k: _w103_rest for k in ("sign_one_sample", "sign_paired", "binom_exact", "prop_one", "mcnemar", "cochran_q",
                                "ks_two_sample", "dunn", "pairwise_wilcoxon", "equivalence_tost", "noninferiority")},
@@ -1056,4 +1191,5 @@ ADAPTERS: dict[str, Adapter] = {
     "anova_rm": _anova_rm, "anova_mixed": _anova_rm, "anova_welch": _anova_welch,
     "lm": _lm, "lm_hierarchical": _lm_hierarchical, "cor_pair": _cor_pair, "cor_partial": _cor_partial,
     "logistic": _logistic, "ordinal_reg": _ordinal, "multinom_reg": _multinom,
+    "lm_robust": _lm_robust, **{k: _boot for k in _BOOT_ESTIMATE},
 }

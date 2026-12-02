@@ -5,7 +5,8 @@ identity and every caller stay unchanged (backward compatible: old projects and 
 Numbers come from the numeric table cells the R worker returned, never from formatted display strings.
 
 Typed kinds: the four t-tests (C01-C04, W1.01 slice) and, from W1.02, the inherited ANOVA family (C05-C10), linear
-and hierarchical regression (C11, C12), correlations (C15-C18 pair, C17 partial) and the logit family (C40-C42). Effects
+and hierarchical regression (C11, C12), correlations (C15-C18 pair, C17 partial) and the logit family (C40-C42); the
+W1.03 / W1.05 kinds; from 0.9 robust regression (C13) and the bootstrap intervals (C14). Effects
 are typed through the W1.06 effect library (core.effects). Any other analysis, an unknown table layout or a
 configuration the registry does not declare is refused (TypedResultError), never approximated.
 """
@@ -19,7 +20,8 @@ from statexplore.core import registry as reg
 from statexplore.core.identity import digest
 from statexplore.core.schema import AnalysisResult, Status
 
-TYPED_SCHEMA = "sx-typed-result/0.8-provisional"   # 0.8: RM records state the Mauchly p method (AUD16-02)
+TYPED_SCHEMA = "sx-typed-result/0.9-provisional"   # 0.9: + typed kinds lm_robust, boot_* (C13, C14); others unchanged
+SCHEMA_08 = "sx-typed-result/0.8-provisional"      # 0.8: RM records state the Mauchly p method (AUD16-02)
 SCHEMA_07 = "sx-typed-result/0.7-provisional"      # 0.7: assessment n / package / source, AUD13 fields
 SCHEMA_06 = "sx-typed-result/0.6-provisional"      # 0.6: B-01 assumption assessment; more typed kinds
 SCHEMA_05 = "sx-typed-result/0.5-provisional"      # 0.5: W1.06 effect records (library fields), W1.02 kinds
@@ -27,7 +29,7 @@ SCHEMA_04 = "sx-typed-result/0.4-provisional"      # 0.4: C01-C04 only; effects 
 # Stored records this version can read. 0.1 - 0.3 existed only inside provisional test runs (never in a released
 # project); a 0.4 record is verified against the 0.4 projection of a fresh derivation (versioned reader). A record with
 # any other schema (older, newer, unknown) is preserved verbatim by the project and refused here, never re-derived over.
-READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_07, SCHEMA_06, SCHEMA_05, SCHEMA_04)
+READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_08, SCHEMA_07, SCHEMA_06, SCHEMA_05, SCHEMA_04)
 ORIGINS = ("at_fit", "migrated", "derived")
 
 # execution status (Architecture section 3), distinct from the capability's feature status
@@ -44,6 +46,13 @@ _ESTIMATE_COLUMN = {"t_one_sample": "mean", "t_independent": "difference", "t_we
 
 class TypedResultError(ValueError):
     pass
+
+
+class TypedRecordDefect(TypedResultError):
+    """An adapter or the assessment raised something other than a typed refusal (KeyError, TypeError ...): a program
+    defect, never a statement about the result. Raised as a TypedResultError so every caller fails closed (no record),
+    and kept distinct so callers report it instead of treating it as an ordinary 'cannot be typed' refusal
+    (ATA-X14-F01: a KeyError escaped Project.add_result and killed the Analysis Builder's result slot)."""
 
 
 def _table(result: AnalysisResult, name: str) -> list[dict[str, Any]]:
@@ -287,19 +296,25 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
                    hypotheses=[], effects=[], diagnostics=[], unavailable_reason=reason, assessment=[])
         return rec
     rec["test_id"] = test_identity(result, cap)
-    try:
-        if result.kind in _TEST_TABLE:
-            _ttest(result, cap, rec, opts)
-        else:
-            _adapters()[result.kind](result, cap, rec, opts)
-    except fx.EffectError as e:
-        raise TypedResultError(f"{result.kind}: {e}") from None
     from statexplore.core.assessment import AssessmentError, assess
 
-    try:   # B-01: assumption assessment of this exact fit
-        rec["assessment"] = assess(result, rec)
-    except AssessmentError as e:
-        raise TypedResultError(f"{result.kind}: assessment: {e}") from None
+    try:
+        try:
+            if result.kind in _TEST_TABLE:
+                _ttest(result, cap, rec, opts)
+            else:
+                _adapters()[result.kind](result, cap, rec, opts)
+        except fx.EffectError as e:
+            raise TypedResultError(f"{result.kind}: {e}") from None
+        try:   # B-01: assumption assessment of this exact fit
+            rec["assessment"] = assess(result, rec)
+        except AssessmentError as e:
+            raise TypedResultError(f"{result.kind}: assessment: {e}") from None
+    except TypedResultError:
+        raise
+    except Exception as e:   # noqa: BLE001 - converted, never swallowed: the caller reports a defect (fail closed)
+        raise TypedRecordDefect(f"{result.kind}: internal error while building the typed record "
+                                f"({type(e).__name__}: {e}); no typed record was made (program defect)") from e
     pr = rec.get("predictions")
     if result.kind == "lm" and pr:   # AUD10-07: the PI carries the status of the assumptions it relies on
         pr["pi_assumptions"] = {x["check"]: x["status"] for x in rec["assessment"]
@@ -382,6 +397,8 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
         raise TypedResultError(f"stored typed record schema {schema!r} is not readable by this version")
     if record.get("result_id") != result.id or record.get("production_key") != result.kind:
         raise TypedResultError("stored typed record belongs to another result")
+    if result.kind in _KINDS_09 and schema in (SCHEMA_04, SCHEMA_05, SCHEMA_06, SCHEMA_07, SCHEMA_08):
+        raise TypedResultError(f"a {schema} record cannot belong to {result.kind}: that version had no adapter for it")
     if record.get("origin") not in ("at_fit", "migrated"):
         raise TypedResultError(f"stored typed record has origin {record.get('origin')!r}")
     if record.get("test_id") is not None and record["test_id"] != test_identity(result, str(record.get("config_id"))):
@@ -433,10 +450,19 @@ def schema_projections(schema: str) -> tuple[Any, ...]:
     if schema == TYPED_SCHEMA:
         return (lambda r: r,)
     table = {SCHEMA_04: (_as_schema_04,), SCHEMA_05: (_as_schema_05,),
-             SCHEMA_06: (_as_schema_06, _as_schema_06_577908e), SCHEMA_07: (_as_schema_07,)}
+             SCHEMA_06: (_as_schema_06, _as_schema_06_577908e), SCHEMA_07: (_as_schema_07,), SCHEMA_08: (_as_schema_08,)}
     if schema not in table:
         raise TypedResultError(f"stored typed record schema {schema!r} has no reader in this version")
     return table[schema]
+
+
+_KINDS_09 = ("lm_robust", "boot_mean", "boot_paired", "boot_two_group")   # first typed in 0.9
+
+
+def _as_schema_08(rec: dict[str, Any]) -> dict[str, Any]:
+    """The 0.8 projection (af23913 ... 2632260): 0.9 only added kinds (verify_stored refuses an older record of one of
+    them); the layout of every kind 0.8 typed is unchanged."""
+    return {**rec, "schema": SCHEMA_08}
 
 
 def _drop_08(rec: dict[str, Any]) -> dict[str, Any]:

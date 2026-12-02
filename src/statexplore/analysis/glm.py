@@ -45,6 +45,15 @@ CONTROL = "epsilon = 1e-11, maxit = 200"
 CONTROL_NB = "maxit = 25"
 
 
+def ratio_column(family: str, exposure: bool) -> str:
+    """Name of the exp(B) column of the Coefficients table: a rate ratio with an exposure offset, a count ratio without
+    one, a mean ratio for Gamma. The ONE definition, read by the builder and by core.typed_adapters (ATA-X14-F01: the
+    adapter assumed count_ratio and failed on every count model with an exposure)."""
+    if family == "gamma":
+        return "mean_ratio"
+    return "rate_ratio" if exposure else "count_ratio"
+
+
 def _fit_call(family: str, form: str, track: bool = False) -> str:
     if family == "nb2":
         call = f"MASS::glm.nb({form}, data = sx_d, link = log, control = stats::glm.control({CONTROL_NB}))"
@@ -148,7 +157,7 @@ def _glm(ctx: Ctx, key: str) -> str:
     else:
         L += [f"sx_crit <- stats::qt(1 - (1 - {conf}) / 2, sx_df)",
               "sx_lp <- log(2) + stats::pt(abs(sx_stat), sx_df, lower.tail = FALSE, log.p = TRUE)"]
-    ratio = "rate_ratio" if count and e else ("mean_ratio" if not count else "count_ratio")
+    ratio = ratio_column(family, bool(e))
     ratio_note = {"rate_ratio": "exp(B) = ratio of expected rates (counts per unit of exposure)",
                   "count_ratio": "exp(B) = ratio of expected counts for the same exposure basis (no exposure given: "
                                  "not an incidence rate)",
