@@ -20,6 +20,8 @@ Branch `a3/ui` (worktree `E:\sx_a3_dev_ui`), base `7d4353e`. Commits, in order:
 | `b30b1be`, `189187c`, `934d6b2`, `5cf0a58` | ALPHA3-AUD14 corrections (section "AUD14 corrections") |
 | `77602ab` | report (audited: ALPHA3-AUD17, HOLD) |
 | `08a9917` | ALPHA3-AUD17 corrections (section "AUD17 corrections") |
+| `c7d2574` | report (audited: ALPHA3-AUD19, HOLD) |
+| `8243e2f` | ALPHA3-AUD19 corrections (section "AUD19 corrections") |
 
 Note: `e212959` already passes `project=` to `CodeDialog`, which only accepts it from `3417037` on; and
 `f64a2eb` holds the approach registry that the B-05 text uses. The branch is consistent from `3417037` / `f64a2eb` on.
@@ -318,6 +320,69 @@ already correct: the M11 quasi band and the M18 guard. Green on `6d7e184`: 18 pa
   or without the not-missing filters gives the same row set; no test can tell them apart. The original-sample mode
   differs only in being recorded without the explicit filters. If a group with differing variables is ever
   registered, the mode becomes observable and needs its own test. M03 and M13 remain equivalent, as in the audit.
+
+## AUD19 corrections (ALPHA3-AUD19 of `c7d2574`, report `E:\sx_a3_work\audit19\ALPHA3_AUDIT19_REPORT.md`)
+
+Commit `8243e2f`. All tests are in `tests/test_alpha3_audit19.py` (21; 20 at `8243e2f`, plus the X08 killer). Evidence and scripts are in `E:\sx_a3_work\ui\aud19\`.
+- **Red on `c7d2574`** (its `src` with these tests): 14 failed, 6 passed (`red_aud19_on_c7d2574.txt`).
+  - Every AUD19-01..03 test is red because of the false `CHECK FAILED` itself (tie / integer / sweep cases, N5, N2a/d, N2b).
+  - AUD19-04: the two ill-conditioned cases are red because of the false failure. The two well-conditioned cases are
+    controls. Their only red is a message that this correction introduces ("missing although … well conditioned").
+  - The 6 that pass are the AUD19-05 mutant-killers of behaviour that was already correct.
+- **Green:** 20 passed.
+
+| Finding | Sev. | Root cause and correction | Test (oracle) |
+|---|---|---|---|
+| AUD19-01 | P2 | **Root cause.** The panel shows R's `format(signif(v, 4))`, but the verifier compared it with Python's own 4-digit rounding. R's `signif` rounds some 5th-digit ties the other way. Example: 3.0785 is stored as 3.07850000000000001, so R gives "3.078" and Python "3.079". Likewise 30.075 = 4812 / 160 gives R "30.08", Python "30.07". **Correction.** The shown number is accepted when it lies within half a unit of the design value's 4th significant digit (`plots._rounds_to`; +1e-9 relative for the binary representation of a tie). **Why not store the unrounded mean:** the check is about the *shown* text. A stored full-precision copy would still need the same rounding rule to be related to that text. The tolerance says exactly "the text is a 4-significant-digit rounding of the value the prediction used", and old results work without a new payload field. **Still caught:** a shown value two units off; one unit off, unless the value is a tie (then both neighbours are correct roundings). | `test_aud19_01_tie_mean_is_not_a_failure`: mean 3.0785 (R rounds down) and 3.1235 (R rounds up). The test asserts that R and Python differ for the case, and that ±2 units is flagged. `_integer_covariate`: integer x, n 160, means 30.075 / 30.225. `_property_sweep_against_r_and_exact_arithmetic`: 5,011 values (means of integer, 1- and 3-decimal data, ties, scales 1e-4 to 1e5), 554 of them rounded differently by R and Python (11 %; the test requires > 50). A **fresh Rscript** gives each shown string; an **exact rational oracle** (`fractions`) decides "within half a unit". Every R string is accepted, and every ±1-unit change is judged exactly as the oracle judges it |
+| AUD19-02 | P3 | **Root cause.** R hashes the cluster block of the grouping fingerprint only when `cluster and cluster_random`. The verifier hashed it whenever `cluster` was set. **Correction.** The verifier uses the same rule. A missing `spec.cluster_random` counts as True, the `MixedSpec` default. | `test_aud19_02` (the auditor's N5 fit, lme4): no false failure and participants claimed; a reassigned participant is still flagged |
+| AUD19-03 | P3 | **Root cause.** Interactions were excluded by dropping every design column whose name contains ":". That also dropped the main-effect columns of levels such as `09:00` or `2:1`. **Correction.** Main-effect dummies are found by **exact name** from the stored levels (`plots._factor_columns`). Time: `sx_time<level>`. A predictor: R's `<alias><level>` (alias = `v` + 3-4 digits), cross-checked with its display name `<name>=<level>`. For time, every other `sx_time…` column must be an interaction of one of those columns (`_interacts`: joined with ":"). Otherwise the verifier reports "the trajectory design's time columns are not the stored time levels". The same lookup serves x, series labels and held levels. **Series rows:** the check is now the minimal complete rule (the label is a stored level, its dummy is 1 and every other is 0). That made the old reference rule (W11) redundant, so it is removed. | `test_aud19_03_colon_in_time_levels`: text time `09:00/12:00/15:00/18:00`, with and without time × group; a swap of two clock levels is flagged; a renamed level is flagged (W09). `_colon_in_series_and_held_levels`: series `1:1/2:1`, held `lo:1/hi:2`, lme4 and glmer; swapped series and the other held level are flagged |
+| AUD19-04 | P3 | **Root cause (measured).** A raw quadratic in uncentred calendar years is ill-conditioned: κ(V) = 2e25 (lme4) and 3e23 (GEE); Σ\|x_j V_jk x_k\| / xVxᵀ ≈ 1e13. The oracle is a refit with **centred** time (the same model, well conditioned, fresh Rscript). Against it, the stored band was off by 3.3e-3 for lme4 (relative, in the variance). For Gaussian GEE it was off by a factor of up to 390 (variance 0 or 13 instead of 0.06). **Exact rational arithmetic on the stored V** is off by the same amounts. So the stored covariance itself is inaccurate; neither the Python nor the R summation is at fault. The false failure therefore pointed at a real inaccuracy on the R side, and widening the tolerance alone would have certified a wrong band. **Sweep** (`p04\sweep.R`: lme4 / geepack, linear / quadratic, time offsets 0 to 50,000, scales 1 / 1000). Error against the centred refit as a function of c = max Σ\|x_j V_jk x_k\| / xVxᵀ: ≤ 2.4e-5 for c ≤ 5.4e7; 6e-5 to 2e-4 at c = 2.6e8 to 4.2e8; 6e-5 to 1.3e2 at c ≥ 3.6e11 (two of four cases worse than 1 %). **Correction (R side).** A shared helper `sx_pred_var` (in `MIXED_R_HELPERS`) returns NA where c > `WALD_COND_MAX` = 1e8. It is used for the plot band, the "Population-level trajectory" table and the glmer "Predicted probabilities" CIs. Their notes say why and advise centring or rescaling time. No interval is reported rather than a wrong one. **Verifier.** A withheld row must be ill-conditioned by the verifier's own recomputation; a drawn row must not be. Drawn rows are compared within the rounding bound of the quadratic form, 4 (n² + 2) u Σ\|x_j V_jk x_k\| (u = 2⁻⁵³, any summation order), on top of rel 1e-8. On ordinary designs (c ≈ 5 to 50) the check is as tight as before. | `test_aud19_04_band_withheld_only_when_ill_conditioned_vs_centred_refit`, oracle = **fresh-Rscript centred refit**. Year-scale quadratic (lme4, GEE): every band row is NA; the table CIs are NA with the note; the raw-basis band of a fresh refit differs from the centred one by > 1e-3, so withholding was needed; a band drawn there is flagged. Year-scale linear GEE and 0-4 quadratic lme4: the band is drawn and equals the centred refit (rel 1e-5); a nulled band is flagged |
+| AUD19-05 | P3 | Killing tests for the 14 survivors (below). | `test_aud19_05_*` |
+
+**Not corrected (owner DESIGN QUESTION, found while measuring AUD19-04).** On raw quadratic calendar-year time, the
+**fit itself** is inaccurate, not only its band. Compared with the centred refit:
+- lme4's quadratic coefficient is −0.03704 instead of −0.03650 (1.5 %), and the fitted trajectory is off by up to 0.013 SE.
+- GEE's robust SE of the quadratic term is 0.0444 instead of 0.0443.
+
+lme4 warns, and the warning is shown as a Check with status WARNING ("Model is nearly unidentifiable … Rescale
+variables?"). geepack gives no such warning. This correction does not change the coefficient tables. The proper fix
+is to fit the polynomial in centred time (or with orthogonal polynomials) and report the raw-scale coefficients by
+transformation. That changes the reported coefficients, and the random-effect variances of random-slope models, so it
+is the owner's decision.
+
+**Mutants.** The auditor's runner is copied to `E:\sx_a3_work\ui\aud19\mutants19_recheck.py`. It runs one worker on
+`8243e2f`, with the auditor's 15 test files + `test_alpha3_audit19.py`. Results: `mutants19_recheck_run1.out`, plus the X08 re-run `mutants19_recheck_x08.out`.
+- **The auditor's 14 survivors.** All 13 that still apply are **KILLED**: Y09, Y10, W02, W03, W04, W06, W08, W09,
+  W14, W16, W18, W28, W30. W03 / W04 / W30 were re-anchored on the rewritten lines. W11 no longer applies: its
+  reference rule was redundant once the series row check became complete, so it was removed (see AUD19-03).
+- **Mutants of the corrections, X01-X09.** All **KILLED**. X08 (time columns outside the stored levels not checked)
+  survived the first run. It is killed by `test_aud19_03_time_columns_beyond_the_stored_levels_are_flagged`, which was
+  added afterwards, is red on `c7d2574` and green now.
+- **Control.** X10 (no-op) survived, as expected.
+
+**Backward compatibility.** Probe: `E:\sx_a3_work\ui\aud19\bc_probe.py`, the auditor's `test_aud19_bc.py` with a few
+AUD19 cases added; log `bc.out`. Two saved projects open on `8243e2f`:
+- one fitted and saved on `c7d2574` with 11 results: lme4 continuous / categorical / quadratic / clustered, glmer,
+  binary and Gaussian GEE, factorial ANOVA, plus year-scale quadratic, clock-time levels and a cluster without
+  cluster variance;
+- the auditor's project saved on `77602ab` (8 results).
+
+For both, every Plots window, Plots CSV and report renders, and save + reopen keeps `plot_data` identical. Every
+result verifies without problems, with one exception: the `c7d2574` year-scale quadratic. Its stored band was drawn
+before this correction and is now reported as "cannot be computed reliably from the coefficient covariance
+(… 1.8e+13 …): centre or rescale the time variable". That is true: such a band is 0.3 % off for lme4 and can be
+wildly off for GEE. The clock-time and cluster-without-variance results, which failed falsely on `c7d2574`, verify
+cleanly. `tests/test_backward_compat.py`: 5 passed.
+
+**Runs** (on `8243e2f`, one pytest process at a time): everything passed.
+- AUD tests: `test_alpha3_audit19` 21; `audit17` 18; `audit11` 15; `audit14` 19.
+- Other `test_alpha3_*`: `audit1` 28; `audit2_3` 71; `audit9` 18; `d12_d14` 30.
+- Backward compatibility and GUI: `test_backward_compat` 5; `test_gui` 8.
+- `test_w1_*` (all 21 files): 405 passed, 6 skipped. The 6 skips are in `test_w1_01_contracts`, as before.
+- Also run because they touch the changed code: `test_mixed` 12; `test_mixed_families` 12.
+
+**Total: 662 passed, 6 skipped, 0 failed.** Logs: `E:\sx_a3_work\ui\aud19\logs\`. The full 72-file suite was not
+run (the integrator runs it).
 
 ## AUD17 corrections (ALPHA3-AUD17 of `77602ab`, report `E:\sx_a3_work\audit17\ALPHA3_AUDIT17_REPORT.md`)
 

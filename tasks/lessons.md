@@ -284,3 +284,13 @@
 - Several corrections created new P2s (zero-sum check → false acceptance; theta threshold → false refusal; R strings
   split across Python list items → R syntax errors twice). Generate each changed R builder script and parse it in R
   (`parse(file=)`) before running tests, and treat every correction as new code that needs its own red test and re-audit.
+
+## Verifiers must share the producer's semantics, and a numerical mismatch is evidence (Alpha.3, AUD19)
+- A displayed R number (`format(signif(v, 4))`) was checked by re-rounding in Python: R rounds some 5th-digit ties the
+  other way, so ~5 % of correct plots said CHECK FAILED. Check a shown rounded value as "within half a unit of the
+  shown digit" (exact-rational oracle + fresh-R sweep), never by re-rounding in another language.
+- Do not identify structure by a character that user labels may contain (':' in `09:00`): look columns up by exact
+  name from the stored levels.
+- A recompute that disagrees on an ill-conditioned problem may expose a real inaccuracy: measure against a
+  well-conditioned oracle (centred refit, exact arithmetic) before widening a tolerance. Here the stored band was off
+  by up to 390x; a bound-only tolerance would have certified it.
