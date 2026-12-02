@@ -8,14 +8,15 @@ sys.path.insert(0,str(ROOT))
 sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
-from controller import contract, display
-ADAPTER_VERSION='0.3.3'  # W0 closure (SX-REV4-W0W1-02): fail-closed process records (AUD-ATA4-01); 0.3.2: ATA-ARITH-1, W0-D11; contract 1.3 unchanged
+from controller import contract, display, x14
+ADAPTER_VERSION='0.4.0'  # ATA-CONTRACT-1.4: + cases ATA-101..114, ATA-R02 (Alpha.3 W1 methods; controller/x14.py); 1.3 cases and scoring unchanged. 0.3.3: W0 closure (AUD-ATA4-01)
 # Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
 # Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
 STDERR_ALLOW={'ATA-003':("Registered S3 method overwritten by 'lme4':",'  method           from','  na.action.merMod car','Contrasts set to contr.sum for the following variables: v002')}
 SRC_PIN='b9c24312434938cf11927f6712e19405172381e62d21a92505f51c74bee94d82'
 PORTABLE_PIN='b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b'
-IDS=[f'ATA-{i:03}' for i in range(1,9)]+['ATA-R01']
+IDS_13=[f'ATA-{i:03}' for i in range(1,9)]+['ATA-R01']   # ATA-CONTRACT-1.3 (frozen W0 cases)
+IDS=IDS_13+x14.IDS                                        # ATA-CONTRACT-1.4 = 1.3 + the new cases
 REFUSAL={'ATA-R01':'GEE has no random effects'}  # NC12: case -> required start of the production refusal message
 WORKER_R_PIN='d7fe1f46f05448d93014014778a7df1d0565edabf909f50d54f77f1b494ac5f5' # statexplore/r/worker.R in the pinned source zip (v0.2.1)
 LOCK_MEMBER='StatExplore/rlib/packages.lock.json' # accepted R package lock; copy in reference/ is checked against the portable at run time
@@ -216,6 +217,7 @@ def evaluate_refusal(c,d,worker_sha=None,module_root=None,process_required=True)
     return {'case_id':c,'status':'REFUSAL_PASS' if ok else 'FAIL','message':ref.get('message'),'side_effects':side}
 
 def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None,process_required=True):
+    if c in x14.IDS:return x14.evaluate(c,d,case,roster,refs,worker_sha,module_root,process_required)   # ATA-CONTRACT-1.4 case
     if c in REFUSAL:return evaluate_refusal(c,d,worker_sha,module_root,process_required),[]
     f=process_failure(d,'worker',process_required);require(f is None,f)
     r=load(d/'raw/result.json'); cap=load(d/'raw/capture.json'); cfg=load(d/'raw/configuration.json'); env=load(d/'raw/environment.json'); prov=r['values']['analysis_provenance']; bound=load(d/'raw/bound.json')
@@ -254,6 +256,7 @@ def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None,process_
 def evaluate_gui(c,d,refs,worker_sha=None,module_root=None,process_required=True):
     """A3: the case run through the real Qt pages (gui/ written by the --ata-gui seam). Display contract, the GUI-path
     result scored on the same stored contract, exact parity with the A1 result and Copy-tables fidelity."""
+    if c in x14.IDS:return x14.evaluate_gui(c,d,refs,worker_sha,module_root,process_required)   # ATA-CONTRACT-1.4 case
     f=process_failure(d,'gui',process_required);require(f is None,f)
     g=d/'gui';require(load(g/'gui_status.json')['status']=='COMPLETED','GUI worker incomplete')
     env=load(g/'gui_environment.json');require(env['dataset_sha256']==sha(d/'input.csv'),'GUI run used another dataset');require(env['app_version']=='1.4.0-alpha.2','application version mismatch (GUI)')
@@ -332,8 +335,8 @@ def run(a):
         print('Verified bundled R runtime/library files:',count,flush=True)
         require(z.read(LOCK_MEMBER)==(ROOT/'reference/Accepted_R_Package_Lock.json').read_bytes(),'controller R package lock differs from the accepted portable')
     out=a.out.resolve()/('ATA_Pilot_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]);out.mkdir(parents=True)
-    cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv');keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv');refs=contract.load_references(a.fixtures)
-    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':contract.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_digest':controller_digest(),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + 30 original PF034C keys + ATA-CONTRACT-1.3 mandatory checks (PF034C-R1 supplemental); '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})
+    cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv')+x14.case_map();keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv')+x14.rosters();refs=contract.load_references(a.fixtures);refs.update(x14.load_references(a.fixtures))
+    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':x14.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),**{k:sha(f) for k,f in x14.FILES.items()},'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_digest':controller_digest(),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + 30 original PF034C keys + ATA-CONTRACT-1.3 mandatory checks (PF034C-R1 supplemental) + ATA-CONTRACT-1.4 new cases ATA-101..114, ATA-R02; '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})
     summaries=[];checks=[]
     # Keep source tree outside returned evidence. Worker gets only fixture, case and runtime paths, never reference records.
     import tempfile
@@ -363,7 +366,7 @@ def run(a):
                     record_process(d,proc,'worker',rc,killed,why);f=process_failure(d,'worker')
                     if f:raise RuntimeError(f)
                     summary,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,a.worker_sha,module_root);checks+=cc
-                    if a.gui and c not in REFUSAL:   # refusal is a validation-boundary contract; the GUI refuses via a modal message
+                    if a.gui and c not in REFUSAL and c not in x14.REFUSAL:   # refusal is a validation-boundary contract; the GUI refuses via a modal message
                         gcmd=([str(a.worker_exe.resolve()),'--ata-gui'] if a.worker_exe else [sys.executable,str(ROOT/'worker/gui_worker.py')])+['--case',c,'--dataset',str(d/'input.csv'),'--out',str(d/'gui'),'--rscript',str(a.rscript.resolve()),'--rlib',str(a.rlib.resolve())]+(['--offscreen'] if a.gui_offscreen else [])
                         try:
                             with (d/'gui.log').open('wb') as log:

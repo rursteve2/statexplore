@@ -11,11 +11,11 @@ import argparse, json, os, sys, time, traceback
 from pathlib import Path
 
 try:  # frozen QA build / candidate source
-    from statexplore.ata_pilot import CASES, setup, sha, dump
+    from statexplore.ata_pilot import CASES, DESIGN_CASE, setup, sha, dump
 except ImportError:  # source pilot against the accepted alpha.2 source (no seam module): sibling worker file
-    from pilot_worker import CASES, setup, sha, dump
+    from pilot_worker import CASES, DESIGN_CASE, setup, sha, dump
 
-PAGES = {'mixed': 'Mixed & Longitudinal Models', 'survey': 'Survey Analysis'}
+PAGES = {'mixed': 'Mixed & Longitudinal Models', 'survey': 'Survey Analysis', 'design': 'Research Design'}
 
 
 def isolate_settings(ini):
@@ -105,7 +105,7 @@ def run_case(case, path, out, rscript, rlib, offscreen):
     os.environ['STATEXPLORE_RSCRIPT'] = str(rscript)
     os.environ['STATEXPLORE_R_LIB'] = str(rlib)
     from PySide6.QtCore import QSettings
-    from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QMessageBox
+    from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QLineEdit, QMessageBox
     app = QApplication.instance() or QApplication([])
     from statexplore.core.project import Project
     from statexplore.gui.main_window import SECTIONS, MainWindow
@@ -150,14 +150,21 @@ def run_case(case, path, out, rscript, rlib, offscreen):
                 set_combo(sw.combo, names[0], slot)
         for k, v in opts.items():
             ow = page.option_widgets[k]
-            if isinstance(ow, QComboBox):
+            if isinstance(ow, QComboBox) and v is None:   # an unset level choice: the form's own '— choose —' entry
+                if ow.count() == 0 or ow.itemData(0) is not None:
+                    raise ValueError(f'{k}: the form offers no unset choice')
+                ow.setCurrentIndex(0)
+            elif isinstance(ow, QComboBox):
                 set_combo(ow, v, k)
+            elif isinstance(ow, QLineEdit):
+                ow.setText(v)
             elif isinstance(ow, QCheckBox):
                 ow.setChecked(bool(v))
             else:
                 ow.setValue(v)
         app.processEvents()
         vars_, o = page._values()
+        vars_ = {k: v for k, v in vars_.items() if v}   # slots left empty by the request (e.g. block 3) are not roles
         form = {'variables': vars_, 'options': o}
         if vars_ != roles or o != opts:
             raise RuntimeError(f'form state differs from the request: {form} vs {roles} {opts}')
@@ -177,6 +184,22 @@ def run_case(case, path, out, rscript, rlib, offscreen):
         result = page.current
         if page.fitted_spec.to_dict() != spec.to_dict():
             raise RuntimeError('fitted specification differs from the request')
+    elif kind == 'design':   # Research Design (B-02): the form's own widgets, Calculate, the page's report
+        from dataclasses import asdict
+        n = DESIGN_CASE[case][1]
+        set_combo(page.design, spec.design, 'design'); app.processEvents()
+        page.effect.setValue(spec.effect); page.alpha.setValue(spec.alpha); page.target.setValue(spec.target)
+        set_combo(page.sides, spec.sides, 'sides'); page.ratio.setValue(spec.ratio); page.attrition.setValue(spec.attrition)
+        page.m.setValue(spec.cluster_size); page.icc.setValue(spec.icc); page.use_n.setChecked(True); page.n.setValue(n)
+        app.processEvents()
+        got = asdict(page.spec())
+        form = {'spec': got, 'planned_n': page.n.value()}
+        if {k: got[k] for k in ('design', 'effect', 'alpha', 'target', 'sides', 'ratio', 'attrition', 'cluster_size', 'icc')} != \
+                {k: asdict(spec)[k] for k in ('design', 'effect', 'alpha', 'target', 'sides', 'ratio', 'attrition', 'cluster_size', 'icc')} or page.n.value() != n:
+            raise RuntimeError('Research Design form differs from the request: ' + json.dumps(form, default=str))
+        click_when_enabled(app, page.calc, 'the Calculate button', dialogs)
+        wait(app, lambda: page.last is not None, 60, 'the Research Design report', dialogs)
+        result = page.last
     else:
         set_combo(page.weight, spec.weight, 'weight'); set_combo(page.psu, spec.psu, 'psu'); set_combo(page.strata, spec.strata, 'strata')
         page.nest.setChecked(spec.nest); set_combo(page.lonely, spec.lonely_psu, 'lonely_psu'); set_combo(page.kind, 'mean', 'analysis')
@@ -192,10 +215,11 @@ def run_case(case, path, out, rscript, rlib, offscreen):
     app.processEvents()
     page.copy_btn.click()
     app.processEvents()
+    output = page.out if kind == 'design' else page.output
     dump(out / 'gui_form.json', form)
-    dump(out / 'gui_result.json', result.to_dict())
-    dump(out / 'gui_display.json', {'page': page_name, 'title': w.windowTitle(), 'tables': displayed_tables(page.output.document()),
-                                    'text': page.output.toPlainText()})
+    dump(out / 'gui_result.json', result if kind == 'design' else result.to_dict())
+    dump(out / 'gui_display.json', {'page': page_name, 'title': w.windowTitle(), 'tables': displayed_tables(output.document()),
+                                    'text': output.toPlainText()})
     (out / 'gui_clipboard.tsv').write_text(QApplication.clipboard().text(), encoding='utf-8')
     rs = getattr(w.state._worker, 'rscript', None)
     if dialogs:
