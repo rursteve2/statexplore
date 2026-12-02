@@ -278,8 +278,54 @@ Commits: `d1222d6` (application: items 3 and 4), `99455e4` (adapter 0.4.1 / cont
   `suite_994.txt`); `test_w0d03_worker_that_cannot_start` passes without any wrapper (the controller's own error mode);
   all 11 `test_x141` tests pass including `Legacy040`. The 36 skips are the frozen-current-archive classes (not passes).
 
+### Round 3: ALPHA3-AUD21 corrections (audit of `a893f9b`, GO-with-fixes, five P3)
+
+Commits: `68f8cba` (application, AUD21-01 / -02 / -04 app tests), `9ea0d01` (adapter 0.4.2 / ATA-CONTRACT-1.4.2,
+AUD21-03 / -05), `2aa4438`, `8aef777` (adapter tests), this report. Audit report: `E:\sx_a3_work\audit21\ALPHA3_AUDIT21_REPORT.md`
+(read only; mutant definitions adapted from its `mutants21.py`).
+
+| Finding | Correction | Tests; red on `a893f9b` / green |
+|---|---|---|
+| AUD21-01 defect conversion too narrow | `typed_result._defects_fail_closed` wraps the WHOLE of `typed_record` (registry configuration, `_configuration`, `test_identity`, record construction, adapter, assessment, prediction-interval statuses) and of `verify_stored`: any exception other than a typed refusal → `TypedRecordDefect` (chained). Only these function boundaries are wrapped, never a caller's slot. | `test_aud21_01_defect_anywhere_in_typed_record_fails_closed[test_identity / _configuration]`, `test_aud21_01_gui_defect_outside_the_adapter_shows_the_result[…]` (real Analysis Builder, real R): red 4 / 4 (the KeyError / TypeError escaped `add_result`; the GUI tests time out), green. |
+| AUD21-02 refusal shown in session, dropped after reopen (integrator: show both, neutral) | ONE function `Project.typed_status(result)` → `("defect", reason)` / `("refusal", reason)` / None, derived from the same derivation in the session and after reopening (cached; never persisted). Page: defect = red "Typed record not created … (program defect)", refusal = grey "Typed record not available: <reason>". Export notes: "no typed record (…)" / "typed record not available (…)". Consequence (by decision): a reopened OLD result that the current version cannot type (e.g. computed before data identities) now shows the neutral note and is named in export notes. | `test_aud21_02_refusal_and_defect_same_before_and_after_reopen` (statuses AND export notes / files equal before and after save → `Project.open`), `test_aud21_02_gui_refusal_is_neutral_in_session_and_after_reopen`; round-2 tests moved to the new API. Red 2 / 2 (plus the API-renamed round-2 tests), green. |
+| AUD21-03 claim files not compared | Reviewer (`review.py`): `contract_checks.json`, `gui_checks.json`, `gui_path_checks.json` of every case are read from the archive, removed from the extraction before the recomputation, and must equal the recomputed files; a difference (or a missing / extra / unparseable file) makes the replay INCONSISTENT with the file named in the detail. Applied to STRICT and `--legacy` (not `--rescore`). Versioned: adapter **0.4.2**; `LEGACY['0.4.1']` (0.4.1 manifest fields, digest `a8c3f4fb…`, contract 1.4.1, its rows only) and `LEGACY_ARCHIVES` + `2778eeeb` (SHA-256 `94c88191…`) and the auditor's `238cf614` (`1c9170e1…`). | `test_x14.ArchiveControls.test_claimed_check_files_are_compared` (T24: observed × 1.5 / displayed text edited in `contract_checks` of ATA-110, `gui_checks` of ATA-102, `gui_path_checks` of ATA-108; deleted `contract_checks` of ATA-104 → INCONSISTENT, verdict line says so). Mutant R01 (comparison removed) KILLED. Every pinned legacy archive still replays CONSISTENT with the comparison (matrix below). |
+| AUD21-04 survivors | Negative tests on the genuine 0.9 fixture: SE ≠ sqrt(V_jj) (M10), seed / requested draws / stored draws ≠ request (M12, M12b), "ok" interval without a limit, "unavailable" with limits, unknown status (M14); emmeans **warning** stays a warning (status WARNING, message, not a note) and an emmeans **error** fails the analysis (M18, shim in the worker session); two bootstrap draws swapped → FAIL (A04, `test_x14.Scoring`). | Mutants (`E:\sx_a3_work\ata\fix\mut22.out`, on a copy of `9ea0d01`, one change at a time): **M10, M12, M12b, M14, M18, A04 all KILLED**. (These guards exist on `a893f9b`, so the tests pass there by design: they are mutant controls, not red tests.) |
+| AUD21-05 GLM tolerances (integrator: bind in 1.4.2, p without absolute floor) | **ATA-CONTRACT-1.4.2** (additive; 1.3 / 1.4 / 1.4.1 files byte-identical): `ATA_Contract_v1_4_2.csv` (147 checks: ATA-110 75, ATA-111 72) binds every dual-leg reference key of both fits (coefficients incl. ratio and its CI, full covariance, fit table, nested interaction test) in addition to PF009, oracle `X142:` = `reference/x14/ATA_X142_glm_expected.csv` (`build_x142.py`: values **verbatim** from the frozen 1.4 reference). New class `GLM14_P` for GLM p tails (`classes_x14.klass_142`, routed before the case rule): relative 1e-7 × max(1, 2 \|ln p_ref\|) (log-p rule: \|d ln p / d ln s\| ≈ z² or x/2 ≈ 2 \|ln p\|), no absolute floor; the 1.4 `klass` and the frozen 1.4 file are unchanged. Manifest: `contract_x142_sha256`, `x142_expected_sha256`. | `test_x142`: values verbatim, only p tails reclassed, the controller loads the 1.4.2 tolerances; **mutant**: ATA-110 `coef.Workload.p` × 10 (2.13e-67 → 2.13e-66) is within the 1.4 GLM14 tolerance (abs 1e-9) and FAILS under 1.4.2 (`test_p_mutant_passed_by_the_14_tolerance_fails_under_142`). Mutants G01 (p class back to GLM14) and G02 (X142 scored with the X14 tolerance) KILLED. |
+
+**New application finding exposed by 1.4.2 — ATA-X14-F04 (P3 proposed, owner decision): the Poisson-with-exposure
+fit stops one IRLS iteration short of the score root.** With the declared control (`glm.py` `CONTROL`, epsilon 1e-11 on
+the relative deviance change, = PF009's), ATA-110 converges in 5 iterations with max |score| 3.6e-10; the dual-leg
+reference is the score root (1e-12). The 1.4.2 checks therefore FAIL on 12 of 75 keys: SE / z of Intervention and
+Intervention:Workload (rel 1.8e-7 – 3.9e-7 > GLM14 1e-7), three covariance entries (≤ 9.0e-7), Intervention CI upper
+(1.6e-7), the two log10 p (≤ 7.3e-7) and the two p (1.4e-5 – 1.8e-5 > 5.0e-6 / 8.5e-6 under the log-p rule). Every value
+is still within the PF009 archive tolerances (ATA-110 73 / 73 PF checks pass), ATA-111 (Gamma) passes all 72 (its fit
+reaches the score root). Probe `E:\sx_a3_work\ata\fix\probe\irls_probe.R` → `irls_probe.out` (accepted portable R
+4.6.2): declared control → SE(Intervention) rel 3.91e-7, max|score| 3.55e-10; epsilon 1e-14 → rel 0, 1.0e-12; **one IRLS
+restart from the converged coefficients** (same declared control, 1 iteration) → rel 0, 1.0e-12. Not changed here: it
+alters production numbers of C43–C45 (and the reported iteration count); candidate fix = that one polishing iteration,
+or the owner accepts the declared-control precision and the 1.4.2 GLM tolerance is re-derived from it (a new revision).
+The 1.4.2 contract was NOT loosened to make the run pass.
+
+**Verification on `2aa4438` / HEAD** (pinned `git archive` exports `E:\sx_a3_work\ata\fix\exp2aa` / `expfin`; real R 4.6.2):
+- Application, the same 47 files: **946 passed, 6 skipped, 0 failed** (junit 952; `final2aa_suite.txt`).
+- Pilot A1 + A3 (offscreen), adapter 0.4.2 / ATA-CONTRACT-1.4.2: `E:\sx_a3_work\ata\runs\fix_2aa\ATA_Pilot_20261202_094403_053776d7.zip`.
+  ATA-001…008 CONTRACT_PASS + GUI_PASS (identical to `2778eeeb`, `cmp_old.py`, 55 / 55 anchors), ATA-R01 / R02
+  REFUSAL_PASS, ATA-101…109 and 111…114 CONTRACT_PASS + GUI_PASS; **ATA-110 FAIL (A1 151 / 163, the 12 F-04 checks; A3
+  display 162 / 162 PASS, GUI path FAIL on the same values)**; ATA-111 152 / 152 + GUI_PASS. STRICT review: **STRICT_REPLAY
+  CONSISTENT** (with the claim-file comparison), 21 CONTRACT_PASS, 1 FAIL, 2 REFUSAL_PASS; A3 21 GUI_PASS, 1 FAIL; 55 / 55.
+- Review matrix (`E:\sx_a3_work\ata\fix\matrix22.out`, reviewer 0.4.2): STRICT refuses every older archive; `--legacy`
+  CONSISTENT with the archive's own outcome for 0.4.1 `2778eeeb` and `238cf614` (all pass), 0.4.0 `840d64bd` (its 1 FAIL /
+  1 REVIEW) and `6d59570a` (all pass), 0.3.3 `60324b66`, `cc885940`, `ede208ad`, `22135fdd`, `dfec12bf` (its 3 BLOCKED),
+  0.3.2 `340ded39`, 0.3.1 `a30a5377`.
+- Adapter suite, no wrapper (`ATA_EVIDENCE_ZIP` = `053776d7`, `ATA_LEGACY40_ZIPS`, `ATA_LEGACY41_ZIPS`): **255 tests, OK, 36 skipped, 0 failures**
+  (`suite_fin.txt`, export of `8aef777`; the first run on `2aa4438`, `suite_2aa.txt`, had 1 failure — the new claim-file
+  control's own tamper did not change `gui_checks.json`, whose observed values are displayed TEXT; fixed in `8aef777`, the
+  reviewer was right). `test_w0d03`, `test_x141.*`, `test_x142.*` (incl. `Legacy041` on both 0.4.1 archives) pass; the 36
+  skips are the frozen-current-archive classes (not passes).
+
 ### Not done / open
 
+- ATA-X14-F04 (above): owner decision on the GLM convergence (app fix or a declared-control tolerance revision).
 - Physical-display run and frozen QA build (offscreen, source mode only); the 36 frozen-current-archive skips of the
-  adapter suite need an Alpha.3 QA build with the 0.4.1 seam.
-- Independent audit (DP-01).
+  adapter suite need an Alpha.3 QA build with the 0.4.2 seam.
+- Re-audit of this round (DP-01).
