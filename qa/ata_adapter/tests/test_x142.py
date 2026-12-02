@@ -72,6 +72,16 @@ class Revision142(unittest.TestCase):
         self.assertEqual({k: r['verdict'] for k, r in ((r['check_id'], r) for r in x14.evaluate_checks('ATA-110', res2, extra, ref))
                           if r['verdict'] != 'PASS'}, {})
 
+    @unittest.skipUnless(FIXT, 'ATA_FIXTURES_ZIP not set')
+    def test_controller_binds_the_142_tolerances(self):
+        """The scoring references (x14.load_references) carry the 1.4.2 classes for X142 p keys: no absolute floor."""
+        ref = x14.load_references(FIXT)
+        for r in rows(x14.EXPECTED_142):
+            got = ref['X142:' + r['key'], r['case_id']]
+            self.assertEqual(got, (r['expected'], float(r['abs_tol']), float(r['rel_tol']), r['class']), r['key'])
+        e, at, rt, k = ref['X142:coef.Workload.p', 'ATA-110']
+        self.assertEqual((at, k), (0.0, 'GLM14_P')); self.assertLess(rt * float(e), 1e-60)
+
     def test_legacy_041_is_declared(self):
         L = review.LEGACY['0.4.1']
         self.assertEqual((L['contract'], L['controller_digest'][:12]), (x14.VERSION_141, 'a8c3f4fb09e7'))
