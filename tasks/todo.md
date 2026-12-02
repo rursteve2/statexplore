@@ -828,5 +828,5 @@ Input: `E:\Downloads\StatExplore_v1.4.0_Rev4_Parallel_W0_W1_Developer_Directive.
 - [x] (agent, a3/ui) W1.08 B-03 comparisons, B-05 teaching levels, B-06 five views, B-07 integrated plots
 - [x] (agent, a3/ui) W1.09 B-09 interface (search, favorites, recents, drafts)
 - [x] a3/stats + a3/ui audited (AUD9–AUD20), merged into dev/alpha3 (full suite 1896/241/0)
-- [ ] ATA expansion to the new methods (contract revision + independent audit)
+- [x] ATA expansion to the new methods (contract 1.4.3, adapter 0.4.3, AUD21 GO-with-fixes corrected; full suite 1948/241/0)
 - [ ] W1.10 combined qualification: full regression, frozen build, kit, performance, stress, external review package

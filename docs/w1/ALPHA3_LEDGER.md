@@ -410,24 +410,49 @@ Integration branch `a3/integ2` (dev/alpha3 7d4353e + a3/ui + a3/stats, no confli
 full suite, 87 files in 8 groups, **1896 passed, 241 skipped, 0 failed** (logs `E:\sx_a3_work\logs\full_integ2_g*.txt`).
 The 100k-row bootstrap replay test needs ~1700 s of its 1800 s limit: run it on a quiet machine.
 
+## 4s. ATA expansion, audit AUD21 and corrections (2026-12-02)
+
+Branch `a3/ata` (tip 8ef1c13, 17 commits on 88af0d5), fast-forwarded into dev/alpha3. Plan `docs/w1/ATA_EXPANSION_PLAN.md`,
+report `docs/w1/ATA_EXPANSION_REPORT.md`.
+
+- Contract revisions (additive; 1.3 frozen and replayed unchanged): 1.4 (cases ATA-101..114, 517 checks), 1.4.1
+  (typed-record checks ATA-108/109), 1.4.2 (147 GLM checks, superseded), 1.4.3 (GLM tolerance derived from the measured
+  convergence spread of the declared control, ×10). Adapter 0.4.3. Pilot: 24 / 24 pass (CONTRACT_PASS + GUI_PASS, R01 /
+  R02 REFUSAL_PASS), 717 / 717 new checks, STRICT CONSISTENT, 55 / 55 anchors; all older archives (back to 0.3.1) replay
+  with their original verdicts.
+- Application defects found by the expansion and corrected: F-01 count GLM with exposure crashed (KeyError
+  'transformed'), plus systemic hardening — `TypedRecordDefect` fails closed and is shown as a program defect, never a
+  silent missing slot; F-02 emmeans messages now shown in table notes (marginal means, Teaching Studio, slopes, plot
+  cell means); F-03 double HTML escaping; typed adapters for robust SE and bootstrap (W1.01 gap); typed schema 0.9 with
+  a genuine 0.8 fixture; Windows error-dialog suppression in the adapter.
+- F-04 (GLM declared-control precision): accepted precision of the declared control (epsilon 1e-11, maxit 200; integrator
+  decision, owner informed; alternative is an extra IRLS polishing iteration). The application uses ≤ 10 % of any bound;
+  ×10 bound mutants fail.
+- Independent audit ALPHA3-AUD21 of a893f9b: GO-with-fixes (four P3) → AUD21-01 / 02 corrected in 68f8cba, AUD21-03..05
+  corrected in 9ea0d01 / 2aa4438 / 8aef777 (`docs/w1/ALPHA3_AUDIT21_REPORT.md`). Rounds 3–4 (contract 1.4.2 / 1.4.3) are
+  integrator-verified and covered by the final cumulative audit.
+- Full suite on 8ef1c13, 88 files in 8 groups: **1948 passed, 241 skipped, 0 failed** (logs
+  `E:\sx_a3_work\logs\full_ata_g*.txt`; the 100k-row test passed within the run).
+
 ## 5. Group status (W1)
 
 | Group | Status |
 |---|---|
-| W1.01 registry / typed records | IMPLEMENTED; typed records for all adapters, schema 0.8 with explicit older-schema readers |
+| W1.01 registry / typed records | IMPLEMENTED; typed records for all adapters, schema 0.9 with explicit older-schema readers |
 | W1.02 existing methods | IMPLEMENTED (C01–C12, C15–C18, C40–C42) |
 | W1.03 / W1.04 / W1.05 | IMPLEMENTED and audited |
 | W1.06 effect-size library | IMPLEMENTED; 13 effect CIs typed unavailable pending owner decision AUD10-06 |
 | W1.07 Research Design + B-01 | IMPLEMENTED |
 | W1.08 B-03 / B-04 / B-05 / B-06 / B-07 | IMPLEMENTED |
 | W1.09 persistence / interface | IMPLEMENTED (B-08, B-09) |
-| ATA expansion (contract revision) | NOT_STARTED |
+| ATA expansion (contract revision) | IMPLEMENTED (ATA-CONTRACT-1.4.3, adapter 0.4.3, AUD21 corrected) |
 | W1.10 combined qualification | NOT_STARTED (full regression on the merge done; kit, A4 performance, stress, frozen build, final cumulative audit open) |
 
 Owner decisions open: AUD10-06 (eta² CI display, needs an ATA frozen-table revision), AUD10-07 (PI assumptions labelled
 only), CSV / clipboard apostrophe prefix default-on, alphabetical order of text time levels, AUD19-04 centred /
 orthogonal polynomial time (raw quadratic calendar-year fits are ~1.5 % off in the quadratic coefficient; intervals
-are withheld above the measured conditioning threshold instead).
+are withheld above the measured conditioning threshold instead). Integrator decisions reported to the owner: F-04 accepted
+GLM precision (alternative: extra IRLS polishing iteration); AUD21-02 neutral refusal note in both states.
 
 ## 6. Audit log
 
@@ -440,3 +465,5 @@ are withheld above the measured conditioning threshold instead).
 | 2026-12-02 | c7d2574 (a3/ui, AUD17 corrections) | independent auditor ALPHA3-AUD19 | HOLD (AUD19-01 P2, 4 P3) → corrected |
 | 2026-12-02 | ea74df6 (a3/ui, AUD19 corrections) | independent auditor ALPHA3-AUD20 | GO-with-fixes (3 P3) → corrected, integrator-verified |
 | 2026-12-02 | d0b266b (merge of both branches) | full suite | 1896 passed, 241 skipped, 0 failed |
+| 2026-12-02 | a893f9b (a3/ata, ATA expansion) | independent auditor ALPHA3-AUD21 | GO-with-fixes (4 P3) → corrected |
+| 2026-12-02 | 8ef1c13 (a3/ata merged) | full suite | 1948 passed, 241 skipped, 0 failed |
