@@ -368,6 +368,13 @@ def unavailable(result) -> list[str]:
         out.append(f"per-row points not stored (n > {MAX_POINTS:,}); summaries are drawn")
     if pd_.get("kind") == "model" and _coef_panel(result) is None:
         out.append("coefficient panel: the coefficient table has no interval columns")
+    tr = pd_.get("traj") if pd_.get("kind") == "longitudinal" else None
+    if isinstance(tr, dict) and isinstance(tr.get("lo"), list) and None in tr["lo"]:      # AUD20-01: GEE has no table
+        from .covstruct import ILL_CONDITIONED_CAUSE
+
+        k = sum(v is None for v in tr["lo"])
+        out.append(f"interval band not drawn at {k} of {len(tr['lo'])} grid points: the Wald variance there is too "
+                   f"ill-conditioned to be reliable ({ILL_CONDITIONED_CAUSE})")
     if pd_.get("kind") == "model" and not isinstance(pd_.get("grid"), dict):
         out.append("fitted relationship: " + str(pd_.get("grid_unavailable") or "not available"))
     return out
@@ -639,7 +646,7 @@ def _check_band(pd_, X, b, inv, tr, bad, done) -> bool:
     must not be."""
     from statistics import NormalDist
 
-    from .covstruct import WALD_COND_MAX
+    from .covstruct import ILL_CONDITIONED_CAUSE, WALD_COND_MAX
 
     V = tr.get("V")
     if not (isinstance(V, list) and V and isinstance(V[0], list) and len(V) == len(b)):
@@ -661,8 +668,8 @@ def _check_band(pd_, X, b, inv, tr, bad, done) -> bool:
             break
         if not a <= WALD_COND_MAX * (1 + 1e-3) * var:
             bad.append(f"the plotted interval band at grid row {i} cannot be computed reliably from the coefficient "
-                       f"covariance (sum |x_j V_jk x_k| = {a / var if var > 0 else math.inf:.1e} x V x'): centre or "
-                       "rescale the time variable")
+                       f"covariance (sum |x_j V_jk x_k| = {a / var if var > 0 else math.inf:.1e} x V x'): "
+                       + ILL_CONDITIONED_CAUSE)
             break
         tol = 4 * (n * n + 2) * u * a           # rounding bound of x V x' (any summation order, both sides)
         try:
@@ -675,7 +682,7 @@ def _check_band(pd_, X, b, inv, tr, bad, done) -> bool:
             break
     if withheld:
         done.append(f"the absence of the interval band at {withheld} of {len(X)} grid rows (its Wald variance is too "
-                    "ill-conditioned there to be reliable: centre or rescale the time variable)")
+                    "ill-conditioned there to be reliable: " + ILL_CONDITIONED_CAUSE + ")")
     return True
 
 
@@ -797,12 +804,16 @@ def _check_held(pd_, X, xn, bad) -> bool:
 
 
 def _rounds_to(v: float, shown: float) -> bool:
-    """`shown` (R's format(signif(v, 4))) is v to 4 significant digits: within half a unit of v's 4th significant
-    digit (+1e-9 relative for the binary representation of a 5th-digit tie). AUD19-01: not equality with Python's own
-    rounding - R's signif rounds some ties the other way (3.0785 -> 3.078, Python 3.079)."""
-    if v == 0 or not math.isfinite(v):
+    """`shown` (R's format(signif(v, 4))) is v to 4 significant digits (AUD19-01: not equality with Python's own
+    rounding - R's signif rounds some ties the other way, 3.0785 -> 3.078, Python 3.079): |v - shown| is at most half
+    a unit of the 4th significant digit of BOTH v and the text (+1e-9 relative for the binary representation of a
+    5th-digit tie). AUD20-02: v's unit alone accepted a finer text from the decade below (100.04 vs "99.99"); the
+    text's unit alone would accept a power of ten for a value just below it (9.996 vs "10"). The correct rounding
+    always passes: its unit is v's or, rounded up to a power of ten, ten times v's. signif() gives 0 only for 0."""
+    if v == 0 or shown == 0 or not math.isfinite(shown) or not math.isfinite(v):
         return shown == v
-    return abs(v - shown) <= 0.5 * 10.0 ** (math.floor(math.log10(abs(v))) - 3) * (1 + 1e-9)
+    e = min(math.floor(math.log10(abs(v))), math.floor(math.log10(abs(shown))))
+    return abs(v - shown) <= 0.5 * 10.0 ** (e - 3) * (1 + 1e-9)
 
 
 def _r_txt_sha(values: list) -> str:

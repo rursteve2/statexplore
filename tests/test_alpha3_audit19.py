@@ -12,7 +12,7 @@ import copy
 import math
 import os
 import subprocess
-from decimal import Decimal
+from decimal import Context, Decimal
 from fractions import Fraction
 from pathlib import Path
 
@@ -127,11 +127,16 @@ def test_aud19_01_integer_covariate(r_session, tmp_path, total):
 
 
 def _within_half_unit(v: float, s: str) -> bool:
-    """Independent oracle, exact rationals: |v - s| <= half a unit of v's 4th significant digit (1 + 1e-9)."""
-    fv, fs = Fraction(v), Fraction(Decimal(s))
-    e = math.floor(math.log10(abs(v))) - 3
-    half = Fraction(1, 2) * (Fraction(10) ** e)
-    return abs(fv - fs) <= half * (1 + Fraction(1, 10 ** 9))
+    """Independent oracle (decimal module, exact): s is a 4-significant-digit rounding (half up or half down) of v or
+    of v moved by 1e-9 of half a unit (the binary representation of a 5th-digit tie). AUD20-02: the rounding decides
+    the text's own decade (9.9996 -> "10", 100.04 -> "100.0", never "99.99")."""
+    from decimal import ROUND_HALF_DOWN, ROUND_HALF_UP, Context
+
+    big = Context(prec=2000)
+    dv = Decimal(v)                                            # the exact binary value
+    eps = Decimal(5).scaleb(dv.adjusted() - 13)                # 1e-9 x half a unit of v's 4th digit
+    return Decimal(s) in {Context(prec=4, rounding=r).plus(w) for w in (big.subtract(dv, eps), dv, big.add(dv, eps))
+                          for r in (ROUND_HALF_UP, ROUND_HALF_DOWN)}
 
 
 def test_aud19_01_property_sweep_against_r_and_exact_arithmetic(tmp_path):
@@ -163,7 +168,9 @@ def test_aud19_01_property_sweep_against_r_and_exact_arithmetic(tmp_path):
         assert _within_half_unit(v, s), (v, s)                 # R's string is a correct rounding (oracle)
         assert ok(v, s), (v, s)                                 # and the verifier accepts it
         unit = Decimal(1).scaleb(math.floor(math.log10(abs(v))) - 3)
-        for t in (Decimal(s) + unit, Decimal(s) - unit):         # one unit off in the last shown digit
+        near = [Decimal(s) + unit, Decimal(s) - unit] + [Decimal(s) + k * unit / 10 for k in (-3, -2, -1, 1, 2, 3)]
+        four = Context(prec=4)                                  # every 4-digit text one unit off, including the
+        for t in (x for x in near if x != 0 and four.plus(x) == x):     # finer units of the decade below (AUD20-02)
             assert ok(v, str(t)) == _within_half_unit(v, str(t)), (v, s, t)
     assert differ > 50                                          # the sweep contains many R / Python disagreements
 
