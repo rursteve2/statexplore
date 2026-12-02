@@ -338,10 +338,14 @@ class ArchiveControls(unittest.TestCase):
     def test_claimed_check_files_are_compared(self):
         """AUD21-03 / T24: a forged per-case claim file (observed values x 1.5; summary untouched) is INCONSISTENT; so is
         a deleted one and a gui_checks / gui_path_checks edit."""
-        def scale(recs):
+        def scale(recs):   # every observed number x 1.5, every observed displayed text with a digit appended
+            n = 0
             for r in recs:
                 if isinstance(r.get('observed'), float):
-                    r['observed'] *= 1.5
+                    r['observed'] *= 1.5; n += 1
+                elif isinstance(r.get('observed'), str):
+                    r['observed'] += '9'; n += 1
+            assert n, 'nothing tampered'
         for case, f, edit in (('ATA-110', 'contract_checks.json', scale), ('ATA-102', 'gui_checks.json', scale),
                               ('ATA-108', 'gui_path_checks.json', scale), ('ATA-104', 'contract_checks.json', None)):
             with self.subTest(case=case, file=f):
