@@ -43,9 +43,12 @@ def test_registry_parity_with_production_specs():
     ids = [c.capability_id for c in reg.registry().values()]
     # one capability may have several estimand configurations, each its own production analysis: only C14 (bootstrap:
     # one-sample mean, paired mean difference, two-group mean difference) is declared so; every config_id is unique
+    # W1.02: C09 likewise has two production analyses (repeated-measures and mixed-design ANOVA)
     shared = {i for i in ids if ids.count(i) > 1}
-    assert shared <= {"C14"} and sorted(k for k, c in reg.registry().items() if c.capability_id == "C14") == \
+    assert shared <= {"C14", "C09", "C15"} and sorted(k for k, c in reg.registry().items() if c.capability_id == "C14") == \
         ["boot_mean", "boot_paired", "boot_two_group"]
+    assert sorted(k for k, c in reg.registry().items() if c.capability_id == "C09") == ["anova_mixed", "anova_rm"]
+    assert sorted(k for k, c in reg.registry().items() if c.capability_id == "C15") == ["cor_matrix", "cor_pair"]
     cfg = [c.config_id for c in reg.registry().values()]
     assert len(cfg) == len(set(cfg))
     assert {k: reg.capability(k).capability_id for k in ("t_one_sample", "t_independent", "t_welch", "t_paired")} == \
@@ -55,7 +58,7 @@ def test_registry_parity_with_production_specs():
 def test_nothing_is_verified_before_the_formal_gate():
     assert all(c.feature_status is not reg.FeatureStatus.VERIFIED_SUPPORTED for c in reg.registry().values())
     legacy = [c for c in reg.registry().values()
-              if c.production_key not in {"t_one_sample", "t_independent", "t_welch", "t_paired"} | reg.NEW_KEYS]
+              if c.production_key not in reg.TYPED_EXISTING | reg.NEW_KEYS]
     assert legacy and all(c.feature_status is reg.FeatureStatus.RETAINED_LEGACY for c in legacy)
     new = [reg.registry()[k] for k in reg.NEW_KEYS]          # Alpha.3 additions: implemented, never verified yet
     assert all(c.feature_status is reg.FeatureStatus.IMPLEMENTED_UNVERIFIED for c in new)
@@ -78,7 +81,7 @@ def test_unknown_key_and_configuration_fail_closed():
     with pytest.raises(reg.RegistryError):
         reg.configured("t_welch", {"conf": 1.0})
     with pytest.raises(reg.RegistryError):
-        reg.configured("anova_oneway", {})                              # retained legacy: no typed configuration
+        reg.configured("alpha", {})                                     # retained legacy: no typed configuration
     with pytest.raises(reg.RegistryError):
         reg._ops(teleport=True)
 
@@ -198,7 +201,7 @@ def test_typed_record_fails_closed(r_session, data):
     old.values.pop("analysis_provenance")                               # pre-provenance result (old project)
     with pytest.raises(TypedResultError, match="no verified data identity"):
         typed_record(old)
-    other = run(r_session, ds, "anova_oneway", dependent="y", factors="g")     # a real non-t key (W1-AUD-11)
+    other, _ = run_analysis(r_session, ds, BY_KEY["alpha"], {"items": ["y", "pre", "post"]}, {})  # untyped key
     with pytest.raises(TypedResultError, match="no typed adapter"):
         typed_record(other)
 

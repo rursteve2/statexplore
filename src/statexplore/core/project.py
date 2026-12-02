@@ -89,6 +89,17 @@ class Project:
         if artifacts:
             self.artifacts.update(artifacts)
 
+    def assessment(self, result: AnalysisResult) -> dict[str, Any] | None:
+        """B-01 assumption assessment of a result: from its verified typed record, or (mixed models / GEE, survey)
+        derived from the stored result; None when neither exists."""
+        from .assessment import UNTYPED_ASSESSED, assess_untyped
+
+        if result.kind in UNTYPED_ASSESSED:
+            return assess_untyped(result)
+        rec, _how = self.typed_record(result)
+        return None if rec is None else {"result_id": result.id, "kind": result.kind, "fit": rec.get("test_id"),
+                                         "items": rec.get("assessment") or []}
+
     def typed_record(self, result: AnalysisResult) -> tuple[dict[str, Any] | None, str]:
         """(verified stored record | migrated record | None, how / reason); see core.typed_result.resolve."""
         from .typed_result import resolve

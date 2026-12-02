@@ -1,0 +1,2688 @@
+{
+ "ancova": {
+  "created_at": "2026-12-01T11:07:27",
+  "elapsed_s": 0.10000000000000009,
+  "engine": {
+   "engine": "R",
+   "packages": {
+    "afex": "1.5.1",
+    "emmeans": "2.0.4",
+    "jsonlite": "2.0.0"
+   },
+   "version": "R version 4.6.2 (2026-10-29 ucrt)"
+  },
+  "id": "ca5dd37df9aa",
+  "inputs": {
+   "analysis": "ancova",
+   "filters": [],
+   "options": {
+    "adjust": "holm",
+    "conf": 0.95,
+    "max_covariates": 4,
+    "max_factors": 2
+   },
+   "variables": {
+    "covariates": [
+     {
+      "alias": "v004",
+      "name": "x"
+     }
+    ],
+    "dependent": [
+     {
+      "alias": "v005",
+      "name": "y"
+     }
+    ],
+    "factors": [
+     {
+      "alias": "v001",
+      "name": "g"
+     }
+    ]
+   }
+  },
+  "kind": "ancova",
+  "messages": [],
+  "missing_data": "Complete cases on the analysis variables (listwise deletion).",
+  "n_used": 60,
+  "plots": [],
+  "schema_version": 1,
+  "script": "# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <- rowMeans(d, na.rm = TRUE); out[n < min_valid] <- NA_real_; out\n}\nsx_item_sum <- function(d) rowSums(d)  # NA when any item is missing\nsx_log <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x > 0; out[ok] <- log(x[ok]); out }\nsx_sqrt <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x >= 0; out[ok] <- sqrt(x[ok]); out }\nsx_z <- function(x) (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)\nsx_center <- function(x) x - mean(x, na.rm = TRUE)\nsx_binarize <- function(x, cutoff, strict) as.numeric(if (strict) x > cutoff else x >= cutoff)\nsx_recode <- function(x, from, to, keep_other) {\n  m <- match(x, from)\n  out <- if (keep_other) as.numeric(x) else rep(NA_real_, length(x))\n  out[!is.na(m)] <- to[m[!is.na(m)]]\n  out\n}\n# Complete cases on the analysis variables, unused factor levels dropped.\nsx_complete <- function(data, vars) {\n  droplevels(data[stats::complete.cases(data[, vars, drop = FALSE]), vars, drop = FALSE])\n}\n# Shapiro-Wilk is defined for 3 <= n <= 5000; otherwise not reported.\nsx_shapiro <- function(x) {\n  x <- x[!is.na(x)]\n  if (length(x) < 3 || length(x) > 5000 || stats::var(x) == 0) return(c(W = NA_real_, p = NA_real_))\n  t <- stats::shapiro.test(x); c(W = unname(t$statistic), p = t$p.value)\n}\n# Proportional-odds check for an ordinal::clm fit: the tests of ordinal::nominal_test() (each term in turn made\n# category-specific, likelihood-ratio test against the fitted model) plus a global test (all terms at once).\n# nominal_test() refits through update(), which cannot see local data and turns every failure into a silent NA;\n# here each refit is explicit and a term that cannot be tested carries the specific reason.\nsx_po_check <- function(fit, form, data, link = \"logit\") {\n  y <- data[[all.vars(form)[1]]]\n  ll0 <- as.numeric(stats::logLik(fit))\n  one <- function(label, nom, cells_check = TRUE) {\n    w <- character()\n    m <- withCallingHandlers(\n      tryCatch(ordinal::clm(form, nominal = nom, data = data, link = link), error = function(e) e),\n      warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart(\"muffleWarning\") })\n    out <- data.frame(term = label, df = NA_real_, LRT = NA_real_, p = NA_real_, status = \"not tested\",\n                      reason = \"\", stringsAsFactors = FALSE)\n    vars <- intersect(all.vars(nom), names(data))\n    fac <- vars[vapply(data[vars], is.factor, logical(1))]\n    notes <- character()\n    if (cells_check && length(fac)) {\n      cells <- table(interaction(data[fac], drop = TRUE), y)\n      if (any(cells == 0)) notes <- c(notes, sprintf(\n        \"sparse: %d of %d outcome-by-category cells are empty\", sum(cells == 0), length(cells)))\n    }\n    if (inherits(m, \"error\")) {\n      out$reason <- paste(c(paste(\"the category-specific model could not be fitted:\", conditionMessage(m)), notes),\n                          collapse = \"; \")\n      return(out)\n    }\n    code <- as.integer(m$convergence$code)\n    msgs <- unique(gsub(\"\\\\s+\", \" \", trimws(c(m$convergence$messages, m$convergence$alg.message))))\n    # the location coefficients a nominal term replaces are aliased by design; only threshold-side aliasing counts\n    al <- sum(m$aliased$alpha)\n    if (al) notes <- c(notes, sprintf(\"%d category-specific coefficient(s) not identifiable (aliased) and dropped\", al))\n    w <- unique(gsub(\"\\\\s+\", \" \", trimws(sub(\"^\\\\(\\\\d+\\\\)\\\\s*\", \"\", w))))\n    w <- w[!vapply(w, function(x) any(startsWith(x, msgs) | startsWith(msgs, x)), logical(1))]\n    if (length(w)) notes <- c(notes, paste(\"warning:\", w))\n    df <- m$edf - fit$edf\n    lr <- 2 * (as.numeric(stats::logLik(m)) - ll0)\n    if (is.na(code) || code < 0L) {\n      out$reason <- paste(c(paste(\"the category-specific model did not converge:\", paste(msgs, collapse = \"; \")), notes),\n                          collapse = \"; \")\n    } else if (df <= 0) {\n      out$reason <- paste(c(\"no estimable category-specific parameters beyond the fitted model (rank deficient)\",\n                            notes), collapse = \"; \")\n    } else if (!is.finite(lr) || lr < -1e-6) {\n      out$reason <- paste(c(sprintf(\"the category-specific fit has a lower likelihood (LR = %.4g): optimizer failure\", lr),\n                            notes), collapse = \"; \")\n    } else {\n      out$df <- df; out$LRT <- max(lr, 0); out$p <- stats::pchisq(max(lr, 0), df, lower.tail = FALSE)\n      if (code == 0L) {\n        out$status <- \"tested\"\n      } else {\n        # code 1: the likelihood reached its maximum but some parameters are not uniquely determined, so the\n        # parameter count (df) is uncertain; ordinal::nominal_test reports these values without comment\n        out$status <- \"approximate\"\n        notes <- c(paste0(\"df uncertain: \", paste(msgs, collapse = \"; \")), notes)\n      }\n      out$reason <- paste(notes, collapse = \"; \")\n    }\n    out\n  }\n  terms <- attr(stats::terms(form), \"term.labels\")\n  if (!length(terms)) return(data.frame(term = \"(none)\", df = NA_real_, LRT = NA_real_, p = NA_real_,\n    status = \"not tested\", reason = \"intercept-only model: there is no effect to make category-specific\"))\n  rows <- lapply(terms, function(tm) one(tm, stats::as.formula(paste(\"~\", tm))))\n  if (length(terms) > 1) rows[[length(rows) + 1]] <- one(\"All terms (global test)\",\n    stats::as.formula(paste(\"~\", paste(terms, collapse = \" + \"))), cells_check = FALSE)\n  out <- do.call(rbind, rows)\n  # STAT-26: an interaction term made category-specific frees every cell of its design; when that uses as many\n  # parameters as the global test it IS the global alternative, not a separate test of the interaction\n  if (length(terms) > 1) {\n    g <- out$df[nrow(out)]\n    span <- seq_len(nrow(out) - 1)[grepl(\":\", out$term[-nrow(out)]) & is.finite(out$df[-nrow(out)]) &\n                                   out$df[-nrow(out)] == g]\n    for (i in span) out$reason[i] <- paste(c(if (nzchar(out$reason[i])) out$reason[i],\n      \"same df as the global test: this interaction test spans the global alternative (cell-based parameterization), not an independent test of the interaction\"), collapse = \"; \")\n  }\n  out\n}\n# Information criteria. Native AIC()/BIC() for every engine except mmrm: its own criteria count only covariance\n# parameters under REML and use n = subjects, so it is put on nlme's convention (k = fixed + covariance parameters,\n# n = observations, n - p under REML) and structures fitted by different packages share one penalty.\nsx_ic <- function(m) {\n  ll <- stats::logLik(m)\n  if (inherits(m, \"mmrm\")) {\n    p <- length(m$beta_est); k <- p + length(m$theta_est); n <- length(stats::residuals(m))\n    nb <- if (isTRUE(m$reml)) n - p else n\n    return(list(aic = -2 * as.numeric(ll) + 2 * k, bic = -2 * as.numeric(ll) + log(nb) * k, k = k, n_bic = nb,\n                basis = \"nlme convention (mmrm's own BIC differs)\"))\n  }\n  nb <- attr(ll, \"nobs\")\n  if (is.null(nb)) nb <- tryCatch(stats::nobs(m), error = function(e) NA_real_)\n  list(aic = stats::AIC(m), bic = stats::BIC(m), k = attr(ll, \"df\"), n_bic = as.numeric(nb), basis = \"native\")\n}\n# Package a data frame as a result table.\nsx_table <- function(name, df, notes = \"\", row_names = NULL) {\n  df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)\n  list(name = name, columns = I(names(df)),\n       data = lapply(df, function(col) if (is.factor(col)) I(as.character(col)) else I(col)),\n       row_names = I(as.character(row_names)), notes = notes)\n}\n# ---- StatExplore: model identity fingerprints (schema 2, SHA-256) ----\n# Canonical rows = analysed source rows sorted by row number; every fingerprint is computed in that order, so the\n# fitting order does not change it. Values are hashed as exact IEEE doubles; text with length prefixes.\nsx_sha_raw <- function(writer) { tf <- tempfile(); con <- file(tf, \"wb\"); on.exit(unlink(tf))\n  tryCatch(writer(con), finally = close(con)); unname(tools::sha256sum(tf)) }\nsx_put_txt <- function(con, x) { x <- enc2utf8(as.character(x)); writeBin(as.integer(length(x)), con, size = 4)\n  # vectorised: every string as <byte length>:<bytes>, one write (length prefixes keep it unambiguous)\n  writeBin(charToRaw(paste0(nchar(x, type = \"bytes\"), \":\", x, collapse = \"\")), con) }\nsx_put_num <- function(con, x) { x <- as.double(x); writeBin(as.integer(length(x)), con, size = 4)\n  writeBin(is.na(x), con, size = 1); writeBin(ifelse(is.na(x), 0, x), con, size = 8, endian = \"little\") }\nsx_canon_names <- function(nm) vapply(strsplit(gsub(\"sx_timef\", \"sx_time\", nm, fixed = TRUE), \":\", fixed = TRUE),\n  function(p) paste(sort(p), collapse = \":\"), \"\")\nsx_ident_cache <- new.env()   # row / response / grouping fingerprints of the last sample (recomputed when it changes)\nsx_identity <- function(d, fixed, response, groups = character()) {\n  rn <- rownames(d); y0 <- d[[response]]; g0 <- lapply(groups, function(g) d[[g]])\n  rid <- suppressWarnings(as.numeric(rn))\n  o <- if (anyNA(rid)) order(rn) else order(rid)\n  X <- stats::model.matrix(stats::delete.response(stats::terms(fixed)), d[seq_len(min(nrow(d), 2L)), , drop = FALSE])\n  # (only the column names are needed: they encode the terms, coding and reference levels; values are hashed per\n  # variable below)\n  cn <- sx_canon_names(colnames(X)); ix <- order(cn)\n  k <- sx_ident_cache\n  if (!(identical(k$rn, rn) && identical(k$y, y0) && identical(k$g, g0))) {\n    dc <- d[o, c(response, groups), drop = FALSE]\n    y <- dc[[response]]\n    k$rows <- sx_sha_raw(function(con) sx_put_txt(con, rn[o]))\n    k$rows_ordered <- sx_sha_raw(function(con) sx_put_txt(con, rn))\n    k$response <- sx_sha_raw(function(con) { if (is.factor(y)) { sx_put_txt(con, levels(y)); sx_put_num(con, as.integer(y)) }\n                                             else sx_put_num(con, y) })\n    k$groups <- sx_sha_raw(function(con) for (g in groups) { f <- dc[[g]]   # partitions only: names and labels never enter\n      sx_put_num(con, match(as.character(f), unique(as.character(f)))) })\n    k$rn <- rn; k$y <- y0; k$g <- g0\n  }\n  # design: the canonical design-column names (terms, coding, reference levels) + the SHA-256 of every variable the\n  # design uses (values in canonical row order; factors as level labels + codes). X is an exact function of these,\n  # so this equals a hash of the realized matrix while hashing only a few bytes per model (variables are cached).\n  vars <- intersect(all.vars(stats::delete.response(stats::terms(fixed))), names(d))\n  vh <- vapply(vars, function(v) {\n    col <- d[[v]]; e <- k$vars[[v]]\n    if (!is.null(e) && identical(e$rn, rn) && identical(e$col, col)) return(e$sha)\n    co <- col[o]\n    sha <- sx_sha_raw(function(con) { if (is.factor(co)) { sx_put_txt(con, levels(co)); sx_put_num(con, as.integer(co)) }\n                                       else sx_put_num(con, co) })\n    if (is.null(k$vars)) k$vars <- list()\n    k$vars[[v]] <- list(rn = rn, col = col, sha = sha)\n    sha\n  }, \"\")\n  vn <- sx_canon_names(names(vh)); vo <- order(vn)\n  list(schema = 2L, algorithm = \"sha256\", n = nrow(d), rows = k$rows, rows_ordered = k$rows_ordered,\n    response = k$response,\n    design = sx_sha_raw(function(con) { sx_put_txt(con, cn[ix]); sx_put_txt(con, vn[vo]); sx_put_txt(con, unname(vh)[vo]) }),\n    groups = k$groups, design_columns = I(cn[ix]))\n}\n\n# ---- StatExplore: data preparation ----\n# Source file: \"main.csv\"\n# Values declared as user-missing in the source were exported as NA.\nsx_data_file <- \"E:/sx_tmp/stats/tmpkk9fzznz/rs/data.csv\"\nsx_raw <- utils::read.csv(\n  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,\n  colClasses = c(\n    v001 = \"character\",\n    v002 = \"character\",\n    v003 = \"character\",\n    v004 = \"numeric\",\n    v005 = \"numeric\"\n  )\n)\nsx_result <- list(n_raw = nrow(sx_raw))\n# Internal names (v001, ...) -> variable names\nsx_names <- c(\n    v001 = \"g\",\n    v002 = \"a\",\n    v003 = \"b\",\n    v004 = \"x\",\n    v005 = \"y\"\n)\ndat <- sx_raw\n# Categorical variables: numeric codes -> labelled factor levels\ndat$v001 <- factor(dat$v001, levels = c(\"g1\", \"g2\", \"g3\"), labels = c(\"g1\", \"g2\", \"g3\"))\ndat$v002 <- factor(dat$v002, levels = c(\"a1\", \"a2\"), labels = c(\"a1\", \"a2\"))\ndat$v003 <- factor(dat$v003, levels = c(\"b1\", \"b2\"), labels = c(\"b1\", \"b2\"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n\n# ---- StatExplore: analysis ----\nsx_used <- c(\"v005\", \"v001\", \"v004\")\nsx_d <- sx_complete(dat, sx_used)\nif (nrow(sx_d) < 3) stop(\"Fewer than 3 complete cases for these variables.\")\nif (nlevels(sx_d$v001) < 2) stop(sx_names[[\"v001\"]], \" needs at least 2 groups with data.\")\nsx_cells <- table(sx_d[, c(\"v001\"), drop = FALSE])\nif (any(sx_cells == 0)) stop(\"Some combinations of factor levels have no observations, so the \",\n  \"factorial model is not estimable. Collapse levels or remove a factor.\")\nfor (sx_c in c(\"v004\")) sx_d[[sx_c]] <- sx_d[[sx_c]] - mean(sx_d[[sx_c]])  # mean-centre covariates\nsx_d$sx_id <- factor(seq_len(nrow(sx_d)))\nsx_fit <- afex::aov_car(v005 ~ v001 + v004 + Error(sx_id), data = sx_d, type = 3,\n  factorize = FALSE, anova_table = list(es = c(\"pes\", \"ges\")))\nsx_at <- as.data.frame(sx_fit$anova_table)\nsx_tabs <- list(sx_table(\"ANOVA table\", data.frame(effect = rownames(sx_at), df1 = sx_at[[\"num Df\"]],\n  df2 = sx_at[[\"den Df\"]], MSE = sx_at$MSE, F = sx_at$F, p = sx_at[[\"Pr(>F)\"]], partial_eta2 = sx_at$pes,\n  generalized_eta2 = sx_at$ges), notes = \"Type III, sum-to-zero contrasts; covariates mean-centred.\"))\nsx_em <- emmeans::emmeans(sx_fit, ~ v001)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"v001\"]], \" (adjusted for covariates)\"),\n  as.data.frame(summary(sx_em, level = 0.95)))\nsx_pw <- summary(pairs(sx_em, adjust = \"holm\"), infer = c(TRUE, TRUE), level = 0.95)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"v001\"]]),\n  as.data.frame(sx_pw), notes = paste0(\"p-values and CIs adjusted: \", \"holm\", \".\"))\n# Homogeneity of regression slopes: does any factor interact with a covariate?\nsx_h0 <- stats::lm(v005 ~ v001 + v004, data = sx_d)\nsx_h1 <- stats::lm(v005 ~ (v001) * (v004), data = sx_d)\nsx_hs <- stats::anova(sx_h0, sx_h1)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Homogeneity of regression slopes\", data.frame(\n  F = sx_hs$F[2], df1 = sx_hs$Df[2], df2 = sx_hs$Res.Df[2], p = sx_hs[[\"Pr(>F)\"]][2]),\n  notes = \"Tests all factor-by-covariate interactions together. A small p suggests slopes differ across groups.\")\nsx_result <- list(tables = sx_tabs, n_used = nrow(sx_d), n_excluded = nrow(dat) - nrow(sx_d))\n",
+  "seed": null,
+  "status": "ok",
+  "tables": [
+   {
+    "columns": [
+     "effect",
+     "df1",
+     "df2",
+     "MSE",
+     "F",
+     "p",
+     "partial_eta2",
+     "generalized_eta2"
+    ],
+    "name": "ANOVA table",
+    "notes": "Type III, sum-to-zero contrasts; covariates mean-centred.",
+    "row_names": [],
+    "rows": [
+     [
+      "g",
+      2,
+      56,
+      1.387411933213986,
+      2.073679883546894,
+      0.13526979895643804,
+      0.06895331371407562,
+      0.06895331371407562
+     ],
+     [
+      "x",
+      1,
+      56,
+      1.387411933213986,
+      7.806669730404565,
+      0.007113482794485914,
+      0.12234880402611896,
+      0.12234880402611896
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "g",
+     "emmean",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL"
+    ],
+    "name": "Estimated marginal means: g (adjusted for covariates)",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "g1",
+      1.5809913431451255,
+      0.26343386812241826,
+      56,
+      1.0532698917986967,
+      2.108712794491554
+     ],
+     [
+      "g2",
+      1.8981515014685248,
+      0.23564946949404458,
+      56,
+      1.426088888803155,
+      2.3702141141338946
+     ],
+     [
+      "g3",
+      1.115001962955433,
+      0.3041417604199829,
+      56,
+      0.5057328041800492,
+      1.7242711217308169
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "contrast",
+     "estimate",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL",
+     "t.ratio",
+     "p.value"
+    ],
+    "name": "Pairwise comparisons: g",
+    "notes": "p-values and CIs adjusted: holm.",
+    "row_names": [],
+    "rows": [
+     [
+      "g1 - g2",
+      -0.3171601583233993,
+      0.35353730715441173,
+      56,
+      -1.1896983880880654,
+      0.5553780714412668,
+      -0.8971052047553095,
+      0.5033766726500992
+     ],
+     [
+      "g1 - g3",
+      0.46598938018969244,
+      0.40233092871652226,
+      56,
+      -0.5269726332041682,
+      1.458951393583553,
+      1.1582241059026888,
+      0.5033766726500992
+     ],
+     [
+      "g2 - g3",
+      0.7831495385130918,
+      0.38479362059087846,
+      56,
+      -0.1665299938607292,
+      1.7328290708869127,
+      2.0352456397549132,
+      0.13970810093871006
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "F",
+     "df1",
+     "df2",
+     "p"
+    ],
+    "name": "Homogeneity of regression slopes",
+    "notes": "Tests all factor-by-covariate interactions together. A small p suggests slopes differ across groups.",
+    "row_names": [],
+    "rows": [
+     [
+      0.05967525925416498,
+      2,
+      54,
+      0.9421324499094172
+     ]
+    ]
+   }
+  ],
+  "title": "ANCOVA",
+  "values": {
+   "analysis_provenance": {
+    "content_id": "6117eb1f611af7c24e0cf5a9bf24f11b03b95a45e814c4243811e8dcdbfa0934",
+    "identity_schema": 4,
+    "input_file": "data.csv",
+    "input_rows": 60,
+    "input_sha256": "daa49ffb2de0c7a47aec6feef87010864a17a68490a110260b10d73ac9fa6f89",
+    "load_script_sha256": "569bce88c921c1fdcf0b595b1842ba2c8b52cd73fec5ce131ae9143b3efed1b4",
+    "schema": 1,
+    "script_sha256": "f0697b1549f42761d91f26c25b61badaa319b33193024db4c290144136b382b2",
+    "snapshot": {
+     "content_id": "6117eb1f611af7c24e0cf5a9bf24f11b03b95a45e814c4243811e8dcdbfa0934",
+     "derived": [],
+     "filters": [],
+     "holdout": null,
+     "identity_schema": 4,
+     "schema": 3,
+     "source_file": "main.csv",
+     "source_format": "csv",
+     "source_options": {
+      "delimiter": ",",
+      "encoding": "utf-8-sig"
+     },
+     "source_rows": 60,
+     "source_sha256": "8b58ced79d6c4a12e4ccaef64771871b2523fc78daf38ac88c4cbf956bb2d638",
+     "source_size_bytes": 2921,
+     "variables": [
+      {
+       "alias": "v001",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "g",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "g",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "nominal",
+       "suggestion_reasons": [
+        "Text values cannot be numbers."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v002",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "a",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "a",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v003",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "b",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "b",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v004",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "x",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "x",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v005",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "y",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "y",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      }
+     ]
+    },
+    "treatments": [],
+    "view_id": "b98347b797b2437be2f27844bed65da90da8546ba82c9b34681ec30b905d60e7"
+   },
+   "interpretation": "",
+   "notes": []
+  }
+ },
+ "anova_factorial": {
+  "created_at": "2026-12-01T11:07:26",
+  "elapsed_s": 0.2599999999999998,
+  "engine": {
+   "engine": "R",
+   "packages": {
+    "afex": "1.5.1",
+    "car": "3.1.5",
+    "emmeans": "2.0.4",
+    "jsonlite": "2.0.0"
+   },
+   "version": "R version 4.6.2 (2026-10-29 ucrt)"
+  },
+  "id": "dfe5ab07f677",
+  "inputs": {
+   "analysis": "anova_factorial",
+   "filters": [],
+   "options": {
+    "adjust": "holm",
+    "conf": 0.95,
+    "max_factors": 3
+   },
+   "variables": {
+    "dependent": [
+     {
+      "alias": "v005",
+      "name": "y"
+     }
+    ],
+    "factors": [
+     {
+      "alias": "v002",
+      "name": "a"
+     },
+     {
+      "alias": "v003",
+      "name": "b"
+     }
+    ]
+   }
+  },
+  "kind": "anova_factorial",
+  "messages": [],
+  "missing_data": "Complete cases on the analysis variables (listwise deletion).",
+  "n_used": 60,
+  "plots": [],
+  "schema_version": 1,
+  "script": "# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <- rowMeans(d, na.rm = TRUE); out[n < min_valid] <- NA_real_; out\n}\nsx_item_sum <- function(d) rowSums(d)  # NA when any item is missing\nsx_log <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x > 0; out[ok] <- log(x[ok]); out }\nsx_sqrt <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x >= 0; out[ok] <- sqrt(x[ok]); out }\nsx_z <- function(x) (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)\nsx_center <- function(x) x - mean(x, na.rm = TRUE)\nsx_binarize <- function(x, cutoff, strict) as.numeric(if (strict) x > cutoff else x >= cutoff)\nsx_recode <- function(x, from, to, keep_other) {\n  m <- match(x, from)\n  out <- if (keep_other) as.numeric(x) else rep(NA_real_, length(x))\n  out[!is.na(m)] <- to[m[!is.na(m)]]\n  out\n}\n# Complete cases on the analysis variables, unused factor levels dropped.\nsx_complete <- function(data, vars) {\n  droplevels(data[stats::complete.cases(data[, vars, drop = FALSE]), vars, drop = FALSE])\n}\n# Shapiro-Wilk is defined for 3 <= n <= 5000; otherwise not reported.\nsx_shapiro <- function(x) {\n  x <- x[!is.na(x)]\n  if (length(x) < 3 || length(x) > 5000 || stats::var(x) == 0) return(c(W = NA_real_, p = NA_real_))\n  t <- stats::shapiro.test(x); c(W = unname(t$statistic), p = t$p.value)\n}\n# Proportional-odds check for an ordinal::clm fit: the tests of ordinal::nominal_test() (each term in turn made\n# category-specific, likelihood-ratio test against the fitted model) plus a global test (all terms at once).\n# nominal_test() refits through update(), which cannot see local data and turns every failure into a silent NA;\n# here each refit is explicit and a term that cannot be tested carries the specific reason.\nsx_po_check <- function(fit, form, data, link = \"logit\") {\n  y <- data[[all.vars(form)[1]]]\n  ll0 <- as.numeric(stats::logLik(fit))\n  one <- function(label, nom, cells_check = TRUE) {\n    w <- character()\n    m <- withCallingHandlers(\n      tryCatch(ordinal::clm(form, nominal = nom, data = data, link = link), error = function(e) e),\n      warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart(\"muffleWarning\") })\n    out <- data.frame(term = label, df = NA_real_, LRT = NA_real_, p = NA_real_, status = \"not tested\",\n                      reason = \"\", stringsAsFactors = FALSE)\n    vars <- intersect(all.vars(nom), names(data))\n    fac <- vars[vapply(data[vars], is.factor, logical(1))]\n    notes <- character()\n    if (cells_check && length(fac)) {\n      cells <- table(interaction(data[fac], drop = TRUE), y)\n      if (any(cells == 0)) notes <- c(notes, sprintf(\n        \"sparse: %d of %d outcome-by-category cells are empty\", sum(cells == 0), length(cells)))\n    }\n    if (inherits(m, \"error\")) {\n      out$reason <- paste(c(paste(\"the category-specific model could not be fitted:\", conditionMessage(m)), notes),\n                          collapse = \"; \")\n      return(out)\n    }\n    code <- as.integer(m$convergence$code)\n    msgs <- unique(gsub(\"\\\\s+\", \" \", trimws(c(m$convergence$messages, m$convergence$alg.message))))\n    # the location coefficients a nominal term replaces are aliased by design; only threshold-side aliasing counts\n    al <- sum(m$aliased$alpha)\n    if (al) notes <- c(notes, sprintf(\"%d category-specific coefficient(s) not identifiable (aliased) and dropped\", al))\n    w <- unique(gsub(\"\\\\s+\", \" \", trimws(sub(\"^\\\\(\\\\d+\\\\)\\\\s*\", \"\", w))))\n    w <- w[!vapply(w, function(x) any(startsWith(x, msgs) | startsWith(msgs, x)), logical(1))]\n    if (length(w)) notes <- c(notes, paste(\"warning:\", w))\n    df <- m$edf - fit$edf\n    lr <- 2 * (as.numeric(stats::logLik(m)) - ll0)\n    if (is.na(code) || code < 0L) {\n      out$reason <- paste(c(paste(\"the category-specific model did not converge:\", paste(msgs, collapse = \"; \")), notes),\n                          collapse = \"; \")\n    } else if (df <= 0) {\n      out$reason <- paste(c(\"no estimable category-specific parameters beyond the fitted model (rank deficient)\",\n                            notes), collapse = \"; \")\n    } else if (!is.finite(lr) || lr < -1e-6) {\n      out$reason <- paste(c(sprintf(\"the category-specific fit has a lower likelihood (LR = %.4g): optimizer failure\", lr),\n                            notes), collapse = \"; \")\n    } else {\n      out$df <- df; out$LRT <- max(lr, 0); out$p <- stats::pchisq(max(lr, 0), df, lower.tail = FALSE)\n      if (code == 0L) {\n        out$status <- \"tested\"\n      } else {\n        # code 1: the likelihood reached its maximum but some parameters are not uniquely determined, so the\n        # parameter count (df) is uncertain; ordinal::nominal_test reports these values without comment\n        out$status <- \"approximate\"\n        notes <- c(paste0(\"df uncertain: \", paste(msgs, collapse = \"; \")), notes)\n      }\n      out$reason <- paste(notes, collapse = \"; \")\n    }\n    out\n  }\n  terms <- attr(stats::terms(form), \"term.labels\")\n  if (!length(terms)) return(data.frame(term = \"(none)\", df = NA_real_, LRT = NA_real_, p = NA_real_,\n    status = \"not tested\", reason = \"intercept-only model: there is no effect to make category-specific\"))\n  rows <- lapply(terms, function(tm) one(tm, stats::as.formula(paste(\"~\", tm))))\n  if (length(terms) > 1) rows[[length(rows) + 1]] <- one(\"All terms (global test)\",\n    stats::as.formula(paste(\"~\", paste(terms, collapse = \" + \"))), cells_check = FALSE)\n  out <- do.call(rbind, rows)\n  # STAT-26: an interaction term made category-specific frees every cell of its design; when that uses as many\n  # parameters as the global test it IS the global alternative, not a separate test of the interaction\n  if (length(terms) > 1) {\n    g <- out$df[nrow(out)]\n    span <- seq_len(nrow(out) - 1)[grepl(\":\", out$term[-nrow(out)]) & is.finite(out$df[-nrow(out)]) &\n                                   out$df[-nrow(out)] == g]\n    for (i in span) out$reason[i] <- paste(c(if (nzchar(out$reason[i])) out$reason[i],\n      \"same df as the global test: this interaction test spans the global alternative (cell-based parameterization), not an independent test of the interaction\"), collapse = \"; \")\n  }\n  out\n}\n# Information criteria. Native AIC()/BIC() for every engine except mmrm: its own criteria count only covariance\n# parameters under REML and use n = subjects, so it is put on nlme's convention (k = fixed + covariance parameters,\n# n = observations, n - p under REML) and structures fitted by different packages share one penalty.\nsx_ic <- function(m) {\n  ll <- stats::logLik(m)\n  if (inherits(m, \"mmrm\")) {\n    p <- length(m$beta_est); k <- p + length(m$theta_est); n <- length(stats::residuals(m))\n    nb <- if (isTRUE(m$reml)) n - p else n\n    return(list(aic = -2 * as.numeric(ll) + 2 * k, bic = -2 * as.numeric(ll) + log(nb) * k, k = k, n_bic = nb,\n                basis = \"nlme convention (mmrm's own BIC differs)\"))\n  }\n  nb <- attr(ll, \"nobs\")\n  if (is.null(nb)) nb <- tryCatch(stats::nobs(m), error = function(e) NA_real_)\n  list(aic = stats::AIC(m), bic = stats::BIC(m), k = attr(ll, \"df\"), n_bic = as.numeric(nb), basis = \"native\")\n}\n# Package a data frame as a result table.\nsx_table <- function(name, df, notes = \"\", row_names = NULL) {\n  df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)\n  list(name = name, columns = I(names(df)),\n       data = lapply(df, function(col) if (is.factor(col)) I(as.character(col)) else I(col)),\n       row_names = I(as.character(row_names)), notes = notes)\n}\n# ---- StatExplore: model identity fingerprints (schema 2, SHA-256) ----\n# Canonical rows = analysed source rows sorted by row number; every fingerprint is computed in that order, so the\n# fitting order does not change it. Values are hashed as exact IEEE doubles; text with length prefixes.\nsx_sha_raw <- function(writer) { tf <- tempfile(); con <- file(tf, \"wb\"); on.exit(unlink(tf))\n  tryCatch(writer(con), finally = close(con)); unname(tools::sha256sum(tf)) }\nsx_put_txt <- function(con, x) { x <- enc2utf8(as.character(x)); writeBin(as.integer(length(x)), con, size = 4)\n  # vectorised: every string as <byte length>:<bytes>, one write (length prefixes keep it unambiguous)\n  writeBin(charToRaw(paste0(nchar(x, type = \"bytes\"), \":\", x, collapse = \"\")), con) }\nsx_put_num <- function(con, x) { x <- as.double(x); writeBin(as.integer(length(x)), con, size = 4)\n  writeBin(is.na(x), con, size = 1); writeBin(ifelse(is.na(x), 0, x), con, size = 8, endian = \"little\") }\nsx_canon_names <- function(nm) vapply(strsplit(gsub(\"sx_timef\", \"sx_time\", nm, fixed = TRUE), \":\", fixed = TRUE),\n  function(p) paste(sort(p), collapse = \":\"), \"\")\nsx_ident_cache <- new.env()   # row / response / grouping fingerprints of the last sample (recomputed when it changes)\nsx_identity <- function(d, fixed, response, groups = character()) {\n  rn <- rownames(d); y0 <- d[[response]]; g0 <- lapply(groups, function(g) d[[g]])\n  rid <- suppressWarnings(as.numeric(rn))\n  o <- if (anyNA(rid)) order(rn) else order(rid)\n  X <- stats::model.matrix(stats::delete.response(stats::terms(fixed)), d[seq_len(min(nrow(d), 2L)), , drop = FALSE])\n  # (only the column names are needed: they encode the terms, coding and reference levels; values are hashed per\n  # variable below)\n  cn <- sx_canon_names(colnames(X)); ix <- order(cn)\n  k <- sx_ident_cache\n  if (!(identical(k$rn, rn) && identical(k$y, y0) && identical(k$g, g0))) {\n    dc <- d[o, c(response, groups), drop = FALSE]\n    y <- dc[[response]]\n    k$rows <- sx_sha_raw(function(con) sx_put_txt(con, rn[o]))\n    k$rows_ordered <- sx_sha_raw(function(con) sx_put_txt(con, rn))\n    k$response <- sx_sha_raw(function(con) { if (is.factor(y)) { sx_put_txt(con, levels(y)); sx_put_num(con, as.integer(y)) }\n                                             else sx_put_num(con, y) })\n    k$groups <- sx_sha_raw(function(con) for (g in groups) { f <- dc[[g]]   # partitions only: names and labels never enter\n      sx_put_num(con, match(as.character(f), unique(as.character(f)))) })\n    k$rn <- rn; k$y <- y0; k$g <- g0\n  }\n  # design: the canonical design-column names (terms, coding, reference levels) + the SHA-256 of every variable the\n  # design uses (values in canonical row order; factors as level labels + codes). X is an exact function of these,\n  # so this equals a hash of the realized matrix while hashing only a few bytes per model (variables are cached).\n  vars <- intersect(all.vars(stats::delete.response(stats::terms(fixed))), names(d))\n  vh <- vapply(vars, function(v) {\n    col <- d[[v]]; e <- k$vars[[v]]\n    if (!is.null(e) && identical(e$rn, rn) && identical(e$col, col)) return(e$sha)\n    co <- col[o]\n    sha <- sx_sha_raw(function(con) { if (is.factor(co)) { sx_put_txt(con, levels(co)); sx_put_num(con, as.integer(co)) }\n                                       else sx_put_num(con, co) })\n    if (is.null(k$vars)) k$vars <- list()\n    k$vars[[v]] <- list(rn = rn, col = col, sha = sha)\n    sha\n  }, \"\")\n  vn <- sx_canon_names(names(vh)); vo <- order(vn)\n  list(schema = 2L, algorithm = \"sha256\", n = nrow(d), rows = k$rows, rows_ordered = k$rows_ordered,\n    response = k$response,\n    design = sx_sha_raw(function(con) { sx_put_txt(con, cn[ix]); sx_put_txt(con, vn[vo]); sx_put_txt(con, unname(vh)[vo]) }),\n    groups = k$groups, design_columns = I(cn[ix]))\n}\n\n# ---- StatExplore: data preparation ----\n# Source file: \"main.csv\"\n# Values declared as user-missing in the source were exported as NA.\nsx_data_file <- \"E:/sx_tmp/stats/tmpkk9fzznz/rs/data.csv\"\nsx_raw <- utils::read.csv(\n  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,\n  colClasses = c(\n    v001 = \"character\",\n    v002 = \"character\",\n    v003 = \"character\",\n    v004 = \"numeric\",\n    v005 = \"numeric\"\n  )\n)\nsx_result <- list(n_raw = nrow(sx_raw))\n# Internal names (v001, ...) -> variable names\nsx_names <- c(\n    v001 = \"g\",\n    v002 = \"a\",\n    v003 = \"b\",\n    v004 = \"x\",\n    v005 = \"y\"\n)\ndat <- sx_raw\n# Categorical variables: numeric codes -> labelled factor levels\ndat$v001 <- factor(dat$v001, levels = c(\"g1\", \"g2\", \"g3\"), labels = c(\"g1\", \"g2\", \"g3\"))\ndat$v002 <- factor(dat$v002, levels = c(\"a1\", \"a2\"), labels = c(\"a1\", \"a2\"))\ndat$v003 <- factor(dat$v003, levels = c(\"b1\", \"b2\"), labels = c(\"b1\", \"b2\"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n\n# ---- StatExplore: analysis ----\nsx_used <- c(\"v005\", \"v002\", \"v003\")\nsx_d <- sx_complete(dat, sx_used)\nif (nrow(sx_d) < 3) stop(\"Fewer than 3 complete cases for these variables.\")\nif (nlevels(sx_d$v002) < 2) stop(sx_names[[\"v002\"]], \" needs at least 2 groups with data.\")\nif (nlevels(sx_d$v003) < 2) stop(sx_names[[\"v003\"]], \" needs at least 2 groups with data.\")\nsx_cells <- table(sx_d[, c(\"v002\", \"v003\"), drop = FALSE])\nif (any(sx_cells == 0)) stop(\"Some combinations of factor levels have no observations, so the \",\n  \"factorial model is not estimable. Collapse levels or remove a factor.\")\nsx_d$sx_id <- factor(seq_len(nrow(sx_d)))\nsx_fit <- afex::aov_car(v005 ~ v002 * v003 + Error(sx_id), data = sx_d, type = 3,\n  anova_table = list(es = c(\"pes\", \"ges\")))\nsx_at <- as.data.frame(sx_fit$anova_table)\nsx_tabs <- list(sx_table(\"ANOVA table\", data.frame(effect = rownames(sx_at), df1 = sx_at[[\"num Df\"]],\n  df2 = sx_at[[\"den Df\"]], MSE = sx_at$MSE, F = sx_at$F, p = sx_at[[\"Pr(>F)\"]], partial_eta2 = sx_at$pes,\n  generalized_eta2 = sx_at$ges), notes = \"Type III sums of squares with sum-to-zero contrasts (afex).\"))\nsx_em <- emmeans::emmeans(sx_fit, ~ v002)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"v002\"]]),\n  as.data.frame(summary(sx_em, level = 0.95)))\nsx_pw <- summary(pairs(sx_em, adjust = \"holm\"), infer = c(TRUE, TRUE), level = 0.95)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"v002\"]]),\n  as.data.frame(sx_pw), notes = paste0(\"p-values and CIs adjusted: \", \"holm\", \".\"))\nsx_em <- emmeans::emmeans(sx_fit, ~ v003)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"v003\"]]),\n  as.data.frame(summary(sx_em, level = 0.95)))\nsx_pw <- summary(pairs(sx_em, adjust = \"holm\"), infer = c(TRUE, TRUE), level = 0.95)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"v003\"]]),\n  as.data.frame(sx_pw), notes = paste0(\"p-values and CIs adjusted: \", \"holm\", \".\"))\nsx_em <- emmeans::emmeans(sx_fit, ~ v002 * v003)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Estimated marginal means: all cells\",\n  as.data.frame(summary(sx_em, level = 0.95)))\nsx_lev <- car::leveneTest(v005 ~ interaction(v002, v003), data = sx_d, center = stats::median)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Levene's test (median-centred, across cells)\",\n  data.frame(F = sx_lev[1, \"F value\"], df1 = sx_lev[1, \"Df\"], df2 = sx_lev[2, \"Df\"], p = sx_lev[1, \"Pr(>F)\"]))\nsx_result <- list(tables = sx_tabs, n_used = nrow(sx_d), n_excluded = nrow(dat) - nrow(sx_d))\n",
+  "seed": null,
+  "status": "ok",
+  "tables": [
+   {
+    "columns": [
+     "effect",
+     "df1",
+     "df2",
+     "MSE",
+     "F",
+     "p",
+     "partial_eta2",
+     "generalized_eta2"
+    ],
+    "name": "ANOVA table",
+    "notes": "Type III sums of squares with sum-to-zero contrasts (afex).",
+    "row_names": [],
+    "rows": [
+     [
+      "a",
+      1,
+      56,
+      1.5035999163534348,
+      4.735886914766405,
+      0.033773837537774305,
+      0.07797510097139938,
+      0.07797510097139938
+     ],
+     [
+      "b",
+      1,
+      56,
+      1.5035999163534348,
+      2.211876022201488,
+      0.14256134554813651,
+      0.03799698916004525,
+      0.03799698916004525
+     ],
+     [
+      "a:b",
+      1,
+      56,
+      1.5035999163534348,
+      0.45563559998249686,
+      0.502448351327468,
+      0.008070684089200798,
+      0.008070684089200798
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "a",
+     "emmean",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL"
+    ],
+    "name": "Estimated marginal means: a",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "a1",
+      1.2823913930370763,
+      0.2212730484765308,
+      56,
+      0.8391282123452907,
+      1.7256545737288618
+     ],
+     [
+      "a2",
+      1.9787733489739256,
+      0.23116392826985144,
+      56,
+      1.5156963551349305,
+      2.441850342812921
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "contrast",
+     "estimate",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL",
+     "t.ratio",
+     "p.value"
+    ],
+    "name": "Pairwise comparisons: a",
+    "notes": "p-values and CIs adjusted: holm.",
+    "row_names": [],
+    "rows": [
+     [
+      "a1 - a2",
+      -0.6963819559368493,
+      0.3199976932967583,
+      56,
+      -1.3374143650863082,
+      -0.055349546787390236,
+      -2.1762092993934212,
+      0.033773837537774305
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "b",
+     "emmean",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL"
+    ],
+    "name": "Estimated marginal means: b",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "b1",
+      1.3926260518445135,
+      0.22127304847653073,
+      56,
+      0.949362871152728,
+      1.835889232536299
+     ],
+     [
+      "b2",
+      1.8685386901664884,
+      0.23116392826985138,
+      56,
+      1.4054616963274933,
+      2.3316156840054836
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "contrast",
+     "estimate",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL",
+     "t.ratio",
+     "p.value"
+    ],
+    "name": "Pairwise comparisons: b",
+    "notes": "p-values and CIs adjusted: holm.",
+    "row_names": [],
+    "rows": [
+     [
+      "b1 - b2",
+      -0.47591263832197495,
+      0.31999769329675815,
+      56,
+      -1.1169450474714337,
+      0.16511977082748375,
+      -1.4872377154313579,
+      0.1425613455481368
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "a",
+     "b",
+     "emmean",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL"
+    ],
+    "name": "Estimated marginal means: all cells",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "a1",
+      "b1",
+      1.1524355516416038,
+      0.32771938304782233,
+      56,
+      0.49593473916450304,
+      1.8089363641187046
+     ],
+     [
+      "a2",
+      "b1",
+      1.6328165520474232,
+      0.29740049412054315,
+      56,
+      1.037051772419674,
+      2.2285813316751724
+     ],
+     [
+      "a1",
+      "b2",
+      1.4123472344325487,
+      0.29740049412054315,
+      56,
+      0.8165824548047995,
+      2.008112014060298
+     ],
+     [
+      "a2",
+      "b2",
+      2.324730145900428,
+      0.3539773905625228,
+      56,
+      1.6156282235740655,
+      3.0338320682267903
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "F",
+     "df1",
+     "df2",
+     "p"
+    ],
+    "name": "Levene's test (median-centred, across cells)",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      0.9814717281772665,
+      3,
+      56,
+      0.40810826608695194
+     ]
+    ]
+   }
+  ],
+  "title": "Factorial ANOVA (2-5 factors)",
+  "values": {
+   "analysis_provenance": {
+    "content_id": "6117eb1f611af7c24e0cf5a9bf24f11b03b95a45e814c4243811e8dcdbfa0934",
+    "identity_schema": 4,
+    "input_file": "data.csv",
+    "input_rows": 60,
+    "input_sha256": "daa49ffb2de0c7a47aec6feef87010864a17a68490a110260b10d73ac9fa6f89",
+    "load_script_sha256": "569bce88c921c1fdcf0b595b1842ba2c8b52cd73fec5ce131ae9143b3efed1b4",
+    "schema": 1,
+    "script_sha256": "333a34ccfece76fe3b9d3ed2de071f23d9f9c02f3ee64b9d766cb1a741f8a1a1",
+    "snapshot": {
+     "content_id": "6117eb1f611af7c24e0cf5a9bf24f11b03b95a45e814c4243811e8dcdbfa0934",
+     "derived": [],
+     "filters": [],
+     "holdout": null,
+     "identity_schema": 4,
+     "schema": 3,
+     "source_file": "main.csv",
+     "source_format": "csv",
+     "source_options": {
+      "delimiter": ",",
+      "encoding": "utf-8-sig"
+     },
+     "source_rows": 60,
+     "source_sha256": "8b58ced79d6c4a12e4ccaef64771871b2523fc78daf38ac88c4cbf956bb2d638",
+     "source_size_bytes": 2921,
+     "variables": [
+      {
+       "alias": "v001",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "g",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "g",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "nominal",
+       "suggestion_reasons": [
+        "Text values cannot be numbers."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v002",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "a",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "a",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v003",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "b",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "b",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v004",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "x",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "x",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v005",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "y",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "y",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      }
+     ]
+    },
+    "treatments": [],
+    "view_id": "b98347b797b2437be2f27844bed65da90da8546ba82c9b34681ec30b905d60e7"
+   },
+   "interpretation": "",
+   "notes": []
+  }
+ },
+ "anova_mixed": {
+  "created_at": "2026-12-01T11:07:27",
+  "elapsed_s": 0.20000000000000018,
+  "engine": {
+   "engine": "R",
+   "packages": {
+    "afex": "1.5.1",
+    "emmeans": "2.0.4",
+    "jsonlite": "2.0.0"
+   },
+   "version": "R version 4.6.2 (2026-10-29 ucrt)"
+  },
+  "id": "f74fbf074afb",
+  "inputs": {
+   "analysis": "anova_mixed",
+   "filters": [],
+   "options": {
+    "adjust": "holm",
+    "conf": 0.95
+   },
+   "variables": {
+    "between": [
+     {
+      "alias": "v003",
+      "name": "grp"
+     }
+    ],
+    "dependent": [
+     {
+      "alias": "v004",
+      "name": "y"
+     }
+    ],
+    "id": [
+     {
+      "alias": "v001",
+      "name": "id"
+     }
+    ],
+    "within": [
+     {
+      "alias": "v002",
+      "name": "cond"
+     }
+    ]
+   }
+  },
+  "kind": "anova_mixed",
+  "messages": [
+   "R warning: HF eps > 1 treated as 1"
+  ],
+  "missing_data": "Participants missing any within-subject cell are excluded (afex).",
+  "n_used": 20,
+  "plots": [],
+  "schema_version": 1,
+  "script": "# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <- rowMeans(d, na.rm = TRUE); out[n < min_valid] <- NA_real_; out\n}\nsx_item_sum <- function(d) rowSums(d)  # NA when any item is missing\nsx_log <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x > 0; out[ok] <- log(x[ok]); out }\nsx_sqrt <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x >= 0; out[ok] <- sqrt(x[ok]); out }\nsx_z <- function(x) (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)\nsx_center <- function(x) x - mean(x, na.rm = TRUE)\nsx_binarize <- function(x, cutoff, strict) as.numeric(if (strict) x > cutoff else x >= cutoff)\nsx_recode <- function(x, from, to, keep_other) {\n  m <- match(x, from)\n  out <- if (keep_other) as.numeric(x) else rep(NA_real_, length(x))\n  out[!is.na(m)] <- to[m[!is.na(m)]]\n  out\n}\n# Complete cases on the analysis variables, unused factor levels dropped.\nsx_complete <- function(data, vars) {\n  droplevels(data[stats::complete.cases(data[, vars, drop = FALSE]), vars, drop = FALSE])\n}\n# Shapiro-Wilk is defined for 3 <= n <= 5000; otherwise not reported.\nsx_shapiro <- function(x) {\n  x <- x[!is.na(x)]\n  if (length(x) < 3 || length(x) > 5000 || stats::var(x) == 0) return(c(W = NA_real_, p = NA_real_))\n  t <- stats::shapiro.test(x); c(W = unname(t$statistic), p = t$p.value)\n}\n# Proportional-odds check for an ordinal::clm fit: the tests of ordinal::nominal_test() (each term in turn made\n# category-specific, likelihood-ratio test against the fitted model) plus a global test (all terms at once).\n# nominal_test() refits through update(), which cannot see local data and turns every failure into a silent NA;\n# here each refit is explicit and a term that cannot be tested carries the specific reason.\nsx_po_check <- function(fit, form, data, link = \"logit\") {\n  y <- data[[all.vars(form)[1]]]\n  ll0 <- as.numeric(stats::logLik(fit))\n  one <- function(label, nom, cells_check = TRUE) {\n    w <- character()\n    m <- withCallingHandlers(\n      tryCatch(ordinal::clm(form, nominal = nom, data = data, link = link), error = function(e) e),\n      warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart(\"muffleWarning\") })\n    out <- data.frame(term = label, df = NA_real_, LRT = NA_real_, p = NA_real_, status = \"not tested\",\n                      reason = \"\", stringsAsFactors = FALSE)\n    vars <- intersect(all.vars(nom), names(data))\n    fac <- vars[vapply(data[vars], is.factor, logical(1))]\n    notes <- character()\n    if (cells_check && length(fac)) {\n      cells <- table(interaction(data[fac], drop = TRUE), y)\n      if (any(cells == 0)) notes <- c(notes, sprintf(\n        \"sparse: %d of %d outcome-by-category cells are empty\", sum(cells == 0), length(cells)))\n    }\n    if (inherits(m, \"error\")) {\n      out$reason <- paste(c(paste(\"the category-specific model could not be fitted:\", conditionMessage(m)), notes),\n                          collapse = \"; \")\n      return(out)\n    }\n    code <- as.integer(m$convergence$code)\n    msgs <- unique(gsub(\"\\\\s+\", \" \", trimws(c(m$convergence$messages, m$convergence$alg.message))))\n    # the location coefficients a nominal term replaces are aliased by design; only threshold-side aliasing counts\n    al <- sum(m$aliased$alpha)\n    if (al) notes <- c(notes, sprintf(\"%d category-specific coefficient(s) not identifiable (aliased) and dropped\", al))\n    w <- unique(gsub(\"\\\\s+\", \" \", trimws(sub(\"^\\\\(\\\\d+\\\\)\\\\s*\", \"\", w))))\n    w <- w[!vapply(w, function(x) any(startsWith(x, msgs) | startsWith(msgs, x)), logical(1))]\n    if (length(w)) notes <- c(notes, paste(\"warning:\", w))\n    df <- m$edf - fit$edf\n    lr <- 2 * (as.numeric(stats::logLik(m)) - ll0)\n    if (is.na(code) || code < 0L) {\n      out$reason <- paste(c(paste(\"the category-specific model did not converge:\", paste(msgs, collapse = \"; \")), notes),\n                          collapse = \"; \")\n    } else if (df <= 0) {\n      out$reason <- paste(c(\"no estimable category-specific parameters beyond the fitted model (rank deficient)\",\n                            notes), collapse = \"; \")\n    } else if (!is.finite(lr) || lr < -1e-6) {\n      out$reason <- paste(c(sprintf(\"the category-specific fit has a lower likelihood (LR = %.4g): optimizer failure\", lr),\n                            notes), collapse = \"; \")\n    } else {\n      out$df <- df; out$LRT <- max(lr, 0); out$p <- stats::pchisq(max(lr, 0), df, lower.tail = FALSE)\n      if (code == 0L) {\n        out$status <- \"tested\"\n      } else {\n        # code 1: the likelihood reached its maximum but some parameters are not uniquely determined, so the\n        # parameter count (df) is uncertain; ordinal::nominal_test reports these values without comment\n        out$status <- \"approximate\"\n        notes <- c(paste0(\"df uncertain: \", paste(msgs, collapse = \"; \")), notes)\n      }\n      out$reason <- paste(notes, collapse = \"; \")\n    }\n    out\n  }\n  terms <- attr(stats::terms(form), \"term.labels\")\n  if (!length(terms)) return(data.frame(term = \"(none)\", df = NA_real_, LRT = NA_real_, p = NA_real_,\n    status = \"not tested\", reason = \"intercept-only model: there is no effect to make category-specific\"))\n  rows <- lapply(terms, function(tm) one(tm, stats::as.formula(paste(\"~\", tm))))\n  if (length(terms) > 1) rows[[length(rows) + 1]] <- one(\"All terms (global test)\",\n    stats::as.formula(paste(\"~\", paste(terms, collapse = \" + \"))), cells_check = FALSE)\n  out <- do.call(rbind, rows)\n  # STAT-26: an interaction term made category-specific frees every cell of its design; when that uses as many\n  # parameters as the global test it IS the global alternative, not a separate test of the interaction\n  if (length(terms) > 1) {\n    g <- out$df[nrow(out)]\n    span <- seq_len(nrow(out) - 1)[grepl(\":\", out$term[-nrow(out)]) & is.finite(out$df[-nrow(out)]) &\n                                   out$df[-nrow(out)] == g]\n    for (i in span) out$reason[i] <- paste(c(if (nzchar(out$reason[i])) out$reason[i],\n      \"same df as the global test: this interaction test spans the global alternative (cell-based parameterization), not an independent test of the interaction\"), collapse = \"; \")\n  }\n  out\n}\n# Information criteria. Native AIC()/BIC() for every engine except mmrm: its own criteria count only covariance\n# parameters under REML and use n = subjects, so it is put on nlme's convention (k = fixed + covariance parameters,\n# n = observations, n - p under REML) and structures fitted by different packages share one penalty.\nsx_ic <- function(m) {\n  ll <- stats::logLik(m)\n  if (inherits(m, \"mmrm\")) {\n    p <- length(m$beta_est); k <- p + length(m$theta_est); n <- length(stats::residuals(m))\n    nb <- if (isTRUE(m$reml)) n - p else n\n    return(list(aic = -2 * as.numeric(ll) + 2 * k, bic = -2 * as.numeric(ll) + log(nb) * k, k = k, n_bic = nb,\n                basis = \"nlme convention (mmrm's own BIC differs)\"))\n  }\n  nb <- attr(ll, \"nobs\")\n  if (is.null(nb)) nb <- tryCatch(stats::nobs(m), error = function(e) NA_real_)\n  list(aic = stats::AIC(m), bic = stats::BIC(m), k = attr(ll, \"df\"), n_bic = as.numeric(nb), basis = \"native\")\n}\n# Package a data frame as a result table.\nsx_table <- function(name, df, notes = \"\", row_names = NULL) {\n  df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)\n  list(name = name, columns = I(names(df)),\n       data = lapply(df, function(col) if (is.factor(col)) I(as.character(col)) else I(col)),\n       row_names = I(as.character(row_names)), notes = notes)\n}\n# ---- StatExplore: model identity fingerprints (schema 2, SHA-256) ----\n# Canonical rows = analysed source rows sorted by row number; every fingerprint is computed in that order, so the\n# fitting order does not change it. Values are hashed as exact IEEE doubles; text with length prefixes.\nsx_sha_raw <- function(writer) { tf <- tempfile(); con <- file(tf, \"wb\"); on.exit(unlink(tf))\n  tryCatch(writer(con), finally = close(con)); unname(tools::sha256sum(tf)) }\nsx_put_txt <- function(con, x) { x <- enc2utf8(as.character(x)); writeBin(as.integer(length(x)), con, size = 4)\n  # vectorised: every string as <byte length>:<bytes>, one write (length prefixes keep it unambiguous)\n  writeBin(charToRaw(paste0(nchar(x, type = \"bytes\"), \":\", x, collapse = \"\")), con) }\nsx_put_num <- function(con, x) { x <- as.double(x); writeBin(as.integer(length(x)), con, size = 4)\n  writeBin(is.na(x), con, size = 1); writeBin(ifelse(is.na(x), 0, x), con, size = 8, endian = \"little\") }\nsx_canon_names <- function(nm) vapply(strsplit(gsub(\"sx_timef\", \"sx_time\", nm, fixed = TRUE), \":\", fixed = TRUE),\n  function(p) paste(sort(p), collapse = \":\"), \"\")\nsx_ident_cache <- new.env()   # row / response / grouping fingerprints of the last sample (recomputed when it changes)\nsx_identity <- function(d, fixed, response, groups = character()) {\n  rn <- rownames(d); y0 <- d[[response]]; g0 <- lapply(groups, function(g) d[[g]])\n  rid <- suppressWarnings(as.numeric(rn))\n  o <- if (anyNA(rid)) order(rn) else order(rid)\n  X <- stats::model.matrix(stats::delete.response(stats::terms(fixed)), d[seq_len(min(nrow(d), 2L)), , drop = FALSE])\n  # (only the column names are needed: they encode the terms, coding and reference levels; values are hashed per\n  # variable below)\n  cn <- sx_canon_names(colnames(X)); ix <- order(cn)\n  k <- sx_ident_cache\n  if (!(identical(k$rn, rn) && identical(k$y, y0) && identical(k$g, g0))) {\n    dc <- d[o, c(response, groups), drop = FALSE]\n    y <- dc[[response]]\n    k$rows <- sx_sha_raw(function(con) sx_put_txt(con, rn[o]))\n    k$rows_ordered <- sx_sha_raw(function(con) sx_put_txt(con, rn))\n    k$response <- sx_sha_raw(function(con) { if (is.factor(y)) { sx_put_txt(con, levels(y)); sx_put_num(con, as.integer(y)) }\n                                             else sx_put_num(con, y) })\n    k$groups <- sx_sha_raw(function(con) for (g in groups) { f <- dc[[g]]   # partitions only: names and labels never enter\n      sx_put_num(con, match(as.character(f), unique(as.character(f)))) })\n    k$rn <- rn; k$y <- y0; k$g <- g0\n  }\n  # design: the canonical design-column names (terms, coding, reference levels) + the SHA-256 of every variable the\n  # design uses (values in canonical row order; factors as level labels + codes). X is an exact function of these,\n  # so this equals a hash of the realized matrix while hashing only a few bytes per model (variables are cached).\n  vars <- intersect(all.vars(stats::delete.response(stats::terms(fixed))), names(d))\n  vh <- vapply(vars, function(v) {\n    col <- d[[v]]; e <- k$vars[[v]]\n    if (!is.null(e) && identical(e$rn, rn) && identical(e$col, col)) return(e$sha)\n    co <- col[o]\n    sha <- sx_sha_raw(function(con) { if (is.factor(co)) { sx_put_txt(con, levels(co)); sx_put_num(con, as.integer(co)) }\n                                       else sx_put_num(con, co) })\n    if (is.null(k$vars)) k$vars <- list()\n    k$vars[[v]] <- list(rn = rn, col = col, sha = sha)\n    sha\n  }, \"\")\n  vn <- sx_canon_names(names(vh)); vo <- order(vn)\n  list(schema = 2L, algorithm = \"sha256\", n = nrow(d), rows = k$rows, rows_ordered = k$rows_ordered,\n    response = k$response,\n    design = sx_sha_raw(function(con) { sx_put_txt(con, cn[ix]); sx_put_txt(con, vn[vo]); sx_put_txt(con, unname(vh)[vo]) }),\n    groups = k$groups, design_columns = I(cn[ix]))\n}\n\n# ---- StatExplore: data preparation ----\n# Source file: \"long.csv\"\n# Values declared as user-missing in the source were exported as NA.\nsx_data_file <- \"E:/sx_tmp/stats/tmpkk9fzznz/rs/data.csv\"\nsx_raw <- utils::read.csv(\n  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,\n  colClasses = c(\n    v001 = \"numeric\",\n    v002 = \"character\",\n    v003 = \"character\",\n    v004 = \"numeric\"\n  )\n)\nsx_result <- list(n_raw = nrow(sx_raw))\n# Internal names (v001, ...) -> variable names\nsx_names <- c(\n    v001 = \"id\",\n    v002 = \"cond\",\n    v003 = \"grp\",\n    v004 = \"y\"\n)\ndat <- sx_raw\n# Categorical variables: numeric codes -> labelled factor levels\ndat$v002 <- factor(dat$v002, levels = c(\"c1\", \"c2\", \"c3\"), labels = c(\"c1\", \"c2\", \"c3\"))\ndat$v003 <- factor(dat$v003, levels = c(\"p\", \"q\"), labels = c(\"p\", \"q\"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n\n# ---- StatExplore: analysis ----\nsx_used <- c(\"v004\", \"v001\", \"v002\", \"v003\")\nsx_d <- sx_complete(dat, sx_used)\nif (nrow(sx_d) < 3) stop(\"Fewer than 3 complete cases for these variables.\")\nif (nlevels(sx_d$v002) < 2) stop(sx_names[[\"v002\"]], \" needs at least 2 groups with data.\")\nif (nlevels(sx_d$v003) < 2) stop(sx_names[[\"v003\"]], \" needs at least 2 groups with data.\")\nsx_fit <- afex::aov_ez(id = \"v001\", dv = \"v004\", data = sx_d, within = c(\"v002\"), between = c(\"v003\"),\n  anova_table = list(es = c(\"pes\", \"ges\"), correction = \"GG\"))\nsx_ids_all <- length(unique(sx_d[[sx_used[2]]]))\nsx_ids_used <- nrow(sx_fit$data$wide)\nsx_at <- as.data.frame(sx_fit$anova_table)\nsx_tabs <- list(sx_table(\"ANOVA table\", data.frame(effect = rownames(sx_at), df1 = sx_at[[\"num Df\"]],\n  df2 = sx_at[[\"den Df\"]], MSE = sx_at$MSE, F = sx_at$F, p = sx_at[[\"Pr(>F)\"]], partial_eta2 = sx_at$pes,\n  generalized_eta2 = sx_at$ges), notes = \"Type III; within-subject effects use the Greenhouse-Geisser correction (afex default).\"))\nsx_sum <- summary(sx_fit)\nif (length(sx_sum$sphericity.tests)) {\n  sx_sph <- as.data.frame(unclass(sx_sum$sphericity.tests)); sx_adj <- as.data.frame(unclass(sx_sum$pval.adjustments))\n  sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Sphericity (Mauchly) and corrections\", data.frame(effect = rownames(sx_sph),\n    mauchly_W = sx_sph[[1]], mauchly_p = sx_sph[[2]], GG_epsilon = sx_adj[[1]], HF_epsilon = sx_adj[[3]]),\n    notes = \"Only defined for within factors with more than two levels.\")\n}\nsx_em <- emmeans::emmeans(sx_fit, ~ v002)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"v002\"]]),\n  as.data.frame(summary(sx_em, level = 0.95)))\nsx_pw <- summary(pairs(sx_em, adjust = \"holm\"), infer = c(TRUE, TRUE), level = 0.95)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"v002\"]]),\n  as.data.frame(sx_pw), notes = paste0(\"p-values and CIs adjusted: \", \"holm\", \".\"))\nsx_em <- emmeans::emmeans(sx_fit, ~ v003)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"v003\"]]),\n  as.data.frame(summary(sx_em, level = 0.95)))\nsx_pw <- summary(pairs(sx_em, adjust = \"holm\"), infer = c(TRUE, TRUE), level = 0.95)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"v003\"]]),\n  as.data.frame(sx_pw), notes = paste0(\"p-values and CIs adjusted: \", \"holm\", \".\"))\nsx_em <- emmeans::emmeans(sx_fit, ~ v002 * v003)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Estimated marginal means: all cells\",\n  as.data.frame(summary(sx_em, level = 0.95)))\nsx_result <- list(tables = sx_tabs, n_used = sx_ids_used, n_excluded = sx_ids_all - sx_ids_used,\n  notes = c(paste0(\"n counts participants. \", sx_ids_all - sx_ids_used, \" participant(s) with a missing \",\n    \"within-subject cell were excluded (afex requires complete data per participant).\"),\n    \"Data must be in long format: one row per participant per within-level.\"))\n",
+  "seed": null,
+  "status": "warning",
+  "tables": [
+   {
+    "columns": [
+     "effect",
+     "df1",
+     "df2",
+     "MSE",
+     "F",
+     "p",
+     "partial_eta2",
+     "generalized_eta2"
+    ],
+    "name": "ANOVA table",
+    "notes": "Type III; within-subject effects use the Greenhouse-Geisser correction (afex default).",
+    "row_names": [],
+    "rows": [
+     [
+      "grp",
+      1,
+      18,
+      2.779419317613256,
+      10.197618224606524,
+      0.00503532447022734,
+      0.36164821239077627,
+      0.2696303361045091
+     ],
+     [
+      "cond",
+      1.9304601965442831,
+      34.74828353779709,
+      0.7697267753376351,
+      8.136206854022342,
+      0.0014099569110885546,
+      0.3113002165717933,
+      0.13604531678620602
+     ],
+     [
+      "grp:cond",
+      1.9304601965442831,
+      34.74828353779709,
+      0.7697267753376351,
+      1.3148868741313138,
+      0.28088812286521725,
+      0.06807634353232268,
+      0.024816770565601897
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "effect",
+     "mauchly_W",
+     "mauchly_p",
+     "GG_epsilon",
+     "HF_epsilon"
+    ],
+    "name": "Sphericity (Mauchly) and corrections",
+    "notes": "Only defined for within factors with more than two levels.",
+    "row_names": [],
+    "rows": [
+     [
+      "cond",
+      0.963977603070916,
+      0.7320976642979868,
+      0.9652300982721416,
+      1.0790210596722811
+     ],
+     [
+      "grp:cond",
+      0.963977603070916,
+      0.7320976642979868,
+      0.9652300982721416,
+      1.0790210596722811
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "cond",
+     "emmean",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL"
+    ],
+    "name": "Estimated marginal means: cond",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "c1",
+      -0.24149806313208175,
+      0.25817478713654307,
+      18,
+      -0.7839031636617836,
+      0.30090703739762004
+     ],
+     [
+      "c2",
+      0.37930320064838785,
+      0.26028552503278246,
+      18,
+      -0.16753639564869527,
+      0.926142796945471
+     ],
+     [
+      "c3",
+      0.8548351304425659,
+      0.2808283029294887,
+      18,
+      0.2648367592945162,
+      1.4448335015906155
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "contrast",
+     "estimate",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL",
+     "t.ratio",
+     "p.value"
+    ],
+    "name": "Pairwise comparisons: cond",
+    "notes": "p-values and CIs adjusted: holm.",
+    "row_names": [],
+    "rows": [
+     [
+      "c1 - c2",
+      -0.6208012637804696,
+      0.29455402229839145,
+      18,
+      -1.3981719857674115,
+      0.15656945820647228,
+      -2.1075973057043527,
+      0.0986998084135028
+     ],
+     [
+      "c1 - c3",
+      -1.0963331935746476,
+      0.27160974771874025,
+      18,
+      -1.8131506521694452,
+      -0.37951573497985014,
+      -4.036428010344947,
+      0.002323177977794542
+     ],
+     [
+      "c2 - c3",
+      -0.475531929794178,
+      0.24971004824106335,
+      18,
+      -1.1345529099656975,
+      0.18348905037734142,
+      -1.9043363819108805,
+      0.0986998084135028
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "grp",
+     "emmean",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL"
+    ],
+    "name": "Estimated marginal means: grp",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "p",
+      1.0181871178388582,
+      0.304380207285409,
+      18,
+      0.3787080317398066,
+      1.6576662039379098
+     ],
+     [
+      "q",
+      -0.3564269391996102,
+      0.304380207285409,
+      18,
+      -0.9959060252986618,
+      0.28305214689944136
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "contrast",
+     "estimate",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL",
+     "t.ratio",
+     "p.value"
+    ],
+    "name": "Pairwise comparisons: grp",
+    "notes": "p-values and CIs adjusted: holm.",
+    "row_names": [],
+    "rows": [
+     [
+      "p - q",
+      1.3746140570384684,
+      0.43045861726095935,
+      18,
+      0.4702540606232375,
+      2.278974053453699,
+      3.1933709813622535,
+      0.00503532447022734
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "cond",
+     "grp",
+     "emmean",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL"
+    ],
+    "name": "Estimated marginal means: all cells",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "c1",
+      "p",
+      0.19060960989442913,
+      0.3651142854312861,
+      18,
+      -0.5764670395750173,
+      0.9576862593638755
+     ],
+     [
+      "c2",
+      "p",
+      1.1949917004643318,
+      0.3680993195907627,
+      18,
+      0.4216437269383686,
+      1.968339673990295
+     ],
+     [
+      "c3",
+      "p",
+      1.6689600431578135,
+      0.3971511947011028,
+      18,
+      0.8345763449022068,
+      2.5033437414134205
+     ],
+     [
+      "c1",
+      "q",
+      -0.6736057361585926,
+      0.3651142854312861,
+      18,
+      -1.440682385628039,
+      0.09347091331085378
+     ],
+     [
+      "c2",
+      "q",
+      -0.4363852991675562,
+      0.3680993195907627,
+      18,
+      -1.2097332726935193,
+      0.336962674358407
+     ],
+     [
+      "c3",
+      "q",
+      0.04071021772731809,
+      0.3971511947011028,
+      18,
+      -0.7936734805282887,
+      0.8750939159829249
+     ]
+    ]
+   }
+  ],
+  "title": "Mixed-design ANOVA",
+  "values": {
+   "analysis_provenance": {
+    "content_id": "850a6bc576bb9c5abce18403e8f4a4dbc6393197b9623059b37eeadc99c579ed",
+    "identity_schema": 4,
+    "input_file": "data.csv",
+    "input_rows": 60,
+    "input_sha256": "0de5f72a0161b4e669a87d30adfdf1bf244b9cc9903efb62b302cbe1f11a25ff",
+    "load_script_sha256": "648786a7d10f8c3f2bb53e89ede9633fc578739262e2b8fde103d0948e1ccd1e",
+    "schema": 1,
+    "script_sha256": "57f3ea228dcac4ba534ff563843b0761bcf2bdc6248be73306eba9ea59fdc14b",
+    "snapshot": {
+     "content_id": "850a6bc576bb9c5abce18403e8f4a4dbc6393197b9623059b37eeadc99c579ed",
+     "derived": [],
+     "filters": [],
+     "holdout": null,
+     "identity_schema": 4,
+     "schema": 3,
+     "source_file": "long.csv",
+     "source_format": "csv",
+     "source_options": {
+      "delimiter": ",",
+      "encoding": "utf-8-sig"
+     },
+     "source_rows": 60,
+     "source_sha256": "55d66c9db551ea92a05a00bc5044ccac603a402b963ddc6a0412715401dee8d6",
+     "source_size_bytes": 1687,
+     "variables": [
+      {
+       "alias": "v001",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "id",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "id",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "nominal",
+       "suggestion_reasons": [
+        "Looks like an identifier (role, name or label): codes are labels for units, not quantities."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v002",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "cond",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "cond",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "nominal",
+       "suggestion_reasons": [
+        "Text values cannot be numbers."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v003",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "grp",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "grp",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v004",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "y",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "y",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      }
+     ]
+    },
+    "treatments": [],
+    "view_id": "e0399fba8ceba3845ccdd3892464c79c028cb3377f1e1563efa355f638b63e70"
+   },
+   "interpretation": "",
+   "notes": [
+    "n counts participants. 0 participant(s) with a missing within-subject cell were excluded (afex requires complete data per participant).",
+    "Data must be in long format: one row per participant per within-level."
+   ]
+  }
+ },
+ "anova_oneway_holm": {
+  "created_at": "2026-12-01T11:07:26",
+  "elapsed_s": 1.7799999999999998,
+  "engine": {
+   "engine": "R",
+   "packages": {
+    "afex": "1.5.1",
+    "car": "3.1.5",
+    "emmeans": "2.0.4",
+    "jsonlite": "2.0.0"
+   },
+   "version": "R version 4.6.2 (2026-10-29 ucrt)"
+  },
+  "id": "60c8b8491bbb",
+  "inputs": {
+   "analysis": "anova_oneway",
+   "filters": [],
+   "options": {
+    "adjust": "holm",
+    "conf": 0.95
+   },
+   "variables": {
+    "dependent": [
+     {
+      "alias": "v005",
+      "name": "y"
+     }
+    ],
+    "factors": [
+     {
+      "alias": "v001",
+      "name": "g"
+     }
+    ]
+   }
+  },
+  "kind": "anova_oneway",
+  "messages": [],
+  "missing_data": "Complete cases on the analysis variables (listwise deletion).",
+  "n_used": 60,
+  "plots": [],
+  "schema_version": 1,
+  "script": "# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <- rowMeans(d, na.rm = TRUE); out[n < min_valid] <- NA_real_; out\n}\nsx_item_sum <- function(d) rowSums(d)  # NA when any item is missing\nsx_log <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x > 0; out[ok] <- log(x[ok]); out }\nsx_sqrt <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x >= 0; out[ok] <- sqrt(x[ok]); out }\nsx_z <- function(x) (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)\nsx_center <- function(x) x - mean(x, na.rm = TRUE)\nsx_binarize <- function(x, cutoff, strict) as.numeric(if (strict) x > cutoff else x >= cutoff)\nsx_recode <- function(x, from, to, keep_other) {\n  m <- match(x, from)\n  out <- if (keep_other) as.numeric(x) else rep(NA_real_, length(x))\n  out[!is.na(m)] <- to[m[!is.na(m)]]\n  out\n}\n# Complete cases on the analysis variables, unused factor levels dropped.\nsx_complete <- function(data, vars) {\n  droplevels(data[stats::complete.cases(data[, vars, drop = FALSE]), vars, drop = FALSE])\n}\n# Shapiro-Wilk is defined for 3 <= n <= 5000; otherwise not reported.\nsx_shapiro <- function(x) {\n  x <- x[!is.na(x)]\n  if (length(x) < 3 || length(x) > 5000 || stats::var(x) == 0) return(c(W = NA_real_, p = NA_real_))\n  t <- stats::shapiro.test(x); c(W = unname(t$statistic), p = t$p.value)\n}\n# Proportional-odds check for an ordinal::clm fit: the tests of ordinal::nominal_test() (each term in turn made\n# category-specific, likelihood-ratio test against the fitted model) plus a global test (all terms at once).\n# nominal_test() refits through update(), which cannot see local data and turns every failure into a silent NA;\n# here each refit is explicit and a term that cannot be tested carries the specific reason.\nsx_po_check <- function(fit, form, data, link = \"logit\") {\n  y <- data[[all.vars(form)[1]]]\n  ll0 <- as.numeric(stats::logLik(fit))\n  one <- function(label, nom, cells_check = TRUE) {\n    w <- character()\n    m <- withCallingHandlers(\n      tryCatch(ordinal::clm(form, nominal = nom, data = data, link = link), error = function(e) e),\n      warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart(\"muffleWarning\") })\n    out <- data.frame(term = label, df = NA_real_, LRT = NA_real_, p = NA_real_, status = \"not tested\",\n                      reason = \"\", stringsAsFactors = FALSE)\n    vars <- intersect(all.vars(nom), names(data))\n    fac <- vars[vapply(data[vars], is.factor, logical(1))]\n    notes <- character()\n    if (cells_check && length(fac)) {\n      cells <- table(interaction(data[fac], drop = TRUE), y)\n      if (any(cells == 0)) notes <- c(notes, sprintf(\n        \"sparse: %d of %d outcome-by-category cells are empty\", sum(cells == 0), length(cells)))\n    }\n    if (inherits(m, \"error\")) {\n      out$reason <- paste(c(paste(\"the category-specific model could not be fitted:\", conditionMessage(m)), notes),\n                          collapse = \"; \")\n      return(out)\n    }\n    code <- as.integer(m$convergence$code)\n    msgs <- unique(gsub(\"\\\\s+\", \" \", trimws(c(m$convergence$messages, m$convergence$alg.message))))\n    # the location coefficients a nominal term replaces are aliased by design; only threshold-side aliasing counts\n    al <- sum(m$aliased$alpha)\n    if (al) notes <- c(notes, sprintf(\"%d category-specific coefficient(s) not identifiable (aliased) and dropped\", al))\n    w <- unique(gsub(\"\\\\s+\", \" \", trimws(sub(\"^\\\\(\\\\d+\\\\)\\\\s*\", \"\", w))))\n    w <- w[!vapply(w, function(x) any(startsWith(x, msgs) | startsWith(msgs, x)), logical(1))]\n    if (length(w)) notes <- c(notes, paste(\"warning:\", w))\n    df <- m$edf - fit$edf\n    lr <- 2 * (as.numeric(stats::logLik(m)) - ll0)\n    if (is.na(code) || code < 0L) {\n      out$reason <- paste(c(paste(\"the category-specific model did not converge:\", paste(msgs, collapse = \"; \")), notes),\n                          collapse = \"; \")\n    } else if (df <= 0) {\n      out$reason <- paste(c(\"no estimable category-specific parameters beyond the fitted model (rank deficient)\",\n                            notes), collapse = \"; \")\n    } else if (!is.finite(lr) || lr < -1e-6) {\n      out$reason <- paste(c(sprintf(\"the category-specific fit has a lower likelihood (LR = %.4g): optimizer failure\", lr),\n                            notes), collapse = \"; \")\n    } else {\n      out$df <- df; out$LRT <- max(lr, 0); out$p <- stats::pchisq(max(lr, 0), df, lower.tail = FALSE)\n      if (code == 0L) {\n        out$status <- \"tested\"\n      } else {\n        # code 1: the likelihood reached its maximum but some parameters are not uniquely determined, so the\n        # parameter count (df) is uncertain; ordinal::nominal_test reports these values without comment\n        out$status <- \"approximate\"\n        notes <- c(paste0(\"df uncertain: \", paste(msgs, collapse = \"; \")), notes)\n      }\n      out$reason <- paste(notes, collapse = \"; \")\n    }\n    out\n  }\n  terms <- attr(stats::terms(form), \"term.labels\")\n  if (!length(terms)) return(data.frame(term = \"(none)\", df = NA_real_, LRT = NA_real_, p = NA_real_,\n    status = \"not tested\", reason = \"intercept-only model: there is no effect to make category-specific\"))\n  rows <- lapply(terms, function(tm) one(tm, stats::as.formula(paste(\"~\", tm))))\n  if (length(terms) > 1) rows[[length(rows) + 1]] <- one(\"All terms (global test)\",\n    stats::as.formula(paste(\"~\", paste(terms, collapse = \" + \"))), cells_check = FALSE)\n  out <- do.call(rbind, rows)\n  # STAT-26: an interaction term made category-specific frees every cell of its design; when that uses as many\n  # parameters as the global test it IS the global alternative, not a separate test of the interaction\n  if (length(terms) > 1) {\n    g <- out$df[nrow(out)]\n    span <- seq_len(nrow(out) - 1)[grepl(\":\", out$term[-nrow(out)]) & is.finite(out$df[-nrow(out)]) &\n                                   out$df[-nrow(out)] == g]\n    for (i in span) out$reason[i] <- paste(c(if (nzchar(out$reason[i])) out$reason[i],\n      \"same df as the global test: this interaction test spans the global alternative (cell-based parameterization), not an independent test of the interaction\"), collapse = \"; \")\n  }\n  out\n}\n# Information criteria. Native AIC()/BIC() for every engine except mmrm: its own criteria count only covariance\n# parameters under REML and use n = subjects, so it is put on nlme's convention (k = fixed + covariance parameters,\n# n = observations, n - p under REML) and structures fitted by different packages share one penalty.\nsx_ic <- function(m) {\n  ll <- stats::logLik(m)\n  if (inherits(m, \"mmrm\")) {\n    p <- length(m$beta_est); k <- p + length(m$theta_est); n <- length(stats::residuals(m))\n    nb <- if (isTRUE(m$reml)) n - p else n\n    return(list(aic = -2 * as.numeric(ll) + 2 * k, bic = -2 * as.numeric(ll) + log(nb) * k, k = k, n_bic = nb,\n                basis = \"nlme convention (mmrm's own BIC differs)\"))\n  }\n  nb <- attr(ll, \"nobs\")\n  if (is.null(nb)) nb <- tryCatch(stats::nobs(m), error = function(e) NA_real_)\n  list(aic = stats::AIC(m), bic = stats::BIC(m), k = attr(ll, \"df\"), n_bic = as.numeric(nb), basis = \"native\")\n}\n# Package a data frame as a result table.\nsx_table <- function(name, df, notes = \"\", row_names = NULL) {\n  df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)\n  list(name = name, columns = I(names(df)),\n       data = lapply(df, function(col) if (is.factor(col)) I(as.character(col)) else I(col)),\n       row_names = I(as.character(row_names)), notes = notes)\n}\n# ---- StatExplore: model identity fingerprints (schema 2, SHA-256) ----\n# Canonical rows = analysed source rows sorted by row number; every fingerprint is computed in that order, so the\n# fitting order does not change it. Values are hashed as exact IEEE doubles; text with length prefixes.\nsx_sha_raw <- function(writer) { tf <- tempfile(); con <- file(tf, \"wb\"); on.exit(unlink(tf))\n  tryCatch(writer(con), finally = close(con)); unname(tools::sha256sum(tf)) }\nsx_put_txt <- function(con, x) { x <- enc2utf8(as.character(x)); writeBin(as.integer(length(x)), con, size = 4)\n  # vectorised: every string as <byte length>:<bytes>, one write (length prefixes keep it unambiguous)\n  writeBin(charToRaw(paste0(nchar(x, type = \"bytes\"), \":\", x, collapse = \"\")), con) }\nsx_put_num <- function(con, x) { x <- as.double(x); writeBin(as.integer(length(x)), con, size = 4)\n  writeBin(is.na(x), con, size = 1); writeBin(ifelse(is.na(x), 0, x), con, size = 8, endian = \"little\") }\nsx_canon_names <- function(nm) vapply(strsplit(gsub(\"sx_timef\", \"sx_time\", nm, fixed = TRUE), \":\", fixed = TRUE),\n  function(p) paste(sort(p), collapse = \":\"), \"\")\nsx_ident_cache <- new.env()   # row / response / grouping fingerprints of the last sample (recomputed when it changes)\nsx_identity <- function(d, fixed, response, groups = character()) {\n  rn <- rownames(d); y0 <- d[[response]]; g0 <- lapply(groups, function(g) d[[g]])\n  rid <- suppressWarnings(as.numeric(rn))\n  o <- if (anyNA(rid)) order(rn) else order(rid)\n  X <- stats::model.matrix(stats::delete.response(stats::terms(fixed)), d[seq_len(min(nrow(d), 2L)), , drop = FALSE])\n  # (only the column names are needed: they encode the terms, coding and reference levels; values are hashed per\n  # variable below)\n  cn <- sx_canon_names(colnames(X)); ix <- order(cn)\n  k <- sx_ident_cache\n  if (!(identical(k$rn, rn) && identical(k$y, y0) && identical(k$g, g0))) {\n    dc <- d[o, c(response, groups), drop = FALSE]\n    y <- dc[[response]]\n    k$rows <- sx_sha_raw(function(con) sx_put_txt(con, rn[o]))\n    k$rows_ordered <- sx_sha_raw(function(con) sx_put_txt(con, rn))\n    k$response <- sx_sha_raw(function(con) { if (is.factor(y)) { sx_put_txt(con, levels(y)); sx_put_num(con, as.integer(y)) }\n                                             else sx_put_num(con, y) })\n    k$groups <- sx_sha_raw(function(con) for (g in groups) { f <- dc[[g]]   # partitions only: names and labels never enter\n      sx_put_num(con, match(as.character(f), unique(as.character(f)))) })\n    k$rn <- rn; k$y <- y0; k$g <- g0\n  }\n  # design: the canonical design-column names (terms, coding, reference levels) + the SHA-256 of every variable the\n  # design uses (values in canonical row order; factors as level labels + codes). X is an exact function of these,\n  # so this equals a hash of the realized matrix while hashing only a few bytes per model (variables are cached).\n  vars <- intersect(all.vars(stats::delete.response(stats::terms(fixed))), names(d))\n  vh <- vapply(vars, function(v) {\n    col <- d[[v]]; e <- k$vars[[v]]\n    if (!is.null(e) && identical(e$rn, rn) && identical(e$col, col)) return(e$sha)\n    co <- col[o]\n    sha <- sx_sha_raw(function(con) { if (is.factor(co)) { sx_put_txt(con, levels(co)); sx_put_num(con, as.integer(co)) }\n                                       else sx_put_num(con, co) })\n    if (is.null(k$vars)) k$vars <- list()\n    k$vars[[v]] <- list(rn = rn, col = col, sha = sha)\n    sha\n  }, \"\")\n  vn <- sx_canon_names(names(vh)); vo <- order(vn)\n  list(schema = 2L, algorithm = \"sha256\", n = nrow(d), rows = k$rows, rows_ordered = k$rows_ordered,\n    response = k$response,\n    design = sx_sha_raw(function(con) { sx_put_txt(con, cn[ix]); sx_put_txt(con, vn[vo]); sx_put_txt(con, unname(vh)[vo]) }),\n    groups = k$groups, design_columns = I(cn[ix]))\n}\n\n# ---- StatExplore: data preparation ----\n# Source file: \"main.csv\"\n# Values declared as user-missing in the source were exported as NA.\nsx_data_file <- \"E:/sx_tmp/stats/tmpkk9fzznz/rs/data.csv\"\nsx_raw <- utils::read.csv(\n  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,\n  colClasses = c(\n    v001 = \"character\",\n    v002 = \"character\",\n    v003 = \"character\",\n    v004 = \"numeric\",\n    v005 = \"numeric\"\n  )\n)\nsx_result <- list(n_raw = nrow(sx_raw))\n# Internal names (v001, ...) -> variable names\nsx_names <- c(\n    v001 = \"g\",\n    v002 = \"a\",\n    v003 = \"b\",\n    v004 = \"x\",\n    v005 = \"y\"\n)\ndat <- sx_raw\n# Categorical variables: numeric codes -> labelled factor levels\ndat$v001 <- factor(dat$v001, levels = c(\"g1\", \"g2\", \"g3\"), labels = c(\"g1\", \"g2\", \"g3\"))\ndat$v002 <- factor(dat$v002, levels = c(\"a1\", \"a2\"), labels = c(\"a1\", \"a2\"))\ndat$v003 <- factor(dat$v003, levels = c(\"b1\", \"b2\"), labels = c(\"b1\", \"b2\"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n\n# ---- StatExplore: analysis ----\nsx_used <- c(\"v005\", \"v001\")\nsx_d <- sx_complete(dat, sx_used)\nif (nrow(sx_d) < 3) stop(\"Fewer than 3 complete cases for these variables.\")\nif (nlevels(sx_d$v001) < 2) stop(sx_names[[\"v001\"]], \" needs at least 2 groups with data.\")\nsx_cells <- table(sx_d[, c(\"v001\"), drop = FALSE])\nif (any(sx_cells == 0)) stop(\"Some combinations of factor levels have no observations, so the \",\n  \"factorial model is not estimable. Collapse levels or remove a factor.\")\nsx_d$sx_id <- factor(seq_len(nrow(sx_d)))\nsx_fit <- afex::aov_car(v005 ~ v001 + Error(sx_id), data = sx_d, type = 3,\n  anova_table = list(es = c(\"pes\", \"ges\")))\nsx_at <- as.data.frame(sx_fit$anova_table)\nsx_tabs <- list(sx_table(\"ANOVA table\", data.frame(effect = rownames(sx_at), df1 = sx_at[[\"num Df\"]],\n  df2 = sx_at[[\"den Df\"]], MSE = sx_at$MSE, F = sx_at$F, p = sx_at[[\"Pr(>F)\"]], partial_eta2 = sx_at$pes,\n  generalized_eta2 = sx_at$ges), notes = \"Type III sums of squares with sum-to-zero contrasts (afex).\"))\nsx_em <- emmeans::emmeans(sx_fit, ~ v001)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"v001\"]]),\n  as.data.frame(summary(sx_em, level = 0.95)))\nsx_pw <- summary(pairs(sx_em, adjust = \"holm\"), infer = c(TRUE, TRUE), level = 0.95)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"v001\"]]),\n  as.data.frame(sx_pw), notes = paste0(\"p-values and CIs adjusted: \", \"holm\", \".\"))\nsx_lev <- car::leveneTest(v005 ~ interaction(v001), data = sx_d, center = stats::median)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Levene's test (median-centred, across cells)\",\n  data.frame(F = sx_lev[1, \"F value\"], df1 = sx_lev[1, \"Df\"], df2 = sx_lev[2, \"Df\"], p = sx_lev[1, \"Pr(>F)\"]))\nsx_result <- list(tables = sx_tabs, n_used = nrow(sx_d), n_excluded = nrow(dat) - nrow(sx_d))\n",
+  "seed": null,
+  "status": "ok",
+  "tables": [
+   {
+    "columns": [
+     "effect",
+     "df1",
+     "df2",
+     "MSE",
+     "F",
+     "p",
+     "partial_eta2",
+     "generalized_eta2"
+    ],
+    "name": "ANOVA table",
+    "notes": "Type III sums of squares with sum-to-zero contrasts (afex).",
+    "row_names": [],
+    "rows": [
+     [
+      "g",
+      2,
+      57,
+      1.5530900877650335,
+      1.738123047944373,
+      0.18504010061420262,
+      0.057481181791226715,
+      0.057481181791226715
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "g",
+     "emmean",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL"
+    ],
+    "name": "Estimated marginal means: g",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "g1",
+      1.59545741564219,
+      0.2786655780469695,
+      57,
+      1.0374392209097711,
+      2.153475610374609
+     ],
+     [
+      "g2",
+      1.8818128908280205,
+      0.24924607020091882,
+      57,
+      1.3827062443866591,
+      2.380919537269382
+     ],
+     [
+      "g3",
+      1.1229448840268534,
+      0.3217752929986011,
+      57,
+      0.47860097414391145,
+      1.7672887939097954
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "contrast",
+     "estimate",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL",
+     "t.ratio",
+     "p.value"
+    ],
+    "name": "Pairwise comparisons: g",
+    "notes": "p-values and CIs adjusted: holm.",
+    "row_names": [],
+    "rows": [
+     [
+      "g1 - g2",
+      -0.2863554751858306,
+      0.37386910530137824,
+      57,
+      -1.2085735357680858,
+      0.6358625853964247,
+      -0.7659244134521296,
+      0.5432791645115445
+     ],
+     [
+      "g1 - g3",
+      0.4725125316153365,
+      0.42566870165962073,
+      57,
+      -0.5774789197474539,
+      1.5225039829781268,
+      1.1100476257076888,
+      0.5432791645115445
+     ],
+     [
+      "g2 - g3",
+      0.7588680068011671,
+      0.40701712825744446,
+      57,
+      -0.24511585097911315,
+      1.7628518645814473,
+      1.8644620929101825,
+      0.20222631494157955
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "F",
+     "df1",
+     "df2",
+     "p"
+    ],
+    "name": "Levene's test (median-centred, across cells)",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      0.034297923577828834,
+      2,
+      57,
+      0.9663035091567901
+     ]
+    ]
+   }
+  ],
+  "title": "One-way ANOVA",
+  "values": {
+   "analysis_provenance": {
+    "content_id": "6117eb1f611af7c24e0cf5a9bf24f11b03b95a45e814c4243811e8dcdbfa0934",
+    "identity_schema": 4,
+    "input_file": "data.csv",
+    "input_rows": 60,
+    "input_sha256": "daa49ffb2de0c7a47aec6feef87010864a17a68490a110260b10d73ac9fa6f89",
+    "load_script_sha256": "569bce88c921c1fdcf0b595b1842ba2c8b52cd73fec5ce131ae9143b3efed1b4",
+    "schema": 1,
+    "script_sha256": "f4aabe049c83ab3f2ffdae01381cccb498d088a4f56640ae0615dd86db6fb1be",
+    "snapshot": {
+     "content_id": "6117eb1f611af7c24e0cf5a9bf24f11b03b95a45e814c4243811e8dcdbfa0934",
+     "derived": [],
+     "filters": [],
+     "holdout": null,
+     "identity_schema": 4,
+     "schema": 3,
+     "source_file": "main.csv",
+     "source_format": "csv",
+     "source_options": {
+      "delimiter": ",",
+      "encoding": "utf-8-sig"
+     },
+     "source_rows": 60,
+     "source_sha256": "8b58ced79d6c4a12e4ccaef64771871b2523fc78daf38ac88c4cbf956bb2d638",
+     "source_size_bytes": 2921,
+     "variables": [
+      {
+       "alias": "v001",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "g",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "g",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "nominal",
+       "suggestion_reasons": [
+        "Text values cannot be numbers."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v002",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "a",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "a",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v003",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "b",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "b",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v004",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "x",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "x",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v005",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "y",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "y",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      }
+     ]
+    },
+    "treatments": [],
+    "view_id": "b98347b797b2437be2f27844bed65da90da8546ba82c9b34681ec30b905d60e7"
+   },
+   "interpretation": "",
+   "notes": []
+  }
+ },
+ "anova_oneway_tukey": {
+  "created_at": "2026-12-01T11:07:26",
+  "elapsed_s": 0.2200000000000002,
+  "engine": {
+   "engine": "R",
+   "packages": {
+    "afex": "1.5.1",
+    "car": "3.1.5",
+    "emmeans": "2.0.4",
+    "jsonlite": "2.0.0"
+   },
+   "version": "R version 4.6.2 (2026-10-29 ucrt)"
+  },
+  "id": "3d94799f4f60",
+  "inputs": {
+   "analysis": "anova_oneway",
+   "filters": [],
+   "options": {
+    "adjust": "tukey",
+    "conf": 0.95
+   },
+   "variables": {
+    "dependent": [
+     {
+      "alias": "v005",
+      "name": "y"
+     }
+    ],
+    "factors": [
+     {
+      "alias": "v001",
+      "name": "g"
+     }
+    ]
+   }
+  },
+  "kind": "anova_oneway",
+  "messages": [],
+  "missing_data": "Complete cases on the analysis variables (listwise deletion).",
+  "n_used": 60,
+  "plots": [],
+  "schema_version": 1,
+  "script": "# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <- rowMeans(d, na.rm = TRUE); out[n < min_valid] <- NA_real_; out\n}\nsx_item_sum <- function(d) rowSums(d)  # NA when any item is missing\nsx_log <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x > 0; out[ok] <- log(x[ok]); out }\nsx_sqrt <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x >= 0; out[ok] <- sqrt(x[ok]); out }\nsx_z <- function(x) (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)\nsx_center <- function(x) x - mean(x, na.rm = TRUE)\nsx_binarize <- function(x, cutoff, strict) as.numeric(if (strict) x > cutoff else x >= cutoff)\nsx_recode <- function(x, from, to, keep_other) {\n  m <- match(x, from)\n  out <- if (keep_other) as.numeric(x) else rep(NA_real_, length(x))\n  out[!is.na(m)] <- to[m[!is.na(m)]]\n  out\n}\n# Complete cases on the analysis variables, unused factor levels dropped.\nsx_complete <- function(data, vars) {\n  droplevels(data[stats::complete.cases(data[, vars, drop = FALSE]), vars, drop = FALSE])\n}\n# Shapiro-Wilk is defined for 3 <= n <= 5000; otherwise not reported.\nsx_shapiro <- function(x) {\n  x <- x[!is.na(x)]\n  if (length(x) < 3 || length(x) > 5000 || stats::var(x) == 0) return(c(W = NA_real_, p = NA_real_))\n  t <- stats::shapiro.test(x); c(W = unname(t$statistic), p = t$p.value)\n}\n# Proportional-odds check for an ordinal::clm fit: the tests of ordinal::nominal_test() (each term in turn made\n# category-specific, likelihood-ratio test against the fitted model) plus a global test (all terms at once).\n# nominal_test() refits through update(), which cannot see local data and turns every failure into a silent NA;\n# here each refit is explicit and a term that cannot be tested carries the specific reason.\nsx_po_check <- function(fit, form, data, link = \"logit\") {\n  y <- data[[all.vars(form)[1]]]\n  ll0 <- as.numeric(stats::logLik(fit))\n  one <- function(label, nom, cells_check = TRUE) {\n    w <- character()\n    m <- withCallingHandlers(\n      tryCatch(ordinal::clm(form, nominal = nom, data = data, link = link), error = function(e) e),\n      warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart(\"muffleWarning\") })\n    out <- data.frame(term = label, df = NA_real_, LRT = NA_real_, p = NA_real_, status = \"not tested\",\n                      reason = \"\", stringsAsFactors = FALSE)\n    vars <- intersect(all.vars(nom), names(data))\n    fac <- vars[vapply(data[vars], is.factor, logical(1))]\n    notes <- character()\n    if (cells_check && length(fac)) {\n      cells <- table(interaction(data[fac], drop = TRUE), y)\n      if (any(cells == 0)) notes <- c(notes, sprintf(\n        \"sparse: %d of %d outcome-by-category cells are empty\", sum(cells == 0), length(cells)))\n    }\n    if (inherits(m, \"error\")) {\n      out$reason <- paste(c(paste(\"the category-specific model could not be fitted:\", conditionMessage(m)), notes),\n                          collapse = \"; \")\n      return(out)\n    }\n    code <- as.integer(m$convergence$code)\n    msgs <- unique(gsub(\"\\\\s+\", \" \", trimws(c(m$convergence$messages, m$convergence$alg.message))))\n    # the location coefficients a nominal term replaces are aliased by design; only threshold-side aliasing counts\n    al <- sum(m$aliased$alpha)\n    if (al) notes <- c(notes, sprintf(\"%d category-specific coefficient(s) not identifiable (aliased) and dropped\", al))\n    w <- unique(gsub(\"\\\\s+\", \" \", trimws(sub(\"^\\\\(\\\\d+\\\\)\\\\s*\", \"\", w))))\n    w <- w[!vapply(w, function(x) any(startsWith(x, msgs) | startsWith(msgs, x)), logical(1))]\n    if (length(w)) notes <- c(notes, paste(\"warning:\", w))\n    df <- m$edf - fit$edf\n    lr <- 2 * (as.numeric(stats::logLik(m)) - ll0)\n    if (is.na(code) || code < 0L) {\n      out$reason <- paste(c(paste(\"the category-specific model did not converge:\", paste(msgs, collapse = \"; \")), notes),\n                          collapse = \"; \")\n    } else if (df <= 0) {\n      out$reason <- paste(c(\"no estimable category-specific parameters beyond the fitted model (rank deficient)\",\n                            notes), collapse = \"; \")\n    } else if (!is.finite(lr) || lr < -1e-6) {\n      out$reason <- paste(c(sprintf(\"the category-specific fit has a lower likelihood (LR = %.4g): optimizer failure\", lr),\n                            notes), collapse = \"; \")\n    } else {\n      out$df <- df; out$LRT <- max(lr, 0); out$p <- stats::pchisq(max(lr, 0), df, lower.tail = FALSE)\n      if (code == 0L) {\n        out$status <- \"tested\"\n      } else {\n        # code 1: the likelihood reached its maximum but some parameters are not uniquely determined, so the\n        # parameter count (df) is uncertain; ordinal::nominal_test reports these values without comment\n        out$status <- \"approximate\"\n        notes <- c(paste0(\"df uncertain: \", paste(msgs, collapse = \"; \")), notes)\n      }\n      out$reason <- paste(notes, collapse = \"; \")\n    }\n    out\n  }\n  terms <- attr(stats::terms(form), \"term.labels\")\n  if (!length(terms)) return(data.frame(term = \"(none)\", df = NA_real_, LRT = NA_real_, p = NA_real_,\n    status = \"not tested\", reason = \"intercept-only model: there is no effect to make category-specific\"))\n  rows <- lapply(terms, function(tm) one(tm, stats::as.formula(paste(\"~\", tm))))\n  if (length(terms) > 1) rows[[length(rows) + 1]] <- one(\"All terms (global test)\",\n    stats::as.formula(paste(\"~\", paste(terms, collapse = \" + \"))), cells_check = FALSE)\n  out <- do.call(rbind, rows)\n  # STAT-26: an interaction term made category-specific frees every cell of its design; when that uses as many\n  # parameters as the global test it IS the global alternative, not a separate test of the interaction\n  if (length(terms) > 1) {\n    g <- out$df[nrow(out)]\n    span <- seq_len(nrow(out) - 1)[grepl(\":\", out$term[-nrow(out)]) & is.finite(out$df[-nrow(out)]) &\n                                   out$df[-nrow(out)] == g]\n    for (i in span) out$reason[i] <- paste(c(if (nzchar(out$reason[i])) out$reason[i],\n      \"same df as the global test: this interaction test spans the global alternative (cell-based parameterization), not an independent test of the interaction\"), collapse = \"; \")\n  }\n  out\n}\n# Information criteria. Native AIC()/BIC() for every engine except mmrm: its own criteria count only covariance\n# parameters under REML and use n = subjects, so it is put on nlme's convention (k = fixed + covariance parameters,\n# n = observations, n - p under REML) and structures fitted by different packages share one penalty.\nsx_ic <- function(m) {\n  ll <- stats::logLik(m)\n  if (inherits(m, \"mmrm\")) {\n    p <- length(m$beta_est); k <- p + length(m$theta_est); n <- length(stats::residuals(m))\n    nb <- if (isTRUE(m$reml)) n - p else n\n    return(list(aic = -2 * as.numeric(ll) + 2 * k, bic = -2 * as.numeric(ll) + log(nb) * k, k = k, n_bic = nb,\n                basis = \"nlme convention (mmrm's own BIC differs)\"))\n  }\n  nb <- attr(ll, \"nobs\")\n  if (is.null(nb)) nb <- tryCatch(stats::nobs(m), error = function(e) NA_real_)\n  list(aic = stats::AIC(m), bic = stats::BIC(m), k = attr(ll, \"df\"), n_bic = as.numeric(nb), basis = \"native\")\n}\n# Package a data frame as a result table.\nsx_table <- function(name, df, notes = \"\", row_names = NULL) {\n  df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)\n  list(name = name, columns = I(names(df)),\n       data = lapply(df, function(col) if (is.factor(col)) I(as.character(col)) else I(col)),\n       row_names = I(as.character(row_names)), notes = notes)\n}\n# ---- StatExplore: model identity fingerprints (schema 2, SHA-256) ----\n# Canonical rows = analysed source rows sorted by row number; every fingerprint is computed in that order, so the\n# fitting order does not change it. Values are hashed as exact IEEE doubles; text with length prefixes.\nsx_sha_raw <- function(writer) { tf <- tempfile(); con <- file(tf, \"wb\"); on.exit(unlink(tf))\n  tryCatch(writer(con), finally = close(con)); unname(tools::sha256sum(tf)) }\nsx_put_txt <- function(con, x) { x <- enc2utf8(as.character(x)); writeBin(as.integer(length(x)), con, size = 4)\n  # vectorised: every string as <byte length>:<bytes>, one write (length prefixes keep it unambiguous)\n  writeBin(charToRaw(paste0(nchar(x, type = \"bytes\"), \":\", x, collapse = \"\")), con) }\nsx_put_num <- function(con, x) { x <- as.double(x); writeBin(as.integer(length(x)), con, size = 4)\n  writeBin(is.na(x), con, size = 1); writeBin(ifelse(is.na(x), 0, x), con, size = 8, endian = \"little\") }\nsx_canon_names <- function(nm) vapply(strsplit(gsub(\"sx_timef\", \"sx_time\", nm, fixed = TRUE), \":\", fixed = TRUE),\n  function(p) paste(sort(p), collapse = \":\"), \"\")\nsx_ident_cache <- new.env()   # row / response / grouping fingerprints of the last sample (recomputed when it changes)\nsx_identity <- function(d, fixed, response, groups = character()) {\n  rn <- rownames(d); y0 <- d[[response]]; g0 <- lapply(groups, function(g) d[[g]])\n  rid <- suppressWarnings(as.numeric(rn))\n  o <- if (anyNA(rid)) order(rn) else order(rid)\n  X <- stats::model.matrix(stats::delete.response(stats::terms(fixed)), d[seq_len(min(nrow(d), 2L)), , drop = FALSE])\n  # (only the column names are needed: they encode the terms, coding and reference levels; values are hashed per\n  # variable below)\n  cn <- sx_canon_names(colnames(X)); ix <- order(cn)\n  k <- sx_ident_cache\n  if (!(identical(k$rn, rn) && identical(k$y, y0) && identical(k$g, g0))) {\n    dc <- d[o, c(response, groups), drop = FALSE]\n    y <- dc[[response]]\n    k$rows <- sx_sha_raw(function(con) sx_put_txt(con, rn[o]))\n    k$rows_ordered <- sx_sha_raw(function(con) sx_put_txt(con, rn))\n    k$response <- sx_sha_raw(function(con) { if (is.factor(y)) { sx_put_txt(con, levels(y)); sx_put_num(con, as.integer(y)) }\n                                             else sx_put_num(con, y) })\n    k$groups <- sx_sha_raw(function(con) for (g in groups) { f <- dc[[g]]   # partitions only: names and labels never enter\n      sx_put_num(con, match(as.character(f), unique(as.character(f)))) })\n    k$rn <- rn; k$y <- y0; k$g <- g0\n  }\n  # design: the canonical design-column names (terms, coding, reference levels) + the SHA-256 of every variable the\n  # design uses (values in canonical row order; factors as level labels + codes). X is an exact function of these,\n  # so this equals a hash of the realized matrix while hashing only a few bytes per model (variables are cached).\n  vars <- intersect(all.vars(stats::delete.response(stats::terms(fixed))), names(d))\n  vh <- vapply(vars, function(v) {\n    col <- d[[v]]; e <- k$vars[[v]]\n    if (!is.null(e) && identical(e$rn, rn) && identical(e$col, col)) return(e$sha)\n    co <- col[o]\n    sha <- sx_sha_raw(function(con) { if (is.factor(co)) { sx_put_txt(con, levels(co)); sx_put_num(con, as.integer(co)) }\n                                       else sx_put_num(con, co) })\n    if (is.null(k$vars)) k$vars <- list()\n    k$vars[[v]] <- list(rn = rn, col = col, sha = sha)\n    sha\n  }, \"\")\n  vn <- sx_canon_names(names(vh)); vo <- order(vn)\n  list(schema = 2L, algorithm = \"sha256\", n = nrow(d), rows = k$rows, rows_ordered = k$rows_ordered,\n    response = k$response,\n    design = sx_sha_raw(function(con) { sx_put_txt(con, cn[ix]); sx_put_txt(con, vn[vo]); sx_put_txt(con, unname(vh)[vo]) }),\n    groups = k$groups, design_columns = I(cn[ix]))\n}\n\n# ---- StatExplore: data preparation ----\n# Source file: \"main.csv\"\n# Values declared as user-missing in the source were exported as NA.\nsx_data_file <- \"E:/sx_tmp/stats/tmpkk9fzznz/rs/data.csv\"\nsx_raw <- utils::read.csv(\n  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,\n  colClasses = c(\n    v001 = \"character\",\n    v002 = \"character\",\n    v003 = \"character\",\n    v004 = \"numeric\",\n    v005 = \"numeric\"\n  )\n)\nsx_result <- list(n_raw = nrow(sx_raw))\n# Internal names (v001, ...) -> variable names\nsx_names <- c(\n    v001 = \"g\",\n    v002 = \"a\",\n    v003 = \"b\",\n    v004 = \"x\",\n    v005 = \"y\"\n)\ndat <- sx_raw\n# Categorical variables: numeric codes -> labelled factor levels\ndat$v001 <- factor(dat$v001, levels = c(\"g1\", \"g2\", \"g3\"), labels = c(\"g1\", \"g2\", \"g3\"))\ndat$v002 <- factor(dat$v002, levels = c(\"a1\", \"a2\"), labels = c(\"a1\", \"a2\"))\ndat$v003 <- factor(dat$v003, levels = c(\"b1\", \"b2\"), labels = c(\"b1\", \"b2\"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n\n# ---- StatExplore: analysis ----\nsx_used <- c(\"v005\", \"v001\")\nsx_d <- sx_complete(dat, sx_used)\nif (nrow(sx_d) < 3) stop(\"Fewer than 3 complete cases for these variables.\")\nif (nlevels(sx_d$v001) < 2) stop(sx_names[[\"v001\"]], \" needs at least 2 groups with data.\")\nsx_cells <- table(sx_d[, c(\"v001\"), drop = FALSE])\nif (any(sx_cells == 0)) stop(\"Some combinations of factor levels have no observations, so the \",\n  \"factorial model is not estimable. Collapse levels or remove a factor.\")\nsx_d$sx_id <- factor(seq_len(nrow(sx_d)))\nsx_fit <- afex::aov_car(v005 ~ v001 + Error(sx_id), data = sx_d, type = 3,\n  anova_table = list(es = c(\"pes\", \"ges\")))\nsx_at <- as.data.frame(sx_fit$anova_table)\nsx_tabs <- list(sx_table(\"ANOVA table\", data.frame(effect = rownames(sx_at), df1 = sx_at[[\"num Df\"]],\n  df2 = sx_at[[\"den Df\"]], MSE = sx_at$MSE, F = sx_at$F, p = sx_at[[\"Pr(>F)\"]], partial_eta2 = sx_at$pes,\n  generalized_eta2 = sx_at$ges), notes = \"Type III sums of squares with sum-to-zero contrasts (afex).\"))\nsx_em <- emmeans::emmeans(sx_fit, ~ v001)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"v001\"]]),\n  as.data.frame(summary(sx_em, level = 0.95)))\nsx_pw <- summary(pairs(sx_em, adjust = \"tukey\"), infer = c(TRUE, TRUE), level = 0.95)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"v001\"]]),\n  as.data.frame(sx_pw), notes = paste0(\"p-values and CIs adjusted: \", \"tukey\", \".\"))\nsx_lev <- car::leveneTest(v005 ~ interaction(v001), data = sx_d, center = stats::median)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Levene's test (median-centred, across cells)\",\n  data.frame(F = sx_lev[1, \"F value\"], df1 = sx_lev[1, \"Df\"], df2 = sx_lev[2, \"Df\"], p = sx_lev[1, \"Pr(>F)\"]))\nsx_result <- list(tables = sx_tabs, n_used = nrow(sx_d), n_excluded = nrow(dat) - nrow(sx_d))\n",
+  "seed": null,
+  "status": "ok",
+  "tables": [
+   {
+    "columns": [
+     "effect",
+     "df1",
+     "df2",
+     "MSE",
+     "F",
+     "p",
+     "partial_eta2",
+     "generalized_eta2"
+    ],
+    "name": "ANOVA table",
+    "notes": "Type III sums of squares with sum-to-zero contrasts (afex).",
+    "row_names": [],
+    "rows": [
+     [
+      "g",
+      2,
+      57,
+      1.5530900877650335,
+      1.738123047944373,
+      0.18504010061420262,
+      0.057481181791226715,
+      0.057481181791226715
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "g",
+     "emmean",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL"
+    ],
+    "name": "Estimated marginal means: g",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "g1",
+      1.59545741564219,
+      0.2786655780469695,
+      57,
+      1.0374392209097711,
+      2.153475610374609
+     ],
+     [
+      "g2",
+      1.8818128908280205,
+      0.24924607020091882,
+      57,
+      1.3827062443866591,
+      2.380919537269382
+     ],
+     [
+      "g3",
+      1.1229448840268534,
+      0.3217752929986011,
+      57,
+      0.47860097414391145,
+      1.7672887939097954
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "contrast",
+     "estimate",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL",
+     "t.ratio",
+     "p.value"
+    ],
+    "name": "Pairwise comparisons: g",
+    "notes": "p-values and CIs adjusted: tukey.",
+    "row_names": [],
+    "rows": [
+     [
+      "g1 - g2",
+      -0.2863554751858306,
+      0.37386910530137824,
+      57,
+      -1.1860408781943166,
+      0.6133299278226555,
+      -0.7659244134521296,
+      0.7252726901909331
+     ],
+     [
+      "g1 - g3",
+      0.4725125316153365,
+      0.42566870165962073,
+      57,
+      -0.5518243605491606,
+      1.4968494237798335,
+      1.1100476257076888,
+      0.5118819182656641
+     ],
+     [
+      "g2 - g3",
+      0.7588680068011671,
+      0.40701712825744446,
+      57,
+      -0.22058540048818265,
+      1.7383214140905168,
+      1.8644620929101825,
+      0.1584032622161704
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "F",
+     "df1",
+     "df2",
+     "p"
+    ],
+    "name": "Levene's test (median-centred, across cells)",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      0.034297923577828834,
+      2,
+      57,
+      0.9663035091567901
+     ]
+    ]
+   }
+  ],
+  "title": "One-way ANOVA",
+  "values": {
+   "analysis_provenance": {
+    "content_id": "6117eb1f611af7c24e0cf5a9bf24f11b03b95a45e814c4243811e8dcdbfa0934",
+    "identity_schema": 4,
+    "input_file": "data.csv",
+    "input_rows": 60,
+    "input_sha256": "daa49ffb2de0c7a47aec6feef87010864a17a68490a110260b10d73ac9fa6f89",
+    "load_script_sha256": "569bce88c921c1fdcf0b595b1842ba2c8b52cd73fec5ce131ae9143b3efed1b4",
+    "schema": 1,
+    "script_sha256": "d3910c7ad78ba503289fc6d8ff572d58798a8538c1aaa19d04ce1ca87e75c03a",
+    "snapshot": {
+     "content_id": "6117eb1f611af7c24e0cf5a9bf24f11b03b95a45e814c4243811e8dcdbfa0934",
+     "derived": [],
+     "filters": [],
+     "holdout": null,
+     "identity_schema": 4,
+     "schema": 3,
+     "source_file": "main.csv",
+     "source_format": "csv",
+     "source_options": {
+      "delimiter": ",",
+      "encoding": "utf-8-sig"
+     },
+     "source_rows": 60,
+     "source_sha256": "8b58ced79d6c4a12e4ccaef64771871b2523fc78daf38ac88c4cbf956bb2d638",
+     "source_size_bytes": 2921,
+     "variables": [
+      {
+       "alias": "v001",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "g",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "g",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "nominal",
+       "suggestion_reasons": [
+        "Text values cannot be numbers."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v002",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "a",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "a",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v003",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "b",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "b",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v004",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "x",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "x",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v005",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "y",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "y",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      }
+     ]
+    },
+    "treatments": [],
+    "view_id": "b98347b797b2437be2f27844bed65da90da8546ba82c9b34681ec30b905d60e7"
+   },
+   "interpretation": "",
+   "notes": []
+  }
+ },
+ "anova_rm": {
+  "created_at": "2026-12-01T11:07:27",
+  "elapsed_s": 0.08999999999999986,
+  "engine": {
+   "engine": "R",
+   "packages": {
+    "afex": "1.5.1",
+    "emmeans": "2.0.4",
+    "jsonlite": "2.0.0"
+   },
+   "version": "R version 4.6.2 (2026-10-29 ucrt)"
+  },
+  "id": "77504174aeda",
+  "inputs": {
+   "analysis": "anova_rm",
+   "filters": [],
+   "options": {
+    "adjust": "holm",
+    "conf": 0.95
+   },
+   "variables": {
+    "dependent": [
+     {
+      "alias": "v004",
+      "name": "y"
+     }
+    ],
+    "id": [
+     {
+      "alias": "v001",
+      "name": "id"
+     }
+    ],
+    "within": [
+     {
+      "alias": "v002",
+      "name": "cond"
+     }
+    ]
+   }
+  },
+  "kind": "anova_rm",
+  "messages": [
+   "R warning: HF eps > 1 treated as 1"
+  ],
+  "missing_data": "Participants missing any within-subject cell are excluded (afex).",
+  "n_used": 20,
+  "plots": [],
+  "schema_version": 1,
+  "script": "# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <- rowMeans(d, na.rm = TRUE); out[n < min_valid] <- NA_real_; out\n}\nsx_item_sum <- function(d) rowSums(d)  # NA when any item is missing\nsx_log <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x > 0; out[ok] <- log(x[ok]); out }\nsx_sqrt <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x >= 0; out[ok] <- sqrt(x[ok]); out }\nsx_z <- function(x) (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)\nsx_center <- function(x) x - mean(x, na.rm = TRUE)\nsx_binarize <- function(x, cutoff, strict) as.numeric(if (strict) x > cutoff else x >= cutoff)\nsx_recode <- function(x, from, to, keep_other) {\n  m <- match(x, from)\n  out <- if (keep_other) as.numeric(x) else rep(NA_real_, length(x))\n  out[!is.na(m)] <- to[m[!is.na(m)]]\n  out\n}\n# Complete cases on the analysis variables, unused factor levels dropped.\nsx_complete <- function(data, vars) {\n  droplevels(data[stats::complete.cases(data[, vars, drop = FALSE]), vars, drop = FALSE])\n}\n# Shapiro-Wilk is defined for 3 <= n <= 5000; otherwise not reported.\nsx_shapiro <- function(x) {\n  x <- x[!is.na(x)]\n  if (length(x) < 3 || length(x) > 5000 || stats::var(x) == 0) return(c(W = NA_real_, p = NA_real_))\n  t <- stats::shapiro.test(x); c(W = unname(t$statistic), p = t$p.value)\n}\n# Proportional-odds check for an ordinal::clm fit: the tests of ordinal::nominal_test() (each term in turn made\n# category-specific, likelihood-ratio test against the fitted model) plus a global test (all terms at once).\n# nominal_test() refits through update(), which cannot see local data and turns every failure into a silent NA;\n# here each refit is explicit and a term that cannot be tested carries the specific reason.\nsx_po_check <- function(fit, form, data, link = \"logit\") {\n  y <- data[[all.vars(form)[1]]]\n  ll0 <- as.numeric(stats::logLik(fit))\n  one <- function(label, nom, cells_check = TRUE) {\n    w <- character()\n    m <- withCallingHandlers(\n      tryCatch(ordinal::clm(form, nominal = nom, data = data, link = link), error = function(e) e),\n      warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart(\"muffleWarning\") })\n    out <- data.frame(term = label, df = NA_real_, LRT = NA_real_, p = NA_real_, status = \"not tested\",\n                      reason = \"\", stringsAsFactors = FALSE)\n    vars <- intersect(all.vars(nom), names(data))\n    fac <- vars[vapply(data[vars], is.factor, logical(1))]\n    notes <- character()\n    if (cells_check && length(fac)) {\n      cells <- table(interaction(data[fac], drop = TRUE), y)\n      if (any(cells == 0)) notes <- c(notes, sprintf(\n        \"sparse: %d of %d outcome-by-category cells are empty\", sum(cells == 0), length(cells)))\n    }\n    if (inherits(m, \"error\")) {\n      out$reason <- paste(c(paste(\"the category-specific model could not be fitted:\", conditionMessage(m)), notes),\n                          collapse = \"; \")\n      return(out)\n    }\n    code <- as.integer(m$convergence$code)\n    msgs <- unique(gsub(\"\\\\s+\", \" \", trimws(c(m$convergence$messages, m$convergence$alg.message))))\n    # the location coefficients a nominal term replaces are aliased by design; only threshold-side aliasing counts\n    al <- sum(m$aliased$alpha)\n    if (al) notes <- c(notes, sprintf(\"%d category-specific coefficient(s) not identifiable (aliased) and dropped\", al))\n    w <- unique(gsub(\"\\\\s+\", \" \", trimws(sub(\"^\\\\(\\\\d+\\\\)\\\\s*\", \"\", w))))\n    w <- w[!vapply(w, function(x) any(startsWith(x, msgs) | startsWith(msgs, x)), logical(1))]\n    if (length(w)) notes <- c(notes, paste(\"warning:\", w))\n    df <- m$edf - fit$edf\n    lr <- 2 * (as.numeric(stats::logLik(m)) - ll0)\n    if (is.na(code) || code < 0L) {\n      out$reason <- paste(c(paste(\"the category-specific model did not converge:\", paste(msgs, collapse = \"; \")), notes),\n                          collapse = \"; \")\n    } else if (df <= 0) {\n      out$reason <- paste(c(\"no estimable category-specific parameters beyond the fitted model (rank deficient)\",\n                            notes), collapse = \"; \")\n    } else if (!is.finite(lr) || lr < -1e-6) {\n      out$reason <- paste(c(sprintf(\"the category-specific fit has a lower likelihood (LR = %.4g): optimizer failure\", lr),\n                            notes), collapse = \"; \")\n    } else {\n      out$df <- df; out$LRT <- max(lr, 0); out$p <- stats::pchisq(max(lr, 0), df, lower.tail = FALSE)\n      if (code == 0L) {\n        out$status <- \"tested\"\n      } else {\n        # code 1: the likelihood reached its maximum but some parameters are not uniquely determined, so the\n        # parameter count (df) is uncertain; ordinal::nominal_test reports these values without comment\n        out$status <- \"approximate\"\n        notes <- c(paste0(\"df uncertain: \", paste(msgs, collapse = \"; \")), notes)\n      }\n      out$reason <- paste(notes, collapse = \"; \")\n    }\n    out\n  }\n  terms <- attr(stats::terms(form), \"term.labels\")\n  if (!length(terms)) return(data.frame(term = \"(none)\", df = NA_real_, LRT = NA_real_, p = NA_real_,\n    status = \"not tested\", reason = \"intercept-only model: there is no effect to make category-specific\"))\n  rows <- lapply(terms, function(tm) one(tm, stats::as.formula(paste(\"~\", tm))))\n  if (length(terms) > 1) rows[[length(rows) + 1]] <- one(\"All terms (global test)\",\n    stats::as.formula(paste(\"~\", paste(terms, collapse = \" + \"))), cells_check = FALSE)\n  out <- do.call(rbind, rows)\n  # STAT-26: an interaction term made category-specific frees every cell of its design; when that uses as many\n  # parameters as the global test it IS the global alternative, not a separate test of the interaction\n  if (length(terms) > 1) {\n    g <- out$df[nrow(out)]\n    span <- seq_len(nrow(out) - 1)[grepl(\":\", out$term[-nrow(out)]) & is.finite(out$df[-nrow(out)]) &\n                                   out$df[-nrow(out)] == g]\n    for (i in span) out$reason[i] <- paste(c(if (nzchar(out$reason[i])) out$reason[i],\n      \"same df as the global test: this interaction test spans the global alternative (cell-based parameterization), not an independent test of the interaction\"), collapse = \"; \")\n  }\n  out\n}\n# Information criteria. Native AIC()/BIC() for every engine except mmrm: its own criteria count only covariance\n# parameters under REML and use n = subjects, so it is put on nlme's convention (k = fixed + covariance parameters,\n# n = observations, n - p under REML) and structures fitted by different packages share one penalty.\nsx_ic <- function(m) {\n  ll <- stats::logLik(m)\n  if (inherits(m, \"mmrm\")) {\n    p <- length(m$beta_est); k <- p + length(m$theta_est); n <- length(stats::residuals(m))\n    nb <- if (isTRUE(m$reml)) n - p else n\n    return(list(aic = -2 * as.numeric(ll) + 2 * k, bic = -2 * as.numeric(ll) + log(nb) * k, k = k, n_bic = nb,\n                basis = \"nlme convention (mmrm's own BIC differs)\"))\n  }\n  nb <- attr(ll, \"nobs\")\n  if (is.null(nb)) nb <- tryCatch(stats::nobs(m), error = function(e) NA_real_)\n  list(aic = stats::AIC(m), bic = stats::BIC(m), k = attr(ll, \"df\"), n_bic = as.numeric(nb), basis = \"native\")\n}\n# Package a data frame as a result table.\nsx_table <- function(name, df, notes = \"\", row_names = NULL) {\n  df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)\n  list(name = name, columns = I(names(df)),\n       data = lapply(df, function(col) if (is.factor(col)) I(as.character(col)) else I(col)),\n       row_names = I(as.character(row_names)), notes = notes)\n}\n# ---- StatExplore: model identity fingerprints (schema 2, SHA-256) ----\n# Canonical rows = analysed source rows sorted by row number; every fingerprint is computed in that order, so the\n# fitting order does not change it. Values are hashed as exact IEEE doubles; text with length prefixes.\nsx_sha_raw <- function(writer) { tf <- tempfile(); con <- file(tf, \"wb\"); on.exit(unlink(tf))\n  tryCatch(writer(con), finally = close(con)); unname(tools::sha256sum(tf)) }\nsx_put_txt <- function(con, x) { x <- enc2utf8(as.character(x)); writeBin(as.integer(length(x)), con, size = 4)\n  # vectorised: every string as <byte length>:<bytes>, one write (length prefixes keep it unambiguous)\n  writeBin(charToRaw(paste0(nchar(x, type = \"bytes\"), \":\", x, collapse = \"\")), con) }\nsx_put_num <- function(con, x) { x <- as.double(x); writeBin(as.integer(length(x)), con, size = 4)\n  writeBin(is.na(x), con, size = 1); writeBin(ifelse(is.na(x), 0, x), con, size = 8, endian = \"little\") }\nsx_canon_names <- function(nm) vapply(strsplit(gsub(\"sx_timef\", \"sx_time\", nm, fixed = TRUE), \":\", fixed = TRUE),\n  function(p) paste(sort(p), collapse = \":\"), \"\")\nsx_ident_cache <- new.env()   # row / response / grouping fingerprints of the last sample (recomputed when it changes)\nsx_identity <- function(d, fixed, response, groups = character()) {\n  rn <- rownames(d); y0 <- d[[response]]; g0 <- lapply(groups, function(g) d[[g]])\n  rid <- suppressWarnings(as.numeric(rn))\n  o <- if (anyNA(rid)) order(rn) else order(rid)\n  X <- stats::model.matrix(stats::delete.response(stats::terms(fixed)), d[seq_len(min(nrow(d), 2L)), , drop = FALSE])\n  # (only the column names are needed: they encode the terms, coding and reference levels; values are hashed per\n  # variable below)\n  cn <- sx_canon_names(colnames(X)); ix <- order(cn)\n  k <- sx_ident_cache\n  if (!(identical(k$rn, rn) && identical(k$y, y0) && identical(k$g, g0))) {\n    dc <- d[o, c(response, groups), drop = FALSE]\n    y <- dc[[response]]\n    k$rows <- sx_sha_raw(function(con) sx_put_txt(con, rn[o]))\n    k$rows_ordered <- sx_sha_raw(function(con) sx_put_txt(con, rn))\n    k$response <- sx_sha_raw(function(con) { if (is.factor(y)) { sx_put_txt(con, levels(y)); sx_put_num(con, as.integer(y)) }\n                                             else sx_put_num(con, y) })\n    k$groups <- sx_sha_raw(function(con) for (g in groups) { f <- dc[[g]]   # partitions only: names and labels never enter\n      sx_put_num(con, match(as.character(f), unique(as.character(f)))) })\n    k$rn <- rn; k$y <- y0; k$g <- g0\n  }\n  # design: the canonical design-column names (terms, coding, reference levels) + the SHA-256 of every variable the\n  # design uses (values in canonical row order; factors as level labels + codes). X is an exact function of these,\n  # so this equals a hash of the realized matrix while hashing only a few bytes per model (variables are cached).\n  vars <- intersect(all.vars(stats::delete.response(stats::terms(fixed))), names(d))\n  vh <- vapply(vars, function(v) {\n    col <- d[[v]]; e <- k$vars[[v]]\n    if (!is.null(e) && identical(e$rn, rn) && identical(e$col, col)) return(e$sha)\n    co <- col[o]\n    sha <- sx_sha_raw(function(con) { if (is.factor(co)) { sx_put_txt(con, levels(co)); sx_put_num(con, as.integer(co)) }\n                                       else sx_put_num(con, co) })\n    if (is.null(k$vars)) k$vars <- list()\n    k$vars[[v]] <- list(rn = rn, col = col, sha = sha)\n    sha\n  }, \"\")\n  vn <- sx_canon_names(names(vh)); vo <- order(vn)\n  list(schema = 2L, algorithm = \"sha256\", n = nrow(d), rows = k$rows, rows_ordered = k$rows_ordered,\n    response = k$response,\n    design = sx_sha_raw(function(con) { sx_put_txt(con, cn[ix]); sx_put_txt(con, vn[vo]); sx_put_txt(con, unname(vh)[vo]) }),\n    groups = k$groups, design_columns = I(cn[ix]))\n}\n\n# ---- StatExplore: data preparation ----\n# Source file: \"long.csv\"\n# Values declared as user-missing in the source were exported as NA.\nsx_data_file <- \"E:/sx_tmp/stats/tmpkk9fzznz/rs/data.csv\"\nsx_raw <- utils::read.csv(\n  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,\n  colClasses = c(\n    v001 = \"numeric\",\n    v002 = \"character\",\n    v003 = \"character\",\n    v004 = \"numeric\"\n  )\n)\nsx_result <- list(n_raw = nrow(sx_raw))\n# Internal names (v001, ...) -> variable names\nsx_names <- c(\n    v001 = \"id\",\n    v002 = \"cond\",\n    v003 = \"grp\",\n    v004 = \"y\"\n)\ndat <- sx_raw\n# Categorical variables: numeric codes -> labelled factor levels\ndat$v002 <- factor(dat$v002, levels = c(\"c1\", \"c2\", \"c3\"), labels = c(\"c1\", \"c2\", \"c3\"))\ndat$v003 <- factor(dat$v003, levels = c(\"p\", \"q\"), labels = c(\"p\", \"q\"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n\n# ---- StatExplore: analysis ----\nsx_used <- c(\"v004\", \"v001\", \"v002\")\nsx_d <- sx_complete(dat, sx_used)\nif (nrow(sx_d) < 3) stop(\"Fewer than 3 complete cases for these variables.\")\nif (nlevels(sx_d$v002) < 2) stop(sx_names[[\"v002\"]], \" needs at least 2 groups with data.\")\nsx_fit <- afex::aov_ez(id = \"v001\", dv = \"v004\", data = sx_d, within = c(\"v002\"),\n  anova_table = list(es = c(\"pes\", \"ges\"), correction = \"GG\"))\nsx_ids_all <- length(unique(sx_d[[sx_used[2]]]))\nsx_ids_used <- nrow(sx_fit$data$wide)\nsx_at <- as.data.frame(sx_fit$anova_table)\nsx_tabs <- list(sx_table(\"ANOVA table\", data.frame(effect = rownames(sx_at), df1 = sx_at[[\"num Df\"]],\n  df2 = sx_at[[\"den Df\"]], MSE = sx_at$MSE, F = sx_at$F, p = sx_at[[\"Pr(>F)\"]], partial_eta2 = sx_at$pes,\n  generalized_eta2 = sx_at$ges), notes = \"Type III; within-subject effects use the Greenhouse-Geisser correction (afex default).\"))\nsx_sum <- summary(sx_fit)\nif (length(sx_sum$sphericity.tests)) {\n  sx_sph <- as.data.frame(unclass(sx_sum$sphericity.tests)); sx_adj <- as.data.frame(unclass(sx_sum$pval.adjustments))\n  sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Sphericity (Mauchly) and corrections\", data.frame(effect = rownames(sx_sph),\n    mauchly_W = sx_sph[[1]], mauchly_p = sx_sph[[2]], GG_epsilon = sx_adj[[1]], HF_epsilon = sx_adj[[3]]),\n    notes = \"Only defined for within factors with more than two levels.\")\n}\nsx_em <- emmeans::emmeans(sx_fit, ~ v002)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"v002\"]]),\n  as.data.frame(summary(sx_em, level = 0.95)))\nsx_pw <- summary(pairs(sx_em, adjust = \"holm\"), infer = c(TRUE, TRUE), level = 0.95)\nsx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"v002\"]]),\n  as.data.frame(sx_pw), notes = paste0(\"p-values and CIs adjusted: \", \"holm\", \".\"))\nsx_result <- list(tables = sx_tabs, n_used = sx_ids_used, n_excluded = sx_ids_all - sx_ids_used,\n  notes = c(paste0(\"n counts participants. \", sx_ids_all - sx_ids_used, \" participant(s) with a missing \",\n    \"within-subject cell were excluded (afex requires complete data per participant).\"),\n    \"Data must be in long format: one row per participant per within-level.\"))\n",
+  "seed": null,
+  "status": "warning",
+  "tables": [
+   {
+    "columns": [
+     "effect",
+     "df1",
+     "df2",
+     "MSE",
+     "F",
+     "p",
+     "partial_eta2",
+     "generalized_eta2"
+    ],
+    "name": "ANOVA table",
+    "notes": "Type III; within-subject effects use the Greenhouse-Geisser correction (afex default).",
+    "row_names": [],
+    "rows": [
+     [
+      "cond",
+      1.8932175532145614,
+      35.971133511076665,
+      0.797876163857662,
+      8.003563843465539,
+      0.001576670618451874,
+      0.29638916884677363,
+      0.10145578600185924
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "effect",
+     "mauchly_W",
+     "mauchly_p",
+     "GG_epsilon",
+     "HF_epsilon"
+    ],
+    "name": "Sphericity (Mauchly) and corrections",
+    "notes": "Only defined for within factors with more than two levels.",
+    "row_names": [],
+    "rows": [
+     [
+      "cond",
+      0.9435973712560773,
+      0.5930352395446363,
+      0.9466087766072807,
+      1.0482494640899158
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "cond",
+     "emmean",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL"
+    ],
+    "name": "Estimated marginal means: cond",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "c1",
+      -0.24149806313208175,
+      0.270135737217848,
+      19,
+      -0.8068986590843595,
+      0.323902532820196
+     ],
+     [
+      "c2",
+      0.3793032006483879,
+      0.31496212892485204,
+      19,
+      -0.2799201114189785,
+      1.0385265127157544
+     ],
+     [
+      "c3",
+      0.8548351304425659,
+      0.33105580834785875,
+      19,
+      0.1619273602189104,
+      1.5477429006662213
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "contrast",
+     "estimate",
+     "SE",
+     "df",
+     "lower.CL",
+     "upper.CL",
+     "t.ratio",
+     "p.value"
+    ],
+    "name": "Pairwise comparisons: cond",
+    "notes": "p-values and CIs adjusted: holm.",
+    "row_names": [],
+    "rows": [
+     [
+      "c1 - c2",
+      -0.6208012637804696,
+      0.2998992416426916,
+      19,
+      -1.4080685363877283,
+      0.16646600882678908,
+      -2.070032789613085,
+      0.10464217179125226
+     ],
+     [
+      "c1 - c3",
+      -1.0963331935746476,
+      0.27851396661799294,
+      19,
+      -1.8274618542586745,
+      -0.36520453289062094,
+      -3.9363670227653884,
+      0.0026581920437572827
+     ],
+     [
+      "c2 - c3",
+      -0.47553192979417797,
+      0.24305017808443077,
+      19,
+      -1.1135643894934681,
+      0.16250052990511227,
+      -1.9565175123179201,
+      0.10464217179125226
+     ]
+    ]
+   }
+  ],
+  "title": "Repeated-measures ANOVA",
+  "values": {
+   "analysis_provenance": {
+    "content_id": "850a6bc576bb9c5abce18403e8f4a4dbc6393197b9623059b37eeadc99c579ed",
+    "identity_schema": 4,
+    "input_file": "data.csv",
+    "input_rows": 60,
+    "input_sha256": "0de5f72a0161b4e669a87d30adfdf1bf244b9cc9903efb62b302cbe1f11a25ff",
+    "load_script_sha256": "648786a7d10f8c3f2bb53e89ede9633fc578739262e2b8fde103d0948e1ccd1e",
+    "schema": 1,
+    "script_sha256": "0a08cc28dab040b3ab3eef79386f5d83591a3a990f926c7db1fd15b3076cb63f",
+    "snapshot": {
+     "content_id": "850a6bc576bb9c5abce18403e8f4a4dbc6393197b9623059b37eeadc99c579ed",
+     "derived": [],
+     "filters": [],
+     "holdout": null,
+     "identity_schema": 4,
+     "schema": 3,
+     "source_file": "long.csv",
+     "source_format": "csv",
+     "source_options": {
+      "delimiter": ",",
+      "encoding": "utf-8-sig"
+     },
+     "source_rows": 60,
+     "source_sha256": "55d66c9db551ea92a05a00bc5044ccac603a402b963ddc6a0412715401dee8d6",
+     "source_size_bytes": 1687,
+     "variables": [
+      {
+       "alias": "v001",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "id",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "id",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "nominal",
+       "suggestion_reasons": [
+        "Looks like an identifier (role, name or label): codes are labels for units, not quantities."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v002",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "cond",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "cond",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "nominal",
+       "suggestion_reasons": [
+        "Text values cannot be numbers."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v003",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "grp",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "grp",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v004",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "y",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "y",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      }
+     ]
+    },
+    "treatments": [],
+    "view_id": "e0399fba8ceba3845ccdd3892464c79c028cb3377f1e1563efa355f638b63e70"
+   },
+   "interpretation": "",
+   "notes": [
+    "n counts participants. 0 participant(s) with a missing within-subject cell were excluded (afex requires complete data per participant).",
+    "Data must be in long format: one row per participant per within-level."
+   ]
+  }
+ },
+ "anova_welch": {
+  "created_at": "2026-12-01T11:07:26",
+  "elapsed_s": 0.11000000000000032,
+  "engine": {
+   "engine": "R",
+   "packages": {
+    "effectsize": "1.0.3",
+    "jsonlite": "2.0.0"
+   },
+   "version": "R version 4.6.2 (2026-10-29 ucrt)"
+  },
+  "id": "608fcb2d9bef",
+  "inputs": {
+   "analysis": "anova_welch",
+   "filters": [],
+   "options": {
+    "conf": 0.95
+   },
+   "variables": {
+    "dependent": [
+     {
+      "alias": "v005",
+      "name": "y"
+     }
+    ],
+    "factor": [
+     {
+      "alias": "v001",
+      "name": "g"
+     }
+    ]
+   }
+  },
+  "kind": "anova_welch",
+  "messages": [],
+  "missing_data": "Complete cases on the analysis variables (listwise deletion).",
+  "n_used": 60,
+  "plots": [],
+  "schema_version": 1,
+  "script": "# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <- rowMeans(d, na.rm = TRUE); out[n < min_valid] <- NA_real_; out\n}\nsx_item_sum <- function(d) rowSums(d)  # NA when any item is missing\nsx_log <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x > 0; out[ok] <- log(x[ok]); out }\nsx_sqrt <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x >= 0; out[ok] <- sqrt(x[ok]); out }\nsx_z <- function(x) (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)\nsx_center <- function(x) x - mean(x, na.rm = TRUE)\nsx_binarize <- function(x, cutoff, strict) as.numeric(if (strict) x > cutoff else x >= cutoff)\nsx_recode <- function(x, from, to, keep_other) {\n  m <- match(x, from)\n  out <- if (keep_other) as.numeric(x) else rep(NA_real_, length(x))\n  out[!is.na(m)] <- to[m[!is.na(m)]]\n  out\n}\n# Complete cases on the analysis variables, unused factor levels dropped.\nsx_complete <- function(data, vars) {\n  droplevels(data[stats::complete.cases(data[, vars, drop = FALSE]), vars, drop = FALSE])\n}\n# Shapiro-Wilk is defined for 3 <= n <= 5000; otherwise not reported.\nsx_shapiro <- function(x) {\n  x <- x[!is.na(x)]\n  if (length(x) < 3 || length(x) > 5000 || stats::var(x) == 0) return(c(W = NA_real_, p = NA_real_))\n  t <- stats::shapiro.test(x); c(W = unname(t$statistic), p = t$p.value)\n}\n# Proportional-odds check for an ordinal::clm fit: the tests of ordinal::nominal_test() (each term in turn made\n# category-specific, likelihood-ratio test against the fitted model) plus a global test (all terms at once).\n# nominal_test() refits through update(), which cannot see local data and turns every failure into a silent NA;\n# here each refit is explicit and a term that cannot be tested carries the specific reason.\nsx_po_check <- function(fit, form, data, link = \"logit\") {\n  y <- data[[all.vars(form)[1]]]\n  ll0 <- as.numeric(stats::logLik(fit))\n  one <- function(label, nom, cells_check = TRUE) {\n    w <- character()\n    m <- withCallingHandlers(\n      tryCatch(ordinal::clm(form, nominal = nom, data = data, link = link), error = function(e) e),\n      warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart(\"muffleWarning\") })\n    out <- data.frame(term = label, df = NA_real_, LRT = NA_real_, p = NA_real_, status = \"not tested\",\n                      reason = \"\", stringsAsFactors = FALSE)\n    vars <- intersect(all.vars(nom), names(data))\n    fac <- vars[vapply(data[vars], is.factor, logical(1))]\n    notes <- character()\n    if (cells_check && length(fac)) {\n      cells <- table(interaction(data[fac], drop = TRUE), y)\n      if (any(cells == 0)) notes <- c(notes, sprintf(\n        \"sparse: %d of %d outcome-by-category cells are empty\", sum(cells == 0), length(cells)))\n    }\n    if (inherits(m, \"error\")) {\n      out$reason <- paste(c(paste(\"the category-specific model could not be fitted:\", conditionMessage(m)), notes),\n                          collapse = \"; \")\n      return(out)\n    }\n    code <- as.integer(m$convergence$code)\n    msgs <- unique(gsub(\"\\\\s+\", \" \", trimws(c(m$convergence$messages, m$convergence$alg.message))))\n    # the location coefficients a nominal term replaces are aliased by design; only threshold-side aliasing counts\n    al <- sum(m$aliased$alpha)\n    if (al) notes <- c(notes, sprintf(\"%d category-specific coefficient(s) not identifiable (aliased) and dropped\", al))\n    w <- unique(gsub(\"\\\\s+\", \" \", trimws(sub(\"^\\\\(\\\\d+\\\\)\\\\s*\", \"\", w))))\n    w <- w[!vapply(w, function(x) any(startsWith(x, msgs) | startsWith(msgs, x)), logical(1))]\n    if (length(w)) notes <- c(notes, paste(\"warning:\", w))\n    df <- m$edf - fit$edf\n    lr <- 2 * (as.numeric(stats::logLik(m)) - ll0)\n    if (is.na(code) || code < 0L) {\n      out$reason <- paste(c(paste(\"the category-specific model did not converge:\", paste(msgs, collapse = \"; \")), notes),\n                          collapse = \"; \")\n    } else if (df <= 0) {\n      out$reason <- paste(c(\"no estimable category-specific parameters beyond the fitted model (rank deficient)\",\n                            notes), collapse = \"; \")\n    } else if (!is.finite(lr) || lr < -1e-6) {\n      out$reason <- paste(c(sprintf(\"the category-specific fit has a lower likelihood (LR = %.4g): optimizer failure\", lr),\n                            notes), collapse = \"; \")\n    } else {\n      out$df <- df; out$LRT <- max(lr, 0); out$p <- stats::pchisq(max(lr, 0), df, lower.tail = FALSE)\n      if (code == 0L) {\n        out$status <- \"tested\"\n      } else {\n        # code 1: the likelihood reached its maximum but some parameters are not uniquely determined, so the\n        # parameter count (df) is uncertain; ordinal::nominal_test reports these values without comment\n        out$status <- \"approximate\"\n        notes <- c(paste0(\"df uncertain: \", paste(msgs, collapse = \"; \")), notes)\n      }\n      out$reason <- paste(notes, collapse = \"; \")\n    }\n    out\n  }\n  terms <- attr(stats::terms(form), \"term.labels\")\n  if (!length(terms)) return(data.frame(term = \"(none)\", df = NA_real_, LRT = NA_real_, p = NA_real_,\n    status = \"not tested\", reason = \"intercept-only model: there is no effect to make category-specific\"))\n  rows <- lapply(terms, function(tm) one(tm, stats::as.formula(paste(\"~\", tm))))\n  if (length(terms) > 1) rows[[length(rows) + 1]] <- one(\"All terms (global test)\",\n    stats::as.formula(paste(\"~\", paste(terms, collapse = \" + \"))), cells_check = FALSE)\n  out <- do.call(rbind, rows)\n  # STAT-26: an interaction term made category-specific frees every cell of its design; when that uses as many\n  # parameters as the global test it IS the global alternative, not a separate test of the interaction\n  if (length(terms) > 1) {\n    g <- out$df[nrow(out)]\n    span <- seq_len(nrow(out) - 1)[grepl(\":\", out$term[-nrow(out)]) & is.finite(out$df[-nrow(out)]) &\n                                   out$df[-nrow(out)] == g]\n    for (i in span) out$reason[i] <- paste(c(if (nzchar(out$reason[i])) out$reason[i],\n      \"same df as the global test: this interaction test spans the global alternative (cell-based parameterization), not an independent test of the interaction\"), collapse = \"; \")\n  }\n  out\n}\n# Information criteria. Native AIC()/BIC() for every engine except mmrm: its own criteria count only covariance\n# parameters under REML and use n = subjects, so it is put on nlme's convention (k = fixed + covariance parameters,\n# n = observations, n - p under REML) and structures fitted by different packages share one penalty.\nsx_ic <- function(m) {\n  ll <- stats::logLik(m)\n  if (inherits(m, \"mmrm\")) {\n    p <- length(m$beta_est); k <- p + length(m$theta_est); n <- length(stats::residuals(m))\n    nb <- if (isTRUE(m$reml)) n - p else n\n    return(list(aic = -2 * as.numeric(ll) + 2 * k, bic = -2 * as.numeric(ll) + log(nb) * k, k = k, n_bic = nb,\n                basis = \"nlme convention (mmrm's own BIC differs)\"))\n  }\n  nb <- attr(ll, \"nobs\")\n  if (is.null(nb)) nb <- tryCatch(stats::nobs(m), error = function(e) NA_real_)\n  list(aic = stats::AIC(m), bic = stats::BIC(m), k = attr(ll, \"df\"), n_bic = as.numeric(nb), basis = \"native\")\n}\n# Package a data frame as a result table.\nsx_table <- function(name, df, notes = \"\", row_names = NULL) {\n  df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)\n  list(name = name, columns = I(names(df)),\n       data = lapply(df, function(col) if (is.factor(col)) I(as.character(col)) else I(col)),\n       row_names = I(as.character(row_names)), notes = notes)\n}\n# ---- StatExplore: model identity fingerprints (schema 2, SHA-256) ----\n# Canonical rows = analysed source rows sorted by row number; every fingerprint is computed in that order, so the\n# fitting order does not change it. Values are hashed as exact IEEE doubles; text with length prefixes.\nsx_sha_raw <- function(writer) { tf <- tempfile(); con <- file(tf, \"wb\"); on.exit(unlink(tf))\n  tryCatch(writer(con), finally = close(con)); unname(tools::sha256sum(tf)) }\nsx_put_txt <- function(con, x) { x <- enc2utf8(as.character(x)); writeBin(as.integer(length(x)), con, size = 4)\n  # vectorised: every string as <byte length>:<bytes>, one write (length prefixes keep it unambiguous)\n  writeBin(charToRaw(paste0(nchar(x, type = \"bytes\"), \":\", x, collapse = \"\")), con) }\nsx_put_num <- function(con, x) { x <- as.double(x); writeBin(as.integer(length(x)), con, size = 4)\n  writeBin(is.na(x), con, size = 1); writeBin(ifelse(is.na(x), 0, x), con, size = 8, endian = \"little\") }\nsx_canon_names <- function(nm) vapply(strsplit(gsub(\"sx_timef\", \"sx_time\", nm, fixed = TRUE), \":\", fixed = TRUE),\n  function(p) paste(sort(p), collapse = \":\"), \"\")\nsx_ident_cache <- new.env()   # row / response / grouping fingerprints of the last sample (recomputed when it changes)\nsx_identity <- function(d, fixed, response, groups = character()) {\n  rn <- rownames(d); y0 <- d[[response]]; g0 <- lapply(groups, function(g) d[[g]])\n  rid <- suppressWarnings(as.numeric(rn))\n  o <- if (anyNA(rid)) order(rn) else order(rid)\n  X <- stats::model.matrix(stats::delete.response(stats::terms(fixed)), d[seq_len(min(nrow(d), 2L)), , drop = FALSE])\n  # (only the column names are needed: they encode the terms, coding and reference levels; values are hashed per\n  # variable below)\n  cn <- sx_canon_names(colnames(X)); ix <- order(cn)\n  k <- sx_ident_cache\n  if (!(identical(k$rn, rn) && identical(k$y, y0) && identical(k$g, g0))) {\n    dc <- d[o, c(response, groups), drop = FALSE]\n    y <- dc[[response]]\n    k$rows <- sx_sha_raw(function(con) sx_put_txt(con, rn[o]))\n    k$rows_ordered <- sx_sha_raw(function(con) sx_put_txt(con, rn))\n    k$response <- sx_sha_raw(function(con) { if (is.factor(y)) { sx_put_txt(con, levels(y)); sx_put_num(con, as.integer(y)) }\n                                             else sx_put_num(con, y) })\n    k$groups <- sx_sha_raw(function(con) for (g in groups) { f <- dc[[g]]   # partitions only: names and labels never enter\n      sx_put_num(con, match(as.character(f), unique(as.character(f)))) })\n    k$rn <- rn; k$y <- y0; k$g <- g0\n  }\n  # design: the canonical design-column names (terms, coding, reference levels) + the SHA-256 of every variable the\n  # design uses (values in canonical row order; factors as level labels + codes). X is an exact function of these,\n  # so this equals a hash of the realized matrix while hashing only a few bytes per model (variables are cached).\n  vars <- intersect(all.vars(stats::delete.response(stats::terms(fixed))), names(d))\n  vh <- vapply(vars, function(v) {\n    col <- d[[v]]; e <- k$vars[[v]]\n    if (!is.null(e) && identical(e$rn, rn) && identical(e$col, col)) return(e$sha)\n    co <- col[o]\n    sha <- sx_sha_raw(function(con) { if (is.factor(co)) { sx_put_txt(con, levels(co)); sx_put_num(con, as.integer(co)) }\n                                       else sx_put_num(con, co) })\n    if (is.null(k$vars)) k$vars <- list()\n    k$vars[[v]] <- list(rn = rn, col = col, sha = sha)\n    sha\n  }, \"\")\n  vn <- sx_canon_names(names(vh)); vo <- order(vn)\n  list(schema = 2L, algorithm = \"sha256\", n = nrow(d), rows = k$rows, rows_ordered = k$rows_ordered,\n    response = k$response,\n    design = sx_sha_raw(function(con) { sx_put_txt(con, cn[ix]); sx_put_txt(con, vn[vo]); sx_put_txt(con, unname(vh)[vo]) }),\n    groups = k$groups, design_columns = I(cn[ix]))\n}\n\n# ---- StatExplore: data preparation ----\n# Source file: \"main.csv\"\n# Values declared as user-missing in the source were exported as NA.\nsx_data_file <- \"E:/sx_tmp/stats/tmpkk9fzznz/rs/data.csv\"\nsx_raw <- utils::read.csv(\n  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,\n  colClasses = c(\n    v001 = \"character\",\n    v002 = \"character\",\n    v003 = \"character\",\n    v004 = \"numeric\",\n    v005 = \"numeric\"\n  )\n)\nsx_result <- list(n_raw = nrow(sx_raw))\n# Internal names (v001, ...) -> variable names\nsx_names <- c(\n    v001 = \"g\",\n    v002 = \"a\",\n    v003 = \"b\",\n    v004 = \"x\",\n    v005 = \"y\"\n)\ndat <- sx_raw\n# Categorical variables: numeric codes -> labelled factor levels\ndat$v001 <- factor(dat$v001, levels = c(\"g1\", \"g2\", \"g3\"), labels = c(\"g1\", \"g2\", \"g3\"))\ndat$v002 <- factor(dat$v002, levels = c(\"a1\", \"a2\"), labels = c(\"a1\", \"a2\"))\ndat$v003 <- factor(dat$v003, levels = c(\"b1\", \"b2\"), labels = c(\"b1\", \"b2\"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n\n# ---- StatExplore: analysis ----\nsx_used <- c(\"v005\", \"v001\")\nsx_d <- sx_complete(dat, sx_used)\nif (nrow(sx_d) < 3) stop(\"Fewer than 3 complete cases for these variables.\")\nif (nlevels(sx_d$v001) < 2) stop(sx_names[[\"v001\"]], \" needs at least 2 groups with data.\")\nsx_ow <- stats::oneway.test(v005 ~ v001, data = sx_d, var.equal = FALSE)\nsx_es <- suppressMessages(effectsize::effectsize(sx_ow, ci = 0.95))\nsx_desc <- do.call(rbind, lapply(levels(sx_d$v001), function(l) { x <- sx_d$v005[sx_d$v001 == l]\n  data.frame(group = l, n = length(x), mean = mean(x), sd = stats::sd(x)) }))\nsx_result <- list(tables = list(\n  sx_table(\"Welch one-way ANOVA\", data.frame(F = unname(sx_ow$statistic), df1 = unname(sx_ow$parameter[1]),\n    df2 = unname(sx_ow$parameter[2]), p = sx_ow$p.value), notes = \"Does not assume equal variances.\"),\n  sx_table(\"Effect size\", data.frame(measure = \"eta squared (approximation)\", estimate = sx_es$Eta2,\n    ci_low = sx_es$CI_low, ci_high = sx_es$CI_high), notes = \"effectsize: eta^2 from Welch F is an approximation.\"),\n  sx_table(\"Group descriptives\", sx_desc)),\n  notes = \"Post hoc comparisons for Welch ANOVA (Games-Howell) are not available yet.\",\n  n_used = nrow(sx_d), n_excluded = nrow(dat) - nrow(sx_d))\n",
+  "seed": null,
+  "status": "ok",
+  "tables": [
+   {
+    "columns": [
+     "F",
+     "df1",
+     "df2",
+     "p"
+    ],
+    "name": "Welch one-way ANOVA",
+    "notes": "Does not assume equal variances.",
+    "row_names": [],
+    "rows": [
+     [
+      1.5705752919309206,
+      2,
+      33.93169676748415,
+      0.2226675471290741
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "measure",
+     "estimate",
+     "ci_low",
+     "ci_high"
+    ],
+    "name": "Effect size",
+    "notes": "effectsize: eta^2 from Welch F is an approximation.",
+    "row_names": [],
+    "rows": [
+     [
+      "eta squared (approximation)",
+      0.08472914297875737,
+      0,
+      1
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "group",
+     "n",
+     "mean",
+     "sd"
+    ],
+    "name": "Group descriptives",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "g1",
+      20,
+      1.59545741564219,
+      1.162253246157899
+     ],
+     [
+      "g2",
+      25,
+      1.8818128908280203,
+      1.2678745459543201
+     ],
+     [
+      "g3",
+      15,
+      1.1229448840268532,
+      1.3169275580474384
+     ]
+    ]
+   }
+  ],
+  "title": "Welch one-way ANOVA",
+  "values": {
+   "analysis_provenance": {
+    "content_id": "6117eb1f611af7c24e0cf5a9bf24f11b03b95a45e814c4243811e8dcdbfa0934",
+    "identity_schema": 4,
+    "input_file": "data.csv",
+    "input_rows": 60,
+    "input_sha256": "daa49ffb2de0c7a47aec6feef87010864a17a68490a110260b10d73ac9fa6f89",
+    "load_script_sha256": "569bce88c921c1fdcf0b595b1842ba2c8b52cd73fec5ce131ae9143b3efed1b4",
+    "schema": 1,
+    "script_sha256": "0bab3c7c7364d23fc55ba70a98ed8dc86fb30b188965c780d75fcd57e98c5a1a",
+    "snapshot": {
+     "content_id": "6117eb1f611af7c24e0cf5a9bf24f11b03b95a45e814c4243811e8dcdbfa0934",
+     "derived": [],
+     "filters": [],
+     "holdout": null,
+     "identity_schema": 4,
+     "schema": 3,
+     "source_file": "main.csv",
+     "source_format": "csv",
+     "source_options": {
+      "delimiter": ",",
+      "encoding": "utf-8-sig"
+     },
+     "source_rows": 60,
+     "source_sha256": "8b58ced79d6c4a12e4ccaef64771871b2523fc78daf38ac88c4cbf956bb2d638",
+     "source_size_bytes": 2921,
+     "variables": [
+      {
+       "alias": "v001",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "g",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "g",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "nominal",
+       "suggestion_reasons": [
+        "Text values cannot be numbers."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v002",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "a",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "a",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v003",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "b",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "b",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v004",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "x",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "x",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      },
+      {
+       "alias": "v005",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "y",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "y",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "continuous",
+       "suggestion_reasons": [
+        "Numeric quantitative data: 60 distinct values, no category labels."
+       ],
+       "value_labels": []
+      }
+     ]
+    },
+    "treatments": [],
+    "view_id": "b98347b797b2437be2f27844bed65da90da8546ba82c9b34681ec30b905d60e7"
+   },
+   "interpretation": "",
+   "notes": [
+    "Post hoc comparisons for Welch ANOVA (Games-Howell) are not available yet."
+   ]
+  }
+ },
+ "t_independent_df1": {
+  "created_at": "2026-12-01T11:07:27",
+  "elapsed_s": 0.029999999999999805,
+  "engine": {
+   "engine": "R",
+   "packages": {
+    "car": "3.1.5",
+    "effectsize": "1.0.3",
+    "jsonlite": "2.0.0"
+   },
+   "version": "R version 4.6.2 (2026-10-29 ucrt)"
+  },
+  "id": "425d2c94c656",
+  "inputs": {
+   "analysis": "t_independent",
+   "filters": [],
+   "options": {
+    "alternative": "two.sided",
+    "conf": 0.95
+   },
+   "variables": {
+    "dependent": [
+     {
+      "alias": "v001",
+      "name": "y"
+     }
+    ],
+    "group": [
+     {
+      "alias": "v002",
+      "name": "g"
+     }
+    ]
+   }
+  },
+  "kind": "t_independent",
+  "messages": [
+   "R warning: ANOVA F-tests on an essentially perfect fit are unreliable"
+  ],
+  "missing_data": "Complete cases on the analysis variables (listwise deletion).",
+  "n_used": 3,
+  "plots": [],
+  "schema_version": 1,
+  "script": "# ---- StatExplore helper functions ----\nsx_item_mean <- function(d, min_valid) {\n  n <- rowSums(!is.na(d)); out <- rowMeans(d, na.rm = TRUE); out[n < min_valid] <- NA_real_; out\n}\nsx_item_sum <- function(d) rowSums(d)  # NA when any item is missing\nsx_log <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x > 0; out[ok] <- log(x[ok]); out }\nsx_sqrt <- function(x) { out <- rep(NA_real_, length(x)); ok <- !is.na(x) & x >= 0; out[ok] <- sqrt(x[ok]); out }\nsx_z <- function(x) (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)\nsx_center <- function(x) x - mean(x, na.rm = TRUE)\nsx_binarize <- function(x, cutoff, strict) as.numeric(if (strict) x > cutoff else x >= cutoff)\nsx_recode <- function(x, from, to, keep_other) {\n  m <- match(x, from)\n  out <- if (keep_other) as.numeric(x) else rep(NA_real_, length(x))\n  out[!is.na(m)] <- to[m[!is.na(m)]]\n  out\n}\n# Complete cases on the analysis variables, unused factor levels dropped.\nsx_complete <- function(data, vars) {\n  droplevels(data[stats::complete.cases(data[, vars, drop = FALSE]), vars, drop = FALSE])\n}\n# Shapiro-Wilk is defined for 3 <= n <= 5000; otherwise not reported.\nsx_shapiro <- function(x) {\n  x <- x[!is.na(x)]\n  if (length(x) < 3 || length(x) > 5000 || stats::var(x) == 0) return(c(W = NA_real_, p = NA_real_))\n  t <- stats::shapiro.test(x); c(W = unname(t$statistic), p = t$p.value)\n}\n# Proportional-odds check for an ordinal::clm fit: the tests of ordinal::nominal_test() (each term in turn made\n# category-specific, likelihood-ratio test against the fitted model) plus a global test (all terms at once).\n# nominal_test() refits through update(), which cannot see local data and turns every failure into a silent NA;\n# here each refit is explicit and a term that cannot be tested carries the specific reason.\nsx_po_check <- function(fit, form, data, link = \"logit\") {\n  y <- data[[all.vars(form)[1]]]\n  ll0 <- as.numeric(stats::logLik(fit))\n  one <- function(label, nom, cells_check = TRUE) {\n    w <- character()\n    m <- withCallingHandlers(\n      tryCatch(ordinal::clm(form, nominal = nom, data = data, link = link), error = function(e) e),\n      warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart(\"muffleWarning\") })\n    out <- data.frame(term = label, df = NA_real_, LRT = NA_real_, p = NA_real_, status = \"not tested\",\n                      reason = \"\", stringsAsFactors = FALSE)\n    vars <- intersect(all.vars(nom), names(data))\n    fac <- vars[vapply(data[vars], is.factor, logical(1))]\n    notes <- character()\n    if (cells_check && length(fac)) {\n      cells <- table(interaction(data[fac], drop = TRUE), y)\n      if (any(cells == 0)) notes <- c(notes, sprintf(\n        \"sparse: %d of %d outcome-by-category cells are empty\", sum(cells == 0), length(cells)))\n    }\n    if (inherits(m, \"error\")) {\n      out$reason <- paste(c(paste(\"the category-specific model could not be fitted:\", conditionMessage(m)), notes),\n                          collapse = \"; \")\n      return(out)\n    }\n    code <- as.integer(m$convergence$code)\n    msgs <- unique(gsub(\"\\\\s+\", \" \", trimws(c(m$convergence$messages, m$convergence$alg.message))))\n    # the location coefficients a nominal term replaces are aliased by design; only threshold-side aliasing counts\n    al <- sum(m$aliased$alpha)\n    if (al) notes <- c(notes, sprintf(\"%d category-specific coefficient(s) not identifiable (aliased) and dropped\", al))\n    w <- unique(gsub(\"\\\\s+\", \" \", trimws(sub(\"^\\\\(\\\\d+\\\\)\\\\s*\", \"\", w))))\n    w <- w[!vapply(w, function(x) any(startsWith(x, msgs) | startsWith(msgs, x)), logical(1))]\n    if (length(w)) notes <- c(notes, paste(\"warning:\", w))\n    df <- m$edf - fit$edf\n    lr <- 2 * (as.numeric(stats::logLik(m)) - ll0)\n    if (is.na(code) || code < 0L) {\n      out$reason <- paste(c(paste(\"the category-specific model did not converge:\", paste(msgs, collapse = \"; \")), notes),\n                          collapse = \"; \")\n    } else if (df <= 0) {\n      out$reason <- paste(c(\"no estimable category-specific parameters beyond the fitted model (rank deficient)\",\n                            notes), collapse = \"; \")\n    } else if (!is.finite(lr) || lr < -1e-6) {\n      out$reason <- paste(c(sprintf(\"the category-specific fit has a lower likelihood (LR = %.4g): optimizer failure\", lr),\n                            notes), collapse = \"; \")\n    } else {\n      out$df <- df; out$LRT <- max(lr, 0); out$p <- stats::pchisq(max(lr, 0), df, lower.tail = FALSE)\n      if (code == 0L) {\n        out$status <- \"tested\"\n      } else {\n        # code 1: the likelihood reached its maximum but some parameters are not uniquely determined, so the\n        # parameter count (df) is uncertain; ordinal::nominal_test reports these values without comment\n        out$status <- \"approximate\"\n        notes <- c(paste0(\"df uncertain: \", paste(msgs, collapse = \"; \")), notes)\n      }\n      out$reason <- paste(notes, collapse = \"; \")\n    }\n    out\n  }\n  terms <- attr(stats::terms(form), \"term.labels\")\n  if (!length(terms)) return(data.frame(term = \"(none)\", df = NA_real_, LRT = NA_real_, p = NA_real_,\n    status = \"not tested\", reason = \"intercept-only model: there is no effect to make category-specific\"))\n  rows <- lapply(terms, function(tm) one(tm, stats::as.formula(paste(\"~\", tm))))\n  if (length(terms) > 1) rows[[length(rows) + 1]] <- one(\"All terms (global test)\",\n    stats::as.formula(paste(\"~\", paste(terms, collapse = \" + \"))), cells_check = FALSE)\n  out <- do.call(rbind, rows)\n  # STAT-26: an interaction term made category-specific frees every cell of its design; when that uses as many\n  # parameters as the global test it IS the global alternative, not a separate test of the interaction\n  if (length(terms) > 1) {\n    g <- out$df[nrow(out)]\n    span <- seq_len(nrow(out) - 1)[grepl(\":\", out$term[-nrow(out)]) & is.finite(out$df[-nrow(out)]) &\n                                   out$df[-nrow(out)] == g]\n    for (i in span) out$reason[i] <- paste(c(if (nzchar(out$reason[i])) out$reason[i],\n      \"same df as the global test: this interaction test spans the global alternative (cell-based parameterization), not an independent test of the interaction\"), collapse = \"; \")\n  }\n  out\n}\n# Information criteria. Native AIC()/BIC() for every engine except mmrm: its own criteria count only covariance\n# parameters under REML and use n = subjects, so it is put on nlme's convention (k = fixed + covariance parameters,\n# n = observations, n - p under REML) and structures fitted by different packages share one penalty.\nsx_ic <- function(m) {\n  ll <- stats::logLik(m)\n  if (inherits(m, \"mmrm\")) {\n    p <- length(m$beta_est); k <- p + length(m$theta_est); n <- length(stats::residuals(m))\n    nb <- if (isTRUE(m$reml)) n - p else n\n    return(list(aic = -2 * as.numeric(ll) + 2 * k, bic = -2 * as.numeric(ll) + log(nb) * k, k = k, n_bic = nb,\n                basis = \"nlme convention (mmrm's own BIC differs)\"))\n  }\n  nb <- attr(ll, \"nobs\")\n  if (is.null(nb)) nb <- tryCatch(stats::nobs(m), error = function(e) NA_real_)\n  list(aic = stats::AIC(m), bic = stats::BIC(m), k = attr(ll, \"df\"), n_bic = as.numeric(nb), basis = \"native\")\n}\n# Package a data frame as a result table.\nsx_table <- function(name, df, notes = \"\", row_names = NULL) {\n  df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)\n  list(name = name, columns = I(names(df)),\n       data = lapply(df, function(col) if (is.factor(col)) I(as.character(col)) else I(col)),\n       row_names = I(as.character(row_names)), notes = notes)\n}\n# ---- StatExplore: model identity fingerprints (schema 2, SHA-256) ----\n# Canonical rows = analysed source rows sorted by row number; every fingerprint is computed in that order, so the\n# fitting order does not change it. Values are hashed as exact IEEE doubles; text with length prefixes.\nsx_sha_raw <- function(writer) { tf <- tempfile(); con <- file(tf, \"wb\"); on.exit(unlink(tf))\n  tryCatch(writer(con), finally = close(con)); unname(tools::sha256sum(tf)) }\nsx_put_txt <- function(con, x) { x <- enc2utf8(as.character(x)); writeBin(as.integer(length(x)), con, size = 4)\n  # vectorised: every string as <byte length>:<bytes>, one write (length prefixes keep it unambiguous)\n  writeBin(charToRaw(paste0(nchar(x, type = \"bytes\"), \":\", x, collapse = \"\")), con) }\nsx_put_num <- function(con, x) { x <- as.double(x); writeBin(as.integer(length(x)), con, size = 4)\n  writeBin(is.na(x), con, size = 1); writeBin(ifelse(is.na(x), 0, x), con, size = 8, endian = \"little\") }\nsx_canon_names <- function(nm) vapply(strsplit(gsub(\"sx_timef\", \"sx_time\", nm, fixed = TRUE), \":\", fixed = TRUE),\n  function(p) paste(sort(p), collapse = \":\"), \"\")\nsx_ident_cache <- new.env()   # row / response / grouping fingerprints of the last sample (recomputed when it changes)\nsx_identity <- function(d, fixed, response, groups = character()) {\n  rn <- rownames(d); y0 <- d[[response]]; g0 <- lapply(groups, function(g) d[[g]])\n  rid <- suppressWarnings(as.numeric(rn))\n  o <- if (anyNA(rid)) order(rn) else order(rid)\n  X <- stats::model.matrix(stats::delete.response(stats::terms(fixed)), d[seq_len(min(nrow(d), 2L)), , drop = FALSE])\n  # (only the column names are needed: they encode the terms, coding and reference levels; values are hashed per\n  # variable below)\n  cn <- sx_canon_names(colnames(X)); ix <- order(cn)\n  k <- sx_ident_cache\n  if (!(identical(k$rn, rn) && identical(k$y, y0) && identical(k$g, g0))) {\n    dc <- d[o, c(response, groups), drop = FALSE]\n    y <- dc[[response]]\n    k$rows <- sx_sha_raw(function(con) sx_put_txt(con, rn[o]))\n    k$rows_ordered <- sx_sha_raw(function(con) sx_put_txt(con, rn))\n    k$response <- sx_sha_raw(function(con) { if (is.factor(y)) { sx_put_txt(con, levels(y)); sx_put_num(con, as.integer(y)) }\n                                             else sx_put_num(con, y) })\n    k$groups <- sx_sha_raw(function(con) for (g in groups) { f <- dc[[g]]   # partitions only: names and labels never enter\n      sx_put_num(con, match(as.character(f), unique(as.character(f)))) })\n    k$rn <- rn; k$y <- y0; k$g <- g0\n  }\n  # design: the canonical design-column names (terms, coding, reference levels) + the SHA-256 of every variable the\n  # design uses (values in canonical row order; factors as level labels + codes). X is an exact function of these,\n  # so this equals a hash of the realized matrix while hashing only a few bytes per model (variables are cached).\n  vars <- intersect(all.vars(stats::delete.response(stats::terms(fixed))), names(d))\n  vh <- vapply(vars, function(v) {\n    col <- d[[v]]; e <- k$vars[[v]]\n    if (!is.null(e) && identical(e$rn, rn) && identical(e$col, col)) return(e$sha)\n    co <- col[o]\n    sha <- sx_sha_raw(function(con) { if (is.factor(co)) { sx_put_txt(con, levels(co)); sx_put_num(con, as.integer(co)) }\n                                       else sx_put_num(con, co) })\n    if (is.null(k$vars)) k$vars <- list()\n    k$vars[[v]] <- list(rn = rn, col = col, sha = sha)\n    sha\n  }, \"\")\n  vn <- sx_canon_names(names(vh)); vo <- order(vn)\n  list(schema = 2L, algorithm = \"sha256\", n = nrow(d), rows = k$rows, rows_ordered = k$rows_ordered,\n    response = k$response,\n    design = sx_sha_raw(function(con) { sx_put_txt(con, cn[ix]); sx_put_txt(con, vn[vo]); sx_put_txt(con, unname(vh)[vo]) }),\n    groups = k$groups, design_columns = I(cn[ix]))\n}\n\n# ---- StatExplore: data preparation ----\n# Source file: \"small.csv\"\n# Values declared as user-missing in the source were exported as NA.\nsx_data_file <- \"E:/sx_tmp/stats/tmpkk9fzznz/rs/data.csv\"\nsx_raw <- utils::read.csv(\n  sx_data_file, na.strings = \"\", fileEncoding = \"UTF-8\", check.names = FALSE,\n  colClasses = c(\n    v001 = \"numeric\",\n    v002 = \"character\"\n  )\n)\nsx_result <- list(n_raw = nrow(sx_raw))\n# Internal names (v001, ...) -> variable names\nsx_names <- c(\n    v001 = \"y\",\n    v002 = \"g\"\n)\ndat <- sx_raw\n# Categorical variables: numeric codes -> labelled factor levels\ndat$v002 <- factor(dat$v002, levels = c(\"u\", \"v\"), labels = c(\"u\", \"v\"))\nsx_result <- list(n_rows = nrow(dat), n_cols = ncol(dat))\n\n# ---- StatExplore: analysis ----\nsx_used <- c(\"v001\", \"v002\")\nsx_d <- sx_complete(dat, sx_used)\nif (nrow(sx_d) < 3) stop(\"Fewer than 3 complete cases for these variables.\")\nif (nlevels(sx_d$v002) != 2) stop(sx_names[[\"v002\"]], \" must have exactly 2 groups in the analysed data; it has \", nlevels(sx_d$v002), \".\")\nsx_tt <- stats::t.test(v001 ~ v002, data = sx_d, var.equal = TRUE, alternative = \"two.sided\", conf.level = 0.95)\nsx_es <- effectsize::cohens_d(v001 ~ v002, data = sx_d, pooled_sd = TRUE, ci = 0.95)\nsx_g <- effectsize::hedges_g(v001 ~ v002, data = sx_d, pooled_sd = TRUE, ci = 0.95)\nsx_lev <- car::leveneTest(v001 ~ v002, data = sx_d, center = stats::median)\nsx_lv <- levels(sx_d$v002)\nsx_desc <- do.call(rbind, lapply(sx_lv, function(l) { x <- sx_d$v001[sx_d$v002 == l]; sw <- sx_shapiro(x)\n  data.frame(group = l, n = length(x), mean = mean(x), sd = stats::sd(x), shapiro_W = sw[[\"W\"]], shapiro_p = sw[[\"p\"]]) }))\nsx_result <- list(tables = list(\n  sx_table(\"Independent-samples t-test (Student)\", data.frame(\n    difference = unname(sx_tt$estimate[1] - sx_tt$estimate[2]), t = unname(sx_tt$statistic),\n    df = unname(sx_tt$parameter), p = sx_tt$p.value, ci_low = sx_tt$conf.int[1], ci_high = sx_tt$conf.int[2]),\n    notes = paste0(\"Difference = \", sx_lv[1], \" minus \", sx_lv[2], \"; \", \"Student: equal variances assumed.\")),\n  sx_table(\"Group descriptives\", sx_desc),\n  sx_table(\"Effect size\", data.frame(measure = c(\"Cohen's d\", \"Hedges' g\"),\n    estimate = c(sx_es$Cohens_d, sx_g$Hedges_g), ci_low = c(sx_es$CI_low, sx_g$CI_low),\n    ci_high = c(sx_es$CI_high, sx_g$CI_high)), notes = \"Standardized by the pooled SD.\"),\n  sx_table(\"Levene's test (median-centred)\", data.frame(F = sx_lev[1, \"F value\"], df1 = sx_lev[1, \"Df\"],\n    df2 = sx_lev[2, \"Df\"], p = sx_lev[1, \"Pr(>F)\"]))),\n  n_used = nrow(sx_d), n_excluded = nrow(dat) - nrow(sx_d))\n",
+  "seed": null,
+  "status": "warning",
+  "tables": [
+   {
+    "columns": [
+     "difference",
+     "t",
+     "df",
+     "p",
+     "ci_low",
+     "ci_high"
+    ],
+    "name": "Independent-samples t-test (Student)",
+    "notes": "Difference = u minus v; Student: equal variances assumed.",
+    "row_names": [],
+    "rows": [
+     [
+      -1.25,
+      -0.9622504486493763,
+      1,
+      0.5122457083554006,
+      -17.755844130820154,
+      15.255844130820154
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "group",
+     "n",
+     "mean",
+     "sd",
+     "shapiro_W",
+     "shapiro_p"
+    ],
+    "name": "Group descriptives",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      "u",
+      2,
+      1.75,
+      1.0606601717798212,
+      null,
+      null
+     ],
+     [
+      "v",
+      1,
+      3,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "measure",
+     "estimate",
+     "ci_low",
+     "ci_high"
+    ],
+    "name": "Effect size",
+    "notes": "Standardized by the pooled SD.",
+    "row_names": [],
+    "rows": [
+     [
+      "Cohen's d",
+      -1.1785113019775793,
+      -3.804319502228055,
+      1.7532780672693746
+     ],
+     [
+      "Hedges' g",
+      0,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "columns": [
+     "F",
+     "df1",
+     "df2",
+     "p"
+    ],
+    "name": "Levene's test (median-centred)",
+    "notes": "",
+    "row_names": [],
+    "rows": [
+     [
+      null,
+      1,
+      1,
+      0
+     ]
+    ]
+   }
+  ],
+  "title": "Independent-samples t-test (Student)",
+  "values": {
+   "analysis_provenance": {
+    "content_id": "c119c67bd452c0ac96835c30c9cce4d613cc26d6059e3a78c391e151c3d14b53",
+    "identity_schema": 4,
+    "input_file": "data.csv",
+    "input_rows": 3,
+    "input_sha256": "37f99c269f26c8032cf7973de620ee0e282453df11e10e270ed2c9ed1f4e3710",
+    "load_script_sha256": "c1c7d9b91031fdf85182fbc567b34a3dce2096e92450fba482c0536014f353bd",
+    "schema": 1,
+    "script_sha256": "13c23730535e7d2f997f348ee0b0f48929914861f86ef9e644b6c88c25c7ec6b",
+    "snapshot": {
+     "content_id": "c119c67bd452c0ac96835c30c9cce4d613cc26d6059e3a78c391e151c3d14b53",
+     "derived": [],
+     "filters": [],
+     "holdout": null,
+     "identity_schema": 4,
+     "schema": 3,
+     "source_file": "small.csv",
+     "source_format": "csv",
+     "source_options": {
+      "delimiter": ",",
+      "encoding": "utf-8-sig"
+     },
+     "source_rows": 3,
+     "source_sha256": "c6ab2e1d7d535c3ae04de88f5520c0a6ecafc690273b989c7981eefb7d786c8c",
+     "source_size_bytes": 26,
+     "variables": [
+      {
+       "alias": "v001",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "y",
+       "label": "",
+       "measure": "continuous",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "y",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "numeric",
+       "suggested_measure": "",
+       "suggestion_reasons": [],
+       "value_labels": []
+      },
+      {
+       "alias": "v002",
+       "category_order": null,
+       "coding_direction": "",
+       "display_name": "g",
+       "label": "",
+       "measure": "nominal",
+       "measure_status": "source",
+       "missing_ranges": [],
+       "missing_values": [],
+       "name": "g",
+       "reference_level": null,
+       "role": "none",
+       "source_measure": "",
+       "storage": "string",
+       "suggested_measure": "binary",
+       "suggestion_reasons": [
+        "Text values cannot be numbers.",
+        "Exactly two observed categories."
+       ],
+       "value_labels": []
+      }
+     ]
+    },
+    "treatments": [],
+    "view_id": "cf24c5b3da02a263e4a2c7bf711589e05ff95723ab2aea36e5444cdabd86430b"
+   },
+   "interpretation": "",
+   "notes": []
+  }
+ }
+}

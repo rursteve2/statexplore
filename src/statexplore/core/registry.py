@@ -4,9 +4,10 @@ One record per production analysis key. A record states what the method is (desi
 engine, inference, interval, null / alternatives, effect definitions, sample policy), which operations it is eligible
 for, and its FEATURE status, which is distinct from a result's EXECUTION status (core/typed_result.py).
 
-Only the four t-test configurations (C01-C04) carry an explicit configuration in this first slice; every other key
-of analysis.builders.SPECS is registered as RETAINED_LEGACY with no advertised operation beyond the existing ordinary
-analysis. Unknown keys and unknown configurations fail closed (RegistryError). Production keys stay the method IDs used
+The t-tests (C01-C04), the W1.02 inherited analyses (C05-C12, C15-C18, C40-C42: TYPED_EXISTING) and the Alpha.3 new
+analyses (NEW_KEYS) carry explicit configurations (with declared variants: SS type, adjusted-mean weights, correlation
+method); every other key of analysis.builders.SPECS is registered as RETAINED_LEGACY with no advertised operation
+beyond the existing ordinary analysis. Effect definitions come from the W1.06 library (core.effects). Unknown keys and unknown configurations fail closed (RegistryError). Production keys stay the method IDs used
 by results, projects and exports; capability IDs are separate and never shown as UI labels.
 
 Feature status follows the Milestone A draft (section 2.1): nothing here is VERIFIED_SUPPORTED until the formal W1 gate
@@ -16,11 +17,14 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from enum import Enum
 from types import MappingProxyType
 from typing import Any, Mapping
 
-REGISTRY_VERSION = "alpha3-dev-3"
+# W1.06: the effect library owns effect definitions (and the feature-status vocabulary they share with this registry)
+from .effects import EFFECTS as _E  # noqa: F401
+from .effects import LEGACY_D_G_CI, NCT_EXACT, EffectDef, FeatureStatus  # noqa: F401  (re-exported)
+
+REGISTRY_VERSION = "alpha3-dev-4"
 
 # Single-level AMD (discovery) family -> the production analysis a candidate is opened / transferred into. This is the
 # ONLY copy of the mapping: discovery.detail (full analysis) and analysis.models (comparison-set transfer) read it here,
@@ -29,29 +33,11 @@ AMD_DESTINATIONS: Mapping[str, str] = MappingProxyType(
     {"gaussian": "lm", "binomial": "logistic", "ordinal": "ordinal_reg", "multinomial": "multinom_reg"})
 
 
-class FeatureStatus(str, Enum):
-    PROPOSED = "proposed"
-    IMPLEMENTED_UNVERIFIED = "implemented_unverified"
-    VERIFIED_SUPPORTED = "verified_supported"
-    UNSUPPORTED = "unsupported"
-    RETAINED_LEGACY = "retained_legacy"
-
-
 OPERATIONS = ("ordinary", "amd", "screening", "diagnostics", "comparison", "code", "plot", "prediction")
 
 
 class RegistryError(LookupError):
     """Unknown capability or configuration: refused, never guessed."""
-
-
-@dataclass(frozen=True)
-class EffectDef:
-    measure: str              # label as produced by the builder ("Cohen's d", "Hedges' g", "Cohen's d_z")
-    estimand: str             # explicit definition
-    denominator: str
-    orientation: str
-    ci_method: str
-    ci_status: FeatureStatus  # an interval whose method is not yet established is never advertised as verified
 
 
 @dataclass(frozen=True)
@@ -79,12 +65,18 @@ class Capability:
     contract_id: str = ""
     evidence_ids: tuple[str, ...] = ()
     config_version: int = 1      # bumped only when the STATISTICAL configuration changes (estimand, CI, df, sample ...)
+    # W1.02: declared configuration variants of one production analysis, chosen by an option whose values change the
+    # estimand (SS type, marginal-mean weights, correlation method): option -> value -> field overrides. `configured`
+    # applies them and records the choice in `variant`; an undeclared value is refused (fail closed).
+    variants: Mapping[str, Mapping[Any, Mapping[str, Any]]] = field(default_factory=dict)
+    variant: str = ""
 
     @property
     def config_id(self) -> str:
         """Identity of the statistical configuration. Deliberately independent of REGISTRY_VERSION: registry metadata
         (operations, wording, evidence) can change without changing what a stored test means."""
-        return f"{self.capability_id}:{self.production_key}:cfg{self.config_version}"
+        return f"{self.capability_id}:{self.production_key}:cfg{self.config_version}" + (
+            f":{self.variant}" if self.variant else "")
 
 
 def _ops(**on: bool) -> Mapping[str, bool]:
@@ -97,16 +89,9 @@ def _ops(**on: bool) -> Mapping[str, bool]:
 _COMPLETE = "complete cases of the assigned variables (>= 3 required); excluded rows counted in n_excluded"
 _T_ALTS = ("two.sided", "less", "greater")
 _UNVERIFIED = FeatureStatus.IMPLEMENTED_UNVERIFIED
-# W0-D14: d / g intervals are the exact noncentral-t inversion (analysis.builders._NCT_R), keeping effectsize 1.0.3's
-# estimator, standardizer, noncentrality df and Hedges J. Results computed before the correction carry no ci_method
-# column; core.typed_result reads them under configuration 1 with LEGACY_D_G_CI (unsupported: inaccurate at large t).
-NCT_EXACT = "exact noncentral-t inversion (numerically integrated CDF), d limits = ncp limits x sqrt(1/n terms); g = d x J"
-LEGACY_D_G_CI = ("effectsize 1.0.3 optim() inversion of qt(ncp = ) (results before W0-D14): inaccurate when a bound's "
-                 "noncentrality exceeds about 37.6")
-_D_ONE = EffectDef("Cohen's d", "(mean - test value) / SD", "sample SD", "mean minus test value",
-                   NCT_EXACT + " (df = n - 1)", _UNVERIFIED)
-_G_ONE = EffectDef("Hedges' g", "d x J(n - 1), J = exact gamma-ratio correction", "sample SD", "mean minus test value",
-                   NCT_EXACT + " (df = n - 1)", _UNVERIFIED)
+# W0-D14: d / g intervals are the exact noncentral-t inversion (analysis.builders._NCT_R); results computed before the
+# correction are read by core.typed_result under configuration 1 (effects.historical_def: LEGACY_D_G_CI, unsupported).
+_D_ONE, _G_ONE = _E["smd.d.one_sample"], _E["smd.g.one_sample"]
 
 _T = {
     "t_one_sample": Capability(
@@ -125,10 +110,7 @@ _T = {
         engine="R stats::t.test(var.equal = TRUE)", inference="Student t, df = n1 + n2 - 2 (pooled variance)",
         interval="t interval for the mean difference", null_value=0.0, alternatives=_T_ALTS,
         estimand="mean(level 1) - mean(level 2), factor level order", orientation="first level minus second level",
-        effects=(EffectDef("Cohen's d", "mean difference / pooled SD", "pooled SD", "first minus second level",
-                           NCT_EXACT + " (Student t, df = n1 + n2 - 2)", _UNVERIFIED),
-                 EffectDef("Hedges' g", "d x J(n1 + n2 - 2), J = exact gamma-ratio correction", "pooled SD",
-                           "first minus second level", NCT_EXACT + " (Student t, df = n1 + n2 - 2)", _UNVERIFIED)),
+        effects=(_E["smd.d.pooled"], _E["smd.g.pooled"]),
         sample_policy=_COMPLETE, packages=("car",), operations=_ops(ordinary=True, code=True),
         contract_id="CON-C02", reference_candidates=("PF011_pooled", "PF018:student"), config_version=2),
     "t_welch": Capability(
@@ -137,12 +119,7 @@ _T = {
         engine="R stats::t.test(var.equal = FALSE)", inference="Welch t, Welch-Satterthwaite df",
         interval="Welch t interval for the mean difference", null_value=0.0, alternatives=_T_ALTS,
         estimand="mean(level 1) - mean(level 2), factor level order", orientation="first level minus second level",
-        effects=(EffectDef("Cohen's d", "mean difference / unpooled (average) SD", "sqrt((s1^2 + s2^2) / 2)",
-                           "first minus second level", NCT_EXACT + " (Welch t and Welch df; effectsize convention)",
-                           FeatureStatus.PROPOSED),
-                 EffectDef("Hedges' g", "unpooled d x J(Welch df)", "sqrt((s1^2 + s2^2) / 2)",
-                           "first minus second level", NCT_EXACT + " (Welch t and Welch df; effectsize convention)",
-                           FeatureStatus.PROPOSED)),
+        effects=(_E["smd.d.unpooled"], _E["smd.g.unpooled"]),
         sample_policy=_COMPLETE, packages=("car",), operations=_ops(ordinary=True, code=True), config_version=2,
         contract_id="CON-C03", reference_candidates=("PF001B", "PF018:welch"),
         limitations=("Milestone A C03: the unpooled d / g interval must not reuse the pooled noncentral-t interval; its "
@@ -153,8 +130,7 @@ _T = {
         engine="R stats::t.test(paired = TRUE)", inference="Student t on differences, df = n_pairs - 1",
         interval="t interval for the mean difference", null_value=0.0, alternatives=_T_ALTS,
         estimand="mean(first - second) over complete pairs", orientation="first minus second",
-        effects=(EffectDef("Cohen's d_z", "mean(d) / sd(d), d = first - second", "SD of the paired differences",
-                           "first minus second", "exact noncentral-t inversion (owner decision W0-Q01)", _UNVERIFIED),),
+        effects=(_E["smd.dz.paired"],),
         sample_policy="complete pairs only (>= 3)", packages=(), operations=_ops(ordinary=True, code=True),
         contract_id="CON-C04", reference_candidates=("PF011_paired", "PF026", "PF037"),
         limitations=("no g_z (optional in Milestone A, not implemented)",)),
@@ -176,7 +152,7 @@ _T.update({
                                                                   "predictors": "any", "exposure": "positive (optional)"},
         engine="R stats::glm(family = poisson(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald z, dispersion 1", estimand="log expected count (rate with exposure); exp(B) = rate / count ratio",
-        orientation="per unit / vs reference level", contract_id="CON-C43", **_GLM_COMMON),
+        orientation="per unit / vs reference level", effects=(_E["ratio.rate_ratio.glm"],), contract_id="CON-C43", **_GLM_COMMON),
     "glm_nb2": Capability(
         "C44", "glm_nb2", _UNVERIFIED, "Regression", estimator="maximum likelihood, theta estimated (MASS::glm.nb)",
         limitations=("theta at the Poisson boundary is refused: no finite SE of theta, or an NB2 log-likelihood not above "
@@ -186,20 +162,20 @@ _T.update({
         engine="R MASS::glm.nb(link = log, MASS default control; Poisson boundary refused)",
         inference="Wald z, covariance conditional on estimated theta; nested LRT refits theta",
         estimand="log expected count (rate with exposure); theta, alpha = 1 / theta", orientation="per unit / vs reference level",
-        contract_id="CON-C44", packages=("MASS",), **_GLM_COMMON),
+        effects=(_E["ratio.rate_ratio.glm"],), contract_id="CON-C44", packages=("MASS",), **_GLM_COMMON),
     "glm_quasipoisson": Capability(
         "C45", "glm_quasipoisson", _UNVERIFIED, "Regression", estimator="quasi-likelihood (IRLS), Pearson scale", roles={"dependent": "count (integer >= 0)",
                                                                        "predictors": "any", "exposure": "positive (optional)"},
         engine="R stats::glm(family = quasipoisson(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald t on residual df, Pearson scale; nested deviance F", estimand="log expected count; exp(B) ratio",
-        orientation="per unit / vs reference level", contract_id="CON-C45",
+        orientation="per unit / vs reference level", effects=(_E["ratio.rate_ratio.glm"],), contract_id="CON-C45",
         limitations=("no likelihood: logLik / AIC / BIC / LRT unavailable (typed, not 0)",), **_GLM_COMMON),
     "glm_gamma": Capability(
         "C46", "glm_gamma", _UNVERIFIED, "Regression", estimator="maximum quasi-likelihood (IRLS), Pearson scale", roles={"dependent": "positive continuous", "predictors": "any"},
         engine="R stats::glm(family = Gamma(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald t on residual df, Pearson scale; nested deviance F (approximate)",
         estimand="log expected mean; exp(B) = mean ratio (not an incidence rate ratio)", orientation="per unit / vs reference level",
-        contract_id="CON-C46",
+        effects=(_E["ratio.mean_ratio.gamma"],), contract_id="CON-C46",
         limitations=("Gamma likelihood comparison not in the approved scope (A-05): logLik / AIC / BIC / LRT unavailable",),
         **{**_GLM_COMMON, "sample_policy": "complete cases of outcome and predictors (Gamma takes no exposure)"}),
 })
@@ -268,6 +244,10 @@ _T.update({
         "(1 - 2 alpha) CI descriptive only", null_value=None, alternatives=("greater", "less"),
         estimand="mean difference d vs a raw-unit margin M in the user-stated beneficial direction",
         orientation="higher_better: H0 d <= M; lower_better: H0 d >= M", contract_id="CON-C39",
+        # AUD13-05: the beneficial direction is part of the configuration (it decides the hypothesis' side)
+        variants={"direction": {"higher_better": MappingProxyType(dict(alternatives=("greater",))),
+                                "lower_better": MappingProxyType(dict(alternatives=("less",))),
+                                "unstated": MappingProxyType({})}},
         limitations=("margin 0 refused (that is a superiority test)", "failure to demonstrate noninferiority is not "
                      "evidence of inferiority", "the direction must be stated (no default)", _MARGIN_SPEC_GAPS),
         **_MARGIN_COMMON),
@@ -302,6 +282,7 @@ _T.update({
         estimator="p1 - p2, p1 / p2, odds ratio", engine="R stats::prop.test(c(e1, e2), c(n1, n2)) + base formulas",
         inference="pooled-null score chi-square (1 df); continuity correction explicit option, default off",
         interval="RD: Wald unpooled and Newcombe hybrid score (separately labelled); RR Katz log; OR Woolf log",
+        effects=(_E["diff.risk_difference"], _E["ratio.risk_ratio"], _E["ratio.odds_ratio.woolf"]),
         null_value=0.0, alternatives=_T_ALTS, estimand="P(event | group 1) - P(event | group 2)",
         orientation="first group minus / over second group", sample_policy=_ROWS, contract_id="CON-C20",
         reference_candidates=("PF022",),
@@ -311,7 +292,7 @@ _T.update({
         estimator="observed category counts", engine="R stats::chisq.test(counts, p = prespecified)",
         inference="Pearson chi-square, df = k - 1", interval="none", null_value=None, alternatives=("two.sided",),
         estimand="category distribution vs prespecified probabilities", orientation="category order",
-        effects=(EffectDef("Cohen's w", "sqrt(X2 / n)", "n", "nondirectional", "none", _UNVERIFIED),),
+        effects=(_E["assoc.cohen_w"],),
         sample_policy=_ROWS, contract_id="CON-C22", reference_candidates=("PF022",),
         limitations=("no estimated-parameter df adjustment, no structural zeros (probabilities must be > 0 and sum to 1)",),
         **_CAT),
@@ -323,6 +304,7 @@ _T.update({
         inference="exact binomial on discordants (default); asymptotic chi-square 1 df, continuity option off by default",
         interval="unavailable (no verified paired effect interval)", null_value=None, alternatives=("two.sided",),
         estimand="P(event, first) - P(event, second)", orientation="first minus second",
+        effects=(_E["diff.paired_risk_difference"], _E["ratio.matched_or"]),
         sample_policy="complete pairs", contract_id="CON-C25", reference_candidates=("PF002",),
         limitations=("b + c = 0: descriptive only, status no_informative_pairs", "paired RD / matched OR intervals not "
                      "provided"), **_CAT),
@@ -346,13 +328,13 @@ _RANK = dict(family="Nonparametric", operations=_ops(ordinary=True, code=True), 
 _EXACT_ASYM = ("exact permutation (auto when untied and n < 50; forced exact with ties = conditional on the tied ranks, "
                "<= 200 nonzero differences / <= 100 observations) or asymptotic normal, tie-corrected, no continuity "
                "correction; two-sided exact = doubled smaller inclusive tail")
-_MRB = EffectDef("Matched rank-biserial correlation", "(W+ - W-) / (W+ + W-) over nonzero differences", "W+ + W-",
-                 "positive = differences tend to be positive", "unavailable (no verified interval)", FeatureStatus.PROPOSED)
+_MRB = _E["rank.matched_rank_biserial"]
 _T.update({
     "sign_one_sample": Capability(
         "C28", "sign_one_sample", _UNVERIFIED, design="one sample",
         roles={"dependent": "continuous or ordinal (ordinal: reference mapped to its category position)"},
         estimator="#positive among nonzero differences x - reference", engine="R stats::binom.test(#pos, #nonzero, 0.5)",
+        effects=(_E["prob.positive_sign"],),
         inference="exact binomial", interval="Clopper-Pearson for P(difference > 0 | difference != 0)",
         alternatives=_T_ALTS, estimand="P(x > reference | x != reference)", orientation="x minus reference",
         sample_policy="complete cases; zeros excluded and counted; all zero -> no_nonzero_differences",
@@ -361,6 +343,7 @@ _T.update({
         "C29", "sign_paired", _UNVERIFIED, design="paired (two columns)", roles={"first": "continuous or ordinal",
                                                                                  "second": "continuous or ordinal"},
         estimator="#positive among nonzero differences first - second", engine="R stats::binom.test(#pos, #nonzero, 0.5)",
+        effects=(_E["prob.positive_sign"],),
         inference="exact binomial", interval="Clopper-Pearson for P(first > second | first != second)",
         alternatives=_T_ALTS, estimand="P(first > second | different)", orientation="first minus second",
         sample_policy="complete pairs; zeros excluded and counted; all zero -> no_nonzero_differences",
@@ -384,10 +367,7 @@ _T.update({
         estimator="U for the first group (ties 1/2)", engine="R base (DP exact / normal)", inference=_EXACT_ASYM,
         interval="none", alternatives=_T_ALTS, estimand="P(first > second) + 0.5 P(first = second)",
         orientation="first group vs second group",
-        effects=(EffectDef("Probability of superiority", "U / (n1 n2)", "n1 n2", "first vs second", "unavailable",
-                           FeatureStatus.PROPOSED),
-                 EffectDef("Rank-biserial correlation (= Cliff's delta)", "2 U / (n1 n2) - 1", "n1 n2",
-                           "first vs second", "unavailable", FeatureStatus.PROPOSED)),
+        effects=(_E["rank.prob_superiority"], _E["rank.rank_biserial"]),
         sample_policy=_COMPLETE.replace(" (>= 3 required)", ""), contract_id="CON-C32",
         limitations=("distributional test; a location / median claim needs equal shapes",), **_RANK),
     "kruskal_wallis": Capability(
@@ -395,15 +375,14 @@ _T.update({
         roles={"dependent": "continuous or ordinal", "group": "categorical"}, estimator="H (global tie correction)",
         engine="R stats::kruskal.test", inference="chi-square, df = k - 1 (asymptotic)", interval="none",
         alternatives=("two.sided",), estimand="identical distributions across groups", orientation="group order",
-        effects=(EffectDef("epsilon squared", "(H - k + 1) / (n - k), untruncated", "n - k", "nondirectional", "none",
-                           _UNVERIFIED),),
+        effects=(_E["rank.epsilon2_kw"],),
         sample_policy="complete cases", contract_id="CON-C33", **_RANK),
     "friedman": Capability(
         "C34", "friedman", _UNVERIFIED, design="k >= 3 related conditions (wide), complete blocks",
         roles={"conditions": "continuous or ordinal"}, estimator="Friedman Q (within-block ranks, tie-corrected)",
         engine="R stats::friedman.test", inference="chi-square, df = k - 1 (asymptotic)", interval="none",
         alternatives=("two.sided",), estimand="identical within-block distributions", orientation="condition order",
-        effects=(EffectDef("Kendall's W", "Q / (n (k - 1))", "n (k - 1)", "nondirectional", "none", _UNVERIFIED),),
+        effects=(_E["rank.kendall_w"],),
         sample_policy="complete blocks; all blocks tied -> all_blocks_tied", contract_id="CON-C34", **_RANK),
     "ks_two_sample": Capability(
         "C35", "ks_two_sample", _UNVERIFIED, design="two independent groups",
@@ -432,8 +411,258 @@ _T.update({
         estimand="pairwise stochastic ordering / symmetry of paired differences",
         orientation="independent: earlier vs later group; paired: later minus earlier condition",
         sample_policy="independent: complete cases; paired: blocks complete on every condition (one family sample)",
-        contract_id="CON-C37", limitations=("pairwise deletion for the paired family is not offered",), **_RANK),
+        contract_id="CON-C37", limitations=("pairwise deletion for the paired family is not offered",),
+        effects=(_E["rank.rank_biserial"], _E["rank.matched_rank_biserial"]), **_RANK),
 })
+
+
+# W1.02 inherited ordinary analyses now carrying an explicit configuration and typed record (C05-C12, C15-C17,
+# C40-C42; owner decision A-01). Defaults preserved (Type III sum contrasts, GG, Holm, Welch pairwise for Welch ANOVA);
+# nothing is switched automatically. Every refusal / nonestimable state is reported, never a zero or fake p.
+_ANOVA_EFFECTS = (_E["var.partial_eta2"], _E["var.generalized_eta2"], _E["diff.emm_pairwise"])
+_ANOVA_SAMPLE = ("complete cases of the outcome and factors (>= 3); every factor cell must be observed (an empty cell "
+                 "is not estimable and refused)")
+_POSTHOC = ("C10 pairwise emmeans contrasts on the fitted model: earlier minus later level; p adjustment Holm (default), "
+            "Tukey, Bonferroni or none, family = all pairs of one factor; the interval adjustment emmeans applied is "
+            "stated per table (simultaneous or unadjusted)")
+_NONEST = ("zero residual variance (perfect fit): not estimable, refused before any F / p (never p = 0)",)
+_SS = {
+    "3": dict(estimand="Type III: each term adjusted for every other term incl. higher-order interactions, sum-to-zero "
+                       "contrasts (conditional on the declared coding)", inference="F = MS_term / MSE (Type III SS)"),
+    "2": dict(estimand="Type II: each term adjusted for all terms that do not contain it (marginality); main effects "
+                       "are hard to interpret when an interaction is present", inference="F = MS_term / MSE (Type II SS)"),
+    "1": dict(estimand="Type I: sequential, each term adjusted only for the terms before it in the factor order "
+                       "(order-sensitive in unbalanced designs)", inference="F = MS_term / MSE (Type I sequential SS)"),
+}
+_COR_VARIANTS = {
+    "pearson": dict(capability_id="C15", contract_id="CON-C15", effects=(_E["cor.pearson"],),
+                    estimand="Pearson correlation of complete pairs", inference="t = r sqrt((n - 2) / (1 - r^2)), df = n - 2",
+                    interval="Fisher-z interval (none at |r| = 1)"),
+    "spearman": dict(capability_id="C16", contract_id="CON-C16", effects=(_E["cor.spearman"],),
+                     estimand="Spearman rank correlation (average ranks)",
+                     inference="exact AS 89 (n <= 9, no ties), Edgeworth (10-1290, no ties), asymptotic t otherwise; the "
+                               "route used is recorded per result (p_method)", interval="none (no validated rank interval)"),
+    "kendall": dict(capability_id="C18", contract_id="CON-C18", effects=(_E["cor.kendall_tau_b"],),
+                    estimand="Kendall tau-b", inference="exact permutation (no ties, n < 50) or asymptotic normal with "
+                    "tie-corrected variance, no continuity correction", interval="none"),
+}
+_LOGIT_COMMON = dict(design="independent observations, unweighted", null_value=0.0, alternatives=("two.sided",),
+                     sample_policy="complete cases of the outcome and predictors (>= 3)")
+_T.update({
+    "anova_oneway": Capability(
+        "C05", "anova_oneway", _UNVERIFIED, "ANOVA", design="k >= 2 independent groups, one factor",
+        roles={"dependent": "continuous", "factors": "categorical"}, estimator="group means; one-way sums of squares",
+        engine="R afex::aov_car(type = 3) (identical to every SS type for one factor) + stats::aov sums of squares",
+        inference="F = MS_effect / MSE, df = (k - 1, N - k)", interval="emmeans t intervals for means and contrasts",
+        null_value=0.0, alternatives=("two.sided",), estimand="all k group means equal (omnibus F)",
+        orientation="pairwise: earlier minus later level (factor order)",
+        effects=(_E["var.eta2.oneway"], _E["var.omega2.oneway"]) + _ANOVA_EFFECTS, sample_policy=_ANOVA_SAMPLE,
+        packages=("afex", "emmeans", "car"), contract_id="CON-C05",
+        reference_candidates=("PF026:anova.effects", "PF026:eta.ncf", "PF037:effectsize_anova", "PF021"),
+        limitations=(_POSTHOC,) + _NONEST + ("omnibus F and pairwise contrasts are separate hypotheses",)),
+    "anova_welch": Capability(
+        "C06", "anova_welch", _UNVERIFIED, "ANOVA", design="k >= 2 independent groups, unequal variances allowed",
+        roles={"dependent": "continuous", "factor": "categorical"}, estimator="group means and variances",
+        engine="R stats::oneway.test(var.equal = FALSE); pairwise stats::t.test(var.equal = FALSE)",
+        inference="Welch F with fractional df2 (preserved, never rounded); pairwise Welch t, Holm default",
+        interval="per-comparison Welch t intervals (unadjusted, labelled)", null_value=0.0, alternatives=("two.sided",),
+        estimand="all k group means equal, variances not assumed equal",
+        orientation="pairwise: first minus second group (group order)",
+        effects=(_E["var.eta2.welch_approx"], _E["diff.welch_pairwise"]),
+        sample_policy="complete cases; every group needs >= 2 observations and a nonzero variance (Welch weights n / s^2)",
+        packages=("effectsize",), contract_id="CON-C06", reference_candidates=("PF021:welch",),
+        limitations=("a group with zero variance or a single observation makes the Welch weights undefined: not "
+                     "estimable, refused", "no ordinary omega^2 from the Welch F; the eta^2 is effectsize's "
+                     "approximation (retained, labelled)", "Tukey is not offered (it assumes a common variance)")),
+    "anova_factorial": Capability(
+        "C07", "anova_factorial", _UNVERIFIED, "ANOVA", design="2-5 crossed between-subject factors, full hierarchy",
+        roles={"dependent": "continuous", "factors": "categorical (2-5)"}, estimator="cell means; full-factorial OLS",
+        engine="R afex::aov_car(type = 3 | 2) (sum-to-zero contrasts); Type I: stats::anova(lm) sequential",
+        inference=_SS["3"]["inference"], interval="emmeans t intervals for marginal means and contrasts",
+        null_value=0.0, alternatives=("two.sided",), estimand=_SS["3"]["estimand"],
+        orientation="pairwise: earlier minus later level; Type I term order = factor order",
+        effects=_ANOVA_EFFECTS, sample_policy=_ANOVA_SAMPLE, packages=("afex", "emmeans", "car"), contract_id="CON-C07",
+        reference_candidates=("PF021:balanced", "PF021:unbalanced", "PF033:car_balanced", "PF033:car_unbalanced"),
+        variants={"ss_type": {k: MappingProxyType(v) for k, v in _SS.items()}},
+        limitations=(_POSTHOC,) + _NONEST + (
+            "Type III default; Type II / Type I only on explicit choice (owner decision A-01); estimands differ in "
+            "unbalanced designs", "generalized eta^2 treats every factor as manipulated (none observed)")),
+    "ancova": Capability(
+        "C08", "ancova", _UNVERIFIED, "ANOVA", design="1-2 between-subject factors + 1-3 continuous covariates",
+        roles={"dependent": "continuous", "factors": "categorical", "covariates": "continuous"},
+        estimator="OLS with factors (full factorial) + additive covariates", engine="R afex::aov_car(type = 3, "
+        "factorize = FALSE); covariates mean-centred on the analysed rows; emmeans at the covariate means",
+        inference="Type III F (sum-to-zero contrasts), same fit for adjusted means and contrasts",
+        interval="emmeans t intervals (same-fit covariance)", null_value=0.0, alternatives=("two.sided",),
+        estimand="adjusted group means at the covariate means (equal weights over other factors)",
+        orientation="pairwise: earlier minus later level", effects=_ANOVA_EFFECTS,
+        sample_policy="one complete-case sample for the ANOVA, the adjusted means and the slopes test",
+        packages=("afex", "emmeans"), contract_id="CON-C08",
+        reference_candidates=("PF032:emmeans_equal_and_proportional", "PF006"),
+        variants={"emm_weights": {
+            "equal": MappingProxyType(dict(estimand="adjusted group means at the covariate means; EQUAL weights over the "
+                                                    "levels of the other factor")),
+            "proportional": MappingProxyType(dict(estimand="adjusted group means at the covariate means; weights "
+                                                           "PROPORTIONAL to the observed level frequencies of the "
+                                                           "other factor"))}},
+        limitations=(_POSTHOC,) + _NONEST + (
+            "homogeneity of slopes is tested separately (all factor x covariate interactions) and never switches the "
+            "model", "adjusted means are model predictions at the covariate means, not observed data")),
+    "anova_rm": Capability(
+        "C09", "anova_rm", _UNVERIFIED, "ANOVA", design="1-2 within-subject factors, long format, complete participants",
+        roles={"dependent": "continuous", "id": "any", "within": "categorical"},
+        estimator="univariate repeated-measures ANOVA (participant x condition cells)",
+        engine="R afex::aov_ez(type = 3, correction = GG); car univariate tests for GG / HF",
+        inference="F on the within-subject error stratum; Greenhouse-Geisser corrected df / p primary (default); "
+                  "uncorrected and Huynh-Feldt reported", interval="emmeans t intervals", null_value=0.0,
+        alternatives=("two.sided",), estimand="equal condition means (within-subject effects)",
+        orientation="pairwise: earlier minus later level", effects=_ANOVA_EFFECTS,
+        sample_policy="participants with every within-subject cell (afex); n counts participants, not rows",
+        packages=("afex", "emmeans"), contract_id="CON-C09", reference_candidates=("PF021:rm", "PF033:afex_rm"),
+        limitations=(_POSTHOC, "two-level within factors need no sphericity correction (epsilon = 1, not listed)",
+                     "Mauchly is reported only where defined; a non-significant Mauchly does not prove sphericity")),
+    "anova_mixed": Capability(
+        "C09", "anova_mixed", _UNVERIFIED, "ANOVA", design="1-2 within- and 1-2 between-subject factors, long format",
+        roles={"dependent": "continuous", "id": "any", "within": "categorical", "between": "categorical"},
+        estimator="univariate mixed-design ANOVA (split plot)", engine="R afex::aov_ez(type = 3, correction = GG)",
+        inference="between effects on the between-subject error; within and within x between effects on the within "
+                  "stratum with GG correction (primary), uncorrected and HF reported", interval="emmeans t intervals",
+        null_value=0.0, alternatives=("two.sided",), estimand="equal means for each between / within term",
+        orientation="pairwise: earlier minus later level", effects=_ANOVA_EFFECTS,
+        sample_policy="participants with every within-subject cell (afex); n counts participants",
+        packages=("afex", "emmeans"), contract_id="CON-C09", reference_candidates=("PF021:rm", "PF033:afex_rm"),
+        limitations=(_POSTHOC, "GG / HF apply only to within-subject terms, never to between-subject effects")),
+    "lm": Capability(
+        "C11", "lm", _UNVERIFIED, "Regression", design="independent observations, unweighted OLS",
+        roles={"dependent": "continuous", "predictors": "any", "nonlinear": "continuous (optional)"},
+        estimator="ordinary least squares (stats::lm), treatment (dummy) coding", engine="R stats::lm",
+        inference="Wald t on the residual df n - p; term tests by nested F (drop1, marginality)",
+        interval="coefficient t intervals; mean-response confidence interval and new-observation prediction interval "
+                 "at user-declared points (distinct quantities, optional)", null_value=0.0, alternatives=("two.sided",),
+        estimand="OLS coefficients: change in the mean outcome per unit / vs the reference level",
+        orientation="per unit increase / level minus reference level",
+        effects=(_E["coef.ols"], _E["coef.std_beta"], _E["var.r2"], _E["var.adj_r2"]),
+        sample_policy="complete cases of the outcome and predictors (>= 3)", packages=("effectsize", "emmeans", "lmtest", "car", "ggplot2"),
+        contract_id="CON-C11", reference_candidates=("PF020:ols", "PF010", "PF018"),
+        limitations=("aliased (rank-deficient) designs are refused: not estimable",) + _NONEST + (
+            "the prediction interval assumes independent, homoskedastic Gaussian errors; predictions outside the "
+            "observed range are extrapolations (flagged)", "standardized coefficients come from a separate refit")),
+    "lm_hierarchical": Capability(
+        "C12", "lm_hierarchical", _UNVERIFIED, "Regression", design="nested OLS blocks on one complete-case sample",
+        roles={"dependent": "continuous", "block1": "any", "block2": "any", "block3": "any (optional)"},
+        estimator="OLS per cumulative block", engine="R stats::lm + stats::anova (consecutive pairs)",
+        inference="F-change of each step vs the previous step on the step's residual df", interval="final-model coefficient t intervals",
+        null_value=0.0, alternatives=("two.sided",), estimand="increment in explained variance of each added block",
+        orientation="each step vs the previous step", effects=(_E["var.delta_r2"], _E["var.partial_r2_step"],
+                                                               _E["f2.incremental"], _E["coef.ols"]),
+        sample_policy="every step on the same complete cases of all blocks (>= 3)", packages=(), contract_id="CON-C12",
+        reference_candidates=("PF018:nested",),
+        limitations=("steps are nested by construction (cumulative blocks); no non-nested comparison",
+                     "a step that adds only aliased columns is refused (not estimable)") + _NONEST),
+    "cor_pair": Capability(
+        "C15", "cor_pair", _UNVERIFIED, "Correlation", design="paired observations of two variables (complete pairs)",
+        roles={"x": "continuous or ordinal", "y": "continuous or ordinal"}, estimator="correlation coefficient",
+        engine="R stats::cor.test", inference=_COR_VARIANTS["pearson"]["inference"],
+        interval=_COR_VARIANTS["pearson"]["interval"], null_value=0.0, alternatives=("two.sided",),
+        estimand=_COR_VARIANTS["pearson"]["estimand"], orientation="x with y (symmetric)",
+        effects=(_E["cor.pearson"],), sample_policy="complete pairs (>= 3)", packages=(), contract_id="CON-C15",
+        reference_candidates=("PF023:pearson", "PF023:spearman", "PF023:kendall"),
+        variants={"method": {k: MappingProxyType(v) for k, v in _COR_VARIANTS.items()}},
+        limitations=("|r| = 1: the test is degenerate; no interval, warning status",
+                     "a constant variable is refused before R (correlation undefined)")),
+    "cor_partial": Capability(
+        "C17", "cor_partial", _UNVERIFIED, "Correlation", design="x, y and k control variables on common complete rows",
+        roles={"x": "continuous or ordinal", "y": "continuous or ordinal", "controls": "continuous or ordinal (1-5)"},
+        estimator="partial correlation (ppcor)", engine="R ppcor::pcor.test",
+        inference="t = r sqrt((n - 2 - k) / (1 - r^2)), df = n - 2 - k (k = control columns, full rank required)",
+        interval="Fisher z with n - 3 - k (Pearson only; none at |r| = 1 or n - 3 - k <= 0)", null_value=0.0,
+        alternatives=("two.sided",), estimand="correlation of x and y with the controls held fixed",
+        orientation="x with y (symmetric)", effects=(_E["cor.partial_pearson"],),
+        sample_policy="common complete rows of x, y and every control (>= 3)", packages=("ppcor",),
+        contract_id="CON-C17", reference_candidates=("PF023:partial",),
+        variants={"method": {
+            "pearson": MappingProxyType(dict(effects=(_E["cor.partial_pearson"],))),
+            "spearman": MappingProxyType(dict(effects=(_E["cor.partial_spearman"],),
+                                              estimand="partial correlation of the ranks (every variable ranked)",
+                                              interval="none (no validated partial Spearman interval)"))}},
+        limitations=("collinear (rank-deficient) controls are refused: the df would be wrong",
+                     "n - 2 - k <= 0 is refused (no df for the test)")),
+    "logistic": Capability(
+        "C40", "logistic", _UNVERIFIED, "Regression", roles={"dependent": "binary", "predictors": "any"},
+        estimator="maximum likelihood (stats::glm binomial, logit link)", engine="R stats::glm(family = binomial()); "
+        "detectseparation::detect_separation", inference="Wald z per coefficient; likelihood-ratio term tests (drop1)",
+        interval="profile-likelihood intervals for B (Wald if profiling fails, labelled), exponentiated for the OR",
+        estimand="log odds of the modelled event (explicit event category; the other category is the reference)",
+        orientation="per unit / level vs reference level; > 0 = event more likely",
+        effects=(_E["ratio.or.logistic"], _E["pseudo_r2.mcfadden"], _E["pseudo_r2.tjur"]),
+        packages=("detectseparation", "ggplot2"), contract_id="CON-C40",
+        reference_candidates=("PF024:binary", "PF020:logit", "PF040:complete_and_nonseparated"),
+        limitations=("separation (infinite estimates) is flagged: the separated terms are not estimable, no automatic "
+                     "bias reduction", "aliased designs are refused", "an odds ratio is not a risk ratio"),
+        **_LOGIT_COMMON),
+    "ordinal_reg": Capability(
+        "C41", "ordinal_reg", _UNVERIFIED, "Regression", roles={"dependent": "ordinal (3+ categories)", "predictors": "any"},
+        estimator="maximum likelihood cumulative logit (proportional odds)", engine="R ordinal::clm(link = \"logit\")",
+        inference="Wald z per coefficient; likelihood-ratio term tests", interval="Wald intervals on the log-odds scale, exponentiated",
+        estimand="logit P(Y <= j) = theta_j - x'B: B > 0 shifts responses to HIGHER categories",
+        orientation="per unit / level vs reference level; > 0 = higher categories more likely",
+        effects=(_E["ratio.cumulative_or"], _E["pseudo_r2.mcfadden"]), packages=("ordinal",), contract_id="CON-C41",
+        reference_candidates=("PF024:ordinal",),
+        limitations=("the proportional-odds check is a diagnostic; it never switches the model",
+                     "category probabilities are model predictions that sum to 1 at every grid point"),
+        **_LOGIT_COMMON),
+    "multinom_reg": Capability(
+        "C42", "multinom_reg", _UNVERIFIED, "Regression", roles={"dependent": "categorical (3+)", "predictors": "any"},
+        estimator="maximum likelihood baseline-category logit", engine="R nnet::multinom(maxit = 1000, Hess = TRUE)",
+        inference="Wald z per category coefficient (Hessian); Type II likelihood-ratio term tests (car)",
+        interval="Wald intervals on the log scale, exponentiated (RRR)",
+        estimand="log odds of each category vs the explicit reference category",
+        orientation="category vs reference category, per unit / level vs reference level",
+        effects=(_E["ratio.rrr.multinomial"], _E["pseudo_r2.mcfadden"]), packages=("nnet", "car"),
+        contract_id="CON-C42", reference_candidates=("PF024:multi",),
+        limitations=("a singular information matrix (sparse categories / separation) is refused: not estimable",
+                     "non-convergence is flagged, never presented as a converged fit"),
+        **_LOGIT_COMMON),
+})
+_T.update({
+    "cor_matrix": Capability(
+        "C15", "cor_matrix", _UNVERIFIED, "Correlation", design="pairwise correlations of 2-15 variables (pairwise deletion)",
+        roles={"variables": "continuous or ordinal (2-15)"}, estimator="correlation per pair on that pair's complete rows",
+        engine="R psych::corr.test(use = \"pairwise\")", inference="t on n_pair - 2 df per pair; family adjustment over all "
+        "pairs (Holm default, BH, Bonferroni, none)", interval="Fisher z, fixed 95 % (Pearson only, n_pair > 3)",
+        null_value=0.0, alternatives=("two.sided",), estimand="Pearson correlation of each pair",
+        orientation="variable_1 with variable_2 (symmetric)", effects=(_E["cor.pearson"],),
+        sample_policy="pairwise deletion: every pair has its own complete rows and n", packages=("psych",),
+        contract_id="CON-C15", reference_candidates=("PF013:pairwise",),
+        variants={"method": {
+            "pearson": MappingProxyType(dict(capability_id="C15", contract_id="CON-C15", effects=(_E["cor.pearson"],))),
+            "spearman": MappingProxyType(dict(capability_id="C16", contract_id="CON-C16", effects=(_E["cor.spearman"],),
+                                              estimand="Spearman correlation of each pair (average ranks)",
+                                              interval="none (no validated rank interval)"))}},
+        limitations=("the interval level is fixed at 95 % (no confidence option)", "pairs differ in their rows: n per pair",
+                     "psych's Spearman p uses the t approximation")),
+    # inherited comparison of a Gaussian and an ordinal fit of the same Likert outcome: not a Milestone A capability
+    # (feature status stays RETAINED_LEGACY, its legacy capability ID is kept); typed so that its two estimates are
+    # never presented as one estimand
+    "likert_sensitivity": Capability(
+        "", "likert_sensitivity", FeatureStatus.RETAINED_LEGACY, "Regression",
+        design="one numeric ordinal outcome fitted twice: Gaussian (codes) and cumulative logit",
+        roles={"dependent": "ordinal (numeric codes)", "predictors": "any"},
+        estimator="stats::lm on the codes and ordinal::clm on the ordered categories", engine="R stats::lm + ordinal::clm",
+        inference="Wald t (Gaussian) and Wald z (ordinal) per term; agreement of direction and significance",
+        interval="none reported by the comparison table", null_value=0.0, alternatives=("two.sided",),
+        estimand="two different estimands per term: mean code change (Gaussian) and cumulative log odds (ordinal)",
+        orientation="per unit / vs reference level", effects=(_E["coef.ols"], _E["ratio.cumulative_or"]),
+        sample_policy="complete cases of the outcome and predictors", packages=("ordinal", "stats"),
+        limitations=("the two coefficients are on different scales and are never compared by size",
+                     "AIC values of the two fits are not comparable")),
+})
+
+# Inherited (alpha.2) analyses typed in W1.02: IMPLEMENTED_UNVERIFIED like C01-C04 (never VERIFIED before the W1.10 gate)
+TYPED_EXISTING = frozenset({"t_one_sample", "t_independent", "t_welch", "t_paired", "anova_oneway", "anova_welch",
+                            "anova_factorial", "ancova", "anova_rm", "anova_mixed", "lm", "lm_hierarchical",
+                            "cor_pair", "cor_partial", "logistic", "ordinal_reg", "multinom_reg",
+                            "cor_matrix", "likert_sensitivity"})
 
 
 # Production analyses that are NEW in Alpha.3 (not inherited from the accepted alpha.2 baseline): their records are
@@ -468,6 +697,13 @@ def _build() -> Mapping[str, Capability]:
         if spec.key in out:
             raise RegistryError(f"duplicate production key {spec.key}")
         typed = _T.get(spec.key)
+        if typed is not None:   # a declared variant must be exactly the builder's own option domain (parity)
+            opts = {o.key: o for o in spec.options}
+            for k, table in typed.variants.items():
+                if k not in opts or sorted(map(str, table)) != sorted(str(c[0]) for c in opts[k].choices or []):
+                    raise RegistryError(f"{spec.key}: variant option {k!r} does not match the analysis's choices")
+        if typed is not None and not typed.capability_id:   # a typed legacy analysis keeps its legacy capability ID
+            typed = replace(typed, capability_id=f"L{i + 1:03d}")
         out[spec.key] = replace(typed, operations=_surfaces(spec)) if typed else Capability(
             f"L{i + 1:03d}", spec.key, FeatureStatus.RETAINED_LEGACY, spec.family,
             roles={s.key: s.kind for s in spec.slots}, packages=tuple(spec.packages),
@@ -550,22 +786,41 @@ def configured(production_key: str, options: Mapping[str, Any]) -> Capability:
     from statexplore.analysis.builders import BY_KEY
 
     cap = capability(production_key)
-    if cap.feature_status is FeatureStatus.RETAINED_LEGACY:
+    if cap.feature_status is FeatureStatus.RETAINED_LEGACY and production_key not in _T:
         raise RegistryError(f"{production_key}: retained legacy analysis has no typed configuration yet")
     spec_opts = {o.key: o for o in BY_KEY[production_key].options}
     unknown = set(options) - set(spec_opts)
     if unknown:
         raise RegistryError(f"{production_key}: undeclared option(s) {sorted(unknown)}")
     alt_opt = spec_opts.get("alternative")
-    alt = options.get("alternative", alt_opt.default) if alt_opt else "two.sided"
+    if alt_opt:
+        alt = options.get("alternative", alt_opt.default)
+    else:   # C39 states its side through the beneficial direction (no default: unstated is refused)
+        alt = {"higher_better": "greater", "lower_better": "less"}.get(options.get("direction"), "two.sided") \
+            if "direction" in spec_opts else "two.sided"
     if alt not in cap.alternatives or alt_opt and alt not in [c[0] for c in alt_opt.choices or []]:
         raise RegistryError(f"{production_key}: alternative {alt!r} is not a declared configuration")
-    conf_opt = spec_opts["conf"]
-    conf = options.get("conf", conf_opt.default)
-    if type(conf) not in (int, float) or not math.isfinite(conf) or not conf_opt.min <= conf <= conf_opt.max:
-        raise RegistryError(f"{production_key}: confidence level {conf!r} outside [{conf_opt.min}, {conf_opt.max}]")
+    if "conf" in spec_opts:
+        conf_opt = spec_opts["conf"]
+        conf = options.get("conf", conf_opt.default)
+        if type(conf) not in (int, float) or not math.isfinite(conf) or not conf_opt.min <= conf <= conf_opt.max:
+            raise RegistryError(f"{production_key}: confidence level {conf!r} outside [{conf_opt.min}, {conf_opt.max}]")
     if "mu" in spec_opts:
         mu = options.get("mu", spec_opts["mu"].default)
         if type(mu) not in (int, float) or not math.isfinite(mu):
             raise RegistryError(f"{production_key}: test value {mu!r} is not a finite number")
+    for k, o in spec_opts.items():        # every choice the builder would refuse is refused here too (parity)
+        if o.kind == "choice" and k in options and options[k] not in [c[0] for c in o.choices or []]:
+            raise RegistryError(f"{production_key}: {k} = {options[k]!r} is not a declared choice")
+    parts, over = [], {}
+    for k, table in cap.variants.items():
+        val = options.get(k, spec_opts[k].default)
+        if val not in table:
+            raise RegistryError(f"{production_key}: {k} = {val!r} is not a declared configuration variant")
+        over.update(table[val])
+        parts.append(f"{k}={val}")
+    if parts:
+        from dataclasses import replace
+
+        cap = replace(cap, variant=",".join(parts), **over)
     return cap

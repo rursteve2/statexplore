@@ -8,6 +8,7 @@ Conventions for every body:
 """
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from ..core.variables import Measure
@@ -267,8 +268,18 @@ def _cor_partial(ctx: Ctx) -> str:
     x, y = ctx.one("x"), ctx.one("y")
     z = ctx.aliases("controls")
     L = _prologue(ctx, "x", "y", "controls") + _rank_ordinal(ctx, "sx_d", ("x", "y", "controls")) + [
-        f"sx_pc <- ppcor::pcor.test(sx_d${x}, sx_d${y}, sx_d[, {r_vec(z)}, drop = FALSE], method = {ctx.str_('method')})",
         f"sx_k <- {len(z)}",
+        "# C17: the test's df n - 2 - k needs k linearly independent controls (on the analysed scale: ranks for Spearman),",
+        "# x and y must not be explained exactly by them, and n - 2 - k >= 1",
+        f"sx_rk <- function(v) if ({ctx.str_('method')} == \"spearman\") rank(v) else v",
+        f"sx_Z <- cbind(1, sapply(sx_d[, {r_vec(z)}, drop = FALSE], sx_rk))",
+        "if (qr(sx_Z)$rank < ncol(sx_Z)) stop(\"Not estimable: the control variables are collinear (linearly dependent), \",",
+        "  \"so the partial correlation's df n - 2 - k would be wrong. Remove a redundant control.\")",
+        "if (nrow(sx_d) - 2 - sx_k < 1) stop(\"Not estimable: n - 2 - k = \", nrow(sx_d) - 2 - sx_k, \" leaves no df for the test.\")",
+        f"for (sx_v in c({r_str(x)}, {r_str(y)})) {{ sx_e <- stats::lm.fit(sx_Z, sx_rk(sx_d[[sx_v]]))$residuals",
+        "  if (sum(sx_e^2) <= 1e-24 * sum((sx_rk(sx_d[[sx_v]]) - mean(sx_rk(sx_d[[sx_v]])))^2)) stop(\"Not estimable: \",",
+        "    sx_names[[sx_v]], \" is an exact linear function of the controls (zero residual variance).\") }",
+        f"sx_pc <- ppcor::pcor.test(sx_d${x}, sx_d${y}, sx_d[, {r_vec(z)}, drop = FALSE], method = {ctx.str_('method')})",
         f"sx_zc <- stats::qnorm(1 - (1 - {ctx.num('conf')}) / 2)",
         "# C17: Fisher-z interval only when n - 3 - k > 0 and |r| < 1 (otherwise no interval, with the reason)",
         f"sx_ci_ok <- {ctx.str_('method')} == \"pearson\" && nrow(sx_d) - 3 - sx_k > 0 && abs(sx_pc$estimate) < 1",
@@ -277,7 +288,7 @@ def _cor_partial(ctx: Ctx) -> str:
         "\"No CI is reported for a partial Spearman correlation.\" else \"No CI: Fisher's z needs n - 3 - k > 0 and |r| < 1.\"",
         "sx_result <- list(tables = list(",
         "  sx_table(\"Partial correlation\", data.frame(n = nrow(sx_d), controls = sx_k, r_partial = sx_pc$estimate,",
-        "    statistic = sx_pc$statistic, p = sx_pc$p.value, ci_low = sx_ci[1], ci_high = sx_ci[2]),",
+        "    statistic = sx_pc$statistic, p = sx_pc$p.value, ci_low = sx_ci[1], ci_high = sx_ci[2], df = nrow(sx_d) - 2 - sx_k),",
         f"    notes = paste0(\"Controlling for: \", paste(sx_names[{r_vec(z)}], collapse = \", \"), \". \", sx_ci_note))),",
         f"  {COMMON_TAIL})",
     ]
@@ -317,27 +328,78 @@ def _cells_check(factors: list[str]) -> list[str]:
     ]
 
 
+# W1.02: zero residual variance (every observation equals its fitted value) leaves no error term: the F / t / p would
+# be Inf / 0 / degenerate. Stopped as NOT ESTIMABLE before any test (R's own summary.lm "essentially perfect fit"
+# criterion; also no residual df). Never a zero or a fake p.
+_PERFECT_FIT_R = [
+    "sx_perfect <- function(m) { f <- stats::fitted(m); r <- stats::df.residual(m)",
+    "  r < 1 || sum(stats::residuals(m)^2) / r < (mean(f)^2 + (if (length(f) > 1) stats::var(f) else 0)) * 1e-30 }",
+]
+_PERFECT_STOP = ("stop(\"Not estimable: the residual variance is zero (every observation equals its cell / fitted "
+                 "value) or no residual df is left, so no F test or p-value can be computed.\")")
+
+
+# B-01 assumption assessment rows (diagnostic statistic of the EXACT fit + a declared status rule). Status vocabulary
+# (B annex): no_detected_concern, review_recommended, serious_concern, not_assessable, not_applicable (+ unavailable /
+# failed in the typed record). A non-significant diagnostic is "no detected concern", never "assumption holds"; no row
+# ever changes the method, the sample or the variables.
+ASSESS_R = [
+    "sx_st_p <- function(p) if (is.na(p)) \"not_assessable\" else if (p < 0.05) \"review_recommended\" else \"no_detected_concern\"",
+    "sx_arow <- function(check, algorithm, status, rule, statistic_name = NA_character_, statistic = NA_real_, df = NA_real_,",
+    "  p = NA_real_, value = NA_real_, n = NA_real_) data.frame(check = check, algorithm = algorithm,",
+    "  statistic_name = statistic_name, statistic = statistic, df = df, p = p, value = value, n = n, status = status,",
+    "  rule = rule, stringsAsFactors = FALSE)",
+    "sx_rule_p <- \"p < .05 at this diagnostic's own test: review recommended (a larger p is no detected concern, not proof)\"",
+]
+ASSESS_NOTE = ("paste0(\"Diagnostics of the fitted model. A non-significant check means no concern was detected, not that \", "
+               "\"the assumption holds; nothing here changes the analysis. Independence is a property of the design.\")")
+
+
+def _residual_normality(model: str) -> list[str]:
+    return [f"sx_rsw <- sx_shapiro(stats::residuals({model}))",
+            "sx_assess <- rbind(sx_assess, sx_arow(\"Residual normality\", \"stats::shapiro.test on the model residuals (3 <= n <= 5000)\",",
+            "  sx_st_p(sx_rsw[[\"p\"]]), sx_rule_p, \"W\", sx_rsw[[\"W\"]], p = sx_rsw[[\"p\"]],",
+            f"  n = length(stats::residuals({model}))))"]
+
+
+def _perfect_fit_guard(formula: str) -> list[str]:
+    return _PERFECT_FIT_R + [f"if (sx_perfect(stats::lm({formula}, data = sx_d))) {_PERFECT_STOP}"]
+
+
 _CI_ADJ_R = ("sx_ci_adj <- function(s) { m <- attr(s, \"mesg\"); m <- m[grepl(\"^Conf-level adjustment\", m)]",
              "  if (length(m)) sub(\"^Conf-level adjustment: \", \"simultaneous, \", m[1]) else \"unadjusted (per comparison)\" }")
 
 
-def _emm_tables(fit: str, factors: list[str], adjust: str, conf: str, label_suffix: str = "") -> list[str]:
-    L = list(_CI_ADJ_R)
+def _emm_tables(fit: str, factors: list[str], adjust: str, conf: str, label_suffix: str = "",
+                weights: str = "", emm_note: str = "", shift: str = "", scale: str = "",
+                pair_fits: dict[str, tuple[str, str]] | None = None) -> list[str]:
+    """`weights`: "" = emmeans' default (equal weights), or "proportional" (C08 option); `emm_note`: R expression of the
+    marginal-means table notes (C08 declares the covariate reference and the weights). A model fitted to a centred /
+    rescaled outcome (C09, AUD12-01 / AUD13-01): `scale` and `shift` map its means back to the user's units;
+    `pair_fits`: factor -> (fit, scale) whose pairwise contrasts are used instead (C09 within-subject factors: the
+    participant-centred fit, AUD13-02)."""
+    L = list(_CI_ADJ_R) + [
+        "sx_units <- function(t, s, m = 0) { for (cc in intersect(c(\"emmean\", \"estimate\", \"lower.CL\", \"upper.CL\"), "
+        "names(t))) t[[cc]] <- t[[cc]] * s + m; if (\"SE\" %in% names(t)) t$SE <- t$SE * s; t }"]
+    w = f", weights = {r_str(weights)}" if weights else ""
+    sc, sh = scale or "1", shift or "0"
     for f in factors:
+        pfit, psc = (pair_fits or {}).get(f, (fit, sc))
         L += [
-            f"sx_em <- emmeans::emmeans({fit}, ~ {f})",
+            f"sx_em <- emmeans::emmeans({fit}, ~ {f}{w})",
             f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Estimated marginal means: \", sx_names[[\"{f}\"]]{label_suffix}),",
-            f"  as.data.frame(summary(sx_em, level = {conf})))",
+            f"  sx_units(as.data.frame(summary(sx_em, level = {conf})), {sc}, {sh}){', notes = ' + emm_note if emm_note else ''})",
+            *([] if pfit == fit else [f"sx_em <- emmeans::emmeans({pfit}, ~ {f}{w})"]),
             f"sx_pw <- summary(pairs(sx_em, adjust = {adjust}), infer = c(TRUE, TRUE), level = {conf})",
             f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(paste0(\"Pairwise comparisons: \", sx_names[[\"{f}\"]]),",
-            f"  as.data.frame(sx_pw), notes = paste0(\"p-values adjusted: \", {adjust}, \" (family: all pairs of this \",",
+            f"  sx_units(as.data.frame(sx_pw), {psc}), notes = paste0(\"p-values adjusted: \", {adjust}, \" (family: all pairs of this \",",
             "  \"factor). Confidence intervals: \", sx_ci_adj(sx_pw), \".\"))",
         ]
     if len(factors) > 1:
         L += [
             f"sx_em <- emmeans::emmeans({fit}, ~ {' * '.join(factors)})",
             "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Estimated marginal means: all cells\",",
-            f"  as.data.frame(summary(sx_em, level = {conf})))",
+            f"  sx_units(as.data.frame(summary(sx_em, level = {conf})), {sc}, {sh}))",
         ]
     return L
 
@@ -365,21 +427,73 @@ _ONEWAY_NOTE = ("\" eta2 = SS_effect / SS_total; omega2 = (SS_effect - df1 x MSE
                 "\"Magnitudes describe this sample; they are not clinical or practical importance thresholds.\"")
 
 
+# C05: two-sided interval for eta^2 by inverting the noncentral F at the observed F (PF026 convention): lambda bounds at
+# P(F <= F_obs; lambda) = 1 - alpha/2 and alpha/2, eta^2 = lambda / (lambda + N); a bound whose central-F probability is
+# already below its target is 0. Delivered as a supplementary value (the ANOVA table inventory is frozen, ATA-003).
+_ETA2_CI = [
+    "sx_ncf_bound <- function(F, d1, d2, target) { if (stats::pf(F, d1, d2) < target) return(0)",
+    "  stats::uniroot(function(l) stats::pf(F, d1, d2, ncp = l) - target, c(0, max(10, 4 * F * d1)), extendInt = \"downX\",",
+    "    tol = 1e-10)$root }",
+]
+
+
+def _eta2_ci_lines(conf: str) -> list[str]:
+    return _ETA2_CI + [
+        "sx_F1 <- sx_ow1[[\"F value\"]][1]; sx_N1 <- nrow(sx_d)",
+        f"sx_eta_ci <- tryCatch(vapply(c(1 - (1 - {conf}) / 2, (1 - {conf}) / 2), function(p) {{",
+        "  l <- sx_ncf_bound(sx_F1, sx_ow1$Df[1], sx_ow1$Df[2], p); l / (l + sx_N1) }, 0), error = function(e) c(NA_real_, NA_real_))",
+        "sx_values <- list(eta2_ci_low = sx_eta_ci[1], eta2_ci_high = sx_eta_ci[2], eta2_ci_method = if (anyNA(sx_eta_ci))",
+        "  \"not computable: the noncentral F inversion failed\" else \"noncentral F inversion (two-sided), lambda / (lambda + N)\")",
+    ]
+
+
+# C07 (owner decision A-01): Type III with sum-to-zero contrasts stays the default; Type II and Type I on explicit
+# choice only, each with its own estimand label. afex gives Type III / II; Type I (sequential, factor order) comes
+# from stats::anova on the same full-factorial lm (Type I SS do not depend on the contrast coding).
+SS_TYPE = Option("ss_type", "Sums of squares (hypotheses tested)", "choice", "3",
+                 [("3", "Type III (sum-to-zero contrasts; default)"), ("2", "Type II (marginality)"),
+                  ("1", "Type I (sequential, in factor order)")],
+                 help="Type III tests each term adjusted for all others; Type II adjusts each term only for terms not "
+                      "containing it; Type I is sequential and depends on the factor order. They agree in balanced "
+                      "designs and answer different questions in unbalanced ones.")
+_SS_NOTE = {"3": "Type III sums of squares with sum-to-zero contrasts (afex).",
+            "2": "Type II sums of squares (afex / car): each term adjusted for every term that does not contain it. "
+                 "With an interaction present, main-effect tests average over it in a sample-size-weighted way.",
+            "1": "Type I (sequential) sums of squares in the factor order shown: each term is adjusted only for the "
+                 "terms above it, so the tests depend on the order in unbalanced designs. partial and generalized "
+                 "eta^2 = SS_term / (SS_term + SS_error) (all factors manipulated)."}
+_TYPE1_TABLE = [
+    "sx_a1 <- stats::anova(sx_lm0); sx_k <- nrow(sx_a1) - 1; sx_e <- sx_a1[sx_k + 1, ]",
+    "sx_tabs <- list(sx_table(\"ANOVA table\", data.frame(effect = rownames(sx_a1)[seq_len(sx_k)], df1 = sx_a1$Df[seq_len(sx_k)],",
+    "  df2 = sx_e$Df, MSE = sx_e[[\"Mean Sq\"]], F = sx_a1[[\"F value\"]][seq_len(sx_k)], p = sx_a1[[\"Pr(>F)\"]][seq_len(sx_k)],",
+    "  partial_eta2 = sx_a1[[\"Sum Sq\"]][seq_len(sx_k)] / (sx_a1[[\"Sum Sq\"]][seq_len(sx_k)] + sx_e[[\"Sum Sq\"]]),",
+    "  generalized_eta2 = sx_a1[[\"Sum Sq\"]][seq_len(sx_k)] / (sx_a1[[\"Sum Sq\"]][seq_len(sx_k)] + sx_e[[\"Sum Sq\"]])),",
+    f"  notes = {r_str(_SS_NOTE['1'])}))",
+]
+
+
 def _anova_between(ctx: Ctx) -> str:
     y = ctx.one("dependent")
     fs = ctx.aliases("factors")
     adj, conf = ctx.str_("adjust"), ctx.num("conf")
+    ss = str(ctx.opts.get("ss_type", "3")) if len(fs) > 1 else "3"   # one factor: every SS type is identical
+    full = f"{y} ~ {' * '.join(fs)}"
     L = _prologue(ctx, "dependent", "factors") + [_require_levels(f) for f in fs] + _cells_check(fs) + [
         "sx_d$sx_id <- factor(seq_len(nrow(sx_d)))",
-        f"sx_fit <- afex::aov_car({y} ~ {' * '.join(fs)} + Error(sx_id), data = sx_d, type = 3,",
+        f"sx_lm0 <- stats::lm({full}, data = sx_d, contrasts = stats::setNames(rep(list(\"contr.sum\"), {len(fs)}), {r_vec(fs)}))",
+        *_PERFECT_FIT_R, f"if (sx_perfect(sx_lm0)) {_PERFECT_STOP}",
+        f"sx_fit <- afex::aov_car({full} + Error(sx_id), data = sx_d, type = {3 if ss == '1' else int(ss)},",
         "  anova_table = list(es = c(\"pes\", \"ges\")))",
-    ] + (_ONEWAY_SS if len(fs) == 1 else []) + _anova_table(
-        "sx_fit", "Type III sums of squares with sum-to-zero contrasts (afex).",
-        *((_ONEWAY_COLS, _ONEWAY_NOTE) if len(fs) == 1 else ())) + _emm_tables("sx_fit", fs, adj, conf) + [
+    ] + (_ONEWAY_SS if len(fs) == 1 else []) + (_TYPE1_TABLE if ss == "1" else _anova_table(
+        "sx_fit", _SS_NOTE[ss], *((_ONEWAY_COLS, _ONEWAY_NOTE) if len(fs) == 1 else ()))) + _emm_tables(
+        "sx_fit", fs, adj, conf) + (_eta2_ci_lines(conf) if len(fs) == 1 else []) + [
         f"sx_lev <- car::leveneTest({y} ~ interaction({', '.join(fs)}), data = sx_d, center = stats::median)",
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Levene's test (median-centred, across cells)\",",
         "  data.frame(F = sx_lev[1, \"F value\"], df1 = sx_lev[1, \"Df\"], df2 = sx_lev[2, \"Df\"], p = sx_lev[1, \"Pr(>F)\"]))",
-        f"sx_result <- list(tables = sx_tabs, {COMMON_TAIL})",
+        *ASSESS_R, "sx_assess <- NULL", *_residual_normality("sx_lm0"),
+        *(["sx_values$assessment <- sx_assess   # one-way: the ANOVA inventory is frozen (ATA-003): no new table"]
+          if len(fs) == 1 else [f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Assumption assessment\", data.frame(sx_assess, row.names = NULL), notes = {ASSESS_NOTE})"]),
+        f"sx_result <- list(tables = sx_tabs, {'values = sx_values, ' if len(fs) == 1 else ''}{COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
 
@@ -388,6 +502,11 @@ def _anova_welch(ctx: Ctx) -> str:
     y, g = ctx.one("dependent"), ctx.one("factor")
     L = _prologue(ctx, "dependent", "factor") + [
         _require_levels(g),
+        "# C06: Welch weights are n / s^2; a group with one observation or zero variance makes them undefined (NaN F)",
+        f"sx_gv <- tapply(sx_d${y}, sx_d${g}, function(x) if (length(x) < 2) NA_real_ else stats::var(x))",
+        f"sx_bad <- names(sx_gv)[!is.finite(sx_gv) | sx_gv <= 1e-30 * (mean(sx_d${y})^2 + stats::var(sx_d${y}))]",
+        "if (length(sx_bad)) stop(\"Not estimable: the Welch test needs at least two observations and a nonzero variance \",",
+        "  \"in every group; not satisfied for: \", paste(sx_bad, collapse = \", \"), \".\")",
         f"sx_ow <- stats::oneway.test({y} ~ {g}, data = sx_d, var.equal = FALSE)",
         f"sx_es <- suppressMessages(effectsize::effectsize(sx_ow, ci = {ctx.num('conf')}))",
         f"sx_desc <- do.call(rbind, lapply(levels(sx_d${g}), function(l) {{ x <- sx_d${y}[sx_d${g} == l]",
@@ -422,20 +541,85 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
     between = ctx.aliases("between") if mixed else []
     adj, conf = ctx.str_("adjust"), ctx.num("conf")
     L = _prologue(ctx, "dependent", "id", "within", "between") + [_require_levels(w) for w in within + between] + [
-        f"sx_fit <- afex::aov_ez(id = \"{idv}\", dv = \"{y}\", data = sx_d, within = {r_vec(within)},"
-        + (f" between = {r_vec(between)}," if between else ""),
-        "  anova_table = list(es = c(\"pes\", \"ges\"), correction = \"GG\"))",
+        "# AUD12-01 / AUD13-01: numerically exact strata at any scale. Between-subject terms and the marginal means come",
+        "# from a fit to the grand-mean-centred outcome; within-subject terms (F, df, p, partial eta^2, sphericity, GG / HF",
+        "# and the within pairwise contrasts) from a fit to the participant-centred outcome, where each participant's",
+        "# own level cancels exactly. Both are divided by their SD first: every F, p, epsilon and eta^2 is scale-invariant,",
+        "# and car's ABSOLUTE singularity tolerance can no longer drop GG / HF / Mauchly for data in small units. MSE,",
+        "# means, SEs and intervals are mapped back to the user's units (x SD, + mean).",
+        f"sx_ybar <- mean(sx_d${y}); sx_d$sx_y0 <- sx_d${y} - sx_ybar",
+        f"sx_d$sx_yw <- sx_d${y} - stats::ave(sx_d${y}, sx_d${idv})",
+        "# the within fit is scaled by its ERROR SD (participant-centred values minus their cell means), so that car's",
+        "# absolute singularity tolerance applies to an error SSP of order n whatever the units or the signal-to-noise",
+        f"sx_cell <- interaction(sx_d[, {r_vec(within + between)}, drop = FALSE], drop = TRUE)",
+        "sx_sg <- stats::sd(sx_d$sx_y0); sx_sw <- stats::sd(sx_d$sx_yw - stats::ave(sx_d$sx_yw, sx_cell))",
+        "if (!is.finite(sx_sw) || sx_sw <= 0) sx_sw <- stats::sd(sx_d$sx_yw)",
+        "if (!is.finite(sx_sg) || sx_sg <= 0) sx_sg <- 1; if (!is.finite(sx_sw) || sx_sw <= 0) sx_sw <- 1",
+        "sx_d$sx_y0 <- sx_d$sx_y0 / sx_sg; sx_d$sx_yw <- sx_d$sx_yw / sx_sw",
+        f"sx_aov <- function(dv) afex::aov_ez(id = \"{idv}\", dv = dv, data = sx_d, within = {r_vec(within)},"
+        + (f" between = {r_vec(between)}," if between else "") + " anova_table = list(es = c(\"pes\", \"ges\"), correction = \"GG\"))",
+        "# AUD13-07: afex's data warnings (missing cells, aggregation) are raised once, by a fit to the user's own values;",
+        "# the two centred fits repeat them with transformed numbers and are silenced for exactly those warnings",
+        "sx_centred <- function(expr) withCallingHandlers(expr, warning = function(w) {",
+        "  m <- conditionMessage(w)",
+        "  if (grepl(\"error SSP matrix\", m)) invokeRestart(\"muffleWarning\")   # judged below from finite values",
+        "  if (grepl(\"^Missing values for|^More than one observation|aggregat\", m)) invokeRestart(\"muffleWarning\") })",
+        f"invisible(tryCatch(withCallingHandlers(afex::aov_ez(id = \"{idv}\", dv = \"{y}\", data = sx_d, within = {r_vec(within)},"
+        + (f" between = {r_vec(between)}," if between else "") + "),",
+        "  warning = function(w) if (grepl(\"error SSP matrix\", conditionMessage(w))) invokeRestart(\"muffleWarning\")),",
+        "  error = function(e) NULL))   # only for its data warnings; any error surfaces from the centred fits below",
+        "sx_fit <- sx_centred(sx_aov(\"sx_y0\"))",
+        "sx_fitW <- sx_centred(sx_aov(\"sx_yw\"))",
+        f"sx_win <- {r_vec(within)}",
+        "sx_atG <- as.data.frame(sx_fit$anova_table); sx_atW <- as.data.frame(sx_fitW$anova_table)",
+        "sx_atG$MSE <- sx_atG$MSE * sx_sg^2; sx_atW$MSE <- sx_atW$MSE * sx_sw^2",
+        "sx_isw <- vapply(rownames(sx_atG), function(e) any(strsplit(e, \":\")[[1]] %in% sx_win), TRUE)",
+        "sx_cols <- c(\"num Df\", \"den Df\", \"MSE\", \"F\", \"Pr(>F)\", \"pes\")",
+        "sx_at <- sx_atG; sx_at[sx_isw, sx_cols] <- sx_atW[rownames(sx_atG)[sx_isw], sx_cols]",
+        "# AUD10-01 / AUD12-01 / AUD13-06: an error stratum without variance leaves the F undefined. Judged against the",
+        "# rounding floor of the user's values only (the strata are exact), so neither an added constant, the between-",
+        "# participant spread nor a very high signal-to-noise ratio can trigger it; exact zeros stay not estimable.",
+        f"sx_floor <- 100 * (max(abs(sx_d${y})) * .Machine$double.eps)^2",
+        "if (any(!is.finite(sx_at$F)) || any(!is.finite(sx_at$MSE)) || any(sx_at$MSE <= sx_floor)) stop(\"Not estimable: \",",
+        "  \"an error stratum has zero residual variance (every participant shows the same condition differences, or every \",",
+        "  \"participant has the same mean within a group), so the F test and its p-value are undefined.\")",
+        "# generalized eta^2 (all factors manipulated): SS_effect / (SS_effect + every error stratum's SS), exact strata",
+        "sx_sseff <- sx_at$F * sx_at$MSE * sx_at[[\"num Df\"]]; sx_sserr <- sx_at$MSE * sx_at[[\"den Df\"]]",
+        "sx_key <- vapply(rownames(sx_at), function(e) paste(sort(intersect(strsplit(e, \":\")[[1]], sx_win)), collapse = \":\"), \"\")",
+        "sx_wide <- as.matrix(sx_fit$data$wide[, vapply(sx_fit$data$wide, is.numeric, TRUE), drop = FALSE]) * sx_sg",
+        "sx_errtot <- sum(sx_sserr[!duplicated(sx_key)]) + (if (any(sx_key == \"\")) 0 else",
+        "  ncol(sx_wide) * sum((rowMeans(sx_wide) - mean(sx_wide))^2))   # no between term: the participants' stratum",
+        "sx_at$ges <- sx_sseff / (sx_sseff + sx_errtot)",
+        "sx_fitT <- list(anova_table = sx_at)",
         "sx_ids_all <- length(unique(sx_d[[sx_used[2]]]))",
         "sx_ids_used <- nrow(sx_fit$data$wide)",
-    ] + _anova_table("sx_fit", "Type III; within-subject effects use the Greenhouse-Geisser correction (afex default).") + [
-        "sx_sum <- summary(sx_fit)",
-        "if (length(sx_sum$sphericity.tests)) {",
-        "  sx_sph <- as.data.frame(unclass(sx_sum$sphericity.tests)); sx_adj <- as.data.frame(unclass(sx_sum$pval.adjustments))",
-        "  sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Sphericity (Mauchly) and corrections\", data.frame(effect = rownames(sx_sph),",
-        "    mauchly_W = sx_sph[[1]], mauchly_p = sx_sph[[2]], GG_epsilon = sx_adj[[1]], HF_epsilon = sx_adj[[3]]),",
-        "    notes = \"Only defined for within factors with more than two levels.\")",
+    ] + _anova_table("sx_fitT", "Type III; within-subject effects use the Greenhouse-Geisser correction (afex default).") + [
+        "sx_sum <- sx_centred(summary(sx_fitW))   # within-subject strata: the participant-centred fit",
+        "# AUD15-01 / -02 / -05: sphericity is AVAILABLE for a term only when car returned a finite GG epsilon and a",
+        "# Mauchly W for it (car keeps NA rows when every term is singular); a term needs it only when it has more than",
+        "# one WITHIN contrast (product of (levels - 1) over its within factors; between df do not count). Mauchly's p is",
+        "# stats::mauchly.test applied to the term's own orthonormal contrasts (Anderson's second-order term with the number",
+        "# of contrasts pp; car's summary, and mauchly.test called with M / X on all cells, put the number of cells there).",
+        "sx_wcon <- function(e) prod(vapply(intersect(strsplit(e, \":\")[[1]], sx_win), function(f)",
+        "  length(unique(sx_d[[f]])) - 1, 0))",
+        "sx_mauchly_p <- function(W, pp, n) { rho <- 1 - (2 * pp^2 + pp + 2) / (6 * pp * n)",
+        "  w2 <- (pp + 2) * (pp - 1) * (pp - 2) * (2 * pp^3 + 6 * pp^2 + 3 * pp + 2) / (288 * (n * pp * rho)^2)",
+        "  z <- -n * rho * log(W); f <- pp * (pp + 1) / 2 - 1",
+        "  p1 <- stats::pchisq(z, f, lower.tail = FALSE); p1 + w2 * (stats::pchisq(z, f + 4, lower.tail = FALSE) - p1) }",
+        "sx_adj <- if (length(sx_sum$pval.adjustments)) as.data.frame(unclass(sx_sum$pval.adjustments)) else data.frame()",
+        "sx_sph <- if (length(sx_sum$sphericity.tests)) as.data.frame(unclass(sx_sum$sphericity.tests)) else data.frame()",
+        "sx_ok <- if (ncol(sx_adj) && ncol(sx_sph)) intersect(rownames(sx_adj)[is.finite(sx_adj[[1]])],",
+        "  rownames(sx_sph)[is.finite(sx_sph[[1]])]) else character()",
+        "if (length(sx_ok)) {",
+        "  sx_adj <- sx_adj[sx_ok, , drop = FALSE]; sx_sph <- sx_sph[sx_ok, , drop = FALSE]",
+        "  sx_nerr <- stats::df.residual(sx_fitW$lm)",
+        "  sx_mp <- vapply(sx_ok, function(e) sx_mauchly_p(sx_sph[e, 1], sx_wcon(e), sx_nerr), 0)",
+        "  sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Sphericity (Mauchly) and corrections\", data.frame(effect = sx_ok,",
+        "    mauchly_W = sx_sph[[1]], mauchly_p = sx_mp, GG_epsilon = sx_adj[[1]], HF_epsilon = sx_adj[[3]]),",
+        "    notes = paste0(\"Only defined for within factors with more than two levels. Mauchly p as R's \",",
+        "    \"stats::mauchly.test (chi-square approximation with its second-order term).\"))",
         "  sx_uni <- as.data.frame(unclass(sx_sum$univariate.tests))",
-        "  sx_e <- rownames(sx_adj)",
+        "  sx_e <- sx_ok",
         "  sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Within-subject tests: uncorrected, Greenhouse-Geisser, Huynh-Feldt\",",
         "    data.frame(effect = sx_e, F = sx_uni[sx_e, \"F value\"], df1 = sx_uni[sx_e, \"num Df\"], df2 = sx_uni[sx_e, \"den Df\"],",
         "      p_uncorrected = sx_uni[sx_e, \"Pr(>F)\"], GG_epsilon = sx_adj[[1]], df1_GG = sx_adj[[1]] * sx_uni[sx_e, \"num Df\"],",
@@ -445,8 +629,18 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
         "    \"computes its p with epsilon capped at 1. Two-level \",",
         "    \"within factors need no correction and are not listed.\"))",
         "}",
-    ] + _emm_tables("sx_fit", within + between, adj, conf) + [
-        "sx_result <- list(tables = sx_tabs, n_used = sx_ids_used, n_excluded = sx_ids_all - sx_ids_used,",
+        "# AUD13-01 / AUD15-01: a term with more than one within contrast but no sphericity output is stated: its df and p",
+        "# are UNCORRECTED (the ANOVA note says so) and the result is a warning; never typed as 'two levels'",
+        "sx_nosph <- rownames(sx_at)[sx_isw & vapply(rownames(sx_at), sx_wcon, 0) > 1 & !(rownames(sx_at) %in% sx_ok)]",
+        "sx_checks <- if (length(sx_nosph)) paste0(\"Sphericity (Mauchly, Greenhouse-Geisser, Huynh-Feldt) could not be computed \",",
+        "  \"for: \", paste(sx_nosph, collapse = \", \"), \" (e.g. fewer participants than conditions, or an error confined to \",",
+        "  \"some contrasts). Their df and p in the ANOVA table are UNCORRECTED.\") else character()",
+        "if (length(sx_nosph)) sx_tabs[[1]]$notes <- paste0(\"Type III. UNCORRECTED df and p for \", paste(sx_nosph, collapse = \", \"),",
+        "  \" (sphericity could not be computed)\", if (length(sx_ok)) \"; other within-subject effects with more than one \"",
+        "  else \"\", if (length(sx_ok)) \"contrast use the Greenhouse-Geisser correction.\" else \".\")",
+    ] + _emm_tables("sx_fit", within + between, adj, conf, shift="sx_ybar", scale="sx_sg",
+                    pair_fits={w: ("sx_fitW", "sx_sw") for w in within}) + [
+        "sx_result <- list(tables = sx_tabs, checks = sx_checks, n_used = sx_ids_used, n_excluded = sx_ids_all - sx_ids_used,",
         "  notes = c(paste0(\"n counts participants. \", sx_ids_all - sx_ids_used, \" participant(s) with a missing \",",
         "    \"within-subject cell were excluded (afex requires complete data per participant).\"),",
         "    \"Data must be in long format: one row per participant per within-level.\"))",
@@ -458,13 +652,20 @@ def _ancova(ctx: Ctx) -> str:
     y = ctx.one("dependent")
     fs, cs = ctx.aliases("factors"), ctx.aliases("covariates")
     adj, conf = ctx.str_("adjust"), ctx.num("conf")
+    weights = ctx.opts.get("emm_weights", "equal")
+    emm_note = ("paste0(\"Adjusted means: model predictions at the covariate means of the analysed rows (\", "
+                f"paste(sx_names[{r_vec(cs)}], collapse = \", \"), \" mean-centred), \", "
+                + (r_str("weights proportional to the observed level frequencies of the other factor.") if weights ==
+                   "proportional" else r_str("equal weights over the levels of any other factor.")) + ")")
     L = _prologue(ctx, "dependent", "factors", "covariates") + [_require_levels(f) for f in fs] + _cells_check(fs) + [
         f"for (sx_c in {r_vec(cs)}) sx_d[[sx_c]] <- sx_d[[sx_c]] - mean(sx_d[[sx_c]])  # mean-centre covariates",
         "sx_d$sx_id <- factor(seq_len(nrow(sx_d)))",
+        *_perfect_fit_guard(f"{y} ~ {' * '.join(fs)} + {' + '.join(cs)}"),
         f"sx_fit <- afex::aov_car({y} ~ {' * '.join(fs)} + {' + '.join(cs)} + Error(sx_id), data = sx_d, type = 3,",
         "  factorize = FALSE, anova_table = list(es = c(\"pes\", \"ges\")))",
     ] + _anova_table("sx_fit", "Type III, sum-to-zero contrasts; covariates mean-centred.") + _emm_tables(
-        "sx_fit", fs, adj, conf, label_suffix=", \" (adjusted for covariates)\"") + [
+        "sx_fit", fs, adj, conf, label_suffix=", \" (adjusted for covariates)\"",
+        weights="proportional" if weights == "proportional" else "", emm_note=emm_note) + [
         "# Homogeneity of regression slopes: does any factor interact with a covariate?",
         f"sx_h0 <- stats::lm({y} ~ {' * '.join(fs)} + {' + '.join(cs)}, data = sx_d)",
         f"sx_h1 <- stats::lm({y} ~ ({' * '.join(fs)}) * ({' + '.join(cs)}), data = sx_d)",
@@ -472,6 +673,11 @@ def _ancova(ctx: Ctx) -> str:
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Homogeneity of regression slopes\", data.frame(",
         "  F = sx_hs$F[2], df1 = sx_hs$Df[2], df2 = sx_hs$Res.Df[2], p = sx_hs[[\"Pr(>F)\"]][2]),",
         "  notes = \"Tests all factor-by-covariate interactions together. A small p suggests slopes differ across groups.\")",
+        *ASSESS_R, "sx_assess <- NULL", *_residual_normality("sx_h0"),
+        "sx_assess <- rbind(sx_assess, sx_arow(\"Homogeneity of regression slopes\",",
+        "  \"stats::anova(common slopes vs all factor x covariate interactions)\", sx_st_p(sx_hs[[\"Pr(>F)\"]][2]), sx_rule_p, \"F\", sx_hs$F[2], sx_hs$Df[2],",
+        "  sx_hs[[\"Pr(>F)\"]][2], n = nrow(sx_d)))",
+        f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Assumption assessment\", data.frame(sx_assess, row.names = NULL), notes = {ASSESS_NOTE})",
         f"sx_result <- list(tables = sx_tabs, {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
@@ -537,6 +743,101 @@ def _slopes(ctx: Ctx, fit: str) -> list[str]:
     return L
 
 
+# C11: optional predictions at user-declared points: mean-response confidence interval and new-observation prediction
+# interval (distinct quantities). "Stress = -1, 0, 1; Age = 40, 50, 60": one list per predictor, lists of equal length
+# (or one value, repeated); unlisted predictors at their mean / reference (first) level.
+PREDICT_AT = Option("predict_at", "Predictions at (optional)", "text", "",
+                    help="e.g. Stress = -1, 0, 1; Age = 40, 50, 60. Gives the fitted mean with its confidence interval "
+                         "and the prediction interval for one new observation at each point. Unlisted predictors are "
+                         "held at their mean or reference category.")
+_PREDICT_MAX = 50
+
+
+def parse_predict_at(ds, vars_: dict[str, list[str]], text: str) -> list[tuple[str, list[Any]]]:
+    """[(variable name, values)] of a predict_at text; AnalysisInputError on anything malformed (refused before R)."""
+    from .eda import category_codes
+
+    text = (text or "").strip()
+    if not text:
+        return []
+    model = [n for s in ("predictors", "nonlinear") for n in vars_.get(s, [])]
+    by_name = {n: n for n in model} | {ds.var(n).display_name: n for n in model}
+    out: list[tuple[str, list[Any]]] = []
+    for part in [p for p in text.split(";") if p.strip()]:
+        if "=" not in part:
+            raise AnalysisInputError(f"Predictions at: '{part.strip()}' must look like 'Variable = value, value'.")
+        name, values = (x.strip() for x in part.split("=", 1))
+        if name not in by_name:
+            raise AnalysisInputError(f"Predictions at: '{name}' is not a predictor of this model.")
+        n = by_name[name]
+        if any(n == m for m, _ in out):
+            raise AnalysisInputError(f"Predictions at: '{name}' is listed twice.")
+        items = [v.strip() for v in values.split(",")]
+        if not items or any(not v for v in items):
+            raise AnalysisInputError(f"Predictions at: '{name}' needs a comma-separated list of values.")
+        if ds.var(n).is_categorical:
+            codes, labels = category_codes(ds, n)
+            lab = {str(lb): lb for lb in labels} | {str(c): lb for c, lb in zip(codes, labels)}
+            bad = [v for v in items if v not in lab]
+            if bad:
+                raise AnalysisInputError(f"Predictions at: {', '.join(bad)} is not a category of {name}.")
+            out.append((n, [lab[v] for v in items]))
+        else:
+            try:
+                nums = [float(v) for v in items]
+            except ValueError:
+                raise AnalysisInputError(f"Predictions at: '{name}' needs numbers.") from None
+            if not all(math.isfinite(x) for x in nums):
+                raise AnalysisInputError(f"Predictions at: '{name}' needs finite numbers.")
+            out.append((n, nums))
+    lengths = {len(v) for _, v in out} - {1}
+    if len(lengths) > 1:
+        raise AnalysisInputError("Predictions at: every list must have the same number of values (or one value).")
+    if max([len(v) for _, v in out] + [1]) > _PREDICT_MAX:
+        raise AnalysisInputError(f"Predictions at: at most {_PREDICT_MAX} points.")
+    return out
+
+
+def _check_linear(ds, vars_: dict[str, list[str]], opts: dict[str, Any]) -> None:
+    parse_predict_at(ds, vars_, opts.get("predict_at", ""))
+
+
+def _prediction_lines(ctx: Ctx, conf: str) -> list[str]:
+    spec = parse_predict_at(ctx.ds, ctx.vars, ctx.opts.get("predict_at", ""))
+    if not spec:
+        return []
+    k = max(len(v) for _, v in spec)
+    listed = {ctx.a(n): v for n, v in spec}
+    model = ctx.used("predictors", "nonlinear")
+    cols = []
+    for a in model:
+        if a in listed:
+            vals = listed[a] * (k if len(listed[a]) == 1 else 1)
+            if ctx.is_cat(a):
+                cols.append(f"{a} = factor({r_vec(vals)}, levels = levels(sx_d${a}))")
+            else:
+                cols.append(f"{a} = {r_vec(vals)}")
+        else:
+            cols.append(f"{a} = if (is.factor(sx_d${a})) factor(rep(levels(sx_d${a})[1], {k}), levels = levels(sx_d${a})) "
+                        f"else rep(mean(sx_d${a}), {k})")
+    return [
+        "sx_nd <- data.frame(" + ", ".join(cols) + ")",
+        "if (anyNA(sx_nd)) stop(\"Predictions at: a category is not observed in the analysed rows.\")",
+        f"sx_pc <- stats::predict(sx_fit, sx_nd, interval = \"confidence\", level = {conf}, se.fit = TRUE)",
+        f"sx_pp <- stats::predict(sx_fit, sx_nd, interval = \"prediction\", level = {conf})",
+        "sx_ex <- Reduce(`|`, lapply(names(sx_nd), function(v) if (is.numeric(sx_nd[[v]])) sx_nd[[v]] < min(sx_d[[v]]) |",
+        "  sx_nd[[v]] > max(sx_d[[v]]) else rep(FALSE, nrow(sx_nd))))",
+        "sx_po <- cbind(sx_nd, data.frame(fit = sx_pc$fit[, \"fit\"], se_fit = sx_pc$se.fit, ci_low = sx_pc$fit[, \"lwr\"],",
+        "  ci_high = sx_pc$fit[, \"upr\"], pi_low = sx_pp[, \"lwr\"], pi_high = sx_pp[, \"upr\"], extrapolation = sx_ex))",
+        "for (sx_v in names(sx_nd)) if (is.factor(sx_po[[sx_v]])) sx_po[[sx_v]] <- as.character(sx_po[[sx_v]])",
+        "names(sx_po)[seq_along(sx_nd)] <- unname(sx_names[names(sx_nd)])",
+        "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Predictions: mean (confidence) and new-observation (prediction) intervals\",",
+        "  sx_po, notes = paste0(\"ci: confidence interval of the MEAN outcome at each point; pi: prediction interval for ONE \",",
+        "  \"new observation (assumes independent, constant-variance Gaussian errors). Unlisted predictors at their mean / \",",
+        "  \"reference category. extrapolation = TRUE: a value outside the observed range. Level \", " + conf + ", \".\"))",
+    ]
+
+
 def _linear(ctx: Ctx) -> str:
     y = ctx.one("dependent")
     rhs = _rhs(ctx)
@@ -546,6 +847,7 @@ def _linear(ctx: Ctx) -> str:
         f"sx_fit <- stats::lm({y} ~ {rhs}, data = sx_d)",
         "if (any(is.na(stats::coef(sx_fit)))) stop(\"The model is not identifiable (aliased coefficients): \",",
         "  paste(names(stats::coef(sx_fit))[is.na(stats::coef(sx_fit))], collapse = \", \"))",
+        *_PERFECT_FIT_R, f"if (sx_perfect(sx_fit)) {_PERFECT_STOP}",
         "sx_s <- summary(sx_fit)",
         f"sx_ci <- stats::confint(sx_fit, level = {conf})",
         f"sx_std <- tryCatch(as.data.frame(effectsize::standardize_parameters(sx_fit, method = \"refit\", ci = {conf})),",
@@ -567,26 +869,51 @@ def _linear(ctx: Ctx) -> str:
         "  F = sx_dr[[\"F value\"]], p = sx_dr[[\"Pr(>F)\"]], delta_R2 = sx_dr[[\"Sum of Sq\"]] / sx_tss),",
         "  notes = paste0(\"Each row compares the model with and without that term; terms contained in a higher-order \",",
         "  \"interaction are not tested on their own (marginality).\"))",
-    ] + _slopes(ctx, "sx_fit") + _diagnostics(ctx, n_main) + [
+    ] + _slopes(ctx, "sx_fit") + _prediction_lines(ctx, conf) + _diagnostics(ctx, n_main) + [
+        *ASSESS_R, *_LM_ASSESS,
         f"sx_ident <- sx_identity(sx_d, {y} ~ {rhs}, \"{y}\")",
-        f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})",
+        f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, values = list(assessment = sx_assess), "
+        f"{COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
+
+
+# B-01 for OLS beyond the inherited Diagnostics table (whose inventory is kept: lm is a frozen backward-compatibility
+# kind): Bonferroni outlier test on the externally studentized residuals, maximum leverage, model rank.
+_LM_ASSESS = [
+    "sx_rs <- stats::rstudent(sx_fit); sx_h <- stats::hatvalues(sx_fit); sx_rdf <- stats::df.residual(sx_fit) - 1",
+    "sx_bp1 <- if (sx_rdf >= 1 && all(is.finite(sx_rs))) min(1, length(sx_rs) * 2 * stats::pt(-max(abs(sx_rs)), sx_rdf)) else NA_real_",
+    "sx_assess <- rbind(",
+    "  sx_arow(\"Outlying observation (largest |studentized residual|)\",",
+    "    \"externally studentized residual, t on n - p - 1 df, Bonferroni over n (car::outlierTest convention)\",",
+    "    sx_st_p(sx_bp1), \"Bonferroni p < .05: review recommended\",",
+    "    \"t\", max(abs(sx_rs)), sx_rdf, sx_bp1, n = length(sx_rs)),",
+    "  sx_arow(\"Leverage (largest hat value)\", \"stats::hatvalues\", if (max(sx_h) >= 1 - 1e-8) \"serious_concern\" else",
+    "    \"no_detected_concern\", \"hat = 1: a point determines its own fitted value (serious); otherwise reported, no cutoff\",",
+    "    value = max(sx_h), n = length(sx_h)),",
+    "  sx_arow(\"Rank / aliasing\", \"QR rank of the model matrix\", \"no_detected_concern\",",
+    "    \"full rank (aliased designs are refused before any result)\", value = sx_fit$rank, n = nrow(sx_d)))",
+]
 
 
 def _diagnostics(ctx: Ctx, n_main: int) -> list[str]:
     L = [
         "sx_res <- stats::residuals(sx_fit); sx_cook <- stats::cooks.distance(sx_fit)",
+        "# B-01: Cook's distance is NaN at unit leverage (hat = 1); it is then not assessable for that row, never an error",
+        "sx_cmax <- if (all(!is.finite(sx_cook))) NA_real_ else max(sx_cook[is.finite(sx_cook)])",
         "sx_bp <- lmtest::bptest(sx_fit)",
         "sx_sw <- sx_shapiro(sx_res)",
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Diagnostics\", data.frame(",
         "  check = c(\"Breusch-Pagan (constant variance)\", \"Shapiro-Wilk (residual normality)\",",
         "    \"Cook's distance > 4/n (count)\", \"Max Cook's distance\"),",
-        "  statistic = c(unname(sx_bp$statistic), sx_sw[[\"W\"]], sum(sx_cook > 4 / nrow(sx_d)), max(sx_cook)),",
+        "  statistic = c(unname(sx_bp$statistic), sx_sw[[\"W\"]], sum(sx_cook > 4 / nrow(sx_d), na.rm = TRUE), sx_cmax),",
         "  p = c(sx_bp$p.value, sx_sw[[\"p\"]], NA, NA)),",
         "  notes = \"With large samples these tests flag trivial departures; read them with the residual plots.\")",
         "sx_checks <- character()",
-        "if (max(sx_cook) > 1) sx_checks <- c(sx_checks, \"At least one observation has Cook's distance > 1 (highly influential).\")",
+        "if (isTRUE(sx_cmax > 1)) sx_checks <- c(sx_checks, \"At least one observation has Cook's distance > 1 (highly influential).\")",
+        "if (any(stats::hatvalues(sx_fit) >= 1 - 1e-8)) sx_checks <- c(sx_checks, paste0(\"At least one observation has \",",
+        "  \"leverage 1 (it alone determines a coefficient, e.g. the only row of a factor level); its Cook's distance and \",",
+        "  \"standardized residual are undefined (left out of the Q-Q plot).\"))",
     ]
     if n_main >= 2:
         L += [
@@ -606,7 +933,8 @@ def _diagnostics(ctx: Ctx, n_main: int) -> list[str]:
             "  ggplot2::geom_smooth(method = \"loess\", formula = y ~ x, se = FALSE, colour = \"#b2182b\") +",
             "  ggplot2::labs(title = \"Residuals vs fitted\", x = \"Fitted values\", y = \"Residuals\") + ggplot2::theme_minimal()",
             f"ggplot2::ggsave({r_str(ctx.plot_paths[0])}, sx_p1, width = 6.5, height = 4.5, dpi = 120)",
-            "sx_p2 <- ggplot2::ggplot(sx_pd, ggplot2::aes(sample = std_res)) + ggplot2::stat_qq(alpha = 0.35) +",
+            "sx_p2 <- ggplot2::ggplot(sx_pd[is.finite(sx_pd$std_res), , drop = FALSE], ggplot2::aes(sample = std_res)) +",
+            "  ggplot2::stat_qq(alpha = 0.35) +",
             "  ggplot2::stat_qq_line(colour = \"#2166ac\") +",
             "  ggplot2::labs(title = \"Normal Q-Q plot of standardized residuals\", x = \"Theoretical quantiles\",",
             "    y = \"Standardized residuals\") + ggplot2::theme_minimal()",
@@ -628,6 +956,11 @@ def _hierarchical(ctx: Ctx) -> str:
         cumulative.append(list(acc))
     L = _prologue(ctx, "dependent", "block1", "block2", "block3") + [
         "sx_fits <- list(" + ", ".join(f"stats::lm({y} ~ {' + '.join(c)}, data = sx_d)" for c in cumulative) + ")",
+        "# C12: a step whose added columns are aliased has no F-change (0 df); a perfect final fit has no error term",
+        "for (sx_k in seq_along(sx_fits)) if (any(is.na(stats::coef(sx_fits[[sx_k]])))) stop(\"Not estimable: step \", sx_k,",
+        "  \" adds aliased (linearly dependent) columns: \", paste(names(stats::coef(sx_fits[[sx_k]]))[is.na(stats::coef(",
+        "  sx_fits[[sx_k]]))], collapse = \", \"), \". Remove them or combine the blocks.\")",
+        *_PERFECT_FIT_R, f"if (sx_perfect(sx_fits[[length(sx_fits)]])) {_PERFECT_STOP}",
         "sx_r2 <- vapply(sx_fits, function(m) summary(m)$r.squared, 0)",
         "# Each step vs the previous one (F-change uses that step's residual variance, as in SPSS)",
         "sx_cmp <- do.call(rbind, lapply(seq_along(sx_fits)[-1], function(k) {",
@@ -684,6 +1017,32 @@ def _event_lines(ctx: Ctx, y: str) -> list[str]:
 
 def _fmt_code(c: Any) -> str:
     return str(int(c)) if isinstance(c, float) and c.is_integer() else str(c)
+
+
+def _category_probability_lines(ctx: Ctx, predict: str) -> list[str]:
+    """C41 / C42: predicted category probabilities across the first predictor (5 points over its observed range, or
+    every level), other predictors at their mean / reference level; `predict` is the R call giving the n x K matrix for
+    `sx_nd`. Every row must sum to 1 (checked here and again by the typed record)."""
+    preds = ctx.aliases("predictors")
+    focal, others = preds[0], preds[1:]
+    return [
+        f"sx_gb <- lapply(sx_d[, {r_vec(others) if others else 'character(0)'}, drop = FALSE],",
+        "  function(v) if (is.factor(v)) factor(levels(v)[1], levels = levels(v)) else mean(v))",
+        f"sx_fv <- sx_d${focal}",
+        "sx_fx <- if (is.factor(sx_fv)) factor(levels(sx_fv), levels = levels(sx_fv)) else seq(min(sx_fv), max(sx_fv), length.out = 5)",
+        f"sx_nd <- do.call(data.frame, c(list({focal} = sx_fx), sx_gb))",
+        f"sx_P <- {predict}",
+        "if (is.null(dim(sx_P))) sx_P <- matrix(sx_P, nrow = 1)",
+        "if (any(abs(rowSums(sx_P) - 1) > 1e-9)) stop(\"Predicted category probabilities do not sum to 1.\")",
+        "sx_pp <- data.frame(sx_nd[, 1, drop = FALSE], matrix(sx_P, nrow = nrow(sx_nd)), check.names = FALSE)",
+        "names(sx_pp) <- c(sx_names[[names(sx_nd)[1]]], paste0(\"P_\", colnames(sx_P)))",
+        "if (is.factor(sx_pp[[1]])) sx_pp[[1]] <- as.character(sx_pp[[1]])",
+        "sx_held <- if (length(sx_gb)) paste(sprintf(\"%s = %s\", sx_names[names(sx_gb)], vapply(sx_gb, function(v)",
+        "  if (is.factor(v)) as.character(v) else format(signif(v, 4)), \"\")), collapse = \"; \") else \"none\"",
+        "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Predicted category probabilities\", sx_pp, notes = paste0(\"Model \",",
+        "  \"probabilities of each outcome category (they sum to 1 in every row) across \", sx_names[[names(sx_nd)[1]]],",
+        "  \"; other predictors held at: \", sx_held, \".\"))",
+    ]
 
 
 def _ordinal_reg(ctx: Ctx) -> str:
@@ -748,6 +1107,7 @@ def _ordinal_reg(ctx: Ctx) -> str:
         "if (any(sx_po$status == \"tested\" & sx_po$p < 0.05)) sx_checks <- c(sx_checks, paste0(\"The proportional-odds \",",
         "  \"assumption is doubtful for: \", paste(sx_po$term[sx_po$status == \"tested\" & sx_po$p < 0.05], collapse = \", \"),",
         "  \" (p < .05).\"))",
+        *_category_probability_lines(ctx, "stats::predict(sx_fit, newdata = sx_nd, type = \"prob\")$fit"),
         f"sx_ident <- sx_identity(sx_d, sx_form, \"{y}\")",
         f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})",
     ]
@@ -805,6 +1165,7 @@ def _multinom_reg(ctx: Ctx) -> str:
         "if (!is.null(sx_an)) sx_tabs[[3]] <- sx_table(\"Term tests (likelihood-ratio, Type II)\", data.frame(term = rownames(sx_an),",
         "  LR_chi2 = sx_an[[\"LR Chisq\"]], df = sx_an$Df, p = sx_an[[\"Pr(>Chisq)\"]]),",
         "  notes = \"car::Anova: joint test of each term over all outcome contrasts.\")",
+        *_category_probability_lines(ctx, "stats::predict(sx_fit, newdata = sx_nd, type = \"probs\")"),
         f"sx_ident <- sx_identity(sx_d, sx_form, \"{y}\")",
         f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})",
     ]
@@ -959,8 +1320,18 @@ def _logistic(ctx: Ctx) -> str:
             "  ggplot2::theme_minimal()",
             f"ggplot2::ggsave({r_str(ctx.plot_paths[0])}, sx_p, width = 6.5, height = 4.5, dpi = 120)",
         ]
-    L.append("sx_ident <- sx_identity(sx_d, sx_form, \"sx_event\")")
-    L.append(f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})")
+    L += [   # C40: typed facts outside the (frozen, ATA-005) table inventory: separated terms, CI method, coding
+        *ASSESS_R,
+        "sx_ck <- stats::cooks.distance(sx_fit)",
+        "sx_assess <- sx_arow(\"Influence (largest Cook's distance)\", \"stats::cooks.distance on the binomial GLM\",",
+        "  if (any(!is.finite(sx_ck))) \"not_assessable\" else if (max(sx_ck) > 1) \"review_recommended\" else \"no_detected_concern\",",
+        "  \"> 1: review recommended (inherited heuristic, not a universal cutoff)\", value = max(sx_ck), n = nrow(sx_d))",
+        "sx_values <- list(separated = I(names(sx_sep$coefficients)[is.infinite(sx_sep$coefficients)]),",
+        "  or_ci_method = sx_ci_method, event = sx_event_label,",
+        "  reference = setdiff(as.character(sx_lv), as.character(sx_event_label))[1], assessment = sx_assess)",
+        "sx_ident <- sx_identity(sx_d, sx_form, \"sx_event\")",
+        f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, values = sx_values, {COMMON_TAIL})",
+    ]
     return "\n".join(L) + "\n"
 
 
@@ -1221,6 +1592,13 @@ ASSOC_TEST = Option("test", "Inferential test", "choice", "fisher",
 # ============================================================================ specs
 
 DV = Slot("dependent", "Dependent variable", "continuous")
+# C08: weights of the adjusted (estimated marginal) means over the levels of another factor; equal = emmeans' and the
+# inherited default
+EMM_WEIGHTS = Option("emm_weights", "Adjusted-mean weights", "choice", "equal",
+                     [("equal", "Equal (each level of the other factor counts equally)"),
+                      ("proportional", "Proportional to the observed level frequencies")],
+                     help="Only matters with two factors: how the adjusted means of one factor average over the levels "
+                          "of the other.")
 # C06 (owner decision A-01): pairwise Welch tests on the original groups, Holm by default; Tukey is not offered (it
 # assumes a common variance)
 WELCH_ADJUST = Option("adjust", "Pairwise p-value adjustment", "choice", "holm",
@@ -1267,7 +1645,7 @@ SPECS: list[AnalysisSpec] = [
                  [DV, Slot("factor", "Factor", "categorical")], [WELCH_ADJUST, CONF], ["effectsize"], _anova_welch),
     AnalysisSpec("anova_factorial", "ANOVA", "Factorial ANOVA (2-5 factors)",
                  "Main effects and interactions of between-subject factors (3 by default; up to 5 after a cell check).",
-                 [DV, Slot("factors", "Factors", "categorical", 2, 3)], [ADJUST, CONF], ["afex", "emmeans", "car"],
+                 [DV, Slot("factors", "Factors", "categorical", 2, 3)], [SS_TYPE, ADJUST, CONF], ["afex", "emmeans", "car"],
                  _anova_between),
     AnalysisSpec("anova_rm", "ANOVA", "Repeated-measures ANOVA",
                  "Within-subject factor(s), long-format data (one row per participant per level).",
@@ -1282,7 +1660,7 @@ SPECS: list[AnalysisSpec] = [
                  missing_data="Participants missing any within-subject cell are excluded (afex)."),
     AnalysisSpec("ancova", "ANOVA", "ANCOVA", "Group comparison adjusted for continuous covariates.",
                  [DV, Slot("factors", "Factor(s)", "categorical", 1, 2), Slot("covariates", "Covariate(s)", "continuous", 1, 3)],
-                 [ADJUST, CONF], ["afex", "emmeans"], _ancova),
+                 [EMM_WEIGHTS, ADJUST, CONF], ["afex", "emmeans"], _ancova),
     AnalysisSpec("lm", "Regression", "Linear regression",
                  "Simple, multiple, interaction, polynomial or spline regression (OLS).",
                  [DV, Slot("predictors", "Predictors", "any", 1, 10),
@@ -1290,8 +1668,8 @@ SPECS: list[AnalysisSpec] = [
                        "Adds a polynomial or natural-spline term for this variable.")],
                  [INTERACTIONS, Option("nl_type", "Nonlinear type", "choice", "poly",
                                        [("poly", "Polynomial"), ("spline", "Natural spline")]),
-                  Option("nl_degree", "Polynomial degree / spline df", "int", 2, min=2, max=5), CONF],
-                 ["effectsize", "emmeans", "lmtest", "car", "ggplot2"], _linear, n_plots=2),
+                  Option("nl_degree", "Polynomial degree / spline df", "int", 2, min=2, max=5), PREDICT_AT, CONF],
+                 ["effectsize", "emmeans", "lmtest", "car", "ggplot2"], _linear, n_plots=2, check=_check_linear),
     AnalysisSpec("lm_hierarchical", "Regression", "Hierarchical (blockwise) regression",
                  "Add predictor blocks in steps and test the R-squared change.",
                  [DV, Slot("block1", "Block 1", "any", 1, 10), Slot("block2", "Block 2", "any", 1, 10),

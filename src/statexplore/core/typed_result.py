@@ -4,7 +4,9 @@ A typed record is DERIVED from an existing AnalysisResult by a versioned adapter
 identity and every caller stay unchanged (backward compatible: old projects and exports are read exactly as before).
 Numbers come from the numeric table cells the R worker returned, never from formatted display strings.
 
-First vertical slice: the four t-test capabilities (C01-C04). Any other analysis, an unknown table layout or a
+Typed kinds: the four t-tests (C01-C04, W1.01 slice) and, from W1.02, the inherited ANOVA family (C05-C10), linear
+and hierarchical regression (C11, C12), correlations (C15-C18 pair, C17 partial) and the logit family (C40-C42). Effects
+are typed through the W1.06 effect library (core.effects). Any other analysis, an unknown table layout or a
 configuration the registry does not declare is refused (TypedResultError), never approximated.
 """
 from __future__ import annotations
@@ -12,16 +14,20 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from statexplore.core import effects as fx
 from statexplore.core import registry as reg
 from statexplore.core.identity import digest
 from statexplore.core.schema import AnalysisResult, Status
 
-TYPED_SCHEMA = "sx-typed-result/0.4-provisional"   # 0.4: contract status vocabulary, C01 difference_from_null,
-#                                                   per-group screening, versioned d / g interval reader
+TYPED_SCHEMA = "sx-typed-result/0.8-provisional"   # 0.8: RM records state the Mauchly p method (AUD16-02)
+SCHEMA_07 = "sx-typed-result/0.7-provisional"      # 0.7: assessment n / package / source, AUD13 fields
+SCHEMA_06 = "sx-typed-result/0.6-provisional"      # 0.6: B-01 assumption assessment; more typed kinds
+SCHEMA_05 = "sx-typed-result/0.5-provisional"      # 0.5: W1.06 effect records (library fields), W1.02 kinds
+SCHEMA_04 = "sx-typed-result/0.4-provisional"      # 0.4: C01-C04 only; effects without library fields
 # Stored records this version can read. 0.1 - 0.3 existed only inside provisional test runs (never in a released
-# project); a record with any other schema (older, newer, unknown) is preserved verbatim by the project and refused
-# here, never re-derived over.
-READABLE_SCHEMAS = (TYPED_SCHEMA,)
+# project); a 0.4 record is verified against the 0.4 projection of a fresh derivation (versioned reader). A record with
+# any other schema (older, newer, unknown) is preserved verbatim by the project and refused here, never re-derived over.
+READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_07, SCHEMA_06, SCHEMA_05, SCHEMA_04)
 ORIGINS = ("at_fit", "migrated", "derived")
 
 # execution status (Architecture section 3), distinct from the capability's feature status
@@ -105,7 +111,8 @@ def _current_identity(prov: dict[str, Any]) -> bool:
 def _configuration(result: AnalysisResult, cap: reg.Capability) -> reg.Capability:
     """Versioned reader: the configuration a result was actually COMPUTED under. C01-C03 results from before W0-D14 have
     no ci_method column in their effect table: their d / g intervals came from effectsize's approximate inversion, so
-    they are read as configuration 1 with that interval method typed unsupported (never relabelled as exact)."""
+    they are read as configuration 1 with that interval method typed unsupported (effects.historical_def; never
+    relabelled as exact)."""
     from dataclasses import replace
 
     if cap.capability_id not in ("C01", "C02", "C03") or result.status not in (Status.OK, Status.WARNING):
@@ -113,7 +120,7 @@ def _configuration(result: AnalysisResult, cap: reg.Capability) -> reg.Capabilit
     effect = [t for t in result.tables if t.name == "Effect size"]
     if effect and "ci_method" in effect[0].columns:
         return cap
-    legacy = tuple(replace(e, ci_method=reg.LEGACY_D_G_CI, ci_status=reg.FeatureStatus.UNSUPPORTED) for e in cap.effects)
+    legacy = tuple(fx.historical_def(e.effect_id, cap.production_key, 1) for e in cap.effects)
     return replace(cap, config_version=1, effects=legacy)
 
 
@@ -130,11 +137,22 @@ def test_identity(result: AnalysisResult, cap: reg.Capability | str) -> str:
                    "view_id": prov["view_id"], "request": request})
 
 
-# W1.02: why a t-test produced no estimate. Matched only against the builder's OWN guard texts and R's exact t.test
-# message (the worker runs R with LANGUAGE=en, rbridge.worker); anything else stays failed. No p value or effect is
+# W1.02: why an analysis produced no estimate. Matched only against the builders' OWN guard texts and R's exact
+# messages (the worker runs R with LANGUAGE=en, rbridge.worker); anything else stays failed. No p value or effect is
 # ever produced for these.
-_INVALID = ("Fewer than 3 complete cases", "groups in the analysed data")
-_NONESTIMABLE = ("data are essentially constant", "the t statistic is not finite")
+_INVALID = ("Fewer than 3 complete cases", "groups in the analysed data", "needs at least", "groups with data",
+            "must have exactly two values", "needs at least three observed categories", "at least three observed",
+            "reference category is not observed", "Hierarchical regression needs")
+_NONESTIMABLE = {
+    "data are essentially constant": "zero variance: the t statistic and the standardized effects are not estimable",
+    "the t statistic is not finite": "zero variance: the t statistic and the standardized effects are not estimable",
+    "Not estimable:": None,                           # the builders' own W1.02 guards: their text is the reason
+    "Not estimable (": None,                          # the W1.03 guards: "Not estimable (code): ..." (AUD13-08)
+    "residual sum of squares is 0": "zero residual variance: no F test is estimable",
+    "have no observations": "an empty factor cell: the full factorial model is not estimable",
+    "not identifiable (aliased": "aliased (rank-deficient) design: some coefficients are not estimable",
+    "information matrix is singular": "singular information matrix: some coefficients are not estimable",
+}
 
 
 def _failure_class(result: AnalysisResult) -> tuple[str, str]:
@@ -142,10 +160,12 @@ def _failure_class(result: AnalysisResult) -> tuple[str, str]:
     if result.status is not Status.FAILED:
         return status, f"execution status {status}"
     text = " | ".join(m for m in result.messages if m.startswith("R error:"))
-    if any(k in text for k in _NONESTIMABLE):
-        return "nonestimable", "zero variance: the t statistic and the standardized effects are not estimable"
+    first = text.removeprefix("R error: ").split(" | ")[0]
+    for key, why in _NONESTIMABLE.items():
+        if key in text:
+            return "nonestimable", why or first
     if any(k in text for k in _INVALID):
-        return "invalid", text.removeprefix("R error: ").split(" | ")[0]
+        return "invalid", first
     return status, f"execution status {status}"
 
 
@@ -222,25 +242,33 @@ def _group_screening(result: AnalysisResult) -> list[dict[str, Any]]:
     return out
 
 
+_effect = fx.typed_effect
+
+
+def _adapters() -> dict[str, Any]:
+    from statexplore.core.typed_adapters import ADAPTERS   # W1.02 kinds (imported lazily: it imports this module)
+
+    return ADAPTERS
+
+
 def typeable(kind: str) -> bool:
-    return kind in _TEST_TABLE
+    return kind in _TEST_TABLE or kind in _adapters()
 
 
 def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, Any]:
-    """The typed record of a t-test result (C01-C04). Raises TypedResultError for anything it cannot type exactly.
-    `origin`: at_fit (created when the result was added), migrated (derived later for a stored result that has no
-    record, e.g. an older project), derived (an unpersisted view)."""
+    """The typed record of a result of a typed kind (C01-C12, C15-C18, C40-C42). Raises TypedResultError for anything
+    it cannot type exactly. `origin`: at_fit (created when the result was added), migrated (derived later for a stored
+    result that has no record, e.g. an older project), derived (an unpersisted view)."""
     if origin not in ORIGINS:
         raise TypedResultError(f"unknown record origin {origin!r}")
-    if result.kind not in _TEST_TABLE:
-        raise TypedResultError(f"{result.kind}: no typed adapter yet (W1.01 first slice covers C01-C04)")
+    if not typeable(result.kind):
+        raise TypedResultError(f"{result.kind}: no typed adapter yet")
     opts = result.inputs.get("options") or {}
     try:
         cap = reg.configured(result.kind, opts)
     except reg.RegistryError as e:
         raise TypedResultError(str(e)) from None
     cap = _configuration(result, cap)
-    alt, conf = opts.get("alternative", "two.sided"), opts.get("conf", 0.95)
     prov = result.values.get("analysis_provenance") or {}
     rec: dict[str, Any] = {
         "schema": TYPED_SCHEMA, "origin": origin, "registry_version": reg.REGISTRY_VERSION,
@@ -256,9 +284,32 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
     if result.status not in (Status.OK, Status.WARNING):
         status, reason = _failure_class(result)
         rec.update(status=status, test_id=None, sample=None, estimand=None, contrast=None, descriptives=None,
-                   hypotheses=[], effects=[], diagnostics=[], unavailable_reason=reason)
+                   hypotheses=[], effects=[], diagnostics=[], unavailable_reason=reason, assessment=[])
         return rec
     rec["test_id"] = test_identity(result, cap)
+    try:
+        if result.kind in _TEST_TABLE:
+            _ttest(result, cap, rec, opts)
+        else:
+            _adapters()[result.kind](result, cap, rec, opts)
+    except fx.EffectError as e:
+        raise TypedResultError(f"{result.kind}: {e}") from None
+    from statexplore.core.assessment import AssessmentError, assess
+
+    try:   # B-01: assumption assessment of this exact fit
+        rec["assessment"] = assess(result, rec)
+    except AssessmentError as e:
+        raise TypedResultError(f"{result.kind}: assessment: {e}") from None
+    pr = rec.get("predictions")
+    if result.kind == "lm" and pr:   # AUD10-07: the PI carries the status of the assumptions it relies on
+        pr["pi_assumptions"] = {x["check"]: x["status"] for x in rec["assessment"]
+                                if x["check"] in ("Residual normality", "Constant residual variance",
+                                                  "Independence of the observations")}
+    return rec
+
+
+def _ttest(result: AnalysisResult, cap: reg.Capability, rec: dict[str, Any], opts: dict[str, Any]) -> None:
+    alt, conf = opts.get("alternative", "two.sided"), opts.get("conf", 0.95)
     row = _table(result, _TEST_TABLE[result.kind])
     if len(row) != 1:
         raise TypedResultError(f"{result.kind}: test table must have one row")
@@ -287,21 +338,27 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
                    "high": None if ci["high"] is None else ci["high"] - null}}
     effects = []
     defs = {e.measure: e for e in cap.effects}
+    df_t = _num(r.get("df"), "df")
     for e in _table(result, "Effect size"):
         d = defs.get(e.get("measure"))
         if d is None:
             raise TypedResultError(f"{result.kind}: effect {e.get('measure')!r} is not declared by {cap.capability_id}")
-        effects.append({"measure": d.measure, "estimand": d.estimand, "denominator": d.denominator,
-                        "orientation": d.orientation, "null": 0.0, "estimate": _num(e.get("estimate"), "effect"),
-                        "ci": {"low": _num(e.get("ci_low"), "effect ci_low"), "high": _num(e.get("ci_high"), "effect ci_high"),
-                               "level": conf, "sides": "two.sided", "method": d.ci_method, "status": d.ci_status.value,
-                               "method_label": e.get("ci_method")}})
+        if d.measure == "Hedges' g" and df_t is not None and df_t <= 1:
+            # AUD10-03: Hedges' J is undefined at df <= 1. Results before W0-D14 stored effectsize's approximate J
+            # (1 - 3 / (4 df - 1) = 0 at df = 1), i.e. g = 0: that number is never typed as an estimate
+            e = {**e, "estimate": None, "ci_low": None, "ci_high": None}
+        effects.append(_effect(d, e.get("estimate"), e.get("ci_low"), e.get("ci_high"), level=conf,
+                               method_label=e.get("ci_method"),
+                               reason="not estimable: Hedges' J is undefined at df <= 1" if d.measure == "Hedges' g"
+                               else "not estimable for this result",
+                               ci_reason=str(e.get("ci_method") or "no interval returned")))
     if sorted(x["measure"] for x in effects) != sorted(defs):
         raise TypedResultError(f"{result.kind}: effect table does not match the declared effects")
     rec["effects"] = effects
     rec["contrast"], rec["descriptives"] = _contrast(result, r, est)
     rec["diagnostics"] = _diagnostics(result) + _group_screening(result)
-    return rec
+
+
 
 
 def _canonical_json(rec: Any) -> str:
@@ -333,7 +390,11 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     if record.get("config_id") != fresh.get("config_id"):
         raise TypedResultError("stored typed record was made under another statistical configuration "
                                f"({record.get('config_id')!r}, the result reads as {fresh.get('config_id')!r})")
-    if _canonical_json(_facts(record)) != _canonical_json(_facts(fresh)):
+    # one projection per known layout of the stored schema label (0.6 had two layouts: 41491ee and 577908e, AUD15-03);
+    # from 0.7 on, every change of the record layout gets its own schema version
+    projections = schema_projections(schema)
+    facts = _canonical_json(_facts(record))
+    if not any(facts == _canonical_json(_facts(p(fresh))) for p in projections):
         raise TypedResultError("stored typed record differs from its result (edited or stale record)")
     # The facts are the stored ones (identical); the descriptions are the registry's CURRENT ones. Returning the stored
     # copy verbatim would let an edited status / method / limitation claim (not compared above) reach displays and
@@ -341,15 +402,128 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     return fresh
 
 
+_EFFECT_04 = ("measure", "estimand", "denominator", "orientation", "null", "estimate", "ci")
+_CI_04 = ("low", "high", "level", "sides", "method", "status", "method_label")
+
+
+def _as_schema_06(rec: dict[str, Any]) -> dict[str, Any]:
+    """The 0.6 projection of a fresh record (AUD13-03): 0.6 assessment items had no package, an n only where the
+    check carried its own, and the builder's residual-normality / slope rows typed as diagnostics; hypotheses had no
+    reported degenerate p, within-contrast count or sphericity flag."""
+    import copy
+
+    out = copy.deepcopy(_drop_08(rec))
+    out["schema"] = SCHEMA_06
+    for x in out.get("assessment") or []:
+        x.pop("package", None)
+        if x.pop("n_source", None) == "fit":
+            x["n"] = None
+        if x.pop("source", None) == "builder" and x.get("kind") == "assumption":
+            x["kind"] = "diagnostic"
+    for h in out.get("hypotheses") or []:
+        for k in ("p_reported", "within_df", "sphericity"):
+            h.pop(k, None)
+    return out
+
+
+def schema_projections(schema: str) -> tuple[Any, ...]:
+    """The readers of a stored schema: identity for the current one; for every OLDER readable schema an explicit
+    projection per known layout (AUD18-01: a readable schema without an explicit reader is refused, never read as if it
+    were the current layout)."""
+    if schema == TYPED_SCHEMA:
+        return (lambda r: r,)
+    table = {SCHEMA_04: (_as_schema_04,), SCHEMA_05: (_as_schema_05,),
+             SCHEMA_06: (_as_schema_06, _as_schema_06_577908e), SCHEMA_07: (_as_schema_07,)}
+    if schema not in table:
+        raise TypedResultError(f"stored typed record schema {schema!r} has no reader in this version")
+    return table[schema]
+
+
+def _drop_08(rec: dict[str, Any]) -> dict[str, Any]:
+    out = {k: v for k, v in rec.items() if k != "mauchly_method"}
+    return out
+
+
+def _as_schema_07(rec: dict[str, Any]) -> dict[str, Any]:
+    """The 0.7 projection (b01506e / 686c4a6): no mauchly_method field."""
+    out = _drop_08(rec)
+    out["schema"] = SCHEMA_07
+    return out
+
+
+def _as_schema_06_577908e(rec: dict[str, Any]) -> dict[str, Any]:
+    """The second 0.6 layout (AUD12-05 fields, written by 577908e): items already carried package, fit-level n and
+    assumption kinds, hypotheses p_reported; only the b01506e markers and the AUD13 hypothesis fields are absent."""
+    import copy
+
+    out = copy.deepcopy(_drop_08(rec))
+    out["schema"] = SCHEMA_06
+    for x in out.get("assessment") or []:
+        x.pop("n_source", None)
+        x.pop("source", None)
+    for h in out.get("hypotheses") or []:
+        h.pop("within_df", None)
+        h.pop("sphericity", None)
+    return out
+
+
+def _as_schema_05(rec: dict[str, Any]) -> dict[str, Any]:
+    """The 0.5 projection of a fresh record (AUD12-02): everything typed after 0.5 is removed and the values 0.5
+    recorded differently are restored -- no assessment, no conditional-slope hypotheses / effects (c645ffd), no
+    prediction-interval assumption statuses (AUD10-07), and a degenerate test's p as 0.5 stored it (the reported p
+    with its log10, AUD10-04)."""
+    import copy
+
+    out = copy.deepcopy({k: v for k, v in rec.items() if k not in ("assessment", "mauchly_method")})
+    out["schema"] = SCHEMA_05
+    out["hypotheses"] = [h for h in out.get("hypotheses") or [] if not str(h.get("key", "")).startswith("slope:")]
+    for h in out["hypotheses"]:
+        h.pop("within_df", None)
+        h.pop("sphericity", None)
+    out["effects"] = [e for e in out.get("effects") or [] if e.get("effect_id") != "coef.conditional_slope"]
+    if isinstance(out.get("predictions"), dict):
+        out["predictions"].pop("pi_assumptions", None)
+    for h in out["hypotheses"]:
+        if h.get("status") == "degenerate" and "p_reported" in h:
+            p = h.pop("p_reported")
+            h.pop("p_raw_status", None)
+            h["p_raw"] = p
+            h["log10_p"] = ({"value": None, "status": "unavailable", "reason": "", "source": ""} if not p else
+                            {"value": math.log10(p), "status": "ok", "reason": "", "source": "log10(p)"})
+    return out
+
+
+def _as_schema_04(rec: dict[str, Any]) -> dict[str, Any]:
+    """The 0.4 projection of a fresh record (versioned reader): 0.4 existed for C01-C04 only and typed each effect
+    without the W1.06 library fields."""
+    import copy
+
+    if rec.get("capability_id") not in ("C01", "C02", "C03", "C04"):
+        raise TypedResultError(f"a {SCHEMA_04} record can only belong to C01-C04")
+    out = copy.deepcopy({k: v for k, v in rec.items() if k not in ("assessment", "mauchly_method")})
+    out["schema"] = SCHEMA_04
+    out["effects"] = [{**{k: e[k] for k in _EFFECT_04 if k != "ci"}, "ci": {k: e["ci"].get(k) for k in _CI_04}}
+                      for e in out.get("effects") or []]
+    return out
+
+
 # Registry-sourced DESCRIPTIONS copied into a record (wording, feature / interval status, method text). They are
 # metadata of the registry version, not facts of the result: a wording edit or a status promotion must never make a
 # genuine stored record "edited or stale" (W1-AUD-03). Everything else -- numbers, counts, labels from the result,
 # identities, configuration, status -- is compared exactly.
 _METADATA = {"": ("registry_version", "feature_status", "limitations"), "engine": ("native_call",),
-             "sample": ("policy",), "estimand": ("quantity", "orientation", "interval"),
-             "hypotheses": ("label",), "hypotheses.distribution": ("rule",), "hypotheses.difference_from_null": ("quantity",),
-             "effects": ("estimand", "denominator", "orientation"), "effects.ci": ("method", "status"),
-             "diagnostics": ("algorithm", "interpretation")}
+             "sample": ("policy",),
+             "estimand": ("quantity", "orientation", "interval", "ss_type", "covariates", "correction", "model"),
+             "contrast": ("type", "orientation", "coding"),
+             "hypotheses": ("label", "correction", "reason", "p_raw_status"), "hypotheses.distribution": ("rule",), "hypotheses.difference_from_null": ("quantity",),
+             "effects": ("estimand", "denominator", "orientation", "hypothesis", "scale", "correction", "notes",
+                         "library_version", "definition_version", "reason"),
+             "effects.ci": ("method", "status", "scale", "reason", "adjustment"),
+             "diagnostics": ("algorithm", "interpretation"), "hypotheses.ci": ("method",),
+             "hypotheses.family": ("scope",), "families": ("scope",), "hypotheses.corrections.huynh_feldt": ("note",),
+             "hypotheses.log10_p": ("reason", "source"),
+             "assessment": ("check", "algorithm", "rule", "reason", "limitations"),
+             "predictions.rows.mean_ci": ("type",), "predictions.rows.prediction_interval": ("type",)}
 
 
 def _facts(rec: Any) -> Any:

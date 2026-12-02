@@ -328,9 +328,11 @@ def _mcnemar(ctx: Ctx) -> str:
     L += [
         "}",
         "sx_eff <- data.frame(measure = c(\"Paired risk difference\", \"Matched odds ratio\"),",
-        "  estimate = c((sx_b - sx_c) / sx_n, if (sx_c > 0) sx_b / sx_c else NA_real_),",
+        "  estimate = c((sx_b - sx_c) / sx_n, if (sx_c > 0 && sx_b > 0) sx_b / sx_c else NA_real_),",
         "  definition = c(\"(b - c) / n = P(event, first) - P(event, second)\", \"b / c (conditional, discordant pairs)\"),",
-        "  status = c(\"ok\", if (sx_c > 0) \"ok\" else if (sx_b > 0) \"unavailable: c = 0 (infinite)\" else \"unavailable: no discordant pairs\"),",
+        "  # AUD13-04 / AUD15-04: b = 0 puts the matched OR on its boundary 0 (log -infinite): not estimable, as c = 0",
+        "  status = c(\"ok\", if (sx_c > 0 && sx_b > 0) \"ok\" else if (sx_b > 0) \"unavailable: c = 0 (infinite)\" else if (sx_c > 0)",
+        "    \"unavailable: b = 0 (the matched odds ratio is 0, on its boundary)\" else \"unavailable: no discordant pairs\"),",
         "  ci = \"unavailable: no verified interval method for paired effects in this release\", stringsAsFactors = FALSE)",
         "sx_result <- list(tables = list(",
         "  sx_table(\"Paired 2 x 2 table\", sx_tab2, row_names = c(\"first: event\", \"first: non-event\"),",

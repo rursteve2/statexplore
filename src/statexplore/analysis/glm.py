@@ -278,6 +278,7 @@ def _glm(ctx: Ctx, key: str) -> str:
         f"format(100 * {conf}), \"% CI: normal interval on the log scale, exponentiated. Not a prediction interval for \",",
         "  \"a new observation.\"))",
         f"sx_ident <- sx_identity(sx_d, sx_form, \"{y}\")",
+        *_assessment_lines(family),
         f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
@@ -390,3 +391,39 @@ def specs() -> list[AnalysisSpec]:
                                 missing_data="Complete cases of outcome and predictors; a missing exposure on an otherwise "
                                              "complete row is refused (filter explicitly)."))
     return out
+
+
+def _assessment_lines(family: str) -> list[str]:
+    """B-01 count / positive-outcome diagnostics of the exact fit (new table; GLM inventories are not frozen). Poisson:
+    Pearson dispersion test and observed vs expected zeros; NB2: zeros under the fitted NB2 (dispersion is modelled);
+    quasi-Poisson: dispersion estimated (not applicable), zeros not assessable (no distribution); Gamma: positive
+    support is a hard eligibility rule (enforced before the fit). Nothing switches the family."""
+    from .builders import ASSESS_NOTE, ASSESS_R
+
+    L = [*ASSESS_R, "sx_mu <- stats::fitted(sx_fit)"]
+    if family == "poisson":
+        L += ["sx_pd <- stats::pchisq(sx_pearson, sx_df, lower.tail = FALSE)",
+              "sx_assess <- sx_arow(\"Overdispersion\", \"Pearson X2 on the residual df (X2 / df reported as value)\",",
+              "  sx_st_p(sx_pd), sx_rule_p, \"X2\", sx_pearson, sx_df, sx_pd, sx_pearson / sx_df, nrow(sx_d))",
+              "sx_p0 <- stats::dpois(0, sx_mu)"]
+    elif family == "nb2":
+        L += ["sx_assess <- sx_arow(\"Overdispersion\", \"modelled by theta (NB2)\", \"not_applicable\",",
+              "  \"dispersion is a model parameter\", value = sx_fit$theta, n = nrow(sx_d))",
+              "sx_p0 <- (sx_fit$theta / (sx_fit$theta + sx_mu))^sx_fit$theta"]
+    elif family == "quasipoisson":
+        L += ["sx_assess <- rbind(sx_arow(\"Overdispersion\", \"estimated Pearson scale phi\", \"not_applicable\",",
+              "  \"the dispersion is estimated and used for inference\", value = sx_pearson / sx_df, n = nrow(sx_d)),",
+              "  sx_arow(\"Excess zeros\", \"none\", \"not_assessable\", \"quasi-likelihood specifies no count distribution\",",
+              "  n = nrow(sx_d)))"]
+    else:
+        L += ["sx_assess <- sx_arow(\"Positive support\", \"outcome > 0 (hard eligibility, refused before the fit)\",",
+              "  \"no_detected_concern\", \"eligibility rule, enforced\", value = min(sx_y), n = nrow(sx_d))"]
+    if family in ("poisson", "nb2"):
+        L += ["sx_z0 <- (sum(sx_y == 0) - sum(sx_p0)) / sqrt(sum(sx_p0 * (1 - sx_p0)))",
+              "sx_assess <- rbind(sx_assess, sx_arow(\"Excess zeros\",",
+              "  \"observed vs model-expected zero count, normal approximation z = (O - E) / sqrt(sum p0 (1 - p0)) (value = observed / expected)\",",
+              "  if (!is.finite(sx_z0)) \"not_assessable\" else if (abs(sx_z0) > stats::qnorm(0.975)) \"review_recommended\"",
+              "  else \"no_detected_concern\", \"|z| > 1.96: review recommended (approximate)\", \"z\", sx_z0,",
+              "  p = 2 * stats::pnorm(-abs(sx_z0)), value = sum(sx_y == 0) / sum(sx_p0), n = nrow(sx_d)))"]
+    L += [f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Assumption assessment\", data.frame(sx_assess, row.names = NULL), notes = {ASSESS_NOTE})"]
+    return L
