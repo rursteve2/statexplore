@@ -174,3 +174,87 @@ Red controls (each must fail closed; all shown red in `test_x14.py`, real archiv
   / two-group bootstrap, other designs): unit-level oracle tests exist in `tests/test_w1_*`, none claimed as ATA evidence.
 - Eta² intervals (AUD10-06 open). PF009 prediction grids. EMM tables of ATA-102 / ATA-113 (C10).
 - Physical display / owner Windows run: offscreen Qt on the developer machine only.
+
+## 7. Corrections of the application findings (branch `a3/ata`, after `2632260`)
+
+Implementation role; independent audit still required (DP-01). Commits: `3fe9a94` (code + tests), `f85b6ad` (typed
+schema 0.9 genuine fixture, fingerprints, reader tests), this report. **No adapter, contract, reference or seam file
+changed** (`git diff 2632260 -- qa src/statexplore/ata_pilot.py src/statexplore/ata_gui.py` is empty): the 0.4.0
+controller digest and every 1.3 / 1.4 file digest are those of section 3, and ATA-CONTRACT-1.4 is unchanged.
+
+| Finding | Correction | Regression tests (`tests/test_alpha3_ata_x14_fixes.py`) and oracle |
+|---|---|---|
+| **F-01** (P1) count GLM + exposure | Root cause: the adapter hard-coded `count_ratio`. `analysis/glm.py` now has ONE rule `ratio_column(family, exposure)` used by the builder and the adapter; the adapter also takes the statistic column from `glm.FAMILIES` and refuses (TypedResultError) a Coefficients table whose ratio column is not exactly the one the request implies, or whose ratio interval is not exp of the log interval (no more KeyError on a missing `transformed`). Reviewed every other adapter for request-dependent column / table names: the only others are the C13 table names (new adapter, read from the request and cross-checked with `Model fit.covariance`) and `_cor_pair` (`_COR_TABLE[method]`, already keyed by the request); the GLM term-test tables are read under both names. | `test_f01_every_glm_family_with_and_without_offset_is_typed` × 7 (Poisson / NB2 / quasi-Poisson with offset vs PF009 archived ratio and Wald limits at the archive's tolerances; Gamma vs PF009; the three count families without offset vs statsmodels GLM / NegativeBinomial(nb2) MLE); `test_f01_a_ratio_column_that_does_not_match_the_request_is_refused`. |
+| **F-01 systemic** | `typed_record` converts any exception other than a typed refusal (adapter or B-01 assessment) into `TypedRecordDefect` (a `TypedResultError` subclass: every caller fails closed, no record). `Project.add_result` records the reason in `project.typed_errors` (logged with traceback for a defect) instead of `pass`; the Analysis Builder shows the result and states in red "Typed record not created for this result: … (program defect)"; an export names the result in its notes ("no typed record (…)"); `Project.typed_record` / `resolve` return the reason (report, assessment). Not a blanket catch: nothing else in the slot is wrapped, and an ordinary refusal stays an ordinary refusal. | `test_f01_adapter_defect_is_a_typed_failure_recorded_and_reported`, `test_f01_a_plain_refusal_is_still_a_refusal_not_a_defect`; real GUI path (offscreen Qt, real R): `test_f01_gui_poisson_with_exposure_shows_the_result_and_stores_its_typed_record` (ATA-110's configuration through the page) and `test_f01_gui_adapter_defect_shows_the_result_and_states_the_failure` (adapter monkeypatched to raise KeyError). |
+| **F-02** (P3, integrator decision: show) | `analysis/builders._emm_tables`: every `emmeans::emmeans` call is wrapped (`sx_emq`); a message emmeans raises is recorded, muffled only after recording, and shown verbatim in the notes of the marginal-means table it concerns ("emmeans reported: NOTE: Results may be misleading due to involvement in interactions"; for C09 contrasts from the participant-centred fit, in the contrasts table). Covers one-way, factorial, ANCOVA, RM and mixed ANOVA. No table / column added or renamed; status and messages unchanged. Not done: `teaching.py` / `plots.py` emmeans calls (no NOTE observed; outside the frozen / ATA surfaces). | `test_f02_emmeans_interaction_note_is_shown_with_its_table` (notes of A and B, none for all cells, shown by `result_view.table_html`, absent from the worker's stderr); `test_f02_one_way_anova_output_is_unchanged` (ATA-003 inventory, empty EMM note). |
+| **F-03** (P3) | `research_design._html`: rows hold plain text and both cells are escaped once at render (the label and the "not available" text were pre-escaped). `export/safe_text.py` is the spreadsheet-formula guard, not an HTML helper, and is not involved; every other `html.escape` in `gui/pages` was checked: no other double escape. | `test_f03_research_design_label_is_escaped_once` (plain text shows "Cohen's d"; an injected `<b>x</b> & 'y'` label appears escaped exactly once). |
+| **W1.01 gap** C13 / C14 | New adapters `_lm_robust` (coefficients and unadjusted robust level contrasts: t on the residual df, raw p with direct log tail, Wald t CI, robust and classical SE; robust covariance matrix; HC type in `estimand.covariance`; consistency: covariance diagonal = SE², df = residual df, n = n_used, HC type of the tables = request) and `_boot` (estimate, percentile / basic / BCa intervals with status and reason, BCa parameters, protocol: draws requested / successful / failed / stored, seed, RNG, unit, bootstrap mean / SE / bias; consistency with the Sample table, the stored draws and the request; no hypotheses, `effects_defined` states why). Registry: `lm_robust` declares `hc_type` as a configuration variant (`C13:lm_robust:cfg1:hc_type=HC3`). The internal frozen-index verification route (`index_file`) stays untyped (undeclared option, refused). | `test_w101_lm_robust_typed_record_against_pf010` × 7 HC types (PF010 archive: estimate, SE, t, p, log p, CI of 5 coefficients + 1 contrast, full covariance), `…_hc3_against_statsmodels_and_the_ata108_reference` (statsmodels `cov_type="HC3"` and the frozen dual-leg ATA-108 values), `…_refuses_tables_of_another_covariance`; `test_w101_boot_paired_typed_record_against_the_ata109_reference` (frozen dual-leg ATA-109), `test_w101_boot_mean_and_two_group_against_an_independent_rng` (the reference's own Python R-RNG reimplementation + NumPy intervals), `…_draws_that_do_not_match_the_settings_are_refused`, `test_w101_new_kinds_have_no_older_schema_records`. |
+
+**Typed-record versioning.** Adding kinds follows the rule of W1_02_06 section 13: schema **0.9** ("+ lm_robust,
+boot_*; others unchanged"); 0.8 stays readable through an explicit projection (`_as_schema_08`, relabel only), and a
+record labelled 0.4–0.8 for a C13 / C14 result is refused. New genuine 0.9 fixture `tests/fixtures/a3/r3fe9a94/3fe9a94_records.json`
+(SHA-256 `0ff9ff30…af7d`, 47 results, every typed kind + a Poisson model with exposure), written at fit time by a
+`git archive 3fe9a94` export (the run printed the export's `statexplore` path; no private paths in the file); per-kind
+fingerprints recorded for 0.9 by `make_layout_fingerprints.py`. `test_x14_a_kind_layout_unchanged_by_09_keeps_its_08_fingerprint`
+proves every 0.8 case has the identical fingerprint in 0.9 (layout of existing kinds unchanged), and the AUD16 union
+fingerprint of 0.9 equals 0.8's. The 0.8 af23913 records still verify as stored.
+
+### Red / green
+
+- Red on `2632260` (`git archive` export, this branch's new test file): **24 failed, 2 errors, 6 passed**
+  (`E:\sx_a3_work\ata\fix\red_2632.txt`). Offset fits: `KeyError: 'transformed'`; the two GUI tests time out
+  (`waitUntil timed out in 120000 ms`) with ATA-110's traceback (`_done` → `add_result` → `typed_record`), and their
+  teardown errors are the uncaught Qt-slot exceptions; F-02 notes empty; F-03 shows "Cohen&#x27;s d"; C13 / C14
+  `no typed adapter yet`. The 6 that pass on both are controls by design (fixture pins, the four no-offset / Gamma
+  fits that 2632260 already typed, the unchanged one-way output).
+- Green on `f85b6ad`: 30 / 30.
+
+### Verification on `f85b6ad` (pinned `git archive` export `E:\sx_a3_work\ata\fix\expf85`, Windows venv, real R 4.6.2)
+
+- `tests/test_backward_compat.py`, every `tests/test_alpha3_*.py`, every `tests/test_w1_*.py`, `tests/test_gui.py`,
+  `tests/test_ata_pilot.py` (47 files, list generated from the pinned tree): **925 passed, 6 skipped, 0 failed**
+  (junit 931 = 925 + 6; the 6 are the declared W1 design skips) — `E:\sx_a3_work\ata\fix\final_suite.txt`.
+- **ATA pilot, A1 + A3 (offscreen), candidate source = the pinned export of `f85b6ad`**, adapter 0.4.0 unchanged:
+  `E:\sx_a3_work\ata\runs\fix_f85\ATA_Pilot_20261202_074832_6d59570a.zip` (log `E:\sx_a3_work\ata\logs\pilot_fix_f85.txt`).
+  ATA-001…008 CONTRACT_PASS + GUI_PASS, ATA-R01 REFUSAL_PASS; ATA-101…114 **all CONTRACT_PASS + GUI_PASS**, ATA-R02
+  REFUSAL_PASS. Changes against the `840d64bd` run: **ATA-110 FAIL / BLOCKED → CONTRACT_PASS (88 / 88) / GUI_PASS**
+  (display 87 / 87); **ATA-102 REVIEW → CONTRACT_PASS** (no unexpected R output: the NOTE is now in the EMM table notes,
+  not on stderr; 27 / 27); **ATA-114 INCOMPLETE → GUI_PASS** (display 8 PASS + 1 not displayed by design). 1.4 checks
+  517 / 517 PASS, 0 FAIL, 0 MISSING. ATA-108 / ATA-109 / ATA-110 `typed.json`: record, schema 0.9, config
+  `C13:lm_robust:cfg1:hc_type=HC3` / `C14:boot_paired:cfg1` / `C43:glm_poisson:cfg1`, no error. Old cases:
+  `cmp_old.py` 840d64bd vs 6d59570a — every ATA-001…008 / R01 summary and check record identical, 55 anchors identical.
+  STRICT review (`controller/review.py`, 0.4.0): **STRICT_REPLAY CONSISTENT**, 22 CONTRACT_PASS, 2 REFUSAL_PASS, A3 22
+  GUI_PASS, anchors 55 / 55 (`E:\sx_a3_work\ata\fix\review_f85.txt`).
+- **Contract:** unchanged (no versioned change needed). ATA-102 now passes without allowlisting the note; whether the
+  note is displayed is checked by the application test above, not by the contract. Proposed for a future 1.4.1 (not
+  done here; would need a new contract revision, adapter version and legacy mode): typed-record checks for ATA-108 /
+  ATA-109 (the adapters now exist and the pilot records them) and a displayed-note check for ATA-102.
+
+### `test_w0d03_worker_that_cannot_start` hang — investigated
+
+Not a machine fault but a Windows hard-error dialog: `CreateProcess` of a file named `.exe` that is not a PE image
+(any non-empty content, even `MZ`) is treated as a 16-bit program and Windows raises the modal "Unsupported 16-Bit
+Application" box; `Popen` blocks until someone dismisses it (`tasklist /v` shows the probe's window with that title). An
+EMPTY `.exe` returns `WinError 193` at once. With `SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX |
+SEM_NOOPENFILEERRORBOX)` (0x8003, or just 0x1) the same call returns at once with `OSError [WinError 216]`
+(`E:\sx_a3_work\ata\fix\popen_probe_em.py`, `popen3.py`). In W0 the test was presumably run from a process whose
+inherited error mode already suppressed hard errors. A timeout cannot guard this (the call itself blocks; a watchdog
+thread could not dismiss the box). **Recommendation (controller change, not made here — it changes the controller
+digest, so adapter 0.4.1):** set the error mode once at controller start on Windows (inherited by every worker; it also
+stops WER "has stopped working" boxes from holding a crashed worker until the case time-out). The adapter suite below
+was run under a wrapper that sets 0x8003 before discovery, which the controller and workers inherit.
+
+**Adapter suite** (`qa/ata_adapter`, `python -m unittest discover -s tests`, from the `f85b6ad` export, env as in
+section 5 with `ATA_EVIDENCE_ZIP` = `6d59570a`, error mode 0x8003 set by the wrapper `E:\sx_a3_work\ata\fix\em_unittest.py`):
+**236 tests, OK, 36 skipped, 0 errors** (`E:\sx_a3_work\ata\fix\suite_f85.txt`, 518 s).
+`test_w0d03_worker_that_cannot_start` now **passes** (BLOCKED, "worker not started: OSError"), which confirms the
+diagnosis above. The 36 skips are the same frozen-current-archive classes as in section 5 (not passes).
+
+### Not done / open
+
+- Contract 1.4.1 (typed checks for ATA-108 / ATA-109, displayed-note check for ATA-102) and the controller error-mode
+  guard (adapter 0.4.1): proposed above, integrator decision.
+- emmeans calls outside `_emm_tables` (`teaching.py` emtrends, `plots.py` cell means) do not capture messages.
+- `project.typed_errors` is session state (not persisted): a reopened project re-derives and states the reason through
+  `typed_record` / `resolve`, but the Analysis Builder's red note appears only for results added in this session.
+- Physical-display run and frozen QA build: not done (offscreen, source mode only).
