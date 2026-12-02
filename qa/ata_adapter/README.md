@@ -1,3 +1,23 @@
+# StatExplore Application Testing Adapter v0.4.1 (ATA-CONTRACT-1.4.1)
+
+**v0.4.1 (2026-12-02, after the ATA-X14 application corrections).** Two changes, both versioned:
+- **ATA-CONTRACT-1.4.1** = 1.4 unchanged (all 1.3 and 1.4 files byte-identical) + `reference/contracts/ATA_Contract_v1_4_1.csv`
+  (`build_contract_x141.py`, 53 additive checks, own digest `contract_x141_sha256` in every run manifest): the typed
+  records of ATA-108 (lm_robust HC3: coefficients, SE, t, df, p, log10 p, CI, covariance, fit) and ATA-109 (bootstrap:
+  estimate, percentile / basic / BCa intervals, BCa parameters, protocol) against the frozen dual-leg 1.4 reference
+  values, and the ATA-102 emmeans note ("NOTE: Results may be misleading due to involvement in interactions") stored
+  with and displayed under each main-effect marginal-means table (new surfaces `typed` with a dotted table path,
+  `table_notes`; policy `contains_text`).
+- **Windows error mode at controller start** (`adapter.suppress_error_dialogs`, `SetErrorMode(0x8003)` with a declared
+  ctypes signature, inherited by every worker): a worker that cannot start fails at once (`OSError`, WinError 216)
+  instead of blocking `CreateProcess` in the modal "Unsupported 16-Bit Application" box (test_w0d03 hung under 0.4.0).
+
+Review modes: STRICT replay is for adapter 0.4.1 archives. Adapter **0.4.0** archives (ATA-CONTRACT-1.4: `840d64bd`,
+`6d59570a`) are replayed with `--legacy` (pinned archive SHA-256, pinned 0.4.0 controller digest `6aadfc7b…`, the 0.4.0
+run-manifest fields, scored by the 1.4 rows only via `x14.revision`); 0.3.3 archives as before.
+
+---
+
 # StatExplore Application Testing Adapter v0.4.0 (ATA-CONTRACT-1.4)
 
 **v0.4.0 (2026-12-02, Alpha.3 W1 expansion, branch `a3/ata`).** Additive contract revision **ATA-CONTRACT-1.4** =

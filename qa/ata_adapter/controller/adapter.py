@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
 from controller import contract, display, x14
-ADAPTER_VERSION='0.4.0'  # ATA-CONTRACT-1.4: + cases ATA-101..114, ATA-R02 (Alpha.3 W1 methods; controller/x14.py); 1.3 cases and scoring unchanged. 0.3.3: W0 closure (AUD-ATA4-01)
+ADAPTER_VERSION='0.4.1'  # ATA-CONTRACT-1.4.1 (additive: C13 / C14 typed records, ATA-102 emmeans note); Windows error mode at start. 0.4.0: ATA-CONTRACT-1.4, + cases ATA-101..114, ATA-R02 (controller/x14.py). 0.3.3: W0 closure (AUD-ATA4-01)
 # Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
 # Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
 STDERR_ALLOW={'ATA-003':("Registered S3 method overwritten by 'lme4':",'  method           from','  na.action.merMod car','Contrasts set to contr.sum for the following variables: v002')}
@@ -336,7 +336,7 @@ def run(a):
         require(z.read(LOCK_MEMBER)==(ROOT/'reference/Accepted_R_Package_Lock.json').read_bytes(),'controller R package lock differs from the accepted portable')
     out=a.out.resolve()/('ATA_Pilot_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]);out.mkdir(parents=True)
     cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv')+x14.case_map();keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv')+x14.rosters();refs=contract.load_references(a.fixtures);refs.update(x14.load_references(a.fixtures))
-    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':x14.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),**{k:sha(f) for k,f in x14.FILES.items()},'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_digest':controller_digest(),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + 30 original PF034C keys + ATA-CONTRACT-1.3 mandatory checks (PF034C-R1 supplemental) + ATA-CONTRACT-1.4 new cases ATA-101..114, ATA-R02; '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})
+    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':x14.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),**{k:sha(f) for k,f in x14.FILES.items()},'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_digest':controller_digest(),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + 30 original PF034C keys + ATA-CONTRACT-1.3 mandatory checks (PF034C-R1 supplemental) + ATA-CONTRACT-1.4.1 new cases ATA-101..114, ATA-R02; '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})
     summaries=[];checks=[]
     # Keep source tree outside returned evidence. Worker gets only fixture, case and runtime paths, never reference records.
     import tempfile
@@ -388,7 +388,20 @@ def run(a):
     require([s['case_id'] for s in summaries]==IDS,'missing case');dump(out/'summary.json',summaries);dump(out/'checks.json',checks);manifest(out)
     archive=shutil.make_archive(str(out),'zip',out);print('Returned evidence:',archive);return 2 # pilot never claims complete gate
 
+SEM_FLAGS=0x8003   # SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX
+def suppress_error_dialogs():
+    """Windows: no system error box may block the controller or a worker (adapter 0.4.1). Starting a non-PE '.exe'
+    otherwise raises the modal 'Unsupported 16-Bit Application' box inside CreateProcess, which blocks Popen until someone
+    dismisses it (test_w0d03 hung); with SEM_FAILCRITICALERRORS it fails at once (OSError, WinError 216). Inherited by
+    every worker the controller starts, so a crashing worker cannot hold a WER box open until the case time-out either.
+    Returns the previous mode (None off Windows)."""
+    if sys.platform!='win32':return None
+    import ctypes
+    from ctypes import wintypes
+    k=ctypes.WinDLL('kernel32',use_last_error=True);f=k.SetErrorMode;f.argtypes=[wintypes.UINT];f.restype=wintypes.UINT
+    return f(SEM_FLAGS)
 def main():
+    suppress_error_dialogs()   # first: before any process is started (launcher 'run' enters here too)
     p=argparse.ArgumentParser();
     for arg in ('source','portable','fixtures','rscript','rlib','out'):p.add_argument('--'+arg,type=Path,required=True)
     p.add_argument('--worker-exe',type=Path);p.add_argument('--worker-sha');p.add_argument('--worker-tree',type=Path,help='trusted SHA-256 manifest of every QA build file except R/ and rlib/');p.add_argument('--candidate-src',type=Path,help='developer only: run the worker against this UNACCEPTED source tree (src/) instead of the pinned alpha.2 source; mode SOURCE_CANDIDATE_UNACCEPTED, tree digest recorded');p.add_argument('--gui',action='store_true',help='also run every case through the real Qt pages (A3, --ata-gui seam)');p.add_argument('--gui-offscreen',action='store_true',help='developer only: Qt offscreen platform (recorded; the owner run uses the real display)');p.add_argument('--timeout',type=int,default=600,help='per-case worker time limit in seconds (default 600)');return run(p.parse_args())

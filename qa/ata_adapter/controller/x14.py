@@ -1,4 +1,8 @@
-"""ATA-CONTRACT-1.4: evaluation of the NEW cases (ATA-101 ... ATA-114, ATA-R02) added for the Alpha.3 W1 methods.
+"""ATA-CONTRACT-1.4 / 1.4.1: evaluation of the NEW cases (ATA-101 ... ATA-114, ATA-R02) added for the Alpha.3 W1 methods.
+
+Revision 1.4.1 (adapter 0.4.1) = 1.4 unchanged + reference/contracts/ATA_Contract_v1_4_1.csv (additive: typed records of
+ATA-108 / ATA-109, the ATA-102 emmeans note stored with and shown under its table). An adapter-0.4.0 archive is replayed
+under 1.4 (x14.revision, review.py --legacy).
 
 Revision 1.4 = ATA-CONTRACT-1.3 (reference/contracts/ATA_Contract_v1.csv, cases ATA-001 ... ATA-008, ATA-R01; evaluated
 by controller/contract.py, unchanged) + reference/contracts/ATA_Contract_v1_4.csv (this module). Expected values come
@@ -14,14 +18,40 @@ from pathlib import Path
 from controller import contract, display
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = 'ATA-CONTRACT-1.4'
+VERSION = 'ATA-CONTRACT-1.4.1'   # 1.4 + ATA_Contract_v1_4_1.csv (additive: C13 / C14 typed records, ATA-102 emmeans note)
+VERSION_14 = 'ATA-CONTRACT-1.4'
+REVISIONS = (VERSION_14, VERSION)
 CONTRACT = ROOT / 'reference/contracts/ATA_Contract_v1_4.csv'
+CONTRACT_141 = ROOT / 'reference/contracts/ATA_Contract_v1_4_1.csv'
 EXPECTED = ROOT / 'reference/x14/ATA_X14_expected.csv'
 ROSTERS = ROOT / 'reference/x14/ATA_X14_rosters.csv'
 DRAWS = ROOT / 'reference/x14/ATA_X14_boot_draws.csv'
 CASE_MAP = ROOT / 'reference/x14/X14_Case_Map.csv'
-FILES = {'contract_x14_sha256': CONTRACT, 'x14_expected_sha256': EXPECTED, 'x14_rosters_sha256': ROSTERS,
-         'x14_draws_sha256': DRAWS, 'x14_case_map_sha256': CASE_MAP}
+FILES_14 = {'contract_x14_sha256': CONTRACT, 'x14_expected_sha256': EXPECTED, 'x14_rosters_sha256': ROSTERS,
+            'x14_draws_sha256': DRAWS, 'x14_case_map_sha256': CASE_MAP}          # what a 1.4 (adapter 0.4.0) run recorded
+FILES = {**FILES_14, 'contract_x141_sha256': CONTRACT_141}                     # 1.4.1: + the additive contract file
+# The revision the scoring functions apply: the current one, or 1.4 while the reviewer replays an adapter-0.4.0 archive
+# (review.py --legacy, `revision()`): its records are then exactly what 0.4.0 wrote (no 1.4.1 rows, label 1.4).
+ACTIVE = VERSION
+
+
+class revision:
+    """with x14.revision(VERSION_14): ... -- score under an earlier revision (historical replay only)."""
+
+    def __init__(self, version):
+        if version not in REVISIONS:
+            raise contract.ContractError('unknown ATA-CONTRACT revision ' + str(version))
+        self.version = version
+
+    def __enter__(self):
+        global ACTIVE
+        self.previous, ACTIVE = ACTIVE, self.version
+        return self
+
+    def __exit__(self, *exc):
+        global ACTIVE
+        ACTIVE = self.previous
+        return False
 IDS = [f'ATA-{i}' for i in range(101, 115)] + ['ATA-R02']
 DESIGN = ('ATA-114',)
 REFUSAL = {'ATA-R02': 'Invalid margin (invalid_margin)'}   # case -> required start of the production refusal message
@@ -53,7 +83,7 @@ def case_map():
 
 
 def load_contract():
-    rows = _csv(CONTRACT)
+    rows = _csv(CONTRACT) + (_csv(CONTRACT_141) if ACTIVE == VERSION else [])
     ids = [(r['case_id'], r['check_id']) for r in rows]
     if len(ids) != len(set(ids)) or not {r['case_id'] for r in rows} <= set(IDS):
         raise contract.ContractError('duplicate or undeclared 1.4 contract check')
@@ -128,10 +158,18 @@ def _locate(c, result, extra):
             return '<absent>', 'no typed record' + (f" ({t.get('error')})" if isinstance(t, dict) and t.get('error') else '')
         if c['policy'] == 'typed_record':
             return 'ok', ''
-        hit = [e for e in t['record'].get(c['table']) or [] if all(e.get(k) == v for k, v in sel.items())]
+        box = _dotted(t['record'], c['table'])   # 1.4: a top-level list; 1.4.1 also a dotted path and a dict (empty selector)
+        if isinstance(box, dict) or not sel:   # an empty selector addresses a dict, a selector the entries of a list
+            box = [box] if isinstance(box, dict) and not sel else []
+        hit = [e for e in (box if isinstance(box, list) else []) if isinstance(e, dict) and all(e.get(k) == v for k, v in sel.items())]
         if len(hit) != 1:
             return ('<absent>' if not hit else '<ambiguous>'), f'{len(hit)} typed entries match'
         return _dotted(hit[0], c['column']), 'field absent'
+    if s == 'table_notes':   # 1.4.1: the notes of one stored table (shown under it on the page)
+        hit = [t for t in result.get('tables') or [] if t.get('name') == c['table']]
+        if len(hit) != 1:
+            return ('<absent>' if not hit else '<ambiguous>'), f'{len(hit)} tables named {c["table"]!r}'
+        return hit[0].get('notes', '<absent>'), 'notes absent'
     if s == 'keyfacts':
         lines = extra.get('keyfacts')
         if not isinstance(lines, list):
@@ -148,7 +186,7 @@ def evaluate_checks(case, result, extra, ref, surfaces=None):
     out = []
     for c in (r for r in load_contract() if r['case_id'] == case and (surfaces is None or r['surface'] in surfaces)):
         rec = {'case_id': case, 'check_id': c['check_id'], 'oracle': c['oracle'], 'surface': c['surface'], 'table': c['table'],
-               'selector': c['selector'], 'column': c['column'], 'policy': c['policy'], 'contract': VERSION,
+               'selector': c['selector'], 'column': c['column'], 'policy': c['policy'], 'contract': ACTIVE,
                'estimand_status': c['estimand_status']}
         pol = c['policy']
         try:
@@ -169,6 +207,8 @@ def evaluate_checks(case, result, extra, ref, surfaces=None):
                     ok = isinstance(a, str) and a.startswith(exp)
                 elif pol == 'nonempty_text':
                     ok = isinstance(a, str) and bool(a.strip())
+                elif pol == 'contains_text':   # 1.4.1
+                    ok = isinstance(a, str) and exp in a
                 elif pol == 'typed_record':
                     ok = a == 'ok'
                     if not ok:
@@ -216,7 +256,7 @@ def evaluate_checks(case, result, extra, ref, surfaces=None):
 
 def summarize(records):
     count = lambda v: sum(r['verdict'] == v for r in records)
-    return {'contract': VERSION, 'checks': len(records), 'pass': count('PASS'), 'fail': count('FAIL'), 'missing': count('MISSING'),
+    return {'contract': ACTIVE, 'checks': len(records), 'pass': count('PASS'), 'fail': count('FAIL'), 'missing': count('MISSING'),
             'decision_pending': 0, 'archived_pf': sum(r['oracle'].startswith('PFX:') for r in records),
             'archived_pf_pass': sum(r['oracle'].startswith('PFX:') and r['verdict'] == 'PASS' for r in records)}
 
@@ -343,6 +383,28 @@ def _display_records(c, disp, ref):
         rec.update(expected=exp_s, tolerance_class=klass)
         rec['verdict'], rec['detail'] = display._judge(row['policy'], display.parse(shown), exp_s, at, rt)
         out.append(rec)
+    return out + _display_notes(c, disp)
+
+
+def _display_notes(c, disp):
+    """1.4.1 table_notes rows: the note must be on the page under its table (the displayed text between the table's
+    title line and the next displayed table's title line)."""
+    out = []
+    titles = [t['title'] for t in disp['tables'] if t['title'] is not None]
+    lines = (disp.get('text') or '').split('\n')
+    for row in (r for r in load_contract() if r['case_id'] == c and r['surface'] == 'table_notes'):
+        exp = json.loads(row['oracle'][6:])
+        rec = {'case_id': c, 'check_id': row['check_id'], 'oracle': row['oracle'], 'surface': 'displayed', 'table': row['table'],
+               'column': row['column'], 'policy': row['policy'], 'estimand_status': row['estimand_status'], 'expected': exp}
+        starts = [i for i, ln in enumerate(lines) if ln.strip() == row['table']]
+        if len(starts) != 1:
+            rec.update(verdict='MISSING' if not starts else 'FAIL', detail=f'{len(starts)} displayed titles {row["table"]!r}'); out.append(rec); continue
+        end = next((j for j in range(starts[0] + 1, len(lines)) if lines[j].strip() in titles), len(lines))
+        shown = '\n'.join(lines[starts[0] + 1:end])
+        rec['verdict'] = 'PASS' if exp in shown else 'FAIL'
+        if rec['verdict'] == 'FAIL':
+            rec['detail'] = 'the note is not displayed with its table'
+        out.append(rec)
     return out
 
 
@@ -405,7 +467,7 @@ def evaluate_gui(c, d, refs, worker_sha=None, module_root=None, process_required
     a1 = A.load(d / 'raw/result.json')
     A.require(re.search(r'\bn used = ' + re.escape(f"{a1['n_used']:,}") + r'(?![\d,])', disp.get('text', '')) is not None, 'displayed n used differs from the analysed n')
     recs = _display_records(c, disp, refs); A.dump(d / 'gui_checks.json', recs); ds = display.summarize(recs)
-    gp = evaluate_checks(c, gr, {}, refs, surfaces=('stored', 'values')); A.dump(d / 'gui_path_checks.json', gp); gs = summarize(gp)
+    gp = evaluate_checks(c, gr, {}, refs, surfaces=('stored', 'values', 'table_notes')); A.dump(d / 'gui_path_checks.json', gp); gs = summarize(gp)
     par = display.parity(a1, gr) and _same_plot_data(a1, gr) \
         and (gr.get('values') or {}).get('bootstrap_draws') == (a1.get('values') or {}).get('bootstrap_draws')
     clip = display.clipboard_fidelity((g / 'gui_clipboard.tsv').read_text(encoding='utf-8'), gr)

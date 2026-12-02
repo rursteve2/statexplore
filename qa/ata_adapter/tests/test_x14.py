@@ -7,7 +7,7 @@ number, bootstrap draw, typed status, missing typed record).
 
 Archive part (skipped without):
   ATA_FIXTURES_ZIP   StatExplore_Permanent_Fixtures_v0.16.0.zip
-  ATA_EVIDENCE_ZIP   a source-mode ATA_Pilot_*.zip written by THIS adapter (0.4.0) with the new cases (A1 + A3)
+  ATA_EVIDENCE_ZIP   a source-mode ATA_Pilot_*.zip written by THIS adapter (0.4.1) with the new cases (A1 + A3)
   ATA_LEGACY33_ZIPS  os.pathsep-separated adapter-0.3.3 archives pinned in review.LEGACY_ARCHIVES
 """
 import copy, hashlib, json, os, re, shutil, sys, tempfile, unittest, zipfile
@@ -56,7 +56,7 @@ def synthetic(case, ref):
     rows = [r for r in x14.load_contract() if r['case_id'] == case]
     inv = next((json.loads(r['oracle'][6:]) for r in rows if r['policy'] == 'table_inventory'), [])
     tables = {n: {'name': n, 'columns': [], 'rows': []} for n in inv}
-    values, design, effects, lines = {}, {}, {}, {}
+    values, design, effects, lines, typed_root = {}, {}, {}, {}, {}
 
     def val(r):
         if r['oracle'].startswith('EXACT:'):
@@ -93,10 +93,26 @@ def synthetic(case, ref):
                     node.append(None)
             node[p[-1]] = v
         elif r['surface'] == 'typed' and r['policy'] != 'typed_record':
-            e = effects.setdefault(sel['effect_id'], dict(sel)); node = e; parts = r['column'].split('.')
+            if r['table'] == 'effects':
+                e = effects.setdefault(sel['effect_id'], dict(sel))
+            else:   # 1.4.1: a dotted path to a list (selector) or a dict (empty selector)
+                node, path = typed_root, r['table'].split('.')
+                for k in path[:-1]:
+                    node = node.setdefault(k, {})
+                if sel:
+                    lst = node.setdefault(path[-1], [])
+                    e = next((x for x in lst if all(x.get(k) == w for k, w in sel.items())), None)
+                    if e is None:
+                        e = dict(sel); lst.append(e)
+                else:
+                    e = node.setdefault(path[-1], {})
+            node = e; parts = r['column'].split('.')
             for k in parts[:-1]:
                 node = node.setdefault(k, {})
             node[parts[-1]] = v
+        elif r['surface'] == 'table_notes':   # 1.4.1
+            tables.setdefault(r['table'], {'name': r['table'], 'columns': [], 'rows': []})
+            tables[r['table']]['notes'] = (tables[r['table']].get('notes', '') + ' ' + v).strip()
         elif r['surface'] == 'keyfacts':
             lines.setdefault(sel['regex'], {})[sel['group']] = ref[r['oracle'], case][0]
     if case == 'ATA-108':   # the band grid has 60 points
@@ -111,7 +127,7 @@ def synthetic(case, ref):
             res += (f'{e:.4f}' if parts[i - 1].endswith('p = ') else str(int(e)) if e.is_integer() else f'{e:.3f}') + parts[i]
         text.append(re.sub(r'\\(.)', r'\1', res))
     result = {'tables': [tables[n] for n in inv] + [t for n, t in tables.items() if n not in inv], 'values': values}
-    return result, {'design': design, 'typed': {'typeable': True, 'record': {'effects': list(effects.values())}, 'error': None},
+    return result, {'design': design, 'typed': {'typeable': True, 'record': {**typed_root, 'effects': list(effects.values())}, 'error': None},
                     'keyfacts': text}
 
 
