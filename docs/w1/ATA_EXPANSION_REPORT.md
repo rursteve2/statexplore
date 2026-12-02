@@ -250,11 +250,36 @@ section 5 with `ATA_EVIDENCE_ZIP` = `6d59570a`, error mode 0x8003 set by the wra
 `test_w0d03_worker_that_cannot_start` now **passes** (BLOCKED, "worker not started: OSError"), which confirms the
 diagnosis above. The 36 skips are the same frozen-current-archive classes as in section 5 (not passes).
 
+### Round 2 (integrator decisions): adapter 0.4.1, ATA-CONTRACT-1.4.1, remaining emmeans sites, defect note after reopen
+
+Commits: `d1222d6` (application: items 3 and 4), `99455e4` (adapter 0.4.1 / contract 1.4.1), this report. The
+"not done" list of round 1 is closed by these.
+
+| Item | Change | Tests, red / green |
+|---|---|---|
+| 1. Adapter 0.4.1, error mode | `adapter.suppress_error_dialogs()`: `kernel32.SetErrorMode(0x8003)` (`argtypes = [UINT]`, `restype = UINT`), first statement of `adapter.main()` (the frozen launcher's `run` enters there too); inherited by every worker. Digest change versioned as in W0: `ADAPTER_VERSION = '0.4.1'`; `review.LEGACY['0.4.0']` (manifest fields of 0.4.0, process records required, pinned controller digest `6aadfc7b…`, contract `ATA-CONTRACT-1.4`), `LEGACY_ARCHIVES` + the two 0.4.0 archives (`840d64bd` SHA-256 `ad0a301e…`, `6d59570a` `ee5b8266…`); `--rescore` accepts 0.4.0. `qa/ata_adapter/README.md` documents 0.4.1. | `test_x141.ErrorMode`: `main()` calls it before anything else; a fresh interpreter started with `CREATE_DEFAULT_ERROR_MODE` (no wrapper) that applies the controller's call gets `OSError` WinError 216 in < 5 s from a non-PE `.exe`. The end-to-end `test_w0d03_worker_that_cannot_start` now passes **without** the wrapper (below). |
+| 2. ATA-CONTRACT-1.4.1 | Additive file `reference/contracts/ATA_Contract_v1_4_1.csv` (`build_contract_x141.py`; 53 checks; digest `contract_x141_sha256` in the manifest); 1.3 and 1.4 files byte-identical (asserted against the 0.4.0 manifests). ATA-108: typed record exists, per coefficient estimate / robust SE / classical SE / t / df / p / log10 p / CI, `estimand.covariance` = HC3, covariance matrix, residual df, R², n (27). ATA-109: typed record, estimate, percentile / basic / BCa limits and status, z0, acceleration, adjusted levels, bootstrap mean / SE / bias, draws requested / successful / failed, seed, RNG, n (24). Oracles: the frozen dual-leg 1.4 reference keys (`X14:`), never application output. ATA-102: the emmeans text "NOTE: Results may be misleading due to involvement in interactions" in the notes of `Estimated marginal means: A` / `: B` (A1, new surface `table_notes`, policy `contains_text`) and, A3, on the page between that table's title and the next table (`x14._display_notes`; also in the GUI-path contract). `x14.revision()` scores an archive under 1.4 for `--legacy` (records labelled 1.4, no 1.4.1 rows; `test_x141` checks the revision is restored). | `test_x141.Revision` / `Scoring141` (tampered typed value / covariance label / BCa limit / seed → FAIL; typed record error → FAIL; absent hypotheses / a list where a dict is declared → MISSING; duplicated interval → FAIL; note removed → FAIL, table absent → MISSING; note shown only under another table → FAIL), `Legacy040` (both 0.4.0 archives: STRICT refused, `--legacy` consistent and identical to their own summaries, `--rescore` diagnostic; a relabelled 0.4.0 archive refused). `test_x14.synthetic` extended to the new surfaces; `test_xver` message check made version-generic. **Red on 0.4.0** (`qa` of `f85b6ad` with the new test files): 1 FAIL + 7 ERROR of 9 runnable (`E:\sx_a3_work\ata\fix\red040_x141.txt`; the one passing, `test_synthetic_new_rows_pass`, is vacuous there: 1.4 has no such rows). |
+| 3. emmeans elsewhere | `builders.EMM_NOTES_R` (the same capture) used by `teaching.py` (simple effects `emmeans`, conditional slopes `emtrends`: notes of those tables), `plots.py` (B-07 cell means: `sx_result$notes`, shown on the result page as "emmeans reported (plot data): …") and the lm conditional slopes (`builders._slopes`, `emtrends`: that table's notes). | Shim test (`emmeans` / `emtrends` made to emit a NOTE inside the worker session, restored afterwards): `test_f02_plot_data_…`, `test_f02_lm_conditional_slopes_…`, `test_f02_teaching_simple_effects_and_slopes_…` — note shown, nothing on stderr. Red on `f85b6ad`: all 3 fail. |
+| 4. Defect note after reopen | `Project.typed_error(result)`: the session reason, else — for a typeable result without a stored record — derive the record now and report only a `TypedRecordDefect` (cached per session). **Derived, not persisted**, because the defect is a property of the program, not of the result: after the program is corrected the note disappears by itself (a persisted copy would be stale and would need a project-format change), and an ordinary refusal of an old result (e.g. computed before data identities) stays as quiet as before. Used by the Analysis Builder note and by the export notes. | `test_f01_defect_is_reported_again_after_save_and_reopen` (save → `Project.open` → reported; corrected program → no note), `test_f01_reopened_old_result_refusal_stays_quiet`, `test_f01_gui_note_after_reopening_a_project` (real page). Red on `f85b6ad`: all 3 fail. |
+
+**Verification on `99455e4`** (pinned `git archive` export `E:\sx_a3_work\ata\fix\exp994`, real R 4.6.2):
+- Application: the same 47 files (list from the pinned tree): **931 passed, 6 skipped, 0 failed** (junit 937; 6 new
+  tests in `test_alpha3_ata_x14_fixes.py`, 36 there in total) — `final994_suite.txt`.
+- ATA pilot A1 + A3 (offscreen), adapter 0.4.1 / ATA-CONTRACT-1.4.1, candidate source = the export:
+  `E:\sx_a3_work\ata\runs\fix_994\ATA_Pilot_20261202_080854_2778eeeb.zip`. **All 24 cases pass**: ATA-001…008
+  CONTRACT_PASS + GUI_PASS, ATA-R01 / ATA-R02 REFUSAL_PASS, ATA-101…114 CONTRACT_PASS + GUI_PASS. New-case checks
+  **570 / 570** (517 of 1.4 + 53 of 1.4.1); ATA-108 73 / 73, ATA-109 53 / 53, ATA-102 29 / 29 with display 28 / 28
+  (both note checks PASS). Old cases identical to the 0.4.0 run `6d59570a` (`cmp_old.py`: every 1.3 summary and check
+  record, 55 anchors). STRICT review: **STRICT_REPLAY CONSISTENT**, 22 CONTRACT_PASS, 2 REFUSAL_PASS, A3 22 GUI_PASS,
+  anchors 55 / 55 (`review_994.txt`). `--legacy` of the 0.4.0 archives: `840d64bd` LEGACY_STRICT_REPLAY CONSISTENT with
+  its own outcome (1 FAIL ATA-110, 1 REVIEW ATA-102, A3 1 BLOCKED, 1 INCOMPLETE), `6d59570a` consistent, all pass.
+- Adapter suite (`qa/ata_adapter`, from the export, **no wrapper**, `ATA_EVIDENCE_ZIP` = `2778eeeb`,
+  `ATA_LEGACY40_ZIPS` = both 0.4.0 archives): **247 tests, OK, 36 skipped, 0 failures, 0 errors** (533 s,
+  `suite_994.txt`); `test_w0d03_worker_that_cannot_start` passes without any wrapper (the controller's own error mode);
+  all 11 `test_x141` tests pass including `Legacy040`. The 36 skips are the frozen-current-archive classes (not passes).
+
 ### Not done / open
 
-- Contract 1.4.1 (typed checks for ATA-108 / ATA-109, displayed-note check for ATA-102) and the controller error-mode
-  guard (adapter 0.4.1): proposed above, integrator decision.
-- emmeans calls outside `_emm_tables` (`teaching.py` emtrends, `plots.py` cell means) do not capture messages.
-- `project.typed_errors` is session state (not persisted): a reopened project re-derives and states the reason through
-  `typed_record` / `resolve`, but the Analysis Builder's red note appears only for results added in this session.
-- Physical-display run and frozen QA build: not done (offscreen, source mode only).
+- Physical-display run and frozen QA build (offscreen, source mode only); the 36 frozen-current-archive skips of the
+  adapter suite need an Alpha.3 QA build with the 0.4.1 seam.
+- Independent audit (DP-01).
