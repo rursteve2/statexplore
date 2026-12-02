@@ -12,6 +12,7 @@ import pytest
 
 from statexplore.core import typed_result as tr
 from statexplore.core.schema import AnalysisResult, Status
+from statexplore.core.typed_adapters import MAUCHLY_ALGORITHM
 from statexplore.core.typed_result import typed_record, verify_stored
 from w103_util import A3, errors, load, run, tab
 
@@ -97,15 +98,16 @@ def test_aud16_02_mauchly_provenance_of_old_and_new_records(r_session, tmp_path)
     fresh = verify_stored(rec, res)                            # the b01506e record verifies under its own schema
     assert fresh["mauchly_method"] == "car"
     old = [x for x in fresh["assessment"] if x["check"].startswith("Sphericity")]
-    assert old and all("car (summary.Anova.mlm), the version before 686c4a6" in x["algorithm"] for x in old)
+    assert old and all(x["algorithm"].startswith("Mauchly W and p from car (summary.Anova.mlm), as computed before") for x in old)
     new = typed_record(ok(run(r_session, load(tmp_path, pd.DataFrame({k: v for k, v in zip(
         ("id", "A", "B", "y"), (np.repeat(np.arange(20), 9), np.tile([f"a{i}" for i in range(3) for _ in range(3)], 20),
                                 np.tile([f"b{j}" for _ in range(3) for j in range(3)], 20),
                                 np.random.default_rng(7).normal(0, 1, 180)))}), {"y": "continuous"}), "anova_rm",
         {"dependent": ["y"], "id": ["id"], "within": ["A", "B"]})))
     assert new["schema"] == tr.TYPED_SCHEMA and new["mauchly_method"] == "stats_contrasts"
-    assert all("stats::mauchly.test" in x["algorithm"] for x in new["assessment"] if x["check"].startswith("Sphericity"))
-    assert all("stats::mauchly.test" in x["algorithm"] for x in new["diagnostics"] if x["check"].startswith("Mauchly"))
+    label = MAUCHLY_ALGORITHM["stats_contrasts"]                # exact: both labels mention stats::mauchly.test (AUD18-02)
+    assert {x["algorithm"] for x in new["assessment"] if x["check"].startswith("Sphericity")} == {label}
+    assert {x["algorithm"] for x in new["diagnostics"] if x["check"].startswith("Mauchly")} == {label}
 
 
 def _paths(obj, prefix=""):

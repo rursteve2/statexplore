@@ -392,9 +392,7 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
                                f"({record.get('config_id')!r}, the result reads as {fresh.get('config_id')!r})")
     # one projection per known layout of the stored schema label (0.6 had two layouts: 41491ee and 577908e, AUD15-03);
     # from 0.7 on, every change of the record layout gets its own schema version
-    projections = {SCHEMA_04: (_as_schema_04,), SCHEMA_05: (_as_schema_05,),
-                   SCHEMA_06: (_as_schema_06, _as_schema_06_577908e), SCHEMA_07: (_as_schema_07,)
-                   }.get(schema, (lambda r: r,))
+    projections = schema_projections(schema)
     facts = _canonical_json(_facts(record))
     if not any(facts == _canonical_json(_facts(p(fresh))) for p in projections):
         raise TypedResultError("stored typed record differs from its result (edited or stale record)")
@@ -426,6 +424,19 @@ def _as_schema_06(rec: dict[str, Any]) -> dict[str, Any]:
         for k in ("p_reported", "within_df", "sphericity"):
             h.pop(k, None)
     return out
+
+
+def schema_projections(schema: str) -> tuple[Any, ...]:
+    """The readers of a stored schema: identity for the current one; for every OLDER readable schema an explicit
+    projection per known layout (AUD18-01: a readable schema without an explicit reader is refused, never read as if it
+    were the current layout)."""
+    if schema == TYPED_SCHEMA:
+        return (lambda r: r,)
+    table = {SCHEMA_04: (_as_schema_04,), SCHEMA_05: (_as_schema_05,),
+             SCHEMA_06: (_as_schema_06, _as_schema_06_577908e), SCHEMA_07: (_as_schema_07,)}
+    if schema not in table:
+        raise TypedResultError(f"stored typed record schema {schema!r} has no reader in this version")
+    return table[schema]
 
 
 def _drop_08(rec: dict[str, Any]) -> dict[str, Any]:

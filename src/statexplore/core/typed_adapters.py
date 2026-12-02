@@ -267,8 +267,8 @@ def _anova_between(result: AnalysisResult, cap: reg.Capability, rec: dict, opts:
 MAUCHLY_ALGORITHM = {
     "stats_contrasts": "Mauchly W from car (summary.Anova.mlm); p as stats::mauchly.test on the term's orthonormal "
                        "contrasts (Anderson's approximation)",
-    "car": "Mauchly W and p from car (summary.Anova.mlm), the version before 686c4a6 (p differs from stats::mauchly.test "
-           "for terms with 3+ contrasts)",
+    "car": "Mauchly W and p from car (summary.Anova.mlm), as computed before 1.4.0-alpha.3 (that p differs from "
+           "R's contrast-based mauchly.test for terms with 3+ contrasts)",
 }
 
 
