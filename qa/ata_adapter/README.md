@@ -1,3 +1,18 @@
+# StatExplore Application Testing Adapter v0.4.3 (ATA-CONTRACT-1.4.3)
+
+**v0.4.3 (2026-12-02, integrator decision on ATA-X14-F04).** The approved GLM method is native R `glm()` with the declared
+control (`epsilon = 1e-11, maxit = 200`, the PF009 control; the application is not changed). **ATA-CONTRACT-1.4.3** = 1.3 +
+1.4 + 1.4.1 unchanged + `reference/contracts/ATA_Contract_v1_4_3.csv` in place of the 1.4.2 GLM file (which stays
+byte-identical for the replay of 0.4.2 archives): the same 147 ATA-110 / ATA-111 keys, oracle `X143:` =
+`reference/x14/ATA_X143_glm_expected.csv`. Tolerance of the keys the stopping point moves (SE, z / t, p, log10 p, CI, ratio
+CI, covariance) DERIVED from the declared criterion: `reference/x14/derive_x143_glm_tolerance.R` (accepted R 4.6.2, the
+exact datasets; 7 plausible starts + one extra iteration, reduced models too) → `x143_glm_declared_spread.csv` /
+`derive_x143_output.txt` → `build_x143.py`: class `GLM_DECL` = relative 10 x the measured spread to the score root, only
+where that is wider than the 1.4.2 tolerance (30 keys); every other key keeps its 1.4.2 class. `x143_tolerance_vs_pf009.csv`
+compares with the PF009 archive tolerances. Adapter **0.4.2** archives (`053776d7`) replay with `--legacy` (digest `84982571…`).
+
+---
+
 # StatExplore Application Testing Adapter v0.4.2 (ATA-CONTRACT-1.4.2)
 
 **v0.4.2 (2026-12-02, ALPHA3-AUD21 corrections).**

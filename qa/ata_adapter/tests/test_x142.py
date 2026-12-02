@@ -33,11 +33,12 @@ def rows(path):
 
 class Revision142(unittest.TestCase):
     def test_versions_and_files(self):
-        self.assertEqual((adapter.ADAPTER_VERSION, x14.VERSION), ('0.4.2', 'ATA-CONTRACT-1.4.2'))
+        self.assertEqual(x14.VERSION_142, 'ATA-CONTRACT-1.4.2')
         self.assertTrue(sha(x14.CONTRACT_141).startswith(CONTRACT_141_SHA))
-        self.assertEqual(set(x14.FILES) - set(x14.FILES_141), {'contract_x142_sha256', 'x142_expected_sha256'})
+        self.assertEqual(set(x14.FILES_142) - set(x14.FILES_141), {'contract_x142_sha256', 'x142_expected_sha256'})
         r14 = rows(x14.CONTRACT); r141 = rows(x14.CONTRACT_141); r142 = rows(x14.CONTRACT_142)
-        self.assertEqual(x14.load_contract(), r14 + r141 + r142)
+        with x14.revision(x14.VERSION_142):
+            self.assertEqual(x14.load_contract(), r14 + r141 + r142)
         self.assertEqual({r['case_id'] for r in r142}, {'ATA-110', 'ATA-111'})
         self.assertTrue(all(r['oracle'].startswith('X142:') and r['check_id'].startswith('glm142.') for r in r142))
 
@@ -63,14 +64,16 @@ class Revision142(unittest.TestCase):
         t = next(t for t in res['tables'] if t['name'] == 'Coefficients')
         row = next(r for r in t['rows'] if r[t['columns'].index('term')] == 'Workload')
         row[t['columns'].index('p')] *= 10                                       # 2.13e-67 -> 2.13e-66
-        recs = {r['check_id']: r for r in x14.evaluate_checks('ATA-110', res, extra, ref)}
+        with x14.revision(x14.VERSION_142):
+            recs = {r['check_id']: r for r in x14.evaluate_checks('ATA-110', res, extra, ref)}
         a, at, rt = row[t['columns'].index('p')], *map(float, ref['X14:coef.Workload.p', 'ATA-110'][1:3])
         e = float(ref['X14:coef.Workload.p', 'ATA-110'][0])
         self.assertLessEqual(abs(a - e), at + rt * abs(e))                       # what the 1.4 GLM14 tolerance allowed
         self.assertEqual(recs['glm142.coef.Workload.p']['verdict'], 'FAIL')     # 1.4.2: relative, log-p rule
         res2, _ = synthetic('ATA-110', ref)
-        self.assertEqual({k: r['verdict'] for k, r in ((r['check_id'], r) for r in x14.evaluate_checks('ATA-110', res2, extra, ref))
-                          if r['verdict'] != 'PASS'}, {})
+        with x14.revision(x14.VERSION_142):
+            bad = {r['check_id']: r['verdict'] for r in x14.evaluate_checks('ATA-110', res2, extra, ref) if r['verdict'] != 'PASS'}
+        self.assertEqual(bad, {})
 
     @unittest.skipUnless(FIXT, 'ATA_FIXTURES_ZIP not set')
     def test_controller_binds_the_142_tolerances(self):

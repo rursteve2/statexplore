@@ -38,9 +38,10 @@ def expected_refs():
     with open(x14.EXPECTED, newline='', encoding='utf-8') as f:
         for r in csv.DictReader(f):
             ref['X14:' + r['key'], r['case_id']] = (r['expected'], float(r['abs_tol']), float(r['rel_tol']), r['class'])
-    with open(x14.EXPECTED_142, newline='', encoding='utf-8') as f:   # 1.4.2 GLM keys
-        for r in csv.DictReader(f):
-            ref['X142:' + r['key'], r['case_id']] = (r['expected'], float(r['abs_tol']), float(r['rel_tol']), r['class'])
+    for prefix, path in (('X142:', x14.EXPECTED_142), ('X143:', x14.EXPECTED_143)):   # 1.4.2 / 1.4.3 GLM keys
+        with open(path, newline='', encoding='utf-8') as f:
+            for r in csv.DictReader(f):
+                ref[prefix + r['key'], r['case_id']] = (r['expected'], float(r['abs_tol']), float(r['rel_tol']), r['class'])
     with open(x14.DRAWS, newline='', encoding='utf-8') as f:
         ref['X14V:ATA-109:draws', 'ATA-109'] = ([float(r['value']) for r in csv.DictReader(f)], 1e-12, 1e-9, 'CLOSED')
     for o, (case, key) in bc.pf_bindings():

@@ -1,0 +1,4 @@
+ATA-110 : iterations per run: default=5 zero=6 null_rate=5 root_m10=4 root_m1=3 root_p1=3 root_p10=4 default_plus_one=1 
+ATA-111 : iterations per run: default=5 zero=5 null_rate=5 root_m10=4 root_m1=3 root_p1=3 root_p10=4 default_plus_one=1 
+R version 4.6.2 (2026-10-29 ucrt) 
+ 135 keys written to E:\sx_a3_dev_ata\qa\ata_adapter\reference\x14\x143_glm_declared_spread.csv 
