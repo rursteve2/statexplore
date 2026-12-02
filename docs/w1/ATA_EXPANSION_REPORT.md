@@ -323,9 +323,78 @@ The 1.4.2 contract was NOT loosened to make the run pass.
   reviewer was right). `test_w0d03`, `test_x141.*`, `test_x142.*` (incl. `Legacy041` on both 0.4.1 archives) pass; the 36
   skips are the frozen-current-archive classes (not passes).
 
+### Round 4: ATA-X14-F04 disposition (integrator decision) — adapter 0.4.3, ATA-CONTRACT-1.4.3
+
+**ATA-X14-F04: accepted precision of the declared control (integrator decision, owner informed).** The approved GLM
+method is native R `glm()` with the declared control `glm.control(epsilon = 1e-11, maxit = 200)` (`analysis/glm.py`
+`CONTROL`), which reproduces the approved PF009 archive; production GLM numbers are NOT changed. The convergence criterion
+and the reported iteration count (`Model fit.iterations`, `converged`) are part of the declared method: a result is
+"the declared IRLS stopping point", not the exact score root, and is verified to the precision that criterion guarantees.
+
+**ATA-CONTRACT-1.4.3** (commit `a92ce43`, adapter **0.4.3**) = 1.3 + 1.4 + 1.4.1 unchanged + `ATA_Contract_v1_4_3.csv` IN
+PLACE OF the 1.4.2 GLM file (1.4.2 stays byte-identical, SHA-256 `5fbaf59c…`, pinned in `test_x143`, and is used to
+replay 0.4.2 archives with `--legacy`: `LEGACY['0.4.2']`, digest `84982571…`, archive `053776d7` pinned). Same 147 keys,
+surfaces and selectors as 1.4.2; oracle `X143:` = `reference/x14/ATA_X143_glm_expected.csv` (values verbatim from the
+frozen 1.4 reference).
+
+**Derivation (not tuned to the application).** `reference/x14/derive_x143_glm_tolerance.R` (accepted portable R 4.6.2,
+the exact SX003 member, SHA-256 `c5a21c73…`) runs every full and reduced model of ATA-110 / ATA-111 under the DECLARED
+control from 7 plausible starts (glm's default, zero, intercept-only rate / mean, score root × 0.9 / 0.99 / 1.01 / 1.1)
+plus one extra IRLS iteration from the default stopping point, all converged (iterations 1–6, `derive_x143_output.txt`),
+and records per key the largest distance to the score root (`x143_glm_declared_spread.csv`, 135 keys). `build_x143.py`:
+for the families the stopping point moves (SE, z / t, p, log10 p, CI, ratio CI, covariance, term-test p / log10 p) the
+tolerance is **relative 10 × that spread (safety factor 10)**, used only where it is wider than the 1.4.2 tolerance (class
+`GLM_DECL`, 30 keys); every other key — B, ratio, deviance, Pearson χ², log-likelihood, AIC / BIC, the term statistic, and
+all keys whose spread stays inside the 1.4.2 tolerance — keeps its 1.4.2 class (GLM14 1e-9 + 1e-7·|e|, GLM14_P, EXACT).
+
+Derived bounds (relative) and the application's use of them (pilot `01b442ae`, |app − reference| / allowed):
+
+| Case | Key | Spread (worst start) | Bound = 10 × spread | App error | Used |
+|---|---|---|---|---|---|
+| 110 | coef.Intervention.se / .z | 9.05e-7 (null rate) | 9.05e-6 | 3.91e-7 | 0.043 |
+| 110 | coef.Intervention.p | 4.20e-5 | 4.20e-4 | 1.82e-5 | 0.043 |
+| 110 | coef.Intervention.log10_p | 1.69e-6 | 1.69e-5 | 7.30e-7 | 0.043 |
+| 110 | coef.Intervention.ci_low / ci_high | 2.04e-7 / 3.71e-7 | 2.04e-6 / 3.71e-6 | 8.8e-8 / 1.6e-7 | 0.043 |
+| 110 | coef.Intervention.ratio_ci_low / high | 9.64e-8 | 9.64e-7 | 4.2e-8 | 0.043 |
+| 110 | coef.Intervention:Workload.se / .z | 6.48e-7 (zero) | 6.48e-6 | 1.78e-7 | 0.028 |
+| 110 | coef.Intervention:Workload.p / log10_p | 5.24e-5 / 1.24e-6 | 5.24e-4 / 1.24e-5 | 1.44e-5 / 3.4e-7 | 0.028 |
+| 110 | coef.Intervention:Workload.ci_low / high, ratio CI | 1.82e-7 / 1.16e-7, 5.5e-8 | 1.82e-6 / 1.16e-6, 5.5e-7 | ≤ 5.0e-8 | 0.028 |
+| 110 | coef.Workload.se / .z / p / log10_p | 6.37e-8 / 6.37e-8 / 1.92e-5 / 1.25e-7 | 6.37e-7 / 6.37e-7 / 1.92e-4 / 1.25e-6 | ≤ 1.4e-6 | 0.007 |
+| 110 | coef.(Intercept).log10_p | 1.77e-8 (default) | 1.77e-7 | 1.77e-8 | 0.100 |
+| 110 | vcov Intervention·Intervention / ·Intervention:Workload | 1.81e-6 / 2.07e-6 | 1.81e-5 / 2.07e-5 | 7.8e-7 / 9.0e-7 | 0.043 |
+| 110 | vcov Intervention:Workload·Intervention:Workload | 1.30e-6 | 1.30e-5 | 3.6e-7 | 0.028 |
+| 111 | coef.Intervention:Workload.t / p / log10_p / ci_low / ci_high | 9.05e-8 / 5.97e-8 / 1.09e-7 / 3.59e-8 / 2.0e-8 (root ±1 %) | 9.05e-7 / 5.97e-7 / 1.09e-6 / 3.59e-7 / 2.0e-7 | ≤ 1.9e-16 | 0.000 |
+
+(Full table: `ATA_X143_glm_expected.csv`, `x143_glm_declared_spread.csv`.) The application uses at most 10 % of any bound
+(its run is the "default start" case of the derivation, so its error is within the measured spread by construction; the
+safety factor covers other starts / data orderings, not the application).
+
+**Mutants** (`test_x143`): a value 10 × the bound away from the reference FAILS for every one of the 30 `GLM_DECL` keys
+(`test_ten_times_the_bound_fails_every_declared_key`); the earlier ATA-110 `coef.Workload.p` × 10 still FAILS under 1.4.3
+(bound 1.9e-4 relative; `test_p_times_ten_still_fails`); the 1.4.2 mutant tests still pass under revision 1.4.2.
+
+**PF009 comparison** (`x143_tolerance_vs_pf009.csv`, 142 keys bound by both): PF009 allows MORE than 1.4.3 in 120 keys
+(10–3460 ×: B, ratio, fit, deviance, the archive's absolute 1e-7 on covariances of ~1e-4…1e-3, all ATA-111 p) — there the
+tighter 1.4.3 binding governs, so PF009 widens nothing. On the 30 `GLM_DECL` keys PF009 is tighter than the derived bound
+for 13 (down to 0.038 ×: the p and SE of Intervention / Intervention:Workload of ATA-110) and looser for 17 (ATA-110 at most
+7.1 ×, SE of Workload; ATA-111 interaction t / p / log10 p / CI 1.3–77 ×). Since every one of these keys is bound by BOTH
+files, the effective tolerance is the tighter of the two; the PF009 archive tolerance never relaxes a check. Where PF009 is
+tighter than the derived bound it still passes because the application uses glm's default start (the PF009 convention).
+
+**Verification on `a92ce43`** (export `E:\sx_a3_work\ata\fix\expa92`): application code unchanged since `2aa4438` (only
+`qa/` and this report), so the 47-file set was not re-run (946 passed, 6 skipped on `2aa4438`).
+- Pilot A1 + A3: `E:\sx_a3_work\ata\runs\fix_a92\ATA_Pilot_20261202_101752_01b442ae.zip`: **all 24 cases pass**
+  (ATA-001…008 and ATA-101…114 CONTRACT_PASS + GUI_PASS, ATA-R01 / R02 REFUSAL_PASS); new-case checks **717 / 717**
+  (ATA-110 163 / 163, ATA-111 152 / 152); old cases identical to `053776d7` (55 / 55 anchors).
+- STRICT review: **STRICT_REPLAY CONSISTENT**, 22 CONTRACT_PASS, 2 REFUSAL_PASS, A3 22 GUI_PASS, 55 / 55. Legacy matrix
+  (`matrix23.out`): STRICT refuses every older archive; `--legacy` CONSISTENT with its own outcome for 0.4.2 `053776d7` (its
+  ATA-110 FAIL under 1.4.2), 0.4.1 `2778eeeb` / `238cf614`, 0.4.0 `840d64bd` / `6d59570a`, 0.3.3 ×5, 0.3.2, 0.3.1.
+- Adapter suite (no wrapper; `ATA_EVIDENCE_ZIP` = `01b442ae`, `ATA_LEGACY40/41/42_ZIPS`): **261 tests, OK, 36 skipped, 0 failures**
+  (`suite_a92.txt`; incl. `test_x143` 6 / 6 + `Legacy042`, `Legacy040` / `Legacy041`, `test_w0d03`; the 36 skips are the
+  frozen-current-archive classes, not passes).
+
 ### Not done / open
 
-- ATA-X14-F04 (above): owner decision on the GLM convergence (app fix or a declared-control tolerance revision).
 - Physical-display run and frozen QA build (offscreen, source mode only); the 36 frozen-current-archive skips of the
-  adapter suite need an Alpha.3 QA build with the 0.4.2 seam.
+  adapter suite need an Alpha.3 QA build with the 0.4.3 seam.
 - Re-audit of this round (DP-01).
