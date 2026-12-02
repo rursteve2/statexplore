@@ -135,13 +135,14 @@ def build(ds: Dataset, models: list[ModelSpec], common_sample: bool, plot_path: 
     if common_sample:
         L.append("sx_common <- sx_complete(dat, sx_all)")
     L += _outcome_coding(ds, models[0], y)
-    L.append("sx_fits <- list(); sx_n <- integer(); sx_ids <- list()")
+    L.append("sx_fits <- list(); sx_n <- integer(); sx_ids <- list(); sx_rows <- list()")
     resp = "sx_event" if family == "binomial" else y
     for k, m in enumerate(models, start=1):
         need = [a(v) for v in dict.fromkeys([m.outcome] + m.variables + m.sample_vars)]
         data = "sx_common" if common_sample else f"sx_complete(dat, {r_vec(need)})"
         L += [f"sx_dk <- sx_code_y({data})", f"sx_fits[[{k}]] <- {_fit_call(family, m.rhs(ds)).replace('sx_yname', y)}",
               f"sx_n[{k}] <- nrow(sx_dk)",
+              f"sx_rows[[{k}]] <- rownames(sx_dk)  # the exact analysed rows (B-03: same n is not the same sample)",
               f"sx_ids[[{k}]] <- sx_identity(sx_dk, {resp} ~ {m.rhs(ds)}, {r_str(resp)})  # identity fingerprints (STAT-22)"]
     labels = [m.label or f"Model {k}" for k, m in enumerate(models, start=1)]
     L += [
@@ -172,20 +173,23 @@ def build(ds: Dataset, models: list[ModelSpec], common_sample: bool, plot_path: 
     else:
         L += ["sx_fit_tab$converged <- vapply(sx_fits, function(f) f$convergence == 0, TRUE)"]
     L += [
-        "sx_fit_tab$delta_AIC <- sx_fit_tab$AIC - min(sx_fit_tab$AIC)",
-        "sx_fit_tab$delta_BIC <- sx_fit_tab$BIC - min(sx_fit_tab$BIC)",
+        "sx_same <- all(vapply(sx_rows, function(r) identical(r, sx_rows[[1]]), TRUE))",
+        "# B-03: information-criterion differences only between fits to the SAME rows (otherwise NA, with the reason)",
+        "sx_fit_tab$delta_AIC <- if (sx_same) sx_fit_tab$AIC - min(sx_fit_tab$AIC) else NA_real_",
+        "sx_fit_tab$delta_BIC <- if (sx_same) sx_fit_tab$BIC - min(sx_fit_tab$BIC) else NA_real_",
         "sx_tabs <- list(sx_table(\"Model fit\", sx_fit_tab, notes = paste0(\"AIC/BIC comparisons are only meaningful \",",
         "  \"for models fitted to the same observations. Lower is better; differences under about 2 are small. \",",
         "  " + r_str(FIT_NOTES[family]) + ")))",
         "sx_checks <- character()",
-        "if (length(unique(sx_n)) > 1) sx_checks <- c(sx_checks, paste0(\"The models use different observations (n = \",",
-        "  paste(sx_n, collapse = \", \"), \"): AIC, BIC and R-squared are not comparable and nested tests are skipped.\"))",
+        "if (!sx_same) sx_checks <- c(sx_checks, paste0(\"The models use different observations (n = \",",
+        "  paste(sx_n, collapse = \", \"), if (length(unique(sx_n)) == 1) \"; the same n but different rows\" else \"\",",
+        "  \"): AIC, BIC and R-squared are not comparable, their differences are not computed and nested tests are skipped.\"))",
     ]
     pairs = nested_pairs(models)
     if pairs:
         L.append("sx_nest <- list()")
         for i, j in pairs:
-            L += [f"if (sx_n[{i + 1}] == sx_n[{j + 1}]) {{"]
+            L += [f"if (identical(sx_rows[[{i + 1}]], sx_rows[[{j + 1}]])) {{  # same rows, not merely the same n"]
             if gauss:
                 L += [f"  sx_a <- stats::anova(sx_fits[[{i + 1}]], sx_fits[[{j + 1}]], test = \"F\")",
                       "  sx_df <- sx_a$Df[2]; sx_stat <- sx_a$F[2]; sx_p <- sx_a[[ncol(sx_a)]][2]"]
@@ -203,6 +207,7 @@ def build(ds: Dataset, models: list[ModelSpec], common_sample: bool, plot_path: 
                                       "ML fits; df = difference in estimated parameters).") + ")",
         ]
     if plot_path:
+        L += ["if (sx_same) {  # no difference plot for fits to different rows"]
         L += [
             "sx_pl <- data.frame(model = factor(sx_labels, levels = rev(sx_labels)), delta_AIC = sx_fit_tab$delta_AIC,",
             "  delta_BIC = sx_fit_tab$delta_BIC)",
@@ -213,6 +218,7 @@ def build(ds: Dataset, models: list[ModelSpec], common_sample: bool, plot_path: 
             "  ggplot2::labs(title = \"Model comparison\", subtitle = \"Difference from the best model (0 = best; dashed line = 2)\",",
             "    x = \"Difference in information criterion\", y = NULL) + ggplot2::theme_minimal()",
             f"ggplot2::ggsave({r_str(plot_path)}, sx_p, width = 7, height = 1.5 + 0.5 * length(sx_labels), dpi = 120)",
+            "}",
         ]
     non_nested = len(models) * (len(models) - 1) // 2 - len(pairs)
     L += [

@@ -5,10 +5,11 @@ import html
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QSplitter,
-    QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QSpinBox, QSplitter,
+    QTextBrowser, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ...analysis.builders import BY_KEY, SPECS
@@ -16,14 +17,34 @@ from ...analysis.framework import (
     KIND_LABELS, AnalysisInputError, AnalysisSpec, eligible, run_analysis, treatable, validate,
 )
 from ...analysis.measurement import TreatmentError, apply_treatments
-from ...core.schema import AnalysisResult
+from ...core.schema import AnalysisResult, Status
 from ..result_view import render
 from ..widgets.layout import make_responsive, section_scroll
 from ..state import AppState
 from ..widgets.treatment_panel import TreatmentPanel
 from ..widgets.variable_selector import VariableSelector
 from .eda import CodeDialog
+from ..preferences import BuilderPreferences, delete_draft, drafts, make_draft, save_draft
+from ..widgets.result_actions import ResultActions, ResultTablesDialog
 from ..widgets.searchable import make_searchable
+
+# B-09 keyboard access: ONE table drives both the shortcuts and the help text, so the help cannot drift
+KEYS = [
+    ("Ctrl+K", "search", "Search the analyses (Enter opens the first match, Down moves into the list)"),
+    ("Ctrl+Return", "run", "Run the analysis"),
+    ("Esc", "cancel", "Cancel the running analysis (nothing is recorded for it)"),
+    ("Ctrl+D", "favourite", "Add / remove the selected analysis from Favourites"),
+    ("Ctrl+Shift+D", "save_draft", "Save the form as this analysis's draft (in the project; nothing runs)"),
+    ("Ctrl+Shift+L", "load_draft", "Load this analysis's saved draft into the form"),
+    ("Ctrl+T", "tables", "Open the result tables (sort, copy, export)"),
+    ("Ctrl+Shift+C", "copy", "Copy all result tables"),
+    ("Ctrl+Shift+R", "code", "View the R code of the result"),
+    ("Ctrl+R", "report", "Open the teaching / reporting text of the result"),
+    ("Ctrl+Shift+P", "plots", "Open the standard plots of the result (stored plot data; nothing is refitted)"),
+    ("Ctrl+Shift+A", "compare", "Compare approaches (registered compatible methods) for the result"),
+    ("Ctrl+Shift+N", "navigation", "Hide / show the analysis list"),
+    ("F1", "keys", "Show these keyboard shortcuts"),
+]
 
 
 def fmt_code(code) -> str:
@@ -75,9 +96,12 @@ class AnalysisBuilderPage(QWidget):
         self.slot_widgets: dict[str, SlotWidget] = {}
         self.option_widgets: dict[str, QWidget] = {}
         self.current: tuple[AnalysisResult, dict[str, bytes]] | None = None
+        self.prefs = BuilderPreferences(state.settings, set(BY_KEY))
+        self._pending: object | None = None      # token of the run this page is waiting for (B-09: no stale updates)
 
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
+        self.tree.setAccessibleName("Analyses")
         families: dict[str, QTreeWidgetItem] = {}
         for spec in SPECS:
             fam = families.get(spec.family)
@@ -91,11 +115,25 @@ class AnalysisBuilderPage(QWidget):
             fam.addChild(it)
         self.tree.expandAll()
         self.tree.currentItemChanged.connect(self._select)
+        self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.tree.customContextMenuRequested.connect(self._tree_menu)
         # B-09: search the analyses (labels, descriptions, families, common synonyms)
         self.analysis_search = QLineEdit()
         self.analysis_search.setPlaceholderText("Search analyses (e.g. rank, count, equivalence, robust)…")
         self.analysis_search.setClearButtonEnabled(True)
+        self.analysis_search.setAccessibleName("Search analyses")
         self.analysis_search.textChanged.connect(self._filter_analyses)
+        self.analysis_search.returnPressed.connect(self._open_first_match)
+        QShortcut(QKeySequence(Qt.Key_Down), self.analysis_search, activated=self._focus_tree,
+                  context=Qt.WidgetShortcut)
+        # B-09: favourites and recently run analyses (user preferences; never part of a result)
+        self.quick = QComboBox()
+        self.quick.setAccessibleName("Favourite and recent analyses")
+        self.quick.activated.connect(self._quick_open)
+        self.fav_btn = QToolButton()
+        self.fav_btn.setText("☆")
+        self.fav_btn.setAccessibleName("Favourite")
+        self.fav_btn.clicked.connect(self._toggle_favourite)
 
         self.form_host = QWidget()
         self.form_layout = QVBoxLayout(self.form_host)
@@ -107,53 +145,118 @@ class AnalysisBuilderPage(QWidget):
         self.filter.textChanged.connect(self._apply_filter)
         ml.addWidget(self.filter)
         ml.addWidget(scroll, 1)
+        drafts_row = QHBoxLayout()
+        self.save_draft_btn = QPushButton("Save draft")
+        self.save_draft_btn.clicked.connect(self._save_draft)
+        self.load_draft_btn = QPushButton("Load draft")
+        self.load_draft_btn.clicked.connect(self._load_draft)
+        self.draft_note = QLabel("")
+        self.draft_note.setObjectName("hint")
+        self.draft_note.setWordWrap(True)
+        drafts_row.addWidget(self.save_draft_btn)
+        drafts_row.addWidget(self.load_draft_btn)
+        drafts_row.addWidget(self.draft_note, 1)
+        ml.addLayout(drafts_row)
         row = QHBoxLayout()
         self.run_btn = QPushButton("Run analysis")
         self.run_btn.clicked.connect(self._run)
-        self.code_btn = QPushButton("View Code")
-        self.code_btn.setEnabled(False)
-        self.code_btn.clicked.connect(lambda: self.current and CodeDialog(self.current[0], self, dataset=self.state.dataset).exec())
-        self.copy_btn = QPushButton("Copy tables")
-        self.copy_btn.setToolTip("Copy all result tables as tab-separated text (pastes as tables into Word or Excel)")
-        self.copy_btn.clicked.connect(self._copy_tables)
+        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn.setEnabled(False)
+        self.cancel_btn.setToolTip("Stop the running analysis; nothing is recorded for it (Esc)")
+        self.cancel_btn.clicked.connect(self._cancel)
         row.addWidget(self.run_btn)
-        row.addWidget(self.code_btn)
-        row.addWidget(self.copy_btn)
+        row.addWidget(self.cancel_btn)
         ml.addLayout(row)
+        # B-09: one action row with explicit disabled reasons (code_btn / copy_btn keep their names: the ATA seam)
+        self.actions = ResultActions()
+        self.code_btn = self.actions.add("code", "View Code", "The exact R code of this result (and an educational "
+                                         "view); Find, Copy, .R export", self._view_code)
+        self.copy_btn = self.actions.add("copy", "Copy tables", "Copy all result tables as tab-separated text (pastes "
+                                         "as tables into Word or Excel)", self._copy_tables)
+        self.tables_btn = self.actions.add("tables", "Tables…", "Sort, copy and export the result tables (stored "
+                                           "values, not the rounded display)", self._open_tables)
+        self.report_btn = self.actions.add("report", "Report…", "Teaching and reporting text (beginner / intermediate "
+                                           "/ advanced; Methods, Results, Interpretation, Limitations), offline and "
+                                           "deterministic", self._open_report)
+        self.plots_btn = self.actions.add("plots", "Plots…", "Standard plots drawn from the plot data stored with "
+                                          "this fit (raw vs fitted, intervals, scale); no refit", self._open_plots)
+        self.compare_btn = self.actions.add("compare", "Compare approaches…", "Fit the registered compatible "
+                                            "approaches again (common sample by default) and show them side by side; "
+                                            "the original result is kept", self._compare)
+        ml.addWidget(self.actions)
 
         right = QWidget()
         rl = QVBoxLayout(right)
         hist = QHBoxLayout()
         hist.addWidget(QLabel("Results history:"))
         self.history = QComboBox()
+        self.history.setAccessibleName("Results history")
         self.history.activated.connect(self._show_history)
         hist.addWidget(self.history, 1)
+        self.history_order = QComboBox()
+        self.history_order.setAccessibleName("Sort results history")
+        for label, key in (("Newest first", "newest"), ("Oldest first", "oldest"), ("By analysis", "analysis"),
+                           ("By status", "status")):
+            self.history_order.addItem(label, key)
+        self.history_order.currentIndexChanged.connect(lambda _i: self._refresh_history())
+        hist.addWidget(self.history_order)
         rl.addLayout(hist)
         self.output = QTextBrowser()
         self.output.setOpenLinks(False)
+        self.output.setAccessibleName("Result")
         rl.addWidget(self.output, 1)
 
-        split = QSplitter()
+        self.split = split = QSplitter()
         nav = QWidget()
         nl = QVBoxLayout(nav)
         nl.setContentsMargins(0, 0, 0, 0)
+        qrow = QHBoxLayout()
+        qrow.addWidget(self.quick, 1)
+        qrow.addWidget(self.fav_btn)
+        nl.addLayout(qrow)
         nl.addWidget(self.analysis_search)
         nl.addWidget(self.tree, 1)
         split.addWidget(nav)
         split.addWidget(mid)
         split.addWidget(right)
+        split.setCollapsible(0, True)
         split.setSizes([230, 380, 760])
         lay = QVBoxLayout(self)
+        top = QHBoxLayout()
         t = QLabel("Analysis Builder")
         t.setObjectName("pageTitle")
-        lay.addWidget(t)
+        top.addWidget(t)
+        top.addStretch()
+        self.nav_btn = QPushButton("Hide analysis list")
+        self.nav_btn.setToolTip("Collapse / expand the analysis list (Ctrl+Shift+N); drag the divider to resize")
+        self.nav_btn.clicked.connect(self._toggle_navigation)
+        keys_btn = QPushButton("Keyboard shortcuts (F1)")
+        keys_btn.clicked.connect(self._show_keys)
+        top.addWidget(self.nav_btn)
+        top.addWidget(keys_btn)
+        lay.addLayout(top)
         lay.addWidget(split, 1)
+        self.status_note = QLabel("")
+        self.status_note.setObjectName("hint")
+        self.status_note.setWordWrap(True)
+        lay.addWidget(self.status_note)
+        self._shortcuts: dict[str, QShortcut] = {}
+        handlers = {"search": self._focus_search, "run": self._run, "cancel": self._cancel,
+                    "favourite": self._toggle_favourite, "save_draft": self._save_draft, "load_draft": self._load_draft,
+                    "tables": self._open_tables, "copy": self._copy_tables, "code": self._view_code,
+                    "report": self._open_report, "compare": self._compare, "plots": self._open_plots,
+                    "navigation": self._toggle_navigation, "keys": self._show_keys}
+        for seq, key, _text in KEYS:
+            sc = QShortcut(QKeySequence(seq), self, context=Qt.WidgetWithChildrenShortcut)
+            sc.activated.connect(handlers[key])
+            self._shortcuts[key] = sc
 
         state.project_changed.connect(self._reload)
         state.metadata_changed.connect(self._rebuild_form)
         state.result_added.connect(lambda _r: self._refresh_history())
         state.busy_changed.connect(lambda b: self.run_btn.setEnabled(not b))
         self._reload()
+        self._refresh_quick()
 
     # ---- form -------------------------------------------------------
     def _apply_filter(self, text: str) -> None:
@@ -161,11 +264,15 @@ class AnalysisBuilderPage(QWidget):
             w.apply_filter(text)
 
     def _reload(self) -> None:
+        if self._pending is not None:        # B-09: a run of the previous project can no longer reach this page
+            self._pending = None
+            self.cancel_btn.setEnabled(False)
         self._rebuild_form()
         self._refresh_history()
         self.output.clear()
         self.current = None
-        self.code_btn.setEnabled(False)
+        self._update_actions()
+        self._sync_drafts()
 
     SYNONYMS = {
         "nonparametric": "rank wilcoxon mann whitney kruskal friedman sign dunn kolmogorov",
@@ -217,6 +324,8 @@ class AnalysisBuilderPage(QWidget):
         if key:
             self.spec = BY_KEY[key]
             self._rebuild_form()
+            self._sync_favourite_button()
+            self._sync_drafts()
 
     def _rebuild_form(self) -> None:
         old = {k: w.values() for k, w in self.slot_widgets.items()}
@@ -408,7 +517,9 @@ class AnalysisBuilderPage(QWidget):
     # ---- run --------------------------------------------------------
     def _run(self) -> None:
         ds, spec = self.state.dataset, self.spec
-        if ds is None or spec is None:
+        if ds is None or spec is None or not self.run_btn.isEnabled():
+            return
+        if self._pending is not None:      # B-09: a repeated Run (double click, held shortcut) never starts a 2nd fit
             return
         vars_, opts = self._values()
         treatments = self.treatment_panel.treatments()
@@ -418,18 +529,137 @@ class AnalysisBuilderPage(QWidget):
             QMessageBox.information(self, spec.label, str(e))
             return
         self.output.setHtml("<p>Running in R…</p>")
+        token = self._pending = object()
+        project = self.state.project
+        self.cancel_btn.setEnabled(True)
+        self.prefs.add_recent(spec.key)
+        self._refresh_quick()
         self.state.run_r(lambda s: run_analysis(s, ds, spec, vars_, opts, treatments=treatments),
-                         self._done, self._error)
+                         lambda out: self._done(out, token, project), lambda msg: self._error(msg, token))
 
-    def _done(self, out) -> None:
+    def _finish(self, token: object) -> bool:
+        """True when `token` is the run this page is waiting for (then it is no longer pending). A late answer of a
+        run that was superseded (project closed / replaced) is not shown and not recorded (B-09)."""
+        if token is not self._pending:
+            return False
+        self._pending = None
+        self.cancel_btn.setEnabled(False)
+        return True
+
+    def _done(self, out, token: object = None, project=None) -> None:
         result, artifacts = out
+        if token is not None and not self._finish(token):
+            self.status_note.setText(f"A result of '{result.title}' arrived after its project was closed; it was "
+                                     "not added to the current project.")
+            return
+        if project is not None and project is not self.state.project:   # defensive: never record into another project
+            return
         self.state.add_result(result, artifacts)
         self._show(result, artifacts)
 
+    def _cancel(self) -> None:
+        if self._pending is not None:
+            self.status_note.setText("Cancelling…")
+            self.state.cancel_r()
+
     def _show(self, result: AnalysisResult, artifacts: dict[str, bytes]) -> None:
         self.current = (result, artifacts)
-        self.code_btn.setEnabled(True)
         render(self.output, result, artifacts)
+        self._update_actions()
+
+    def _update_actions(self) -> None:
+        """B-09: every result action is either available or disabled with its reason."""
+        cur = self.current[0] if self.current else None
+        none = "no result yet: run an analysis or pick one from the results history"
+        self.actions.set_state("code", cur is not None, none)
+        if cur is None:
+            for k in ("copy", "tables", "report", "compare", "plots"):
+                self.actions.set_state(k, False, none)
+            return
+        self.actions.set_state("report", True)
+        from ...analysis import plots as std
+
+        ok = std.has_panels(cur)              # lazy: panels are built only when the Plots window opens
+        self.actions.set_state("plots", ok, "" if ok else "; ".join(std.unavailable(cur)) or "no plot data")
+        from ...analysis.approaches import refusal as compare_refusal
+
+        why = (f"the result did not complete (status {cur.status.value.upper()})"
+               if cur.status not in (Status.OK, Status.WARNING) else compare_refusal(cur.kind, cur.inputs.get("options")))
+        if cur.kind == "approach_comparison":
+            why = "this is already a comparison; open its source result to compare again"
+        self.actions.set_state("compare", not why, why)
+        no_tables = f"this result has no tables (status {cur.status.value.upper()})"
+        self.actions.set_state("copy", bool(cur.tables), no_tables)
+        self.actions.set_state("tables", bool(cur.tables), no_tables)
+
+    def _view_code(self) -> None:
+        if self.current and self.code_btn.isEnabled():
+            self.code_dialog = CodeDialog(self.current[0], self, dataset=self.state.dataset, project=self.state.project)
+            self.code_dialog.exec()
+
+    def _open_tables(self) -> None:
+        if self.current and self.tables_btn.isEnabled():
+            self.tables_dialog = ResultTablesDialog(self.current[0], self)
+            self.tables_dialog.show()
+
+    def _compare(self) -> None:
+        """B-03: plan the explicit refits (pure Python, refused before R when impossible), then fit them in R."""
+        if not (self.current and self.compare_btn.isEnabled()) or self._pending is not None:
+            return
+        from ...analysis import compare_approaches as ca
+        from ..widgets.compare_view import CompareDialog
+
+        src = self.current[0]
+        dlg = CompareDialog(src, self)
+        self.compare_dialog = dlg
+        if dlg.exec() != CompareDialog.Accepted:
+            return
+        self.start_comparison(src, dlg.keys(), dlg.mode())
+
+    def start_comparison(self, src: AnalysisResult, keys, mode: str) -> bool:
+        from ...analysis import compare_approaches as ca
+
+        if self._pending is not None:        # B-09: one submission at a time
+            return False
+        try:
+            plan = ca.plan(src, self.state.dataset, keys, mode)
+        except ca.CompareError as e:
+            QMessageBox.information(self, "Compare approaches", str(e))
+            return False
+        self.output.setHtml("<p>Fitting the approaches in R…</p>")
+        token = self._pending = object()
+        project = self.state.project
+        self.cancel_btn.setEnabled(True)
+        self.state.run_r(lambda s: ca.run(s, plan), lambda out: self._compared(out, token, project),
+                         lambda msg: self._error(msg, token))
+        return True
+
+    def _compared(self, out, token: object, project) -> None:
+        if not self._finish(token) or project is not self.state.project:
+            self.status_note.setText("A comparison arrived after its project was closed; it was not added.")
+            return
+        for res, art in out:          # every fit is its own result; the comparison comes last
+            self.state.add_result(res, art)
+        self._show(*out[-1])
+
+    def _open_plots(self) -> None:
+        if not (self.current and self.plots_btn.isEnabled()):
+            return
+        from ..widgets.plot_view import PlotsDialog
+
+        self.plots_dialog = PlotsDialog(self.current[0], self)    # lazy: built only when asked for
+        self.plots_dialog.show()
+
+    def _open_report(self) -> None:
+        if not (self.current and self.report_btn.isEnabled()):
+            return
+        from ..widgets.report_view import ReportDialog
+
+        res = self.current[0]
+        typed = self.state.project.typed_record(res)[0] if self.state.project is not None else None
+        self.report_dialog = ReportDialog(res, self, typed=typed, dataset=self.state.dataset,
+                                          settings=self.state.settings)
+        self.report_dialog.show()
 
     def _copy_tables(self) -> None:
         from PySide6.QtWidgets import QApplication
@@ -438,19 +668,37 @@ class AnalysisBuilderPage(QWidget):
 
         if self.current:
             QApplication.clipboard().setText(tables_tsv(self.current[0]))
+            self.status_note.setText(f"Copied {len(self.current[0].tables)} table(s) of '{self.current[0].title}'.")
 
-    def _error(self, message: str) -> None:
-        self.output.setHtml(f"<p style='color:#c62828'>{message}</p>")
+    def _error(self, message: str, token: object = None) -> None:
+        if token is not None and not self._finish(token):
+            return                               # a superseded run's failure is not shown over the current page
+        self.status_note.setText("")
+        self.output.setHtml(f"<p style='color:#c62828'>{html.escape(message)}</p>")
+        if message.startswith("Cancelled by the user"):
+            return                               # the user asked for it: no modal dialog
         QMessageBox.warning(self, "Analysis failed", message)
 
+    HISTORY_ORDERS = {
+        "newest": lambda rs: list(reversed(rs)),
+        "oldest": lambda rs: list(rs),
+        "analysis": lambda rs: sorted(rs, key=lambda r: (r.title.casefold(), r.created_at)),
+        "status": lambda rs: sorted(rs, key=lambda r: (["failed", "invalid", "cancelled", "warning", "ok"].index(
+            r.status.value) if r.status.value in ("failed", "invalid", "cancelled", "warning", "ok") else 9,
+            r.created_at)),
+    }
+
     def _refresh_history(self) -> None:
+        keep = self.history.currentData()
         self.history.clear()
         p = self.state.project
         if p is None:
             return
-        for r in reversed(p.results):
-            if r.kind in BY_KEY:
-                self.history.addItem(f"{r.created_at} — {r.title} [{r.status.value}]", r.id)
+        rows = [r for r in p.results if r.kind in BY_KEY or r.kind == "approach_comparison"]
+        for r in self.HISTORY_ORDERS[self.history_order.currentData() or "newest"](rows):
+            self.history.addItem(f"{r.created_at} — {r.title} [{r.status.value}]", r.id)
+        if keep is not None and self.history.findData(keep) >= 0:
+            self.history.setCurrentIndex(self.history.findData(keep))
 
     def _show_history(self, index: int) -> None:
         p = self.state.project
@@ -461,3 +709,194 @@ class AnalysisBuilderPage(QWidget):
             if r.id == rid:
                 self._show(r, p.artifacts)
                 return
+
+    # ---- navigation, favourites, recents, drafts (B-09) ---------------
+    def _focus_search(self) -> None:
+        self.analysis_search.setFocus()
+        self.analysis_search.selectAll()
+
+    def _focus_tree(self) -> None:
+        self.tree.setFocus()
+        if self.tree.currentItem() is None or self.tree.currentItem().isHidden():
+            first = self._visible_items()
+            if first:
+                self.tree.setCurrentItem(first[0])
+
+    def _visible_items(self) -> list[QTreeWidgetItem]:
+        out = []
+        for i in range(self.tree.topLevelItemCount()):
+            fam = self.tree.topLevelItem(i)
+            if not fam.isHidden():
+                out += [fam.child(j) for j in range(fam.childCount()) if not fam.child(j).isHidden()]
+        return out
+
+    def _open_first_match(self) -> None:
+        items = self._visible_items()
+        if items:
+            self.tree.setCurrentItem(items[0])
+            self.tree.setFocus()
+
+    def _item(self, key: str) -> QTreeWidgetItem | None:
+        for i in range(self.tree.topLevelItemCount()):
+            fam = self.tree.topLevelItem(i)
+            for j in range(fam.childCount()):
+                if fam.child(j).data(0, Qt.UserRole) == key:
+                    return fam.child(j)
+        return None
+
+    def select_analysis(self, key: str) -> bool:
+        it = self._item(key)
+        if it is None:
+            return False
+        if it.isHidden():
+            self.analysis_search.clear()
+        self.tree.setCurrentItem(it)
+        return True
+
+    def _quick_open(self, index: int) -> None:
+        key = self.quick.itemData(index)
+        if key:
+            self.select_analysis(key)
+        self.quick.setCurrentIndex(0)
+
+    def _refresh_quick(self) -> None:
+        favs, recents = self.prefs.favourites(), self.prefs.recents()
+        self.quick.blockSignals(True)
+        self.quick.clear()
+        self.quick.addItem("Favourites and recent analyses…" if favs or recents else
+                           "No favourites or recent analyses yet (Ctrl+D adds a favourite)", None)
+        for k in favs:
+            self.quick.addItem(f"★ {BY_KEY[k].label}", k)
+        for k in recents:
+            self.quick.addItem(f"Recent: {BY_KEY[k].label}", k)
+        self.quick.setCurrentIndex(0)
+        self.quick.blockSignals(False)
+        fav = set(self.prefs.favourites())
+        for i in range(self.tree.topLevelItemCount()):
+            fam = self.tree.topLevelItem(i)
+            for j in range(fam.childCount()):
+                it = fam.child(j)
+                label = BY_KEY[it.data(0, Qt.UserRole)].label
+                it.setText(0, f"★ {label}" if it.data(0, Qt.UserRole) in fav else label)
+        self._sync_favourite_button()
+
+    def _sync_favourite_button(self) -> None:
+        on = self.spec is not None and self.prefs.is_favourite(self.spec.key)
+        self.fav_btn.setText("★" if on else "☆")
+        self.fav_btn.setEnabled(self.spec is not None)
+        self.fav_btn.setToolTip("Choose an analysis first" if self.spec is None else
+                                ("Remove from Favourites (Ctrl+D)" if on else "Add to Favourites (Ctrl+D)"))
+
+    def _toggle_favourite(self, key: str | None = None) -> None:
+        key = key or (self.spec.key if self.spec else None)
+        if key:
+            self.prefs.toggle_favourite(key)
+            self._refresh_quick()
+
+    def _tree_menu(self, pos) -> None:
+        it = self.tree.itemAt(pos)
+        key = it.data(0, Qt.UserRole) if it else None
+        if not key:
+            return
+        menu = QMenu(self)
+        act = menu.addAction("Remove from Favourites" if self.prefs.is_favourite(key) else "Add to Favourites")
+        act.triggered.connect(lambda: self._toggle_favourite(key))
+        menu.popup(self.tree.viewport().mapToGlobal(pos))
+
+    def _toggle_navigation(self) -> None:
+        sizes = self.split.sizes()
+        if sizes[0] > 0:
+            self._nav_width = sizes[0]
+            self.split.setSizes([0, sizes[1], sizes[2] + sizes[0]])
+            self.nav_btn.setText("Show analysis list")
+        else:
+            w = getattr(self, "_nav_width", 230) or 230
+            self.split.setSizes([w, sizes[1], max(sizes[2] - w, 200)])
+            self.nav_btn.setText("Hide analysis list")
+
+    def _show_keys(self) -> None:
+        rows = "".join(f"<tr><td><b>{html.escape(k)}</b></td><td>{html.escape(t)}</td></tr>" for k, _a, t in KEYS)
+        box = QMessageBox(QMessageBox.Information, "Analysis Builder — keyboard",
+                          f"<table cellpadding='3'>{rows}</table><p>Tab / Shift+Tab move between controls; arrow keys "
+                          "move in lists; Space toggles a check box.</p>", QMessageBox.Close, self)
+        box.setTextFormat(Qt.RichText)
+        self.keys_box = box
+        box.open()
+
+    def _sync_drafts(self) -> None:
+        if self.spec is None or self.state.project is None:
+            why = "import a dataset first" if self.state.project is None else "choose an analysis first"
+            for b in (self.save_draft_btn, self.load_draft_btn):
+                b.setEnabled(False)
+                b.setToolTip(f"Unavailable: {why}")
+            self.draft_note.setText("")
+            return
+        self.save_draft_btn.setEnabled(True)
+        self.save_draft_btn.setToolTip("Keep this form (roles, options, treatments) as a draft in the project "
+                                       "(Ctrl+Shift+D). Nothing is run; saving the project keeps it.")
+        d = drafts(self.state.project).get(self.spec.key)
+        self.load_draft_btn.setEnabled(d is not None)
+        self.load_draft_btn.setToolTip(f"Restore the draft saved {d['saved_at']} (Ctrl+Shift+L)" if d else
+                                       f"Unavailable: no saved draft for {self.spec.label} in this project")
+        self.draft_note.setText(f"Draft saved {d['saved_at']}" if d else "")
+
+    def _save_draft(self) -> None:
+        if self.spec is None or self.state.project is None:
+            return
+        vars_, opts = self._values()
+        tr = [t.to_dict() for t in self.treatment_panel.treatments()]
+        save_draft(self.state.project, make_draft(self.spec.key, vars_, opts, tr))
+        self.state.dirty = True
+        self._sync_drafts()
+
+    def _load_draft(self) -> list[str]:
+        """Restore the saved draft into the form (roles, options, treatments). Variables or options that no longer
+        fit are left unset and named; the form is validated again on Run like any typed form."""
+        if self.spec is None or self.state.project is None:
+            return []
+        d = drafts(self.state.project).get(self.spec.key)
+        if d is None:
+            return []
+        skipped: list[str] = []
+        for slot, names in (d.get("variables") or {}).items():
+            w = self.slot_widgets.get(slot)
+            if w is None:
+                skipped.append(f"role {slot}")
+                continue
+            ok = [n for n in names if (n in w.selector.names() if w.multi else w.combo.findData(n) >= 0)]
+            skipped += [f"{slot}: {n}" for n in names if n not in ok]
+            if w.multi:
+                w.selector.set_selected(ok)
+            elif ok:
+                w.combo.setCurrentIndex(w.combo.findData(ok[0]))
+            else:
+                w.combo.setCurrentIndex(0)
+        for o in self.spec.options:     # level choices follow the restored variables
+            if o.kind == "level":
+                self._fill_levels(o)
+        for k, v in (d.get("options") or {}).items():
+            w = self.option_widgets.get(k)
+            if w is None:
+                skipped.append(f"option {k}")
+            elif isinstance(w, QComboBox):
+                i = w.findData(v)
+                if i < 0:
+                    skipped.append(f"option {k} = {v}")
+                else:
+                    w.setCurrentIndex(i)
+            elif isinstance(w, QCheckBox):
+                w.setChecked(bool(v))
+            elif isinstance(w, QLineEdit):
+                w.setText(str(v))
+            else:
+                try:
+                    w.setValue(v)
+                except TypeError:
+                    skipped.append(f"option {k} = {v}")
+        if d.get("treatments"):
+            self.treatment_panel.load_treatments(d["treatments"])
+            missing = {t["variable"] for t in d["treatments"]} - set(self.treatment_panel.treated())
+            skipped += [f"treatment of {n}" for n in sorted(missing)]
+        self.draft_note.setText(f"Draft of {d['saved_at']} loaded" + (
+            "; not restored (no longer available): " + ", ".join(skipped) if skipped else "."))
+        return skipped

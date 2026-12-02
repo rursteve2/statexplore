@@ -1,0 +1,105 @@
+"""Analysis Builder preferences (W1.09 B-09): favourites, recently run analyses and saved form drafts.
+
+These are PRESENTATION / convenience state, kept apart from statistical identity: nothing here is read by an analysis,
+a result, a typed record, a content / view identity or an export, and changing them never re-runs or re-labels a fit.
+
+- Favourites and recents are per-user preferences (QSettings, the application's own settings object), versioned JSON
+  under `builder/...`. Keys this version does not know (a newer version's analysis) are kept on disk but not offered.
+- Drafts hold a form (analysis key, role assignments, options, analysis-specific treatments) and live in the project's
+  presentation settings (`project.settings["builder_drafts"]`): variable names only mean something for that dataset.
+  A draft is restored only on an explicit request and is re-validated like any typed form; it never runs by itself.
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import json
+from typing import Any
+
+PREFS_SCHEMA = "sx-builder-prefs/1"
+DRAFT_SCHEMA = "sx-builder-draft/1"
+MAX_RECENTS = 10
+DRAFTS_KEY = "builder_drafts"
+
+
+def _load_list(settings, key: str) -> list[str]:
+    raw = settings.value(key, "")
+    try:
+        doc = json.loads(raw) if isinstance(raw, str) and raw else {}
+    except ValueError:
+        return []          # a damaged preference is ignored (and replaced on the next change), never fatal
+    if not isinstance(doc, dict) or doc.get("schema") != PREFS_SCHEMA or not isinstance(doc.get("items"), list):
+        return []
+    return [x for x in doc["items"] if isinstance(x, str)]
+
+
+def _store_list(settings, key: str, items: list[str]) -> None:
+    settings.setValue(key, json.dumps({"schema": PREFS_SCHEMA, "items": items}))
+    settings.sync()
+
+
+class BuilderPreferences:
+    """Favourites (user order) and recents (most recent first, at most MAX_RECENTS) of analysis keys."""
+
+    FAV = "builder/favourites"
+    REC = "builder/recents"
+
+    def __init__(self, settings, known: set[str] | None = None):
+        self.settings = settings
+        self.known = known
+
+    def _visible(self, items: list[str]) -> list[str]:
+        return [k for k in items if self.known is None or k in self.known]
+
+    def favourites(self) -> list[str]:
+        return self._visible(_load_list(self.settings, self.FAV))
+
+    def is_favourite(self, key: str) -> bool:
+        return key in _load_list(self.settings, self.FAV)
+
+    def toggle_favourite(self, key: str) -> bool:
+        """Add or remove `key`; returns the new state."""
+        items = _load_list(self.settings, self.FAV)
+        on = key not in items
+        _store_list(self.settings, self.FAV, items + [key] if on else [k for k in items if k != key])
+        return on
+
+    def recents(self) -> list[str]:
+        return self._visible(_load_list(self.settings, self.REC))
+
+    def add_recent(self, key: str) -> None:
+        items = [key] + [k for k in _load_list(self.settings, self.REC) if k != key]
+        _store_list(self.settings, self.REC, items[:MAX_RECENTS])
+
+
+def make_draft(key: str, variables: dict[str, list[str]], options: dict[str, Any],
+               treatments: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    return {"schema": DRAFT_SCHEMA, "analysis": key,
+            "variables": {k: [str(n) for n in v] for k, v in variables.items()},
+            "options": json.loads(json.dumps(options, default=str)), "treatments": list(treatments or []),
+            "saved_at": _dt.datetime.now().isoformat(timespec="seconds")}
+
+
+def drafts(project) -> dict[str, dict[str, Any]]:
+    """The project's readable drafts by analysis key (unknown schema versions are left in place and not offered)."""
+    if project is None:
+        return {}
+    raw = project.settings.get(DRAFTS_KEY) or {}
+    if not isinstance(raw, dict):
+        return {}
+    return {k: d for k, d in raw.items()
+            if isinstance(d, dict) and d.get("schema") == DRAFT_SCHEMA and d.get("analysis") == k}
+
+
+def save_draft(project, draft: dict[str, Any]) -> None:
+    store = project.settings.get(DRAFTS_KEY)
+    store = dict(store) if isinstance(store, dict) else {}
+    store[draft["analysis"]] = draft
+    project.settings[DRAFTS_KEY] = store
+
+
+def delete_draft(project, key: str) -> None:
+    store = project.settings.get(DRAFTS_KEY)
+    if isinstance(store, dict) and key in store:
+        store = dict(store)
+        del store[key]
+        project.settings[DRAFTS_KEY] = store

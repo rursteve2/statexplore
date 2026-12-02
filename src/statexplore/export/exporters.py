@@ -480,6 +480,9 @@ def code_refusal(kind: str) -> str:
     registry.refusal. Used by every code surface: multi-result export, write_portable, the Code dialog."""
     from ..core.registry import refusal
 
+    if kind == "approach_comparison":   # AUD9-05: the true reason (not "produced by 1.3.5 or earlier")
+        return ("a comparison runs no R code of its own: each compared approach is a separate result with its own "
+                "reproducible script")
     return refusal(kind, "code")
 
 
@@ -549,6 +552,9 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
                 xw, sheet_name=sheet(f"{r.id} code"), index=False)
         for name, df in (extra_sheets or {}).items():
             df.to_excel(xw, sheet_name=sheet(name), index=False)
+        from .safe_text import as_text_cells
+
+        as_text_cells(xw.book)          # AUD11-05: a stored label starting with '=' stays text, never a formula
 
 
 # ---- Word -------------------------------------------------------------------------------
@@ -738,6 +744,10 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
                 written.append(rel)
         if not runnable:
             tx.bundle_kind = "results-only"
+    if formats & {"xlsx"} or include_history:
+        from .safe_text import NOTE as _SAFE
+
+        tx.notes.append(_SAFE)       # AUD11-05: stated in the export manifest
     if formats & {"R", "py", "xlsx"}:   # result / code exports only, not report-only (W1-AUD-15)
         written += _typed_into(tx, project, results)
     for r in results:
@@ -750,8 +760,13 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
         hist = pd.DataFrame([{"id": r.id, "run": r.created_at, "kind": r.kind, "title": r.title,
                               "status": r.status.value, "n_used": r.n_used, "engine": r.engine.version,
                               "messages": " | ".join(r.messages)} for r in project.results])
+        from .safe_text import NOTE, neutralize
+
+        txt = lambda col: col.dtype == object or pd.api.types.is_string_dtype(col)  # noqa: E731 (pandas 2 / 3)
+        hist = hist.apply(lambda col: col.map(neutralize) if txt(col) else col)
         hist.to_csv(tx.path("analysis_history.csv", "metadata"), index=False)
         changes = pd.DataFrame([c.to_dict() for c in project.dataset.changes])
+        changes = changes.apply(lambda col: col.map(neutralize) if txt(col) else col)
         changes.to_csv(tx.path("variable_changes.csv", "metadata"), index=False)
         written += ["analysis_history.csv", "variable_changes.csv"]
     return list(dict.fromkeys(written))

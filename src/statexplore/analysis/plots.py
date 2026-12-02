@@ -1,0 +1,1041 @@
+"""Integrated standard plots (B-07).
+
+The plot data of a result is computed in the SAME R run as the fit, from the fitted object itself (`sx_fit` / `sx_tt`
+and the analysed rows `sx_d`), and stored with the result (`values["plot_data"]`, schema sx-plot-data/1). Drawing,
+styling, resizing or opening the Plots window only reads that stored data: nothing is refitted, and nothing runs R.
+A result fitted before Alpha.3 has no plot data and says so (it is never refitted to make one).
+
+Every panel states what it shows: raw data vs model-based values, the scale (response / link, rate per unit exposure),
+the interval type and level, and the grid / conditioning of a fitted line. `verify` checks the stored coordinates
+against the result's own tables (n, the estimate and interval of the test).
+"""
+from __future__ import annotations
+
+import math
+from typing import Any
+
+SCHEMA = "sx-plot-data/1"
+MAX_POINTS = 20000          # above this the per-row points are not stored (stated); summaries still are
+T_KINDS = ("t_one_sample", "t_independent", "t_welch", "t_paired")
+MODEL_KINDS = ("lm", "lm_robust", "logistic", "glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma")
+ANOVA_KINDS = ("anova_oneway", "anova_factorial", "anova_welch")
+KINDS = T_KINDS + MODEL_KINDS + ANOVA_KINDS
+MIXED_ENGINES = ("lme4", "nlme", "glmer", "geepack")     # standard plots of Mixed & Longitudinal results
+RESULT_KINDS = KINDS + ("mixed_model",)
+# the covariance the RESULT reports (objects left in the worker by earlier runs are never consulted)
+_COV = {"lm": "stats::vcov(sx_fit)", "logistic": "stats::vcov(sx_fit)", "lm_robust": "sx_V",
+        "glm_poisson": "sx_V", "glm_nb2": "sx_V", "glm_quasipoisson": "sx_V", "glm_gamma": "sx_V"}
+_QUANT = {"lm": "t", "lm_robust": "t", "logistic": "z", "glm_poisson": "z", "glm_nb2": "z", "glm_quasipoisson": "t",
+          "glm_gamma": "t"}
+_COV_LABEL = {"lm": "model-based (OLS) covariance", "lm_robust": "the result's HC robust covariance",
+              "logistic": "model-based (ML) covariance", "glm_poisson": "model-based covariance (dispersion 1)",
+              "glm_nb2": "model-based covariance (conditional on theta)",
+              "glm_quasipoisson": "covariance scaled by the Pearson dispersion",
+              "glm_gamma": "covariance scaled by the Pearson dispersion"}
+
+
+def _cap(expr: str) -> str:
+    return f"if (length({expr}) <= {MAX_POINTS}) I(unname(as.numeric({expr}))) else \"omitted\""
+
+
+def payload_r(key: str, ctx) -> str:
+    """R code appended after the analysis body: `sx_result$plot_data` from the fitted object, never fatal."""
+    if key not in KINDS:
+        return ""
+    conf = ctx.num("conf") if "conf" in ctx.opts else "0.95"
+    head = f"list(status = \"ok\", schema = \"{SCHEMA}\", "
+    if key in ("t_independent", "t_welch"):
+        y, g = ctx.one("dependent"), ctx.one("group")
+        body = [
+            f"sx_pd_lv <- levels(sx_d${g})",
+            f"sx_pd_s <- lapply(sx_pd_lv, function(l) {{ x <- sx_d${y}[sx_d${g} == l]; n <- length(x); m <- mean(x)",
+            f"  h <- if (n > 1) stats::qt((1 + {conf}) / 2, n - 1) * stats::sd(x) / sqrt(n) else NA_real_",
+            "  c(n = n, mean = m, lo = m - h, hi = m + h) })",
+            "sx_pd_m <- do.call(rbind, sx_pd_s)",
+            head + f"kind = \"two_groups\", n = nrow(sx_d), conf = {conf},",
+            "  groups = I(sx_pd_lv), group_n = I(unname(sx_pd_m[, \"n\"])), group_mean = I(unname(sx_pd_m[, \"mean\"])),",
+            "  group_lo = I(unname(sx_pd_m[, \"lo\"])), group_hi = I(unname(sx_pd_m[, \"hi\"])),",
+            f"  raw_group = if (nrow(sx_d) <= {MAX_POINTS}) I(as.character(sx_d${g})) else \"omitted\",",
+            f"  raw_y = {_cap(f'sx_d${y}')},",
+            "  estimate = unname(sx_tt$estimate[1] - sx_tt$estimate[2]), est_lo = sx_tt$conf.int[1],",
+            "  est_hi = sx_tt$conf.int[2], alternative = sx_tt$alternative)",
+        ]
+    elif key == "t_one_sample":
+        body = [
+            head + f"kind = \"one_sample\", n = length(sx_x), conf = {conf},",
+            f"  raw_y = {_cap('sx_x')}, mu = {ctx.num('mu')}, estimate = unname(sx_tt$estimate),",
+            "  est_lo = sx_tt$conf.int[1], est_hi = sx_tt$conf.int[2], alternative = sx_tt$alternative)",
+        ]
+    elif key == "t_paired":
+        a, b = ctx.one("first"), ctx.one("second")
+        body = [
+            head + f"kind = \"paired\", n = length(sx_diff), conf = {conf},",
+            f"  raw_first = {_cap(f'sx_d${a}')}, raw_second = {_cap(f'sx_d${b}')}, raw_diff = {_cap('sx_diff')},",
+            "  estimate = unname(sx_tt$estimate), est_lo = sx_tt$conf.int[1], est_hi = sx_tt$conf.int[2],",
+            "  alternative = sx_tt$alternative)",
+        ]
+    elif key in ("anova_oneway", "anova_factorial"):
+        y, fs = ctx.one("dependent"), ctx.aliases("factors")
+        fv = "c(" + ", ".join(f'"{f}"' for f in fs) + ")"
+        body = [
+            f"sx_pd_fs <- {fv}",
+            "# model-based cell means of the fitted ANOVA (emmeans on the afex fit: pooled error variance, df_error)",
+            f"sx_pd_em <- as.data.frame(emmeans::emmeans(sx_fit, specs = sx_pd_fs, level = {conf}))",
+            "sx_pd_key <- function(d) do.call(paste, c(lapply(sx_pd_fs, function(f) as.character(d[[f]])), sep = \"\\r\"))",
+            "sx_pd_k <- sx_pd_key(sx_pd_em); sx_pd_kr <- sx_pd_key(sx_d)",
+            f"sx_pd_raw_n <- vapply(sx_pd_k, function(k) sum(sx_pd_kr == k), 0)",
+            f"sx_pd_raw_m <- vapply(sx_pd_k, function(k) mean(sx_d${y}[sx_pd_kr == k]), 0)",
+            head + f"kind = \"cells\", n = nrow(sx_d), conf = {conf}, factors = I(sx_pd_fs),",
+            "  factor_names = I(unname(vapply(sx_pd_fs, function(f) sx_names[[f]], \"\"))),",
+            "  levels = lapply(sx_pd_fs, function(f) I(as.character(sx_pd_em[[f]]))),",
+            "  mean = I(unname(sx_pd_em$emmean)), lo = I(unname(sx_pd_em$lower.CL)), hi = I(unname(sx_pd_em$upper.CL)),",
+            "  df = I(unname(sx_pd_em$df)), raw_n = I(unname(sx_pd_raw_n)), raw_mean = I(unname(sx_pd_raw_m)),",
+            "  interval = \"model-based (pooled error variance)\")",
+        ]
+    elif key == "anova_welch":
+        y, g = ctx.one("dependent"), ctx.one("factor")
+        body = [
+            f"sx_pd_lv <- levels(sx_d${g})",
+            f"sx_pd_s <- t(vapply(sx_pd_lv, function(l) {{ x <- sx_d${y}[sx_d${g} == l]; n <- length(x); m <- mean(x)",
+            f"  h <- if (n > 1) stats::qt((1 + {conf}) / 2, n - 1) * stats::sd(x) / sqrt(n) else NA_real_",
+            "  c(n, m, m - h, m + h, n - 1) }, numeric(5)))",
+            head + f"kind = \"cells\", n = nrow(sx_d), conf = {conf}, factors = I(\"{g}\"), levels = list(I(sx_pd_lv)),",
+            f"  factor_names = I(sx_names[[\"{g}\"]]),",
+            "  mean = I(unname(sx_pd_s[, 2])), lo = I(unname(sx_pd_s[, 3])), hi = I(unname(sx_pd_s[, 4])),",
+            "  df = I(unname(sx_pd_s[, 5])), raw_n = I(unname(sx_pd_s[, 1])), raw_mean = I(unname(sx_pd_s[, 2])),",
+            "  interval = \"per-group t interval (each group's own SD; no pooled variance)\")",
+        ]
+    else:
+        q = (f"stats::qt((1 + {conf}) / 2, stats::df.residual(sx_fit))" if _QUANT[key] == "t"
+             else f"stats::qnorm((1 + {conf}) / 2)")
+        body = [
+            "sx_pd_mf <- stats::model.frame(sx_fit)",
+            "sx_pd_y <- stats::model.response(sx_pd_mf)",
+            "if (is.factor(sx_pd_y)) sx_pd_y <- as.integer(sx_pd_y) - 1L",
+            "if (is.logical(sx_pd_y)) sx_pd_y <- as.integer(sx_pd_y)",
+            "sx_pd_off <- stats::model.offset(sx_pd_mf)",
+            "sx_pd_expo <- if (is.null(sx_pd_off)) NULL else exp(sx_pd_off)",
+            "sx_pd_fit <- unname(stats::fitted(sx_fit))",
+            "sx_pd_res <- unname(if (inherits(sx_fit, \"glm\")) stats::residuals(sx_fit, type = \"pearson\") else "
+            "stats::residuals(sx_fit))",
+            "sx_pd_tt <- stats::delete.response(stats::terms(sx_fit))",
+            "sx_pd_off_vars <- if (is.null(attr(sx_pd_tt, \"offset\"))) character() else",
+            "  all.vars(attr(sx_pd_tt, \"variables\")[[attr(sx_pd_tt, \"offset\") + 1]])",
+            "sx_pd_pred <- setdiff(all.vars(sx_pd_tt), sx_pd_off_vars)",
+            "sx_pd_grid <- NULL; sx_pd_grid_why <- \"\"",
+            "if (length(sx_pd_pred) != 1) {",
+            "  sx_pd_grid_why <- paste0(\"the model has \", length(sx_pd_pred), \" predictor variables: a fitted line would \",",
+            "    \"have to hold the others at chosen values (the Teaching Studio draws those conditional plots)\")",
+            "} else if (!is.numeric(sx_pd_mf[[sx_pd_pred]])) {",
+            "  sx_pd_grid_why <- \"the predictor is categorical: see the coefficient panel (level contrasts)\"",
+            "} else {",
+            "  sx_pd_nd <- data.frame(seq(min(sx_pd_mf[[sx_pd_pred]]), max(sx_pd_mf[[sx_pd_pred]]), length.out = 60))",
+            "  names(sx_pd_nd) <- sx_pd_pred",
+            "  # the offset column must exist for model.frame(); model.matrix() leaves the offset out, so the band is at",
+            "  # offset 0 = the rate per ONE unit of exposure whatever value is filled in here (AUD9-07e)",
+            "  for (v in sx_pd_off_vars) sx_pd_nd[[v]] <- 1",
+            "  sx_pd_X <- stats::model.matrix(sx_pd_tt, sx_pd_nd)",
+            f"  sx_pd_V <- {_COV[key]}",
+            "  sx_pd_eta <- drop(sx_pd_X %*% stats::coef(sx_fit))",
+            "  sx_pd_se <- sqrt(pmax(rowSums((sx_pd_X %*% sx_pd_V) * sx_pd_X), 0))",
+            f"  sx_pd_q <- {q}",
+            "  sx_pd_inv <- if (inherits(sx_fit, \"glm\")) stats::family(sx_fit)$linkinv else identity",
+            "  sx_pd_grid <- list(x = I(sx_pd_nd[[sx_pd_pred]]), fit = I(sx_pd_inv(sx_pd_eta)),",
+            "    lo = I(sx_pd_inv(sx_pd_eta - sx_pd_q * sx_pd_se)), hi = I(sx_pd_inv(sx_pd_eta + sx_pd_q * sx_pd_se)),",
+            "    eta = I(sx_pd_eta), se_link = I(sx_pd_se), quantile = sx_pd_q, predictor = sx_pd_pred,",
+            "    raw_x = " + _cap("sx_pd_mf[[sx_pd_pred]]") + ")",
+            "}",
+            head + f"kind = \"model\", n = nrow(sx_pd_mf), conf = {conf},",
+            "  family = if (inherits(sx_fit, \"glm\")) stats::family(sx_fit)$family else \"gaussian\",",
+            "  link = if (inherits(sx_fit, \"glm\")) stats::family(sx_fit)$link else \"identity\",",
+            f"  observed = {_cap('sx_pd_y')}, fitted = {_cap('sx_pd_fit')}, residual = {_cap('sx_pd_res')},",
+            "  exposure = if (is.null(sx_pd_expo)) NULL else " + _cap("sx_pd_expo") + ",",
+            "  has_offset = !is.null(sx_pd_off),",
+            "  residual_type = if (inherits(sx_fit, \"glm\")) \"Pearson\" else \"raw (y - fitted)\",",
+            "  coef = I(unname(stats::coef(sx_fit))), coef_names = I(names(stats::coef(sx_fit))),",
+            "  grid = sx_pd_grid, grid_unavailable = sx_pd_grid_why)",
+        ]
+    return ("\n# ---- StatExplore: standard plot data from the fitted object above (B-07; no refit) ----\n"
+            "sx_result$plot_data <- tryCatch(local({\n" + "\n".join("  " + ln for ln in body) + "\n}), error = "
+            "function(e) list(status = \"failed\", reason = conditionMessage(e)))\n")
+
+
+def _arr(v: Any) -> list[float | None] | str | None:
+    if v is None:
+        return None
+    if isinstance(v, str):
+        return v
+    if not isinstance(v, list):
+        v = [v]
+    return [None if x is None else float(x) for x in v]
+
+
+_ARRAYS = {"group_n", "group_mean", "group_lo", "group_hi", "raw_y", "raw_first", "raw_second", "raw_diff", "observed",
+           "fitted", "residual", "exposure", "coef", "mean", "lo", "hi", "df", "raw_n", "raw_mean", "time",
+           "fitted_population", "fitted_subject"}
+_GRID_ARRAYS = {"x", "fit", "lo", "hi", "eta", "se_link", "raw_x"}
+
+
+def parse(raw: Any, key: str) -> dict[str, Any]:
+    """Normalize the R payload (length-1 vectors arrive as scalars; NA as None)."""
+    if not isinstance(raw, dict):
+        return {"schema": SCHEMA, "status": "failed", "reason": "no plot data returned"}
+    if raw.get("status") != "ok":
+        st = "unavailable" if raw.get("status") == "unavailable" else "failed"
+        return {"schema": SCHEMA, "status": st, "reason": str(raw.get("reason") or "unknown")}
+    out: dict[str, Any] = {"analysis": key}
+    for k, v in raw.items():
+        if isinstance(v, dict) and not v:      # R NULL arrives as {} (jsonlite)
+            v = None
+        if k == "held_levels" and isinstance(v, (list, dict)):
+            vals = list(v.values()) if isinstance(v, dict) else v
+            out[k] = [x if isinstance(x, list) else ([] if x in (None, {}) else [x]) for x in vals]
+            continue
+        if k == "time_level_values":
+            out[k] = _arr(v)
+            continue
+        if k == "traj" and isinstance(v, dict):
+            out[k] = {tk: (_arr(tv) if tk in ("x", "fit", "lo", "hi") else (tv if isinstance(tv, list) else [tv]))
+                      for tk, tv in v.items()}
+            continue
+        if k == "grid":
+            out[k] = None if not isinstance(v, dict) else {gk: (_arr(gv) if gk in _GRID_ARRAYS else gv)
+                                                          for gk, gv in v.items()}
+        elif k in ("groups", "raw_group", "coef_names", "factors", "id", "held", "held_names", "rownames",
+                   "factor_names", "time_levels", "series_levels", "cluster"):
+            out[k] = v if isinstance(v, (list, str)) else [v]
+        elif k == "levels":
+            out[k] = [x if isinstance(x, list) else [x] for x in (v if isinstance(v, list) and v and isinstance(v[0], list)
+                                                                   else [v])]
+        elif k in _ARRAYS:
+            out[k] = _arr(v)
+        else:
+            out[k] = v
+    out["schema"], out["status"] = SCHEMA, "ok"
+    return out
+
+
+# ---- panels (what the Plots window draws; pure data) ----------------------------------------------------------------------
+def panels(result) -> list[dict[str, Any]]:
+    """Plot-ready panels from the stored plot data (+ the coefficient table): every coordinate is a stored value."""
+    pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
+    if not isinstance(pd_, dict) or pd_.get("status") != "ok":
+        return []
+    lvl = f"{(pd_.get('conf') or 0.95) * 100:g}%"
+    k = pd_.get("kind")
+    out: list[dict[str, Any]] = []
+    if k == "two_groups":
+        out.append({"id": "group_means", "type": "points_ci", "title": "Group means (raw data) with per-group t intervals",
+                    "x": list(pd_["groups"]), "y": pd_["group_mean"], "lo": pd_["group_lo"], "hi": pd_["group_hi"],
+                    "raw": None if pd_.get("raw_y") == "omitted" else (pd_.get("raw_group"), pd_.get("raw_y")),
+                    "scale": "outcome units (raw data)", "interval": f"{lvl} t interval of each group mean "
+                    "(descriptive; the test's interval is the next panel)"})
+    if k in ("two_groups", "one_sample", "paired"):
+        null = pd_.get("mu") if k == "one_sample" else 0.0
+        g = pd_.get("groups") or ["", ""]
+        what = {"two_groups": f"difference in means ({g[0]} minus {g[-1]})", "one_sample": "mean",
+                "paired": "mean of the paired differences (first minus second)"}[k]
+        out.append({"id": "estimate", "type": "estimate_ci", "title": f"Estimate with the test's interval: {what}",
+                    "y": pd_.get("estimate"), "lo": pd_.get("est_lo"), "hi": pd_.get("est_hi"), "null": null,
+                    "scale": "outcome units", "interval": f"{lvl} t interval ({pd_.get('alternative')}); an infinite "
+                    "bound of a one-sided interval is drawn open"})
+    if k in ("one_sample", "paired"):
+        vals = pd_.get("raw_diff") if k == "paired" else pd_.get("raw_y")
+        if vals != "omitted" and vals:
+            out.append({"id": "raw", "type": "strip", "title": "Paired differences (raw data)" if k == "paired" else
+                        "Raw values", "y": vals, "ref": pd_.get("mu") if k == "one_sample" else 0.0,
+                        "scale": "outcome units (raw data)", "interval": "none"})
+    if k == "paired" and pd_.get("raw_first") not in (None, "omitted"):
+        out.append({"id": "trajectories", "type": "pairs", "title": "Paired trajectories (raw data)",
+                    "a": pd_["raw_first"], "b": pd_["raw_second"], "scale": "outcome units (raw data)",
+                    "interval": "none"})
+    if k == "model":
+        expo = pd_.get("exposure")
+        if pd_.get("observed") != "omitted":
+            obs, fit = pd_["observed"], pd_["fitted"]
+            scale = "response scale"
+            if isinstance(expo, list):
+                obs = [o / e for o, e in zip(obs, expo)]
+                fit = [f / e for f, e in zip(fit, expo)]
+                scale = "rate per unit of exposure (observed count / exposure vs fitted mean / exposure)"
+            out.append({"id": "observed_fitted", "type": "scatter", "title": "Observed vs fitted (raw vs model)",
+                        "x": fit, "y": obs, "identity_line": True, "xlab": "fitted", "ylab": "observed",
+                        "scale": scale, "interval": "none"})
+            out.append({"id": "residuals", "type": "scatter", "title": f"{pd_.get('residual_type')} residuals vs fitted",
+                        "x": pd_["fitted"], "y": pd_["residual"], "hline": 0.0, "xlab": "fitted (response scale)",
+                        "ylab": "residual", "scale": "response scale", "interval": "none"})
+        g = pd_.get("grid")
+        if isinstance(g, dict):
+            out.append({"id": "fitted_line", "type": "line_band", "title": f"Fitted relationship: {g.get('predictor')}",
+                        "x": g["x"], "y": g["fit"], "lo": g["lo"], "hi": g["hi"],
+                        "scale": ("response scale" if pd_.get("link") == "identity" else
+                                  f"response scale (inverse {pd_.get('link')} link)")
+                        + ("; rate per ONE unit of exposure" if pd_.get("has_offset") or isinstance(expo, list)
+                           else ""),
+                        "interval": f"{lvl} Wald interval of the fitted mean on the link scale, transformed; "
+                        f"{_COV_LABEL.get(result.kind, 'model covariance')}; not a prediction interval"})
+        coef = _coef_panel(result)
+        if coef:
+            out.append(coef)
+    if k == "cells":
+        out.append(_cells_panel(result, pd_, lvl))
+    if k == "longitudinal":
+        out += _longitudinal_panels(result, pd_, lvl)
+    return out
+
+
+def _names(result) -> dict[str, str]:
+    """alias -> variable name, from the result's own inputs (the stored plot data keeps R's aliases)."""
+    out = {}
+    for vs in (result.inputs.get("variables") or {}).values():
+        for v in vs:
+            if isinstance(v, dict) and v.get("alias"):
+                out[v["alias"]] = v.get("name", v["alias"])
+    return out
+
+
+def _cells_panel(result, pd_: dict[str, Any], lvl: str) -> dict[str, Any]:
+    nm = _names(result)
+    fs = list(pd_["factor_names"]) if isinstance(pd_.get("factor_names"), list) else [nm.get(f, f) for f in pd_["factors"]]
+    levels = pd_["levels"]
+    first = list(dict.fromkeys(levels[0]))
+    keys = [" × ".join(str(levels[j][i]) for j in range(1, len(levels))) or "all" for i in range(len(levels[0]))]
+    series = []
+    for name in dict.fromkeys(keys):
+        idx = [i for i, k in enumerate(keys) if k == name]
+        pos = {levels[0][i]: i for i in idx}
+        series.append({"name": name, "y": [pd_["mean"][pos[c]] if c in pos else None for c in first],
+                       "lo": [pd_["lo"][pos[c]] if c in pos else None for c in first],
+                       "hi": [pd_["hi"][pos[c]] if c in pos else None for c in first]})
+    return {"id": "cell_means", "type": "interaction", "categories": first, "series": series,
+            "title": ("Interaction plot: cell means of " + " × ".join(fs)) if len(fs) > 1 else f"Group means by {fs[0]}",
+            "xlab": fs[0], "legend": " × ".join(fs[1:]),
+            "scale": "outcome units", "interval": f"{lvl} " + str(pd_.get("interval"))}
+
+
+def _longitudinal_panels(result, pd_: dict[str, Any], lvl: str) -> list[dict[str, Any]]:
+    gee = pd_.get("estimator") == "gee"
+    tr = pd_["traj"]
+    series = []
+    for name in dict.fromkeys(tr["series"]):
+        idx = [i for i, s_ in enumerate(tr["series"]) if s_ == name]
+        series.append({"name": name, "x": [tr["x"][i] for i in idx], "y": [tr["fit"][i] for i in idx],
+                       "lo": [tr["lo"][i] for i in idx], "hi": [tr["hi"][i] for i in idx]})
+    raw: dict[str, tuple[list, list]] = {}
+    if pd_.get("id") != "omitted" and pd_.get("observed") != "omitted":
+        for i, t, y in zip(pd_["id"], pd_["time"], pd_["observed"]):
+            raw.setdefault(i, ([], []))
+            raw[i][0].append(t)
+            raw[i][1].append(y)
+    held = ", ".join(f"{_names(result).get(n, n)} = {v}" for n, v in zip(pd_.get("held_names") or [],
+                                                                           pd_.get("held") or []))
+    scale = "probability of the event" if pd_.get("family") == "binomial" else "outcome units"
+    out = [{"id": "trajectories", "type": "trajectories", "series": series, "raw": raw,
+            "title": ("Marginal (population-average) predictions over time — GEE" if gee else
+                      "Population-level trajectory (random effects = 0)"
+                      + (": conditional, not marginal, for this logit model" if pd_.get("family") == "binomial" else
+                         ": with an identity link this is also the marginal mean")),
+            "scale": scale + ("" if not held else f"; other predictors held at {held}") + "; grey: observed data",
+            "interval": f"{lvl} Wald interval on the linear-predictor scale, transformed; "
+            + ("robust (sandwich) covariance" if gee else "model-based fixed-effect covariance")}]
+    if pd_.get("family") == "gaussian" and pd_.get("observed") != "omitted":
+        fit = pd_.get("fitted_subject") or pd_.get("fitted_population")
+        out.append({"id": "observed_fitted", "type": "scatter", "title": "Observed vs fitted ("
+                    + ("marginal" if gee else "participant-specific, including random effects") + ")",
+                    "x": fit, "y": pd_["observed"], "identity_line": True, "xlab": "fitted", "ylab": "observed",
+                    "scale": "outcome units", "interval": "none"})
+    return out
+
+
+def has_panels(result) -> bool:
+    """Cheap check (no panel is built): does this result carry usable plot data?"""
+    pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
+    return result.kind in RESULT_KINDS and isinstance(pd_, dict) and pd_.get("status") == "ok"
+
+
+def unavailable(result) -> list[str]:
+    """Reasons for panels that are not drawn (shown in the Plots window)."""
+    pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
+    if result.kind not in RESULT_KINDS:
+        return ["no standard plots are defined for this analysis yet"]
+    if not isinstance(pd_, dict):
+        return ["this result has no plot data (fitted before Alpha.3 or by another route); it is not refitted to make "
+                "one: run the analysis again for a new result with plots"]
+    if pd_.get("status") != "ok":
+        return [f"plot data {pd_.get('status')}: {pd_.get('reason')}"]
+    out = []
+    if any(pd_.get(k) == "omitted" for k in ("raw_y", "observed", "raw_diff", "time")):
+        out.append(f"per-row points not stored (n > {MAX_POINTS:,}); summaries are drawn")
+    if pd_.get("kind") == "model" and _coef_panel(result) is None:
+        out.append("coefficient panel: the coefficient table has no interval columns")
+    tr = pd_.get("traj") if pd_.get("kind") == "longitudinal" else None
+    if isinstance(tr, dict) and isinstance(tr.get("lo"), list) and None in tr["lo"]:      # AUD20-01: GEE has no table
+        from .covstruct import ILL_CONDITIONED_CAUSE
+
+        k = sum(v is None for v in tr["lo"])
+        out.append(f"interval band not drawn at {k} of {len(tr['lo'])} grid points: the Wald variance there is too "
+                   f"ill-conditioned to be reliable ({ILL_CONDITIONED_CAUSE})")
+    if pd_.get("kind") == "model" and not isinstance(pd_.get("grid"), dict):
+        out.append("fitted relationship: " + str(pd_.get("grid_unavailable") or "not available"))
+    return out
+
+
+def _coef_panel(result) -> dict[str, Any] | None:
+    t = next((t for t in result.tables if t.name.startswith("Coefficients")), None)
+    if t is None:
+        return None
+    c = t.columns
+    est = next((x for x in ("estimate", "B") if x in c), None)
+    if est is None or "term" not in c:
+        return None
+    rows = [r for r in t.rows if r[c.index("term")] != "(Intercept)"]
+    ratio = next((x for x in ("odds_ratio", "rate_ratio", "count_ratio", "mean_ratio") if x in c), None)
+    lo_r = next((x for x in ("ratio_ci_low", "or_ci_low") if x in c), None)
+    hi_r = next((x for x in ("ratio_ci_high", "or_ci_high") if x in c), None)
+    if ratio and lo_r and hi_r:          # logistic: odds ratios with their (profile) intervals (AUD9-07d)
+        return {"id": "coefficients", "type": "forest", "title": f"{ratio.replace('_', ' ')}s with intervals (from the "
+                "coefficient table)", "labels": [r[c.index("term")] for r in rows], "y": [r[c.index(ratio)] for r in rows],
+                "lo": [r[c.index(lo_r)] for r in rows], "hi": [r[c.index(hi_r)] for r in rows], "null": 1.0,
+                "log": True, "scale": "ratio scale (log axis)", "interval": t.notes or "as in the coefficient table"}
+    if "ci_low" not in c or "ci_high" not in c:
+        return None
+    return {"id": "coefficients", "type": "forest", "title": "Coefficients with intervals (from the coefficient table)",
+            "labels": [r[c.index("term")] for r in rows], "y": [r[c.index(est)] for r in rows],
+            "lo": [r[c.index("ci_low")] for r in rows], "hi": [r[c.index("ci_high")] for r in rows], "null": 0.0,
+            "log": False, "scale": "coefficient scale", "interval": t.notes or "as in the coefficient table"}
+
+
+def _close(a: Any, b: Any, rel: float = 1e-10, abs_: float = 1e-12) -> bool:
+    if a is None or b is None:
+        return a is None and b is None
+    return math.isclose(float(a), float(b), rel_tol=rel, abs_tol=abs_)
+
+
+def _table(result, *names):
+    return next((t for t in result.tables if t.name in names and t.rows), None)
+
+
+def bind(pd_: dict[str, Any], result) -> dict[str, Any]:
+    """Tie stored plot data to the result it was computed with (AUD9-04): result ID and the analysed-row identity."""
+    if pd_.get("status") == "ok":
+        rows = (result.values.get("sample_flow") or {}).get("row_positions_sha256") or \
+            (result.values.get("identity") or {}).get("rows")
+        pd_["binding"] = {"result_id": result.id, "rows": rows}
+    return pd_
+
+
+def verify_report(result) -> tuple[list[str], list[str]]:
+    """(problems, checks actually performed) between the stored plot data and the result's own record. The Plots window
+    states exactly the checks performed and never claims more (AUD9-04)."""
+    pd_ = result.values.get("plot_data") or {}
+    if pd_.get("status") != "ok":
+        return [], []
+    bad: list[str] = []
+    done: list[str] = []
+    k = pd_.get("kind")
+    b = pd_.get("binding")
+    rows = (result.values.get("sample_flow") or {}).get("row_positions_sha256") or \
+        (result.values.get("identity") or {}).get("rows")
+    if not isinstance(b, dict) or b.get("result_id") != result.id or (rows and b.get("rows") != rows):
+        bad.append("the plot data is not bound to this result (result ID / analysed rows)")
+    done.append("bound to this result and its analysed rows")
+    if pd_.get("n") != result.n_used:
+        bad.append(f"plot data n {pd_.get('n')} differs from n used {result.n_used}")
+    done.append("n")
+    if k in ("two_groups", "one_sample", "paired"):
+        test = next((t for t in result.tables if t.rows and ("difference" in t.columns or "mean_difference" in t.columns
+                                                            or t.name == "One-sample t-test")), None)
+        if test is not None:
+            r = dict(zip(test.columns, test.rows[0]))
+            est = r.get("difference", r.get("mean_difference", r.get("mean")))
+            for a, b2, what in ((pd_.get("estimate"), est, "estimate"), (pd_.get("est_lo"), r.get("ci_low"), "ci_low"),
+                                (pd_.get("est_hi"), r.get("ci_high"), "ci_high")):
+                if not _close(a, b2, 1e-12):
+                    bad.append(f"plotted {what} {a} differs from the table's {b2}")
+            done.append("the test estimate and interval")
+    if k == "two_groups":
+        gt = _table(result, "Group descriptives")
+        if gt is not None:
+            c = gt.columns
+            tab = [(r[c.index("group")], r[c.index("n")], r[c.index("mean")]) for r in gt.rows]
+            got = list(zip(pd_.get("groups") or [], pd_.get("group_n") or [], pd_.get("group_mean") or []))
+            if len(tab) != len(got) or any(a[0] != b2[0] or not _close(a[1], b2[1]) or not _close(a[2], b2[2], 1e-12)
+                                           for a, b2 in zip(tab, got)):
+                bad.append("plotted group means / sizes differ from 'Group descriptives'")
+            done.append("group means and sizes")
+    if k == "cells" and isinstance(pd_.get("raw_n"), list):
+        _verify_cells(result, pd_, bad, done)
+    if k == "longitudinal":
+        _verify_longitudinal(result, pd_, bad, done)
+    if k == "model":
+        _verify_model(result, pd_, bad, done)
+    return bad, done
+
+
+_EMM_STATS = ("emmean", "SE", "df", "lower.CL", "upper.CL", "asymp.LCL", "asymp.UCL")
+
+
+def _verify_cells(result, pd_, bad: list[str], done: list[str]) -> None:
+    """Every DRAWN cell value (mean, lo, hi, label) against the result's own table (AUD11-04)."""
+    if sum(pd_["raw_n"]) != result.n_used:
+        bad.append(f"cell sizes add up to {sum(pd_['raw_n'])}, not n used {result.n_used}")
+    levels = pd_.get("levels") or []
+    cells = list(zip(*levels)) if levels else []
+    k = len(levels)
+    if pd_.get("analysis") == "anova_welch" or (str(pd_.get("interval") or "").startswith("per-group")):
+        gt = _table(result, "Group descriptives")
+        if gt is None:
+            return
+        import scipy.stats as st
+
+        c = gt.columns
+        tab = {str(r[c.index("group")]): r for r in gt.rows}
+        conf = pd_.get("conf") or 0.95
+        for i, (lv,) in enumerate(cells):
+            r = tab.get(str(lv))
+            if r is None:
+                bad.append(f"plotted group {lv} is not in 'Group descriptives'")
+                continue
+            n, m, sd = r[c.index("n")], r[c.index("mean")], r[c.index("sd")]
+            h = st.t.ppf((1 + conf) / 2, n - 1) * sd / math.sqrt(n) if n and n > 1 else None
+            if not _close(pd_["mean"][i], m, 1e-12) or (h is not None and (
+                    not _close(pd_["lo"][i], m - h, 1e-9) or not _close(pd_["hi"][i], m + h, 1e-9))):
+                bad.append(f"plotted group {lv} (mean / interval) differs from 'Group descriptives' and its t interval")
+        if len(tab) != len(cells):
+            bad.append("plotted groups differ from 'Group descriptives'")
+        done.append("each group's mean and t interval recomputed from 'Group descriptives'")
+        return
+    em = next((t for t in result.tables if t.rows and t.name == ("Estimated marginal means: all cells" if k > 1 else "")),
+              None) if k > 1 else next((t for t in result.tables if t.name.startswith("Estimated marginal means")
+                                        and t.rows), None)
+    if em is None:
+        return
+    c = em.columns
+    fcols = [x for x in c if x not in _EMM_STATS]
+    if len(fcols) != k:
+        bad.append(f"'{em.name}' does not have the plotted factors")
+        return
+    fn = pd_.get("factor_names")
+    if isinstance(fn, list) and [str(x) for x in fn] != fcols:       # AUD14-02d: axis / legend order
+        bad.append(f"plotted factor order {fn} differs from '{em.name}' ({fcols})")
+    if not isinstance(fn, list) and k > 1:
+        done.append("NOT checked: the factor order of the axis and legend (fitted before the factor names were stored)")
+    tab = {tuple(str(r[c.index(f)]) for f in fcols): r for r in em.rows}
+    for i, cell in enumerate(cells):
+        r = tab.get(tuple(str(x) for x in cell))
+        if r is None or not _close(r[c.index("emmean")], pd_["mean"][i]) or \
+                not _close(r[c.index("lower.CL")], pd_["lo"][i], 1e-9) or \
+                not _close(r[c.index("upper.CL")], pd_["hi"][i], 1e-9):
+            bad.append(f"plotted cell {' × '.join(map(str, cell))} differs from '{em.name}'")
+    if len(tab) != len(cells):
+        bad.append(f"plotted cells differ from '{em.name}'")
+    done.append(f"every cell's mean, interval and labels against '{em.name}'")
+
+
+def _r_num_bytes(values: list) -> bytes:
+    import struct
+
+    return struct.pack("<i", len(values)) + bytes(1 if v is None else 0 for v in values) + b"".join(
+        struct.pack("<d", 0.0 if v is None else float(v)) for v in values)
+
+
+def _r_num_sha(values: list) -> str:
+    """The SHA-256 R's sx_put_num writes (int32 length, NA flags, little-endian doubles): the response fingerprint."""
+    import hashlib
+    import struct
+
+    b = struct.pack("<i", len(values)) + bytes(1 if v is None else 0 for v in values) + b"".join(
+        struct.pack("<d", 0.0 if v is None else float(v)) for v in values)
+    return hashlib.sha256(b).hexdigest()
+
+
+def _verify_longitudinal(result, pd_, bad: list[str], done: list[str]) -> None:
+    obs = pd_.get("observed")
+    if isinstance(obs, list) and len(obs) != result.n_used:
+        bad.append("plot data rows differ from n used")
+    ident = result.values.get("identity") or {}
+    rn = pd_.get("rownames")
+    if isinstance(obs, list) and isinstance(rn, list) and ident.get("response") and len(rn) == len(obs):
+        try:
+            order = sorted(range(len(rn)), key=lambda i: float(rn[i]))
+            if _r_num_sha([obs[i] for i in order]) != ident["response"]:
+                bad.append("the plotted observed values are not the fitted outcome (response fingerprint differs)")
+            done.append("observed values against the fit's response fingerprint")
+        except ValueError:
+            pass                    # non-numeric row names: the canonical order is R's locale order (not re-derived)
+    tr = pd_.get("traj") or {}
+    tab = next((t for t in result.tables if t.name == "Population-level trajectory"), None)
+    if tab is not None and isinstance(tr.get("fit"), list):   # same grid as the result's own trajectory table
+        c = tab.columns
+        if len(tab.rows) != len(tr["fit"]):
+            bad.append("plotted trajectory grid differs from the result's trajectory table")
+        else:
+            for i, r in enumerate(tab.rows):
+                for col, key in (("predicted", "fit"), ("ci_low", "lo"), ("ci_high", "hi")):
+                    v, w = r[c.index(col)], tr[key][i]
+                    if not _close(v, w, 1e-9):
+                        bad.append(f"plotted trajectory {key}[{i}] {w} differs from the table's {v}")
+                        break
+            sv = pd_.get("series_variable")
+            if sv and sv in c and isinstance(tr.get("series"), list):
+                if [str(r[c.index(sv)]) for r in tab.rows] != [str(x) for x in tr["series"]]:
+                    bad.append("plotted series labels differ from the trajectory table")
+        done.append("the trajectory (fit, interval, series) against the result's 'Population-level trajectory' table")
+    X, xn = tr.get("X"), tr.get("X_names")
+    coef_t = next((t for t in result.tables if t.name.startswith(("Fixed effects", "Coefficients")) and "term" in t.columns),
+                  None)
+    inv = _LINKINV.get(pd_.get("link") or "identity")
+    band_checked = tab is not None
+    x_ok = series_ok = held_ok = False
+    if isinstance(X, list) and isinstance(xn, list) and coef_t is not None and inv is not None:
+        c = coef_t.columns
+        est = next((x for x in ("estimate", "B", "log_odds") if x in c), None)
+        beta = {str(r[c.index("term")]): r[c.index(est)] for r in coef_t.rows} if est else {}
+        if set(beta) != set(xn):
+            bad.append(f"the trajectory design columns {sorted(xn)} differ from the coefficient table {sorted(beta)}")
+        else:
+            b = [beta[n] for n in xn]
+            for i, row in enumerate(X):
+                try:
+                    f = inv(sum(bb * v for bb, v in zip(b, row)))
+                except OverflowError:
+                    f = float("nan")
+                if not _close(f, tr["fit"][i], 1e-8, 1e-10):
+                    bad.append(f"plotted trajectory fit[{i}] is not the model's prediction from its coefficients")
+                    break
+            what = ["fit"]
+            if _check_band(pd_, X, b, inv, tr, bad, done):
+                what.append("interval band from the stored coefficient covariance")
+                band_checked = True
+            x_ok = _check_x(pd_, X, xn, tr, bad)
+            if x_ok:
+                what.append("x positions")
+            series_ok = _check_series(pd_, X, xn, tr, bad)
+            if series_ok:
+                what.append("series labels")
+            held_ok = _check_held(pd_, X, xn, bad)
+            if held_ok:
+                what.append("held-at values")
+            done.append("the trajectory recomputed from the coefficient table and its design rows ("
+                        + ", ".join(what) + ")")
+    # AUD17-01 / -02: whatever is drawn but not checked is declared
+    if not x_ok:
+        done.append("NOT checked: the x positions of the trajectory")
+    if pd_.get("series_variable") and not series_ok:
+        done.append("NOT checked: the series labels")
+    if pd_.get("held_names") and not held_ok:
+        done.append("NOT checked: the held-at values")
+    lo, hi, fit = tr.get("lo"), tr.get("hi"), tr.get("fit")
+    if not band_checked and all(isinstance(v, list) for v in (lo, hi, fit)):
+        if any(a is not None and b is not None and f is not None and not (a - 1e-12 <= f <= b + 1e-12)
+               for a, f, b in zip(lo, fit, hi)):
+            bad.append("the plotted interval band does not contain the plotted fit")
+        done.append("NOT checked: the interval band beyond containing the fit (no coefficient covariance stored with "
+                    "this result: fitted before it was stored)")
+    _check_raw_rows(result, pd_, bad, done)
+    if pd_.get("family") == "gaussian" and isinstance(obs, list):        # the observed-vs-fitted panel is drawn
+        done.append("NOT checked: the fitted values of the observed-vs-fitted panel (no stored per-row design)")
+
+
+def _check_band(pd_, X, b, inv, tr, bad, done) -> bool:
+    """AUD17-03: lo / hi = linkinv(eta -+ z sqrt(x V x')) with the coefficient covariance V stored at fit time.
+    AUD19-04: x V x' sums n^2 terms that cancel on an ill-conditioned design (a raw quadratic in uncentred calendar
+    years: terms 1e13 times the result), so R and Python agree only within the rounding bound of that sum,
+    4 (n^2 + 2) u sum|x_j V_jk x_k| (u = 2^-53), and the stored V itself is then inaccurate: R reports no band (NA)
+    where sum|x_j V_jk x_k| > WALD_COND_MAX x V x' (sx_pred_var). A withheld row must be ill-conditioned, a drawn one
+    must not be."""
+    from statistics import NormalDist
+
+    from .covstruct import ILL_CONDITIONED_CAUSE, WALD_COND_MAX
+
+    V = tr.get("V")
+    if not (isinstance(V, list) and V and isinstance(V[0], list) and len(V) == len(b)):
+        return False
+    z = NormalDist().inv_cdf((1 + (pd_.get("conf") or 0.95)) / 2)
+    u = 2.0 ** -53
+    withheld = 0
+    # a row may be withheld above the threshold the fit itself used: results saved before it was stored (ea74df6) used
+    # 1e8 (AUD20-01 raised it to WALD_COND_MAX); a drawn row is judged by the current threshold
+    fit_max = float(pd_.get("cond_max") or 1e8)
+    for i, row in enumerate(X):
+        n = len(row)
+        eta = sum(bb * v for bb, v in zip(b, row))
+        terms = [row[j] * V[j][k] * row[k] for j in range(n) for k in range(n)]
+        var, a = sum(terms), sum(abs(t) for t in terms)
+        lo_r, hi_r = tr["lo"][i], tr["hi"][i]
+        if lo_r is None and hi_r is None and not a <= fit_max * (1 - 1e-3) * var:
+            withheld += 1                       # R's NA: ill-conditioned here too (margin: the two roundings of a / var)
+            continue
+        if lo_r is None or hi_r is None:
+            bad.append(f"the interval band at grid row {i} is missing although its Wald variance is well conditioned")
+            break
+        if not a <= WALD_COND_MAX * (1 + 1e-3) * var:
+            bad.append(f"the plotted interval band at grid row {i} cannot be computed reliably from the coefficient "
+                       f"covariance (sum |x_j V_jk x_k| = {a / var if var > 0 else math.inf:.1e} x V x'): "
+                       + ILL_CONDITIONED_CAUSE)
+            break
+        tol = 4 * (n * n + 2) * u * a           # rounding bound of x V x' (any summation order, both sides)
+        try:
+            ses = [math.sqrt(max(var + d, 0.0)) for d in (-tol, 0.0, tol)]
+            los, his = [inv(eta - z * se) for se in ses], [inv(eta + z * se) for se in ses]
+        except OverflowError:
+            los = his = [float("nan")]
+        if not _within(lo_r, los) or not _within(hi_r, his):
+            bad.append(f"the plotted interval band at grid row {i} is not the model's Wald band")
+            break
+    if withheld:
+        done.append(f"the absence of the interval band at {withheld} of {len(X)} grid rows (its Wald variance is too "
+                    "ill-conditioned there to be reliable: " + ILL_CONDITIONED_CAUSE + ")")
+    return True
+
+
+def _within(v: float, ends: list[float]) -> bool:
+    """v equals one of the ends (rel 1e-8) or lies between them."""
+    return any(_close(v, e, 1e-8, 1e-12) for e in ends) or min(ends) <= v <= max(ends)
+
+
+def _check_x(pd_, X, xn, tr, bad) -> bool:
+    """Every x is checked or nothing is claimed (AUD17-01). Continuous time: the design's sx_time column (or the first
+    column of a raw polynomial in sx_time) equals x. Categorical time: each row's level is read from its design dummies
+    (none = the reference, the first level) and x must equal that level's stored time value - reference and text
+    levels included. Not checkable -> False (declared by the caller)."""
+    import re
+
+    raw = tr.get("X_names_raw") if isinstance(tr.get("X_names_raw"), list) else None
+    if raw is None or len(raw) != len(xn):
+        return False
+    if not pd_.get("time_categorical"):
+        j = raw.index("sx_time") if "sx_time" in raw else next(
+            (k for k, n in enumerate(raw) if re.fullmatch(r"poly\(sx_time, \d+, raw = TRUE\)1", n)), None)
+        if j is None:
+            return False
+        if len(X) != len(tr["x"]) or any(not _close(row[j], x) for row, x in zip(X, tr["x"])):
+            bad.append("plotted trajectory x positions differ from the time values the prediction used")
+        return True
+    levels, values = pd_.get("time_levels"), pd_.get("time_level_values")
+    if not (isinstance(levels, list) and isinstance(values, list) and len(levels) == len(values) and levels):
+        return False                                   # results fitted before the levels were stored
+    col = _factor_columns(raw, xn, None, levels)
+    mains = {raw[j] for j in (col or {}).values()}
+    if col is None or any(n.startswith("sx_time") and n not in mains and not _interacts(n, mains) for n in raw):
+        bad.append("the trajectory design's time columns are not the stored time levels")
+        return True
+    val = dict(zip(levels, values))
+    for row, x in zip(X, tr["x"]):
+        on = [lv for lv, j in col.items() if _close(row[j], 1.0)]
+        off = all(_close(row[j], 0.0) for lv, j in col.items() if lv not in on)
+        lab = on[0] if len(on) == 1 and off else (levels[0] if not on and off else None)
+        if lab is None or not _close(val.get(lab), x):
+            bad.append(f"plotted trajectory x {x} is not the time value of its design row's level {lab}")
+            break
+    return True
+
+
+def _check_series(pd_, X, xn, tr, bad) -> bool:
+    """Every series label against its design row: its own dummy is 1, all others 0; the reference label (all
+    dummies 0) must be the factor's first stored level (AUD17-02)."""
+    sv = pd_.get("series_variable")
+    levels = pd_.get("series_levels")
+    raw = tr.get("X_names_raw")
+    if not sv or not isinstance(tr.get("series"), list) or not isinstance(levels, list) or not levels or not (
+            isinstance(raw, list) and len(raw) == len(xn)):
+        return False
+    col = _factor_columns(raw, xn, sv, levels)
+    if col is None:
+        bad.append(f"the trajectory design's columns for {sv} are not its stored levels")
+        return True
+    for row, lab in zip(X, tr["series"]):      # its own dummy 1, every other 0 (the reference: all 0)
+        if lab not in levels or any(not _close(row[j], 1.0 if lv == lab else 0.0) for lv, j in col.items()):
+            bad.append(f"plotted series label {lab} does not match the prediction's design row")
+            break
+    return True
+
+
+def _factor_columns(raw: list, xn: list, name: str | None, levels: list) -> dict[str, int] | None:
+    """{level: design column} of a factor's main-effect dummies (levels[1:]), found by EXACT name - never by dropping
+    names that contain ':' (a level may contain ':', AUD19-03). Time (name None): R's 'sx_time<level>'. A predictor:
+    R's '<alias><level>' (alias v + 3-4 digits) whose display name is '<name>=<level>' ('<name><level>' when the level
+    starts with a separator). None when a level has no such column."""
+    import re
+
+    col = {}
+    for lv in levels[1:]:
+        js = [j for j, n in enumerate(raw) if (n == "sx_time" + lv if name is None else (
+            n.endswith(lv) and re.fullmatch(r"v\d{3,4}", n[:len(n) - len(lv)]) is not None
+            and xn[j] in (f"{name}={lv}", f"{name}{lv}")))]
+        if len(js) != 1:
+            return None
+        col[lv] = js[0]
+    return col
+
+
+def _interacts(n: str, mains: set) -> bool:
+    """R names an interaction column by joining its factors' columns with ':' (sx_time09:00:v003trt)."""
+    return any(n.startswith(m + ":") or n.endswith(":" + m) or f":{m}:" in n for m in mains)
+
+
+def _check_held(pd_, X, xn, bad) -> bool:
+    """The 'held at' values shown in the panel are the prediction's values (AUD17-02): a number is the design value
+    rounded to the 4 significant digits shown; levels must exist and match the dummies (reference = first level).
+    False = not checked (declared by the caller)."""
+    names, vals = pd_.get("held_names") or [], pd_.get("held") or []
+    levels = pd_.get("held_levels")
+    raw = (pd_.get("traj") or {}).get("X_names_raw")
+    if not names or len(names) != len(vals) or not isinstance(levels, list) or len(levels) != len(names):
+        return False
+    for n, v, lv in zip(names, vals, levels):
+        if lv:                                          # a factor held at a level
+            if v not in lv:
+                bad.append(f"the held-at value {n} = {v} is not a level of {n}")
+                continue
+            col = _factor_columns(raw, xn, n, lv) if isinstance(raw, list) and len(raw) == len(xn) else None
+            if col is None:
+                return False
+            if any(not _close(row[j], 1.0 if l2 == v else 0.0) for row in X for l2, j in col.items()):
+                bad.append(f"the held-at value {n} = {v} is not the level the prediction used")
+        else:
+            if n not in xn:
+                return False
+            try:
+                shown = float(v)
+            except ValueError:
+                return False
+            j = xn.index(n)
+            if any(not _rounds_to(row[j], shown) for row in X):
+                bad.append(f"the held-at value {n} = {v} is not the value the prediction used")
+    return True
+
+
+def _rounds_to(v: float, shown: float) -> bool:
+    """`shown` (R's format(signif(v, 4))) is v to 4 significant digits (AUD19-01: not equality with Python's own
+    rounding - R's signif rounds some ties the other way, 3.0785 -> 3.078, Python 3.079): |v - shown| is at most half
+    a unit of the 4th significant digit of BOTH v and the text (+1e-9 relative for the binary representation of a
+    5th-digit tie). AUD20-02: v's unit alone accepted a finer text from the decade below (100.04 vs "99.99"); the
+    text's unit alone would accept a power of ten for a value just below it (9.996 vs "10"). The correct rounding
+    always passes: its unit is v's or, rounded up to a power of ten, ten times v's. signif() gives 0 only for 0."""
+    if v == 0 or shown == 0 or not math.isfinite(shown) or not math.isfinite(v):
+        return shown == v
+    e = min(math.floor(math.log10(abs(v))), math.floor(math.log10(abs(shown))))
+    return abs(v - shown) <= 0.5 * 10.0 ** (e - 3) * (1 + 1e-9)
+
+
+def _r_txt_sha(values: list) -> str:
+    """SHA-256 of R's sx_put_txt (int32 count, then '<bytes>:<text>' for every string)."""
+    import hashlib
+    import struct
+
+    enc = [str(v).encode("utf-8") for v in values]
+    return hashlib.sha256(struct.pack("<i", len(enc)) + b"".join(str(len(e)).encode() + b":" + e for e in enc)).hexdigest()
+
+
+def _check_raw_rows(result, pd_, bad, done) -> None:
+    """The grey observed trajectories: their rows against the fit's row fingerprint and their participants against
+    its grouping fingerprint; their time values have no stored fingerprint and are declared (AUD14-02c)."""
+    ident = result.values.get("identity") or {}
+    rn, ids = pd_.get("rownames"), pd_.get("id")
+    if not (isinstance(rn, list) and isinstance(ids, list) and len(rn) == len(ids)):
+        return
+    try:
+        order = sorted(range(len(rn)), key=lambda i: float(rn[i]))
+    except ValueError:
+        return
+    checked = []
+    if ident.get("rows"):
+        if _r_txt_sha([rn[i] for i in order]) != ident["rows"]:
+            bad.append("the plotted rows are not the fit's analysed rows (row fingerprint differs)")
+        checked.append("rows")
+    spec = (result.inputs.get("spec") or {}) if isinstance(result.inputs, dict) else {}
+    clusters = pd_.get("cluster")
+    # R hashes the cluster block only when the cluster has its own variance (mixed.py: s.cluster and s.cluster_random);
+    # cluster_random=False keeps composite (cluster, ID) participants under one grouping (AUD19-02)
+    by_cluster = bool(spec.get("cluster")) and spec.get("cluster_random", True) is not False
+    if ident.get("groups") and (not by_cluster or (isinstance(clusters, list) and len(clusters) == len(rn))):
+        blocks = b""                                  # R writes one sx_put_num block per grouping (id, then cluster)
+        for col in [ids] + ([clusters] if by_cluster else []):
+            first: dict[str, int] = {}
+            blocks += _r_num_bytes([first.setdefault(str(col[i]), len(first) + 1) for i in order])
+        import hashlib
+
+        if hashlib.sha256(blocks).hexdigest() != ident["groups"]:
+            bad.append("the participants of the grey observed trajectories differ from the fit's grouping")
+        checked.append("participants")
+    else:
+        done.append("NOT checked: the participants of the grey observed trajectories")
+    if checked:
+        done.append("the grey observed trajectories' " + " and ".join(checked) + " against the fit's fingerprints")
+    done.append("NOT checked: the time values of the grey observed trajectories (no stored fingerprint)")
+
+
+_LINKINV = {"identity": lambda e: e, "log": math.exp, "logit": lambda e: 1 / (1 + math.exp(-e))}
+_VAR = {"poisson": lambda m: m, "quasipoisson": lambda m: m, "binomial": lambda m: m * (1 - m), "Gamma": lambda m: m * m}
+
+
+def _verify_model(result, pd_, bad: list[str], done: list[str]) -> None:
+    t = next((t for t in result.tables if t.name.startswith("Coefficients") and "term" in t.columns), None)
+    names = list(pd_.get("coef_names") or [])
+    coef = list(pd_.get("coef") or [])
+    if t is not None:
+        col = next((x for x in ("estimate", "B") if x in t.columns), None)
+        tab = {r[t.columns.index("term")]: r[t.columns.index(col)] for r in t.rows} if col else {}
+        if set(tab) != set(names) or len(names) != len(coef):
+            bad.append(f"plotted coefficient keys {sorted(names)} differ from the coefficient table {sorted(tab)}")
+        for name, v in zip(names, coef):
+            if name in tab and not _close(v, tab[name]):
+                bad.append(f"plotted model coefficient {name} {v} differs from the table's {tab[name]}")
+        done.append("coefficients (values and the exact key set)")
+    g = pd_.get("grid")
+    inv = _LINKINV.get(pd_.get("link"))
+    if isinstance(g, dict) and inv is not None and len(names) == 2 and names[0] == "(Intercept)" and len(coef) == 2:
+        try:
+            ok = all(_close(inv(coef[0] + coef[1] * x), f, 1e-9) for x, f in zip(g["x"], g["fit"]))
+        except OverflowError:
+            ok = False
+        if not ok or len(g["x"]) != len(g["fit"]):
+            bad.append("the plotted fitted line is not the model's prediction from its coefficients")
+        done.append("the fitted line recomputed from the coefficients")
+    obs, fit, res = pd_.get("observed"), pd_.get("fitted"), pd_.get("residual")
+    if all(isinstance(v, list) for v in (obs, fit, res)):
+        fam = pd_.get("family")
+        if fam == "gaussian":
+            r_of = lambda o, f: o - f  # noqa: E731
+        elif fam in _VAR:
+            r_of = lambda o, f, v=_VAR[fam]: (o - f) / math.sqrt(v(f)) if v(f) > 0 else float("nan")  # noqa: E731
+        else:
+            r_of = None              # NB2 Pearson residuals need theta: not re-derived here (stated, not claimed)
+        if r_of is not None:
+            if len(obs) != len(fit) or len(fit) != len(res) or any(
+                    not _close(r_of(o, f), e, 1e-7, 1e-9) for o, f, e in zip(obs, fit, res)):
+                bad.append("plotted fitted values / residuals are inconsistent with the observed values")
+            done.append("fitted values against observed values and residuals")
+
+
+def verify(result) -> list[str]:
+    """Problems between the stored plot data and the result's own record ([] = consistent)."""
+    return verify_report(result)[0]
+
+
+# ---- visualization code view (B-06) ------------------------------------------------------------------------------------------
+def drawing_code(result) -> str:
+    """Base-R drawing of `sx_result$plot_data` (the exact script above computes it from its own fit)."""
+    pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
+    if not isinstance(pd_, dict) or pd_.get("status") != "ok":
+        return ""
+    k = pd_.get("kind")
+    L = ["sx_pd <- sx_result$plot_data", "stopifnot(identical(sx_pd$status, \"ok\"))"]
+    if k == "two_groups":
+        L += ["op <- par(mfrow = c(1, 2))",
+              "plot(seq_along(sx_pd$groups), sx_pd$group_mean, xlim = c(0.5, length(sx_pd$groups) + 0.5),",
+              "  ylim = range(c(sx_pd$group_lo, sx_pd$group_hi, if (is.numeric(sx_pd$raw_y)) sx_pd$raw_y), na.rm = TRUE),",
+              "  xaxt = \"n\", pch = 19, xlab = \"\", ylab = \"outcome\", main = \"Group means, per-group t intervals\")",
+              "axis(1, seq_along(sx_pd$groups), sx_pd$groups)",
+              "if (is.numeric(sx_pd$raw_y)) points(jitter(match(sx_pd$raw_group, sx_pd$groups), 0.4), sx_pd$raw_y, col = \"grey60\")",
+              "arrows(seq_along(sx_pd$groups), sx_pd$group_lo, seq_along(sx_pd$groups), sx_pd$group_hi, angle = 90, code = 3,",
+              "  length = 0.05)",
+              "plot(1, sx_pd$estimate, ylim = range(c(0, sx_pd$estimate, sx_pd$est_lo, sx_pd$est_hi), finite = TRUE), pch = 19,",
+              "  xaxt = \"n\", xlab = \"\", ylab = \"difference\", main = \"Estimate with the test's interval\")",
+              "abline(h = 0, lty = 2); arrows(1, sx_pd$est_lo, 1, sx_pd$est_hi, angle = 90, code = 3, length = 0.05)",
+              "par(op)",
+              "print(data.frame(group = sx_pd$groups, mean = sx_pd$group_mean, lo = sx_pd$group_lo, hi = sx_pd$group_hi))"]
+    elif k in ("one_sample", "paired"):
+        ref = "sx_pd$mu" if k == "one_sample" else "0"
+        vals = "sx_pd$raw_y" if k == "one_sample" else "sx_pd$raw_diff"
+        L += ["op <- par(mfrow = c(1, 2))",
+              f"if (is.numeric({vals})) {{ stripchart({vals}, method = \"jitter\", vertical = TRUE, main = \"Raw data\")",
+              f"  abline(h = {ref}, lty = 2) }}",
+              "plot(1, sx_pd$estimate, ylim = range(c(" + ref + ", sx_pd$estimate, sx_pd$est_lo, sx_pd$est_hi), finite = TRUE),",
+              "  pch = 19, xaxt = \"n\", xlab = \"\", ylab = \"estimate\", main = \"Estimate with the test's interval\")",
+              f"abline(h = {ref}, lty = 2); arrows(1, sx_pd$est_lo, 1, sx_pd$est_hi, angle = 90, code = 3, length = 0.05)",
+              "par(op)",
+              "print(c(estimate = sx_pd$estimate, lo = sx_pd$est_lo, hi = sx_pd$est_hi))"]
+    else:
+        L += ["op <- par(mfrow = c(1, 3))",
+              "sx_ox <- sx_pd$fitted; sx_oy <- sx_pd$observed",
+              "if (!is.null(sx_pd$exposure)) { sx_ox <- sx_ox / sx_pd$exposure; sx_oy <- sx_oy / sx_pd$exposure }",
+              "if (is.numeric(sx_oy)) { plot(sx_ox, sx_oy, xlab = \"fitted\", ylab = \"observed\", main = \"Observed vs fitted\")",
+              "  abline(0, 1, lty = 2) }",
+              "if (is.numeric(sx_pd$residual)) { plot(sx_pd$fitted, sx_pd$residual, xlab = \"fitted\", ylab = \"residual\",",
+              "  main = paste(sx_pd$residual_type, \"residuals\")); abline(h = 0, lty = 2) }",
+              "if (!is.null(sx_pd$grid)) { g <- sx_pd$grid",
+              "  plot(g$x, g$fit, type = \"l\", ylim = range(c(g$lo, g$hi)), xlab = g$predictor, ylab = \"fitted mean\",",
+              "    main = \"Fitted relationship (Wald interval)\"); lines(g$x, g$lo, lty = 2); lines(g$x, g$hi, lty = 2)",
+              "  print(head(data.frame(x = g$x, fit = g$fit, lo = g$lo, hi = g$hi))) }",
+              "par(op)"]
+    return "\n".join(L) + "\n"
+
+
+# ---- Mixed & Longitudinal results (B-07): trajectories and GEE marginal predictions --------------------------------------
+def mixed_payload_r(ds, s) -> str:
+    """Appended to a Mixed & Longitudinal fit (analysis.mixed.run): per-row observed / fitted values and the
+    population-level (mixed: random effects = 0, conditional; GEE: marginal) prediction grid over time with a Wald band
+    from the fit's own covariance (sx_V: model-based for mixed, robust sandwich for GEE), from the same fitted object."""
+    from ..rbridge.codegen import alias, r_num, r_str, r_vec
+    from .covstruct import WALD_COND_MAX
+
+    if s.engine not in MIXED_ENGINES or not s.time or s.family not in ("gaussian", "binomial"):
+        return ("\n# ---- StatExplore: no standard plot data for this engine / family (B-07) ----\n"
+                "sx_result$plot_data <- list(status = \"unavailable\", reason = \"standard plots are defined for Gaussian "
+                "and binary models fitted by lme4, nlme, glmer or geepack with a time variable\")\n")
+    a = lambda n: alias(ds.var(n).alias)  # noqa: E731
+    group = next((p for p in s.predictors if ds.var(p).is_categorical), None)
+    g = a(group) if group else None
+    others = [a(p) for p in s.predictors if p != group]
+    conf = r_num(s.conf)
+    pop = {"lme4": "stats::predict(sx_fit, re.form = NA, type = \"response\")",
+           "glmer": "stats::predict(sx_fit, re.form = NA, type = \"response\")",
+           "nlme": "stats::fitted(sx_fit, level = 0)", "geepack": "stats::fitted(sx_fit)"}[s.engine]
+    subj = "NULL" if s.engine == "geepack" else "stats::fitted(sx_fit)"
+    inv = "stats::plogis" if s.family == "binomial" else "identity"
+    body = [
+        "sx_pd_n <- nrow(sx_d)",
+        f"sx_pd_y <- if (is.null(sx_d$sx_y)) sx_d${a(s.outcome)} else sx_d$sx_y   # the modelled response",
+        "stopifnot(is.numeric(sx_pd_y), length(sx_pd_y) == sx_pd_n)",
+        "sx_pd_pop <- unname(as.numeric(" + pop + "))",
+        "sx_pd_sub <- " + subj,
+        "if (!is.null(sx_pd_sub)) sx_pd_sub <- unname(as.numeric(sx_pd_sub))",
+        "stopifnot(length(sx_pd_pop) == sx_pd_n)",
+        "sx_pd_tv <- if (is.factor(sx_d$sx_time)) factor(levels(sx_d$sx_time), levels = levels(sx_d$sx_time)) else",
+        "  seq(min(sx_d$sx_time), max(sx_d$sx_time), length.out = 50)   # the grid of the result's trajectory table",
+        "sx_pd_grid <- list(sx_time = sx_pd_tv)",
+        *([f"sx_pd_grid${g} <- factor(levels(sx_d${g}), levels = levels(sx_d${g}))"] if g else []),
+        f"sx_pd_held <- lapply(sx_d[, {r_vec(others) if others else 'character(0)'}, drop = FALSE],",
+        "  function(v) if (is.factor(v)) factor(levels(v)[1], levels = levels(v)) else mean(v))",
+        "sx_pd_nd <- do.call(expand.grid, c(sx_pd_grid, sx_pd_held, list(KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)))",
+        "sx_pd_nd$sx_tnum <- if (is.factor(sx_pd_nd$sx_time)) as.numeric(as.character(sx_pd_nd$sx_time)) else sx_pd_nd$sx_time",
+        "if (is.factor(sx_d$sx_time)) sx_pd_nd$sx_tnum <- sx_d$sx_tnum[match(as.character(sx_pd_nd$sx_time), as.character(sx_d$sx_time))]",
+        "sx_pd_tt <- stats::delete.response(stats::terms(sx_fixed))",
+        "sx_pd_xl <- lapply(Filter(is.factor, sx_d[, intersect(names(sx_d), all.vars(sx_pd_tt)), drop = FALSE]), levels)",
+        "sx_pd_X <- stats::model.matrix(sx_pd_tt, stats::model.frame(sx_pd_tt, sx_pd_nd, xlev = sx_pd_xl))",
+        "sx_pd_X <- sx_pd_X[, names(sx_beta), drop = FALSE]",
+        "sx_pd_eta <- as.vector(sx_pd_X %*% sx_beta)",
+        "sx_pd_se <- sqrt(sx_pred_var(sx_pd_X, sx_V))   # NA (no band drawn) where ill-conditioned, AUD19-04",
+        f"sx_pd_z <- stats::qnorm((1 + {conf}) / 2)",
+        f"sx_pd_inv <- {inv}",
+        f"list(status = \"ok\", schema = \"{SCHEMA}\", kind = \"longitudinal\", n = sx_pd_n, conf = {conf},",
+        f"  cond_max = {WALD_COND_MAX:g},   # the band-withholding threshold this fit used (AUD20-01)",
+        f"  engine = \"{s.engine}\", estimator = \"{s.estimator}\", family = \"{s.family}\",",
+        "  id = if (sx_pd_n <= " + str(MAX_POINTS) + ") I(as.character(sx_d$sx_id)) else \"omitted\",",
+        "  time = " + _cap("sx_d$sx_tnum") + ", observed = " + _cap("sx_pd_y") + ",",
+        "  fitted_population = " + _cap("sx_pd_pop") + ",",
+        "  fitted_subject = if (is.null(sx_pd_sub)) NULL else " + _cap("sx_pd_sub") + ",",
+        "  time_categorical = is.factor(sx_d$sx_time),",
+        "  rownames = if (sx_pd_n <= " + str(MAX_POINTS) + ") I(rownames(sx_d)) else \"omitted\",",
+        "  traj = list(x = I(as.numeric(sx_pd_nd$sx_tnum)), fit = I(sx_pd_inv(sx_pd_eta)),",
+        "    X = unname(sx_pd_X), X_names = I(colnames(sx_pd_X)), V = unname(as.matrix(sx_V)),",   # in coefficient order, as X
+        "    lo = I(sx_pd_inv(sx_pd_eta - sx_pd_z * sx_pd_se)), hi = I(sx_pd_inv(sx_pd_eta + sx_pd_z * sx_pd_se)),",
+        "    series = I(" + (f"as.character(sx_pd_nd${g})" if g else "rep(\"all\", nrow(sx_pd_nd))") + ")),",
+        "  series_variable = " + (r_str(ds.var(group).display_name) if group else "NULL") + ",",
+        "  link = " + ("\"logit\"" if s.family == "binomial" else "\"identity\"") + ",",
+        f"  time_name = {r_str(ds.var(s.time).display_name)},",
+        "  held = I(vapply(sx_pd_held, function(v) if (is.factor(v)) as.character(v) else format(signif(v, 4)), \"\")),",
+        "  held_names = I(names(sx_pd_held)),",
+        "  held_levels = lapply(sx_pd_held, function(v) if (is.factor(v)) I(levels(v)) else I(character(0))),",
+        "  time_levels = if (is.factor(sx_d$sx_time)) I(levels(sx_d$sx_time)) else NULL,",
+        "  time_level_values = if (is.factor(sx_d$sx_time)) I(sx_d$sx_tnum[match(levels(sx_d$sx_time), "
+        "as.character(sx_d$sx_time))]) else NULL,",
+        "  series_levels = " + (f"I(levels(sx_d${g}))" if g else "NULL") + ",",
+        "  cluster = " + ("if (sx_pd_n <= " + str(MAX_POINTS) + ") I(as.character(sx_d$sx_cluster)) else \"omitted\""
+                         if s.cluster else "NULL") + ")",
+    ]
+    return ("\n# ---- StatExplore: standard plot data from the fitted object above (B-07; no refit) ----\n"
+            "sx_result$plot_data <- tryCatch(local({\n" + "\n".join("  " + ln for ln in body) + "\n}), error = "
+            "function(e) list(status = \"failed\", reason = conditionMessage(e)))\n")

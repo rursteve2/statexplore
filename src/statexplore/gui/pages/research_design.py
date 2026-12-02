@@ -294,6 +294,10 @@ class ResearchDesignPage(QWidget):
             return
         from .eda import CodeDialog
 
-        CodeDialog(None, self, title="Research design", script=self.last["r_code"],
-                   header="Base R script reproducing this calculation and its integer rounding",
-                   educational=self.last["r_code"], single_view="Research design script (base R)").exec()
+        from ...export.code_views import design_views
+
+        self.code_dialog = CodeDialog(None, self, title="Research design", script=self.last["r_code"],
+                                      header="Base R script reproducing this calculation and its integer rounding",
+                                      views=design_views(self.last))
+        self.code_dialog.mode.setCurrentIndex(self.code_dialog.mode.findData("design"))   # B-06: the design view
+        self.code_dialog.exec()

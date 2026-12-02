@@ -116,7 +116,7 @@ class CodeDialog(QDialog):
                  title: str = "", script: str = "", header: str = "", dataset=None, provenance: dict | None = None,
                  identity: dict | None = None, engine=None, expected: dict | None = None,
                  packages: list[str] | None = None, extra: dict | None = None, educational: str | None = None,
-                 single_view: str | None = None):
+                 single_view: str | None = None, views: dict | None = None, project=None):
         super().__init__(parent)
         if result is not None:
             title, script = result.title, result.script
@@ -126,20 +126,42 @@ class CodeDialog(QDialog):
         self.resize(900, 650)
         lay = QVBoxLayout(self)
         lay.addWidget(QLabel(header))
-        # V134-014: two modes - the exact, self-checking script, and readable educational code (clearly labelled)
+        # V134-014 / B-06: the five code views (exact, educational, visualization, sensitivity, research design); a view
+        # that does not apply is listed with its reason and shows no code (never fabricated)
         from PySide6.QtWidgets import QComboBox
 
-        self.scripts = {"complete": script, "educational": educational or educational_from_script(script, dataset)}
+        from ...export.code_views import VIEW_LABELS, VIEW_ORDER, View, result_views
+
+        if views is None and not single_view:
+            if result is not None:
+                views = result_views(result, dataset, project, educational)
+            else:
+                views = {"complete": View(script) if script else View(reason="no script was recorded"),
+                         "educational": View(educational or educational_from_script(script, dataset)),
+                         "visualization": View(reason="no plot is drawn from this code"),
+                         "sensitivity": View(reason="no explicit alternative fits were recorded for this code"),
+                         "design": View(reason="not a research-design calculation")}
+        self.views = views or {"complete": View(script)}
+        self.scripts = {k: v.text for k, v in self.views.items() if v.available}
         self.mode = QComboBox()
         if single_view:   # one plain view (e.g. the Research Design script): no "exact; self-checking" claim (AUD4B-18)
             self.mode.addItem(single_view, "complete")
         else:
-            self.mode.addItem("Complete reproducible script (exact; self-checking)", "complete")
-            self.mode.addItem("Educational R code (short, readable; didactic, not an exact reproduction)", "educational")
-        self.mode.setToolTip("Complete: the code StatExplore actually ran, with checks against the recorded results.\n"
+            for k in VIEW_ORDER:
+                v = self.views.get(k) or View(reason="not available")
+                self.mode.addItem(VIEW_LABELS[k] + ("" if v.available else "  — not available"), k)
+                self.mode.setItemData(self.mode.count() - 1, v.reason or VIEW_LABELS[k], Qt.ToolTipRole)
+            script = self.scripts.get(self.mode.currentData(), "")
+        self.mode.setToolTip("Exact: the code StatExplore actually ran, with checks against the recorded results.\n"
                              "Educational: the same analysis written for reading and adapting, with original "
-                             "variable names; it states what it simplifies.")
+                             "variable names; it states what it simplifies.\nVisualization: the plots drawn from this "
+                             "fit. Sensitivity: explicit alternative fits. Research design: power / sample size.\n"
+                             "A view that does not apply says why.")
         lay.addWidget(self.mode)
+        self.view_note = QLabel("")
+        self.view_note.setObjectName("hint")
+        self.view_note.setWordWrap(True)
+        lay.addWidget(self.view_note)
         text = QPlainTextEdit(script)
         text.setReadOnly(True)
         text.setLineWrapMode(QPlainTextEdit.NoWrap)
@@ -153,6 +175,7 @@ class CodeDialog(QDialog):
         self.text = text
         btns = QDialogButtonBox(QDialogButtonBox.Close)
         copy = btns.addButton("Copy", QDialogButtonBox.ActionRole)
+        self.copy_btn = copy
         self.copy_note = QLabel("")
         lay.addWidget(self.copy_note)
         copy.clicked.connect(self._copy)
@@ -162,7 +185,8 @@ class CodeDialog(QDialog):
         export_r = btns.addButton("Save as .R…", QDialogButtonBox.ActionRole)
         export_r.setToolTip("Save the code shown (this view only) as a plain .R file. For a self-checking runnable "
                             "folder with the data, use 'Save reproducibility bundle'.")
-        export_r.clicked.connect(self._save_r)
+        export_r.clicked.connect(lambda: self._save_r())
+        self.export_btn = export_r
         self.dataset = dataset
         self.bundle = {"provenance": provenance, "identity": identity, "engine": engine, "expected": expected,
                        "packages": packages, "extra": extra, "kind": result.kind if result is not None else None}
@@ -194,18 +218,31 @@ class CodeDialog(QDialog):
             self._save_btn.setEnabled(False)
             self._save_btn.setToolTip(self._code_refusal)
         self.mode.currentIndexChanged.connect(self._mode_changed)
+        self._mode_changed()
 
     def _mode_changed(self, *_) -> None:
         key = self.mode.currentData()
+        view = self.views.get(key)
         self.text.setPlainText(self.scripts.get(key) or "")
-        if self._save_btn is not None:     # a bundle always holds the complete script
-            self._save_btn.setEnabled(key == "complete" and not self._code_refusal)
+        why = "" if key in self.scripts else (view.reason if view is not None and view.reason else "not available")
+        self.view_note.setText(f"Not available: {why}" if why else "")
+        for b, tip in ((self.copy_btn, "Copy the whole view (select text and Ctrl+C for a part)"),
+                       (self.export_btn, "Save the code shown (this view only) as a plain .R file. For a "
+                                         "self-checking runnable folder with the data, use 'Save reproducibility "
+                                         "bundle'.")):
+            b.setEnabled(not why)
+            b.setToolTip(f"Unavailable: {why}" if why else tip)
+        if self._save_btn is not None:     # a bundle holds the exact script, or the visualization built on it (AUD9-09)
+            self._save_btn.setEnabled(key in ("complete", "visualization") and not self._code_refusal and not why)
 
     def _save_r(self, path: str | None = None) -> None:
         from pathlib import Path
 
         from PySide6.QtWidgets import QFileDialog
 
+        if self.mode.currentData() not in self.scripts:      # an unavailable view writes nothing
+            self.copy_note.setText("Not saved: " + self.view_note.text())
+            return
         if path is None:
             path, _ = QFileDialog.getSaveFileName(self, "Save R code", "analysis.R", "R script (*.R)")
             if not path:
@@ -223,6 +260,9 @@ class CodeDialog(QDialog):
         """Copy the whole script and say so (UI-41: reliable copy feedback)."""
         from PySide6.QtWidgets import QApplication
 
+        if self.mode.currentData() not in self.scripts:
+            self.copy_note.setText("Nothing copied: " + self.view_note.text())
+            return
         txt = self.text.toPlainText()
         QApplication.clipboard().setText(txt)
         ok = QApplication.clipboard().text() == txt
@@ -267,7 +307,8 @@ class CodeDialog(QDialog):
         if ans == QMessageBox.Cancel:
             return
         try:
-            written = write_portable(self.scripts["complete"], Path(folder), data,
+            key = self.mode.currentData() if self.mode.currentData() in ("complete", "visualization") else "complete"
+            written = write_portable(self.scripts[key], Path(folder), data,
                                      include_data=ans == QMessageBox.Yes, **self.bundle)
         except Exception as e:  # file system errors are user-facing
             QMessageBox.warning(self, "Save", f"Could not save: {e}")

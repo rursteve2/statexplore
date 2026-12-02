@@ -1148,7 +1148,7 @@ def _glmm_probabilities(ds: Dataset, s: MixedSpec, paths: list[str]) -> list[str
         "sx_tt <- stats::delete.response(stats::terms(sx_fixed))",
         "sx_xlev <- lapply(Filter(is.factor, sx_d[, intersect(names(sx_d), all.vars(sx_tt)), drop = FALSE]), levels)",
         "sx_X <- stats::model.matrix(sx_tt, stats::model.frame(sx_tt, sx_nd, xlev = sx_xlev))[, names(sx_beta), drop = FALSE]",
-        "sx_eta <- as.vector(sx_X %*% sx_beta); sx_eta_se <- sqrt(rowSums((sx_X %*% sx_V) * sx_X))",
+        "sx_eta <- as.vector(sx_X %*% sx_beta); sx_eta_se <- sqrt(sx_pred_var(sx_X, sx_V))   # NA: ill-conditioned (AUD19-04)",
         f"set.seed({int(s.seed)})",
         "sx_tot <- matrix(0, 4000, nrow(sx_nd))",
         "for (sx_g in names(lme4::VarCorr(sx_fit))) {",
@@ -1164,7 +1164,8 @@ def _glmm_probabilities(ds: Dataset, s: MixedSpec, paths: list[str]) -> list[str
         f"names(sx_pred)[1] <- {r_str(xvar)}",
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Predicted probabilities\", sx_pred[unique(round(seq(1, nrow(sx_pred), length.out = min(nrow(sx_pred), 8)))), ],",
         f"  notes = paste0(\"P(\", sx_event, \"). conditional = for a participant with random effects at 0 (CI from the fixed effects); \",",
-        f"    \"population_average = averaged over 4,000 simulated participants (seed {int(s.seed)}). Other predictors held at their mean or first category.\"))",
+        f"    \"population_average = averaged over 4,000 simulated participants (seed {int(s.seed)}). Other predictors held at their mean or first category.\",",
+        "    if (anyNA(sx_eta_se)) paste0(\" \", sx_ill_ci) else \"\"))",
     ]
     if paths:
         L += [
@@ -1288,7 +1289,7 @@ def _trajectory(ds: Dataset, s: MixedSpec, paths: list[str]) -> list[str]:
         "sx_X <- stats::model.matrix(sx_tt, stats::model.frame(sx_tt, sx_nd, xlev = sx_xlev))",
         "sx_X <- sx_X[, names(sx_beta), drop = FALSE]",
         "sx_nd$predicted <- as.vector(sx_X %*% sx_beta)",
-        "sx_se <- sqrt(rowSums((sx_X %*% sx_V) * sx_X))",
+        "sx_se <- sqrt(sx_pred_var(sx_X, sx_V))   # NA where x V x' is too ill-conditioned for a reliable interval (AUD19-04)",
         f"sx_z <- stats::qnorm(1 - (1 - {r_num(s.conf)}) / 2)",
         "sx_nd$ci_low <- sx_nd$predicted - sx_z * sx_se; sx_nd$ci_high <- sx_nd$predicted + sx_z * sx_se",
         "# P1-03: predictions between or at time points without observed outcomes are model-based, not data",
@@ -1302,7 +1303,8 @@ def _trajectory(ds: Dataset, s: MixedSpec, paths: list[str]) -> list[str]:
         "  notes = paste0(\"Fixed-effects (marginal, population-average) predictions with normal-approximation CI. \",",
         "    \"Rows marked model-based lie between observed time points or at a time with no observed outcome \",",
         "    \"(e.g. a wave missing for everyone): they are model predictions, not observed data\",",
-        "    if (nzchar(sx_held_txt)) paste0(\"; other predictors held at: \", sx_held_txt) else \"\", \".\"))",
+        "    if (nzchar(sx_held_txt)) paste0(\"; other predictors held at: \", sx_held_txt) else \"\", \".\",",
+        "    if (anyNA(sx_se)) paste0(\" \", sx_ill_ci) else \"\"))",
         f"set.seed({int(s.seed)})",
         f"sx_ids <- sample(levels(droplevels(sx_d$sx_id)), min({int(s.n_trajectories)}, nlevels(droplevels(sx_d$sx_id))))",
         "sx_obs <- sx_d[sx_d$sx_id %in% sx_ids, ]",
@@ -1365,7 +1367,7 @@ def _internal_names(ds: Dataset, s: MixedSpec) -> dict[str, str]:
 
 
 def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, dict[str, bytes]]:
-    from .framework import _alias_map, _as_list, _parse_table
+    from .framework import _alias_map, _as_list, _parse_table, _rename
     from .measurement import record
 
     from .longitudinal_preflight import preflight
@@ -1374,6 +1376,9 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
     pre = preflight(ds, s.outcome, s.id, s.time, s.predictors, s)
     paths = [session.new_plot_path() for _ in range(5)]  # 3 trajectory/diagnostic + random effects + ACF
     body = build(ds, s, [p.as_posix() for p in paths])
+    from .plots import mixed_payload_r, parse as parse_plot
+
+    body += mixed_payload_r(ds, s)        # B-07: plot data from the same fitted object, same run (never fatal)
     pk = ENGINE_PACKAGES[s.engine] + (["pbkrtest"] if s.inference == "kenward_roger" else [])
     title = ENGINE_TITLES[s.engine]
     result, raw = session.run(ds, kind="mixed_model", title=title, body=body, packages=pk + ["ggplot2"],
@@ -1431,6 +1436,23 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
                                         "optimizer": str(_as_list(dg.get("optimizer"))[0] if dg.get("optimizer") else ""),
                                         "apvar": str(_as_list(dg.get("apvar"))[0] if dg.get("apvar") else "")}
     result.values["model_spec"] = canonical_spec(ds, s)
+    if raw.get("plot_data") is not None:
+        from .plots import bind
+
+        pdat = parse_plot(raw["plot_data"], "mixed_model")
+
+        def _rn(text: str) -> str:            # the same names as the result tables (AUD11-04 / AUD11-08)
+            text = _rename(str(text), names)
+            for k2, v2 in extra.items():
+                text = text.replace(k2, v2)
+            return text
+        tr = pdat.get("traj") if isinstance(pdat.get("traj"), dict) else {}
+        if isinstance(tr.get("X_names"), list):
+            tr["X_names_raw"] = list(tr["X_names"])        # R's own column names (sx_time<level> ...), AUD14-02a
+            tr["X_names"] = [_rn(x) for x in tr["X_names"]]
+        if isinstance(pdat.get("held_names"), list):
+            pdat["held_names"] = [_rn(x) for x in pdat["held_names"]]
+        result.values["plot_data"] = bind(pdat, result)
     checks = [str(c) for c in _as_list(raw.get("checks"))]
     # an R warning that a check already reports (e.g. lme4 convergence) is shown once
     result.messages = [m for m in result.messages if not any(m.removeprefix("R warning: ") in c for c in checks)]

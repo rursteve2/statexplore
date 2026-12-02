@@ -452,7 +452,11 @@ def _surfaces(spec: Any) -> Mapping[str, bool]:
     historical.resolve); standard plots exactly when the builder allocates plot files (n_plots); AMD when a single-level
     discovery family opens / transfers its candidates into it. An available operation is NOT a verified one: feature
     status says that."""
-    return _ops(ordinary=True, code=True, plot=spec.n_plots > 0, amd=spec.key in AMD_DESTINATIONS.values())
+    from statexplore.analysis.approaches import GROUPS     # B-03: Compare approaches exists for registered members
+
+    members = {a.key for g in GROUPS for a in g.members}
+    return _ops(ordinary=True, code=True, plot=spec.n_plots > 0, amd=spec.key in AMD_DESTINATIONS.values(),
+                comparison=spec.key in members)
 
 
 def _build() -> Mapping[str, Capability]:
@@ -516,6 +520,16 @@ def refusal(production_key: str, operation: str) -> str:
             raise
         return "" if "unknown analysis" in str(e) else str(e)
     return "" if ok else f"'{operation}' is not an available operation for '{production_key}' in the capability registry"
+
+
+def compatible_approaches(production_key: str, options: Mapping[str, Any] | None = None) -> list[Any]:
+    """B-03: the other registered approaches to the same question for this analysis and configuration (fail closed:
+    an unknown key raises; an analysis without a comparison operation has none)."""
+    from statexplore.analysis.approaches import compatible
+
+    if not allows(production_key, "comparison"):
+        return []
+    return compatible(production_key, options)
 
 
 def amd_destination(family: str) -> str:

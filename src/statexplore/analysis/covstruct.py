@@ -140,6 +140,17 @@ def contrast(small: Structure, large: Structure) -> Contrast:
     return Contrast(False, reason="removing the cluster is not a nested test in this direction")
 
 
+# Largest c = sum |x_j V_jk x_k| / x V x' for which a Wald interval is reported (AUD19-04, AUD20-01). Measured, not a
+# general accuracy claim (E:\sx_a3_work\ui\aud20\sweep20.R / .out / .csv: 83 fits, the band variance of the raw fit
+# against a refit with the offending variable centred): below 1e10 the largest error was 1.3e-3 (HRS binary GEE, raw
+# quadratic YEAR, c 2.1e9; every other case <= 2.7e-4); above it 9.5e-3 (GEE, covariate mean 2000 sd 0.01, c 2.0e10),
+# 1.9e-2 at 7.7e10, 0.92 at 2.5e11 and up to 1.3e2 at c >= 3.6e11. c does not certify accuracy below the threshold:
+# an lme4 random-slope fit that stopped early (HRS BMI on YEAR, c 4.6e5, convergence warning) was off by 0.14.
+WALD_COND_MAX = 1e10
+# Why an interval is withheld (AUD20-01: the cause is any predictor or time on a large offset, not only time)
+ILL_CONDITIONED_CAUSE = ("a predictor or the time variable lies on a large offset relative to its spread (e.g. "
+                         "calendar years, or a covariate with mean 2000 and SD 0.005): centre or rescale it")
+
 # ---- shared R helpers ------------------------------------------------------------------------------------------------
 
 MIXED_R_HELPERS = r"""# ---- StatExplore: shared longitudinal model helpers (v1.3.2) ----
@@ -391,7 +402,18 @@ sx_pf <- function(F, df1, df2) {
   lp <- stats::pf(F, df1, df2, lower.tail = FALSE, log.p = TRUE) / log(10)
   data.frame(p = p, log10_p = lp)
 }
-"""
+# Wald variance x V x' of each prediction row (AUD19-04). The sum's terms cancel when the design is ill-conditioned (a raw
+# quadratic in uncentred calendar years: terms 1e13 times the result) and the fitted covariance is then itself inaccurate,
+# so where sum |x_j V_jk x_k| > WALD_COND_MAX * x V x' the variance is NA: no interval rather than a wrong one. The plot
+# verifier (analysis/plots.py) applies the same bound.
+sx_pred_var <- function(X, V) {
+  q <- rowSums((X %*% V) * X)
+  a <- rowSums((abs(X) %*% abs(V)) * abs(X))
+  ifelse(a <= @COND@ * q, q, NA_real_)
+}
+sx_ill_ci <- paste("Confidence limits are not reported (NA) where the prediction's Wald variance is too ill-conditioned to",
+  "be reliable: @CAUSE@.")
+""".replace("@COND@", f"{WALD_COND_MAX:g}").replace("@CAUSE@", ILL_CONDITIONED_CAUSE)
 
 # ---- model identity v2 (STAT-22 / H4) -----------------------------------------------------------------------------
 

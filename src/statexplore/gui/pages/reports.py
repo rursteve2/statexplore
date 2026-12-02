@@ -24,7 +24,9 @@ class ReportsPage(QWidget):
         intro = QLabel("Every export goes to a NEW folder inside the folder you choose (nothing there is "
                        "overwritten). R format: one self-checking reproducibility bundle per analysis, written "
                        "only when the data that analysis read can be proven; the analysis data are included only "
-                       "if you agree for this export. Python scripts re-run the R script and load its result.")
+                       "if you agree for this export. Python scripts re-run the R script and load its result. "
+                       "Spreadsheet safety: text cells starting with = + - @ are stored as text in .xlsx and get a "
+                       "leading apostrophe in CSV / copied text; the results themselves are unchanged.")
         intro.setWordWrap(True)
         lay.addWidget(intro)
         row = QHBoxLayout()
