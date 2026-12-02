@@ -1,0 +1,8 @@
+case_id,table,columns,reason
+ATA-101,Effect size,"ci_low, ci_high",AUD10-06 (owner decision open): no eta-squared interval expectation is added
+ATA-102,Estimated marginal means / Pairwise comparisons / Levene,all,EMMs and contrasts of factorial designs are C10 (not in this step); Levene covered by ATA-112
+ATA-107,Conventional test of no difference (context only),all,"context only, not the equivalence decision"
+ATA-110,Predicted means,all,prediction grid not bound in this step (PF009 pred keys use another grid)
+ATA-111,Predicted means / Assumption assessment,all,prediction grid not bound; Gamma positive support is an eligibility rule
+ATA-113,typed var.eta2.oneway / values.supplement,ci,AUD10-06 (owner decision open): the eta-squared interval is not checked
+ATA-113,Estimated marginal means: Group / Levene's test,all,EMM table is C10; Levene covered by ATA-112

@@ -1,0 +1,184 @@
+fixture archive 959c42ccf0aa6f5a837a18189d80f79391d6a2a86873e6d073dfdd9659db60f7 verified
+member PF004_007/datasets/PF007_Power_Cases.csv f5a776e61769d462
+member PF004_007/datasets/SX021_Equivalence.csv a7681e35ca128c0e
+member PF004_007/datasets/SX022_Factorial.csv 27cb78c94282daf4
+member PF009/datasets/SX003_Count_Regression.csv c5a21c739398ccda
+member SX006_PF002/datasets/SX006_Independent.csv 1e8bd8c188895d22
+member datasets/SX001_Independent_Groups.csv d3ea4406a9e23b6c
+member datasets/SX002_Paired_Repeated.csv 77e15168b85d1ab3
+leg 1 (R): values: 434  roster rows: 3853  draws: 2000 
+keys 434 agree within class: 434
+  class CLOSED   largest leg disagreement rel 1.54e-12 abs 1.97e-14
+  class EXACT    largest leg disagreement rel 0 abs 0
+  class GLM14    largest leg disagreement rel 1.75e-08 abs 3.97e-37
+  class NCT_ES   largest leg disagreement rel 1.98e-12 abs 5.56e-13
+  class POWER    largest leg disagreement rel 9.67e-14 abs 4.98e-14
+  class PROB     largest leg disagreement rel 1.14e-12 abs 1.27e-13
+  class SHAPIRO  largest leg disagreement rel 6.36e-09 abs 4.12e-09
+rosters {'ATA-101': 300, 'ATA-102': 95, 'ATA-103': 300, 'ATA-104': 300, 'ATA-105': 9, 'ATA-106': 300, 'ATA-107': 49, 'ATA-108': 300, 'ATA-109': 120, 'ATA-110': 800, 'ATA-111': 800, 'ATA-112': 180, 'ATA-113': 300} identical in both legs
+ATA-109 draws 2000 max |R - Python| = 8.881784197001252e-16
+  PFX:SX006_PF002/reference/expected.csv:u_exact_untied,statistic archive 8.0                      leg1 8                        agree
+  PFX:SX006_PF002/reference/expected.csv:u_exact_untied,p_value archive 0.7301587301587301       leg1 0.73015873015873023      agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,n1     archive 28                       leg1 28                       agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,n2     archive 21                       leg1 21                       agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,estimate archive -0.5820438846610934      leg1 -0.58204388466109336     agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,se     archive 0.7758689262597736       leg1 0.77586892625977355      agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,df     archive 41.07885481405316        leg1 41.07885481405318        agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,t_lower archive 1.8275717293827436       leg1 1.8275717293827436       agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,t_upper archive -3.327938260278493       leg1 -3.327938260278493       agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,ci_lower archive -1.8876787024755932      leg1 -1.8876787024755934      agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,ci_upper archive 0.7235909331534065       leg1 0.72359093315340672      agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,p_lower archive 0.03744197347823397      leg1 0.037441973478233963     agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,p_upper archive 0.0009265692619362568    leg1 0.00092656926193625797   agree
+  PFX:PF004_007/evidence/PF005_expected.csv:welch_equiv,primary_p archive 0.03744197347823397      leg1 0.037441973478233963     agree
+  PFX:PF009/evidence/expected.csv:poisson,Intercept/beta       archive 0.33951861257029919      leg1 0.33951861257029881      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intercept/SE         archive 0.032965993943266554     leg1 0.032965993943266547     agree
+  PFX:PF009/evidence/expected.csv:poisson,Intercept/statistic  archive 10.299055843867475       leg1 10.299055843867466       agree
+  PFX:PF009/evidence/expected.csv:poisson,Intercept/CI_low     archive 0.27490645172693118      leg1 0.27490645172693084      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intercept/CI_high    archive 0.40413077341366721      leg1 0.40413077341366677      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intercept/ratio      archive 1.4042714292149523       leg1 1.4042714292149518       agree
+  PFX:PF009/evidence/expected.csv:poisson,Intercept/ratio_low  archive 1.3164075214570299       leg1 1.3164075214570294       agree
+  PFX:PF009/evidence/expected.csv:poisson,Intercept/ratio_high archive 1.4979998327013313       leg1 1.4979998327013306       agree
+  PFX:PF009/evidence/expected.csv:poisson,Intercept/p          archive 7.1156240201194714e-25   leg1 7.1156240201201097e-25   agree
+  PFX:PF009/evidence/expected.csv:poisson,Intercept/log10_p    archive -24.147787007510715      leg1 -24.147787007510676      agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intercept/Intercept archive 0.0010867567566674873    leg1 0.0010867567566674868    agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intercept/Intervention archive -0.0010867567566674873   leg1 -0.0010867567566674877   agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intercept/Workload archive -0.00045787506245294261  leg1 -0.00045787506245294088  agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intercept/Intervention:Workload archive 0.00045787506245294261   leg1 0.00045787506245294093   agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention/beta    archive -0.36654690436371828     leg1 -0.36654690436371873     agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention/SE      archive 0.054374087117742068     leg1 0.054374087117729106     agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention/statistic archive -6.7412056697153329      leg1 -6.7412056697169485      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention/CI_low  archive -0.47311815680673608     leg1 -0.4731181568067111      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention/CI_high archive -0.25997565192070049     leg1 -0.25997565192072636     agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention/ratio   archive 0.69312362519748227      leg1 0.69312362519748194      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention/ratio_low archive 0.62305644846786412      leg1 0.62305644846787966      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention/ratio_high archive 0.77107035965727411      leg1 0.77107035965725423      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention/p       archive 1.5707766979639117e-11   leg1 1.5707766979464508e-11   agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention/log10_p archive -10.803885549991861      leg1 -10.803885549996691      agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intervention/Intercept archive -0.0010867567566674875   leg1 -0.0010867567566674877   agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intervention/Intervention archive 0.0029565413498878041    leg1 0.0029565413498863946    agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intervention/Workload archive 0.00045787506245294278   leg1 0.00045787506245294142   agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intervention/Intervention:Workload archive -0.0013860511895720982   leg1 -0.0013860511895713381   agree
+  PFX:PF009/evidence/expected.csv:poisson,Workload/beta        archive 0.489070187553518        leg1 0.489070187553518        agree
+  PFX:PF009/evidence/expected.csv:poisson,Workload/SE          archive 0.028195673007754114     leg1 0.028195673007754097     agree
+  PFX:PF009/evidence/expected.csv:poisson,Workload/statistic   archive 17.345575947735611       leg1 17.345575947735622       agree
+  PFX:PF009/evidence/expected.csv:poisson,Workload/CI_low      archive 0.43380768393845182      leg1 0.43380768393845182      agree
+  PFX:PF009/evidence/expected.csv:poisson,Workload/CI_high     archive 0.54433269116858418      leg1 0.54433269116858418      agree
+  PFX:PF009/evidence/expected.csv:poisson,Workload/ratio       archive 1.6307991774092874       leg1 1.6307991774092874       agree
+  PFX:PF009/evidence/expected.csv:poisson,Workload/ratio_low   archive 1.5431220724186563       leg1 1.5431220724186563       agree
+  PFX:PF009/evidence/expected.csv:poisson,Workload/ratio_high  archive 1.7234579198717286       leg1 1.7234579198717286       agree
+  PFX:PF009/evidence/expected.csv:poisson,Workload/p           archive 2.1303225131698214e-67   leg1 2.1303225131695124e-67   agree
+  PFX:PF009/evidence/expected.csv:poisson,Workload/log10_p     archive -66.671554642999254      leg1 -66.671554642999311      agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Workload/Intercept archive -0.00045787506245294251  leg1 -0.00045787506245294088  agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Workload/Intervention archive 0.00045787506245294245   leg1 0.00045787506245294142   agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Workload/Workload archive 0.00079499597636019403   leg1 0.00079499597636019294   agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Workload/Intervention:Workload archive -0.00079499597636019403  leg1 -0.00079499597636019316  agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention:Workload/beta archive 0.38793013935713361      leg1 0.38793013935713427      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention:Workload/SE archive 0.043369342877220725     leg1 0.04336934287721602      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention:Workload/statistic archive 8.9448009497254723       leg1 8.9448009497264582       agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention:Workload/CI_low archive 0.30292778928461228      leg1 0.30292778928462216      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention:Workload/CI_high archive 0.47293248942965493      leg1 0.47293248942964639      agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention:Workload/ratio archive 1.4739268112167314       leg1 1.4739268112167323       agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention:Workload/ratio_low archive 1.3538167008400694       leg1 1.3538167008400828       agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention:Workload/ratio_high archive 1.6046930455766046       leg1 1.6046930455765909       agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention:Workload/p archive 3.7262069063090011e-19   leg1 3.726206906275759e-19    agree
+  PFX:PF009/evidence/expected.csv:poisson,Intervention:Workload/log10_p archive -18.428733033558554      leg1 -18.428733033562427      agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intervention:Workload/Intercept archive 0.00045787506245294267   leg1 0.00045787506245294093   agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intervention:Workload/Intervention archive -0.0013860511895720979   leg1 -0.0013860511895713381   agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intervention:Workload/Workload archive -0.00079499597636019414  leg1 -0.00079499597636019316  agree
+  PFX:PF009/evidence/expected.csv:poisson,cov/Intervention:Workload/Intervention:Workload archive 0.0018808999016019358    leg1 0.0018808999016015279    agree
+  PFX:PF009/evidence/expected.csv:poisson,n                    archive 800                      leg1 800                      agree
+  PFX:PF009/evidence/expected.csv:poisson,rank                 archive 4                        leg1 4                        agree
+  PFX:PF009/evidence/expected.csv:poisson,df_residual          archive 796                      leg1 796                      agree
+  PFX:PF009/evidence/expected.csv:poisson,deviance             archive 867.74140424779739       leg1 867.74140424779739       agree
+  PFX:PF009/evidence/expected.csv:poisson,pearson_chisq        archive 829.3824394485041        leg1 829.38243944850467       agree
+  PFX:PF009/evidence/expected.csv:poisson,pearson_over_df      archive 1.0419377380006334       leg1 1.0419377380006341       agree
+  PFX:PF009/evidence/expected.csv:poisson,inference_dispersion archive 1                        leg1 1                        agree
+  PFX:PF009/evidence/expected.csv:poisson,sum_fitted           archive 2144.0000000000014       leg1 2144.0000000000005       agree
+  PFX:PF009/evidence/expected.csv:poisson,log_likelihood       archive -1334.6205862716567      leg1 -1334.6205862716565      agree
+  PFX:PF009/evidence/expected.csv:poisson,likelihood_df        archive 4                        leg1 4                        agree
+  PFX:PF009/evidence/expected.csv:poisson,AIC                  archive 2677.2411725433135       leg1 2677.241172543313        agree
+  PFX:PF009/evidence/expected.csv:poisson,BIC                  archive 2695.9796194539854       leg1 2695.9796194539849       agree
+  PFX:PF009/evidence/expected.csv:poisson,nested_LRT           archive 80.177391654530766       leg1 80.177391654530766       agree
+  PFX:PF009/evidence/expected.csv:poisson,nested_LRT_df_num    archive 1                        leg1 1                        agree
+  PFX:PF009/evidence/expected.csv:poisson,nested_LRT_p         archive 3.4226097460496169e-19   leg1 3.4226097460496227e-19   agree
+  PFX:PF009/evidence/expected.csv:poisson,nested_LRT_log10_p   archive -18.465642617309499      leg1 -18.465642617309499      agree
+  PFX:PF009/evidence/expected.csv:poisson,reduced_log_likelihood archive -1374.7092820989221      leg1 -1374.7092820989219      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intercept/beta         archive 0.18570491423075461      leg1 0.18570491423432745      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intercept/SE           archive 0.02518277536999948      leg1 0.02518277536993992      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intercept/statistic    archive 7.3742830765185214       leg1 7.3742830766778384       agree
+  PFX:PF009/evidence/expected.csv:gamma,Intercept/CI_low       archive 0.13627241844768576      leg1 0.1362724184513755       agree
+  PFX:PF009/evidence/expected.csv:gamma,Intercept/CI_high      archive 0.23513741001382346      leg1 0.23513741001727939      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intercept/ratio        archive 1.2040669049411745       leg1 1.2040669049454766       agree
+  PFX:PF009/evidence/expected.csv:gamma,Intercept/ratio_low    archive 1.1459940409932809       leg1 1.1459940409975096       agree
+  PFX:PF009/evidence/expected.csv:gamma,Intercept/ratio_high   archive 1.2650825918065307       leg1 1.2650825918109028       agree
+  PFX:PF009/evidence/expected.csv:gamma,Intercept/p            archive 4.1514937184738865e-13   leg1 4.1514937138275119e-13   agree
+  PFX:PF009/evidence/expected.csv:gamma,Intercept/log10_p      archive -12.381795614860852      leg1 -12.381795615346917      agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intercept/Intercept archive 0.0006341721753358524    leg1 0.00063417217533285263   agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intercept/Intervention archive -0.0006341721753358524   leg1 -0.00063417217533285556  agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intercept/Workload archive -5.1121018013351323e-05  leg1 -5.1121018013109471e-05  agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intercept/Intervention:Workload archive 5.1121018013351323e-05   leg1 5.1121018013109485e-05   agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention/beta      archive 0.0047170854984892995    leg1 0.0047170854949371427    agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention/SE        archive 0.03600873572805148      leg1 0.036008735727966437     agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention/statistic archive 0.13099836478886986      leg1 0.13099836469053217      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention/CI_low    archive -0.065966214927208874    leg1 -0.065966214930594111    agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention/CI_high   archive 0.075400385924187477     leg1 0.075400385920468396     agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention/ratio     archive 1.0047282284601675       leg1 1.0047282284565986       agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention/ratio_low archive 0.93616249207528146      leg1 0.93616249207211233      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention/ratio_high archive 1.0783158069352874       leg1 1.078315806931277        agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention/p         archive 0.89580970088424428      leg1 0.89580970096201074      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention/log10_p   archive -0.047784238812870465    leg1 -0.047784238775168783    agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intervention/Intercept archive -0.0006341721753358524   leg1 -0.00063417217533285556  agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intervention/Intervention archive 0.0012966290487326513    leg1 0.0012966290487265266    agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intervention/Workload archive 5.1121018013351323e-05   leg1 5.1121018013109783e-05   agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intervention/Intervention:Workload archive -4.5117794939088617e-05  leg1 -4.5117794938875483e-05  agree
+  PFX:PF009/evidence/expected.csv:gamma,Workload/beta          archive 0.2964846722021347       leg1 0.29648467215740087      agree
+  PFX:PF009/evidence/expected.csv:gamma,Workload/SE            archive 0.025300791528060126     leg1 0.02530079152800024      agree
+  PFX:PF009/evidence/expected.csv:gamma,Workload/statistic     archive 11.71839512899488        leg1 11.718395127254537       agree
+  PFX:PF009/evidence/expected.csv:gamma,Workload/CI_low        archive 0.24682051675685812      leg1 0.24682051671224184      agree
+  PFX:PF009/evidence/expected.csv:gamma,Workload/CI_high       archive 0.34614882764741128      leg1 0.34614882760255988      agree
+  PFX:PF009/evidence/expected.csv:gamma,Workload/ratio         archive 1.345121942082006        leg1 1.3451219420218337       agree
+  PFX:PF009/evidence/expected.csv:gamma,Workload/ratio_low     archive 1.2799493626980676       leg1 1.279949362640961        agree
+  PFX:PF009/evidence/expected.csv:gamma,Workload/ratio_high    archive 1.4136129848578105       leg1 1.4136129847944081       agree
+  PFX:PF009/evidence/expected.csv:gamma,Workload/p             archive 2.2671634170405659e-29   leg1 2.2671634567567398e-29   agree
+  PFX:PF009/evidence/expected.csv:gamma,Workload/log10_p       archive -28.644517174817853      leg1 -28.64451716720988       agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Workload/Intercept archive -5.1121018013351323e-05  leg1 -5.1121018013109471e-05  agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Workload/Intervention archive 5.1121018013351323e-05   leg1 5.1121018013109783e-05   agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Workload/Workload  archive 0.00064013005194635915   leg1 0.0006401300519433288    agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Workload/Intervention:Workload archive -0.00064013005194635915  leg1 -0.0006401300519433288   agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention:Workload/beta archive 0.02008861456452779      leg1 0.020088614611491095     agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention:Workload/SE archive 0.035999280654138169     leg1 0.03599928065405298      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention:Workload/statistic archive 0.55802822166166188      leg1 0.55802822296754473      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention:Workload/CI_low archive -0.050576126036270985    leg1 -0.050576125989140464    agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention:Workload/CI_high archive 0.090753355165326566     leg1 0.090753355212122661     agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention:Workload/ratio archive 1.0202917487299377       leg1 1.020291748777854        agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention:Workload/ratio_low archive 0.95068155429909007      leg1 0.95068155434389612      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention:Workload/ratio_high archive 1.0949988961276207       leg1 1.0949988961788624       agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention:Workload/p archive 0.57698202240793539      leg1 0.57698202151664857      agree
+  PFX:PF009/evidence/expected.csv:gamma,Intervention:Workload/log10_p archive -0.2388377183705499      leg1 -0.2388377190414217      agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intervention:Workload/Intercept archive 5.1121018013351323e-05   leg1 5.1121018013109485e-05   agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intervention:Workload/Intervention archive -4.5117794939088617e-05  leg1 -4.5117794938875483e-05  agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intervention:Workload/Workload archive -0.00064013005194635915  leg1 -0.0006401300519433288   agree
+  PFX:PF009/evidence/expected.csv:gamma,cov/Intervention:Workload/Intervention:Workload archive 0.0012959482076154065    leg1 0.0012959482076092732    agree
+  PFX:PF009/evidence/expected.csv:gamma,n                      archive 800                      leg1 800                      agree
+  PFX:PF009/evidence/expected.csv:gamma,rank                   archive 4                        leg1 4                        agree
+  PFX:PF009/evidence/expected.csv:gamma,df_residual            archive 796                      leg1 796                      agree
+  PFX:PF009/evidence/expected.csv:gamma,deviance               archive 199.17067452032373       leg1 199.1706745203237        agree
+  PFX:PF009/evidence/expected.csv:gamma,pearson_chisq          archive 205.63605239890245       leg1 205.63605239792929       agree
+  PFX:PF009/evidence/expected.csv:gamma,pearson_over_df        archive 0.25833674924485234      leg1 0.25833674924362976      agree
+  PFX:PF009/evidence/expected.csv:gamma,inference_dispersion   archive 0.25833674924485234      leg1 0.25833674924362976      agree
+  PFX:PF009/evidence/expected.csv:gamma,sum_fitted             archive 1022.6560443637131       leg1 1022.656044356966        agree
+  PFX:PF009/evidence/expected.csv:gamma,nested_deviance_F      archive 0.3120476402166425       leg1 0.31204764021800924      agree
+  PFX:PF009/evidence/expected.csv:gamma,nested_deviance_F_df_num archive 1                        leg1 1                        agree
+  PFX:PF009/evidence/expected.csv:gamma,nested_deviance_F_p    archive 0.57658348178126573      leg1 0.57658348178043128      agree
+  PFX:PF009/evidence/expected.csv:gamma,nested_deviance_F_log10_p archive -0.23913780363009479     leg1 -0.23913780363072334     agree
+  PFX:PF009/evidence/expected.csv:gamma,reduced_deviance       archive 199.25128789330682       leg1 199.25128789330677       agree
+  PFX:PF004_007/evidence/PF007_expected.csv:two_t,power_at_n   archive 0.7752658885125877       leg1 0.775265888512634        agree
+  PFX:PF004_007/evidence/PF007_expected.csv:two_t,min_n        archive 64.0                     leg1 64                       agree
+  PFX:PF004_007/evidence/PF007_expected.csv:two_t,power_at_min archive 0.8014595579222543       leg1 0.80145955792232737      agree
+  PFX:PF004_007/evidence/PF007_expected.csv:two_t,power_previous archive 0.7951683381233381       leg1 0.79516833812338461      agree
+  PFX:PF004_007/evidence/PF007_expected.csv:two_t,min_n2       archive 64.0                     leg1 64                       agree
+  PFX:PF004_007/evidence/PF007_expected.csv:two_t,total_analyzable archive 128.0                    leg1 128                      agree
+  PFX:PF004_007/evidence/PF007_expected.csv:two_t,recruited    archive 152.0                    leg1 152                      agree
+  PFX:PF004_007/evidence/PF007_expected.csv:two_t,mde          archive 0.5157065593923809       leg1 0.51570655939233101      agree
+  PFX:PF004_007/evidence/PF007_expected.csv:two_t,power_at_mde archive 0.8000000000000003       leg1 0.80000000000000016      agree
