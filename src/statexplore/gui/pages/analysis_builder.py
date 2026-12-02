@@ -567,13 +567,16 @@ class AnalysisBuilderPage(QWidget):
         render(self.output, result, artifacts)
         self._update_actions()
         p = self.state.project
-        why = p.typed_error(result) if p is not None else None
-        if why:   # ATA-X14-F01: the result is shown; that its typed record failed is stated, never hidden
-            self.status_note.setText(f"{self.TYPED_ERROR_MARK} for this result: {html.escape(why)}</span>")
-        elif self.status_note.text().startswith(self.TYPED_ERROR_MARK):
+        st = p.typed_status(result) if p is not None else None
+        if st and st[0] == "defect":   # ATA-X14-F01: the result is shown; a defect is stated in red, never hidden
+            self.status_note.setText(f"{self.TYPED_DEFECT_MARK} for this result: {html.escape(st[1])}</span>")
+        elif st:                       # AUD21-02: an ordinary refusal, neutral, in the session and after reopening
+            self.status_note.setText(f"{self.TYPED_REFUSAL_MARK}: {html.escape(st[1])}</span>")
+        elif self.status_note.text().startswith((self.TYPED_DEFECT_MARK, self.TYPED_REFUSAL_MARK)):
             self.status_note.setText("")        # that note belonged to another result
 
-    TYPED_ERROR_MARK = "<span style='color:#c62828'>Typed record not created"
+    TYPED_DEFECT_MARK = "<span style='color:#c62828'>Typed record not created"
+    TYPED_REFUSAL_MARK = "<span style='color:#555'>Typed record not available"
 
     def _update_actions(self) -> None:
         """B-09: every result action is either available or disabled with its reason."""

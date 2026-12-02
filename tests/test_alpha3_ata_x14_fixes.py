@@ -202,7 +202,8 @@ def test_f01_adapter_defect_is_a_typed_failure_recorded_and_reported(monkeypatch
     project = Project(import_file(p))
     project.add_result(res)                                        # no exception: the result is kept
     assert project.results == [res] and res.id not in project.typed
-    assert "KeyError" in project.typed_errors[res.id]
+    st = project.typed_status(res)
+    assert st[0] == "defect" and "KeyError" in st[1]
     rec, how = project.typed_record(res)                           # what the report / assessment surfaces see
     assert rec is None and "internal error" in how
 
@@ -277,7 +278,7 @@ def test_f01_gui_poisson_with_exposure_shows_the_result_and_stores_its_typed_rec
     res = page.current[0]
     assert res.status is Status.OK and res.inputs["variables"]["exposure"][0]["name"] == "ExposureDays"
     project = window.state.project
-    assert project.typed[res.id]["origin"] == "at_fit" and not project.typed_errors
+    assert project.typed[res.id]["origin"] == "at_fit" and project.typed_status(res) is None
     assert "rate_ratio" in page.output.toPlainText() and "Typed record not created" not in page.status_note.text()
 
 
@@ -663,20 +664,21 @@ def _project_with_broken_record(monkeypatch, tmp_path):
 
 
 def test_f01_defect_is_reported_again_after_save_and_reopen(monkeypatch, tmp_path):
-    """Red on f85b6ad: a reopened project had no record of the defect (session-only typed_errors)."""
+    """Red on f85b6ad: a reopened project had no record of the defect (session-only reasons)."""
     loaded, rid = _project_with_broken_record(monkeypatch, tmp_path)
     res = next(r for r in loaded.results if r.id == rid)
     assert rid not in loaded.typed                                   # nothing persisted for it
-    why = loaded.typed_error(res)
-    assert why and "KeyError" in why and "program defect" in why
+    kind, why = loaded.typed_status(res)
+    assert kind == "defect" and "KeyError" in why and "program defect" in why
     monkeypatch.undo()                                               # a corrected program: no stale note
     from statexplore.core.project import Project
 
-    assert Project.open(tmp_path / "p.sxp").typed_error(res) is None
+    assert Project.open(tmp_path / "p.sxp").typed_status(res) is None
 
 
-def test_f01_reopened_old_result_refusal_stays_quiet(tmp_path):
-    """An ordinary refusal of a stored result (here: computed before data identities) is not reported as a defect."""
+def test_f01_reopened_old_result_refusal_is_a_refusal_not_a_defect(tmp_path):
+    """An ordinary refusal of a stored result (here: computed before data identities) is a refusal (AUD21-02: shown
+    neutrally, in the session and after reopening), never a defect."""
     from statexplore.core.project import Project
 
     res = _genuine("glm_poisson")
@@ -685,7 +687,8 @@ def test_f01_reopened_old_result_refusal_stays_quiet(tmp_path):
     pd.DataFrame({"x": [1.0, 2.0]}).to_csv(p, index=False)
     project = Project(import_file(p))
     project.results.append(res)                                      # as an old project would hold it
-    assert project.typed_error(res) is None
+    kind, why = project.typed_status(res)
+    assert kind == "refusal" and "data identity" in why and "program defect" not in why
 
 
 @pytest.mark.r
@@ -697,3 +700,187 @@ def test_f01_gui_note_after_reopening_a_project(window, qtbot, monkeypatch, tmp_
     page._show(res, loaded.artifacts)
     note = page.status_note.text()
     assert "Typed record not created" in note and "KeyError" in note and "program defect" in note
+
+
+# ============================================================================== ALPHA3-AUD21 corrections
+
+# AUD21-01: the conversion covers the whole derivation, shown through the real Analysis Builder (real R)
+def _bad_identity(*_a, **_k):
+    raise KeyError("view_id")
+
+
+def _bad_configuration(*_a, **_k):
+    raise TypeError("configuration reader")
+
+
+@pytest.mark.parametrize("target,fn,exc", [("test_identity", _bad_identity, "KeyError"),
+                                           ("_configuration", _bad_configuration, "TypeError")])
+def test_aud21_01_defect_anywhere_in_typed_record_fails_closed(monkeypatch, tmp_path, target, fn, exc):
+    """Red on a893f9b: the exception escaped typed_record and Project.add_result (the result was not added)."""
+    from statexplore.core import typed_result
+    from statexplore.core.project import Project
+
+    monkeypatch.setattr(typed_result, target, fn)
+    res = _genuine("glm_poisson")
+    with pytest.raises(typed_result.TypedRecordDefect, match=exc):
+        typed_record(res)
+    p = tmp_path / "d.csv"
+    pd.DataFrame({"x": [1.0, 2.0]}).to_csv(p, index=False)
+    project = Project(import_file(p))
+    project.add_result(res)
+    assert project.results == [res] and project.typed_status(res)[0] == "defect"
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("target,fn,exc", [("test_identity", _bad_identity, "KeyError"),
+                                           ("_configuration", _bad_configuration, "TypeError")])
+def test_aud21_01_gui_defect_outside_the_adapter_shows_the_result(window, qtbot, r_worker, monkeypatch, target, fn, exc):
+    from statexplore.core import typed_result
+
+    monkeypatch.setattr(typed_result, target, fn)
+    page = _run_glm_page(window, qtbot, exposure=False)
+    assert page.current[0] in window.state.project.results and "Coefficients" in page.output.toPlainText()
+    note = page.status_note.text()
+    assert "Typed record not created" in note and exc in note and "program defect" in note
+
+
+# AUD21-02: one rule in the session and after reopening; exports identical
+def _export_notes(project, tmp_path, name):
+    from statexplore.export.exporters import _typed_into
+
+    class Tx:
+        def __init__(self):
+            self.notes = []
+            self.files = {}
+
+        def write_text(self, name, text, *_a):
+            self.files[name] = text
+    tx = Tx()
+    _typed_into(tx, project, list(project.results))
+    return tx.notes, tx.files
+
+
+def test_aud21_02_refusal_and_defect_same_before_and_after_reopen(monkeypatch, tmp_path):
+    """Red on a893f9b: the session showed the refusal ("Typed record not created") and exported it; after reopening
+    both disappeared (export notes differed)."""
+    from statexplore.core import typed_adapters
+    from statexplore.core.project import Project
+
+    p = tmp_path / "d.csv"
+    pd.DataFrame({"x": [1.0, 2.0]}).to_csv(p, index=False)
+    project = Project(import_file(p))
+    refused = _genuine("glm_poisson")
+    refused.inputs["options"] = {**refused.inputs["options"], "undeclared": 1}      # an ordinary typed refusal
+    project.add_result(refused)
+    monkeypatch.setitem(typed_adapters.ADAPTERS, "glm_gamma", _broken_adapter)      # a program defect
+    broken = _genuine("glm_gamma")
+    project.add_result(broken)
+    typed_ok = _genuine("t_welch")
+    project.add_result(typed_ok)
+    before = (project.typed_status(refused), project.typed_status(broken), project.typed_status(typed_ok))
+    assert before[0][0] == "refusal" and "undeclared" in before[0][1]
+    assert before[1][0] == "defect" and "program defect" in before[1][1] and before[2] is None
+    notes_before = _export_notes(project, tmp_path, "a")
+    project.save(tmp_path / "p.sxp")
+    loaded = Project.open(tmp_path / "p.sxp")
+    after = tuple(loaded.typed_status(next(r for r in loaded.results if r.id == x.id)) for x in (refused, broken, typed_ok))
+    assert after == before
+    assert _export_notes(loaded, tmp_path, "b") == notes_before
+    assert any("typed record not available" in n and "undeclared" in n for n in notes_before[0])
+    assert any("no typed record" in n and "program defect" in n for n in notes_before[0])
+
+
+@pytest.mark.r
+def test_aud21_02_gui_refusal_is_neutral_in_session_and_after_reopen(window, qtbot, monkeypatch, tmp_path, r_worker):
+    from statexplore.core.project import Project
+
+    p = tmp_path / "d.csv"
+    pd.DataFrame({"x": [1.0, 2.0]}).to_csv(p, index=False)
+    project = Project(import_file(p))
+    res = _genuine("glm_poisson")
+    res.inputs["options"] = {**res.inputs["options"], "undeclared": 1}
+    project.add_result(res)
+    page = window.pages["Analysis Builder"]
+    for proj in (project, None):
+        if proj is None:
+            project.save(tmp_path / "q.sxp")
+            proj = Project.open(tmp_path / "q.sxp")
+        window.state.set_project(proj)
+        page._show(next(r for r in proj.results if r.id == res.id), proj.artifacts)
+        note = page.status_note.text()
+        assert note.startswith(page.TYPED_REFUSAL_MARK) and "undeclared" in note and "program defect" not in note
+
+
+# AUD21-04: negative tests of the C13 / C14 consistency refusals (mutants M10, M12, M12b, M14)
+def _genuine09(case):
+    return AnalysisResult.from_dict(json.loads((A3 / "r3fe9a94" / "3fe9a94_records.json").read_text(encoding="utf-8"))[case]["result"])
+
+
+def _cell(res, table, col, row=0, value=None, scale=None):
+    t = next(t for t in res.tables if t.name == table)
+    j = t.columns.index(col)
+    t.rows[row][j] = t.rows[row][j] * scale if scale is not None else value
+
+
+def test_aud21_04_lm_robust_se_must_be_the_root_of_the_covariance_diagonal():
+    """M10: the robust SE check removed."""
+    res = _genuine09("lm_robust")
+    typed_record(res)
+    _cell(res, "Robust covariance (HC3)", "covariance", 0, scale=1.01)          # V[(Intercept), (Intercept)]
+    with pytest.raises(TypedResultError, match="not the root of its covariance diagonal"):
+        typed_record(res)
+
+
+@pytest.mark.parametrize("edit", ["seed", "draws_requested", "draws"])
+def test_aud21_04_boot_settings_and_draws_must_match_the_request(edit):
+    """M12 / M12b: seed, requested draws and the stored draws against the request."""
+    res = _genuine09("boot_mean")
+    typed_record(res)
+    if edit == "seed":
+        _cell(res, "Bootstrap settings", "seed", value=res.inputs["options"]["seed"] + 1)
+    elif edit == "draws_requested":
+        _cell(res, "Bootstrap settings", "draws_requested", value=res.inputs["options"]["boot_draws"] + 1)
+    else:
+        res.values["bootstrap_draws"] = res.values["bootstrap_draws"][:-1]
+    with pytest.raises(TypedResultError, match="do not match the request"):
+        typed_record(res)
+
+
+@pytest.mark.parametrize("edit", ["ok_without_limit", "unavailable_with_limit", "bad_status"])
+def test_aud21_04_boot_interval_status_and_limits_must_agree(edit):
+    """M14: an 'ok' interval without limits (or an unavailable one with limits) is refused, never typed."""
+    res = _genuine09("boot_paired")
+    typed_record(res)
+    if edit == "ok_without_limit":
+        _cell(res, "Bootstrap confidence intervals", "ci_low", 0, value=None)
+    elif edit == "unavailable_with_limit":
+        _cell(res, "Bootstrap confidence intervals", "status", 1, value="unavailable")
+    else:
+        _cell(res, "Bootstrap confidence intervals", "status", 0, value="maybe")
+    with pytest.raises(TypedResultError, match="has status"):
+        typed_record(res)
+
+
+# AUD21-04 / M18: emmeans warnings and errors are never muffled by the note capture (only messages are)
+_WARN_SHIM = _SHIM.replace('message("NOTE: shim note from emmeans")', 'warning("shim warning from emmeans")')
+_ERR_SHIM = _SHIM.replace('message("NOTE: shim note from emmeans"); f0(...)', 'stop("shim error from emmeans")')
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("shim,kind", [(_WARN_SHIM, "warning"), (_ERR_SHIM, "error")])
+def test_aud21_04_emmeans_warnings_and_errors_are_not_swallowed(r_worker, r_session, tmp_path, shim, kind):
+    rng = np.random.default_rng(34)
+    df = pd.DataFrame({"g": rng.choice(["a", "b", "c"], 40), "y": rng.normal(size=40)})
+    p = tmp_path / "w.csv"
+    df.to_csv(p, index=False)
+    ds = _continuous(import_file(p), ("y",))
+    r_worker.request("run", {"script": shim, "packages": ["emmeans"]})
+    try:
+        res, _ = run_analysis(r_session, ds, BY_KEY["anova_oneway"], {"dependent": ["y"], "factors": ["g"]}, {})
+    finally:
+        r_worker.request("run", {"script": _UNSHIM, "packages": ["emmeans"]})
+    if kind == "warning":
+        assert res.status is Status.WARNING and any("shim warning from emmeans" in m for m in res.messages)
+        assert all("shim warning" not in (t.notes or "") for t in res.tables)     # a warning is not turned into a note
+    else:
+        assert res.status is Status.FAILED and any("shim error from emmeans" in m for m in res.messages)

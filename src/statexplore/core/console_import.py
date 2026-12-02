@@ -147,7 +147,7 @@ def apply_import(project: Project, new_ds: Dataset, directory: Path | None = Non
     new.results, new.artifacts, new.models, new.searches = (list(project.results), dict(project.artifacts),
                                                             list(project.models), list(project.searches))
     new.typed = dict(project.typed)          # stored typed records stay with their results (AUD-A3-05)
-    new.typed_errors = dict(getattr(project, "typed_errors", {}))
+    new._typed_status = dict(getattr(project, "_typed_status", {}))
     new.path = None
     return new, snap
 

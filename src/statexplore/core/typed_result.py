@@ -12,8 +12,9 @@ configuration the registry does not declare is refused (TypedResultError), never
 """
 from __future__ import annotations
 
+import functools
 import math
-from typing import Any
+from typing import Any, Callable
 
 from statexplore.core import effects as fx
 from statexplore.core import registry as reg
@@ -264,6 +265,27 @@ def typeable(kind: str) -> bool:
     return kind in _TEST_TABLE or kind in _adapters()
 
 
+def _defects_fail_closed(what: str, outcome: str = "no typed record was made") -> Callable:
+    """The WHOLE derivation / verification (registry configuration, the configuration reader, the test identity, the
+    record, the adapter, the assessment, the prediction-interval statuses: AUD21-01) is covered: any exception other than
+    a typed refusal is a program defect, raised as TypedRecordDefect (a TypedResultError, so every caller fails closed)
+    with the original chained. Only this function boundary is wrapped -- never a caller's slot."""
+    def deco(fn: Callable) -> Callable:
+        @functools.wraps(fn)
+        def inner(*a: Any, **k: Any) -> Any:
+            try:
+                return fn(*a, **k)
+            except TypedResultError:
+                raise
+            except Exception as e:   # noqa: BLE001 - converted, never swallowed: the caller reports a defect
+                kind = next((x.kind for x in (*a, *k.values()) if isinstance(x, AnalysisResult)), "?")
+                raise TypedRecordDefect(f"{kind}: internal error while {what} ({type(e).__name__}: {e}); {outcome} "
+                                        "(program defect)") from e
+        return inner
+    return deco
+
+
+@_defects_fail_closed("building the typed record")
 def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, Any]:
     """The typed record of a result of a typed kind (C01-C12, C15-C18, C40-C42). Raises TypedResultError for anything
     it cannot type exactly. `origin`: at_fit (created when the result was added), migrated (derived later for a stored
@@ -299,22 +321,16 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
     from statexplore.core.assessment import AssessmentError, assess
 
     try:
-        try:
-            if result.kind in _TEST_TABLE:
-                _ttest(result, cap, rec, opts)
-            else:
-                _adapters()[result.kind](result, cap, rec, opts)
-        except fx.EffectError as e:
-            raise TypedResultError(f"{result.kind}: {e}") from None
-        try:   # B-01: assumption assessment of this exact fit
-            rec["assessment"] = assess(result, rec)
-        except AssessmentError as e:
-            raise TypedResultError(f"{result.kind}: assessment: {e}") from None
-    except TypedResultError:
-        raise
-    except Exception as e:   # noqa: BLE001 - converted, never swallowed: the caller reports a defect (fail closed)
-        raise TypedRecordDefect(f"{result.kind}: internal error while building the typed record "
-                                f"({type(e).__name__}: {e}); no typed record was made (program defect)") from e
+        if result.kind in _TEST_TABLE:
+            _ttest(result, cap, rec, opts)
+        else:
+            _adapters()[result.kind](result, cap, rec, opts)
+    except fx.EffectError as e:
+        raise TypedResultError(f"{result.kind}: {e}") from None
+    try:   # B-01: assumption assessment of this exact fit
+        rec["assessment"] = assess(result, rec)
+    except AssessmentError as e:
+        raise TypedResultError(f"{result.kind}: assessment: {e}") from None
     pr = rec.get("predictions")
     if result.kind == "lm" and pr:   # AUD10-07: the PI carries the status of the assumptions it relies on
         pr["pi_assumptions"] = {x["check"]: x["status"] for x in rec["assessment"]
@@ -382,6 +398,7 @@ def _canonical_json(rec: Any) -> str:
     return json.dumps(rec, sort_keys=True, allow_nan=False, separators=(",", ":"))
 
 
+@_defects_fail_closed("verifying the stored typed record", "the stored record is not used")
 def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     """A persisted record, verified against the result it is stored with; TypedResultError if it cannot be trusted.
 

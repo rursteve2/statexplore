@@ -64,6 +64,15 @@ class ProjectError(Exception):
     pass
 
 
+def _typed_problem(result: AnalysisResult, e: Exception) -> tuple[str, str]:
+    from .typed_result import TypedRecordDefect
+
+    if isinstance(e, TypedRecordDefect):
+        log.error("typed record of result %s: %s", result.id, e, exc_info=e)
+        return "defect", str(e)
+    return "refusal", str(e)
+
+
 class Project:
     """A dataset plus its analysis history. Artifacts are stored as bytes keyed by name."""
 
@@ -79,21 +88,18 @@ class Project:
         self.backup_path: Path | None = None
         # result id -> stored typed record, kept VERBATIM (also records this version cannot read: never overwritten)
         self.typed: dict[str, Any] = {}
-        # result id -> why no typed record was made (added in this session, or a defect found by typed_error() for a
-        # reopened project's result); not persisted: derived again after reopening
-        self.typed_errors: dict[str, str] = {}
-        self._typed_checked: set[str] = set()   # results whose derivation typed_error() already tried (no defect)
+        # result id -> ("defect" | "refusal", reason) or None: why a typeable result has no typed record (typed_status);
+        # derived, never persisted: the same answer in the session and after reopening (AUD21-02)
+        self._typed_status: dict[str, tuple[str, str] | None] = {}
 
     def add_result(self, result: AnalysisResult, artifacts: dict[str, bytes] | None = None) -> None:
-        from .typed_result import TypedRecordDefect, TypedResultError, typeable, typed_record
+        from .typed_result import TypedResultError, typeable, typed_record
 
         if typeable(result.kind):
             try:   # typed at fit time; a result that cannot be typed exactly stays an ordinary (untyped) result
                 self.typed[result.id] = typed_record(result, origin="at_fit")
-            except TypedResultError as e:   # recorded with its reason (shown by the result page and named in
-                self.typed_errors[result.id] = str(e)   # exports), never dropped silently
-                if isinstance(e, TypedRecordDefect):
-                    log.error("typed record of result %s: %s", result.id, e, exc_info=e)
+            except TypedResultError as e:   # stated by typed_status (page note, export notes), never dropped
+                self._typed_status[result.id] = _typed_problem(result, e)
         self.results.append(result)
         if artifacts:
             self.artifacts.update(artifacts)
@@ -109,27 +115,25 @@ class Project:
         return None if rec is None else {"result_id": result.id, "kind": result.kind, "fit": rec.get("test_id"),
                                          "items": rec.get("assessment") or []}
 
-    def typed_error(self, result: AnalysisResult) -> str | None:
-        """Why this result has no typed record, when that must be shown: the reason recorded when it was added in this
-        session, or -- for a result of a reopened project that has no stored record -- a PROGRAM DEFECT found by deriving
-        the record now (typed_result.TypedRecordDefect). Derived, not persisted: a corrected program shows no stale note,
-        and an ordinary refusal of an old result (e.g. computed before data identities) stays as quiet as before."""
-        from .typed_result import TypedRecordDefect, TypedResultError, typeable, typed_record
+    def typed_status(self, result: AnalysisResult) -> tuple[str, str] | None:
+        """Why a typeable result has no typed record: ("defect", reason) for a program defect (TypedRecordDefect),
+        ("refusal", reason) for an ordinary typed refusal, None when it has a stored record or one can be derived. ONE
+        rule for the session and a reopened project (AUD21-02): a result without a stored record is derived again (the
+        same derivation add_result ran; cached), so the page note and the export notes are the same before and after
+        save / reopen. Not persisted: after a program correction a defect is no longer reported."""
+        from .typed_result import TypedResultError, typeable, typed_record
 
-        if result.id in self.typed_errors:
-            return self.typed_errors[result.id]
-        if result.id in self.typed or result.id in self._typed_checked or not typeable(result.kind):
+        if result.id in self._typed_status:
+            return self._typed_status[result.id]
+        if result.id in self.typed or not typeable(result.kind):
             return None
-        self._typed_checked.add(result.id)
         try:
             typed_record(result, origin="migrated")
-        except TypedRecordDefect as e:
-            self.typed_errors[result.id] = str(e)
-            log.error("typed record of result %s: %s", result.id, e, exc_info=e)
-            return str(e)
-        except TypedResultError:
-            pass
-        return None
+            status = None
+        except TypedResultError as e:
+            status = _typed_problem(result, e)
+        self._typed_status[result.id] = status
+        return status
 
     def typed_record(self, result: AnalysisResult) -> tuple[dict[str, Any] | None, str]:
         """(verified stored record | migrated record | None, how / reason); see core.typed_result.resolve."""

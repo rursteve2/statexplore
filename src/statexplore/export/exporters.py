@@ -460,9 +460,10 @@ def _typed_into(tx: Any, project: Project, results: list[AnalysisResult]) -> lis
     for r in results:
         stored = getattr(project, "typed", {}).get(r.id)
         if stored is None:
-            why = project.typed_error(r) if hasattr(project, "typed_error") else None
-            if why:   # ATA-X14-F01: a typed record that failed when the result was added is named, not omitted silently
-                tx.notes.append(f"result {r.id}: no typed record ({why})")
+            st = project.typed_status(r) if hasattr(project, "typed_status") else None
+            if st:   # ATA-X14-F01 / AUD21-02: named, never omitted silently; the same before and after save / reopen
+                tx.notes.append(f"result {r.id}: no typed record ({st[1]})" if st[0] == "defect" else
+                                f"result {r.id}: typed record not available ({st[1]})")
             continue
         try:
             records.append(verify_stored(stored, r))
