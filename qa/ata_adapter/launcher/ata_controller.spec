@@ -6,7 +6,7 @@ from pathlib import Path
 root = Path(SPECPATH).parent
 a = Analysis(
     [str(root / "launcher" / "ata_controller.py")],
-    pathex=[str(root), str(root / "reference")],
+    pathex=[str(root), str(root / "reference"), str(root / "reference" / "contracts")],
     # reference CSVs go to reference/ (read by controller/adapter.py via ROOT/'reference') and to the bundle root
     # (read by the top-level modules verify_design.py / compare_frozen_anchors.py via their own folder)
     datas=[(str(root / "reference" / n), dest) for n in
@@ -14,10 +14,19 @@ a = Analysis(
             "Pilot_Expected_Input_Summary.csv", "Accepted_R_Package_Lock.json", "Refusal_Case_Map.csv") for dest in ("reference", ".")]
           # W0 frozen contract and SUP-1 / PF034C-R1 references (read by controller/contract.py via ROOT/'reference')
           + [(str(root / "reference" / "contracts" / "ATA_Contract_v1.csv"), "reference/contracts"),
-             (str(root / "reference" / "sup1" / "ATA_SUP1_expected.csv"), "reference/sup1"),
+             (str(root / "reference" / "sup1" / "ATA_SUP1_expected.csv"), "reference/sup1")]
+          # ATA-CONTRACT-1.4 / 1.4.1 / 1.4.2 / 1.4.3 files (read by controller/x14.py via ROOT/'reference'; adapter 0.4.4:
+          # missing from the 0.4.0-0.4.3 kits, whose frozen controller could therefore not run the new cases)
+          + [(str(root / "reference" / "contracts" / n), "reference/contracts") for n in
+             ("ATA_Contract_v1_4.csv", "ATA_Contract_v1_4_1.csv", "ATA_Contract_v1_4_2.csv", "ATA_Contract_v1_4_3.csv")]
+          + [(str(root / "reference" / "x14" / n), "reference/x14") for n in
+             ("ATA_X14_expected.csv", "ATA_X142_glm_expected.csv", "ATA_X143_glm_expected.csv", "ATA_X14_rosters.csv",
+              "ATA_X14_boot_draws.csv", "X14_Case_Map.csv")]
+          + [
              # controller digest of the reviewed source (launcher/build_kit.py; read by controller.adapter.controller_digest)
              (os.environ["ATA_CONTROLLER_DIGEST_FILE"], ".")],
-    hiddenimports=["controller.adapter", "controller.review", "controller.contract",
+    hiddenimports=["controller.adapter", "controller.review", "controller.contract", "controller.x14", "controller.display",
+                   "controller.pf034c", "build_contract_x14",
                    "verify_design", "compare_frozen_anchors"],
     excludes=["tkinter", "pytest", "PySide6", "pandas", "matplotlib", "statexplore"],
 )

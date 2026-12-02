@@ -58,6 +58,20 @@ class AppVersion144(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'application version mismatch'):
                     x14._env_checks(adapter, d, env, None, None)
 
+    def test_frozen_controller_bundles_every_reference_file_it_reads(self):
+        """The 0.4.0-0.4.3 kit spec bundled only the 1.3 files: the frozen controller stopped at X14_Case_Map.csv
+        (FileNotFoundError) before any new case. Every file of every contract revision and the 1.3 files must be in the
+        spec's data list, and the dynamically imported reference module in its hidden imports."""
+        spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
+        from controller import contract
+        files = {f for rev in x14.REVISION_FILES.values() for f in rev.values()} | set(x14.REVISION_CONTRACTS[x14.VERSION]) \
+            | {x14.CONTRACT_142, x14.EXPECTED_142, contract.CONTRACT, contract.SUP1}
+        for f in sorted(files):
+            self.assertIn('"%s"' % Path(f).name, spec, Path(f).name)
+            self.assertIn('"%s"' % Path(f).parent.name, spec, Path(f))
+        self.assertIn('"build_contract_x14"', spec)
+        self.assertIn('"controller.x14"', spec)
+
     def test_legacy_043_is_declared(self):
         L = review.LEGACY['0.4.3']
         self.assertEqual((L['contract'], L['controller_digest']),
