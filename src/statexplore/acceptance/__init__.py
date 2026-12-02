@@ -157,6 +157,12 @@ class Ctx:
         return w
 
 
+def _app_version() -> str:
+    from .. import __version__
+
+    return __version__
+
+
 def _txt(x: Any) -> str:
     if isinstance(x, float):
         return repr(x)
@@ -389,7 +395,7 @@ def _package(ctx: Ctx, out: Path, stamp: str, env: dict[str, Any], timings: dict
             f"- [{m['id']}] {m['name']}: {m['value']} {m['unit']}" for m in ctx.measures]
     lines += ["", "Kinds: app+R = application with real R; oracle-R = independent R calculation; app = application "
               "logic without R; script-R = exported script in a fresh Rscript.", "",
-              "Remaining manual checks: see manual_acceptance_v1.4.0-alpha.2.md (GUI display, responsiveness)."]
+              f"Remaining manual checks: see manual_acceptance_v{_app_version()}.md (GUI display, responsiveness)."]
     (work / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     files = [p for p in sorted(work.rglob("*")) if p.is_file() and "inputs" not in p.relative_to(work).parts]
     keep = [p for p in files if p.stat().st_size < ZIP_FILE_LIMIT]

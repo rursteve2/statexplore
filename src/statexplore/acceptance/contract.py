@@ -1,5 +1,8 @@
 """The acceptance contract (v1.4.0-alpha.1, AUD136-03 / AUD136-04): versioned and PREDECLARED, never derived from what a
-run happened to record. alpha.2 (SX-ACC-1.4.0a2-1) adds three AUD140A1-01 checks to case I (173 checks).
+run happened to record. alpha.2 (SX-ACC-1.4.0a2-1) adds three AUD140A1-01 checks to case I (173 checks). alpha.3
+(SX-ACC-1.4.0a3-1) adds case A3 (12 checks, 4 measurements): Poisson GLM and HC3 robust SE vs independent R, Research
+Design vs power.t.test, validated saves under injected faults, rolling backups, autosave recovery, reopen cycles, a 100k-row
+project and cancellation of a running R analysis (185 checks).
 
 - `PINNED_FIXTURES`: the release pin of the official fixture set (names and SHA-256). It is part of this package, so
   the digests cannot be replaced together with the fixtures they protect.
@@ -15,7 +18,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-CONTRACT_VERSION = "SX-ACC-1.4.0a2-1"
+CONTRACT_VERSION = "SX-ACC-1.4.0a3-1"
 FIXTURE_SET = "StatExplore acceptance fixtures 2026-11-28 (10 files; v1.3.6 kit, unchanged)"
 
 PINNED_FIXTURES: dict[str, str] = {
@@ -64,12 +67,16 @@ INVENTORY: dict[str, list[str]] = {
            "60.cap.short", "60.cap.repro"],
     "61": ["61.fingerprint_budget", "61.counts", "61.sort.planted", "61.sort.adjusted_field", "61.adj.oracle",
            "61.sort.family_order", "61.no_zero"],
+    "A3": ["A3.glm.poisson", "A3.robust.hc3", "A3.design.two_t", "A3.save.faults", "A3.save.backups", "A3.recovery",
+           "A3.reopen.cycles", "A3.large.project", "A3.cancel.stopped", "A3.cancel.latency", "A3.cancel.no_orphan",
+           "A3.cancel.restart"],
 }
 MEASUREMENTS: dict[str, list[str]] = {
     "60": ["60.cancel_latency_s"],
     "61": ["61.load_s", "61.identity_cold_s", "61.identity_warm_ms", "61.search_wall_s", "61.peak_memory_mb"],
+    "A3": ["A3.reopen_cycle_s", "A3.large_save_s", "A3.large_open_s", "A3.cancel_latency_s"],
 }
-CASE_ORDER = ["D", "I", "55", "56", "57", "58", "59", "60", "61"]
+CASE_ORDER = ["D", "I", "55", "56", "57", "58", "59", "60", "61", "A3"]
 # which pinned fixtures each case consumes (explicit policy): a run verifies and stages exactly the union for the
 # requested cases - all ten for a full run - and a case can only open a fixture that was verified and staged
 CASE_FIXTURES: dict[str, list[str]] = {
@@ -82,6 +89,7 @@ CASE_FIXTURES: dict[str, list[str]] = {
     "59": ["StatExplore_Test50_Reproducibility.sxp", "StatExplore_Test50E_ModifiedValues.csv"],
     "60": ["StatExplore_Test53A_30Predictors.csv", "StatExplore_Test55L_LegacyUnderflow.csv"],
     "61": ["StatExplore_Test54B_100K.csv"],
+    "A3": ["StatExplore_Test54B_100K.csv"],
 }
 
 

@@ -1,3 +1,19 @@
+# StatExplore Application Testing Adapter v0.4.4 (ATA-CONTRACT-1.4.3)
+
+**v0.4.4 (2026-12-02, Alpha.3 W1.10 qualification).** The contract is unchanged (ATA-CONTRACT-1.4.3: same files, same
+rows, same tolerances). Only the application version a case must report changed: adapters up to 0.4.3 required the
+accepted baseline string `1.4.0-alpha.2` in every mode, so the Alpha.3 candidate (`1.4.0-alpha.3`) could not be run.
+0.4.4 (`adapter.expected_app_version`, read from the run manifest next to the case folder): baseline source mode
+(`SOURCE_REAL_R_PILOT_NOT_PORTABLE`, the pinned alpha.2 source) -> `1.4.0-alpha.2`; candidate source
+(`--candidate-src`) and frozen QA (`--worker-exe`) -> `1.4.0-alpha.3`; archives of earlier adapters are judged by their
+own rule (`1.4.0-alpha.2`). Identity itself stays pinned by the worker executable SHA-256 and QA build manifest (frozen)
+or the candidate tree digest (source). Adapter **0.4.3** archives (`01b442ae`) replay with `--legacy` (pinned SHA-256,
+controller digest `058502b5…`). The owner kit (`launcher/`) is rebuilt as `StatExplore-1.4.0-alpha.3-ATA-Pilot-Kit`: its
+QA program is the Alpha.3 candidate portable itself (the `--ata-pilot` / `--ata-gui` seams are part of the application).
+Tests: `tests/test_x144.py`.
+
+---
+
 # StatExplore Application Testing Adapter v0.4.3 (ATA-CONTRACT-1.4.3)
 
 **v0.4.3 (2026-12-02, integrator decision on ATA-X14-F04).** The approved GLM method is native R `glm()` with the declared

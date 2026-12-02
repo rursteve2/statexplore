@@ -63,7 +63,7 @@ def main() -> None:
 
 
 def build_manifest(sha: str, dirty: str) -> dict:
-    """Build and runtime manifest (v1.4.0-alpha.2): full commit, clean flag, the digest of the program source tree
+    """Build and runtime manifest (since v1.4.0-alpha.2): full commit, clean flag, the digest of the program source tree
     that was compiled (tools/sx_provenance.py recomputes it from a source archive) and the Python runtime."""
     import importlib.metadata as md
     import platform

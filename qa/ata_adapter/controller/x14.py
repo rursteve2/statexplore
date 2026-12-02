@@ -279,8 +279,8 @@ def summarize(records):
 
 
 # ---- A1: one case from its returned raw evidence ----------------------------------------------------------------------
-def _env_checks(A, env, worker_sha, module_root):
-    A.require(env['app_version'] == '1.4.0-alpha.2', 'application version mismatch')
+def _env_checks(A, d, env, worker_sha, module_root):
+    A.require(env['app_version'] == A.expected_app_version(d), 'application version mismatch')
     A.require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256'] == worker_sha), 'worker mode/executable mismatch')
     if module_root is not None:
         A.require(env['source_module'].replace('\\', '/').casefold().startswith(module_root.replace('\\', '/').rstrip('/').casefold() + '/'),
@@ -297,7 +297,7 @@ def evaluate_refusal(c, d, case, worker_sha=None, module_root=None, process_requ
     dec = case['configuration']
     A.require(cfg['kind'] == dec['kind'] and cfg['roles'] == dec['roles'] and cfg['options'] == dec['request_options'],
               'refusal case configuration is not the declared request')
-    _env_checks(A, env, worker_sha, module_root)
+    _env_checks(A, d, env, worker_sha, module_root)
     side = sorted(p.relative_to(d / 'raw').as_posix() for p in (d / 'raw').rglob('*') if p.name not in ('worker_status.json', 'environment.json', 'configuration.json', 'refusal.json'))
     if st.get('status') != 'REFUSED':
         return {'case_id': c, 'status': 'FAIL', 'detail': 'unsupported request was not refused (worker status %s)' % st.get('status'), 'side_effects': side[:20]}
@@ -326,7 +326,7 @@ def evaluate(c, d, case, roster, refs, worker_sha=None, module_root=None, proces
     cfg = A.load(d / 'raw/configuration.json'); env = A.load(d / 'raw/environment.json'); dec = case['configuration']
     A.require(A.load(d / 'raw/worker_status.json')['status'] == 'COMPLETED', 'worker incomplete')
     A.require(cfg['case'] == c and cfg['dataset_sha256'] == case['dataset_sha256'] == A.sha(d / 'input.csv'), 'fixture identity mismatch')
-    _env_checks(A, env, worker_sha, module_root)
+    _env_checks(A, d, env, worker_sha, module_root)
     if c in DESIGN:   # Research Design: the engine report, no R; the request must be the pinned PF007 row
         row = [r for r in A.readcsv(d / 'input.csv') if r['case'] == dec['pf007_case']]
         A.require(len(row) == 1, 'design row not unique'); r = row[0]
@@ -460,7 +460,7 @@ def evaluate_gui(c, d, refs, worker_sha=None, module_root=None, process_required
     f = A.process_failure(d, 'gui', process_required); A.require(f is None, f)
     g = d / 'gui'; A.require(A.load(g / 'gui_status.json')['status'] == 'COMPLETED', 'GUI worker incomplete')
     env = A.load(g / 'gui_environment.json'); A.require(env['dataset_sha256'] == A.sha(d / 'input.csv'), 'GUI run used another dataset')
-    A.require(env['app_version'] == '1.4.0-alpha.2', 'application version mismatch (GUI)')
+    A.require(env['app_version'] == A.expected_app_version(d), 'application version mismatch (GUI)')
     A.require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256'] == worker_sha), 'GUI worker mode/executable mismatch')
     if module_root is not None:
         A.require(env['source_module'].replace('\\', '/').casefold().startswith(module_root.replace('\\', '/').rstrip('/').casefold() + '/'), 'GUI run did not load the verified application module')

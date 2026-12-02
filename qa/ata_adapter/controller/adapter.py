@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
 from controller import contract, display, x14
-ADAPTER_VERSION='0.4.3'  # ATA-CONTRACT-1.4.3 (GLM keys of ATA-110 / -111 with the tolerance of the declared convergence criterion, ATA-X14-F04 decision). 0.4.2: ATA-CONTRACT-1.4.2 (additive: dual-leg GLM keys of ATA-110 / -111, AUD21-05); reviewer compares the per-case claimed check files (AUD21-03). 0.4.1: ATA-CONTRACT-1.4.1 (additive: C13 / C14 typed records, ATA-102 emmeans note); Windows error mode at start. 0.4.0: ATA-CONTRACT-1.4, + cases ATA-101..114, ATA-R02 (controller/x14.py). 0.3.3: W0 closure (AUD-ATA4-01)
+ADAPTER_VERSION='0.4.4'  # Alpha.3 qualification: the application version expected of a run follows its mode (baseline alpha.2 source -> 1.4.0-alpha.2; candidate source / frozen QA -> the Alpha.3 candidate 1.4.0-alpha.3); contract unchanged (ATA-CONTRACT-1.4.3). 0.4.3: ATA-CONTRACT-1.4.3 (GLM keys of ATA-110 / -111 with the tolerance of the declared convergence criterion, ATA-X14-F04 decision). 0.4.2: ATA-CONTRACT-1.4.2 (additive: dual-leg GLM keys of ATA-110 / -111, AUD21-05); reviewer compares the per-case claimed check files (AUD21-03). 0.4.1: ATA-CONTRACT-1.4.1 (additive: C13 / C14 typed records, ATA-102 emmeans note); Windows error mode at start. 0.4.0: ATA-CONTRACT-1.4, + cases ATA-101..114, ATA-R02 (controller/x14.py). 0.3.3: W0 closure (AUD-ATA4-01)
 # Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
 # Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
 STDERR_ALLOW={'ATA-003':("Registered S3 method overwritten by 'lme4':",'  method           from','  na.action.merMod car','Contrasts set to contr.sum for the following variables: v002')}
@@ -18,6 +18,17 @@ PORTABLE_PIN='b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b'
 IDS_13=[f'ATA-{i:03}' for i in range(1,9)]+['ATA-R01']   # ATA-CONTRACT-1.3 (frozen W0 cases)
 IDS=IDS_13+x14.IDS                                        # ATA-CONTRACT-1.4 = 1.3 + the new cases
 REFUSAL={'ATA-R01':'GEE has no random effects'}  # NC12: case -> required start of the production refusal message
+BASELINE_APP_VERSION='1.4.0-alpha.2'    # the accepted baseline (pinned source / portable archives)
+CANDIDATE_APP_VERSION='1.4.0-alpha.3'   # the candidate under qualification (adapter 0.4.4): --candidate-src and frozen QA runs
+def expected_app_version(d):
+    """Application version a case of THIS run must report (adapter 0.4.4). Read from the run manifest next to the case
+    folder: archives of earlier adapters (<= 0.4.3, replayed with --legacy / --rescore) and the baseline source mode ran
+    the accepted alpha.2 version string; a candidate-source or frozen QA run of this adapter must be the Alpha.3
+    candidate. Identity itself is pinned by the worker executable SHA-256 / candidate tree digest; this is the
+    consistency check of the reported version."""
+    run=load(Path(d).parent.parent/'run_manifest.json')
+    if run.get('adapter')!=ADAPTER_VERSION or run.get('mode')=='SOURCE_REAL_R_PILOT_NOT_PORTABLE':return BASELINE_APP_VERSION
+    return CANDIDATE_APP_VERSION
 WORKER_R_PIN='d7fe1f46f05448d93014014778a7df1d0565edabf909f50d54f77f1b494ac5f5' # statexplore/r/worker.R in the pinned source zip (v0.2.1)
 LOCK_MEMBER='StatExplore/rlib/packages.lock.json' # accepted R package lock; copy in reference/ is checked against the portable at run time
 ENV_KEEP=('SYSTEMROOT','WINDIR','SYSTEMDRIVE','PATH','PATHEXT','COMSPEC','TEMP','TMP','USERPROFILE','HOMEDRIVE','HOMEPATH','APPDATA',
@@ -207,7 +218,7 @@ def evaluate_refusal(c,d,worker_sha=None,module_root=None,process_required=True)
     require(cfg['case']==c and cfg['dataset_sha256']==sha(d/'input.csv'),'fixture identity mismatch')
     sp=cfg.get('spec') or {}   # FABLE-R2-03: the request really is the declared unsupported one (GEE + random intercept)
     require(cfg['kind']=='mixed' and sp.get('estimator')=='gee' and sp.get('random')=='intercept' and sp.get('outcome')=='Outcome' and sp.get('id')=='ParticipantID','refusal case configuration is not the declared request')
-    require(env['app_version']=='1.4.0-alpha.2','application version mismatch')
+    require(env['app_version']==expected_app_version(d),'application version mismatch')
     require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256']==worker_sha),'worker mode/executable mismatch')
     if module_root is not None:require(env['source_module'].replace('\\','/').casefold().startswith(module_root.replace('\\','/').rstrip('/').casefold()+'/'),'application module not loaded from the pinned source / verified QA tree')
     side=sorted(p.relative_to(d/'raw').as_posix() for p in (d/'raw').rglob('*') if p.name not in ('worker_status.json','environment.json','configuration.json','refusal.json'))
@@ -226,7 +237,7 @@ def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None,process_
     require(cfg['case']==c and cfg['dataset_sha256']==case['dataset_sha256']==sha(d/'input.csv'),'fixture identity mismatch')
     require(prov['input_sha256']==bound['input_sha256']==sha(d/'raw/session/data.csv'),'fit input CSV mismatch');require(prov['script_sha256']==sha(d/'raw/executed.R'),'script hash mismatch')
     require(prov['content_id']==bound['content_id'] and prov['view_id']==bound['view_id'],'view identity mismatch');require(r['script'].encode()==(d/'raw/executed.R').read_bytes(),'serialized script mismatch')
-    require(r['engine']['engine']=='R' and r['engine']['version'].startswith('R version 4.6.2'),'unexpected R runtime');require(env['app_version']=='1.4.0-alpha.2','application version mismatch')
+    require(r['engine']['engine']=='R' and r['engine']['version'].startswith('R version 4.6.2'),'unexpected R runtime');require(env['app_version']==expected_app_version(d),'application version mismatch')
     require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256']==worker_sha),'worker mode/executable mismatch')
     require(env['worker_script_sha256']==WORKER_R_PIN,'R worker script differs from the pinned source')
     if module_root is not None:require(env['source_module'].replace('\\','/').casefold().startswith(module_root.replace('\\','/').rstrip('/').casefold()+'/'),'application module not loaded from the pinned source / verified QA tree')
@@ -259,7 +270,7 @@ def evaluate_gui(c,d,refs,worker_sha=None,module_root=None,process_required=True
     if c in x14.IDS:return x14.evaluate_gui(c,d,refs,worker_sha,module_root,process_required)   # ATA-CONTRACT-1.4 case
     f=process_failure(d,'gui',process_required);require(f is None,f)
     g=d/'gui';require(load(g/'gui_status.json')['status']=='COMPLETED','GUI worker incomplete')
-    env=load(g/'gui_environment.json');require(env['dataset_sha256']==sha(d/'input.csv'),'GUI run used another dataset');require(env['app_version']=='1.4.0-alpha.2','application version mismatch (GUI)')
+    env=load(g/'gui_environment.json');require(env['dataset_sha256']==sha(d/'input.csv'),'GUI run used another dataset');require(env['app_version']==expected_app_version(d),'application version mismatch (GUI)')
     require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256']==worker_sha),'GUI worker mode/executable mismatch')
     if module_root is not None:require(env['source_module'].replace('\\','/').casefold().startswith(module_root.replace('\\','/').rstrip('/').casefold()+'/'),'GUI run did not load the verified application module')
     run=load(d.parent.parent/'run_manifest.json');require(env.get('gui_rscript_sha256')==run['rscript_sha256'],'GUI session used another Rscript than the controller verified');require(env.get('settings_file')=='settings.ini','GUI session did not use the isolated settings file')

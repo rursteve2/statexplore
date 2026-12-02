@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import math
 import shutil
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -1111,3 +1112,257 @@ def case_diag(ctx) -> None:
 
 CASES = [("D", case_diag), ("I", case_identity), ("55", case_55), ("56", case_56), ("57", case_57), ("58", case_58),
          ("59", case_59), ("60", case_60), ("61", case_61)]
+
+
+# ---- A3: Alpha.3 additions on the delivered executable (W1.04 / W1.05 / W1.07 / B-08 and R cancellation) ---------------
+
+def _a3_data(ctx) -> Path:
+    """Synthetic count / heteroskedastic data (numpy seed 20261202, n = 240). Written with repr() so that every value
+    round-trips exactly; the independent R oracles read THIS file, never the worker's CSV."""
+    rng = np.random.default_rng(20261202)
+    n = 240
+    x1 = rng.normal(0.0, 1.0, n)
+    x2 = rng.uniform(-1.0, 1.0, n)
+    count = rng.poisson(np.exp(0.3 + 0.4 * x1 - 0.2 * x2))
+    y = 1.0 + 2.0 * x1 - 0.5 * x2 + rng.normal(0.0, 1.0, n) * (0.5 + np.abs(x1))
+    f = ctx.dir("data") / "a3.csv"
+    rows = ["id,x1,x2,count,y"] + [f"{i + 1},{float(x1[i])!r},{float(x2[i])!r},{int(count[i])},{float(y[i])!r}"
+                                   for i in range(n)]
+    f.write_bytes(("\n".join(rows) + "\n").encode("ascii"))
+    return f
+
+
+def _sha(p: Path) -> str:
+    from .integrity import sha256_file
+
+    return sha256_file(p)
+
+
+def _tasklist_has(pid: int) -> bool:
+    """Is `pid` a running process? Asked of Windows (tasklist), not of the application."""
+    r = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH", "/FO", "CSV"], capture_output=True, text=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return f'"{pid}"' in r.stdout
+
+
+def case_a3(ctx) -> None:
+    """Alpha.3 additions on the delivered executable: Poisson GLM (C43) and HC3 robust SE (C13) vs independent R,
+    Research Design two-sample t (B-02) vs power.t.test, validated atomic saves under injected faults, rolling backups,
+    autosave recovery, repeated save / reopen, a 100k-row project, and cancellation of a running R analysis (worker
+    killed, no orphan process, next analysis correct)."""
+    import os
+
+    from ..analysis.builders import BY_KEY
+    from ..analysis.framework import run_analysis
+    from ..core import persistence
+    from ..core.identity import content_id, view_id
+    from ..core.importers import import_file
+    from ..core.project import Project
+    from ..design import power
+    from ..rbridge.worker import REngineError
+
+    f = _a3_data(ctx)
+    d = import_file(f)
+    for v in ("x1", "x2", "count", "y"):
+        d.set_variable_field(v, "measure", "continuous")
+    w = ctx.worker()
+    results = []
+    try:
+        sess = _session(ctx, w, "a3")
+        pois, art_p = run_analysis(sess, d, BY_KEY["glm_poisson"], {"dependent": ["count"], "predictors": ["x1", "x2"]}, {})
+        rob, art_r = run_analysis(sess, d, BY_KEY["lm_robust"], {"dependent": ["y"], "predictors": ["x1", "x2"]},
+                                  {"hc_type": "HC3"})
+        results = [(pois, art_p), (rob, art_r)]
+    finally:
+        w.stop()
+    o = ctx.oracle(f"""d <- utils::read.csv("{f.as_posix()}")
+m <- stats::glm(count ~ x1 + x2, family = stats::poisson(), data = d, control = stats::glm.control(epsilon = 1e-11, maxit = 200))
+s <- summary(m)$coefficients
+for (i in 1:3) cat(sprintf("P %s %.17g %.17g\\n", rownames(s)[i], s[i, 1], s[i, 2]))
+l <- stats::lm(y ~ x1 + x2, data = d); X <- stats::model.matrix(l); e <- stats::residuals(l)
+h <- rowSums((X %*% solve(crossprod(X))) * X); B <- solve(crossprod(X))
+V <- B %*% crossprod(X * (e / (1 - h))) %*% B
+for (i in 1:3) cat(sprintf("R %s %.17g %.17g\\n", colnames(X)[i], stats::coef(l)[i], sqrt(V[i, i])))
+cat(sprintf("T %.17g %.17g\\n", stats::power.t.test(delta = 0.5, sd = 1, sig.level = 0.05, power = 0.8,
+    strict = TRUE)$n, stats::power.t.test(n = 64, delta = 0.5, sd = 1, sig.level = 0.05, strict = TRUE)$power))""",
+                 "o_a3")
+    ref = {}
+    for ln in o.stdout.strip().splitlines():
+        p = ln.split()
+        ref[(p[0], p[1] if p[0] != "T" else "")] = tuple(map(float, p[2:] if p[0] != "T" else p[1:]))
+
+    def rel_ok(table, est_col, se_col, tag):
+        rows = [dict(zip(table.columns, r)) for r in table.rows]
+        worst = 0.0
+        for r in rows:
+            want = ref.get((tag, str(r["term"])))
+            if want is None:
+                return False, f"term {r['term']} not in the oracle"
+            for got, exp in ((float(r[est_col]), want[0]), (float(r[se_col]), want[1])):
+                worst = max(worst, abs(got - exp) / max(1.0, abs(exp)))
+        return len(rows) == 3 and worst <= 1e-8, f"{len(rows)} terms, max rel difference {worst:.3g}"
+
+    tp = next(t for t in pois.tables if t.name == "Coefficients")
+    ok, why = rel_ok(tp, "B", "se", "P")
+    ctx.check("A3.glm.poisson", "Poisson GLM coefficients and SE = independent R glm (epsilon 1e-11)", True, ok,
+              tol="rel 1e-8", kind="app+R", evidence=why)
+    tr = next(t for t in rob.tables if t.name.startswith("Coefficients (HC3"))
+    ok, why = rel_ok(tr, "estimate", "robust_se", "R")
+    ctx.check("A3.robust.hc3", "HC3 robust SE = (X'X)^-1 X' diag(e^2 / (1 - h)^2) X (X'X)^-1 written here in base R", True,
+              ok, tol="rel 1e-8", kind="app+R", evidence=why)
+    spec = power.DesignSpec(design="two_t", effect=0.5, alpha=0.05, target=0.8, sides=2, ratio=1.0).validate()
+    ss = power.solve_n(spec)
+    n_r, pw_r = ref[("T", "")]
+    ctx.check("A3.design.two_t", "Research Design two-sample t (d 0.5, alpha 0.05, power 0.8): minimal n per group = "
+              "ceiling(power.t.test n); power at 64 = power.t.test(strict = TRUE)",
+              (math.ceil(n_r), True), (ss.min_n, abs(power.power(spec, 64) - pw_r) <= 1e-6),
+              tol="n exact; power abs 1e-6", kind="oracle-R", evidence=f"R n {n_r:.6f}, R power {pw_r:.10f}")
+
+    # ---- B-08 persistence on this executable: faults, backups, recovery, reopen cycles ------------------------------
+    pj = Project(d)
+    for res, art in results:
+        pj.add_result(res, art)
+    pdir = ctx.dir("projects")
+    pf_ = pdir / "a3.sxp"
+    pj.save(pf_)
+    before = _sha(pf_)
+    pj.settings["edited"] = True
+    real_validate, real_write = persistence.validate_written, Project._write
+    outcomes = []
+    for stage in ("validate", "truncated"):
+        if stage == "validate":
+            persistence.validate_written = lambda *a, **k: (_ for _ in ()).throw(
+                persistence.SaveValidationError("injected read-back failure"))
+        else:                      # the REAL validator must catch a write that silently loses a result row
+            def lossy(self, con):
+                real_write(self, con)
+                con.execute("DELETE FROM results WHERE seq = 1")
+            Project._write = lossy
+        try:
+            pj.save(pf_, backups=3)
+            raised = False
+        except OSError:
+            raised = True
+        finally:
+            persistence.validate_written, Project._write = real_validate, real_write
+        outcomes.append((stage, raised, _sha(pf_) == before, not list(pdir.glob("*.sxp.tmp")),
+                         len(Project.open(pf_).results)))
+    ctx.check("A3.save.faults", "injected read-back failure and a truncated write: save refused, previous file "
+              "byte-identical, no temporary file, 2 results", [(s, True, True, True, 2) for s in ("validate", "truncated")],
+              outcomes)
+    versions = []
+    for i in range(6):
+        pj.settings["i"] = i
+        pj.save(pf_, backups=3)
+        versions.append(_sha(pf_))
+    kept = persistence.backups(pf_)
+    ctx.check("A3.save.backups", "6 saves with 3 backups: exactly the 3 most recently replaced versions, oldest first",
+              versions[-4:-1], [_sha(b) for b in kept])
+    old_env = os.environ.get("STATEXPLORE_RECOVERY_DIR")
+    os.environ["STATEXPLORE_RECOVERY_DIR"] = str(ctx.dir("recovery"))
+    try:
+        saved = _sha(pf_)
+        pj.settings["unsaved"] = "autosaved only"
+        rec = persistence.autosave(pj, pf_, "kit-a3")
+        entries = persistence.recoverable()
+        reopened = Project.open(rec)
+        state = (_sha(pf_) == saved, len(entries), entries[0]["original"] if entries else None,
+                 entries[0]["results"] if entries else None, reopened.settings.get("unsaved"),
+                 [r.id for r in reopened.results] == [r.id for r in pj.results])
+        persistence.clear_autosave(pf_, "kit-a3")
+        ctx.check("A3.recovery", "autosave writes a recovery copy (user's file untouched), offered with its original "
+                  "path and 2 results, reopens with the unsaved edit; cleared afterwards",
+                  (True, 1, str(pf_), 2, "autosaved only", True, []), state + (persistence.recoverable(),))
+    finally:
+        if old_env is None:
+            os.environ.pop("STATEXPLORE_RECOVERY_DIR", None)
+        else:
+            os.environ["STATEXPLORE_RECOVERY_DIR"] = old_env
+    cid, vid, ids = content_id(pj.dataset), view_id(pj.dataset), [r.id for r in pj.results]
+    typed = sorted(pj.typed)
+    cyc = pdir / "cycle.sxp"
+    pj.save(cyc)
+    t0 = time.perf_counter()
+    same = []
+    for i in range(25):
+        q = Project.open(cyc)
+        same.append((content_id(q.dataset) == cid, view_id(q.dataset) == vid, [r.id for r in q.results] == ids,
+                     sorted(q.typed) == typed))
+        q.settings["cycle"] = i
+        q.save(cyc, backups=2)
+    per = (time.perf_counter() - t0) / 25
+    ctx.check("A3.reopen.cycles", "25 open / save cycles: identical content and view identity, result ids and typed "
+              "records every time; 2 backups kept", (25, 2), (sum(all(s) for s in same), len(persistence.backups(cyc))))
+    ctx.measure("A3.reopen_cycle_s", "mean open + save cycle (2 results)", round(per, 3), "s")
+    big = import_file(ctx.fx("StatExplore_Test54B_100K.csv"))
+    pb = Project(big)
+    bf = pdir / "big.sxp"
+    t1 = time.perf_counter()
+    pb.save(bf, backups=1)
+    sv = time.perf_counter() - t1
+    t2 = time.perf_counter()
+    qb = Project.open(bf)
+    op = time.perf_counter() - t2
+    ctx.check("A3.large.project", "100k-row project: validated save and reopen keep every row and the content identity",
+              (len(big.raw), content_id(big)), (len(qb.dataset.raw), content_id(qb.dataset)))
+    ctx.measure("A3.large_save_s", "54B 100k-row project save (validated)", round(sv, 2), "s")
+    ctx.measure("A3.large_open_s", "54B 100k-row project open", round(op, 2), "s")
+
+    # ---- cancellation of a running R analysis (what the Stop button does: the worker is killed) ---------------------
+    # 54B Y (100k rows), B = 2000 percentile / BCa bootstrap: ~13 s of R on the development PC. The kill comes 3 s
+    # after the analysis request itself was sent (data loading excluded), observed by wrapping this worker's request.
+    big.set_variable_field("Y", "measure", "continuous")
+    w2 = ctx.worker()
+    try:
+        sess2 = _session(ctx, w2, "cancel")
+        box: dict[str, Any] = {}
+        sent = threading.Event()
+        real_request = w2.request
+
+        def watched(cmd, args=None, timeout=120.0):
+            if cmd == "run" and "sx_star" in str((args or {}).get("script", "")):
+                sent.set()
+            return real_request(cmd, args, timeout)
+        w2.request = watched
+
+        def long_run():
+            try:
+                run_analysis(sess2, big, BY_KEY["boot_mean"], {"dependent": ["Y"]}, {"boot_draws": 2000, "seed": 1})
+                box["out"] = "completed"
+            except REngineError as e:
+                box["out"] = f"REngineError: {str(e)[:80]}"
+            except Exception as e:  # noqa: BLE001 - recorded: anything else is a FAIL below
+                box["out"] = f"{type(e).__name__}: {str(e)[:80]}"
+        th = threading.Thread(target=long_run)
+        th.start()
+        started = sent.wait(300)
+        gen0, pid0 = w2.generation, (w2._proc.pid if w2._proc is not None else -1)
+        time.sleep(3.0)
+        running = th.is_alive()
+        tk = time.perf_counter()
+        w2.kill()
+        th.join(60)
+        lat = time.perf_counter() - tk
+        time.sleep(1.0)
+        orphan = _tasklist_has(pid0)
+        ctx.check("A3.cancel.stopped", "a 2000-draw bootstrap of 100k rows, still running 3 s after its request, is "
+                  "stopped by killing the worker: the analysis fails with an R engine error and records nothing",
+                  (True, True, True, "REngineError"),
+                  (started, running, not th.is_alive(), str(box.get("out", "")).split(":")[0]), kind="app+R",
+                  evidence=str(box.get("out")))
+        ctx.check("A3.cancel.latency", "cancellation acknowledged within 10 s", True, lat < 10,
+                  tol=f"measured {lat:.2f} s", kind="app+R")
+        ctx.measure("A3.cancel_latency_s", "R analysis cancellation latency", round(lat, 2), "s")
+        ctx.check("A3.cancel.no_orphan", "the killed Rscript process no longer exists (Windows tasklist)", (True, False),
+                  (pid0 > 0, orphan), evidence=f"pid {pid0}")
+        t_res, _ = run_analysis(sess2, d, BY_KEY["t_one_sample"], {"dependent": ["y"]}, {})
+        row = dict(zip(*[(t.columns, t.rows[0]) for t in t_res.tables if t.name == "One-sample t-test"][0]))
+        yv = [float(x) for x in pd.read_csv(f)["y"]]
+        mean = math.fsum(yv) / len(yv)
+        ctx.check("A3.cancel.restart", "the next analysis restarts R (new generation) and is correct (mean of y, n 240)",
+                  (True, 240, True), (w2.generation > gen0, int(row["n"]), abs(float(row["mean"]) - mean) <= 1e-12 *
+                                      max(1.0, abs(mean))), kind="app+R")
+    finally:
+        w2.stop()
+
+CASES.append(("A3", case_a3))

@@ -1,20 +1,21 @@
-# StatExplore 1.4.0-alpha.2 — consolidated acceptance kit (Milestone 0 corrective checkpoint)
+# StatExplore 1.4.0-alpha.3 — consolidated acceptance kit (Milestones A+B internal qualification)
 
 One unattended run covers the automatable part of owner tests 55–61, the owner's R diagnostic (NUM/ID/SEL/SUM) on the
-verifier this build generates, and the realized analysis-view identity case (AUD136-01). Run it once and upload one ZIP.
+verifier this build generates, the realized analysis-view identity case (AUD136-01) and the Alpha.3 case A3 (new
+methods against independent R, saving / backups / recovery, cancellation). Run it once and upload one ZIP.
 This kit belongs to ONE build: `expected_build.json` names its version, build commit and the SHA-256 of its
 `StatExplore.exe`.
 
 ## Run
 
-1. Extract `StatExplore-1.4.0-alpha.2-portable.zip` into its own folder (the portable application is the primary
+1. Extract `StatExplore-1.4.0-alpha.3-portable.zip` into its own folder (the portable application is the primary
    acceptance target; no installation is needed).
 2. Extract this kit anywhere (paths with spaces or non-ASCII letters are fine).
 3. Double-click **`Run_Acceptance.cmd`** and select `StatExplore.exe` inside the extracted portable folder, or run
    `Run_Acceptance.cmd "D:\path\StatExplore.exe"`. Add `-Quick` for 3 instead of 20 51C bootstrap draws (labelled as
    NOT a full release acceptance).
 4. Wait (about 15 minutes on the developer's 4-core machine; quick about 8). Progress: `results\acceptance_live_*.log`.
-5. Upload `results\StatExplore_v1.4.0-alpha.2_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
+5. Upload `results\StatExplore_v1.4.0-alpha.3_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
 
 The launcher runs exactly the executable you give it: an invalid path is an error (exit 2), never a fallback to an
 installed or other copy; an executable whose SHA-256 is not the one in `expected_build.json` is refused (exit 3); a
@@ -31,7 +32,7 @@ The run uses the R that ships with StatExplore. It installs nothing, needs no ne
   and observed SHA-256 in `fixture_preflight.json`. The run works on hashed copies in a private folder; the files in
   `fixtures\` are never changed.
 - **Coverage is predeclared.** Every check has a stable id (`case`, `check_id`) in a versioned inventory
-  (`SX-ACC-1.4.0a2-1`, 173 mandatory checks + 6 measurements). Exit 0 only when every requested case ran to completion
+  (`SX-ACC-1.4.0a3-1`, 185 mandatory checks + 10 measurements). Exit 0 only when every requested case ran to completion
   and every mandatory check id was recorded exactly once and passed, with no unexpected or duplicate check. A silent
   case, a missing / duplicate / unexpected check, an unknown or empty `--only`, a crash, FAIL or BLOCKED all give exit 1.
 - **Negative controls name their reason.** A tamper counts as rejected only when the generated script exits nonzero AND
@@ -68,10 +69,11 @@ logic without R; **script-R** a script exported by the application, run in a fre
 | 58 | Null13 minimum and cumulative scope | min-3 focal refused, subsets = 3, 5 + 10 = 15 cumulative, pools, ADAPTIVE label, trace, ledger, reproduction |
 | 59 | 50 / 50E historical audit and export | historical block, legacy context, 50E differs; reused folder + consent; holdout seed 1 → 2 with real t-tests: app results and each bundle vs the t.test oracle and the documented split (exact training rows) |
 | 60 | 53A space, cancellation, budgets | 147,713,444 without materializing, budget 100, fixed #50, cancellation (latency measured), pre-cancelled cached run, exact cap / cap−1 + reproduction |
+| A3 | Alpha.3 additions (new in SX-ACC-1.4.0a3-1) | Poisson GLM and HC3 robust SE vs independent R (glm; sandwich formula written in base R), Research Design two-sample t vs `power.t.test(strict = TRUE)`; validated save under an injected read-back failure and a truncated write (previous file byte-identical, no temporary file), 3 rolling backups, autosave recovery copy (offered, reopened, cleared), 25 open / save cycles with identical identities, a 100k-row project; a 2000-draw bootstrap of 100k rows cancelled while running (worker killed, no orphan Rscript, next analysis correct); save / open / cycle times and cancellation latency measured |
 | 61 | 54B 100k and sorting | identity budget, 15 fits on 100,000 rows, 2 BH-significant, planted pair = independent lm oracle, ordered by the adjusted log-tail field, adjusted log p = independent BH, family-specific raw vs adjusted order, no literal 0; wall time and memory measured |
 
 ## Still manual
 
-See `manual_acceptance_v1.4.0-alpha.2.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
+See `manual_acceptance_v1.4.0-alpha.3.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
 new export folder message, responsiveness during the 100k search). Owner-approved deferrals stay open (not PASS):
 clean-machine offline installation, installer upgrade provenance, physical display scaling.
