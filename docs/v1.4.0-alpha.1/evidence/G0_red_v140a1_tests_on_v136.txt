@@ -1044,7 +1044,7 @@ tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_03_lau
 
 tests\test_v140a1.py:760: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-C:\Users\Stephen\AppData\Local\Programs\Python\Python311\Lib\shutil.py:419: in copy
+C:\Users\<user>\AppData\Local\Programs\Python\Python311\Lib\shutil.py:419: in copy
     copyfile(src, dst, follow_symlinks=follow_symlinks)
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
@@ -1086,7 +1086,7 @@ follow_symlinks = True
                  ^^^^^^^^^^^^^^^
 E           FileNotFoundError: [Errno 2] No such file or directory: 'E:\\sx_v140_base\\packaging\\acceptance_kit\\Run_Acceptance.ps1'
 
-C:\Users\Stephen\AppData\Local\Programs\Python\Python311\Lib\shutil.py:256: FileNotFoundError
+C:\Users\<user>\AppData\Local\Programs\Python\Python311\Lib\shutil.py:256: FileNotFoundError
 _____________ test_aud136_04_kit_manifest_equals_the_release_pin ______________
 
     def test_aud136_04_kit_manifest_equals_the_release_pin():

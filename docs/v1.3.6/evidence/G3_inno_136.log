@@ -10,7 +10,7 @@
 2026-11-28 03:29:28.275   Install mode root key: HKEY_CURRENT_USER
 2026-11-28 03:29:28.275   64-bit install mode: Yes
 2026-11-28 03:29:28.275   RedirectionGuard status for current process: Enabled in enforcing mode
-2026-11-28 03:29:28.276   Created protected temporary directory: C:\Users\Stephen\AppData\Local\Temp\is-IGMLS87NQX.tmp
+2026-11-28 03:29:28.276   Created protected temporary directory: C:\Users\<user>\AppData\Local\Temp\is-IGMLS87NQX.tmp
 2026-11-28 03:29:28.424   Found 230 files to register with RestartManager.
 2026-11-28 03:29:28.424   Calling RestartManager's RmGetList.
 2026-11-28 03:29:30.804   RmGetList finished successfully.
@@ -91011,7 +91011,7 @@
 2026-11-28 03:30:36.317   Installing the file.
 2026-11-28 03:30:36.318   Successfully installed the file.
 2026-11-28 03:30:36.319   -- Icon entry --
-2026-11-28 03:30:36.319   Dest filename: C:\Users\Stephen\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\StatExplore\StatExplore.lnk
+2026-11-28 03:30:36.319   Dest filename: C:\Users\<user>\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\StatExplore\StatExplore.lnk
 2026-11-28 03:30:36.319   Creating the icon.
 2026-11-28 03:30:36.333   Successfully created the icon.
 2026-11-28 03:30:36.346   Saving uninstall information.

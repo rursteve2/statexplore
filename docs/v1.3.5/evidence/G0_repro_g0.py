@@ -10,7 +10,7 @@ from statexplore.discovery import engine, space
 from statexplore.discovery import validate as V
 from statexplore.discovery.space import SearchSettings, count_candidates, enumerate_candidates, candidate_key, Candidate
 
-REPO = Path(r"C:\Users\Stephen\Desktop\My stuff\statexplore\tests\fixtures")
+REPO = Path(r"C:\Users\<user>\Desktop\My stuff\statexplore\tests\fixtures")
 out = {"statexplore_file": statexplore.__file__, "version": statexplore.__version__}
 
 def emit(k, v):

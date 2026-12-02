@@ -167,28 +167,28 @@ tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
 tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
 tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
 tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
-  C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\discovery\engine.py:1257: Pandas4Warning: 'bool' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+  C:\Users\<user>\Desktop\My stuff\statexplore\src\statexplore\discovery\engine.py:1257: Pandas4Warning: 'bool' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
     df[c] = df[c].fillna(False).astype(bool)
 
 tests/test_v13.py::test_P1_04_likelihood_parameter_count
 tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
 tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
-  C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\discovery\engine.py:1258: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+  C:\Users\<user>\Desktop\My stuff\statexplore\src\statexplore\discovery\engine.py:1258: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
     df["tier"] = df["tier"].fillna("")
 
 tests/test_v13.py::test_P1_04_likelihood_parameter_count
 tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
 tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
-  C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\discovery\engine.py:1259: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+  C:\Users\<user>\Desktop\My stuff\statexplore\src\statexplore\discovery\engine.py:1259: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
     df["validation"] = df["validation"].fillna("")
 
 tests/test_v136.py::test_each_field_family_tamper_fails_with_a_named_check[universe]
-  C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v136.py:992: Pandas4Warning: The inplace keyword in DataFrame.drop is deprecated and will be removed in a future version (PDEP-8).
+  C:\Users\<user>\Desktop\My stuff\statexplore\tests\test_v136.py:992: Pandas4Warning: The inplace keyword in DataFrame.drop is deprecated and will be removed in a future version (PDEP-8).
   See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
     ("universe", "stability.csv", lambda df: df.drop(index=len(df) - 1, inplace=True),
 
 tests/test_v136.py::test_each_field_family_tamper_fails_with_a_named_check[column]
-  C:\Users\Stephen\Desktop\My stuff\statexplore\tests\test_v136.py:1016: Pandas4Warning: The inplace keyword in DataFrame.drop is deprecated and will be removed in a future version (PDEP-8).
+  C:\Users\<user>\Desktop\My stuff\statexplore\tests\test_v136.py:1016: Pandas4Warning: The inplace keyword in DataFrame.drop is deprecated and will be removed in a future version (PDEP-8).
   See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
     ("column", "candidate_trace.csv", lambda df: df.drop(columns="rows_sig", inplace=True), "candidate trace: columns"),
 

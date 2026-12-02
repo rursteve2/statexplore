@@ -4,7 +4,7 @@ alteration. Each replay must exit as stated AND (for negatives) name the exact-i
 import json, shutil, subprocess, sys, os
 from pathlib import Path
 import pandas as pd
-sys.path.insert(0, r"C:\Users\Stephen\Desktop\My stuff\statexplore")
+sys.path.insert(0, r"C:\Users\<user>\Desktop\My stuff\statexplore")
 from statexplore.core.importers import import_file
 from statexplore.discovery import engine, validate as V
 from statexplore.discovery.space import SearchSettings
@@ -13,7 +13,7 @@ from statexplore.rbridge.worker import RWorker
 from statexplore.rbridge.locate import find_rscript, r_library
 
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
-FX = Path(r"C:\Users\Stephen\Desktop\My stuff\statexplore\tests\fixtures\v135\StatExplore_Test55L_LegacyUnderflow.csv")
+FX = Path(r"C:\Users\<user>\Desktop\My stuff\statexplore\tests\fixtures\v135\StatExplore_Test55L_LegacyUnderflow.csv")
 d = import_file(FX)
 run = engine.create_run(d, SearchSettings(outcome="y", candidates=["x1", "x3", "x2"], family="gaussian", strategy="focal",
                                           covariate_mode="focal", max_predictors=2, workers=1, max_models=None, max_minutes=None))

@@ -1,5 +1,5 @@
-PP=C:\Users\Stephen\Desktop\My stuff\statexplore\src
-statexplore from C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\__init__.py pandas 3.1.1
+PP=C:\Users\<user>\Desktop\My stuff\statexplore\src
+statexplore from C:\Users\<user>\Desktop\My stuff\statexplore\src\statexplore\__init__.py pandas 3.1.1
 sssssssssssssssssssssssssssssssssssssssssssssssssss..ss.sss...s..ss...ss [ 21%]
 .sss...s..ss...ss.sss...s..s..ssssssssssssssssssssssssssssssssssssssssss [ 43%]
 ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss..ss.sss...s [ 64%]

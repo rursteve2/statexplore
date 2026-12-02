@@ -114,7 +114,7 @@ key = 'selected_index'
 >           return self._engine.get_loc(casted_key)
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-C:\Users\Stephen\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\indexes\base.py:3816: 
+C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\indexes\base.py:3816: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 pandas/_libs/index.pyx:172: in pandas._libs.index.IndexEngine.get_loc
     ???
@@ -151,7 +151,7 @@ tmp_path = WindowsPath('E:/sx_tmp/G0_red_v135_tests_on_v134/test_55l_legacy_proc
 
 tests\test_v135.py:161: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-C:\Users\Stephen\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\frame.py:4330: in __getitem__
+C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\frame.py:4330: in __getitem__
     indexer = self.columns.get_loc(key)
               ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -216,7 +216,7 @@ key = 'selected_index'
 >           raise KeyError(key) from err
 E           KeyError: 'selected_index'
 
-C:\Users\Stephen\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\indexes\base.py:3823: KeyError
+C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\indexes\base.py:3823: KeyError
 _______________ test_adjusted_ranking_uses_log_tails[False-BH] ________________
 
 correction = 'BH', reverse = False

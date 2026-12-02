@@ -213,7 +213,7 @@ sx_pf <- function(F, df1, df2) {
   data.frame(p = p, log10_p = lp)
 }
 
-.libPaths("C:/Users/Stephen/Desktop/My stuff/statexplore/r/library")
+.libPaths("C:/Users/<user>/Desktop/My stuff/statexplore/r/library")
 set.seed(132)                               # predeclared seed and scenarios (written before running)
 R <- 200; ns <- 20; np <- 8; nt <- 6
 gen <- function(school_sd, group_eff) {

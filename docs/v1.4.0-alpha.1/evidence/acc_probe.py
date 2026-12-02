@@ -2,7 +2,7 @@
 crash, wrong fixture hash, substituted kit manifest, changed-after-preflight, clean targeted run."""
 import hashlib, json, sys, tempfile
 from pathlib import Path
-sys.path.insert(0, r"C:\Users\Stephen\Desktop\My stuff\statexplore")
+sys.path.insert(0, r"C:\Users\<user>\Desktop\My stuff\statexplore")
 from unittest.mock import patch
 from statexplore import acceptance as A
 from statexplore.acceptance import contract

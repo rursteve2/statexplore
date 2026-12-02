@@ -108,7 +108,7 @@ unexpected ('FAIL', 'full', ['1 unexpected check(s): 55/55.zzz'])
 [17:00:58] 55: start ()
 [17:00:58] 55: FAIL (crash)
 Traceback (most recent call last):
-  File "C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\acceptance\__init__.py", line 295, in run
+  File "C:\Users\<user>\Desktop\My stuff\statexplore\src\statexplore\acceptance\__init__.py", line 295, in run
     fn(ctx)
   File "E:\sx_v140_work\repro\acc_probe.py", line 20, in crash
     def crash(ctx): raise ZeroDivisionError("boom")
@@ -277,12 +277,12 @@ substituted_kit_manifest ('FAIL', 'full', ["fixture preflight: the kit's fixture
 [17:00:58] D: start ()
 [17:00:58] D: FAIL (crash)
 Traceback (most recent call last):
-  File "C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\acceptance\__init__.py", line 295, in run
+  File "C:\Users\<user>\Desktop\My stuff\statexplore\src\statexplore\acceptance\__init__.py", line 295, in run
     fn(ctx)
   File "E:\sx_v140_work\repro\acc_probe.py", line 43, in tamper_after
     st = ctx.staged["a.csv"]; st.write_bytes(b"x\n2\n"); ctx.fx("a.csv")
                                                          ^^^^^^^^^^^^^^^
-  File "C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\acceptance\__init__.py", line 111, in fx
+  File "C:\Users\<user>\Desktop\My stuff\statexplore\src\statexplore\acceptance\__init__.py", line 111, in fx
     raise FixtureError(f"staged fixture {name} changed after the preflight (SHA-256 {got})")
 statexplore.acceptance.integrity.FixtureError: staged fixture a.csv changed after the preflight (SHA-256 f44a920765178a372d1908907696f312b659cdb69834ed1de16492877d187955)
 

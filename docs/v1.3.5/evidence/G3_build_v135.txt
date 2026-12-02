@@ -2,108 +2,108 @@
 191 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.10
 191 INFO: Python: 3.11.1
 200 INFO: Platform: Windows-10-10.0.19045-SP0
-200 INFO: Python environment: C:\Users\Stephen\Desktop\My stuff\statexplore\.venv
+200 INFO: Python environment: C:\Users\<user>\Desktop\My stuff\statexplore\.venv
 205 INFO: Module search paths (PYTHONPATH):
-['C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore',
- 'C:\\Users\\Stephen\\AppData\\Local\\Programs\\Python\\Python311\\python311.zip',
- 'C:\\Users\\Stephen\\AppData\\Local\\Programs\\Python\\Python311\\DLLs',
- 'C:\\Users\\Stephen\\AppData\\Local\\Programs\\Python\\Python311\\Lib',
- 'C:\\Users\\Stephen\\AppData\\Local\\Programs\\Python\\Python311',
- 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv',
- 'C:\\Users\\Stephen\\Desktop\\My '
+['C:\\Users\\<user>\\Desktop\\My stuff\\statexplore',
+ 'C:\\Users\\<user>\\AppData\\Local\\Programs\\Python\\Python311\\python311.zip',
+ 'C:\\Users\\<user>\\AppData\\Local\\Programs\\Python\\Python311\\DLLs',
+ 'C:\\Users\\<user>\\AppData\\Local\\Programs\\Python\\Python311\\Lib',
+ 'C:\\Users\\<user>\\AppData\\Local\\Programs\\Python\\Python311',
+ 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv',
+ 'C:\\Users\\<user>\\Desktop\\My '
  'stuff\\statexplore\\.venv\\Lib\\site-packages',
- 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\src',
- 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\packaging',
- 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\src']
+ 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\src',
+ 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\packaging',
+ 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\src']
 590 INFO: Appending 'datas' from .spec
 590 INFO: checking Analysis
 641 INFO: Building because excludes changed
 641 INFO: Looking for Python shared library...
-641 INFO: Using Python shared library: C:\Users\Stephen\AppData\Local\Programs\Python\Python311\python311.dll
+641 INFO: Using Python shared library: C:\Users\<user>\AppData\Local\Programs\Python\Python311\python311.dll
 641 INFO: Running Analysis Analysis-00.toc
 641 INFO: Target bytecode optimization level: 0
 641 INFO: Initializing module dependency graph...
 643 INFO: Initializing module graph hook caches...
 744 INFO: Analyzing modules for base_library.zip ...
-1763 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-1843 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-3270 INFO: Processing standard module hook 'hook-math.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-3365 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+1763 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+1843 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+3270 INFO: Processing standard module hook 'hook-math.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+3365 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
 6168 INFO: Caching module dependency graph...
-6202 INFO: Analyzing C:\Users\Stephen\Desktop\My stuff\statexplore\packaging\launcher.py
-6221 INFO: Processing standard module hook 'hook-pandas.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-7824 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-7859 INFO: Processing standard module hook 'hook-sysconfig.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-7899 INFO: Processing standard module hook 'hook-numpy.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-8254 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+6202 INFO: Analyzing C:\Users\<user>\Desktop\My stuff\statexplore\packaging\launcher.py
+6221 INFO: Processing standard module hook 'hook-pandas.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+7824 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+7859 INFO: Processing standard module hook 'hook-sysconfig.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+7899 INFO: Processing standard module hook 'hook-numpy.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+8254 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
 8257 INFO: SetuptoolsInfo: initializing cached setuptools info...
-9262 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-9453 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-9829 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-10431 INFO: Processing standard module hook 'hook-difflib.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-11477 INFO: Processing standard module hook 'hook-webbrowser.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-13305 INFO: Processing standard module hook 'hook-zoneinfo.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-13542 INFO: Processing standard module hook 'hook-scipy.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-14954 INFO: Processing standard module hook 'hook-scipy.linalg.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-15090 INFO: Processing standard module hook 'hook-scipy.special._ufuncs.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-16679 INFO: Processing standard module hook 'hook-scipy.spatial._ckdtree.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-17324 INFO: Processing standard module hook 'hook-scipy.spatial.transform.rotation.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-18362 INFO: Processing standard module hook 'hook-scipy.stats._stats.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-18964 INFO: Processing standard module hook 'hook-scipy.sparse.csgraph.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-19984 INFO: Processing standard module hook 'hook-scipy.special._ellip_harm_2.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-20801 INFO: Processing standard module hook 'hook-pyarrow.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-23059 INFO: Processing standard module hook 'hook-pandas.io.formats.style.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-26518 INFO: Processing standard module hook 'hook-pandas.plotting.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-27248 INFO: Processing standard module hook 'hook-dateutil.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-28445 INFO: Processing standard module hook 'hook-openpyxl.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-28622 INFO: Processing standard module hook 'hook-lxml.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-29032 INFO: Processing standard module hook 'hook-lxml.etree.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-29401 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-29811 INFO: Processing standard module hook 'hook-PIL.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-29914 INFO: Processing standard module hook 'hook-PIL.Image.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-30534 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-31775 INFO: Processing standard module hook 'hook-xml.dom.domreg.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-32554 INFO: Processing standard module hook 'hook-sqlite3.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-32921 INFO: Processing standard module hook 'hook-pandas.io.clipboard.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-33945 INFO: Processing standard module hook 'hook-narwhals.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-36375 INFO: Processing standard module hook 'hook-PySide6.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-36573 INFO: Processing standard module hook 'hook-shiboken6.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-36730 INFO: Processing standard module hook 'hook-PySide6.QtNetwork.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-42486 INFO: Processing standard module hook 'hook-PySide6.QtCore.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-49018 INFO: Processing standard module hook 'hook-PySide6.QtWidgets.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-56967 INFO: Processing standard module hook 'hook-PySide6.QtGui.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
-111308 INFO: Processing standard module hook 'hook-docx.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+9262 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+9453 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+9829 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+10431 INFO: Processing standard module hook 'hook-difflib.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+11477 INFO: Processing standard module hook 'hook-webbrowser.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+13305 INFO: Processing standard module hook 'hook-zoneinfo.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+13542 INFO: Processing standard module hook 'hook-scipy.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+14954 INFO: Processing standard module hook 'hook-scipy.linalg.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+15090 INFO: Processing standard module hook 'hook-scipy.special._ufuncs.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+16679 INFO: Processing standard module hook 'hook-scipy.spatial._ckdtree.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+17324 INFO: Processing standard module hook 'hook-scipy.spatial.transform.rotation.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+18362 INFO: Processing standard module hook 'hook-scipy.stats._stats.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+18964 INFO: Processing standard module hook 'hook-scipy.sparse.csgraph.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+19984 INFO: Processing standard module hook 'hook-scipy.special._ellip_harm_2.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+20801 INFO: Processing standard module hook 'hook-pyarrow.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+23059 INFO: Processing standard module hook 'hook-pandas.io.formats.style.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+26518 INFO: Processing standard module hook 'hook-pandas.plotting.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+27248 INFO: Processing standard module hook 'hook-dateutil.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+28445 INFO: Processing standard module hook 'hook-openpyxl.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+28622 INFO: Processing standard module hook 'hook-lxml.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+29032 INFO: Processing standard module hook 'hook-lxml.etree.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+29401 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+29811 INFO: Processing standard module hook 'hook-PIL.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+29914 INFO: Processing standard module hook 'hook-PIL.Image.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+30534 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+31775 INFO: Processing standard module hook 'hook-xml.dom.domreg.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+32554 INFO: Processing standard module hook 'hook-sqlite3.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+32921 INFO: Processing standard module hook 'hook-pandas.io.clipboard.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+33945 INFO: Processing standard module hook 'hook-narwhals.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+36375 INFO: Processing standard module hook 'hook-PySide6.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+36573 INFO: Processing standard module hook 'hook-shiboken6.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+36730 INFO: Processing standard module hook 'hook-PySide6.QtNetwork.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+42486 INFO: Processing standard module hook 'hook-PySide6.QtCore.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+49018 INFO: Processing standard module hook 'hook-PySide6.QtWidgets.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+56967 INFO: Processing standard module hook 'hook-PySide6.QtGui.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+111308 INFO: Processing standard module hook 'hook-docx.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
 112237 INFO: Processing module hooks (post-graph stage)...
-112599 INFO: Processing standard module hook 'hook-lxml.isoschematron.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+112599 INFO: Processing standard module hook 'hook-lxml.isoschematron.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
 112796 WARNING: Hidden import "jinja2" not found!
-113555 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+113555 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
 113757 WARNING: Hidden import "scipy.special._cdflib" not found!
-113773 INFO: Processing standard module hook 'hook-lxml.objectify.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-113774 INFO: Processing standard module hook 'hook-tzdata.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+113773 INFO: Processing standard module hook 'hook-lxml.objectify.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+113774 INFO: Processing standard module hook 'hook-tzdata.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
 114361 INFO: Performing binary vs. data reclassification (1406 entries)
 120959 INFO: Looking for ctypes DLLs
 121144 INFO: Analyzing run-time hooks ...
-121151 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
-121160 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
-121172 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
-121182 INFO: Including run-time hook 'pyi_rth_pyside6.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
-121190 INFO: Processing pre-find-module-path hook 'hook-_pyi_rth_utils.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_find_module_path'
-121199 INFO: Processing standard module hook 'hook-_pyi_rth_utils.py' from 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+121151 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+121160 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+121172 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+121182 INFO: Including run-time hook 'pyi_rth_pyside6.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+121190 INFO: Processing pre-find-module-path hook 'hook-_pyi_rth_utils.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_find_module_path'
+121199 INFO: Processing standard module hook 'hook-_pyi_rth_utils.py' from 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
 121263 INFO: Creating base_library.zip...
 121278 INFO: Looking for dynamic libraries
-124509 INFO: Extra DLL search directories (AddDllDirectory): ['C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\shiboken6', 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\numpy.libs', 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\pandas.libs', 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\pyarrow.libs', 'C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\scipy.libs']
-124510 INFO: Extra DLL search directories (PATH): ['C:\\Users\\Stephen\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PySide6']
+124509 INFO: Extra DLL search directories (AddDllDirectory): ['C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\shiboken6', 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\numpy.libs', 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\pandas.libs', 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\pyarrow.libs', 'C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\scipy.libs']
+124510 INFO: Extra DLL search directories (PATH): ['C:\\Users\\<user>\\Desktop\\My stuff\\statexplore\\.venv\\Lib\\site-packages\\PySide6']
 128450 INFO: Warnings written to E:\statexplore_build\build\statexplore\warn-statexplore.txt
 128648 INFO: Graph cross-reference written to E:\statexplore_build\build\statexplore\xref-statexplore.html
 128765 INFO: checking PYZ
-128855 INFO: Building because C:\Users\Stephen\Desktop\My stuff\statexplore\src\statexplore\__init__.py changed
+128855 INFO: Building because C:\Users\<user>\Desktop\My stuff\statexplore\src\statexplore\__init__.py changed
 128855 INFO: Building PYZ (ZlibArchive) E:\statexplore_build\build\statexplore\PYZ-00.pyz
 130104 INFO: Building PYZ (ZlibArchive) E:\statexplore_build\build\statexplore\PYZ-00.pyz completed successfully.
 130138 INFO: checking PKG
 130148 INFO: Building because E:\statexplore_build\build\statexplore\PYZ-00.pyz changed
 130148 INFO: Building PKG (CArchive) StatExplore.pkg
 130183 INFO: Building PKG (CArchive) StatExplore.pkg completed successfully.
-130184 INFO: Bootloader C:\Users\Stephen\Desktop\My stuff\statexplore\.venv\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
+130184 INFO: Bootloader C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
 130184 INFO: checking EXE
 130194 INFO: Rebuilding EXE-00.toc because pkg is more recent
 130194 INFO: Building EXE from EXE-00.toc
@@ -128,7 +128,7 @@ Compiler engine version: Inno Setup 6.7.3
 Non-commercial use only
 
 Preprocessing
-   Reading file: C:\Users\Stephen\AppData\Local\Programs\Inno Setup 6\ISPPBuiltins.iss
+   Reading file: C:\Users\<user>\AppData\Local\Programs\Inno Setup 6\ISPPBuiltins.iss
 Parsing [Setup] section, line 7
 Parsing [Setup] section, line 8
 Parsing [Setup] section, line 9
@@ -150,11 +150,11 @@ Preparing Setup program executable
    Updating icons (Setup.e32)
    Updating version info (Setup.e32)
 Determining language code pages
-   Reading file: C:\Users\Stephen\AppData\Local\Programs\Inno Setup 6\Default.isl
+   Reading file: C:\Users\<user>\AppData\Local\Programs\Inno Setup 6\Default.isl
    Messages in script file
 Reading default messages from Default.isl
 Parsing [LangOptions], [Messages], and [CustomMessages] sections
-   Reading file: C:\Users\Stephen\AppData\Local\Programs\Inno Setup 6\Default.isl
+   Reading file: C:\Users\<user>\AppData\Local\Programs\Inno Setup 6\Default.isl
    Messages in script file
 Reading [Code] section
 Parsing [Tasks] section, line 29
