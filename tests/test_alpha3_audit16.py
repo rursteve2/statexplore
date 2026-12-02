@@ -128,6 +128,8 @@ def _paths(obj, prefix=""):
 # changes the fingerprint and fails here.
 LAYOUT_FINGERPRINTS = {
     "sx-typed-result/0.8-provisional": "af75664166f013e658c6682696ebb9cdad54f2195d158eafbcdf4bef58ca8b16",
+    # 0.9 only added kinds (C13 / C14, ATA-X14): this corpus has none of them, so its layout is that of 0.8
+    "sx-typed-result/0.9-provisional": "af75664166f013e658c6682696ebb9cdad54f2195d158eafbcdf4bef58ca8b16",
 }
 
 

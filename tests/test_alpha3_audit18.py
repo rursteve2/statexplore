@@ -23,6 +23,9 @@ AF = A3 / "raf23913" / "af23913_records.json"
 AF_SHA = "feb0285f97ceb5c9ecf89ddd9aceeb4d73b8179efab7b1bf08b79255372195bd"
 A82RM = A3 / "a82cda5" / "a82_rm_records.json"
 A82RM_SHA = "5d66be8f7761919f7133f162d34e86e8ed1ef0df58d9bfb18f5411169bf94c18"
+# the genuine fixture of the CURRENT schema: every typed kind, written at fit time by the build that introduced it
+CURRENT_REL = "r3fe9a94/3fe9a94_records.json"
+CURRENT_SHA = "0ff9ff306ba78eceb586f89c5ee2cc963806fdc0fd84bba51749cd414189af7d"
 # genuine fixtures per schema version (file, SHA-256); every fingerprinted schema that is not current must be here
 SCHEMA_FIXTURES = {
     "sx-typed-result/0.5-provisional": [("a82cda5/a82_records.json",
@@ -35,8 +38,11 @@ SCHEMA_FIXTURES = {
     "sx-typed-result/0.7-provisional": [("rb01506e/b01506e_records.json",
                                          "7465ceb1673f77a47261a3415e5a6296b3a0e7ac710c5788c37e9af910b1df76")],
     "sx-typed-result/0.8-provisional": [("raf23913/af23913_records.json", AF_SHA)],
+    # 0.9 (ATA-X14 corrections): + lm_robust, boot_* kinds; every 0.8 kind's layout unchanged (its fingerprints equal)
+    "sx-typed-result/0.9-provisional": [(CURRENT_REL, CURRENT_SHA)],
 }
-HISTORIC = {"sx-typed-result/0.8-provisional"}    # fingerprinted versions can be added, never removed
+HISTORIC = {"sx-typed-result/0.8-provisional", "sx-typed-result/0.9-provisional"}   # fingerprinted versions can be
+#                                                                                    added, never removed
 
 
 def _read(rel, sha):
@@ -58,8 +64,9 @@ def _paths(obj, prefix=""):
 
 
 def layout_fingerprints() -> dict[str, str]:
-    """case -> SHA-256 of the sorted key paths of the FRESH record of that genuine 0.8 result (per kind, not a union)."""
-    data = _read("raf23913/af23913_records.json", AF_SHA)
+    """case -> SHA-256 of the sorted key paths of the FRESH record of that genuine result of the current schema's
+    fixture (per kind, not a union)."""
+    data = _read(*SCHEMA_FIXTURES[tr.TYPED_SCHEMA][0])
     return {case: hashlib.sha256("\n".join(sorted(_paths(typed_record(AnalysisResult.from_dict(d["result"]),
                                                                        origin="migrated")))).encode()).hexdigest()
             for case, d in data.items()}
@@ -68,10 +75,20 @@ def layout_fingerprints() -> dict[str, str]:
 # ------------------------------------------------------------------------------------------------ AUD18-01
 
 def test_aud18_01_corpus_covers_every_typed_kind():
-    data = _read("raf23913/af23913_records.json", AF_SHA)
+    data = _read(*SCHEMA_FIXTURES[tr.TYPED_SCHEMA][0])
     kinds = {d["kind"] for d in data.values()}
     assert set(ADAPTERS) | set(tr._TEST_TABLE) <= kinds, sorted(set(ADAPTERS) | set(tr._TEST_TABLE) - kinds)
-    assert all(d["typed"]["schema"] == "sx-typed-result/0.8-provisional" for d in data.values())
+    assert all(d["typed"]["schema"] == tr.TYPED_SCHEMA for d in data.values())
+    assert all(d["typed"]["schema"] == "sx-typed-result/0.8-provisional"
+               for d in _read("raf23913/af23913_records.json", AF_SHA).values())
+
+
+def test_x14_a_kind_layout_unchanged_by_09_keeps_its_08_fingerprint():
+    """0.9 only added kinds (ATA-X14): the per-kind fingerprint of every 0.8 case is the same in 0.9."""
+    recorded = json.loads(FINGERPRINTS.read_text(encoding="utf-8"))
+    old, new = recorded["sx-typed-result/0.8-provisional"], recorded["sx-typed-result/0.9-provisional"]
+    assert old and all(new[case] == fp for case, fp in old.items()), sorted(c for c in old if new.get(c) != old[c])
+    assert set(new) - set(old) == {"glm_poisson_exposure", "lm_robust", "boot_mean", "boot_paired", "boot_two_group"}
 
 
 def test_aud18_01_layout_fingerprint_per_kind_and_schema():
