@@ -296,6 +296,20 @@ def test_aud19_05_w08_other_time_dummies_must_be_zero():
     assert std._check_x(pd_, [[1, 0, 0], [1, 1, 0.5], [1, 0, 1]], xn, dict(tr), bad) and bad
 
 
+def test_aud19_03_time_columns_beyond_the_stored_levels_are_flagged():
+    """X08: a main-effect time column for a level that is not stored is flagged; interactions of stored levels
+    (joined with ':', levels containing ':') are not."""
+    pd_ = {"time_categorical": True, "time_levels": ["09:00", "12:00"], "time_level_values": [0.0, 1.0]}
+    raw = ["(Intercept)", "sx_time12:00", "v003trt", "sx_time12:00:v003trt"]
+    xn = ["(Intercept)", "t12:00", "g=trt", "t12:00:g=trt"]
+    tr = {"X_names_raw": raw, "x": [0.0, 1.0]}
+    bad: list[str] = []
+    assert std._check_x(pd_, [[1, 0, 0, 0], [1, 1, 1, 1]], xn, dict(tr), bad) and bad == []
+    raw2, xn2 = raw + ["sx_time15:00"], xn + ["t15:00"]
+    assert std._check_x(pd_, [[1, 0, 0, 0, 0], [1, 1, 1, 1, 0]], xn2, dict(tr, X_names_raw=raw2), bad)
+    assert bad == ["the trajectory design's time columns are not the stored time levels"]
+
+
 def test_aud19_05_declarations_held_cluster_series(r_session, tmp_path):
     res = _fit(r_session, tmp_path, "decl.csv", _frame(), cluster="site")
     pd_ = res.values["plot_data"]
