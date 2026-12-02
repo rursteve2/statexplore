@@ -59,6 +59,16 @@ def test_aud20_01_covariate_offset_band_drawn_below_threshold(r_session, tmp_pat
         assert any("interval band from the stored coefficient covariance" in d for d in _claimed(res))
         w = tr["hi"][3] - tr["lo"][3]
         assert _flagged(res, lambda p: p["traj"]["hi"].__setitem__(3, tr["hi"][3] + 1e-3 * w))    # V09
+        assert res.values["plot_data"]["cond_max"] == 1e10
+
+        def null(p, keep):
+            p["traj"].update(lo=[None] * len(p["traj"]["lo"]), hi=[None] * len(p["traj"]["hi"]))
+            if not keep:
+                del p["cond_max"]
+        if kind == "gee":                       # no trajectory table to null as well
+            assert any("missing although" in m for m in _flagged(res, lambda p: null(p, True)))
+            # a result saved on ea74df6 (threshold 1e8, not stored) withheld this band legitimately: it still verifies
+            assert _flagged(res, lambda p: null(p, False)) == []
 
 
 def test_aud20_01_withheld_reason_names_the_cause_and_the_plots_window_says_why(r_session, tmp_path, qtbot):
@@ -103,7 +113,9 @@ def _band(c, scale=1.0, t=1000.0):
     var = sum(x[j] * V[j][k] * x[k] for j in range(2) for k in range(2)) * scale
     z = NormalDist().inv_cdf(0.975)
     se = var ** 0.5
-    return {"conf": 0.95}, [x], V, {"lo": [-z * se], "hi": [z * se]}
+    from statexplore.analysis.covstruct import WALD_COND_MAX
+
+    return {"conf": 0.95, "cond_max": WALD_COND_MAX}, [x], V, {"lo": [-z * se], "hi": [z * se]}
 
 
 def _band_check(pd_, X, V, tr):

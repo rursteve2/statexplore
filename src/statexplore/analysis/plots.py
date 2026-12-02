@@ -654,13 +654,16 @@ def _check_band(pd_, X, b, inv, tr, bad, done) -> bool:
     z = NormalDist().inv_cdf((1 + (pd_.get("conf") or 0.95)) / 2)
     u = 2.0 ** -53
     withheld = 0
+    # a row may be withheld above the threshold the fit itself used: results saved before it was stored (ea74df6) used
+    # 1e8 (AUD20-01 raised it to WALD_COND_MAX); a drawn row is judged by the current threshold
+    fit_max = float(pd_.get("cond_max") or 1e8)
     for i, row in enumerate(X):
         n = len(row)
         eta = sum(bb * v for bb, v in zip(b, row))
         terms = [row[j] * V[j][k] * row[k] for j in range(n) for k in range(n)]
         var, a = sum(terms), sum(abs(t) for t in terms)
         lo_r, hi_r = tr["lo"][i], tr["hi"][i]
-        if lo_r is None and hi_r is None and not a <= WALD_COND_MAX * (1 - 1e-3) * var:
+        if lo_r is None and hi_r is None and not a <= fit_max * (1 - 1e-3) * var:
             withheld += 1                       # R's NA: ill-conditioned here too (margin: the two roundings of a / var)
             continue
         if lo_r is None or hi_r is None:
@@ -966,6 +969,7 @@ def mixed_payload_r(ds, s) -> str:
     population-level (mixed: random effects = 0, conditional; GEE: marginal) prediction grid over time with a Wald band
     from the fit's own covariance (sx_V: model-based for mixed, robust sandwich for GEE), from the same fitted object."""
     from ..rbridge.codegen import alias, r_num, r_str, r_vec
+    from .covstruct import WALD_COND_MAX
 
     if s.engine not in MIXED_ENGINES or not s.time or s.family not in ("gaussian", "binomial"):
         return ("\n# ---- StatExplore: no standard plot data for this engine / family (B-07) ----\n"
@@ -1007,6 +1011,7 @@ def mixed_payload_r(ds, s) -> str:
         f"sx_pd_z <- stats::qnorm((1 + {conf}) / 2)",
         f"sx_pd_inv <- {inv}",
         f"list(status = \"ok\", schema = \"{SCHEMA}\", kind = \"longitudinal\", n = sx_pd_n, conf = {conf},",
+        f"  cond_max = {WALD_COND_MAX:g},   # the band-withholding threshold this fit used (AUD20-01)",
         f"  engine = \"{s.engine}\", estimator = \"{s.estimator}\", family = \"{s.family}\",",
         "  id = if (sx_pd_n <= " + str(MAX_POINTS) + ") I(as.character(sx_d$sx_id)) else \"omitted\",",
         "  time = " + _cap("sx_d$sx_tnum") + ", observed = " + _cap("sx_pd_y") + ",",
