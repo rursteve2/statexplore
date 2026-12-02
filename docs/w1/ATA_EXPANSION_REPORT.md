@@ -1,0 +1,176 @@
+# ATA expansion for Alpha.3 (adapter 0.4.0, ATA-CONTRACT-1.4) — report
+
+Branch `a3/ata` from `dev/alpha3` `88af0d5`. Plan, predeclared and committed before any oracle value existed:
+[ATA_EXPANSION_PLAN.md](ATA_EXPANSION_PLAN.md) (`6ff99c4`). Implementation role only; independent audit of this step is
+still required (DP-01). Nothing here is QUALIFIED; this is internal developer evidence.
+
+## 1. What was built
+
+| Part | Files | Notes |
+|---|---|---|
+| Oracle leg 1 | `qa/ata_adapter/reference/x14/generate_x14.R` | fresh R script, base R / stats only, own code from the estimand definitions; run with the accepted portable Rscript and library |
+| Oracle leg 2 | `reference/x14/verify_x14.py` | NumPy / SciPy / statsmodels; plus an independent Python implementation of R's `set.seed` scrambling, MT19937 and `R_unif_index` rejection sampling, so the 2000 bootstrap draws have two legs |
+| Freeze | `reference/x14/build_x14.py`, `classes_x14.py` → `ATA_X14_expected.csv` (434 keys), `ATA_X14_rosters.csv` (13 cases, 3 853 rows), `ATA_X14_boot_draws.csv`, `build_x14_output.txt` | members extracted from the pinned fixture ZIP and hash-checked; nothing written unless every key agrees between the legs within its class, rosters and draws are identical and every bound archived PF key agrees with leg 1 within the archive's own tolerance |
+| Contract 1.4 | `reference/contracts/build_contract_x14.py` → `ATA_Contract_v1_4.csv` (517 checks), `out_of_scope_x14.csv` | new cases only; the 1.3 file is untouched |
+| Scoring | `controller/x14.py` | A1 (configuration, fixture, provenance, script, R / package lock, sample roster, contract), A3 (display rule, GUI-path contract, parity incl. plot data and draws, Copy-tables / summary), refusal |
+| Wiring | `controller/adapter.py` (0.4.0), `controller/review.py` | 1.3 cases routed to the unchanged code; manifest carries all 1.3 + 1.4 file digests; 0.3.3 archives → `--legacy` |
+| Seam | `worker/pilot_worker.py`, `worker/gui_worker.py` (= `src/statexplore/ata_pilot.py`, `ata_gui.py`, byte-identical) | fixed requests for the 15 new IDs, no external options; typed record and key facts recorded; Research Design page driven through its own widgets |
+| Tests | `qa/ata_adapter/tests/test_x14.py` (new), `test_negative_controls.py` (1.4 refs / maps), `tests/test_ata_pilot.py` (case list) | section 5 |
+
+### Versioning (frozen cases untouched)
+
+- `ATA_Contract_v1.csv`, `ATA_SUP1_expected.csv`, anchors, rosters, case maps, PF034C(-R1) files: byte-identical
+  (SHA-256 7d3f0337… / 139ddc0d…, equal to the accepted 0.3.3 run manifests). `controller/contract.py`, `display.py`,
+  `pf034c.py` unchanged; 1.3 records still say `ATA-CONTRACT-1.3`.
+- A 0.4.0 run manifest says `ATA-CONTRACT-1.4` and records the 1.3 digests plus `contract_x14_sha256` a702c4ed…,
+  `x14_expected_sha256` 8fa664a7…, `x14_rosters_sha256` 0dccc3f8…, `x14_draws_sha256` 58f3d4c4…, `x14_case_map_sha256`
+  e94e7528…. STRICT review requires all of them.
+- Adapter 0.3.3 archives: the controller digest necessarily changes, so they are replayed with `--legacy`
+  (`LEGACY['0.3.3']`, pinned digest 3d8e8bb0…, six pinned archives: the W0 acceptance owner evidence `ede208ad`, the
+  QA-ATA.5 C4 frozen dry run, SR04 forced-termination and candidate-source runs, and the pre-change Alpha.3 run on
+  `88af0d5`). `--rescore` accepts 0.3.3 and 0.4.0 archives.
+
+## 2. Case list and oracle per case
+
+| Case | Requirement | Configuration | Oracle (independent) | Checks | A1 | A3 |
+|---|---|---|---|---:|---|---|
+| ATA-101 | W1.02 C06 | Welch one-way ANOVA, pairwise Welch t, Holm | R `oneway.test` / `t.test` / `p.adjust`; SciPy (Welch 1951 formula) | 40 | CONTRACT_PASS | GUI_PASS |
+| ATA-102 | W1.02 C07 + W1.07 B-01 | factorial Type II, SX022 unbalanced, y ~ A·B; residual normality | R nested `lm` sums of squares; statsmodels `anova_lm(typ=2)`; SciPy Shapiro | 27 | **REVIEW** (F-02) | GUI_PASS |
+| ATA-103 | W1.02 C12 | hierarchical regression, Age; + Stress | R `lm` / `anova`; statsmodels OLS | 42 | CONTRACT_PASS | GUI_PASS |
+| ATA-104 | W1.03 C21 (exact) | exact binomial, Event = 1, p0 0.5 | R `binom.test`; SciPy `binomtest` (Clopper–Pearson) | 12 | CONTRACT_PASS | GUI_PASS |
+| ATA-105 | W1.03 C32 (exact) + W1.06 | Mann–Whitney exact, SX006 Untied; PS, rank-biserial; intervals declared unavailable | **PF002 `u_exact_untied`** (U, p); R `wilcox.test(exact)`; SciPy exact | 18 | CONTRACT_PASS | GUI_PASS |
+| ATA-106 | W1.03 C33 + W1.06 | Kruskal–Wallis, ε² = (H − k + 1)/(n − k) (annex C33) | R `kruskal.test`; SciPy `kruskal` | 17 | CONTRACT_PASS | GUI_PASS |
+| ATA-107 | W1.03 C38 | TOST Welch, margins (−2, 2) | **PF005 `welch_equiv`** (12 keys); R; SciPy | 24 | CONTRACT_PASS | GUI_PASS |
+| ATA-108 | W1.04 C13 + W1.08 B-07 | OLS HC3; stored fitted-line band (t quantile, grid points 1 / 30 / 60, 60 points) | R own HC3 algebra; statsmodels `cov_type='HC3'` | 46 | CONTRACT_PASS | GUI_PASS |
+| ATA-109 | W1.04 C14 (seeded) | paired bootstrap, B 2000, seed 20261202 | R under the declared protocol; Python R-RNG reimplementation (max draw difference 8.9e-16) + NumPy intervals | 29 (incl. all 2000 draws as one vector check) | CONTRACT_PASS | GUI_PASS |
+| ATA-110 | W1.05 C43 (offset) + B-01 | Poisson, Count_Poisson ~ Intervention·Workload + offset(log ExposureDays) | **PF009 `poisson`** (73 keys); R `glm` (ε 1e-14); statsmodels (Newton, expected information) | 88 | **FAIL** (F-01) | **BLOCKED** (F-01) |
+| ATA-111 | W1.05 C46 | Gamma log link, Positive_Gamma ~ Intervention·Workload | **PF009 `gamma`** (69 keys); R `glm`; statsmodels | 80 | CONTRACT_PASS | GUI_PASS |
+| ATA-112 | W1.06 C02 + W1.08 B-05 | Student t Control − Education; pooled d / g exact noncentral-t CIs; report key facts | R `t.test` + own `pt(ncp)` inversion; SciPy `nct` + Brent | 44 (15 on the displayed key-fact sentences) | CONTRACT_PASS | GUI_PASS |
+| ATA-113 | W1.06 C05 | one-way η², ω², partial / generalized η²; Holm contrasts, Bonferroni-simultaneous CIs; ω² CI declared unavailable | R / SciPy sums of squares | 38 | CONTRACT_PASS | GUI_PASS |
+| ATA-114 | W1.07 B-02 | power, two-group t, PF007 `two_t` row read from the pinned input, planned n 60 | **PF007 `two_t`** (9 keys); R `power.t.test(strict = TRUE)`; SciPy `nct` | 12 | CONTRACT_PASS | **INCOMPLETE** (F-03) |
+| ATA-R02 | refusal | TOST paired, lower 1 > upper −1 (PF005 `bad_margin`, status `invalid_margin`) | archived status | refusal contract | REFUSAL_PASS | (no GUI by design) |
+
+Leg agreement before freezing (`build_x14_output.txt`): 434 / 434 keys within class; largest leg disagreement CLOSED
+1.5e-12 rel, PROB 1.1e-12, NCT_ES 2.0e-12, POWER 9.7e-14, GLM14 1.8e-8, SHAPIRO 6.4e-9; rosters identical; draws equal to
+8.9e-16; 165 / 165 bound archived PF keys agree with leg 1 within the archive tolerance. Keys / tolerances: classes in
+`classes_x14.py` (EXACT, CLOSED 1e-12 + 1e-9·|e|, PROB rel 1e-9, SHAPIRO and NCT_ES 1e-9 + 1e-7, GLM14 1e-9 + 1e-7, POWER
+1e-10 + 1e-8); archived PF keys carry their own tolerance.
+
+AUD10-06 (owner decision open) is respected: no eta² interval is checked anywhere (the C06 approximate interval and the
+C05 interval are listed in `out_of_scope_x14.csv` with the reason); the η² estimates are checked.
+
+## 3. Runs (source mode, real R 4.6.2, accepted portable runtime, A1 + A3 offscreen Qt)
+
+| Run | Tree | Result |
+|---|---|---|
+| `ATA_Pilot_20261202_044223_60324b66.zip` (SHA-256 36764f94…) | pre-change `88af0d5`, adapter 0.3.3 | 8 / 8 CONTRACT_PASS + GUI_PASS, ATA-R01 REFUSAL_PASS |
+| `ATA_Pilot_20261202_045113_840d64bd.zip` (SHA-256 ad0a301e…) | `eae991f`, adapter 0.4.0, controller digest 6aadfc7b… | ATA-001…008 CONTRACT_PASS + GUI_PASS, ATA-R01 REFUSAL_PASS; new: 11 CONTRACT_PASS + GUI_PASS, ATA-102 REVIEW / GUI_PASS, ATA-110 FAIL / BLOCKED, ATA-114 CONTRACT_PASS / INCOMPLETE, ATA-R02 REFUSAL_PASS |
+
+Counts (0.4.0 run): 1.3 cases unchanged (634 / 634 checks, 55 / 55 anchors). 1.4: 517 checks, 516 PASS, 1 FAIL
+(ATA-110 typed record), 0 MISSING; 165 / 165 archived-PF checks PASS. A3 display: 377 displayed-cell checks on the 13
+completed GUI runs, 375 PASS, 1 MISSING (ATA-114 MDE label, F-03), 1 NOT_DISPLAYED_BY_DESIGN (ATA-114 power at the
+MDE); GUI-path contract 395 / 395; parity with A1 13 / 13 (tables, stored plot data, bootstrap draws, design report);
+Copy-tables / summary fidelity 13 / 13. ATA-110 has no GUI result (F-01).
+
+Old cases: every summary (A1 and A3) and every check record of ATA-001…008 / ATA-R01 is identical between the 0.3.3
+pre-change run and the 0.4.0 run (`cmp_old.py`), and the 55 anchor records (including observed values) are identical.
+
+### Archives under every review mode (`review_matrix.py`: the 0.3.3 reviewer from the pre-change tree vs the 0.4.0 reviewer)
+
+| Archive | Adapter | 0.3.3 reviewer STRICT | 0.4.0 STRICT | 0.4.0 `--legacy` | 0.4.0 `--rescore` | 0.3.3 STRICT vs 0.4.0 legacy per-case outcome |
+|---|---|---|---|---|---|---|
+| pre-change Alpha.3 `60324b66` (source) | 0.3.3 | rc 2 consistent, all pass, 55/55 | rc 1 rejected (other adapter) | rc 2 consistent, all pass, 55/55 | rc 4 diagnostic, all pass | identical |
+| W0 acceptance owner `ede208ad` (frozen) | 0.3.3 | rc 2 consistent, all pass | rc 1 rejected | rc 2 consistent, all pass | rc 4 | identical |
+| QA-ATA.5 C4 dry run `22135fdd` (frozen) | 0.3.3 | rc 2 consistent, all pass | rc 1 | rc 2 consistent, all pass | rc 4 | identical |
+| QA-ATA.5 C4 SR04 `dfec12bf` (killed workers) | 0.3.3 | rc 2 consistent, NOT all pass (3 BLOCKED, A3 5 BLOCKED), 43/43 | rc 1 | rc 2 consistent, same outcome | rc 4 | identical |
+| QA-ATA.5 C4 candidate source `cc885940` | 0.3.3 | rc 2 consistent, all pass | rc 1 | rc 2 consistent, all pass | rc 4 | identical |
+| QA-ATA.4 final dry run `340ded39` | 0.3.2 | rc 1 (needs `--legacy`, as before) | rc 1 | rc 2 consistent (unchanged legacy path) | rc 4 | — |
+| this step `840d64bd` | 0.4.0 | rc 1 rejected (unknown adapter) | **rc 2 STRICT CONSISTENT**, 20 CONTRACT_PASS, 1 FAIL, 1 REVIEW, 2 REFUSAL_PASS; A3 20 GUI_PASS, 1 BLOCKED, 1 INCOMPLETE; 55/55 | rc 1 (not a pinned legacy archive) | rc 4 | — |
+
+The 0.3.1 / 0.3.2 legacy archives and the 0.2.1 rescore archive are also exercised by the adapter suite (section 5).
+
+## 4. Findings (application, found by the new cases; not corrected here — implementation of the adapter only)
+
+| ID | Sev. (proposed) | Finding | Evidence |
+|---|---|---|---|
+| ATA-X14-F01 | **P1** | A Poisson (and every count GLM: NB2, quasi-Poisson) **with an exposure offset cannot be run from the Analysis Builder**: `typed_adapters._glm` reads the ratio column `count_ratio`, but with an exposure the table column is `rate_ratio`; `typed_effect` gets no estimate, returns an interval without `transformed`, and `_glm` raises `KeyError: 'transformed'`. `Project.add_result` only catches `TypedResultError`, so the exception escapes the Qt slot: the page never shows the result (the ATA GUI run waited 300 s). The A1 path (run_analysis) is correct: every PF009 key passes. | A1 `typed.record` FAIL (`raw/typed.json`), A3 BLOCKED with the traceback in `cases/ATA-110/gui.log` (analysis_builder `_done` → `state.add_result` → `project.add_result` → `typed_record`). Root cause in `core/typed_adapters.py:846` (`ratio = ... else "count_ratio"`, ignores `glm.py:151`). Fix + regression test owed by the stats owner. |
+| ATA-X14-F02 | P3 (owner / C10 decision) | Factorial ANOVA with an interaction: emmeans writes "NOTE: Results may be misleading due to involvement in interactions" (twice, main-effect EMMs) to R's stderr; the note is not shown to the user. Not allowlisted, so ATA-102 is REVIEW. All Type II numbers pass. | `cases/ATA-102/raw/r_log.json`, summary `unexpected_r_output` |
+| ATA-X14-F03 | P3 (display) | Research Design page double-escapes HTML in the row labels: the user sees "Minimum detectable Cohen&#x27;s d at n = 60" (`research_design._html`: `html.escape` of a label already escaped). The value itself is correct (A1 and GUI-path PASS); the displayed-label check is MISSING, so A3 is INCOMPLETE. | `cases/ATA-114/gui/gui_display.json`, `gui_checks.json` |
+
+Also recorded (not defects): lm_robust (C13) and the bootstrap analyses (C14) have no typed adapter in this release
+(`TypedResultError: no typed adapter yet`), so ATA-108 / ATA-109 carry no typed-record check — a W1.01 coverage gap
+for the integrator. The PF009 prediction keys use another grid than the application's "Predicted means" table and are
+not bound.
+
+One contract-tooling correction before the final run (`3bccd74`): the class of the emmeans column `p.value` was read
+from the key tail ("value") as CLOSED; it is a p-value (PROB, rel 1e-9, no absolute floor — not looser). Found when
+the A3 display rule applied the 3-decimal numeric rule to a displayed `2.60e-09`. No expected value changed. Also
+`typed_record` errors are scored FAIL (an application error), not MISSING.
+
+## 5. Adapter tests and red controls
+
+Full adapter suite (`python -m unittest discover -s tests`, Windows venv, CPython 3.11; XVER controls also under 3.11
+system and 3.13; env: fixtures, alpha.2 source / portable, the historical 0.2.1 / 0.3.1 / 0.3.2 archives, the five pinned
+0.3.3 archives, `ATA_EVIDENCE_ZIP` = this step's 0.4.0 archive `840d64bd`), final run on `4325136`
+(log `E:\sx_a3_work\ata\logs\suite_final.txt`): **236 tests, 199 passed, 1 error, 36 skipped.**
+
+- `test_x14.py`: 25 / 25 passed (unit controls, archive controls on the 0.4.0 archive, `Legacy033` on all five 0.3.3
+  archives: STRICT refused, `--legacy` per-case outcome = the archive's own claim, `--rescore` diagnostic).
+- `test_negative_controls.EvidenceControls` (≈80 NC01–NC22 controls, now with the 1.4 references) on the 0.4.0
+  archive: all passed, including `test_positive_control_audit_accepts_untampered_evidence` and `test_baseline_unmodified`
+  over all 24 cases.
+- **1 error, environmental, not adapter code:** `EndToEndControls.test_w0d03_worker_that_cannot_start` — the controller
+  hangs in `subprocess.Popen` of a text file named `.exe` and the test's 3600 s limit expires. Reproduced outside the
+  adapter with a 3-line `Popen([fake.exe])` probe (no return within 90 s, `E:\sx_a3_work\ata\popen_probe.py`), so
+  this machine's process start for an invalid PE now blocks (it did not in W0). The other nine E2E controls (crash,
+  hang, timeout, kill after COMPLETED, exit 0 without result) passed with 24 planned cases.
+- **36 skipped:** the frozen-current-archive classes (`test_xver.CurrentReplay / SemanticTampering / KilledCurrent`,
+  `test_process_records.CurrentMutations / CurrentInterrupted`) need `ATA_CURRENT_ARCHIVE` / `ATA_CURRENT_KILLED` = a
+  FROZEN QA archive written by THIS adapter, i.e. an Alpha.3 QA build with the 0.4.0 seam (not built in this step).
+  Not counted as passes. Their 0.3.3 inputs replay identically under `--legacy` (section 3).
+- One existing control adapted: `test_xver.test_xver01_relabelled_legacy_archive_is_not_current_evidence` — a 0.3.1
+  archive relabelled as the current adapter is now refused first by the 1.4 contract / plan check (still rc 1, never a
+  pass) instead of the digest check; the test accepts either reason.
+
+Application tests touched by the seam change: `tests/test_ata_pilot.py` + `tests/test_backward_compat.py`: 21 passed.
+No other application code changed (only `src/statexplore/ata_pilot.py` / `ata_gui.py`, the byte-identical seam copies),
+so the wider suites (`test_alpha3_*`, `test_w1_*`, `test_gui.py`) were not re-run (dependency: the seam modules are
+imported only by `__main__` dispatch and `test_ata_pilot.py`).
+
+Red controls (each must fail closed; all shown red in `test_x14.py`, real archive where stated):
+
+| Control | Observed verdict |
+|---|---|
+| tampered stored value (Welch F × (1 + 1e-6)) | FAIL |
+| sign flip of an archived PF009 coefficient | FAIL |
+| wrong key: relabelled selector rows / renamed column / removed table | MISSING (and inventory FAIL), never PASS |
+| duplicate row (ambiguous selector) | FAIL |
+| type confusions: 1 for True, −2.0 for declared int −2, p = 0 | FAIL |
+| one bootstrap draw + 1e-7 (and one draw missing) | FAIL ("worst element 1235") |
+| plot-band point moved 1e-6; band removed | FAIL; MISSING |
+| declared-unavailable interval replaced by numbers / status ok / blank reason | FAIL |
+| typed record error / no typed file | FAIL / MISSING |
+| key-fact number changed / sentence removed | FAIL / MISSING |
+| design value changed / removed | FAIL / MISSING |
+| displayed cell off by one display unit / p shown "0.00" | FAIL |
+| archive: tampered ATA-104 p in result.json, manifest recomputed | case FAIL, replay INCONSISTENT, not all pass |
+| archive: ATA-110 process.json deleted | EVIDENCE_INVALID, INCONSISTENT |
+| archive: ATA-112 roster identity relabelled | FAIL (identity) |
+| archive: ATA-R02 claims COMPLETED | FAIL |
+| archive: ATA-108 configuration HC0 | configuration mismatch |
+| oracle-side: expected file changed (digest) | archive rejected |
+| 0.3.3 archives in STRICT mode | rejected (other controller code); `--legacy` identical to the 0.3.3 reviewer |
+| real application: ATA-110 | FAIL / BLOCKED (F-01) |
+
+## 6. Not covered, and why
+
+- **Frozen QA mode for the new cases** (and the `test_xver` / `test_process_records` classes that need a frozen archive of
+  THIS adapter, `ATA_CURRENT_ARCHIVE` / `ATA_CURRENT_KILLED`, and the frozen kit controller): needs an Alpha.3 QA build
+  with the updated seam; the accepted owner kit is 0.3.3. Those tests were skipped (not counted as passes); their
+  0.3.3 archives replay identically under `--legacy`.
+- W1.08 B-03 compare approaches, B-06 code views / exported R bundle replay (the controller never executes returned R
+  by design), B-07 plots other than the ATA-108 band, teaching cards; W1.09 persistence (own tests).
+- Configurations beyond one per group (C08–C11, C15–C20, C22–C31, C34–C37, C39–C42, C44–C45, other HC types, one-sample
+  / two-group bootstrap, other designs): unit-level oracle tests exist in `tests/test_w1_*`, none claimed as ATA evidence.
+- Eta² intervals (AUD10-06 open). PF009 prediction grids. EMM tables of ATA-102 / ATA-113 (C10).
+- Physical display / owner Windows run: offscreen Qt on the developer machine only.

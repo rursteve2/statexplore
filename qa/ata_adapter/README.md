@@ -1,3 +1,42 @@
+# StatExplore Application Testing Adapter v0.4.0 (ATA-CONTRACT-1.4)
+
+**v0.4.0 (2026-12-02, Alpha.3 W1 expansion, branch `a3/ata`).** Additive contract revision **ATA-CONTRACT-1.4** =
+ATA-CONTRACT-1.3 unchanged (ATA-001…008, ATA-R01, `reference/contracts/ATA_Contract_v1.csv`, SUP-1, PF034C, anchors,
+rosters: byte-identical, scored by the unchanged `controller/contract.py`, records still labelled 1.3) + 14 new cases
+and one refusal for the W1 methods (`controller/x14.py`, `reference/contracts/ATA_Contract_v1_4.csv`, `reference/x14/`):
+
+| Case | W1 group | Configuration | Oracle |
+|---|---|---|---|
+| ATA-101 | W1.02 C06 | Welch one-way ANOVA + pairwise Welch (Holm) | R `oneway.test` / `t.test`; SciPy |
+| ATA-102 | W1.02 C07 + B-01 | factorial Type II, unbalanced; residual normality | R nested `lm`; statsmodels `anova_lm(typ=2)` |
+| ATA-103 | W1.02 C12 | hierarchical regression | R `lm` / `anova`; statsmodels |
+| ATA-104 | W1.03 C21 | exact binomial | R `binom.test`; SciPy `binomtest` |
+| ATA-105 | W1.03 C32 + W1.06 | Mann–Whitney exact; rank effects, intervals declared unavailable | PF002 (archived); R; SciPy |
+| ATA-106 | W1.03 C33 | Kruskal–Wallis, ε² = (H − k + 1)/(n − k) | R `kruskal.test`; SciPy |
+| ATA-107 | W1.03 C38 | TOST Welch (PF005 `welch_equiv`) | PF005 (archived); R; SciPy |
+| ATA-108 | W1.04 C13 + W1.08 B-07 | OLS HC3 + stored fitted-line band | R own HC3; statsmodels HC3 |
+| ATA-109 | W1.04 C14 | paired bootstrap, B = 2000, seed 20261202 | R under the declared protocol; independent Python reimplementation of R's MT19937 / rejection sampling (draws equal to 8.9e-16) |
+| ATA-110 | W1.05 C43 + B-01 | Poisson with exposure offset | PF009 `poisson` (archived); R `glm`; statsmodels |
+| ATA-111 | W1.05 C46 | Gamma log link | PF009 `gamma` (archived); R `glm`; statsmodels |
+| ATA-112 | W1.06 C02 + W1.08 B-05 | Student t, d / g exact noncentral-t CIs; report key facts | R; SciPy `nct` |
+| ATA-113 | W1.06 C05 | one-way η², ω² (ω² CI declared unavailable; η² CI not checked: AUD10-06 open) | R / SciPy sums of squares |
+| ATA-114 | W1.07 B-02 | power solver, PF007 `two_t` (Research Design page) | PF007 (archived); R `power.t.test(strict = TRUE)`; SciPy `nct` |
+| ATA-R02 | refusal | TOST with lower > upper margin (PF005 `bad_margin`) | refused by `framework.validate` before R, no side effects |
+
+Rebuild the frozen 1.4 references (both legs, all keys must agree within their class before anything is written):
+`python reference/x14/build_x14.py <fixtures.zip> <Rscript.exe> <rlib>`, then `python reference/contracts/build_contract_x14.py`.
+The new cases need the Alpha.3 application: run source mode with `--candidate-src <alpha.3 src>` (frozen QA mode for
+them needs an Alpha.3 QA build with the updated seam, not done in this step). Every run manifest records the 1.3 and
+1.4 file digests (`contract_sha256`, `sup1_sha256`, `contract_x14_sha256`, `x14_expected_sha256`, `x14_rosters_sha256`,
+`x14_draws_sha256`, `x14_case_map_sha256`).
+
+Review modes: STRICT replay is for adapter 0.4.0 archives. Archives of adapter **0.3.3** (the accepted W0 evidence)
+are replayed with `--legacy` (pinned archive SHA-256 + pinned 0.3.3 controller digest); their outcome is identical to
+the 0.3.3 reviewer's (demonstrated in `docs/w1/ATA_EXPANSION_REPORT.md`). Plan and evidence:
+[ATA_EXPANSION_PLAN.md](../../docs/w1/ATA_EXPANSION_PLAN.md), [ATA_EXPANSION_REPORT.md](../../docs/w1/ATA_EXPANSION_REPORT.md).
+
+---
+
 # StatExplore Application Testing Adapter v0.2.1
 
 **v0.2.1 status (2026-11-29, developer pilot).** First real execution done: source A1 and frozen QA A1 runs on the
