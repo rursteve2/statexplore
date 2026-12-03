@@ -558,6 +558,13 @@ class DiscoveryPage(QWidget):
         rb.addWidget(self.req_sel)
         cl.addWidget(req_box, 1)
         self.treatment_panel.changed.connect(self._treatments_changed)
+        self.screening_provenance: dict[str, Any] | None = None    # Alpha.4 C-04: last candidate list received
+        self.screening_note = QLabel()
+        self.screening_note.setWordWrap(True)
+        self.screening_note.setObjectName("hint")
+        self.screening_note.hide()
+        cl.insertWidget(cl.indexOf(cand_box), self.screening_note)
+        state.send_to_discovery.connect(self.receive_screening)
         cl.addWidget(self.treatment_panel)
 
         opts = QGroupBox("Search settings")
@@ -1258,6 +1265,28 @@ class DiscoveryPage(QWidget):
 
     # ---------- settings ----------
     # ---------- form persistence (UI-48 / CD-12) ----------
+    def receive_screening(self, payload: dict[str, Any]) -> list[str]:
+        """Alpha.4 C-04: take an explicit candidate list from Statistical Screening (outcome + the predictors the user
+        ticked) and keep its provenance. Only the form is filled: nothing is fitted, the family, required covariates
+        and every other setting stay the user's to confirm. Returns the candidates that could be placed."""
+        i = self.outcome.findData(payload.get("outcome"))
+        if i >= 0:
+            self.outcome.setCurrentIndex(i)
+        pool = set(self.cand_sel.names())
+        placed = [n for n in payload.get("candidates") or [] if n in pool]
+        self.cand_sel.set_selected(placed)
+        self.screening_provenance = dict(payload.get("provenance") or {}, candidates=placed,
+                                         not_placed=[n for n in payload.get("candidates") or [] if n not in pool])
+        prov = self.screening_provenance
+        miss = (f" Not available as Discovery candidates: {', '.join(prov['not_placed'])}." if prov["not_placed"]
+                else "")
+        self.screening_note.setText(
+            f"Candidates from Statistical Screening ({prov.get('family_name', '')}, {prov.get('family_id', '')}, "
+            f"{len(placed)} chosen by you).{miss} Screening p-values are unadjusted associations: choose the family, "
+            "required covariates (confounders on subject grounds) and every other setting here.")
+        self.screening_note.show()
+        return placed
+
     def form_state(self) -> dict[str, Any]:
         return {"outcome": self.outcome.currentData(), "family": self.family.currentData(),
                 "candidates": self.cand_sel.selected(), "required": self.req_sel.selected(),

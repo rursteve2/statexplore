@@ -68,7 +68,8 @@ def test_nothing_is_verified_before_the_formal_gate():
     from statexplore.analysis.builders import BY_KEY
     for c in legacy:
         assert dict(c.operations) == dict(reg._surfaces(BY_KEY[c.production_key]))
-        assert not any(c.operations[k] for k in ("screening", "diagnostics", "prediction"))
+        assert not any(c.operations[k] for k in ("diagnostics", "prediction"))
+        assert c.operations["screening"] is (c.production_key in reg.SCREENING_KEYS)   # Alpha.4 C-04
         from statexplore.analysis.approaches import GROUPS     # B-03: comparison iff a registered approach member
         assert c.operations["comparison"] is (c.production_key in {a.key for g in GROUPS for a in g.members})
 

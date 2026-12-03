@@ -54,6 +54,7 @@ class AppState(QObject):
     show_in_teaching = Signal(object)    # ModelSpec
     show_in_mixed = Signal(object)       # MixedSpec (a longitudinal discovery candidate, refitted)
     show_in_studio = Signal(object)      # AnalysisResult with stored plot data (Visualization Studio, no refit)
+    send_to_discovery = Signal(object)   # Alpha.4 C-04: screening candidate list + provenance (dict; nothing fitted)
 
     def __init__(self) -> None:
         super().__init__()
