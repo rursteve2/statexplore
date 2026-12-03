@@ -36,7 +36,7 @@ if (phase >= 12 && !requireNamespace("flexplot", quietly = TRUE)) {
   sha <- "15aae1b8bcf2440d8254377e947f0ba8a2e6168c"
   tgz <- file.path(tempdir(), paste0("flexplot_", sha, ".tar.gz"))
   download.file(paste0("https://codeload.github.com/dustinfife/flexplot/tar.gz/", sha), tgz, mode = "wb")
-  got <- digest_sha256 <- tolower(system2("certutil", c("-hashfile", shQuote(tgz), "SHA256"), stdout = TRUE)[2])
+  got <- tolower(system2("certutil", c("-hashfile", shQuote(tgz), "SHA256"), stdout = TRUE)[2])
   if (!identical(gsub(" ", "", got), "67545700561ef48e9c9c9692d30b34698b345d2dffd7e8ee7ff5aa6286f562ad"))
     stop("flexplot tarball checksum mismatch")
   install.packages(tgz, lib = lib, repos = NULL, type = "source", INSTALL_opts = c("--no-docs", "--no-test-load"))
