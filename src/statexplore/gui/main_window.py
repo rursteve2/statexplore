@@ -18,6 +18,7 @@ from ..core.importers import (
 from .. import __version__
 from ..core.project import Project, ProjectError
 from .pages.analysis_builder import AnalysisBuilderPage
+from .pages.assistant import AssistantPage
 from .pages.comparison import ComparisonPage
 from .pages.dataset_explorer import DatasetExplorerPage
 from .pages.discovery import DiscoveryPage
@@ -35,8 +36,8 @@ from .pages.validation import ValidationPage
 from .state import AppState
 
 SECTIONS = [
-    "Dashboard", "Dataset Explorer", "Exploratory Data Analysis", "Visualization Studio", "Analysis Builder",
-    "Statistical Screening", "Research Design",
+    "Dashboard", "Dataset Explorer", "Guided Assistant", "Exploratory Data Analysis", "Visualization Studio",
+    "Analysis Builder", "Statistical Screening", "Research Design",
     "Automated Model Discovery", "Model Comparison", "Validation & Uncertainty", "Mixed & Longitudinal Models",
     "Survey Analysis", "Teaching Studio", "R Console", "Reports", "Settings",
 ]
@@ -104,6 +105,7 @@ class MainWindow(QMainWindow):
         pages: dict[str, QWidget] = {
             "Dashboard": DashboardPage(self.state, self.import_dialog, self.open_dialog),
             "Dataset Explorer": DatasetExplorerPage(self.state),
+            "Guided Assistant": AssistantPage(self.state),
             "Exploratory Data Analysis": EdaPage(self.state),
             "Visualization Studio": StudioPage(self.state),
             "Analysis Builder": AnalysisBuilderPage(self.state),
@@ -169,6 +171,7 @@ class MainWindow(QMainWindow):
         self.state.show_in_studio.connect(self._to_studio)
         self.state.send_to_discovery.connect(
             lambda _p: self.sidebar.setCurrentRow(SECTIONS.index("Automated Model Discovery")))
+        self.state.open_preconfigured.connect(self.open_preconfigured)
         self.state.project_changed.connect(self._update_title)
         self.state.metadata_changed.connect(self._update_title)
         self.state.result_added.connect(lambda _r: self._update_title())
@@ -186,6 +189,23 @@ class MainWindow(QMainWindow):
             self.r_label.setToolTip(msg)
 
         self.state.run_r(lambda s: s.worker.ready_info, ok, failed)
+
+    def open_preconfigured(self, page: str, target: dict) -> None:
+        """C-07: show `page` with the analysis preselected (Analysis Builder key, Mixed family / estimator, Survey kind).
+        Only a selection: nothing is fitted."""
+        if page not in self.pages:
+            return
+        self.sidebar.setCurrentRow(SECTIONS.index(page))
+        key = (target or {}).get("key") or ""
+        if not key:
+            return
+        w = self.pages[page]
+        if page == "Analysis Builder":
+            w.select_analysis(key)
+        elif page == "Mixed & Longitudinal Models":
+            w.preselect(key, (target or {}).get("estimator") or "mixed")
+        elif page == "Survey Analysis":
+            w.preselect_kind(key)
 
     def _build_menu(self) -> None:
         m = self.menuBar().addMenu("&File")

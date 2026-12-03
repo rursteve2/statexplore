@@ -136,6 +136,14 @@ class SurveyPage(QWidget):
                               replicate_weights=self.rep_sel.selected(), replicate_type=self.rep_type.currentData(),
                               pooled_waves_ack=self.pooled.isChecked())
 
+    def preselect_kind(self, kind: str) -> bool:
+        """C-07 Guided Assistant: preselect the analysis kind only (the design is still declared by the user; no run)."""
+        i = self.kind.findData(kind)
+        if i < 0:
+            return False
+        self.kind.setCurrentIndex(i)
+        return True
+
     def _detect(self) -> None:
         ds = self.state.dataset
         if ds is None:
