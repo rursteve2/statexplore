@@ -415,3 +415,34 @@ def test_studio_generate_stale_rejection_and_open_result(qtbot, data, tmp_path):
     assert calls == [] and page.last["payload"].source["result_id"] == res.id
     assert page.last["problems"] == [[]]
     st.cleanup()
+
+
+def test_visualize_model_uses_the_stored_full_analysis(qtbot, data, monkeypatch):
+    """AMD Visualize Model opens an EXISTING full analysis of exactly this candidate (no fit, no question)."""
+    from types import SimpleNamespace
+
+    from statexplore.core.schema import AnalysisResult, EngineInfo
+    from statexplore.core.project import Project
+    from statexplore.gui.pages.discovery import DiscoveryPage
+    from statexplore.gui.state import AppState
+
+    _, ds = data
+    st = AppState()
+    st.set_project(Project(ds))
+    page = DiscoveryPage(st)
+    qtbot.addWidget(page)
+    mk = lambda run, cand: AnalysisResult(kind="lm", title="t", engine=EngineInfo("R", ""), script="", inputs={},  # noqa: E731
+                                          values={"discovery": {"run": run, "candidate": cand},
+                                                  "plot_data": {"status": "ok", "kind": "model"}})
+    other, mine = mk("r1", 2), mk("r1", 3)
+    st.project.results += [other, mine, mk("r2", 3)]
+    run = SimpleNamespace(id="r1", settings=SimpleNamespace(participant=None))
+    assert page.stored_full_analysis(run, 3) is mine
+    assert page.stored_full_analysis(run, 7) is None
+    page.run = run
+    monkeypatch.setattr(page, "_selected_row", lambda: {"idx": 3, "status": "ok", "reason": ""})
+    got, fits = [], []
+    st.show_in_studio.connect(got.append)
+    monkeypatch.setattr(st, "run_r", lambda *a, **k: fits.append(1))
+    page._visualize()
+    assert got == [mine] and fits == []
