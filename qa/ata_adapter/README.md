@@ -1,3 +1,15 @@
+# StatExplore Application Testing Adapter v0.4.5 (ATA-CONTRACT-1.4.3)
+
+**v0.4.5 (2026-12-02, ALPHA3-AUD22-06).** Contract, scoring and application-version rule unchanged. The run-time check
+that every bundled R / rlib file of the program under test equals the accepted alpha.2 portable
+(`adapter.verify_runtime`) now lets a QA build **omit** `R/unins000.dat` and `R/unins000.exe` (`OPTIONAL_RUNTIME`): the R
+installer's uninstall log and uninstaller, not runtime files; the log records the installing user and computer, so the
+Alpha.3 build no longer bundles them. If present they must still be byte-identical; any other missing, extra or
+different file is refused as before. Adapter **0.4.4** archives (`d14188da`, `2d949e28`, `be85cc1b`) replay with
+`--legacy` (controller digest `eac9f448…`). Tests: `tests/test_x144.py` (`OptionalRuntime145`, `test_legacy_044_is_declared`).
+
+---
+
 # StatExplore Application Testing Adapter v0.4.4 (ATA-CONTRACT-1.4.3)
 
 **v0.4.4 (2026-12-02, Alpha.3 W1.10 qualification).** The contract is unchanged (ATA-CONTRACT-1.4.3: same files, same

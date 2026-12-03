@@ -11,7 +11,7 @@ import argparse, hashlib, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = 'StatExplore-1.4.0-alpha.3-ATA-Pilot-Kit'   # Alpha.3 kit (controller 0.4.4, ATA-CONTRACT-1.4.3); W0: ...-alpha.2-QA-ATA5-Pilot-Kit
+KIT = 'StatExplore-1.4.0-alpha.3-ATA-Pilot-Kit'   # Alpha.3 kit (controller 0.4.5, ATA-CONTRACT-1.4.3); W0: ...-alpha.2-QA-ATA5-Pilot-Kit
 
 
 def sha(p):

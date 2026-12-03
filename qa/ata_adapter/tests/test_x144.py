@@ -26,15 +26,17 @@ def case_dir(tmp, adapter_version, mode):
 
 class AppVersion144(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((adapter.ADAPTER_VERSION, x14.VERSION), ('0.4.4', 'ATA-CONTRACT-1.4.3'))
+        self.assertEqual((adapter.ADAPTER_VERSION, x14.VERSION), ('0.4.5', 'ATA-CONTRACT-1.4.3'))   # 0.4.5: AUD22-06 rule
+        self.assertEqual(adapter.CANDIDATE_RULE_ADAPTERS, ('0.4.4', '0.4.5'))
         self.assertEqual((adapter.BASELINE_APP_VERSION, adapter.CANDIDATE_APP_VERSION), ('1.4.0-alpha.2', '1.4.0-alpha.3'))
 
     def test_expected_version_by_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
             want = {'SOURCE_REAL_R_PILOT_NOT_PORTABLE': '1.4.0-alpha.2', 'SOURCE_CANDIDATE_UNACCEPTED': '1.4.0-alpha.3',
                     'FROZEN_QA_PILOT_UNACCEPTED_HOST': '1.4.0-alpha.3'}
-            for mode in MODES:
-                self.assertEqual(adapter.expected_app_version(case_dir(tmp, adapter.ADAPTER_VERSION, mode)), want[mode], mode)
+            for ver in ('0.4.4', adapter.ADAPTER_VERSION):              # 0.4.4 introduced the rule, 0.4.5 keeps it
+                for mode in MODES:
+                    self.assertEqual(adapter.expected_app_version(case_dir(tmp, ver, mode)), want[mode], (ver, mode))
             for old in ('0.3.3', '0.4.0', '0.4.1', '0.4.2', '0.4.3'):     # earlier adapters: their own (alpha.2) rule
                 for mode in MODES:
                     self.assertEqual(adapter.expected_app_version(case_dir(tmp, old, mode)), '1.4.0-alpha.2', (old, mode))
@@ -72,12 +74,56 @@ class AppVersion144(unittest.TestCase):
         self.assertIn('"build_contract_x14"', spec)
         self.assertIn('"controller.x14"', spec)
 
+    def test_legacy_044_is_declared(self):
+        L = review.LEGACY['0.4.4']
+        self.assertEqual((L['contract'], L['controller_digest'], L['manifest_keys']),
+                         (x14.VERSION, 'eac9f448b99a13e49acffeb5da25c7ce2eadfcbf7cc1dad3a296dedfa03cff00', review.LEGACY['0.4.3']['manifest_keys']))
+        self.assertEqual(sum(v.endswith('(0.4.4)') for v in review.LEGACY_ARCHIVES.values()), 3)
+
     def test_legacy_043_is_declared(self):
         L = review.LEGACY['0.4.3']
         self.assertEqual((L['contract'], L['controller_digest']),
                          (x14.VERSION, '058502b555850dba57fd880730da2e7372f1b82dc396502b082e211f39296185'))
         self.assertEqual(L['manifest_keys'], tuple(sorted(set(review._M033) | set(x14.FILES))))
         self.assertEqual(sum(v.endswith('(0.4.3)') for v in review.LEGACY_ARCHIVES.values()), 1)
+
+
+class OptionalRuntime145(unittest.TestCase):
+    """Adapter 0.4.5 (AUD22-06): a QA build may omit the R installer's uninstall log (it records the installing user and
+    computer); if present it must still equal the accepted file, and nothing else of R/ or rlib/ may be missing or
+    differ. Exercised on the controller's own run-time check with a synthetic accepted portable."""
+    def _run(self, files, accepted):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp); zp = tmp / 'p.zip'
+            with zipfile.ZipFile(zp, 'w') as z:
+                for n, b in accepted.items():
+                    z.writestr('StatExplore/' + n, b)
+                z.writestr(adapter.LOCK_MEMBER, (ROOT / 'reference/Accepted_R_Package_Lock.json').read_bytes())
+            base = tmp / 'q'
+            files = {**files, 'rlib/packages.lock.json': (ROOT / 'reference/Accepted_R_Package_Lock.json').read_bytes()}
+            for n, b in files.items():
+                (base / n).parent.mkdir(parents=True, exist_ok=True); (base / n).write_bytes(b)
+            (base / 'rlib').mkdir(exist_ok=True)
+            try:
+                return adapter.verify_runtime(zp, base / 'R/bin/x64/Rscript.exe', base / 'rlib')
+            except ValueError as e:
+                return str(e)
+
+    ACC = {'R/bin/x64/Rscript.exe': b'rs', 'R/unins000.dat': b'log', 'R/unins000.exe': b'uninst', 'rlib/pkg/DESCRIPTION': b'd'}
+
+    def test_omitted_uninstall_log_is_accepted(self):
+        files = {k: v for k, v in self.ACC.items() if not k.startswith('R/unins000')}
+        self.assertEqual(self._run(files, self.ACC), 3)                    # Rscript, DESCRIPTION, lock verified
+        self.assertEqual(self._run(dict(self.ACC), self.ACC), 5)             # present and equal: verified too
+
+    def test_present_but_different_uninstall_log_is_refused(self):
+        self.assertIn('runtime payload mismatch R/unins000.dat', self._run({**self.ACC, 'R/unins000.dat': b'other'}, self.ACC))
+
+    def test_any_other_missing_or_extra_runtime_file_is_still_refused(self):
+        files = {k: v for k, v in self.ACC.items() if k != 'rlib/pkg/DESCRIPTION'}
+        self.assertIn('runtime payload mismatch rlib/pkg/DESCRIPTION', self._run(files, self.ACC))
+        self.assertIn('unexpected or missing runtime files', self._run({**self.ACC, 'R/extra.dll': b'x'}, self.ACC))
+        self.assertIn('runtime payload mismatch R/unins000.dat', self._run({**self.ACC, 'R/unins000.dat': b''}, self.ACC))
 
 
 @unittest.skipUnless(LEG43 and FIXT, 'ATA_LEGACY43_ZIPS / ATA_FIXTURES_ZIP not set')

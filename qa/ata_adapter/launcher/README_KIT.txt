@@ -1,4 +1,4 @@
-StatExplore 1.4.0-alpha.3 ATA Pilot Kit  (Application Testing Adapter v0.4.4, ATA-CONTRACT-1.4.3)
+StatExplore 1.4.0-alpha.3 ATA Pilot Kit  (Application Testing Adapter v0.4.5, ATA-CONTRACT-1.4.3)
 =================================================================================================
 
 This kit runs the Application Testing Adapter against the Alpha.3 candidate program itself: the program under test is
@@ -20,7 +20,8 @@ You need (nothing is installed or downloaded):
      otherwise you are asked to pick StatExplore.exe. Only a StatExplore.exe with the expected SHA-256 is used.
   3. The accepted baseline archives, in this folder, its parent folder or your Downloads folder (found by SHA-256;
      a wrong pick is explained and you can choose again). They are the trust anchors of the accepted W0 cases and of
-     the bundled R runtime / library (every R and rlib file of the Alpha.3 portable is checked against them):
+     the bundled R runtime / library (every R and rlib file of the Alpha.3 portable is checked against them; the R
+     installer's uninstall log R/unins000.* is not bundled in Alpha.3 and may be absent):
        statexplore-1.4.0-alpha.2-source.zip      b9c24312434938cf11927f6712e19405172381e62d21a92505f51c74bee94d82
        StatExplore-1.4.0-alpha.2-portable.zip    b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b
        StatExplore_Permanent_Fixtures_v0.16.0.zip 959c42ccf0aa6f5a837a18189d80f79391d6a2a86873e6d073dfdd9659db60f7

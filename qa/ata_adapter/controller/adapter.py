@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
 from controller import contract, display, x14
-ADAPTER_VERSION='0.4.4'  # Alpha.3 qualification: the application version expected of a run follows its mode (baseline alpha.2 source -> 1.4.0-alpha.2; candidate source / frozen QA -> the Alpha.3 candidate 1.4.0-alpha.3); contract unchanged (ATA-CONTRACT-1.4.3). 0.4.3: ATA-CONTRACT-1.4.3 (GLM keys of ATA-110 / -111 with the tolerance of the declared convergence criterion, ATA-X14-F04 decision). 0.4.2: ATA-CONTRACT-1.4.2 (additive: dual-leg GLM keys of ATA-110 / -111, AUD21-05); reviewer compares the per-case claimed check files (AUD21-03). 0.4.1: ATA-CONTRACT-1.4.1 (additive: C13 / C14 typed records, ATA-102 emmeans note); Windows error mode at start. 0.4.0: ATA-CONTRACT-1.4, + cases ATA-101..114, ATA-R02 (controller/x14.py). 0.3.3: W0 closure (AUD-ATA4-01)
+ADAPTER_VERSION='0.4.5'  # AUD22-06: the R installer's uninstall log R/unins000.dat / .exe (not runtime; records the installing user and computer) may be absent from a QA build, everything else of R/ and rlib/ still byte-identical to the accepted portable. 0.4.4: Alpha.3 qualification: the application version expected of a run follows its mode (baseline alpha.2 source -> 1.4.0-alpha.2; candidate source / frozen QA -> the Alpha.3 candidate 1.4.0-alpha.3); contract unchanged (ATA-CONTRACT-1.4.3). 0.4.3: ATA-CONTRACT-1.4.3 (GLM keys of ATA-110 / -111 with the tolerance of the declared convergence criterion, ATA-X14-F04 decision). 0.4.2: ATA-CONTRACT-1.4.2 (additive: dual-leg GLM keys of ATA-110 / -111, AUD21-05); reviewer compares the per-case claimed check files (AUD21-03). 0.4.1: ATA-CONTRACT-1.4.1 (additive: C13 / C14 typed records, ATA-102 emmeans note); Windows error mode at start. 0.4.0: ATA-CONTRACT-1.4, + cases ATA-101..114, ATA-R02 (controller/x14.py). 0.3.3: W0 closure (AUD-ATA4-01)
 # Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
 # Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
 STDERR_ALLOW={'ATA-003':("Registered S3 method overwritten by 'lme4':",'  method           from','  na.action.merMod car','Contrasts set to contr.sum for the following variables: v002')}
@@ -20,6 +20,7 @@ IDS=IDS_13+x14.IDS                                        # ATA-CONTRACT-1.4 = 1
 REFUSAL={'ATA-R01':'GEE has no random effects'}  # NC12: case -> required start of the production refusal message
 BASELINE_APP_VERSION='1.4.0-alpha.2'    # the accepted baseline (pinned source / portable archives)
 CANDIDATE_APP_VERSION='1.4.0-alpha.3'   # the candidate under qualification (adapter 0.4.4): --candidate-src and frozen QA runs
+CANDIDATE_RULE_ADAPTERS=('0.4.4',ADAPTER_VERSION)   # adapters that expect the candidate version in candidate / frozen modes
 def expected_app_version(d):
     """Application version a case of THIS run must report (adapter 0.4.4). Read from the run manifest next to the case
     folder: archives of earlier adapters (<= 0.4.3, replayed with --legacy / --rescore) and the baseline source mode ran
@@ -27,9 +28,10 @@ def expected_app_version(d):
     candidate. Identity itself is pinned by the worker executable SHA-256 / candidate tree digest; this is the
     consistency check of the reported version."""
     run=load(Path(d).parent.parent/'run_manifest.json')
-    if run.get('adapter')!=ADAPTER_VERSION or run.get('mode')=='SOURCE_REAL_R_PILOT_NOT_PORTABLE':return BASELINE_APP_VERSION
+    if run.get('adapter') not in CANDIDATE_RULE_ADAPTERS or run.get('mode')=='SOURCE_REAL_R_PILOT_NOT_PORTABLE':return BASELINE_APP_VERSION
     return CANDIDATE_APP_VERSION
 WORKER_R_PIN='d7fe1f46f05448d93014014778a7df1d0565edabf909f50d54f77f1b494ac5f5' # statexplore/r/worker.R in the pinned source zip (v0.2.1)
+OPTIONAL_RUNTIME={'r/unins000.dat','r/unins000.exe'}   # adapter 0.4.5 (AUD22-06): the R installer's uninstall log and uninstaller
 LOCK_MEMBER='StatExplore/rlib/packages.lock.json' # accepted R package lock; copy in reference/ is checked against the portable at run time
 ENV_KEEP=('SYSTEMROOT','WINDIR','SYSTEMDRIVE','PATH','PATHEXT','COMSPEC','TEMP','TMP','USERPROFILE','HOMEDRIVE','HOMEPATH','APPDATA',
           'LOCALAPPDATA','PROGRAMDATA','PROGRAMFILES','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE','OS','USERNAME','COMPUTERNAME')
@@ -310,6 +312,25 @@ def controller_digest():
 
 def manifest(out):
     fs=sorted(p for p in out.rglob('*') if p.is_file() and p.name!='RESULT_SHA256SUMS.txt');(out/'RESULT_SHA256SUMS.txt').write_text(''.join(f'{sha(p)}  {p.relative_to(out).as_posix()}\n' for p in fs),encoding='utf-8')
+def verify_runtime(portable,rscript,rlib):
+    """Every bundled R / rlib file of the runtime used must equal the accepted portable's (OPTIONAL_RUNTIME may be absent,
+    adapter 0.4.5); returns the number of files verified."""
+    with zipfile.ZipFile(portable) as z:
+        names=[n for n in z.namelist() if n.endswith('/R/bin/x64/Rscript.exe')];require(len(names)==1,'portable R locator ambiguous');require(hashlib.sha256(z.read(names[0])).hexdigest()==sha(rscript),'Rscript differs from accepted portable')
+        # Verify all bundled R/rlib payloads before using an extracted runtime.
+        base=rlib.resolve().parent;require(rlib.resolve()==base/'rlib' and rscript.resolve()==base/'R/bin/x64/Rscript.exe','select exact portable R and rlib siblings')
+        count=0; expected_files=set()
+        for info in z.infolist():
+            if info.is_dir() or not info.filename.startswith(('StatExplore/R/','StatExplore/rlib/')):continue
+            relative=info.filename.removeprefix('StatExplore/');path=base/relative
+            if relative.casefold() in OPTIONAL_RUNTIME and not path.exists():continue   # AUD22-06: may be omitted, never different
+            expected_files.add(relative.casefold())
+            require(path.is_file() and sha(path)==hashlib.sha256(z.read(info)).hexdigest(),'runtime payload mismatch '+relative);count+=1
+        actual_files={p.relative_to(base).as_posix().casefold() for folder in ('R','rlib') for p in (base/folder).rglob('*') if p.is_file()}
+        require(actual_files==expected_files,'unexpected or missing runtime files')
+        require(z.read(LOCK_MEMBER)==(ROOT/'reference/Accepted_R_Package_Lock.json').read_bytes(),'controller R package lock differs from the accepted portable')
+    return count
+
 def run(a):
     # archive identities pinned to the explicitly accepted artifacts. No extraction of arbitrary archives.
     require(sha(a.source)==SRC_PIN,'source archive not accepted alpha.2');require(sha(a.portable)==PORTABLE_PIN,'portable archive not accepted alpha.2');verify(a.fixtures)
@@ -332,19 +353,7 @@ def run(a):
     require(a.gui or not a.gui_offscreen,'--gui-offscreen needs --gui')
     require(not (a.candidate_src and a.worker_exe),'--candidate-src is a source-mode option');require(a.candidate_src is None or (a.candidate_src/'statexplore/__init__.py').is_file(),'--candidate-src must be a src/ folder containing statexplore')
     require(a.worker_exe or not getattr(sys,'frozen',False),'the self-contained controller runs frozen QA mode only (--worker-exe/--worker-sha); source mode needs a Python environment')
-    with zipfile.ZipFile(a.portable) as z:
-        names=[n for n in z.namelist() if n.endswith('/R/bin/x64/Rscript.exe')];require(len(names)==1,'portable R locator ambiguous');require(hashlib.sha256(z.read(names[0])).hexdigest()==sha(a.rscript),'Rscript differs from accepted portable')
-        # Verify all bundled R/rlib payloads before using an extracted runtime.
-        base=a.rlib.resolve().parent;require(a.rlib.resolve()==base/'rlib' and a.rscript.resolve()==base/'R/bin/x64/Rscript.exe','select exact portable R and rlib siblings')
-        count=0; expected_files=set()
-        for info in z.infolist():
-            if info.is_dir() or not info.filename.startswith(('StatExplore/R/','StatExplore/rlib/')):continue
-            relative=info.filename.removeprefix('StatExplore/');expected_files.add(relative.casefold());path=base/relative
-            require(path.is_file() and sha(path)==hashlib.sha256(z.read(info)).hexdigest(),'runtime payload mismatch '+relative);count+=1
-        actual_files={p.relative_to(base).as_posix().casefold() for folder in ('R','rlib') for p in (base/folder).rglob('*') if p.is_file()}
-        require(actual_files==expected_files,'unexpected or missing runtime files')
-        print('Verified bundled R runtime/library files:',count,flush=True)
-        require(z.read(LOCK_MEMBER)==(ROOT/'reference/Accepted_R_Package_Lock.json').read_bytes(),'controller R package lock differs from the accepted portable')
+    print('Verified bundled R runtime/library files:',verify_runtime(a.portable,a.rscript,a.rlib),flush=True)
     out=a.out.resolve()/('ATA_Pilot_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]);out.mkdir(parents=True)
     cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv')+x14.case_map();keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv')+x14.rosters();refs=contract.load_references(a.fixtures);refs.update(x14.load_references(a.fixtures))
     dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':x14.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),**{k:sha(f) for k,f in x14.FILES.items()},'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_digest':controller_digest(),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + 30 original PF034C keys + ATA-CONTRACT-1.3 mandatory checks (PF034C-R1 supplemental) + ATA-CONTRACT-1.4.3 new cases ATA-101..114, ATA-R02; '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})

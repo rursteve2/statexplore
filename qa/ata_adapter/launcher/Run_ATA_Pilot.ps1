@@ -1,4 +1,4 @@
-# StatExplore ATA v0.4.4 (Alpha.3 kit, ATA-CONTRACT-1.4.3; the QA program is the Alpha.3 candidate portable) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
+# StatExplore ATA v0.4.5 (Alpha.3 kit, ATA-CONTRACT-1.4.3; the QA program is the Alpha.3 candidate portable) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
 # against the separately labelled QA StatExplore.exe, then the independent review of the returned evidence ZIP.
 # Nothing is installed or downloaded. Exit code 2 = run completed (never an acceptance verdict); 1 = blocked;
 # 3 = review found a summary that differs from the recomputed result. The review's last line (REVIEW: ...) states
