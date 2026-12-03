@@ -821,6 +821,11 @@ class DiscoveryPage(QWidget):
         self.open_btn.clicked.connect(self._open_detail)
         self.code_btn = QPushButton("View candidate code")
         self.code_btn.clicked.connect(self._view_code)
+        self.viz_btn = QPushButton("Visualize Model")
+        self.viz_btn.setToolTip("Open the selected candidate's stored full analysis in the Visualization Studio (its "
+                                "stored plot data; no refit). If none exists yet, you are asked before an explicit, "
+                                "identity-checked full analysis is created. Separate from 'Open full analysis'.")
+        self.viz_btn.clicked.connect(self._visualize)
         self.teach_btn = QPushButton("Plot in Teaching Studio")
         self.teach_btn.setToolTip("Linear and binary logistic candidates only. Longitudinal candidates: use 'Open full "
                                   "analysis' (Mixed workspace, exact formula and structure, refit verified).")
@@ -847,7 +852,7 @@ class DiscoveryPage(QWidget):
         rl.addLayout(sort_row)
         # UI-28: actions on their own row so the results panel stays usable on narrow / scaled screens
         act_row = QHBoxLayout()
-        for b in (self.open_btn, self.code_btn, self.teach_btn, self.set_btn, self.main_btn):
+        for b in (self.open_btn, self.viz_btn, self.code_btn, self.teach_btn, self.set_btn, self.main_btn):
             act_row.addWidget(b)
         self._top_row.addWidget(self.audit_btn)     # beside the search picker: it acts on the whole search
         act_row.addStretch()
@@ -1980,6 +1985,57 @@ class DiscoveryPage(QWidget):
             return
         cand = candidate_from_row(run, row)
         self.state.run_r(lambda s: full_analysis(s, ds, run, cand, reasons), self._detail_done,
+                         lambda m: QMessageBox.warning(self, "Analysis failed", m))
+
+    def stored_full_analysis(self, run, idx: int):
+        """The newest stored full analysis of candidate `idx` of `run` that carries plot data (None if none)."""
+        from ...analysis import plots as std
+
+        p = self.state.project
+        for r in reversed(p.results if p else []):
+            d = r.values.get("discovery") if isinstance(r.values, dict) else None
+            if isinstance(d, dict) and d.get("run") == run.id and int(d.get("candidate", -1)) == idx \
+                    and std.has_panels(r):
+                return r
+        return None
+
+    def _visualize(self) -> None:
+        """D-15 / C-03: Visualize Model consumes an EXISTING fit of exactly this candidate; creating one is an explicit,
+        confirmed full analysis (identity-checked against the candidate), never a silent refit."""
+        row = self._selected_row()
+        if row is None:
+            return
+        if row["status"] in ("invalid", "failed"):
+            QMessageBox.information(self, "Visualize Model", f"This candidate was not fitted: {row['reason']}")
+            return
+        run = self.run
+        if run.settings.participant:
+            QMessageBox.information(self, "Visualize Model", "Longitudinal candidate: use 'Open full analysis' (Mixed "
+                                    "workspace, exact structure), then Plots… → Open in Visualization Studio.")
+            return
+        stored = self.stored_full_analysis(run, int(row["idx"]))
+        if stored is not None:
+            self.state.show_in_studio.emit(stored)
+            return
+        ans = QMessageBox.question(
+            self, "Visualize Model",
+            "This candidate has no stored full analysis yet. Create one now? It is a new, explicit fit of exactly this "
+            "candidate (same formula, sample and settings, checked against the search record) and is added to the "
+            "results; the search itself is not changed. It then opens in the Visualization Studio.")
+        if ans != QMessageBox.Yes:
+            return
+        hv = self._historical_view("Visualize Model")
+        if hv is None:
+            return
+        ds, reasons = hv
+        cand = candidate_from_row(run, row)
+
+        def done(out) -> None:
+            result, artifacts = out
+            self.state.add_result(result, artifacts)
+            self.state.show_in_studio.emit(result)
+
+        self.state.run_r(lambda s: full_analysis(s, ds, run, cand, reasons), done,
                          lambda m: QMessageBox.warning(self, "Analysis failed", m))
 
     def _detail_done(self, out) -> None:
