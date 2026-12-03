@@ -863,12 +863,21 @@ of SX-REV4-W0W1-01 (no new content).
   retained as is), interactive zoom/pan, simultaneous intervals.
 
 ## Plan
-- [ ] P0 Alpha.3 dispositions (AD-06, AD-07), records of the eight approved decisions
-- [ ] D1 viz core: payload, raw builders, fitted adapter, engines + auto/override, R script generator, layer extraction
-- [ ] D2 Studio page (raw / fitted / compare), style controls, presets, prefs, async render + stale rejection
-- [ ] D3 Exports (PNG/TIFF 300/600 dpi, SVG, PDF), consented plot data, code, manifest + SHA-256
-- [ ] D4 Teaching explanations per plot; integrations: result "Open in Studio", AMD "Visualize Model"
-- [ ] D5 flexplot bundled (lock, install script, build manifest, licences)
-- [ ] C1 Screening workspace + BY/Bonferroni log-domain multiplicity (agent, branch a4/screening)
-- [ ] C2 Guided Assistant + AMD predictor ordering (agent, branch a4/assistant)
+- [x] P0 Alpha.3 dispositions (AD-06, AD-07), records of the eight approved decisions
+- [x] D1 viz core: payload, raw builders, fitted adapter, engines + auto/override, R script generator, layer extraction
+- [x] D2 Studio page (raw / fitted / compare), style controls, presets, prefs, async render + stale rejection
+- [x] D3 Exports (PNG/TIFF 300/600 dpi, SVG, PDF), consented plot data, code, manifest + SHA-256
+- [x] D4 Teaching explanations per plot; integrations: result "Open in Studio", AMD "Visualize Model"
+- [x] D5 flexplot bundled (lock, install script, build manifest, licences)
+- [x] C1 Screening workspace + BY/Bonferroni log-domain multiplicity (agent, branch a4/screening)
+- [x] C2 Guided Assistant + AMD predictor ordering (agent, branch a4/assistant)
 - [ ] Q Merge, unit + smoke tests, frozen build + self-test, registers, release notes, SHA256SUMS, pre-release
+
+## Review (alpha.4)
+- Implemented: viz package (payload / engines / render / style / teach / export), Studio page, Plots → Studio, AMD
+  Visualize Model, Screening + multiplicity (agent branch a4/screening), Guided Assistant + predictor order enforcement
+  (agent branch a4/assistant), η² interval display, text time order warning. Registers in docs/v1.4.0-alpha.4.
+- The D-14 layer verifier found a real defect during development (A4-D01, numpy float CSV text) — keep the
+  drawn-vs-payload check in every renderer test.
+- Deferred (capability register): C-01 AMD GLM families, BY/Bonferroni in AMD, survey screening, multi-model overlay,
+  mouse zoom/tooltips, D-10 grid editor, ATA candidate version (A4-L01).
