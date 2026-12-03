@@ -15,6 +15,9 @@ from controller import adapter, review, x14  # noqa: E402
 
 FIXT = os.environ.get('ATA_FIXTURES_ZIP')
 LEG43 = [p for p in os.environ.get('ATA_LEGACY43_ZIPS', '').split(os.pathsep) if p]
+LEG44 = [p for p in os.environ.get('ATA_LEGACY44_ZIPS', '').split(os.pathsep) if p]
+# frozen 0.4.4 archives ran the fc01c93 QA program: its pins (outside trust anchors, the 07d7365 kit's RELEASE_HASHES.txt)
+LEG44_PINS = (os.environ.get('ATA_LEGACY44_QA_SHA256'), os.environ.get('ATA_LEGACY44_TREE_SHA256'))
 MODES = ('SOURCE_REAL_R_PILOT_NOT_PORTABLE', 'SOURCE_CANDIDATE_UNACCEPTED', 'FROZEN_QA_PILOT_UNACCEPTED_HOST')
 
 
@@ -136,6 +139,21 @@ class Legacy043(unittest.TestCase):
             self.assertEqual(out['mode'], 'LEGACY_STRICT_REPLAY'); self.assertTrue(out['consistent_with_claimed_summary'], z)
             self.assertEqual(out['cases'], json.loads(zipfile.ZipFile(z).read('summary.json')))
             self.assertEqual(x14.ACTIVE, x14.VERSION)
+
+
+@unittest.skipUnless(LEG44 and FIXT, 'ATA_LEGACY44_ZIPS / ATA_FIXTURES_ZIP not set')
+class Legacy044(unittest.TestCase):
+    def test_strict_refused_legacy_identical(self):
+        for z in LEG44:
+            frozen = json.loads(zipfile.ZipFile(z).read('run_manifest.json'))['worker_sha256'] is not None
+            pins = dict(worker_sha=LEG44_PINS[0], worker_tree_sha=LEG44_PINS[1]) if frozen else {}
+            if frozen:
+                self.assertTrue(all(LEG44_PINS), 'ATA_LEGACY44_QA_SHA256 / ATA_LEGACY44_TREE_SHA256 needed for ' + z)
+            with self.assertRaises(ValueError):
+                review.audit(Path(z), Path(FIXT), **pins)
+            out = review.audit(Path(z), Path(FIXT), legacy=True, **pins)
+            self.assertEqual(out['mode'], 'LEGACY_STRICT_REPLAY'); self.assertTrue(out['consistent_with_claimed_summary'], z)
+            self.assertEqual(out['cases'], json.loads(zipfile.ZipFile(z).read('summary.json')))
 
 
 if __name__ == '__main__':
