@@ -26,7 +26,7 @@ def window(qtbot, tmp_path, monkeypatch):
 
 
 def test_sidebar_sections(window):
-    assert window.sidebar.count() == len(SECTIONS) == 14   # v1.1: + Survey Analysis, R Console; alpha.3: + Research Design
+    assert window.sidebar.count() == len(SECTIONS) == 15   # v1.1: + Survey Analysis, R Console; alpha.3: + Research Design; alpha.4: + Statistical Screening
     for i, name in enumerate(SECTIONS):
         window.sidebar.setCurrentRow(i)
         assert window.stack.currentIndex() == i

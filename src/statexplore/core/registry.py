@@ -679,17 +679,24 @@ NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma",
                       "kruskal_wallis", "friedman", "ks_two_sample", "dunn", "pairwise_wilcoxon"})
 
 
+# Alpha.4 C-04: the production analyses whose one-predictor test the Statistical Screening workspace runs
+# (analysis.screening.METHOD_KEYS maps each screening method to one of these; the page refuses any other).
+SCREENING_KEYS = frozenset({"cor_pair", "t_welch", "t_independent", "mann_whitney", "anova_oneway", "anova_welch",
+                            "kruskal_wallis", "assoc_table", "logistic"})
+
+
 def _surfaces(spec: Any) -> Mapping[str, bool]:
     """The operations an existing production analysis actually has (parity, Architecture contract section 3):
     ordinary run; recorded-code export (exporters write a reproduction bundle for every ordinary result, subject to
     historical.resolve); standard plots exactly when the builder allocates plot files (n_plots); AMD when a single-level
-    discovery family opens / transfers its candidates into it. An available operation is NOT a verified one: feature
+    discovery family opens / transfers its candidates into it; screening when the Statistical Screening workspace runs its
+    one-predictor test (SCREENING_KEYS). An available operation is NOT a verified one: feature
     status says that."""
     from statexplore.analysis.approaches import GROUPS     # B-03: Compare approaches exists for registered members
 
     members = {a.key for g in GROUPS for a in g.members}
     return _ops(ordinary=True, code=True, plot=spec.n_plots > 0, amd=spec.key in AMD_DESTINATIONS.values(),
-                comparison=spec.key in members)
+                comparison=spec.key in members, screening=spec.key in SCREENING_KEYS)
 
 
 def _build() -> Mapping[str, Capability]:

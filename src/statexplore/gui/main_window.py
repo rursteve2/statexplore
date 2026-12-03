@@ -27,13 +27,15 @@ from .pages.r_console import RConsolePage
 from .pages.reports import ReportsPage
 from .pages.simple import DashboardPage, PlannedPage, SettingsPage
 from .pages.research_design import ResearchDesignPage
+from .pages.screening import ScreeningPage
 from .pages.teaching import TeachingPage
 from .pages.survey import SurveyPage
 from .pages.validation import ValidationPage
 from .state import AppState
 
 SECTIONS = [
-    "Dashboard", "Dataset Explorer", "Exploratory Data Analysis", "Analysis Builder", "Research Design",
+    "Dashboard", "Dataset Explorer", "Exploratory Data Analysis", "Analysis Builder", "Statistical Screening",
+    "Research Design",
     "Automated Model Discovery", "Model Comparison", "Validation & Uncertainty", "Mixed & Longitudinal Models",
     "Survey Analysis", "Teaching Studio", "R Console", "Reports", "Settings",
 ]
@@ -103,6 +105,7 @@ class MainWindow(QMainWindow):
             "Dataset Explorer": DatasetExplorerPage(self.state),
             "Exploratory Data Analysis": EdaPage(self.state),
             "Analysis Builder": AnalysisBuilderPage(self.state),
+            "Statistical Screening": ScreeningPage(self.state),
             "Research Design": ResearchDesignPage(self.state),
             "Automated Model Discovery": DiscoveryPage(self.state),
             "Model Comparison": ComparisonPage(self.state),
@@ -161,6 +164,8 @@ class MainWindow(QMainWindow):
             lambda _m: self.sidebar.setCurrentRow(SECTIONS.index("Teaching Studio")))
         self.state.show_in_mixed.connect(
             lambda _m: self.sidebar.setCurrentRow(SECTIONS.index("Mixed & Longitudinal Models")))
+        self.state.send_to_discovery.connect(
+            lambda _p: self.sidebar.setCurrentRow(SECTIONS.index("Automated Model Discovery")))
         self.state.project_changed.connect(self._update_title)
         self.state.metadata_changed.connect(self._update_title)
         self.state.result_added.connect(lambda _r: self._update_title())
