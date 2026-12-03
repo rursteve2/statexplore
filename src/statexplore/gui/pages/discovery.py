@@ -856,10 +856,11 @@ class DiscoveryPage(QWidget):
                                     "resize; the layout is remembered).")
         self.details_btn.toggled.connect(self._toggle_details)
         sort_row.addWidget(self.details_btn)
+        sort_row.addWidget(self.viz_btn)        # Milestone D: kept off the action row (V134-017 minimum width)
         rl.addLayout(sort_row)
         # UI-28: actions on their own row so the results panel stays usable on narrow / scaled screens
         act_row = QHBoxLayout()
-        for b in (self.open_btn, self.viz_btn, self.code_btn, self.teach_btn, self.set_btn, self.main_btn):
+        for b in (self.open_btn, self.code_btn, self.teach_btn, self.set_btn, self.main_btn):
             act_row.addWidget(b)
         self._top_row.addWidget(self.audit_btn)     # beside the search picker: it acts on the whole search
         act_row.addStretch()

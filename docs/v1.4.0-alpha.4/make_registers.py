@@ -48,6 +48,10 @@ NEW = [
      "already-fitted candidates coincided (fit identity sorts predictors).", "DiscoveryRun.candidate_order recorded; "
      "order_problem() in compatibility(); searches saved before alpha.4 have no recorded order and are not checked.",
      "tests/test_a4_predictor_order.py", "CLOSED", "Developer", "C-02."),
+    ("A4-D03", "P2", "Alpha.4 full suite (V134-017)", "The new Visualize Model button widened the Discovery action row: "
+     "main-window minimum width 1375 px > 1366 px (simulated scaling 1 / 1.25 / 1.5 / 2 failed).", "Button moved to the "
+     "ranking row; minimum width 1289 px.", "tests/test_v134_gui.py::test_simulated_display_scaling_layout", "CLOSED",
+     "Developer", "Never released."),
     ("A4-L01", "N/A", "Alpha.4 limitation", "ATA adapter 0.4.5 expects candidate application version 1.4.0-alpha.3; "
      "an alpha.4 candidate run is reported as a version mismatch.", "", "", "OPEN_TEST_ENVIRONMENT",
      "Owner directive 2026-12-03 (independent testing environment owns ATA)", "Adapter contract unchanged; the test "
