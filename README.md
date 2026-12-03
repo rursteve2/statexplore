@@ -23,10 +23,12 @@ independent audit rounds. New analyses (Regression): Poisson, negative binomial 
 
 The acceptance kit has a new case A3 (Poisson GLM and robust SE against independent R, Research Design, saving with
 injected faults, backups, autosave recovery, a 100k-row project and cancelling a running R analysis: 185 checks in
-all), and the adapter's owner kit now runs all 24 cases against the Alpha.3 portable program itself (adapter 0.4.4).
-Qualification of build `fc01c93`: full test suite 1948 passed, 241 declared skips, 0 failed; frozen self-test OK;
-adapter 24 / 24 cases on the portable program with the real display (independent review consistent); acceptance kit
-185 / 185; provenance PASS; no orphaned processes under forced termination. Open owner decisions and remaining
+all), and the adapter's owner kit now runs all 24 cases against the Alpha.3 portable program itself (adapter 0.4.5).
+Qualification of build `8a31a62` (after the final independent audit ALPHA3-AUD22, no P0–P2; its six minor findings
+corrected): full test suite 1981 passed, 241 declared skips, 0 failed; frozen self-test OK; adapter 24 / 24 cases on the
+portable program with the real display (independent review consistent; adapter suite 273 / 273); acceptance kit
+185 / 185; provenance PASS; no orphaned processes under forced termination; the build refuses any file carrying the
+builder's identity. Open owner decisions and remaining
 limitations: [W1 stop report](docs/v1.4.0-alpha.3/W1_STOP_REPORT.md). Clean-machine installation is not claimed.
 
 **Previous version: 1.4.0-alpha.2** (November 2026, Milestone 0 corrective checkpoint, accepted by the owner on

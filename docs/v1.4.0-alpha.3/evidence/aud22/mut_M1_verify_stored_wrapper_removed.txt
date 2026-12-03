@@ -1,0 +1,45 @@
+..............F..................                                        [100%]
+================================== FAILURES ===================================
+____ test_aud22_03_verify_stored_defect_outside_typed_record_fails_closed _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000021DC19A5D50>
+
+    def test_aud22_03_verify_stored_defect_outside_typed_record_fails_closed(monkeypatch):
+        """Mutant A21_nowrap_verify_wide (decorator removed from verify_stored) survived 7 test files: a non-typed exception
+        in verify_stored (here the schema reader) must be a TypedRecordDefect, and resolve() must refuse cleanly."""
+        from statexplore.core import typed_result as tr
+    
+        res = _genuine09("glm_poisson")
+        rec = tr.typed_record(res, origin="at_fit")
+        assert tr.verify_stored(rec, res)
+    
+        def boom(*_a, **_k):
+            raise KeyError("reader")
+        monkeypatch.setattr(tr, "schema_projections", boom)
+        with pytest.raises(tr.TypedRecordDefect):
+>           tr.verify_stored(rec, res)
+
+tests\test_alpha3_audit22.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\statexplore\core\typed_result.py:428: in verify_stored
+    projections = schema_projections(schema)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+_a = ('sx-typed-result/0.9-provisional',), _k = {}
+
+    def boom(*_a, **_k):
+>       raise KeyError("reader")
+E       KeyError: 'reader'
+
+tests\test_alpha3_audit22.py:131: KeyError
+============================== warnings summary ===============================
+tests\test_alpha3_audit22.py:214
+  E:\sx_a3_work\qual\aud22\w\tests\test_alpha3_audit22.py:214: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_verify_stored_defect_outside_typed_record_fails_closed
+1 failed, 32 passed, 1 warning in 1.91s
+rc=1 

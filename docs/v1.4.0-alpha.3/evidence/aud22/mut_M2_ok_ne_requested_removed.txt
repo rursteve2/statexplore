@@ -1,0 +1,24 @@
+................F................                                        [100%]
+================================== FAILURES ===================================
+_______ test_aud22_03_fewer_successful_draws_than_requested_are_refused _______
+
+    def test_aud22_03_fewer_successful_draws_than_requested_are_refused():
+        """Mutant A21_04_okreq_wide (ok != requested removed alone): successful = stored draws = requested - 1."""
+        res = _genuine09("boot_mean")
+        req = res.inputs["options"]["boot_draws"]
+        _settings(res, draws_successful=req - 1)
+        res.values["bootstrap_draws"] = res.values["bootstrap_draws"][:-1]
+>       with pytest.raises(TypedResultError, match="do not match the request"):
+E       Failed: DID NOT RAISE TypedResultError
+
+tests\test_alpha3_audit22.py:159: Failed
+============================== warnings summary ===============================
+tests\test_alpha3_audit22.py:214
+  E:\sx_a3_work\qual\aud22\w\tests\test_alpha3_audit22.py:214: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_fewer_successful_draws_than_requested_are_refused
+1 failed, 32 passed, 1 warning in 1.89s
+rc=1 

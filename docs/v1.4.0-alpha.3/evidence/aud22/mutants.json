@@ -1,0 +1,16 @@
+[
+ {"id": "M1_verify_stored_wrapper_removed", "file": "statexplore/core/typed_result.py",
+  "old": "@_defects_fail_closed(\"verifying the stored typed record\", \"the stored record is not used\")\n", "new": ""},
+ {"id": "M2_ok_ne_requested_removed", "file": "statexplore/core/typed_adapters.py", "old": "or ok != requested \\\n", "new": "\\\n"},
+ {"id": "M3_requested_ne_request_removed", "file": "statexplore/core/typed_adapters.py", "old": "or requested != opts.get(\"boot_draws\", 5000) ", "new": ""},
+ {"id": "M4_failed_draws_removed", "file": "statexplore/core/typed_adapters.py", "old": "or failed != 0 ", "new": ""},
+ {"id": "M5_status_set_removed", "file": "statexplore/core/typed_adapters.py", "old": "if status not in (\"ok\", \"unavailable\") or limits", "new": "if limits"},
+ {"id": "M6_bca_agreement_removed", "file": "statexplore/core/typed_adapters.py", "old": "if (bca is not None) != (intervals[2][\"status\"] == \"ok\"):", "new": "if False:"},
+ {"id": "M7_ci_high_not_required", "file": "statexplore/core/typed_adapters.py", "old": "r.get(\"ci_high\") is not None)", "new": "r.get(\"ci_low\") is not None)"},
+ {"id": "M8_any_cond_max_accepted", "file": "statexplore/analysis/plots.py", "old": "float(stored) in (1e8, WALD_COND_MAX)", "new": "True"},
+ {"id": "M9_cond_max_lower_bound_only_1", "file": "statexplore/analysis/plots.py", "old": "float(stored) in (1e8, WALD_COND_MAX)", "new": "float(stored) >= 1"},
+ {"id": "M10_row_positions_off_by_one", "file": "statexplore/core/missing.py", "old": "np.flatnonzero(keep.to_numpy(dtype=bool)) + 1", "new": "np.flatnonzero(keep.to_numpy(dtype=bool))"},
+ {"id": "M11_unins000_not_excluded", "file": "../packaging/build.py", "old": ", \"unins000.*\"))", "new": "))"},
+ {"id": "M12_privacy_utf16_not_scanned", "file": "../packaging/build.py", "old": "for enc in (\"utf-8\", \"utf-16-le\"):", "new": "for enc in (\"utf-8\",):"},
+ {"id": "M13_welch_one_sided_note_removed", "file": "statexplore/analysis/builders.py", "old": "if (isTRUE(sx_es$CI_high == 1))", "new": "if (FALSE)"}
+]

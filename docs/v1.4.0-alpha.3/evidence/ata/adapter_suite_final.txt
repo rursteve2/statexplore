@@ -1,0 +1,468 @@
+5b05e4757f4c61e98a7da70e4ccbfd21edb66bb5
+test_archived_key_inventory (test_adapter.Tests.test_archived_key_inventory) ... ok
+test_boolean_not_number (test_adapter.Tests.test_boolean_not_number) ... ok
+test_duplicate (test_adapter.Tests.test_duplicate) ... ok
+test_duplicate_term (test_adapter.Tests.test_duplicate_term) ... ok
+test_extra (test_adapter.Tests.test_extra) ... ok
+test_gee_block_not_fake_anchors (test_adapter.Tests.test_gee_block_not_fake_anchors) ... ok
+test_malformed_table (test_adapter.Tests.test_malformed_table) ... ok
+test_missing (test_adapter.Tests.test_missing) ... ok
+test_missing_table (test_adapter.Tests.test_missing_table) ... ok
+test_nonfinite_and_wrong_types (test_adapter.Tests.test_nonfinite_and_wrong_types) ... ok
+test_roster (test_adapter.Tests.test_roster) ... ok
+test_semantic_order (test_adapter.Tests.test_semantic_order) ... ok
+test_sign (test_adapter.Tests.test_sign) ... ok
+test_wrong_value (test_adapter.Tests.test_wrong_value) ... ok
+test_zero_p (test_adapter.Tests.test_zero_p) ... ok
+test_archive_of_another_role (test_launcher_selection.Check.test_archive_of_another_role) ... ok
+test_expected_name_with_wrong_bytes_is_rejected (test_launcher_selection.Check.test_expected_name_with_wrong_bytes_is_rejected) ... ok
+test_known_wrong_archive_is_named (test_launcher_selection.Check.test_known_wrong_archive_is_named) ... ok
+test_match (test_launcher_selection.Check.test_match) ... ok
+test_missing_and_folder (test_launcher_selection.Check.test_missing_and_folder) ... ok
+test_unknown_role (test_launcher_selection.Check.test_unknown_role) ... ok
+test_unreadable_file (test_launcher_selection.Check.test_unreadable_file) ... ok
+test_usage_error_is_64 (test_launcher_selection.Check.test_usage_error_is_64) ... ok
+test_wrong_hash_is_explained_not_accepted (test_launcher_selection.Check.test_wrong_hash_is_explained_not_accepted) ... ok
+test_missing_folder_is_reported (test_launcher_selection.Find.test_missing_folder_is_reported) ... ok
+test_really_inaccessible_folder_is_reported_not_fatal (test_launcher_selection.Find.test_really_inaccessible_folder_is_reported_not_fatal) ... ok
+test_unreadable_file_is_skipped (test_launcher_selection.Find.test_unreadable_file_is_skipped) ... ok
+test_every_reference_file_the_controller_reads_is_bundled (test_launcher_selection.FrozenControllerData.test_every_reference_file_the_controller_reads_is_bundled)
+A data file missing from the PyInstaller spec breaks only the frozen kit (qa.ata.1 lock file, qa.ata.2 ... ok
+test_cancel_blocks_before_execution (test_launcher_selection.LauncherRetry.test_cancel_blocks_before_execution) ... ok
+test_expected_name_wrong_bytes_then_right (test_launcher_selection.LauncherRetry.test_expected_name_wrong_bytes_then_right) ... ok
+test_five_wrong_picks_block (test_launcher_selection.LauncherRetry.test_five_wrong_picks_block) ... ok
+test_inaccessible_selection_is_explained (test_launcher_selection.LauncherRetry.test_inaccessible_selection_is_explained) ... ok
+test_unreadable_selection_is_explained (test_launcher_selection.LauncherRetry.test_unreadable_selection_is_explained) ... ok
+test_wrong_then_cancel (test_launcher_selection.LauncherRetry.test_wrong_then_cancel) ... ok
+test_wrong_then_right (test_launcher_selection.LauncherRetry.test_wrong_then_right) ... ok
+test_nc17_worker_refuses_existing_output (test_negative_controls.ArchitectureControls.test_nc17_worker_refuses_existing_output) ... ok
+test_nc17_worker_rejects_unknown_case (test_negative_controls.ArchitectureControls.test_nc17_worker_rejects_unknown_case) ... usage: python.exe -m unittest [-h] --case
+                              {ATA-001,ATA-002,ATA-003,ATA-004,ATA-005,ATA-006,ATA-007,ATA-008,ATA-R01,ATA-101,ATA-102,ATA-103,ATA-104,ATA-105,ATA-106,ATA-107,ATA-108,ATA-109,ATA-110,ATA-111,ATA-112,ATA-113,ATA-114,ATA-R02}
+                              --dataset DATASET --out OUT --rscript RSCRIPT
+                              --rlib RLIB
+python.exe -m unittest: error: argument --case: invalid choice: 'ATA-009' (choose from 'ATA-001', 'ATA-002', 'ATA-003', 'ATA-004', 'ATA-005', 'ATA-006', 'ATA-007', 'ATA-008', 'ATA-R01', 'ATA-101', 'ATA-102', 'ATA-103', 'ATA-104', 'ATA-105', 'ATA-106', 'ATA-107', 'ATA-108', 'ATA-109', 'ATA-110', 'ATA-111', 'ATA-112', 'ATA-113', 'ATA-114', 'ATA-R02')
+ok
+test_nc19_worker_command_carries_no_reference_paths (test_negative_controls.ArchitectureControls.test_nc19_worker_command_carries_no_reference_paths) ... ok
+test_nc19_worker_has_no_oracle_access (test_negative_controls.ArchitectureControls.test_nc19_worker_has_no_oracle_access) ... ok
+test_nc11_crash (test_negative_controls.EndToEndControls.test_nc11_crash) ... ok
+test_nc11_crash_after_reporting_completed (test_negative_controls.EndToEndControls.test_nc11_crash_after_reporting_completed)
+W0-D11: a worker that wrote COMPLETED and then exited nonzero is a failure; the replay says so, too. ... ok
+test_nc11_killed_after_reporting_completed (test_negative_controls.EndToEndControls.test_nc11_killed_after_reporting_completed)
+SR04 (qa.ata.3): a worker that wrote COMPLETED but had not exited when the limit expired is killed; its ... ok
+test_nc11_killed_after_writing_its_result (test_negative_controls.EndToEndControls.test_nc11_killed_after_writing_its_result)
+FABLE-W0C-06: killed after writing result.json and COMPLETED: FAIL (result present), never a pass; the replay ... ok
+test_nc11_timeout (test_negative_controls.EndToEndControls.test_nc11_timeout) ... ok
+test_w0d03_worker_that_cannot_start (test_negative_controls.EndToEndControls.test_w0d03_worker_that_cannot_start)
+AUD-W0D-03: Popen fails (not an executable). BLOCKED with the start error, a 'not started' process record and a ... ok
+test_w0d04_exit0_without_result_replays_consistently (test_negative_controls.EndToEndControls.test_w0d04_exit0_without_result_replays_consistently)
+AUD-W0D-04: a worker that exits 0 without writing anything; the missing-file detail names the file relative to ... ok
+test_application_module_root (test_negative_controls.EvidenceControls.test_application_module_root) ... ok
+test_baseline_unmodified (test_negative_controls.EvidenceControls.test_baseline_unmodified) ... ok
+test_decision_pending_is_never_a_pass (test_negative_controls.EvidenceControls.test_decision_pending_is_never_a_pass) ... ok
+test_duplicate_json_keys_refused (test_negative_controls.EvidenceControls.test_duplicate_json_keys_refused) ... ok
+test_extra_table_is_not_ignored (test_negative_controls.EvidenceControls.test_extra_table_is_not_ignored) ... ok
+test_lme_native_covariance_off_diagonal_zero (test_negative_controls.EvidenceControls.test_lme_native_covariance_off_diagonal_zero) ... ok
+test_lme_reml_estimate (test_negative_controls.EvidenceControls.test_lme_reml_estimate) ... ok
+test_lme_se_without_adjust_sigma (test_negative_controls.EvidenceControls.test_lme_se_without_adjust_sigma) ... ok
+test_lme_trajectory_ci_with_t_quantile (test_negative_controls.EvidenceControls.test_lme_trajectory_ci_with_t_quantile) ... ok
+test_nc01_audit_recomputes_even_with_rebuilt_manifest (test_negative_controls.EvidenceControls.test_nc01_audit_recomputes_even_with_rebuilt_manifest) ... ok
+test_nc01_changed_coefficient_same_rows (test_negative_controls.EvidenceControls.test_nc01_changed_coefficient_same_rows) ... ok
+test_nc02_cancellation_zero_vs_genuine_underflow (test_negative_controls.EvidenceControls.test_nc02_cancellation_zero_vs_genuine_underflow) ... ok
+test_nc02_pearson_p_zero (test_negative_controls.EvidenceControls.test_nc02_pearson_p_zero) ... ok
+test_nc02_tiny_nonzero_p_where_reference_underflows (test_negative_controls.EvidenceControls.test_nc02_tiny_nonzero_p_where_reference_underflows) ... ok
+test_nc02_zero_and_out_of_range_p (test_negative_controls.EvidenceControls.test_nc02_zero_and_out_of_range_p) ... ok
+test_nc03_exceptional_and_wrong_types (test_negative_controls.EvidenceControls.test_nc03_exceptional_and_wrong_types) ... ok
+test_nc04_missing_duplicate_table_and_row (test_negative_controls.EvidenceControls.test_nc04_missing_duplicate_table_and_row) ... ok
+test_nc05_capture_group_mapping (test_negative_controls.EvidenceControls.test_nc05_capture_group_mapping) ... ok
+test_nc05_prediction_grid_row_order (test_negative_controls.EvidenceControls.test_nc05_prediction_grid_row_order) ... ok
+test_nc05_swapped_contrast_labels (test_negative_controls.EvidenceControls.test_nc05_swapped_contrast_labels) ... ok
+test_nc05_swapped_factor_direction (test_negative_controls.EvidenceControls.test_nc05_swapped_factor_direction) ... ok
+test_nc05_swapped_term_labels (test_negative_controls.EvidenceControls.test_nc05_swapped_term_labels) ... ok
+test_nc06_changed_data_same_size (test_negative_controls.EvidenceControls.test_nc06_changed_data_same_size) ... ok
+test_nc06_changed_fit_input_same_size (test_negative_controls.EvidenceControls.test_nc06_changed_fit_input_same_size) ... ok
+test_nc06_changed_membership_same_n (test_negative_controls.EvidenceControls.test_nc06_changed_membership_same_n) ... ok
+test_nc07_tamper_without_manifest (test_negative_controls.EvidenceControls.test_nc07_tamper_without_manifest) ... ok
+test_nc07_unlisted_extra_file (test_negative_controls.EvidenceControls.test_nc07_unlisted_extra_file) ... ok
+test_nc08_tamper_value_and_claims_consistently (test_negative_controls.EvidenceControls.test_nc08_tamper_value_and_claims_consistently) ... ok
+test_nc09_failed_case_never_falls_back (test_negative_controls.EvidenceControls.test_nc09_failed_case_never_falls_back) ... ok
+test_nc10_claimed_frozen_mode_without_executable (test_negative_controls.EvidenceControls.test_nc10_claimed_frozen_mode_without_executable) ... ok
+test_nc10_frozen_evidence_reviewed_as_wrong_executable (test_negative_controls.EvidenceControls.test_nc10_frozen_evidence_reviewed_as_wrong_executable) ... ok
+test_nc10_mode_and_runtime_provenance (test_negative_controls.EvidenceControls.test_nc10_mode_and_runtime_provenance) ... ok
+test_nc11_missing_result_is_blocked_not_pass (test_negative_controls.EvidenceControls.test_nc11_missing_result_is_blocked_not_pass) ... ok
+test_nc12_baseline_refusal_passes (test_negative_controls.EvidenceControls.test_nc12_baseline_refusal_passes) ... ok
+test_nc12_fit_executed_despite_refusal_case (test_negative_controls.EvidenceControls.test_nc12_fit_executed_despite_refusal_case) ... ok
+test_nc12_not_refused_is_fail (test_negative_controls.EvidenceControls.test_nc12_not_refused_is_fail) ... ok
+test_nc12_r_started_or_wrong_reason (test_negative_controls.EvidenceControls.test_nc12_r_started_or_wrong_reason) ... ok
+test_nc12_refusal_case_must_be_the_declared_request (test_negative_controls.EvidenceControls.test_nc12_refusal_case_must_be_the_declared_request) ... ok
+test_nc12_session_or_artifacts_left_behind (test_negative_controls.EvidenceControls.test_nc12_session_or_artifacts_left_behind) ... ok
+test_nc13_nonconverged_logistic (test_negative_controls.EvidenceControls.test_nc13_nonconverged_logistic) ... ok
+test_nc13_warning_or_message_is_review (test_negative_controls.EvidenceControls.test_nc13_warning_or_message_is_review) ... ok
+test_nc15_missing_displayed_metric (test_negative_controls.EvidenceControls.test_nc15_missing_displayed_metric) ... ok
+test_nc15_missing_native_covariance (test_negative_controls.EvidenceControls.test_nc15_missing_native_covariance) ... ok
+test_nc16_gee_fixed_scale_or_other_corstr (test_negative_controls.EvidenceControls.test_nc16_gee_fixed_scale_or_other_corstr) ... ok
+test_nc16_gee_scale_convention_mismatch_fails (test_negative_controls.EvidenceControls.test_nc16_gee_scale_convention_mismatch_fails) ... ok
+test_nc18_unsafe_archive_entries (test_negative_controls.EvidenceControls.test_nc18_unsafe_archive_entries) ... ok
+test_nc20_claimed_not_applicable_is_rejected (test_negative_controls.EvidenceControls.test_nc20_claimed_not_applicable_is_rejected) ... ok
+test_nc21_baseline_gui_pass (test_negative_controls.EvidenceControls.test_nc21_baseline_gui_pass) ... ok
+test_nc21_clipboard_drops_a_value (test_negative_controls.EvidenceControls.test_nc21_clipboard_drops_a_value) ... ok
+test_nc21_clipboard_label_or_row_order (test_negative_controls.EvidenceControls.test_nc21_clipboard_label_or_row_order) ... ok
+test_nc21_displayed_n_used (test_negative_controls.EvidenceControls.test_nc21_displayed_n_used) ... ok
+test_nc21_displayed_number_wrong (test_negative_controls.EvidenceControls.test_nc21_displayed_number_wrong) ... ok
+test_nc21_displayed_rows_swapped (test_negative_controls.EvidenceControls.test_nc21_displayed_rows_swapped) ... ok
+test_nc21_false_underflow_and_blank_p (test_negative_controls.EvidenceControls.test_nc21_false_underflow_and_blank_p) ... ok
+test_nc21_gui_path_computed_other_numbers (test_negative_controls.EvidenceControls.test_nc21_gui_path_computed_other_numbers) ... ok
+test_nc21_gui_run_on_other_dataset_or_exe (test_negative_controls.EvidenceControls.test_nc21_gui_run_on_other_dataset_or_exe) ... ok
+test_nc21_gui_session_identity (test_negative_controls.EvidenceControls.test_nc21_gui_session_identity) ... ok
+test_nc21_misrounded_display (test_negative_controls.EvidenceControls.test_nc21_misrounded_display) ... ok
+test_nc21_precision_loss_is_a_display_defect (test_negative_controls.EvidenceControls.test_nc21_precision_loss_is_a_display_defect) ... ok
+test_nc21_table_not_displayed (test_negative_controls.EvidenceControls.test_nc21_table_not_displayed) ... ok
+test_nc22_omitted_case (test_negative_controls.EvidenceControls.test_nc22_omitted_case) ... ok
+test_pf025_gee_binding_detects_wrong_cluster_sandwich (test_negative_controls.EvidenceControls.test_pf025_gee_binding_detects_wrong_cluster_sandwich) ... ok
+test_positive_control_audit_accepts_untampered_evidence (test_negative_controls.EvidenceControls.test_positive_control_audit_accepts_untampered_evidence) ... ok
+test_q04_coefficients_off_the_solution_fail_score_zero (test_negative_controls.EvidenceControls.test_q04_coefficients_off_the_solution_fail_score_zero) ... ok
+test_q04_missing_coefficient_names_is_not_a_pass (test_negative_controls.EvidenceControls.test_q04_missing_coefficient_names_is_not_a_pass) ... ok
+test_q04_pf034c_original_keys_baseline (test_negative_controls.EvidenceControls.test_q04_pf034c_original_keys_baseline) ... ok
+test_q04_scale_one_fails_initialized_scale (test_negative_controls.EvidenceControls.test_q04_scale_one_fails_initialized_scale) ... ok
+test_q04_unit_scale_naive_covariance_fails (test_negative_controls.EvidenceControls.test_q04_unit_scale_naive_covariance_fails) ... ok
+test_r_package_versions_pinned_to_accepted_lock (test_negative_controls.EvidenceControls.test_r_package_versions_pinned_to_accepted_lock) ... ok
+test_review_flags_changed_ata008_capture (test_negative_controls.EvidenceControls.test_review_flags_changed_ata008_capture) ... ok
+test_review_rscript_consistency (test_negative_controls.EvidenceControls.test_review_rscript_consistency) ... ok
+test_stderr_allowlist_is_per_case (test_negative_controls.EvidenceControls.test_stderr_allowlist_is_per_case) ... ok
+test_string_or_bool_typed_native_values_refused (test_negative_controls.EvidenceControls.test_string_or_bool_typed_native_values_refused) ... ok
+test_unexpected_r_stderr_is_review (test_negative_controls.EvidenceControls.test_unexpected_r_stderr_is_review) ... ok
+test_worker_r_script_pinned (test_negative_controls.EvidenceControls.test_worker_r_script_pinned) ... ok
+test_mixed_and_survey_page_errors_fail_fast (test_negative_controls.GuiSeamFailFast.test_mixed_and_survey_page_errors_fail_fast) ... ok
+test_page_error_message_fails_fast_with_diagnostics (test_negative_controls.GuiSeamFailFast.test_page_error_message_fails_fast_with_diagnostics)
+FABLE-W0-05-03: an error dialog on the page must end the GUI run at once with its text, not hang. ... ok
+test_killed_worker_status_is_overwritten_and_keeps_the_report (test_negative_controls.KilledWorkerStatus.test_killed_worker_status_is_overwritten_and_keeps_the_report) ... ok
+test_killed_worker_without_status_file_gets_one (test_negative_controls.KilledWorkerStatus.test_killed_worker_without_status_file_gets_one) ... ok
+test_unreadable_status_is_kept_verbatim (test_negative_controls.KilledWorkerStatus.test_unreadable_status_is_kept_verbatim) ... ok
+test_rescore_of_an_eight_case_v021_archive (test_negative_controls.LegacyRescore.test_rescore_of_an_eight_case_v021_archive)
+FABLE-R2-01 / R6-03: older archives stay reviewable under the current contract; plain replay refuses them. ... ok
+test_nc20_controller_has_no_not_applicable_status (test_negative_controls.StatusVocabulary.test_nc20_controller_has_no_not_applicable_status) ... ok
+test_proc09_10_killed_and_never_started_gui (test_process_records.CurrentInterrupted.test_proc09_10_killed_and_never_started_gui) ... ok
+test_proc09_erasing_the_kill_cannot_make_a_pass (test_process_records.CurrentInterrupted.test_proc09_erasing_the_kill_cannot_make_a_pass) ... ok
+test_proc10_fabricated_gui_record_after_failed_a1 (test_process_records.CurrentInterrupted.test_proc10_fabricated_gui_record_after_failed_a1) ... ok
+test_proc01_original_is_strict_consistent_every_runtime (test_process_records.CurrentMutations.test_proc01_original_is_strict_consistent_every_runtime) ... ok
+test_proc01_positive_control (test_process_records.CurrentMutations.test_proc01_positive_control) ... ok
+test_proc02_03_null_in_every_case (test_process_records.CurrentMutations.test_proc02_03_null_in_every_case) ... ok
+test_proc02_worker_null_every_runtime (test_process_records.CurrentMutations.test_proc02_worker_null_every_runtime) ... ok
+test_proc03_gui_null_every_runtime (test_process_records.CurrentMutations.test_proc03_gui_null_every_runtime) ... ok
+test_proc04_05_missing_keys (test_process_records.CurrentMutations.test_proc04_05_missing_keys) ... ok
+test_proc06_file_level (test_process_records.CurrentMutations.test_proc06_file_level) ... ok
+test_proc07_types_fields_contradictions (test_process_records.CurrentMutations.test_proc07_types_fields_contradictions) ... ok
+test_proc11_fabricated_gui_record_on_refusal (test_process_records.CurrentMutations.test_proc11_fabricated_gui_record_on_refusal) ... ok
+test_proc14_checksum_failure_without_regenerated_manifest (test_process_records.CurrentMutations.test_proc14_checksum_failure_without_regenerated_manifest) ... ok
+test_proc14_identity_tampering_no_fallback (test_process_records.CurrentMutations.test_proc14_identity_tampering_no_fallback) ... ok
+test_proc_rescore_also_validates_process_records (test_process_records.CurrentMutations.test_proc_rescore_also_validates_process_records) ... ok
+test_w0d01_relabelled_as_older_adapter (test_process_records.CurrentMutations.test_w0d01_relabelled_as_older_adapter) ... ok
+test_w0d02_inconsistent_replay_keeps_the_recomputed_outcome (test_process_records.CurrentMutations.test_w0d02_inconsistent_replay_keeps_the_recomputed_outcome) ... ok
+test_w0d07_reviewer_note_in_the_claim_is_not_consistent (test_process_records.CurrentMutations.test_w0d07_reviewer_note_in_the_claim_is_not_consistent) ... ok
+test_w0d09_not_started_record_beside_real_output (test_process_records.CurrentMutations.test_w0d09_not_started_record_beside_real_output) ... ok
+test_w0d11_not_started_with_output_elsewhere (test_process_records.CurrentMutations.test_w0d11_not_started_with_output_elsewhere) ... ok
+test_evidence_invalid_is_distinguishable (test_process_records.ProcessFile.test_evidence_invalid_is_distinguishable) ... ok
+test_legacy_031_without_file_knows_only_the_kill (test_process_records.ProcessFile.test_legacy_031_without_file_knows_only_the_kill) ... ok
+test_proc01_valid (test_process_records.ProcessFile.test_proc01_valid) ... ok
+test_proc02_03_null_records (test_process_records.ProcessFile.test_proc02_03_null_records) ... ok
+test_proc04_05_missing_keys (test_process_records.ProcessFile.test_proc04_05_missing_keys) ... ok
+test_proc06_missing_malformed_nonobject_empty (test_process_records.ProcessFile.test_proc06_missing_malformed_nonobject_empty) ... ok
+test_proc07_types_fields_contradictions (test_process_records.ProcessFile.test_proc07_types_fields_contradictions) ... ok
+test_proc08_nonzero_exit_is_a_failure_not_invalid (test_process_records.ProcessFile.test_proc08_nonzero_exit_is_a_failure_not_invalid) ... ok
+test_proc09_kill_after_completed_is_a_timeout (test_process_records.ProcessFile.test_proc09_kill_after_completed_is_a_timeout) ... ok
+test_proc11_refusal_case_has_no_gui_record (test_process_records.ProcessFile.test_proc11_refusal_case_has_no_gui_record) ... ok
+test_w0d03_not_started_is_a_failure_with_its_reason (test_process_records.ProcessFile.test_w0d03_not_started_is_a_failure_with_its_reason) ... ok
+test_w0d05_kill_reason_must_match_the_status_file (test_process_records.ProcessFile.test_w0d05_kill_reason_must_match_the_status_file) ... ok
+test_proc13_truthful_replay_every_runtime (test_process_records.QA4Interrupted.test_proc13_truthful_replay_every_runtime) ... ok
+test_original_identity (test_process_records.QA4Mutations.test_original_identity) ... ok
+test_proc01_original_legacy_replay_every_runtime (test_process_records.QA4Mutations.test_proc01_original_legacy_replay_every_runtime) ... ok
+test_proc01_positive_control (test_process_records.QA4Mutations.test_proc01_positive_control) ... ok
+test_proc02_03_null_in_every_case (test_process_records.QA4Mutations.test_proc02_03_null_in_every_case) ... ok
+test_proc02_worker_null_every_runtime (test_process_records.QA4Mutations.test_proc02_worker_null_every_runtime) ... ok
+test_proc03_gui_null_every_runtime (test_process_records.QA4Mutations.test_proc03_gui_null_every_runtime) ... ok
+test_proc04_05_missing_keys (test_process_records.QA4Mutations.test_proc04_05_missing_keys) ... ok
+test_proc06_file_level (test_process_records.QA4Mutations.test_proc06_file_level) ... ok
+test_proc07_types_fields_contradictions (test_process_records.QA4Mutations.test_proc07_types_fields_contradictions) ... ok
+test_proc11_fabricated_gui_record_on_refusal (test_process_records.QA4Mutations.test_proc11_fabricated_gui_record_on_refusal) ... ok
+test_proc14_checksum_failure_without_regenerated_manifest (test_process_records.QA4Mutations.test_proc14_checksum_failure_without_regenerated_manifest) ... ok
+test_proc14_legacy_digest_pin (test_process_records.QA4Mutations.test_proc14_legacy_digest_pin) ... ok
+test_w0d08_unpinned_copy_is_refused (test_process_records.QA4Mutations.test_w0d08_unpinned_copy_is_refused) ... ok
+test_controller_writes_only_valid_records (test_process_records.RecordSchema.test_controller_writes_only_valid_records) ... ok
+test_invalid_records (test_process_records.RecordSchema.test_invalid_records) ... ok
+test_valid_records (test_process_records.RecordSchema.test_valid_records) ... ok
+test_w0d03_not_started_record (test_process_records.RecordSchema.test_w0d03_not_started_record) ... ok
+test_w0d04_detail_is_relative_to_the_case (test_process_records.RecordSchema.test_w0d04_detail_is_relative_to_the_case) ... ok
+test_w0d06_controller_owns_the_process_file (test_process_records.RecordSchema.test_w0d06_controller_owns_the_process_file) ... ok
+test_w0d06_deep_nesting_is_invalid_evidence (test_process_records.RecordSchema.test_w0d06_deep_nesting_is_invalid_evidence) ... ok
+test_claimed_check_files_are_compared (test_x14.ArchiveControls.test_claimed_check_files_are_compared)
+AUD21-03 / T24: a forged per-case claim file (observed values x 1.5; summary untouched) is INCONSISTENT; so is ... ok
+test_missing_process_record_is_evidence_invalid (test_x14.ArchiveControls.test_missing_process_record_is_evidence_invalid) ... ok
+test_oracle_file_change_rejects_the_archive (test_x14.ArchiveControls.test_oracle_file_change_rejects_the_archive) ... ok
+test_relabelled_roster_identity_fails (test_x14.ArchiveControls.test_relabelled_roster_identity_fails) ... ok
+test_tampered_new_case_value_is_inconsistent (test_x14.ArchiveControls.test_tampered_new_case_value_is_inconsistent) ... ok
+test_unmodified_archive_replays_consistent (test_x14.ArchiveControls.test_unmodified_archive_replays_consistent) ... ok
+test_unrefused_bad_margin_fails (test_x14.ArchiveControls.test_unrefused_bad_margin_fails) ... ok
+test_wrong_configuration_fails (test_x14.ArchiveControls.test_wrong_configuration_fails) ... ok
+test_case_map_matches_worker_requests (test_x14.Integrity.test_case_map_matches_worker_requests) ... ok
+test_contract_14_rows_and_bindings (test_x14.Integrity.test_contract_14_rows_and_bindings) ... ok
+test_frozen_13_files_unchanged (test_x14.Integrity.test_frozen_13_files_unchanged)
+ATA-CONTRACT-1.3 (contract, SUP-1, anchors, rosters, case maps) is byte-identical to the accepted 0.3.3 adapter. ... ok
+test_references_load_from_the_pinned_archive (test_x14.Integrity.test_references_load_from_the_pinned_archive) ... ok
+test_strict_refused_legacy_identical (test_x14.Legacy033.test_strict_refused_legacy_identical) ... ok
+test_declared_unavailable_interval_must_stay_unavailable (test_x14.Scoring.test_declared_unavailable_interval_must_stay_unavailable) ... ok
+test_design_value_tampered_and_missing (test_x14.Scoring.test_design_value_tampered_and_missing) ... ok
+test_displayed_cell_judged_by_the_display_rule (test_x14.Scoring.test_displayed_cell_judged_by_the_display_rule) ... ok
+test_duplicate_row_is_ambiguous_fail (test_x14.Scoring.test_duplicate_row_is_ambiguous_fail) ... ok
+test_key_fact_number_tampered_fails (test_x14.Scoring.test_key_fact_number_tampered_fails) ... ok
+test_one_tampered_bootstrap_draw_fails (test_x14.Scoring.test_one_tampered_bootstrap_draw_fails) ... ok
+test_plot_band_point_moved_fails (test_x14.Scoring.test_plot_band_point_moved_fails) ... ok
+test_sign_flip_of_an_archived_pf_value_fails (test_x14.Scoring.test_sign_flip_of_an_archived_pf_value_fails) ... ok
+test_synthetic_expected_values_pass_every_check (test_x14.Scoring.test_synthetic_expected_values_pass_every_check) ... ok
+test_tampered_value_fails (test_x14.Scoring.test_tampered_value_fails) ... ok
+test_two_bootstrap_draws_swapped_fails (test_x14.Scoring.test_two_bootstrap_draws_swapped_fails)
+AUD21-04 / A04: the draws are compared in draw order (a permutation is not the recorded sequence). ... ok
+test_type_confusions_fail (test_x14.Scoring.test_type_confusions_fail) ... ok
+test_typed_record_error_is_not_a_pass (test_x14.Scoring.test_typed_record_error_is_not_a_pass) ... ok
+test_wrong_key_selector_or_column_is_missing_never_pass (test_x14.Scoring.test_wrong_key_selector_or_column_is_missing_never_pass) ... ok
+test_main_sets_the_error_mode_first (test_x141.ErrorMode.test_main_sets_the_error_mode_first) ... usage: adapter.py [-h] --source SOURCE --portable PORTABLE --fixtures FIXTURES
+                  --rscript RSCRIPT --rlib RLIB --out OUT
+                  [--worker-exe WORKER_EXE] [--worker-sha WORKER_SHA]
+                  [--worker-tree WORKER_TREE] [--candidate-src CANDIDATE_SRC]
+                  [--gui] [--gui-offscreen] [--timeout TIMEOUT]
+adapter.py: error: the following arguments are required: --source, --portable, --fixtures, --rscript, --rlib, --out
+ok
+test_non_pe_worker_fails_fast_with_the_controllers_error_mode (test_x141.ErrorMode.test_non_pe_worker_fails_fast_with_the_controllers_error_mode)
+A fresh interpreter with the DEFAULT error mode (no wrapper): only the controller's own call may prevent the ... ok
+test_a_relabelled_040_archive_is_not_legacy (test_x141.Legacy040.test_a_relabelled_040_archive_is_not_legacy) ... ok
+test_strict_refused_legacy_identical_rescore_diagnostic (test_x141.Legacy040.test_strict_refused_legacy_identical_rescore_diagnostic) ... PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+ok
+test_14_files_unchanged_and_141_is_additive (test_x141.Revision.test_14_files_unchanged_and_141_is_additive) ... ok
+test_legacy_040_is_declared (test_x141.Revision.test_legacy_040_is_declared) ... ok
+test_displayed_note_must_be_under_its_table (test_x141.Scoring141.test_displayed_note_must_be_under_its_table) ... ok
+test_stored_note_absent_or_elsewhere (test_x141.Scoring141.test_stored_note_absent_or_elsewhere) ... ok
+test_synthetic_new_rows_pass (test_x141.Scoring141.test_synthetic_new_rows_pass) ... ok
+test_typed_bootstrap_interval_and_protocol (test_x141.Scoring141.test_typed_bootstrap_interval_and_protocol) ... ok
+test_typed_robust_value_tampered_or_absent (test_x141.Scoring141.test_typed_robust_value_tampered_or_absent) ... ok
+test_strict_refused_legacy_identical (test_x142.Legacy041.test_strict_refused_legacy_identical) ... ok
+test_controller_binds_the_142_tolerances (test_x142.Revision142.test_controller_binds_the_142_tolerances)
+The scoring references (x14.load_references) carry the 1.4.2 classes for X142 p keys: no absolute floor. ... ok
+test_legacy_041_is_declared (test_x142.Revision142.test_legacy_041_is_declared) ... ok
+test_p_mutant_passed_by_the_14_tolerance_fails_under_142 (test_x142.Revision142.test_p_mutant_passed_by_the_14_tolerance_fails_under_142)
+AUD21-05: the 1.4 GLM14 class gave p an absolute floor of 1e-9, so p x 10 (or p = 1e-12 for 2e-67) passed. ... ok
+test_values_verbatim_only_p_tails_reclassed (test_x142.Revision142.test_values_verbatim_only_p_tails_reclassed) ... ok
+test_versions_and_files (test_x142.Revision142.test_versions_and_files) ... ok
+test_strict_refused_legacy_identical (test_x143.Legacy042.test_strict_refused_legacy_identical) ... ok
+test_legacy_042_is_declared (test_x143.Revision143.test_legacy_042_is_declared) ... ok
+test_p_times_ten_still_fails (test_x143.Revision143.test_p_times_ten_still_fails) ... ok
+test_ten_times_the_bound_fails_every_declared_key (test_x143.Revision143.test_ten_times_the_bound_fails_every_declared_key) ... ok
+test_values_verbatim_and_only_moved_keys_get_the_declared_tolerance (test_x143.Revision143.test_values_verbatim_and_only_moved_keys_get_the_declared_tolerance) ... ok
+test_versions_files_and_revisions (test_x143.Revision143.test_versions_files_and_revisions) ... ok
+test_a_candidate_run_reporting_the_baseline_version_is_refused (test_x144.AppVersion144.test_a_candidate_run_reporting_the_baseline_version_is_refused)
+A frozen / candidate-source run of this adapter whose worker reports 1.4.0-alpha.2 (e.g. an unbumped tree) ... ok
+test_every_version_check_uses_the_mode_rule (test_x144.AppVersion144.test_every_version_check_uses_the_mode_rule)
+No hard-coded version string is left in the case evaluators (A1, refusal, A3, 1.3 and 1.4 cases). ... ok
+test_expected_version_by_mode (test_x144.AppVersion144.test_expected_version_by_mode) ... ok
+test_frozen_controller_bundles_every_reference_file_it_reads (test_x144.AppVersion144.test_frozen_controller_bundles_every_reference_file_it_reads)
+The 0.4.0-0.4.3 kit spec bundled only the 1.3 files: the frozen controller stopped at X14_Case_Map.csv ... ok
+test_legacy_043_is_declared (test_x144.AppVersion144.test_legacy_043_is_declared) ... ok
+test_legacy_044_is_declared (test_x144.AppVersion144.test_legacy_044_is_declared) ... ok
+test_versions (test_x144.AppVersion144.test_versions) ... ok
+test_strict_refused_legacy_identical (test_x144.Legacy043.test_strict_refused_legacy_identical) ... ok
+test_strict_refused_legacy_identical (test_x144.Legacy044.test_strict_refused_legacy_identical) ... ok
+test_any_other_missing_or_extra_runtime_file_is_still_refused (test_x144.OptionalRuntime145.test_any_other_missing_or_extra_runtime_file_is_still_refused) ... ok
+test_omitted_uninstall_log_is_accepted (test_x144.OptionalRuntime145.test_omitted_uninstall_log_is_accepted) ... ok
+test_present_but_different_uninstall_log_is_refused (test_x144.OptionalRuntime145.test_present_but_different_uninstall_log_is_refused) ... ok
+test_native_values_must_be_json_numbers (test_xver.Arithmetic.test_native_values_must_be_json_numbers) ... ok
+test_no_builtin_sum_pow_or_fsum_in_pf034c (test_xver.Arithmetic.test_no_builtin_sum_pow_or_fsum_in_pf034c) ... ok
+test_seqsum_is_left_to_right_not_compensated (test_xver.Arithmetic.test_seqsum_is_left_to_right_not_compensated) ... ok
+test_verdicts_identical_and_predetermined_on_every_runtime (test_xver.Boundaries.test_verdicts_identical_and_predetermined_on_every_runtime) ... ok
+test_xver02_current_archive_rejected_by_legacy_mode (test_xver.CurrentReplay.test_xver02_current_archive_rejected_by_legacy_mode) ... ok
+test_xver02_strict_replay_identical_on_every_runtime (test_xver.CurrentReplay.test_xver02_strict_replay_identical_on_every_runtime) ... ok
+test_xver07_current_killed_archive (test_xver.KilledCurrent.test_xver07_current_killed_archive) ... ok
+test_xver07_killed_archive_replays_truthfully_on_every_runtime (test_xver.KilledLegacy.test_xver07_killed_archive_replays_truthfully_on_every_runtime) ... ok
+test_xver07_killed_case_cannot_be_turned_into_a_pass (test_xver.KilledLegacy.test_xver07_killed_case_cannot_be_turned_into_a_pass) ... ok
+test_xver01_legacy_and_rescore_are_exclusive (test_xver.LegacyReplay.test_xver01_legacy_and_rescore_are_exclusive) ... ok
+test_xver01_legacy_strict_replay_every_runtime (test_xver.LegacyReplay.test_xver01_legacy_strict_replay_every_runtime) ... ok
+test_xver01_pinned_initialised_scale (test_xver.LegacyReplay.test_xver01_pinned_initialised_scale) ... ok
+test_xver01_relabelled_legacy_archive_is_not_current_evidence (test_xver.LegacyReplay.test_xver01_relabelled_legacy_archive_is_not_current_evidence) ... ok
+test_xver01_rescore_is_diagnostic_only (test_xver.LegacyReplay.test_xver01_rescore_is_diagnostic_only) ... ok
+test_xver01_strict_mode_does_not_relabel_a_legacy_archive (test_xver.LegacyReplay.test_xver01_strict_mode_does_not_relabel_a_legacy_archive) ... ok
+test_material_deviation_and_nonfinite_fail_their_own_keys (test_xver.PF034CProduction.test_material_deviation_and_nonfinite_fail_their_own_keys) ... ok
+test_unmodified_evidence_reproduces_the_archived_records (test_xver.PF034CProduction.test_unmodified_evidence_reproduces_the_archived_records) ... ok
+test_xver03_native_qic_outside_tolerance_detected_as_numerical_fail (test_xver.SemanticTampering.test_xver03_native_qic_outside_tolerance_detected_as_numerical_fail) ... ok
+test_xver03_native_scale_outside_tolerance (test_xver.SemanticTampering.test_xver03_native_scale_outside_tolerance) ... ok
+test_xver04_claimed_anchor_pass_changed (test_xver.SemanticTampering.test_xver04_claimed_anchor_pass_changed) ... ok
+test_xver04_claimed_case_identity (test_xver.SemanticTampering.test_xver04_claimed_case_identity) ... ok
+test_xver04_claimed_summary_status (test_xver.SemanticTampering.test_xver04_claimed_summary_status) ... ok
+test_xver04_reference_key_tolerance_error_expected (test_xver.SemanticTampering.test_xver04_reference_key_tolerance_error_expected) ... ok
+test_xver04_sample_identity (test_xver.SemanticTampering.test_xver04_sample_identity) ... ok
+test_xver05_controller_digest (test_xver.SemanticTampering.test_xver05_controller_digest) ... ok
+test_xver05_modified_hash_is_tampering (test_xver.SemanticTampering.test_xver05_modified_hash_is_tampering) ... ok
+test_xver05_nonfinite_and_type_invalid (test_xver.SemanticTampering.test_xver05_nonfinite_and_type_invalid) ... ok
+test_xver05_process_record_tampering (test_xver.SemanticTampering.test_xver05_process_record_tampering) ... ok
+test_xver05_remove_duplicate_reorder_substitute_records (test_xver.SemanticTampering.test_xver05_remove_duplicate_reorder_substitute_records) ... ok
+test_xver05_unsafe_path (test_xver.SemanticTampering.test_xver05_unsafe_path) ... ok
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys;
+ all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+----------------------------------------------------------------------
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+Ran 273 tests in 1145.718s
+
+OK
+exit 0

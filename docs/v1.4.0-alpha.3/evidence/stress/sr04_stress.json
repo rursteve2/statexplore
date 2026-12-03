@@ -4,12 +4,12 @@
     {
       "cycle": 1,
       "rc": 2,
-      "elapsed_s": 85.9,
+      "elapsed_s": 90.1,
       "peak_new_processes": 2,
-      "peak_working_set_mb": 318.8,
+      "peak_working_set_mb": 316.3,
       "orphans_after_10s": 0,
       "orphan_detail": [],
-      "evidence": "E:\\sx_a3_work\\qual\\stress\\sr04_1\\ATA_Pilot_20261202_142202_be85cc1b.zip",
+      "evidence": "E:\\sx_a3_work\\qual\\stress\\sr04_1\\ATA_Pilot_20261202_193535_db2338b7.zip",
       "identical_to_first": true,
       "statuses": {
         "ATA-001": [

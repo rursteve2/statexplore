@@ -1,0 +1,27 @@
+........................................................................ [ 14%]
+..............................................ssssssssssssssssssssssssss [ 29%]
+sssssssssssssssssssssssss..ss.sss...s..ss...ss.sss...s..ss...ss.sss...s. [ 44%]
+.s..ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 59%]
+ssssssssssssssssssssssssssssssssss..ss.sss...s..ss...ss.sss...s..s....ss [ 74%]
+.sss...s..ss...ss.sss...s..s....ss.sss...s..ss...ss.sss...s..s..s.s.s.s. [ 89%]
+s..sssss..ss.s.......................................                    [100%]
+=========================== short test summary info ===========================
+SKIPPED [51] tests\test_v140a2.py:164: pandas >= 3: copy-on-write is always on
+SKIPPED [10] tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)
+SKIPPED [10] tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)
+SKIPPED [5] tests\test_v140a2.py:143: series_values does not change a writeable frame here (no-op control)
+SKIPPED [102] tests\test_v140a2.py:175: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:189: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:199: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:213: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:247: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:267: pandas >= 3: copy-on-write is always on
+SKIPPED [4] tests\test_v140a2.py:290: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:314: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:338: pandas >= 3: copy-on-write is always on
+251 passed, 234 skipped in 141.01s (0:02:21)

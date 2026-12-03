@@ -1,0 +1,66 @@
+.....................FFFF........                                        [100%]
+================================== FAILURES ===================================
+__________ test_aud22_03_an_ok_interval_needs_its_upper_limit_too[0] __________
+
+row = 0
+
+    @pytest.mark.parametrize("row", [0, 1, 2])
+    def test_aud22_03_an_ok_interval_needs_its_upper_limit_too(row):
+        """Red on 07d7365: status 'ok' with ci_low set and ci_high missing was typed (high = None)."""
+        res = _genuine09("boot_paired")
+        _cell(res, "Bootstrap confidence intervals", "ci_high", row, value=None)
+>       with pytest.raises(TypedResultError, match="has status"):
+E       Failed: DID NOT RAISE TypedResultError
+
+tests\test_alpha3_audit22.py:201: Failed
+__________ test_aud22_03_an_ok_interval_needs_its_upper_limit_too[1] __________
+
+row = 1
+
+    @pytest.mark.parametrize("row", [0, 1, 2])
+    def test_aud22_03_an_ok_interval_needs_its_upper_limit_too(row):
+        """Red on 07d7365: status 'ok' with ci_low set and ci_high missing was typed (high = None)."""
+        res = _genuine09("boot_paired")
+        _cell(res, "Bootstrap confidence intervals", "ci_high", row, value=None)
+>       with pytest.raises(TypedResultError, match="has status"):
+E       Failed: DID NOT RAISE TypedResultError
+
+tests\test_alpha3_audit22.py:201: Failed
+__________ test_aud22_03_an_ok_interval_needs_its_upper_limit_too[2] __________
+
+row = 2
+
+    @pytest.mark.parametrize("row", [0, 1, 2])
+    def test_aud22_03_an_ok_interval_needs_its_upper_limit_too(row):
+        """Red on 07d7365: status 'ok' with ci_low set and ci_high missing was typed (high = None)."""
+        res = _genuine09("boot_paired")
+        _cell(res, "Bootstrap confidence intervals", "ci_high", row, value=None)
+>       with pytest.raises(TypedResultError, match="has status"):
+E       Failed: DID NOT RAISE TypedResultError
+
+tests\test_alpha3_audit22.py:201: Failed
+____ test_aud22_03_an_unavailable_interval_with_an_upper_limit_is_refused _____
+
+    def test_aud22_03_an_unavailable_interval_with_an_upper_limit_is_refused():
+        res = _genuine09("boot_paired")
+        for c, v in (("status", "unavailable"), ("ci_low", None)):
+            _cell(res, "Bootstrap confidence intervals", c, 2, value=v)
+>       with pytest.raises(TypedResultError, match="has status"):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'has status'
+E         Actual message: 'boot_paired: BCa parameters and the BCa interval disagree'
+
+tests\test_alpha3_audit22.py:209: AssertionError
+============================== warnings summary ===============================
+tests\test_alpha3_audit22.py:214
+  E:\sx_a3_work\qual\aud22\w\tests\test_alpha3_audit22.py:214: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_ok_interval_needs_its_upper_limit_too[0]
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_ok_interval_needs_its_upper_limit_too[1]
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_ok_interval_needs_its_upper_limit_too[2]
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_unavailable_interval_with_an_upper_limit_is_refused
+4 failed, 29 passed, 1 warning in 2.00s
+rc=1 

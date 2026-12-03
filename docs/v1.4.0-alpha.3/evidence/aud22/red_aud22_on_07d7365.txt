@@ -1,0 +1,299 @@
+FF.....FF............FFFFFFFFFFFF                                        [100%]
+================================== FAILURES ===================================
+____ test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[1.0] _____
+
+gee_fit = AnalysisResult(kind='mixed_model', title='Generalized estimating equations (geepack::geeglm)', engine=EngineInfo(engin...=[], messages=[], seed=20261121, elapsed_s=0.49, id='6cae7de74780', created_at='2026-12-02T16:55:37', schema_version=1)
+cm = 1.0
+
+    @pytest.mark.parametrize("cm", [1.0, 1e-300, 0, 1e9, 1e12, float("inf"), "1e10", True, -1e10])
+    def test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band(gee_fit, cm):
+        """Red on 07d7365 for 1.0 / 1e-300 / 0 / 1e9 / -1e10: the nulled band verified as 'withheld' with no problem."""
+        bad = _nulled(gee_fit, cm)
+        problems = std.verify(bad)
+>       assert problems, cm
+E       AssertionError: 1.0
+E       assert []
+
+tests\test_alpha3_audit22.py:66: AssertionError
+___ test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[1e-300] ___
+
+gee_fit = AnalysisResult(kind='mixed_model', title='Generalized estimating equations (geepack::geeglm)', engine=EngineInfo(engin...=[], messages=[], seed=20261121, elapsed_s=0.49, id='6cae7de74780', created_at='2026-12-02T16:55:37', schema_version=1)
+cm = 1e-300
+
+    @pytest.mark.parametrize("cm", [1.0, 1e-300, 0, 1e9, 1e12, float("inf"), "1e10", True, -1e10])
+    def test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band(gee_fit, cm):
+        """Red on 07d7365 for 1.0 / 1e-300 / 0 / 1e9 / -1e10: the nulled band verified as 'withheld' with no problem."""
+        bad = _nulled(gee_fit, cm)
+        problems = std.verify(bad)
+>       assert problems, cm
+E       AssertionError: 1e-300
+E       assert []
+
+tests\test_alpha3_audit22.py:66: AssertionError
+____ test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[True] ____
+
+gee_fit = AnalysisResult(kind='mixed_model', title='Generalized estimating equations (geepack::geeglm)', engine=EngineInfo(engin...=[], messages=[], seed=20261121, elapsed_s=0.49, id='6cae7de74780', created_at='2026-12-02T16:55:37', schema_version=1)
+cm = True
+
+    @pytest.mark.parametrize("cm", [1.0, 1e-300, 0, 1e9, 1e12, float("inf"), "1e10", True, -1e10])
+    def test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band(gee_fit, cm):
+        """Red on 07d7365 for 1.0 / 1e-300 / 0 / 1e9 / -1e10: the nulled band verified as 'withheld' with no problem."""
+        bad = _nulled(gee_fit, cm)
+        problems = std.verify(bad)
+>       assert problems, cm
+E       AssertionError: True
+E       assert []
+
+tests\test_alpha3_audit22.py:66: AssertionError
+_ test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[-10000000000.0] _
+
+gee_fit = AnalysisResult(kind='mixed_model', title='Generalized estimating equations (geepack::geeglm)', engine=EngineInfo(engin...=[], messages=[], seed=20261121, elapsed_s=0.49, id='6cae7de74780', created_at='2026-12-02T16:55:37', schema_version=1)
+cm = -10000000000.0
+
+    @pytest.mark.parametrize("cm", [1.0, 1e-300, 0, 1e9, 1e12, float("inf"), "1e10", True, -1e10])
+    def test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band(gee_fit, cm):
+        """Red on 07d7365 for 1.0 / 1e-300 / 0 / 1e9 / -1e10: the nulled band verified as 'withheld' with no problem."""
+        bad = _nulled(gee_fit, cm)
+        problems = std.verify(bad)
+>       assert problems, cm
+E       AssertionError: -10000000000.0
+E       assert []
+
+tests\test_alpha3_audit22.py:66: AssertionError
+__________ test_aud22_03_an_ok_interval_needs_its_upper_limit_too[0] __________
+
+row = 0
+
+    @pytest.mark.parametrize("row", [0, 1, 2])
+    def test_aud22_03_an_ok_interval_needs_its_upper_limit_too(row):
+        """Red on 07d7365: status 'ok' with ci_low set and ci_high missing was typed (high = None)."""
+        res = _genuine09("boot_paired")
+        _cell(res, "Bootstrap confidence intervals", "ci_high", row, value=None)
+>       with pytest.raises(TypedResultError, match="has status"):
+E       Failed: DID NOT RAISE TypedResultError
+
+tests\test_alpha3_audit22.py:201: Failed
+__________ test_aud22_03_an_ok_interval_needs_its_upper_limit_too[1] __________
+
+row = 1
+
+    @pytest.mark.parametrize("row", [0, 1, 2])
+    def test_aud22_03_an_ok_interval_needs_its_upper_limit_too(row):
+        """Red on 07d7365: status 'ok' with ci_low set and ci_high missing was typed (high = None)."""
+        res = _genuine09("boot_paired")
+        _cell(res, "Bootstrap confidence intervals", "ci_high", row, value=None)
+>       with pytest.raises(TypedResultError, match="has status"):
+E       Failed: DID NOT RAISE TypedResultError
+
+tests\test_alpha3_audit22.py:201: Failed
+__________ test_aud22_03_an_ok_interval_needs_its_upper_limit_too[2] __________
+
+row = 2
+
+    @pytest.mark.parametrize("row", [0, 1, 2])
+    def test_aud22_03_an_ok_interval_needs_its_upper_limit_too(row):
+        """Red on 07d7365: status 'ok' with ci_low set and ci_high missing was typed (high = None)."""
+        res = _genuine09("boot_paired")
+        _cell(res, "Bootstrap confidence intervals", "ci_high", row, value=None)
+>       with pytest.raises(TypedResultError, match="has status"):
+E       Failed: DID NOT RAISE TypedResultError
+
+tests\test_alpha3_audit22.py:201: Failed
+____ test_aud22_03_an_unavailable_interval_with_an_upper_limit_is_refused _____
+
+    def test_aud22_03_an_unavailable_interval_with_an_upper_limit_is_refused():
+        res = _genuine09("boot_paired")
+        for c, v in (("status", "unavailable"), ("ci_low", None)):
+            _cell(res, "Bootstrap confidence intervals", c, 2, value=v)
+>       with pytest.raises(TypedResultError, match="has status"):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'has status'
+E         Actual message: 'boot_paired: BCa parameters and the BCa interval disagree'
+
+tests\test_alpha3_audit22.py:209: AssertionError
+___________ test_aud22_04_welch_eta2_interval_is_labelled_one_sided ___________
+
+r_session = <statexplore.analysis.session.RSession object at 0x0000015D6F80E5D0>
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_red_aud22_on_07d7365/test_aud22_04_welch_eta2_inter0')
+
+    @pytest.mark.r
+    def test_aud22_04_welch_eta2_interval_is_labelled_one_sided(r_session, tmp_path):
+        """Red on 07d7365: the note did not say the [low, 1] interval is one-sided."""
+        from statexplore.analysis.builders import BY_KEY
+        from statexplore.analysis.framework import run_analysis
+        from statexplore.gui.result_view import table_html
+        from statexplore.core.importers import import_file
+    
+        rng = np.random.default_rng(5)
+        df = pd.DataFrame({"g": np.repeat(["a", "b", "c"], 30), "y": np.r_[rng.normal(0, 1, 30), rng.normal(0.6, 2, 30),
+                                                                             rng.normal(1, 0.5, 30)]})
+        p = tmp_path / "w.csv"
+        df.to_csv(p, index=False)
+        ds = import_file(p)
+        ds.set_variable_field("y", "measure", "continuous")
+        res, _ = run_analysis(r_session, ds, BY_KEY["anova_welch"], {"dependent": ["y"], "factor": ["g"]}, {})
+        t = next(t for t in res.tables if t.name == "Effect size")
+        row = dict(zip(t.columns, t.rows[0]))
+        assert row["ci_high"] == 1
+>       assert "ONE-SIDED: 95% lower bound" in t.notes and "approximation" in t.notes
+E       AssertionError: assert ('ONE-SIDED: 95% lower bound' in 'effectsize: eta^2 from Welch F is an approximation.')
+E        +  where 'effectsize: eta^2 from Welch F is an approximation.' = Table(name='Effect size', columns=['measure', 'estimate', 'ci_low', 'ci_high'], rows=[['eta squared (approximation)', 0.4751398974396741, 0.29072317382759383, 1]], row_names=[], notes='effectsize: eta^2 from Welch F is an approximation.').notes
+
+tests\test_alpha3_audit22.py:233: AssertionError
+_ test_aud22_06_privacy_check_fails_the_build[P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00] _
+
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_red_aud22_on_07d7365/test_aud22_06_privacy_check_fa0')
+content = b'P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00'
+
+    @pytest.mark.parametrize("content", [
+        "PROBE-PC42".encode("utf-16-le"),                                   # what R/unins000.dat held (UTF-16)
+        b"log: probe-pc42 started",                                          # computer name, any case
+        rb"C:\Users\Probeuser\AppData\Local\Temp\x.csv",                    # home folder
+        b"C:/Users/probeuser/x",                                              # forward slashes
+        r"PROBE-PC42\Probeuser".encode("utf-16-le"),                        # account
+    ])
+    def test_aud22_06_privacy_check_fails_the_build(tmp_path, content):
+        b = _build_module()
+        (tmp_path / "R").mkdir()
+        (tmp_path / "R" / "clean.txt").write_bytes(b"nothing here")
+        (tmp_path / "R" / "leak.dat").write_bytes(b"\x00\x01" + content + b"\x02")
+        with pytest.raises(SystemExit, match="leak.dat"):
+>           b.privacy_check(tmp_path, ENV)
+            ^^^^^^^^^^^^^^^
+E           AttributeError: module 'sx_build_under_test' has no attribute 'privacy_check'
+
+tests\test_alpha3_audit22.py:264: AttributeError
+____ test_aud22_06_privacy_check_fails_the_build[log: probe-pc42 started] _____
+
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_red_aud22_on_07d7365/test_aud22_06_privacy_check_fa1')
+content = b'log: probe-pc42 started'
+
+    @pytest.mark.parametrize("content", [
+        "PROBE-PC42".encode("utf-16-le"),                                   # what R/unins000.dat held (UTF-16)
+        b"log: probe-pc42 started",                                          # computer name, any case
+        rb"C:\Users\Probeuser\AppData\Local\Temp\x.csv",                    # home folder
+        b"C:/Users/probeuser/x",                                              # forward slashes
+        r"PROBE-PC42\Probeuser".encode("utf-16-le"),                        # account
+    ])
+    def test_aud22_06_privacy_check_fails_the_build(tmp_path, content):
+        b = _build_module()
+        (tmp_path / "R").mkdir()
+        (tmp_path / "R" / "clean.txt").write_bytes(b"nothing here")
+        (tmp_path / "R" / "leak.dat").write_bytes(b"\x00\x01" + content + b"\x02")
+        with pytest.raises(SystemExit, match="leak.dat"):
+>           b.privacy_check(tmp_path, ENV)
+            ^^^^^^^^^^^^^^^
+E           AttributeError: module 'sx_build_under_test' has no attribute 'privacy_check'
+
+tests\test_alpha3_audit22.py:264: AttributeError
+_ test_aud22_06_privacy_check_fails_the_build[C:\Users\Probeuser\AppData\Local\Temp\x.csv] _
+
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_red_aud22_on_07d7365/test_aud22_06_privacy_check_fa2')
+content = b'C:\\Users\\Probeuser\\AppData\\Local\\Temp\\x.csv'
+
+    @pytest.mark.parametrize("content", [
+        "PROBE-PC42".encode("utf-16-le"),                                   # what R/unins000.dat held (UTF-16)
+        b"log: probe-pc42 started",                                          # computer name, any case
+        rb"C:\Users\Probeuser\AppData\Local\Temp\x.csv",                    # home folder
+        b"C:/Users/probeuser/x",                                              # forward slashes
+        r"PROBE-PC42\Probeuser".encode("utf-16-le"),                        # account
+    ])
+    def test_aud22_06_privacy_check_fails_the_build(tmp_path, content):
+        b = _build_module()
+        (tmp_path / "R").mkdir()
+        (tmp_path / "R" / "clean.txt").write_bytes(b"nothing here")
+        (tmp_path / "R" / "leak.dat").write_bytes(b"\x00\x01" + content + b"\x02")
+        with pytest.raises(SystemExit, match="leak.dat"):
+>           b.privacy_check(tmp_path, ENV)
+            ^^^^^^^^^^^^^^^
+E           AttributeError: module 'sx_build_under_test' has no attribute 'privacy_check'
+
+tests\test_alpha3_audit22.py:264: AttributeError
+______ test_aud22_06_privacy_check_fails_the_build[C:/Users/probeuser/x] ______
+
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_red_aud22_on_07d7365/test_aud22_06_privacy_check_fa3')
+content = b'C:/Users/probeuser/x'
+
+    @pytest.mark.parametrize("content", [
+        "PROBE-PC42".encode("utf-16-le"),                                   # what R/unins000.dat held (UTF-16)
+        b"log: probe-pc42 started",                                          # computer name, any case
+        rb"C:\Users\Probeuser\AppData\Local\Temp\x.csv",                    # home folder
+        b"C:/Users/probeuser/x",                                              # forward slashes
+        r"PROBE-PC42\Probeuser".encode("utf-16-le"),                        # account
+    ])
+    def test_aud22_06_privacy_check_fails_the_build(tmp_path, content):
+        b = _build_module()
+        (tmp_path / "R").mkdir()
+        (tmp_path / "R" / "clean.txt").write_bytes(b"nothing here")
+        (tmp_path / "R" / "leak.dat").write_bytes(b"\x00\x01" + content + b"\x02")
+        with pytest.raises(SystemExit, match="leak.dat"):
+>           b.privacy_check(tmp_path, ENV)
+            ^^^^^^^^^^^^^^^
+E           AttributeError: module 'sx_build_under_test' has no attribute 'privacy_check'
+
+tests\test_alpha3_audit22.py:264: AttributeError
+_ test_aud22_06_privacy_check_fails_the_build[P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00\\x00P\x00r\x00o\x00b\x00e\x00u\x00s\x00e\x00r\x00] _
+
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_red_aud22_on_07d7365/test_aud22_06_privacy_check_fa4')
+content = b'P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00\\\x00P\x00r\x00o\x00b\x00e\x00u\x00s\x00e\x00r\x00'
+
+    @pytest.mark.parametrize("content", [
+        "PROBE-PC42".encode("utf-16-le"),                                   # what R/unins000.dat held (UTF-16)
+        b"log: probe-pc42 started",                                          # computer name, any case
+        rb"C:\Users\Probeuser\AppData\Local\Temp\x.csv",                    # home folder
+        b"C:/Users/probeuser/x",                                              # forward slashes
+        r"PROBE-PC42\Probeuser".encode("utf-16-le"),                        # account
+    ])
+    def test_aud22_06_privacy_check_fails_the_build(tmp_path, content):
+        b = _build_module()
+        (tmp_path / "R").mkdir()
+        (tmp_path / "R" / "clean.txt").write_bytes(b"nothing here")
+        (tmp_path / "R" / "leak.dat").write_bytes(b"\x00\x01" + content + b"\x02")
+        with pytest.raises(SystemExit, match="leak.dat"):
+>           b.privacy_check(tmp_path, ENV)
+            ^^^^^^^^^^^^^^^
+E           AttributeError: module 'sx_build_under_test' has no attribute 'privacy_check'
+
+tests\test_alpha3_audit22.py:264: AttributeError
+__________ test_aud22_06_privacy_check_passes_third_party_authorship __________
+
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_red_aud22_on_07d7365/test_aud22_06_privacy_check_pa0')
+capsys = <_pytest.capture.CaptureFixture object at 0x0000015D6F7B8E50>
+
+    def test_aud22_06_privacy_check_passes_third_party_authorship(tmp_path, capsys):
+        b = _build_module()
+        (tmp_path / "DESCRIPTION").write_bytes(b"Author: Probeuser Smith [aut]")     # a bare first name is not identity
+>       b.privacy_check(tmp_path, ENV)
+        ^^^^^^^^^^^^^^^
+E       AttributeError: module 'sx_build_under_test' has no attribute 'privacy_check'
+
+tests\test_alpha3_audit22.py:270: AttributeError
+______________ test_aud22_06_the_r_uninstall_log_is_not_bundled _______________
+
+    def test_aud22_06_the_r_uninstall_log_is_not_bundled():
+        import shutil
+    
+        src = (ROOT / "packaging" / "build.py").read_text(encoding="utf-8")
+>       assert '"unins000.*"' in src and "privacy_check(DIST)" in src
+E       assert ('"unins000.*"' in '"""Build an offline Windows distribution:  dist/StatExplore/\n  StatExplore.exe (+ _internal/)   PyInstaller one-fold... "README.md"):\n            shutil.copy2(ROOT / f, DIST / f)\n        release_artifacts()\n    else:\n        main()\n')
+
+tests\test_alpha3_audit22.py:280: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[1.0]
+FAILED tests/test_alpha3_audit22.py::test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[1e-300]
+FAILED tests/test_alpha3_audit22.py::test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[True]
+FAILED tests/test_alpha3_audit22.py::test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[-10000000000.0]
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_ok_interval_needs_its_upper_limit_too[0]
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_ok_interval_needs_its_upper_limit_too[1]
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_ok_interval_needs_its_upper_limit_too[2]
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_unavailable_interval_with_an_upper_limit_is_refused
+FAILED tests/test_alpha3_audit22.py::test_aud22_04_welch_eta2_interval_is_labelled_one_sided
+FAILED tests/test_alpha3_audit22.py::test_aud22_06_privacy_check_fails_the_build[P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00]
+FAILED tests/test_alpha3_audit22.py::test_aud22_06_privacy_check_fails_the_build[log: probe-pc42 started]
+FAILED tests/test_alpha3_audit22.py::test_aud22_06_privacy_check_fails_the_build[C:\Users\Probeuser\AppData\Local\Temp\x.csv]
+FAILED tests/test_alpha3_audit22.py::test_aud22_06_privacy_check_fails_the_build[C:/Users/probeuser/x]
+FAILED tests/test_alpha3_audit22.py::test_aud22_06_privacy_check_fails_the_build[P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00\\x00P\x00r\x00o\x00b\x00e\x00u\x00s\x00e\x00r\x00]
+FAILED tests/test_alpha3_audit22.py::test_aud22_06_privacy_check_passes_third_party_authorship
+FAILED tests/test_alpha3_audit22.py::test_aud22_06_the_r_uninstall_log_is_not_bundled
+16 failed, 17 passed in 2.34s
+rc=1 

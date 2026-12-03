@@ -1,0 +1,112 @@
+[
+ [
+  "M1_verify_stored_wrapper_removed",
+  "KILLED",
+  "1 failed, 32 passed, 1 warning in 1.91s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_03_verify_stored_defect_outside_typed_record_fails_closed"
+  ]
+ ],
+ [
+  "M2_ok_ne_requested_removed",
+  "KILLED",
+  "1 failed, 32 passed, 1 warning in 1.89s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_03_fewer_successful_draws_than_requested_are_refused"
+  ]
+ ],
+ [
+  "M3_requested_ne_request_removed",
+  "KILLED",
+  "1 failed, 32 passed, 1 warning in 1.92s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_03_requested_and_successful_changed_together_are_refused"
+  ]
+ ],
+ [
+  "M4_failed_draws_removed",
+  "KILLED",
+  "1 failed, 32 passed, 1 warning in 1.91s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_03_failed_draws_are_refused"
+  ]
+ ],
+ [
+  "M5_status_set_removed",
+  "KILLED",
+  "1 failed, 32 passed, 1 warning in 1.96s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_03_unknown_status_without_limits_is_refused"
+  ]
+ ],
+ [
+  "M6_bca_agreement_removed",
+  "KILLED",
+  "2 failed, 31 passed, 1 warning in 1.89s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_03_bca_parameters_and_interval_must_agree[params_without_interval]",
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_03_bca_parameters_and_interval_must_agree[interval_without_params]"
+  ]
+ ],
+ [
+  "M7_ci_high_not_required",
+  "KILLED",
+  "4 failed, 29 passed, 1 warning in 2.00s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_ok_interval_needs_its_upper_limit_too[0]",
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_ok_interval_needs_its_upper_limit_too[1]",
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_03_an_ok_interval_needs_its_upper_limit_too[2]"
+  ]
+ ],
+ [
+  "M8_any_cond_max_accepted",
+  "KILLED",
+  "4 failed, 29 passed, 1 warning in 1.91s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[1.0]",
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[1e-300]",
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[0]"
+  ]
+ ],
+ [
+  "M9_cond_max_lower_bound_only_1",
+  "KILLED",
+  "1 failed, 32 passed, 1 warning in 1.88s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[1.0]"
+  ]
+ ],
+ [
+  "M10_row_positions_off_by_one",
+  "KILLED",
+  "1 failed, 32 passed, 1 warning in 1.92s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_02_row_positions_equal_the_per_row_construction"
+  ]
+ ],
+ [
+  "M11_unins000_not_excluded",
+  "KILLED",
+  "1 failed, 32 passed, 1 warning in 1.90s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_06_the_r_uninstall_log_is_not_bundled"
+  ]
+ ],
+ [
+  "M12_privacy_utf16_not_scanned",
+  "KILLED",
+  "2 failed, 31 passed, 1 warning in 1.88s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_06_privacy_check_fails_the_build[P\\x00R\\x00O\\x00B\\x00E\\x00-\\x00P\\x00C\\x004\\x002\\x00]",
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_06_privacy_check_fails_the_build[P\\x00R\\x00O\\x00B\\x00E\\x00-\\x00P\\x00C\\x004\\x002\\x00\\\\x00P\\x00r\\x00o\\x00b\\x00e\\x00u\\x00s\\x00e\\x00r\\x00]"
+  ]
+ ],
+ [
+  "M13_welch_one_sided_note_removed",
+  "KILLED",
+  "1 failed, 32 passed, 1 warning in 1.99s",
+  [
+   "FAILED tests/test_alpha3_audit22.py::test_aud22_04_welch_eta2_interval_is_labelled_one_sided"
+  ]
+ ]
+]

@@ -1,0 +1,44 @@
+.............F...................                                        [100%]
+================================== FAILURES ===================================
+_________ test_aud22_02_row_positions_equal_the_per_row_construction __________
+
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_mut_M10_row_positions_off_by_one/test_aud22_02_row_positions_eq0')
+
+    def test_aud22_02_row_positions_equal_the_per_row_construction(tmp_path):
+        from statexplore.core.dataset import HoldoutSpec
+        from statexplore.core.derive import FilterSpec
+        from statexplore.core.importers import import_file
+        from statexplore.core.missing import sample_flow
+    
+        rng = np.random.default_rng(22)
+        n = 5000
+        df = pd.DataFrame({"y": rng.normal(size=n), "x": rng.normal(size=n), "age": rng.integers(18, 80, n).astype(float)})
+        for c, frac in (("y", 0.1), ("x", 0.07), ("age", 0.05)):
+            df.loc[rng.random(n) < frac, c] = np.nan
+        p = tmp_path / "f.csv"
+        df.to_csv(p, index=False)
+        ds = import_file(p)
+        for v in ("y", "x", "age"):
+            ds.set_variable_field(v, "measure", "continuous")
+        ds.add_filter(FilterSpec("age", ">=", 30.0))
+        ds.set_holdout(HoldoutSpec(0.2, 3))
+        flow = sample_flow(ds, ["y", "x"])
+        keep = (df.age >= 30) & ~ds._holdout_mask.reset_index(drop=True) & df.y.notna() & df.x.notna()
+        old = [int(i) + 1 for i in range(len(keep)) if keep.iloc[i]]          # the 07d7365 construction
+>       assert flow["row_positions"] == old and all(type(i) is int for i in flow["row_positions"])
+E       assert ([0, 1, 9, 10, 13, 14, ...] == [1, 2, 10, 11, 14, 15, ...]
+E         
+E         At index 0 diff: 0 != 1
+E         Use -v to get more diff)
+
+tests\test_alpha3_audit22.py:101: AssertionError
+============================== warnings summary ===============================
+tests\test_alpha3_audit22.py:214
+  E:\sx_a3_work\qual\aud22\w\tests\test_alpha3_audit22.py:214: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_02_row_positions_equal_the_per_row_construction
+1 failed, 32 passed, 1 warning in 1.92s
+rc=1 

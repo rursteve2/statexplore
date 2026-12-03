@@ -1,0 +1,27 @@
+F................................                                        [100%]
+================================== FAILURES ===================================
+____ test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[1.0] _____
+
+gee_fit = AnalysisResult(kind='mixed_model', title='Generalized estimating equations (geepack::geeglm)', engine=EngineInfo(engin...s=[], messages=[], seed=20261121, elapsed_s=0.5, id='a4b4e9bd1052', created_at='2026-12-02T16:57:45', schema_version=1)
+cm = 1.0
+
+    @pytest.mark.parametrize("cm", [1.0, 1e-300, 0, 1e9, 1e12, float("inf"), "1e10", True, -1e10])
+    def test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band(gee_fit, cm):
+        """Red on 07d7365 for 1.0 / 1e-300 / 0 / 1e9 / -1e10: the nulled band verified as 'withheld' with no problem."""
+        bad = _nulled(gee_fit, cm)
+        problems = std.verify(bad)
+>       assert problems, cm
+E       AssertionError: 1.0
+E       assert []
+
+tests\test_alpha3_audit22.py:66: AssertionError
+============================== warnings summary ===============================
+tests\test_alpha3_audit22.py:214
+  E:\sx_a3_work\qual\aud22\w\tests\test_alpha3_audit22.py:214: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band[1.0]
+1 failed, 32 passed, 1 warning in 1.88s
+rc=1 

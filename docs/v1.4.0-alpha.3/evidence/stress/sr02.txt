@@ -4,12 +4,12 @@
   {
    "cycle": 1,
    "rc": 2,
-   "elapsed_s": 155.2,
+   "elapsed_s": 167.4,
    "peak_new_processes": 2,
-   "peak_working_set_mb": 532.8,
+   "peak_working_set_mb": 408.6,
    "orphans_after_10s": 0,
    "orphan_detail": [],
-   "evidence": "E:\\sx_a3_work\\qual\\stress\\sr02_1\\ATA_Pilot_20261202_142339_4a8510f2.zip",
+   "evidence": "E:\\sx_a3_work\\qual\\stress\\sr02_1\\ATA_Pilot_20261202_193717_1df9dae5.zip",
    "identical_to_first": true,
    "statuses": {
     "ATA-001": [
@@ -113,12 +113,12 @@
   {
    "cycle": 2,
    "rc": 2,
-   "elapsed_s": 155.0,
+   "elapsed_s": 167.2,
    "peak_new_processes": 2,
-   "peak_working_set_mb": 533.6,
+   "peak_working_set_mb": 533.2,
    "orphans_after_10s": 0,
    "orphan_detail": [],
-   "evidence": "E:\\sx_a3_work\\qual\\stress\\sr02_2\\ATA_Pilot_20261202_142625_a7d10494.zip",
+   "evidence": "E:\\sx_a3_work\\qual\\stress\\sr02_2\\ATA_Pilot_20261202_194015_d2ff3f50.zip",
    "identical_status": true,
    "identical_observations": true,
    "differing_observations": [],

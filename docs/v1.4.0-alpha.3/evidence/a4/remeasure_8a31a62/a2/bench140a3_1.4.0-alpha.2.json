@@ -1,0 +1,198 @@
+{
+ "version": "1.4.0-alpha.2",
+ "module": "E:\\sx_a3_work\\qual\\base_a2\\statexplore-1.4.0-alpha.2\\src\\statexplore\\__init__.py",
+ "repeats": 3,
+ "python": "3.11.1 (tags/v3.11.1:a7a450f, Dec  6 2022, 19:58:39) [MSC v.1934 64 bit (AMD64)]",
+ "platform": "Windows-10-10.0.19045-SP0",
+ "workloads": {
+  "100000": {
+   "INH": {
+    "runs": [
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.62,
+        "status": "warning"
+       },
+       "anova_oneway": {
+        "s": 2.385,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.057,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 55.406,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.334,
+      "peak_mb": 580
+     },
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.628,
+        "status": "warning"
+       },
+       "anova_oneway": {
+        "s": 2.454,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.069,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 55.267,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.327,
+      "peak_mb": 577
+     },
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.616,
+        "status": "warning"
+       },
+       "anova_oneway": {
+        "s": 2.503,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.059,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 55.308,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.341,
+      "peak_mb": 586
+     }
+    ],
+    "median_s": {
+     "t_welch": 0.62,
+     "anova_oneway": 2.454,
+     "cor_pair": 0.059,
+     "lm": 55.308
+    },
+    "median_data_load_s": 1.334
+   },
+   "NEW": {
+    "runs": [
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.366,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "skipped": "not in this version"
+       },
+       "glm_gamma": {
+        "skipped": "not in this version"
+       },
+       "lm_robust": {
+        "skipped": "not in this version"
+       },
+       "mann_whitney": {
+        "skipped": "not in this version"
+       },
+       "kruskal_wallis": {
+        "skipped": "not in this version"
+       },
+       "equivalence_tost": {
+        "skipped": "not in this version"
+       },
+       "binom_exact": {
+        "skipped": "not in this version"
+       },
+       "boot_mean": {
+        "skipped": "not in this version"
+       }
+      },
+      "data_load_s": 1.387,
+      "peak_mb": 212
+     },
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.36,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "skipped": "not in this version"
+       },
+       "glm_gamma": {
+        "skipped": "not in this version"
+       },
+       "lm_robust": {
+        "skipped": "not in this version"
+       },
+       "mann_whitney": {
+        "skipped": "not in this version"
+       },
+       "kruskal_wallis": {
+        "skipped": "not in this version"
+       },
+       "equivalence_tost": {
+        "skipped": "not in this version"
+       },
+       "binom_exact": {
+        "skipped": "not in this version"
+       },
+       "boot_mean": {
+        "skipped": "not in this version"
+       }
+      },
+      "data_load_s": 1.321,
+      "peak_mb": 214
+     },
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.358,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "skipped": "not in this version"
+       },
+       "glm_gamma": {
+        "skipped": "not in this version"
+       },
+       "lm_robust": {
+        "skipped": "not in this version"
+       },
+       "mann_whitney": {
+        "skipped": "not in this version"
+       },
+       "kruskal_wallis": {
+        "skipped": "not in this version"
+       },
+       "equivalence_tost": {
+        "skipped": "not in this version"
+       },
+       "binom_exact": {
+        "skipped": "not in this version"
+       },
+       "boot_mean": {
+        "skipped": "not in this version"
+       }
+      },
+      "data_load_s": 1.349,
+      "peak_mb": 207
+     }
+    ],
+    "median_s": {
+     "anova_welch": 0.36
+    },
+    "median_data_load_s": 1.349
+   }
+  }
+ }
+}

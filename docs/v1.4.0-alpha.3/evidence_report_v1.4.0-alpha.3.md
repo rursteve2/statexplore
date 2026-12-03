@@ -1,4 +1,4 @@
-# StatExplore 1.4.0-alpha.3 — W1.10 internal qualification evidence report
+# StatExplore 1.4.0-alpha.3 — W1.10 internal qualification evidence report (revision 2, after ALPHA3-AUD22)
 
 Scope: the Alpha.3 candidate (Milestones A + B, all W1 groups implemented, audited and merged on `dev/alpha3` at
 `0672759`), qualified on branch `a3/qual` against the owner's W1 authorization §5–§6
@@ -10,6 +10,96 @@ Machine: the owner's Windows 10 PC (4 cores, ~3 GB free RAM). One heavy job at a
 output on E:. Raw logs: `E:\sx_a3_work\qual\` (`logs\`, `bench\`, `stress\`, `kitx\`, `atadry\`). The copies in
 [`evidence/`](evidence/) have the Windows user name and computer name replaced by `<user>` / `<computer>`. This
 affects the full-suite logs and JUnit host attribute and the ATA launcher log; the archives contain neither.
+
+## 0. Delivered candidate (revision after ALPHA3-AUD22) — this section supersedes the identities and counts of sections 1–9
+
+The final cumulative independent audit ALPHA3-AUD22 of `07d7365` returned **GO-with-fixes** (no P0–P2; six P3:
+AUD22-01 … AUD22-06; report `E:\sx_a3_work\audit22\ALPHA3_AUDIT22_REPORT.md`). All six are corrected on `a3/qual`.
+Each application fix has a red / green test (red on `07d7365`) and kills the auditor's surviving mutants. The candidate
+was then rebuilt and fully re-qualified. Sections 1–9 below document the first qualification round (build `fc01c93`);
+their artifacts are superseded (`E:\sx_a3_work\qual\release\superseded_07d7365\`, evidence `evidence/superseded_fc01c93/`).
+
+| Item | Value |
+|---|---|
+| **Build commit** | **`8a31a62c1155b21b16616a544dd18cefc299e06a`**: AUD22 corrections `6fb288e` plus the historical-evidence redaction `8a31a62`. After it, only `qa/ata_adapter` and docs change (`8d1c934` adapter 0.4.5, `5b05e47` legacy test, then docs); `git diff 8a31a62 HEAD -- src packaging pyproject.toml` is empty |
+| Embedded `_build.json` | commit `8a31a62…`, `clean: true`, src digest `e55630ab5d2df973cb4b2595f57844ac6554d94472b88c9d18d14682590c437a` (117 files) |
+| Build privacy check (new, AUD22-06) | `privacy check: 10124 files, no builder identity`; `R/unins000.*` not bundled ([evidence/build/build_tail.txt](evidence/build/build_tail.txt)) |
+| `StatExplore.exe` | `f16a48c8330b83303ea4c242c2f5662db848b77a19fb4301eed14d127334e9d6` |
+| `StatExplore-1.4.0-alpha.3-portable.zip` | `5f40180b6128d3a2ee62f68de8859fb790bdaa5a1bbbfdfdb1c470be23718e35` |
+| `StatExplore-1.4.0-alpha.3-Setup.exe` | `ee9f351e5444be15925e47082c202a1362cfb6689085c1080949109549bc8b7a` |
+| `statexplore-1.4.0-alpha.3-source.zip` | `2b7d3c3fddc06cc7b6af9354e618d0c61e8abb506be0aed3f38d8222d724b4bf` (`git archive` of `8a31a62`) |
+| `StatExplore-1.4.0-alpha.3-Acceptance-Kit.zip` | `1f5377302aba61fdd3508601cdf24e0d14747b8f99bcae059906202921a30251` |
+| `StatExplore-1.4.0-alpha.3-ATA-Pilot-Kit.zip` | `bb9623c033ae28f13f9fddcdb3de29d9982a5e18320308581d10298df097306f` (adapter **0.4.5**, controller digest `10a85915529f104ba1b05b134cbcd60b087c57d5fe924540c83ab435382c69ff`; `adapter_source` = the final qa tree `5b05e47`; `QA_BUILD_SHA256SUMS.txt` `60ac643de26d4c2b18171fcf23b35b32c600209247767f3591294bd186d8478d`) |
+| Frozen ATA evidence `ATA_Pilot_20261202_193248_bc7846b6.zip` | in [evidence/ata/](evidence/ata/) with its review and the redacted launcher log |
+| SR04 archive `ATA_Pilot_20261202_193535_db2338b7.zip`, candidate-source archive `ATA_Pilot_20261202_191209_bdf75a9c.zip` | in [evidence/ata/](evidence/ata/) |
+
+`SHA256SUMS-1.4.0-alpha.3.txt` (in `E:\sx_a3_work\qual\release\`) covers every release artifact.
+
+**Re-qualification of `8a31a62`.**
+
+| Check | Result | Evidence |
+|---|---|---|
+| Provenance (`sx_provenance.py`) | **7 / 7 PASS** (876 archive files byte-identical to the commit; src digest equal) | [evidence/build/provenance_alpha3.txt](evidence/build/provenance_alpha3.txt) |
+| Full suite, 89 files (`tests/test_alpha3_audit22.py` added), 8 groups | **2222 nodes: 1981 passed, 241 skipped, 0 failed, 0 errors**. Same 241 declared skips: 164 CoW, 70 no-op controls, 6 design, 1 screenshot | [evidence/full_suite_8a31a62_summary.txt](evidence/full_suite_8a31a62_summary.txt), [test inventory](evidence/test_inventory_8a31a62.csv), [skips](evidence/skips_8a31a62.csv), `evidence/full_suite/` |
+| Frozen self-test `--selftest --full` | **OK** (37 checks) | [evidence/build/frozen_selftest.txt](evidence/build/frozen_selftest.txt) |
+| Acceptance kit SX-ACC-1.4.0a3-1, fresh extraction of the portable | **185 / 185 PASS**, 0 FAIL, 0 BLOCKED, 10 / 10 cases | [evidence/acceptance/](evidence/acceptance/) |
+| ATA owner-kit dry run, frozen build, **real display**, adapter 0.4.5 | **22 CONTRACT_PASS + 22 GUI_PASS, 2 REFUSAL_PASS, anchors 55 / 55; STRICT_REPLAY CONSISTENT, "All cases pass"**; 1709 QA build files and 8415 R / rlib files verified (the 2 R uninstall files omitted, as permitted) | `evidence/ata/ATA_Pilot_20261202_193248_bc7846b6.zip(.review.txt)` |
+| Candidate-source pilot (`8d1c934`) | 24 / 24 pass | [evidence/ata/candidate_source_pilot_8d1c934.txt](evidence/ata/candidate_source_pilot_8d1c934.txt) |
+| ATA adapter suite (final kit's tests, frozen archives of this build, Python 3.11 + 3.13, frozen controller) | **273 tests, OK, 0 skipped**; incl. `Legacy043`, `Legacy044` (the three 0.4.4 archives of fc01c93), `OptionalRuntime145` | [evidence/ata/adapter_suite_final.txt](evidence/ata/adapter_suite_final.txt) |
+| Stress with the final kit controller | SR04 (2 s kills): 0 orphans. SR02 ×2 and SR08: rc 2, **0 orphans**, identical observations, peak 409–533 MB | [evidence/stress/](evidence/stress/) |
+
+**AUD22 corrections** (`6fb288e`, `8a31a62`, `8d1c934`, `5b05e47`):
+
+| Finding | Correction | Red on 07d7365 | Mutants killed (test file `tests/test_alpha3_audit22.py`) |
+|---|---|---|---|
+| AUD22-01 stored `cond_max` trusted | `plots._check_band` accepts only 1e8 (also when absent: legacy) and `WALD_COND_MAX` (1e10); anything else fails closed | 4 of 9 tampers verified clean (1.0, 1e-300, True, −1e10) | M8 (any value accepted), M9 (lower bound 1 only) |
+| AUD22-02 O(n) `.iloc` loop | `(np.flatnonzero(keep) + 1).tolist()`; identical list (test vs the old construction with filter, holdout, missing values) | — (behaviour identical by design) | M10 (off by one) |
+| AUD22-03 test strength; ok-interval rule | new tests for each surviving auditor mutant; "ok" needs **both** limits, "unavailable" neither | 4 (ci_high missing ×3, unavailable with a limit) | M1 verify_stored wrapper, M2 ok≠requested, M3 requested≠request, M4 failed draws, M5 status set, M6 BCa agreement, M7 ci_high not required |
+| AUD22-04 Welch η² [low, 1] | note: "The interval is ONE-SIDED: 95% lower bound; the upper limit 1 is fixed by effectsize's default (not a two-sided interval)" (display only; CI choice stays with AUD10-06) | 1 | M13 |
+| AUD22-05 stale kit sources | kit rebuilt from the final qa tree | — | — |
+| AUD22-06 privacy | `R/unins000.*` excluded; `build.privacy_check` fails the build on the builder's computer name / home folder / user folder (names read from the environment; UTF-8 and UTF-16; a bare first name is not flagged — it occurs in third-party R authorship); 45 historical text evidence files redacted | 6 (privacy tests) | M11 (unins000 not excluded), M12 (UTF-16 not scanned) |
+
+All 13 mutants KILLED by assertion failures ([evidence/aud22/](evidence/aud22/): `mutants.json`, `mutants_out.json`,
+`mut_M*.txt`). Red run: 16 failed / 17 passed on `07d7365`
+([evidence/aud22/red_aud22_on_07d7365.txt](evidence/aud22/red_aud22_on_07d7365.txt)). Green: 33 passed.
+
+**QUAL-04 (found by this re-qualification).** The first frozen kit run on `8a31a62` was BLOCKED: `runtime payload
+mismatch R/unins000.dat` (`E:\sx_a3_work\qual\logs\atadry.txt` at 19:10). Adapter 0.4.4 required every file of the
+accepted alpha.2 `R/` to be present. **Adapter 0.4.5** (`verify_runtime`) lets a QA build omit exactly `R/unins000.dat` /
+`R/unins000.exe`, the R installer's uninstall log and uninstaller; they are not runtime files. If present they must still
+be byte-identical, and every other R / rlib file is checked exactly as before. The contract, scoring and
+application-version rule are unchanged. The three 0.4.4 archives replay with `--legacy`. This is a test-tool decision
+taken to reconcile AUD22-06 with the runtime-identity check, and it is reported for confirmation.
+
+**A4 after AUD22-02** (same session, 3 repeats, 100,000 rows; [evidence/a4/remeasure_8a31a62/](evidence/a4/remeasure_8a31a62/)):
+
+| Analysis | alpha.2 | alpha.3 before (fc01c93) | alpha.3 now (8a31a62) |
+|---|---:|---:|---:|
+| Pearson correlation | 0.059 s | 0.371 s | **0.056 s** (regression gone) |
+| one-way ANOVA (Tukey) | 2.454 s | 3.764 s | **2.720 s** (+0.27 s, +11 %) |
+| Welch ANOVA | 0.360 s | 0.931 s | **0.483 s** (+0.12 s: the new pairwise Welch family) |
+| Welch t | 0.620 s | 0.602 s | 0.194 s |
+
+The remaining one-way ANOVA increase is R-side W1 work, timed block by block on the generated script at 100k rows
+(`anova_a3_timed.R`, warm):
+
+- B-07 plot data: 0.11 s (a second `emmeans` call and per-level matching);
+- the contrast-sum `lm` refit used for the exact-fit check and the residual assessment: 0.05 s;
+- the `aov` refit for η² / ω²: 0.02 s.
+
+None is a clear inefficiency that can be removed with bit-identical output, so they are documented, not changed.
+Regression at n = 500 (+0.41 s) is a cold-start effect, per the auditor's warm measurements.
+
+**Register:** 192 rows. CLOSED 177 (including the 15 closed by AUD22 and QUAL-01..03); CORRECTED_PENDING_FINAL_AUDIT 8
+(AUD21-04, AUD22-01..06, QUAL-04); OPEN_OWNER_DECISION 5; ACCEPTED_DECISION 2. Unresolved P0–P2: **AUD10-06 only**
+(owner decision).
+
+**Remaining privacy note (not changed, owner decision):** two pinned or published binaries hold the user name in a path:
+
+- `tests/fixtures/v1_0_project.sxp`, the genuine v1.0 project fixture, holds a temp path;
+- `docs/v1.3.6/acceptance/StatExplore_v1.3.6_Acceptance_Results_*.zip` holds user paths in oracle scripts.
+
+Both are in the source ZIP. Neither contains the computer name. The portable, installer, kits and evidence ZIP are clean.
 
 ## 1. Identity of what is delivered
 
@@ -60,10 +150,10 @@ against the accepted alpha.2 portable.
 
 | Run | Result | Evidence |
 |---|---|---|
-| Full suite at the build commit `fc01c93` (source, real R 4.6.2, bundled pandas 3.1.1), 88 files `tests/test_*.py` listed from the pinned tree, 8 groups, one at a time | **2189 nodes: 1948 passed, 241 skipped, 0 failed, 0 errors** (100k-row replay test included, passed in group 1) | [evidence/full_suite_fc01c93_summary.txt](evidence/full_suite_fc01c93_summary.txt), JUnit + console per group in [evidence/full_suite/](evidence/full_suite/) |
-| Per-file inventory | 88 files, tests / passed / skipped / failed per file | [evidence/test_inventory_fc01c93.csv](evidence/test_inventory_fc01c93.csv) |
-| Skips | 241 = 164 "pandas ≥ 3: copy-on-write is always on" + 70 declared no-op controls (test_v140a2) + 6 "mu exists only for the one-sample test" (W1 design skips, test_w1_01_contracts) + 1 screenshot-evidence test. None is an unexecuted functional check counted as a pass | [evidence/skips_fc01c93.csv](evidence/skips_fc01c93.csv) |
-| ATA adapter suite (`qa/ata_adapter`, `unittest discover`, CPython 3.11 + 3.13 for the cross-version controls, frozen controller as a further runtime), at `6ddc453` | **268 tests, OK: 0 failures, 0 errors, 0 skipped.** The 36 tests skipped in every earlier run (frozen current archive / killed archive classes: `test_xver.CurrentReplay / SemanticTampering / KilledCurrent`, `test_process_records.CurrentMutations / CurrentInterrupted`) **executed and passed** against the frozen-build archives | [evidence/ata/adapter_suite.txt](evidence/ata/adapter_suite.txt) |
+| Full suite at the build commit `fc01c93` (source, real R 4.6.2, bundled pandas 3.1.1), 88 files `tests/test_*.py` listed from the pinned tree, 8 groups, one at a time | **2189 nodes: 1948 passed, 241 skipped, 0 failed, 0 errors** (100k-row replay test included, passed in group 1) | [evidence/full_suite_fc01c93_summary.txt](evidence/superseded_fc01c93/full_suite_fc01c93_summary.txt), JUnit + console per group in [evidence/full_suite/](evidence/superseded_fc01c93/full_suite/) |
+| Per-file inventory | 88 files, tests / passed / skipped / failed per file | [evidence/test_inventory_fc01c93.csv](evidence/superseded_fc01c93/test_inventory_fc01c93.csv) |
+| Skips | 241 = 164 "pandas ≥ 3: copy-on-write is always on" + 70 declared no-op controls (test_v140a2) + 6 "mu exists only for the one-sample test" (W1 design skips, test_w1_01_contracts) + 1 screenshot-evidence test. None is an unexecuted functional check counted as a pass | [evidence/skips_fc01c93.csv](evidence/superseded_fc01c93/skips_fc01c93.csv) |
+| ATA adapter suite (`qa/ata_adapter`, `unittest discover`, CPython 3.11 + 3.13 for the cross-version controls, frozen controller as a further runtime), at `6ddc453` | **268 tests, OK: 0 failures, 0 errors, 0 skipped.** The 36 tests skipped in every earlier run (frozen current archive / killed archive classes: `test_xver.CurrentReplay / SemanticTampering / KilledCurrent`, `test_process_records.CurrentMutations / CurrentInterrupted`) **executed and passed** against the frozen-build archives | [evidence/ata/adapter_suite.txt](evidence/ata/adapter_suite.txt) (0.4.4, superseded) |
 
 The full suite was not repeated after `0b9b38f` / `6ddc453`: they change only `qa/ata_adapter` (test tool and its
 tests), which the application suite does not import. The adapter suite covers them.
@@ -127,7 +217,7 @@ The kit was built from the build by `tools/make_acceptance_kit.py`, which verifi
 the exe SHA-256. It was then run through `Run_Acceptance.cmd` against a fresh extraction of the portable ZIP.
 
 **Result: Overall PASS — 185 / 185 mandatory checks, 0 FAIL, 0 BLOCKED, all 10 cases completed** (D 39, I 23, 55 33,
-56 31, 57 10, 58 8, 59 13, 60 9, 61 7, A3 12) — [evidence/acceptance/](evidence/acceptance/). A source run of A3 alone
+56 31, 57 10, 58 8, 59 13, 60 9, 61 7, A3 12) — [evidence/superseded_fc01c93/acceptance/](evidence/superseded_fc01c93/acceptance/). A source run of A3 alone
 also passed (`E:\sx_a3_work\qual\logs\kitsrc_A3_2.txt`).
 
 The ATA owner kit (`StatExplore-1.4.0-alpha.3-ATA-Pilot-Kit`, section 4) is the second self-contained Windows
@@ -215,7 +305,7 @@ Two observations:
 | Repeated open / close of the real program | **SR02 ×2 + SR08**: three further complete frozen pilots (24 cases, 22 real GUI sessions each, i.e. 66 GUI open / close cycles + 72 worker processes): rc 2 each, **0 orphans**, identical observations across runs (`identical_observations: true`), peak working set 533–534 MB, elapsed 155 s each; kit A3: 25 project open / save cycles | — |
 | Large data | kit 61 (54B 100k search) and A3.large.project; bench 100k analyses (§6); full suite `test_v140a1` 100k-row bootstrap replay (passed) | — |
 
-Evidence: [evidence/stress/](evidence/stress/) (per-run JSON, process samples, logs). The process listings before and
+Evidence: [evidence/superseded_fc01c93/stress/](evidence/superseded_fc01c93/stress/) (per-run JSON, process samples, logs). The process listings before and
 after are in `E:\sx_a3_work\qual\logs\procs_*.txt` (not copied: machine-specific).
 
 ## 8. Defect register, traceability
@@ -236,6 +326,9 @@ after are in `E:\sx_a3_work\qual\logs\procs_*.txt` (not copied: machine-specific
   kit check, and every ATA case (A1 and A3) mapped to its capability.
 
 ## 9. Release confidence scorecard
+
+Revision 2: identities and counts of the delivered build `8a31a62` are in section 0. Row 6 is now 177 closed, 8 corrected and
+awaiting re-audit (AUD21-04, AUD22-01..06, QUAL-04). The other rows are unchanged in status.
 
 | Requirement (authorization §6) | Status | Basis |
 |---|---|---|

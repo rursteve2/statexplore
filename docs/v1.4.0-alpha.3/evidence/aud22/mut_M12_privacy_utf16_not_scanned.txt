@@ -1,0 +1,59 @@
+..........................F...F..                                        [100%]
+================================== FAILURES ===================================
+_ test_aud22_06_privacy_check_fails_the_build[P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00] _
+
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_mut_M12_privacy_utf16_not_scanned/test_aud22_06_privacy_check_fa0')
+content = b'P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00'
+
+    @pytest.mark.parametrize("content", [
+        "PROBE-PC42".encode("utf-16-le"),                                   # what R/unins000.dat held (UTF-16)
+        b"log: probe-pc42 started",                                          # computer name, any case
+        rb"C:\Users\Probeuser\AppData\Local\Temp\x.csv",                    # home folder
+        b"C:/Users/probeuser/x",                                              # forward slashes
+        r"PROBE-PC42\Probeuser".encode("utf-16-le"),                        # account
+    ])
+    def test_aud22_06_privacy_check_fails_the_build(tmp_path, content):
+        b = _build_module()
+        (tmp_path / "R").mkdir()
+        (tmp_path / "R" / "clean.txt").write_bytes(b"nothing here")
+        (tmp_path / "R" / "leak.dat").write_bytes(b"\x00\x01" + content + b"\x02")
+>       with pytest.raises(SystemExit, match="leak.dat"):
+E       Failed: DID NOT RAISE SystemExit
+
+tests\test_alpha3_audit22.py:263: Failed
+---------------------------- Captured stdout call -----------------------------
+privacy check: 2 files, no builder identity
+_ test_aud22_06_privacy_check_fails_the_build[P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00\\x00P\x00r\x00o\x00b\x00e\x00u\x00s\x00e\x00r\x00] _
+
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_mut_M12_privacy_utf16_not_scanned/test_aud22_06_privacy_check_fa4')
+content = b'P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00\\\x00P\x00r\x00o\x00b\x00e\x00u\x00s\x00e\x00r\x00'
+
+    @pytest.mark.parametrize("content", [
+        "PROBE-PC42".encode("utf-16-le"),                                   # what R/unins000.dat held (UTF-16)
+        b"log: probe-pc42 started",                                          # computer name, any case
+        rb"C:\Users\Probeuser\AppData\Local\Temp\x.csv",                    # home folder
+        b"C:/Users/probeuser/x",                                              # forward slashes
+        r"PROBE-PC42\Probeuser".encode("utf-16-le"),                        # account
+    ])
+    def test_aud22_06_privacy_check_fails_the_build(tmp_path, content):
+        b = _build_module()
+        (tmp_path / "R").mkdir()
+        (tmp_path / "R" / "clean.txt").write_bytes(b"nothing here")
+        (tmp_path / "R" / "leak.dat").write_bytes(b"\x00\x01" + content + b"\x02")
+>       with pytest.raises(SystemExit, match="leak.dat"):
+E       Failed: DID NOT RAISE SystemExit
+
+tests\test_alpha3_audit22.py:263: Failed
+---------------------------- Captured stdout call -----------------------------
+privacy check: 2 files, no builder identity
+============================== warnings summary ===============================
+tests\test_alpha3_audit22.py:214
+  E:\sx_a3_work\qual\aud22\w\tests\test_alpha3_audit22.py:214: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_06_privacy_check_fails_the_build[P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00]
+FAILED tests/test_alpha3_audit22.py::test_aud22_06_privacy_check_fails_the_build[P\x00R\x00O\x00B\x00E\x00-\x00P\x00C\x004\x002\x00\\x00P\x00r\x00o\x00b\x00e\x00u\x00s\x00e\x00r\x00]
+2 failed, 31 passed, 1 warning in 1.88s
+rc=1 

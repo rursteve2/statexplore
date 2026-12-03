@@ -1,7 +1,8 @@
 # W1 qualification and stop report — StatExplore 1.4.0-alpha.3 (W1.10)
 
-**Candidate:** build commit `fc01c93` on `a3/qual` (from `dev/alpha3` `0672759`). Portable
-`StatExplore-1.4.0-alpha.3-portable.zip` SHA-256 `20fa24ad…e666b`, `StatExplore.exe` `c123a9ca…1fcda`. Evidence:
+**Candidate (revision 2, after ALPHA3-AUD22):** build commit `8a31a62` on `a3/qual` (from `dev/alpha3` `0672759`).
+Portable `StatExplore-1.4.0-alpha.3-portable.zip` SHA-256 `5f40180b…18e35`, `StatExplore.exe` `f16a48c8…4e9d6`.
+The first candidate `fc01c93` is superseded. Evidence:
 [evidence_report_v1.4.0-alpha.3.md](evidence_report_v1.4.0-alpha.3.md).
 
 **Stop condition (authorization §7):** W1 implementation is complete. No W2 (Milestones C + D) work was started.
@@ -12,20 +13,23 @@ not been released, tagged, pushed or merged into `main`.
 
 | Gate | Result |
 |---|---|
-| Full suite at the build commit | 2189 nodes: 1948 passed, 241 declared skips, 0 failed |
+| Full suite at the build commit | 2222 nodes: 1981 passed, 241 declared skips, 0 failed |
 | Frozen self-test | OK |
-| ATA on the frozen build, real display (adapter 0.4.4, ATA-CONTRACT-1.4.3) | 24 / 24 (22 CONTRACT_PASS + 22 GUI_PASS, 2 REFUSAL_PASS), STRICT review CONSISTENT |
-| ATA adapter suite | 268 / 268, 0 skipped (the 36 frozen-archive tests executed) |
+| ATA on the frozen build, real display (adapter 0.4.5, ATA-CONTRACT-1.4.3) | 24 / 24 (22 CONTRACT_PASS + 22 GUI_PASS, 2 REFUSAL_PASS), STRICT review CONSISTENT |
+| ATA adapter suite | 273 / 273, 0 skipped |
 | Acceptance kit SX-ACC-1.4.0a3-1 on the frozen portable | 185 / 185 PASS |
 | Provenance | 7 / 7 PASS |
+| Build privacy check | PASS (10124 files) |
 | Stress (SR04 kill, SR02 ×2, SR08) | 0 orphans; repeated runs give identical observations |
-| A4 performance | no workflow regression; 4 sub-second analysis regressions (evidence report §6) |
+| A4 performance | no workflow regression; after AUD22-02 only one-way ANOVA +0.27 s and Welch ANOVA +0.12 s at 100k rows (documented) |
+| Final cumulative independent audit ALPHA3-AUD22 | GO-with-fixes, no P0–P2; AUD22-01..06 corrected (red / green, 13 / 13 mutants killed) |
 
 Defects found and corrected by this qualification (test tool only, no application change; register QUAL-01..03):
 
 - QUAL-01: the adapter's application-version rule;
 - QUAL-02: the frozen controller kit lacked the 1.4.x reference files, so the owner kit could not run the new cases;
-- QUAL-03: the adapter's frozen-archive tests used the W0 program pins.
+- QUAL-03: the adapter's frozen-archive tests used the W0 program pins;
+- QUAL-04 (after AUD22-06): adapter 0.4.5 lets a QA build omit the R uninstall log.
 
 ## 2. Open owner decisions (not decided by the developer)
 
@@ -41,16 +45,18 @@ Defects found and corrected by this qualification (test tool only, no applicatio
 
 ## 3. Remaining limitations
 
-- **Final independent cumulative audit not yet done.** 19 register rows are corrected but only integrator-verified:
-  AUD8-01..04, AUD18-01/02, AUD20-01..03, AUD21-01/03/04/05, the AUD5-08 / AUD6-08 / AUD7-04 remainders, and
-  QUAL-01..03. ATA rounds 3–4 (contracts 1.4.2 / 1.4.3) are integrator-verified.
-- **Performance.** Sub-second analysis regressions against alpha.2 are not profiled:
-  - one-way ANOVA at 100k rows: +0.95 s (+34 %);
-  - Pearson correlation at 100k: +0.30 s;
-  - regression at n = 500: +0.41 s;
-  - Welch ANOVA: +0.47 s, from its new pairwise comparisons.
+- **Corrections awaiting re-audit.** ALPHA3-AUD22 closed 15 pending rows and QUAL-01..03. Eight rows are corrected but
+  not yet re-audited: AUD21-04 (completed by AUD22-03), AUD22-01..06 and QUAL-04 (the adapter 0.4.5 runtime rule; it
+  needs the integrator's or owner's confirmation).
+- **F-04:** the derivation was reproduced independently by AUD22. Owner ratification is recommended before acceptance.
+- **Privacy:** two pinned or published binaries in the source ZIP hold the user name in a path; neither holds the
+  computer name. They are `tests/fixtures/v1_0_project.sxp` and `docs/v1.3.6/acceptance/*.zip`, and were left
+  unchanged (owner decision).
+- **Performance.** After AUD22-02 the remaining W1 costs against alpha.2 at 100,000 rows are:
+  - one-way ANOVA: +0.27 s (plot data, assessment refit and η² / ω² refit in R; documented);
+  - Welch ANOVA: +0.12 s (new pairwise comparisons).
 
-  Inherited linear regression on 100,000 rows takes ~59 s in both alpha.2 and alpha.3.
+  Inherited linear regression on 100,000 rows takes ~55–59 s in both versions.
 - **Status "warning"** on the synthetic 100k Welch t (both versions) and the 100k Mann–Whitney: these are application
   messages, not failures; their text was not reviewed in this qualification.
 - **GUI manual checks:** P, B8, RD and W1 in [manual_acceptance_v1.4.0-alpha.3.md](manual_acceptance_v1.4.0-alpha.3.md)
@@ -67,4 +73,5 @@ Defects found and corrected by this qualification (test tool only, no applicatio
 None for the internal candidate. **For acceptance:**
 
 1. the owner's decision on AUD10-06 (the zero-unresolved-P0–P2 rule);
-2. the final independent cumulative audit, including QUAL-01..03.
+2. a re-audit of the AUD22 corrections and QUAL-04 (or the integrator's acceptance of them), and the owner's
+   ratification of F-04.

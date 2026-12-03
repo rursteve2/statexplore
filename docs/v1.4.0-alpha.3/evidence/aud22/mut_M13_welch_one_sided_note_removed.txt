@@ -1,0 +1,41 @@
+.........................F.......                                        [100%]
+================================== FAILURES ===================================
+___________ test_aud22_04_welch_eta2_interval_is_labelled_one_sided ___________
+
+r_session = <statexplore.analysis.session.RSession object at 0x000001B5B5530A50>
+tmp_path = WindowsPath('E:/sx_tmp/qual/pt_mut_M13_welch_one_sided_note_removed/test_aud22_04_welch_eta2_inter0')
+
+    @pytest.mark.r
+    def test_aud22_04_welch_eta2_interval_is_labelled_one_sided(r_session, tmp_path):
+        """Red on 07d7365: the note did not say the [low, 1] interval is one-sided."""
+        from statexplore.analysis.builders import BY_KEY
+        from statexplore.analysis.framework import run_analysis
+        from statexplore.gui.result_view import table_html
+        from statexplore.core.importers import import_file
+    
+        rng = np.random.default_rng(5)
+        df = pd.DataFrame({"g": np.repeat(["a", "b", "c"], 30), "y": np.r_[rng.normal(0, 1, 30), rng.normal(0.6, 2, 30),
+                                                                             rng.normal(1, 0.5, 30)]})
+        p = tmp_path / "w.csv"
+        df.to_csv(p, index=False)
+        ds = import_file(p)
+        ds.set_variable_field("y", "measure", "continuous")
+        res, _ = run_analysis(r_session, ds, BY_KEY["anova_welch"], {"dependent": ["y"], "factor": ["g"]}, {})
+        t = next(t for t in res.tables if t.name == "Effect size")
+        row = dict(zip(t.columns, t.rows[0]))
+        assert row["ci_high"] == 1
+>       assert "ONE-SIDED: 95% lower bound" in t.notes and "approximation" in t.notes
+E       AssertionError: assert ('ONE-SIDED: 95% lower bound' in 'effectsize: eta^2 from Welch F is an approximation.')
+E        +  where 'effectsize: eta^2 from Welch F is an approximation.' = Table(name='Effect size', columns=['measure', 'estimate', 'ci_low', 'ci_high'], rows=[['eta squared (approximation)', 0.4751398974396741, 0.29072317382759383, 1]], row_names=[], notes='effectsize: eta^2 from Welch F is an approximation.').notes
+
+tests\test_alpha3_audit22.py:233: AssertionError
+============================== warnings summary ===============================
+tests\test_alpha3_audit22.py:214
+  E:\sx_a3_work\qual\aud22\w\tests\test_alpha3_audit22.py:214: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_04_welch_eta2_interval_is_labelled_one_sided
+1 failed, 32 passed, 1 warning in 1.99s
+rc=1 

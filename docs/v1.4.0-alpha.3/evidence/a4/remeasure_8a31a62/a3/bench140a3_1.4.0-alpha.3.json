@@ -1,0 +1,230 @@
+{
+ "version": "1.4.0-alpha.3",
+ "module": "E:\\sx_a3_qual\\src\\statexplore\\__init__.py",
+ "repeats": 3,
+ "python": "3.11.1 (tags/v3.11.1:a7a450f, Dec  6 2022, 19:58:39) [MSC v.1934 64 bit (AMD64)]",
+ "platform": "Windows-10-10.0.19045-SP0",
+ "workloads": {
+  "100000": {
+   "INH": {
+    "runs": [
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.233,
+        "status": "warning"
+       },
+       "anova_oneway": {
+        "s": 2.72,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.056,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 55.171,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.29,
+      "peak_mb": 554
+     },
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.194,
+        "status": "warning"
+       },
+       "anova_oneway": {
+        "s": 2.722,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.052,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 55.22,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.305,
+      "peak_mb": 559
+     },
+     {
+      "analyses": {
+       "t_welch": {
+        "s": 0.19,
+        "status": "warning"
+       },
+       "anova_oneway": {
+        "s": 2.671,
+        "status": "ok"
+       },
+       "cor_pair": {
+        "s": 0.057,
+        "status": "ok"
+       },
+       "lm": {
+        "s": 55.13,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.358,
+      "peak_mb": 550
+     }
+    ],
+    "median_s": {
+     "t_welch": 0.194,
+     "anova_oneway": 2.72,
+     "cor_pair": 0.056,
+     "lm": 55.171
+    },
+    "median_data_load_s": 1.305
+   },
+   "NEW": {
+    "runs": [
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.483,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "s": 2.096,
+        "status": "ok"
+       },
+       "glm_gamma": {
+        "s": 1.347,
+        "status": "ok"
+       },
+       "lm_robust": {
+        "s": 0.362,
+        "status": "ok"
+       },
+       "mann_whitney": {
+        "s": 0.507,
+        "status": "warning"
+       },
+       "kruskal_wallis": {
+        "s": 0.538,
+        "status": "ok"
+       },
+       "equivalence_tost": {
+        "s": 0.092,
+        "status": "ok"
+       },
+       "binom_exact": {
+        "s": 0.069,
+        "status": "ok"
+       },
+       "boot_mean": {
+        "s": 12.604,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.271,
+      "peak_mb": 354
+     },
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.518,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "s": 1.743,
+        "status": "ok"
+       },
+       "glm_gamma": {
+        "s": 1.319,
+        "status": "ok"
+       },
+       "lm_robust": {
+        "s": 0.377,
+        "status": "ok"
+       },
+       "mann_whitney": {
+        "s": 0.507,
+        "status": "warning"
+       },
+       "kruskal_wallis": {
+        "s": 0.535,
+        "status": "ok"
+       },
+       "equivalence_tost": {
+        "s": 0.077,
+        "status": "ok"
+       },
+       "binom_exact": {
+        "s": 0.063,
+        "status": "ok"
+       },
+       "boot_mean": {
+        "s": 12.618,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.404,
+      "peak_mb": 366
+     },
+     {
+      "analyses": {
+       "anova_welch": {
+        "s": 0.443,
+        "status": "ok"
+       },
+       "glm_poisson": {
+        "s": 1.696,
+        "status": "ok"
+       },
+       "glm_gamma": {
+        "s": 1.293,
+        "status": "ok"
+       },
+       "lm_robust": {
+        "s": 0.383,
+        "status": "ok"
+       },
+       "mann_whitney": {
+        "s": 0.496,
+        "status": "warning"
+       },
+       "kruskal_wallis": {
+        "s": 0.543,
+        "status": "ok"
+       },
+       "equivalence_tost": {
+        "s": 0.085,
+        "status": "ok"
+       },
+       "binom_exact": {
+        "s": 0.065,
+        "status": "ok"
+       },
+       "boot_mean": {
+        "s": 12.548,
+        "status": "ok"
+       }
+      },
+      "data_load_s": 1.271,
+      "peak_mb": 362
+     }
+    ],
+    "median_s": {
+     "anova_welch": 0.483,
+     "glm_poisson": 1.743,
+     "glm_gamma": 1.319,
+     "lm_robust": 0.377,
+     "mann_whitney": 0.507,
+     "kruskal_wallis": 0.538,
+     "equivalence_tost": 0.085,
+     "binom_exact": 0.065,
+     "boot_mean": 12.604
+    },
+    "median_data_load_s": 1.271
+   }
+  }
+ }
+}

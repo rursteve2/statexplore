@@ -1,0 +1,22 @@
+................................F                                        [100%]
+================================== FAILURES ===================================
+______________ test_aud22_06_the_r_uninstall_log_is_not_bundled _______________
+
+    def test_aud22_06_the_r_uninstall_log_is_not_bundled():
+        import shutil
+    
+        src = (ROOT / "packaging" / "build.py").read_text(encoding="utf-8")
+>       assert '"unins000.*"' in src and "privacy_check(DIST)" in src
+E       assert ('"unins000.*"' in '"""Build an offline Windows distribution:  dist/StatExplore/\n  StatExplore.exe (+ _internal/)   PyInstaller one-fold... "README.md"):\n            shutil.copy2(ROOT / f, DIST / f)\n        release_artifacts()\n    else:\n        main()\n')
+
+tests\test_alpha3_audit22.py:280: AssertionError
+============================== warnings summary ===============================
+tests\test_alpha3_audit22.py:214
+  E:\sx_a3_work\qual\aud22\w\tests\test_alpha3_audit22.py:214: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_06_the_r_uninstall_log_is_not_bundled
+1 failed, 32 passed, 1 warning in 1.90s
+rc=1 

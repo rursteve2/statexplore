@@ -1,0 +1,227 @@
+{
+ "tag": "sr02",
+ "cycles": [
+  {
+   "cycle": 1,
+   "rc": 2,
+   "elapsed_s": 155.2,
+   "peak_new_processes": 2,
+   "peak_working_set_mb": 532.8,
+   "orphans_after_10s": 0,
+   "orphan_detail": [],
+   "evidence": "E:\\sx_a3_work\\qual\\stress\\sr02_1\\ATA_Pilot_20261202_142339_4a8510f2.zip",
+   "identical_to_first": true,
+   "statuses": {
+    "ATA-001": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-002": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-003": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-004": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-005": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-006": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-007": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-008": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-R01": [
+     "REFUSAL_PASS",
+     null
+    ],
+    "ATA-101": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-102": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-103": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-104": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-105": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-106": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-107": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-108": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-109": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-110": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-111": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-112": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-113": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-114": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-R02": [
+     "REFUSAL_PASS",
+     null
+    ]
+   }
+  },
+  {
+   "cycle": 2,
+   "rc": 2,
+   "elapsed_s": 155.0,
+   "peak_new_processes": 2,
+   "peak_working_set_mb": 533.6,
+   "orphans_after_10s": 0,
+   "orphan_detail": [],
+   "evidence": "E:\\sx_a3_work\\qual\\stress\\sr02_2\\ATA_Pilot_20261202_142625_a7d10494.zip",
+   "identical_status": true,
+   "identical_observations": true,
+   "differing_observations": [],
+   "identical_to_first": true,
+   "statuses": {
+    "ATA-001": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-002": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-003": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-004": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-005": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-006": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-007": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-008": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-R01": [
+     "REFUSAL_PASS",
+     null
+    ],
+    "ATA-101": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-102": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-103": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-104": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-105": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-106": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-107": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-108": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-109": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-110": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-111": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-112": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-113": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-114": [
+     "CONTRACT_PASS",
+     "GUI_PASS"
+    ],
+    "ATA-R02": [
+     "REFUSAL_PASS",
+     null
+    ]
+   }
+  }
+ ],
+ "elapsed_ratio": 1.001
+}

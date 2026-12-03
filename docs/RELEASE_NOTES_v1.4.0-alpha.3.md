@@ -64,16 +64,27 @@ stop report [`W1_STOP_REPORT.md`](v1.4.0-alpha.3/W1_STOP_REPORT.md) · developme
 - Cohen's d / Hedges' g intervals were inaccurate at very large effects (W0-D14);
 - the corrections of 21 independent audit rounds.
 
-## Qualification (build `fc01c93`)
+## Qualification (build `8a31a62`, after the final independent audit ALPHA3-AUD22)
 
 | Check | Result |
 |---|---|
-| Full automated suite (88 files, real R) | 1948 passed, 241 declared skips, 0 failed |
+| Full automated suite (89 files, real R) | 1981 passed, 241 declared skips, 0 failed |
 | Frozen program self-test | OK |
-| Application Testing Adapter 0.4.4 on the portable program, real display | 24 / 24 cases pass, independent review consistent |
+| Application Testing Adapter 0.4.5 on the portable program, real display | 24 / 24 cases pass, independent review consistent |
+| Adapter's own test suite | 273 / 273, nothing skipped |
 | Acceptance kit (185 checks, new case A3: GLM / robust SE / Research Design against R, saving under faults, backups, recovery, cancellation) | 185 / 185 PASS |
 | Source-to-build provenance | PASS |
 | Stress (forced termination, repeated runs) | no orphaned processes, identical results |
+| Build privacy check | no file of the portable / installer carries the builder's user or computer name |
+
+The final cumulative audit ALPHA3-AUD22 found no P0–P2 problem. Its six minor findings are corrected:
+
+- a tampered plot threshold now fails verification;
+- the sample-flow bookkeeping is faster, which removes the correlation slowdown;
+- stricter bootstrap record checks;
+- the Welch ANOVA η² interval is labelled one-sided;
+- the kit is rebuilt from the final source;
+- the R uninstall log, which named the building computer, is no longer bundled.
 
 Downloads (SHA-256 in `SHA256SUMS-1.4.0-alpha.3.txt`):
 
@@ -111,13 +122,13 @@ Clean-machine installation is **not claimed** (owner-approved deferral).
 - **Research Design engine:** pure Python and SciPy. SciPy is now in the frozen build (48 MB).
 - **Acceptance contract SX-ACC-1.4.0a3-1:** 185 checks and 10 measurements. The alpha.2 inventory is unchanged; case
   A3 is new.
-- **ATA adapter 0.4.4:** the contract is unchanged (ATA-CONTRACT-1.4.3). The application version a run must report
+- **ATA adapter 0.4.5:** the contract is unchanged (ATA-CONTRACT-1.4.3). A QA build may omit the R installer's
+  uninstall log (`R/unins000.*`); every other runtime file is still checked byte for byte. The application version a run must report
   follows the run mode. The frozen controller now bundles the 1.4.x references. The frozen-archive tests use the pins
   of the program that wrote the archive. Archives of adapter 0.4.3 replay with `--legacy`.
 - **New tool:** `tools/sx_bench140a3.py` benchmarks the inherited and new analyses (A4).
-- **Performance against alpha.2, same machine and session:**
+- **Performance against alpha.2, same machine and session, after AUD22-02:**
   - workflows −6 % … +5 %;
-  - one-way ANOVA +0.95 s at 100k rows;
-  - Pearson correlation +0.30 s at 100k;
-  - regression +0.41 s at n = 500;
-  - Welch ANOVA +0.47 s, for the new pairwise comparisons.
+  - Pearson correlation unchanged;
+  - one-way ANOVA +0.27 s at 100k rows (R-side W1 work: plot data and the assessment refit);
+  - Welch ANOVA +0.12 s, for the new pairwise comparisons.

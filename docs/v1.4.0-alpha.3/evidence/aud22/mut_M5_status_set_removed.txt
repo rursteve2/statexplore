@@ -1,0 +1,24 @@
+..................F..............                                        [100%]
+================================== FAILURES ===================================
+___________ test_aud22_03_unknown_status_without_limits_is_refused ____________
+
+    def test_aud22_03_unknown_status_without_limits_is_refused():
+        """Mutant A21_04_statusset_wide: a status outside {ok, unavailable} with no limits was typed."""
+        res = _genuine09("boot_paired")
+        _cell(res, "Bootstrap confidence intervals", "status", 0, value="maybe")
+        _cell(res, "Bootstrap confidence intervals", "ci_low", 0, value=None)
+        _cell(res, "Bootstrap confidence intervals", "ci_high", 0, value=None)
+>       with pytest.raises(TypedResultError, match="has status"):
+E       Failed: DID NOT RAISE TypedResultError
+
+tests\test_alpha3_audit22.py:179: Failed
+============================== warnings summary ===============================
+tests\test_alpha3_audit22.py:214
+  E:\sx_a3_work\qual\aud22\w\tests\test_alpha3_audit22.py:214: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_unknown_status_without_limits_is_refused
+1 failed, 32 passed, 1 warning in 1.96s
+rc=1 

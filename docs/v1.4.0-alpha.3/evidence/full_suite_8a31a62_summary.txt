@@ -1,0 +1,10 @@
+full_8a31a62_g1.xml: tests 223, failures 0, errors 0, skipped 1
+full_8a31a62_g2.xml: tests 278, failures 0, errors 0, skipped 0
+full_8a31a62_g3.xml: tests 485, failures 0, errors 0, skipped 234
+full_8a31a62_g4.xml: tests 164, failures 0, errors 0, skipped 0
+full_8a31a62_g5.xml: tests 156, failures 0, errors 0, skipped 0
+full_8a31a62_g6.xml: tests 441, failures 0, errors 0, skipped 6
+full_8a31a62_g7.xml: tests 275, failures 0, errors 0, skipped 0
+full_8a31a62_g8.xml: tests 200, failures 0, errors 0, skipped 0
+TOTAL: tests 2222, passed 1981, failed 0, errors 0, skipped 241
+89 test files (tests/test_*.py at 8a31a62); per-file counts: test_inventory_8a31a62.csv; skip reasons: skips_8a31a62.csv. Hostname / user path redacted (REDACTED-*).

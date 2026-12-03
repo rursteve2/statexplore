@@ -1,0 +1,47 @@
+...................FF............                                        [100%]
+================================== FAILURES ===================================
+_ test_aud22_03_bca_parameters_and_interval_must_agree[params_without_interval] _
+
+edit = 'params_without_interval'
+
+    @pytest.mark.parametrize("edit", ["params_without_interval", "interval_without_params"])
+    def test_aud22_03_bca_parameters_and_interval_must_agree(edit):
+        """Mutant A21_04_bcapar_wide: the BCa-parameters / BCa-interval agreement removed."""
+        res = _genuine09("boot_paired")
+        if edit == "params_without_interval":
+            for c, v in (("status", "unavailable"), ("ci_low", None), ("ci_high", None), ("reason", "test")):
+                _cell(res, "Bootstrap confidence intervals", c, 2, value=v)
+        else:
+            res.tables = [t for t in res.tables if t.name != "BCa parameters"]
+>       with pytest.raises(TypedResultError, match="BCa parameters and the BCa interval disagree"):
+E       Failed: DID NOT RAISE TypedResultError
+
+tests\test_alpha3_audit22.py:192: Failed
+_ test_aud22_03_bca_parameters_and_interval_must_agree[interval_without_params] _
+
+edit = 'interval_without_params'
+
+    @pytest.mark.parametrize("edit", ["params_without_interval", "interval_without_params"])
+    def test_aud22_03_bca_parameters_and_interval_must_agree(edit):
+        """Mutant A21_04_bcapar_wide: the BCa-parameters / BCa-interval agreement removed."""
+        res = _genuine09("boot_paired")
+        if edit == "params_without_interval":
+            for c, v in (("status", "unavailable"), ("ci_low", None), ("ci_high", None), ("reason", "test")):
+                _cell(res, "Bootstrap confidence intervals", c, 2, value=v)
+        else:
+            res.tables = [t for t in res.tables if t.name != "BCa parameters"]
+>       with pytest.raises(TypedResultError, match="BCa parameters and the BCa interval disagree"):
+E       Failed: DID NOT RAISE TypedResultError
+
+tests\test_alpha3_audit22.py:192: Failed
+============================== warnings summary ===============================
+tests\test_alpha3_audit22.py:214
+  E:\sx_a3_work\qual\aud22\w\tests\test_alpha3_audit22.py:214: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_bca_parameters_and_interval_must_agree[params_without_interval]
+FAILED tests/test_alpha3_audit22.py::test_aud22_03_bca_parameters_and_interval_must_agree[interval_without_params]
+2 failed, 31 passed, 1 warning in 1.89s
+rc=1 
