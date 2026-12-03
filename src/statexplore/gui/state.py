@@ -53,6 +53,7 @@ class AppState(QObject):
     models_changed = Signal()
     show_in_teaching = Signal(object)    # ModelSpec
     show_in_mixed = Signal(object)       # MixedSpec (a longitudinal discovery candidate, refitted)
+    show_in_studio = Signal(object)      # AnalysisResult with stored plot data (Visualization Studio, no refit)
 
     def __init__(self) -> None:
         super().__init__()

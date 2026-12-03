@@ -842,7 +842,7 @@ class MixedPage(QWidget):
             return
         from ..widgets.plot_view import PlotsDialog
 
-        self.plots_dialog = PlotsDialog(self.current, self)
+        self.plots_dialog = PlotsDialog(self.current, self, on_studio=self.state.show_in_studio.emit)
         self.plots_dialog.show()
 
     def _sync_approaches(self) -> None:

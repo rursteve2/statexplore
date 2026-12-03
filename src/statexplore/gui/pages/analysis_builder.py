@@ -658,7 +658,7 @@ class AnalysisBuilderPage(QWidget):
             return
         from ..widgets.plot_view import PlotsDialog
 
-        self.plots_dialog = PlotsDialog(self.current[0], self)    # lazy: built only when asked for
+        self.plots_dialog = PlotsDialog(self.current[0], self, on_studio=self.state.show_in_studio.emit)    # lazy: built only when asked for
         self.plots_dialog.show()
 
     def _open_report(self) -> None:

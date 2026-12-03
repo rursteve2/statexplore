@@ -280,7 +280,7 @@ PlotCanvas._draw_trajectories = _draw_trajectories
 
 
 class PlotsDialog(QDialog):
-    def __init__(self, result, parent: QWidget | None = None):
+    def __init__(self, result, parent: QWidget | None = None, on_studio=None):
         super().__init__(parent)
         self.result = result
         self.setWindowTitle(f"Plots — {result.title}")
@@ -324,6 +324,10 @@ class PlotsDialog(QDialog):
         b.clicked.connect(lambda: self.export_png())
         b = btns.addButton("Export plot data (CSV)…", QDialogButtonBox.ActionRole)
         b.clicked.connect(lambda: self.export_data())
+        if on_studio is not None:            # Milestone D: the same stored plot data in the Visualization Studio
+            b = btns.addButton("Open in Visualization Studio", QDialogButtonBox.ActionRole)
+            b.setToolTip("Customize, compare renderers and export (PNG / TIFF / SVG / PDF) the same stored numbers")
+            b.clicked.connect(lambda: (on_studio(result), self.accept()))
         btns.rejected.connect(self.reject)
         lay.addWidget(btns)
         self.choice.currentIndexChanged.connect(self._show)

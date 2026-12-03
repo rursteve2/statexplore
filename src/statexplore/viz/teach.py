@@ -1,0 +1,151 @@
+"""Teaching explanations for Studio plots (D-15, teaching integration).
+
+Fixed, reviewed text per plot kind (what it shows, how to read it, what it does NOT show, pitfalls) plus the payload's
+own facts (scale, interval definition, n, display cap, notes). Nothing is inferred from the data's appearance: no
+causal language, no "significant" verdicts from a picture.
+"""
+from __future__ import annotations
+
+from html import escape
+
+from .payload import Payload
+
+TEXT: dict[str, dict[str, str]] = {
+    "raw_scatter": {
+        "shows": "Each point is one row: its value of the x variable (horizontal) and of the y variable (vertical).",
+        "read": "Look for the overall direction (up / down), the shape (straight or curved), the spread around any "
+                "trend, clusters, and unusual points far from the rest.",
+        "not": "A scatter plot shows an unadjusted association between two variables. It does not show cause and "
+               "effect, and it does not account for any other variable. With a group colour, each colour is a "
+               "separate subset, not a model.",
+        "pitfalls": "Many overlapping points hide density (lower the opacity). A trend line drawn here is a NEW "
+                    "descriptive fit of y on x only; it is not the result of any analysis you ran.",
+    },
+    "raw_histogram": {
+        "shows": "How the values of one numeric variable are distributed: each bar counts the rows whose value falls "
+                 "in that bin.",
+        "read": "Look at the centre, the spread, skewness (a long tail on one side), several peaks, gaps and "
+                "outlying values.",
+        "not": "The shape depends on the number of bins. A histogram is not a test of normality.",
+        "pitfalls": "Try a few bin counts before reading much into small bumps; compare groups on the same bins "
+                    "(panels share bins here).",
+    },
+    "raw_box": {
+        "shows": "For each category: the median (thick line), the middle half of the values (the box, from the first "
+                 "to the third quartile), and whiskers to the most extreme values within 1.5 × the box length.",
+        "read": "Compare medians and spreads across categories; points beyond the whiskers are unusual relative to "
+                "their group.",
+        "not": "A box plot hides how many rows each group has and whether a distribution has two peaks; show the raw "
+               "points to see both. Points beyond the whiskers are not automatically errors.",
+        "pitfalls": "Quartiles use R's default definition (type 7), so they can differ slightly from other software.",
+    },
+    "raw_means": {
+        "shows": "The mean of the numeric variable in each category, with a confidence interval for each mean "
+                 "computed from that group alone.",
+        "read": "The interval shows how precisely each group mean is estimated from these data.",
+        "not": "Overlapping or non-overlapping intervals are NOT a test of the difference between groups: two means "
+               "can differ significantly even when their intervals overlap. Use an analysis (t test, ANOVA) for a "
+               "comparison.",
+        "pitfalls": "Means are sensitive to outliers and skew; look at the raw points too.",
+    },
+    "raw_bar": {
+        "shows": "The number of rows in each category (and in each group, side by side).",
+        "read": "Compare the sizes of the categories; with groups, compare the pattern within each category.",
+        "not": "Counts are not proportions: groups of different sizes need a proportion or a test of association to "
+               "be compared.",
+        "pitfalls": "Rows with a missing value on a plotted variable are not counted (see the notes).",
+    },
+    "fitted_points_ci": {
+        "shows": "The group means of the analysis, each with its own interval, and the raw observations.",
+        "read": "The interval of each mean is descriptive; the test of the difference is in the next panel.",
+        "not": "The per-group intervals are not the test's interval for the difference.",
+        "pitfalls": "Overlap of the group intervals does not decide significance.",
+    },
+    "fitted_estimate_ci": {
+        "shows": "The estimate the test is about (a mean, or a difference) with the test's own confidence interval, "
+                 "and the null value as a dashed line.",
+        "read": "If the interval excludes the null line, the test at the matching level rejects the null "
+                "(for a two-sided interval).",
+        "not": "The interval is about the population value, not about individual observations.",
+        "pitfalls": "A one-sided interval has one infinite bound, drawn open.",
+    },
+    "fitted_strip": {
+        "shows": "The individual values (or paired differences) that the test used, with the reference value.",
+        "read": "See how the values sit around the reference value and whether a few values dominate.",
+        "not": "This is raw data; the estimate and its interval are in the estimate panel.",
+        "pitfalls": "Horizontal jitter is for display only.",
+    },
+    "fitted_pairs": {
+        "shows": "Each line joins the two measurements of one pair (first and second).",
+        "read": "Mostly rising lines mean the second value tends to be larger; crossing lines show that the change "
+                "differs between pairs.",
+        "not": "The paired test is about the mean of the differences, not about the two group means.",
+        "pitfalls": "Many pairs overlap; the strip of differences is easier to read for large n.",
+    },
+    "fitted_scatter": {
+        "shows": "Diagnostic scatter of the fitted model: observed vs fitted values (with the y = x line) or "
+                 "residuals vs fitted values (with the zero line).",
+        "read": "Observed vs fitted: points close to the line mean good fit. Residuals: look for curvature (a "
+                "missed nonlinear effect) and a funnel shape (unequal variance).",
+        "not": "A good-looking plot does not prove the assumptions; a bad one is a reason to check them.",
+        "pitfalls": "For counts and binary outcomes residual plots show bands; that is expected.",
+    },
+    "fitted_line_band": {
+        "shows": "The model's fitted mean across the range of one predictor, with the confidence band of that "
+                 "fitted mean, with any other predictors held at the stated values.",
+        "read": "The band shows the uncertainty of the AVERAGE outcome at each x, from the fitted model.",
+        "not": "It is not a prediction interval: individual observations scatter much more widely. Holding other "
+               "predictors fixed is a model-based 'what if', not a causal effect.",
+        "pitfalls": "Outside the observed range of x the line is an extrapolation. On a non-identity link the band is "
+                    "computed on the link scale and transformed, so it can be asymmetric.",
+    },
+    "fitted_forest": {
+        "shows": "Each coefficient of the model (or its ratio form) with its confidence interval, and the no-effect "
+                 "line (0, or 1 for ratios).",
+        "read": "An interval that does not cross the no-effect line corresponds to a test rejecting no effect at the "
+                "matching level. Each coefficient is adjusted for the other terms in the model.",
+        "not": "Coefficients on different units are not comparable in size. With interactions, a main-effect "
+               "coefficient is the effect at the reference level of the other variable.",
+        "pitfalls": "Ratios are drawn on a log axis so that 0.5 and 2 are equally far from 1.",
+    },
+    "fitted_interaction": {
+        "shows": "Cell means of the outcome for each combination of the factors, with their intervals; lines join the "
+                 "means of each series.",
+        "read": "Parallel lines suggest no interaction; lines that diverge or cross suggest that the effect of one "
+                "factor depends on the other. The ANOVA table tests this.",
+        "not": "Lines between categories do not imply a continuous change between them.",
+        "pitfalls": "Small cells give wide intervals; empty cells are left out.",
+    },
+    "fitted_trajectories": {
+        "shows": "The model's predicted mean over time (lines) with its interval (band), and the observed "
+                 "trajectories of participants in grey.",
+        "read": "Compare the predicted average change with how much individuals vary around it.",
+        "not": "For mixed models the line is the population-level prediction with random effects set to zero; for a "
+               "logit link that is a conditional, not a population-averaged, probability. GEE lines are marginal "
+               "(population-average) predictions.",
+        "pitfalls": "Text time levels are ordered as the data defines them (alphabetical unless you set an order).",
+    },
+}
+
+
+def explain(p: Payload, engine: str = "") -> str:
+    """HTML explanation for the Teaching tab."""
+    t = TEXT.get(p.teaching_key, {})
+    parts = [f"<h3>{escape(p.title or 'Plot')}</h3>"]
+    for key, head in (("shows", "What this plot shows"), ("read", "How to read it"),
+                      ("not", "What it does not show"), ("pitfalls", "Watch out for")):
+        if t.get(key):
+            parts.append(f"<p><b>{head}.</b> {escape(t[key])}</p>")
+    facts = [f"<li><b>Mode:</b> {'raw data (descriptive)' if p.mode == 'raw' else 'stored analysis result'}</li>"]
+    if p.scale:
+        facts.append(f"<li><b>Scale:</b> {escape(p.scale)}</li>")
+    facts.append(f"<li><b>Interval:</b> {escape(p.interval)}</li>")
+    if p.n_full() is not None:
+        facts.append(f"<li><b>Points:</b> {p.n_plotted():,} drawn of {p.n_full():,}</li>")
+    if engine == "flexplot":
+        facts.append("<li><b>Renderer:</b> flexplot draws the raw rows with its OWN summaries / fitted line; those "
+                     "numbers are computed by flexplot, not by the Studio payload or by any analysis.</li>")
+    for n in p.notes:
+        facts.append(f"<li>{escape(n)}</li>")
+    parts.append("<p><b>About this figure</b></p><ul>" + "".join(facts) + "</ul>")
+    return "".join(parts)

@@ -29,11 +29,12 @@ from .pages.simple import DashboardPage, PlannedPage, SettingsPage
 from .pages.research_design import ResearchDesignPage
 from .pages.teaching import TeachingPage
 from .pages.survey import SurveyPage
+from .pages.studio import StudioPage
 from .pages.validation import ValidationPage
 from .state import AppState
 
 SECTIONS = [
-    "Dashboard", "Dataset Explorer", "Exploratory Data Analysis", "Analysis Builder", "Research Design",
+    "Dashboard", "Dataset Explorer", "Exploratory Data Analysis", "Visualization Studio", "Analysis Builder", "Research Design",
     "Automated Model Discovery", "Model Comparison", "Validation & Uncertainty", "Mixed & Longitudinal Models",
     "Survey Analysis", "Teaching Studio", "R Console", "Reports", "Settings",
 ]
@@ -102,6 +103,7 @@ class MainWindow(QMainWindow):
             "Dashboard": DashboardPage(self.state, self.import_dialog, self.open_dialog),
             "Dataset Explorer": DatasetExplorerPage(self.state),
             "Exploratory Data Analysis": EdaPage(self.state),
+            "Visualization Studio": StudioPage(self.state),
             "Analysis Builder": AnalysisBuilderPage(self.state),
             "Research Design": ResearchDesignPage(self.state),
             "Automated Model Discovery": DiscoveryPage(self.state),
@@ -161,9 +163,14 @@ class MainWindow(QMainWindow):
             lambda _m: self.sidebar.setCurrentRow(SECTIONS.index("Teaching Studio")))
         self.state.show_in_mixed.connect(
             lambda _m: self.sidebar.setCurrentRow(SECTIONS.index("Mixed & Longitudinal Models")))
+        self.state.show_in_studio.connect(self._to_studio)
         self.state.project_changed.connect(self._update_title)
         self.state.metadata_changed.connect(self._update_title)
         self.state.result_added.connect(lambda _r: self._update_title())
+
+    def _to_studio(self, result) -> None:
+        self.sidebar.setCurrentRow(SECTIONS.index("Visualization Studio"))
+        self.pages["Visualization Studio"].open_result(result)
 
     def _warm_up_r(self) -> None:
         def ok(info) -> None:

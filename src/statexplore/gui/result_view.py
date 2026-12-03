@@ -89,7 +89,30 @@ def sample_flow_text(result: AnalysisResult) -> str:
     return " → ".join(parts) + f" → {flow['analysed_rows']:,} analysed (complete cases; exclusions counted once, in this order)"
 
 
-def build_html(doc: QTextDocument, result: AnalysisResult, artifacts: dict[str, bytes], width: int = 760,
+def eta2_interval_text(result: AnalysisResult) -> str:
+    """AUD10-06 (owner-approved disposition, alpha.4): the one-way ANOVA eta^2 interval (C05) is shown with the result,
+    outside the frozen ANOVA tables. "" when the result has no stored interval (other analyses, older results)."""
+    if result.kind != "anova_oneway":
+        return ""
+    sup = result.values.get("supplement") or {}
+    lo, hi = sup.get("eta2_ci_low"), sup.get("eta2_ci_high")
+    t = next((t for t in result.tables if "eta2" in t.columns), None)
+    if t is None or not t.rows:
+        return ""
+    eta = t.rows[0][t.columns.index("eta2")]
+    conf = (result.inputs.get("options") or {}).get("conf", 0.95)
+    try:
+        conf = float(conf)
+    except (TypeError, ValueError):
+        conf = 0.95
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (eta, lo, hi)):
+        why = sup.get("eta2_ci_method") or "computed before the eta² interval was added"
+        return f"η² interval not available: {why}."
+    return (f"η² = {eta:.4g}, {conf:.0%} CI [{lo:.4g}, {hi:.4g}] ({sup.get('eta2_ci_method')}). The interval is for the "
+            "population proportion of variance explained by the grouping.")
+
+
+def build_html(doc: QTextDocument,result: AnalysisResult, artifacts: dict[str, bytes], width: int = 760,
                plots_first: bool | None = None) -> str:
     """HTML for a result; images are registered as resources on `doc` (shared by screen and PDF)."""
     if plots_first is None:
@@ -143,6 +166,9 @@ def build_html(doc: QTextDocument, result: AnalysisResult, artifacts: dict[str, 
         parts.append(f"<p style='color:{color}'>{html.escape(m)}</p>")
     for n in result.values.get("notes") or []:
         parts.append(f"<p class='note'>{html.escape(n)}</p>")
+    eta_line = eta2_interval_text(result)
+    if eta_line:
+        parts.append(f"<p><b>Effect size interval.</b> {html.escape(eta_line)}</p>")
     images = []
     for i, key in enumerate(result.plots):
         data = artifacts.get(key)

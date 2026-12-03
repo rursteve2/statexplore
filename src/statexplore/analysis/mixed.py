@@ -1366,6 +1366,20 @@ def _internal_names(ds: Dataset, s: MixedSpec) -> dict[str, str]:
     return out
 
 
+def text_time_order_warning(ds: Dataset, time: str | None) -> str:
+    """Owner-approved alpha.4 disposition (AUD17 design question): text time levels keep their order (alphabetical
+    unless the user set a category order); say so when that default order is in use."""
+    if not time:
+        return ""
+    v = ds.var(time)
+    if not v.is_categorical or v.storage is Storage.NUMERIC or v.category_order:
+        return ""
+    levels = [ds.level_label(time, c) for c in ds.levels(time)]
+    return ("Time order: the text time variable '" + v.display_name + "' uses its default alphabetical level order ("
+            + " → ".join(levels[:8]) + (" → …" if len(levels) > 8 else "") + "). If the occasions are in a different "
+            "order, set the category order in the Dataset Explorer and fit again.")
+
+
 def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, dict[str, bytes]]:
     from .framework import _alias_map, _as_list, _parse_table, _rename
     from .measurement import record
@@ -1391,6 +1405,9 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
     result.seed = s.seed
     if s.source and not (s.origin and spec_diff(s.origin, s)):
         result.messages.append(f"Refit: {s.source}.")
+    tw = text_time_order_warning(ds, s.time)
+    if tw:
+        result.messages.append(tw)
     record(result, ds)
     artifacts: dict[str, bytes] = {}
     if raw is None:
