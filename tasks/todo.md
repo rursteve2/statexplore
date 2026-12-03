@@ -831,3 +831,44 @@ Input: `E:\Downloads\StatExplore_v1.4.0_Rev4_Parallel_W0_W1_Developer_Directive.
 - [x] ATA expansion to the new methods (contract 1.4.3, adapter 0.4.3, AUD21 GO-with-fixes corrected; full suite 1948/241/0)
 - [x] W1.10 combined qualification: build 8a31a62, AUD22 + AUD23 GO-with-fixes, pre-release v1.4.0-alpha.3
 - [ ] AUD23-01..05 (P3) before the acceptance build; owner decisions per W1 stop report
+
+# Alpha.4 (W2, Milestones C + D) — owner authorization 2026-12-03 (branch dev/alpha4)
+Owner (2026-12-03): C+D authorized without formal Alpha.3 acceptance; independent reviewer owns comprehensive
+statistical/regression/GUI/performance verification and source audit; developer keeps unit, build and smoke tests.
+Priority: Visualization Studio, integrated visualizations, teaching explanations, advanced workflows. The eight
+Alpha.3 recommendations are approved. Zero P0–P2 still required before stable. Attached directive file was a byte copy
+of SX-REV4-W0W1-01 (no new content).
+
+## Design decisions (alpha.4)
+- AD-01 Studio payload = `viz` package; fitted mode consumes the stored `plot_data` of a result (immutable, bound to
+  result id + rows sha). Engines (ggplot2 / base R / flexplot) render the SAME payload table via a generated R script;
+  no `geom_smooth`/`stat_summary` for fitted values; the renderer never refits. Raw-mode smoothers are labelled new
+  descriptive fits. flexplot only for raw exploratory plots (its own fit, labelled).
+- AD-02 flexplot 0.27.0 pinned to GitHub commit 15aae1b8 (GPL-2), installed from the source tarball; deps from CRAN
+  binaries (forcats, patchwork, ggsci, party + coin/libcoin/modeltools/strucchange/sandwich/multcomp/TH.data/matrixStats).
+  No ggeffects / marginaleffects (no new dependency review); predictions stay on predict()/emmeans payloads.
+- AD-03 Payload id = SHA-256 of canonical statistical content (source identity, plot type, mappings, grid/estimand,
+  data rows); presentation id = SHA-256 of style. Style/engine change → same payload id, no R statistics.
+- AD-04 Display cap 10,000 points: deterministic seeded sample (seed recorded), full n and plotted n shown; summaries
+  and lines always use full data.
+- AD-05 Preferences: built-in < global (QSettings `viz/…`) < project (`project.settings["viz"]`) < plot override.
+- AD-06 AUD10-06 disposition: the C05 η² interval is shown in the result's effect-size note (outside the frozen ATA-003
+  tables); the 13 unavailable intervals stay typed unavailable with reasons.
+- AD-07 Text time levels: keep the R level order, warn when a text time variable is used in its default alphabetical order.
+- AD-08 Screening = separate workspace; per-test complete cases by default (common-sample alternative); BH default,
+  BY / Holm / Bonferroni / none in the log domain; transfer of selected predictors as a candidate list only.
+- AD-09 Guided Assistant = deterministic offline rule table (versioned) over the registry; never fits; opens the
+  chosen analysis after confirmation.
+- AD-10 Deferred (alpha.4 limitations): new GLM families in AMD (C-01), survey screening, validation changes (C-08
+  retained as is), interactive zoom/pan, simultaneous intervals.
+
+## Plan
+- [ ] P0 Alpha.3 dispositions (AD-06, AD-07), records of the eight approved decisions
+- [ ] D1 viz core: payload, raw builders, fitted adapter, engines + auto/override, R script generator, layer extraction
+- [ ] D2 Studio page (raw / fitted / compare), style controls, presets, prefs, async render + stale rejection
+- [ ] D3 Exports (PNG/TIFF 300/600 dpi, SVG, PDF), consented plot data, code, manifest + SHA-256
+- [ ] D4 Teaching explanations per plot; integrations: result "Open in Studio", AMD "Visualize Model"
+- [ ] D5 flexplot bundled (lock, install script, build manifest, licences)
+- [ ] C1 Screening workspace + BY/Bonferroni log-domain multiplicity (agent, branch a4/screening)
+- [ ] C2 Guided Assistant + AMD predictor ordering (agent, branch a4/assistant)
+- [ ] Q Merge, unit + smoke tests, frozen build + self-test, registers, release notes, SHA256SUMS, pre-release
