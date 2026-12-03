@@ -9,11 +9,27 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**Current version: 1.4.0-alpha.3** (December 2026, internally qualified candidate of Milestones A+B, W1.10) —
-[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.3.md) · [evidence](docs/v1.4.0-alpha.3/) ·
-[alpha.3 ledger](docs/w1/ALPHA3_LEDGER.md). Internal qualification is not external acceptance: an independent
-cumulative audit, external verification and the owner's approval are still required. The last stable public release
-is [1.3.6](https://github.com/rursteve2/statexplore/releases/tag/v1.3.6) (the "latest" download link still points to it).
+**Current version: 1.4.0-alpha.4** (December 2026, developer pre-release of Milestones C + D) —
+[release notes](docs/RELEASE_NOTES_v1.4.0-alpha.4.md) · [registers and testing interfaces](docs/v1.4.0-alpha.4/).
+The owner authorized C + D on 2026-12-03 without formal Alpha.3 acceptance; independent verification and the owner's
+approval are still required, and zero unresolved P0–P2 defects remains mandatory before a stable release. The last
+stable public release is [1.3.6](https://github.com/rursteve2/statexplore/releases/tag/v1.3.6) (the "latest" download
+link still points to it).
+
+**New in 1.4.0-alpha.4:** a **Visualization Studio** (raw-data plots, plots of stored analysis results that are never
+refitted, and two renderers side by side; ggplot2, Base R and a bundled offline **flexplot**; themes, colour-blind-safe
+palettes and saved style defaults; teaching explanations for every plot; a check that the drawn coordinates equal the
+plot data; PNG / TIFF at 300 or 600 dpi, SVG and PDF exports with an R replay script and checksums; row-level plot data
+only with consent), a **Statistical Screening** workspace (one-predictor tests with Benjamini–Hochberg / BY / Holm /
+Bonferroni adjustment in the log domain, candidates sent to Discovery), a **Guided Assistant** (offline rules that
+recommend compatible analyses and open them after you confirm), **Visualize Model** in Automated Model Discovery,
+predictor order recorded with each search, the one-way ANOVA η² interval shown with the result, and a warning when a
+text time variable is in its default alphabetical order. Known limitations are listed in the release notes. Download:
+[1.4.0-alpha.4 pre-release](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.4) (portable zip,
+installer, source zip, SHA256SUMS).
+
+Previous pre-release: **1.4.0-alpha.3** — [release notes](docs/RELEASE_NOTES_v1.4.0-alpha.3.md) ·
+[evidence](docs/v1.4.0-alpha.3/) · [alpha.3 ledger](docs/w1/ALPHA3_LEDGER.md).
 
 1.4.0-alpha.3 adds the W1 statistical methods and workflow features (Milestones A and B). The owner formally accepted W0
 and adapter 0.3.3 on 2026-11-30 and authorized W1 ([acceptance and authorization](docs/w1/W0_ACCEPTANCE_AND_W1_AUTHORIZATION.md)).
@@ -340,7 +356,10 @@ In **Validation & Uncertainty**:
 | **Dashboard** | Overview of the open project and recent analyses. |
 | **Dataset Explorer** | **Overview** of every variable; **Data** spreadsheet view (tick *Show value labels* to see "Male" instead of 1; red = a declared missing code); **Variables** to set measurement level, role, reference group and display name; **Derived & Filters**; **Missing data** (how much is missing, common patterns, how many rows each model can use). |
 | **Exploratory Data Analysis** | Descriptive statistics (psych) for continuous variables; **Frequencies** (counts, %, valid %, missing, mode, number of categories; cumulative % and median category for ordinal) for categorical ones — no means of category codes; **Cross-tabulation** (row / column / total %, expected counts, chi-square with Fisher advice); bar, percentage, horizontal, clustered, stacked, 100 % stacked, mosaic and ordinal-distribution plots; correlation tests (Spearman ranks ordinal categories; Pearson needs "treat as continuous"). Every list has search, *Check visible*, *Clear visible*, *Check all*, *Clear all* and a count. |
+| **Guided Assistant** | Answers a few questions (objective, outcome type, design, dependence, survey) and recommends compatible analyses with reasons, estimands, limitations and alternatives; asks for clarification on contradictory or unknown answers and says when a combination is unsupported. Opens the chosen analysis preselected after you confirm — it never fits anything itself. Offline, deterministic rules (version `c07-1`). |
+| **Visualization Studio** | Raw-data plots (scatter with optional descriptive trend, histogram, box, means with intervals, counts), plots of any stored analysis result (never refitted) and two renderers side by side. ggplot2, Base R and flexplot (raw exploratory plots; its own summaries, labelled). Themes, palettes, labels, sizes, zoom ranges and saved style defaults; Plot data, Teaching, R code and Audit tabs; a check that every drawn coordinate equals the plot data; PNG / TIFF (300 / 600 dpi), SVG and PDF export with replay script and checksums (row-level plot data only with consent). |
 | **Analysis Builder** | Standard tests and regressions with effect sizes, confidence intervals, assumption checks and diagnostic plots. **Categorical Association**: chi-square / Fisher's exact (r × c, Cramér's V) and the **2 × 2 table** (you choose the event and reference outcome categories and the exposed and comparison groups; the table is shown before anything is computed; odds ratio, risk ratio, risk difference with labelled CI methods, phi). **Ordinal** and **multinomial** logistic regression, a **Likert sensitivity** comparison (Gaussian on the codes vs ordinal), **Mediation** and **Scale reliability**. **Copy tables** pastes the results into Word or Excel. |
+| **Statistical Screening** | One-predictor association tests for one outcome (Pearson / Spearman / Kendall, Welch / Student t, Mann–Whitney, one-way / Welch ANOVA, Kruskal–Wallis, chi-square / Fisher, unadjusted logistic). You preview and confirm the plan; each test shows n, missing, effect, interval, statistic, df, p and log p, with Benjamini–Hochberg (default), BY, Holm, Bonferroni or no adjustment in the log domain. Exploratory: unadjusted associations, not independent effects. Chosen predictors can be sent to Automated Model Discovery. |
 | **Automated Model Discovery** | Systematic search over main effects and interactions (see Step 6). You must confirm the **outcome model family** (Gaussian, binary logistic, ordinal logistic or multinomial logistic; a suggestion is shown); every hypothesis is tested with the family's own nested-model test. Longitudinal searches lock one random-effect / covariance structure (workflow A) or compare structures with the fixed part locked (workflow B, REML). Modes: *Exhaustive* tests everything in the defined space; *First significant* / *Target number* stop early (labelled incomplete); *Budget-limited* stops after a set number of models or minutes. Profiles Fast / Balanced / Thorough set sensible budgets. You can **Cancel** and later **Resume**. |
 | **Model Comparison** | Put models side by side (AIC, BIC, R²). Models that contain one another get a formal test. **Edit a copy** changes a model without losing the original. |
 | **Validation & Uncertainty** | Holdout, cross-validation, stability, full-procedure CV, prediction intervals (see Step 8). |
