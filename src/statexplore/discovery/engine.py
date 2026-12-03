@@ -104,6 +104,10 @@ class DiscoveryRun:
     parent_id: str = ""                                        # v1.3.5: search this one was restarted from (AUD134-03)
     lineage: dict[str, Any] = field(default_factory=dict)      # v1.3.5: why / how it was restarted
     identity_schema: int = 2                                   # v1.3.6: data identity schema of signature / fit_id (AUD135-06)
+    # Alpha.4 C-02: the candidate (predictor) order this search was created with = its order of evaluation. Recorded
+    # separately from `settings` so a changed order can never continue this search ([] = recorded before C-02: the
+    # saved settings' order is the creation order)
+    candidate_order: list[str] = field(default_factory=list)
 
     @property
     def is_complete(self) -> bool:
@@ -120,7 +124,7 @@ class DiscoveryRun:
         prefix). `deep` also re-enumerates the retained candidates and compares their keys (done once per execution;
         the R / package versions of the workers are checked by `execute` before anything is committed). Missing
         provenance never counts as compatible."""
-        g = self.grammar_problem()
+        g = self.grammar_problem() or self.order_problem()
         if g:
             return g
         eng = self.engine or {}
@@ -171,6 +175,14 @@ class DiscoveryRun:
                 if c.index in want and _key(c) != want[c.index]:
                     return (f"retained candidate #{c.index} is not the candidate this grammar produces at that position "
                             "(its key differs)")
+        return ""
+
+    def order_problem(self) -> str:
+        """C-02: why the settings' candidate order is not the order this search was created with, or ''. The order is
+        the order of evaluation (and of a budgeted prefix), so a different order is a NEW search, never a continuation."""
+        if self.candidate_order and list(self.settings.candidates) != list(self.candidate_order):
+            return ("the candidate order differs from the order this search was created with "
+                    f"({', '.join(self.candidate_order)}); a changed order is a new search")
         return ""
 
     def grammar_problem(self) -> str:
@@ -234,7 +246,7 @@ class DiscoveryRun:
                                                "stop_reason", "n_done", "stop_index", "elapsed_s",
                                                "n_sample", "engine", "warnings", "coding", "fit_id", "n_times",
                                                "executions", "data_snapshot", "validation_runs", "grammar",
-                                               "parent_id", "lineage", "identity_schema")} | {
+                                               "parent_id", "lineage", "identity_schema", "candidate_order")} | {
             "settings": self.settings.to_dict(), "validation": {str(k): v for k, v in self.validation.items()}}
 
     @classmethod
@@ -256,6 +268,7 @@ class DiscoveryRun:
         run.parent_id = str(meta.get("parent_id") or "")
         run.lineage = dict(meta.get("lineage") or {})
         run.identity_schema = int(meta.get("identity_schema") or 2)   # absent = v1.3.5 or earlier (unverified)
+        run.candidate_order = [str(x) for x in (meta.get("candidate_order") or [])]
         run.validation = {int(k): v for k, v in (meta.get("validation") or {}).items()}
         run.rows = rows
         return run
@@ -299,7 +312,7 @@ def create_run(ds: Dataset, s: SearchSettings) -> DiscoveryRun:
     from .space import GRAMMAR_VERSION
 
     run = DiscoveryRun(settings=s, family=family, total=count_candidates(s), signature=data_signature(ds),
-                       grammar=GRAMMAR_VERSION, identity_schema=IDENTITY_SCHEMA)
+                       grammar=GRAMMAR_VERSION, identity_schema=IDENTITY_SCHEMA, candidate_order=list(s.candidates))
     run.coding = coding(ds, s, family)
     run.fit_id = fit_id
     from .history import snapshot

@@ -435,6 +435,15 @@ class MixedPage(QWidget):
             v = ds
         return suggest_family(v, out)
 
+    def preselect(self, family: str, estimator: str = "mixed") -> bool:
+        """C-07 Guided Assistant: preselect the outcome family and estimator only (no fit, no other change)."""
+        i, j = self.family.findData(family), self.estimator.findData(estimator)
+        if i < 0 or j < 0:
+            return False
+        self.family.setCurrentIndex(i)
+        self.estimator.setCurrentIndex(j)
+        return True
+
     def _use_family(self) -> None:
         key, _ = self._suggested_family()
         if key:

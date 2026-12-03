@@ -53,6 +53,9 @@ class AppState(QObject):
     models_changed = Signal()
     show_in_teaching = Signal(object)    # ModelSpec
     show_in_mixed = Signal(object)       # MixedSpec (a longitudinal discovery candidate, refitted)
+    # C-07 Guided Assistant: (section name, {"page", "key", "estimator"}) -> show that page with the analysis preselected
+    # (never fitted); an empty key just opens the page
+    open_preconfigured = Signal(str, object)
 
     def __init__(self) -> None:
         super().__init__()
