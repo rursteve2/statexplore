@@ -28,7 +28,7 @@ Qualification of build `8a31a62` (after the final independent audit ALPHA3-AUD22
 corrected): full test suite 1981 passed, 241 declared skips, 0 failed; frozen self-test OK; adapter 24 / 24 cases on the
 portable program with the real display (independent review consistent; adapter suite 273 / 273); acceptance kit
 185 / 185; provenance PASS; no orphaned processes under forced termination; the build refuses any file carrying the
-builder's identity. Open owner decisions and remaining
+builder's identity. A corrective re-audit (ALPHA3-AUD23) of those corrections found no P0–P2 either. Download: [1.4.0-alpha.3 pre-release](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.3). Open owner decisions and remaining
 limitations: [W1 stop report](docs/v1.4.0-alpha.3/W1_STOP_REPORT.md). Clean-machine installation is not claimed.
 
 **Previous version: 1.4.0-alpha.2** (November 2026, Milestone 0 corrective checkpoint, accepted by the owner on

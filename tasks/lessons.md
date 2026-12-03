@@ -294,3 +294,12 @@
 - A recompute that disagrees on an ill-conditioned problem may expose a real inaccuracy: measure against a
   well-conditioned oracle (centred refit, exact arithmetic) before widening a tolerance. Here the stored band was off
   by up to 390x; a bound-only tolerance would have certified it.
+
+## Remove the R-library junction before removing a worktree (Alpha.3, W1.10)
+- `git worktree remove` on a worktree whose `r\library` is a junction to the shared library deleted the shared
+  library's contents; every worktree's R tests then failed. Always `cmd /c rmdir <wt>\r\library` first, then remove
+  the worktree. Restore source if it happens: the latest portable's `rlib` (same `packages.lock.json`).
+
+## Check that a scanning tool exists before trusting a zero (Alpha.3, W1.10)
+- A scan of old release zips reported "0 hits" because `unzip` is not installed in WSL and its errors were filtered
+  out; the files did contain the builder's computer name. Use Python `zipfile` and print a positive control.

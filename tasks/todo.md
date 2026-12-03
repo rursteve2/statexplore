@@ -829,4 +829,5 @@ Input: `E:\Downloads\StatExplore_v1.4.0_Rev4_Parallel_W0_W1_Developer_Directive.
 - [x] (agent, a3/ui) W1.09 B-09 interface (search, favorites, recents, drafts)
 - [x] a3/stats + a3/ui audited (AUD9–AUD20), merged into dev/alpha3 (full suite 1896/241/0)
 - [x] ATA expansion to the new methods (contract 1.4.3, adapter 0.4.3, AUD21 GO-with-fixes corrected; full suite 1948/241/0)
-- [ ] W1.10 combined qualification: full regression, frozen build, kit, performance, stress, external review package
+- [x] W1.10 combined qualification: build 8a31a62, AUD22 + AUD23 GO-with-fixes, pre-release v1.4.0-alpha.3
+- [ ] AUD23-01..05 (P3) before the acceptance build; owner decisions per W1 stop report

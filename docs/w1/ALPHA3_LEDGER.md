@@ -434,6 +434,29 @@ report `docs/w1/ATA_EXPANSION_REPORT.md`.
 - Full suite on 8ef1c13, 88 files in 8 groups: **1948 passed, 241 skipped, 0 failed** (logs
   `E:\sx_a3_work\logs\full_ata_g*.txt`; the 100k-row test passed within the run).
 
+## 4t. W1.10 qualification, final cumulative audit AUD22, corrective re-audit AUD23 (2026-12-02)
+
+Branch `a3/qual` (fast-forwarded into dev/alpha3). Evidence: `docs/v1.4.0-alpha.3/` (evidence report, defect register,
+traceability, W1 stop report), release notes `docs/RELEASE_NOTES_v1.4.0-alpha.3.md`.
+
+- First candidate fc01c93: full suite 1948 / 241 / 0, frozen self-test OK, adapter suite 268 (no skips), frozen ATA
+  pilot STRICT CONSISTENT, kit 185 / 185, provenance 7 / 7. Test-tool defects QUAL-01..03 corrected.
+- ALPHA3-AUD22 (final cumulative, 07d7365): GO-with-fixes, no P0–P2, six P3 (AUD22-01 cond_max allow-list, -02 sample-flow
+  row list vectorized — cause of the A4 slowdowns, -03 test strength / ok interval needs both limits, -04 Welch η²
+  one-sided note, -05 ATA kit rebuilt, -06 R uninstall log with the builder's identity excluded + build privacy check).
+  Closed 15 pending rows. Report `docs/w1/ALPHA3_AUDIT22_REPORT.md`.
+- Build commit **8a31a62**: full suite 89 files **1981 passed, 241 skipped, 0 failed**; frozen self-test OK; adapter
+  0.4.5 (QUAL-04: a QA build may omit exactly R/unins000.dat/.exe), adapter suite 273 OK; frozen ATA pilot 24 / 24 STRICT
+  CONSISTENT; kit 185 / 185; stress 0 orphans; provenance PASS.
+- ALPHA3-AUD23 (corrective re-audit, 0df3c50): GO-with-fixes, no P0–P2; closed AUD21-04, AUD22-01..06, QUAL-04. Five new
+  P3 (AUD23-01 redaction placeholder broke 23 historical JUnit files and 3 v1.3.4 hashes; -02 privacy_check misses
+  escaped / compressed / UTF-16-BE forms and --release-only bypass; -03 test gaps; -04 user-profile paths in two pinned
+  binaries; -05 A4 column not measured on a pinned tree) — none blocks the pre-release; -01 / -02 before the acceptance
+  build. Report `docs/w1/ALPHA3_AUDIT23_REPORT.md`.
+- Incident: the shared `r/library` was emptied when a temporary worktree was removed with its junction still inside it;
+  restored from the 8a31a62 portable rlib (same lock), R tests green again. Lesson recorded.
+- Published as GitHub pre-release v1.4.0-alpha.3 (tag on 8a31a62).
+
 ## 5. Group status (W1)
 
 | Group | Status |
@@ -446,12 +469,13 @@ report `docs/w1/ATA_EXPANSION_REPORT.md`.
 | W1.08 B-03 / B-04 / B-05 / B-06 / B-07 | IMPLEMENTED |
 | W1.09 persistence / interface | IMPLEMENTED (B-08, B-09) |
 | ATA expansion (contract revision) | IMPLEMENTED (ATA-CONTRACT-1.4.3, adapter 0.4.3, AUD21 corrected) |
-| W1.10 combined qualification | NOT_STARTED (full regression on the merge done; kit, A4 performance, stress, frozen build, final cumulative audit open) |
+| W1.10 combined qualification | INTERNALLY QUALIFIED (build 8a31a62; AUD22 + AUD23 GO-with-fixes, P3 only); external verification and owner acceptance open |
 
 Owner decisions open: AUD10-06 (eta² CI display, needs an ATA frozen-table revision), AUD10-07 (PI assumptions labelled
 only), CSV / clipboard apostrophe prefix default-on, alphabetical order of text time levels, AUD19-04 centred /
 orthogonal polynomial time (raw quadratic calendar-year fits are ~1.5 % off in the quadratic coefficient; intervals
-are withheld above the measured conditioning threshold instead). Integrator decisions reported to the owner: F-04 accepted
+are withheld above the measured conditioning threshold instead). To ratify: QUAL-04 (adapter may accept a QA build without the R
+uninstall log). Integrator decisions reported to the owner: F-04 accepted
 GLM precision (alternative: extra IRLS polishing iteration); AUD21-02 neutral refusal note in both states.
 
 ## 6. Audit log
@@ -467,3 +491,5 @@ GLM precision (alternative: extra IRLS polishing iteration); AUD21-02 neutral re
 | 2026-12-02 | d0b266b (merge of both branches) | full suite | 1896 passed, 241 skipped, 0 failed |
 | 2026-12-02 | a893f9b (a3/ata, ATA expansion) | independent auditor ALPHA3-AUD21 | GO-with-fixes (4 P3) → corrected |
 | 2026-12-02 | 8ef1c13 (a3/ata merged) | full suite | 1948 passed, 241 skipped, 0 failed |
+| 2026-12-02 | fc01c93 / 07d7365 (W1.10 candidate) | independent auditor ALPHA3-AUD22 (final cumulative) | GO-with-fixes (6 P3) → corrected |
+| 2026-12-02 | 8a31a62 / 0df3c50 (AUD22 corrections) | independent auditor ALPHA3-AUD23 | GO-with-fixes (5 P3, none blocking the pre-release) |
