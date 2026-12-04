@@ -865,3 +865,56 @@ def test_AUD19_04_time_form_comparison_with_centred_time_nests_column_by_column(
                      "status" in t.columns and t is not res.tables[0])
         st_col = tests.columns.index("status")
         assert any(r[st_col] == "tested" for r in tests.rows), (est, tests.rows)
+
+
+# ============================================================================================ F-04 / QUAL-04 guards
+
+_QA = Path(__file__).resolve().parents[1] / "qa" / "ata_adapter"
+
+
+@pytest.mark.r
+def test_F_04_declared_irls_control_and_the_30_matched_tolerance_keys_are_retained(r_session, tmp_path):
+    import csv
+
+    from statexplore.analysis import glm
+
+    assert glm.CONTROL == "epsilon = 1e-11, maxit = 200" and glm.CONTROL_NB == "maxit = 25"
+    rng = np.random.default_rng(2)
+    x = rng.normal(size=80)
+    df = pd.DataFrame({"x": x.round(4), "count": rng.poisson(np.exp(0.3 + 0.4 * x)), "pos": rng.gamma(2, 1, 80).round(4)})
+    ds = _load(tmp_path, df)
+    for key, dv in (("glm_poisson", "count"), ("glm_quasipoisson", "count"), ("glm_gamma", "pos")):
+        res = _run(r_session, ds, key, dependent=dv, predictors="x")
+        assert "control = stats::glm.control(epsilon = 1e-11, maxit = 200)" in res.script, key
+    res = _run(r_session, ds, "glm_nb2", dependent="count", predictors="x")
+    assert "control = stats::glm.control(maxit = 25)" in res.script
+    # the key-specific bounds: exactly 30 keys moved to the declared-criterion class; every other key keeps its
+    # 1.4.2 tolerance (no general relaxation)
+    read = lambda n: {(r["case_id"], r["key"]): r for r in csv.DictReader(open(_QA / "reference" / "x14" / n,  # noqa: E731
+                                                                              encoding="utf-8"))}
+    x142, x143 = read("ATA_X142_glm_expected.csv"), read("ATA_X143_glm_expected.csv")
+    assert set(x142) == set(x143) and len(x143) == 147
+    decl = [k for k, r in x143.items() if r["class"] == "GLM_DECL"]
+    assert len(decl) == 30
+    for k, r in x143.items():
+        old = x142[k]
+        assert r["expected"] == old["expected"], k
+        if r["class"] == "GLM_DECL":
+            assert float(r["rel_tol"]) > float(old["rel_tol"]) or float(r["abs_tol"]) > float(old["abs_tol"]), k
+        else:
+            assert (r["abs_tol"], r["rel_tol"], r["class"]) == (old["abs_tol"], old["rel_tol"], old["class"]), k
+
+
+def test_QUAL_04_only_the_r_uninstall_log_may_be_omitted_from_a_qa_build():
+    import importlib
+    import sys
+
+    sys.path.insert(0, str(_QA))
+    try:
+        adapter = importlib.import_module("controller.adapter")
+    finally:
+        sys.path.remove(str(_QA))
+    assert adapter.OPTIONAL_RUNTIME == {"r/unins000.dat", "r/unins000.exe"}
+    src = (_QA / "controller" / "adapter.py").read_text(encoding="utf-8")
+    uses = [ln for ln in src.splitlines() if "in OPTIONAL_RUNTIME" in ln]
+    assert len(uses) == 1 and "and not path.exists()" in uses[0]       # absent allowed, never different
