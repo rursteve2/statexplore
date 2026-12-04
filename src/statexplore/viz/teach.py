@@ -128,6 +128,48 @@ TEXT: dict[str, dict[str, str]] = {
 }
 
 
+TEXT["table_estimates"] = {
+    "shows": "The design-based estimates of a survey analysis (means, proportions or coefficients), each with the "
+             "interval reported in its table.",
+    "read": "Each interval reflects the survey design (weights, strata, clusters), not simple random sampling.",
+    "not": "Estimates describe the population the weights represent; non-overlapping intervals are not a test.",
+    "pitfalls": "Odds ratios are drawn on a log axis so that 0.5 and 2 are equally far from 1.",
+}
+TEXT["table_bars"] = {
+    "shows": "Weighted row percentages of a survey cross-tabulation: within each row category, the share of each "
+             "column category.",
+    "read": "Compare the pattern of the bars between row categories.",
+    "not": "Weighted percentages are not counts of respondents; the design-adjusted test is in the result.",
+    "pitfalls": "Small weighted shares can rest on very few respondents.",
+}
+TEXT["table_prediction"] = {
+    "shows": "The model's predicted mean with its confidence interval (and, for a Gaussian model, the much wider "
+             "prediction interval for one new observation), as stored in the result's Predictions table.",
+    "read": "The confidence interval is about the AVERAGE outcome; the prediction interval is about one new person.",
+    "not": "Other predictors are held at the values stated in the result; this is not a causal effect.",
+    "pitfalls": "Outside the observed range of x the predictions are extrapolations.",
+}
+TEXT["table_folds"] = {
+    "shows": "One validation metric in each test split of the cross-validation, with the mean over the splits.",
+    "read": "The spread between splits shows how much the performance estimate depends on the particular split.",
+    "not": "The splits are not independent samples; their spread is not a confidence interval.",
+    "pitfalls": "Compare with the in-sample value in the summary table: the gap is the optimism.",
+}
+TEXT["table_holdout"] = {
+    "shows": "One metric on the training rows and on the reserved holdout rows.",
+    "read": "A holdout value much worse than the training value suggests overfitting.",
+    "not": "A single holdout gives one noisy estimate, without an interval here.",
+    "pitfalls": "Each extra look at the holdout makes it less of an independent test.",
+}
+TEXT["fitted_compare_lines"] = {
+    "shows": "The fitted relationship of several stored models of the same response, predictor and rows, on the "
+             "same grid and scale, each with its own interval band.",
+    "read": "Where the lines differ, the models disagree about the average outcome at that x.",
+    "not": "Overlapping bands are not a test of whether the models differ; each band uses its own model's "
+           "covariance.",
+    "pitfalls": "The models were fitted separately; their differences can reflect assumptions (family, link, "
+                "covariance) rather than the data alone.",
+}
 TEXT["fitted_group_means"] = {
     "shows": "The model-based mean of the outcome in each group of the single factor, each with its interval.",
     "read": "Compare the group means and how precisely each is estimated. The ANOVA table tests whether the means "
