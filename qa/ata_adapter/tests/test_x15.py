@@ -16,6 +16,10 @@ sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / 'reference/x15')); 
 from controller import adapter as A, review, x14, x15  # noqa: E402
 
 PORTABLE = os.environ.get('ATA_PORTABLE_DIR')
+FIXT = os.environ.get('ATA_FIXTURES_ZIP')
+LEG45 = [p for p in os.environ.get('ATA_LEGACY45_ZIPS', '').split(os.pathsep) if p]
+# frozen 0.4.5 archives ran the Alpha.3 QA program: its pins come from outside the archives (Alpha.3 RELEASE_HASHES)
+LEG45_PINS = (os.environ.get('ATA_LEGACY45_QA_SHA256'), os.environ.get('ATA_LEGACY45_TREE_SHA256'))
 CAND = Path(os.environ.get('ATA_CANDIDATE_SRC') or ROOT.parents[1] / 'src')
 
 
@@ -316,6 +320,23 @@ class Evidence15(unittest.TestCase):
                 ('ATA-202', lambda raw: self.jedit(raw / 'worker_status.json', lambda e: e.__setitem__('status', 'ERROR')), 'worker incomplete')):
             with self.assertRaisesRegex(ValueError, msg):
                 self.score(c, mutate)
+
+
+@unittest.skipUnless(LEG45 and FIXT, 'ATA_LEGACY45_ZIPS / ATA_FIXTURES_ZIP not set')
+class Legacy045Replay(unittest.TestCase):
+    """The Alpha.3 release evidence (adapter 0.4.5, ATA-CONTRACT-1.4.3) still replays: --legacy CONSISTENT with its own
+    outcome; a strict (current) replay rejects it as written by another adapter."""
+    def test_legacy_replay(self):
+        import zipfile
+        for z in LEG45:
+            run = json.loads(zipfile.ZipFile(z).read('run_manifest.json'))
+            frozen = run['mode'] == 'FROZEN_QA_PILOT_UNACCEPTED_HOST'
+            if frozen and not all(LEG45_PINS):
+                continue
+            out = review.audit(Path(z), Path(FIXT), *(LEG45_PINS if frozen else (None, None)), legacy=True)
+            self.assertEqual((out['mode'], out['archive_adapter'], out['consistent_with_claimed_summary']), ('LEGACY_STRICT_REPLAY', '0.4.5', True), z)
+            with self.assertRaisesRegex(ValueError, 'archive written by adapter 0.4.5'):
+                review.audit(Path(z), Path(FIXT), *(LEG45_PINS if frozen else (None, None)))
 
 
 if __name__ == '__main__':

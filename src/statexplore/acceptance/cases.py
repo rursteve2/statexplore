@@ -1366,3 +1366,7 @@ cat(sprintf("T %.17g %.17g\\n", stats::power.t.test(delta = 0.5, sd = 1, sig.lev
         w2.stop()
 
 CASES.append(("A3", case_a3))
+
+from .cases_a5 import case_a5  # noqa: E402  (alpha.5: Milestone C + D workflows, SX-ACC-1.4.0a5-1)
+
+CASES.append(("A5", case_a5))
