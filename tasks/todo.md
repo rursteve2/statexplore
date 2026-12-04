@@ -881,3 +881,20 @@ of SX-REV4-W0W1-01 (no new content).
   drawn-vs-payload check in every renderer test.
 - Deferred (capability register): C-01 AMD GLM families, BY/Bonferroni in AMD, survey screening, multi-model overlay,
   mouse zoom/tooltips, D-10 grid editor, ATA candidate version (A4-L01).
+
+# Alpha.5 — consolidated correction of Alpha.4 (directive rev 1, 2026-12-03)
+Input: `E:\Downloads\StatExplore_Alpha4_Consolidated_Correction_Directive_rev1.md` (external review of build 38c1dfe:
+HOLD; corrective development authorized; W3 / stable NOT authorized). Deliver v1.4.0-alpha.5 as a GitHub pre-release.
+Work dir `E:\sx_a5_work` (t_<ws>.bat / py_<ws>.bat per worktree). Four parallel workstreams on branches off dev/alpha4:
+
+- [ ] WS-A `a5/integrity` (E:\sx_a5_int): EXT-A3-02, OWNER-DQ-01 (clipboard / presentation CSV), EXT-A4-14 (bundle
+  staging), EXT-A4-15 (worker protocol), EXT-A3-06 (AIC/BIC deltas), EXT-A3-08 (two-group rows), EXT-A4-07 (binding
+  before transfer/export, shared verifier), AUD21-02, AUD22-06 / AUD23-01..04 privacy and evidence hygiene
+- [ ] WS-B `a5/viz` (E:\sx_a5_viz): EXT-A4-03/-04/-16/-01/-18/-02/-19/-17/-13, EXT-A3-01/AUD22-01, EXT-A3-03,
+  EXT-A3-04, Studio side of EXT-A4-07/-14, REQ-06..REQ-11
+- [ ] WS-C `a5/screen` (E:\sx_a5_scr): EXT-A4-05/-06/-11/-10, REQ-01..REQ-05
+- [ ] WS-D `a5/teach` (E:\sx_a5_tch): EXT-A3-05/-07, EXT-A4-08/-09/-12/-20, REQ-12, TOST power assessment,
+  AUD10-06, AUD10-07, OWNER-DQ-02, AUD19-04, F-04 / QUAL-04 preservation checks
+- [ ] Integrate (dev/alpha5), full suite on a pinned tree, ATA adapter for alpha.5 + kit C+D cases, registers (28 EXT
+  IDs + 12 REQ + 8 decisions, all historical records kept), release notes, EVIDENCE, dependency inventory, build,
+  frozen self-test, offline Studio smoke, privacy scan, SHA256SUMS, README, push, tag = build commit, pre-release
