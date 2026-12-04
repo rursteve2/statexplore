@@ -2,8 +2,8 @@
 from pathlib import Path,PurePosixPath
 import argparse,sys,zipfile,tempfile,json,hashlib,stat,io,csv,contextlib
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from controller.adapter import controller_digest,ROOT,IDS,IDS_13,REFUSAL,PROCESS_FILE,PIN,SRC_PIN,PORTABLE_PIN,ADAPTER_VERSION,sha,require,load,readcsv,evaluate,evaluate_gui,verify,dump,ProcessEvidenceError,process_records,failed_status,detail
-from controller import contract, x14
+from controller.adapter import controller_digest,ROOT,IDS,IDS_13,IDS_14,REFUSAL,gui_planned as gui_planned_case,PROCESS_FILE,PIN,SRC_PIN,PORTABLE_PIN,ADAPTER_VERSION,sha,require,load,readcsv,evaluate,evaluate_gui,verify,dump,ProcessEvidenceError,process_records,failed_status,detail
+from controller import contract, x14, x15
 
 RESERVED={'con','prn','aux','nul',*(f'com{i}' for i in range(1,10)),*(f'lpt{i}' for i in range(1,10))}
 MAX_TOTAL=256_000_000;MAX_ENTRIES=5000
@@ -52,7 +52,11 @@ LEGACY_ARCHIVES={'03f9ddebf2a81284e9d46317d594e9192f7f2f24e4f6c0075b433f6961f332
                  # adapter 0.4.4 (ATA-CONTRACT-1.4.3, W1.10 qualification of fc01c93), moved to --legacy by adapter 0.4.5 (AUD22-06)
                  '1209eb10eb736b0a91dd81703d014714423667d4672c650a6eca9b16beb6e739':'Alpha.3 a3/qual fc01c93 candidate-source pilot ATA_Pilot_20261202_121758_d14188da (0.4.4)',
                  '764030f6f4244fc00013303ef33dcc16570e3daea3b7bf2de685e1b2f7f4d10e':'Alpha.3 a3/qual fc01c93 frozen owner-kit dry run ATA_Pilot_20261202_141858_2d949e28 (0.4.4)',
-                 '02dfaca77c4c69cdcbe35a4fd334b5cf284e83f042df4da9317d0776b709fcb6':'Alpha.3 a3/qual fc01c93 SR04 forced termination ATA_Pilot_20261202_142202_be85cc1b (0.4.4)'}
+                 '02dfaca77c4c69cdcbe35a4fd334b5cf284e83f042df4da9317d0776b709fcb6':'Alpha.3 a3/qual fc01c93 SR04 forced termination ATA_Pilot_20261202_142202_be85cc1b (0.4.4)',
+                 # adapter 0.4.5 (ATA-CONTRACT-1.4.3, AUD22-06; the Alpha.3 release evidence), moved to --legacy by adapter 0.5.0 (ATA-CONTRACT-1.5.0)
+                 'c92b6839891154b38656e20c255b6da866d95d9b4f6f508e189f84d460081f53':'Alpha.3 candidate-source pilot ATA_Pilot_20261202_191209_bdf75a9c (0.4.5)',
+                 '83f10fc819809a32eea9e2acc49386775af56002a35449e5ba595325fa30cf05':'Alpha.3 frozen owner-kit dry run, real display ATA_Pilot_20261202_193248_bc7846b6 (0.4.5)',
+                 '095872e82ab066eb40f90ea0f527522a4d14828df06f07969623933480807f43':'Alpha.3 frozen forced termination ATA_Pilot_20261202_193535_db2338b7 (0.4.5)'}
 LEGACY={'0.3.1':{'manifest_keys':_M031,'basis':'adapter 0.3.1 (qa.ata.3), ATA-CONTRACT-1.3, scored on CPython 3.11 before ATA-ARITH-1; equivalence verified on the pinned archives; no process records (only a kill is known)','process_records':False,'controller_digest':None},
         '0.3.2':{'manifest_keys':_M032,'basis':'adapter 0.3.2 (qa.ata.4), ATA-CONTRACT-1.3, same scoring as 0.3.3; process records validated by the 0.3.3 rules (AUD-ATA4-01); historical replay, not current qualification','process_records':True,'controller_digest':'f94e7f115500122ca5e46cac82d2a48d3bfea4f38fc8ba0118ed6e72cdbe8ace'},
         '0.3.3':{'manifest_keys':_M033,'basis':'adapter 0.3.3 (accepted W0 adapter, qa.ata.5), ATA-CONTRACT-1.3: its eight cases and ATA-R01 are scored by the unchanged 1.3 code of adapter 0.4.0; historical replay, not current qualification','process_records':True,'controller_digest':'3d8e8bb027c9a831d20da1054dae81f8695638d72e30b1c7a3abaffabd7b8eb0'},
@@ -60,7 +64,8 @@ LEGACY={'0.3.1':{'manifest_keys':_M031,'basis':'adapter 0.3.1 (qa.ata.3), ATA-CO
         '0.4.1':{'manifest_keys':_M041,'basis':'adapter 0.4.1 (Alpha.3 a3/ata), ATA-CONTRACT-1.4.1: its 1.4 and 1.4.1 rows only (x14.revision); adapter 0.4.2 adds the 1.4.2 rows and the claimed-check-file comparison (AUD21-03, applied to this replay too); historical replay, not current qualification','process_records':True,'controller_digest':'a8c3f4fb09e73880af909817419a72860ca51088a2306e27137a6908ea621367','contract':x14.VERSION_141},
         '0.4.2':{'manifest_keys':_M042,'basis':'adapter 0.4.2 (Alpha.3 a3/ata), ATA-CONTRACT-1.4.2: its 1.4, 1.4.1 and 1.4.2 rows (x14.revision), claim files compared as by 0.4.2; superseded by 1.4.3 (GLM tolerance of the declared control); historical replay, not current qualification','process_records':True,'controller_digest':'84982571d73c854f324027236f374a47e8a3f253fef10ca169afe1766c39b142','contract':x14.VERSION_142},
         '0.4.3':{'manifest_keys':_M043,'basis':'adapter 0.4.3 (Alpha.3 a3/ata), ATA-CONTRACT-1.4.3 (the current contract): scored by the same rows; it expected the alpha.2 application version string in every mode (adapter 0.4.4 expects the Alpha.3 candidate version in candidate-source and frozen QA runs); historical replay, not current qualification','process_records':True,'controller_digest':'058502b555850dba57fd880730da2e7372f1b82dc396502b082e211f39296185','contract':x14.VERSION},
-        '0.4.4':{'manifest_keys':_M043,'basis':'adapter 0.4.4 (Alpha.3 W1.10 qualification of fc01c93), ATA-CONTRACT-1.4.3 (the current contract), same scoring and the same application-version rule as 0.4.5; 0.4.5 only lets a QA build omit the R uninstall log (run-time check, not part of the replay); historical replay, not current qualification','process_records':True,'controller_digest':'eac9f448b99a13e49acffeb5da25c7ce2eadfcbf7cc1dad3a296dedfa03cff00','contract':x14.VERSION}}
+        '0.4.4':{'manifest_keys':_M043,'basis':'adapter 0.4.4 (Alpha.3 W1.10 qualification of fc01c93), ATA-CONTRACT-1.4.3, same scoring and the same application-version rule as 0.4.5; 0.4.5 only lets a QA build omit the R uninstall log (run-time check, not part of the replay); historical replay, not current qualification','process_records':True,'controller_digest':'eac9f448b99a13e49acffeb5da25c7ce2eadfcbf7cc1dad3a296dedfa03cff00','contract':x14.VERSION},
+        '0.4.5':{'manifest_keys':_M043,'basis':'adapter 0.4.5 (Alpha.3 release, AUD22-06), ATA-CONTRACT-1.4.3: its 24 cases scored by the unchanged 1.3 / 1.4.x code; it expected the Alpha.3 candidate version (1.4.0-alpha.3) in candidate-source and frozen QA runs (adapter 0.5.0 keeps that rule for its archives and adds the ATA-CONTRACT-1.5.0 C/D cases); historical replay, not current qualification','process_records':True,'controller_digest':'10a85915529f104ba1b05b134cbcd60b087c57d5fe924540c83ab435382c69ff','contract':x14.VERSION}}
 # the contract revision each legacy adapter wrote (default: ATA-CONTRACT-1.3, files of 1.3 only)
 def _legacy_contract_ok(run,same_13):
     rev=LEGACY[run['adapter']].get('contract',contract.VERSION)
@@ -113,11 +118,11 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
         for n,h in listed.items():require(hashlib.sha256(z.read(n)).hexdigest()==h,'tampered artifact '+n)
         z.extractall(p)
         run=load(p/'run_manifest.json');same_13=run.get('contract_sha256')==sha(contract.CONTRACT) and run.get('sup1_sha256')==sha(contract.SUP1)
-        same_contract=run.get('contract')==x14.VERSION and same_13 and all(run.get(k)==sha(f) for k,f in x14.FILES.items())   # current: 1.3 files + 1.4 files
+        same_contract=run.get('contract')==x15.VERSION and same_13 and all(run.get(k)==sha(f) for k,f in {**x14.FILES,**x15.FILES}.items())   # current: 1.3 + 1.4.3 + 1.5.0 files
         same_legacy=run.get('adapter') in LEGACY and _legacy_contract_ok(run,same_13)                                     # historical: its own revision
-        if rescore:require(run.get('adapter') in ('0.2.1','0.3.0','0.3.1','0.3.2','0.3.3','0.4.0','0.4.1','0.4.2','0.4.3','0.4.4',ADAPTER_VERSION),'archive written by an unknown adapter version')
+        if rescore:require(run.get('adapter') in ('0.2.1','0.3.0','0.3.1','0.3.2','0.3.3','0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.4.5',ADAPTER_VERSION),'archive written by an unknown adapter version')
         elif legacy:require(run.get('adapter') in LEGACY and same_legacy and LEGACY[run['adapter']]['controller_digest'] in (None,run.get('controller_digest')),'--legacy replays only adapter %s archives under %s with their pinned controller digest (this archive: adapter %s, %s, controller digest %s)'%('/'.join(LEGACY),contract.VERSION,run.get('adapter'),run.get('contract'),run.get('controller_digest')))
-        else:require(run.get('adapter')==ADAPTER_VERSION and same_contract,'archive written by adapter %s / %s, not %s / %s (use --legacy for a strict replay of a %s archive, --rescore for a diagnostic re-scoring)'%(run.get('adapter'),run.get('contract'),ADAPTER_VERSION,x14.VERSION,'/'.join(LEGACY)))
+        else:require(run.get('adapter')==ADAPTER_VERSION and same_contract,'archive written by adapter %s / %s, not %s / %s (use --legacy for a strict replay of a %s archive, --rescore for a diagnostic re-scoring)'%(run.get('adapter'),run.get('contract'),ADAPTER_VERSION,x15.VERSION,'/'.join(LEGACY)))
         has_records=any(n.rsplit('/',1)[-1].casefold()==PROCESS_FILE for n in names)
         if legacy:
             L=LEGACY[run['adapter']];require(tuple(sorted(run))==L['manifest_keys'],'adapter %s archives have other run-manifest fields'%run['adapter'])
@@ -125,18 +130,20 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
         if not (rescore or legacy):require(run.get('controller_digest')==controller_digest(),'archive written by other controller code (controller digest %s, this reviewer %s)'%(run.get('controller_digest'),controller_digest()))
         # AUD-ATA4-01: process records are mandatory and validated wherever the writing adapter recorded them
         process_required=(LEGACY[run['adapter']]['process_records'] if legacy else (run.get('adapter') not in ('0.2.1','0.3.0','0.3.1') or has_records or 'controller_digest' in run if rescore else True))
-        refs=contract.load_references(fixtures);refs.update(x14.load_references(fixtures));planned=run['planned']
-        ids=IDS if run.get('adapter') in (ADAPTER_VERSION,'0.4.0','0.4.1','0.4.2','0.4.3','0.4.4') else IDS_13   # adapters before 0.4.0 planned the 1.3 cases only
+        refs=contract.load_references(fixtures);refs.update(x14.load_references(fixtures));refs.update(x15.load_references());planned=run['planned']
+        ids=IDS if run.get('adapter')==ADAPTER_VERSION else IDS_14 if run.get('adapter') in ('0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.4.5') else IDS_13   # 0.4.x planned 1.3 + 1.4; earlier adapters the 1.3 cases only
         require((planned==ids or (rescore and planned==IDS_13[:8])) and run['source_sha256']==SRC_PIN and run['portable_sha256']==PORTABLE_PIN and run['fixture_sha256']==PIN,'run contract mismatch');require(run['mode']==('FROZEN_QA_PILOT_UNACCEPTED_HOST' if worker_sha else ('SOURCE_CANDIDATE_UNACCEPTED' if run.get('candidate_src_digest') else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE')) and run.get('worker_sha256')==worker_sha and run.get('worker_tree_sha256')==worker_tree_sha,'run mode/worker mismatch')
         claimed=load(p/'summary.json');require([x['case_id'] for x in claimed]==planned,'case summary inventory mismatch')
-        cases=[x for x in readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv')+x14.case_map() if x['case_id'] in planned];  # a 0.2.1 archive planned the 8 pilot cases only
+        cases=[x for x in readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv')+x14.case_map()+x15.case_map() if x['case_id'] in planned];  # a 0.2.1 archive planned the 8 pilot cases only
         keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv')+x14.rosters();results=[];allchecks=[];case_errors=[];mismatch=[]
         require(set(x.name for x in (p/'cases').iterdir())==set(planned),'raw case inventory mismatch')
         # an adapter-0.4.0 / 0.4.1 archive is scored under its own revision exactly as it was written (its rows only)
         if legacy and LEGACY[run['adapter']].get('contract') in x14.REVISIONS:es.enter_context(x14.revision(LEGACY[run['adapter']]['contract']))
         for case in cases:
-            c=case['case_id'];d=p/'cases'/c;require(sha(d/'input.csv')==case['dataset_sha256']==hashlib.sha256(pf.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member'])).hexdigest(),'fixture mismatch '+c)
-            prior=next(x for x in claimed if x['case_id']==c);gui_planned=bool(run.get('gui')) and c not in REFUSAL and c not in x14.REFUSAL;a1_done=False
+            c=case['case_id'];d=p/'cases'/c
+            pinned=sha(x15.FIXTURES/case['fixture']) if c in x15.IDS else hashlib.sha256(pf.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member'])).hexdigest()   # 1.5.0: committed synthetic fixtures
+            require(sha(d/'input.csv')==case['dataset_sha256']==pinned,'fixture mismatch '+c)
+            prior=next(x for x in claimed if x['case_id']==c);gui_planned=bool(run.get('gui')) and gui_planned_case(c);a1_done=False
             # AUD21-03: the per-case claimed check files are compared with the recomputation (removed from the extraction
             # first, so a file the recomputation does not write cannot pass as recomputed)
             claimed_files={f:_claimed_file(z,names,'cases/%s/%s'%(c,f)) for f in CLAIM_FILES}
@@ -171,8 +178,8 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
         mode='DIAGNOSTIC_RESCORE' if rescore else ('LEGACY_STRICT_REPLAY' if legacy else 'STRICT_REPLAY')
         a1={s:sum(x['status']==s for x in results) for s in sorted({x['status'] for x in results})}
         a3={s:sum(x['gui']['status']==s for x in results if 'gui' in x) for s in sorted({x['gui']['status'] for x in results if 'gui' in x})}
-        all_pass=consistent is not False and all(x['status'] in PASS_STATUS and ('gui' not in x or x['gui']['status']=='GUI_PASS') for x in results) and (not run.get('gui') or all('gui' in x for x in results if x['case_id'] not in REFUSAL and x['case_id'] not in x14.REFUSAL))
-        return {'mode':mode,'legacy_basis':LEGACY[run['adapter']]['basis'] if legacy else None,'process_records':'required and validated' if process_required else 'not recorded by adapter %s (only a kill is known)'%run.get('adapter'),'archive_adapter':run.get('adapter'),'archive_contract':run.get('contract'),'archive_contract_sha256':run.get('contract_sha256'),'current_contract_sha256':sha(contract.CONTRACT),'adapter':ADAPTER_VERSION,'contract':x14.VERSION,'scope':'review of source or QA pilot only; full adapter gates still pending','consistent_with_claimed_summary':consistent,'a1_status_counts':a1,'a3_status_counts':a3,'all_cases_pass':all_pass,'cases':results,'anchor_checks':len(allchecks),'anchor_passes':sum(x['anchor_verdict']=='PASS' for x in allchecks)}
+        all_pass=consistent is not False and all(x['status'] in PASS_STATUS and ('gui' not in x or x['gui']['status']=='GUI_PASS') for x in results) and (not run.get('gui') or all('gui' in x for x in results if gui_planned_case(x['case_id'])))
+        return {'mode':mode,'legacy_basis':LEGACY[run['adapter']]['basis'] if legacy else None,'process_records':'required and validated' if process_required else 'not recorded by adapter %s (only a kill is known)'%run.get('adapter'),'archive_adapter':run.get('adapter'),'archive_contract':run.get('contract'),'archive_contract_sha256':run.get('contract_sha256'),'current_contract_sha256':sha(contract.CONTRACT),'adapter':ADAPTER_VERSION,'contract':x15.VERSION,'scope':'review of source or QA pilot only; full adapter gates still pending','consistent_with_claimed_summary':consistent,'a1_status_counts':a1,'a3_status_counts':a3,'all_cases_pass':all_pass,'cases':results,'anchor_checks':len(allchecks),'anchor_passes':sum(x['anchor_verdict']=='PASS' for x in allchecks)}
 def verdict_line(out):
     """One human line: the replay mode, whether the claims match the recomputation, and the case outcomes."""
     if out['consistent_with_claimed_summary'] is None:head='%s (diagnostic, not a strict consistency claim)'%out['mode']

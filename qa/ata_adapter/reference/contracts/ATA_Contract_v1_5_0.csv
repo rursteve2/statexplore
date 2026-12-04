@@ -1,0 +1,96 @@
+case_id,check_id,oracle,policy,description
+ATA-201,ATA-201.runtime,"EXACT:""Accepted_R_Package_Lock.json""",lock,R version and every R package the four screening runs report equal the accepted lock
+ATA-201,ATA-201.schema,"EXACT:[""sx-screening/2"", true]",exact,every record is sx-screening/2 with a bound run identity (view + script)
+ATA-201,ATA-201.family_id.BH,X15:scr.fid.BH,exact,family id of the BH run = documented rule over the declared hypotheses
+ATA-201,ATA-201.family_id.BY,X15:scr.fid.BY,exact,family id of the BY run = documented rule over the declared hypotheses
+ATA-201,ATA-201.family_id.holm,X15:scr.fid.holm,exact,family id of the holm run = documented rule over the declared hypotheses
+ATA-201,ATA-201.family_id.bonferroni,X15:scr.fid.bonferroni,exact,family id of the bonferroni run = documented rule over the declared hypotheses
+ATA-201,ATA-201.hypothesis_id.x1,X15:scr.hid.x1,exact,hypothesis id of x1 (identical in the four runs) = documented rule over its declared identity
+ATA-201,ATA-201.hypothesis_id.x2,X15:scr.hid.x2,exact,hypothesis id of x2 (identical in the four runs) = documented rule over its declared identity
+ATA-201,ATA-201.hypothesis_id.x3,X15:scr.hid.x3,exact,hypothesis id of x3 (identical in the four runs) = documented rule over its declared identity
+ATA-201,ATA-201.hypothesis_id.g,X15:scr.hid.g,exact,hypothesis id of g (identical in the four runs) = documented rule over its declared identity
+ATA-201,ATA-201.hypothesis_id.const,X15:scr.hid.const,exact,hypothesis id of const (identical in the four runs) = documented rule over its declared identity
+ATA-201,ATA-201.members,X15:scr.hid.*,exact,"family member ids in the declared order x1, x2, x3, g, const (every run)"
+ATA-201,ATA-201.family_size,"EXACT:{""m"": 4, ""m_planned"": 5, ""m_valid"": 4, ""complete"": false, ""denominator_policy"": ""valid""}",exact,"m = 4 valid tests (const refused, disclosed), 5 planned, family incomplete, adjustment = the run's method"
+ATA-201,ATA-201.n.x1,X15:scr.n.x1,exact,per-test complete-case n of x1 (x2 / x3 have missing values; identical in every run)
+ATA-201,ATA-201.n.x2,X15:scr.n.x2,exact,per-test complete-case n of x2 (x2 / x3 have missing values; identical in every run)
+ATA-201,ATA-201.n.x3,X15:scr.n.x3,exact,per-test complete-case n of x3 (x2 / x3 have missing values; identical in every run)
+ATA-201,ATA-201.n.g,X15:scr.n.g,exact,per-test complete-case n of g (x2 / x3 have missing values; identical in every run)
+ATA-201,ATA-201.p.x1,X15:scr.p.x1,numeric,raw p of x1: R cor.test / Welch t.test and SciPy (P_TAIL)
+ATA-201,ATA-201.p.x2,X15:scr.p.x2,numeric,raw p of x2: R cor.test / Welch t.test and SciPy (P_TAIL)
+ATA-201,ATA-201.p.x3,X15:scr.p.x3,numeric,raw p of x3: R cor.test / Welch t.test and SciPy (P_TAIL)
+ATA-201,ATA-201.p.g,X15:scr.p.g,numeric,raw p of g: R cor.test / Welch t.test and SciPy (P_TAIL)
+ATA-201,ATA-201.p_adj.BH,X15:scr.padj.BH.*,numeric,"BH-adjusted p of x1, x2, x3, g: R p.adjust(n = 4) of the reference p and exact rational p.adjust (PADJ)"
+ATA-201,ATA-201.p_adj.BY,X15:scr.padj.BY.*,numeric,"BY-adjusted p of x1, x2, x3, g: R p.adjust(n = 4) of the reference p and exact rational p.adjust (PADJ)"
+ATA-201,ATA-201.p_adj.holm,X15:scr.padj.holm.*,numeric,"holm-adjusted p of x1, x2, x3, g: R p.adjust(n = 4) of the reference p and exact rational p.adjust (PADJ)"
+ATA-201,ATA-201.p_adj.bonferroni,X15:scr.padj.bonferroni.*,numeric,"bonferroni-adjusted p of x1, x2, x3, g: R p.adjust(n = 4) of the reference p and exact rational p.adjust (PADJ)"
+ATA-201,ATA-201.arith.BH,SELF:exact p.adjust of the returned raw p,numeric,BH: adjusted p = exact rational p.adjust of the application's OWN raw p (rel 1e-12)
+ATA-201,ATA-201.arith.BY,SELF:exact p.adjust of the returned raw p,numeric,BY: adjusted p = exact rational p.adjust of the application's OWN raw p (rel 1e-12)
+ATA-201,ATA-201.arith.holm,SELF:exact p.adjust of the returned raw p,numeric,holm: adjusted p = exact rational p.adjust of the application's OWN raw p (rel 1e-12)
+ATA-201,ATA-201.arith.bonferroni,SELF:exact p.adjust of the returned raw p,numeric,bonferroni: adjusted p = exact rational p.adjust of the application's OWN raw p (rel 1e-12)
+ATA-201,ATA-201.refused.const,"EXACT:""refused: constant""",exact,"the constant predictor is refused, carries no p and no adjusted p"
+ATA-201,ATA-201.duplicate_row,"EXACT:""ScreeningError: duplicate result rows for hypothesis""",refusal,a duplicated R result row rejects the run (finalize): nothing adjusted
+ATA-201,ATA-201.duplicate_record,"EXACT:""duplicate or missing hypothesis keys""",refusal,validate_record: the stored record is consistent; a record with a duplicated hypothesis is not
+ATA-201,ATA-201.duplicate_transfer,"EXACT:""This screening record is not consistent and cannot be transferred""",refusal,transfer of the duplicated record to Discovery is refused
+ATA-202,ATA-202.ruleset,"EXACT:""c07-2""",exact,RULESET_VERSION and the logged ruleset of every path
+ATA-202,ATA-202.path.P01_survey_paired,EXACT:controller/x15.py ASSISTANT_PATHS,exact,"P01_survey_paired: status, recommended targets and reason as declared for ruleset c07-2"
+ATA-202,ATA-202.path.P02_survey_one_sample,EXACT:controller/x15.py ASSISTANT_PATHS,exact,"P02_survey_one_sample: status, recommended targets and reason as declared for ruleset c07-2"
+ATA-202,ATA-202.path.P03_ordinal_paired_two,EXACT:controller/x15.py ASSISTANT_PATHS,exact,"P03_ordinal_paired_two: status, recommended targets and reason as declared for ruleset c07-2"
+ATA-202,ATA-202.path.P04_skewed_paired_two,EXACT:controller/x15.py ASSISTANT_PATHS,exact,"P04_skewed_paired_two: status, recommended targets and reason as declared for ruleset c07-2"
+ATA-202,ATA-202.path.P05_contradictory_dependence,EXACT:controller/x15.py ASSISTANT_PATHS,exact,"P05_contradictory_dependence: status, recommended targets and reason as declared for ruleset c07-2"
+ATA-202,ATA-202.path.P06_unknown_outcome,EXACT:controller/x15.py ASSISTANT_PATHS,exact,"P06_unknown_outcome: status, recommended targets and reason as declared for ruleset c07-2"
+ATA-202,ATA-202.path.P07_survey_unsure,EXACT:controller/x15.py ASSISTANT_PATHS,exact,"P07_survey_unsure: status, recommended targets and reason as declared for ruleset c07-2"
+ATA-202,ATA-202.path.P08_ordinal_paired_three,EXACT:controller/x15.py ASSISTANT_PATHS,exact,"P08_ordinal_paired_three: status, recommended targets and reason as declared for ruleset c07-2"
+ATA-202,ATA-202.ordinal_no_signed_rank,"EXACT:""wilcoxon_paired"" not offered",exact,ordinal paired outcome: no Wilcoxon signed-rank test as recommendation or alternative (EXT-A4-10)
+ATA-202,ATA-202.paths_eligible,EXACT:[],exact,eligibility_problems is empty for every declared path
+ATA-202,ATA-202.tree,"EXACT:{""leaves"": 614, ""with_problems"": 0}",exact,"iter_leaves: 614 complete answer paths of ruleset c07-2, none with an eligibility problem"
+ATA-203,ATA-203.runtime,"EXACT:""Accepted_R_Package_Lock.json""",lock,R / ggplot2 versions of the four drawings equal the accepted lock
+ATA-203,ATA-203.categories,"EXACT:[""Same"", ""Same <distinct>"", ""Other""]",exact,"codes 1 and 2 share the value label Same: three distinct category labels, never pooled (EXT-A4-03)"
+ATA-203,ATA-203.mean.1,X15:studio.mean.1 + X15:studio.lo.1 + X15:studio.hi.1,numeric,code 1: payload mean and 95% t interval (MEAN)
+ATA-203,ATA-203.mean.2,X15:studio.mean.2 + X15:studio.lo.2 + X15:studio.hi.2,numeric,code 2: payload mean and 95% t interval (MEAN)
+ATA-203,ATA-203.mean.3,X15:studio.mean.3 + X15:studio.lo.3 + X15:studio.hi.3,numeric,code 3: payload mean and 95% t interval (MEAN)
+ATA-203,ATA-203.bins,X15:studio.bin.*,exact,"histogram (4 bins, observations on every edge): edges 0..4 and right-closed counts = R hist (EXT-A4-02)"
+ATA-203,ATA-203.drawn.ggplot2.means,X15:studio.* + SELF:fixture rows,tuples,"ggplot2: the DRAWN means, intervals and raw points (category, y) equal the independent values (rel 1e-9)"
+ATA-203,ATA-203.drawn.ggplot2.hist,X15:studio.bin.*,tuples,"ggplot2: the DRAWN bins (xmin, xmax, count) equal the independent counts"
+ATA-203,ATA-203.drawn.base.means,X15:studio.* + SELF:fixture rows,tuples,"base: the DRAWN means, intervals and raw points (category, y) equal the independent values (rel 1e-9)"
+ATA-203,ATA-203.drawn.base.hist,X15:studio.bin.*,tuples,"base: the DRAWN bins (xmin, xmax, count) equal the independent counts"
+ATA-203,ATA-203.identity.ggplot2,SELF:SHA-256 of the returned plot data,identity,ggplot2: each drawing record names its payload id and the SHA-256 of the plot data it read
+ATA-203,ATA-203.identity.base,SELF:SHA-256 of the returned plot data,identity,base: each drawing record names its payload id and the SHA-256 of the plot data it read
+ATA-203,ATA-203.app_verify,EXACT:[],exact,the application's own render.verify_layers found nothing for the four drawings
+ATA-203,ATA-203.payload_identity,SELF:fresh import / one changed value,identity,"payload id: equal after a fresh import, different after one changed value"
+ATA-203,ATA-203.export.files,SELF:SHA-256 of the returned bundle,identity,export bundle: every manifest SHA-256 equals its file; no unlisted file
+ATA-203,ATA-203.export.verification,"EXACT:""sx-viz-export/2"" + SELF:payload id, plot-data SHA-256",identity,"manifest schema, verification status ok, this payload id, this plot data"
+ATA-203,ATA-203.export.figure,"EXACT:[288, 216]",exact,PNG header 288 x 216 px = manifest pixels (4 x 3 in at 72 dpi); row-level data included with consent
+ATA-203,ATA-203.consent_refused,"EXACT:""PermissionError""",refusal,"export of row-level plot data without consent: PermissionError, nothing written (EXT-A4-04)"
+ATA-204,ATA-204.runtime,"EXACT:""Accepted_R_Package_Lock.json""",lock,R version / packages of the fit and of the drawings equal the accepted lock
+ATA-204,ATA-204.coefficients,X15:lm.b0 + X15:lm.b1,numeric,stored lm coefficients = R lm and exact OLS (OLS)
+ATA-204,ATA-204.sample,X15:lm.n + SELF:result binding,identity,n 40; the fitted payload is bound to this result id and its analysed-row fingerprint
+ATA-204,ATA-204.band,X15:lm.qt + SELF:exact OLS,tuples,payload fitted mean and 95% confidence band at every grid x = exact OLS (rel 1e-9); grid spans the observed x
+ATA-204,ATA-204.drawn.ggplot2,X15:lm.qt + SELF:exact OLS,tuples,ggplot2: the DRAWN line and band equal exact OLS (rel 1e-9)
+ATA-204,ATA-204.drawn.base,X15:lm.qt + SELF:exact OLS,tuples,base: the DRAWN line and band equal exact OLS (rel 1e-9)
+ATA-204,ATA-204.identity.ggplot2,SELF:SHA-256 of the returned plot data,identity,ggplot2: drawing record names the payload and the data it read
+ATA-204,ATA-204.identity.base,SELF:SHA-256 of the returned plot data,identity,base: drawing record names the payload and the data it read
+ATA-204,ATA-204.app_verify,EXACT:[],exact,the application's own render.verify_layers found nothing
+ATA-205,ATA-205.runtime,"EXACT:""Accepted_R_Package_Lock.json""",lock,R version / packages of the fit equal the accepted lock
+ATA-205,ATA-205.verified,"EXACT:""verified""",exact,"unchanged result + its binding + the same data: verified, five checks performed"
+ATA-205,ATA-205.tampered_plot_rows,"EXACT:""mismatch""",exact,plot data bound to other rows: mismatch
+ATA-205,ATA-205.tampered_binding,"EXACT:""mismatch""",exact,a stored binding with another n: mismatch (n_used)
+ATA-205,ATA-205.historical_identity_schema,"EXACT:""unverifiable""",exact,identity schema 3 (historical): unverifiable
+ATA-205,ATA-205.changed_data,"EXACT:""mismatch""",exact,one changed data value: mismatch (content identity)
+ATA-205,ATA-205.studio_refuses,"EXACT:""PayloadError""",refusal,the Studio refuses to draw the tampered result
+ATA-205,ATA-205.binding_record,"SELF:result id, script SHA-256, provenance",identity,"result_binding fields equal the result's own id, rows, data identity and the SHA-256 of its script"
+ATA-206,ATA-206.runtime,"EXACT:""Accepted_R_Package_Lock.json""",lock,R version / packages of the search workers equal the accepted lock
+ATA-206,ATA-206.search,"EXACT:{""status"": ""complete"", ""family"": ""poisson"", ""models"": 10}",exact,"Poisson search, BY, 10 models, every fit ok on 150 rows"
+ATA-206,ATA-206.family_sizes,"EXACT:{""interaction_term"": 15, ""overall"": 10, ""joint_interaction"": 4}",exact,"one BY family per hypothesis type, sizes as the grammar declares"
+ATA-206,ATA-206.family_ids,"SELF:amdfam- + SHA-256(run, type, BY, members)",identity,every family id = the documented rule over the returned run id and members
+ATA-206,ATA-206.by_arith,SELF:exact BY of the returned log p,numeric,adjusted log p = log of the exact rational BY value within each family (abs 1e-11)
+ATA-206,ATA-206.methods,"EXACT:""Benjamini-Yekutieli within"" + ""likelihood-ratio test""",exact,adjustment label and test method of every in-family test
+ATA-206,ATA-206.lr.0.0,X15:amd.lr.0.0,numeric,likelihood-ratio statistic of test 0.0 = R glm and statsmodels deviance difference (GLM_LR)
+ATA-206,ATA-206.lr.0.1,X15:amd.lr.0.1,numeric,likelihood-ratio statistic of test 0.1 = R glm and statsmodels deviance difference (GLM_LR)
+ATA-206,ATA-206.lr.1.0,X15:amd.lr.1.0,numeric,likelihood-ratio statistic of test 1.0 = R glm and statsmodels deviance difference (GLM_LR)
+ATA-206,ATA-206.lr.1.1,X15:amd.lr.1.1,numeric,likelihood-ratio statistic of test 1.1 = R glm and statsmodels deviance difference (GLM_LR)
+ATA-206,ATA-206.lr.9.0,X15:amd.lr.9.0,numeric,likelihood-ratio statistic of test 9.0 = R glm and statsmodels deviance difference (GLM_LR)
+ATA-206,ATA-206.lr.9.1,X15:amd.lr.9.1,numeric,likelihood-ratio statistic of test 9.1 = R glm and statsmodels deviance difference (GLM_LR)
+ATA-206,ATA-206.lr.9.2,X15:amd.lr.9.2,numeric,likelihood-ratio statistic of test 9.2 = R glm and statsmodels deviance difference (GLM_LR)
+ATA-206,ATA-206.lr.9.3,X15:amd.lr.9.3,numeric,likelihood-ratio statistic of test 9.3 = R glm and statsmodels deviance difference (GLM_LR)
+ATA-206,ATA-206.lr.9.4,X15:amd.lr.9.4,numeric,likelihood-ratio statistic of test 9.4 = R glm and statsmodels deviance difference (GLM_LR)

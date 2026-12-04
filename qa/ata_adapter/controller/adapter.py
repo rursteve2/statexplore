@@ -8,28 +8,31 @@ sys.path.insert(0,str(ROOT))
 sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
-from controller import contract, display, x14
-ADAPTER_VERSION='0.4.5'  # AUD22-06: the R installer's uninstall log R/unins000.dat / .exe (not runtime; records the installing user and computer) may be absent from a QA build, everything else of R/ and rlib/ still byte-identical to the accepted portable. 0.4.4: Alpha.3 qualification: the application version expected of a run follows its mode (baseline alpha.2 source -> 1.4.0-alpha.2; candidate source / frozen QA -> the Alpha.3 candidate 1.4.0-alpha.3); contract unchanged (ATA-CONTRACT-1.4.3). 0.4.3: ATA-CONTRACT-1.4.3 (GLM keys of ATA-110 / -111 with the tolerance of the declared convergence criterion, ATA-X14-F04 decision). 0.4.2: ATA-CONTRACT-1.4.2 (additive: dual-leg GLM keys of ATA-110 / -111, AUD21-05); reviewer compares the per-case claimed check files (AUD21-03). 0.4.1: ATA-CONTRACT-1.4.1 (additive: C13 / C14 typed records, ATA-102 emmeans note); Windows error mode at start. 0.4.0: ATA-CONTRACT-1.4, + cases ATA-101..114, ATA-R02 (controller/x14.py). 0.3.3: W0 closure (AUD-ATA4-01)
+from controller import contract, display, x14, x15
+ADAPTER_VERSION='0.5.0'  # Alpha.5 WS-E: ATA-CONTRACT-1.5.0 = 1.4.3 unchanged + C/D cases ATA-201..206 (controller/x15.py, synthetic fixtures reference/x15); candidate-source / frozen QA runs expect the Alpha.5 candidate 1.4.0-alpha.5; adapter 0.4.4 / 0.4.5 archives keep their own rule (1.4.0-alpha.3). 0.4.5: AUD22-06: the R installer's uninstall log R/unins000.dat / .exe (not runtime; records the installing user and computer) may be absent from a QA build, everything else of R/ and rlib/ still byte-identical to the accepted portable. 0.4.4: Alpha.3 qualification: the application version expected of a run follows its mode (baseline alpha.2 source -> 1.4.0-alpha.2; candidate source / frozen QA -> the Alpha.3 candidate 1.4.0-alpha.3); contract unchanged (ATA-CONTRACT-1.4.3). 0.4.3: ATA-CONTRACT-1.4.3 (GLM keys of ATA-110 / -111 with the tolerance of the declared convergence criterion, ATA-X14-F04 decision). 0.4.2: ATA-CONTRACT-1.4.2 (additive: dual-leg GLM keys of ATA-110 / -111, AUD21-05); reviewer compares the per-case claimed check files (AUD21-03). 0.4.1: ATA-CONTRACT-1.4.1 (additive: C13 / C14 typed records, ATA-102 emmeans note); Windows error mode at start. 0.4.0: ATA-CONTRACT-1.4, + cases ATA-101..114, ATA-R02 (controller/x14.py). 0.3.3: W0 closure (AUD-ATA4-01)
 # Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
 # Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
 STDERR_ALLOW={'ATA-003':("Registered S3 method overwritten by 'lme4':",'  method           from','  na.action.merMod car','Contrasts set to contr.sum for the following variables: v002')}
 SRC_PIN='b9c24312434938cf11927f6712e19405172381e62d21a92505f51c74bee94d82'
 PORTABLE_PIN='b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b'
 IDS_13=[f'ATA-{i:03}' for i in range(1,9)]+['ATA-R01']   # ATA-CONTRACT-1.3 (frozen W0 cases)
-IDS=IDS_13+x14.IDS                                        # ATA-CONTRACT-1.4 = 1.3 + the new cases
+IDS_14=IDS_13+x14.IDS                                     # ATA-CONTRACT-1.4 .. 1.4.3 = 1.3 + the W1 cases (adapters 0.4.x)
+IDS=IDS_14+x15.IDS                                        # ATA-CONTRACT-1.5.0 = 1.4.3 + the C/D cases (adapter 0.5.0)
 REFUSAL={'ATA-R01':'GEE has no random effects'}  # NC12: case -> required start of the production refusal message
 BASELINE_APP_VERSION='1.4.0-alpha.2'    # the accepted baseline (pinned source / portable archives)
-CANDIDATE_APP_VERSION='1.4.0-alpha.3'   # the candidate under qualification (adapter 0.4.4): --candidate-src and frozen QA runs
-CANDIDATE_RULE_ADAPTERS=('0.4.4',ADAPTER_VERSION)   # adapters that expect the candidate version in candidate / frozen modes
+CANDIDATE_APP_VERSION='1.4.0-alpha.5'   # the candidate under qualification (adapter 0.5.0): --candidate-src and frozen QA runs
+# adapter -> the candidate version its candidate-source / frozen QA runs had to report (0.4.4 introduced the rule)
+CANDIDATE_RULE={'0.4.4':'1.4.0-alpha.3','0.4.5':'1.4.0-alpha.3',ADAPTER_VERSION:CANDIDATE_APP_VERSION}
+CANDIDATE_RULE_ADAPTERS=tuple(CANDIDATE_RULE)   # adapters that expect a candidate version in candidate / frozen modes
 def expected_app_version(d):
-    """Application version a case of THIS run must report (adapter 0.4.4). Read from the run manifest next to the case
-    folder: archives of earlier adapters (<= 0.4.3, replayed with --legacy / --rescore) and the baseline source mode ran
-    the accepted alpha.2 version string; a candidate-source or frozen QA run of this adapter must be the Alpha.3
-    candidate. Identity itself is pinned by the worker executable SHA-256 / candidate tree digest; this is the
-    consistency check of the reported version."""
+    """Application version a case of THIS run must report (adapter 0.4.4 rule, 0.5.0 table). Read from the run manifest
+    next to the case folder: archives of adapters <= 0.4.3 (replayed with --legacy / --rescore) and the baseline source
+    mode ran the accepted alpha.2 version string; a candidate-source or frozen QA run must report the candidate of the
+    adapter that wrote it (0.4.4 / 0.4.5: the Alpha.3 candidate; 0.5.0: the Alpha.5 candidate). Identity itself is pinned
+    by the worker executable SHA-256 / candidate tree digest; this is the consistency check of the reported version."""
     run=load(Path(d).parent.parent/'run_manifest.json')
-    if run.get('adapter') not in CANDIDATE_RULE_ADAPTERS or run.get('mode')=='SOURCE_REAL_R_PILOT_NOT_PORTABLE':return BASELINE_APP_VERSION
-    return CANDIDATE_APP_VERSION
+    if run.get('adapter') not in CANDIDATE_RULE or run.get('mode')=='SOURCE_REAL_R_PILOT_NOT_PORTABLE':return BASELINE_APP_VERSION
+    return CANDIDATE_RULE[run['adapter']]
 WORKER_R_PIN='d7fe1f46f05448d93014014778a7df1d0565edabf909f50d54f77f1b494ac5f5' # statexplore/r/worker.R in the pinned source zip (v0.2.1)
 OPTIONAL_RUNTIME={'r/unins000.dat','r/unins000.exe'}   # adapter 0.4.5 (AUD22-06): the R installer's uninstall log and uninstaller
 LOCK_MEMBER='StatExplore/rlib/packages.lock.json' # accepted R package lock; copy in reference/ is checked against the portable at run time
@@ -230,6 +233,7 @@ def evaluate_refusal(c,d,worker_sha=None,module_root=None,process_required=True)
     return {'case_id':c,'status':'REFUSAL_PASS' if ok else 'FAIL','message':ref.get('message'),'side_effects':side}
 
 def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None,process_required=True):
+    if c in x15.IDS:return x15.evaluate(c,d,case,refs,worker_sha,module_root,process_required)   # ATA-CONTRACT-1.5.0 case
     if c in x14.IDS:return x14.evaluate(c,d,case,roster,refs,worker_sha,module_root,process_required)   # ATA-CONTRACT-1.4 case
     if c in REFUSAL:return evaluate_refusal(c,d,worker_sha,module_root,process_required),[]
     f=process_failure(d,'worker',process_required);require(f is None,f)
@@ -286,6 +290,11 @@ def evaluate_gui(c,d,refs,worker_sha=None,module_root=None,process_required=True
     elif ds['decision_pending'] or gs['decision_pending']:status='REVIEW'
     else:status='GUI_PASS'
     return {'status':status,'platform':env['platform'],'page':disp['page'],'display':ds,'gui_path':{k:gs[k] for k in ('checks','pass','fail','missing','decision_pending')},'parity_with_A1':par,'clipboard_missing':clip[:20]}
+
+def gui_planned(c):
+    """A3 (real Qt page) is planned for every case except the refusals (validation-boundary contracts) and the
+    ATA-CONTRACT-1.5.0 C/D cases (A1 only in adapter 0.5.0: their pages have no --ata-gui route yet)."""
+    return c not in REFUSAL and c not in x14.REFUSAL and c not in x15.IDS
 
 def mode_of(a):
     return 'FROZEN_QA_PILOT_UNACCEPTED_HOST' if a.worker_exe else ('SOURCE_CANDIDATE_UNACCEPTED' if a.candidate_src else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE')
@@ -355,8 +364,8 @@ def run(a):
     require(a.worker_exe or not getattr(sys,'frozen',False),'the self-contained controller runs frozen QA mode only (--worker-exe/--worker-sha); source mode needs a Python environment')
     print('Verified bundled R runtime/library files:',verify_runtime(a.portable,a.rscript,a.rlib),flush=True)
     out=a.out.resolve()/('ATA_Pilot_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]);out.mkdir(parents=True)
-    cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv')+x14.case_map();keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv')+x14.rosters();refs=contract.load_references(a.fixtures);refs.update(x14.load_references(a.fixtures))
-    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':x14.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),**{k:sha(f) for k,f in x14.FILES.items()},'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_digest':controller_digest(),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + 30 original PF034C keys + ATA-CONTRACT-1.3 mandatory checks (PF034C-R1 supplemental) + ATA-CONTRACT-1.4.3 new cases ATA-101..114, ATA-R02; '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})
+    cases=readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv')+x14.case_map()+x15.case_map();keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv')+x14.rosters();refs=contract.load_references(a.fixtures);refs.update(x14.load_references(a.fixtures));refs.update(x15.load_references())
+    dump(out/'run_manifest.json',{'adapter':ADAPTER_VERSION,'contract':x15.VERSION,'contract_sha256':sha(contract.CONTRACT),'sup1_sha256':sha(contract.SUP1),**{k:sha(f) for k,f in x14.FILES.items()},**{k:sha(f) for k,f in x15.FILES.items()},'baseline':'1.4.0-alpha.2','mode':mode_of(a),'controller_digest':controller_digest(),'gui':bool(a.gui),'gui_offscreen':bool(a.gui_offscreen),'candidate_src_digest':tree_digest(a.candidate_src) if a.candidate_src else None,'worker_sha256':a.worker_sha,'worker_tree_sha256':sha(a.worker_tree) if a.worker_tree else None,'source_sha256':SRC_PIN,'portable_sha256':PORTABLE_PIN,'fixture_sha256':PIN,'planned':IDS,'timeout_seconds':a.timeout,'rscript_sha256':sha(a.rscript),'note':('25 frozen anchors + 30 original PF034C keys + ATA-CONTRACT-1.3 mandatory checks (PF034C-R1 supplemental) + ATA-CONTRACT-1.4.3 new cases ATA-101..114, ATA-R02 + ATA-CONTRACT-1.5.0 C/D cases ATA-201..206 (A1 only, synthetic fixtures); '+('A1 + A3 (real Qt pages'+(', offscreen' if a.gui_offscreen else '')+')' if a.gui else 'A1 only')+'; not A2 workflows, not A4 offline/performance')})
     summaries=[];checks=[]
     # Keep source tree outside returned evidence. Worker gets only fixture, case and runtime paths, never reference records.
     import tempfile
@@ -371,7 +380,8 @@ def run(a):
         mf=load(out/'run_manifest.json');mf['worker_module_root']=module_root;dump(out/'run_manifest.json',mf)
         with zipfile.ZipFile(a.fixtures) as z:
             for case in cases:
-                c=case['case_id'];d=out/'cases'/c;d.mkdir(parents=True);proc={};data=z.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member']);(d/'input.csv').write_bytes(data)
+                c=case['case_id'];d=out/'cases'/c;d.mkdir(parents=True);proc={}
+                data=(x15.FIXTURES/case['fixture']).read_bytes() if c in x15.IDS else z.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member']);(d/'input.csv').write_bytes(data)
                 try:
                     require(sha(d/'input.csv')==case['dataset_sha256'],'wrong dataset')
                     cmd=([str(a.worker_exe.resolve()),'--ata-pilot'] if a.worker_exe else [sys.executable,str(ROOT/'worker/pilot_worker.py')])+['--case',c,'--dataset',str(d/'input.csv'),'--out',str(d/'raw'),'--rscript',str(a.rscript.resolve()),'--rlib',str(a.rlib.resolve())]
@@ -386,7 +396,7 @@ def run(a):
                     record_process(d,proc,'worker',rc,killed,why);f=process_failure(d,'worker')
                     if f:raise RuntimeError(f)
                     summary,cc=evaluate(c,d,case,[r for r in rosters if r['case_id']==c],[k for k in keys if k['case_id']==c],refs,a.worker_sha,module_root);checks+=cc
-                    if a.gui and c not in REFUSAL and c not in x14.REFUSAL:   # refusal is a validation-boundary contract; the GUI refuses via a modal message
+                    if a.gui and gui_planned(c):   # refusal is a validation-boundary contract; the GUI refuses via a modal message
                         gcmd=([str(a.worker_exe.resolve()),'--ata-gui'] if a.worker_exe else [sys.executable,str(ROOT/'worker/gui_worker.py')])+['--case',c,'--dataset',str(d/'input.csv'),'--out',str(d/'gui'),'--rscript',str(a.rscript.resolve()),'--rlib',str(a.rlib.resolve())]+(['--offscreen'] if a.gui_offscreen else [])
                         try:
                             with (d/'gui.log').open('wb') as log:

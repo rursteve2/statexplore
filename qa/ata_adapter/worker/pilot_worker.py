@@ -1,5 +1,6 @@
-"""Execution-only adapter against accepted alpha.2 source (ATA-001 ... ATA-008, ATA-R01) and the Alpha.3 candidate
-(ATA-CONTRACT-1.4 cases ATA-101 ... ATA-114, ATA-R02). No oracle imports.
+"""Execution-only adapter against accepted alpha.2 source (ATA-001 ... ATA-008, ATA-R01), the Alpha.3 candidate
+(ATA-CONTRACT-1.4 cases ATA-101 ... ATA-114, ATA-R02) and the Alpha.5 candidate (ATA-CONTRACT-1.5.0 cases ATA-201 ...
+ATA-206: screening, assistant, Visualization Studio, binding, AMD Poisson / BY). No oracle imports.
 Run in an isolated subprocess, one case per process, on synthetic fixtures only.
 """
 import argparse, hashlib, json, os, platform, sys, traceback, math
@@ -7,7 +8,7 @@ from pathlib import Path
 
 CASES = ('ATA-001','ATA-002','ATA-003','ATA-004','ATA-005','ATA-006','ATA-007','ATA-008','ATA-R01',
          'ATA-101','ATA-102','ATA-103','ATA-104','ATA-105','ATA-106','ATA-107','ATA-108','ATA-109','ATA-110','ATA-111',
-         'ATA-112','ATA-113','ATA-114','ATA-R02')
+         'ATA-112','ATA-113','ATA-114','ATA-R02','ATA-201','ATA-202','ATA-203','ATA-204','ATA-205','ATA-206')
 # ATA-R01 (NC12): an unsupported request (GEE with a random intercept) that must be refused before any R process starts
 # ATA-101 ... ATA-114, ATA-R02: ATA-CONTRACT-1.4 (Alpha.3 W1 methods); fixed requests below, no option from outside
 
@@ -37,6 +38,22 @@ X14 = {
     'ATA-R02': ('equivalence_tost', {'first': ['post'], 'second': ['pre']}, {'design': 'paired', 'lower': 1.0, 'upper': -1.0, 'rationale': 'PF005 bad_margin'}, {'post': 'continuous', 'pre': 'continuous'}, None, ['id']),
 }
 DESIGN_CASE = {'ATA-114': ('two_t', 60)}   # Research Design: the PF007 row of this case, evaluated at planned n
+# ATA-CONTRACT-1.5.0 (adapter 0.5.0): synthetic fixtures of qa/ata_adapter/reference/x15/fixtures (pinned bytes)
+X15 = ('ATA-201','ATA-202','ATA-203','ATA-204','ATA-205','ATA-206')
+DATASET_HASHES.update({'ATA-201': '9538b05cb9f273593b83b981a8a9ada144239c1b7ed9b8748992869b9cc7a7db', 'ATA-202': '99edee1ffe6beb87daed55c06d3347de4eb4e1c19c14a921dd598b5c4a23eea5',
+                       'ATA-203': '6cd20a50c12ec0b59f134f6a36d1ba3b9d4170bedb5298e455edda222464abcb', 'ATA-204': 'dbf765673845256bb500868a04fb5f6fc311ca020331c89b82282fe64fb157ad',
+                       'ATA-205': 'dbf765673845256bb500868a04fb5f6fc311ca020331c89b82282fe64fb157ad', 'ATA-206': '046ea6da97056c26278273e703e061336f1afe0c390933620f64b7e0b3da8f89'})
+X15_SCREEN = {'outcome': 'y', 'predictors': ['x1', 'x2', 'x3', 'g', 'const'], 'references': {'g': 'ctl'}}
+X15_ADJUST = ('BH', 'BY', 'holm', 'bonferroni')
+X15_MEASURES = {'ATA-201': {'y': 'continuous', 'x1': 'continuous', 'x2': 'continuous', 'x3': 'continuous', 'const': 'continuous', 'g': 'nominal'},
+                'ATA-203': {'code': 'nominal', 'y': 'continuous', 'v': 'continuous'}, 'ATA-204': {'x': 'continuous', 'y': 'continuous'},
+                'ATA-205': {'x': 'continuous', 'y': 'continuous'}, 'ATA-206': {'y': 'continuous', 'x': 'continuous', 'z': 'continuous', 'g': 'nominal'}}
+X15_LABELS = {'code': {1: 'Same', 2: 'Same', 3: 'Other'}}    # ATA-203: two category codes share one value label (EXT-A4-03)
+X15_STYLE = {'dpi': 72, 'width': 4.0, 'height': 3.0}
+X15_AMD = {'outcome': 'y', 'candidates': ['x', 'z', 'g'], 'family': 'poisson', 'correction': 'BY', 'strategy': 'combinations',
+           'workers': 1, 'max_models': None, 'max_minutes': None}
+X15_AMD_COLS = ('idx', 'key', 'formula', 'test_id', 'test_type', 'label', 'status', 'n', 'statistic', 'df1', 'log_p', 'in_family',
+                'log_p_adj', 'p_adj', 'family_id', 'family_size', 'adj_method', 'test_method')
 
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def safe(x):
@@ -176,6 +193,162 @@ def run_case(case,path,out,rscript,rlib):
         dump(out/'capture.json',cap.result); dump(out/'capture_versions.json',cap.versions); dump(out/'r_log.json',{'stderr_tail':w.stderr_tail,'capture_warnings':cap.warnings})
     dump(out/'worker_status.json',{'status':'COMPLETED'})
 
+def _x15_import(case, path):
+    from statexplore.core.importers import import_file, CsvOptions
+    if sha(path)!=DATASET_HASHES[case]: raise ValueError('fixture hash mismatch')
+    ds=import_file(path,csv_options=CsvOptions(delimiter=',',encoding='utf-8'))
+    for v,m in X15_MEASURES.get(case,{}).items(): ds.set_variable_field(v,'measure',m)
+    if case=='ATA-203':
+        for v,labels in X15_LABELS.items(): ds.var(v).value_labels=dict(labels)
+    return ds
+
+def _payload_record(p):
+    """The payload as the application holds it: its summary (to_dict) and every layer's rows (the numbers drawn)."""
+    return {**p.to_dict(),'layer_rows':{ly.id:ly.rows for ly in p.layers}}
+
+def _x15_render(w, p, s, name, out, rec):
+    from statexplore.viz import render as R
+    for eng in ('ggplot2','base'):
+        o=R.render(w,p,s,eng,out/f'render_{eng}_{name}')
+        dump(out/f'drawn_{eng}_{name}.json',o['drawn'])
+        rec[f'{eng}/{name}']={'engine':eng,'file':o['file'].relative_to(out).as_posix(),'versions':o['versions'],'warnings':o['warnings'],
+                              'app_verify_layers':R.verify_layers(p,s,o['drawn']),'payload_id':p.payload_id}
+
+def _verdict(v):
+    return {'status':v.status,'ok':v.ok,'problems':list(v.problems),'checked':list(v.checked),'text':v.text()}
+
+def run_x15(case,path,out,rscript,rlib):
+    """ATA-CONTRACT-1.5.0: execute the production code paths of the C+D workflows on the pinned synthetic fixture and
+    write what they returned. No expected value enters this process."""
+    import copy, csv
+    import pandas as pd, numpy as np
+    from statexplore.rbridge.worker import RWorker
+    from statexplore.rbridge.locate import WORKER_SCRIPT
+    from statexplore.analysis.session import RSession
+    dump(out/'environment.json',{'python':sys.version,'pandas':pd.__version__,'numpy':np.__version__,'platform':platform.platform(),'frozen':bool(getattr(sys,'frozen',False)),'rscript_sha256':sha(rscript),'worker_script_sha256':sha(WORKER_SCRIPT),'rscript':str(rscript),'rlib':str(rlib),'source_module':__import__('statexplore').__file__, 'app_version':__import__('statexplore').__version__, 'executable_sha256':sha(sys.executable) if getattr(sys,'frozen',False) else None})
+    ext={'STATEXPLORE_R_LIB':str(rlib),'R_LIBS_USER':str(rlib),'R_LIBS_SITE':str(rlib)}
+    cfg={'case':case,'dataset_sha256':sha(path),'measures':X15_MEASURES.get(case,{})}
+    if case=='ATA-202':   # Guided Analysis Assistant: no data, no R
+        if sha(path)!=DATASET_HASHES[case]: raise ValueError('fixture hash mismatch')
+        from statexplore.analysis import assistant as AS
+        from statexplore.core.registry import REGISTRY_VERSION
+        dump(out/'configuration.json',{**cfg,'kind':'assistant'})
+        with open(path,newline='',encoding='utf-8') as f: paths=[(r['path_id'],json.loads(r['answers_json'])) for r in csv.DictReader(f)]
+        recs=[]
+        for pid,a in paths:
+            adv=AS.recommend(a)
+            recs.append({'path_id':pid,'answers':a,'status':adv.status,'reason':adv.reason,'recommended':[r.target.as_dict() for r in adv.recommendations],
+                         'alternatives':[[x.target.as_dict() for x in r.alternatives] for r in adv.recommendations],
+                         'eligibility_problems':AS.eligibility_problems(a,adv),'record_ruleset':AS.record(a,adv)['ruleset_version']})
+        leaves=list(AS.iter_leaves()); bad=[]; counts={}
+        for lf in leaves:
+            adv=AS.recommend(lf); counts[adv.status]=counts.get(adv.status,0)+1
+            pr=AS.eligibility_problems(lf,adv)
+            if pr: bad.append({'answers':lf,'problems':pr})
+        dump(out/'assistant.json',{'ruleset_version':AS.RULESET_VERSION,'registry_version':REGISTRY_VERSION,'paths':recs,'leaves':len(leaves),
+                                   'leaf_status_counts':counts,'leaves_with_problems':len(bad),'problem_examples':bad[:20]})
+        dump(out/'worker_status.json',{'status':'COMPLETED'}); return
+    ds=_x15_import(case,path)
+    with RWorker(rscript,extra_env=ext) as w:
+        if case=='ATA-201':   # screening family under every adjustment; refusal of duplicated / inconsistent records
+            from statexplore.analysis import screening as SC
+            dump(out/'configuration.json',{**cfg,'kind':'screening','spec':X15_SCREEN,'adjust':list(X15_ADJUST)})
+            recs={}
+            for m in X15_ADJUST:
+                spec=SC.ScreeningSpec(**copy.deepcopy(X15_SCREEN),adjust=m)
+                res,_=SC.run(RSession(w,out/f'session_{m}'),ds,spec)
+                dump(out/f'screening_{m}.json',res.to_dict()); (out/f'executed_{m}.R').write_bytes(res.script.encode('utf-8'))
+                recs[m]=(spec,res)
+            spec,res=recs['BH']; rec=res.values.get('screening') or {}
+            cols=('key','n','n_missing','effect_name','effect','ci_low','ci_high','ci_method','statistic_name','statistic','df1','df2','log_p','diagnostics','failure')
+            rows=[{c:h.get(c) for c in cols} for h in rec.get('hypotheses',[]) if h.get('status')!='refused']
+            out_ref={}
+            try:
+                SC.finalize(ds,spec,SC.plan(ds,spec),rows+[copy.deepcopy(rows[0])],provenance=res.values.get('analysis_provenance'))
+                out_ref['duplicate_row']={'refused':False}
+            except SC.ScreeningError as e: out_ref['duplicate_row']={'refused':True,'type':type(e).__name__,'message':str(e)}
+            tam=copy.deepcopy(rec); tam['hypotheses'].append(copy.deepcopy(tam['hypotheses'][0]))
+            out_ref['stored_record_problems']=SC.validate_record(rec)
+            out_ref['duplicate_record_problems']=SC.validate_record(tam)
+            t2=copy.deepcopy(res); t2.values['screening']=tam
+            try: SC.transfer_payload(t2,['x1']); out_ref['duplicate_record_transfer']={'refused':False}
+            except SC.ScreeningError as e: out_ref['duplicate_record_transfer']={'refused':True,'type':type(e).__name__,'message':str(e)}
+            dump(out/'screening_refusals.json',out_ref)
+        elif case=='ATA-203':   # Studio raw payloads, actual ggplot2 / base drawings, export, consent refusal
+            from statexplore.viz import payload as P, style as S, export as X, render as R
+            dump(out/'configuration.json',{**cfg,'kind':'studio_raw','labels':{k:{str(a):b for a,b in v.items()} for k,v in X15_LABELS.items()},'style':X15_STYLE,
+                                           'payloads':{'means':{'plot_type':'means','x':'code','y':'y'},'hist':{'plot_type':'histogram','x':'v','bins':4}}})
+            pm=P.raw_payload(ds,P.RawSpec('means',x='code',y='y')); ph=P.raw_payload(ds,P.RawSpec('histogram',x='v',bins=4))
+            s=S.effective(plot=dict(X15_STYLE)); ren={}
+            for p,name in ((pm,'means'),(ph,'hist')):
+                dump(out/f'payload_{name}.json',_payload_record(p)); (out/f'plot_data_{name}.csv').write_bytes(R.csv_bytes(p))
+                _x15_render(w,p,s,name,out,ren)
+            # identity: a fresh import gives the same payload id; one changed y value gives another
+            again=P.raw_payload(_x15_import(case,path),P.RawSpec('means',x='code',y='y')).payload_id
+            raw=path.read_bytes().split(b'\n'); f=raw[1].split(b','); f[2]=(b'%.3f'%(float(f[2])+0.001)); raw[1]=b','.join(f)
+            (out/'identity').mkdir(); (out/'identity/changed_y.csv').write_bytes(b'\n'.join(raw))
+            from statexplore.core.importers import import_file, CsvOptions
+            dch=import_file(out/'identity/changed_y.csv',csv_options=CsvOptions(delimiter=',',encoding='utf-8'))
+            for v,m in X15_MEASURES[case].items(): dch.set_variable_field(v,'measure',m)
+            for v,labels in X15_LABELS.items(): dch.var(v).value_labels=dict(labels)
+            changed=P.raw_payload(dch,P.RawSpec('means',x='code',y='y')).payload_id
+            ren['identity']={'means':pm.payload_id,'means_fresh_import':again,'means_one_value_changed':changed}
+            dump(out/'render.json',ren)
+            ref=out/'export_refused'; ref.mkdir()
+            try: X.export(w,pm,s,'ggplot2',ref,'png',include_data=True,consent=False); cons={'refused':False}
+            except PermissionError as e: cons={'refused':True,'type':type(e).__name__,'message':str(e)}
+            cons['written']=sorted(p.relative_to(ref).as_posix() for p in ref.rglob('*'))
+            dump(out/'consent.json',cons)
+            dest=out/'export'; dest.mkdir()
+            ex=X.export(w,pm,s,'ggplot2',dest,'png',include_data=True,consent=True)
+            dump(out/'export.json',{'folder':Path(ex['folder']).relative_to(out).as_posix(),'manifest':ex['manifest'],'problems':ex['problems']})
+        elif case in ('ATA-204','ATA-205'):   # stored lm result -> fitted payloads (204) / binding verdicts (205)
+            from statexplore.analysis.builders import BY_KEY
+            from statexplore.analysis.framework import run_analysis
+            roles={'dependent':['y'],'predictors':['x']}
+            dump(out/'configuration.json',{**cfg,'kind':'lm','roles':roles,'options':{}})
+            sess=RSession(w,out/'session'); res,_=run_analysis(sess,ds,BY_KEY['lm'],roles,{})
+            dump(out/'result.json',res.to_dict()); (out/'executed.R').write_bytes(res.script.encode('utf-8')); dump(out/'bound.json',sess.bound)
+            if res.status.value not in ('ok','warning'): raise RuntimeError('production analysis status '+res.status.value)
+            from statexplore.viz import payload as P, style as S, render as R
+            if case=='ATA-204':
+                pays=P.fitted_payloads(res); s=S.effective(plot=dict(X15_STYLE)); ren={}
+                dump(out/'payloads.json',[_payload_record(p) for p in pays])
+                band=[p for p in pays if p.plot_type=='fitted_line_band']
+                if len(band)!=1: raise RuntimeError(f'{len(band)} fitted line-band payloads')
+                (out/'plot_data_band.csv').write_bytes(R.csv_bytes(band[0]))
+                _x15_render(w,band[0],s,'band',out,ren); dump(out/'render.json',ren)
+            else:
+                from statexplore.core import binding as B
+                from statexplore.core.importers import import_file, CsvOptions
+                b=B.result_binding(res); v={}
+                v['verified']=_verdict(B.verify_result(res,binding=b,dataset=ds))
+                t1=copy.deepcopy(res); t1.values['plot_data']['binding']['rows']='0'*64
+                v['tampered_plot_rows']=_verdict(B.verify_result(t1,binding=b,dataset=ds))
+                b2=dict(b); b2['n_used']=(b2.get('n_used') or 0)-1
+                v['tampered_binding']=_verdict(B.verify_result(res,binding=b2,dataset=ds))
+                t3=copy.deepcopy(res); t3.values['analysis_provenance']['identity_schema']=3
+                v['historical_identity_schema']=_verdict(B.verify_result(t3))
+                raw=path.read_bytes().split(b'\n'); f=raw[1].split(b','); f[2]=(b'%.3f'%(float(f[2])+0.001)); raw[1]=b','.join(f)
+                (out/'changed').mkdir(); (out/'changed/changed_y.csv').write_bytes(b'\n'.join(raw))
+                dch=import_file(out/'changed/changed_y.csv',csv_options=CsvOptions(delimiter=',',encoding='utf-8'))
+                for vv,m in X15_MEASURES[case].items(): dch.set_variable_field(vv,'measure',m)
+                v['changed_data']=_verdict(B.verify_result(res,dataset=dch))
+                try: P.fitted_payloads(t1); v['studio_tampered']={'refused':False}
+                except P.PayloadError as e: v['studio_tampered']={'refused':True,'type':type(e).__name__,'message':str(e)}
+                v['binding']=b
+                dump(out/'binding.json',v)
+        elif case=='ATA-206':   # AMD Poisson family search, Benjamini-Yekutieli families
+            from statexplore.discovery import engine as E
+            from statexplore.discovery.space import SearchSettings
+            dump(out/'configuration.json',{**cfg,'kind':'discovery','settings':X15_AMD})
+            run=E.create_run(ds,SearchSettings(**X15_AMD)); E.execute(run,ds,rscript=str(rscript),workdir=out/'amd')
+            tf=E.tests_frame(run)
+            rows=[{c:(None if (isinstance(x,float) and x!=x) else (x.item() if hasattr(x,'item') else x)) for c,x in zip(X15_AMD_COLS,vals)} for vals in zip(*(tf[c].tolist() for c in X15_AMD_COLS))]
+            dump(out/'amd.json',{'run_id':run.id,'status':run.status,'family':run.family,'settings':run.settings.to_dict(),'engine':run.engine,'tests':rows,'headline':E.headline(run)})
+        else: raise ValueError('unknown case')
+    dump(out/'worker_status.json',{'status':'COMPLETED'})
+
 def main(argv=None):
     p=argparse.ArgumentParser(); p.add_argument('--case',choices=CASES,required=True); p.add_argument('--dataset',type=Path,required=True); p.add_argument('--out',type=Path,required=True); p.add_argument('--rscript',type=Path,required=True); p.add_argument('--rlib',type=Path,required=True)
     # Windowed exe: sys.stderr is None and Python 3.11's argparse writes the usage message unguarded
@@ -187,7 +360,7 @@ def main(argv=None):
     # controller timeout, so every failure path returns an exit code instead (argparse errors return 2 above).
     try: a.out.mkdir(parents=True,exist_ok=False)
     except OSError: return 3  # existing or unwritable output directory: refused, nothing written
-    try: run_case(a.case,a.dataset.resolve(),a.out.resolve(),a.rscript.resolve(),a.rlib.resolve()); return 0
+    try: (run_x15 if a.case in X15 else run_case)(a.case,a.dataset.resolve(),a.out.resolve(),a.rscript.resolve(),a.rlib.resolve()); return 0
     except Exception as e:
         try: dump(a.out/'worker_status.json',{'status':'ERROR','type':type(e).__name__,'message':str(e),'traceback':traceback.format_exc()})
         except Exception: pass

@@ -29,15 +29,16 @@ def case_dir(tmp, adapter_version, mode):
 
 class AppVersion144(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((adapter.ADAPTER_VERSION, x14.VERSION), ('0.4.5', 'ATA-CONTRACT-1.4.3'))   # 0.4.5: AUD22-06 rule
-        self.assertEqual(adapter.CANDIDATE_RULE_ADAPTERS, ('0.4.4', '0.4.5'))
-        self.assertEqual((adapter.BASELINE_APP_VERSION, adapter.CANDIDATE_APP_VERSION), ('1.4.0-alpha.2', '1.4.0-alpha.3'))
+        self.assertEqual((adapter.ADAPTER_VERSION, x14.VERSION), ('0.5.0', 'ATA-CONTRACT-1.4.3'))   # 0.5.0 keeps 1.4.3 and adds 1.5.0
+        self.assertEqual(adapter.CANDIDATE_RULE_ADAPTERS, ('0.4.4', '0.4.5', '0.5.0'))
+        self.assertEqual((adapter.BASELINE_APP_VERSION, adapter.CANDIDATE_APP_VERSION), ('1.4.0-alpha.2', '1.4.0-alpha.5'))
+        self.assertEqual({v: adapter.CANDIDATE_RULE[v] for v in ('0.4.4', '0.4.5')}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3'})
 
     def test_expected_version_by_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
             want = {'SOURCE_REAL_R_PILOT_NOT_PORTABLE': '1.4.0-alpha.2', 'SOURCE_CANDIDATE_UNACCEPTED': '1.4.0-alpha.3',
                     'FROZEN_QA_PILOT_UNACCEPTED_HOST': '1.4.0-alpha.3'}
-            for ver in ('0.4.4', adapter.ADAPTER_VERSION):              # 0.4.4 introduced the rule, 0.4.5 keeps it
+            for ver in ('0.4.4', '0.4.5'):                              # 0.4.4 introduced the rule, 0.4.5 kept it (0.5.0: test_x15)
                 for mode in MODES:
                     self.assertEqual(adapter.expected_app_version(case_dir(tmp, ver, mode)), want[mode], (ver, mode))
             for old in ('0.3.3', '0.4.0', '0.4.1', '0.4.2', '0.4.3'):     # earlier adapters: their own (alpha.2) rule
@@ -58,7 +59,7 @@ class AppVersion144(unittest.TestCase):
             for mode, reported in (('FROZEN_QA_PILOT_UNACCEPTED_HOST', '1.4.0-alpha.2'),
                                    ('SOURCE_CANDIDATE_UNACCEPTED', '1.4.0-alpha.2'),
                                    ('SOURCE_REAL_R_PILOT_NOT_PORTABLE', '1.4.0-alpha.3')):
-                d = case_dir(tmp, adapter.ADAPTER_VERSION, mode)
+                d = case_dir(tmp, '0.4.5', mode)   # the Alpha.3 rule (0.5.0: test_x15.test_expected_version_table)
                 env = {'app_version': reported, 'frozen': False}
                 with self.assertRaisesRegex(ValueError, 'application version mismatch'):
                     x14._env_checks(adapter, d, env, None, None)
