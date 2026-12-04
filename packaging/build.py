@@ -69,7 +69,9 @@ def identity_patterns(env: dict[str, str] | None = None) -> list[tuple[str, byte
     """Byte patterns that identify the person / machine building (AUD22-06), read from the build environment, never
     hard-coded: the computer name anywhere, and the user name where it identifies the builder (home folder,
     `Users\\<name>`, `Users/<name>`, `<computer>\\<name>`). The bare user name is not a pattern: a common first name
-    occurs legitimately in third-party R package authorship. Each in UTF-8 and UTF-16-LE, compared case-insensitively."""
+    occurs legitimately in third-party R package authorship. AUD23-02: every path also in its ESCAPED forms (doubled
+    backslashes as JSON / R / C write them, URL-encoded separators), each in UTF-8, UTF-16-LE and UTF-16-BE, compared
+    case-insensitively."""
     env = dict(os.environ if env is None else env)
     user, host, home = env.get("USERNAME", ""), env.get("COMPUTERNAME", ""), env.get("USERPROFILE", "")
     texts = []
@@ -81,27 +83,106 @@ def identity_patterns(env: dict[str, str] | None = None) -> list[tuple[str, byte
             texts.append(("account", f"{host}\\{user}"))
     if home:
         texts += [("home folder", home), ("home folder", home.replace("\\", "/"))]
-    out = []
+    variants = []
     for what, t in texts:
-        for enc in ("utf-8", "utf-16-le"):
+        variants.append((what, t))
+        if "\\" in t:
+            variants += [(what, t.replace("\\", "\\\\")),             # JSON / R / C string escape
+                         (what, t.replace("\\", "\\\\\\\\")),     # escaped twice (JSON inside JSON)
+                         (what, t.replace("\\", "%5C")), (what, t.replace("\\", "%5c"))]
+        if "/" in t:
+            variants += [(what, t.replace("/", "\\/")), (what, t.replace("/", "%2F"))]   # JSON "\/", URL
+    out = []
+    for what, t in dict.fromkeys(variants):
+        for enc in ("utf-8", "utf-16-le", "utf-16-be"):
             out.append((what, t.lower().encode(enc)))
-    return out
+    return list(dict.fromkeys(out))
+
+
+_MAX_DEPTH = 4                    # nested containers (zip in zip, gzip in zip, zlib stream in a PYZ in the exe ...)
+_MAX_EXPANDED = 512 * 1024 * 1024  # bytes produced by one decompression (a bomb is reported, never trusted as clean)
+_ZLIB_HEADS = (b"\x78\x01", b"\x78\x5e", b"\x78\x9c", b"\x78\xda")
+
+
+def _streams(data: bytes):
+    """Decompressed embedded streams of `data` (AUD23-02): zip members, gzip, bzip2, xz / lzma and raw zlib streams
+    found at any offset (R .rds / .rdb lazy-load objects, PyInstaller PYZ / CArchive entries). Yields (label, bytes);
+    a stream that cannot be fully decompressed within the limit yields its readable prefix."""
+    import bz2
+    import io
+    import lzma
+    import zipfile
+    import zlib
+
+    if data[:4] == b"PK\x03\x04" or (len(data) > 22 and b"PK\x05\x06" in data[-66000:]):
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                for info in z.infolist():
+                    if not info.is_dir():
+                        with z.open(info) as fh:
+                            yield f"!{info.filename}", fh.read(_MAX_EXPANDED)
+                return
+        except (zipfile.BadZipFile, NotImplementedError, OSError, RuntimeError, EOFError, zlib.error):
+            pass
+    view = memoryview(data)        # offsets are tried without copying the rest of the file each time
+    seen = 0
+    for magic, label in ((b"\x1f\x8b\x08", "gzip"), (b"BZh", "bzip2"), (b"\xfd7zXZ\x00", "xz")):
+        start = data.find(magic)
+        while start >= 0 and seen < 100000:
+            seen += 1
+            try:
+                if label == "gzip":
+                    d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+                elif label == "bzip2":
+                    d = bz2.BZ2Decompressor()
+                else:
+                    d = lzma.LZMADecompressor()
+                out = d.decompress(view[start:], _MAX_EXPANDED)
+                if out:
+                    yield f"@{start}:{label}", out
+            except (OSError, EOFError, ValueError, zlib.error, lzma.LZMAError):
+                pass
+            start = data.find(magic, start + 1)
+    for head in _ZLIB_HEADS:
+        start = data.find(head)
+        while start >= 0 and seen < 2_000_000:
+            seen += 1
+            d = zlib.decompressobj()
+            try:
+                out = d.decompress(view[start:], _MAX_EXPANDED)
+                if out and (d.eof or len(out) >= 64):
+                    yield f"@{start}:zlib", out
+            except zlib.error:
+                pass
+            start = data.find(head, start + 1)
+
+
+def _scan(data: bytes, pats: list[tuple[str, bytes]], where: str, depth: int, hits: list[str]) -> None:
+    low = data.lower()   # ASCII-only case folding is enough for names and paths
+    found = sorted({what for what, b in pats if b in low})
+    if found:
+        hits.append(f"{where}: {', '.join(found)}")
+    if depth >= _MAX_DEPTH:
+        return
+    for label, inner in _streams(data):
+        _scan(inner, pats, where + label, depth + 1, hits)
 
 
 def privacy_check(root: Path, env: dict[str, str] | None = None) -> None:
-    """Fail the build when any bundled file carries the builder's identity (AUD22-06)."""
+    """Fail the build when any bundled file - or anything compressed inside it - carries the builder's identity
+    (AUD22-06; AUD23-02: escaped and UTF-16-BE forms, zip members, gzip / bzip2 / xz and zlib streams such as R .rds /
+    .rdb objects and PyInstaller archives). `root` is the folder to ship or a single file (e.g. the portable zip)."""
     pats = identity_patterns(env)
     if not pats:
         sys.exit("privacy check: USERNAME / COMPUTERNAME are not set, so the bundle cannot be checked")
-    hits = []
-    for f in sorted(p for p in root.rglob("*") if p.is_file()):
-        data = f.read_bytes().lower()   # ASCII-only case folding is enough for names and paths
-        found = sorted({what for what, b in pats if b in data})
-        if found:
-            hits.append(f"{f.relative_to(root).as_posix()}: {', '.join(found)}")
+    root = Path(root)
+    files = [root] if root.is_file() else sorted(p for p in root.rglob("*") if p.is_file())
+    hits: list[str] = []
+    for f in files:
+        _scan(f.read_bytes(), pats, f.name if f == root else f.relative_to(root).as_posix(), 0, hits)
     if hits:
         sys.exit("privacy check FAILED - the bundle contains the builder's identity:\n  " + "\n  ".join(hits))
-    print(f"privacy check: {sum(1 for p in root.rglob('*') if p.is_file())} files, no builder identity")
+    print(f"privacy check: {len(files)} files (and their compressed contents), no builder identity")
 
 
 def build_manifest(sha: str, dirty: str) -> dict:
@@ -138,9 +219,11 @@ def release_artifacts() -> None:  # also: python packaging/build.py --release-on
 
     out = OUT / "dist" / "release"
     out.mkdir(parents=True, exist_ok=True)
+    privacy_check(DIST)           # AUD23-02: also on --release-only (no path ships unchecked files)
     zip_base = out / f"StatExplore-{__version__}-portable"
     print("Zipping", f"{zip_base}.zip")
     shutil.make_archive(str(zip_base), "zip", root_dir=OUT / "dist", base_dir="StatExplore")
+    privacy_check(Path(f"{zip_base}.zip"))    # the file that is actually shipped
     candidates = [Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Inno Setup 6" / "ISCC.exe",
                   Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe"]
     iscc = next((c for c in candidates if c.is_file()), None)
