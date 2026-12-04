@@ -8,7 +8,8 @@ from typing import Any, Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QMessageBox, QPushButton,
+    QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
+    QPushButton,
     QSpinBox, QTextBrowser, QVBoxLayout, QWidget,
 )
 
@@ -97,7 +98,25 @@ class ValidationPanel(QWidget):
             nl.addWidget(QLabel(lab))
             nl.addWidget(w)
         nl.addStretch()
-        for label, w in (("Prediction target", self.target), ("Procedure", self.pipeline),
+        # REQ-05: time-ordered (forecast) validation: time variable and forecast origins
+        fc = QWidget()
+        fl = QHBoxLayout(fc)
+        fl.setContentsMargins(0, 0, 0, 0)
+        self.time_var = QComboBox()
+        self.time_var.setToolTip("Numeric time variable of the time-ordered split (default: the search's own time "
+                                 "variable; a repeated-measures search is always split on its own time)")
+        self.origins = QLineEdit()
+        self.origins.setPlaceholderText("forecast origin(s), e.g. 4  or  4, 6, 8")
+        self.origins.setToolTip("One origin = a single forecast origin; several increasing origins = forward chaining. "
+                                "Each part trains on rows BEFORE its origin and predicts the rows at or after it (up to "
+                                "the next origin).")
+        fl.addWidget(QLabel("time"))
+        fl.addWidget(self.time_var, 1)
+        fl.addWidget(QLabel("origins"))
+        fl.addWidget(self.origins, 1)
+        self.forecast_row = fc
+        for label, w in (("Prediction target", self.target), ("Forecast (time-ordered)", fc),
+                         ("Procedure", self.pipeline),
                          ("Candidate (fixed mode)", self.candidate), ("Candidate pool (pipeline)", scope_row),
                          ("Selection rule (pipeline)", self.rule),
                          ("Modes", modes), ("Settings", nums)):
@@ -136,8 +155,10 @@ class ValidationPanel(QWidget):
         self.view = QTextBrowser()
         self.view.setMinimumHeight(320)
         lay.addWidget(self.view, 1)
-        for w in (self.target, self.pipeline, self.candidate, self.rule, self.scope):
+        for w in (self.pipeline, self.candidate, self.rule, self.scope, self.time_var):
             w.currentIndexChanged.connect(self.refresh)
+        self.target.currentIndexChanged.connect(self._target_changed)
+        self.origins.textChanged.connect(self.refresh)
         self.prefix_n.valueChanged.connect(self.refresh)
         self.max_fits.valueChanged.connect(self.refresh)
         for c in self.mode_checks.values():
@@ -149,8 +170,33 @@ class ValidationPanel(QWidget):
         self.refresh()
 
     # ---- configuration ----
+    def origins_value(self) -> tuple[list[float], str]:
+        """Parsed forecast origins and '' or the reason the text is not a valid list of numbers."""
+        txt = self.origins.text().replace(";", ",").replace(" ", ",")
+        parts = [p for p in txt.split(",") if p.strip()]
+        try:
+            vals = [float(p) for p in parts]
+        except ValueError:
+            return [], f"Forecast origins: {self.origins.text()!r} is not a list of numbers."
+        return vals, ""
+
+    def _target_changed(self, *_args) -> None:
+        """The forecast target goes with the time-ordered split only (and vice versa): set the modes accordingly."""
+        fc = self.target.currentData() == "forecast"
+        for k, c in self.mode_checks.items():
+            c.blockSignals(True)
+            if fc:
+                c.setChecked(k == "time")
+            elif k == "time":
+                c.setChecked(False)
+            c.blockSignals(False)
+        self.refresh()
+
     def config(self) -> V.ValidationConfig:
+        fc = self.target.currentData() == "forecast"
         return V.ValidationConfig(
+            time_var=self.time_var.currentData() if fc else None,
+            time_cuts=self.origins_value()[0] if fc else [],
             target=self.target.currentData(), modes=[k for k, c in self.mode_checks.items() if c.isChecked()],
             pipeline=self.pipeline.currentData(), candidate=self.candidate.currentData(), rule=self.rule.currentData(),
             holdout_fraction=round(self.fraction.value(), 4), k=self.k.value(), repeats=self.repeats.value(),
@@ -172,6 +218,11 @@ class ValidationPanel(QWidget):
         if cfg.prefix_n:
             self.prefix_n.setValue(int(cfg.prefix_n))
         self.max_fits.setValue(int(cfg.max_fits))
+        if cfg.time_var:
+            i = self.time_var.findData(cfg.time_var)
+            if i >= 0:
+                self.time_var.setCurrentIndex(i)
+        self.origins.setText(", ".join(f"{c:g}" for c in cfg.time_cuts))
         self.fraction.setValue(cfg.holdout_fraction)
         self.k.setValue(cfg.k)
         self.repeats.setValue(cfg.repeats)
@@ -190,6 +241,26 @@ class ValidationPanel(QWidget):
             i = self.candidate.findData(keep)
             self.candidate.setCurrentIndex(max(i, 0))
         self.candidate.blockSignals(False)
+        self.time_var.blockSignals(True)
+        keep_t = self.time_var.currentData()
+        self.time_var.clear()
+        ds = self.get_dataset()
+        if run is not None and ds is not None:
+            from ...core.variables import Storage
+            from ...discovery.space import view
+
+            v = view(ds, run.settings)
+            s = run.settings
+            names = [s.time] if s.participant and s.time else [
+                n for n, x in v.variables.items() if x.storage is Storage.NUMERIC and not x.is_categorical
+                and n != s.outcome]
+            if not (s.participant and s.time):
+                self.time_var.addItem("— choose the time variable —", None)
+            for n in names:
+                self.time_var.addItem(v.var(n).display_name, n)
+            i = self.time_var.findData(keep_t)
+            self.time_var.setCurrentIndex(i if i >= 0 else 0)
+        self.time_var.blockSignals(False)
         if run is not None:
             allowed = V.allowed_targets(run)
             model = self.target.model()
@@ -230,6 +301,9 @@ class ValidationPanel(QWidget):
     def refresh(self, *_args) -> None:
         run, ds = self.get_run(), self.get_dataset()
         fixed = self.pipeline.currentData() == "fixed"
+        fc = self.target.currentData() == "forecast"
+        self.time_var.setEnabled(fc)
+        self.origins.setEnabled(fc)
         self.candidate.setEnabled(fixed)
         self.rule.setEnabled(not fixed)
         self.scope.setEnabled(not fixed)
@@ -240,8 +314,11 @@ class ValidationPanel(QWidget):
             self.run_btn.setEnabled(False)
             self.preview_btn.setEnabled(False)
             return
+        cut_err = self.origins_value()[1] if fc else ""
         try:
             info = V.feasibility(ds, run, self.config())
+            if cut_err:
+                info["problems"] = [cut_err] + list(info["problems"])
         except Exception as e:  # incomplete selections must never break the panel
             self.feas.setText(html.escape(str(e)))
             self.run_btn.setEnabled(False)
@@ -254,6 +331,9 @@ class ValidationPanel(QWidget):
                  f"{info.get('fits_estimate', 0):,}; budget {self.max_fits.value():,})."]
         if info.get("pool_label") and not fixed:
             parts.append("Candidate pool: " + html.escape(info["pool_label"]))
+        for tp in info.get("time_parts") or []:
+            parts.append(f"Forecast origin {tp['origin']:g}: {tp['train_rows']:,} earlier training rows, "
+                         f"{tp['test_rows']:,} test rows.")
         parts += [f"<span style='color:#c62828'>✖ {html.escape(p)}</span>" for p in info["problems"]]
         parts += [f"<span style='color:#8d6e00'>⚠ {html.escape(w)}</span>" for w in info["warnings"]]
         self.feas.setText("<br>".join(parts))
@@ -268,14 +348,15 @@ class ValidationPanel(QWidget):
         cfg = self.config()
         u = V.unit_frame(ds, run)
         lines = []
-        for sp in V.make_splits(u, cfg):
+        times = V.time_values(ds, run, cfg, u) if cfg.target == "forecast" else None
+        for sp in V.make_splits(u, cfg, times):
             f = u.assign(fold=u["row_id"].map(sp["folds"]))
             col = "cluster" if cfg.target == "cluster" else "participant"
-            for k in sorted(set(f["fold"]) - {0}):
+            for k in sorted(set(f["fold"]) - {0, -1}):
                 t = f[f["fold"] == k]
                 lines.append(f"{sp['id']} fold {k}: {len(t)} test rows, {t[col].nunique() if cfg.target != 'rows' else len(t)}"
                              f" test units" + (f", {t['cluster'].nunique()} clusters" if (u['cluster'] != '').any() else ""))
-            bad = V.check_split(u, sp, cfg.target)
+            bad = V.check_split(u, sp, cfg.target, times)
             lines.append("  disjointness checks: " + ("OK" if not bad else "; ".join(bad)))
         if "bootstrap" in cfg.modes:
             lines.append(f"bootstrap: {cfg.B} draws of the {('clusters' if cfg.target == 'cluster' else 'participants' if cfg.target != 'rows' else 'rows')}"
