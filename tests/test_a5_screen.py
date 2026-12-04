@@ -906,3 +906,156 @@ def test_req_02_gui_survey_and_count_screening(qtbot, svy, r_session):
     page.confirm.setChecked(True)
     page._run()
     assert page.current.values["screening"]["hypotheses"][0]["status"] == "valid"
+
+
+# ================================================================ REQ-05: time-ordered (forecast) validation splits
+
+def test_req_05_time_folds_and_split_checks():
+    from statexplore.discovery import validate as V
+
+    times = {1: 0.0, 2: 1.0, 3: 2.0, 4: 2.5, 5: 3.0, 6: float("nan")}
+    f = V.time_folds(times, [2.0, 3.0])
+    assert f == {1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: -1}          # at the origin -> test; no time -> in no part
+    u = pd.DataFrame({"row_id": list(times), "participant": ["a", "a", "a", "b", "b", "b"], "cluster": ""})
+    sp = {"id": "time", "mode": "time", "repeat": 1, "ordered": True, "folds": f}
+    assert V.check_split(u, sp, "forecast", times) == []          # same participant in both parts is allowed
+    leak = dict(sp, folds={**f, 5: 0})                             # a later row placed in training
+    assert any("not earlier" in p for p in V.check_split(u, leak, "forecast", times))
+    cfg = V.ValidationConfig(target="forecast", modes=["time"], time_cuts=[2.0, 3.0])
+    assert V.planned_parts(cfg) == 2
+
+
+def _long_data(tmp_path, n_id=40, n_t=6, seed=17):
+    rng = np.random.default_rng(seed)
+    rows = []
+    for i in range(n_id):
+        u = rng.normal(0, 0.8)
+        x = rng.normal()
+        for t in range(n_t):
+            rows.append((i, float(t), x, 1 + 0.5 * x + 0.3 * t + u + rng.normal(0, 0.5)))
+    df = pd.DataFrame(rows, columns=["pid", "t", "x", "y"])
+    late = df[(df.pid == 0) & (df.t < 4)].index           # participant 0 has no rows before origin 4
+    df = df.drop(index=late).reset_index(drop=True)
+    return _load(tmp_path, df, name="long.csv"), df
+
+
+def test_req_05_forecast_refusals(tmp_path):
+    from statexplore.discovery import engine as E
+    from statexplore.discovery import validate as V
+    from statexplore.discovery.space import SearchSettings
+
+    ds, _ = _glm_data(tmp_path)
+    run = E.create_run(ds, SearchSettings("y", ["x", "z"], family="poisson", workers=1))
+    probs = lambda **kw: V.feasibility(ds, run, V.ValidationConfig(**kw))["problems"]  # noqa: E731
+    assert any("time variable" in p for p in probs(target="forecast", modes=["time"], time_cuts=[0.0]))
+    assert any("forecast origin" in p for p in probs(target="forecast", modes=["time"], time_var="z"))
+    assert any("strictly increasing" in p for p in probs(target="forecast", modes=["time"], time_var="z",
+                                                       time_cuts=[1.0, 0.0]))
+    assert any("future information" in p for p in probs(target="forecast", modes=["time", "cv"], time_var="z",
+                                                        time_cuts=[0.0]))
+    assert any("goes with" in p for p in probs(target="rows", modes=["time"], time_var="z", time_cuts=[0.0]))
+    assert not [p for p in probs(target="forecast", modes=["time"], time_var="z", time_cuts=[0.0])
+                if "time" in p.lower() or "origin" in p]
+
+
+@pytest.mark.r
+def test_req_05_single_level_forecast_trains_on_earlier_rows_only(tmp_path, r_session):
+    import statsmodels.api as sm
+
+    from statexplore.discovery import validate as V
+
+    rng = np.random.default_rng(5)
+    n = 300
+    t = np.sort(rng.uniform(0, 10, n))
+    x = rng.normal(size=n)
+    y = rng.poisson(np.exp(0.2 + 0.3 * x + 0.05 * t)).astype(float)
+    df = pd.DataFrame({"y": y, "x": x, "g": rng.integers(0, 2, n).astype(float), "z": rng.normal(size=n), "t": t})
+    ds = _load(tmp_path, df, name="ts.csv", y="continuous", g="nominal")
+    run, res = _search(ds, tmp_path, family="poisson")
+    cand = int(_row(res, "x", "g")["idx"])
+    cfg = V.ValidationConfig(target="forecast", modes=["time"], time_var="t", time_cuts=[6.0, 8.0], pipeline="fixed",
+                             candidate=cand)
+    v = V.ValidationRunner(r_session, ds, run, cfg).execute()
+    assert v["status"] == "complete" and v["failure_accounting"]["parts_planned"] == 2
+    assert v["failure_accounting"]["parts_scored"] == 2 and v["metric_kind"] == "count"
+    P = pd.DataFrame(v["predictions"])
+    X = sm.add_constant(pd.DataFrame({"x": df.x, "g": df.g, "xg": df.x * df.g}))
+    for fold, (lo, hi) in {1: (6.0, 8.0), 2: (8.0, np.inf)}.items():
+        g = P[P["fold"] == fold]
+        want_test = set(np.flatnonzero((df.t >= lo) & (df.t < hi)) + 1)
+        assert set(g["row_id"]) == want_test
+        train = np.flatnonzero(df.t < lo)                       # earlier rows only (never later folds)
+        fit = sm.GLM(df.y.iloc[train], X.iloc[train], family=sm.families.Poisson()).fit(tol=1e-12, maxiter=200)
+        pred = fit.predict(X.iloc[[r - 1 for r in g["row_id"]]])
+        assert np.allclose(g["predicted"].to_numpy(float), pred.to_numpy(), rtol=1e-6)
+    folds = {f["fold"]: f for f in v["folds"]}
+    assert folds[1]["n_train"] == int((df.t < 6).sum()) and folds[2]["n_train"] == int((df.t < 8).sum())
+    assert "ordered = TRUE" in v["reproduce_script"]
+    assert {r["requested_fraction"] for r in v["realized"]} == {0.0}
+
+
+@pytest.mark.r
+def test_req_05_longitudinal_forecast_uses_participant_effects(tmp_path, r_session):
+    from statexplore.discovery import engine as E
+    from statexplore.discovery import validate as V
+    from statexplore.discovery.space import SearchSettings
+
+    ds, df = _long_data(tmp_path)
+    s = SearchSettings(outcome="y", candidates=["x"], family="gaussian", workers=1, max_models=None, max_minutes=None,
+                       study="longitudinal", participant="pid", time="t", structure="ri", strategy="main")
+    run = E.create_run(ds, s)
+    E.execute(run, ds, workdir=tmp_path / "w")
+    cand = int(run.rows[0]["idx"])
+    cfg = V.ValidationConfig(target="forecast", modes=["time"], time_cuts=[4.0], pipeline="fixed", candidate=cand)
+    v = V.ValidationRunner(r_session, ds, run, cfg).execute()
+    assert v["status"] == "complete"
+    fo = v["folds"][0]
+    assert fo["excluded_unseen_levels"] == len(df[(df.pid == 0) & (df.t >= 4)])     # no earlier rows: not forecast
+    P = pd.DataFrame(v["predictions"])
+    assert set(P["row_id"]) == set(np.flatnonzero((df.t >= 4) & (df.pid != 0)) + 1)
+    a = lambda n: ds.var(n).alias  # noqa: E731
+    ref = r_session.worker.run(
+        f"d <- dat; d$rid <- seq_len(nrow(d)); tr <- d[d${a('t')} < 4, ]; te <- d[d${a('t')} >= 4 & d${a('pid')} != 0, ]\n"
+        f"tr$id <- factor(tr${a('pid')}); te$id <- factor(te${a('pid')}, levels = levels(tr$id))\n"
+        f"m <- lme4::lmer({a('y')} ~ {a('x')} + (1 | id), data = tr, REML = FALSE)\n"
+        "sx_result <- list(rid = te$rid, p = as.numeric(predict(m, newdata = te, re.form = NULL)))").result
+    got = dict(zip(P["row_id"], P["predicted"]))
+    want = dict(zip(ref["rid"], ref["p"]))
+    assert got.keys() == want.keys(), run.rows[0].get("formula")
+    assert max(abs(got[k] - want[k]) for k in got) < 1e-6, (run.rows[0].get("formula"), list(got.items())[:3],
+                                                             list(want.items())[:3])
+
+
+@pytest.mark.r
+def test_req_05_forecast_reproduction_script_verifies_in_fresh_r(tmp_path, r_session):
+    """The exported R reproduction replays the time-ordered parts (ordered = TRUE) and independently recomputes the
+    manifest sizes and the count metrics against the exported evidence."""
+    import os
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    from statexplore.discovery import validate as V
+    from statexplore.discovery.space import view
+    from statexplore.rbridge.locate import find_rscript
+
+    rng = np.random.default_rng(8)
+    n = 240
+    t = np.sort(rng.uniform(0, 10, n))
+    x = rng.normal(size=n)
+    df = pd.DataFrame({"y": rng.poisson(np.exp(0.2 + 0.3 * x)).astype(float), "x": x,
+                       "g": rng.integers(0, 2, n).astype(float), "z": rng.normal(size=n), "t": t})
+    ds = _load(tmp_path, df, name="tsr.csv", y="continuous", g="nominal")
+    run, res = _search(ds, tmp_path, family="poisson")
+    cfg = V.ValidationConfig(target="forecast", modes=["time"], time_var="t", time_cuts=[5.0, 7.5], pipeline="fixed",
+                             candidate=int(_row(res, "x", "g")["idx"]))
+    v = V.ValidationRunner(r_session, ds, run, cfg).execute()
+    out = Path(V.export(v, str(tmp_path / "export"), ds=view(ds, run.settings), include_data=True)[-1]).parent
+    moved = tmp_path / "moved"
+    shutil.copytree(out, moved)
+    lib = Path(__file__).resolve().parents[1] / "r" / "library"
+    env = dict(os.environ, R_LIBS=str(lib), R_LIBS_USER=str(lib))
+    r = subprocess.run([str(find_rscript()), "--vanilla", "validation_reproduce.R"], cwd=moved, capture_output=True,
+                       text=True, timeout=1800, env=env)
+    assert r.returncode == 0, (r.stdout[-2000:], r.stderr[-3000:])
+    assert "Predictions reproduced" in r.stdout
