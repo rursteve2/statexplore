@@ -121,6 +121,14 @@ def from_candidate(run: Any, row: dict[str, Any]) -> ModelSpec:
         from .descriptor import TransferError
 
         raise TransferError("Longitudinal candidates are mixed / marginal models; they are not single-level models.")
+    from .comparison import FAMILY_LABELS
+
+    if run.family not in FAMILY_LABELS:   # REQ-01: GLM candidates open as a full analysis; no comparison-set fit exists
+        from .descriptor import TransferError
+
+        raise TransferError(f"Model Comparison does not fit {run.family} models, so candidate #{row['idx']} was not "
+                            "added to a comparison set and no other family was substituted. Use 'Open full analysis' "
+                            "(the exact model in the Analysis Builder's GLM analysis) or 'Visualize Model'.")
     try:
         amd_destination(run.family)   # W1-AUD-06: the destination must still offer the AMD operation
     except RegistryError as e:

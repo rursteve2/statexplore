@@ -66,7 +66,12 @@ class SurveyPage(QWidget):
             self.kind.addItem(v, k)
         self.outcome = make_searchable(QComboBox())
         af.addRow("Analysis", self.kind)
-        af.addRow("Outcome (regression)", self.outcome)
+        af.addRow("Outcome (regression / rank test)", self.outcome)
+        self.scores = QComboBox()
+        for k, v in S.RANK_SCORES.items():
+            self.scores.addItem(v, k)
+        self.scores.setToolTip(S.RANK_UNSUPPORTED)
+        af.addRow("Rank-test scores", self.scores)
         ll.addWidget(abox)
         self.var_sel = VariableSelector(max_height=220)
         vbox = QGroupBox("Variables (means / proportions / two for a cross-tab / predictors)")
@@ -176,13 +181,15 @@ class SurveyPage(QWidget):
         variables, outcome = self.var_sel.selected(), self.outcome.currentData()
         try:
             S.check_design(ds, d)
-            S.build(ds, d, kind, variables, outcome if kind in ("linear", "logistic") else None)
+            S.build(ds, d, kind, variables, outcome if kind in ("linear", "logistic", "rank") else None,
+                    rank_scores=self.scores.currentData())
         except S.SurveyInputError as e:
             QMessageBox.information(self, "Survey analysis", str(e))
             return
         self.output.setHtml("<p>Running in R…</p>")
-        out = outcome if kind in ("linear", "logistic") else None
-        self.state.run_r(lambda s: S.run(s, ds, d, kind, variables, out), self._done,
+        out = outcome if kind in ("linear", "logistic", "rank") else None
+        scores = self.scores.currentData()
+        self.state.run_r(lambda s: S.run(s, ds, d, kind, variables, out, rank_scores=scores), self._done,
                          lambda m: self.output.setHtml(f"<p style='color:#c62828'>{html.escape(m)}</p>"))
 
     def _done(self, out) -> None:

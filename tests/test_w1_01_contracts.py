@@ -128,14 +128,17 @@ def test_project_with_newer_result_schema_fails_gracefully_and_is_not_touched(tm
 
 def test_amd_destinations_match_every_single_level_surface():
     from statexplore.analysis.comparison import FAMILY_LABELS
-    from statexplore.discovery.space import FAMILIES
+    from statexplore.discovery.space import FAMILIES, GLM_FAMILIES
 
-    assert set(reg.AMD_DESTINATIONS) == set(FAMILIES) == set(FAMILY_LABELS)
+    # alpha.5 REQ-01: the four GLM discovery families open into the alpha.3 GLM analyses; Model Comparison sets keep
+    # the original four families (GLM candidates are refused there explicitly, analysis.models.from_candidate)
+    assert set(reg.AMD_DESTINATIONS) == set(FAMILIES) and set(FAMILY_LABELS) == set(FAMILIES) - set(GLM_FAMILIES)
     amd = {k for k, c in reg.registry().items() if c.operations["amd"]}
-    assert amd == set(reg.AMD_DESTINATIONS.values()) == {"lm", "logistic", "ordinal_reg", "multinom_reg"}
+    assert amd == set(reg.AMD_DESTINATIONS.values()) == {"lm", "logistic", "ordinal_reg", "multinom_reg",
+                                                         "glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma"}
     for fam, key in reg.AMD_DESTINATIONS.items():
         assert reg.amd_destination(fam) == key
-    for fam in ("lmm", "glmm", "clmm", "gee", "poisson", ""):
+    for fam in ("lmm", "glmm", "clmm", "gee", "poisson_mixed", ""):
         with pytest.raises(reg.RegistryError):
             reg.amd_destination(fam)
 

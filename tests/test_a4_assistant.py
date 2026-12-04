@@ -55,7 +55,7 @@ def test_every_leaf_is_decided_and_every_target_exists():
 def test_rules_are_deterministic():
     leaves = _leaves()
     assert [A.recommend(x) for x in leaves[:200]] == [A.recommend(dict(x)) for x in leaves[:200]]
-    assert A.RULESET_VERSION == "c07-1"
+    assert A.RULESET_VERSION == "c07-2"          # alpha.5: EXT-A4-10 / EXT-A4-11 rule changes
 
 
 # Independent expected table (written from the spec / method definitions, not from the rules' code):
@@ -88,7 +88,8 @@ TABLE = [
      ["friedman"]),
     (dict(objective="compare", outcome="binary", groups="two", dependence=["paired"]), ["mcnemar"]),
     (dict(objective="compare", outcome="binary", groups="three_plus", dependence=["paired"]), ["cochran_q"]),
-    (dict(objective="compare", outcome="ordinal", groups="two", dependence=["paired"]), ["wilcoxon_paired"]),
+    # EXT-A4-10 (alpha.5): no signed-rank test for ordinal outcomes (registry C31 refuses ordinal inputs)
+    (dict(objective="compare", outcome="ordinal", groups="two", dependence=["paired"]), ["sign_paired"]),
     # categorical / count / skewed, independent
     (dict(objective="compare", outcome="binary", groups="two", dependence=["independent"], clusters="no"), ["prop_two"]),
     (dict(objective="compare", outcome="binary", groups="three_plus", dependence=["independent"], clusters="no"),
@@ -139,7 +140,9 @@ WS_TABLE = [   # workspace targets: (answers, [(page, key, estimator)])
      [(A.MIXED, "gaussian", "mixed")]),
     (dict(objective="survey", survey="yes", outcome="continuous"), [(A.SURVEY, "mean", "")]),
     (dict(objective="survey", survey="yes", outcome="binary"), [(A.SURVEY, "proportion", "")]),
-    (dict(objective="compare", survey="yes", outcome="binary"), [(A.SURVEY, "crosstab", "")]),
+    # EXT-A4-11 (alpha.5): survey comparisons state the number of groups and the pairing
+    (dict(objective="compare", survey="yes", outcome="binary", groups="two", dependence=["independent"]),
+     [(A.SURVEY, "crosstab", "")]),
     (dict(objective="relationship", survey="yes", outcome="continuous"), [(A.SURVEY, "linear", "")]),
     (dict(objective="predict", survey="yes", outcome="binary"), [(A.SURVEY, "logistic", "")]),
 ]
@@ -249,7 +252,8 @@ def test_unknown_answers_ask_for_clarification(answers, phrase):
 
 @pytest.mark.parametrize("answers, phrase", [
     (dict(objective="relationship", survey="yes", outcome="count"), "count regression"),
-    (dict(objective="compare", survey="yes", outcome="count"), "count regression"),
+    (dict(objective="compare", survey="yes", outcome="count", groups="two", dependence=["independent"]),
+     "count regression"),
     (dict(objective="predict", survey="yes", outcome="ordinal"), "ordinal regression"),
     (dict(objective="change", survey="yes", outcome="continuous"), "change over waves"),
     (dict(objective="change", outcome="count", occasions="two", between="no"), "Repeated count"),

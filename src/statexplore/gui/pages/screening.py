@@ -82,10 +82,47 @@ class ScreeningPage(QWidget):
         self.event_combo.setToolTip("Binary outcome: the category whose odds / mean difference is reported")
         self.event_combo.currentIndexChanged.connect(self._invalidate)
         vf.addRow("Event category (binary outcome)", self.event_combo)
+        self.count_chk = QCheckBox("The outcome is a count of events (whole numbers >= 0)")
+        self.count_chk.setToolTip("Declare it: a count is never inferred from integer values. Count outcomes use "
+                                  "one-predictor Poisson / NB2 / quasi-Poisson regressions.")
+        self.count_chk.toggled.connect(self._invalidate)
+        vf.addRow(self.count_chk)
         self.pred_sel = VariableSelector(selected_first=True, orderable=True, max_height=220)
         self.pred_sel.changed.connect(self._invalidate)
         vf.addRow(self.pred_sel)
         ll.addWidget(vbox)
+
+        dbox = QGroupBox("Design (declare it; never inferred from the data)")
+        dfm = QFormLayout(dbox)
+        self.design_combo = QComboBox()
+        for k, v in S.DESIGNS.items():
+            self.design_combo.addItem(v, k)
+        self.design_combo.currentIndexChanged.connect(self._design_changed)
+        dfm.addRow("Design", self.design_combo)
+        self.svy_weight, self.svy_psu, self.svy_strata, self.svy_fpc = QComboBox(), QComboBox(), QComboBox(), QComboBox()
+        self.svy_lonely = QComboBox()
+        from ...analysis.survey import LONELY_PSU
+
+        for k, v in LONELY_PSU.items():
+            self.svy_lonely.addItem(v, k)
+        self.svy_nest = QCheckBox("PSU codes are only unique within strata (nest)")
+        self.svy_nest.setChecked(True)
+        self.svy_pooled = QCheckBox("I confirm this weight is valid for rows pooled across waves")
+        self.rank_scores = QComboBox()
+        for k, v in S.RANK_SCORES.items():
+            self.rank_scores.addItem(v, k)
+        self.svy_rows = []
+        for label, w in (("Sampling weight", self.svy_weight), ("PSU / cluster", self.svy_psu),
+                         ("Strata", self.svy_strata), ("Finite population correction", self.svy_fpc),
+                         ("Single-PSU strata", self.svy_lonely), ("Rank-test scores", self.rank_scores)):
+            dfm.addRow(label, w)
+            w.currentIndexChanged.connect(self._invalidate)
+            self.svy_rows.append(w)
+        for w in (self.svy_nest, self.svy_pooled):
+            dfm.addRow(w)
+            w.toggled.connect(self._invalidate)
+            self.svy_rows.append(w)
+        ll.addWidget(dbox)
 
         mbox = QGroupBox("Method for each kind of pair (suggested first; confirm)")
         mf = QFormLayout(mbox)
@@ -209,8 +246,49 @@ class ScreeningPage(QWidget):
         self._reload()
 
     # ---- form ---------------------------------------------------------------------------------------------------
+    def _design_changed(self, *_: Any) -> None:
+        """Survey: the design fields and the design-based methods (SURVEY_PAIR_TYPES) replace the ordinary ones."""
+        survey = self.design_combo.currentData() == "survey"
+        for w in self.svy_rows:
+            w.setEnabled(survey)
+        for pt, c in self.method_combos.items():
+            c.blockSignals(True)
+            c.clear()
+            for m in (S.SURVEY_PAIR_TYPES.get(pt, ()) if survey else S.PAIR_TYPES[pt][1]):
+                c.addItem(S.METHODS[m], m)
+            c.setEnabled(c.count() > 0)
+            c.blockSignals(False)
+        self._invalidate()
+
+    def survey_design(self) -> dict[str, Any] | None:
+        if self.design_combo.currentData() != "survey":
+            return None
+        from ...analysis.survey import SurveyDesign
+
+        return SurveyDesign(weight=self.svy_weight.currentData(), psu=self.svy_psu.currentData(),
+                            strata=self.svy_strata.currentData(), fpc=self.svy_fpc.currentData(),
+                            nest=self.svy_nest.isChecked(), lonely_psu=self.svy_lonely.currentData(),
+                            pooled_waves_ack=self.svy_pooled.isChecked()).to_dict()
+
     def _reload(self) -> None:
         ds = self.state.dataset
+        svy = (self.svy_weight, self.svy_psu, self.svy_strata, self.svy_fpc)
+        keep_svy = {w: w.currentData() for w in svy}
+        for w in svy:
+            w.blockSignals(True)
+            w.clear()
+            w.addItem("(none)", None)
+            if ds is not None:
+                for v in ds.variables.values():
+                    if v.storage is Storage.DATETIME or (w in (self.svy_weight, self.svy_fpc)
+                                                         and v.storage is not Storage.NUMERIC):
+                        continue
+                    w.addItem(v.display_name, v.name)
+            w.setCurrentIndex(max(0, w.findData(keep_svy[w])))
+            w.blockSignals(False)
+        if not hasattr(self, "_design_init"):
+            self._design_init = True
+            self._design_changed()
         keep = self.outcome.currentData()
         self.outcome.blockSignals(True)
         self.outcome.clear()
@@ -253,11 +331,13 @@ class ScreeningPage(QWidget):
     def spec(self) -> S.ScreeningSpec:
         return S.ScreeningSpec(
             outcome=self.outcome.currentData(), predictors=self.pred_sel.selected(),
-            methods={pt: c.currentData() for pt, c in self.method_combos.items()},
+            methods={pt: c.currentData() for pt, c in self.method_combos.items() if c.currentData()},
             event=self.event_combo.currentData() if self.event_combo.isEnabled() else None,
             references=dict(self.references), alternative=self.alt.currentData(), conf=round(self.conf.value(), 3),
             sample_policy=self.sample.currentData(), adjust=self.adjust.currentData(),
-            denominator=self.denominator.currentData(), family_name=self.family_name.text().strip())
+            denominator=self.denominator.currentData(), family_name=self.family_name.text().strip(),
+            design=self.design_combo.currentData(), survey=self.survey_design(),
+            outcome_kind="count" if self.count_chk.isChecked() else "", rank_scores=self.rank_scores.currentData())
 
     def _invalidate(self, *_: Any) -> None:
         """Any change of the plan withdraws the confirmation (the user reviews the plan that will actually run)."""
@@ -287,11 +367,13 @@ class ScreeningPage(QWidget):
         self._invalidate()
         self.tests = tests
         self.plan_table.setRowCount(len(tests))
+        self.plan_table.setToolTip("Family id (exact hypotheses, design and adjustment): " + S.family_id(self.spec(), tests))
         for i, t in enumerate(tests):
             self.plan_table.setItem(i, 0, QTableWidgetItem(ds.var(t.predictor).display_name))
             self.plan_table.setItem(i, 1, QTableWidgetItem(S.PAIR_TYPES[t.pair_type][0] if t.pair_type else ""))
             self.plan_table.setItem(i, 2, QTableWidgetItem(S.METHODS.get(t.method, "") if t.evaluated else ""))
-            if t.evaluated and t.reference is not None and t.pair_type in ("cont_bin", "bin_cat"):
+            if t.evaluated and t.reference is not None and t.pair_type in ("cont_bin", "bin_cat", "count_bin",
+                                                                            "count_cat", "cont_cat"):
                 combo = QComboBox()
                 for c in S._observed_levels(ds, t.predictor):
                     combo.addItem(ds.level_label(t.predictor, c), c)
@@ -319,7 +401,8 @@ class ScreeningPage(QWidget):
             return
         spec = self.spec()
         try:
-            if [t.key for t in S.plan(ds, spec)] != [t.key for t in self.tests]:
+            # EXT-A4-05: the exact hypotheses (event, reference, direction, design), not only the readable keys
+            if S.plan_identity(S.plan(ds, spec)) != S.plan_identity(self.tests):
                 raise S.ScreeningError("The plan changed after it was confirmed; preview and confirm it again.")
         except S.ScreeningError as e:
             self._invalidate()
@@ -340,6 +423,8 @@ class ScreeningPage(QWidget):
     def show_result(self, result) -> None:
         self.model.removeRows(0, self.model.rowCount())
         rec = result.values.get("screening") or {}
+        problems = S.validate_record(rec) if rec else []
+        self.record_problems = problems           # EXT-A4-06: an inconsistent stored record is shown, never transferred
         for h in rec.get("hypotheses", []):
             use = QStandardItem()
             use.setCheckable(True)
@@ -365,7 +450,10 @@ class ScreeningPage(QWidget):
             row[3].setToolTip(h.get("diagnostics") or "")
             self.model.appendRow(row)
         self.table.resizeColumnsToContents()
-        self.send_btn.setEnabled(self.model.rowCount() > 0)
+        self.send_btn.setEnabled(self.model.rowCount() > 0 and not problems)
+        self.send_btn.setToolTip("Record not consistent: " + "; ".join(problems) if problems else
+                                 "Hands over the predictors you ticked (your choice, not a rule) with the provenance "
+                                 "of this screening run. Nothing is fitted.")
 
     def checked_predictors(self) -> list[str]:
         return [self.model.item(i, 0).data(Qt.UserRole) for i in range(self.model.rowCount())

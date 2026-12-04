@@ -369,6 +369,7 @@ def fit_identity(ds: Dataset, s: SearchSettings, family: str) -> str:
         coding_id["event"], coding_id["reference"] = str(ev), str(ref)
     if family == "multinomial":
         coding_id["reference"] = str(s.reference if s.reference is not None else v.levels(s.outcome)[0])
+    glm4 = family in ("poisson", "nb2", "quasipoisson", "gamma")
     payload = {
         "data": data_signature(v), "family": family, "outcome": s.outcome, "coding": coding_id,
         "participant": s.participant, "time": getattr(s, "time", None), "time_type": getattr(s, "time_type", None),
@@ -381,10 +382,14 @@ def fit_identity(ds: Dataset, s: SearchSettings, family: str) -> str:
         "required": sorted(s.required), "max_params": s.max_params, "conf": s.conf,
         "min_obs": getattr(s, "min_obs", 0),
     }
+    if glm4:     # REQ-01: the declared IRLS control is part of what was fitted (absent for older families: ids unchanged)
+        from .space import GLM_CONTROL
+
+        payload["glm_control"] = GLM_CONTROL
     return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
 
 
-ENGINE_PACKAGES = ["detectseparation", "lme4", "ordinal", "nnet", "stats", "nlme", "mmrm", "geepack"]
+ENGINE_PACKAGES = ["detectseparation", "lme4", "ordinal", "nnet", "stats", "nlme", "mmrm", "geepack", "MASS"]
 
 
 # Version of the rules that turn a fit into a row (bump when a stored statistic changes definition).
@@ -710,7 +715,9 @@ def _num(x: Any) -> float | None:
 
 
 CI_SCALES = {"gaussian": "coefficient", "lmm": "coefficient", "binomial": "log-odds", "ordinal": "log-odds",
-             "glmm": "log-odds (subject-specific)", "clmm": "log-odds (subject-specific)"}
+             "glmm": "log-odds (subject-specific)", "clmm": "log-odds (subject-specific)",
+             "poisson": "log (count ratio)", "nb2": "log (count ratio)", "quasipoisson": "log (count ratio)",
+             "gamma": "log (mean ratio)"}
 
 
 def _ci_scale(run: DiscoveryRun) -> str:
@@ -938,6 +945,27 @@ def log_holm(lp: np.ndarray) -> np.ndarray:
     return out
 
 
+# REQ-03 (alpha.5): adjustment methods of a discovery family. BH and Holm keep their historical implementation (log_bh /
+# log_holm, exact ties in candidate / test order); BY and Bonferroni use analysis.multiplicity in the log domain. The
+# selected method decides log_p_adj / p_adj / sig_adj / tier; BH and Holm columns stay for comparison.
+CORRECTIONS = {"BH": "Benjamini-Hochberg", "holm": "Holm", "BY": "Benjamini-Yekutieli", "bonferroni": "Bonferroni"}
+CORRECTION_COLUMNS = {"BY": "by", "bonferroni": "bonferroni"}
+
+
+def correction_label(c: str) -> str:
+    return CORRECTIONS.get(c, c)
+
+
+def family_id(run_id: str, test_type: str, correction: str, members: list[str]) -> str:
+    """Identity of one adjustment family of a search: run, hypothesis type, method and the exact member tests."""
+    import hashlib
+    import json
+
+    body = json.dumps({"run": run_id, "type": test_type, "correction": correction, "members": list(members)},
+                      sort_keys=True)
+    return "amdfam-" + hashlib.sha256(body.encode()).hexdigest()[:16]
+
+
 TEST_TYPES = {
     "structure": "Random-effect / covariance-structure comparison",
     "focal_interaction": "Focal interaction (nested-model test)",
@@ -951,7 +979,7 @@ CI_APPLICABILITY = {
     "joint": "Joint test; no single focal-coefficient CI",
     "unavailable": "CI unavailable",
 }
-LRT_FAMILIES = ("lmm", "glmm", "clmm", "binomial", "ordinal", "multinomial")
+LRT_FAMILIES = ("lmm", "glmm", "clmm", "binomial", "ordinal", "multinomial", "poisson", "nb2")
 
 
 def _legacy_test(row: dict[str, Any], family: str, conf: float) -> dict[str, Any]:
@@ -1131,6 +1159,10 @@ def test_method(test_type: str, family: str) -> str:
         return "likelihood-ratio test between nested structures (REML for Gaussian; same fixed part)"
     if family == "gaussian":
         return "nested-model F test"
+    if family in ("quasipoisson", "gamma"):
+        return "deviance F test (Pearson dispersion of the larger model)"
+    if family == "nb2":
+        return "likelihood-ratio test (theta re-estimated in each model)"
     if family == "gee":
         return "robust (sandwich) Wald test"
     return "likelihood-ratio test (ML fits)" if family in ("lmm", "glmm", "clmm") else "likelihood-ratio test"
@@ -1191,16 +1223,30 @@ def tests_frame(run: DiscoveryRun, interpret: bool = True) -> pd.DataFrame:
     df["in_family"] = _null_flags(df) & df["log_p"].notna()
     for c in ("p_bh", "p_holm", "log_p_bh", "log_p_holm"):
         df[c] = np.nan
+    extra = CORRECTION_COLUMNS.get(s.correction)
+    if extra:
+        df[f"log_p_{extra}"] = np.nan
     df["family_size"] = 0
+    df["family_id"] = ""
     for ttype, idx in df[df["in_family"]].groupby("test_type").groups.items():
         lpi = df.loc[idx, "log_p"].to_numpy(float)
         df.loc[idx, "log_p_bh"] = log_bh(lpi)
         df.loc[idx, "log_p_holm"] = log_holm(lpi)
+        if extra:
+            from ..analysis.multiplicity import adjust_log
+
+            df.loc[idx, f"log_p_{extra}"] = adjust_log(lpi, s.correction)
         df.loc[idx, "family_size"] = len(idx)
+        df.loc[idx, "family_id"] = family_id(run.id, str(ttype), s.correction, [str(x) for x in df.loc[idx, "test_id"]])
     df["p_bh"] = np.exp(df["log_p_bh"])
     df["p_holm"] = np.exp(df["log_p_holm"])
-    df["log_p_adj"] = df["log_p_bh"] if s.correction == "BH" else df["log_p_holm"]
-    df["p_adj"] = df["p_bh"] if s.correction == "BH" else df["p_holm"]
+    if extra:
+        df[f"p_{extra}"] = np.exp(df[f"log_p_{extra}"])
+    sel = {"BH": "bh", "holm": "holm"}.get(s.correction, extra)
+    if sel is None:
+        raise ValueError(f"unknown multiple-testing adjustment {s.correction!r}")
+    df["log_p_adj"] = df[f"log_p_{sel}"]
+    df["p_adj"] = df[f"p_{sel}"]
     la = np.log(s.alpha)
     df["sig_raw"] = df["in_family"] & (df["log_p"] < la)
     df["sig_adj"] = df["in_family"] & (df["log_p_adj"] < la)
@@ -1214,7 +1260,7 @@ def tests_frame(run: DiscoveryRun, interpret: bool = True) -> pd.DataFrame:
         ["", "A", "B", "C"], default="D")
     df["ci_status"] = df["ci_applicable"].map(CI_APPLICABILITY).fillna("CI unavailable")
     df["search_scope"] = "complete search" if run.status == "complete" else "partial search (provisional)"
-    df["adj_method"] = ("Benjamini-Hochberg" if s.correction == "BH" else "Holm") + " within " + df["test_label"]
+    df["adj_method"] = correction_label(s.correction) + " within " + df["test_label"]
     df["validation"] = [run.validation.get(int(i), "not validated" if f else "")
                         for i, f in zip(df["idx"], df["in_family"])]
     # interpretations are text built per row: large tables compute them lazily for the visible rows only
@@ -1255,7 +1301,7 @@ def results_frame(run: DiscoveryRun, tf: pd.DataFrame | None = None) -> pd.DataF
     cols = ("test_type", "test_label", "label", "statistic", "df1", "df_den", "lrt_df", "p", "effect",
             "partial_eta2", "estimate", "se", "ci_low", "ci_high", "ci_applicable", "ci_scale", "ci_null",
             "ci_status", "in_family", "p_bh", "p_holm", "p_adj", "log_p", "log10_p", "log_p_bh", "log_p_holm",
-            "log_p_adj", "log_p_source", "sig_raw", "sig_adj", "tier", "family_size",
+            "log_p_adj", "log_p_source", "sig_raw", "sig_adj", "tier", "family_size", "family_id", "adj_method",
             "validation", "interpretation", "test_method")
     for c in cols:
         if len(prim) and c in prim:
@@ -1348,6 +1394,14 @@ def estimation_label(run: DiscoveryRun) -> str:
 def model_comparison(df: pd.DataFrame, run: DiscoveryRun) -> tuple[pd.DataFrame, str]:
     """Fitted models ordered by AIC with ΔAIC / ΔBIC — only when every model was fitted to the same
     rows (shared sample) and family; otherwise information criteria are not comparable (X §9)."""
+    if run.family in ("quasipoisson", "gamma"):
+        # REQ-01: no likelihood (quasi-Poisson) / likelihood comparison outside the approved scope (Gamma): refused
+        return df.iloc[0:0], (
+            ("Quasi-Poisson has no likelihood" if run.family == "quasipoisson" else
+             "Gamma likelihood comparison is not in the approved scope (A-05)")
+            + ": models are not ranked by AIC, BIC or a likelihood-ratio criterion, and no 'best' model is named. Use "
+              "the Discovery Significance ranking (deviance F tests of the planned hypotheses) or compare candidates "
+              "by validation.")
     crit = "qic" if run.family == "gee" and "qic" in df else "aic"
     fitted = df[df["status"].isin(["ok", "warning"]) & df[crit].notna()].copy() if crit in df else df.iloc[0:0]
     if fitted.empty:      # STAT-34: an explicit status, never an empty table with Inf deltas
@@ -1594,8 +1648,10 @@ def interpret_row(r: dict[str, Any], s: SearchSettings, family: str = "gaussian"
 
 # every probability column -> its canonical natural-log sort key (AUD134-02): ordinary p underflows to 0, its log does not
 LOG_KEYS = {"p": "log_p", "log_p": "log_p", "log10_p": "log_p", "p_adj": "log_p_adj", "log_p_adj": "log_p_adj",
-            "p_bh": "log_p_bh", "log_p_bh": "log_p_bh", "p_holm": "log_p_holm", "log_p_holm": "log_p_holm"}
-ADJUSTED_KEYS = {"log_p_adj", "log_p_bh", "log_p_holm"}
+            "p_bh": "log_p_bh", "log_p_bh": "log_p_bh", "p_holm": "log_p_holm", "log_p_holm": "log_p_holm",
+            "p_by": "log_p_by", "log_p_by": "log_p_by", "p_bonferroni": "log_p_bonferroni",
+            "log_p_bonferroni": "log_p_bonferroni"}
+ADJUSTED_KEYS = {"log_p_adj", "log_p_bh", "log_p_holm", "log_p_by", "log_p_bonferroni"}
 
 
 def discovery_ranking(df: pd.DataFrame, by: str = "log_p") -> pd.DataFrame:
@@ -1675,8 +1731,8 @@ def headline(run: DiscoveryRun, families: list[dict[str, Any]] | None = None) ->
     hypotheses; whole-model, main-effect and covariance-structure results are reported as what they are."""
     s = run.settings
     fams = {f["type"]: f for f in (families if families is not None else _family_counts(run))}
-    corr = "Benjamini-Hochberg" if s.correction == "BH" else "Holm"
-    adj = lambda f: f["sig_bh"] if s.correction == "BH" else f["sig_holm"]  # noqa: E731
+    corr = correction_label(s.correction)
+    adj = lambda f: f["sig_adj"]  # noqa: E731   (the selected method: BH, Holm, BY or Bonferroni)
     out: list[str] = []
     if "structure" in fams or (s.participant and s.workflow == "structure"):
         f = fams.get("structure")
@@ -1731,6 +1787,8 @@ def _family_counts(run: DiscoveryRun) -> list[dict[str, Any]]:
     for ttype in sorted(groups, key=lambda t: FAMILY_ORDER.index(t) if t in FAMILY_ORDER else len(FAMILY_ORDER)):
         g = groups[ttype]
         out.append({"type": ttype, "label": TEST_TYPES.get(ttype, ttype), "tests": len(g),
+                    "family_id": str(g["family_id"].iloc[0]) if "family_id" in g else "",
+                    "correction": run.settings.correction,
                     "sig_raw": int(g["sig_raw"].sum()), "sig_adj": int(g["sig_adj"].sum()),
                     "sig_bh": int((g["log_p_bh"] < np.log(run.settings.alpha)).sum()),
                     "sig_holm": int((g["log_p_holm"] < np.log(run.settings.alpha)).sum()),

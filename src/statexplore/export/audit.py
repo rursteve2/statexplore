@@ -141,7 +141,7 @@ def audit_record(run: Any, ds: Any, include_current: bool = True) -> dict[str, A
     if len(tf):
         keep = ("test_id", "idx", "test_type", "label", "reference", "test_method", "statistic", "LR_raw", "df1",
                 "df_den", "p", "log_p", "log10_p", "log_p_source", "p_bh", "p_holm", "log_p_bh", "log_p_holm", "p_adj",
-                "log_p_adj", "family_size", "in_family", "sig_raw", "sig_adj", "tier", "test_status", "test_reason",
+                "log_p_adj", "family_size", "family_id", "adj_method", "in_family", "sig_raw", "sig_adj", "tier", "test_status", "test_reason",
                 "reference_flags", "reference_source", "reference_fitted_for", "estimate", "se", "ci_low", "ci_high",
                 "ci_level", "ci_applicable", "ci_scale", "effect")
         for rec in tf[[c for c in keep if c in tf.columns]].to_dict("records"):

@@ -24,13 +24,15 @@ from typing import Any, Mapping
 from .effects import EFFECTS as _E  # noqa: F401
 from .effects import LEGACY_D_G_CI, NCT_EXACT, EffectDef, FeatureStatus  # noqa: F401  (re-exported)
 
-REGISTRY_VERSION = "alpha3-dev-4"
+REGISTRY_VERSION = "alpha5-dev-5"   # alpha.5: count screening (REQ-02), GLM AMD destinations (REQ-01)
 
 # Single-level AMD (discovery) family -> the production analysis a candidate is opened / transferred into. This is the
 # ONLY copy of the mapping: discovery.detail (full analysis) and analysis.models (comparison-set transfer) read it here,
 # and the parity tests check it against discovery.space.FAMILIES and analysis.comparison.FAMILY_LABELS.
 AMD_DESTINATIONS: Mapping[str, str] = MappingProxyType(
-    {"gaussian": "lm", "binomial": "logistic", "ordinal": "ordinal_reg", "multinomial": "multinom_reg"})
+    {"gaussian": "lm", "binomial": "logistic", "ordinal": "ordinal_reg", "multinomial": "multinom_reg",
+     # alpha.5 REQ-01: single-level GLM discovery families open / transfer into the alpha.3 GLM analyses
+     "poisson": "glm_poisson", "nb2": "glm_nb2", "quasipoisson": "glm_quasipoisson", "gamma": "glm_gamma"})
 
 
 OPERATIONS = ("ordinary", "amd", "screening", "diagnostics", "comparison", "code", "plot", "prediction")
@@ -682,7 +684,9 @@ NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma",
 # Alpha.4 C-04: the production analyses whose one-predictor test the Statistical Screening workspace runs
 # (analysis.screening.METHOD_KEYS maps each screening method to one of these; the page refuses any other).
 SCREENING_KEYS = frozenset({"cor_pair", "t_welch", "t_independent", "mann_whitney", "anova_oneway", "anova_welch",
-                            "kruskal_wallis", "assoc_table", "logistic"})
+                            "kruskal_wallis", "assoc_table", "logistic",
+                            # Alpha.5 REQ-02: one-predictor count regressions of a declared count outcome
+                            "glm_poisson", "glm_nb2", "glm_quasipoisson"})
 
 
 def _surfaces(spec: Any) -> Mapping[str, bool]:

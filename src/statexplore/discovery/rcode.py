@@ -91,6 +91,28 @@ sx_rows_sig <- function(d) {
   unname(tools::md5sum(tf))
 }
 sx_add <- function(f, extra) stats::update(f, stats::as.formula(paste(". ~ . +", extra)))
+# ---- REQ-01 (alpha.5): ordinary log-link GLM families, alpha.3 W1.05 / F-04 conventions (analysis.glm) ----
+# Poisson / quasi-Poisson / Gamma: stats::glm with the declared IRLS control (epsilon 1e-11, maxit 200); NB2:
+# MASS::glm.nb with MASS's own control (maxit 25). Nested tests: Poisson LR = deviance difference; NB2 LR with theta
+# re-estimated in every model (never a deviance difference at fixed theta); quasi-Poisson / Gamma deviance F =
+# ((D_R - D_F) / q) / phi_F, phi = Pearson X2 / df_resid of the full model. No likelihood criteria for quasi-Poisson
+# (no likelihood) or Gamma (likelihood comparison outside the approved scope): AIC / BIC / logLik are NA there.
+sx_glm_ctl <- stats::glm.control(epsilon = 1e-11, maxit = 200)
+sx_glm4 <- function() sx_disc_family %in% c("poisson", "nb2", "quasipoisson", "gamma")
+sx_quasi <- function() sx_disc_family %in% c("quasipoisson", "gamma")
+sx_count <- function() sx_disc_family %in% c("poisson", "nb2", "quasipoisson")
+sx_fit_nb2 <- function(f, d) tryCatch(MASS::glm.nb(f, data = d, link = log, control = stats::glm.control(maxit = 25)),
+  error = function(e) stop("NB2 fit failed (theta did not converge): ", conditionMessage(e), call. = FALSE))
+# exact existence of the count-model MLE (log link): infinite iff a direction d has X d = 0 on the rows with y > 0 and
+# X d <= 0 on the zero rows, strictly on one. Decided by the binomial separation LP (detectseparation) on an augmented
+# binary problem: each positive row enters as an event AND a non-event (forcing X d = 0 there), zero rows as non-events.
+sx_count_infinite <- function(X, y) {
+  pos <- y > 0
+  if (!any(!pos)) return(FALSE)
+  Xa <- rbind(X[pos, , drop = FALSE], X[pos, , drop = FALSE], X[!pos, , drop = FALSE])
+  ya <- c(rep(1, sum(pos)), rep(0, sum(pos)), rep(0, sum(!pos)))
+  isTRUE(suppressWarnings(detectseparation::detect_separation(x = Xa, y = ya, family = stats::binomial()))$outcome)
+}
 sx_last_run <- NULL                   # optimizer attempts of the most recent Gaussian longitudinal fit
 sx_fit_lmm <- function(f, d, st, reml, clustered = sx_disc_clustered) {
   if (startsWith(st, "mmrm")) {
@@ -123,6 +145,10 @@ sx_fit_model <- function(f, d) {
                          link = "logit"),
     gee = sx_fit_gee(f, d, st),
     gaussian = stats::lm(f, d),
+    poisson = stats::glm(f, data = d, family = stats::poisson(link = "log"), control = sx_glm_ctl),
+    quasipoisson = stats::glm(f, data = d, family = stats::quasipoisson(link = "log"), control = sx_glm_ctl),
+    gamma = stats::glm(f, data = d, family = stats::Gamma(link = "log"), control = sx_glm_ctl),
+    nb2 = sx_fit_nb2(f, d),
     ordinal = ordinal::clm(f, data = d, link = "logit"),
     multinomial = nnet::multinom(f, data = d, trace = FALSE, maxit = 1000, model = FALSE),
     stats::glm(f, data = d, family = stats::binomial()))
@@ -161,6 +187,15 @@ sx_fit_capture <- function(f, d) {
 }
 sx_fit_stats <- function(m, d) {
   if (sx_disc_family == "gee") return(list(ll = NA_real_, k = length(stats::coef(m)), conv = ""))
+  if (sx_glm4()) {
+    out <- list(ll = if (sx_quasi()) NA_real_ else as.numeric(stats::logLik(m)),
+                k = if (sx_quasi()) length(stats::coef(m)) else attr(stats::logLik(m), "df"), conv = "",
+                dev = stats::deviance(m), dfres = stats::df.residual(m),
+                pearson = sum(stats::residuals(m, type = "pearson")^2), r2m = NA_real_)
+    if (!isTRUE(m$converged)) out$conv <- "did not converge"
+    if (sx_disc_family == "nb2") { out$theta <- m$theta; out$theta_se <- m$SE.theta }
+    return(out)
+  }
   ll <- stats::logLik(m)
   out <- list(ll = as.numeric(ll), k = attr(ll, "df"), conv = "")
   if (sx_disc_family == "gaussian") { out$rss <- stats::deviance(m); out$dfres <- m$df.residual }
@@ -223,6 +258,33 @@ sx_compare <- function(s1, s0, d) {
   # V134-002: the natural log of the upper tail comes from the distribution itself (log.p = TRUE), never log(p)
   r <- list(statistic = NA_real_, df1 = NA_real_, df_den = NA_real_, p = NA_real_, log_p = NA_real_, effect = NA_real_,
             partial_eta2 = NA_real_)
+  if (sx_glm4()) {
+    r$df1 <- s0$dfres - s1$dfres
+    dd <- s0$dev - s1$dev
+    if (sx_quasi()) {          # deviance F with the full model's Pearson dispersion (analysis.glm term tests)
+      phi <- s1$pearson / s1$dfres; r$df_den <- s1$dfres
+      r$statistic <- (dd / r$df1) / phi
+      if (!is.finite(r$statistic) || !is.finite(r$df1) || r$df1 <= 0 || !(s1$dfres >= 1)) {
+        r$statistic <- NA_real_; r$withheld <- "no extra parameters, no residual df or a non-finite F statistic"
+      } else if (r$statistic < 0) {
+        if (dd < -1e-8 * max(1, s0$dev)) r$withheld <- sprintf("the larger model has a larger deviance (%.6g): no p-value", dd)
+        else { r$statistic <- 0; r$p <- 1; r$log_p <- 0 }
+      } else {
+        r$log_p <- stats::pf(r$statistic, r$df1, r$df_den, lower.tail = FALSE, log.p = TRUE); r$p <- exp(r$log_p)
+      }
+    } else {                   # likelihood ratio (NB2: theta re-estimated in both models)
+      if (sx_disc_family == "nb2" && !is.finite(s0$theta_se)) {
+        r$withheld <- "the reduced NB2 model's theta is at its boundary (no valid likelihood-ratio test)"
+        return(r)
+      }
+      t <- sx_lr_test(s0$ll, s1$ll, r$df1, "chisq")
+      r$statistic <- t$LR_raw; r$p <- t$p; r$log_p <- t$log_p; r$LR_raw <- t$LR_raw
+      if (!identical(t$status, "tested")) r$withheld <- t$reason
+    }
+    # share of the null deviance explained by the tested terms (not defined for NB2: each model has its own theta)
+    r$effect <- if (sx_disc_family == "nb2") NA_real_ else dd / sx_null_scale(d)
+    return(r)
+  }
   if (sx_disc_family == "gaussian") {
     ss <- s0$rss - s1$rss; r$df1 <- s0$dfres - s1$dfres; r$df_den <- s1$dfres
     r$statistic <- (ss / r$df1) / (s1$rss / s1$dfres)
@@ -281,6 +343,7 @@ sx_discover_one <- function(full, tests, vars, focal_vars, struct = NULL, cluste
   for (v in vars) if (is.factor(d[[v]]) && nlevels(d[[v]]) < 2)
     return(invalid(paste0(sx_names[[v]], " has fewer than 2 levels in the analysed rows")))
   if (sx_disc_family == "binomial" && length(unique(d$sx_y)) < 2) return(invalid("outcome has one value"))
+  if (sx_count() && all(d$sx_y == 0)) return(invalid("every count is 0 in the analysed rows: not estimable"))
   K <- if (is.factor(d$sx_y)) nlevels(d$sx_y) else NA_integer_
   if (sx_disc_family %in% c("glmm") || (sx_disc_family == "gee" && sx_disc_gee_family == "binomial"))
     if (length(unique(d$sx_y)) < 2) return(invalid("outcome has one value"))
@@ -306,6 +369,11 @@ sx_discover_one <- function(full, tests, vars, focal_vars, struct = NULL, cluste
   }
   # (checked after empty cells, which are the more specific explanation)
   if (qr(X)$rank < ncol(X)) return(invalid("design matrix is rank-deficient (not identifiable)"))
+  if (sx_count()) {           # the Analysis Builder's preflight (AUD5-01), exact: never a fit with infinite estimates
+    sx_budget_take("aux")
+    if (sx_count_infinite(X, d$sx_y)) return(invalid(paste0("not estimable: the predictors separate some zero counts ",
+      "from the rest, so some coefficients are infinite (the fitted mean goes to 0)")))
+  }
   cv <- vars[vapply(d[vars], is.numeric, logical(1))]
   if (length(cv) >= 2) {
     r <- abs(stats::cor(d[cv])); diag(r) <- 0
@@ -318,6 +386,16 @@ sx_discover_one <- function(full, tests, vars, focal_vars, struct = NULL, cluste
   }
   fc <- sx_fit_capture(f1, d); m1 <- fc$m; s1 <- fc$s
   if (sx_disc_family == "gee") res$gee <- sx_gee_readback(m1)
+  if (sx_disc_family == "nb2") {   # boundary (no overdispersion): never an NB2 likelihood at theta -> Inf (AUD4A-02)
+    sx_budget_take("aux")
+    pois <- stats::glm(f1, data = d, family = stats::poisson(link = "log"), control = sx_glm_ctl)
+    if (!is.finite(s1$theta_se) || !(s1$ll - as.numeric(stats::logLik(pois)) > 1e-6))
+      return(invalid(paste0("not estimable as NB2: theta diverges (the NB2 log-likelihood does not exceed the Poisson ",
+                            "one by more than 1e-6); use the Poisson family")))
+    res$theta <- s1$theta; res$theta_se <- s1$theta_se
+  }
+  if (sx_quasi() && !(s1$dfres >= 1 && s1$pearson > 1e-10 * sum(abs(d$sx_y))))
+    return(invalid("the Pearson dispersion is undefined (no residual df or an exact fit)"))
   if (!is.null(s1$diag)) {
     res$flags <- c(res$flags, if (nzchar(s1$conv)) strsplit(s1$conv, "; ", fixed = TRUE)[[1]])
     res$diagnostics <- s1$diag[c("status", "optimizer", "apvar")]
@@ -355,6 +433,11 @@ sx_discover_one <- function(full, tests, vars, focal_vars, struct = NULL, cluste
     sm <- summary(m1); res$r2 <- sm$r.squared; res$adj_r2 <- sm$adj.r.squared
     ctab <- stats::coef(sm)
     crit <- stats::qt(1 - (1 - sx_disc_conf) / 2, m1$df.residual)
+  } else if (sx_glm4()) {
+    phi <- s1$pearson / s1$dfres; res$dispersion <- phi
+    ctab <- stats::coef(if (sx_quasi()) summary(m1, dispersion = phi) else summary(m1))
+    crit <- if (sx_quasi()) stats::qt(1 - (1 - sx_disc_conf) / 2, s1$dfres) else stats::qnorm(1 - (1 - sx_disc_conf) / 2)
+    res$r2 <- if (sx_disc_family == "nb2") NA_real_ else 1 - s1$dev / sx_null_scale(d)    # deviance explained
   } else if (sx_disc_family == "binomial") {
     sx_budget_take("aux")
     sep <- stats::glm(f1, data = d, family = stats::binomial(), method = detectseparation::detect_separation)
@@ -371,7 +454,11 @@ sx_discover_one <- function(full, tests, vars, focal_vars, struct = NULL, cluste
     ctab <- if (sx_disc_family == "ordinal") stats::coef(summary(m1)) else NULL
     crit <- stats::qnorm(1 - (1 - sx_disc_conf) / 2)
   }
-  if (sx_disc_family != "gee") { ic <- sx_ic(m1); res$aic <- ic$aic; res$bic <- ic$bic; res$loglik <- s1$ll
+  if (sx_quasi()) {           # REQ-01: no likelihood criteria (never 0, never computed from a quasi family)
+    res$aic <- NA_real_; res$bic <- NA_real_; res$loglik <- NA_real_
+    res$ic_basis <- if (sx_disc_family == "quasipoisson") "unavailable: quasi-likelihood (no likelihood exists)" else
+      "unavailable: Gamma likelihood comparison is not in the approved scope (A-05)"
+  } else if (sx_disc_family != "gee") { ic <- sx_ic(m1); res$aic <- ic$aic; res$bic <- ic$bic; res$loglik <- s1$ll
     res$bic_n <- ic$n_bic; res$ic_basis <- ic$basis
     res$n_lik_params <- ic$k }   # every parameter of the likelihood (fixed + thresholds + covariance)
   for (t in tests) {
@@ -419,7 +506,7 @@ sx_discover_one <- function(full, tests, vars, focal_vars, struct = NULL, cluste
     t1 <- res$tests[[1]]
     for (nm in c("statistic", "df1", "p", "log_p", "effect", "partial_eta2", "estimate", "se", "ci_low", "ci_high"))
       res[[nm]] <- t1[[nm]]
-    if (sx_disc_family == "gaussian") res$df2 <- t1$df_den
+    if (sx_disc_family %in% c("gaussian", "quasipoisson", "gamma")) res$df2 <- t1$df_den
   }
   if (length(res$flags)) res$status <- "warning"
   res$flags <- paste(unique(res$flags), collapse = "; ")
@@ -507,6 +594,15 @@ def setup_script(ds: Dataset, s: SearchSettings, family: str) -> str:
     v = ds.var(s.outcome)
     if family in ("gaussian", "lmm"):
         lines.append(f"sx_dd$sx_y <- sx_dd${y}")
+    elif family in ("poisson", "nb2", "quasipoisson", "gamma"):
+        lines.append(f"sx_dd$sx_y <- as.numeric(sx_dd${y})")
+        if family == "gamma":
+            lines.append("if (any(!is.na(sx_dd$sx_y) & (!is.finite(sx_dd$sx_y) | sx_dd$sx_y <= 0))) stop(\"Invalid outcome: a "
+                         "Gamma outcome must be finite and > 0; values are never shifted or transformed.\")")
+        else:
+            lines.append("if (any(!is.na(sx_dd$sx_y) & (!is.finite(sx_dd$sx_y) | sx_dd$sx_y < 0 | sx_dd$sx_y != "
+                         "round(sx_dd$sx_y)))) stop(\"Invalid outcome: counts must be finite whole numbers >= 0; values "
+                         "are never rounded or shifted.\")")
     elif family == "binomial":
         event, ref = binomial_levels(ds, s)
         if v.is_categorical:
@@ -733,6 +829,20 @@ def educational_script(ds: Dataset, s: SearchSettings, family: str, c: Candidate
         L.append("# Binary logistic regression (glm); nested models compared with a likelihood-ratio (deviance) test")
         fit = lambda f: f"glm({f}, data = d, family = binomial())"  # noqa: E731
         cmp = 'anova(reduced, full, test = "LRT")'
+    elif family in ("poisson", "quasipoisson", "gamma"):
+        fam = {"poisson": "poisson", "quasipoisson": "quasipoisson", "gamma": "Gamma"}[family]
+        L.append(f"# {fam} regression (glm, log link) with StatExplore's declared IRLS control")
+        fit = lambda f: (f"glm({f}, data = d, family = {fam}(link = \"log\"), "  # noqa: E731
+                         "control = glm.control(epsilon = 1e-11, maxit = 200))")
+        cmp = ('anova(reduced, full, test = "LRT")   # likelihood-ratio (deviance) test' if family == "poisson" else
+               "phi <- sum(residuals(full, type = \"pearson\")^2) / df.residual(full)   # Pearson dispersion (full)\n"
+               "q <- df.residual(reduced) - df.residual(full)\n"
+               "F <- (deviance(reduced) - deviance(full)) / q / phi\n"
+               "pf(F, q, df.residual(full), lower.tail = FALSE)   # deviance F test (no likelihood criteria)")
+    elif family == "nb2":
+        L += ["library(MASS)", "# Negative binomial NB2 regression (glm.nb, log link); theta is estimated in every model"]
+        fit = lambda f: f"glm.nb({f}, data = d, link = log)"  # noqa: E731
+        cmp = "anova(reduced, full)                 # likelihood-ratio test (theta re-estimated in each model)"
     elif family == "ordinal":
         L += ["library(ordinal)", f"d${y} <- factor(d${y}, ordered = TRUE)   # ordered outcome categories"]
         fit = lambda f: f"clm({f}, data = d, link = \"logit\")"  # noqa: E731
@@ -783,9 +893,10 @@ def educational_script(ds: Dataset, s: SearchSettings, family: str, c: Candidate
     for t in candidate_tests(c):
         L += ["", f"# Hypothesis: {test_label(v, c, t)}  (reference model: the full model without it)",
               "reduced <- " + fit(f"{y} ~ {rhs(t['reduced'])}"), cmp]
-    if family in ("gaussian", "lmm", "binomial", "glmm", "ordinal", "multinomial"):
+    if family in ("gaussian", "lmm", "binomial", "glmm", "ordinal", "multinomial", "poisson", "nb2"):
         L += ["", "AIC(full); BIC(full)                 # information criteria (smaller = better on the same rows)"]
     L += ["", "# Reading the result: a small p-value is evidence against the reference model GIVEN this model; it is",
           "# not the probability that the hypothesis is true, and with many candidates tested it must be adjusted",
-          "# (StatExplore reports BH / Holm within each family of tests). Associations are not causal effects."]
+          f"# (StatExplore reports {s.correction} within each family of tests, BH and Holm for comparison). "
+          "Associations are not causal effects."]
     return "\n".join(L) + "\n"

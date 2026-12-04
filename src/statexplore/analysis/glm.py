@@ -90,7 +90,9 @@ def _glm(ctx: Ctx, key: str) -> str:
             "  \"Exposure is never imputed or dropped silently: filter those rows explicitly, or analyse without exposure.\")",
         ]
     L += [
-        "sx_d <- sx_complete(dat, sx_used)",
+        *([f"sx_d <- droplevels(sx_complete(dat, c(sx_used, {r_vec(extra)}))[, sx_used, drop = FALSE])"
+           "  # = the discovery search's shared complete-case sample"] if (extra := [
+            x for x in ctx.opts.get("complete_on", []) if x not in used]) else ["sx_d <- sx_complete(dat, sx_used)"]),
         "if (nrow(sx_d) < 3) stop(\"Fewer than 3 complete cases for these variables.\")",
         f"sx_y <- sx_d${y}",
         "if (!is.numeric(sx_y)) stop(\"Invalid outcome: the outcome must be numeric.\")",

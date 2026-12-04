@@ -29,7 +29,9 @@ import pandas as pd
 from ..core.dataset import Dataset
 from ..rbridge.codegen import r_str, r_vec
 
-GRAMMAR = "validation-4"   # v1.3.6: execution ledger (plan / committed), exact-budget status, typed evidence schema 1
+GRAMMAR = "validation-5"   # alpha.5 REQ-05: GLM families (count / Gamma metrics), metric kind, failure accounting,
+# time-ordered (forecast) splits: target "forecast" + mode "time" (forward-chaining origins; training = earlier rows only)
+# validation-4 = v1.3.6: execution ledger (plan / committed), exact-budget status, typed evidence schema 1
 # validation-3 = v1.3.5: declared pool scopes, saved-specification fixed candidates, hard fit budget
 # validation-2 = v1.3.4: a-priori pool, replayed stopping, per-sample caches, identity-keyed stability
 
@@ -45,14 +47,37 @@ TARGETS = {
                                "participants are split WITHIN each cluster, so every evaluated cluster also has training "
                                "participants; predictions use the cluster effect estimated from training participants "
                                "and a zero effect for the new participant (conditional on the cluster)"),
+    # REQ-05 (alpha.5): time-ordered validation. For origins c1 < ... < cK, part k is tested on the rows with
+    # c_k <= time (< c_{k+1}; the last part: every later row) and trained ONLY on rows with time < c_k (forward
+    # chaining; one origin = a single forecast origin). All rows of a participant at or after the origin are test rows.
+    "forecast": ("Later occasions (time-ordered forecast)",
+                 "models are fitted only on rows before the forecast origin and predict the rows at or after it; a "
+                 "participant seen in training keeps its estimated random effects (conditional forecast), a participant "
+                 "with no earlier rows cannot be forecast and is excluded (counted); residual autocorrelation (AR / "
+                 "CAR) is not used to forecast; GEE forecasts are population-average"),
 }
-MODES = {"holdout": "Holdout", "cv": "Grouped K-fold cross-validation", "bootstrap": "Bootstrap stability"}
+MODES = {"holdout": "Holdout", "cv": "Grouped K-fold cross-validation", "bootstrap": "Bootstrap stability",
+         "time": "Time-ordered split (forecast origins, forward chaining)"}
 PIPELINES = {"pipeline": "Whole selection pipeline (search repeated inside each training part)",
              "fixed": "Fixed candidate (conditional on a model chosen on all data: post-selection, not independent)"}
 RULES = {"p": "Smallest training p-value (natural-log tail) of the candidate's primary test (the search's discovery "
               "ranking); exact ties: lower candidate index",
          "aic": "Lowest training AIC (same likelihood basis for every candidate)"}
-SUPPORTED_FAMILIES = {"gaussian", "binomial", "lmm", "gee"}
+SUPPORTED_FAMILIES = {"gaussian", "binomial", "lmm", "gee", "poisson", "nb2", "quasipoisson", "gamma"}
+# REQ-05: the held-out metrics of each outcome family (computed from the held-out predictions only; the R reproduction
+# script recomputes them independently). Count families: response-scale errors plus the mean Poisson deviance (a count
+# error for every count family; NB2's own deviance would depend on its estimated theta); Gamma: response-scale errors
+# plus the mean Gamma deviance. Predictions are the response-scale mean (inverse link) of the training fit.
+METRIC_KINDS = {"gaussian": ("RMSE", "MAE", "R2_out_of_sample"), "binary": ("log_loss", "Brier", "AUC"),
+                "count": ("RMSE", "MAE", "R2_out_of_sample", "mean_poisson_deviance"),
+                "gamma": ("RMSE", "MAE", "R2_out_of_sample", "mean_gamma_deviance")}
+
+
+def metric_kind(run: Any) -> str:
+    fam = getattr(run, "family", "")
+    if fam == "binomial" or getattr(run.settings, "family", "") == "binomial":
+        return "binary"
+    return {"poisson": "count", "nb2": "count", "quasipoisson": "count", "gamma": "gamma"}.get(fam, "gaussian")
 
 
 class ValidationError(ValueError):
@@ -77,6 +102,10 @@ class ValidationConfig:
     # "prefix" = an explicit first `prefix_n` (restricted). "declared" is the v1.3.4 name of "original".
     pool: str = "cumulative"
     prefix_n: int | None = None
+    # REQ-05 time-ordered split (target "forecast", mode "time"): the time variable (default: the search's own time
+    # variable) and the forecast origins (ascending; one origin = single forecast origin, several = forward chaining)
+    time_var: str | None = None
+    time_cuts: list[float] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -100,7 +129,9 @@ def allowed_targets(run: Any) -> dict[str, str]:
     s = run.settings
     out = {}
     for t in TARGETS:
-        if t == "rows":
+        if t == "forecast":
+            out[t] = ""          # needs a numeric time variable and origins (checked in feasibility)
+        elif t == "rows":
             out[t] = "" if not s.participant else "repeated measures: rows of a participant are never split at random"
         elif t == "participant":
             out[t] = "" if s.participant else "the search has no participant ID"
@@ -137,6 +168,68 @@ def unit_frame(ds: Dataset, run: Any) -> pd.DataFrame:
     return out.reset_index(drop=True)
 
 
+def planned_parts(cfg: "ValidationConfig") -> int:
+    return ((1 if "holdout" in cfg.modes else 0) + (cfg.k * cfg.repeats if "cv" in cfg.modes else 0)
+            + (len(cfg.time_cuts) if "time" in cfg.modes else 0))
+
+
+def time_variable(run: Any, cfg: "ValidationConfig") -> str | None:
+    return cfg.time_var or (run.settings.time if run.settings.participant else None)
+
+
+def time_values(ds: Dataset, run: Any, cfg: "ValidationConfig", u: pd.DataFrame) -> dict[int, float]:
+    """row_id -> numeric time (NaN when missing) of every analysed row, from the search's own data view."""
+    from .space import view
+
+    tv = time_variable(run, cfg)
+    v = view(ds, run.settings)
+    col = pd.to_numeric(v.analysis_frame([tv])[tv], errors="coerce")
+    pos = pd.Series(np.arange(len(v.raw.index)), index=v.raw.index)
+    by_row = dict(zip((pos.loc[col.index].to_numpy() + 1).astype(int), col.to_numpy(float)))
+    return {int(r): float(by_row.get(int(r), np.nan)) for r in u["row_id"]}
+
+
+def _time_problems(ds: Dataset, run: Any, cfg: "ValidationConfig") -> list[str]:
+    """Reasons a time-ordered (forecast) validation cannot run ([] = it can)."""
+    from ..core.variables import Storage
+    from .space import view
+
+    s = run.settings
+    out: list[str] = []
+    if ("time" in cfg.modes) != (cfg.target == "forecast"):
+        out.append("The time-ordered split goes with the 'Later occasions (forecast)' target only, and that target "
+                   "only with the time-ordered split.")
+    if cfg.target == "forecast" and set(cfg.modes) - {"time"}:
+        out.append("A forecast validation uses the time-ordered split only: random holdout, K-fold and bootstrap "
+                   "parts would train on later occasions (future information).")
+    if cfg.target != "forecast":
+        return out
+    tv = time_variable(run, cfg)
+    if not tv:
+        out.append("Choose the time variable of the time-ordered split.")
+        return out
+    v = view(ds, s)
+    if tv not in v.variables:
+        out.append(f"Unknown time variable {tv!r}.")
+        return out
+    var = v.var(tv)
+    if var.storage is not Storage.NUMERIC:
+        out.append(f"{var.display_name} is not numeric: a time-ordered split needs a numeric time (derive one first).")
+    if s.participant and tv != s.time:
+        out.append("A repeated-measures search is split on its own time variable.")
+    if s.participant and getattr(s, "time_type", "continuous") == "categorical":
+        out.append("Time enters the models as categories: later occasions have no estimated effect, so the models "
+                   "cannot forecast them. Use a continuous time search.")
+    if s.participant and (s.structure or "").startswith("mmrm"):
+        out.append("mmrm searches use time as categories (no forecast of later occasions).")
+    cuts = [float(c) for c in cfg.time_cuts]
+    if not cuts:
+        out.append("Choose at least one forecast origin (time cut).")
+    elif any(not math.isfinite(c) for c in cuts) or sorted(set(cuts)) != cuts:
+        out.append("Forecast origins must be finite and strictly increasing.")
+    return out
+
+
 def _unit_col(target: str) -> str:
     return "cluster" if target == "cluster" else "participant"
 
@@ -155,6 +248,9 @@ def feasibility(ds: Dataset, run: Any, cfg: ValidationConfig) -> dict[str, Any]:
                         "of the fixed part is not that prediction. Reported as unavailable instead of approximated.")
     if s.participant and (s.structure or "").startswith("mmrm") and s.workflow != "structure":
         problems.append("Marginal mmrm searches are not validated (no prediction for new participants is implemented).")
+    if cfg.rule == "aic" and run.family in ("quasipoisson", "gamma"):
+        problems.append("The AIC rule is not available for quasi-Poisson / Gamma searches (no likelihood / likelihood "
+                        "comparison outside the approved scope): choose the p rule.")
     if s.workflow == "structure" and cfg.rule == "p":
         problems.append("Workflow B compares covariance structures by information criteria: choose the AIC rule.")
     if cfg.rule == "aic" and run.family == "gee":
@@ -176,6 +272,7 @@ def feasibility(ds: Dataset, run: Any, cfg: ValidationConfig) -> dict[str, Any]:
                           "saved specification.")
     if not set(cfg.modes) <= set(MODES) or not cfg.modes:
         problems.append("Choose at least one validation mode.")
+    problems += _time_problems(ds, run, cfg)
     if not 0.05 <= cfg.holdout_fraction <= 0.5:
         problems.append("The holdout fraction must be between 5% and 50%.")
     if cfg.k < 2 or cfg.repeats < 1 or cfg.B < 1:
@@ -184,6 +281,23 @@ def feasibility(ds: Dataset, run: Any, cfg: ValidationConfig) -> dict[str, Any]:
     if why:
         return info
     u = unit_frame(ds, run)
+    if cfg.target == "forecast" and not _time_problems(ds, run, cfg):
+        tv = time_values(ds, run, cfg, u)
+        t = np.array([tv[int(r)] for r in u["row_id"]])
+        info["time_parts"] = []
+        cuts = [float(c) for c in cfg.time_cuts]
+        for k, c in enumerate(cuts, start=1):
+            nxt = cuts[k] if k < len(cuts) else math.inf
+            n_tr, n_te = int(np.sum(t < c)), int(np.sum((t >= c) & (t < nxt)))
+            info["time_parts"].append({"origin": c, "train_rows": n_tr, "test_rows": n_te})
+            if n_tr < 10 or n_te < 1:
+                problems.append(f"Forecast origin {c:g}: {n_tr} training row(s) before it and {n_te} test row(s) "
+                                "(need at least 10 and 1).")
+        if np.isnan(t).any():
+            warnings.append(f"{int(np.isnan(t).sum())} analysed row(s) have no time value: they are in no part.")
+        if s.participant and (s.structure or "") in ("ar1", "car1", "diag_ar1", "rs_ar1", "diag_car1", "rs_car1"):
+            warnings.append("The residual autocorrelation of this structure is not used to forecast (fixed part + "
+                            "the participant's estimated random effects only).")
     info["rows"] = int(len(u))
     info["participants"] = int(u["participant"].nunique())
     info["clusters"] = int(u["cluster"].replace("", np.nan).nunique()) if s.participant and getattr(s, "cluster", None) else 0
@@ -203,7 +317,7 @@ def feasibility(ds: Dataset, run: Any, cfg: ValidationConfig) -> dict[str, Any]:
             warnings.append(f"Some clusters have fewer participants than K = {cfg.k}: in some folds they contribute "
                             "training rows only.")
     min_units = {"cluster": 2 * cfg.k if "cv" in cfg.modes else 5, "participant": 2 * cfg.k if "cv" in cfg.modes else 10,
-                 "rows": 2 * cfg.k, "participant_in_cluster": 2}[cfg.target]
+                 "rows": 2 * cfg.k, "participant_in_cluster": 2, "forecast": 2}[cfg.target]
     if n_units < min_units:
         problems.append(f"Only {n_units} units for this target (need at least {min_units} for the chosen settings).")
     if "cv" in cfg.modes and cfg.k > n_units:
@@ -380,8 +494,7 @@ def workload(run: Any, cfg: ValidationConfig, cands: list[Any] | None = None) ->
     from .space import candidate_fits, enumerate_candidates, estimate_fits, max_candidate_fits
 
     s = run.settings
-    samples = ((1 if "holdout" in cfg.modes else 0) + (cfg.k * cfg.repeats if "cv" in cfg.modes else 0)
-               + (cfg.B if "bootstrap" in cfg.modes else 0))
+    samples = planned_parts(cfg) + (cfg.B if "bootstrap" in cfg.modes else 0)
     retry = 1
     if run.family == "lmm":
         from ..analysis.covstruct import GAUSSIAN_STRUCTURES
@@ -428,9 +541,22 @@ def _assign(units: list[str], n_test: int | None, k: int | None, rng: np.random.
     return {units[i]: (r % k) + 1 for r, i in enumerate(perm)}
 
 
-def make_splits(u: pd.DataFrame, cfg: ValidationConfig) -> list[dict[str, Any]]:
+def time_folds(times: dict[int, float], cuts: list[float]) -> dict[int, int]:
+    """Time-ordered folds: fold = number of origins <= time (0 = before the first origin: training only); -1 = no time
+    value (in no part). Part k tests fold k and trains on folds 0..k-1 only."""
+    c = np.asarray(sorted(float(x) for x in cuts))
+    return {int(r): (-1 if not math.isfinite(t) else int(np.searchsorted(c, t, side="right")))
+            for r, t in times.items()}
+
+
+def make_splits(u: pd.DataFrame, cfg: ValidationConfig, times: dict[int, float] | None = None) -> list[dict[str, Any]]:
     """[{id, mode, repeat, folds: {row_id: fold}}]; fold 0 = never tested in this split."""
     out = []
+    if "time" in cfg.modes:
+        if times is None:
+            raise ValidationError("a time-ordered split needs the time values of the analysed rows")
+        out.append({"id": "time", "mode": "time", "repeat": 1, "ordered": True,
+                    "folds": time_folds(times, cfg.time_cuts)})
     col = _unit_col(cfg.target)
     stream = 0
 
@@ -506,10 +632,20 @@ def make_draws(u: pd.DataFrame, cfg: ValidationConfig) -> list[dict[str, Any]]:
     return draws
 
 
-def check_split(u: pd.DataFrame, split: dict[str, Any], target: str) -> list[str]:
+def check_split(u: pd.DataFrame, split: dict[str, Any], target: str,
+                times: dict[int, float] | None = None) -> list[str]:
     """Disjointness assertions on the manifest itself (also asserted again in R on the fitted rows)."""
     f = u.assign(fold=u["row_id"].map(split["folds"]))
     out = []
+    if split.get("ordered"):          # time-ordered: training = earlier folds only, every training time < every test time
+        f = f.assign(time=f["row_id"].map(times or {}))
+        for k in sorted(set(f["fold"]) - {0, -1}):
+            test, train = f[f["fold"] == k], f[(f["fold"] >= 0) & (f["fold"] < k)]
+            if len(train) and len(test) and not train["time"].max() < test["time"].min():
+                out.append(f"part {k}: a training row is not earlier than every test row")
+            if set(test["row_id"]) & set(train["row_id"]):
+                out.append(f"part {k}: a row is in both parts")
+        return out
     for k in sorted(set(f["fold"]) - {0}):
         test, train = f[f["fold"] == k], f[f["fold"] != k]
         if set(test["row_id"]) & set(train["row_id"]):
@@ -587,6 +723,10 @@ sx_val_budget <- function() list(used = sx_fit_budget$used, retries = sx_fit_bud
 sx_val_denied_since <- function(d0) sx_fit_budget$denied > d0
 sx_val_budget_reason <- "fit budget: a model fit was refused by the hard cap (part not scored; the selection could not consider every candidate)"
 sx_val_predict <- function(m, newd) {
+  if (sx_val_target == "forecast") {     # conditional forecast: fixed part + the participant's estimated random effects
+    if (inherits(m, "merMod")) return(as.numeric(stats::predict(m, newdata = newd, re.form = NULL, type = "response")))
+    if (inherits(m, "lme")) return(as.numeric(stats::predict(m, newdata = newd, level = ncol(m$groups))))
+  }
   if (inherits(m, "merMod")) {
     rf <- switch(sx_val_target, participant_in_cluster = ~ (1 | sx_cluster), NA)
     return(as.numeric(stats::predict(m, newdata = newd, re.form = rf, allow.new.levels = TRUE)))
@@ -644,17 +784,24 @@ sx_val_fold_budget <- function(split_id, f, n_train, reason) list(split = split_
   train_mean = NA_real_, train_groups = NA_real_, test_groups = NA_real_, train_clusters = NA_real_,
   test_clusters = NA_real_, excluded_incomplete = NA_real_, excluded_unseen_levels = NA_real_,
   excluded_unpredicted = NA_real_, test_events = NA_real_, diagnostics = "")
-sx_val_split <- function(split_id, fold_of) {
+sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
   sx_val_trace <<- list()
   folds <- sort(unique(fold_of[!is.na(fold_of) & fold_of > 0]))
   preds <- list(); info <- list()
   for (f in folds) {
-    tr <- sx_val_full[is.na(fold_of) | fold_of != f, , drop = FALSE]
+    # REQ-05 time-ordered parts: training = EARLIER folds only (never later rows, never rows without a time value)
+    tr <- if (ordered) sx_val_full[!is.na(fold_of) & fold_of >= 0 & fold_of < f, , drop = FALSE] else
+      sx_val_full[is.na(fold_of) | fold_of != f, , drop = FALSE]
     te <- sx_val_full[!is.na(fold_of) & fold_of == f, , drop = FALSE]
     d0 <- sx_fit_budget$denied; pf <- NULL
     res <- if (d0 > 0) sx_val_fold_budget(split_id, f, nrow(tr), "fit budget used up before this part started (not run)") else tryCatch({
       if (length(intersect(rownames(tr), rownames(te)))) stop("internal: a row is in both parts")
-      if (sx_val_target != "rows" && length(intersect(as.character(tr$sx_gid), as.character(te$sx_gid))))
+      if (ordered) {
+        tt <- tvals[match(rownames(tr), rownames(sx_val_full))]; ts <- tvals[match(rownames(te), rownames(sx_val_full))]
+        if (anyNA(tt) || anyNA(ts) || (nrow(tr) && nrow(te) && !(max(tt) < min(ts))))
+          stop("internal: a training row is not earlier than every test row")
+      }
+      if (!ordered && sx_val_target != "rows" && length(intersect(as.character(tr$sx_gid), as.character(te$sx_gid))))
         stop("internal: a participant is in both parts")
       if (sx_val_target == "cluster" && length(intersect(as.character(tr$sx_cluster), as.character(te$sx_cluster))))
         stop("internal: a cluster is in both parts")
@@ -668,6 +815,8 @@ sx_val_split <- function(split_id, fold_of) {
       trc <- sx_complete(tr, sx_val_need(a))
       tec <- sx_complete(te, sx_val_need(a)); n_incomplete <- nrow(te) - nrow(tec)
       seen <- sx_val_seen(trc, tec, setdiff(a$vars, c("sx_timef", "sx_gid", "sx_cluster")))
+      # forecast: a participant with no earlier (training) rows has no estimated effect: excluded, counted
+      if (sx_val_target == "forecast" && sx_long()) seen <- seen & as.character(tec$sx_gid) %in% as.character(trc$sx_gid)
       n_unseen <- sum(!seen); tec <- tec[seen, , drop = FALSE]
       if (sx_long() && sx_disc_has_time) tec$sx_occ <- as.integer(tec$sx_timef)
       p <- sx_val_predict(m, tec)
@@ -849,9 +998,10 @@ class ValidationRunner:
         self.budget = {"cap": int(cfg.max_fits), "used": 0, "retries": 0, "aux": 0, "cache_hits": 0, "cache_misses": 0,
                        "denied": 0, "at_cap": False, "exhausted": False, "counters_known": True}
         self.units = unit_frame(ds, run)
-        self.splits = make_splits(self.units, cfg)
+        self.times = time_values(ds, run, cfg, self.units) if cfg.target == "forecast" else None
+        self.splits = make_splits(self.units, cfg, self.times)
         for sp in self.splits:
-            bad = check_split(self.units, sp, cfg.target)
+            bad = check_split(self.units, sp, cfg.target, self.times)
             if bad:
                 raise ValidationError("Internal split check failed: " + "; ".join(bad))
         self.draws = make_draws(self.units, cfg) if "bootstrap" in cfg.modes else []
@@ -974,7 +1124,11 @@ class ValidationRunner:
                         f"sx_vfold <- c({', '.join(str(f) for _, f in rows)})",
                         f"names(sx_vfold) <- c({', '.join(chr(34) + str(int(r)) + chr(34) for r, _ in rows)})",
                         "sx_vf <- unname(sx_vfold[rownames(sx_val_full)])",
-                        f"sx_vr <- sx_val_split({r_str(sp['id'])}, sx_vf)",
+                        *([f"sx_vtime <- c({', '.join(repr(float(self.times[int(r)])) if math.isfinite(self.times[int(r)]) else 'NA' for r, _ in rows)})",
+                           "names(sx_vtime) <- names(sx_vfold)",
+                           f"sx_vr <- sx_val_split({r_str(sp['id'])}, sx_vf, ordered = TRUE, "
+                           "tvals = unname(sx_vtime[rownames(sx_val_full)]))"] if sp.get("ordered") else
+                          [f"sx_vr <- sx_val_split({r_str(sp['id'])}, sx_vf)"]),
                         "sx_result <- list(folds = sx_vr$folds, predictions = sx_vr$predictions, trace = sx_vr$trace)",
                     ])
                     raw = self._call(body, f"AMD validation: {sp['id']}", ch["chunk"], ch["parts"])
@@ -1034,7 +1188,8 @@ class ValidationRunner:
                                                        self.chunks, expected_files(out),
                                                        {"status": out["status"], "target": cfg.target,
                                                         "binary": self.run.family == "binomial"
-                                                        or getattr(self.run.settings, "family", "") == "binomial"},
+                                                        or getattr(self.run.settings, "family", "") == "binomial",
+                                                        "metric_kind": metric_kind(self.run)},
                                                        replay=self.replay_spec(out))
         except Exception as e:  # noqa: BLE001 - never lose a finished validation over its export text
             out["reproduce_script"] = f"# reproduction script unavailable: {e}\n"
@@ -1081,8 +1236,9 @@ class ValidationRunner:
         P = pd.concat([p for p in preds if len(p)], ignore_index=True) if any(len(p) for p in preds) else pd.DataFrame()
         Bt = pd.concat(boot, ignore_index=True) if boot else pd.DataFrame()
         binary = self.run.family == "binomial" or getattr(self.run.settings, "family", "") == "binomial"
+        kind = metric_kind(self.run)
         n_failed = int((F["status"] != "scored").sum()) if len(F) else 0
-        planned = (1 if "holdout" in cfg.modes else 0) * 1 + (cfg.k * cfg.repeats if "cv" in cfg.modes else 0)
+        planned = planned_parts(cfg)
         if status == "complete" and (n_failed or len(F) < planned or (cfg.B and "bootstrap" in cfg.modes
                                                                        and len(Bt) < cfg.B)):
             status = "partial"
@@ -1090,7 +1246,7 @@ class ValidationRunner:
             status = "partial"
         if len(F) and (F["status"] == "budget").any() or len(Bt) and (Bt["status"] == "budget").any():
             status = "partial" if status in ("complete", "partial") else status
-        summary = performance(F, P, binary, cfg.target) if len(P) else []
+        summary = performance(F, P, binary, cfg.target, kind) if len(P) else []
         C = pd.concat([c for c in (coefs or []) if len(c)], ignore_index=True) if any(len(c) for c in (coefs or [])) \
             else pd.DataFrame()
         if len(C):
@@ -1126,6 +1282,7 @@ class ValidationRunner:
                               "PARTIAL: only committed parts are results; planned manifests describe the whole plan"}
         return {
             "grammar": GRAMMAR, "config": cfg.to_dict(), "status": status, "problems": problems, "binary": bool(binary),
+            "metric_kind": kind, "failure_accounting": failure_accounting(F, Bt, cfg),
             "validation_id": uuid.uuid4().hex[:12], "schema": 2,
             # V134-008: the real identities of the search this validation repeats (never blank / arbitrary)
             "search_id": self.run.id, "search_identity": self.run.fit_id or "",
@@ -1166,18 +1323,47 @@ def _auc(y: np.ndarray, p: np.ndarray) -> float:
     return float((r[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
 
 
-def _metrics(y: np.ndarray, p: np.ndarray, base: np.ndarray, binary: bool) -> dict[str, float]:
+def _metrics(y: np.ndarray, p: np.ndarray, base: np.ndarray, binary: bool, kind: str | None = None) -> dict[str, float]:
     if binary:
         q = np.clip(p, 1e-12, 1 - 1e-12)
         return {"log_loss": float(-np.mean(y * np.log(q) + (1 - y) * np.log(1 - q))),
                 "Brier": float(np.mean((y - p) ** 2)), "AUC": _auc(y, p)}
     e = y - p
     den = float(np.sum((y - base) ** 2))
-    return {"RMSE": float(np.sqrt(np.mean(e ** 2))), "MAE": float(np.mean(np.abs(e))),
-            "R2_out_of_sample": (1 - float(np.sum(e ** 2)) / den) if den > 0 else float("nan")}
+    out = {"RMSE": float(np.sqrt(np.mean(e ** 2))), "MAE": float(np.mean(np.abs(e))),
+           "R2_out_of_sample": (1 - float(np.sum(e ** 2)) / den) if den > 0 else float("nan")}
+    if kind == "count":          # unit deviance 2 (y log(y / mu) - (y - mu)), y log y = 0 at y = 0
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = np.where(y > 0, y * np.log(y / p), 0.0)
+        d = 2 * (t - (y - p))
+        out["mean_poisson_deviance"] = float(np.mean(d)) if np.all(p > 0) else float("nan")
+    elif kind == "gamma":        # unit deviance 2 (-log(y / mu) + (y - mu) / mu)
+        ok = np.all(p > 0) and np.all(y > 0)
+        out["mean_gamma_deviance"] = float(np.mean(2 * (-np.log(y / p) + (y - p) / p))) if ok else float("nan")
+    return out
 
 
-def performance(F: pd.DataFrame, P: pd.DataFrame, binary: bool, target: str) -> list[dict[str, Any]]:
+def failure_accounting(F: pd.DataFrame, Bt: pd.DataFrame, cfg: "ValidationConfig") -> dict[str, Any]:
+    """REQ-05: every planned part and its fate (scored / failed by reason / budget-stopped), never imputed."""
+    planned = planned_parts(cfg)
+    out: dict[str, Any] = {"parts_planned": planned, "parts_returned": int(len(F)),
+                           "parts_scored": int((F["status"] == "scored").sum()) if len(F) else 0}
+    out["parts_not_scored"] = out["parts_returned"] - out["parts_scored"]
+    out["parts_missing"] = max(0, planned - out["parts_returned"])
+    if len(F) and "reason" in F:
+        bad = F[F["status"] != "scored"]
+        out["not_scored_by_reason"] = {str(k): int(v) for k, v in bad.groupby(
+            bad["status"].astype(str) + ": " + bad["reason"].fillna("").astype(str)).size().items()}
+    if "bootstrap" in cfg.modes:
+        b = Bt.drop_duplicates("b") if len(Bt) and "b" in Bt else Bt
+        out.update(draws_planned=int(cfg.B), draws_returned=int(len(b)),
+                   draws_fitted=int((b["status"] == "fitted").sum()) if len(b) else 0)
+        out["draws_failed"] = out["draws_returned"] - out["draws_fitted"]
+    return out
+
+
+def performance(F: pd.DataFrame, P: pd.DataFrame, binary: bool, target: str,
+                kind: str | None = None) -> list[dict[str, Any]]:
     """Per fold, then pooled per split mode: observation-weighted (all held-out rows) and group-weighted (each
     participant, or each cluster for the new-cluster target, counts once). R² is against the TRAINING mean of the fold."""
     out = []
@@ -1185,13 +1371,14 @@ def performance(F: pd.DataFrame, P: pd.DataFrame, binary: bool, target: str) -> 
     P = P.copy()
     P["base"] = [means.get((s, f), np.nan) for s, f in zip(P["split"], P["fold"])]
     for (sp, fo), g in P.groupby(["split", "fold"], sort=True):
-        m = _metrics(g["observed"].to_numpy(float), g["predicted"].to_numpy(float), g["base"].to_numpy(float), binary)
+        m = _metrics(g["observed"].to_numpy(float), g["predicted"].to_numpy(float), g["base"].to_numpy(float), binary,
+                     kind)
         out.append({"split": sp, "fold": int(fo), "weighting": "fold", "n": int(len(g)), **m})
     unit = "cluster" if target == "cluster" else "participant"
     for sp, g in P.groupby(P["split"].str.replace(r"\d+$", "", regex=True)):
         y, p, b = g["observed"].to_numpy(float), g["predicted"].to_numpy(float), g["base"].to_numpy(float)
         out.append({"split": sp, "fold": 0, "weighting": "observation-weighted (pooled rows)", "n": int(len(g)),
-                    **_metrics(y, p, b, binary)})
+                    **_metrics(y, p, b, binary, kind)})
         if not binary and target != "rows":
             per = g.assign(se=(g["observed"] - g["predicted"]) ** 2, ae=(g["observed"] - g["predicted"]).abs()) \
                 .groupby(["split", unit]).agg(mse=("se", "mean"), mae=("ae", "mean"))
@@ -1280,11 +1467,12 @@ def realized_sizes(u: pd.DataFrame, splits: list[dict[str, Any]], cfg: Validatio
     for sp in splits:
         f = u.assign(fold=u["row_id"].map(sp["folds"]))
         units_all = f[col].nunique() if cfg.target != "rows" else len(f)
-        for k in sorted(set(f["fold"]) - {0}):
+        for k in sorted(set(f["fold"]) - {0, -1}):
             te = f[f["fold"] == k]
             n_units = te[col].nunique() if cfg.target != "rows" else len(te)
             out.append({"split": sp["id"], "mode": sp["mode"], "fold": int(k),
-                        "requested_fraction": cfg.holdout_fraction if sp["mode"] == "holdout" else 1.0 / cfg.k,
+                        "requested_fraction": (0.0 if sp["mode"] == "time" else       # the origin, not a fraction
+                                               cfg.holdout_fraction if sp["mode"] == "holdout" else 1.0 / cfg.k),
                         "test_units": int(n_units), "units": int(units_all),
                         "realized_unit_fraction": n_units / units_all if units_all else float("nan"),
                         "test_rows": int(len(te)), "rows": int(len(f)),
@@ -1294,6 +1482,9 @@ def realized_sizes(u: pd.DataFrame, splits: list[dict[str, Any]], cfg: Validatio
 
 
 def _size_rule(mode: str, cfg: ValidationConfig) -> str:
+    if mode == "time":
+        return ("time-ordered: test = rows with origin <= time < next origin (last origin: all later rows); training = "
+                "earlier rows only")
     return (("ceil(fraction x units) test units" + (" per cluster (at least one training participant kept)"
                                                      if cfg.target == "participant_in_cluster" else ""))
             if mode == "holdout" else "units dealt round-robin over K folds in random order; rows per fold follow the "
@@ -1387,7 +1578,18 @@ def tables(v: dict[str, Any]) -> list[tuple[str, list[str], list[list[Any]], str
     tab("Validation performance", v["performance"],
         "Held-out predictions only (never refitted on all data). R² out of sample = 1 − SSE / Σ(y − training mean)²; "
         "may be negative. 'fold' rows are per fold; pooled rows weight every held-out row (observation-weighted) or "
-        "every participant / cluster once (group-weighted). No t-based CI across correlated folds is given.")
+        "every participant / cluster once (group-weighted). No t-based CI across correlated folds is given."
+        + {"count": " Count searches: predictions are expected counts (inverse link of the training fit); "
+                    "mean_poisson_deviance = mean of 2 (y log(y / mu) - (y - mu)), the count error for every count "
+                    "family (NB2's own deviance would depend on its estimated theta).",
+           "gamma": " Gamma searches: predictions are expected means (inverse link); mean_gamma_deviance = mean of "
+                    "2 (-log(y / mu) + (y - mu) / mu)."}.get(v.get("metric_kind", ""), ""))
+    fa = v.get("failure_accounting")
+    if fa:
+        tab("Failure accounting", [{"item": k, "value": (", ".join(f"{a} x{n}" for a, n in x.items()) or "none")
+                                    if isinstance(x, dict) else x} for k, x in fa.items()],
+            "Every planned part and draw with its fate: scored / fitted, failed (by reason) or not returned (budget, "
+            "cancellation). Failures are never imputed or scored; metrics use scored parts only.")
     tab("Folds", v["folds"], "Every fold is listed, including failed ones (with the reason); a failed fold is never scored "
         "as zero. Excluded test rows are counted (incomplete, unseen category levels, not predicted).")
     tab("Bootstrap stability", v["stability"],
@@ -1479,6 +1681,8 @@ EVIDENCE_SCHEMA_VERSION = 1
 _I, _N, _T, _B = "int", "num", "text", "bool"
 _PERF_G = [("RMSE", _N, "na"), ("MAE", _N, "na"), ("R2_out_of_sample", _N, "na")]
 _PERF_B = [("log_loss", _N, "na"), ("Brier", _N, "na"), ("AUC", _N, "na")]
+_PERF_KIND = {"gaussian": _PERF_G, "binary": _PERF_B, "count": _PERF_G + [("mean_poisson_deviance", _N, "na")],
+              "gamma": _PERF_G + [("mean_gamma_deviance", _N, "na")]}
 EVIDENCE: dict[str, dict[str, Any]] = {
     "manifest": {"keys": ["split", "row_id"], "cols": [
         ("split", _T, ""), ("mode", _T, ""), ("repeat", _I, ""), ("row_id", _I, ""), ("participant", _T, ""),
@@ -1536,12 +1740,17 @@ EVIDENCE: dict[str, dict[str, Any]] = {
 }
 
 
-def evidence_columns(key: str, recs: list[dict[str, Any]] | None = None, binary: bool | None = None) -> list[tuple]:
+def evidence_columns(key: str, recs: list[dict[str, Any]] | None = None, binary: bool | None = None,
+                     kind: str | None = None) -> list[tuple]:
     cols = list(EVIDENCE[key]["cols"])
     if key == "performance":
-        if binary is None:
-            binary = any("log_loss" in r for r in (recs or []))
-        cols += _PERF_B if binary else _PERF_G
+        if kind is None:
+            if binary is None:
+                binary = any("log_loss" in r for r in (recs or []))
+            kind = "binary" if binary else next((k for k, c in (("count", "mean_poisson_deviance"),
+                                                               ("gamma", "mean_gamma_deviance"))
+                                                 if any(c in r for r in (recs or []))), "gaussian")
+        cols += _PERF_KIND[kind]
     return cols
 
 
@@ -1685,7 +1894,8 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
                                       "search_content_id", "data_sha256", "pool",
                                       "pool_label", "pool_scope", "adaptive", "stop_rule", "target_label",
                                       "target_estimand", "pipeline_label", "rule_label", "candidates", "candidate_keys",
-                                      "feasibility", "rng", "realized", "provenance", "fit_budget", "execution")}
+                                      "feasibility", "rng", "realized", "provenance", "fit_budget", "execution",
+                                      "metric_kind", "failure_accounting")}
         meta["identifiers"] = {"namespace": namespace, "pseudonymized_keys": n_pseud, "note": (
             "participant / cluster keys exactly as recorded at fit time (exported with data consent)"
             if namespace == "recorded" else "participant / cluster keys replaced by stable pseudonyms P<n> / C<n> (no "
@@ -1922,7 +2132,12 @@ sx_met <- function(y, p, b, binary) {
   if (binary) { q <- pmin(pmax(p, 1e-12), 1 - 1e-12)
     return(c(log_loss = -mean(y * log(q) + (1 - y) * log(1 - q)), Brier = mean((y - p)^2), AUC = sx_auc2(y, p))) }
   e <- y - p; den <- sum((y - b)^2)
-  c(RMSE = sqrt(mean(e^2)), MAE = mean(abs(e)), R2_out_of_sample = if (den > 0) 1 - sum(e^2) / den else NA_real_)
+  out <- c(RMSE = sqrt(mean(e^2)), MAE = mean(abs(e)), R2_out_of_sample = if (den > 0) 1 - sum(e^2) / den else NA_real_)
+  if (identical(sx_kind, "count")) out <- c(out, mean_poisson_deviance = if (all(p > 0))
+    mean(2 * (ifelse(y > 0, y * log(y / p), 0) - (y - p))) else NA_real_)
+  if (identical(sx_kind, "gamma")) out <- c(out, mean_gamma_deviance = if (all(p > 0) && all(y > 0))
+    mean(2 * (-log(y / p) + (y - p) / p)) else NA_real_)
+  out
 }
 # an independent R implementation of the app's aggregation (per fold; pooled observation-weighted; group-weighted)
 sx_perf <- function(P, F, binary, target) {
@@ -1945,7 +2160,8 @@ sx_perf <- function(P, F, binary, target) {
       ae <- tapply(abs(g$observed - g$predicted), u, mean)
       out[[length(out) + 1]] <- data.frame(split = m, fold = 0, weighting = paste0(unit, "-weighted (each ", unit, " once)"),
                                            n = length(se), RMSE = sqrt(mean(se)), MAE = mean(ae), R2_out_of_sample = NA_real_,
-                                           check.names = FALSE)
+                                           check.names = FALSE)[, c("split", "fold", "weighting", "n", "RMSE", "MAE",
+                                                                    "R2_out_of_sample")]
     }
   }
   do.call(rbind, out)
@@ -2002,7 +2218,8 @@ sx_coef_identity <- function(B, C) {
 }
 sx_realized <- function(M) {
   if (is.null(M) || !nrow(M)) return(NULL)
-  unit <- if (sx_target == "rows") sx_rid(M$row_id) else if (sx_target == "cluster") sx_unit_clus(M$row_id) else
+  unit <- if (sx_target == "rows" || (sx_target == "forecast" && !sx_long())) sx_rid(M$row_id) else
+    if (sx_target == "cluster") sx_unit_clus(M$row_id) else
     sx_unit_part(M$row_id)
   out <- list()
   for (s in sx_plan_splits$split) {
@@ -2011,7 +2228,7 @@ sx_realized <- function(M) {
     for (k in sort(unique(f[f > 0]))) {
       te <- f == k; nu <- if (sx_target == "rows") sum(te) else length(unique(u[te]))
       out[[length(out) + 1]] <- data.frame(split = s, mode = md, fold = k,
-        requested_fraction = if (md == "holdout") sx_val_cfg$holdout_fraction else 1 / sx_val_cfg$k,
+        requested_fraction = if (md == "time") 0 else if (md == "holdout") sx_val_cfg$holdout_fraction else 1 / sx_val_cfg$k,
         test_units = nu, units = n_all, realized_unit_fraction = if (n_all) nu / n_all else NA_real_,
         test_rows = sum(te), rows = length(f), realized_row_fraction = if (length(f)) sum(te) / length(f) else NA_real_,
         rule = sx_plan_splits$rule[sx_plan_splits$split == s], stringsAsFactors = FALSE)
@@ -2329,11 +2546,15 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
           _r_unit_map(rp.get("units"), "recorded"),
           f"sx_app_status <- {r_str(str(meta.get('status', 'complete')))}",
           f"sx_binary <- {'TRUE' if meta.get('binary') else 'FALSE'}",
+          f"sx_kind <- {r_str(str(meta.get('metric_kind') or ('binary' if meta.get('binary') else 'gaussian')))}",
           f"sx_target <- {r_str(str(meta.get('target', 'participant')))}",
           "if (sx_binary) sx_schema$performance$cols <- rbind(sx_schema$performance$cols, data.frame(name = c(\"log_loss\", "
           "\"Brier\", \"AUC\"), type = \"num\", flags = \"na tol=tol\", stringsAsFactors = FALSE)) else "
           "sx_schema$performance$cols <- rbind(sx_schema$performance$cols, data.frame(name = c(\"RMSE\", \"MAE\", "
           "\"R2_out_of_sample\"), type = \"num\", flags = \"na tol=tol\", stringsAsFactors = FALSE))",
+          "if (sx_kind %in% c(\"count\", \"gamma\")) sx_schema$performance$cols <- rbind(sx_schema$performance$cols, "
+          "data.frame(name = if (sx_kind == \"count\") \"mean_poisson_deviance\" else \"mean_gamma_deviance\", "
+          "type = \"num\", flags = \"na tol=tol\", stringsAsFactors = FALSE))",
           R_REPRO_CHECKS]
     return "\n".join(L) + "\n"
 

@@ -688,7 +688,7 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
             tcols = [c for c in ("test_id", "idx", "model_type", "formula", "reference", "test_type", "test_label", "label",
                                  "test_method", "statistic", "df1", "df_den", "lrt_df", "p", "p_adj", "p_bh",
                                  "p_holm", "log_p", "log10_p", "log_p_adj", "log_p_bh", "log_p_holm", "log_p_source",
-                                 "test_status", "test_reason", "reference_flags", "reference_source", "family_size", "adj_method", "effect", "estimate", "se", "ci_low",
+                                 "test_status", "test_reason", "reference_flags", "reference_source", "family_size", "family_id", "adj_method", "effect", "estimate", "se", "ci_low",
                                  "ci_high", "ci_scale", "ci_null", "ci_level", "ci_method", "ci_applicable",
                                  "odds_ratio", "or_low", "or_high",
                                  "n", "n_groups", "n_predictors", "n_terms", "n_params", "status", "flags",
