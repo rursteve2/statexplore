@@ -569,3 +569,125 @@ def test_REQ_12_research_design_page_shows_the_proportion_mde_and_planned_counts
     assert f"{m:.6f}" in txt and "not available" not in txt
     assert "Recruit for the planned n" in txt and str(math.ceil(100 / 0.9) + math.ceil(200 / 0.9)) in txt
     assert "check(\"MDE\"" in page.last["r_code"]
+
+
+# ============================================================================================ AUD10-06
+
+@pytest.mark.r
+def test_AUD10_06_separate_effect_size_table_displayed_and_exported_without_changing_the_frozen_inventory(
+        r_session, tmp_path, qtbot):
+    import scipy.optimize as so
+    from PySide6.QtGui import QTextDocument
+
+    from statexplore.analysis.effect_table import TITLE, effect_rows
+    from statexplore.ata_gui import displayed_tables
+    from statexplore.export.exporters import write_docx, write_xlsx
+    from statexplore.gui.result_view import build_html
+
+    rng = np.random.default_rng(4)
+    df = pd.DataFrame({"Group": np.repeat(["a", "b", "c"], 20),
+                       "y": np.r_[rng.normal(0, 1, 20), rng.normal(.6, 1, 20), rng.normal(1, 1, 20)].round(5)})
+    ds = _load(tmp_path, df)
+    res = _run(r_session, ds, "anova_oneway", {"conf": 0.9}, dependent="y", factors="Group")
+    frozen = ["ANOVA table", "Estimated marginal means: Group", "Pairwise comparisons: Group",
+              "Levene's test (median-centred, across cells)"]
+    assert [t.name for t in res.tables] == frozen                          # ATA-003 stored inventory unchanged
+    # oracle: invert the noncentral F at the observed F (SciPy), two-sided 90%
+    F, d1, d2, N = st.f_oneway(*[df.y[df.Group == k] for k in "abc"]).statistic, 2, 57, 60
+    lam = lambda p: so.brentq(lambda l: st.ncf.cdf(F, d1, d2, l) - p, 1e-9, 500) if st.f.cdf(F, d1, d2) >= p else 0
+    lo, hi = lam(0.95) / (lam(0.95) + N), lam(0.05) / (lam(0.05) + N)
+    rows = {r["effect"]: r for r in effect_rows(res)}
+    eta = rows["eta squared"]
+    assert (eta["ci_low"], eta["ci_high"]) == pytest.approx((lo, hi), rel=1e-6)
+    assert eta["ci_level"] == 0.9 and eta["sidedness"] == "two-sided" and "noncentral F inversion" in eta["ci_method"]
+    assert eta["definition"] == "SS_effect / SS_total"
+    for name in ("omega squared", "partial eta squared", "generalized eta squared"):
+        assert rows[name]["ci_status"] == "unavailable" and rows[name]["reason"]      # genuine reasons, no numbers
+    # displayed: the frozen tables in order under their headings; the effect table has no heading of its own
+    doc = QTextDocument()
+    doc.setHtml(build_html(doc, res, {}))
+    shown = displayed_tables(doc)
+    assert [t["title"] for t in shown if t["title"] is not None] == frozen
+    eff = [t for t in shown if t["title"] is None and t["rows"] and t["rows"][0][0] == "effect"]
+    assert len(eff) == 1 and TITLE in doc.toPlainText()
+    row = next(r for r in eff[0]["rows"] if r[0] == "eta squared")
+    head = eff[0]["rows"][0]
+    assert row[head.index("ci_low")] == rep.fmt_number(lo) and row[head.index("ci_high")] == rep.fmt_number(hi)
+    assert row[head.index("ci_level")] == "90%" and row[head.index("sidedness")] == "two-sided"
+    om = next(r for r in eff[0]["rows"] if r[0] == "omega squared")
+    assert om[head.index("ci_low")] == "not available" and "anchored" in om[head.index("reason")]
+    # exported: its own xlsx sheet and docx section
+    import openpyxl
+
+    write_xlsx([res], tmp_path / "r.xlsx")
+    wb = openpyxl.load_workbook(tmp_path / "r.xlsx")
+    ws = wb[next(n for n in wb.sheetnames if n.endswith("effect sizes"))]
+    cells = [[c.value for c in r] for r in ws.iter_rows()]
+    hdr = cells[0]
+    er = next(r for r in cells if r[0] == "eta squared")
+    assert er[hdr.index("ci_low")] == pytest.approx(lo, rel=1e-6) and er[hdr.index("sidedness")] == "two-sided"
+    assert not any(n.endswith("effect sizes") is False and "Effect sizes" in n for n in wb.sheetnames)
+    write_docx([res], {}, tmp_path / "r.docx", include_code=False)
+    import docx
+
+    d = docx.Document(str(tmp_path / "r.docx"))
+    assert any(p.text == TITLE for p in d.paragraphs)
+
+
+def test_AUD10_06_results_without_typed_effects_have_no_effect_table():
+    from statexplore.analysis.effect_table import effect_html, effect_rows
+
+    r = _bare("survey", _survey_tables(), inputs={"variables": ["y"]})
+    assert effect_rows(r) == [] and effect_html(r) == ""
+
+
+# ============================================================================================ AUD10-07
+
+@pytest.mark.r
+@pytest.mark.parametrize("hetero", [False, True])
+def test_AUD10_07_prediction_interval_carries_the_screens_of_its_own_fit(r_session, tmp_path, hetero):
+    import statsmodels.api as sm
+    from statsmodels.stats.diagnostic import het_breuschpagan
+
+    from statexplore.core.typed_result import typed_record
+
+    rng = np.random.default_rng(77)
+    n = 120
+    x = rng.uniform(-2, 2, n)
+    e = rng.normal(0, 1, n) * (np.exp(0.9 * x) if hetero else 1.0)
+    df = pd.DataFrame({"x": x.round(5), "y": (2 + 1.5 * x + e).round(5)})
+    ds = _load(tmp_path, df)
+    res = _run(r_session, ds, "lm", {"predict_at": "x = -1, 0, 5"}, dependent="y", predictors="x")
+    t = next(t for t in res.tables if t.name.startswith("Predictions: "))
+    rows = [dict(zip(t.columns, r)) for r in t.rows]
+    # oracles: statsmodels OLS prediction interval, Koenker (studentized) Breusch-Pagan, SciPy Shapiro-Wilk
+    X = sm.add_constant(df.x.to_numpy())
+    fit = sm.OLS(df.y.to_numpy(), X).fit()
+    pr = fit.get_prediction(sm.add_constant(np.array([-1.0, 0.0, 5.0]), has_constant="add")).summary_frame(alpha=0.05)
+    bp = het_breuschpagan(fit.resid, X, robust=True)[1]
+    sw = st.shapiro(fit.resid).pvalue
+    for r, (_, o) in zip(rows, pr.iterrows()):
+        assert (r["pi_low"], r["pi_high"]) == pytest.approx((o["obs_ci_lower"], o["obs_ci_upper"]), rel=1e-8)
+    flagged = bool(bp < 0.05 or sw < 0.05)
+    assert flagged is hetero
+    for r, xv in zip(rows, (-1.0, 0.0, 5.0)):
+        want = "review_recommended" if (flagged or xv == 5.0) else "no_detected_concern"
+        assert r["pi_status"] == want, (r, bp, sw)
+        assert ("extrapolation" in r["pi_review"]) is (xv == 5.0)
+        assert ("Breusch-Pagan p = " in r["pi_review"]) is bool(bp < 0.05)
+    assert f"{bp:.3g}" in t.notes and "Independence of the observations is a design fact" in t.notes
+    rec = typed_record(res, "derived")
+    pis = [p["prediction_interval"] for p in rec["predictions"]["rows"]]
+    assert [p["status"] for p in pis] == [r["pi_status"] for r in rows]
+    assert all("pi_status" not in p["at"] for p in rec["predictions"]["rows"])
+
+
+def test_AUD10_07_prediction_uncertainty_refuses_families_without_a_valid_interval(tmp_path):
+    from statexplore.analysis import validation
+    from statexplore.analysis.models import ModelSpec
+
+    rng = np.random.default_rng(3)
+    df = pd.DataFrame({"x": rng.normal(size=50).round(4), "o": rng.integers(1, 4, 50)})
+    ds = _load(tmp_path, df, measures={"o": "ordinal"})
+    with pytest.raises(validation.ValidationInputError, match="ordinal model"):
+        validation.prediction_uncertainty(None, ds, ModelSpec("o", [("x",)], "ordinal"))
