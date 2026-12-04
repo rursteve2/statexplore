@@ -918,3 +918,23 @@ def test_QUAL_04_only_the_r_uninstall_log_may_be_omitted_from_a_qa_build():
     src = (_QA / "controller" / "adapter.py").read_text(encoding="utf-8")
     uses = [ln for ln in src.splitlines() if "in OPTIONAL_RUNTIME" in ln]
     assert len(uses) == 1 and "and not path.exists()" in uses[0]       # absent allowed, never different
+
+
+@pytest.mark.r
+def test_EXT_A4_08_every_level_and_style_renders_for_longitudinal_and_teaching_results(r_session, tmp_path):
+    from statexplore.analysis import mixed, teaching
+    from statexplore.analysis.models import ModelSpec
+
+    ds, _ = _calendar_data(tmp_path)
+    for kw in (dict(), dict(centre_time=True, time_type="quadratic"), dict(estimator="gee", random="none"),
+               dict(residual="ar1")):
+        spec = mixed.MixedSpec(outcome="y", id="id", time="year", **{"time_type": "continuous", **kw})
+        res, _ = mixed.run(r_session, ds, spec)
+        assert res.status in (Status.OK, Status.WARNING), (kw, res.messages)
+        _check_report(res, ds, f"mixed {kw}")
+    rng = np.random.default_rng(1)
+    df = pd.DataFrame({"x": rng.normal(size=80).round(4), "m": rng.normal(size=80).round(4)})
+    df["y"] = (df.x + df.m + 0.5 * df.x * df.m + rng.normal(size=80)).round(4)
+    d2 = _load(tmp_path, df, name="tp.csv")
+    res, _ = teaching.run(r_session, d2, ModelSpec("y", [("x", "m")], "gaussian"), teaching.PlotSpec(x="x", group="m"))
+    _check_report(res, d2, "teaching_plot")
