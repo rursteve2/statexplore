@@ -52,7 +52,15 @@ def why_not_comparable(sigs: Iterable[Mapping[str, Any]], *, allow_reml: bool = 
     sigs = list(sigs)
     if len(sigs) < 2:
         return "only one likelihood fit"
-    for part in PARTS:
+    for part in PARTS:                     # recorded parts that differ first (the most specific reason) ...
+        vals = {json.dumps(s.get(part), sort_keys=True, default=str) for s in sigs if s.get(part) not in (None, "")}
+        if len(vals) > 1:
+            if part == "rows":
+                return "the likelihood fits use different rows: differences not computed"
+            if part == "likelihood":
+                continue
+            return f"the fits differ in {_NAMES[part]}: AIC / BIC are not comparable, so differences are not computed"
+    for part in PARTS:                     # ... then any part that is not recorded
         if any(s.get(part) in (None, "") for s in sigs):
             return f"the {_NAMES[part]} identity is not recorded for every fit, so differences are not computed"
     kinds = {str(s["likelihood"]).lower() for s in sigs}
@@ -60,9 +68,8 @@ def why_not_comparable(sigs: Iterable[Mapping[str, Any]], *, allow_reml: bool = 
     if bad:
         return (f"{', '.join(sorted(bad))} fits have no ordinary likelihood comparable here (quasi-likelihood, GEE or "
                 "REML values are never differenced)")
-    for part in PARTS:
-        if len({json.dumps(s[part], sort_keys=True, default=str) for s in sigs}) > 1:
-            return f"the fits differ in {_NAMES[part]}: AIC / BIC are not comparable, so differences are not computed"
+    if len(kinds) > 1:
+        return "the fits differ in likelihood type: AIC / BIC are not comparable, so differences are not computed"
     return ""
 
 

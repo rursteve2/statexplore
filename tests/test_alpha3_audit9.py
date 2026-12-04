@@ -247,6 +247,7 @@ def _fit(label, key, lk, aic, rows):
                        tables=[Table("Model fit", ["AIC", "BIC", "logLik"],
                                      [[aic, None if aic is None else aic + 3, None if aic is None else -aic / 2]])])
     r.values["sample_flow"] = {"row_positions_sha256": rows}
+    r.values["identity"] = {"rows": rows, "response": "y"}       # EXT-A3-06: deltas need the recorded response identity
     return ca.PlanItem(Approach(key, label, "", likelihood=lk), {}, {}), r
 
 
