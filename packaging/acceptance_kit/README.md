@@ -9,14 +9,14 @@ This kit belongs to ONE build: `expected_build.json` names its version, build co
 
 ## Run
 
-1. Extract `StatExplore-1.4.0-alpha.3-portable.zip` into its own folder (the portable application is the primary
+1. Extract `StatExplore-1.4.0-alpha.5-portable.zip` into its own folder (the portable application is the primary
    acceptance target; no installation is needed).
 2. Extract this kit anywhere (paths with spaces or non-ASCII letters are fine).
 3. Double-click **`Run_Acceptance.cmd`** and select `StatExplore.exe` inside the extracted portable folder, or run
    `Run_Acceptance.cmd "D:\path\StatExplore.exe"`. Add `-Quick` for 3 instead of 20 51C bootstrap draws (labelled as
    NOT a full release acceptance).
 4. Wait (about 15 minutes on the developer's 4-core machine; quick about 8). Progress: `results\acceptance_live_*.log`.
-5. Upload `results\StatExplore_v1.4.0-alpha.3_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
+5. Upload `results\StatExplore_v1.4.0-alpha.5_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
 
 The launcher runs exactly the executable you give it: an invalid path is an error (exit 2), never a fallback to an
 installed or other copy; an executable whose SHA-256 is not the one in `expected_build.json` is refused (exit 3); a
@@ -76,6 +76,6 @@ logic without R; **script-R** a script exported by the application, run in a fre
 
 ## Still manual
 
-See `manual_acceptance_v1.4.0-alpha.3.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
+See `manual_acceptance_v1.4.0-alpha.5.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
 new export folder message, responsiveness during the 100k search). Owner-approved deferrals stay open (not PASS):
 clean-machine offline installation, installer upgrade provenance, physical display scaling.
