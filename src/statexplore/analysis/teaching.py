@@ -441,9 +441,10 @@ def interpret(ds: Dataset, m: ModelSpec, p: PlotSpec, result: AnalysisResult, va
             unit = "" if gauss else (" (odds ratio)" if est_col == "odds.ratio" else " (log-odds)")
             what = (f"the slope of {y} on {dn(p.x)}" if est_col.endswith(".trend")
                     else f"the {slopes.rows[0][0]} difference")
+            lvl = f"{p.conf * 100:g}%"           # EXT-A4-12: the level the intervals were computed at
             s.append(f"At {dn(p.group or p.panel)} = {first[ilab]}, {what} was {_n(first[ix])}{unit} "
-                     f"(95% CI {_n(first[il])} to {_n(first[ih])}); at {last[ilab]} it was {_n(last[ix])} "
-                     f"(95% CI {_n(last[il])} to {_n(last[ih])}).")
+                     f"({lvl} CI {_n(first[il])} to {_n(first[ih])}); at {last[ilab]} it was {_n(last[ix])} "
+                     f"({lvl} CI {_n(last[il])} to {_n(last[ih])}).")
     jn = vals.get("jn")
     if jn and jn.get("text"):
         s.append(str(jn["text"]))

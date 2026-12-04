@@ -367,3 +367,31 @@ def test_EXT_A4_12_a_missing_bound_of_a_two_sided_interval_is_never_shown_as_inf
     res2 = _bare("t_one_sample", [t2], inputs={"options": {"conf": 0.95, "alternative": "greater"}})
     for style in ("apa", "biomedical", "technical"):
         assert "95% one-sided CI" in rep.render(res2, "beginner", style).sections["Results"]
+
+
+@pytest.mark.r
+def test_EXT_A4_12_teaching_studio_interpretation_states_the_level_it_was_computed_at(r_session, tmp_path):
+    from statexplore.analysis import teaching
+    from statexplore.analysis.models import ModelSpec
+
+    rng = np.random.default_rng(21)
+    n = 150
+    df = pd.DataFrame({"x": rng.normal(size=n), "m": rng.normal(size=n)})
+    df["y"] = (1 + 0.5 * df.x + 0.3 * df.m + 0.4 * df.x * df.m + rng.normal(size=n)).round(5)
+    ds = _load(tmp_path, df)
+    m = ModelSpec("y", [("x", "m")], "gaussian")
+    res, _ = teaching.run(r_session, ds, m, teaching.PlotSpec(x="x", group="m", conf=0.9))
+    txt = res.values["interpretation"]
+    assert "(90% CI" in txt and "95% CI" not in txt
+    slopes = next(t for t in res.tables if t.name == "Conditional slopes")
+    row = dict(zip(slopes.columns, slopes.rows[0]))
+    # oracle: the slope of x at m = mean - SD and its 90% t interval, from statsmodels' OLS covariance
+    import statsmodels.formula.api as smf
+
+    fit = smf.ols("y ~ x * m", df).fit()
+    mv = df.m.mean() - df.m.std()
+    g = np.array([0, 1, 0, mv])
+    est, se = float(g @ fit.params.values), float(np.sqrt(g @ fit.cov_params().values @ g))
+    q = st.t.ppf(0.95, fit.df_resid)
+    assert row["x.trend"] == pytest.approx(est, rel=1e-8)
+    assert (row["lower.CL"], row["upper.CL"]) == pytest.approx((est - q * se, est + q * se), rel=1e-8)
