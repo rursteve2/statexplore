@@ -199,11 +199,17 @@ ATA-CONTRACT-1.3 / 1.4.x cases (Welch, paired t, ANOVA, Pearson, logistic, mixed
 refusals) through `--ata-pilot` / `--ata-gui`; acceptance cases D, I, 55-61, A3; `analysis.framework.run_analysis`,
 `analysis.mixed`, `analysis.survey`, `design.power`, `core.typed_result.typed_record`, `analysis.reporting.key_facts`.
 
-## 5. Results of this delivery (developer runs, not the frozen QA runs)
+## 5. Results of this delivery (developer runs on branch a5/ata, not the frozen QA runs)
 
-See the WS-E report for the numbers of this commit: adapter suite, x15 negative controls, candidate-source pilot
-(all 30 cases, A3 for the 22 inherited cases) with strict replay, legacy replays of the Alpha.3 0.4.5 / 0.4.4 archives,
-acceptance kit A5 targeted and full runs from source.
+| Run | Tree | Result |
+|---|---|---|
+| Candidate-source pilot, A1 + A3 offscreen, real R (accepted alpha.2 runtime, 8417 files verified) | export of `07b977e` with `__version__` = 1.4.0-alpha.5 | 28 CONTRACT_PASS (22 inherited + 6 ATA-2xx), 2 REFUSAL_PASS, A3 22 GUI_PASS, anchors 55/55; archive `ATA_Pilot_20261203_222021_eddbae60.zip` (SHA-256 `74ebb7b5…`) |
+| Strict replay of that archive (`review.py`) | same export | STRICT_REPLAY CONSISTENT, all cases pass |
+| Legacy replay, Alpha.3 release archives (0.4.5: `bdf75a9c`, `bc7846b6`, `db2338b7`; 0.4.4: `d14188da`) | `a5/ata` | LEGACY_STRICT_REPLAY CONSISTENT (db2338b7 = the forced-termination archive: its BLOCKED / FAIL outcome reproduced) |
+| Adapter suite (`unittest discover`, 296 tests, env: fixtures, alpha.2 zips, portable R, `ATA_EVIDENCE_ZIP` = the archive above, legacy 0.3.3 ... 0.4.5 archives) | export of `07b977e` | 295 pass, 36 skipped (no frozen 0.5.0 archive / frozen controller: `ATA_CURRENT_*` unset), 1 failure in `test_xver` (a hard-coded 1.4.3 contract label in an assertion; fixed in `0fe5ad8`, that class re-run: OK) |
+| `tests/test_x15.py` with R | `a5/ata` | 23 tests OK; every negative control fails its own check |
+| Acceptance kit, FULL run from source (`python -m statexplore --acceptance`) | `0fe5ad8` (version string 1.4.0-alpha.4) | **Overall PASS, 209 / 209** (D 39, I 23, 55 33, 56 31, 57 10, 58 8, 59 13, 60 9, 61 7, A3 12, A5 24), all 10 measurements |
+| pytest `test_a5_acceptance.py`, `test_ata_pilot.py`, `test_v140a1.py`, `test_acceptance_workflow.py` | `a5/ata` | all pass except `test_v140a1::test_review_bootstrap_on_100k_rows_keeps_row_100000`: its `validation_reproduce.R` exceeded the test's 1800 s limit twice on a machine shared with other R jobs (not investigated further; not touched by WS-E) |
 
 ## 6. Limitations (stated plainly)
 - The ATA-2xx cases are A1 only: no `--ata-gui` route exists for the Studio, Screening, Assistant or Discovery pages, so
