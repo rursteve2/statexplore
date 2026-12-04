@@ -720,9 +720,14 @@ def _check_x(pd_, X, xn, tr, bad) -> bool:
     if not pd_.get("time_categorical"):
         j = raw.index("sx_time") if "sx_time" in raw else next(
             (k for k, n in enumerate(raw) if re.fullmatch(r"poly\(sx_time, \d+, raw = TRUE\)1", n)), None)
-        if j is None:
-            return False
-        if len(X) != len(tr["x"]) or any(not _close(row[j], x) for row, x in zip(X, tr["x"])):
+        shift = 0.0
+        if j is None:          # AUD19-04: centred time, column = time - c (I(sx_time - c) or its raw polynomial)
+            hit = next(((k, m) for k, n in enumerate(raw) for m in [re.fullmatch(
+                r"(?:poly\()?I\(sx_time - ([-0-9.e+]+)\)(?:, \d+, raw = TRUE\)1)?", n)] if m), None)
+            if hit is None:
+                return False
+            j, shift = hit[0], float(hit[1].group(1))
+        if len(X) != len(tr["x"]) or any(not _close(row[j] + shift, x) for row, x in zip(X, tr["x"])):
             bad.append("plotted trajectory x positions differ from the time values the prediction used")
         return True
     levels, values = pd_.get("time_levels"), pd_.get("time_level_values")

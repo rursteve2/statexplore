@@ -495,8 +495,12 @@ def _rscript_out(code: str, tmp_path: Path) -> str:
     rs = find_rscript()
     if rs is None:
         pytest.skip("R is not installed")
-    (tmp_path / "design.R").write_text(code, encoding="utf-8")
-    run = subprocess.run([str(rs), "--vanilla", "design.R"], cwd=tmp_path, capture_output=True, text=True, timeout=600)
+    from statexplore.rbridge.locate import r_library
+
+    lib = "invisible(.libPaths(c(Sys.getenv('STATEXPLORE_R_LIB'), .libPaths())))  # the bundled packages\n"
+    (tmp_path / "design.R").write_text(lib + code, encoding="utf-8")
+    run = subprocess.run([str(rs), "--vanilla", "design.R"], cwd=tmp_path, capture_output=True, text=True, timeout=600,
+                         env={**os.environ, "STATEXPLORE_R_LIB": str(r_library())})
     assert run.returncode == 0, run.stderr[-2000:]
     return run.stdout
 
@@ -762,3 +766,102 @@ def test_OWNER_DQ_02_declared_chronology_is_the_ar1_occasion_order(r_session, tm
     ll, ph, ll_alpha = map(float, _rscript_out(code, tmp_path).split())
     assert fit["logLik"] == pytest.approx(ll, rel=1e-7) and phi == pytest.approx(ph, rel=1e-5, abs=1e-7)
     assert abs(ll - ll_alpha) > 1e-4               # the order matters for this structure: it must be declared
+
+
+# ============================================================================================ AUD19-04
+
+def _calendar_data(tmp_path):
+    rng = np.random.default_rng(19)
+    n, years = 60, np.arange(2000, 2012, 2)
+    ids, yr = np.repeat(np.arange(1, n + 1), len(years)), np.tile(years, n)
+    y = 20 + rng.normal(0, 1, n).repeat(len(years)) + 0.5 * (yr - 2006) - 0.08 * (yr - 2006) ** 2 + \
+        rng.normal(0, 1, len(yr))
+    df = pd.DataFrame({"id": ids, "year": yr, "y": y.round(4)})
+    return _load(tmp_path, df), df
+
+
+@pytest.mark.r
+def test_AUD19_04_centred_polynomial_time_is_saved_hierarchical_and_predicts_on_the_original_scale(r_session,
+                                                                                                  tmp_path):
+    from statexplore.analysis import mixed
+    from statexplore.analysis.plots import verify_report
+
+    ds, df = _calendar_data(tmp_path)
+    res, _ = mixed.run(r_session, ds, mixed.MixedSpec(outcome="y", id="id", time="year", time_type="quadratic",
+                                                      centre_time=True))
+    assert res.status is Status.OK, res.messages
+    tt = res.values["time_transform"]
+    c = float(df.year.mean())
+    assert tt["centre"] == pytest.approx(c, rel=1e-6) and tt["degree"] == 2 and "exact reparametrization" in tt["note"]
+    assert "sx_tc <- signif(mean(sx_d$sx_tnum), 6)" in res.script               # the script recomputes it exactly
+    fx = {r[0]: r[1] for r in next(t for t in res.tables if t.name == "Fixed effects").rows}
+    fit = dict(zip(*[next(t for t in res.tables if t.name == "Model fit").columns,
+                     next(t for t in res.tables if t.name == "Model fit").rows[0]]))
+    # oracle: a fresh lme4 fit on hand-centred time (and the raw polynomial: the same model)
+    df.to_csv(tmp_path / "cal.csv", index=False)
+    code = ("d <- read.csv('cal.csv'); d$tc <- d$year - " + repr(tt["centre"]) + "\n"
+            "m <- lme4::lmer(y ~ tc + I(tc^2) + (1 | id), data = d, REML = TRUE)\n"
+            "nd <- data.frame(year = c(2000, 2003.5, 2010)); nd$tc <- nd$year - " + repr(tt["centre"]) + "\n"
+            "X <- model.matrix(~ tc + I(tc^2), nd); p <- as.vector(X %*% lme4::fixef(m))\n"
+            "cat(sprintf('%.15g', c(lme4::fixef(m), logLik(m), p)), '\\n')\n")
+    o = [float(v) for v in _rscript_out(code, tmp_path).split()]
+    b = list(fx.values())
+    assert b == pytest.approx(o[:3], rel=1e-6) and fit["logLik"] == pytest.approx(o[3], rel=1e-8)
+    traj = next(t for t in res.tables if t.name == "Population-level trajectory")
+    cols = traj.columns
+    rows = {r[cols.index("year")]: r for r in traj.rows}
+    pred = {x: b[0] + b[1] * (x - tt["centre"]) + b[2] * (x - tt["centre"]) ** 2 for x in rows}
+    for x, r in rows.items():
+        assert r[cols.index("predicted")] == pytest.approx(pred[x], rel=1e-10)       # original time scale
+        assert r[cols.index("ci_low")] is not None                                     # well conditioned: shown
+    assert rows[2000.0][cols.index("predicted")] == pytest.approx(o[4], rel=1e-6)
+    assert rows[2010.0][cols.index("predicted")] == pytest.approx(o[6], rel=1e-6)
+    problems, done = verify_report(res)
+    assert problems == [] and done, problems                                     # plot x positions checked
+    # hierarchy: an explicit term list is refused without the linear term, and centred custom terms are fitted
+    bad = mixed.MixedSpec(outcome="y", id="id", time="year", time_type="quadratic", centre_time=True,
+                          terms=[["year^2"]], interactions="custom")
+    with pytest.raises(mixed.MixedInputError, match="needs the linear time term"):
+        mixed.validate(ds, bad)
+    res2, _ = mixed.run(r_session, ds, mixed.MixedSpec(outcome="y", id="id", time="year", time_type="quadratic",
+                                                       centre_time=True, terms=[["year"], ["year^2"]],
+                                                       interactions="custom"))
+    b2 = [r[1] for r in next(t for t in res2.tables if t.name == "Fixed effects").rows]
+    assert res2.status is Status.OK and b2 == pytest.approx(b, rel=1e-6)
+
+
+@pytest.mark.r
+def test_AUD19_04_historical_raw_polynomial_keeps_its_form_and_withholding(r_session, tmp_path):
+    from statexplore.analysis import mixed
+
+    ds, _ = _calendar_data(tmp_path)
+    old = {k: v for k, v in mixed.MixedSpec(outcome="y", id="id", time="year", time_type="quadratic").to_dict().items()
+           if k != "centre_time"}                                                # a stored pre-alpha.5 specification
+    spec = mixed.MixedSpec(**old)
+    assert spec.centre_time is False and "time_centring" not in mixed.canonical_spec(ds, spec)
+    res, _ = mixed.run(r_session, ds, spec)
+    assert "poly(sx_time, 2, raw = TRUE)" in res.script and "time_transform" not in res.values
+    traj = next(t for t in res.tables if t.name == "Population-level trajectory")
+    assert all(r[traj.columns.index("ci_low")] is None for r in traj.rows)        # still withheld (ill-conditioned)
+    # a refit of that model with centring is a MODIFIED model in its lineage, never "verified"
+    centred = mixed.MixedSpec(**{**old, "centre_time": True})
+    assert any("time centring" in d for d in mixed.spec_diff(old, centred))
+    with pytest.raises(mixed.MixedInputError, match="Time centring applies"):
+        mixed.validate(ds, mixed.MixedSpec(outcome="y", id="id", time="year", time_type="categorical",
+                                           centre_time=True))
+
+
+@pytest.mark.r
+def test_AUD19_04_time_form_comparison_with_centred_time_nests_column_by_column(r_session, tmp_path):
+    from statexplore.analysis import mixed
+
+    ds, _ = _calendar_data(tmp_path)
+    for est in ("mixed", "gee"):
+        base = mixed.MixedSpec(outcome="y", id="id", time="year", time_type="quadratic", centre_time=True,
+                               estimator=est, random="intercept" if est == "mixed" else "none")
+        res, _ = mixed.compare_specs(r_session, ds, base, "time")
+        assert res.status in (Status.OK, Status.WARNING), res.messages
+        tests = next(t for t in res.tables if "test" in t.name.lower() or "comparison" in t.name.lower() and
+                     "status" in t.columns and t is not res.tables[0])
+        st_col = tests.columns.index("status")
+        assert any(r[st_col] == "tested" for r in tests.rows), (est, tests.rows)
