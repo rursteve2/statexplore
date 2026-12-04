@@ -892,7 +892,10 @@ class ValidationRunner:
         guard = (f"sx_budget_reset({remaining})  # hard budget: model-fitting invocations left for this chunk\n"
                  "sx_disc_cache_log$hits <- 0L; sx_disc_cache_log$misses <- 0L\n")
         tail = "\nsx_result$budget <- sx_val_budget()"
-        script = self._setup() + "\n" + guard + body + tail
+        # A5-D01: the chunk's cap lives in the persistent session; restore "no cap" when the chunk ends (also on an
+        # error), otherwise later ordinary fits in the same session stop with "fit budget reached"
+        script = (self._setup() + "\ntryCatch({\n" + guard + body + tail +
+                  "\n}, finally = sx_budget_reset())")
         att = {"chunk": chunk, "title": title, "parts": list(parts), "remaining_before": remaining,
                "outcome": "dispatched", "error": ""}
         self.attempts.append(att)
