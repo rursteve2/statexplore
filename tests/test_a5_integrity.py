@@ -545,3 +545,54 @@ def test_ext_a4_07_visualize_model_skips_a_stored_analysis_of_another_fit(qtbot,
     assert page.stored_full_analysis(run, 3, {"rows": "IR", "response": "Y"}) is old
     assert page.stored_full_analysis(run, 3) is new
     st.cleanup()
+
+
+# ---- AUD21-02: neutral 'unavailable' wording, distinct causes, truthful provenance, valid history --------------------------
+def test_aud21_02_distinct_causes_one_neutral_wording_same_after_reopen(monkeypatch, tmp_path):
+    import json
+
+    from statexplore.core import typed_adapters
+    from statexplore.core.importers import import_file
+    from statexplore.core.project import Project
+    from statexplore.export.exporters import export
+    from tests.test_alpha3_ata_x14_fixes import AF
+
+    def genuine(kind):
+        return AnalysisResult.from_dict(json.loads(AF.read_text(encoding="utf-8"))[kind]["result"])
+
+    def broken(*_a, **_k):
+        raise KeyError("transformed")
+
+    p = tmp_path / "d.csv"
+    p.write_bytes(b"x\n1\n2\n")
+    project = Project(import_file(p))
+    refused = genuine("glm_poisson")
+    refused.inputs["options"] = {**refused.inputs["options"], "undeclared": 1}
+    historical = genuine("t_welch")
+    historical.id = "hist0001"
+    historical.values["analysis_provenance"] = {}                  # computed before data identities existed
+    monkeypatch.setitem(typed_adapters.ADAPTERS, "glm_gamma", broken)
+    defect = genuine("glm_gamma")
+    ok = genuine("lm")
+    for r in (refused, historical, defect, ok):
+        project.add_result(r)
+    info = {r.id: project.typed_unavailable(r) for r in (refused, historical, defect, ok)}
+    assert info[refused.id]["cause"] == "not_typeable"
+    assert info[historical.id]["cause"] == "historical_data_identity"
+    assert info[defect.id]["cause"] == "program_defect"
+    assert info[ok.id] is None
+    for r in (refused, historical, defect):
+        t = info[r.id]["text"]
+        assert t.startswith("Typed record unavailable (") and "not created" not in t and "StatExplore" in t
+        assert "no test ID" in t                                       # the restriction is stated
+    labels = [project.typed_history_label(r) for r in (refused, historical, defect, ok)]
+    assert labels[0].startswith("unavailable (") and labels[2] == "unavailable (program defect, reported)"
+    assert labels[3].startswith("stored (at_fit")
+    project.save(tmp_path / "p.sxp")
+    loaded = Project.open(tmp_path / "p.sxp")
+    again = {r.id: loaded.typed_unavailable(r) for r in loaded.results}
+    assert again == info                                               # one rule, one text, before and after reopen
+    assert [loaded.typed_history_label(r) for r in loaded.results] == labels
+    out = export(loaded, [r.id for r in loaded.results], tmp_path / "ex", set(), include_history=True)
+    hist = pd.read_csv(next(x for x in out if x.name == "analysis_history.csv"))
+    assert list(hist["typed_record"]) == labels

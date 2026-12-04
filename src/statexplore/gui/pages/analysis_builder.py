@@ -567,16 +567,18 @@ class AnalysisBuilderPage(QWidget):
         render(self.output, result, artifacts)
         self._update_actions()
         p = self.state.project
-        st = p.typed_status(result) if p is not None else None
-        if st and st[0] == "defect":   # ATA-X14-F01: the result is shown; a defect is stated in red, never hidden
-            self.status_note.setText(f"{self.TYPED_DEFECT_MARK} for this result: {html.escape(st[1])}</span>")
-        elif st:                       # AUD21-02: an ordinary refusal, neutral, in the session and after reopening
-            self.status_note.setText(f"{self.TYPED_REFUSAL_MARK}: {html.escape(st[1])}</span>")
+        info = p.typed_unavailable(result) if p is not None else None
+        # AUD21-02: one neutral wording for every cause, in the session and after reopening; the cause is named (a
+        # program defect is marked so it is never hidden - ATA-X14-F01 - but never worded as the result's failure)
+        if info:
+            span = self._DEFECT_SPAN if info["cause"] == "program_defect" else self._REFUSAL_SPAN
+            self.status_note.setText(f"{span}{html.escape(info['text'])}</span>")
         elif self.status_note.text().startswith((self.TYPED_DEFECT_MARK, self.TYPED_REFUSAL_MARK)):
             self.status_note.setText("")        # that note belonged to another result
 
-    TYPED_DEFECT_MARK = "<span style='color:#c62828'>Typed record not created"
-    TYPED_REFUSAL_MARK = "<span style='color:#555'>Typed record not available"
+    _DEFECT_SPAN, _REFUSAL_SPAN = "<span style='color:#b26a00'>", "<span style='color:#555'>"
+    TYPED_DEFECT_MARK = _DEFECT_SPAN + "Typed record unavailable"
+    TYPED_REFUSAL_MARK = _REFUSAL_SPAN + "Typed record unavailable"
 
     def _update_actions(self) -> None:
         """B-09: every result action is either available or disabled with its reason."""

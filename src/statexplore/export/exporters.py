@@ -460,10 +460,9 @@ def _typed_into(tx: Any, project: Project, results: list[AnalysisResult]) -> lis
     for r in results:
         stored = getattr(project, "typed", {}).get(r.id)
         if stored is None:
-            st = project.typed_status(r) if hasattr(project, "typed_status") else None
-            if st:   # ATA-X14-F01 / AUD21-02: named, never omitted silently; the same before and after save / reopen
-                tx.notes.append(f"result {r.id}: no typed record ({st[1]})" if st[0] == "defect" else
-                                f"result {r.id}: typed record not available ({st[1]})")
+            info = project.typed_unavailable(r) if hasattr(project, "typed_unavailable") else None
+            if info:   # ATA-X14-F01 / AUD21-02: named, never omitted silently; neutral; the same after save / reopen
+                tx.notes.append(f"result {r.id}: {info['text']}")
             continue
         try:
             records.append(verify_stored(stored, r))
@@ -770,9 +769,11 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
                 tx.write_bytes(rel, project.artifacts[key], "plot")
                 written.append(rel)
     if include_history:
+        typed = getattr(project, "typed_history_label", None)     # AUD21-02: truthful typed-record provenance
         hist = pd.DataFrame([{"id": r.id, "run": r.created_at, "kind": r.kind, "title": r.title,
                               "status": r.status.value, "n_used": r.n_used, "engine": r.engine.version,
-                              "messages": " | ".join(r.messages)} for r in project.results])
+                              "messages": " | ".join(r.messages),
+                              "typed_record": typed(r) if typed else ""} for r in project.results])
         from .safe_text import NOTE, cell_text
 
         txt = lambda col: col.dtype == object or pd.api.types.is_string_dtype(col)  # noqa: E731 (pandas 2 / 3)

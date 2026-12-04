@@ -279,7 +279,7 @@ def test_f01_gui_poisson_with_exposure_shows_the_result_and_stores_its_typed_rec
     assert res.status is Status.OK and res.inputs["variables"]["exposure"][0]["name"] == "ExposureDays"
     project = window.state.project
     assert project.typed[res.id]["origin"] == "at_fit" and project.typed_status(res) is None
-    assert "rate_ratio" in page.output.toPlainText() and "Typed record not created" not in page.status_note.text()
+    assert "rate_ratio" in page.output.toPlainText() and "Typed record unavailable" not in page.status_note.text()
 
 
 @pytest.mark.r
@@ -292,7 +292,7 @@ def test_f01_gui_adapter_defect_shows_the_result_and_states_the_failure(window, 
     res = page.current[0]
     assert res in window.state.project.results and "Coefficients" in page.output.toPlainText()
     note = page.status_note.text()
-    assert "Typed record not created" in note and "KeyError" in note and "program defect" in note
+    assert "Typed record unavailable" in note and "KeyError" in note and "program defect" in note
 
 
 # ============================================================================== F02: native emmeans notes are shown
@@ -699,7 +699,7 @@ def test_f01_gui_note_after_reopening_a_project(window, qtbot, monkeypatch, tmp_
     res = next(r for r in loaded.results if r.id == rid)
     page._show(res, loaded.artifacts)
     note = page.status_note.text()
-    assert "Typed record not created" in note and "KeyError" in note and "program defect" in note
+    assert "Typed record unavailable" in note and "KeyError" in note and "program defect" in note
 
 
 # ============================================================================== ALPHA3-AUD21 corrections
@@ -741,7 +741,7 @@ def test_aud21_01_gui_defect_outside_the_adapter_shows_the_result(window, qtbot,
     page = _run_glm_page(window, qtbot, exposure=False)
     assert page.current[0] in window.state.project.results and "Coefficients" in page.output.toPlainText()
     note = page.status_note.text()
-    assert "Typed record not created" in note and exc in note and "program defect" in note
+    assert "Typed record unavailable" in note and exc in note and "program defect" in note
 
 
 # AUD21-02: one rule in the session and after reopening; exports identical
@@ -786,8 +786,8 @@ def test_aud21_02_refusal_and_defect_same_before_and_after_reopen(monkeypatch, t
     after = tuple(loaded.typed_status(next(r for r in loaded.results if r.id == x.id)) for x in (refused, broken, typed_ok))
     assert after == before
     assert _export_notes(loaded, tmp_path, "b") == notes_before
-    assert any("typed record not available" in n and "undeclared" in n for n in notes_before[0])
-    assert any("no typed record" in n and "program defect" in n for n in notes_before[0])
+    assert any("Typed record unavailable" in n and "undeclared" in n for n in notes_before[0])
+    assert any("Typed record unavailable" in n and "program defect" in n for n in notes_before[0])
 
 
 @pytest.mark.r
