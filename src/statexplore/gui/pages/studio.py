@@ -4,21 +4,30 @@ Statistical inputs (variables, plot type, interval level, bins, trend, display c
 define the payload; style and engine only change how the SAME payload is drawn. Generate builds the payload once
 (Python, no R for raw summaries) and draws it with R in the background; a newer request makes an older drawing stale,
 and a stale drawing is never shown. Nothing here fits an analysis model.
+
+EXT-A4-16: every drawing is a SNAPSHOT (project, data view, result / table identity, payload id, style, engines).
+Export and Save act only on a snapshot that is still current; any change of project, data, result, plot settings or
+style makes it stale (actions are refused until it is redrawn), and a change of project or data also discards
+in-flight drawings. EXT-A4-17: preview files live in one private folder; only the folder of the drawing on screen is
+kept, every other one is deleted after a render, a failure, a stale result, a project change and at exit.
 """
 from __future__ import annotations
 
 import datetime as _dt
 import json
+import shutil
 import tempfile
+import uuid
+import weakref
 from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QKeySequence, QPixmap, QShortcut, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
-    QInputDialog, QLabel, QLineEdit, QListWidget, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QSplitter,
-    QTableView, QTabWidget, QTextBrowser, QVBoxLayout, QWidget,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
+    QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit,
+    QPushButton, QSpinBox, QSplitter, QTableView, QTabWidget, QTextBrowser, QVBoxLayout, QWidget,
 )
 
 from ...viz import engines as E
@@ -28,13 +37,28 @@ from ...viz import style as S
 from ...viz import teach as T
 from ..state import AppState
 from ..widgets.layout import section_scroll
+from ..widgets.plot_preview import PlotView
 from ..widgets.searchable import make_searchable
-from .eda import ImageView
 
-MODES = {"raw": "Raw data", "result": "Analysis result (stored fit)", "compare": "Compare two renderers"}
+MODES = {"raw": "Raw data", "result": "Analysis result (stored fit)", "compare": "Compare two renderers",
+         "models": "Compare models (stored fits)"}
 ENGINE_CHOICES = {"auto": "Automatic", "ggplot2": "ggplot2", "base": "Base R graphics", "flexplot": "flexplot"}
 NONE = "(none)"
 PREVIEW_DPI = 110
+GRID = "grid"                                    # panel_combo data of the editable prediction grid (REQ-10)
+RECENT_MAX = 10                                  # REQ-06: recent plots kept per project
+
+
+def _clip_cell(text: str) -> str:
+    """A spreadsheet-safe clipboard cell (EXT-A4-19 / EXT-A3-02, Studio side): formula starts neutralized, and a cell
+    with an embedded tab, newline, carriage return or quote is quoted (inner quotes doubled) so it stays ONE cell.
+    LOCAL HELPER: switch to WS-A's shared clipboard protection in export/safe_text.py when it is merged."""
+    from ...export.safe_text import neutralize
+
+    t = neutralize(text)
+    if any(c in t for c in "\t\n\r\""):
+        t = '"' + t.replace('"', '""') + '"'
+    return t
 
 
 class StudioPage(QWidget):
@@ -43,11 +67,18 @@ class StudioPage(QWidget):
         self.state = state
         self.payload: P.Payload | None = None
         self._payload_key: str | None = None
-        self.available: dict[str, bool] | None = None
+        self.available: dict[str, Any] | None = None
         self.generation = 0
-        self.last: dict[str, Any] = {}           # last successful drawing(s): engine, reason, drawn, problems
+        self.last: dict[str, Any] = {}           # the current SNAPSHOT: payload, style, choices, results, problems
         self.render_calls = 0                    # instrumentation: R drawing calls (no fit is ever called)
-        self._workdir = Path(tempfile.mkdtemp(prefix="sx_studio_"))
+        self.grid_out: dict[str, Any] | None = None     # REQ-10: last computed prediction grid (payload + effects)
+        base = getattr(state, "_workdir", None)
+        self._workdir = Path(tempfile.mkdtemp(prefix="sx_studio_", dir=str(base) if base and Path(base).is_dir()
+                                              else None))
+        self._cleanup_final = weakref.finalize(self, shutil.rmtree, str(self._workdir), True)
+        app = QApplication.instance()
+        if app is not None:                          # holds only the path: safe after the page is gone
+            app.aboutToQuit.connect(lambda d=str(self._workdir): shutil.rmtree(d, ignore_errors=True))
         self._loading = False
 
         left = QWidget()
@@ -55,8 +86,8 @@ class StudioPage(QWidget):
         title = QLabel("Visualization Studio")
         title.setObjectName("pageTitle")
         ll.addWidget(title)
-        intro = QLabel("Raw-data plots, plots of stored analysis results (never refitted) and side-by-side renderer "
-                       "comparison. Style changes redraw the same numbers.")
+        intro = QLabel("Raw-data plots, plots of stored analysis results (never refitted), renderer comparison and "
+                       "comparable multi-model plots. Style changes redraw the same numbers.")
         intro.setWordWrap(True)
         intro.setObjectName("hint")
         ll.addWidget(intro)
@@ -67,7 +98,7 @@ class StudioPage(QWidget):
         for k, v in MODES.items():
             self.mode.addItem(v, k)
         self.mode.currentIndexChanged.connect(self._mode_changed)
-        mf.addRow("Mode", self.mode)
+        mf.addRow("&Mode", self.mode)
         ll.addWidget(mbox)
 
         self.raw_box = QGroupBox("Raw data")
@@ -76,7 +107,7 @@ class StudioPage(QWidget):
         for k, v in P.RAW_TYPES.items():
             self.ptype.addItem(v, k)
         self.ptype.currentIndexChanged.connect(self._fill_vars)
-        rf.addRow("Plot type", self.ptype)
+        rf.addRow("Plot &type", self.ptype)
         self.role_combo: dict[str, QComboBox] = {}
         for role, label in (("x", "x variable"), ("y", "y variable"), ("group", "Colour / series by"),
                             ("panel", "Panels by")):
@@ -93,6 +124,7 @@ class StudioPage(QWidget):
         self.bins = QSpinBox()
         self.bins.setRange(0, 500)
         self.bins.setSpecialValueText("Sturges (automatic)")
+        self.bins.setToolTip("Equal-width bins; " + P.HIST_CLOSURE)
         rf.addRow("Histogram bins", self.bins)
         self.trend = QCheckBox("Descriptive linear trend (a new fit of y on x only)")
         rf.addRow(self.trend)
@@ -111,16 +143,65 @@ class StudioPage(QWidget):
         self.res_box = QGroupBox("Analysis result")
         sf = QFormLayout(self.res_box)
         self.result_combo = make_searchable(QComboBox())
+        self.result_combo.setAccessibleName("Result")
         self.result_combo.currentIndexChanged.connect(self._fill_panels)
         self.panel_combo = QComboBox()
+        self.panel_combo.currentIndexChanged.connect(self._panel_changed)
         sf.addRow("Result", self.result_combo)
         sf.addRow("Panel", self.panel_combo)
-        self.res_note = QLabel("Only results with stored plot data are listed; they are drawn from the stored "
-                               "numbers and never refitted.")
+        self.res_note = QLabel("Results with stored plot data (verified against the result before drawing) and survey "
+                               "/ validation results (drawn from their stored tables) are listed; nothing is refitted.")
         self.res_note.setWordWrap(True)
         self.res_note.setObjectName("hint")
         sf.addRow(self.res_note)
         ll.addWidget(self.res_box)
+
+        self.grid_box = QGroupBox("Prediction grid and marginal effects (editable)")
+        gf = QFormLayout(self.grid_box)
+        self.grid_from, self.grid_to = QDoubleSpinBox(), QDoubleSpinBox()
+        for w in (self.grid_from, self.grid_to):
+            w.setRange(-1e12, 1e12)
+            w.setDecimals(6)
+        self.grid_n = QSpinBox()
+        self.grid_n.setRange(2, 1000)
+        self.grid_n.setValue(50)
+        self.grid_values = QLineEdit()
+        self.grid_values.setPlaceholderText("or list x values: 1, 2.5, 4")
+        self.grid_expo = QDoubleSpinBox()
+        self.grid_expo.setRange(1e-9, 1e12)
+        self.grid_expo.setDecimals(6)
+        self.grid_expo.setValue(1.0)
+        self.grid_c1, self.grid_c2 = QLineEdit(), QLineEdit()
+        self.grid_c1.setPlaceholderText("x1 (optional)")
+        self.grid_c2.setPlaceholderText("x2")
+        gf.addRow("Grid from", self.grid_from)
+        gf.addRow("Grid to", self.grid_to)
+        gf.addRow("Grid points", self.grid_n)
+        gf.addRow("Grid values", self.grid_values)
+        gf.addRow("Exposure", self.grid_expo)
+        crow = QHBoxLayout()
+        crow.addWidget(self.grid_c1)
+        crow.addWidget(self.grid_c2)
+        gf.addRow("Contrast x1 → x2", crow)
+        self.grid_note = QLabel("")
+        self.grid_note.setWordWrap(True)
+        self.grid_note.setObjectName("hint")
+        gf.addRow(self.grid_note)
+        ll.addWidget(self.grid_box)
+
+        self.models_box = QGroupBox("Models to compare")
+        mlay = QVBoxLayout(self.models_box)
+        self.models_list = QListWidget()
+        self.models_list.setMaximumHeight(140)
+        self.models_list.setAccessibleName("Models to compare")
+        mlay.addWidget(self.models_list)
+        mnote = QLabel("Check two or more results. They are drawn together only if they have the same response, "
+                       "predictor, analysed rows, grid, scale and interval level (checked exactly); otherwise every "
+                       "reason is shown.")
+        mnote.setWordWrap(True)
+        mnote.setObjectName("hint")
+        mlay.addWidget(mnote)
+        ll.addWidget(self.models_box)
 
         ebox = QGroupBox("Renderer")
         ef = QFormLayout(ebox)
@@ -132,8 +213,9 @@ class StudioPage(QWidget):
         self.engine_b.setCurrentIndex(self.engine_b.findData("base"))
         self.engine.currentIndexChanged.connect(self._update_engine_state)
         self.engine_b.currentIndexChanged.connect(self._update_engine_state)
-        ef.addRow("Renderer", self.engine)
+        ef.addRow("&Renderer", self.engine)
         self.engine_b_label = QLabel("Second renderer")
+        self.engine_b_label.setBuddy(self.engine_b)
         ef.addRow(self.engine_b_label, self.engine_b)
         self.engine_note = QLabel("")
         self.engine_note.setWordWrap(True)
@@ -144,46 +226,68 @@ class StudioPage(QWidget):
         ll.addWidget(self._style_box())
 
         brow = QHBoxLayout()
-        self.gen_btn = QPushButton("Generate")
+        self.gen_btn = QPushButton("&Generate")
         self.gen_btn.setToolTip("Build the plot data and draw it (Ctrl+G)")
         self.gen_btn.clicked.connect(self.generate)
         QShortcut(QKeySequence("Ctrl+G"), self, activated=self.generate)
-        self.export_btn = QPushButton("Export…")
+        self.export_btn = QPushButton("&Export…")
+        self.export_btn.setToolTip("Export the drawn figure (Ctrl+Shift+E)")
         self.export_btn.clicked.connect(self.export_dialog)
         self.export_btn.setEnabled(False)
-        self.save_btn = QPushButton("Save plot to project")
+        QShortcut(QKeySequence("Ctrl+Shift+E"), self, activated=lambda: self.export_btn.isEnabled()
+                  and self.export_dialog())
+        self.save_btn = QPushButton("&Save plot to project")
+        self.save_btn.setToolTip("Save the drawn plot's settings in the project (Ctrl+Shift+S)")
         self.save_btn.clicked.connect(self.save_plot)
         self.save_btn.setEnabled(False)
+        QShortcut(QKeySequence("Ctrl+Shift+S"), self, activated=lambda: self.save_btn.isEnabled() and self.save_plot())
         for b in (self.gen_btn, self.export_btn, self.save_btn):
             brow.addWidget(b)
         ll.addLayout(brow)
-        sbox = QGroupBox("Saved plots in this project")
+        sbox = QGroupBox("Saved, favourite and recent plots")
         sl = QVBoxLayout(sbox)
+        self.saved_filter = QComboBox()
+        for k, v in (("saved", "Saved plots"), ("favourites", "Favourites"), ("recent", "Recent plots")):
+            self.saved_filter.addItem(v, k)
+        self.saved_filter.setAccessibleName("Show saved, favourite or recent plots")
+        self.saved_filter.currentIndexChanged.connect(self._fill_saved)
+        sl.addWidget(self.saved_filter)
         self.saved = QListWidget()
-        self.saved.setMaximumHeight(120)
+        self.saved.setMaximumHeight(140)
+        self.saved.setAccessibleName("Plots")
+        self.saved.setAccessibleDescription("Enter opens the plot, Delete removes it, Ctrl+D marks it as a favourite.")
+        self.saved.itemActivated.connect(lambda *_: self.open_saved())
         self.saved.itemDoubleClicked.connect(lambda *_: self.open_saved())
+        QShortcut(QKeySequence(Qt.Key_Delete), self.saved, activated=self.remove_saved,
+                  context=Qt.WidgetShortcut)
+        QShortcut(QKeySequence("Ctrl+D"), self.saved, activated=self.toggle_favourite, context=Qt.WidgetShortcut)
         sl.addWidget(self.saved)
         srow = QHBoxLayout()
-        ob = QPushButton("Open")
+        ob = QPushButton("&Open")
         ob.clicked.connect(self.open_saved)
+        self.fav_btn = QPushButton("★ Favourite")
+        self.fav_btn.setAccessibleName("Toggle favourite")
+        self.fav_btn.clicked.connect(self.toggle_favourite)
         db = QPushButton("Remove")
         db.clicked.connect(self.remove_saved)
-        srow.addWidget(ob)
-        srow.addWidget(db)
+        for b in (ob, self.fav_btn, db):
+            srow.addWidget(b)
         sl.addLayout(srow)
         ll.addWidget(sbox)
         ll.addStretch()
 
         # ---- right: tabs ----
         self.tabs = QTabWidget()
+        self.tabs.setAccessibleName("Studio output")
         prev = QWidget()
         pl = QVBoxLayout(prev)
         self.status = QLabel("Choose what to plot and press Generate.")
         self.status.setWordWrap(True)
+        self.status.setAccessibleName("Studio status")
         pl.addWidget(self.status)
         imgs = QSplitter(Qt.Horizontal)
-        self.view_a = ImageView("")
-        self.view_b = ImageView("")
+        self.view_a = PlotView("Plot preview (first renderer)")
+        self.view_b = PlotView("Plot preview (second renderer)")
         self.cap_a, self.cap_b = QLabel(""), QLabel("")
         for v, c in ((self.view_a, self.cap_a), (self.view_b, self.cap_b)):
             box = QWidget()
@@ -196,27 +300,43 @@ class StudioPage(QWidget):
         self.box_b = imgs.widget(1)
         self.box_b.setVisible(False)
         pl.addWidget(imgs, 1)
+        zrow = QHBoxLayout()
+        for text, slot, tip in (("Zoom in (+)", lambda: self._views_do("zoom_in"), "Zoom the preview in"),
+                                ("Zoom out (−)", lambda: self._views_do("zoom_out"), "Zoom the preview out"),
+                                ("Fit (0)", lambda: self._views_do("fit"), "Fit the whole plot in the preview")):
+            b = QPushButton(text)
+            b.setToolTip(tip + " (view only: nothing is redrawn or recomputed)")
+            b.clicked.connect(slot)
+            zrow.addWidget(b)
+        zhint = QLabel("Wheel: zoom · drag: pan · hover: stored values")
+        zhint.setObjectName("hint")
+        zrow.addWidget(zhint, 1)
+        pl.addLayout(zrow)
         self.tabs.addTab(prev, "Preview")
         self.table = QTableView()
         self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.table.setSortingEnabled(True)
+        self.table.setAccessibleName("Plot data table")
         tw = QWidget()
         tl = QVBoxLayout(tw)
         self.table_note = QLabel("")
         self.table_note.setWordWrap(True)
         tl.addWidget(self.table_note)
         tl.addWidget(self.table, 1)
-        cb = QPushButton("Copy selected rows")
+        cb = QPushButton("&Copy selected rows")
         cb.clicked.connect(self.copy_rows)
         tl.addWidget(cb)
         self.tabs.addTab(tw, "Plot data")
         self.teach = QTextBrowser()
+        self.teach.setAccessibleName("Teaching explanation")
         self.tabs.addTab(self.teach, "Teaching")
         self.code = QPlainTextEdit()
         self.code.setReadOnly(True)
+        self.code.setAccessibleName("R code (renderer replay)")
         self.tabs.addTab(self.code, "R code")
         self.audit = QPlainTextEdit()
         self.audit.setReadOnly(True)
+        self.audit.setAccessibleName("Audit record")
         self.tabs.addTab(self.audit, "Audit")
 
         split = QSplitter(Qt.Horizontal)
@@ -231,11 +351,55 @@ class StudioPage(QWidget):
         self._restyle.setSingleShot(True)
         self._restyle.setInterval(600)
         self._restyle.timeout.connect(self._style_changed_redraw)
-        state.project_changed.connect(self.refresh)
-        state.metadata_changed.connect(self.refresh)
+        state.project_changed.connect(lambda: self._invalidate("the project changed", project=True))
+        state.metadata_changed.connect(lambda: self._invalidate("the data or its metadata changed"))
         state.result_added.connect(lambda _r: self._fill_results())
+        for w in (self.mode, self.ptype, self.result_combo, self.panel_combo, self.engine, self.engine_b,
+                  *self.role_combo.values()):
+            w.currentIndexChanged.connect(lambda *_: self._update_actions())
+        for w in (self.conf, self.bins, self.cap, self.grid_from, self.grid_to, self.grid_n, self.grid_expo):
+            w.valueChanged.connect(lambda *_: self._update_actions())
+        for w in (self.trend, self.points):
+            w.toggled.connect(lambda *_: self._update_actions())
+        for w in (self.grid_values, self.grid_c1, self.grid_c2):
+            w.textChanged.connect(lambda *_: self._update_actions())
+        self.models_list.itemChanged.connect(lambda *_: self._update_actions())
         self.refresh()
         self._mode_changed()
+        self._name_controls()
+
+    def _name_controls(self) -> None:
+        """REQ-06: every interactive control has an accessible name (its form label, text or tooltip)."""
+        from PySide6.QtWidgets import QAbstractButton, QAbstractSpinBox
+
+        for form in self.findChildren(QFormLayout):
+            for i in range(form.rowCount()):
+                lab = form.itemAt(i, QFormLayout.LabelRole)
+                fld = form.itemAt(i, QFormLayout.FieldRole)
+                if lab is None or fld is None or lab.widget() is None:
+                    continue
+                text = lab.widget().text().replace("&", "") if hasattr(lab.widget(), "text") else ""
+                w = fld.widget()
+                if w is not None and isinstance(lab.widget(), QLabel):
+                    lab.widget().setBuddy(w)
+                    if not w.accessibleName():
+                        w.setAccessibleName(text)
+                elif fld.layout() is not None:
+                    for j in range(fld.layout().count()):
+                        ww = fld.layout().itemAt(j).widget()
+                        if ww is not None and not ww.accessibleName():
+                            ww.setAccessibleName(f"{text} ({ww.placeholderText() if hasattr(ww, 'placeholderText') else j + 1})")
+        for w in self.findChildren(QWidget):
+            if w.accessibleName():
+                continue
+            if isinstance(w, QAbstractButton) and w.text():
+                w.setAccessibleName(w.text().replace("&", ""))
+            elif isinstance(w, (QComboBox, QAbstractSpinBox, QLineEdit)) and w.toolTip():
+                w.setAccessibleName(w.toolTip())
+
+    def _views_do(self, what: str) -> None:
+        for v in (self.view_a, self.view_b):
+            getattr(v, what)()
 
     # ---- style controls ---------------------------------------------------------------------------------------------
     def _style_box(self) -> QGroupBox:
@@ -446,10 +610,12 @@ class StudioPage(QWidget):
         self.points.setEnabled(pt in ("box", "means"))
 
     def _results(self) -> list:
+        """Results the Studio can draw: stored plot data (B-07) or a survey / validation table route (REQ-11)."""
         from ...analysis import plots as std
+        from ...viz import tables as TB
 
         p = self.state.project
-        return [r for r in (p.results if p else []) if std.has_panels(r)]
+        return [r for r in (p.results if p else []) if std.has_panels(r) or TB.has_table_panels(r)]
 
     def _fill_results(self) -> None:
         keep = self.result_combo.currentData()
@@ -462,24 +628,83 @@ class StudioPage(QWidget):
             self.result_combo.setCurrentIndex(i)
         self.result_combo.blockSignals(False)
         self._fill_panels()
+        self._fill_models()
+
+    def _fill_models(self) -> None:
+        """REQ-08: results with a fitted-relationship panel, checkable (check states kept across refreshes)."""
+        from ...analysis import plots as std
+
+        keep = {self.models_list.item(i).data(Qt.UserRole) for i in range(self.models_list.count())
+                if self.models_list.item(i).checkState() == Qt.Checked}
+        self.models_list.blockSignals(True)
+        self.models_list.clear()
+        for r in self._results():
+            pd_ = r.values.get("plot_data") if isinstance(r.values, dict) else None
+            if not (std.has_panels(r) and isinstance(pd_, dict) and isinstance(pd_.get("grid"), dict)):
+                continue
+            it = QListWidgetItem(f"{r.title}  [{r.id}]")
+            it.setData(Qt.UserRole, r.id)
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Checked if r.id in keep else Qt.Unchecked)
+            self.models_list.addItem(it)
+        self.models_list.blockSignals(False)
+
+    def checked_models(self) -> list:
+        ids = [self.models_list.item(i).data(Qt.UserRole) for i in range(self.models_list.count())
+               if self.models_list.item(i).checkState() == Qt.Checked]
+        return [r for r in (self._result(i) for i in ids) if r is not None]
 
     def _result(self, rid: str | None):
         return next((r for r in self._results() if r.id == rid), None)
 
+    def _source_payloads(self, r) -> list[P.Payload]:
+        """The verified payloads of a result (EXT-A4-07: refused with PayloadError when its binding / data fail)."""
+        from ...analysis import plots as std
+        from ...viz import tables as TB
+
+        return P.fitted_payloads(r) if std.has_panels(r) else TB.table_payloads(r)
+
     def _fill_panels(self) -> None:
+        from ...viz import predict as PR
+
+        self.panel_combo.blockSignals(True)
         self.panel_combo.clear()
         r = self._result(self.result_combo.currentData())
-        if r is None:
-            return
-        for i, p in enumerate(P.fitted_payloads(r)):
-            self.panel_combo.addItem(p.title or p.plot_type, i)
+        self.res_note.setText("Results with stored plot data (verified against the result before drawing) and survey "
+                              "/ validation results (drawn from their stored tables) are listed; nothing is refitted.")
+        if r is not None:
+            try:
+                for i, p in enumerate(self._source_payloads(r)):
+                    self.panel_combo.addItem(p.title or p.plot_type, i)
+            except P.PayloadError as e:
+                self.res_note.setText(f"Not drawn: {e}")
+            ok, why = PR.eligibility(r)
+            if ok:
+                self.panel_combo.addItem("Prediction grid and marginal effects (editable)", GRID)
+                g = r.values["plot_data"]["grid"]
+                self._loading = True
+                self.grid_from.setValue(float(min(g["x"])))
+                self.grid_to.setValue(float(max(g["x"])))
+                self._loading = False
+                self.grid_expo.setEnabled(bool(r.values["plot_data"].get("has_offset")))
+            self.grid_note.setText(why if ok else f"Not available: {why}")
+        self.panel_combo.blockSignals(False)
+        self._panel_changed()
+
+    def _panel_changed(self) -> None:
+        self.grid_box.setVisible(self.mode.currentData() == "result" and self.panel_combo.currentData() == GRID)
+        self._update_actions()
 
     def open_result(self, result) -> None:
-        """Open a stored result (from a result view or AMD Visualize Model): drawn from its stored plot data."""
+        """Open a stored result (from a result view, AMD Visualize Model, Survey or Validation): drawn from its
+        stored plot data or tables, after verification (never refitted)."""
         self._fill_results()
         i = self.result_combo.findData(result.id)
         if i < 0:
-            self.status.setText("This result has no stored plot data; it is not refitted to make one.")
+            from ...viz import tables as TB
+
+            self.status.setText("This result has no stored plot data or Studio route ("
+                                + TB.unavailable_reason(result) + "); it is not refitted to make one.")
             return
         self.mode.setCurrentIndex(self.mode.findData("result"))
         self.result_combo.setCurrentIndex(i)
@@ -489,12 +714,15 @@ class StudioPage(QWidget):
         m = self.mode.currentData()
         self.raw_box.setVisible(m in ("raw", "compare"))
         self.res_box.setVisible(m == "result")
+        self.models_box.setVisible(m == "models")
+        self.grid_box.setVisible(m == "result" and self.panel_combo.currentData() == GRID)
         self.engine_b.setVisible(m == "compare")
         self.engine_b_label.setVisible(m == "compare")
         self.box_b.setVisible(m == "compare")
         self.payload = None
         self._payload_key = None
         self._update_engine_state()
+        self._update_actions()
 
     # ---- payload ------------------------------------------------------------------------------------------------------
     def raw_spec(self) -> P.RawSpec:
@@ -504,28 +732,67 @@ class StudioPage(QWidget):
                          trend=self.trend.isChecked() and self.trend.isEnabled(),
                          show_points=self.points.isChecked(), cap=self.cap.value())
 
+    def grid_spec(self):
+        """REQ-10: the edited grid (explicit values win over from / to / points)."""
+        from ...viz import predict as PR
+
+        text = self.grid_values.text().strip()
+        if text:
+            try:
+                vals = [float(x) for x in text.replace(";", ",").split(",") if x.strip()]
+            except ValueError:
+                raise P.PayloadError("grid values: write numbers separated by commas") from None
+        else:
+            a, b, n = self.grid_from.value(), self.grid_to.value(), self.grid_n.value()
+            if not a < b:
+                raise P.PayloadError("the grid's 'from' must be below 'to'")
+            vals = [a + (b - a) * i / (n - 1) for i in range(n)]
+        c = None
+        if self.grid_c1.text().strip() or self.grid_c2.text().strip():
+            try:
+                c = (float(self.grid_c1.text()), float(self.grid_c2.text()))
+            except ValueError:
+                raise P.PayloadError("contrast: write two numbers x1 and x2") from None
+        return PR.GridSpec(values=vals, exposure=self.grid_expo.value() if self.grid_expo.isEnabled() else 1.0,
+                           contrast=c)
+
     def _key(self) -> str:
-        if self.mode.currentData() == "result":
-            return json.dumps(["result", self.result_combo.currentData(), self.panel_combo.currentData()])
+        m = self.mode.currentData()
+        if m == "result":
+            extra = None
+            if self.panel_combo.currentData() == GRID:
+                try:
+                    extra = self.grid_spec().to_dict()
+                except P.PayloadError as e:
+                    extra = str(e)
+            return json.dumps(["result", self.result_combo.currentData(), self.panel_combo.currentData(), extra])
+        if m == "models":
+            return json.dumps(["models", [r.id for r in self.checked_models()]])
         ds = self.state.dataset
         from ...core.identity import view_id
 
         return json.dumps(["raw", self.raw_spec().to_dict(), view_id(ds) if ds is not None else None])
 
-    def build_payload(self) -> P.Payload:
-        """The payload for the current statistical inputs (rebuilt only when they change)."""
-        key = self._key()
-        if self.payload is not None and key == self._payload_key:
-            return self.payload
-        if self.mode.currentData() == "result":
+    def _fresh_payload(self) -> P.Payload:
+        """Build the payload from the CURRENT project (no cache): raises PayloadError when it cannot be drawn."""
+        m = self.mode.currentData()
+        if m == "result":
             r = self._result(self.result_combo.currentData())
             if r is None:
                 raise P.PayloadError("choose a result with stored plot data")
-            ps = P.fitted_payloads(r)
             i = self.panel_combo.currentData()
-            if not ps or i is None:
+            if i == GRID:
+                if self.grid_out is None or self.grid_out.get("key") != self._key():
+                    raise P.PayloadError("the prediction grid is computed when you press Generate")
+                return self.grid_out["payload"]
+            ps = self._source_payloads(r)
+            if not ps or i is None or not 0 <= i < len(ps):
                 raise P.PayloadError("this result has no drawable panel")
             p = ps[i]
+        elif m == "models":
+            from ...viz import multi as MU
+
+            p = MU.compare_payload(self.checked_models())
         else:
             if self.state.dataset is None:
                 raise P.PayloadError("import a dataset first")
@@ -533,6 +800,14 @@ class StudioPage(QWidget):
         bad = P.check(p)
         if bad:
             raise P.PayloadError("the plot data failed its checks: " + "; ".join(bad[:5]))
+        return p
+
+    def build_payload(self) -> P.Payload:
+        """The payload for the current statistical inputs (rebuilt only when they change)."""
+        key = self._key()
+        if self.payload is not None and key == self._payload_key:
+            return self.payload
+        p = self._fresh_payload()
         self.payload, self._payload_key = p, key
         return p
 
@@ -581,8 +856,11 @@ class StudioPage(QWidget):
     def generate(self) -> None:
         if self.available is None:
             self.state.run_r(lambda s: s.worker.request("versions", {"packages": ["ggplot2", "flexplot"]}).result,
-                             self._got_versions, lambda m: self._failed(self.generation, m))
+                             self._got_versions, lambda m: self._failed(self.generation, m, None))
             self.status.setText("Checking the bundled R renderers…")
+            return
+        if self.mode.currentData() == "result" and self.panel_combo.currentData() == GRID:
+            self._generate_grid()
             return
         try:
             p = self.build_payload()
@@ -591,69 +869,222 @@ class StudioPage(QWidget):
         except (P.PayloadError, S.StyleError, ValueError) as e:
             self._show_error(str(e))
             return
+        self._start_render(p, s, choices)
+
+    def _start_render(self, p: P.Payload, s: dict[str, Any], choices: list[E.Choice], pre=None) -> None:
         self.generation += 1
         gen = self.generation
         self.view_a.clear(); self.view_b.clear()
-        self.view_a._pix = self.view_b._pix = None
         self.status.setText("Drawing…")
         self._fill_side_tabs(p, s, choices)
         folder = self._workdir / f"g{gen}"
         prev = dict(s, dpi=PREVIEW_DPI)
+        snap = self._snapshot(p, s, choices)
 
         def job(session):
             out = []
             for i, c in enumerate(choices):
-                out.append(R.render(session.worker, p, prev, c.engine, folder / str(i), fmt="png", dpi=PREVIEW_DPI))
+                out.append(R.render(session.worker, p, prev, c.engine, folder / str(i), fmt="png", dpi=PREVIEW_DPI,
+                                    viewports=True))
             return out
 
         self.render_calls += len(choices)
-        self.state.run_r(job, lambda res: self._rendered(gen, p, s, choices, res),
-                         lambda m: self._failed(gen, m))
+        self.state.run_r(job, lambda res: self._rendered(gen, p, s, choices, res, snap),
+                         lambda m: self._failed(gen, m, folder))
+
+    def _generate_grid(self) -> None:
+        """REQ-10: compute the edited grid in the worker from the stored fit (self-checked), then draw it."""
+        from ...viz import predict as PR
+
+        r = self._result(self.result_combo.currentData())
+        try:
+            if r is None:
+                raise P.PayloadError("choose a result")
+            spec = self.grid_spec()
+            s = self.style_values()
+        except (P.PayloadError, S.StyleError) as e:
+            self._show_error(str(e))
+            return
+        key = self._key()
+        self.generation += 1
+        gen = self.generation
+        self.status.setText("Computing the prediction grid from the stored fit…")
+
+        def done(out) -> None:
+            if gen != self.generation:
+                return
+            self.grid_out = dict(out, key=key)
+            self.payload, self._payload_key = out["payload"], key
+            try:
+                choices = self._choices(out["payload"])
+            except ValueError as e:
+                self._show_error(str(e))
+                return
+            self._start_render(out["payload"], s, choices)
+
+        self.state.run_r(lambda ses: PR.build(ses.worker, r, spec), done, lambda m: self._failed(gen, m, None))
+
+    # ---- snapshot (EXT-A4-16) ----------------------------------------------------------------------------------------
+    def _project_token(self) -> str:
+        from ...core.identity import content_id
+
+        pr = self.state.project
+        ds = self.state.dataset
+        return json.dumps([id(pr), content_id(ds) if ds is not None else None])
+
+    def _snapshot(self, p: P.Payload, s: dict[str, Any], choices: list[E.Choice]) -> dict[str, Any]:
+        return {"project": self._project_token(), "key": self._key(), "mode": self.mode.currentData(),
+                "payload_id": p.payload_id, "source": p.source, "style": dict(s),
+                "engines": [c.engine for c in choices],
+                "requested": [self.engine.currentData()] + ([self.engine_b.currentData()]
+                                                            if self.mode.currentData() == "compare" else []),
+                "raw_spec": self.raw_spec().to_dict() if p.mode == "raw" else None,
+                "result_id": self.result_combo.currentData() if self.mode.currentData() == "result" else None,
+                "panel": self.panel_combo.currentData() if self.mode.currentData() == "result" else None,
+                "models": [r.id for r in self.checked_models()] if self.mode.currentData() == "models" else None,
+                "grid": self.grid_out["payload"].spec.get("grid") if self.panel_combo.currentData() == GRID
+                and self.grid_out else None,
+                "presentation_ids": [S.presentation_id(s, c.engine) for c in choices]}
+
+    def snapshot_problem(self, deep: bool = True) -> str:
+        """'' when the drawing on screen is still exactly what the current project, data, result, settings and style
+        give; otherwise why it is stale. `deep` rebuilds the payload from the current project and compares ids."""
+        if not self.last:
+            return "nothing has been drawn"
+        snap = self.last.get("snapshot") or {}
+        if snap.get("project") != self._project_token():
+            return "the project or its data changed after the plot was drawn"
+        if self._key() != snap.get("key"):
+            return "the plot settings changed after the plot was drawn: press Generate"
+        try:
+            st_now = self.style_values()
+        except S.StyleError as e:
+            return f"the style is invalid: {e}"
+        if st_now != snap.get("style"):
+            return "the style changed after the plot was drawn: redraw first"
+        req = [self.engine.currentData()] + ([self.engine_b.currentData()] if self.mode.currentData() == "compare"
+                                             else [])
+        if req != snap.get("requested"):
+            return "the renderer choice changed after the plot was drawn: press Generate"
+        if deep:
+            try:
+                p = self._fresh_payload()
+            except P.PayloadError as e:
+                return f"the plot can no longer be built from the project: {e}"
+            if p.payload_id != snap.get("payload_id"):
+                return "the data or result behind the plot changed after it was drawn"
+        return ""
+
+    def _update_actions(self) -> None:
+        if self._loading:
+            return
+        ok = bool(self.last) and not self.snapshot_problem(deep=False)
+        self.export_btn.setEnabled(ok)
+        self.save_btn.setEnabled(ok and self.state.project is not None)
+
+    def _invalidate(self, why: str, project: bool = False) -> None:
+        """A project / data change: in-flight drawings become stale, the drawing on screen is withdrawn, preview
+        files are deleted (EXT-A4-16 / -17)."""
+        self.generation += 1
+        had = bool(self.last)
+        self.last = {}
+        self.payload = None
+        self._payload_key = None
+        self.grid_out = None
+        self.view_a.clear(); self.view_b.clear()
+        self.cap_a.setText(""); self.cap_b.setText("")
+        self._clean_previews(keep=None)
+        self.refresh()
+        self._update_engine_state()
+        self._update_actions()
+        if had:
+            self.status.setText(f"The previous plot was withdrawn: {why}. Press Generate to draw it again.")
+
+    # ---- preview files (EXT-A4-17) -----------------------------------------------------------------------------------
+    def _clean_previews(self, keep: Path | None) -> None:
+        if not self._workdir.is_dir():
+            return
+        for d in self._workdir.iterdir():
+            if keep is not None and d == keep:
+                continue
+            shutil.rmtree(d, ignore_errors=True) if d.is_dir() else d.unlink(missing_ok=True)
+
+    def preview_dirs(self) -> list[Path]:
+        return sorted(d for d in self._workdir.iterdir()) if self._workdir.is_dir() else []
+
+    def cleanup(self) -> None:
+        """Delete every preview file (exit / page destroyed)."""
+        shutil.rmtree(self._workdir, ignore_errors=True)
 
     def _got_versions(self, res) -> None:
         pk = (res or {}).get("packages") or {}
-        self.available = {k: v is not None for k, v in pk.items()}
+        # the installed version (a string) or False; engines.compatibility checks flexplot's pinned version
+        self.available = {k: (str(v) if v is not None else False) for k, v in pk.items()}
         self._update_engine_state()
         self.generate()
 
-    def _rendered(self, gen: int, p: P.Payload, s: dict[str, Any], choices: list[E.Choice], res: list) -> None:
+    def _rendered(self, gen: int, p: P.Payload, s: dict[str, Any], choices: list[E.Choice], res: list,
+                  snap: dict[str, Any] | None = None) -> None:
+        folder = Path(res[0]["file"]).parent.parent if res else None
         if gen != self.generation:
-            return                                   # stale: a newer request was made
+            if folder is not None and (not self.last or self.last.get("folder") != folder):
+                shutil.rmtree(folder, ignore_errors=True)       # stale: a newer request was made; nothing kept
+            return
         problems = []
         for c, r in zip(choices, res):
             problems.append(R.verify_layers(p, dict(s, dpi=PREVIEW_DPI), r["drawn"]))
         views = [(self.view_a, self.cap_a), (self.view_b, self.cap_b)]
+        prev = dict(s, dpi=PREVIEW_DPI)
         for (v, cap), c, r, bad in zip(views, choices, res, problems):
             v.set_image(QPixmap(str(r["file"])))
+            frames = R.panel_frames(p, prev, r["drawn"], PREVIEW_DPI) if c.engine != "flexplot" else []
+            v.lookup = (lambda px, py, f=frames: self._tooltip(p, f, px, py)) if frames else None
             cap.setText(f"{ENGINE_CHOICES[c.engine]} — {c.reason}" + ("" if not bad else
                         "  ⚠ CHECK FAILED: " + "; ".join(bad[:3])))
-        self.last = {"payload": p, "style": s, "choices": choices, "results": res, "problems": problems}
+        self.last = {"payload": p, "style": s, "choices": choices, "results": res, "problems": problems,
+                     "snapshot": snap or self._snapshot(p, s, choices), "folder": folder}
+        self._clean_previews(keep=folder)                # EXT-A4-17: only the drawing on screen keeps its files
         n_full, n_plot = p.n_full(), p.n_plotted()
         msg = f"Drawn. Payload {p.payload_id[:12]} — {p.title}."
         if n_full is not None:
             msg += f" Points: {n_plot:,} drawn of {n_full:,}."
         if any(problems):
-            msg += " A drawn layer does not match the plot data (see Audit)."
+            msg += " A drawn layer does not match the plot data (see Audit); export is refused."
         self.status.setText(msg)
-        self.export_btn.setEnabled(True)
-        self.save_btn.setEnabled(True)
+        self._update_actions()
+        if any(problems):
+            self.export_btn.setEnabled(False)
         self._fill_audit()
+        self._remember_recent()
         for r in res:
             for w in r["warnings"]:
                 self.status.setText(self.status.text() + f"\nR: {w}")
 
-    def _failed(self, gen: int, msg: str) -> None:
+    def _tooltip(self, p: P.Payload, frames, px: float, py: float) -> str | None:
+        hit = R.locate(p, frames, px, py)
+        if hit is None:
+            return None
+        vals = ", ".join(f"{k} = {v:.6g}" if isinstance(v, float) else f"{k} = {v}" for k, v in hit["values"].items()
+                         if v is not None)
+        return f"{hit['label']} (layer {hit['layer']}, row {hit['row']}): {vals}"
+
+    def _failed(self, gen: int, msg: str, folder: Path | None) -> None:
+        if folder is not None:
+            shutil.rmtree(folder, ignore_errors=True)    # EXT-A4-17: a failed drawing leaves no files
         if gen != self.generation:
             return
         self._show_error(msg)
 
     def _show_error(self, msg: str) -> None:
         self.view_a.clear(); self.view_b.clear()
-        self.view_a._pix = self.view_b._pix = None
+        self.last = {}
+        self._clean_previews(keep=None)
         self.export_btn.setEnabled(False)
+        self.save_btn.setEnabled(False)
         self.status.setText("Not drawn: " + msg)
 
     def _style_changed_redraw(self) -> None:
+        self._update_actions()
         if self.auto_redraw.isChecked() and self.last and self.payload is not None and \
                 self._payload_key == self._key():
             self.generate()
@@ -673,60 +1104,104 @@ class StudioPage(QWidget):
             model.setItem(i, len(t.columns), QStandardItem(labels.get(row[0], "")))
         model.setSortRole(Qt.UserRole)
         self.table.setModel(model)
-        priv = (" Contains row-level values (raw points): copying or exporting them shares individual rows."
-                if any(ly.role == "raw" for ly in p.layers) else "")
+        disc = P.disclosure(p, choices[0].engine if choices else "")
+        priv = (" " + disc["text"] + " Copying or exporting them shares individual observed values."
+                if disc["consent_needed"] else "")
         self.table_note.setText(f"{len(t):,} drawn elements of payload {p.payload_id[:12]}. Numbers are the exact "
                                 f"values drawn (shown to 10 significant digits; copy gives full precision).{priv}")
-        self.teach.setHtml(T.explain(p, choices[0].engine))
-        csv = "plot_data.csv"
+        html = T.explain(p, choices[0].engine)
+        if self.grid_out is not None and self.grid_out.get("payload") is p:
+            html += self._effects_html()
+        self.teach.setHtml(html)
         code = "\n\n".join(f"# ---- {ENGINE_CHOICES[c.engine]} ----\n" + R.replay_script(p, s, c.engine, "png")
-                           for c in choices)
-        self.code.setPlainText(f"# Renderer replay: run with the export folder (figure + {csv}) as the working "
+                            for c in choices)
+        data = ("flexplot_data.csv" if any(c.engine == "flexplot" for c in choices) else "plot_data.csv")
+        self.code.setPlainText(f"# Renderer replay: run with the export folder (figure + {data}) as the working "
                                "directory.\n# The numbers come from the payload; the script fits nothing.\n\n" + code)
+
+    def _effects_html(self) -> str:
+        from html import escape
+
+        g = self.grid_out or {}
+        me, ct = g.get("marginal") or {}, g.get("contrast")
+        rows = "".join(f"<tr><td>{x:.6g}</td><td>{e:.6g}</td><td>{a:.6g}</td><td>{b:.6g}</td></tr>"
+                       for x, e, a, b in zip(me.get("x", []), me.get("effect", []), me.get("lo", []), me.get("hi", []))
+                       if None not in (x, e, a, b))
+        out = (f"<h3>Marginal effect (slope) of the stored fit</h3><p>{escape(me.get('units', ''))}; "
+               f"{escape(me.get('interval', ''))}.</p><table border=1 cellspacing=0 cellpadding=2><tr><th>x</th>"
+               f"<th>effect</th><th>lower</th><th>upper</th></tr>{rows}</table>")
+        if ct:
+            out += (f"<h3>Contrast</h3><p>{escape(ct['measure'])} from x = {ct['from']:g} to x = {ct['to']:g}: "
+                    f"{ct['estimate']:.6g} [{ct['lo']:.6g}, {ct['hi']:.6g}] ({escape(ct['interval'])}).</p>")
+        return out
 
     def _fill_audit(self) -> None:
         if not self.last:
             return
         p, s = self.last["payload"], self.last["style"]
+        snap = self.last.get("snapshot") or {}
         L = [f"payload schema      {P.SCHEMA}", f"payload id          {p.payload_id}",
              f"mode / type         {p.mode} / {p.plot_type}", f"source              {json.dumps(p.source)}",
              f"spec                {json.dumps(p.spec)}", f"scale               {p.scale}",
              f"interval            {p.interval}", f"n full / plotted    {p.n_full()} / {p.n_plotted()}",
-             f"display cap seed    {p.seed}"]
+             f"display cap seed    {p.seed}",
+             f"snapshot            project {snap.get('project')}; settings {snap.get('key')}"]
+        for c in p.verification:
+            L.append(f"source check        {c}")
         for c, r, bad in zip(self.last["choices"], self.last["results"], self.last["problems"]):
+            ok_text = ("flexplot: raw points and its own summaries verified against independent computations"
+                       if c.engine == "flexplot" else "OK: every drawn coordinate equals the payload")
             L += [f"engine              requested {self.engine.currentData()} → effective {c.engine}",
                   f"  reason            {c.reason}",
                   f"  presentation id   {S.presentation_id(s, c.engine)}",
                   f"  versions          {json.dumps(r['versions'])}",
-                  f"  layer check       {'OK: every drawn coordinate equals the payload' if not bad and c.engine != 'flexplot' else ('flexplot: its own summaries (not compared)' if c.engine == 'flexplot' else '; '.join(bad))}"]
+                  f"  drawn data sha256 {(r.get('drawn') or {}).get('data_sha256')}",
+                  f"  layer check       {ok_text if not bad else '; '.join(bad)}"]
         L.append(f"R drawing calls     {self.render_calls} (model fits: none — the Studio never fits a model)")
         self.audit.setPlainText("\n".join(L))
 
     def copy_rows(self) -> None:
-        """Copy the selected rows of the plot-data table (full precision; text cells neutralized for spreadsheets)."""
-        from ...export.safe_text import neutralize
-
+        """Copy the selected rows of the plot-data table (full precision; text cells spreadsheet-safe, one cell each).
+        EXT-A4-04: rows of a layer with individual observed values are copied only after confirmation."""
         model = self.table.model()
-        if model is None:
+        if model is None or self.table.selectionModel() is None:
             return
         rows = sorted({i.row() for i in self.table.selectionModel().selectedIndexes()})
-        lines = ["\t".join(model.horizontalHeaderItem(j).text() for j in range(model.columnCount()))]
+        if not rows:
+            return
+        p = self.last.get("payload") if self.last else self.payload
+        sensitive = {ly.id for ly in (P.row_level_layers(p) + P.extreme_value_layers(p))} if p is not None else set()
+        hit = sorted({model.item(r, 0).text() for r in rows if model.item(r, 0) is not None} & sensitive)
+        if hit and not self.confirm_copy(hit):
+            return
+        lines = ["\t".join(_clip_cell(model.horizontalHeaderItem(j).text()) for j in range(model.columnCount()))]
         for r in rows:
             cells = []
             for j in range(model.columnCount()):
                 it = model.item(r, j)
                 v = it.data(Qt.UserRole) if it is not None else None
-                cells.append(repr(v) if isinstance(v, float) else neutralize(it.text() if it is not None else ""))
+                cells.append(repr(v) if isinstance(v, float) else _clip_cell(it.text() if it is not None else ""))
             lines.append("\t".join(cells))
         QGuiApplication.clipboard().setText("\n".join(lines) + "\n")
+
+    def confirm_copy(self, layers: list[str]) -> bool:
+        return QMessageBox.question(
+            self, "Copy individual values",
+            "The selected rows include individual observed values (layers: " + ", ".join(layers) + "). Copy them to "
+            "the clipboard?") == QMessageBox.Yes
 
     # ---- export -------------------------------------------------------------------------------------------------------
     def export_dialog(self) -> None:
         from PySide6.QtWidgets import QDialog, QDialogButtonBox
 
-        if not self.last:
+        why = self.snapshot_problem()
+        if why:
+            QMessageBox.warning(self, "Export", f"The plot on screen is out of date ({why}). Press Generate first.")
+            self._update_actions()
             return
         p, s = self.last["payload"], self.last["style"]
+        c = self.last["choices"][0]
+        disc = P.disclosure(p, c.engine)
         dlg = QDialog(self)
         dlg.setWindowTitle("Export figure")
         f = QFormLayout(dlg)
@@ -737,15 +1212,20 @@ class StudioPage(QWidget):
         for d in (300, 600):
             dpi.addItem(f"{d} dpi", d)
         dpi.setCurrentIndex(max(0, dpi.findData(s["dpi"])))
-        data = QCheckBox("Also write the plot data table (plot_data.csv) so the R script can replay the figure")
-        consent = QCheckBox("I consent: the plot data contains individual rows (raw points)")
-        consent.setVisible(any(ly.role == "raw" for ly in p.layers))
+        data_file = "flexplot_data.csv + plot_data.csv" if c.engine == "flexplot" else "plot_data.csv"
+        data = QCheckBox(f"Also write the exact replay data ({data_file}) so the R script can replay the figure")
+        sheet = QCheckBox("Also write a spreadsheet-safe copy of the plot data (plot_data_spreadsheet.csv)")
+        consent = QCheckBox("I consent: these files contain individual observed values (see below)")
+        consent.setVisible(disc["consent_needed"])
         f.addRow("Format", fmt)
         f.addRow("Resolution (raster)", dpi)
         f.addRow(data)
+        f.addRow(sheet)
         f.addRow(consent)
-        note = QLabel("A new folder is created with the figure, the R replay script and a manifest with SHA-256 "
-                      "checksums. A figure of raw points can itself show individual rows.")
+        note = QLabel("A new folder is created with the figure (verified against the plot data), the R replay script "
+                      "and a manifest with SHA-256 checksums. Replay data files are exact and NOT protected for "
+                      "spreadsheets; the spreadsheet copy is. " + disc["text"]
+                      + (" A figure of raw points can itself show individual rows." if disc["row_level"] else ""))
         note.setWordWrap(True)
         f.addRow(note)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -757,56 +1237,141 @@ class StudioPage(QWidget):
         parent = QFileDialog.getExistingDirectory(self, "Choose where to create the export folder")
         if not parent:
             return
-        c = self.last["choices"][0]
-        args = dict(dpi=dpi.currentData(), include_data=data.isChecked(), consent=consent.isChecked(),
-                    reason=c.reason)
+        self.start_export(Path(parent), fmt.currentData(), dpi=dpi.currentData(), include_data=data.isChecked(),
+                          spreadsheet_copy=sheet.isChecked(), consent=consent.isChecked())
+
+    def start_export(self, parent: Path, fmt: str, **args) -> bool:
+        """Export the CURRENT snapshot (refused when stale). Runs in the background; returns False when refused."""
         from ...viz import export as X
 
-        self.state.run_r(lambda ses: X.export(ses.worker, p, s, c.engine, Path(parent), fmt.currentData(), **args),
-                         self._exported, lambda m: QMessageBox.warning(self, "Export failed", m))
+        why = self.snapshot_problem()
+        if why:
+            self.status.setText(f"Export refused: the plot on screen is out of date ({why}).")
+            return False
+        p, s = self.last["payload"], self.last["style"]
+        c = self.last["choices"][0]
+        snap = dict(self.last.get("snapshot") or {})
+        gen = self.generation
+        self._export_cancel = False
+        snap_ok = lambda: not self._export_cancel and gen == self.generation  # noqa: E731
+        self.state.run_r(lambda ses: X.export(ses.worker, p, s, c.engine, Path(parent), fmt, reason=c.reason,
+                                              cancel=lambda: not snap_ok(), snapshot=snap, **args),
+                         self._exported, self._export_failed)
+        return True
+
+    def cancel_export(self) -> None:
+        self._export_cancel = True
+
+    def _export_failed(self, msg: str) -> None:
+        self.status.setText("Export not completed (nothing was left in the destination): " + msg)
+        if "cancel" not in msg.lower():
+            QMessageBox.warning(self, "Export failed", msg)
 
     def _exported(self, out) -> None:
+        self.last_export = out
         msg = f"Exported to {out['folder']}"
-        if out["problems"]:
-            msg += "\nFile check: " + "; ".join(out["problems"])
+        self.status.setText(msg)
         QMessageBox.information(self, "Export", msg)
 
-    # ---- saved plots ------------------------------------------------------------------------------------------------------
+    # ---- saved / favourite / recent plots (REQ-06) ------------------------------------------------------------------------
+    def _viz_settings(self) -> dict[str, Any]:
+        p = self.state.project
+        return p.settings.setdefault("viz", {}) if p else {}
+
     def _saved_list(self) -> list[dict[str, Any]]:
         p = self.state.project
         return (p.settings.get("viz") or {}).get("saved", []) if p else []
 
+    def _recent_list(self) -> list[dict[str, Any]]:
+        p = self.state.project
+        return (p.settings.get("viz") or {}).get("recent", []) if p else []
+
+    def _shown(self) -> list[tuple[str, int]]:
+        """(list name, index) of each shown row, for the current filter."""
+        f = self.saved_filter.currentData()
+        if f == "recent":
+            return [("recent", i) for i in range(len(self._recent_list()))]
+        return [("saved", i) for i, r in enumerate(self._saved_list()) if f != "favourites" or r.get("favourite")]
+
     def _fill_saved(self) -> None:
         self.saved.clear()
-        for sp in self._saved_list():
-            self.saved.addItem(f"{sp.get('name')}  ({sp.get('mode')}, {sp.get('engine')}, {sp.get('created')})")
+        for name, i in self._shown():
+            sp = (self._recent_list() if name == "recent" else self._saved_list())[i]
+            star = "★ " if sp.get("favourite") else ""
+            it = QListWidgetItem(f"{star}{sp.get('name')}  ({sp.get('mode')}, {sp.get('engine')}, {sp.get('created')})")
+            it.setData(Qt.AccessibleTextRole, ("favourite: " if star else "") + str(sp.get("name")))
+            self.saved.addItem(it)
+        self.fav_btn.setEnabled(self.saved_filter.currentData() != "recent")
 
-    def save_plot(self) -> None:
+    def _record(self, name: str) -> dict[str, Any]:
+        """The saved settings of the SNAPSHOT on screen (EXT-A4-16: never the controls as edited since)."""
+        snap = self.last["snapshot"]
+        p = self.last["payload"]
+        base = self._inherited()
+        rec = {"schema": 1, "name": name, "mode": snap["mode"],
+               "engine": snap["requested"][0], "engine_b": (snap["requested"][1:] or [self.engine_b.currentData()])[0],
+               "overrides": {k: v for k, v in snap["style"].items() if base.get(k) != v},
+               "payload_id": p.payload_id, "created": _dt.datetime.now().isoformat(timespec="seconds")}
+        if snap.get("raw_spec"):
+            rec["raw_spec"] = snap["raw_spec"]
+        if snap.get("result_id") is not None:
+            rec["result_id"], rec["panel"] = snap["result_id"], snap["panel"]
+            if snap.get("grid"):
+                rec["grid"] = snap["grid"]
+        if snap.get("models"):
+            rec["models"] = snap["models"]
+        return rec
+
+    def save_plot(self, name: str | None = None) -> None:
         if not self.last or self.state.project is None:
             return
-        name, ok = QInputDialog.getText(self, "Save plot", "Name:", text=self.last["payload"].title or "plot")
-        if not ok or not name.strip():
+        why = self.snapshot_problem()
+        if why:
+            QMessageBox.warning(self, "Save plot", f"The plot on screen is out of date ({why}). Press Generate first.")
+            self._update_actions()
             return
-        p = self.last["payload"]
-        rec = {"schema": 1, "name": name.strip()[:120], "mode": self.mode.currentData(),
-               "engine": self.engine.currentData(), "engine_b": self.engine_b.currentData(),
-               "overrides": self.overrides(), "payload_id": p.payload_id,
-               "created": _dt.datetime.now().isoformat(timespec="seconds")}
-        if p.mode == "raw":
-            rec["raw_spec"] = self.raw_spec().to_dict()
-        else:
-            rec["result_id"] = self.result_combo.currentData()
-            rec["panel"] = self.panel_combo.currentData()
-        self.state.project.settings.setdefault("viz", {}).setdefault("saved", []).append(rec)
+        if name is None:
+            name, ok = QInputDialog.getText(self, "Save plot", "Name:", text=self.last["payload"].title or "plot")
+            if not ok:
+                return
+        if not name.strip():
+            return
+        self._viz_settings().setdefault("saved", []).append(self._record(name.strip()[:120]))
         self.state.dirty = True
         self._fill_saved()
 
-    def open_saved(self) -> None:
-        i = self.saved.currentRow()
-        lst = self._saved_list()
-        if not 0 <= i < len(lst):
+    def _remember_recent(self) -> None:
+        """REQ-06: the last RECENT_MAX drawings of this project (newest first; the same plot is listed once)."""
+        if self.state.project is None or not self.last:
             return
-        rec = lst[i]
+        try:
+            rec = self._record(self.last["payload"].title or self.last["payload"].plot_type)
+        except (KeyError, TypeError):
+            return
+        lst = [r for r in self._recent_list() if not (r.get("payload_id") == rec["payload_id"]
+                                                       and r.get("overrides") == rec["overrides"])]
+        self._viz_settings()["recent"] = ([rec] + lst)[:RECENT_MAX]
+        if self.saved_filter.currentData() == "recent":
+            self._fill_saved()
+
+    def toggle_favourite(self) -> None:
+        shown = self._shown()
+        i = self.saved.currentRow()
+        if not 0 <= i < len(shown) or shown[i][0] != "saved":
+            return
+        rec = self._saved_list()[shown[i][1]]
+        rec["favourite"] = not rec.get("favourite")
+        self.state.dirty = True
+        self._fill_saved()
+        self.saved.setCurrentRow(min(i, self.saved.count() - 1))
+
+    def open_saved(self) -> None:
+        shown = self._shown()
+        i = self.saved.currentRow()
+        if not 0 <= i < len(shown):
+            return
+        name, j = shown[i]
+        rec = (self._recent_list() if name == "recent" else self._saved_list())[j]
         self.mode.setCurrentIndex(max(0, self.mode.findData(rec.get("mode"))))
         if rec.get("raw_spec"):
             rs = P.RawSpec.from_dict(rec["raw_spec"])
@@ -814,23 +1379,37 @@ class StudioPage(QWidget):
             self._fill_vars()
             for role in ("x", "y", "group", "panel"):
                 c = self.role_combo[role]
-                j = c.findData(getattr(rs, role))
-                if j >= 0:
-                    c.setCurrentIndex(j)
+                k = c.findData(getattr(rs, role))
+                if k >= 0:
+                    c.setCurrentIndex(k)
             self.conf.setValue(rs.conf)
             self.bins.setValue(rs.bins or 0)
             self.trend.setChecked(rs.trend)
             self.points.setChecked(rs.show_points)
             self.cap.setValue(rs.cap)
+        elif rec.get("models"):
+            for k in range(self.models_list.count()):
+                it = self.models_list.item(k)
+                it.setCheckState(Qt.Checked if it.data(Qt.UserRole) in rec["models"] else Qt.Unchecked)
         else:
             self._fill_results()
             self.result_combo.setCurrentIndex(max(0, self.result_combo.findData(rec.get("result_id"))))
             self.panel_combo.setCurrentIndex(max(0, self.panel_combo.findData(rec.get("panel"))))
+            g = rec.get("grid")
+            if g:
+                self.grid_values.setText(", ".join(repr(float(v)) for v in g.get("values") or []))
+                self.grid_expo.setValue(float(g.get("exposure") or 1.0))
+                c = g.get("contrast")
+                self.grid_c1.setText("" if not c else repr(float(c[0])))
+                self.grid_c2.setText("" if not c else repr(float(c[1])))
         for combo, k in ((self.engine, "engine"), (self.engine_b, "engine_b")):
             combo.setCurrentIndex(max(0, combo.findData(rec.get(k))))
         s = self._inherited()
         s.update(S.lenient(rec.get("overrides")))
         self.set_style(s)
+        if self.panel_combo.currentData() == GRID and self.mode.currentData() == "result":
+            self.generate()
+            return
         try:
             p = self.build_payload()
         except P.PayloadError as e:
@@ -844,10 +1423,13 @@ class StudioPage(QWidget):
         self.generate()
 
     def remove_saved(self) -> None:
+        shown = self._shown()
         i = self.saved.currentRow()
-        lst = self._saved_list()
-        if 0 <= i < len(lst):
-            del lst[i]
+        if not 0 <= i < len(shown):
+            return
+        name, j = shown[i]
+        lst = self._recent_list() if name == "recent" else self._saved_list()
+        del lst[j]
+        if name == "saved":
             self.state.dirty = True
-            self._fill_saved()
-
+        self._fill_saved()

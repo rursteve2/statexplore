@@ -80,6 +80,7 @@ class Payload:
     teaching_key: str = ""
     flexplot: dict[str, Any] | None = None     # raw data + formula for the flexplot route (raw mode only)
     seed: int = 20261203
+    verification: list[str] = field(default_factory=list)   # checks done on the source (fitted); not identity
 
     @property
     def payload_id(self) -> str:
@@ -219,12 +220,23 @@ def requirements(plot_type: str) -> dict[str, str]:
 
 
 def _labels(ds, name: str) -> tuple[pd.Series, list[str]]:
-    """Category labels of a column (ordered by the dataset's level order)."""
+    """Category labels of a column (ordered by the dataset's level order). EXT-A4-03: the category CODE is the identity;
+    two codes with the same value label keep separate labels, made distinct exactly as the R factor levels are
+    ("Label", "Label [2]", `rbridge.codegen.level_labels`), so their rows are never pooled into one group."""
+    from ..rbridge.codegen import level_labels
+
     col = ds.analysis_column(name)
     levels = ds.levels(name)
-    labs = [ds.level_label(name, c) for c in levels]
+    labs = level_labels(ds, name, levels)
+    if len(set(labs)) != len(labs):                  # cannot happen (unique_labels); refuse rather than pool codes
+        raise PayloadError(f"the categories of {name!r} have labels that cannot be told apart")
     mapping = dict(zip(levels, labs))
-    return col.map(lambda v: mapping.get(v, None if pd.isna(v) else str(v))), list(dict.fromkeys(labs))
+    out = col.map(lambda v: mapping.get(v, None if pd.isna(v) else str(v)))
+    unmapped = {v for v in col.dropna().unique().tolist() if v not in mapping}
+    clash = {str(v) for v in unmapped} & set(labs)
+    if clash:                                        # an unlisted code whose text equals another category's label
+        raise PayloadError(f"category codes of {name!r} would share the label {sorted(clash)[0]!r}")
+    return out, labs
 
 
 def raw_payload(ds, spec: RawSpec) -> Payload:
@@ -286,7 +298,7 @@ def raw_payload(ds, spec: RawSpec) -> Payload:
     builder = {"scatter": _raw_scatter, "histogram": _raw_hist, "box": _raw_box, "means": _raw_means,
                "bar": _raw_bar}[spec.plot_type]
     builder(p, spec, frame, roles, cat, order, series, series_order, panel, panels, name_of)
-    p.flexplot = _flexplot_input(spec, frame, roles, cat, name_of)
+    p.flexplot = _flexplot_input(spec, frame, roles, cat, name_of, order)
     return p
 
 
@@ -351,11 +363,12 @@ def _raw_hist(p, spec, frame, roles, cat, order, series, series_order, panel, pa
     if lo == hi:
         lo, hi = lo - 0.5, hi + 0.5
     edges = np.linspace(lo, hi, k + 1)
+    edges[0], edges[-1] = lo, hi                    # the end edges are exactly the data range
     rows: dict[str, list] = {"series": [], "panel": [], "xmin": [], "xmax": [], "y": [], "x": []}
     for pn in (panels or ["all"]):
         for s in (series_order or ["all"]):
             m = ((series == s) & (panel == pn)).to_numpy()
-            counts, _ = np.histogram(x[m], bins=edges)
+            counts = hist_counts(x[m], edges)
             rows["series"] += [s] * k; rows["panel"] += [pn] * k
             rows["xmin"] += edges[:-1].tolist(); rows["xmax"] += edges[1:].tolist()
             rows["x"] += ((edges[:-1] + edges[1:]) / 2).tolist(); rows["y"] += [int(c) for c in counts]
@@ -364,7 +377,23 @@ def _raw_hist(p, spec, frame, roles, cat, order, series, series_order, panel, pa
     p.xlab, p.ylab = name_of["x"], "count"
     p.scale = "count of rows per bin (raw data)"
     p.notes.append(f"{k} equal-width bins from {lo:g} to {hi:g}" + (" (Sturges' rule)" if spec.bins is None else "")
-                   + "; bins are closed on the right except the first.")
+                   + "; " + HIST_CLOSURE)
+
+
+HIST_CLOSURE = ("each bin (a, b] contains the values above its lower edge a up to AND including its upper edge b "
+                "(right-closed, as R's hist()); the first bin also contains its lower edge, so a value on an inner edge "
+                "is counted in the bin to its left.")
+
+
+def hist_counts(x: np.ndarray, edges: np.ndarray) -> list[int]:
+    """EXT-A4-02: counts in right-closed bins (a, b], the first bin [a, b] (R hist(right = TRUE, include.lowest =
+    TRUE)); the edges are the exact stored xmin / xmax values, so the counts and the explanation agree on every edge."""
+    x = np.asarray(x, float)
+    if len(x) and (x.min() < edges[0] or x.max() > edges[-1]):
+        raise PayloadError("a value lies outside the histogram range")
+    idx = np.searchsorted(edges, x, side="left")          # edges[i-1] < x <= edges[i]
+    idx = np.clip(idx, 1, len(edges) - 1) - 1              # x == edges[0] -> the first bin
+    return [int(c) for c in np.bincount(idx, minlength=len(edges) - 1)]
 
 
 def _cat_positions(cat_x: pd.Series, xcats: list[str]) -> pd.Series:
@@ -466,11 +495,12 @@ def _raw_bar(p, spec, frame, roles, cat, order, series, series_order, panel, pan
     p.scale = "count of rows (raw data)"
 
 
-def _flexplot_input(spec, frame, roles, cat, name_of) -> dict[str, Any] | None:
-    """Data + formula for flexplot's own raw exploratory plot (it computes its own summaries / fit)."""
+def _flexplot_input(spec, frame, roles, cat, name_of, order=None) -> dict[str, Any] | None:
+    """Data + formula for flexplot's own raw exploratory plot (it computes its own summaries / fit). Categories keep
+    the payload's level order (`levels`). The rows are ALL complete rows (the display cap does not apply)."""
     if spec.plot_type == "bar":
         return None
-    cols, data = {}, {}
+    cols, data, levels = {}, {}, {}
     for role in ("y", "x", "group", "panel"):
         name = roles.get(role)
         if not name:
@@ -478,6 +508,8 @@ def _flexplot_input(spec, frame, roles, cat, name_of) -> dict[str, Any] | None:
         alias = f"sx_{role}"
         cols[role] = alias
         data[alias] = cat[role].tolist() if role in cat else frame[name].astype(float).tolist()
+        if role in cat:
+            levels[alias] = list((order or {}).get(role) or dict.fromkeys(cat[role].tolist()))
     if spec.plot_type == "histogram":
         lhs, rhs = cols["x"], "1"
     else:
@@ -487,17 +519,76 @@ def _flexplot_input(spec, frame, roles, cat, name_of) -> dict[str, Any] | None:
     if "panel" in cols:
         rhs += f" | {cols['panel']}"
     return {"formula": f"{lhs} ~ {rhs}", "data": data, "labels": {cols[r]: name_of[r] for r in cols},
-            "method": "lm" if spec.plot_type == "scatter" else None}
+            "method": "lm" if spec.plot_type == "scatter" else None, "levels": levels,
+            "variables": [name_of[r] for r in cols]}
+
+
+# ---- row-level content and its disclosure (EXT-A4-04) ---------------------------------------------------------------------
+
+ROW_LEVEL_IDS = ("outliers",)          # summary-role layers whose every element is one observed row
+
+
+def row_level_layers(p: Payload) -> list[Layer]:
+    """Layers whose elements are individual rows: raw points / lines AND the outlier points of a box plot."""
+    return [ly for ly in p.layers if ly.role == "raw" or ly.id in ROW_LEVEL_IDS]
+
+
+def extreme_value_layers(p: Payload) -> list[Layer]:
+    """Summary layers that contain individual observed values: box whisker ends (the most extreme values within
+    1.5 IQR) and the histogram's outer edges (the observed minimum and maximum)."""
+    return [ly for ly in p.layers if ly.kind == "box" or (ly.kind == "rect" and p.plot_type == "histogram")]
+
+
+def row_level(p: Payload) -> bool:
+    return bool(row_level_layers(p))
+
+
+def disclosure(p: Payload, engine: str = "") -> dict[str, Any]:
+    """What the figure and the data files of `p` actually contain (EXT-A4-04): every row-level layer with its number of
+    rows and columns, layers with individual extreme values, and flexplot's own data file (all complete rows of the
+    plotted variables). `consent_needed` = a data file would hold individual observed values."""
+    rl = [{"layer": ly.id, "label": ly.label, "rows": ly.n(),
+           "columns": [c for c in ly.rows if c != "xd" and any(v is not None for v in ly.rows[c])]}
+          for ly in row_level_layers(p)]
+    ex = [{"layer": ly.id, "label": ly.label} for ly in extreme_value_layers(p)]
+    fx = None
+    if engine == "flexplot" and p.flexplot:
+        data = p.flexplot.get("data") or {}
+        n = len(next(iter(data.values()))) if data else 0
+        fx = {"rows": n, "variables": list(p.flexplot.get("variables") or [])}
+    parts = []
+    for r in rl:
+        parts.append(f"{r['rows']:,} individual rows in layer '{r['layer']}' ({r['label']}; columns "
+                     f"{', '.join(r['columns'])})")
+    for e in ex:
+        parts.append(f"individual observed extreme values in layer '{e['layer']}' ({e['label']})")
+    if fx:
+        parts.append(f"flexplot_data.csv: all {fx['rows']:,} complete rows of {', '.join(fx['variables'])} (not "
+                     "display-capped), needed to replay the flexplot figure")
+    text = ("Contains " + "; ".join(parts) + "." if parts else
+            "Contains only summaries / model values (no individual observed values).")
+    return {"row_level": bool(rl), "row_layers": rl, "extreme_layers": ex, "flexplot_data": fx,
+            "consent_needed": bool(rl or ex or fx), "text": text}
 
 
 # ---- fitted mode: the stored plot data of a result -----------------------------------------------------------------------
 
-def fitted_payloads(result) -> list[Payload]:
-    """One payload per stored panel of `result` (nothing is recomputed: every number is a stored value)."""
+def fitted_payloads(result, verify: bool = True) -> list[Payload]:
+    """One payload per stored panel of `result` (nothing is recomputed: every number is a stored value).
+    EXT-A4-07 / EXT-A3-03: the stored plot data must be bound to exactly this result and its analysed rows and must pass
+    the result-level verification (means, intervals, covariance, exposure, n) before anything is drawn; otherwise
+    PayloadError (refused, never drawn)."""
     from ..analysis import plots as std
+    from .binding import verify_result
 
     pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
     binding = pd_.get("binding") if isinstance(pd_, dict) else None
+    checks: list[str] = []
+    if verify:
+        problems, checks = verify_result(result)
+        if problems:
+            raise PayloadError(f"the stored plot data of result {result.id} failed verification and is not drawn: "
+                               + "; ".join(problems[:4]))
     out = []
     for panel in std.panels(result):
         source = {"kind": "result", "result_id": result.id, "result_kind": result.kind, "binding": binding,
@@ -508,6 +599,7 @@ def fitted_payloads(result) -> list[Payload]:
                     teaching_key=f"fitted_{panel['type']}")
         _ADAPT[panel["type"]](p, panel)
         p.notes.append(f"Drawn from the stored plot data of result {result.id} ({result.title}); nothing is refitted.")
+        p.verification = list(checks)
         out.append(p)
     return out
 

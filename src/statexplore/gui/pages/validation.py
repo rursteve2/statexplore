@@ -117,6 +117,12 @@ class ValidationPage(QWidget):
         self.code_btn.setEnabled(False)
         self.code_btn.clicked.connect(lambda: self.current and CodeDialog(self.current, self, dataset=self.state.dataset).exec())
         crow.addWidget(self.code_btn)
+        self.studio_btn = QPushButton("Open in Visualization Studio")
+        self.studio_btn.setToolTip("Draw this result's stored estimates in the Visualization Studio (REQ-11: bound to "
+                                   "this result and its stored table; nothing is refitted)")
+        self.studio_btn.setEnabled(False)
+        self.studio_btn.clicked.connect(lambda: self.current is not None and self.state.show_in_studio.emit(self.current))
+        crow.addWidget(self.studio_btn)
         crow.addStretch()
         ll.addLayout(crow)
         ll.addStretch()
@@ -268,5 +274,10 @@ class ValidationPage(QWidget):
         self.state.add_result(result, artifacts)
         self.current = result
         self.code_btn.setEnabled(True)
+        from ...viz import tables as _TB
+
+        self.studio_btn.setEnabled(_TB.has_table_panels(result))
+        self.studio_btn.setToolTip("Draw this result's stored estimates in the Visualization Studio" if
+                                   self.studio_btn.isEnabled() else "No Studio route: " + _TB.unavailable_reason(result))
         render(self.output, result, artifacts, plots_first=False)
         self._reload()
