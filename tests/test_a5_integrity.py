@@ -366,3 +366,64 @@ def test_ext_a3_06_amd_ranking_requires_same_outcome_values():
     legacy["identity"] = [{"rows": "S"}, {"rows": "S"}]                 # historical rows: run-bound outcome, unchanged
     out, _note = engine.model_comparison(legacy, run)
     assert sorted(out["d_aic"].tolist()) == [0.0, 2.0]
+
+
+# ---- EXT-A3-08: two groups chosen from a larger grouping variable: actual rows, exclusions, identities ------------------
+def _three_groups(tmp_path):
+    from statexplore.core.importers import import_file
+
+    rng = np.random.default_rng(8)
+    g = ["a"] * 12 + ["b"] * 10 + ["c"] * 8
+    y = list(rng.normal(0, 1, 30).round(3))
+    y[3] = None                                                    # one missing outcome in group a
+    p = tmp_path / "g3.csv"
+    pd.DataFrame({"y": y, "g": g}).to_csv(p, index=False)
+    ds = import_file(p)
+    if ds.var("y").measure.value != "continuous":
+        ds.set_variable_field("y", "measure", "continuous")
+    return ds
+
+
+def _codes(ds, *labels):
+    return [next(c for c in ds.levels("g") if ds.level_label("g", c) == lb) for lb in labels]
+
+
+def test_ext_a3_08_sample_flow_records_two_group_selection(tmp_path):
+    import hashlib
+
+    from statexplore.core.missing import flow_record, sample_flow
+
+    ds = _three_groups(tmp_path)
+    a, c = _codes(ds, "a", "c")
+    flow = sample_flow(ds, ["y", "g"], groups=("g", [c, a]))
+    expect = [i + 1 for i in list(range(0, 3)) + list(range(4, 12)) + list(range(22, 30))]
+    assert flow["row_positions"] == expect and flow["analysed_rows"] == 19
+    sel = flow["group_selection"]
+    assert sel["labels"] == ["c", "a"] and sel["rows_per_group"] == [8, 11]
+    assert sel["excluded_rows_other_groups"] == 10 and [e["label"] for e in sel["excluded_groups"]] == ["b"]
+    assert flow["steps"][-1]["excluded"] == 10 and "two compared groups" in flow["steps"][-1]["step"]
+    rec = flow_record(flow)
+    assert rec["row_positions_sha256"] == hashlib.sha256(",".join(map(str, expect)).encode()).hexdigest()
+    assert "group_selection" not in sample_flow(ds, ["y", "g"])        # no selection -> unchanged record
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("key,opts", [
+    ("mann_whitney", {"group1": "A", "group2": "C"}),
+    ("equivalence_tost", {"design": "welch", "first_group": "A", "second_group": "C", "lower": -1.0, "upper": 1.0}),
+    ("noninferiority", {"design": "welch", "first_group": "A", "second_group": "C", "margin": -1.0,
+                        "direction": "higher_better"}),
+])
+def test_ext_a3_08_two_group_results_record_analysed_rows(r_session, tmp_path, key, opts):
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.analysis.framework import run_analysis
+
+    ds = _three_groups(tmp_path)
+    a, c = _codes(ds, "a", "c")
+    o = {k: (a if v == "A" else c if v == "C" else v) for k, v in opts.items()}
+    res, _ = run_analysis(r_session, ds, BY_KEY[key], {"dependent": ["y"], "group": ["g"]}, o)
+    assert res.status in (Status.OK, Status.WARNING), res.messages
+    flow = res.values["sample_flow"]
+    assert res.n_used == 19 == flow["analysed_rows"]                    # old: 29 (all three groups' complete cases)
+    sel = flow["group_selection"]
+    assert sel["labels"] == ["a", "c"] and sel["rows_per_group"] == [11, 8] and sel["excluded_rows_other_groups"] == 10
