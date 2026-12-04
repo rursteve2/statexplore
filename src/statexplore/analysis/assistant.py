@@ -18,7 +18,12 @@ import datetime as _dt
 from dataclasses import dataclass
 from typing import Any, Iterator, Mapping
 
-RULESET_VERSION = "c07-1"
+RULESET_VERSION = "c07-2"
+# c07-2 (alpha.5): EXT-A4-11 survey comparisons ask the number of groups and the pairing (paired / one-sample-against-a-
+# reference questions are refused, never answered with an unpaired or reference-free survey analysis); clustered
+# one-sample questions are refused (a mixed model would drop the reference value). EXT-A4-10: no Wilcoxon signed-rank
+# for ordinal outcomes (the registry refuses ordinal inputs to C30 / C31): sign tests or an ordinal mixed model instead.
+# REQ-04: the design-based rank test (Survey workspace 'rank') is offered as an alternative for survey comparisons.
 
 BUILDER = "Analysis Builder"
 MIXED = "Mixed & Longitudinal Models"
@@ -170,7 +175,7 @@ def S(kind: str) -> Target:
 _WS_CARD = {(MIXED, "gaussian", "mixed"): "C48", (MIXED, "binomial", "mixed"): "C49", (MIXED, "ordinal", "mixed"): "C49",
             (MIXED, "multinomial", "mixed"): "C49", (MIXED, "gaussian", "gee"): "C50", (MIXED, "binomial", "gee"): "C50",
             (SURVEY, "mean", ""): "C53", (SURVEY, "proportion", ""): "C53", (SURVEY, "crosstab", ""): "C55",
-            (SURVEY, "linear", ""): "C54", (SURVEY, "logistic", ""): "C54"}
+            (SURVEY, "linear", ""): "C54", (SURVEY, "logistic", ""): "C54", (SURVEY, "rank", ""): "C56"}
 _WS_ESTIMAND = {
     "mixed": "subject-specific (conditional) fixed effects given the random effects",
     "gee": "population-average (marginal) effects under a working correlation",
@@ -179,6 +184,7 @@ _WS_ESTIMAND = {
     "crosstab": "design-weighted cross-tabulation; Rao-Scott adjusted test of association",
     "linear": "design-weighted population regression coefficients (svyglm)",
     "logistic": "design-weighted population log odds ratios (svyglm, quasibinomial)",
+    "rank": "difference in population mean rank scores between groups (design-based rank test, svyranktest)",
 }
 
 
@@ -296,6 +302,15 @@ def path(answers: Mapping[str, Any]) -> list[str]:
     obj, out, sv = a["objective"], a["outcome"], a["survey"]
     if out == "unknown":
         return keys
+    if sv == "yes" and obj == "compare":
+        # EXT-A4-11: the number of groups and the pairing decide whether a design-based comparison exists at all
+        if not ask("groups"):
+            return keys
+        if a["groups"] != "one":
+            if not ask("dependence"):
+                return keys
+            if len(a["dependence"]) > 1:
+                return keys
     if sv == "no":
         if obj == "compare":
             if not ask("groups"):
@@ -402,10 +417,10 @@ def _compare(a: dict[str, Any], why: list[str]) -> _R:
             return ([(B("prop_one"), "large enough sample", "Score test and interval for one proportion.")],
                     [(B("binom_exact"), "small samples or proportions near 0 / 1: exact binomial")])
         if out == "ordinal":
+            # EXT-A4-10: the signed-rank test needs meaningful differences; the registry refuses ordinal inputs (C30)
             return ([(B("sign_one_sample"), "ordered categories against a reference category / value",
                       "Sign test of the median; uses only the order of the categories.")],
-                    [(B("wilcoxon_one_sample"), "if distances between categories are meaningful"),
-                     (B("gof_chisq"), "compare the whole distribution with expected proportions")])
+                    [(B("gof_chisq"), "compare the whole distribution with expected proportions")])
         if out == "nominal":
             return ([(B("gof_chisq"), "you have expected proportions for the categories",
                       "Chi-square goodness of fit of observed against expected category proportions.")], [])
@@ -508,10 +523,14 @@ def _paired(out: str, g: str, shape: str) -> _R:
                     [(M("binomial"), "if you need adjustment or have missing occasions")])
         return ([(B("cochran_q"), "binary outcome in 3+ matched conditions", "Cochran's Q across conditions.")],
                 [(M("binomial"), "if you need adjustment or have missing occasions")])
-    # ordinal
+    # ordinal (EXT-A4-10): the signed-rank test needs meaningful differences between categories; the registry refuses
+    # ordinal inputs to the paired signed-rank test (C31), so the sign test (direction of each change) is recommended
     if two:
-        return ([(B("wilcoxon_paired"), "ordered paired values", "Signed-rank test of the paired differences.")],
-                [(B("sign_paired"), "uses only the direction of each change")])
+        return ([(B("sign_paired"), "ordered paired values",
+                  "Sign test of the direction of each paired change; uses only the order of the categories (the "
+                  "signed-rank test is not offered for ordinal outcomes: differences between categories are not "
+                  "defined).")],
+                [(M("ordinal"), "if units miss an occasion or you need adjustment (ordinal mixed model)")])
     return ([(B("friedman"), "ordered values across related conditions", "Rank-based test.")],
             [(M("ordinal"), "if units miss conditions or you need adjustment")])
 
@@ -630,11 +649,27 @@ def _survey(a: dict[str, Any], why: list[str]) -> _R:
     if obj == "change":
         raise _unsupported("Design-based analysis of change over waves is not offered (a cross-sectional weight is "
                            "not automatically valid for pooled waves).")
+    if obj == "compare":
+        # EXT-A4-11: pairing and a one-sample reference value are part of the question; the Survey workspace has no
+        # design-based paired test and no test against a reference value, so these questions are refused instead of
+        # being answered by an unpaired comparison or an estimate that ignores the reference value.
+        if a.get("groups") == "one":
+            raise _unsupported("A design-based test of a population mean or proportion against a reference value is "
+                               "not offered (the Survey workspace estimates it with a design-based confidence "
+                               "interval, but would not test your reference value). Your reference value is not "
+                               "dropped silently: choose 'Estimate a single quantity' if an estimate with its interval "
+                               "answers your question.")
+        if "paired" in a.get("dependence", ()):
+            raise _unsupported("Paired / repeated comparisons under a complex survey design are not offered: there is "
+                               "no design-based paired test here, and an unpaired survey comparison would ignore the "
+                               "pairing.")
     if out in ("continuous", "skewed"):
         if estimate:
             return [(S("mean"), "population mean", "Design-weighted mean with design-based standard error.")], []
+        alts = [(S("rank"), "compare the distributions with design-based ranks (Lumley-Scott)")] if obj == "compare" \
+            else []
         return ([(S("linear"), "group differences / relationships in the population",
-                  "Survey-weighted linear regression (groups enter as a categorical predictor).")], [])
+                  "Survey-weighted linear regression (groups enter as a categorical predictor).")], alts)
     if out == "count":
         if estimate:
             return [(S("mean"), "population mean count", "Design-weighted mean with design-based standard error.")], []
@@ -651,7 +686,9 @@ def _survey(a: dict[str, Any], why: list[str]) -> _R:
     if estimate:
         return [(S("proportion"), "population category proportions", "Design-weighted proportions.")], []
     if obj == "compare":
-        return [(S("crosstab"), "categories by group", "Survey cross-tab with Rao-Scott chi-square.")], []
+        alts = [(S("rank"), "ordered categories: design-based rank test (needs numeric codes or an explicit order)")] \
+            if out == "ordinal" else []
+        return [(S("crosstab"), "categories by group", "Survey cross-tab with Rao-Scott chi-square.")], alts
     raise _unsupported(f"Survey-weighted {out} regression is not offered.")
 
 
@@ -661,6 +698,10 @@ def _clustered(a: dict[str, Any], why: list[str]) -> _R:
     if obj == "describe":
         raise _unsupported("Cluster-aware single-quantity intervals are not offered here (an independent-observations "
                            "interval would be too narrow).")
+    if obj == "compare" and a.get("groups") == "one":
+        raise _unsupported("A cluster-aware test against a reference value is not offered: a mixed model compares "
+                           "groups or estimates effects, it would not test your reference value, and an "
+                           "independent-observations one-sample test would ignore the clustering.")
     fam = {"continuous": "gaussian", "binary": "binomial", "ordinal": "ordinal", "nominal": "multinomial"}.get(out)
     if fam is None:
         raise _unsupported(f"Clustered {'count' if out == 'count' else 'skewed positive'} outcomes are not offered (no "
@@ -791,3 +832,89 @@ def iter_leaves(answers: Mapping[str, Any] | None = None) -> Iterator[dict[str, 
         opts = [[o] for o in opts]
     for v in opts:
         yield from iter_leaves({**a, q.key: v})
+
+
+# ---- eligibility consistency (EXT-A4-10 / EXT-A4-11; testing interface) -------------------------------------------
+# The outcome scales each target accepts are read from the registry's role text (Analysis Builder) or declared here for
+# the workspaces (outside the registry). `eligibility_problems` checks one decided leaf: every recommended and
+# alternative target must accept the outcome scale; paired questions get only paired-capable (or repeated-measures
+# workspace) targets, independent comparisons never a paired-only test, and one-sample questions only targets that test
+# against a reference value.
+OUTCOMES = ("continuous", "skewed", "binary", "ordinal", "nominal", "count")
+_OUTCOME_SLOTS = ("dependent", "first", "conditions", "outcome", "variable", "y", "row", "items")
+_WS_SCALES = {
+    (MIXED, "gaussian"): {"continuous"}, (MIXED, "binomial"): {"binary"}, (MIXED, "ordinal"): {"ordinal"},
+    (MIXED, "multinomial"): {"nominal"},
+    (SURVEY, "mean"): {"continuous", "skewed", "count"}, (SURVEY, "proportion"): {"binary", "ordinal", "nominal"},
+    (SURVEY, "crosstab"): {"binary", "ordinal", "nominal"}, (SURVEY, "linear"): {"continuous", "skewed"},
+    (SURVEY, "logistic"): {"binary"}, (SURVEY, "rank"): {"continuous", "skewed", "ordinal"},
+}
+ONE_SAMPLE_KEYS = frozenset({"t_one_sample", "boot_mean", "wilcoxon_one_sample", "sign_one_sample", "prop_one",
+                             "binom_exact", "gof_chisq"})
+PAIRED_KEYS = frozenset({"t_paired", "wilcoxon_paired", "sign_paired", "boot_paired", "mcnemar", "cochran_q",
+                         "friedman", "anova_rm", "anova_mixed"})
+
+
+def role_scales(text: str) -> set[str]:
+    """Outcome scales accepted by a registry role description (e.g. 'continuous (ordinal refused)')."""
+    t = text.lower()
+    if t.startswith("any"):
+        return set(OUTCOMES)
+    out: set[str] = set()
+    if "count" in t:
+        out.add("count")
+    if "positive continuous" in t:
+        out |= {"continuous", "skewed"}
+    elif "continuous" in t:
+        out |= {"continuous", "skewed", "count"}
+    if "ordinal" in t and "ordinal refused" not in t:
+        out.add("ordinal")
+    if "binary" in t:
+        out.add("binary")
+    if "categorical" in t:
+        if "3+" in t:
+            out |= {"nominal", "ordinal"}
+        elif "binary" in t or "2 levels" in t:
+            out.add("binary")
+        else:
+            out |= {"binary", "nominal", "ordinal"}
+    return out
+
+
+def target_scales(t: Target) -> set[str]:
+    if t.page != BUILDER:
+        return set(_WS_SCALES.get((t.page, t.key), set()))
+    from ..core.registry import capability
+
+    roles = dict(capability(t.key).roles)
+    slot = next((s for s in _OUTCOME_SLOTS if s in roles), None)
+    return role_scales(roles[slot]) if slot else set()
+
+
+def eligibility_problems(answers: Mapping[str, Any], advice: Advice | None = None) -> list[str]:
+    """Problems of a decided leaf ([] = consistent with the registry's eligibility and the stated design)."""
+    a = _norm(answers)
+    adv = advice or recommend(a)
+    if adv.status != "recommend":
+        return []
+    out = a.get("outcome")
+    paired = "paired" in a.get("dependence", ()) or (a.get("objective") == "change"
+                                                      and a.get("occasions") in ("two", "three_plus")
+                                                      and a.get("between") == "no")
+    one = a.get("objective") == "compare" and a.get("groups") == "one"
+    independent = a.get("objective") == "compare" and not paired and not one
+    probs: list[str] = []
+    for r in adv.recommendations:
+        for t, role in [(r.target, "recommended"), *[(x.target, "alternative") for x in r.alternatives]]:
+            name = f"{role} {t.page}:{t.key}"
+            if out not in target_scales(t):
+                probs.append(f"{name} does not accept a {out} outcome")
+            if a.get("survey") == "yes" and t.page != SURVEY:
+                probs.append(f"{name} ignores the declared survey design")
+            if paired and not (t.key in PAIRED_KEYS or t.page == MIXED):
+                probs.append(f"{name} is not a paired / repeated-measures analysis")
+            if independent and t.key in PAIRED_KEYS:
+                probs.append(f"{name} is a paired test for independent groups")
+            if one and t.key not in ONE_SAMPLE_KEYS:
+                probs.append(f"{name} does not test against the reference value")
+    return probs

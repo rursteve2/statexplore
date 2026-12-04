@@ -504,3 +504,95 @@ def test_req_04_survey_rank_refusals(svy, tmp_path):
         SV.build(ds2, SV.SurveyDesign(weight="w"), "rank", ["g"], outcome="y")
     ds2.set_variable_field("y", "category_order", ["lo", "mid", "hi"])
     assert "svyranktest" in SV.build(ds2, SV.SurveyDesign(weight="w"), "rank", ["g"], outcome="y")
+
+
+# ================================================================ EXT-A4-11 / EXT-A4-10: Guided Assistant
+
+from statexplore.analysis import assistant as A  # noqa: E402
+
+
+def _ask(**kw):
+    return A.recommend({"missing": "none", **kw})
+
+
+def test_ext_a4_11_survey_comparison_asks_groups_and_pairing():
+    a = {"objective": "compare", "survey": "yes", "outcome": "continuous"}
+    assert [q.key for q in A.next_questions(a)] == ["groups"]
+    assert [q.key for q in A.next_questions({**a, "groups": "two"})] == ["dependence"]
+    assert _ask(**a).status == "incomplete"                 # alpha.4 recommended svyglm here without asking
+
+
+@pytest.mark.parametrize("outcome", ["continuous", "skewed", "binary", "ordinal", "nominal"])
+def test_ext_a4_11_survey_paired_and_one_sample_are_refused(outcome):
+    paired = _ask(objective="compare", survey="yes", outcome=outcome, groups="two", dependence=["paired"])
+    assert paired.status == "unsupported" and "pairing" in paired.reason and not paired.recommendations
+    one = _ask(objective="compare", survey="yes", outcome=outcome, groups="one")
+    assert one.status == "unsupported" and "reference value" in one.reason and A.MANUAL_ACCESS in one.reason
+    both = _ask(objective="compare", survey="yes", outcome=outcome, groups="two", dependence=["paired", "independent"])
+    assert both.status == "clarify"
+
+
+def test_ext_a4_11_survey_independent_comparison_stays_design_based():
+    adv = _ask(objective="compare", survey="yes", outcome="continuous", groups="three_plus",
+               dependence=["independent"])
+    assert adv.status == "recommend"
+    targets = [adv.recommendations[0].target, *[x.target for x in adv.recommendations[0].alternatives]]
+    assert all(t.page == A.SURVEY for t in targets) and A.S("rank") in targets
+    assert A.eligibility_problems({"objective": "compare", "survey": "yes", "outcome": "continuous",
+                                   "groups": "three_plus", "dependence": ["independent"], "missing": "none"}) == []
+
+
+@pytest.mark.parametrize("outcome", ["continuous", "binary", "ordinal"])
+def test_ext_a4_11_clustered_one_sample_keeps_the_reference_value(outcome):
+    adv = _ask(objective="compare", survey="no", outcome=outcome, groups="one", clusters="yes")
+    assert adv.status == "unsupported" and "reference value" in adv.reason
+    # independent rows: a one-sample test against the reference value
+    adv = _ask(objective="compare", survey="no", outcome=outcome, groups="one", clusters="no", shape="none")
+    assert adv.status == "recommend" and adv.recommendations[0].target.key in A.ONE_SAMPLE_KEYS
+
+
+def test_ext_a4_10_ordinal_never_gets_a_signed_rank_test():
+    adv = _ask(objective="compare", survey="no", outcome="ordinal", groups="two", dependence=["paired"])
+    assert [r.target.key for r in adv.recommendations] == ["sign_paired"]
+    adv = _ask(objective="change", survey="no", outcome="ordinal", occasions="two", between="no")
+    assert [r.target.key for r in adv.recommendations] == ["sign_paired"]
+    for leaf in A.iter_leaves():
+        if leaf.get("outcome") != "ordinal":
+            continue
+        for r in A.recommend(leaf).recommendations:
+            keys = {r.target.key, *(x.target.key for x in r.alternatives)}
+            assert not keys & {"wilcoxon_paired", "wilcoxon_one_sample", "t_paired", "t_one_sample"}, leaf
+
+
+def test_ext_a4_10_every_leaf_is_consistent_with_registry_eligibility():
+    """Exhaustive: every decided leaf of the c07-2 tree (614 paths; 588 under c07-1) recommends only targets whose
+    registry roles accept the outcome scale, that respect the declared survey design, pairing and one-sample intent."""
+    leaves = list(A.iter_leaves())
+    assert len(leaves) == 614 and A.RULESET_VERSION == "c07-2"
+    bad = {i: A.eligibility_problems(x) for i, x in enumerate(leaves)}
+    assert {i: p for i, p in bad.items() if p} == {}
+    # the checker reads the registry: C30 / C31 refuse ordinal inputs, sign tests accept them
+    assert "ordinal" not in A.target_scales(A.B("wilcoxon_paired"))
+    assert "ordinal" in A.target_scales(A.B("sign_paired")) and "ordinal" in A.target_scales(A.B("friedman"))
+    # negative controls: the alpha.4 answers are flagged
+    leaf = {"objective": "compare", "survey": "no", "outcome": "ordinal", "groups": "two", "dependence": ["paired"],
+            "missing": "none"}
+    good = A.recommend(leaf)
+    wrong = A.Advice("recommend", "x", recommendations=(A._explain(A.B("wilcoxon_paired"), "w", "r", [], ()),))
+    assert A.eligibility_problems(leaf, good) == [] and "does not accept a ordinal" in A.eligibility_problems(leaf, wrong)[0]
+    leaf = {"objective": "compare", "survey": "yes", "outcome": "binary", "groups": "two", "dependence": ["paired"],
+            "missing": "none"}
+    wrong = A.Advice("recommend", "x", recommendations=(A._explain(A.B("prop_two"), "w", "r", [], ()),))
+    probs = A.eligibility_problems(leaf, wrong)
+    assert any("survey design" in p for p in probs) and any("not a paired" in p for p in probs)
+    leaf = {"objective": "compare", "survey": "no", "outcome": "continuous", "groups": "one", "clusters": "yes",
+            "missing": "none"}
+    wrong = A.Advice("recommend", "x", recommendations=(A._explain(A.M("gaussian"), "w", "r", [], ()),))
+    assert any("reference value" in p for p in A.eligibility_problems(leaf, wrong))
+
+
+def test_ext_a4_11_record_keeps_the_new_ruleset_version():
+    leaf = {"objective": "compare", "survey": "yes", "outcome": "binary", "groups": "two", "dependence": ["paired"],
+            "missing": "none"}
+    rec = A.record(leaf, A.recommend(leaf))
+    assert rec["ruleset_version"] == "c07-2" and rec["status"] == "unsupported" and rec["answers"]["dependence"] == ["paired"]
