@@ -187,7 +187,8 @@ def summarize(cid: str, source: AnalysisResult, fits: list[tuple[str, str, Mixed
     ok = [(lb, k, s, r) for lb, k, s, r, _a in fits if r.status in (Status.OK, Status.WARNING)]
     keys = {_data_key(r) for _lb, _k, _s, r in ok}
     rows = {_rows(r) for _lb, _k, _s, r in ok}
-    same = len(keys) == 1 and None not in keys
+    # EXT-A3-06: every part (rows, outcome values, grouping) must be RECORDED as well as equal
+    same = len(keys) == 1 and None not in keys and all(next(iter(keys)))
     if not same:
         msgs.append("Check: the fits used different rows, outcome values or participant grouping; no criterion is "
                     "compared")

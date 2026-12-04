@@ -354,21 +354,33 @@ def summarize(p: Plan, fits: list[tuple[PlanItem, AnalysisResult]]) -> AnalysisR
     return cmp
 
 
+def _ic_signature(item: PlanItem, res: AnalysisResult) -> dict[str, Any]:
+    """EXT-A3-06: what must be identical (and recorded) before AIC / BIC are differenced."""
+    from .ic_compat import coding_of, offset_of, signature
+
+    ident = res.values.get("identity") if isinstance(res.values.get("identity"), dict) else {}
+    return signature(response=ident.get("response"),
+                     rows=(res.values.get("sample_flow") or {}).get("row_positions_sha256"),
+                     coding=coding_of(res.inputs.get("options")), likelihood=item.approach.likelihood,
+                     offset=offset_of(res.inputs.get("variables")))
+
+
 def _criteria(p: Plan, fits: list[tuple[PlanItem, AnalysisResult]]) -> Table:
-    """AIC / BIC only between ordinary likelihoods fitted to identical rows; a reason for everything else."""
-    ml = [(item, res, _fit_row(res), (res.values.get("sample_flow") or {}).get("row_positions_sha256"))
+    """AIC / BIC only between ordinary likelihoods fitted to identical rows, response values, coding and offset (all
+    recorded); a reason for everything else (EXT-A3-06)."""
+    from .ic_compat import deltas, why_not_comparable
+
+    ml = [(item, res, _fit_row(res), _ic_signature(item, res))
           for item, res in fits if item.approach.likelihood == "ml" and _fit_row(res).get("AIC") is not None
           and res.status in (Status.OK, Status.WARNING)]
-    shas = {m[3] for m in ml}
-    comparable = len(ml) >= 2 and len(shas) == 1 and None not in shas
+    why_not = why_not_comparable([m[3] for m in ml])
+    comparable = not why_not
     in_ml = {id(m[1]) for m in ml}
     rows = []
     for item, res in fits:                 # roster order (AUD9-06)
         if id(res) in in_ml:
             fr = _fit_row(res)
-            why = "" if comparable else ("only one likelihood fit" if len(ml) < 2 else
-                                         "the likelihood fits use different rows: differences not computed")
-            rows.append([item.label, fr.get("logLik"), fr.get("AIC"), fr.get("BIC"), None, None, why])
+            rows.append([item.label, fr.get("logLik"), fr.get("AIC"), fr.get("BIC"), None, None, why_not])
             continue
         lk = item.approach.likelihood
         why = {"quasi": "quasi-likelihood: no ordinary likelihood, so no AIC / BIC (never compared)",
@@ -378,14 +390,13 @@ def _criteria(p: Plan, fits: list[tuple[PlanItem, AnalysisResult]]) -> Table:
         if lk == "ml" and res.status not in (Status.OK, Status.WARNING):
             why = "the fit did not complete"
         rows.append([item.label, None, None, None, None, None, why])
-    if comparable:
-        a0 = min(r[2] for r in rows if r[2] is not None)
-        b0 = min(r[3] for r in rows if r[3] is not None)
-        for r in rows:
-            if r[2] is not None:
-                r[4], r[5] = r[2] - a0, r[3] - b0
-    note = ("Differences from the smallest value among ordinary likelihood fits to identical rows (same response and "
-            "coding). A difference describes penalized fit; it is not a test and does not select an approach.")
+    da = deltas([r[2] if id(res) in in_ml else None for r, (_i, res) in zip(rows, fits)], comparable)
+    db = deltas([r[3] if id(res) in in_ml else None for r, (_i, res) in zip(rows, fits)], comparable)
+    for r, a, b in zip(rows, da, db):
+        r[4], r[5] = a, b
+    note = ("Differences from the smallest value among ordinary likelihood fits to identical rows, outcome values, "
+            "outcome coding and offset (each recorded by the fit; otherwise the differences are blank with the reason). "
+            "A difference describes penalized fit; it is not a test and does not select an approach.")
     if p.group.id == "counts":
         note += (" Poisson is the boundary case of NB2 (theta -> infinity): the usual chi-square likelihood-ratio test "
                  "is not valid there and is not reported.")

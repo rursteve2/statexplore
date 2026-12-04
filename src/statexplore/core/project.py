@@ -64,6 +64,17 @@ class ProjectError(Exception):
     pass
 
 
+# AUD21-02: why a typeable result has no typed record. ONE neutral wording ("Typed record unavailable") for every
+# cause; the cause is kept distinct internally (and named in the note): a program defect is reported as such, an
+# ordinary refusal is never presented as an error.
+TYPED_CAUSES = {"program_defect": "program defect, reported",
+                "historical_data_identity": "historical result without a verified data identity",
+                "not_typeable": "this result or configuration cannot be typed exactly"}
+TYPED_UNAVAILABLE = "Typed record unavailable"
+TYPED_RESTRICTIONS = ("no test ID, no typed-record export and no record-based assumption assessment for this result; "
+                      "the result itself, its tables, report and history are unchanged")
+
+
 def _typed_problem(result: AnalysisResult, e: Exception) -> tuple[str, str]:
     from .typed_result import TypedRecordDefect
 
@@ -71,6 +82,23 @@ def _typed_problem(result: AnalysisResult, e: Exception) -> tuple[str, str]:
         log.error("typed record of result %s: %s", result.id, e, exc_info=e)
         return "defect", str(e)
     return "refusal", str(e)
+
+
+def _typed_cause(e: Exception) -> str:
+    from .typed_result import TypedRecordDefect, TypedRecordUnverifiedData
+
+    if isinstance(e, TypedRecordDefect):
+        return "program_defect"
+    if isinstance(e, TypedRecordUnverifiedData):
+        return "historical_data_identity"
+    return "not_typeable"
+
+
+def typed_unavailable_text(info: dict[str, Any]) -> str:
+    """The neutral note for a result without a typed record (page, export notes, history): the same text in the
+    session and after reopening; provenance is stated truthfully (derived from the stored result by this version)."""
+    return (f"{TYPED_UNAVAILABLE} ({TYPED_CAUSES.get(info['cause'], info['cause'])}): {info['reason']}. Determined "
+            f"from the stored result by StatExplore {info['version']}; {TYPED_RESTRICTIONS}.")
 
 
 class Project:
@@ -91,6 +119,7 @@ class Project:
         # result id -> ("defect" | "refusal", reason) or None: why a typeable result has no typed record (typed_status);
         # derived, never persisted: the same answer in the session and after reopening (AUD21-02)
         self._typed_status: dict[str, tuple[str, str] | None] = {}
+        self._typed_cause: dict[str, str] = {}       # result id -> TYPED_CAUSES key (AUD21-02; derived, not persisted)
 
     def add_result(self, result: AnalysisResult, artifacts: dict[str, bytes] | None = None) -> None:
         from .typed_result import TypedResultError, typeable, typed_record
@@ -100,6 +129,7 @@ class Project:
                 self.typed[result.id] = typed_record(result, origin="at_fit")
             except TypedResultError as e:   # stated by typed_status (page note, export notes), never dropped
                 self._typed_status[result.id] = _typed_problem(result, e)
+                self._typed_cause[result.id] = _typed_cause(e)
         self.results.append(result)
         if artifacts:
             self.artifacts.update(artifacts)
@@ -132,8 +162,38 @@ class Project:
             status = None
         except TypedResultError as e:
             status = _typed_problem(result, e)
+            self._typed_cause[result.id] = _typed_cause(e)
         self._typed_status[result.id] = status
         return status
+
+    def typed_unavailable(self, result: AnalysisResult) -> dict[str, Any] | None:
+        """AUD21-02: None when the result has a stored typed record, one can be derived, or it is not a typed kind;
+        otherwise {"status": "unavailable", "cause": TYPED_CAUSES key, "reason", "version", "text"} - one rule and one
+        neutral text in the session and after reopening."""
+        from .. import __version__
+
+        st = self.typed_status(result)
+        if not st:
+            return None
+        cause = self._typed_cause.get(result.id) or ("program_defect" if st[0] == "defect" else "not_typeable")
+        info = {"status": "unavailable", "cause": cause, "reason": st[1], "version": __version__}
+        info["text"] = typed_unavailable_text(info)
+        return info
+
+    def typed_history_label(self, result: AnalysisResult) -> str:
+        """The typed-record column of the analysis history (truthful provenance): the stored record's origin, a
+        derivable record, the unavailable cause, or 'not applicable' (no typed adapter for this kind)."""
+        from .typed_result import typeable
+
+        if not typeable(result.kind):
+            return "not applicable"
+        stored = self.typed.get(result.id)
+        if isinstance(stored, dict):
+            return f"stored ({stored.get('origin') or 'unknown origin'})"
+        info = self.typed_unavailable(result)
+        if info is None:
+            return "not stored (derivable from the stored result)"
+        return f"unavailable ({TYPED_CAUSES.get(info['cause'], info['cause'])})"
 
     def typed_record(self, result: AnalysisResult) -> tuple[dict[str, Any] | None, str]:
         """(verified stored record | migrated record | None, how / reason); see core.typed_result.resolve."""

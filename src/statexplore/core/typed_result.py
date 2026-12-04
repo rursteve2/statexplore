@@ -56,6 +56,11 @@ class TypedRecordDefect(TypedResultError):
     (ATA-X14-F01: a KeyError escaped Project.add_result and killed the Analysis Builder's result slot)."""
 
 
+class TypedRecordUnverifiedData(TypedResultError):
+    """AUD21-02: the result has no CURRENT-schema data identity (a historical result, or one computed before data
+    identities existed): an ordinary, expected refusal with its own cause, never a defect."""
+
+
 def _table(result: AnalysisResult, name: str) -> list[dict[str, Any]]:
     hits = [t for t in result.tables if t.name == name]
     if len(hits) != 1:
@@ -105,9 +110,9 @@ def _verified_provenance(result: AnalysisResult) -> dict[str, Any]:
 
     prov = result.values.get("analysis_provenance") or {}
     if not prov.get("view_id") or not prov.get("content_id"):
-        raise TypedResultError("result has no verified data identity (provenance): no test ID")
+        raise TypedRecordUnverifiedData("result has no verified data identity (provenance): no test ID")
     if prov.get("identity_schema") != IDENTITY_SCHEMA:
-        raise TypedResultError(f"result data identity uses identity schema {prov.get('identity_schema')!r}, not "
+        raise TypedRecordUnverifiedData(f"result data identity uses identity schema {prov.get('identity_schema')!r}, not "
                                f"{IDENTITY_SCHEMA}: unverified, no test ID")
     return prov
 

@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import queue
+import secrets
 import subprocess
 import sys
 import threading
@@ -22,6 +23,9 @@ from .locate import WORKER_SCRIPT, find_rscript, r_library
 
 log = logging.getLogger(__name__)
 PREFIX = "@@SX@@ "
+# EXT-A4-15: the largest protocol line accepted (characters). A legitimate result is far smaller (the 100,000-row
+# acceptance fixtures stay below 100 MB); a longer line is a protocol failure, never buffered without bound.
+MAX_MESSAGE_CHARS = 256 * 1024 * 1024
 
 
 class REngineError(Exception):
@@ -30,6 +34,39 @@ class REngineError(Exception):
 
 class RTimeoutError(REngineError):
     """R did not answer within the time limit (the worker was stopped)."""
+
+
+class RProtocolError(REngineError):
+    """EXT-A4-15: the worker sent a malformed, partial, oversized or unexpected protocol message. The worker was
+    stopped (it restarts on next use, as a new generation); no result of the failed request is delivered."""
+
+
+class _Fault:
+    """A protocol fault seen by a reader thread, queued in order with the responses."""
+
+    def __init__(self, reason: str):
+        self.reason = reason
+
+
+def _message_problem(msg: Any) -> str:
+    """Why a decoded response is not a valid protocol message ('' when it is)."""
+    if not isinstance(msg, dict):
+        return f"a response is a JSON {type(msg).__name__}, not an object"
+    if not isinstance(msg.get("id"), str) or not msg["id"]:
+        return "a response has no request id"
+    if not isinstance(msg.get("ok"), bool):
+        return f"response {msg['id']!r} has no ok flag"
+    if msg["ok"]:
+        if not isinstance(msg.get("warnings", []), (list, type(None))):
+            return f"response {msg['id']!r}: warnings is not a list"
+        if not isinstance(msg.get("versions", {}), (dict, type(None))):
+            return f"response {msg['id']!r}: versions is not an object"
+        el = msg.get("elapsed", 0)
+        if el is not None and (isinstance(el, bool) or not isinstance(el, (int, float))):
+            return f"response {msg['id']!r}: elapsed is not a number"
+    elif not isinstance(msg.get("error", ""), (str, type(None))):
+        return f"response {msg['id']!r}: error is not text"
+    return ""
 
 
 class RScriptError(Exception):
@@ -138,15 +175,43 @@ class RWorker:
 
     # ---- io ---------------------------------------------------------
     @staticmethod
-    def _read_stdout(proc: subprocess.Popen[str], responses: queue.Queue[dict[str, Any] | None]) -> None:
+    def _read_stdout(proc: subprocess.Popen[str], responses: queue.Queue[Any],
+                     limit: int | None = None) -> None:
+        """Queue every protocol message of `proc` in order (EXT-A4-15): a decoded message, a _Fault for a garbled,
+        partial (no line end before EOF) or oversized line, and None at EOF. Other output is logged."""
         assert proc.stdout
-        for line in proc.stdout:
+        limit = int(limit or MAX_MESSAGE_CHARS)
+        while True:
+            line = proc.stdout.readline(limit + 1)
+            if not line:
+                break
+            if len(line) > limit and not line.endswith("\n"):
+                is_msg = PREFIX in line
+                while True:                                   # drain the rest of the line without keeping it
+                    more = proc.stdout.readline(1 << 20)
+                    is_msg = is_msg or PREFIX in more
+                    if not more or more.endswith("\n"):
+                        break
+                if is_msg:
+                    responses.put(_Fault(f"a response line exceeds the {limit:,}-character protocol limit"))
+                else:
+                    log.debug("R stdout: (overlong line discarded)")
+                continue
+            ended = line.endswith("\n")
             line = line.rstrip("\r\n")
+            at = line.find(PREFIX)
+            if at > 0:                  # script output without a final line end, then the response on the same line
+                log.debug("R stdout: %s", line[:at])
+                line = line[at:]
             if line.startswith(PREFIX):
+                if not ended:
+                    responses.put(_Fault("a partial response (the worker stopped mid-message)"))
+                    continue
                 try:
                     responses.put(json.loads(line[len(PREFIX):]))
-                except json.JSONDecodeError:
+                except (json.JSONDecodeError, RecursionError, ValueError):
                     log.error("Unparseable R response: %.200s", line)
+                    responses.put(_Fault("an unparseable response"))
             elif line:
                 log.debug("R stdout: %s", line)
         responses.put(None)  # EOF sentinel
@@ -175,22 +240,35 @@ class RWorker:
                 tail = "\n".join(self.stderr_tail[-10:])
                 self._proc = None
                 raise REngineError(f"R worker exited unexpectedly.\n{tail}".strip())
+            why = msg.reason if isinstance(msg, _Fault) else _message_problem(msg)
+            if not why and msg.get("id") == "invalid":
+                why = "the worker could not read the request"
+            if why:
+                self._protocol_failure(why)
             if msg.get("id") == req_id:
                 return msg
             log.warning("Discarding stale R response %s", msg.get("id"))
+
+    def _protocol_failure(self, why: str) -> None:
+        """EXT-A4-15: stop the worker (its queue and any late message die with it) and raise a controlled error."""
+        self.kill()
+        raise RProtocolError(f"R worker protocol failure: {why}. The R worker was stopped and will restart on "
+                             "next use; no result was taken from it.")
 
     def request(self, cmd: str, args: dict[str, Any] | None = None, timeout: float = 120.0) -> RResponse:
         with self._lock:
             if not self.alive:
                 self.start()
-            req_id = str(next(self._ids))
+            # EXT-A4-15: an unguessable id per request, so neither a stale reply of an earlier request nor text a
+            # script prints can be taken as this request's result
+            req_id = f"{next(self._ids)}-{secrets.token_hex(8)}"
             payload = json.dumps({"id": req_id, "cmd": cmd, "args": args or {}}, ensure_ascii=True)
             assert self._proc and self._proc.stdin
             try:
                 self._proc.stdin.write(payload + "\n")
                 self._proc.stdin.flush()
-            except OSError as e:
-                self._proc = None
+            except (OSError, ValueError) as e:
+                self.kill()
                 raise REngineError(f"Could not send request to R: {e}") from e
             msg = self._await(req_id, timeout)
         if not msg.get("ok"):

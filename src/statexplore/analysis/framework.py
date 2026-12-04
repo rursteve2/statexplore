@@ -262,6 +262,22 @@ def level_pool(o: Option, vars_: dict[str, list[str]]) -> list[str]:
 PAIRWISE_SAMPLES = frozenset({"cor_matrix"})   # analyses whose rows differ per pair (pairwise deletion)
 
 
+_GROUP_PAIRS = (("group1", "group2"), ("first_group", "second_group"))
+
+
+def two_group_selection(ctx: "Ctx") -> tuple[str, list[Any]] | None:
+    """EXT-A3-08: (grouping variable, [first, second]) when a two-group analysis (t / rank / margin / proportion tests)
+    compares two CHOSEN groups of its grouping variable; None otherwise (the variable then has exactly two groups)."""
+    g = (ctx.vars.get("group") or [None])[0]
+    if g is None:
+        return None
+    for k1, k2 in _GROUP_PAIRS:
+        a, b = ctx.opts.get(k1), ctx.opts.get(k2)
+        if a is not None and b is not None:
+            return g, [a, b]
+    return None
+
+
 def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict[str, list[str]],
                  opts: dict[str, Any] | None = None, internal: dict[str, Any] | None = None,
                  title: str | None = None, treatments: list[Any] | None = None,
@@ -307,7 +323,7 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         from ..core.missing import flow_record, sample_flow
 
         names = [n for v in ctx.vars.values() for n in v]
-        flow = flow_record(sample_flow(ds, names, ctx.vars.get("id", [None])[0]))
+        flow = flow_record(sample_flow(ds, names, ctx.vars.get("id", [None])[0], groups=two_group_selection(ctx)))
         if "pairwise" in (spec.missing_data or "").lower() or spec.key in PAIRWISE_SAMPLES:
             flow["applies"] = False   # AUD4B-16: per-pair samples; complete cases are not this result's sample
         result.values["sample_flow"] = flow

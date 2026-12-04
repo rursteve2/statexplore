@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="37" skipped="0" tests="44" time="115.839" timestamp="2026-11-27T02:26:38.159128-05:00" hostname="<computer>"><testcase classname="tests.test_v134" name="test_fixture_bytes_match_manifest" time="0.005" /><testcase classname="tests.test_v134" name="test_fit_key_adversaries" time="0.249"><failure message="statexplore.rbridge.worker.RScriptError: could not find function &quot;sx_cache_reset&quot;">r_worker = &lt;statexplore.rbridge.worker.RWorker object at 0x00000151DF913450&gt;
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="37" skipped="0" tests="44" time="115.839" timestamp="2026-11-27T02:26:38.159128-05:00" hostname="REDACTED-COMPUTER"><testcase classname="tests.test_v134" name="test_fixture_bytes_match_manifest" time="0.005" /><testcase classname="tests.test_v134" name="test_fit_key_adversaries" time="0.249"><failure message="statexplore.rbridge.worker.RScriptError: could not find function &quot;sx_cache_reset&quot;">r_worker = &lt;statexplore.rbridge.worker.RWorker object at 0x00000151DF913450&gt;
 
     @pytest.mark.r
     def test_fit_key_adversaries(r_worker):
@@ -30,7 +30,7 @@
 
 tests\test_v134.py:108: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-<v1.3.3 worktree>\src\statexplore\rbridge\worker.py:203: in run
+REDACTED-V1.3.3-WORKTREE\src\statexplore\rbridge\worker.py:203: in run
     return self.request("run", {"script": script, "packages": packages or []}, timeout)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -58,7 +58,7 @@ timeout = 300
 &gt;           raise RScriptError(msg.get("error") or "Unknown R error", (args or {}).get("script", ""))
 E           statexplore.rbridge.worker.RScriptError: could not find function "sx_cache_reset"
 
-<v1.3.3 worktree>\src\statexplore\rbridge\worker.py:196: RScriptError</failure></testcase><testcase classname="tests.test_v134" name="test_reduced_cache_never_crosses_bootstrap_draws" time="0.015"><failure message="statexplore.rbridge.worker.RScriptError: could not find function &quot;sx_cache_reset&quot;">r_worker = &lt;statexplore.rbridge.worker.RWorker object at 0x00000151DF913450&gt;
+REDACTED-V1.3.3-WORKTREE\src\statexplore\rbridge\worker.py:196: RScriptError</failure></testcase><testcase classname="tests.test_v134" name="test_reduced_cache_never_crosses_bootstrap_draws" time="0.015"><failure message="statexplore.rbridge.worker.RScriptError: could not find function &quot;sx_cache_reset&quot;">r_worker = &lt;statexplore.rbridge.worker.RWorker object at 0x00000151DF913450&gt;
 
     @pytest.mark.r
     def test_reduced_cache_never_crosses_bootstrap_draws(r_worker):
@@ -79,7 +79,7 @@ E           statexplore.rbridge.worker.RScriptError: could not find function "sx
 
 tests\test_v134.py:126: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-<v1.3.3 worktree>\src\statexplore\rbridge\worker.py:203: in run
+REDACTED-V1.3.3-WORKTREE\src\statexplore\rbridge\worker.py:203: in run
     return self.request("run", {"script": script, "packages": packages or []}, timeout)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -107,7 +107,7 @@ timeout = 300
 &gt;           raise RScriptError(msg.get("error") or "Unknown R error", (args or {}).get("script", ""))
 E           statexplore.rbridge.worker.RScriptError: could not find function "sx_cache_reset"
 
-<v1.3.3 worktree>\src\statexplore\rbridge\worker.py:196: RScriptError</failure></testcase><testcase classname="tests.test_v134" name="test_51h3_bootstrap_matches_fresh_log_oracle" time="50.571"><failure message="assert [17, 13, 13, 13, 13, 13, ...] == [17, 17, 17, 17, 17, 17, ...]&#10;  &#10;  At index 1 diff: 13 != 17&#10;  Use -v to get more diff">r_session = &lt;statexplore.analysis.session.RSession object at 0x00000151DFE8D3D0&gt;
+REDACTED-V1.3.3-WORKTREE\src\statexplore\rbridge\worker.py:196: RScriptError</failure></testcase><testcase classname="tests.test_v134" name="test_51h3_bootstrap_matches_fresh_log_oracle" time="50.571"><failure message="assert [17, 13, 13, 13, 13, 13, ...] == [17, 17, 17, 17, 17, 17, ...]&#10;  &#10;  At index 1 diff: 13 != 17&#10;  Use -v to get more diff">r_session = &lt;statexplore.analysis.session.RSession object at 0x00000151DFE8D3D0&gt;
 
     @pytest.mark.r
     @pytest.mark.slow
@@ -177,11 +177,11 @@ tests\test_v134.py:188: AssertionError</failure></testcase><testcase classname="
                              ^^^^^^^^^^
 E           KeyError: 'trace'
 
-tests\test_v134.py:219: KeyError</failure></testcase><testcase classname="tests.test_v134" name="test_log_bh_holm_match_p_adjust_and_order_underflow" time="1.047"><failure message="ImportError: cannot import name 'log_bh' from 'statexplore.discovery.engine' (<v1.3.3 worktree>\src\statexplore\discovery\engine.py)">def test_log_bh_holm_match_p_adjust_and_order_underflow():
+tests\test_v134.py:219: KeyError</failure></testcase><testcase classname="tests.test_v134" name="test_log_bh_holm_match_p_adjust_and_order_underflow" time="1.047"><failure message="ImportError: cannot import name 'log_bh' from 'statexplore.discovery.engine' (REDACTED-V1.3.3-WORKTREE\src\statexplore\discovery\engine.py)">def test_log_bh_holm_match_p_adjust_and_order_underflow():
         from statsmodels.stats.multitest import multipletests
     
 &gt;       from statexplore.discovery.engine import log_bh, log_holm
-E       ImportError: cannot import name 'log_bh' from 'statexplore.discovery.engine' (<v1.3.3 worktree>\src\statexplore\discovery\engine.py)
+E       ImportError: cannot import name 'log_bh' from 'statexplore.discovery.engine' (REDACTED-V1.3.3-WORKTREE\src\statexplore\discovery\engine.py)
 
 tests\test_v134.py:232: ImportError</failure></testcase><testcase classname="tests.test_v134" name="test_54b_extreme_tails_have_finite_log_p" time="0.011"><failure message="assert (-inf is not None and False)&#10; +  where False = &lt;built-in function isfinite&gt;(-inf)&#10; +    where &lt;built-in function isfinite&gt; = math.isfinite">def test_54b_extreme_tails_have_finite_log_p():
         """The two 54B tests exported as p = 0 with no log10 p (LRT 54085.522401 and 23373.467504, df 1)."""
@@ -610,12 +610,12 @@ tests\test_v134.py:725: AssertionError</failure></testcase><testcase classname="
 &gt;       from statexplore.export.audit import AuditError, read_audit, validate_record, write_audit
 E       ModuleNotFoundError: No module named 'statexplore.export.audit'
 
-tests\test_v134.py:736: ModuleNotFoundError</failure></testcase><testcase classname="tests.test_v134" name="test_educational_script_runs_and_is_labelled" time="0.002"><failure message="ImportError: cannot import name 'educational_script' from 'statexplore.discovery.rcode' (<v1.3.3 worktree>\src\statexplore\discovery\rcode.py)">tmp_path = WindowsPath('E:/sx_tmp/red/test_educational_script_runs_a0')
+tests\test_v134.py:736: ModuleNotFoundError</failure></testcase><testcase classname="tests.test_v134" name="test_educational_script_runs_and_is_labelled" time="0.002"><failure message="ImportError: cannot import name 'educational_script' from 'statexplore.discovery.rcode' (REDACTED-V1.3.3-WORKTREE\src\statexplore\discovery\rcode.py)">tmp_path = WindowsPath('E:/sx_tmp/red/test_educational_script_runs_a0')
 
     @pytest.mark.r
     def test_educational_script_runs_and_is_labelled(tmp_path):
 &gt;       from statexplore.discovery.rcode import educational_script
-E       ImportError: cannot import name 'educational_script' from 'statexplore.discovery.rcode' (<v1.3.3 worktree>\src\statexplore\discovery\rcode.py)
+E       ImportError: cannot import name 'educational_script' from 'statexplore.discovery.rcode' (REDACTED-V1.3.3-WORKTREE\src\statexplore\discovery\rcode.py)
 
 tests\test_v134.py:761: ImportError</failure></testcase><testcase classname="tests.test_v134_gui" name="test_reopened_partial_search_shows_resume_and_reasons" time="1.214"><failure message="AttributeError: 'DiscoveryPage' object has no attribute 'resume_reason'">window = &lt;statexplore.gui.main_window.MainWindow(0x151dcdc0730) at 0x00000151E1F92440&gt;
 tmp_path = WindowsPath('E:/sx_tmp/red/test_reopened_partial_search_s0')

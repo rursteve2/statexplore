@@ -355,7 +355,7 @@ class ResultTable(QWidget):
         return super().eventFilter(obj, ev)
 
     def csv_text(self) -> str:
-        """The rows shown as CSV. The Highlight column carries the status text the table displays (UI-42: it used to
+        """The rows shown as a presentation CSV (spreadsheet-safe). The Highlight column carries the status text the table displays (UI-42: it used to
         be blank because the text lives in the view, not in the frame)."""
         hdr = self.view.horizontalHeader()
         cols = [self.model.frame.columns[hdr.logicalIndex(v)] for v in range(hdr.count())
@@ -370,7 +370,9 @@ class ResultTable(QWidget):
             txt = [str(st[i]) if st is not None and i < len(st) and st[i] else "" for i in order]
             rows[STATUS_COL] = [t or ("highlighted" if self._highlight[i] else "not highlighted")
                                 for t, i in zip(txt, order)] if len(self._highlight) else txt
-        return rows.to_csv(index=False)
+        from ...export.safe_text import frame_csv
+
+        return frame_csv(rows)                 # EXT-A3-02 / OWNER-DQ-01: exact numbers, formula-looking text protected
 
     def save_csv(self, path: str | None = None) -> str | None:
         if path is None:
@@ -2017,15 +2019,18 @@ class DiscoveryPage(QWidget):
         self.state.run_r(lambda s: full_analysis(s, ds, run, cand, reasons), self._detail_done,
                          lambda m: QMessageBox.warning(self, "Analysis failed", m))
 
-    def stored_full_analysis(self, run, idx: int):
-        """The newest stored full analysis of candidate `idx` of `run` that carries plot data (None if none)."""
+    def stored_full_analysis(self, run, idx: int, identity: dict | None = None):
+        """The newest stored full analysis of candidate `idx` of `run` that carries plot data (None if none). EXT-A4-07:
+        a stored analysis whose fit / sample / result binding contradicts the candidate's recorded fit identity (or
+        itself) is never used (core.binding.verify_result)."""
         from ...analysis import plots as std
+        from ...core.binding import verify_result
 
         p = self.state.project
         for r in reversed(p.results if p else []):
             d = r.values.get("discovery") if isinstance(r.values, dict) else None
             if isinstance(d, dict) and d.get("run") == run.id and int(d.get("candidate", -1)) == idx \
-                    and std.has_panels(r):
+                    and std.has_panels(r) and verify_result(r, origin_identity=identity).status != "mismatch":
                 return r
         return None
 
@@ -2043,7 +2048,8 @@ class DiscoveryPage(QWidget):
             QMessageBox.information(self, "Visualize Model", "Longitudinal candidate: use 'Open full analysis' (Mixed "
                                     "workspace, exact structure), then Plots… → Open in Visualization Studio.")
             return
-        stored = self.stored_full_analysis(run, int(row["idx"]))
+        ident = row.get("identity")
+        stored = self.stored_full_analysis(run, int(row["idx"]), ident if isinstance(ident, dict) and ident else None)
         if stored is not None:
             self.state.show_in_studio.emit(stored)
             return

@@ -6,8 +6,6 @@ coordinates next to its pixel position, so tests can check that what is drawn is
 """
 from __future__ import annotations
 
-import csv
-import io
 import math
 from typing import Any
 
@@ -18,7 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...analysis import plots as std
-from ...export.safe_text import neutralize
+from ...export.safe_text import csv_text
 
 
 def _finite(v: Any) -> bool:
@@ -350,28 +348,21 @@ class PlotsDialog(QDialog):
         self.canvas.update()
 
     def panel_csv(self) -> str:
+        """The panel's stored numbers as a presentation CSV (EXT-A3-02: the shared spreadsheet-safe writer)."""
         p = self.panel()
-        buf = io.StringIO()
-        w = csv.writer(buf, lineterminator="\n")
         if p is None:
             return ""
         if isinstance(p.get("series"), list):
-            w.writerow(["series", "x", "y", "lo", "hi"])
+            rows = [["series", "x", "y", "lo", "hi"]]
             for se in p["series"]:
                 xs = se.get("x") or p.get("categories") or []
-                for row in zip(xs, se["y"], se["lo"], se["hi"]):
-                    w.writerow([neutralize(se["name"])] + ["" if v is None else (repr(v) if isinstance(v, float)
-                                                                            else neutralize(v)) for v in row])
-            return buf.getvalue()
+                rows += [[se["name"], *row] for row in zip(xs, se["y"], se["lo"], se["hi"])]
+            return csv_text(rows)
         if p.get("type") == "estimate_ci":      # scalars (AUD9-07a): one row
-            w.writerow(["estimate", "lo", "hi", "null"])
-            w.writerow(["" if p.get(k) is None else repr(float(p[k])) for k in ("y", "lo", "hi", "null")])
-            return buf.getvalue()
+            return csv_text([["estimate", "lo", "hi", "null"],
+                             [None if p.get(k) is None else float(p[k]) for k in ("y", "lo", "hi", "null")]])
         cols = [k for k in ("labels", "x", "y", "lo", "hi", "a", "b") if isinstance(p.get(k), list)]
-        w.writerow(cols)
-        for row in zip(*(p[k] for k in cols)):
-            w.writerow(["" if v is None else (repr(v) if isinstance(v, float) else neutralize(v)) for v in row])
-        return buf.getvalue()
+        return csv_text([cols, *(list(row) for row in zip(*(p[k] for k in cols)))])
 
     def export_png(self, path: str | None = None) -> None:
         from PySide6.QtWidgets import QFileDialog

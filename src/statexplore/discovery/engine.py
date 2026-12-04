@@ -1384,7 +1384,8 @@ def model_comparison(df: pd.DataFrame, run: DiscoveryRun) -> tuple[pd.DataFrame,
                         "structures and mean models; QICu (= -2 quasi-likelihood + 2p) only mean models with the same "
                         "working correlation; CIC (trace term) compares working correlations. None is an AIC: GEE has "
                         "no likelihood, so there is no AIC, BIC or likelihood-ratio test.")
-    shared = same
+    response_issue = _response_issue(fitted)       # EXT-A3-06: the same outcome VALUES as well as the same rows
+    shared = same and not response_issue
     # V134-006: AIC order (and any 'best') only on common rows; otherwise candidate order
     fitted = fitted.sort_values(["aic", "idx"] if shared else ["idx"], kind="stable")
     if shared:
@@ -1410,6 +1411,11 @@ def model_comparison(df: pd.DataFrame, run: DiscoveryRun) -> tuple[pd.DataFrame,
                 + (" Native BIC uses different sample sizes here (nlme REML: n − p; lme4 REML: n), so ΔBIC is not "
                    "computed on native values; 'BIC (harmonized, n − p)' recomputes every model's BIC on the n − p "
                    "basis for a like-for-like ranking." if mixed_basis else ""))
+    elif response_issue:
+        fitted["d_aic"] = np.nan
+        fitted["d_bic"] = np.nan
+        note = (f"AIC/BIC are shown per model but not compared: {response_issue}. The table is in candidate order "
+                "with no ΔAIC / ΔBIC and no 'best' model.")
     else:
         fitted["d_aic"] = np.nan
         fitted["d_bic"] = np.nan
@@ -1418,6 +1424,22 @@ def model_comparison(df: pd.DataFrame, run: DiscoveryRun) -> tuple[pd.DataFrame,
                 "with no ΔAIC and no 'best' model. Equal n is not enough: the rows themselves must be identical. "
                 "Refit the models on their common rows (shared sample) to compare them.")
     return fitted, note
+
+
+def _response_issue(fitted: pd.DataFrame) -> str:
+    """EXT-A3-06: '' when every model analysed the same outcome values (sx_identity 'response' fingerprint, equal for
+    all), else the reason. Rows recorded before response fingerprints existed carry none: one search has one outcome
+    and one data view, so the run itself binds the response; a MIX of recorded and missing fingerprints (or a
+    different one) is refused."""
+    ids = list(fitted["identity"]) if "identity" in fitted else [None] * len(fitted)
+    resp = [i.get("response") if isinstance(i, dict) else None for i in ids]
+    if not any(resp):
+        return ""
+    if not all(resp):
+        return "the outcome-values fingerprint is not recorded for every model"
+    if len(set(resp)) > 1:
+        return "the models analysed different outcome values or outcome coding"
+    return ""
 
 
 def _common_rows(fitted: pd.DataFrame) -> bool:

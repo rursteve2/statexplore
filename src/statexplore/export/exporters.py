@@ -460,10 +460,9 @@ def _typed_into(tx: Any, project: Project, results: list[AnalysisResult]) -> lis
     for r in results:
         stored = getattr(project, "typed", {}).get(r.id)
         if stored is None:
-            st = project.typed_status(r) if hasattr(project, "typed_status") else None
-            if st:   # ATA-X14-F01 / AUD21-02: named, never omitted silently; the same before and after save / reopen
-                tx.notes.append(f"result {r.id}: no typed record ({st[1]})" if st[0] == "defect" else
-                                f"result {r.id}: typed record not available ({st[1]})")
+            info = project.typed_unavailable(r) if hasattr(project, "typed_unavailable") else None
+            if info:   # ATA-X14-F01 / AUD21-02: named, never omitted silently; neutral; the same after save / reopen
+                tx.notes.append(f"result {r.id}: {info['text']}")
             continue
         try:
             records.append(verify_stored(stored, r))
@@ -653,11 +652,20 @@ def export(project: Project, result_ids: Iterable[str], folder: Path, formats: s
     its own data file) and only when the data that analysis actually read can be proven (AUD135-07,
     `historical.resolve`); otherwise the analysis gets REPRODUCTION_UNAVAILABLE.txt with the reason and its recorded
     code as a labelled, non-runnable record. Tables, reports, plots, search settings and audits are always written."""
-    from .bundle import export_transaction
+    from ..core.binding import verify_result
+    from .bundle import ExportError, export_transaction
 
     ids = list(result_ids)
     results = [r for r in project.results if r.id in ids]
+    # EXT-A4-07: every exported result must be exactly the fit / sample / result it claims; a contradicting binding
+    # (edited script, plot data bound to another result or other rows) is refused before anything is written, and a
+    # historical result that cannot be proven is exported labelled as unverified
+    verdicts = [(r, verify_result(r)) for r in results]
+    bad = [f"{r.id} ({r.title}): {v.text()}" for r, v in verdicts if v.status == "mismatch"]
+    if bad:
+        raise ExportError("Not exported: " + " | ".join(bad))
     with export_transaction(folder, "statexplore_export", include_data) as tx:
+        tx.notes += [f"Result {r.id}: {v.text()}" for r, v in verdicts if v.status != "verified"]
         rels = _export_into(tx, project, results, formats, search_ids, include_history)
     return tx.published(rels)
 
@@ -761,12 +769,15 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
                 tx.write_bytes(rel, project.artifacts[key], "plot")
                 written.append(rel)
     if include_history:
+        typed = getattr(project, "typed_history_label", None)     # AUD21-02: truthful typed-record provenance
         hist = pd.DataFrame([{"id": r.id, "run": r.created_at, "kind": r.kind, "title": r.title,
                               "status": r.status.value, "n_used": r.n_used, "engine": r.engine.version,
-                              "messages": " | ".join(r.messages)} for r in project.results])
-        from .safe_text import NOTE, neutralize
+                              "messages": " | ".join(r.messages),
+                              "typed_record": typed(r) if typed else ""} for r in project.results])
+        from .safe_text import NOTE, cell_text
 
         txt = lambda col: col.dtype == object or pd.api.types.is_string_dtype(col)  # noqa: E731 (pandas 2 / 3)
+        neutralize = lambda v: cell_text(v) if isinstance(v, str) else v  # noqa: E731 (EXT-A3-02: shared protection)
         hist = hist.apply(lambda col: col.map(neutralize) if txt(col) else col)
         hist.to_csv(tx.path("analysis_history.csv", "metadata"), index=False)
         changes = pd.DataFrame([c.to_dict() for c in project.dataset.changes])

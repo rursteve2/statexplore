@@ -7,8 +7,6 @@ checked against the result record.
 """
 from __future__ import annotations
 
-import csv
-import io
 from typing import Callable
 
 from PySide6.QtCore import Qt
@@ -79,20 +77,6 @@ class ResultActions(QWidget):
             self.reasons.setText("\n".join(lines))
 
 
-def _cell(v) -> str:
-    """Exported / copied text of a stored cell: full precision; a text cell starting with = + - @ gets a leading
-    apostrophe (AUD11-05, spreadsheet safety; the stored value is unchanged)."""
-    from ...export.safe_text import neutralize
-
-    if v is None:
-        return ""
-    if isinstance(v, str):
-        return neutralize(v)
-    if isinstance(v, float):
-        return "" if v != v else repr(v)          # full precision, round-trips exactly; missing stays empty
-    return str(v)
-
-
 def table_frame(t: Table) -> pd.DataFrame:
     df = pd.DataFrame(t.rows, columns=list(t.columns))
     if t.row_names:
@@ -104,12 +88,12 @@ def table_frame(t: Table) -> pd.DataFrame:
 
 
 def table_csv(t: Table) -> str:
-    buf = io.StringIO()
-    w = csv.writer(buf, lineterminator="\n")
-    w.writerow([_cell(str(c)) for c in table_frame(t).columns])     # headers are data-derived too (AUD14-03)
-    for i, row in enumerate(t.rows):           # the stored cells themselves (no pandas dtype coercion)
-        w.writerow(([_cell(t.row_names[i]) if i < len(t.row_names) else ""] if t.row_names else []) + [_cell(v) for v in row])
-    return buf.getvalue()
+    from ...export.safe_text import csv_text
+
+    head = [str(c) for c in table_frame(t).columns]                 # headers are data-derived too (AUD14-03)
+    return csv_text([head] + [                                    # the stored cells (no pandas dtype coercion)
+        ([t.row_names[i] if i < len(t.row_names) else ""] if t.row_names else []) + list(row)
+        for i, row in enumerate(t.rows)])
 
 
 class ResultTablesDialog(QDialog):
@@ -177,11 +161,13 @@ class ResultTablesDialog(QDialog):
             cols = sorted({i.column() for i in idx})
         else:
             rows, cols = list(range(self.proxy.rowCount())), list(range(self.proxy.columnCount()))
-        lines = ["\t".join(_cell(str(frame.columns[c])) for c in cols)]
+        from ...export.safe_text import tsv_text
+
+        out = [[str(frame.columns[c]) for c in cols]]
         for r in rows:
             src = self.proxy.mapToSource(self.proxy.index(r, 0)).row()
-            lines.append("\t".join(_cell(self._raw(src, c)) for c in cols))
-        return "\n".join(lines)
+            out.append([self._raw(src, c) for c in cols])
+        return tsv_text(out)                      # EXT-A3-02: one line per row, one column per cell
 
     def _raw(self, row: int, col: int):
         """The STORED cell (AUD9-08: never the pandas frame, which turns an int column with a gap into floats)."""

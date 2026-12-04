@@ -89,19 +89,18 @@ def brief(result: AnalysisResult, alpha: float = 0.05) -> str:
 
 
 def tables_tsv(result: AnalysisResult) -> str:
-    """All result tables as tab-separated text (pastes into Word or Excel as tables)."""
-    from ..export.safe_text import neutralize
+    """All result tables as tab-separated text (pastes into Word or Excel as tables). Every cell goes through the
+    shared spreadsheet-safe writer (EXT-A3-02 / OWNER-DQ-01): one line per row, one column per cell, exact numbers,
+    formula-looking text protected (AUD11-05 / AUD14-03)."""
+    from ..export.safe_text import tsv_text
 
     out = []
     for t in result.tables:
-        out.append(t.name)
-        head = ([""] if t.row_names else []) + [str(neutralize(str(c))) for c in t.columns]   # AUD14-03
-        out.append("\t".join(head))
+        rows = [[t.name], ([""] if t.row_names else []) + [str(c) for c in t.columns]]
         for i, r in enumerate(t.rows):
-            cells = [neutralize(c) for c in ([t.row_names[i]] if t.row_names else [])] + [
-                "" if v is None else str(neutralize(v)) for v in r]   # AUD11-05: copied text cannot run as a formula
-            out.append("\t".join(cells))
+            rows.append(([t.row_names[i] if i < len(t.row_names) else ""] if t.row_names else []) + list(r))
         if t.notes:
-            out.append(t.notes)
+            rows.append([t.notes])
+        out.append(tsv_text(rows))
         out.append("")
     return "\n".join(out)
