@@ -1059,3 +1059,50 @@ def test_req_05_forecast_reproduction_script_verifies_in_fresh_r(tmp_path, r_ses
                        text=True, timeout=1800, env=env)
     assert r.returncode == 0, (r.stdout[-2000:], r.stderr[-3000:])
     assert "Predictions reproduced" in r.stdout
+
+
+@pytest.mark.r
+def test_req_05_gui_forecast_validation(qtbot, tmp_path, r_session):
+    """AMD Validation tab: time variable (defaults to the search's own), origins entry with inline validation and
+    refusal reasons, and a small forecast run through the panel's own path."""
+    from types import SimpleNamespace
+
+    from statexplore.discovery import engine as E
+    from statexplore.discovery.space import SearchSettings
+    from statexplore.gui.widgets.validation_panel import ValidationPanel
+
+    ds, df = _long_data(tmp_path)
+    s = SearchSettings(outcome="y", candidates=["x"], family="gaussian", workers=1, max_models=None, max_minutes=None,
+                       study="longitudinal", participant="pid", time="t", structure="ri", strategy="main")
+    run = E.create_run(ds, s)
+    E.execute(run, ds, workdir=tmp_path / "w")
+    st = SimpleNamespace(r_session=lambda: r_session, run_r=lambda fn, done, err: done(fn(r_session)),
+                         cancel_r=lambda: None, dirty=False)
+    panel = ValidationPanel(st, lambda: run, lambda: ds)
+    qtbot.addWidget(panel)
+    panel.set_run(run)
+    assert panel.time_var.currentData() == "t" and panel.time_var.count() == 1     # the search's own time variable
+    panel.target.setCurrentIndex(panel.target.findData("forecast"))
+    assert [k for k, c in panel.mode_checks.items() if c.isChecked()] == ["time"]
+    assert panel.time_var.isEnabled() and panel.origins.isEnabled()
+    assert "forecast origin" in panel.feas.text() and not panel.run_btn.isEnabled()   # no origin yet: refused inline
+    panel.origins.setText("4, x")
+    assert "not a list of numbers" in panel.feas.text() and not panel.run_btn.isEnabled()
+    panel.origins.setText("5, 4")
+    assert "strictly increasing" in panel.feas.text() and not panel.run_btn.isEnabled()
+    panel.mode_checks["cv"].setChecked(True)
+    assert "future information" in panel.feas.text()
+    panel.mode_checks["cv"].setChecked(False)
+    panel.origins.setText("4")
+    panel.pipeline.setCurrentIndex(panel.pipeline.findData("fixed"))
+    assert "Forecast origin 4: " in panel.feas.text() and panel.run_btn.isEnabled(), panel.feas.text()
+    panel.preview()
+    assert "disjointness checks: OK" in panel.view.toPlainText()
+    panel.start()
+    assert len(run.validation_runs) == 1
+    v = run.validation_runs[0]
+    assert v["status"] == "complete" and v["config"]["target"] == "forecast" and v["config"]["time_cuts"] == [4.0]
+    assert v["config"]["time_var"] == "t" and "complete" in panel.status.text()
+    # switching back to an ordinary target clears the time-ordered mode
+    panel.target.setCurrentIndex(panel.target.findData("participant"))
+    assert not panel.mode_checks["time"].isChecked() and not panel.origins.isEnabled()
