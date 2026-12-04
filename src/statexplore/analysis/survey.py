@@ -32,7 +32,25 @@ KINDS = {
     "crosstab": "Survey-adjusted cross-tabulation + Rao-Scott chi-square",
     "linear": "Survey-weighted linear regression (svyglm)",
     "logistic": "Survey-weighted logistic regression (svyglm, quasibinomial)",
+    "rank": "Design-based rank test of an outcome across groups (svyranktest, Lumley-Scott)",
 }
+# REQ-04 / C56: the design-based rank test (survey::svyranktest; Lumley & Scott 2013). Eligible configurations: a
+# Taylor-linearisation design (svydesign: weights / PSU / strata / FPC, nest, lonely-PSU policy) or a replicate design of
+# an accepted type (JK1, BRR, bootstrap; JKn / Fay are refused by check_design as everywhere), one outcome that is
+# continuous or ordinal with a defined order (numeric codes or an explicit category order), one grouping variable with
+# 2..20 observed categories, the domain = rows complete on both (subset() of the full design). Scores: Wilcoxon
+# (= Kruskal-Wallis), van der Waerden, median. 2 groups: design-based t on degf(design) - 1, estimate = difference in
+# mean rank score (comparison - reference); 3+ groups: F = Chisq / (k - 1) on (k - 1, degf - k + 1). Two-sided only
+# (survey reports no one-sided test or CI). Refused (with the reason): nominal or text outcomes without an order, a
+# continuous grouping variable, paired / repeated designs (no design-based paired rank test), calibrated / PPS designs
+# (not built by StatExplore), JKn / Fay replicates, pooled waves without confirmation. Never an ordinary rank test on
+# weighted rows labelled design-adjusted.
+RANK_SCORES = {"wilcoxon": "Wilcoxon (Kruskal-Wallis) rank scores", "vanderWaerden": "van der Waerden normal scores",
+               "median": "median scores"}
+RANK_UNSUPPORTED = (
+    "Not supported for the design-based rank test: nominal outcomes, text ordinal outcomes without an explicit "
+    "category order, continuous grouping variables, paired or repeated-measures designs (no design-based paired rank "
+    "test exists here), calibrated / PPS designs, JKn and Fay replicate weights, one-sided alternatives and intervals.")
 
 
 class SurveyInputError(ValueError):
@@ -205,14 +223,41 @@ def _design_lines(ds: Dataset, d: SurveyDesign, used: list[str]) -> list[str]:
     return L
 
 
+def check_rank(ds: Dataset, variables: list[str], outcome: str | None, scores: str = "wilcoxon") -> str:
+    """REQ-04: the grouping variable of an eligible design-based rank test (SurveyInputError with the reason)."""
+    if scores not in RANK_SCORES:
+        raise SurveyInputError(f"Unknown rank scores {scores!r}.")
+    if not outcome:
+        raise SurveyInputError("Choose the outcome whose distribution is compared.")
+    groups = [n for n in variables if n != outcome]
+    if len(groups) != 1:
+        raise SurveyInputError("Choose exactly one grouping variable (besides the outcome).")
+    g, yv = ds.var(groups[0]), ds.var(outcome)
+    if not g.is_categorical:
+        raise SurveyInputError(f"{g.display_name} is not categorical: the rank test compares groups. "
+                               + RANK_UNSUPPORTED)
+    k = ds.analysis_frame([groups[0]])[groups[0]].dropna().nunique()
+    if not 2 <= k <= 20:
+        raise SurveyInputError(f"{g.display_name} has {k} observed categories (2 to 20 are supported).")
+    if yv.measure is Measure.CONTINUOUS and yv.storage is Storage.NUMERIC:
+        return groups[0]
+    if yv.measure is Measure.ORDINAL and (yv.storage is Storage.NUMERIC or yv.category_order):
+        return groups[0]
+    raise SurveyInputError(f"{yv.display_name} is {yv.measure.value}"
+                           + (" text without an explicit category order" if yv.measure is Measure.ORDINAL else "")
+                           + ": the rank test needs a continuous outcome or an ordinal one with a defined order. "
+                           + RANK_UNSUPPORTED)
+
+
 def build(ds: Dataset, d: SurveyDesign, kind: str, variables: list[str], outcome: str | None = None,
-          conf: float = 0.95) -> str:
+          conf: float = 0.95, rank_scores: str = "wilcoxon") -> str:
     a = lambda n: alias(ds.var(n).alias)  # noqa: E731
     if kind not in KINDS:
         raise SurveyInputError("Unknown survey analysis.")
     used = list(dict.fromkeys(([outcome] if outcome else []) + variables))
     if not used:
         raise SurveyInputError("Choose variables.")
+    group = check_rank(ds, variables, outcome, rank_scores) if kind == "rank" else None
     L = _design_lines(ds, d, used)
     z = f"stats::qnorm(1 - (1 - {conf!r}) / 2)"
     info_note = ("rows_analysed = raw (unweighted) sample size; sum_of_weights estimates the population size only if "
@@ -251,6 +296,35 @@ def build(ds: Dataset, d: SurveyDesign, kind: str, variables: list[str], outcome
               f"    ci_low = pmax(0, est - {z} * se), ci_high = pmin(1, est + {z} * se)),",
               "    notes = \"raw_n = unweighted rows; weighted_count = sum of weights (not the number of independent observations); Wald CIs.\")",
               "}"]
+    elif kind == "rank":
+        y, g = a(outcome), a(group)
+        L += [
+            f"sx_ry <- sx_dd${y}; if (is.factor(sx_ry)) sx_ry <- as.integer(sx_ry)  # ordinal: declared category order",
+            f"sx_rg <- droplevels(factor(sx_dd${g}))",
+            "sx_sub <- subset(stats::update(sx_des, sx_ry = sx_ry, sx_rg = sx_rg), sx_keep)  # same domain, full design",
+            f"sx_rt <- survey::svyranktest(sx_ry ~ sx_rg, sx_sub, test = {r_str(rank_scores)})",
+            "sx_lv <- levels(droplevels(sx_rg[sx_keep]))",
+            "if (length(sx_lv) == 2) {",
+            "  sx_lp <- log(2) + stats::pt(abs(unname(sx_rt$statistic)), unname(sx_rt$parameter), lower.tail = FALSE, log.p = TRUE)",
+            "  sx_rtab <- data.frame(test = sx_rt$method, scores = " + r_str(rank_scores) + ", reference = sx_lv[1],",
+            "    comparison = sx_lv[2], estimate = unname(sx_rt$estimate), t = unname(sx_rt$statistic),",
+            "    df = unname(sx_rt$parameter), p = exp(sx_lp), log10_p = sx_lp / log(10))",
+            "  sx_rnote <- paste0(\"estimate = difference in mean rank score (comparison - reference) on the \",",
+            "    \"design-weighted population ranks; design-based t on degf(design) - 1. Two-sided; no interval.\")",
+            "} else {",
+            "  sx_F <- as.numeric(sx_rt$parameter) / as.numeric(sx_rt$statistic)",
+            "  sx_lp <- stats::pf(sx_F, as.numeric(sx_rt$statistic), sx_rt$ddf, lower.tail = FALSE, log.p = TRUE)",
+            "  sx_rtab <- data.frame(test = sx_rt$method, scores = " + r_str(rank_scores) + ", groups = length(sx_lv),",
+            "    chisq = as.numeric(sx_rt$parameter), F = sx_F, df1 = as.numeric(sx_rt$statistic), df2 = sx_rt$ddf,",
+            "    p = exp(sx_lp), log10_p = sx_lp / log(10))",
+            "  sx_rnote <- paste0(\"F = Chisq / (k - 1) on (k - 1, degf(design) - (k - 1)) degrees of freedom \",",
+            "    \"(survey's k-group rank test). Two-sided.\")",
+            "}",
+            "sx_tabs <- list(sx_table(\"Design-based rank test\", sx_rtab, notes = paste0(sx_rnote, \" \", "
+            + r_str("Lumley & Scott design-based rank test (survey::svyranktest): ranks are estimated population ranks "
+                    "from the sampling weights and the variance comes from the design; it is not an ordinary rank test "
+                    "on weighted rows.") + ")))",
+        ]
     elif kind == "crosstab":
         if len(variables) != 2 or not all(ds.var(n).is_categorical for n in variables):
             raise SurveyInputError("Choose exactly two categorical variables.")
@@ -317,14 +391,16 @@ def build(ds: Dataset, d: SurveyDesign, kind: str, variables: list[str], outcome
 
 
 def run(session: RSession, ds: Dataset, d: SurveyDesign, kind: str, variables: list[str],
-        outcome: str | None = None, conf: float = 0.95) -> tuple[AnalysisResult, dict[str, bytes]]:
+        outcome: str | None = None, conf: float = 0.95, rank_scores: str = "wilcoxon"
+        ) -> tuple[AnalysisResult, dict[str, bytes]]:
     from .framework import _alias_map, _as_list, _parse_table
 
     warnings = check_design(ds, d)
-    body = build(ds, d, kind, variables, outcome, conf)
+    body = build(ds, d, kind, variables, outcome, conf, rank_scores)
     result, raw = session.run(ds, kind="survey", title=f"Survey analysis: {KINDS[kind]}", body=body,
                               packages=["survey"], inputs={"design": d.to_dict(), "analysis": kind,
                                                            "variables": variables, "outcome": outcome,
+                                                           **({"rank_scores": rank_scores} if kind == "rank" else {}),
                                                            "filters": [f.describe() for f in ds.filters]})
     result.missing_data = "Domain analysis: rows missing the analysed variables are excluded via subset() of the full design."
     result.values["design"] = explain_design(ds, d)
