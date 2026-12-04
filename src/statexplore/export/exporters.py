@@ -764,9 +764,10 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
         hist = pd.DataFrame([{"id": r.id, "run": r.created_at, "kind": r.kind, "title": r.title,
                               "status": r.status.value, "n_used": r.n_used, "engine": r.engine.version,
                               "messages": " | ".join(r.messages)} for r in project.results])
-        from .safe_text import NOTE, neutralize
+        from .safe_text import NOTE, cell_text
 
         txt = lambda col: col.dtype == object or pd.api.types.is_string_dtype(col)  # noqa: E731 (pandas 2 / 3)
+        neutralize = lambda v: cell_text(v) if isinstance(v, str) else v  # noqa: E731 (EXT-A3-02: shared protection)
         hist = hist.apply(lambda col: col.map(neutralize) if txt(col) else col)
         hist.to_csv(tx.path("analysis_history.csv", "metadata"), index=False)
         changes = pd.DataFrame([c.to_dict() for c in project.dataset.changes])
