@@ -441,8 +441,8 @@ def _mde_prop(spec: DesignSpec, n: int) -> tuple[float, float]:
 
 
 def mde(spec: DesignSpec, n: int) -> tuple[float, float]:
-    """Smallest effect (in the design's effect units, signed as entered) reaching the target power at n; (effect,
-    power). Proportions (REQ-12): the alternative proportion, see _mde_prop."""
+    """Smallest effect (in the design's effect units; negative for a one-sided test of a negative effect) reaching the
+    target power at n; (effect, power). Proportions (REQ-12): the alternative proportion, see _mde_prop."""
     from scipy.optimize import brentq
 
     spec.validate()
