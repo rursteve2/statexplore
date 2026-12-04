@@ -112,6 +112,7 @@ def payload_r(key: str, ctx) -> str:
         q = (f"stats::qt((1 + {conf}) / 2, stats::df.residual(sx_fit))" if _QUANT[key] == "t"
              else f"stats::qnorm((1 + {conf}) / 2)")
         body = [
+            f"sx_pd_V <- {_COV[key]}   # the covariance the result reports (stored for verification, EXT-A3-03)",
             "sx_pd_mf <- stats::model.frame(sx_fit)",
             "sx_pd_y <- stats::model.response(sx_pd_mf)",
             "if (is.factor(sx_pd_y)) sx_pd_y <- as.integer(sx_pd_y) - 1L",
@@ -138,7 +139,6 @@ def payload_r(key: str, ctx) -> str:
             "  # offset 0 = the rate per ONE unit of exposure whatever value is filled in here (AUD9-07e)",
             "  for (v in sx_pd_off_vars) sx_pd_nd[[v]] <- 1",
             "  sx_pd_X <- stats::model.matrix(sx_pd_tt, sx_pd_nd)",
-            f"  sx_pd_V <- {_COV[key]}",
             "  sx_pd_eta <- drop(sx_pd_X %*% stats::coef(sx_fit))",
             "  sx_pd_se <- sqrt(pmax(rowSums((sx_pd_X %*% sx_pd_V) * sx_pd_X), 0))",
             f"  sx_pd_q <- {q}",
@@ -146,6 +146,7 @@ def payload_r(key: str, ctx) -> str:
             "  sx_pd_grid <- list(x = I(sx_pd_nd[[sx_pd_pred]]), fit = I(sx_pd_inv(sx_pd_eta)),",
             "    lo = I(sx_pd_inv(sx_pd_eta - sx_pd_q * sx_pd_se)), hi = I(sx_pd_inv(sx_pd_eta + sx_pd_q * sx_pd_se)),",
             "    eta = I(sx_pd_eta), se_link = I(sx_pd_se), quantile = sx_pd_q, predictor = sx_pd_pred,",
+            "    X = unname(sx_pd_X), X_names = I(colnames(sx_pd_X)),",
             "    raw_x = " + _cap("sx_pd_mf[[sx_pd_pred]]") + ")",
             "}",
             head + f"kind = \"model\", n = nrow(sx_pd_mf), conf = {conf},",
@@ -156,6 +157,8 @@ def payload_r(key: str, ctx) -> str:
             "  has_offset = !is.null(sx_pd_off),",
             "  residual_type = if (inherits(sx_fit, \"glm\")) \"Pearson\" else \"raw (y - fitted)\",",
             "  coef = I(unname(stats::coef(sx_fit))), coef_names = I(names(stats::coef(sx_fit))),",
+            "  vcov = unname(as.matrix(sx_pd_V)),   # EXT-A3-03: the covariance of the band, checked against the table",
+            "  quantile_df = " + ("stats::df.residual(sx_fit)" if _QUANT[key] == "t" else "NULL") + ",",
             "  grid = sx_pd_grid, grid_unavailable = sx_pd_grid_why)",
         ]
     return ("\n# ---- StatExplore: standard plot data from the fitted object above (B-07; no refit) ----\n"
@@ -456,6 +459,9 @@ def verify_report(result) -> tuple[list[str], list[str]]:
                 if not _close(a, b2, 1e-12):
                     bad.append(f"plotted {what} {a} differs from the table's {b2}")
             done.append("the test estimate and interval")
+    missing = [f for f in _REQUIRED.get(k, ()) if f not in pd_ or pd_.get(f) is None and f not in _NULLABLE]
+    if missing:                                          # EXT-A3-03: a required drawn value is missing -> refused
+        bad.append("required plot values are missing: " + ", ".join(missing))
     if k == "two_groups":
         gt = _table(result, "Group descriptives")
         if gt is not None:
@@ -466,6 +472,22 @@ def verify_report(result) -> tuple[list[str], list[str]]:
                                            for a, b2 in zip(tab, got)):
                 bad.append("plotted group means / sizes differ from 'Group descriptives'")
             done.append("group means and sizes")
+            if "sd" in c:                                # EXT-A3-03: each group's interval from its own n, mean, SD
+                import scipy.stats as st
+
+                conf = pd_.get("conf") or 0.95
+                los, his = pd_.get("group_lo") or [], pd_.get("group_hi") or []
+                for i, r in enumerate(gt.rows):
+                    n, m, sd = r[c.index("n")], r[c.index("mean")], r[c.index("sd")]
+                    lo, hi = (los[i] if i < len(los) else None), (his[i] if i < len(his) else None)
+                    if n is not None and n > 1 and sd is not None:
+                        h = st.t.ppf((1 + conf) / 2, n - 1) * sd / math.sqrt(n)
+                        if not _close(lo, m - h, 1e-9) or not _close(hi, m + h, 1e-9):
+                            bad.append(f"plotted interval of group {r[c.index('group')]} is not its t interval "
+                                       "from 'Group descriptives'")
+                    elif lo is not None or hi is not None:
+                        bad.append(f"group {r[c.index('group')]} has an interval although it has no SD")
+                done.append("each group's t interval recomputed from 'Group descriptives'")
     if k == "cells" and isinstance(pd_.get("raw_n"), list):
         _verify_cells(result, pd_, bad, done)
     if k == "longitudinal":
@@ -475,6 +497,14 @@ def verify_report(result) -> tuple[list[str], list[str]]:
     return bad, done
 
 
+_REQUIRED = {"two_groups": ("groups", "group_n", "group_mean", "group_lo", "group_hi", "estimate", "est_lo", "est_hi",
+                             "raw_y", "raw_group"),
+             "one_sample": ("estimate", "est_lo", "est_hi", "raw_y", "mu"),
+             "paired": ("estimate", "est_lo", "est_hi", "raw_first", "raw_second", "raw_diff"),
+             "model": ("coef", "coef_names", "observed", "fitted", "residual", "family", "link"),
+             "cells": ("factors", "levels", "mean", "lo", "hi"),
+             "longitudinal": ("traj", "observed")}
+_NULLABLE = {"est_lo", "est_hi"}          # one-sided intervals have an infinite (null) bound
 _EMM_STATS = ("emmean", "SE", "df", "lower.CL", "upper.CL", "asymp.LCL", "asymp.UCL")
 
 
@@ -607,7 +637,7 @@ def _verify_longitudinal(result, pd_, bad: list[str], done: list[str]) -> None:
                     bad.append(f"plotted trajectory fit[{i}] is not the model's prediction from its coefficients")
                     break
             what = ["fit"]
-            if _check_band(pd_, X, b, inv, tr, bad, done):
+            if _check_band(pd_, X, b, inv, tr, bad, done, result):
                 what.append("interval band from the stored coefficient covariance")
                 band_checked = True
             x_ok = _check_x(pd_, X, xn, tr, bad)
@@ -640,7 +670,7 @@ def _verify_longitudinal(result, pd_, bad: list[str], done: list[str]) -> None:
         done.append("NOT checked: the fitted values of the observed-vs-fitted panel (no stored per-row design)")
 
 
-def _check_band(pd_, X, b, inv, tr, bad, done) -> bool:
+def _check_band(pd_, X, b, inv, tr, bad, done, result=None) -> bool:
     """AUD17-03: lo / hi = linkinv(eta -+ z sqrt(x V x')) with the coefficient covariance V stored at fit time.
     AUD19-04: x V x' sums n^2 terms that cancel on an ill-conditioned design (a raw quadratic in uncentred calendar
     years: terms 1e13 times the result), so R and Python agree only within the rounding bound of that sum,
@@ -657,26 +687,33 @@ def _check_band(pd_, X, b, inv, tr, bad, done) -> bool:
     z = NormalDist().inv_cdf((1 + (pd_.get("conf") or 0.95)) / 2)
     u = 2.0 ** -53
     withheld = 0
-    # a row may be withheld above the threshold the fit itself used: results saved before it was stored (ea74df6) used
-    # 1e8 (AUD20-01 raised it to WALD_COND_MAX); a drawn row is judged by the current threshold
-    # AUD22-01: the stored value is a claim of the project file; only thresholds a version actually used are accepted
-    # (absent = 1e8 before ea74df6), anything else fails closed, so a tampered threshold cannot excuse a missing band
-    stored = pd_.get("cond_max")
-    if stored is None:
-        fit_max = 1e8
-    elif isinstance(stored, (int, float)) and not isinstance(stored, bool) and float(stored) in (1e8, WALD_COND_MAX):
-        fit_max = float(stored)
+    # a row may be withheld above the threshold the fit itself used; a drawn row is judged by the current threshold.
+    # EXT-A3-01 / AUD22-01: the threshold the fit used is read from the fit's OWN executed script (its sx_pred_var
+    # definition), never from the plot-data metadata alone: deleting or editing `cond_max` cannot give a current fit
+    # the 1e8 legacy exemption. A stored cond_max must equal the script's threshold.
+    if result is None:          # unit-level use without a result (no provenance): the stored claim, known values only
+        stored = pd_.get("cond_max")
+        if stored is None:
+            fit_max = 1e8
+        elif isinstance(stored, (int, float)) and not isinstance(stored, bool) and float(stored) in (1e8, WALD_COND_MAX):
+            fit_max = float(stored)
+        else:
+            bad.append(f"the stored band-withholding threshold {stored!r} is not one this program uses (1e8, "
+                       f"{WALD_COND_MAX:g})")
+            return True
     else:
-        bad.append(f"the stored band-withholding threshold {stored!r} is not one this program uses (1e8, "
-                   f"{WALD_COND_MAX:g})")
-        return True
+        fit_max, why = fit_threshold(result, pd_)
+        if why:
+            bad.append(why)
+            if fit_max is None and "script" in why:
+                return True
     for i, row in enumerate(X):
         n = len(row)
         eta = sum(bb * v for bb, v in zip(b, row))
         terms = [row[j] * V[j][k] * row[k] for j in range(n) for k in range(n)]
         var, a = sum(terms), sum(abs(t) for t in terms)
         lo_r, hi_r = tr["lo"][i], tr["hi"][i]
-        if lo_r is None and hi_r is None and not a <= fit_max * (1 - 1e-3) * var:
+        if lo_r is None and hi_r is None and fit_max is not None and not a <= fit_max * (1 - 1e-3) * var:
             withheld += 1                       # R's NA: ill-conditioned here too (margin: the two roundings of a / var)
             continue
         if lo_r is None or hi_r is None:
@@ -700,6 +737,39 @@ def _check_band(pd_, X, b, inv, tr, bad, done) -> bool:
         done.append(f"the absence of the interval band at {withheld} of {len(X)} grid rows (its Wald variance is too "
                     "ill-conditioned there to be reliable: " + ILL_CONDITIONED_CAUSE + ")")
     return True
+
+
+_PRED_VAR_RE = None
+
+
+def fit_threshold(result, pd_: dict[str, Any]) -> tuple[float | None, str]:
+    """(threshold the fit used to withhold bands, problem). Provenance = the fit's executed script: its sx_pred_var
+    definition `ifelse(a <= <T> * q, q, NA_real_)` (1e8 from 8243e2f, WALD_COND_MAX from 77ee814); a script without
+    sx_pred_var withheld nothing (None: every missing band is a problem). A stored `cond_max` must equal T, and a fit
+    whose script stored it (`cond_max = ` in its plot-data block) must still carry it."""
+    import re
+
+    from .covstruct import WALD_COND_MAX
+
+    global _PRED_VAR_RE
+    if _PRED_VAR_RE is None:
+        _PRED_VAR_RE = re.compile(r"sx_pred_var <- function\(X, V\) \{[^}]*?ifelse\(a <= ([0-9.eE+-]+) \* q, q, "
+                                  r"NA_real_\)")
+    script = getattr(result, "script", "") or ""
+    found = {float(m.group(1)) for m in _PRED_VAR_RE.finditer(script)}
+    stored = pd_.get("cond_max")
+    if len(found) > 1:
+        return None, "the fit's script defines more than one band-withholding threshold"
+    t = next(iter(found), None)
+    if t is not None and t not in (1e8, WALD_COND_MAX):
+        return None, f"the fit's script withholds bands at {t:g}, a threshold no version of this program used"
+    if stored is not None:
+        if not isinstance(stored, (int, float)) or isinstance(stored, bool) or t is None or float(stored) != t:
+            return t, (f"the stored band-withholding threshold {stored!r} is not the threshold the fit's own code "
+                       f"used ({'none' if t is None else format(t, 'g')})")
+    elif re.search(r"\bcond_max = [0-9.eE+-]+,", script):
+        return t, "the band-withholding threshold this fit stored has been removed from its plot data"
+    return t, ""
 
 
 def _within(v: float, ends: list[float]) -> bool:
@@ -896,6 +966,7 @@ def _verify_model(result, pd_, bad: list[str], done: list[str]) -> None:
             if name in tab and not _close(v, tab[name]):
                 bad.append(f"plotted model coefficient {name} {v} differs from the table's {tab[name]}")
         done.append("coefficients (values and the exact key set)")
+    _verify_model_cov(result, pd_, t, names, coef, bad, done)
     g = pd_.get("grid")
     inv = _LINKINV.get(pd_.get("link"))
     if isinstance(g, dict) and inv is not None and len(names) == 2 and names[0] == "(Intercept)" and len(coef) == 2:
@@ -922,6 +993,93 @@ def _verify_model(result, pd_, bad: list[str], done: list[str]) -> None:
             done.append("fitted values against observed values and residuals")
 
 
+def _cov_required(result) -> bool:
+    """Provenance (EXT-A3-01 / -03): a fit whose own script stored the covariance must still carry it."""
+    return "vcov = unname(as.matrix(sx_pd_V))" in (getattr(result, "script", "") or "")
+
+
+def _verify_model_cov(result, pd_, t, names, coef, bad: list[str], done: list[str]) -> None:
+    """EXT-A3-03: the stored covariance (its diagonal = the table's squared SEs), the band of the fitted line
+    (eta = X b, se = sqrt(x V x'), lo / hi = linkinv(eta -+ q se), q from the stored df), and the exposure."""
+    V = pd_.get("vcov")
+    g = pd_.get("grid") if isinstance(pd_.get("grid"), dict) else None
+    inv = _LINKINV.get(pd_.get("link"))
+    if V is None:
+        if _cov_required(result):
+            bad.append("the covariance this fit stored with its plot data is missing")
+        else:
+            done.append("NOT checked: the band's covariance (fitted before the covariance was stored)")
+    else:
+        p = len(coef)
+        if p == 1 and isinstance(V, list) and V and not isinstance(V[0], list):
+            V = [V]
+        if not (isinstance(V, list) and len(V) == p and all(isinstance(r, list) and len(r) == p for r in V)):
+            bad.append("the stored covariance does not have one row and column per coefficient")
+            return
+        if any(not _close(V[i][j], V[j][i], 1e-10, 1e-300) for i in range(p) for j in range(i)):
+            bad.append("the stored covariance is not symmetric")
+        if t is not None and "se" in t.columns:
+            se = {r[t.columns.index("term")]: r[t.columns.index("se")] for r in t.rows}
+            for i, n in enumerate(names):
+                if n in se and se[n] is not None and not _close(math.sqrt(max(V[i][i], 0.0)), se[n], 1e-8, 1e-300):
+                    bad.append(f"the stored covariance of {n} does not give the table's standard error")
+                    break
+            done.append("the covariance diagonal against the coefficient table's standard errors")
+        if g is not None:
+            X = g.get("X")
+            if not isinstance(X, list):
+                if _cov_required(result):
+                    bad.append("the design rows of the fitted line are missing")
+            elif inv is not None:
+                q = g.get("quantile")
+                df = pd_.get("quantile_df")
+                conf = pd_.get("conf") or 0.95
+                try:
+                    import scipy.stats as st
+
+                    q_want = st.t.ppf((1 + conf) / 2, df) if df is not None else st.norm.ppf((1 + conf) / 2)
+                except Exception:          # noqa: BLE001
+                    q_want = None
+                if q_want is None or not _close(q, q_want, 1e-9):
+                    bad.append(f"the band's quantile {q} is not the {conf:g} quantile of its reference distribution")
+                xs = g.get("x") or []
+                if len(X) != len(xs) or any(not isinstance(r, list) or len(r) != p for r in X):
+                    bad.append("the fitted line's design rows do not match its grid")
+                else:
+                    u = 2.0 ** -53
+                    for i, row in enumerate(X):
+                        eta = sum(b * v for b, v in zip(coef, row))
+                        terms = [row[j] * V[j][k] * row[k] for j in range(p) for k in range(p)]
+                        var, a = sum(terms), sum(abs(x) for x in terms)
+                        tol = 4 * (p * p + 2) * u * a
+                        try:
+                            ses = [math.sqrt(max(var + d, 0.0)) for d in (-tol, 0.0, tol)]
+                            los = [inv(eta - q * se_) for se_ in ses]
+                            his = [inv(eta + q * se_) for se_ in ses]
+                            f = inv(eta)
+                        except (OverflowError, TypeError):
+                            bad.append(f"the fitted line's band at grid row {i} cannot be recomputed")
+                            break
+                        if not _close(f, g["fit"][i], 1e-9, 1e-12) or not _within(g["lo"][i], los) or \
+                                not _within(g["hi"][i], his):
+                            bad.append(f"the fitted line or its band at grid row {i} is not the model's Wald band "
+                                       "from the stored coefficients and covariance")
+                            break
+                    done.append("the fitted line and its band recomputed from the coefficients and the stored "
+                                "covariance")
+    expo = pd_.get("exposure")
+    if pd_.get("has_offset"):
+        if expo == "omitted":
+            pass
+        elif not isinstance(expo, list) or len(expo) != (pd_.get("n") or 0) or \
+                any(e is None or not e > 0 for e in expo):
+            bad.append("the exposure of this offset model is missing or not positive for every row")
+        else:
+            done.append("the exposure (present and positive for every row)")
+    elif expo is not None:
+        bad.append("exposure values are stored for a model without an offset")
+
+
 def verify(result) -> list[str]:
     """Problems between the stored plot data and the result's own record ([] = consistent)."""
     return verify_report(result)[0]
@@ -929,51 +1087,106 @@ def verify(result) -> list[str]:
 
 # ---- visualization code view (B-06) ------------------------------------------------------------------------------------------
 def drawing_code(result) -> str:
-    """Base-R drawing of `sx_result$plot_data` (the exact script above computes it from its own fit)."""
+    """Base-R drawing of `sx_result$plot_data` (the exact script above computes it from its own fit). EXT-A3-04: EVERY
+    panel the result displays (`panels(result)`: two groups, one sample, paired, model, ANOVA cells, longitudinal) is
+    drawn, each under a `# ---- panel <id>` marker, and every panel that is not displayed is listed with its reason."""
+    from ..rbridge.codegen import r_str
+
     pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
     if not isinstance(pd_, dict) or pd_.get("status") != "ok":
         return ""
-    k = pd_.get("kind")
-    L = ["sx_pd <- sx_result$plot_data", "stopifnot(identical(sx_pd$status, \"ok\"))"]
-    if k == "two_groups":
-        L += ["op <- par(mfrow = c(1, 2))",
-              "plot(seq_along(sx_pd$groups), sx_pd$group_mean, xlim = c(0.5, length(sx_pd$groups) + 0.5),",
-              "  ylim = range(c(sx_pd$group_lo, sx_pd$group_hi, if (is.numeric(sx_pd$raw_y)) sx_pd$raw_y), na.rm = TRUE),",
-              "  xaxt = \"n\", pch = 19, xlab = \"\", ylab = \"outcome\", main = \"Group means, per-group t intervals\")",
-              "axis(1, seq_along(sx_pd$groups), sx_pd$groups)",
-              "if (is.numeric(sx_pd$raw_y)) points(jitter(match(sx_pd$raw_group, sx_pd$groups), 0.4), sx_pd$raw_y, col = \"grey60\")",
-              "arrows(seq_along(sx_pd$groups), sx_pd$group_lo, seq_along(sx_pd$groups), sx_pd$group_hi, angle = 90, code = 3,",
-              "  length = 0.05)",
-              "plot(1, sx_pd$estimate, ylim = range(c(0, sx_pd$estimate, sx_pd$est_lo, sx_pd$est_hi), finite = TRUE), pch = 19,",
-              "  xaxt = \"n\", xlab = \"\", ylab = \"difference\", main = \"Estimate with the test's interval\")",
-              "abline(h = 0, lty = 2); arrows(1, sx_pd$est_lo, 1, sx_pd$est_hi, angle = 90, code = 3, length = 0.05)",
-              "par(op)",
-              "print(data.frame(group = sx_pd$groups, mean = sx_pd$group_mean, lo = sx_pd$group_lo, hi = sx_pd$group_hi))"]
-    elif k in ("one_sample", "paired"):
-        ref = "sx_pd$mu" if k == "one_sample" else "0"
-        vals = "sx_pd$raw_y" if k == "one_sample" else "sx_pd$raw_diff"
-        L += ["op <- par(mfrow = c(1, 2))",
-              f"if (is.numeric({vals})) {{ stripchart({vals}, method = \"jitter\", vertical = TRUE, main = \"Raw data\")",
-              f"  abline(h = {ref}, lty = 2) }}",
-              "plot(1, sx_pd$estimate, ylim = range(c(" + ref + ", sx_pd$estimate, sx_pd$est_lo, sx_pd$est_hi), finite = TRUE),",
-              "  pch = 19, xaxt = \"n\", xlab = \"\", ylab = \"estimate\", main = \"Estimate with the test's interval\")",
-              f"abline(h = {ref}, lty = 2); arrows(1, sx_pd$est_lo, 1, sx_pd$est_hi, angle = 90, code = 3, length = 0.05)",
-              "par(op)",
-              "print(c(estimate = sx_pd$estimate, lo = sx_pd$est_lo, hi = sx_pd$est_hi))"]
-    else:
-        L += ["op <- par(mfrow = c(1, 3))",
-              "sx_ox <- sx_pd$fitted; sx_oy <- sx_pd$observed",
-              "if (!is.null(sx_pd$exposure)) { sx_ox <- sx_ox / sx_pd$exposure; sx_oy <- sx_oy / sx_pd$exposure }",
-              "if (is.numeric(sx_oy)) { plot(sx_ox, sx_oy, xlab = \"fitted\", ylab = \"observed\", main = \"Observed vs fitted\")",
-              "  abline(0, 1, lty = 2) }",
-              "if (is.numeric(sx_pd$residual)) { plot(sx_pd$fitted, sx_pd$residual, xlab = \"fitted\", ylab = \"residual\",",
-              "  main = paste(sx_pd$residual_type, \"residuals\")); abline(h = 0, lty = 2) }",
-              "if (!is.null(sx_pd$grid)) { g <- sx_pd$grid",
-              "  plot(g$x, g$fit, type = \"l\", ylim = range(c(g$lo, g$hi)), xlab = g$predictor, ylab = \"fitted mean\",",
-              "    main = \"Fitted relationship (Wald interval)\"); lines(g$x, g$lo, lty = 2); lines(g$x, g$hi, lty = 2)",
-              "  print(head(data.frame(x = g$x, fit = g$fit, lo = g$lo, hi = g$hi))) }",
-              "par(op)"]
+    shown = panels(result)
+    L = ["sx_pd <- sx_result$plot_data", "stopifnot(identical(sx_pd$status, \"ok\"))",
+         f"# Panels displayed for this result ({len(shown)}); each is drawn below from the plot data of this run:"]
+    L += [f"#   {pn['id']}: {pn.get('title', '')}" for pn in shown]
+    for why in unavailable(result):
+        L.append(f"#   NOT displayed (not drawn here either): {why}")
+    if not shown:
+        return "\n".join(L) + "\n"
+    L.append(f"op <- par(mfrow = grDevices::n2mfrow({len(shown)}))")
+    for pn in shown:
+        L.append(f"# ---- panel {pn['id']}: {pn.get('title', '')}")
+        L += _panel_code(pn, pd_, r_str)
+    L.append("par(op)")
     return "\n".join(L) + "\n"
+
+
+def _panel_code(pn: dict[str, Any], pd_: dict[str, Any], r_str) -> list[str]:
+    t = pn["type"]
+    main = r_str(pn.get("title", ""))
+    if t == "points_ci":
+        return ["plot(seq_along(sx_pd$groups), sx_pd$group_mean, xlim = c(0.5, length(sx_pd$groups) + 0.5),",
+                "  ylim = range(c(sx_pd$group_lo, sx_pd$group_hi, if (is.numeric(sx_pd$raw_y)) sx_pd$raw_y), na.rm = TRUE),",
+                f"  xaxt = \"n\", pch = 19, xlab = \"\", ylab = \"outcome\", main = {main})",
+                "axis(1, seq_along(sx_pd$groups), sx_pd$groups)",
+                "if (is.numeric(sx_pd$raw_y)) points(jitter(match(sx_pd$raw_group, sx_pd$groups), 0.4), sx_pd$raw_y, col = \"grey60\")",
+                "arrows(seq_along(sx_pd$groups), sx_pd$group_lo, seq_along(sx_pd$groups), sx_pd$group_hi, angle = 90, code = 3,",
+                "  length = 0.05)",
+                "print(data.frame(group = sx_pd$groups, mean = sx_pd$group_mean, lo = sx_pd$group_lo, hi = sx_pd$group_hi))"]
+    if t == "estimate_ci":
+        ref = "sx_pd$mu" if pd_.get("kind") == "one_sample" else "0"
+        return [f"plot(1, sx_pd$estimate, ylim = range(c({ref}, sx_pd$estimate, sx_pd$est_lo, sx_pd$est_hi), finite = TRUE),",
+                f"  pch = 19, xaxt = \"n\", xlab = \"\", ylab = \"estimate\", main = {main})",
+                f"abline(h = {ref}, lty = 2)",
+                "arrows(1, max(sx_pd$est_lo, par(\"usr\")[3]), 1, min(sx_pd$est_hi, par(\"usr\")[4]), angle = 90, code = 3,",
+                "  length = 0.05)   # an infinite bound of a one-sided interval is drawn open (to the plot edge)",
+                "print(c(estimate = sx_pd$estimate, lo = sx_pd$est_lo, hi = sx_pd$est_hi))"]
+    if t == "strip":
+        vals, ref = ("sx_pd$raw_diff", "0") if pd_.get("kind") == "paired" else ("sx_pd$raw_y", "sx_pd$mu")
+        return [f"stripchart({vals}, method = \"jitter\", vertical = TRUE, main = {main})", f"abline(h = {ref}, lty = 2)"]
+    if t == "pairs":
+        return ["matplot(rbind(1, 2), rbind(sx_pd$raw_first, sx_pd$raw_second), type = \"l\", lty = 1, col = \"grey50\",",
+                f"  xaxt = \"n\", xlab = \"\", ylab = \"value\", main = {main})",
+                "axis(1, 1:2, c(\"first\", \"second\"))"]
+    if t == "scatter" and pd_.get("kind") == "model" and pn["id"] == "observed_fitted":
+        return ["sx_ox <- sx_pd$fitted; sx_oy <- sx_pd$observed",
+                "if (!is.null(sx_pd$exposure)) { sx_ox <- sx_ox / sx_pd$exposure; sx_oy <- sx_oy / sx_pd$exposure }",
+                f"plot(sx_ox, sx_oy, xlab = \"fitted\", ylab = \"observed\", main = {main}); abline(0, 1, lty = 2)"]
+    if t == "scatter" and pn["id"] == "residuals":
+        return [f"plot(sx_pd$fitted, sx_pd$residual, xlab = \"fitted\", ylab = \"residual\", main = {main})",
+                "abline(h = 0, lty = 2)"]
+    if t == "scatter":                                   # longitudinal observed vs fitted
+        return ["sx_fx <- if (!is.null(sx_pd$fitted_subject)) sx_pd$fitted_subject else sx_pd$fitted_population",
+                f"plot(sx_fx, sx_pd$observed, xlab = \"fitted\", ylab = \"observed\", main = {main}); abline(0, 1, lty = 2)"]
+    if t == "line_band":
+        return ["g <- sx_pd$grid",
+                f"plot(g$x, g$fit, type = \"l\", ylim = range(c(g$lo, g$hi)), xlab = g$predictor, ylab = \"fitted mean\",",
+                f"  main = {main}); lines(g$x, g$lo, lty = 2); lines(g$x, g$hi, lty = 2)",
+                "print(head(data.frame(x = g$x, fit = g$fit, lo = g$lo, hi = g$hi)))"]
+    if t == "forest":
+        labs = "c(" + ", ".join(r_str(x) for x in pn["labels"]) + ")"
+        num = lambda v: "c(" + ", ".join("NA" if x is None else repr(float(x)) for x in v) + ")"  # noqa: E731
+        return ["# the coefficient panel is drawn from the result's coefficient table (values as displayed)",
+                f"sx_cf <- data.frame(term = {labs}, est = {num(pn['y'])}, lo = {num(pn['lo'])}, hi = {num(pn['hi'])})",
+                f"plot(seq_len(nrow(sx_cf)), sx_cf$est, ylim = range(c(sx_cf$lo, sx_cf$hi, {pn.get('null', 0)!r}), na.rm = TRUE),",
+                f"  log = {r_str('y' if pn.get('log') else '')}, pch = 19, xaxt = \"n\", xlab = \"\", ylab = \"estimate\", main = {main})",
+                "axis(1, seq_len(nrow(sx_cf)), sx_cf$term, las = 2, cex.axis = 0.7)",
+                "arrows(seq_len(nrow(sx_cf)), sx_cf$lo, seq_len(nrow(sx_cf)), sx_cf$hi, angle = 90, code = 3, length = 0.04)",
+                f"abline(h = {pn.get('null', 0)!r}, lty = 2)"]
+    if t == "interaction":
+        return ["sx_lv <- sx_pd$levels; if (!is.list(sx_lv)) sx_lv <- list(sx_lv)",
+                "sx_x <- factor(sx_lv[[1]], levels = unique(sx_lv[[1]]))",
+                "sx_s <- if (length(sx_lv) > 1) do.call(paste, c(sx_lv[-1], sep = \" \\u00d7 \")) else rep(\"all\", length(sx_x))",
+                "plot(NA, xlim = c(0.5, nlevels(sx_x) + 0.5), ylim = range(c(sx_pd$lo, sx_pd$hi), na.rm = TRUE), xaxt = \"n\",",
+                f"  xlab = {r_str(pn.get('xlab', ''))}, ylab = \"mean\", main = {main})",
+                "axis(1, seq_len(nlevels(sx_x)), levels(sx_x))",
+                "for (sx_i in seq_along(unique(sx_s))) { sx_j <- sx_s == unique(sx_s)[sx_i]",
+                "  sx_o <- order(as.integer(sx_x[sx_j])); sx_xx <- as.integer(sx_x[sx_j])[sx_o]",
+                "  points(sx_xx, sx_pd$mean[sx_j][sx_o], pch = 19, col = sx_i)",
+                "  if (length(unique(sx_s)) > 1) lines(sx_xx, sx_pd$mean[sx_j][sx_o], col = sx_i)",
+                "  arrows(sx_xx, sx_pd$lo[sx_j][sx_o], sx_xx, sx_pd$hi[sx_j][sx_o], angle = 90, code = 3, length = 0.04, col = sx_i) }",
+                "print(data.frame(cell = paste(sx_x, sx_s), mean = sx_pd$mean, lo = sx_pd$lo, hi = sx_pd$hi))"]
+    if t == "trajectories":
+        return ["sx_tr <- sx_pd$traj",
+                "plot(NA, xlim = range(c(sx_tr$x, if (is.numeric(sx_pd$time)) sx_pd$time)), ylim = range(c(sx_tr$lo, sx_tr$hi,",
+                f"  sx_tr$fit, if (is.numeric(sx_pd$observed)) sx_pd$observed), na.rm = TRUE), xlab = \"time\", ylab = \"predicted mean\", main = {main})",
+                "if (is.numeric(sx_pd$observed) && !identical(sx_pd$id, \"omitted\")) for (sx_i in unique(sx_pd$id)) {",
+                "  sx_j <- sx_pd$id == sx_i; lines(sx_pd$time[sx_j], sx_pd$observed[sx_j], col = \"grey80\") }",
+                "for (sx_i in seq_along(unique(sx_tr$series))) { sx_j <- sx_tr$series == unique(sx_tr$series)[sx_i]",
+                "  lines(sx_tr$x[sx_j], sx_tr$fit[sx_j], col = sx_i, lwd = 2)",
+                "  lines(sx_tr$x[sx_j], sx_tr$lo[sx_j], col = sx_i, lty = 2); lines(sx_tr$x[sx_j], sx_tr$hi[sx_j], col = sx_i, lty = 2) }",
+                "print(head(data.frame(series = sx_tr$series, x = sx_tr$x, fit = sx_tr$fit, lo = sx_tr$lo, hi = sx_tr$hi)))"]
+    return [f"# panel type {t!r}: UNAVAILABLE in this code view (no base-R drawing defined); see the Plots window"]
 
 
 # ---- Mixed & Longitudinal results (B-07): trajectories and GEE marginal predictions --------------------------------------

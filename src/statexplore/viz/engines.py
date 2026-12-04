@@ -16,6 +16,34 @@ ENGINES = {"ggplot2": "ggplot2", "base": "Base R graphics", "flexplot": "flexplo
 PACKAGES = {"ggplot2": ["ggplot2"], "base": [], "flexplot": ["flexplot", "ggplot2"]}
 FLEXPLOT_TYPES = ("scatter", "histogram", "box", "means")
 SAME_PAYLOAD = ("ggplot2", "base")          # engines that draw exactly the payload numbers
+FLEXPLOT_VERSION = "0.27.0"                  # the bundled, verified version (AD-02); any other version is refused
+# REQ-07: what flexplot draws per raw route (its OWN summaries, verified against independent computations)
+FLEXPLOT_DRAWS = {
+    "scatter": "the raw points and its own least-squares line with a 95% confidence band per series and panel "
+               "(verified against independent OLS fits; the band is always 95%, whatever interval level is set)",
+    "histogram": "its own histogram bins (verified: right-closed counts on its own bin edges; its bin edges differ "
+                 "from the Studio payload's)",
+    "box": "the raw points (jittered) with the MEDIAN and the first / third QUARTILES of each cell (verified, type 7) "
+           "— not a Tukey box with whiskers",
+    "means": "the raw points (jittered) with the MEDIAN and the first / third QUARTILES of each cell (verified, "
+             "type 7) — NOT the payload's means and t intervals",
+}
+# REQ-07: fitted (stored-result) payloads, per class, with the reason flexplot is refused
+FLEXPLOT_FITTED_REFUSAL = {
+    "fitted_line_band": "flexplot would refit the model (its line comes from its own lm / glm fit); the Studio never "
+                        "refits a stored result, and the stored Wald band (link scale, the result's covariance) is not "
+                        "a flexplot band",
+    "fitted_trajectories": "flexplot::visualize() needs the fitted mixed / GEE model object, which is not stored; "
+                           "refitting it is not allowed",
+    "fitted_forest": "flexplot has no route for a stored coefficient table",
+    "fitted_estimate_ci": "flexplot has no route for a stored estimate with the test's interval",
+    "fitted_points_ci": "flexplot would draw medians / quartiles, not the stored group means and t intervals",
+    "fitted_interaction": "flexplot would compute raw cell summaries, not the stored model-based cell means",
+    "fitted_scatter": "the stored diagnostic coordinates (fitted values, residuals) are not raw variables flexplot "
+                      "can draw without refitting",
+    "fitted_strip": "flexplot has no route for stored values with a reference line",
+    "fitted_pairs": "flexplot has no route for stored paired trajectories",
+}
 
 
 @dataclass(frozen=True)
@@ -32,15 +60,19 @@ def compatibility(p: Payload, engine: str, available: dict[str, bool]) -> tuple[
     if missing:
         return False, f"the R package {', '.join(missing)} is not installed in the bundled R library"
     if engine == "flexplot":
+        ver = available.get("flexplot")
+        if isinstance(ver, str) and ver != FLEXPLOT_VERSION:
+            return False, (f"flexplot {ver} is installed, but only the bundled, verified flexplot {FLEXPLOT_VERSION} "
+                           "is used")
         if p.mode != "raw":
-            return False, ("flexplot draws raw data with its own fit; it cannot draw a stored model payload exactly, "
-                           "so it is not offered for fitted results")
+            why = FLEXPLOT_FITTED_REFUSAL.get(p.plot_type, "flexplot cannot draw a stored result exactly")
+            return False, f"flexplot is not offered for fitted results ({p.plot_type}): {why}"
         if p.plot_type not in FLEXPLOT_TYPES or not p.flexplot:
             return False, f"flexplot has no route for a {p.plot_type} plot here"
+        what = FLEXPLOT_DRAWS[p.plot_type]
         if p.capped():
-            return True, ("flexplot receives all rows (the display cap does not apply to its own summaries); "
-                          "it draws its own summaries")
-        return True, "flexplot draws the raw data with its own summaries / fit (labelled in the plot notes)"
+            return True, (f"flexplot draws {what}; it receives all rows (the display cap does not apply)")
+        return True, f"flexplot draws {what}"
     return True, f"{ENGINES[engine]} draws the payload numbers exactly (identity layers, no recomputation)"
 
 

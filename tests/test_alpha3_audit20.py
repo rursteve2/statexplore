@@ -67,8 +67,15 @@ def test_aud20_01_covariate_offset_band_drawn_below_threshold(r_session, tmp_pat
                 del p["cond_max"]
         if kind == "gee":                       # no trajectory table to null as well
             assert any("missing although" in m for m in _flagged(res, lambda p: null(p, True)))
-            # a result saved on ea74df6 (threshold 1e8, not stored) withheld this band legitimately: it still verifies
-            assert _flagged(res, lambda p: null(p, False)) == []
+            # a result saved on ea74df6 (threshold 1e8 in its own script, not stored) withheld this band
+            # legitimately: it still verifies. EXT-A3-01: the legacy threshold comes from the fit's script, so deleting
+            # cond_max from a CURRENT fit's plot data no longer grants the 1e8 exemption.
+            assert _flagged(res, lambda p: null(p, False))
+            legacy = copy.deepcopy(res)
+            null(legacy.values["plot_data"], False)
+            legacy.script = "\n".join(ln for ln in legacy.script.replace("ifelse(a <= 1e+10 * q", "ifelse(a <= 1e+08 * q")
+                                       .splitlines() if "cond_max = " not in ln)
+            assert std.verify(legacy) == []
 
 
 def test_aud20_01_withheld_reason_names_the_cause_and_the_plots_window_says_why(r_session, tmp_path, qtbot):

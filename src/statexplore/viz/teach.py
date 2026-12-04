@@ -128,9 +128,53 @@ TEXT: dict[str, dict[str, str]] = {
 }
 
 
+TEXT["fitted_group_means"] = {
+    "shows": "The model-based mean of the outcome in each group of the single factor, each with its interval.",
+    "read": "Compare the group means and how precisely each is estimated. The ANOVA table tests whether the means "
+            "differ.",
+    "not": "There is only one factor here, so there is no interaction and no second series. Points are not joined: "
+           "the categories are not a continuous scale.",
+    "pitfalls": "Small groups give wide intervals; overlap of the intervals does not decide significance.",
+}
+
+
+def tailored(p: Payload) -> dict[str, str]:
+    """The reviewed text for THIS payload's actual layers (EXT-A4-13): sentences about series, panels, trend lines,
+    raw points or grey trajectories are kept only when the plot draws them; a one-factor cell-means plot gets the
+    group-means text (it has no interaction and no series)."""
+    ids = {ly.id for ly in p.layers}
+    series = bool(p.series_order)
+    key = p.teaching_key
+    if key == "fitted_interaction" and not series:
+        key = "fitted_group_means"
+    t = dict(TEXT.get(key, {}))
+    if key == "raw_scatter":
+        if not series:
+            t["not"] = ("A scatter plot shows an unadjusted association between two variables. It does not show cause "
+                        "and effect, and it does not account for any other variable.")
+        if "trend" not in ids:
+            t["pitfalls"] = "Many overlapping points hide density (lower the opacity)."
+    elif key == "raw_histogram" and not (series or p.panels):
+        t["pitfalls"] = "Try a few bin counts before reading much into small bumps."
+    elif key == "raw_bar" and not series:
+        t["shows"] = "The number of rows in each category."
+        t["read"] = "Compare the sizes of the categories."
+    elif key == "raw_means" and series:
+        t["read"] += " Lines join the means of each series across the categories (display only)."
+    elif key == "fitted_points_ci" and "raw" not in ids:
+        t["shows"] = "The group means of the analysis, each with its own interval."
+    elif key == "fitted_trajectories":
+        if "observed" not in ids:
+            t["shows"] = "The model's predicted mean over time (lines) with its interval (band)."
+            t["read"] = "Follow the predicted average change over time and the width of its interval."
+        if not series:
+            t["shows"] += " There is one predicted trajectory (no grouping factor)."
+    return t
+
+
 def explain(p: Payload, engine: str = "") -> str:
     """HTML explanation for the Teaching tab."""
-    t = TEXT.get(p.teaching_key, {})
+    t = tailored(p)
     parts = [f"<h3>{escape(p.title or 'Plot')}</h3>"]
     for key, head in (("shows", "What this plot shows"), ("read", "How to read it"),
                       ("not", "What it does not show"), ("pitfalls", "Watch out for")):
@@ -143,8 +187,11 @@ def explain(p: Payload, engine: str = "") -> str:
     if p.n_full() is not None:
         facts.append(f"<li><b>Points:</b> {p.n_plotted():,} drawn of {p.n_full():,}</li>")
     if engine == "flexplot":
+        from .engines import FLEXPLOT_DRAWS
+
         facts.append("<li><b>Renderer:</b> flexplot draws the raw rows with its OWN summaries / fitted line; those "
-                     "numbers are computed by flexplot, not by the Studio payload or by any analysis.</li>")
+                     "numbers are computed by flexplot, not by the Studio payload or by any analysis. Here it draws "
+                     + escape(FLEXPLOT_DRAWS.get(p.plot_type, "its own summaries")) + ".</li>")
     for n in p.notes:
         facts.append(f"<li>{escape(n)}</li>")
     parts.append("<p><b>About this figure</b></p><ul>" + "".join(facts) + "</ul>")
