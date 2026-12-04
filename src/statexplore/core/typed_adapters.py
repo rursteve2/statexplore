@@ -477,13 +477,15 @@ def _lm_predictions(result: AnalysisResult, conf: float) -> dict[str, Any] | Non
         if None in (fit, lo, hi, plo, phi) or not (plo <= lo <= fit <= hi <= phi):
             raise TypedResultError("lm: prediction row whose intervals are not nested around the fit")
         point = {k: v for k, v in r.items() if k not in ("fit", "se_fit", "ci_low", "ci_high", "pi_low", "pi_high",
-                                                          "extrapolation")}
+                                                          "extrapolation", "pi_status", "pi_review")}
+        pi = {"low": plo, "high": phi, "level": conf,
+              "type": "prediction interval for one new observation (Gaussian, homoskedastic, independent errors)"}
+        if "pi_status" in r:        # AUD10-07: the screens of the same fit, per point (results before alpha.5: absent)
+            pi["status"] = str(r.get("pi_status"))
+            pi["review"] = str(r.get("pi_review") or "")
         out.append({"at": point, "fit": fit, "se_fit": _num(r.get("se_fit"), "se_fit"),
                     "mean_ci": {"low": lo, "high": hi, "level": conf, "type": "confidence interval of the mean response"},
-                    "prediction_interval": {"low": plo, "high": phi, "level": conf,
-                                            "type": "prediction interval for one new observation (Gaussian, "
-                                                    "homoskedastic, independent errors)"},
-                    "extrapolation": bool(r.get("extrapolation"))})
+                    "prediction_interval": pi, "extrapolation": bool(r.get("extrapolation"))})
     return {"grid": hit[0].name, "scale": "response (outcome units)", "rows": out}
 
 
