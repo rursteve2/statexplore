@@ -307,6 +307,9 @@ def validate(ds: Dataset, s: MixedSpec) -> None:
         tv = ds.var(s.time)
         if s.time_type in ("continuous", "quadratic") and tv.storage is not Storage.NUMERIC:
             raise MixedInputError("Continuous time needs a numeric time variable.")
+        why = text_time_problem(ds, s)
+        if why:
+            raise MixedInputError(why)
     needs_time = (s.random in ("slope", "slope_uncorrelated") and s.estimator != "gee") or s.residual != "independent"
     if needs_time and not s.time:
         raise MixedInputError("This random-effects or residual structure needs a time variable.")
@@ -1366,6 +1369,35 @@ def _internal_names(ds: Dataset, s: MixedSpec) -> dict[str, str]:
     return out
 
 
+def text_time_problem(ds: Dataset, s: MixedSpec) -> str:
+    """OWNER-DQ-02: a TEXT time variable has no numeric spacing and its default (alphabetical) level order is a display
+    fallback only. Structures whose inference depends on the spacing of the occasions (random time slopes, continuous-
+    time AR(1)) are refused for text time, because equal spacing would be inferred from labels; structures that depend
+    on the ORDER of the occasions (AR(1) on the occasion index, nlme or GEE) need an explicitly declared category order.
+    "" when the specification does not depend on either (categorical time means, random intercepts, unstructured)."""
+    if not s.time:
+        return ""
+    v = ds.var(s.time)
+    if not v.is_categorical or v.storage is Storage.NUMERIC:
+        return ""
+    name = v.display_name
+    if s.random in ("slope", "slope_uncorrelated") and s.estimator != "gee":
+        return (f"A random time slope needs the actual spacing of the occasions, but the time variable '{name}' is text: "
+                "its occasion number would treat the occasions as equally spaced, which is never inferred from labels. "
+                "Use a numeric time variable (e.g. months since baseline) or a random intercept.")
+    if s.residual == "car1" and s.estimator != "gee":
+        return (f"Continuous-time AR(1) uses the actual time values, but the time variable '{name}' is text (no "
+                "spacing). Use a numeric time variable, or AR(1) on the occasion order with a declared category order.")
+    if (s.residual == "ar1" and s.estimator != "gee") or (s.estimator == "gee" and s.gee_corstr == "ar1"):
+        if not v.category_order:
+            levels = [ds.level_label(s.time, c) for c in ds.levels(s.time)]
+            return (f"AR(1) uses the order of the occasions, and the text time variable '{name}' has no declared order: "
+                    "its default alphabetical order (" + " → ".join(levels[:8]) + (" → …" if len(levels) > 8 else "")
+                    + ") is a display fallback and is never used for inference. Set the category order of "
+                    f"'{name}' in the Dataset Explorer (the chronological order of the occasions) and fit again.")
+    return ""
+
+
 def text_time_order_warning(ds: Dataset, time: str | None) -> str:
     """Owner-approved alpha.4 disposition (AUD17 design question): text time levels keep their order (alphabetical
     unless the user set a category order); say so when that default order is in use."""
@@ -1376,8 +1408,10 @@ def text_time_order_warning(ds: Dataset, time: str | None) -> str:
         return ""
     levels = [ds.level_label(time, c) for c in ds.levels(time)]
     return ("Time order: the text time variable '" + v.display_name + "' uses its default alphabetical level order ("
-            + " → ".join(levels[:8]) + (" → …" if len(levels) > 8 else "") + "). If the occasions are in a different "
-            "order, set the category order in the Dataset Explorer and fit again.")
+            + " → ".join(levels[:8]) + (" → …" if len(levels) > 8 else "") + ") for display and as the reference "
+            "occasion of the time coefficients; no test of this model depends on that order and no spacing is assumed "
+            "(OWNER-DQ-02). If the occasions are in a different order, set the category order in the Dataset Explorer "
+            "and fit again.")
 
 
 def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, dict[str, bytes]]:

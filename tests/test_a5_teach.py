@@ -691,3 +691,74 @@ def test_AUD10_07_prediction_uncertainty_refuses_families_without_a_valid_interv
     ds = _load(tmp_path, df, measures={"o": "ordinal"})
     with pytest.raises(validation.ValidationInputError, match="ordinal model"):
         validation.prediction_uncertainty(None, ds, ModelSpec("o", [("x",)], "ordinal"))
+
+
+# ============================================================================================ OWNER-DQ-02
+
+def _text_time_data(tmp_path, order=None):
+    rng = np.random.default_rng(5)
+    ids = np.repeat(np.arange(1, 31), 3)
+    occ = np.tile(["pre", "mid", "post"], 30)
+    y = 5 + rng.normal(0, 1, 30).repeat(3) + np.tile([0, 1.0, 1.5], 30) + rng.normal(0, 1, 90)
+    df = pd.DataFrame({"id": ids, "t": occ, "y": y.round(4), "tn": np.tile([0, 3, 12], 30)})
+    ds = _load(tmp_path, df.drop(columns="tn"))
+    if order:
+        ds.set_variable_field("t", "category_order", order)
+    return ds, df
+
+
+@pytest.mark.parametrize("kw,order,match", [
+    (dict(random="slope"), None, "equally spaced"),
+    (dict(random="slope"), ["pre", "mid", "post"], "equally spaced"),          # an order is not a spacing
+    (dict(random="slope_uncorrelated"), ["pre", "mid", "post"], "equally spaced"),
+    (dict(residual="car1"), ["pre", "mid", "post"], "actual time values"),
+    (dict(residual="ar1"), None, "mid → post → pre"),
+    (dict(estimator="gee", gee_corstr="ar1", random="none"), None, "no declared order"),
+])
+def test_OWNER_DQ_02_inference_never_uses_alphabetical_order_or_spacing_from_text(tmp_path, kw, order, match):
+    from statexplore.analysis import mixed
+
+    ds, _ = _text_time_data(tmp_path, order)
+    spec = mixed.MixedSpec(outcome="y", id="id", time="t", time_type="categorical", **kw)
+    with pytest.raises(mixed.MixedInputError, match=match):
+        mixed.validate(ds, spec)
+
+
+@pytest.mark.parametrize("kw,order", [
+    (dict(), None),                                                       # one mean per occasion: order-free
+    (dict(residual="unstructured", random="none"), None),
+    (dict(residual="ar1"), ["pre", "mid", "post"]),                       # declared chronology
+    (dict(estimator="gee", gee_corstr="ar1", random="none"), ["pre", "mid", "post"]),
+    (dict(estimator="gee", gee_corstr="exchangeable", random="none"), None),
+])
+def test_OWNER_DQ_02_order_free_or_declared_specifications_are_accepted(tmp_path, kw, order):
+    from statexplore.analysis import mixed
+
+    ds, _ = _text_time_data(tmp_path, order)
+    mixed.validate(ds, mixed.MixedSpec(outcome="y", id="id", time="t", time_type="categorical", **kw))
+    w = mixed.text_time_order_warning(ds, "t")
+    assert (w == "") is bool(order) and (not w or "no test of this model depends on that order" in w)
+
+
+@pytest.mark.r
+def test_OWNER_DQ_02_declared_chronology_is_the_ar1_occasion_order(r_session, tmp_path):
+    from statexplore.analysis import mixed
+
+    ds, df = _text_time_data(tmp_path, ["pre", "mid", "post"])
+    res, _ = mixed.run(r_session, ds, mixed.MixedSpec(outcome="y", id="id", time="t", time_type="categorical",
+                                                       residual="ar1"))
+    assert res.status is Status.OK, res.messages
+    fit = dict(zip(*[next(t for t in res.tables if t.name == "Model fit").columns,
+                     next(t for t in res.tables if t.name == "Model fit").rows[0]]))
+    phi = next(t for t in res.tables if t.name == "Residual autocorrelation").rows[0][1]
+    df.to_csv(tmp_path / "long.csv", index=False)
+    code = ("d <- read.csv('long.csv'); d$tf <- factor(d$t, levels = c('pre', 'mid', 'post')); d$occ <- as.integer(d$tf)\n"
+            "m <- nlme::lme(y ~ tf, random = ~ 1 | id, correlation = nlme::corAR1(form = ~ occ | id), data = d, "
+            "method = 'REML')\n"
+            "d$alpha <- as.integer(factor(d$t))  # the alphabetical order: a different model\n"
+            "m2 <- nlme::lme(y ~ tf, random = ~ 1 | id, correlation = nlme::corAR1(form = ~ alpha | id), data = d, "
+            "method = 'REML')\n"
+            "cat(sprintf('%.15g', c(logLik(m), coef(m$modelStruct$corStruct, unconstrained = FALSE), logLik(m2))), '\\n')\n")
+    ll, ph, ll_alpha = map(float, _rscript_out(code, tmp_path).split())
+    assert fit["logLik"] == pytest.approx(ll, rel=1e-7) and phi == pytest.approx(ph, rel=1e-5, abs=1e-7)
+    assert abs(ll - ll_alpha) > 1e-4               # the order matters for this structure: it must be declared
