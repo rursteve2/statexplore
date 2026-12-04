@@ -108,3 +108,261 @@ def test_ext_a3_02_plot_panel_csv_lone_cr_stays_in_cell(qtbot):
     assert len(recs) == 3 and len({len(x) for x in recs}) == 1, recs
     assert "a\r=1+1" in recs[1] and "-2.0" in recs[2] and "-1" in recs[2]
     assert "\r" not in text.replace('"a\r=1+1"', "")                     # the CR only inside its quoted cell
+
+
+# ---- EXT-A4-14: failed / cancelled exports leave no sensitive staging files and no false bundle -------------------------
+def _snapshot(folder):
+    return sorted((p.relative_to(folder).as_posix(), p.read_bytes() if p.is_file() else None)
+                  for p in folder.rglob("*"))
+
+
+def _parent_with_old_bundle(tmp_path):
+    parent = tmp_path / "out"
+    old = parent / "statexplore_export_20200101-000000"
+    old.mkdir(parents=True)
+    (old / "bundle_inventory.json").write_bytes(b"{}")
+    (old / "analysis_data.csv").write_bytes(b"id\n1\n")
+    (parent / "notes.txt").write_bytes(b"mine")
+    return parent
+
+
+def test_ext_a4_14_read_only_staging_file_is_removed_on_failure(tmp_path):
+    import stat
+
+    from statexplore.export.bundle import export_transaction
+
+    parent = _parent_with_old_bundle(tmp_path)
+    before = _snapshot(parent)
+    with pytest.raises(RuntimeError, match="boom"):
+        with export_transaction(parent, "statexplore_export", True) as tx:
+            p = tx.write_text("analysis_data.csv", "id,score\n1,secret\n", "data")
+            os.chmod(p, stat.S_IREAD)                 # read-only (Windows refuses to delete it with plain rmtree)
+            raise RuntimeError("boom")
+    assert _snapshot(parent) == before                 # stage gone, nothing else touched, no new bundle folder
+
+
+def test_ext_a4_14_cancelled_export_removes_stage_and_scratch(tmp_path):
+    from statexplore.export.bundle import export_transaction
+
+    parent = _parent_with_old_bundle(tmp_path)
+    before = _snapshot(parent)
+    seen = {}
+    with pytest.raises(KeyboardInterrupt):
+        with export_transaction(parent, "statexplore_export", False) as tx:
+            tx.write_text("analysis.R", "x <- 1\n", "script")
+            seen["scratch"] = tx.scratch()
+            (seen["scratch"] / "analysis_data.csv").write_text("secret")
+            raise KeyboardInterrupt                    # user cancellation
+    assert _snapshot(parent) == before and not seen["scratch"].exists()
+
+
+def test_ext_a4_14_unremovable_staging_file_is_reported_not_ignored(tmp_path):
+    from statexplore.export.bundle import CleanupError, export_transaction, remove_tree
+
+    if os.name != "nt":
+        pytest.skip("an open file blocks deletion only on Windows")
+    parent = _parent_with_old_bundle(tmp_path)
+    fh = None
+    try:
+        with pytest.raises(CleanupError, match="could not be removed") as ei:
+            with export_transaction(parent, "statexplore_export", True) as tx:
+                p = tx.write_text("analysis_data.csv", "id\n1\n", "data")
+                fh = open(p, "rb")                     # a process still holds the file
+                raise RuntimeError("boom")
+        assert "analysis_data.csv" in str(ei.value) and isinstance(ei.value.__cause__, RuntimeError)
+    finally:
+        if fh is not None:
+            fh.close()
+    for stage in parent.glob(".statexplore_export.incomplete-*"):
+        assert remove_tree(stage) == []
+    assert sorted(p.name for p in parent.iterdir()) == ["notes.txt", "statexplore_export_20200101-000000"]
+
+
+def test_ext_a4_14_shared_staged_folder_helper(tmp_path):
+    from statexplore.export.bundle import staged_folder
+
+    parent = _parent_with_old_bundle(tmp_path)
+    before = _snapshot(parent)
+    with pytest.raises(ValueError):
+        with staged_folder(parent, "figure") as sf:
+            (sf.stage / "plot_data.csv").write_text("x\n1\n")
+            (sf.stage / ".render").mkdir()
+            raise ValueError("renderer failed")
+    assert _snapshot(parent) == before
+    with pytest.raises(KeyboardInterrupt):
+        with staged_folder(parent, "figure") as sf:
+            (sf.stage / "figure.png").write_bytes(b"x")
+            raise KeyboardInterrupt
+    assert _snapshot(parent) == before
+    with staged_folder(parent, "../escape/fig") as sf:
+        (sf.stage / "figure.png").write_bytes(b"png")
+    assert sf.final.parent == parent and sf.final.name.startswith("_escape_fig_")
+    assert sf.final.parent == parent and (sf.final / "figure.png").read_bytes() == b"png"
+    assert [p for p in parent.iterdir() if ".incomplete-" in p.name] == []
+
+
+def test_ext_a4_14_portable_bundle_failure_after_data_written(tmp_path, monkeypatch):
+    from statexplore.core.importers import import_file
+    from statexplore.export import exporters as ex
+
+    src = tmp_path / "d.csv"
+    src.write_bytes(b"id,score\n1,10\n2,20\n3,30\n")
+    ds = import_file(src)
+    parent = _parent_with_old_bundle(tmp_path)
+    before = _snapshot(parent)
+
+    def boom(*a, **k):
+        raise OSError("disk full")
+    monkeypatch.setattr(ex, "required_packages", boom)
+    with pytest.raises(OSError, match="disk full"):
+        ex.write_portable("x <- 1\n", parent, ds, name="analysis", include_data=True)
+    assert _snapshot(parent) == before
+
+
+# ---- EXT-A4-15: malformed worker messages -> controlled protocol failure, cleanup, recovery, no stale result -------------
+_FAKE_WORKER = r'''
+import json, sys
+P = "@@SX@@ "
+def send(x, end="\n"):
+    sys.stdout.write(P + (x if isinstance(x, str) else json.dumps(x)) + end); sys.stdout.flush()
+send({"id": "ready", "ok": True, "result": {"r_version": "fake"}})
+for line in sys.stdin:
+    req = json.loads(line)
+    rid, mode = req["id"], (req.get("args") or {}).get("script", "")
+    if req["cmd"] == "shutdown":
+        send({"id": rid, "ok": True, "result": "bye"}); break
+    if mode == "GARBLED":
+        send('{"id": "' + rid + '", "ok": tru')
+    elif mode == "NONOBJ":
+        send("[1, 2]")
+    elif mode == "BADSHAPE":
+        send({"id": rid, "ok": "yes", "result": 1})
+    elif mode == "PARTIAL":
+        send('{"id": "' + rid + '", "ok": true, "result": "par', end=""); sys.exit(0)
+    elif mode == "OVERSIZE":
+        send({"id": rid, "ok": True, "result": "x" * 5000})
+    elif mode == "FORGE":       # a success for the NEXT sequential id, then this request's own reply
+        nxt = str(int(rid.split("-")[0]) + 1)
+        send({"id": nxt, "ok": True, "result": "STALE"})
+        send({"id": rid, "ok": True, "result": "forge-own"})
+    elif mode == "PRE":         # script output without a final newline, then the reply on the same line
+        sys.stdout.write("partial output"); send({"id": rid, "ok": True, "result": "pre-ok"})
+    elif mode == "INVALIDREQ":
+        send({"id": "invalid", "ok": False, "error": "Malformed request"})
+    else:
+        send({"id": rid, "ok": True, "result": "ok:" + mode, "warnings": [], "elapsed": 0.0})
+'''
+
+
+@pytest.fixture
+def fake_worker(tmp_path):
+    import sys
+
+    from statexplore.rbridge import worker as W
+
+    if os.name != "nt":
+        pytest.skip("Windows launcher fixture")
+    (tmp_path / "fake.py").write_text(_FAKE_WORKER, encoding="utf-8")
+    bat = tmp_path / "fakeR.bat"
+    bat.write_text(f'@echo off\r\n"{sys.executable}" -u "%~dp0fake.py"\r\n', encoding="utf-8")
+    w = W.RWorker(rscript=bat, startup_timeout=60)
+    yield w
+    w.stop()
+
+
+@pytest.mark.parametrize("mode", ["GARBLED", "NONOBJ", "BADSHAPE", "PARTIAL", "OVERSIZE", "INVALIDREQ"])
+def test_ext_a4_15_malformed_message_is_controlled_failure_and_recovers(fake_worker, monkeypatch, mode):
+    import time
+
+    from statexplore.rbridge import worker as W
+
+    monkeypatch.setattr(W, "MAX_MESSAGE_CHARS", 1000)
+    w = fake_worker
+    assert w.run("first").result == "ok:first"
+    gen, proc = w.generation, w._proc
+    t0 = time.monotonic()
+    with pytest.raises(W.RProtocolError if mode != "PARTIAL" else W.REngineError):
+        w.run(mode, timeout=20)
+    assert time.monotonic() - t0 < 15                       # failed at once, not at the timeout
+    assert proc.poll() is not None                          # the worker was stopped (cleanup)
+    assert w.run("next").result == "ok:next" and w.generation == gen + 1     # safe recovery, new generation
+
+
+def test_ext_a4_15_no_stale_or_forged_result_for_a_later_request(fake_worker):
+    w = fake_worker
+    assert w.run("FORGE").result == "forge-own"
+    assert w.run("after").result == "ok:after"              # old: received the forged "STALE" reply
+    assert w.run("PRE").result == "pre-ok"                  # a reply after unterminated output is still read
+
+
+# ---- EXT-A3-06: AIC / BIC deltas only for compatible, recorded identities ---------------------------------------------------
+def _ml_fit(aic, bic, response="R1", rows="S1", options=None, exposure=None):
+    r = _res([Table("Model fit", ["logLik", "AIC", "BIC"], [[-aic / 2, aic, bic]])], kind="glm_poisson")
+    r.values["identity"] = {"rows": "I" + rows, "response": response} if response is not None else {"rows": "I" + rows}
+    r.values["sample_flow"] = {"row_positions_sha256": rows}
+    r.inputs = {"options": options or {}, "variables": {"exposure": [{"name": exposure, "alias": exposure}]}
+                if exposure else {}}
+    return r
+
+
+def _crit(fits, likelihoods=("ml", "ml")):
+    from types import SimpleNamespace as NS
+
+    from statexplore.analysis import compare_approaches as ca
+
+    items = [NS(label=f"A{i}", approach=NS(likelihood=lk)) for i, lk in enumerate(likelihoods)]
+    t = ca._criteria(NS(group=NS(id="counts")), list(zip(items, fits)))
+    return [dict(zip(t.columns, r)) for r in t.rows]
+
+
+def test_ext_a3_06_shared_rule():
+    from statexplore.analysis.ic_compat import signature, why_not_comparable
+
+    a = signature(response="r", rows="s", coding="default", likelihood="ml", offset="none")
+    assert why_not_comparable([a, dict(a)]) == ""
+    for part, other in (("response", "r2"), ("rows", "s2"), ("coding", '{"event": 1}'), ("offset", "log(e)")):
+        assert "differ" in why_not_comparable([a, {**a, part: other}]), part
+    for part in ("response", "rows", "coding", "likelihood", "offset"):
+        assert "not recorded" in why_not_comparable([a, {**a, part: None}]), part
+    assert "quasi" in why_not_comparable([a, {**a, "likelihood": "quasi"}])
+    assert "reml" in why_not_comparable([{**a, "likelihood": "reml"}] * 2)
+    assert why_not_comparable([{**a, "likelihood": "reml"}] * 2, allow_reml=True) == ""
+
+
+def test_ext_a3_06_compare_approaches_suppresses_incompatible_deltas():
+    ok = _crit([_ml_fit(100.0, 110.0), _ml_fit(103.5, 112.0)])
+    assert [r["delta_AIC"] for r in ok] == [0.0, 3.5] and [r["delta_BIC"] for r in ok] == [0.0, 2.0]
+    cases = {"response": [_ml_fit(100.0, 110.0), _ml_fit(103.5, 112.0, response="R2")],
+             "missing response": [_ml_fit(100.0, 110.0), _ml_fit(103.5, 112.0, response=None)],
+             "coding": [_ml_fit(100.0, 110.0, options={"event": 1}), _ml_fit(103.5, 112.0, options={"event": 2})],
+             "offset": [_ml_fit(100.0, 110.0, exposure="t"), _ml_fit(103.5, 112.0)],
+             "rows": [_ml_fit(100.0, 110.0), _ml_fit(103.5, 112.0, rows="S2")]}
+    for what, fits in cases.items():
+        rows = _crit(fits)
+        assert all(r["delta_AIC"] is None and r["delta_BIC"] is None for r in rows), what
+        assert all(r["not_available_reason"] for r in rows), what
+    q = _crit([_ml_fit(100.0, 110.0), _ml_fit(103.5, 112.0)], likelihoods=("ml", "quasi"))
+    assert q[0]["delta_AIC"] is None and q[0]["not_available_reason"] == "only one likelihood fit"
+
+
+def test_ext_a3_06_amd_ranking_requires_same_outcome_values():
+    from types import SimpleNamespace as NS
+
+    from statexplore.discovery import engine
+
+    run = NS(family="gaussian", settings=NS(participant=None, workflow="predictors"))
+    base = {"status": "ok", "n": 50, "loglik": -10.0, "bic": 30.0, "idx": 0, "n_params": 3}
+    df = pd.DataFrame([{**base, "aic": 26.0, "idx": 0, "identity": {"rows": "S", "response": "Y1"}},
+                       {**base, "aic": 24.0, "idx": 1, "identity": {"rows": "S", "response": "Y1"}}])
+    out, _note = engine.model_comparison(df, run)
+    assert sorted(out["d_aic"].tolist()) == [0.0, 2.0]
+    df.at[1, "identity"] = {"rows": "S", "response": "Y2"}
+    out, note = engine.model_comparison(df, run)
+    assert out["d_aic"].isna().all() and out["d_bic"].isna().all() and "outcome values" in note
+    df.at[1, "identity"] = {"rows": "S"}
+    out, note = engine.model_comparison(df, run)
+    assert out["d_aic"].isna().all() and "not recorded" in note
+    legacy = df.copy()
+    legacy["identity"] = [{"rows": "S"}, {"rows": "S"}]                 # historical rows: run-bound outcome, unchanged
+    out, _note = engine.model_comparison(legacy, run)
+    assert sorted(out["d_aic"].tolist()) == [0.0, 2.0]
