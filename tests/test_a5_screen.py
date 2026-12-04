@@ -596,3 +596,203 @@ def test_ext_a4_11_record_keeps_the_new_ruleset_version():
             "missing": "none"}
     rec = A.record(leaf, A.recommend(leaf))
     assert rec["ruleset_version"] == "c07-2" and rec["status"] == "unsupported" and rec["answers"]["dependence"] == ["paired"]
+
+
+# ================================================================ REQ-01 / REQ-03: GLM families and adjustments in AMD
+
+def _glm_data(tmp_path, kind="count", n=500, seed=31):
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    g = rng.integers(0, 2, n).astype(float)
+    z = rng.normal(size=n)
+    mu = np.exp(0.3 + 0.4 * x + 0.3 * g + 0.5 * x * g)
+    if kind == "count":
+        y = rng.poisson(mu).astype(float)
+    elif kind == "overdispersed":
+        y = rng.negative_binomial(2.0, 2.0 / (2.0 + mu)).astype(float)
+    else:
+        y = rng.gamma(2.0, mu / 2.0)
+    df = pd.DataFrame({"y": y, "x": x, "g": g, "z": z})
+    ds = _load(tmp_path, df, name=f"{kind}.csv", y="continuous", g="nominal")
+    return ds, df
+
+
+def _search(ds, tmp_path, **kw):
+    from statexplore.discovery.engine import create_run, execute, results_frame
+    from statexplore.discovery.space import SearchSettings
+
+    s = SearchSettings(outcome="y", candidates=["x", "g", "z"], workers=1, max_models=None, max_minutes=None, **kw)
+    run = create_run(ds, s)
+    execute(run, ds, workdir=tmp_path / "w")
+    return run, results_frame(run)
+
+
+def _row(df, a, b):
+    return df[df["focal"].apply(lambda f: set(f) == {a, b})].iloc[0]
+
+
+def _sm_fit(df, family, cols):
+    import statsmodels.api as sm
+
+    X = sm.add_constant(pd.DataFrame({c: (df.x * df.g if c == "xg" else df[c]) for c in cols}))
+    return sm.GLM(df.y, X, family=family).fit(tol=1e-12, maxiter=200)
+
+
+@pytest.mark.r
+def test_req_01_poisson_and_quasipoisson_families_match_statsmodels(tmp_path):
+    import statsmodels.api as sm
+    from scipy import stats as st
+
+    from statexplore.discovery import engine as E
+
+    ds, df = _glm_data(tmp_path)
+    fam = sm.families.Poisson()
+    full, red = _sm_fit(df, fam, ["x", "g", "xg"]), _sm_fit(df, fam, ["x", "g"])
+    run, res = _search(ds, tmp_path, family="poisson")
+    assert run.family == "poisson" and run.status == "complete"
+    r = _row(res, "x", "g")
+    assert r["statistic"] == pytest.approx(red.deviance - full.deviance, rel=1e-7) and r["df1"] == 1
+    assert r["estimate"] == pytest.approx(full.params["xg"], rel=1e-6) and r["aic"] == pytest.approx(full.aic, rel=1e-8)
+    assert r["test_method"].startswith("likelihood-ratio")
+    comp, note = E.model_comparison(res, run)
+    assert len(comp) and "comparable" in note
+    # quasi-Poisson: deviance F with the full model's Pearson dispersion; no likelihood criteria, no AIC ranking
+    runq, resq = _search(ds, tmp_path / "q", family="quasipoisson")
+    rq = _row(resq, "x", "g")
+    phi = full.pearson_chi2 / full.df_resid
+    F = (red.deviance - full.deviance) / phi
+    assert rq["statistic"] == pytest.approx(F, rel=1e-7) and rq["df2"] == full.df_resid
+    assert rq["p"] == pytest.approx(st.f(1, full.df_resid).sf(F), rel=1e-6)
+    assert rq["se"] == pytest.approx(full.bse["xg"] * math.sqrt(phi), rel=1e-6)
+    assert pd.isna(rq["aic"]) and pd.isna(rq["bic"]) and pd.isna(rq["loglik"])
+    assert "deviance F" in rq["test_method"]
+    comp, note = E.model_comparison(resq, runq)
+    assert comp.empty and "no likelihood" in note and "not ranked" in note
+
+
+@pytest.mark.r
+def test_req_01_nb2_and_gamma_families(tmp_path):
+    import statsmodels.api as sm
+
+    from statexplore.discovery import engine as E
+
+    ds, df = _glm_data(tmp_path, "overdispersed")
+    run, res = _search(ds, tmp_path, family="nb2")
+    r = _row(res, "x", "g")
+    from statsmodels.discrete.discrete_model import NegativeBinomial
+
+    def nb(cols):
+        X = sm.add_constant(pd.DataFrame({c: (df.x * df.g if c == "xg" else df[c]) for c in cols}))
+        return NegativeBinomial(df.y, X, loglike_method="nb2").fit(disp=False, method="bfgs", maxiter=5000, gtol=1e-10)
+    full, red = nb(["x", "g", "xg"]), nb(["x", "g"])
+    assert r["statistic"] == pytest.approx(2 * (full.llf - red.llf), rel=1e-4) and r["df1"] == 1
+    assert r["loglik"] == pytest.approx(full.llf, rel=1e-6) and pd.isna(r["effect"])
+    assert "theta re-estimated" in r["test_method"]
+    dsg, dfg = _glm_data(tmp_path, "gamma")
+    rung, resg = _search(dsg, tmp_path / "g", family="gamma")
+    rg = _row(resg, "x", "g")
+    fam = sm.families.Gamma(sm.families.links.Log())
+    fullg, redg = _sm_fit(dfg, fam, ["x", "g", "xg"]), _sm_fit(dfg, fam, ["x", "g"])
+    phi = fullg.pearson_chi2 / fullg.df_resid
+    assert rg["statistic"] == pytest.approx((redg.deviance - fullg.deviance) / phi, rel=1e-6)
+    assert pd.isna(rg["aic"]) and E.model_comparison(resg, rung)[0].empty
+
+
+def test_req_01_family_qualification_refusals(tmp_path):
+    from statexplore.discovery.space import SearchSettings, SearchSpaceError, validate_settings
+
+    df = pd.DataFrame({"y": [0, 1.5, 2, 3, 0, 1] * 5, "x": np.arange(30.0), "pid": np.repeat(np.arange(10), 3),
+                       "neg": [-1.0, 2, 3, 4, 5, 6] * 5, "c": [0, 1, 2, 3, 0, 1] * 5})
+    ds = _load(tmp_path, df, y="continuous", c="continuous")
+    with pytest.raises(SearchSpaceError, match="whole numbers"):
+        validate_settings(ds, SearchSettings("y", ["x"], family="poisson"))
+    with pytest.raises(SearchSpaceError, match="> 0"):
+        validate_settings(ds, SearchSettings("neg", ["x"], family="gamma"))
+    with pytest.raises(SearchSpaceError, match="independent rows only"):
+        validate_settings(ds, SearchSettings("c", ["x"], family="quasipoisson", participant="pid"))
+
+
+@pytest.mark.r
+def test_req_01_infinite_estimates_are_refused_exactly(tmp_path):
+    """A category with only zero counts makes the Poisson MLE infinite: the candidate is invalid (never a fit with
+    infinite estimates), decided by the same LP as the Analysis Builder's preflight (analysis.glm)."""
+    from statexplore.analysis.glm import infinite_estimates
+
+    rng = np.random.default_rng(3)
+    n = 120
+    g = rng.choice(["a", "b", "c"], n)
+    x = rng.normal(size=n)
+    y = np.where(g == "c", 0, rng.poisson(2.0, n)).astype(float)
+    df = pd.DataFrame({"y": y, "g": g, "x": x})
+    ds = _load(tmp_path, df, y="continuous", g="nominal")
+    assert infinite_estimates(ds, {"dependent": ["y"], "predictors": ["g", "x"]}, {}) == 1
+    assert infinite_estimates(ds, {"dependent": ["y"], "predictors": ["x"]}, {}) == 0
+    from statexplore.discovery.engine import create_run, execute, results_frame
+    from statexplore.discovery.space import SearchSettings
+
+    s = SearchSettings(outcome="y", candidates=["g", "x"], workers=1, max_models=None, max_minutes=None,
+                       family="poisson", strategy="main")
+    run = create_run(ds, s)
+    execute(run, ds, workdir=tmp_path / "w")
+    res = results_frame(run)
+    with_g = res[res["covariates"].apply(lambda c: "g" in c)]
+    without = res[res["covariates"].apply(lambda c: "g" not in c)]
+    assert len(with_g) and (with_g["status"] == "invalid").all()
+    assert with_g["reason"].str.contains("infinite").all()
+    assert (without["status"].isin(["ok", "warning"])).all()
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("correction", ["BY", "bonferroni"])
+def test_req_03_by_and_bonferroni_in_amd(tmp_path, correction):
+    from statexplore.discovery import engine as E
+
+    ds, df = _glm_data(tmp_path)
+    run, res = _search(ds, tmp_path, family="poisson", correction=correction, strategy="combinations")
+    tf = E.tests_frame(run)
+    fam = tf[tf["in_family"]]
+    assert fam["adj_method"].str.startswith(E.correction_label(correction)).all()
+    for ttype, g in fam.groupby("test_type"):
+        want = M.adjust_log(g["log_p"].to_numpy(float), correction)
+        assert np.allclose(g["log_p_adj"].to_numpy(float), want, atol=1e-12, rtol=0)
+        assert g["family_id"].nunique() == 1 and g["family_id"].iloc[0].startswith("amdfam-")
+        assert (g["family_size"] == len(g)).all()
+        p = np.exp(g["log_p"].to_numpy(float))
+        if (p > 1e-300).all():          # representable: the p scale equals R's p.adjust definition
+            assert np.allclose(g["p_adj"].to_numpy(float), M.adjust(p, correction), rtol=1e-10)
+    assert fam["family_id"].nunique() == fam["test_type"].nunique()
+    assert (fam["sig_adj"] == (fam["log_p_adj"] < math.log(run.settings.alpha))).all()
+    # BH / Holm columns stay for comparison; the selected method is the adjusted column
+    assert {"log_p_bh", "log_p_holm"} <= set(tf.columns)
+    assert any(E.correction_label(correction) in h for h in E.headline(run))
+
+
+def test_req_03_unknown_correction_refused(tmp_path):
+    from statexplore.discovery.space import SearchSettings, SearchSpaceError, validate_settings
+
+    ds, _ = _glm_data(tmp_path)
+    with pytest.raises(SearchSpaceError, match="adjustment"):
+        validate_settings(ds, SearchSettings("y", ["x", "z"], family="poisson", correction="hommel"))
+
+
+@pytest.mark.r
+def test_req_01_glm_candidate_opens_as_the_exact_full_analysis(tmp_path, r_session):
+    """Transfer: the candidate opens in the alpha.3 GLM analysis on the search's shared rows (complete_on), and the
+    structural identity (rows, outcome, design) is verified against the search."""
+    from statexplore.discovery.detail import candidate_from_row, full_analysis
+
+    ds, df = _glm_data(tmp_path)
+    df2 = df.copy()
+    df2.loc[[1, 2, 3], "z"] = np.nan                 # z missing: the shared sample drops these rows for every model
+    ds = _load(tmp_path, df2, name="cz.csv", y="continuous", g="nominal")
+    run, res = _search(ds, tmp_path, family="poisson")
+    r = _row(res, "x", "g")
+    out, _ = full_analysis(r_session, ds, run, candidate_from_row(run, r.to_dict()))
+    assert out.inputs.get("analysis") == "glm_poisson" or "glm_poisson" in str(out.inputs)
+    assert out.values["identity_check"] == "verified", out.messages[:2]
+    assert out.n_used == len(df2) - 3
+    from statexplore.analysis.descriptor import TransferError
+    from statexplore.analysis.models import from_candidate
+
+    with pytest.raises(TransferError, match="Model Comparison does not fit"):
+        from_candidate(run, r.to_dict())

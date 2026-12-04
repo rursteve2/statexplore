@@ -18,6 +18,8 @@ ENGINES = {
     "binomial": ("binomial", "stats::glm", "logit"),
     "ordinal": ("ordinal", "ordinal::clm", "cumulative logit"),
     "multinomial": ("multinomial", "nnet::multinom", "baseline-category logit"),
+    "poisson": ("poisson", "stats::glm", "log"), "nb2": ("nb2", "MASS::glm.nb", "log"),
+    "quasipoisson": ("quasipoisson", "stats::glm", "log"), "gamma": ("gamma", "stats::glm", "log"),
     "glmm": ("binomial", "lme4::glmer", "logit"),
     "clmm": ("ordinal", "ordinal::clmm", "cumulative logit"),
 }

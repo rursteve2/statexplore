@@ -620,6 +620,8 @@ class DiscoveryPage(QWidget):
         self.correction = QComboBox()
         self.correction.addItem("Benjamini-Hochberg (FDR)", "BH")
         self.correction.addItem("Holm (family-wise)", "holm")
+        self.correction.addItem("Benjamini-Yekutieli (FDR, any dependence)", "BY")
+        self.correction.addItem("Bonferroni (family-wise)", "bonferroni")
         self.mode = QComboBox()
         for key, text in [("C", "C: Exhaustive (bounded)"), ("A", "A: Stop at first significant"),
                           ("B", "B: Stop at target number significant"), ("D", "D: Budget-limited")]:
@@ -1716,7 +1718,7 @@ class DiscoveryPage(QWidget):
         for w in run.warnings:
             parts.append(f"<p style='color:#c62828'><b>⚠ {e(w)}</b></p>")
         if sm:
-            corr = "Benjamini-Hochberg (FDR)" if s.correction == "BH" else "Holm"
+            corr = engine.correction_label(s.correction)
             parts.append(
                 f"<p><b>Models:</b> {sm['attempted']:,} of {sm['total']:,} candidate models attempted · "
                 f"{sm['ok'] + sm['warning']:,} fitted"
@@ -1734,15 +1736,16 @@ class DiscoveryPage(QWidget):
             parts += [f"<p><b>{e(t)}</b></p>" for t in engine.headline(run, fams)]
             if fams:
                 parts.append(
-                    f"<p><b>Hypotheses by family</b> — {corr} adjustment (selected; the "
-                    f"{'Holm' if s.correction == 'BH' else 'Benjamini-Hochberg'} column is shown for comparison) is "
+                    f"<p><b>Hypotheses by family</b> — {corr} adjustment (selected: the 'Adjusted' column; the BH and "
+                    "Holm columns are shown for comparison) is "
                     "applied separately within each "
                     "prespecified hypothesis family; families are never ranked together. 'Expected by chance' "
                     "(α × tests) refers to that family only:</p><table cellpadding='3' border='0'><tr><th align='left'>"
-                    "Family</th><th>Tests</th><th>Raw p &lt; α</th><th>BH</th><th>Holm</th><th>≈ chance</th>"
+                    "Family</th><th>Tests</th><th>Raw p &lt; α</th><th>Adjusted</th><th>BH</th><th>Holm</th><th>≈ chance</th>"
                     "<th>No same-estimand CI</th></tr>" + "".join(
                         f"<tr><td>{e(f['label'])}</td><td align='right'>{f['tests']:,}</td>"
-                        f"<td align='right'>{f['sig_raw']:,}</td><td align='right'>{f['sig_bh']:,}</td>"
+                        f"<td align='right'>{f['sig_raw']:,}</td><td align='right' title='{e(f.get('family_id', ''))}'>"
+                        f"{f['sig_adj']:,}</td><td align='right'>{f['sig_bh']:,}</td>"
                         f"<td align='right'>{f['sig_holm']:,}</td><td align='right'>{f['expected_false_raw']:.1f}</td>"
                         f"<td align='right'>{f['no_ci']:,}</td></tr>" for f in fams) + "</table>")
             if sm["provisional"]:

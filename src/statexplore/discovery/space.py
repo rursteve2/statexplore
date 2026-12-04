@@ -18,6 +18,7 @@ from itertools import combinations
 from math import comb
 from typing import Any, Iterator
 
+import numpy as np
 import pandas as pd
 
 from ..core.dataset import Dataset
@@ -54,7 +55,7 @@ class SearchSettings:
     max_order: int = 2                 # 2 = two-way; 3 = two- and three-way
     covariate_mode: str = "focal"      # "focal" | "subsets"
     alpha: float = 0.05
-    correction: str = "BH"             # "BH" | "holm"
+    correction: str = "BH"             # "BH" | "holm" | "BY" | "bonferroni" (BY / Bonferroni: alpha.5 REQ-03)
     mode: str = "C"                    # A first significant | B target count | C exhaustive | D budget
     target: int = 10
     profile: str = "balanced"
@@ -191,7 +192,16 @@ FAMILIES = {
     "binomial": "Binary logistic regression (stats::glm, binomial)",
     "ordinal": "Ordinal logistic regression (ordinal::clm, cumulative logit, proportional odds)",
     "multinomial": "Multinomial logistic regression (nnet::multinom)",
+    # REQ-01 (alpha.5): the alpha.3 ordinary GLMs (analysis.glm, C43-C46), log link, no exposure offset in discovery,
+    # single-level searches only (no implied mixed / longitudinal versions)
+    "poisson": "Poisson regression, log link (stats::glm; likelihood-ratio tests)",
+    "nb2": "Negative binomial NB2 regression, log link (MASS::glm.nb; likelihood-ratio tests, theta re-estimated)",
+    "quasipoisson": "Quasi-Poisson regression, log link (stats::glm; deviance F tests; no likelihood criteria)",
+    "gamma": "Gamma regression, log link (stats::glm; deviance F tests; no likelihood criteria)",
 }
+GLM_FAMILIES = ("poisson", "nb2", "quasipoisson", "gamma")
+QUASI_FAMILIES = ("quasipoisson", "gamma")      # no AIC / BIC / likelihood-ratio ranking (REQ-01)
+GLM_CONTROL = "glm.control(epsilon = 1e-11, maxit = 200); NB2: MASS default (maxit 25)"   # = analysis.glm (F-04)
 FOCAL_TESTS = {
     "gaussian": "nested-model F test",
     "lmm": "likelihood-ratio test (ML fits, same random-effect / covariance structure)",
@@ -201,6 +211,10 @@ FOCAL_TESTS = {
     "binomial": "likelihood-ratio (deviance) test",
     "ordinal": "likelihood-ratio test of nested cumulative-logit models",
     "multinomial": "likelihood-ratio test of nested multinomial models (joint over all outcome contrasts)",
+    "poisson": "likelihood-ratio (deviance) test of nested Poisson models",
+    "nb2": "likelihood-ratio test of nested NB2 models (theta re-estimated in each)",
+    "quasipoisson": "deviance F test (Pearson dispersion of the larger model)",
+    "gamma": "deviance F test (Pearson dispersion of the larger model)",
 }
 
 
@@ -247,6 +261,9 @@ def search_family(ds: Dataset, s: "SearchSettings") -> str:
 
 def longitudinal_family(family: str, s: "SearchSettings") -> str:
     """Engine family of a longitudinal search; refuses unsupported combinations with a reason."""
+    if family in GLM_FAMILIES:
+        raise SearchSpaceError(f"{FAMILIES[family].split(',')[0]} is available in automated discovery for independent "
+                               "rows only: there is no count / Gamma mixed or GEE family. Use a single-level search.")
     if family == "multinomial":
         raise SearchSpaceError("Repeated nominal (multinomial) outcomes are not available in automated discovery: "
                                "the only engine (mclogit::mblogit, PQL) is approximate and has no valid likelihood-"
@@ -292,6 +309,23 @@ def _check_family(ds: Dataset, s: "SearchSettings") -> None:
             raise SearchSpaceError(f"{dn} has {k} observed categories; use binary logistic regression for two.")
         if k > 15:
             raise SearchSpaceError(f"{dn} has {k} categories (limit 15 for {s.family} outcomes).")
+    if s.family in GLM_FAMILIES:
+        if not (v.measure is Measure.CONTINUOUS and v.storage is Storage.NUMERIC):
+            raise SearchSpaceError(f"{FAMILIES[s.family].split(',')[0]} needs a numeric outcome; {dn} is "
+                                   f"{v.measure.value}.")
+        col = ds.analysis_frame([s.outcome])[s.outcome].dropna().astype(float)
+        if s.family == "gamma":
+            bad = int(((col <= 0) | ~np.isfinite(col)).sum())
+            if bad:
+                raise SearchSpaceError(f"Gamma regression needs an outcome > 0; {bad} value(s) of {dn} are not (values "
+                                       "are never shifted or transformed).")
+        else:
+            bad = int(((col < 0) | (col != col.round()) | ~np.isfinite(col)).sum())
+            if bad:
+                raise SearchSpaceError(f"Count models need whole numbers >= 0; {bad} value(s) of {dn} are not (values "
+                                       "are never rounded or shifted).")
+            if len(col) and (col == 0).all():
+                raise SearchSpaceError(f"Every value of {dn} is 0: no count model is estimable.")
     if s.family == "ordinal" and v.measure is not Measure.ORDINAL:
         raise SearchSpaceError(f"{dn} is {v.measure.value}: ordinal regression needs ordered categories. Approve an "
                                "ordinal level in Dataset Explorer ▸ Measurement Review, or choose multinomial.")
@@ -368,6 +402,8 @@ def validate_settings(ds: Dataset, s: SearchSettings) -> str:
                                "predictors.")
     if s.covariate_mode not in ("focal", "subsets") or s.mode not in "ABCD" or s.sample not in ("shared", "per_model"):
         raise SearchSpaceError("Invalid search option.")
+    if s.correction not in ("BH", "holm", "BY", "bonferroni"):
+        raise SearchSpaceError(f"Unknown multiple-testing adjustment {s.correction!r}.")
     if not 0 < s.alpha < 1:
         raise SearchSpaceError("The significance threshold must be between 0 and 1.")
     from ..analysis.models import variable_problem

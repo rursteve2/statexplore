@@ -30,7 +30,9 @@ REGISTRY_VERSION = "alpha5-dev-5"   # alpha.5: count screening (REQ-02), GLM AMD
 # ONLY copy of the mapping: discovery.detail (full analysis) and analysis.models (comparison-set transfer) read it here,
 # and the parity tests check it against discovery.space.FAMILIES and analysis.comparison.FAMILY_LABELS.
 AMD_DESTINATIONS: Mapping[str, str] = MappingProxyType(
-    {"gaussian": "lm", "binomial": "logistic", "ordinal": "ordinal_reg", "multinomial": "multinom_reg"})
+    {"gaussian": "lm", "binomial": "logistic", "ordinal": "ordinal_reg", "multinomial": "multinom_reg",
+     # alpha.5 REQ-01: single-level GLM discovery families open / transfer into the alpha.3 GLM analyses
+     "poisson": "glm_poisson", "nb2": "glm_nb2", "quasipoisson": "glm_quasipoisson", "gamma": "glm_gamma"})
 
 
 OPERATIONS = ("ordinary", "amd", "screening", "diagnostics", "comparison", "code", "plot", "prediction")
