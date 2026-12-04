@@ -395,3 +395,177 @@ def test_EXT_A4_12_teaching_studio_interpretation_states_the_level_it_was_comput
     q = st.t.ppf(0.95, fit.df_resid)
     assert row["x.trend"] == pytest.approx(est, rel=1e-8)
     assert (row["lower.CL"], row["upper.CL"]) == pytest.approx((est - q * se, est + q * se), rel=1e-8)
+
+
+# ============================================================================================ EXT-A3-07
+
+from statexplore.design.power import DesignError, DesignSpec, mde as design_mde, power as design_power  # noqa: E402
+from statexplore.design.power import report as design_report  # noqa: E402
+
+
+@pytest.mark.parametrize("kw,n,match", [
+    (dict(design="anova", effect=0.3, k=2.5), None, "whole number"),
+    (dict(design="anova", effect=0.3, k=True), None, "whole number"),
+    (dict(design="regression_incremental", effect=0.1, k=4, u=1.5), None, "whole number"),
+    (dict(design="one_t", effect=0.5, sides=True), None, "sides"),
+    (dict(design="one_t", effect=0.5, sides=1.5), None, "sides"),
+    (dict(design="one_t", effect=0.5, sides="2"), None, "sides"),
+    (dict(design="one_t", effect=0.5, cluster_size=2.5, icc=0.1), None, "whole number"),
+    (dict(design="one_t", effect=0.5, cluster_size=True, icc=0.1), None, "whole number"),
+    (dict(design="one_t", effect=0.5, cluster_size=10 ** 400, icc=0.1), None, "between"),
+    (dict(design="anova", effect=0.3, k=10 ** 30), None, "between"),
+    (dict(design="chi_square", effect=0.3, u=10 ** 6), None, "between"),
+    (dict(design="one_t", effect=1e308), None, "supported range"),
+    (dict(design="one_t", effect="0.5"), None, "finite number"),
+    (dict(design="one_t", effect=True), None, "finite number"),
+    (dict(design="two_t", effect=0.5, ratio=float("inf")), None, "finite number"),
+    (dict(design="one_prop", effect=0.4, p0=None), None, "finite number"),
+    (dict(design=["one_t"], effect=0.5), None, "Unknown design"),
+    (dict(design="one_t", effect=0.5), 10 ** 30, "between"),
+    (dict(design="one_t", effect=0.5), 4.5, "whole number"),
+    (dict(design="one_t", effect=0.5), True, "whole number"),
+    (dict(design="one_t", effect=0.5), "100", "whole number"),
+    (dict(design="anova", effect=0.3, k=3), 100, "multiple of k"),
+])
+def test_EXT_A3_07_invalid_types_fractions_booleans_and_overflow_are_refused_with_a_reason(kw, n, match):
+    with pytest.raises(DesignError, match=match):
+        design_report(DesignSpec(**kw), n)
+
+
+def test_EXT_A3_07_integral_floats_are_whole_numbers_and_give_the_same_design():
+    a = design_report(DesignSpec("anova", 0.25, k=4.0, cluster_size=8.0, icc=0.05), 100.0)
+    b = design_report(DesignSpec("anova", 0.25, k=4, cluster_size=8, icc=0.05), 100)
+    assert a["sample_size"] == b["sample_size"] and a["power_at_n"] == b["power_at_n"]
+    with pytest.raises(DesignError, match="whole number"):
+        design_mde(DesignSpec("one_t", 0.5), 30.5)
+
+
+# ============================================================================================ REQ-12
+
+def _prop_power_oracle(design, p0, p1, n, alpha=0.05, sides=2, ratio=1.0):
+    """Independent restatement of the declared P04 / P05 normal-approximation power (module docstring)."""
+    z = st.norm.isf(alpha / sides)
+    p1 = np.asarray(p1, dtype=float)
+    if design == "one_prop":
+        s0, s1 = np.sqrt(p0 * (1 - p0) / n), np.sqrt(p1 * (1 - p1) / n)
+    else:
+        n2 = math.ceil(ratio * n)
+        pbar = (n * p0 + n2 * p1) / (n + n2)
+        s0 = np.sqrt(pbar * (1 - pbar) * (1 / n + 1 / n2))
+        s1 = np.sqrt(p0 * (1 - p0) / n + p1 * (1 - p1) / n2)
+    d = p1 - p0
+    up, lo = st.norm.sf((z * s0 - d) / s1), st.norm.cdf((-z * s0 - d) / s1)
+    return up + lo if sides == 2 else np.where(d > 0, up, lo)
+
+
+@pytest.mark.parametrize("design,p0,p1,n,sides,ratio", [
+    ("one_prop", 0.30, 0.45, 80, 2, 1.0), ("one_prop", 0.30, 0.20, 150, 2, 1.0), ("one_prop", 0.5, 0.6, 120, 1, 1.0),
+    ("one_prop", 0.5, 0.4, 120, 1, 1.0), ("two_prop", 0.50, 0.35, 100, 2, 2.0), ("two_prop", 0.20, 0.30, 250, 2, 1.0),
+    ("two_prop", 0.40, 0.55, 140, 1, 0.5),
+])
+def test_REQ_12_proportion_mde_inverts_the_app_power_in_the_entered_direction(design, p0, p1, n, sides, ratio):
+    spec = DesignSpec(design, p1, p0=p0, sides=sides, ratio=ratio)
+    m, pw = design_mde(spec, n)
+    assert (m > p0) is (p1 > p0)                                       # direction preserved
+    assert pw == pytest.approx(0.8, abs=1e-9)
+    assert float(_prop_power_oracle(design, p0, m, n, sides=sides, ratio=ratio)) == pytest.approx(0.8, abs=1e-9)
+    # oracle: a dense brute-force scan from p0 outward finds the same first crossing (to the scan step)
+    sgn = 1 if p1 > p0 else -1
+    ps = p0 + sgn * np.linspace(1e-5, (1 - p0 if sgn > 0 else p0) - 1e-5, 200001)
+    first = ps[np.flatnonzero(_prop_power_oracle(design, p0, ps, n, sides=sides, ratio=ratio) >= 0.8)[0]]
+    assert abs(first - m) <= abs(ps[1] - ps[0]) + 1e-12
+    rep_ = design_report(spec, n)
+    assert rep_["mde"]["effect"] == m
+
+
+def test_REQ_12_proportion_mde_is_refused_outside_the_validated_domain_with_a_reason():
+    # a tiny planned sample: the crossing lies where expected counts are below 5
+    rep_ = design_report(DesignSpec("one_prop", 0.03, p0=0.01), 20)
+    assert "outside the validated domain" in rep_["mde"]["unavailable"] and "effect" not in rep_["mde"]
+    assert rep_["power_at_n"]["power"] == pytest.approx(float(_prop_power_oracle("one_prop", 0.01, 0.03, 20)))
+    with pytest.raises(DesignError, match="No proportion|outside"):
+        design_mde(DesignSpec("one_prop", 0.9, p0=0.5, target=0.99), 4)
+
+
+# ============================================================================================ EXT-A4-20
+
+def _rscript_out(code: str, tmp_path: Path) -> str:
+    from statexplore.rbridge.locate import find_rscript
+
+    rs = find_rscript()
+    if rs is None:
+        pytest.skip("R is not installed")
+    (tmp_path / "design.R").write_text(code, encoding="utf-8")
+    run = subprocess.run([str(rs), "--vanilla", "design.R"], cwd=tmp_path, capture_output=True, text=True, timeout=600)
+    assert run.returncode == 0, run.stderr[-2000:]
+    return run.stdout
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("spec,n", [
+    (DesignSpec("two_t", 0.4, ratio=1.5, attrition=0.15, cluster_size=8, icc=0.05), 120),
+    (DesignSpec("paired_t", -0.35, sides=1), 60),
+    (DesignSpec("one_t", 3.0), 500),                         # noncentrality far beyond R's exact pt() range
+    (DesignSpec("anova", 0.25, k=4, attrition=0.1, cluster_size=5, icc=0.02), 100),
+    (DesignSpec("regression_incremental", 0.08, k=5, u=2), 150),
+    (DesignSpec("regression_overall", 0.1, k=3), 90),
+    (DesignSpec("chi_square", 0.3, u=3), 80),
+    (DesignSpec("correlation", 0.5, target=0.99), 4),        # MDE unavailable: the replay says so
+    (DesignSpec("one_prop", 0.45, p0=0.3, attrition=0.1), 80),
+    (DesignSpec("two_prop", 0.35, p0=0.5, ratio=2.0), 100),
+    (DesignSpec("one_prop", 0.03, p0=0.01), 20),             # MDE outside the domain: refused in both
+])
+def test_EXT_A4_20_generated_r_reproduces_power_counts_mde_and_the_displayed_curve(tmp_path, spec, n):
+    rep_ = design_report(spec, n)
+    out = _rscript_out(rep_["r_code"], tmp_path)
+    checks = [x for x in out.splitlines() if x.startswith("check ")]
+    assert checks and all(": OK (" in x for x in checks), [x for x in checks if ": OK (" not in x]
+    lines = out.splitlines()
+    ss = rep_["sample_size"]
+    first = next(x for x in lines if x.startswith("minimal n:")).split()
+    assert int(first[2]) == ss["min_n"] and float(first[4]) == pytest.approx(ss["power_at_min"], rel=1e-6)
+    planned = next(x for x in lines if x.startswith("planned n:")).split()
+    assert int(planned[2]) == n and float(planned[4]) == pytest.approx(rep_["power_at_n"]["power"], rel=1e-6)
+    pc = next(x for x in lines if x.startswith("planned counts:")).split()
+    assert int(pc[-1]) == rep_["power_at_n"]["counts"]["recruited"] and int(pc[5]) == rep_["power_at_n"]["counts"]["n2"]
+    if rep_["power_at_n"].get("cluster"):
+        assert int(next(x for x in lines if x.startswith("planned clusters:")).split()[2]) == \
+            rep_["power_at_n"]["cluster"]["clusters"]
+    curve = [x.split() for x in lines if x.startswith("curve:")]
+    assert [int(c[1]) for c in curve] == [p for p, _ in rep_["curve"]]
+    assert [float(c[2]) for c in curve] == pytest.approx([v for _, v in rep_["curve"]], rel=1e-6, abs=1e-9)
+    mline = next(x for x in lines if x.startswith("MDE at n ="))
+    if "effect" in rep_["mde"]:
+        assert float(mline.split()[-1]) == pytest.approx(rep_["mde"]["effect"], rel=1e-6)
+    else:
+        assert "not available" in mline
+
+
+def test_EXT_A4_20_curve_view_reuses_the_replayed_power_function():
+    from statexplore.export.code_views import design_views
+
+    rep_ = design_report(DesignSpec("two_prop", 0.35, p0=0.5), 100)
+    views = design_views(rep_)
+    assert "curve_n <- c(" in views["design"].text and "check(\"MDE\"" in views["design"].text
+    assert views["visualization"].text.startswith(rep_["r_code"].rstrip("\n"))
+
+
+def test_REQ_12_research_design_page_shows_the_proportion_mde_and_planned_counts(qtbot):
+    from statexplore.gui.pages.research_design import ResearchDesignPage
+    from statexplore.gui.state import AppState
+
+    page = ResearchDesignPage(AppState())
+    qtbot.addWidget(page)
+    page.design.setCurrentIndex(page.design.findData("two_prop"))
+    page.p0.setValue(0.5)
+    page.effect.setValue(0.35)
+    page.ratio.setValue(2.0)
+    page.attrition.setValue(0.1)
+    page.use_n.setChecked(True)
+    page.n.setValue(100)
+    page.calc.click()
+    txt = page.out.toPlainText()
+    m, _ = design_mde(DesignSpec("two_prop", 0.35, p0=0.5, ratio=2.0, attrition=0.1), 100)
+    assert f"{m:.6f}" in txt and "not available" not in txt
+    assert "Recruit for the planned n" in txt and str(math.ceil(100 / 0.9) + math.ceil(200 / 0.9)) in txt
+    assert "check(\"MDE\"" in page.last["r_code"]

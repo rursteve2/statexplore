@@ -272,7 +272,16 @@ class ResearchDesignPage(QWidget):
             rows += [("Design effect 1 + (m - 1) ICC", f"{cl['design_effect']:.6g}"), ("Clusters", cl["clusters"]),
                      ("Participants", cl["participants"])]
         if "power_at_n" in rep:
-            rows.append((f"Power at planned n = {rep['power_at_n']['n']}", f"{rep['power_at_n']['power']:.6f}"))
+            pn = rep["power_at_n"]
+            rows.append((f"Power at planned n = {pn['n']}", f"{pn['power']:.6f}"))
+            pc = pn.get("counts") or {}
+            if pc.get("n2"):
+                rows.append(("Planned second group n2 / total analysable", f"{pc['n2']} / {pc['total_analyzable']}"))
+            if pc:
+                rows.append(("Recruit for the planned n (attrition, per arm)", pc["recruited"]))
+            if pn.get("cluster"):
+                rows.append(("Clusters for the planned n", f"{pn['cluster']['clusters']} = {pn['cluster']['participants']} "
+                                                            "participants"))
         if "mde" in rep:
             label = f"Minimum detectable {rep['effect_label']} at n = {rep['mde']['n']}"
             rows.append((label, f"{rep['mde']['effect']:.6f}" if "effect" in rep["mde"]
@@ -286,6 +295,10 @@ class ResearchDesignPage(QWidget):
             notes.append(html.escape(cl["note"]))
         if spec.design in ("one_prop", "two_prop", "correlation"):
             notes.append("This design uses a normal approximation, not an exact test.")
+        if spec.design in ("one_prop", "two_prop") and "mde" in rep:
+            notes.append("Minimum detectable proportion: the alternative proportion closest to the comparison proportion, "
+                         "in the direction entered, reaching the target power; offered only where every group expects at "
+                         "least 5 events and 5 non-events (the declared domain of the approximation).")
         return (f"<h3>{html.escape(rep['design_label'])}</h3><table cellpadding='4'>{body}</table>"
                 + "".join(f"<p><i>{n}</i></p>" for n in notes))
 

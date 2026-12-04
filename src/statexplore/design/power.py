@@ -42,10 +42,39 @@ EFFECT_LABEL = {"one_t": "Cohen's d", "paired_t": "Cohen's d_z", "two_t": "Cohen
                 "two_prop": "p2 (second group)", "correlation": "r", "anova": "Cohen's f",
                 "regression_overall": "f^2", "regression_incremental": "f^2", "chi_square": "Cohen's w"}
 MAX_N = 100_000
+MAX_PLANNED_N = 10_000_000        # a planned n beyond this is refused (EXT-A3-07: no overflow, no unbounded work)
+MAX_K = 1_000                     # groups / predictors / chi-square df
+MAX_CLUSTER = 100_000
+# effect magnitudes beyond these reach any target at the smallest valid n; larger inputs are refused rather than
+# pushed into noncentralities where the distribution functions overflow (EXT-A3-07)
+EFFECT_MAX = {"one_t": 10.0, "paired_t": 10.0, "two_t": 10.0, "anova": 10.0, "regression_overall": 100.0,
+              "regression_incremental": 100.0, "chi_square": 10.0}
+# REQ-12: the declared validity domain of the normal approximation for proportions (P04 / P05): every group's expected
+# events and non-events n p and n (1 - p) are at least PROP_MIN_EXPECTED at the null and at the alternative proportion
+PROP_MIN_EXPECTED = 5.0
 
 
 class DesignError(ValueError):
     """Invalid or impossible design input: refused with a reason, never approximated."""
+
+
+def _whole(value: Any, name: str, lo: int, hi: int) -> int:
+    """A whole number in [lo, hi] (EXT-A3-07): booleans, fractions, text, non-finite values and out-of-range values are
+    refused with a reason; an integral float (3.0, e.g. from a stored project) is accepted as that integer."""
+    import numbers
+
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+        raise DesignError(f"{name} must be a whole number (got {type(value).__name__}).")
+    if isinstance(value, numbers.Integral):
+        iv = int(value)
+    else:
+        fv = float(value)
+        if not math.isfinite(fv) or not fv.is_integer():
+            raise DesignError(f"{name} must be a whole number (got {value!r}).")
+        iv = int(fv)
+    if not lo <= iv <= hi:
+        raise DesignError(f"{name} must be between {lo:,} and {hi:,} (got {iv:,}).")
+    return iv
 
 
 @dataclass
@@ -64,22 +93,32 @@ class DesignSpec:
     icc: float = 0.0
 
     def validate(self) -> "DesignSpec":
-        if self.design not in DESIGNS:
+        import numbers
+
+        if not isinstance(self.design, str) or self.design not in DESIGNS:
             raise DesignError(f"Unknown design {self.design!r}.")
         for name in ("effect", "alpha", "target", "ratio", "p0", "attrition", "icc"):
             v = getattr(self, name)
-            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            if isinstance(v, bool) or not isinstance(v, numbers.Real) or not math.isfinite(float(v)):
                 raise DesignError(f"{name} must be a finite number.")
+            setattr(self, name, float(v))
+        # EXT-A3-07: dimensions are whole numbers within bounds (never booleans or fractions)
+        if self.sides not in (1, 2) or isinstance(self.sides, bool):
+            raise DesignError("sides must be 1 or 2.")
+        self.sides = _whole(self.sides, "sides", 1, 2)
+        self.k = _whole(self.k, "k (groups / predictors)", 0, MAX_K)
+        self.u = _whole(self.u, "u (tested predictors / df)", 0, MAX_K)
+        self.cluster_size = _whole(self.cluster_size, "Cluster size", 1, MAX_CLUSTER)
+        if self.design in EFFECT_MAX and abs(self.effect) > EFFECT_MAX[self.design]:
+            raise DesignError(f"{EFFECT_LABEL[self.design]} = {self.effect:g} is outside the supported range "
+                              f"(|effect| <= {EFFECT_MAX[self.design]:g}); such an effect is detected at the smallest "
+                              "valid n.")
         if not 0 < self.alpha < 0.5:
             raise DesignError("alpha must be between 0 and 0.5.")
         if not self.alpha < self.target < 1:
             raise DesignError("Target power must be above alpha and below 1.")
-        if self.sides not in (1, 2):
-            raise DesignError("sides must be 1 or 2.")
         if not 0 <= self.attrition < 1:
             raise DesignError("Attrition must be at least 0 and below 1.")
-        if self.cluster_size < 1 or int(self.cluster_size) != self.cluster_size:
-            raise DesignError("Cluster size must be a whole number >= 1.")
         if not 0 <= self.icc < 1:
             raise DesignError("ICC must be at least 0 and below 1.")
         d = self.design
@@ -100,6 +139,8 @@ class DesignSpec:
             raise DesignError("The effect must not be 0 (nothing to detect).")
         if d == "anova" and self.k < 2:
             raise DesignError("ANOVA needs k >= 2 groups.")
+        if d == "anova" and 2 * self.k > MAX_N:
+            raise DesignError(f"ANOVA with k = {self.k} groups needs more than n = {MAX_N} (two per group).")
         if d == "regression_overall" and self.k < 1:
             raise DesignError("Regression needs k >= 1 predictors.")
         if d == "regression_incremental" and not 1 <= self.u <= self.k:
@@ -141,7 +182,19 @@ def n2_of(spec: DesignSpec, n: int) -> int:
 
 
 def power(spec: DesignSpec, n: int, effect: float | None = None) -> float:
-    """Power at analysable size n (first group for two-group designs, pairs for paired, total otherwise)."""
+    """Power at analysable size n (first group for two-group designs, pairs for paired, total otherwise). A value that
+    is not a probability is refused, never returned (EXT-A3-07)."""
+    try:
+        v = _power(spec, n, effect)
+    except (OverflowError, ZeroDivisionError, FloatingPointError) as e:
+        raise DesignError(f"Power is not computable for this input ({type(e).__name__}).") from None
+    if not (math.isfinite(v) and -1e-12 <= v <= 1 + 1e-12):
+        raise DesignError("Power is not computable for this input (the distribution function returned "
+                          f"{v!r}).")
+    return min(1.0, max(0.0, v))
+
+
+def _power(spec: DesignSpec, n: int, effect: float | None = None) -> float:
     st = _st()
     e = spec.effect if effect is None else effect
     a, side, d = spec.alpha, spec.sides, spec.design
@@ -307,16 +360,98 @@ def _solve_two_prop(spec: DesignSpec, start: int) -> SampleSize:
     return SampleSize(m, power(spec, m), prev, p_prev, counts, cluster(spec, recruited_arms(spec, m)))
 
 
+def planned_n(spec: DesignSpec, n: Any) -> int:
+    """A planned analysable n: a whole number from the design's smallest valid n to MAX_PLANNED_N, on the design's
+    step (ANOVA: a multiple of k), else DesignError (EXT-A3-07)."""
+    start, step = _start(spec)
+    n = _whole(n, "The planned n", 1, MAX_PLANNED_N)
+    if n < start or (n - start) % step:
+        raise DesignError(f"The planned n must be at least {start}" + (f" and a multiple of k = {spec.k} (equal groups)"
+                                                                     if spec.design == "anova" else "") + ".")
+    return n
+
+
+def prop_domain_problem(spec: DesignSpec, n: int, p_alt: float) -> str:
+    """REQ-12: "" when every group's expected events and non-events reach PROP_MIN_EXPECTED at the null and at the
+    alternative proportion p_alt, else the reason (the normal approximation is outside its declared domain)."""
+    if spec.design == "one_prop":
+        cells = [("n p0", n * spec.p0), ("n (1 - p0)", n * (1 - spec.p0)), ("n p1", n * p_alt),
+                 ("n (1 - p1)", n * (1 - p_alt))]
+    else:
+        n2 = n2_of(spec, n)
+        cells = [("n1 p1", n * spec.p0), ("n1 (1 - p1)", n * (1 - spec.p0)), ("n2 p2", n2 * p_alt),
+                 ("n2 (1 - p2)", n2 * (1 - p_alt))]
+    low = [f"{name} = {v:.3g}" for name, v in cells if v < PROP_MIN_EXPECTED]
+    return ("" if not low else "outside the validated domain of the normal approximation (expected events and "
+            f"non-events must be at least {PROP_MIN_EXPECTED:g} in every group): " + ", ".join(low))
+
+
+def _prop_power_p_vec(spec: DesignSpec, n: int, p1: "np.ndarray") -> "np.ndarray":
+    """_power() for one / two proportions at fixed n over an array of alternative proportions (same formulas)."""
+    import numpy as np
+
+    st = _st()
+    crit = st.norm.isf(spec.alpha / spec.sides)
+    p0 = spec.p0
+    if spec.design == "one_prop":
+        se0, se1 = math.sqrt(p0 * (1 - p0) / n), np.sqrt(p1 * (1 - p1) / n)
+    else:
+        n2 = n2_of(spec, n)
+        pool = (n * p0 + n2 * p1) / (n + n2)
+        se0 = np.sqrt(pool * (1 - pool) * (1 / n + 1 / n2))
+        se1 = np.sqrt(p0 * (1 - p0) / n + p1 * (1 - p1) / n2)
+    delta = p1 - p0
+    up, down = st.norm.sf((crit * se0 - delta) / se1), st.norm.cdf((-crit * se0 - delta) / se1)
+    return up + down if spec.sides == 2 else np.where(delta > 0, up, down)
+
+
+def _mde_prop(spec: DesignSpec, n: int) -> tuple[float, float]:
+    """REQ-12: the alternative proportion closest to p0 IN THE DIRECTION OF THE ENTERED ONE (p1 above or below p0) whose
+    power at n reaches the target, by inverting the same power() used for the sample size. The first crossing is
+    bracketed on a fine grid of the open interval between p0 and the boundary and refined by Brent's method; it is
+    refused (DesignError) when no proportion in that direction reaches the target, when power falls below the target
+    again beyond the crossing (no unique MDE), or when the result lies outside the approximation's domain."""
+    import numpy as np
+    from scipy.optimize import brentq
+
+    sign = 1.0 if spec.effect > spec.p0 else -1.0
+    room = (1.0 - spec.p0) if sign > 0 else spec.p0
+    # interior grid of the distance from p0: dense near p0, never touching p0 or the boundary 0 / 1
+    grid = np.unique(np.r_[room * np.geomspace(1e-6, 1e-2, 200), room * np.linspace(1e-2, 1 - 1e-6, 4000)])
+    f = lambda dlt: power(spec, n, spec.p0 + sign * dlt) - spec.target  # noqa: E731
+    vals = _prop_power_p_vec(spec, n, spec.p0 + sign * grid) - spec.target
+    hit = np.flatnonzero(vals >= 0)
+    side = "above" if sign > 0 else "below"
+    if not hit.size:
+        raise DesignError(f"No proportion {side} p0 = {spec.p0:g} reaches the target power at n = {n}.")
+    if np.any(vals[hit[0]:] < 0):
+        raise DesignError(f"Power is not monotone in the proportion {side} p0 at n = {n} (it falls below the target "
+                          "again): there is no unique minimum detectable proportion.")
+    if hit[0] == 0:
+        raise DesignError("The target is reached at the smallest bracketed difference: the MDE is not bracketed.")
+    a, b = grid[hit[0] - 1], grid[hit[0]]
+    if not (f(a) < 0 <= f(b)):          # the scalar power() decides; the vector scan only brackets
+        raise DesignError("The minimum detectable proportion could not be bracketed reliably at this n.")
+    dlt = brentq(f, a, b, xtol=1e-13, rtol=1e-14, maxiter=500)
+    p_alt = spec.p0 + sign * dlt
+    why = prop_domain_problem(spec, n, p_alt)
+    if why:
+        raise DesignError(f"The minimum detectable proportion ({p_alt:.4g}) is {why}.")
+    return p_alt, power(spec, n, p_alt)
+
+
 def mde(spec: DesignSpec, n: int) -> tuple[float, float]:
-    """Smallest positive effect (in the design's effect units) reaching the target power at n; (effect, power)."""
+    """Smallest effect (in the design's effect units, signed as entered) reaching the target power at n; (effect,
+    power). Proportions (REQ-12): the alternative proportion, see _mde_prop."""
     from scipy.optimize import brentq
 
     spec.validate()
-    if spec.design in ("one_prop", "two_prop"):
-        raise DesignError("MDE inversion is not offered for proportion designs (approximation boundaries).")
     start, _ = _start(spec)
+    n = _whole(n, "n", 1, MAX_PLANNED_N)
     if n < start:
         raise DesignError(f"n must be at least {start} for this design.")
+    if spec.design in ("one_prop", "two_prop"):
+        return _mde_prop(spec, n)
     limit = 0.999 if spec.design == "correlation" else 50.0
     sign = -1.0 if spec.effect < 0 and spec.sides == 1 else 1.0
     f = lambda e: power(spec, n, sign * e) - spec.target  # noqa: E731
@@ -331,6 +466,8 @@ def mde(spec: DesignSpec, n: int) -> tuple[float, float]:
 
 def curve(spec: DesignSpec, n_from: int, n_to: int, points: int = 40) -> list[tuple[int, float]]:
     spec.validate()
+    n_from = _whole(n_from, "Curve start", 1, MAX_PLANNED_N)
+    n_to = _whole(n_to, "Curve end", 1, 2 * MAX_PLANNED_N + 10)
     start, step = _start(spec)
     lo = max(start, n_from - n_from % step if step > 1 else n_from)
     grid = sorted({max(lo, int(round(lo + (n_to - lo) * i / max(1, points - 1)))) // step * step for i in range(points)})
@@ -338,65 +475,87 @@ def curve(spec: DesignSpec, n_from: int, n_to: int, points: int = 40) -> list[tu
 
 
 def report(spec: DesignSpec, n: int | None = None) -> dict[str, Any]:
-    """Everything the workspace shows, from one specification (all numbers from the same functions)."""
+    """Everything the workspace shows, from one specification (all numbers from the same functions). Any input the
+    engine cannot compute is a DesignError with a reason, never another exception (EXT-A3-07)."""
+    try:
+        return _report(spec, n)
+    except DesignError:
+        raise
+    except (TypeError, ValueError, OverflowError, ZeroDivisionError, FloatingPointError, MemoryError) as e:
+        raise DesignError(f"Not computable for this input ({type(e).__name__}: {e}).") from None
+
+
+def _report(spec: DesignSpec, n: int | None = None) -> dict[str, Any]:
     spec.validate()
+    if n is not None:
+        n = planned_n(spec, n)
     out: dict[str, Any] = {"spec": asdict(spec), "design_label": DESIGNS[spec.design],
                            "effect_label": EFFECT_LABEL[spec.design]}
     ss = solve_n(spec)
     out["sample_size"] = asdict(ss)
     if n is not None:
-        start, step = _start(spec)
-        if n < start or (n - start) % step:
-            raise DesignError(f"The planned n must be at least {start}" + (f" and a multiple of k = {spec.k} (equal groups)"
-                                                                         if spec.design == "anova" else "") + ".")
-        out["power_at_n"] = {"n": n, "power": power(spec, n), "counts": recruitment(spec, n)}
-        if spec.design not in ("one_prop", "two_prop"):
-            try:
-                e, p = mde(spec, n)
-                out["mde"] = {"n": n, "effect": e, "power": p}
-            except DesignError as err:   # the minimal n and the power at n stay valid (AUD4B-04)
-                out["mde"] = {"n": n, "unavailable": str(err)}
+        out["power_at_n"] = {"n": n, "power": power(spec, n), "counts": recruitment(spec, n),
+                             "cluster": cluster(spec, recruited_arms(spec, n))}
+        try:
+            e, p = mde(spec, n)
+            out["mde"] = {"n": n, "effect": e, "power": p}
+        except DesignError as err:   # the minimal n and the power at n stay valid (AUD4B-04)
+            out["mde"] = {"n": n, "unavailable": str(err)}
     hi = max(ss.min_n * 2, (n or 0) + 10)
     out["curve"] = curve(spec, _start(spec)[0], hi)
-    out["r_code"] = r_code(spec, n)
+    out["r_code"] = r_code(spec, n, out)
     return out
 
 
-def r_code(spec: DesignSpec, n: int | None = None) -> str:
-    """A base-R script reproducing the calculation and the integer rounding (B-06 research-design view)."""
+_R_NCT = r"""# noncentral t tail as StatExplore computes it: R's pt() where it is exact; beyond ncp 37.62 pt() switches to an
+# approximation, so there (as where SciPy's noncentral t is not finite) the exact identity
+# P(T <= x) = E[Phi(x sqrt(V / df) - ncp)], V ~ chi-square(df), is integrated numerically
+nct_tail <- function(x, df, ncp, upper) {
+  if (abs(ncp) <= 37.62) return(pt(x, df, ncp = ncp, lower.tail = !upper))
+  g <- function(w) pnorm(x * sqrt(w / df) - ncp, lower.tail = !upper) * dchisq(w, df)
+  lo <- qchisq(1e-15, df); hi <- qchisq(1e-15, df, lower.tail = FALSE)
+  pts <- if (x != 0) df * ((ncp + c(-8, 0, 8)) / x)^2 else numeric(0)
+  pts <- sort(unique(c(lo, hi, pts[pts > lo & pts < hi])))
+  sum(mapply(function(a, b) integrate(g, a, b, rel.tol = 1e-12, abs.tol = 1e-16, subdivisions = 500L)$value,
+             pts[-length(pts)], pts[-1]))
+}
+"""
+
+
+def r_code(spec: DesignSpec, n: int | None = None, displayed: dict[str, Any] | None = None) -> str:
+    """A base-R script reproducing the calculation (B-06 research-design view, EXT-A4-20): the minimal n with the power
+    at it and at the preceding feasible n, the analysable and recruited counts (and whole clusters), the power, counts
+    and MDE at the planned n, and every point of the displayed power curve, each computed by ONE power_at() function in
+    R. With `displayed` (the report the page shows) the script ends with a self-check against those values; a quantity
+    StatExplore did not compute is reported as unavailable, with its reason, never as a number."""
     d, e = spec.design, spec.effect
     head = [f"# StatExplore Research Design: {DESIGNS[d]}",
             f"# effect ({EFFECT_LABEL[d]}) = {e!r}, alpha = {spec.alpha!r}, target power = {spec.target!r}, sides = {spec.sides}",
-            f"alpha <- {spec.alpha!r}; target <- {spec.target!r}; sides <- {spec.sides}; eff <- {e!r}"]
+            f"alpha <- {spec.alpha!r}; target <- {spec.target!r}; sides <- {spec.sides}; eff <- {e!r}",
+            "num <- function(x) sprintf(\"%.15g\", x)"]
     if d in ("one_t", "paired_t", "two_t"):
-        body = [f"ratio <- {spec.ratio!r}",
+        body = [_R_NCT.rstrip("\n"), f"ratio <- {spec.ratio!r}",
                 "power_at <- function(n, e = eff) {",
                 ("  n2 <- ceiling(ratio * n); df <- n + n2 - 2; ncp <- e * sqrt(n * n2 / (n + n2))" if d == "two_t"
                  else "  df <- n - 1; ncp <- e * sqrt(n)"),
                 "  q <- qt(alpha / sides, df, lower.tail = FALSE)",
-                "  if (sides == 2) pt(q, df, ncp, lower.tail = FALSE) + pt(-q, df, ncp)",
-                "  else if (e > 0) pt(q, df, ncp, lower.tail = FALSE) else pt(-q, df, ncp) }",
-                "# note: R's pt(ncp = ) approximates for ncp > 37.62; StatExplore uses SciPy's noncentral t."]
-        start = 4
+                "  if (sides == 2) nct_tail(q, df, ncp, TRUE) + nct_tail(-q, df, ncp, FALSE)",
+                "  else if (e > 0) nct_tail(q, df, ncp, TRUE) else nct_tail(-q, df, ncp, FALSE) }"]
     elif d == "correlation":
         body = ["power_at <- function(n, e = eff) { crit <- qnorm(alpha / sides, lower.tail = FALSE); mu <- atanh(e) * sqrt(n - 3)",
                 "  if (sides == 2) pnorm(crit - mu, lower.tail = FALSE) + pnorm(-crit - mu)",
                 "  else if (e > 0) pnorm(crit - mu, lower.tail = FALSE) else pnorm(-crit - mu) }  # Fisher-z approximation"]
-        start = 4
     elif d in ("anova", "regression_overall", "regression_incremental"):
         if d == "anova":
             body = [f"k <- {spec.k}", "power_at <- function(n, e = eff) { d1 <- k - 1; d2 <- n - k",
                     "  pf(qf(alpha, d1, d2, lower.tail = FALSE), d1, d2, ncp = n * e^2, lower.tail = FALSE) }"]
-            start = 2 * spec.k
         else:
             u = spec.k if d == "regression_overall" else spec.u
             body = [f"k <- {spec.k}; u <- {u}", "power_at <- function(n, e = eff) { d1 <- u; d2 <- n - k - 1",
                     "  pf(qf(alpha, d1, d2, lower.tail = FALSE), d1, d2, ncp = n * e, lower.tail = FALSE) }"]
-            start = max(4, spec.k + 3)
     elif d == "chi_square":
         body = [f"u <- {spec.u}", "power_at <- function(n, e = eff) pchisq(qchisq(alpha, u, lower.tail = FALSE), u, ncp = n * e^2, "
                 "lower.tail = FALSE)"]
-        start = 4
     else:
         body = [f"p0 <- {spec.p0!r}; ratio <- {spec.ratio!r}",
                 "power_at <- function(n, p1 = eff) { crit <- qnorm(alpha / sides, lower.tail = FALSE); delta <- p1 - p0"]
@@ -407,31 +566,115 @@ def r_code(spec: DesignSpec, n: int | None = None) -> str:
                      "  se0 <- sqrt(pool * (1 - pool) * (1 / n + 1 / n2)); se1 <- sqrt(p0 * (1 - p0) / n + p1 * (1 - p1) / n2)"]
         body += ["  up <- pnorm((crit * se0 - delta) / se1, lower.tail = FALSE); dn <- pnorm((-crit * se0 - delta) / se1)",
                  "  if (sides == 2) up + dn else if (delta > 0) up else dn }  # normal approximation"]
-        start = 4
-    step = spec.k if d == "anova" else 1
-    tail = [f"n <- {start}; while (power_at(n) < target) n <- n + {step}   # first size reaching the target",
-            f"cat(\"minimal n:\", n, \" power:\", power_at(n), \" previous:\", power_at(n - {step}), \"\\n\")",
-            f"attrition <- {spec.attrition!r}"]
-    if d in ("two_t", "two_prop"):
-        tail.append("n2 <- ceiling(ratio * n); cat(\"recruit:\", ceiling(n / (1 - attrition)) + ceiling(n2 / (1 - attrition)), \"\\n\")")
-    elif d == "anova":
-        tail.append("cat(\"recruit:\", k * ceiling((n / k) / (1 - attrition)), \"\\n\")")
-    else:
-        tail.append("cat(\"recruit:\", ceiling(n / (1 - attrition)), \"\\n\")")
+    start, step = _start(spec)
+    two = d in ("two_t", "two_prop")
+    tail = [f"start <- {start}; step <- {step}; attrition <- {spec.attrition!r}",
+            "counts_at <- function(n) {   # analysable per arm and in total; recruited = ceiling(n_arm / (1 - attrition)) per arm",
+            ("  n2 <- ceiling(ratio * n); c(n1 = n, n2 = n2, total = n + n2, recruited = ceiling(n / (1 - attrition)) + "
+             "ceiling(n2 / (1 - attrition))) }" if two else
+             "  c(n1 = n, n2 = 0, total = n, recruited = k * ceiling((n / k) / (1 - attrition))) }" if d == "anova" else
+             "  c(n1 = n, n2 = 0, total = n, recruited = ceiling(n / (1 - attrition))) }")]
     if spec.cluster_size > 1:
-        tail.append(f"m <- {int(spec.cluster_size)}; icc <- {spec.icc!r}; de <- 1 + (m - 1) * icc  # approximation")
-        if d in ("two_t", "two_prop"):
-            tail.append("cat(\"clusters:\", ceiling(ceiling(n / (1 - attrition)) * de / m) + "
-                        "ceiling(ceiling(ceiling(ratio * n) / (1 - attrition)) * de / m), \"(whole clusters per arm)\\n\")")
-        elif d == "anova":
-            tail.append("cat(\"clusters:\", k * ceiling(ceiling((n / k) / (1 - attrition)) * de / m), \"(per group)\\n\")")
-        else:
-            tail.append("cat(\"clusters:\", ceiling(ceiling(n / (1 - attrition)) * de / m), \"\\n\")")
-    if n is not None and d not in ("one_prop", "two_prop"):
-        hi = "0.999" if d == "correlation" else "50"
-        sgn = -1 if spec.effect < 0 and spec.sides == 1 else 1
-        tail.append(f"sgn <- {sgn}; mde <- tryCatch(sgn * uniroot(function(e) power_at({n}, sgn * e) - target, "
-                    f"c(1e-9, {hi}), tol = 1e-13)$root, error = function(e) NA_real_)")
-        tail.append(f"if (is.na(mde)) cat(\"MDE at n = {n}: not available (no effect in range reaches the target)\\n\") "
-                    f"else cat(\"MDE at n = {n}:\", mde, \"\\n\")")
+        tail += [f"m <- {int(spec.cluster_size)}; icc <- {spec.icc!r}; de <- 1 + (m - 1) * icc  # design-effect approximation",
+                 "clusters_at <- function(n) {   # whole clusters per arm",
+                 ("  arms <- c(ceiling(n / (1 - attrition)), ceiling(ceiling(ratio * n) / (1 - attrition)))" if two else
+                  "  arms <- rep(ceiling((n / k) / (1 - attrition)), k)" if d == "anova" else
+                  "  arms <- ceiling(n / (1 - attrition))"),
+                 "  sum(ceiling(arms * de / m)) }"]
+    tail += [
+        "# ---- minimal n: the first feasible size reaching the target ----",
+        "n <- start; while (power_at(n) < target) n <- n + step",
+        "cat(\"minimal n:\", n, \" power:\", num(power_at(n)), \" previous:\", if (n - step >= start) num(power_at(n - step)) "
+        "else \"none (smallest valid n)\", \"\\n\")",
+        "cn <- counts_at(n); cat(\"counts at minimal n: n1\", cn[[\"n1\"]], \"n2\", cn[[\"n2\"]], \"total\", cn[[\"total\"]], "
+        "\"recruited\", cn[[\"recruited\"]], \"\\n\")",
+        "cat(\"recruit:\", cn[[\"recruited\"]], \"\\n\")",
+    ]
+    if spec.cluster_size > 1:
+        tail.append("cat(\"clusters:\", clusters_at(n), \"(whole clusters per arm)\\n\"); participants <- clusters_at(n) * m")
+    if n is not None:
+        tail += [
+            f"# ---- the planned n ----",
+            f"N <- {int(n)}",
+            "cat(\"planned n:\", N, \" power:\", num(power_at(N)), \"\\n\")",
+            "cp <- counts_at(N); cat(\"planned counts: n1\", cp[[\"n1\"]], \"n2\", cp[[\"n2\"]], \"total\", cp[[\"total\"]], "
+            "\"recruited\", cp[[\"recruited\"]], \"\\n\")",
+        ]
+        if spec.cluster_size > 1:
+            tail.append("cat(\"planned clusters:\", clusters_at(N), \"\\n\")")
+        tail += _r_mde(spec)
+    pts = [int(x) for x, _ in (displayed or {}).get("curve") or []]
+    if pts:
+        tail += ["# ---- the displayed power curve: the same power_at() at the plotted sizes ----",
+                 f"curve_n <- c({', '.join(str(x) for x in pts)})",
+                 "curve_power <- vapply(curve_n, function(x) power_at(x), 0)",
+                 "for (i in seq_along(curve_n)) cat(\"curve:\", curve_n[i], num(curve_power[i]), \"\\n\")"]
+    if displayed:
+        tail += _r_selfcheck(spec, displayed)
     return "\n".join(head + body + tail) + "\n"
+
+
+def _r_mde(spec: DesignSpec) -> list[str]:
+    d = spec.design
+    if d in ("one_prop", "two_prop"):
+        cells = ("c(N * p0, N * (1 - p0), N * p1, N * (1 - p1))" if d == "one_prop" else
+                 "c(N * p0, N * (1 - p0), ceiling(ratio * N) * p1, ceiling(ratio * N) * (1 - p1))")
+        return [
+            "# ---- MDE (REQ-12): the alternative proportion closest to p0, in the direction entered, reaching the target",
+            "# power at N; first crossing on a fine grid between p0 and the boundary, refined by uniroot; refused when power",
+            f"# falls below the target again beyond it, or outside the approximation domain (expected counts >= {PROP_MIN_EXPECTED:g})",
+            "sgn <- if (eff > p0) 1 else -1; room <- if (sgn > 0) 1 - p0 else p0",
+            "grid <- sort(unique(c(room * exp(seq(log(1e-6), log(1e-2), length.out = 200)), room * seq(1e-2, 1 - 1e-6, length.out = 4000))))",
+            "fm <- function(x) power_at(N, p0 + sgn * x) - target",
+            "v <- vapply(grid, fm, 0); i <- which(v >= 0)[1]; mde <- NA_real_",
+            "mde_why <- if (is.na(i)) \"no proportion in this direction reaches the target\" else",
+            "  if (any(v[i:length(v)] < 0)) \"power is not monotone in the proportion: no unique MDE\" else",
+            "  if (i == 1) \"the target is reached at the smallest bracketed difference\" else \"\"",
+            "if (!nzchar(mde_why)) { p1 <- p0 + sgn * uniroot(fm, c(grid[i - 1], grid[i]), tol = 1e-13)$root",
+            f"  if (any({cells} < {PROP_MIN_EXPECTED!r})) mde_why <- \"outside the validated domain of the normal approximation\" else mde <- p1 }}",
+            "if (is.na(mde)) cat(\"MDE at n =\", N, \": not available (\", mde_why, \")\\n\") else",
+            "  cat(\"MDE at n =\", paste0(N, \":\"), num(mde), \"\\n\")",
+            "if (!is.na(mde)) cat(\"MDE power:\", num(power_at(N, mde)), \"\\n\")",
+        ]
+    limit = "0.999" if d == "correlation" else "50"
+    sgn = -1 if spec.effect < 0 and spec.sides == 1 else 1
+    return [
+        "# ---- MDE: the smallest effect reaching the target at N (same bracket growth as StatExplore, then uniroot) ----",
+        f"sgn <- {sgn}; limit <- {limit}; fm <- function(e) power_at(N, sgn * e) - target",
+        "hi <- 0.05; ok <- TRUE; while (fm(hi) < 0) { if (hi >= limit) { ok <- FALSE; break }; hi <- min(limit, hi * 2) }",
+        "mde <- if (ok) sgn * uniroot(fm, c(1e-9, hi), tol = 1e-13)$root else NA_real_",
+        "if (is.na(mde)) cat(\"MDE at n =\", N, \": not available (no effect within the valid range reaches the target)\\n\") else",
+        "  cat(\"MDE at n =\", paste0(N, \":\"), num(mde), \"\\n\")",
+        "if (!is.na(mde)) cat(\"MDE power:\", num(power_at(N, mde)), \"\\n\")",
+    ]
+
+
+def _r_selfcheck(spec: DesignSpec, rep: dict[str, Any]) -> list[str]:
+    """R lines comparing the script's values with the ones StatExplore displayed (integers exactly; probabilities and
+    the MDE to 1e-6 relative: R's pt() / pf() series and SciPy's Boost implementations are different algorithms)."""
+    ss = rep["sample_size"]
+    c = ss["counts"]
+    r = lambda v: "NA" if v is None or (isinstance(v, float) and math.isnan(v)) else repr(float(v))  # noqa: E731
+    L = ["# ---- self-check: the values StatExplore displayed for this specification ----",
+         "check <- function(what, got, want, tol) cat(sprintf(\"check %s: %s (R %s, StatExplore %s)\\n\", what,",
+         "  if (identical(is.na(got), is.na(want)) && (is.na(want) || abs(got - want) <= tol * max(1, abs(want)))) \"OK\" "
+         "else \"MISMATCH\", num(got), num(want)))",
+         f"check(\"minimal n\", n, {ss['min_n']}, 0)",
+         f"check(\"power at minimal n\", power_at(n), {r(ss['power_at_min'])}, 1e-6)",
+         f"check(\"power at previous n\", if (n - step >= start) power_at(n - step) else NA_real_, {r(ss['power_previous'])}, 1e-6)",
+         f"check(\"n2\", cn[[\"n2\"]], {c['n2']}, 0); check(\"recruited\", cn[[\"recruited\"]], {c['recruited']}, 0)"]
+    if ss.get("cluster"):
+        L.append(f"check(\"clusters\", clusters_at(n), {ss['cluster']['clusters']}, 0)")
+    pn = rep.get("power_at_n")
+    if pn:
+        L += [f"check(\"power at planned n\", power_at(N), {r(pn['power'])}, 1e-6)",
+              f"check(\"planned recruited\", cp[[\"recruited\"]], {pn['counts']['recruited']}, 0)"]
+        if pn.get("cluster"):
+            L.append(f"check(\"planned clusters\", clusters_at(N), {pn['cluster']['clusters']}, 0)")
+    m = rep.get("mde")
+    if m:
+        L.append(f"check(\"MDE\", mde, {r(m.get('effect'))}, 1e-6)" + ("" if "effect" in m else
+                 f"  # StatExplore: not available ({str(m.get('unavailable', '')).replace(chr(10), ' ')})"))
+    if rep.get("curve"):
+        L.append(f"check(\"curve (largest difference)\", max(abs(curve_power - c({', '.join(r(p) for _, p in rep['curve'])}))), 0, 1e-6)")
+    return L
