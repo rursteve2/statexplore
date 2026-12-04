@@ -867,3 +867,42 @@ def test_req_05_failure_accounting_counts_every_planned_part():
     assert (fa["parts_planned"], fa["parts_returned"], fa["parts_scored"], fa["parts_missing"]) == (4, 3, 1, 1)
     assert fa["not_scored_by_reason"] == {"budget: fit budget": 1, "failed: fit error": 1}
     assert (fa["draws_planned"], fa["draws_returned"], fa["draws_fitted"], fa["draws_failed"]) == (5, 3, 2, 1)
+
+
+# ================================================================ GUI smoke: survey and count screening
+
+@pytest.mark.r
+def test_req_02_gui_survey_and_count_screening(qtbot, svy, r_session):
+    from statexplore.core.project import Project
+    from statexplore.gui.pages.screening import ScreeningPage
+    from statexplore.gui.state import AppState
+
+    ds, _ = svy
+    st = AppState()
+    st.run_r = lambda fn, done, err: done(fn(r_session))
+    page = ScreeningPage(st)
+    qtbot.addWidget(page)
+    st.set_project(Project(ds))
+    page.outcome.setCurrentIndex(page.outcome.findData("y"))
+    page.pred_sel.set_selected(["x", "g"])
+    page.design_combo.setCurrentIndex(page.design_combo.findData("survey"))
+    assert page.method_combos["cont_cont"].currentData() == "svy_slope"
+    assert page.method_combos["cat_cat"].currentData() == "svy_chisq"
+    for combo, name in ((page.svy_weight, "w"), (page.svy_psu, "psu"), (page.svy_strata, "stratum")):
+        combo.setCurrentIndex(combo.findData(name))
+    assert page.spec().design == "survey" and page.spec().survey["weight"] == "w"
+    assert page._preview()
+    page.confirm.setChecked(True)
+    page._run()
+    rec = page.current.values["screening"]
+    assert rec["family"]["design"]["design"] == "survey" and rec["counts"]["valid"] == 2
+    assert page.send_btn.isEnabled() and not page.record_problems
+    # count outcome, independent design
+    page.design_combo.setCurrentIndex(page.design_combo.findData("independent"))
+    page.outcome.setCurrentIndex(page.outcome.findData("cnt"))
+    page.pred_sel.set_selected(["x"])
+    page.count_chk.setChecked(True)
+    assert page._preview() and page.tests[0].method == "poisson"
+    page.confirm.setChecked(True)
+    page._run()
+    assert page.current.values["screening"]["hypotheses"][0]["status"] == "valid"
