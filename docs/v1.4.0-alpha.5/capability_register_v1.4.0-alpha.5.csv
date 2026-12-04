@@ -1,0 +1,30 @@
+id,capability,status,implementation,tests,notes
+C-01,AMD families (new GLM families in discovery),IMPLEMENTED,-,-,"REQ-01: Poisson, NB2, quasi-Poisson, Gamma AMD families (single-level) with quasi restrictions (no AIC/BIC/LR ranking; deviance F); longitudinal GLM searches refused."
+C-02,"Ordered predictors, deterministic search",IMPLEMENTED,"gui/pages/discovery.py (order controls, V134-013); discovery/engine.py candidate_order + order_problem",tests/test_a4_predictor_order.py,Order recorded per search; a changed order refuses resume.
+C-03,Rankings and exact transfer; Visualize Model,IMPLEMENTED (transfer retained; Visualize Model new),gui/pages/discovery.py _visualize / stored_full_analysis,tests/test_a4_viz.py::test_visualize_model_uses_the_stored_full_analysis,"Visualize Model opens the stored full analysis; if none, an explicit confirmed full analysis is created."
+C-04,Statistical Screening workspace,IMPLEMENTED,analysis/screening.py; gui/pages/screening.py,tests/test_a4_screening.py,REQ-02: count screening (declared) and design-adjusted survey screening (Taylor / replicate except JKn/Fay).
+C-05,Multiplicity BH / BY / Holm / Bonferroni / none (log domain),IMPLEMENTED,analysis/multiplicity.py,tests/test_a4_screening.py (vs R p.adjust and log-domain references),"REQ-03: BY and Bonferroni also in AMD, with family ids."
+C-06,Survey,IMPLEMENTED (rank),analysis/survey.py,inherited,"REQ-04: survey rank test (svyranktest; Wilcoxon / van der Waerden / median scores); unsupported: paired, calibrated / PPS, JKn/Fay, one-sided tests and CIs (RANK_UNSUPPORTED)."
+C-07,Guided Analysis Assistant,IMPLEMENTED,analysis/assistant.py (RULESET_VERSION c07-1); gui/pages/assistant.py,"tests/test_a4_assistant.py (588 paths, contradictions, unsupported, registry parity, offline)","Ruleset c07-2 (614 paths), eligibility check over all leaves."
+C-08,Validation,IMPLEMENTED (expanded),discovery/validate.py,inherited,"REQ-05: family metrics (count / Gamma deviance), failure accounting, time-ordered forecast splits (GUI + API); not: survey-aware validation, ordinal / multinomial / glmm."
+C-09,Efficiency and search control,RETAINED,"discovery/space.py, engine.py",inherited,Lazy enumeration and budgets unchanged.
+C-10,Integration,IMPLEMENTED,"Screening → Discovery, Assistant → pages, AMD → Studio",GUI tests above,"Screening -> Discovery, Assistant -> pages, AMD -> Studio, Survey / Validation -> Studio."
+D-01,Studio workspace (raw / fitted / compare),IMPLEMENTED,gui/pages/studio.py,tests/test_a4_viz.py,"REQ-06: favourites, recent plots, keyboard navigation, accessible names."
+D-02,Offline flexplot,IMPLEMENTED (raw); fitted refused,"viz/engines.py, viz/render.py _flexplot; r/install_packages.R (pinned commit)",test_flexplot_route_is_labelled_and_draws,REQ-07: raw flexplot routes numerically verified; fitted flexplot refused per class with reasons (it would refit).
+D-03,ggplot2 and Base R on the same payload,IMPLEMENTED,viz/render.py,test_ggplot_and_base_draw_exactly_the_payload,
+D-04,Automatic engine selection,IMPLEMENTED,viz/engines.auto,test_engines_compatibility_and_no_silent_fallback,flexplot never auto-selected (its own summaries).
+D-05,"Manual override, no silent fallback",IMPLEMENTED,viz/engines.resolve,same,
+D-06,Raw vs fitted contracts,IMPLEMENTED,viz/payload.py raw_payload / fitted_payloads,tests/test_a4_viz.py,
+D-07,Side-by-side comparison,IMPLEMENTED (line/band panels),"Studio compare mode (same payload, two renderers)",GUI tests,REQ-08: Compare models for exact-identity line/band panels.
+D-08,Customization,IMPLEMENTED,viz/style.py; Studio style panel,test_style_precedence_and_validation,
+D-09,Interactive exploration,IMPLEMENTED,"plot-data table, copy rows, zoom ranges, display cap",test_display_cap_*,REQ-09: zoom / pan / tooltips (view-only; ggplot2 and base; not flexplot).
+D-10,Prediction and marginal effects,IMPLEMENTED (one linear numeric predictor),fitted payloads = stored analysis grids (B-07),-,"REQ-10: editable grids, marginal effect, contrasts, exposure; other model shapes refused with reasons."
+D-11,"Exports PNG / TIFF / SVG / PDF, consent",IMPLEMENTED,viz/export.py,test_export_formats_sizes_and_manifest,
+D-12,R code (renderer replay),IMPLEMENTED,viz/render.replay_script,test_replay_script_runs_in_fresh_rscript,
+D-13,Preferences global < project < plot,IMPLEMENTED,viz/style.effective; Studio saved plots,tests/test_a4_viz.py,
+D-14,Numerical verification of drawn layers,IMPLEMENTED,viz/render.verify_layers; payload.check,tests/test_a4_viz.py (negative controls),
+D-15,Integration,IMPLEMENTED,Plots… → Studio; AMD Visualize Model,tests/test_a4_viz.py,REQ-11: Survey and Validation -> Studio routes bound to result + table SHA-256.
+REQ-12,Proportion MDE for P04/P05,IMPLEMENTED,design/power.py (inversion of the app power function),tests/test_a5_teach.py::test_REQ_12_*,Refused outside the validated approximation domain with a reason.
+REQ-TOST-POWER,Mean TOST / noninferiority power planning (conditional),NOT IMPLEMENTED (owner decision),-,-,No verified reference / package offline (WSD_SCOPE_NOTES.md §1); NI power via one-sided t design.
+ATA-0.5.0,"Testing adapter for alpha.5 (ATA-CONTRACT-1.5.0, cases ATA-201..206)",IMPLEMENTED,qa/ata_adapter,qa/ata_adapter/tests/test_x15.py,A1 only for the C+D cases (no GUI route yet).
+KIT-A5,"Acceptance kit SX-ACC-1.4.0a5-1 case A5 (24 checks, 209 total)",IMPLEMENTED,src/statexplore/acceptance/cases_a5.py,tests/test_a5_acceptance.py,
