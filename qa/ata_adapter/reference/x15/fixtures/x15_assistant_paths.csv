@@ -1,0 +1,9 @@
+path_id,answers_json
+P01_survey_paired,"{""dependence"": [""paired""], ""groups"": ""two"", ""objective"": ""compare"", ""outcome"": ""continuous"", ""survey"": ""yes""}"
+P02_survey_one_sample,"{""groups"": ""one"", ""objective"": ""compare"", ""outcome"": ""continuous"", ""survey"": ""yes""}"
+P03_ordinal_paired_two,"{""clusters"": ""no"", ""dependence"": [""paired""], ""groups"": ""two"", ""missing"": ""none"", ""objective"": ""compare"", ""outcome"": ""ordinal"", ""survey"": ""no""}"
+P04_skewed_paired_two,"{""clusters"": ""no"", ""dependence"": [""paired""], ""groups"": ""two"", ""missing"": ""none"", ""objective"": ""compare"", ""outcome"": ""skewed"", ""survey"": ""no""}"
+P05_contradictory_dependence,"{""dependence"": [""independent"", ""paired""], ""groups"": ""two"", ""objective"": ""compare"", ""outcome"": ""continuous"", ""survey"": ""no""}"
+P06_unknown_outcome,"{""objective"": ""compare"", ""outcome"": ""unknown"", ""survey"": ""no""}"
+P07_survey_unsure,"{""objective"": ""compare"", ""survey"": ""unsure""}"
+P08_ordinal_paired_three,"{""clusters"": ""no"", ""dependence"": [""paired""], ""groups"": ""three_plus"", ""missing"": ""none"", ""objective"": ""compare"", ""outcome"": ""ordinal"", ""survey"": ""no""}"

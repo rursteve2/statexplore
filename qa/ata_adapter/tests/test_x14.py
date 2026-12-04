@@ -145,7 +145,7 @@ class Integrity(unittest.TestCase):
         self.assertEqual(contract.VERSION, 'ATA-CONTRACT-1.3')
         self.assertEqual(len(contract.load_contract()), 634)
         self.assertEqual(adapter.IDS_13, [f'ATA-{i:03}' for i in range(1, 9)] + ['ATA-R01'])
-        self.assertEqual(adapter.IDS, adapter.IDS_13 + x14.IDS)
+        self.assertEqual(adapter.IDS_14, adapter.IDS_13 + x14.IDS)   # adapter 0.5.0: IDS = IDS_14 + x15.IDS (test_x15)
         self.assertFalse(set(adapter.IDS_13) & set(x14.IDS))
 
     def test_contract_14_rows_and_bindings(self):

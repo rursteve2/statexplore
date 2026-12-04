@@ -55,7 +55,8 @@ def test_only_fixed_options_and_cases(capsys):
         assert ata_pilot.main(["--case", "ATA-001", "--dataset", "x", "--out", "y", "--rscript", "z", "--rlib", "w",
                                *extra]) == 2
     assert ata_pilot.CASES == tuple(f"ATA-{i:03}" for i in range(1, 9)) + ("ATA-R01",) + \
-        tuple(f"ATA-{i}" for i in range(101, 115)) + ("ATA-R02",)          # + ATA-CONTRACT-1.4 cases
+        tuple(f"ATA-{i}" for i in range(101, 115)) + ("ATA-R02",) + \
+        tuple(f"ATA-{i}" for i in range(201, 207))                          # + 1.4 cases + ATA-CONTRACT-1.5.0 C/D cases
 
 
 def test_usage_error_without_console_returns_2(monkeypatch):
@@ -86,7 +87,8 @@ def test_existing_output_directory_refused(tmp_path):
 def test_dataset_pins_match_the_adapter_case_map():
     import csv
     cases = {}
-    for m in ("Pilot_Case_Map.csv", "Refusal_Case_Map.csv", "x14/X14_Case_Map.csv"):   # + ATA-R01, + ATA-CONTRACT-1.4
+    for m in ("Pilot_Case_Map.csv", "Refusal_Case_Map.csv", "x14/X14_Case_Map.csv",   # + ATA-R01, + ATA-CONTRACT-1.4
+              "x15/X15_Case_Map.csv"):                                                # + ATA-CONTRACT-1.5.0 (synthetic fixtures)
         with (ROOT / "qa/ata_adapter/reference" / m).open(newline="", encoding="utf-8") as f:
             cases.update({r["case_id"]: r["dataset_sha256"] for r in csv.DictReader(f)})
     assert ata_pilot.DATASET_HASHES == cases
