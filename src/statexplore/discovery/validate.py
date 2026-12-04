@@ -29,7 +29,8 @@ import pandas as pd
 from ..core.dataset import Dataset
 from ..rbridge.codegen import r_str, r_vec
 
-GRAMMAR = "validation-4"   # v1.3.6: execution ledger (plan / committed), exact-budget status, typed evidence schema 1
+GRAMMAR = "validation-5"   # alpha.5 REQ-05: GLM families (count / Gamma metrics), metric kind, failure accounting
+# validation-4 = v1.3.6: execution ledger (plan / committed), exact-budget status, typed evidence schema 1
 # validation-3 = v1.3.5: declared pool scopes, saved-specification fixed candidates, hard fit budget
 # validation-2 = v1.3.4: a-priori pool, replayed stopping, per-sample caches, identity-keyed stability
 
@@ -52,7 +53,21 @@ PIPELINES = {"pipeline": "Whole selection pipeline (search repeated inside each 
 RULES = {"p": "Smallest training p-value (natural-log tail) of the candidate's primary test (the search's discovery "
               "ranking); exact ties: lower candidate index",
          "aic": "Lowest training AIC (same likelihood basis for every candidate)"}
-SUPPORTED_FAMILIES = {"gaussian", "binomial", "lmm", "gee"}
+SUPPORTED_FAMILIES = {"gaussian", "binomial", "lmm", "gee", "poisson", "nb2", "quasipoisson", "gamma"}
+# REQ-05: the held-out metrics of each outcome family (computed from the held-out predictions only; the R reproduction
+# script recomputes them independently). Count families: response-scale errors plus the mean Poisson deviance (a count
+# error for every count family; NB2's own deviance would depend on its estimated theta); Gamma: response-scale errors
+# plus the mean Gamma deviance. Predictions are the response-scale mean (inverse link) of the training fit.
+METRIC_KINDS = {"gaussian": ("RMSE", "MAE", "R2_out_of_sample"), "binary": ("log_loss", "Brier", "AUC"),
+                "count": ("RMSE", "MAE", "R2_out_of_sample", "mean_poisson_deviance"),
+                "gamma": ("RMSE", "MAE", "R2_out_of_sample", "mean_gamma_deviance")}
+
+
+def metric_kind(run: Any) -> str:
+    fam = getattr(run, "family", "")
+    if fam == "binomial" or getattr(run.settings, "family", "") == "binomial":
+        return "binary"
+    return {"poisson": "count", "nb2": "count", "quasipoisson": "count", "gamma": "gamma"}.get(fam, "gaussian")
 
 
 class ValidationError(ValueError):
@@ -155,6 +170,9 @@ def feasibility(ds: Dataset, run: Any, cfg: ValidationConfig) -> dict[str, Any]:
                         "of the fixed part is not that prediction. Reported as unavailable instead of approximated.")
     if s.participant and (s.structure or "").startswith("mmrm") and s.workflow != "structure":
         problems.append("Marginal mmrm searches are not validated (no prediction for new participants is implemented).")
+    if cfg.rule == "aic" and run.family in ("quasipoisson", "gamma"):
+        problems.append("The AIC rule is not available for quasi-Poisson / Gamma searches (no likelihood / likelihood "
+                        "comparison outside the approved scope): choose the p rule.")
     if s.workflow == "structure" and cfg.rule == "p":
         problems.append("Workflow B compares covariance structures by information criteria: choose the AIC rule.")
     if cfg.rule == "aic" and run.family == "gee":
@@ -1031,7 +1049,8 @@ class ValidationRunner:
                                                        self.chunks, expected_files(out),
                                                        {"status": out["status"], "target": cfg.target,
                                                         "binary": self.run.family == "binomial"
-                                                        or getattr(self.run.settings, "family", "") == "binomial"},
+                                                        or getattr(self.run.settings, "family", "") == "binomial",
+                                                        "metric_kind": metric_kind(self.run)},
                                                        replay=self.replay_spec(out))
         except Exception as e:  # noqa: BLE001 - never lose a finished validation over its export text
             out["reproduce_script"] = f"# reproduction script unavailable: {e}\n"
@@ -1078,6 +1097,7 @@ class ValidationRunner:
         P = pd.concat([p for p in preds if len(p)], ignore_index=True) if any(len(p) for p in preds) else pd.DataFrame()
         Bt = pd.concat(boot, ignore_index=True) if boot else pd.DataFrame()
         binary = self.run.family == "binomial" or getattr(self.run.settings, "family", "") == "binomial"
+        kind = metric_kind(self.run)
         n_failed = int((F["status"] != "scored").sum()) if len(F) else 0
         planned = (1 if "holdout" in cfg.modes else 0) * 1 + (cfg.k * cfg.repeats if "cv" in cfg.modes else 0)
         if status == "complete" and (n_failed or len(F) < planned or (cfg.B and "bootstrap" in cfg.modes
@@ -1087,7 +1107,7 @@ class ValidationRunner:
             status = "partial"
         if len(F) and (F["status"] == "budget").any() or len(Bt) and (Bt["status"] == "budget").any():
             status = "partial" if status in ("complete", "partial") else status
-        summary = performance(F, P, binary, cfg.target) if len(P) else []
+        summary = performance(F, P, binary, cfg.target, kind) if len(P) else []
         C = pd.concat([c for c in (coefs or []) if len(c)], ignore_index=True) if any(len(c) for c in (coefs or [])) \
             else pd.DataFrame()
         if len(C):
@@ -1123,6 +1143,7 @@ class ValidationRunner:
                               "PARTIAL: only committed parts are results; planned manifests describe the whole plan"}
         return {
             "grammar": GRAMMAR, "config": cfg.to_dict(), "status": status, "problems": problems, "binary": bool(binary),
+            "metric_kind": kind, "failure_accounting": failure_accounting(F, Bt, cfg),
             "validation_id": uuid.uuid4().hex[:12], "schema": 2,
             # V134-008: the real identities of the search this validation repeats (never blank / arbitrary)
             "search_id": self.run.id, "search_identity": self.run.fit_id or "",
@@ -1163,18 +1184,47 @@ def _auc(y: np.ndarray, p: np.ndarray) -> float:
     return float((r[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
 
 
-def _metrics(y: np.ndarray, p: np.ndarray, base: np.ndarray, binary: bool) -> dict[str, float]:
+def _metrics(y: np.ndarray, p: np.ndarray, base: np.ndarray, binary: bool, kind: str | None = None) -> dict[str, float]:
     if binary:
         q = np.clip(p, 1e-12, 1 - 1e-12)
         return {"log_loss": float(-np.mean(y * np.log(q) + (1 - y) * np.log(1 - q))),
                 "Brier": float(np.mean((y - p) ** 2)), "AUC": _auc(y, p)}
     e = y - p
     den = float(np.sum((y - base) ** 2))
-    return {"RMSE": float(np.sqrt(np.mean(e ** 2))), "MAE": float(np.mean(np.abs(e))),
-            "R2_out_of_sample": (1 - float(np.sum(e ** 2)) / den) if den > 0 else float("nan")}
+    out = {"RMSE": float(np.sqrt(np.mean(e ** 2))), "MAE": float(np.mean(np.abs(e))),
+           "R2_out_of_sample": (1 - float(np.sum(e ** 2)) / den) if den > 0 else float("nan")}
+    if kind == "count":          # unit deviance 2 (y log(y / mu) - (y - mu)), y log y = 0 at y = 0
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = np.where(y > 0, y * np.log(y / p), 0.0)
+        d = 2 * (t - (y - p))
+        out["mean_poisson_deviance"] = float(np.mean(d)) if np.all(p > 0) else float("nan")
+    elif kind == "gamma":        # unit deviance 2 (-log(y / mu) + (y - mu) / mu)
+        ok = np.all(p > 0) and np.all(y > 0)
+        out["mean_gamma_deviance"] = float(np.mean(2 * (-np.log(y / p) + (y - p) / p))) if ok else float("nan")
+    return out
 
 
-def performance(F: pd.DataFrame, P: pd.DataFrame, binary: bool, target: str) -> list[dict[str, Any]]:
+def failure_accounting(F: pd.DataFrame, Bt: pd.DataFrame, cfg: "ValidationConfig") -> dict[str, Any]:
+    """REQ-05: every planned part and its fate (scored / failed by reason / budget-stopped), never imputed."""
+    planned = (1 if "holdout" in cfg.modes else 0) + (cfg.k * cfg.repeats if "cv" in cfg.modes else 0)
+    out: dict[str, Any] = {"parts_planned": planned, "parts_returned": int(len(F)),
+                           "parts_scored": int((F["status"] == "scored").sum()) if len(F) else 0}
+    out["parts_not_scored"] = out["parts_returned"] - out["parts_scored"]
+    out["parts_missing"] = max(0, planned - out["parts_returned"])
+    if len(F) and "reason" in F:
+        bad = F[F["status"] != "scored"]
+        out["not_scored_by_reason"] = {str(k): int(v) for k, v in bad.groupby(
+            bad["status"].astype(str) + ": " + bad["reason"].fillna("").astype(str)).size().items()}
+    if "bootstrap" in cfg.modes:
+        b = Bt.drop_duplicates("b") if len(Bt) and "b" in Bt else Bt
+        out.update(draws_planned=int(cfg.B), draws_returned=int(len(b)),
+                   draws_fitted=int((b["status"] == "fitted").sum()) if len(b) else 0)
+        out["draws_failed"] = out["draws_returned"] - out["draws_fitted"]
+    return out
+
+
+def performance(F: pd.DataFrame, P: pd.DataFrame, binary: bool, target: str,
+                kind: str | None = None) -> list[dict[str, Any]]:
     """Per fold, then pooled per split mode: observation-weighted (all held-out rows) and group-weighted (each
     participant, or each cluster for the new-cluster target, counts once). R² is against the TRAINING mean of the fold."""
     out = []
@@ -1182,13 +1232,14 @@ def performance(F: pd.DataFrame, P: pd.DataFrame, binary: bool, target: str) -> 
     P = P.copy()
     P["base"] = [means.get((s, f), np.nan) for s, f in zip(P["split"], P["fold"])]
     for (sp, fo), g in P.groupby(["split", "fold"], sort=True):
-        m = _metrics(g["observed"].to_numpy(float), g["predicted"].to_numpy(float), g["base"].to_numpy(float), binary)
+        m = _metrics(g["observed"].to_numpy(float), g["predicted"].to_numpy(float), g["base"].to_numpy(float), binary,
+                     kind)
         out.append({"split": sp, "fold": int(fo), "weighting": "fold", "n": int(len(g)), **m})
     unit = "cluster" if target == "cluster" else "participant"
     for sp, g in P.groupby(P["split"].str.replace(r"\d+$", "", regex=True)):
         y, p, b = g["observed"].to_numpy(float), g["predicted"].to_numpy(float), g["base"].to_numpy(float)
         out.append({"split": sp, "fold": 0, "weighting": "observation-weighted (pooled rows)", "n": int(len(g)),
-                    **_metrics(y, p, b, binary)})
+                    **_metrics(y, p, b, binary, kind)})
         if not binary and target != "rows":
             per = g.assign(se=(g["observed"] - g["predicted"]) ** 2, ae=(g["observed"] - g["predicted"]).abs()) \
                 .groupby(["split", unit]).agg(mse=("se", "mean"), mae=("ae", "mean"))
@@ -1384,7 +1435,18 @@ def tables(v: dict[str, Any]) -> list[tuple[str, list[str], list[list[Any]], str
     tab("Validation performance", v["performance"],
         "Held-out predictions only (never refitted on all data). R² out of sample = 1 − SSE / Σ(y − training mean)²; "
         "may be negative. 'fold' rows are per fold; pooled rows weight every held-out row (observation-weighted) or "
-        "every participant / cluster once (group-weighted). No t-based CI across correlated folds is given.")
+        "every participant / cluster once (group-weighted). No t-based CI across correlated folds is given."
+        + {"count": " Count searches: predictions are expected counts (inverse link of the training fit); "
+                    "mean_poisson_deviance = mean of 2 (y log(y / mu) - (y - mu)), the count error for every count "
+                    "family (NB2's own deviance would depend on its estimated theta).",
+           "gamma": " Gamma searches: predictions are expected means (inverse link); mean_gamma_deviance = mean of "
+                    "2 (-log(y / mu) + (y - mu) / mu)."}.get(v.get("metric_kind", ""), ""))
+    fa = v.get("failure_accounting")
+    if fa:
+        tab("Failure accounting", [{"item": k, "value": (", ".join(f"{a} x{n}" for a, n in x.items()) or "none")
+                                    if isinstance(x, dict) else x} for k, x in fa.items()],
+            "Every planned part and draw with its fate: scored / fitted, failed (by reason) or not returned (budget, "
+            "cancellation). Failures are never imputed or scored; metrics use scored parts only.")
     tab("Folds", v["folds"], "Every fold is listed, including failed ones (with the reason); a failed fold is never scored "
         "as zero. Excluded test rows are counted (incomplete, unseen category levels, not predicted).")
     tab("Bootstrap stability", v["stability"],
@@ -1476,6 +1538,8 @@ EVIDENCE_SCHEMA_VERSION = 1
 _I, _N, _T, _B = "int", "num", "text", "bool"
 _PERF_G = [("RMSE", _N, "na"), ("MAE", _N, "na"), ("R2_out_of_sample", _N, "na")]
 _PERF_B = [("log_loss", _N, "na"), ("Brier", _N, "na"), ("AUC", _N, "na")]
+_PERF_KIND = {"gaussian": _PERF_G, "binary": _PERF_B, "count": _PERF_G + [("mean_poisson_deviance", _N, "na")],
+              "gamma": _PERF_G + [("mean_gamma_deviance", _N, "na")]}
 EVIDENCE: dict[str, dict[str, Any]] = {
     "manifest": {"keys": ["split", "row_id"], "cols": [
         ("split", _T, ""), ("mode", _T, ""), ("repeat", _I, ""), ("row_id", _I, ""), ("participant", _T, ""),
@@ -1533,12 +1597,17 @@ EVIDENCE: dict[str, dict[str, Any]] = {
 }
 
 
-def evidence_columns(key: str, recs: list[dict[str, Any]] | None = None, binary: bool | None = None) -> list[tuple]:
+def evidence_columns(key: str, recs: list[dict[str, Any]] | None = None, binary: bool | None = None,
+                     kind: str | None = None) -> list[tuple]:
     cols = list(EVIDENCE[key]["cols"])
     if key == "performance":
-        if binary is None:
-            binary = any("log_loss" in r for r in (recs or []))
-        cols += _PERF_B if binary else _PERF_G
+        if kind is None:
+            if binary is None:
+                binary = any("log_loss" in r for r in (recs or []))
+            kind = "binary" if binary else next((k for k, c in (("count", "mean_poisson_deviance"),
+                                                               ("gamma", "mean_gamma_deviance"))
+                                                 if any(c in r for r in (recs or []))), "gaussian")
+        cols += _PERF_KIND[kind]
     return cols
 
 
@@ -1682,7 +1751,8 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
                                       "search_content_id", "data_sha256", "pool",
                                       "pool_label", "pool_scope", "adaptive", "stop_rule", "target_label",
                                       "target_estimand", "pipeline_label", "rule_label", "candidates", "candidate_keys",
-                                      "feasibility", "rng", "realized", "provenance", "fit_budget", "execution")}
+                                      "feasibility", "rng", "realized", "provenance", "fit_budget", "execution",
+                                      "metric_kind", "failure_accounting")}
         meta["identifiers"] = {"namespace": namespace, "pseudonymized_keys": n_pseud, "note": (
             "participant / cluster keys exactly as recorded at fit time (exported with data consent)"
             if namespace == "recorded" else "participant / cluster keys replaced by stable pseudonyms P<n> / C<n> (no "
@@ -1919,7 +1989,12 @@ sx_met <- function(y, p, b, binary) {
   if (binary) { q <- pmin(pmax(p, 1e-12), 1 - 1e-12)
     return(c(log_loss = -mean(y * log(q) + (1 - y) * log(1 - q)), Brier = mean((y - p)^2), AUC = sx_auc2(y, p))) }
   e <- y - p; den <- sum((y - b)^2)
-  c(RMSE = sqrt(mean(e^2)), MAE = mean(abs(e)), R2_out_of_sample = if (den > 0) 1 - sum(e^2) / den else NA_real_)
+  out <- c(RMSE = sqrt(mean(e^2)), MAE = mean(abs(e)), R2_out_of_sample = if (den > 0) 1 - sum(e^2) / den else NA_real_)
+  if (identical(sx_kind, "count")) out <- c(out, mean_poisson_deviance = if (all(p > 0))
+    mean(2 * (ifelse(y > 0, y * log(y / p), 0) - (y - p))) else NA_real_)
+  if (identical(sx_kind, "gamma")) out <- c(out, mean_gamma_deviance = if (all(p > 0) && all(y > 0))
+    mean(2 * (-log(y / p) + (y - p) / p)) else NA_real_)
+  out
 }
 # an independent R implementation of the app's aggregation (per fold; pooled observation-weighted; group-weighted)
 sx_perf <- function(P, F, binary, target) {
@@ -1942,7 +2017,8 @@ sx_perf <- function(P, F, binary, target) {
       ae <- tapply(abs(g$observed - g$predicted), u, mean)
       out[[length(out) + 1]] <- data.frame(split = m, fold = 0, weighting = paste0(unit, "-weighted (each ", unit, " once)"),
                                            n = length(se), RMSE = sqrt(mean(se)), MAE = mean(ae), R2_out_of_sample = NA_real_,
-                                           check.names = FALSE)
+                                           check.names = FALSE)[, c("split", "fold", "weighting", "n", "RMSE", "MAE",
+                                                                    "R2_out_of_sample")]
     }
   }
   do.call(rbind, out)
@@ -2326,11 +2402,15 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
           _r_unit_map(rp.get("units"), "recorded"),
           f"sx_app_status <- {r_str(str(meta.get('status', 'complete')))}",
           f"sx_binary <- {'TRUE' if meta.get('binary') else 'FALSE'}",
+          f"sx_kind <- {r_str(str(meta.get('metric_kind') or ('binary' if meta.get('binary') else 'gaussian')))}",
           f"sx_target <- {r_str(str(meta.get('target', 'participant')))}",
           "if (sx_binary) sx_schema$performance$cols <- rbind(sx_schema$performance$cols, data.frame(name = c(\"log_loss\", "
           "\"Brier\", \"AUC\"), type = \"num\", flags = \"na tol=tol\", stringsAsFactors = FALSE)) else "
           "sx_schema$performance$cols <- rbind(sx_schema$performance$cols, data.frame(name = c(\"RMSE\", \"MAE\", "
           "\"R2_out_of_sample\"), type = \"num\", flags = \"na tol=tol\", stringsAsFactors = FALSE))",
+          "if (sx_kind %in% c(\"count\", \"gamma\")) sx_schema$performance$cols <- rbind(sx_schema$performance$cols, "
+          "data.frame(name = if (sx_kind == \"count\") \"mean_poisson_deviance\" else \"mean_gamma_deviance\", "
+          "type = \"num\", flags = \"na tol=tol\", stringsAsFactors = FALSE))",
           R_REPRO_CHECKS]
     return "\n".join(L) + "\n"
 

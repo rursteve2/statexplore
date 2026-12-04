@@ -829,6 +829,20 @@ def educational_script(ds: Dataset, s: SearchSettings, family: str, c: Candidate
         L.append("# Binary logistic regression (glm); nested models compared with a likelihood-ratio (deviance) test")
         fit = lambda f: f"glm({f}, data = d, family = binomial())"  # noqa: E731
         cmp = 'anova(reduced, full, test = "LRT")'
+    elif family in ("poisson", "quasipoisson", "gamma"):
+        fam = {"poisson": "poisson", "quasipoisson": "quasipoisson", "gamma": "Gamma"}[family]
+        L.append(f"# {fam} regression (glm, log link) with StatExplore's declared IRLS control")
+        fit = lambda f: (f"glm({f}, data = d, family = {fam}(link = \"log\"), "  # noqa: E731
+                         "control = glm.control(epsilon = 1e-11, maxit = 200))")
+        cmp = ('anova(reduced, full, test = "LRT")   # likelihood-ratio (deviance) test' if family == "poisson" else
+               "phi <- sum(residuals(full, type = \"pearson\")^2) / df.residual(full)   # Pearson dispersion (full)\n"
+               "q <- df.residual(reduced) - df.residual(full)\n"
+               "F <- (deviance(reduced) - deviance(full)) / q / phi\n"
+               "pf(F, q, df.residual(full), lower.tail = FALSE)   # deviance F test (no likelihood criteria)")
+    elif family == "nb2":
+        L += ["library(MASS)", "# Negative binomial NB2 regression (glm.nb, log link); theta is estimated in every model"]
+        fit = lambda f: f"glm.nb({f}, data = d, link = log)"  # noqa: E731
+        cmp = "anova(reduced, full)                 # likelihood-ratio test (theta re-estimated in each model)"
     elif family == "ordinal":
         L += ["library(ordinal)", f"d${y} <- factor(d${y}, ordered = TRUE)   # ordered outcome categories"]
         fit = lambda f: f"clm({f}, data = d, link = \"logit\")"  # noqa: E731
@@ -879,9 +893,10 @@ def educational_script(ds: Dataset, s: SearchSettings, family: str, c: Candidate
     for t in candidate_tests(c):
         L += ["", f"# Hypothesis: {test_label(v, c, t)}  (reference model: the full model without it)",
               "reduced <- " + fit(f"{y} ~ {rhs(t['reduced'])}"), cmp]
-    if family in ("gaussian", "lmm", "binomial", "glmm", "ordinal", "multinomial"):
+    if family in ("gaussian", "lmm", "binomial", "glmm", "ordinal", "multinomial", "poisson", "nb2"):
         L += ["", "AIC(full); BIC(full)                 # information criteria (smaller = better on the same rows)"]
     L += ["", "# Reading the result: a small p-value is evidence against the reference model GIVEN this model; it is",
           "# not the probability that the hypothesis is true, and with many candidates tested it must be adjusted",
-          "# (StatExplore reports BH / Holm within each family of tests). Associations are not causal effects."]
+          f"# (StatExplore reports {s.correction} within each family of tests, BH and Holm for comparison). "
+          "Associations are not causal effects."]
     return "\n".join(L) + "\n"

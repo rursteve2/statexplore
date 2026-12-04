@@ -796,3 +796,74 @@ def test_req_01_glm_candidate_opens_as_the_exact_full_analysis(tmp_path, r_sessi
 
     with pytest.raises(TransferError, match="Model Comparison does not fit"):
         from_candidate(run, r.to_dict())
+
+
+# ================================================================ REQ-05: validation of GLM discovery searches
+
+@pytest.mark.r
+@pytest.mark.parametrize("family, kind", [("poisson", "count"), ("quasipoisson", "count"), ("gamma", "gamma")])
+def test_req_05_glm_validation_metrics_from_training_fits_only(tmp_path, r_session, family, kind):
+    import statsmodels.api as sm
+
+    from statexplore.discovery import validate as V
+
+    ds, df = _glm_data(tmp_path, "gamma" if family == "gamma" else "count")
+    run, res = _search(ds, tmp_path, family=family)
+    cand = int(_row(res, "x", "g")["idx"])
+    cfg = V.ValidationConfig(target="rows", modes=["holdout", "cv"], pipeline="fixed", candidate=cand, k=4, seed=7)
+    v = V.ValidationRunner(r_session, ds, run, cfg).execute()
+    assert v["status"] == "complete" and v["metric_kind"] == kind and v["grammar"] == "validation-5"
+    fa = v["failure_accounting"]
+    assert fa["parts_planned"] == 5 and fa["parts_scored"] == 5 and fa["parts_not_scored"] == 0
+    # independent check: refit the candidate on each training part with statsmodels, predict the held-out rows
+    P = pd.DataFrame(v["predictions"])
+    fam = {"poisson": sm.families.Poisson(), "quasipoisson": sm.families.Poisson(),
+           "gamma": sm.families.Gamma(sm.families.links.Log())}[family]
+    X = sm.add_constant(pd.DataFrame({"x": df.x, "g": df.g, "xg": df.x * df.g}))
+    for (split, fold), g in P.groupby(["split", "fold"]):
+        test = set(g["row_id"])
+        train = [i for i in range(len(df)) if i + 1 not in test]
+        fit = sm.GLM(df.y.iloc[train], X.iloc[train], family=fam).fit(tol=1e-12, maxiter=200)
+        pred = fit.predict(X.iloc[[r - 1 for r in g["row_id"]]])
+        assert np.allclose(g["predicted"].to_numpy(float), pred.to_numpy(), rtol=1e-6), (split, fold)
+    # metrics recomputed from the predictions (never from a refit on all data)
+    perf = {(p["split"], p["fold"], p["weighting"]): p for p in v["performance"]}
+    for (split, fold), g in P.groupby(["split", "fold"]):
+        y, mu = g["observed"].to_numpy(float), g["predicted"].to_numpy(float)
+        p = perf[(split, fold, "fold")]
+        if kind == "count":
+            with np.errstate(divide="ignore", invalid="ignore"):
+                dev = 2 * (np.where(y > 0, y * np.log(y / mu), 0.0) - (y - mu))
+            assert p["mean_poisson_deviance"] == pytest.approx(dev.mean(), rel=1e-10)
+        else:
+            assert p["mean_gamma_deviance"] == pytest.approx((2 * (-np.log(y / mu) + (y - mu) / mu)).mean(), rel=1e-10)
+        assert p["RMSE"] == pytest.approx(math.sqrt(np.mean((y - mu) ** 2)), rel=1e-10)
+    assert "sx_kind <- \"" + kind + "\"" in v["reproduce_script"]
+    names = [t[0] for t in V.tables(v)]
+    assert "Failure accounting" in names
+    cols = [c[0] for c in V.evidence_columns("performance", v["performance"])]
+    assert ("mean_poisson_deviance" if kind == "count" else "mean_gamma_deviance") in cols
+
+
+@pytest.mark.r
+def test_req_05_quasi_families_refuse_the_aic_rule(tmp_path):
+    from statexplore.discovery import validate as V
+
+    ds, df = _glm_data(tmp_path)
+    run, _ = _search(ds, tmp_path, family="quasipoisson")
+    f = V.feasibility(ds, run, V.ValidationConfig(target="rows", rule="aic"))
+    assert any("AIC rule is not available" in p for p in f["problems"])
+    assert not [p for p in V.feasibility(ds, run, V.ValidationConfig(target="rows", rule="p"))["problems"]
+                if "not implemented" in p]
+
+
+def test_req_05_failure_accounting_counts_every_planned_part():
+    from statexplore.discovery import validate as V
+
+    F = pd.DataFrame({"split": ["holdout", "cv1", "cv1"], "fold": [1, 1, 2], "status": ["scored", "failed", "budget"],
+                      "reason": ["", "fit error", "fit budget"]})
+    Bt = pd.DataFrame({"b": [1, 2, 3], "status": ["fitted", "failed", "fitted"]})
+    fa = V.failure_accounting(F, Bt, V.ValidationConfig(modes=["holdout", "cv", "bootstrap"], k=3, B=5))
+    assert (fa["parts_planned"], fa["parts_returned"], fa["parts_scored"], fa["parts_missing"]) == (4, 3, 1, 1)
+    assert fa["not_scored_by_reason"] == {"budget: fit budget": 1, "failed: fit error": 1}
+    assert (fa["draws_planned"], fa["draws_returned"], fa["draws_fitted"], fa["draws_failed"]) == (5, 3, 2, 1)
