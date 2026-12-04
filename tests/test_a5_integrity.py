@@ -596,3 +596,114 @@ def test_aud21_02_distinct_causes_one_neutral_wording_same_after_reopen(monkeypa
     out = export(loaded, [r.id for r in loaded.results], tmp_path / "ex", set(), include_history=True)
     hist = pd.read_csv(next(x for x in out if x.name == "analysis_history.csv"))
     assert list(hist["typed_record"]) == labels
+
+
+# ---- AUD23-02 (AUD22-06): the build privacy check also catches escaped / compressed / UTF-16-BE forms ---------------------
+def _build_module():
+    import importlib.util
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("sx_build_a5", root / "packaging" / "build.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_ENV = {"USERNAME": "Probeuser", "COMPUTERNAME": "PROBE-PC42", "USERPROFILE": r"C:\Users\Probeuser"}
+
+
+def _zip_bytes(name, data):
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr(name, data)
+    return buf.getvalue()
+
+
+def _leaks():
+    import bz2
+    import gzip
+    import json
+    import lzma
+    import zlib
+
+    path = r"C:\Users\Probeuser\AppData\Local\Temp\x.csv"
+    return {
+        "json_escaped": json.dumps({"p": path}).encode(),                       # C:\\Users\\Probeuser\\...
+        "r_escaped_twice": json.dumps(json.dumps({"p": path})).encode(),
+        "utf16_be": "PROBE-PC42".encode("utf-16-be"),
+        "gzip_rds": gzip.compress(b"\x00X\n" + path.encode()),
+        "zlib_in_pyz": b"PYZ\x00" + b"\x00" * 50 + zlib.compress(b"co_filename " + path.encode() * 3) + b"tail",
+        "zip_member": _zip_bytes("logs/run.log", b"cwd: " + path.encode()),
+        "zip_in_zip": _zip_bytes("inner.zip", _zip_bytes("a.txt", b"host PROBE-PC42")),
+        "bzip2": bz2.compress(b"PROBE-PC42"),
+        "xz": lzma.compress(b"C:/Users/probeuser/x"),
+        "url_encoded": b"file:///C:%5CUsers%5CProbeuser%5Cx",
+    }
+
+
+@pytest.mark.parametrize("form", list(_leaks()))
+def test_aud23_02_privacy_check_catches_escaped_compressed_and_utf16be(tmp_path, form):
+    b = _build_module()
+    (tmp_path / "R").mkdir()
+    (tmp_path / "R" / "clean.txt").write_bytes(b"nothing here")
+    (tmp_path / "R" / "leak.bin").write_bytes(b"\x01\x02" + _leaks()[form] + b"\x03")
+    with pytest.raises(SystemExit, match="leak.bin"):
+        b.privacy_check(tmp_path, _ENV)
+
+
+def test_aud23_02_privacy_check_clean_tree_and_release_only_runs_it(tmp_path, capsys):
+    import gzip
+    from pathlib import Path
+
+    b = _build_module()
+    (tmp_path / "DESCRIPTION").write_bytes(b"Author: Probeuser Smith [aut]")       # a bare first name is not identity
+    (tmp_path / "pkg.rds").write_bytes(gzip.compress(b"Probeuser wrote this package"))
+    (tmp_path / "x.zip").write_bytes(_zip_bytes("a.txt", b"C:\\\\Users\\\\Someoneelse\\\\x"))
+    b.privacy_check(tmp_path, _ENV)
+    assert "no builder identity" in capsys.readouterr().out
+    src = (Path(__file__).resolve().parents[1] / "packaging" / "build.py").read_text(encoding="utf-8")
+    rel = src[src.index("def release_artifacts"):src.index("if __name__")]
+    assert rel.index("privacy_check(DIST)") < rel.index("make_archive")             # no --release-only bypass
+    assert "privacy_check(Path(f\"{zip_base}.zip\"))" in rel                         # the shipped zip itself
+
+
+# ---- AUD23-01: valid public derivatives of redacted evidence; originals verifiable by hash ---------------------------------
+def _sanitizer():
+    import importlib.util
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("sx_sanitize_a5", root / "tools" / "sanitize_evidence.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod, root
+
+
+def test_aud23_01_shipped_evidence_xml_parses_and_manifests_verify():
+    s, root = _sanitizer()
+    assert s.xml_problems(root / "docs") == []                      # red at 4a7ef82: 26 JUnit files did not parse
+    assert s.manifest_problems(root / "docs") == []                 # red at 4a7ef82: v1.3.4 SHA256SUMS, 3 FAILED
+
+
+def test_aud23_01_sanitizer_makes_valid_derivatives_and_keeps_original_hashes(tmp_path):
+    import hashlib
+
+    s, _root = _sanitizer()
+    ev = tmp_path / "v9" / "evidence"
+    ev.mkdir(parents=True)
+    orig = b'<?xml version="1.0"?><testsuites><testsuite hostname="HOST1"><testcase name="t"/></testsuite></testsuites>'
+    red = orig.replace(b"HOST1", b"<computer>")
+    (ev / "a_junit.xml").write_bytes(red)
+    (ev / "notes.txt").write_bytes(b"cwd <user> ok")
+    (ev / "SHA256SUMS.txt").write_bytes(f"{hashlib.sha256(orig).hexdigest()}  a_junit.xml\n"
+                                        f"{hashlib.sha256(b'cwd <user> ok').hexdigest()}  notes.txt\n".encode())
+    assert s.main([str(tmp_path)]) == 0
+    out = (ev / "a_junit.xml").read_bytes()
+    assert out == orig.replace(b"HOST1", b"REDACTED-COMPUTER")
+    assert (ev / "notes.txt").read_bytes() == b"cwd <user> ok"           # text evidence is left as it is
+    note = (ev / "REDACTION_NOTE.md").read_text(encoding="utf-8")
+    assert hashlib.sha256(orig).hexdigest() in note and hashlib.sha256(out).hexdigest() in note
+    assert s.main(["--check", str(tmp_path)]) == 0
