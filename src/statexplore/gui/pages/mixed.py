@@ -154,6 +154,10 @@ class MixedPage(QWidget):
                                             "cluster variance; participants stay (cluster, ID) pairs)")
         self.cluster_random_chk.setChecked(True)
         self.cluster_random_chk.setEnabled(False)
+        # AUD19-04: centred ordinary polynomial time (numeric linear / quadratic time only)
+        self.centre_time_chk = QCheckBox("Centre time at its mean in the time polynomial (recommended for calendar "
+                                         "time; same fitted model, well-conditioned coefficients)")
+        self.centre_time_chk.setEnabled(False)
         self.random = self._choice(mixed.RANDOM)
         self.residual = self._choice(mixed.RESIDUAL)
         self.method = QComboBox()
@@ -190,7 +194,7 @@ class MixedPage(QWidget):
         for label, w in [("Outcome", self.outcome), ("Outcome family", self.family), ("", fam_box),
                          ("", self.treatment_panel.outcome_box),
                          ("Estimator", self.estimator), ("Participant ID", self.idv), ("Time", self.time),
-                         ("Time as", self.time_type), ("Cluster (optional)", self.cluster),
+                         ("Time as", self.time_type), ("", self.centre_time_chk), ("Cluster (optional)", self.cluster),
                          ("Participant IDs", self.id_policy), ("", self.cluster_random_chk),
                          ("Interaction preset", self.interactions), ("Fixed terms", self.terms_editor),
                          ("Random effects", self.random),
@@ -247,6 +251,7 @@ class MixedPage(QWidget):
         self.terms_editor.changed.connect(self._terms_edited)
         for w in (self.time, self.time_type):
             w.currentIndexChanged.connect(self._sync_terms)
+            w.currentIndexChanged.connect(self._update_centre)
         self.pred_sel.changed.connect(self._sync_terms)
         self.cluster.currentIndexChanged.connect(self._cluster_changed)
         for w in (self.outcome, self.idv, self.time, self.time_type, self.cluster, self.id_policy, self.family,
@@ -256,6 +261,7 @@ class MixedPage(QWidget):
         self.nagq.valueChanged.connect(self._update_lineage)
         self.ntraj.valueChanged.connect(self._update_lineage)
         self.cluster_random_chk.toggled.connect(self._update_lineage)
+        self.centre_time_chk.toggled.connect(self._update_lineage)
         self.terms_editor.changed.connect(self._update_lineage)
         self.pred_sel.changed.connect(self._update_lineage)
         self.treatment_panel.changed.connect(self._update_lineage)
@@ -494,6 +500,7 @@ class MixedPage(QWidget):
                 combo.setCurrentIndex(i if i >= 0 else 0)
             self.cluster_random_chk.setChecked(bool(s.cluster_random))
             self.cluster_random_chk.setEnabled(bool(s.cluster))
+            self.centre_time_chk.setChecked(bool(getattr(s, "centre_time", False)))
             # the preset that produces exactly these terms, else Custom (each actual term is listed either way)
             self.interactions.setCurrentIndex(self.interactions.findData(mixed.matching_preset(s, mixed.fixed_terms(s))))
             self.terms_editor.set_universe(mixed.term_universe(s), mixed.fixed_terms(s), self._term_name)
@@ -534,7 +541,8 @@ class MixedPage(QWidget):
             inference=self.inference.currentData(), event=self.event_combo.currentData(),
             reference=self.reference_combo.currentData(), nagq=self.nagq.value(),
             gee_corstr=self.gee_corstr.currentData(), max_fixed=self.max_fixed.value(),
-            cluster_random=self.cluster_random_chk.isChecked() if cl else True)
+            cluster_random=self.cluster_random_chk.isChecked() if cl else True,
+            centre_time=self.centre_time_chk.isChecked() and self.centre_time_chk.isEnabled())
 
     def _spec(self) -> mixed.MixedSpec:
         """The requested model = the draft with the user's edits. Terms are always the ticked terms; a transferred
@@ -707,7 +715,15 @@ class MixedPage(QWidget):
         else:
             self.family_hint.setText(why)
         self.use_family.setEnabled(bool(key) and key != fam)
+        self._update_centre()
         self._preflight()
+
+    def _update_centre(self, *_args) -> None:
+        ds = self.state.dataset
+        t = self.time.currentData()
+        ok = bool(t and ds is not None and t in ds.variables and self.time_type.currentData() in ("continuous", "quadratic")
+                  and ds.var(t).storage is mixed.Storage.NUMERIC)
+        self.centre_time_chk.setEnabled(ok)
 
     def _preflight(self, *_args) -> None:
         """Availability by time point for the current outcome / participant / time (§12), before fitting."""

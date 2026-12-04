@@ -849,12 +849,38 @@ def _prediction_lines(ctx: Ctx, conf: str) -> list[str]:
         "sx_po <- cbind(sx_nd, data.frame(fit = sx_pc$fit[, \"fit\"], se_fit = sx_pc$se.fit, ci_low = sx_pc$fit[, \"lwr\"],",
         "  ci_high = sx_pc$fit[, \"upr\"], pi_low = sx_pp[, \"lwr\"], pi_high = sx_pp[, \"upr\"], extrapolation = sx_ex))",
         "for (sx_v in names(sx_nd)) if (is.factor(sx_po[[sx_v]])) sx_po[[sx_v]] <- as.character(sx_po[[sx_v]])",
+        *_PI_STATUS_R,
         "names(sx_po)[seq_along(sx_nd)] <- unname(sx_names[names(sx_nd)])",
         "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Predictions: mean (confidence) and new-observation (prediction) intervals\",",
         "  sx_po, notes = paste0(\"ci: confidence interval of the MEAN outcome at each point; pi: prediction interval for ONE \",",
         "  \"new observation (assumes independent, constant-variance Gaussian errors). Unlisted predictors at their mean / \",",
-        "  \"reference category. extrapolation = TRUE: a value outside the observed range. Level \", " + conf + ", \".\"))",
+        "  \"reference category. extrapolation = TRUE: a value outside the observed range. Level \", " + conf + ", \". \",",
+        "  sx_pi_note))",
     ]
+
+
+# AUD10-07: the new-observation prediction interval carries the evidence about its own assumptions, computed on the
+# SAME fit: the residual constant-variance (studentized Breusch-Pagan) and normality (Shapiro-Wilk) screens, the
+# residual df, and per point the extrapolation flag. pi_status is "no_detected_concern" or "review_recommended" with
+# the reasons; nothing is switched or adjusted automatically, and a screen that does not reject verifies nothing.
+# Independence of the observations is design knowledge and is stated, never tested.
+_PI_STATUS_R = [
+    "sx_pi_bp <- tryCatch(lmtest::bptest(sx_fit), error = function(e) NULL)",
+    "sx_pi_bpp <- if (is.null(sx_pi_bp)) NA_real_ else unname(sx_pi_bp$p.value)",
+    "sx_pi_sw <- sx_shapiro(stats::residuals(sx_fit)); sx_pi_swp <- unname(sx_pi_sw[[\"p\"]])",
+    "sx_pi_why <- c(if (isTRUE(sx_pi_bpp < 0.05)) sprintf(paste0(\"non-constant residual variance (Breusch-Pagan p = %.3g): \",",
+    "    \"the interval's constant width may be wrong\"), sx_pi_bpp),",
+    "  if (isTRUE(sx_pi_swp < 0.05)) sprintf(paste0(\"non-normal residuals (Shapiro-Wilk p = %.3g): the interval's \",",
+    "    \"tail quantiles may be wrong\"), sx_pi_swp))",
+    "sx_po$pi_status <- ifelse(sx_ex | length(sx_pi_why) > 0, \"review_recommended\", \"no_detected_concern\")",
+    "sx_po$pi_review <- vapply(seq_len(nrow(sx_po)), function(i) paste(c(sx_pi_why,",
+    "  if (sx_ex[i]) \"extrapolation beyond the observed predictor range\" else NULL), collapse = \"; \"), \"\")",
+    "sx_pi_note <- paste0(\"pi_status: screens of the same fit, not proof of the assumptions: Breusch-Pagan (studentized) \",",
+    "  \"p = \", if (is.na(sx_pi_bpp)) \"not available\" else format(signif(sx_pi_bpp, 3)), \", Shapiro-Wilk residual \",",
+    "  \"normality p = \", if (is.na(sx_pi_swp)) \"not available (n < 3 or > 5000)\" else format(signif(sx_pi_swp, 3)),",
+    "  \", residual df = \", stats::df.residual(sx_fit), \"; review_recommended when a screen rejects at 0.05 or the point \",",
+    "  \"extrapolates. Independence of the observations is a design fact and is not checked.\")",
+]
 
 
 def _linear(ctx: Ctx) -> str:

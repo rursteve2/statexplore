@@ -43,7 +43,7 @@ CARD_OF = {
 LABEL_COLS = ("term", "comparison", "contrast", "effect", "measure", "parameter", "group", "interval", "check", "test",
               "criterion", "step", "variable", "level", "outcome", "method", "model", "pair")
 EST_COLS = ("estimate", "difference", "mean_difference", "mean", "B", "log_odds", "r", "rho", "tau", "proportion",
-            "median_difference", "pseudo_median", "statistic_estimate", "emmean")
+            "median_difference", "pseudo_median", "statistic_estimate", "emmean", "prop_positive")
 RATIO_COLS = ("odds_ratio", "rate_ratio", "count_ratio", "mean_ratio", "IRR", "RRR", "risk_ratio", "ratio")
 RATIO_LOW_COLS = ("ratio_ci_low", "or_ci_low", "rr_ci_low", "rrr_ci_low")
 RATIO_HIGH_COLS = ("ratio_ci_high", "or_ci_high", "rr_ci_high", "rrr_ci_high")
@@ -112,6 +112,7 @@ class Fact:
     extra: dict[str, Any] = field(default_factory=dict)
     measure: str | None = None                             # the effect measure named in a 'measure' column
     open_side: str | None = None                           # "high" / "low": an infinite bound of a one-sided interval
+    sided: str | None = None                               # "less" / "greater": a one-sided interval (EXT-A4-12)
 
     def has_inference(self) -> bool:
         return self.p is not None or self.statistic is not None or self.ci is not None or self.ratio_ci is not None
@@ -130,6 +131,9 @@ def table_facts(t: Table) -> list[Fact]:
     if not any((est, ratio, stat, pcol)):
         return []
     lab = _first(cols, LABEL_COLS + ("row",))
+    if lab == "test" and all(str(row[cols.index("test")]) in DECISION_CODES for row in t.rows):
+        lab = None              # a decision column (reject / not_rejected) is not a row label (EXT-A4-09)
+    pair = "first" in cols and "second" in cols      # pairwise tables: the row is "first minus second" (EXT-A3-05)
     # AUD11-01: which scale do the generic interval columns hold? With a ratio column and no ratio-interval columns
     # (multinomial RRR tables store exp(B +- z SE) in ci_low / ci_high) the generic interval is decided from the
     # values: it must bracket the ratio and not the coefficient (or the reverse) on EVERY row; otherwise the scale is
@@ -142,6 +146,8 @@ def table_facts(t: Table) -> list[Fact]:
     for i, row in enumerate(t.rows):
         r = dict(zip(cols, row))
         label = str(r[lab]) if lab and r.get(lab) is not None else (t.row_names[i] if i < len(t.row_names) else t.name)
+        if pair and r.get("first") is not None and r.get("second") is not None:
+            label = f"{r['first']} minus {r['second']}"
         if cat and r.get(cat) is not None:      # multinomial blocks: name the category compared with the reference
             ref = r.get("reference_category") or _note_reference(t.notes)
             label = f"{label} [{r[cat]} vs {ref if ref is not None else 'the reference'}]"
@@ -186,6 +192,9 @@ def table_facts(t: Table) -> list[Fact]:
                 f.extra[c] = r[c]
         out.append(f)
     return out
+
+
+DECISION_CODES = ("reject", "not_rejected", "boundary")
 
 
 def _note_reference(notes: str) -> str | None:
@@ -250,16 +259,60 @@ def _card_id(result: AnalysisResult) -> str | None:
     return CARD_OF.get(result.kind)
 
 
+# tables whose interval is the test's own interval: one-sided whenever the test's alternative is (EXT-A4-12)
+ONE_SIDED_TABLES = ("One-sample t-test", "Welch t-test", "Independent-samples t-test (Student)", "Paired-samples t-test",
+                    "One-proportion score test", "Exact binomial test", "Sign test")
+
+
+def _var_name(v: Any) -> str:
+    if isinstance(v, dict):
+        return str(v.get("name") or v.get("display_name") or v.get("alias") or "")
+    return str(v)
+
+
+def role_names(inputs: dict[str, Any]) -> dict[str, list[str]]:
+    """Variables by role from a result's inputs. Every stored form is read (EXT-A4-08): {role: [names]} (analysis
+    builder), {role: name}, list entries that are names or {name: ...} dicts, and a plain list of names (survey
+    results, current and historical), plus a separately stored outcome."""
+    raw = inputs.get("variables") if isinstance(inputs, dict) else None
+    out: dict[str, list[str]] = {}
+    if isinstance(raw, dict):
+        for k, vs in raw.items():
+            items = vs if isinstance(vs, (list, tuple)) else [vs]
+            out[str(k)] = [_var_name(v) for v in items if v is not None and _var_name(v)]
+    elif isinstance(raw, (list, tuple)):
+        out["variables"] = [_var_name(v) for v in raw if v is not None and _var_name(v)]
+    elif isinstance(raw, str) and raw:
+        out["variables"] = [raw]
+    outcome = inputs.get("outcome") if isinstance(inputs, dict) else None
+    if isinstance(outcome, str) and outcome and "outcome" not in out:
+        out = {"outcome": [outcome], **{k: [v for v in vs if v != outcome] for k, vs in out.items()}}
+    return {k: v for k, v in out.items() if v}
+
+
+def _as_items(v: Any) -> list[Any]:
+    return list(v) if isinstance(v, (list, tuple)) else [v]
+
+
+def _count(v: Any) -> str | None:
+    """A stored count as text ("1,234"), None when it is not a number (historical results stored other forms)."""
+    if isinstance(v, (list, tuple)) and len(v) == 1:
+        v = v[0]
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or (isinstance(v, float) and not math.isfinite(v)):
+        return None
+    return f"{int(v):,}" if float(v).is_integer() else f"{v:,}"
+
+
 def gather(result: AnalysisResult, typed: dict[str, Any] | None = None, dataset=None) -> Facts:
     from ..core.registry import RegistryError, capability
 
     cid = _card_id(result)
-    names = {k: [v.get("name") if isinstance(v, dict) else str(v) for v in vs]
-             for k, vs in (result.inputs.get("variables") or {}).items()}
+    names = role_names(result.inputs)
     if dataset is not None:
         dn = lambda n: dataset.var(n).display_name if n in dataset.variables else n  # noqa: E731
         names = {k: [dn(n) for n in v] for k, v in names.items()}
-    opts = dict(result.inputs.get("options") or {})
+    opts = result.inputs.get("options")
+    opts = dict(opts) if isinstance(opts, dict) else {}
     conf = _num(opts.get("conf"))
     if conf is None and isinstance(result.inputs.get("spec"), dict):   # Mixed & Longitudinal results (AUD14-06)
         conf = _num(result.inputs["spec"].get("conf"))
@@ -275,13 +328,26 @@ def gather(result: AnalysisResult, typed: dict[str, Any] | None = None, dataset=
     if not estimand and cid:
         estimand = CARDS[cid]["design"]
     unavailable = []
+    notes = {t.name: t.notes or "" for t in result.tables}
     for f in rows + effects:
         alt = str(f.extra.get("alternative") or opts.get("alternative") or "two.sided")
         if f.ci is not None and alt in ("less", "greater") and not f.table.lower().startswith("effect size"):
             side = "high" if alt == "greater" else "low"    # AUD9-03: the infinite bound of a one-sided interval
-            if (f.ci[1] if side == "high" else f.ci[0]) is None and (f.ci[0] if side == "high" else f.ci[1]) is not None:
-                f.open_side = side
+            open_b, other = (f.ci[1], f.ci[0]) if side == "high" else (f.ci[0], f.ci[1])
+            is_open = open_b is None or (isinstance(open_b, float) and math.isinf(open_b))
+            if other is not None and (is_open or f.table in ONE_SIDED_TABLES):
+                f.sided = alt                    # EXT-A4-12: the test's own interval follows its alternative
+                if is_open:
+                    f.open_side = side
+                    f.ci = (None, f.ci[1]) if side == "low" else (f.ci[0], None)
                 continue
+        if f.ci is not None and alt in ("less", "greater") and f.table.lower().startswith("effect size") and \
+                "ONE-SIDED" not in notes.get(f.table, ""):
+            f.extra["ci_sides"] = "two-sided"    # A annex: a directional test's CI and a two-sided effect CI differ
+        if (f.ci is not None and f.table.lower().startswith("effect size") and "ONE-SIDED" in notes.get(f.table, "")
+                and f.ci[0] is not None and f.ci[1] is not None):
+            f.sided = "greater"                  # effectsize's one-sided lower bound (upper limit fixed), AUD22-04
+            f.extra["sided_note"] = "lower bound; the upper limit is the parameter boundary"
         if f.ci is not None and (f.ci[0] is None or f.ci[1] is None) and f.extra.get("status") != "ok":
             why = f.extra.get("reason") or f.extra.get("ci_method") or "no interval returned"
             unavailable.append(f"{f.table}: {f.label} — interval not available ({why})")
@@ -297,14 +363,43 @@ def gather(result: AnalysisResult, typed: dict[str, Any] | None = None, dataset=
 
 
 # ---- sentences ----------------------------------------------------------------------------------------------------------
+def _bound(f: Fact, v: float | None, side: str) -> str:
+    """A bound as text: an open bound of a one-sided interval is infinite; any other missing bound is "not available"
+    (never shown as infinite, EXT-A4-12)."""
+    if v is not None:
+        return fmt_number(v)
+    if f.open_side == side:
+        return "−∞" if side == "low" else "∞"
+    return "not available"
+
+
+def _sided_suffix(f: Fact) -> str:
+    if not f.sided:
+        return ""
+    extra = f"; {f.extra['sided_note']}" if f.extra.get("sided_note") else ""
+    return f" (alternative: {f.sided}{extra})"
+
+
 def _ci_text(f: Fact, conf: float | None) -> str:
     if f.ci is None:
         return ""
     lo, hi = f.ci
     lvl = f"{conf * 100:g}% " if conf else ""
-    if lo is None and hi is None:
+    if lo is None and hi is None and not f.open_side:
         return f"{lvl}CI not available"
-    return f"{lvl}CI [{fmt_number(lo) if lo is not None else '−∞'}, {fmt_number(hi) if hi is not None else '∞'}]"
+    kind = "one-sided CI" if f.sided else "two-sided CI" if f.extra.get("ci_sides") else "CI"
+    return f"{lvl}{kind} [{_bound(f, lo, 'low')}, {_bound(f, hi, 'high')}]{_sided_suffix(f)}"
+
+
+def _ci_biomedical(f: Fact, conf: float | None) -> str:
+    if f.ci is None:
+        return ""
+    lo, hi = f.ci
+    lvl = f"{conf * 100:g}% " if conf else ""
+    if lo is None and hi is None and not f.open_side:
+        return f"{lvl}CI not available"
+    kind = "one-sided CI" if f.sided else "two-sided CI" if f.extra.get("ci_sides") else "CI"
+    return f"{lvl}{kind} {_bound(f, lo, 'low')} to {_bound(f, hi, 'high')}{_sided_suffix(f)}"
 
 
 def _stat_text(f: Fact) -> str:
@@ -339,7 +434,7 @@ def fact_sentence(f: Fact, conf: float | None, style: str) -> str:
         body = ", ".join(x for x in (stat, p, est, rat, ci) if x)
     elif style == "biomedical":
         lead = "; ".join(x for x in (rat, est) if x)
-        ci_b = ci.replace("CI [", "CI ").replace(", ", " to ").rstrip("]") if ci else ""
+        ci_b = _ci_biomedical(f, conf) if ci else ""
         body = "; ".join(x for x in (lead + (f" ({ci_b})" if ci_b else "") if lead else ci_b, p, stat) if x)
     elif style == "technical":
         meth = "; ".join(f"{k}: {v}" for k, v in f.extra.items() if k in ("ci_method", "p_method", "method"))
@@ -348,9 +443,19 @@ def fact_sentence(f: Fact, conf: float | None, style: str) -> str:
     else:   # plain language: magnitude and uncertainty first, symbols last
         lead = "; ".join(x if x.startswith("estimate ") else f"the estimated {x}" for x in (rat, est) if x)
         rng = ""
-        if f.ci and f.ci[0] is not None and f.ci[1] is not None:
+        lvl = f"{conf * 100:g}% " if conf else ""
+        if f.ci and f.sided and (f.ci[0] is not None or f.ci[1] is not None):     # EXT-A4-12: one-sided, stated
+            lo, hi = f.ci
+            span = (f"values from {fmt_number(lo)} upward" if hi is None and f.open_side == "high" else
+                    f"values up to {fmt_number(hi)}" if lo is None and f.open_side == "low" else
+                    f"values from {_bound(f, lo, 'low')} to {_bound(f, hi, 'high')}")
+            rng = (f"{span} are compatible with the data under the model ({lvl}one-sided interval for the "
+                   f"alternative '{f.sided}'" + (f"; {f.extra['sided_note']}" if f.extra.get("sided_note") else "")
+                   + ")")
+        elif f.ci and f.ci[0] is not None and f.ci[1] is not None:
             rng = (f"values from {fmt_number(f.ci[0])} to {fmt_number(f.ci[1])} are compatible with the data under "
-                   "the model" + (f" ({conf * 100:g}% interval)" if conf else ""))
+                   "the model" + (f" ({conf * 100:g}% {f.extra.get('ci_sides', '')} interval)".replace("  ", " ")
+                                  if conf else ""))
         elif f.ci and not (f.ratio_ci and None not in f.ratio_ci):
             rng = "no interval is available"
         body = "; ".join(x for x in (lead, rng, p, stat and f"test statistic {stat}") if x)
@@ -427,7 +532,8 @@ def interpretation_line(f: Fact, conf: float | None) -> str:
     inside = lo <= null <= hi
     txt = lambda v: "−∞" if v == -math.inf else "∞" if v == math.inf else fmt_number(v)  # noqa: E731
     where = f" on the {sc[3]}" if sc[3] else ""
-    what = (f"the {lvl}interval [{txt(lo)}, {txt(hi)}]{where} "
+    kind = f"one-sided interval (alternative '{f.sided}')" if f.sided else "interval"
+    what = (f"the {lvl}{kind} [{txt(lo)}, {txt(hi)}]{where} "
             + (f"includes the null value {fmt_number(null)}: the data are compatible with no difference / no "
                "association as well as with the effects inside the interval (this is not evidence of no effect)."
                if inside else
@@ -435,6 +541,122 @@ def interpretation_line(f: Fact, conf: float | None) -> str:
                f"{'positive (above' if lo > null else 'negative (below'} {fmt_number(null)}). Whether its size "
                "matters is a substantive judgement this report does not make."))
     return f"{f.label}: {what}"
+
+
+
+# ---- equivalence (C38) and noninferiority (C39): the primary statement is the margin decision (EXT-A4-09) ---------------
+MARGIN_TABLES = {"equivalence_tost": "Equivalence test (TOST, raw-unit margins)",
+                 "noninferiority": "Noninferiority test (raw-unit margin)"}
+CONTEXT_TABLE = "Conventional test of no difference (context only)"
+
+
+def margin_facts(result: AnalysisResult) -> dict[str, Any] | None:
+    """The stored margin test of a TOST / noninferiority result (None for other kinds or an unreadable layout)."""
+    name = MARGIN_TABLES.get(result.kind)
+    t = next((t for t in result.tables if t.name == name), None) if name else None
+    if t is None or len(t.rows) != 1:
+        return None
+    row = dict(zip(t.columns, t.rows[0]))
+    ctx = next((x for x in result.tables if x.name == CONTEXT_TABLE), None)
+    m = re.search(r"Difference = (.*?)\. H0:", t.notes or "")
+    return {"kind": result.kind, "row": row, "notes": t.notes or "", "orientation": m.group(1) if m else None,
+            "context": dict(zip(ctx.columns, ctx.rows[0])) if ctx and len(ctx.rows) == 1 else None,
+            "tables": {name, CONTEXT_TABLE}}
+
+
+def _n(v: Any) -> str:
+    return fmt_number(_num(v)) if _num(v) is not None else "not available"
+
+
+def _lvl(v: Any) -> str:
+    x = _num(v)
+    return f"{x * 100:g}%" if x is not None else "the stated"
+
+
+def _context_line(m: dict[str, Any]) -> str:
+    c = m["context"]
+    if not c:
+        return ""
+    return (f"Conventional two-sided test of no difference (d = 0), shown for context only and NOT "
+            f"{'an equivalence' if m['kind'] == 'equivalence_tost' else 'a noninferiority'} test: t({_n(c.get('df'))}) = "
+            f"{_n(c.get('t'))}, {fmt_p_text(_num(c.get('p')), c.get('log10_p'))}.")
+
+
+def margin_results(m: dict[str, Any], style: str) -> list[str]:
+    r = m["row"]
+    orient = f"difference = {m['orientation']}" if m["orientation"] else "difference as defined in the table notes"
+    est = (f"estimate d = {_n(r.get('estimate'))} (SE {_n(r.get('se'))}, df {_n(r.get('df'))}; {orient})")
+    alpha = _n(r.get("alpha"))
+    if m["kind"] == "equivalence_tost":
+        lo, hi = _n(r.get("lower_margin")), _n(r.get("upper_margin"))
+        inside = r.get("ci_inside_margins")
+        ci = (f"{_lvl(r.get('ci_level'))} CI [{_n(r.get('ci_low'))}, {_n(r.get('ci_high'))}] (the (1 - 2 alpha) "
+              "interval matching the two one-sided tests)")
+        lines = [
+            f"Equivalence test (TOST) with raw-unit margins L = {lo} and U = {hi}: {est}.",
+            f"Lower test (H0: d <= {lo}): t = {_n(r.get('t_lower'))}, "
+            f"{fmt_p_text(_num(r.get('p_lower')), r.get('log10_p_lower')).replace('p ', 'p_lower ', 1)} "
+            f"({r.get('lower_test', 'not recorded')}); upper test (H0: d >= {hi}): t = {_n(r.get('t_upper'))}, "
+            f"{fmt_p_text(_num(r.get('p_upper')), r.get('log10_p_upper')).replace('p ', 'p_upper ', 1)} "
+            f"({r.get('upper_test', 'not recorded')}).",
+            f"TOST p = max(p_lower, p_upper): {fmt_p_text(_num(r.get('p_tost')), r.get('log10_p_tost'))}, against "
+            f"alpha = {alpha} for each one-sided test.",
+            f"{ci} " + ("lies entirely inside the margins." if inside is True else
+                        "is not entirely inside the margins." if inside is False else
+                        "(whether it lies inside the margins is not recorded)."),
+            f"Conclusion: {r.get('decision', 'not recorded')}.",
+        ]
+        if style == "plain":
+            lines.insert(0, "Equivalence means that the whole difference is shown to lie between the two margins: "
+                            "BOTH one-sided tests must reject.")
+    else:
+        mg = _n(r.get("margin"))
+        side = str(r.get("bound_side") or "")
+        lines = [
+            f"Noninferiority test with raw-unit margin M = {mg} ({r.get('null_hypothesis', 'null hypothesis not recorded')}): "
+            f"{est}.",
+            f"One-sided test: t({_n(r.get('df'))}) = {_n(r.get('t'))}, {fmt_p_text(_num(r.get('p')), r.get('log10_p'))} "
+            f"against alpha = {alpha} ({r.get('test', 'not recorded')}).",
+            f"Decision bound: one-sided {side} {_lvl(r.get('bound_level'))} bound = {_n(r.get('decision_bound'))} "
+            + ("(beyond the margin)." if r.get("bound_beyond_margin") is True else
+               "(not beyond the margin)." if r.get("bound_beyond_margin") is False else "(position not recorded)."),
+            f"Two-sided {_lvl(r.get('ci_level'))} CI [{_n(r.get('ci_low'))}, {_n(r.get('ci_high'))}] (descriptive only).",
+            f"Conclusion: {r.get('decision', 'not recorded')}.",
+        ]
+    ctx = _context_line(m)
+    return lines + ([ctx] if ctx else [])
+
+
+def margin_interpretation(m: dict[str, Any]) -> list[str]:
+    r = m["row"]
+    alpha = _n(r.get("alpha"))
+    if m["kind"] == "equivalence_tost":
+        lo, hi = _num(r.get("lower_margin")), _num(r.get("upper_margin"))
+        cl, ch = _num(r.get("ci_low")), _num(r.get("ci_high"))
+        ci = f"the {_lvl(r.get('ci_level'))} CI [{_n(cl)}, {_n(ch)}]"
+        if r.get("equivalent") is True:
+            out = [f"Both one-sided tests rejected at alpha = {alpha} and {ci} lies inside ({_n(lo)}, {_n(hi)}): the "
+                   "difference is shown to lie within the prespecified margins (equivalence relative to these margins; "
+                   "it is not proof that the difference is zero)."]
+        else:
+            crossed = [w for w, hit in (("lower", cl is not None and lo is not None and cl <= lo),
+                                        ("upper", ch is not None and hi is not None and ch >= hi)) if hit]
+            out = [f"Equivalence was not demonstrated: the TOST p (the larger component p) is not below alpha = {alpha}"
+                   + (f", and {ci} reaches beyond the {' and '.join(crossed)} margin" if crossed else "")
+                   + ". This is not evidence of a difference either: the data do not settle equivalence at these margins."]
+    else:
+        out = [f"Noninferiority {'was' if r.get('noninferior') is True else 'was not'} demonstrated at alpha = {alpha}: "
+               f"the one-sided {r.get('bound_side', '')} bound {_n(r.get('decision_bound'))} "
+               f"{'lies' if r.get('bound_beyond_margin') is True else 'does not lie'} beyond the margin "
+               f"{_n(r.get('margin'))}." + ("" if r.get("noninferior") is True else
+                                            " Failing to demonstrate noninferiority is not evidence of inferiority.")]
+    c = m["context"]
+    if c and _num(c.get("p")) is not None:
+        out.append("The conventional test of d = 0 answers a different question (is there any difference?); its "
+                   f"{fmt_p_text(_num(c.get('p')), c.get('log10_p'))} neither establishes nor refutes "
+                   + ("equivalence." if m["kind"] == "equivalence_tost" else "noninferiority."))
+    out.append("The margins are a substantive choice recorded with the result; the software does not verify them.")
+    return out
 
 
 # ---- the report -----------------------------------------------------------------------------------------------------------
@@ -462,18 +684,26 @@ def _methods(fx: Facts, style: str) -> str:
     card = fx.card or {}
     opts = ", ".join(f"{k} = {v}" for k, v in fx.options.items() if v not in (None, "", []) and k != "rationale")
     pk = ", ".join(f"{k} {v}" for k, v in r.engine.packages.items())
-    n = f"{r.n_used:,}" if r.n_used is not None else "not recorded"
-    excl = r.values.get("n_excluded")
+    n = _count(r.n_used) or "not recorded"
+    excl = _count(r.values.get("n_excluded")) if r.values.get("n_excluded") else None
     lines = [f"We used {r.title} ({card.get('title', r.kind)}) to estimate {fx.estimand or 'the quantity in the tables'}"
              f" for the variables {_join_roles(fx) or '(not recorded)'}.",
-             f"The analysis included n = {n}" + (f" ({excl:,} rows excluded)" if excl else "") +
+             f"The analysis included n = {n}" + (f" ({excl} rows excluded)" if excl else "") +
              f" under the rule: {(r.missing_data or 'not recorded').rstrip('.')}."]
     if opts:
         lines.append(f"Options as run: {opts}.")
     if r.inputs.get("filters"):
-        lines.append("Active filters: " + "; ".join(r.inputs["filters"]) + ".")
+        lines.append("Active filters: " + "; ".join(str(x) for x in _as_items(r.inputs["filters"])) + ".")
     if r.inputs.get("treatments"):
-        lines.append("Analysis-specific treatment: " + "; ".join(t.get("description", "") for t in r.inputs["treatments"]) + ".")
+        lines.append("Analysis-specific treatment: " + "; ".join(
+            str(t.get("description", "")) if isinstance(t, dict) else str(t) for t in _as_items(r.inputs["treatments"])) + ".")
+    design = r.inputs.get("design")
+    if r.kind == "survey" and isinstance(design, dict):     # EXT-A4-08: the declared survey design, as recorded
+        parts = [f"{k} = {design[k]}" for k in ("weight", "psu", "strata", "fpc", "lonely_psu") if design.get(k)]
+        if design.get("replicate_weights"):
+            parts.append(f"replicate weights ({design.get('replicate_type', 'type not recorded')}): "
+                         f"{len(_as_items(design['replicate_weights']))} columns")
+        lines.append("Declared survey design: " + ("; ".join(parts) if parts else "not recorded") + ".")
     if style in ("technical", "apa", "biomedical"):
         lines.append(f"Software: {r.engine.version}" + (f"; packages {pk}" if pk else "") + ".")
     if style == "technical":
@@ -483,9 +713,11 @@ def _methods(fx: Facts, style: str) -> str:
 
 def _results(fx: Facts, style: str, limit: int | None) -> str:
     r = fx.result
-    rows = [f for f in fx.rows if f.has_inference()]
+    margin = margin_facts(r)
+    rows = [f for f in fx.rows if f.has_inference() and not (margin and f.table in margin["tables"])]
     shown = rows if limit is None else rows[:limit]
-    out = [s for s in (fact_sentence(f, fx.conf, style) for f in shown) if s]
+    out = margin_results(margin, style) if margin else []
+    out += [s for s in (fact_sentence(f, fx.conf, style) for f in shown) if s]
     if limit is not None and len(rows) > limit:
         out.append(f"… {len(rows) - limit} further row(s) are in the result tables (every value there is part of "
                    "this result).")
@@ -502,16 +734,55 @@ def _results(fx: Facts, style: str, limit: int | None) -> str:
         out.append(f"Not available: {x}.")
     if not out:
         out.append("The result tables hold descriptive values only (no estimate with an interval or test).")
-    adjust = fx.options.get("adjust")
-    if adjust:
-        out.append(f"Multiplicity: p-values of the pairwise / multiple comparisons are adjusted by {adjust} within "
-                   "each table's family of comparisons; raw and adjusted p are labelled separately.")
+    out += multiplicity_lines(fx)
     return " ".join(out) if style != "technical" else "\n".join(out)
 
 
+def multiplicity_lines(fx: Facts) -> list[str]:
+    """EXT-A3-05: the multiplicity scope of every table of comparisons: the family (its size), the p adjustment as run,
+    and whether its intervals are per-comparison (unadjusted) or simultaneous, as the table states."""
+    adjust = fx.options.get("adjust")
+    out = []
+    lvl = f"{fx.conf * 100:g}% " if fx.conf else ""
+    for t in fx.result.tables:
+        padj = _first(list(t.columns), P_ADJ_COLS)
+        if not padj or len(t.rows) < 2:
+            continue
+        notes = t.notes or ""
+        if adjust == "none":
+            line = (f"Multiplicity ({t.name}): {len(t.rows)} comparisons; the p-values are NOT adjusted for multiplicity "
+                    "(adjustment: none), so the family-wise error rate is not controlled")
+        else:
+            how = f"adjusted by {adjust}" if adjust else "adjusted as stated in the table notes"
+            line = (f"Multiplicity ({t.name}): {len(t.rows)} comparisons form one family; p-values are {how} over "
+                    "this family (raw and adjusted p are labelled separately)")
+        if re.search(r"\bunadjusted\b", notes, re.I) and re.search(r"\bCIs?\b|interval", notes):
+            line += (f"; the {lvl}CIs are per-comparison (unadjusted) intervals, not simultaneous: an interval that "
+                     "excludes 0 does not account for the other comparisons, so judge the family by the adjusted p")
+        elif re.search(r"simultaneous", notes, re.I):
+            line += "; the intervals are simultaneous over the family, as stated in the table notes"
+        out.append(line + ".")
+    if adjust and not out:
+        out.append(f"Multiplicity: p-values of the pairwise / multiple comparisons are adjusted by {adjust} within "
+                   "each table's family of comparisons; raw and adjusted p are labelled separately.")
+    return out
+
+
 def _interpretation(fx: Facts) -> str:
-    lines = [s for s in (interpretation_line(f, fx.conf) for f in [f for f in fx.rows + fx.effects if f.has_inference()
-                                                                       and not is_diagnostic(f.table)][:8]) if s]
+    margin = margin_facts(fx.result)
+    lines = margin_interpretation(margin) if margin else []
+    unadj = {t.name for t in fx.result.tables if _first(list(t.columns), P_ADJ_COLS) and len(t.rows) > 1
+             and re.search(r"\bunadjusted\b", t.notes or "", re.I)}
+    picked = [f for f in fx.rows + fx.effects if f.has_inference() and not is_diagnostic(f.table)
+              and not (margin and f.table in margin["tables"])][:8]
+    for f in picked:
+        s = interpretation_line(f, fx.conf)
+        if s and f.table in unadj and f.ci is not None:
+            s += (" This is a per-comparison (unadjusted) interval; the adjusted p of this comparison "
+                  + (f"is {fmt_p_text(f.p_adj[1])}" if f.p_adj and f.p_adj[1] is not None else "is in the table")
+                  + " (family-wise).")
+        if s:
+            lines.append(s)
     lines.append("This is an association or a difference in the analysed data, not evidence of cause and effect, "
                  "unless the study design itself justifies a causal reading.")
     if fx.exploratory:
@@ -525,8 +796,9 @@ def _limitations(fx: Facts) -> str:
     out = []
     for w in fx.warnings:
         out.append(w.rstrip(".") + ".")
-    if r.values.get("n_excluded"):
-        out.append(f"{r.values['n_excluded']:,} rows were excluded by the sample rule; complete-case results can be "
+    excl = _count(r.values.get("n_excluded")) if r.values.get("n_excluded") else None
+    if excl:
+        out.append(f"{excl} rows were excluded by the sample rule; complete-case results can be "
                    "biased if the excluded rows differ systematically (nothing was imputed).")
     for x in fx.unavailable:
         out.append(f"{x}.")
@@ -644,10 +916,11 @@ def _teaching(fx: Facts, level: str) -> dict[str, str]:
     sec: dict[str, str] = {}
     sec["What question does this answer?"] = (
         (card.get("purpose", "") + " ") + f"Variables: {_join_roles(fx) or 'not recorded'}.")
+    n_used, excl = _count(r.n_used), _count(r.values.get("n_excluded")) if r.values.get("n_excluded") else None
     sec["Who was included"] = (
-        f"{r.n_used:,} {unit} contributed" if r.n_used is not None else "The number of contributing rows was not recorded"
+        f"{n_used} {unit} contributed" if n_used is not None else "The number of contributing rows was not recorded"
     ) + f" ({(r.missing_data or 'sample rule not recorded').rstrip('.')})." + (
-        f" {r.values['n_excluded']:,} rows were excluded." if r.values.get("n_excluded") else "")
+        f" {excl} rows were excluded." if excl else "")
     sec["How certain is it?"] = UNCERTAINTY
     if level == "beginner":
         return sec

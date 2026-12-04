@@ -12,7 +12,7 @@ import pandas as pd
 
 from ..core.dataset import Dataset
 from ..core.project import Project
-from ..core.schema import AnalysisResult, Table
+from ..core.schema import AnalysisResult, Status, Table
 
 FORMATS = {"xlsx": "Excel workbook", "pdf": "PDF report", "docx": "Word document",
            "R": "R reproducibility bundle per analysis", "py": "Python launcher script"}
@@ -529,6 +529,14 @@ def _summary_rows(result: AnalysisResult) -> list[tuple[str, Any]]:
     return rows
 
 
+def _effect_frame(result: AnalysisResult) -> pd.DataFrame | None:
+    if result.status not in (Status.OK, Status.WARNING):
+        return None
+    from ..analysis.effect_table import effect_frame
+
+    return effect_frame(result)
+
+
 def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str, pd.DataFrame] | None = None) -> None:
     used: set[str] = set()
 
@@ -550,6 +558,9 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
                 xw, sheet_name=sheet(f"{r.id} summary"), index=False)
             for t in r.tables:
                 table_frame(t).to_excel(xw, sheet_name=sheet(f"{r.id} {t.name}"), index=False)
+            ef = _effect_frame(r)                 # AUD10-06: the separate effect-size table, its own sheet
+            if ef is not None:
+                ef.to_excel(xw, sheet_name=sheet(f"{r.id} effect sizes"), index=False)
             why = code_refusal(r.kind)            # AUD2-07: a withdrawn code operation is withheld on every surface
             pd.DataFrame({"R code": [f"(not exported: {why})"] if why else r.script.splitlines()}).to_excel(
                 xw, sheet_name=sheet(f"{r.id} code"), index=False)
@@ -611,6 +622,25 @@ def write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path:
                 doc.add_paragraph(f"(first 60 of {len(df)} rows; the Excel export has all rows)")
             if t.notes:
                 doc.add_paragraph(t.notes).italic = True
+        ef = _effect_frame(r)                      # AUD10-06: the separate effect-size table, its own section
+        if ef is not None:
+            from ..analysis.effect_table import TITLE
+
+            doc.add_heading(TITLE, 2)
+            cols = ["effect", "hypothesis", "estimate", "ci_low", "ci_high", "ci_level", "sidedness", "ci_method",
+                    "reason"]
+            table = doc.add_table(rows=1, cols=len(cols))
+            table.style = "Light Grid Accent 1"
+            for i, c in enumerate(cols):
+                table.rows[0].cells[i].text = c
+            for rec in ef[cols].itertuples(index=False):
+                cells = table.add_row().cells
+                for i, v in enumerate(rec):
+                    cells[i].text = ("" if v is None or (isinstance(v, float) and v != v) else
+                                     fmt_cell(v).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+                                     if not isinstance(v, str) else v)
+            doc.add_paragraph("Definitions, interval methods, levels and sidedness as recorded; an unavailable "
+                              "interval states its reason.").italic = True
         if include_code:
             doc.add_heading("R code", 2)
             para = doc.add_paragraph()

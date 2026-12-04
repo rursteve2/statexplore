@@ -186,6 +186,11 @@ class MixedSpec:
     # ---- v1.3.3: lineage (01 §1-2). The immutable origin spec of a transferred model; a refit whose fit-relevant
     # fields differ from it is a *modified* model (diff shown, never "verified"); equal -> verified against the origin.
     origin: dict[str, Any] | None = None
+    # ---- alpha.5 (AUD19-04): ordinary polynomial time centred at the mean analysed time (numeric time only). The fixed
+    # time terms become (time - c) and (time - c)^2 - an exact reparametrization of the raw polynomial (same fitted
+    # values and likelihood) whose design is well conditioned; c is computed from the analysed rows and saved with the
+    # result and in the script. False = raw time (every result before alpha.5, and transferred models).
+    centre_time: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -307,6 +312,12 @@ def validate(ds: Dataset, s: MixedSpec) -> None:
         tv = ds.var(s.time)
         if s.time_type in ("continuous", "quadratic") and tv.storage is not Storage.NUMERIC:
             raise MixedInputError("Continuous time needs a numeric time variable.")
+        why = text_time_problem(ds, s)
+        if why:
+            raise MixedInputError(why)
+    if s.centre_time and not (s.time and s.time_type in ("continuous", "quadratic")):
+        raise MixedInputError("Time centring applies to numeric time in a linear or quadratic time trend; with "
+                              "categorical (or no) time there is no polynomial to centre.")
     needs_time = (s.random in ("slope", "slope_uncorrelated") and s.estimator != "gee") or s.residual != "independent"
     if needs_time and not s.time:
         raise MixedInputError("This random-effects or residual structure needs a time variable.")
@@ -449,12 +460,12 @@ def remap_time_terms(terms: list[list[str]], time: str | None, new_type: str) ->
 # fields that define the fitted model (everything else - trajectories, plot seed - is presentation only)
 FIT_FIELDS = ("outcome", "id", "time", "time_type", "predictors", "random", "residual", "cluster", "method", "family",
               "estimator", "inference", "event", "reference", "nagq", "gee_corstr", "treatments", "sample_vars",
-              "id_policy", "cluster_random", "force_nlme", "conf")
+              "id_policy", "cluster_random", "force_nlme", "conf", "centre_time")
 FIELD_TEXT = {"time_type": "time form", "method": "estimation", "random": "random effects",
               "residual": "residual covariance", "id_policy": "participant ID policy", "cluster_random":
               "cluster random intercept", "force_nlme": "engine (nlme forced)", "nagq": "quadrature points",
               "gee_corstr": "GEE working correlation", "sample_vars": "shared-sample variables",
-              "conf": "confidence level"}
+              "conf": "confidence level", "centre_time": "time centring"}
 
 
 def normalize_gee(s: MixedSpec) -> MixedSpec:
@@ -520,8 +531,11 @@ def effective_terms(ds: Dataset, s: MixedSpec, labels: list[str]) -> set[frozens
             p = p.strip()
             if p.startswith("poly(") and s.time:
                 alts = [s.time, time_sq(s)]
-            elif p in ("I(sx_time^2)", "I(sx_time ^ 2)") and s.time:
+            elif (p in ("I(sx_time^2)", "I(sx_time ^ 2)") or re.fullmatch(r"I\(\(sx_time - [-0-9.e+]+\)\^2\)", p)) \
+                    and s.time:
                 alts = [time_sq(s)]
+            elif re.fullmatch(r"I\(sx_time - [-0-9.e+]+\)", p) and s.time:
+                alts = [s.time]
             elif p in ("sx_time", "sx_tnum") and s.time:
                 alts = [s.time]
             else:
@@ -601,20 +615,41 @@ def canonical_spec(ds: Dataset, s: MixedSpec) -> dict[str, Any]:
            "sample_vars": sorted(s.sample_vars), "treatments": s.treatments}
     if fam == "ordinal":
         out["ordering"] = [str(c) for c in ds.levels(s.outcome)]
+    if centred(s):        # only centred specifications carry the key (identities of earlier results are unchanged)
+        out["time_centring"] = "mean analysed time, 6 significant digits"
     return out
+
+
+def centred(s: MixedSpec) -> bool:
+    """AUD19-04: is the fixed time polynomial of this specification centred?"""
+    return bool(s.centre_time and s.time and s.time_type in ("continuous", "quadratic"))
+
+
+# AUD19-04: the centring constant is computed from the analysed rows and written into the formula as a number, so every
+# prediction from the fitted object (trajectories, plot data, refits) applies the same transformation to original time
+CENTRE_R = ["sx_tc <- signif(mean(sx_d$sx_tnum), 6)   # AUD19-04: centring constant = mean analysed time (6 digits)",
+            "sx_tc_txt <- sprintf(\"%.15g\", sx_tc)"]
+
+
+def _formula_r(lhs: str, rhs: str, s: MixedSpec) -> list[str]:
+    if not centred(s):
+        return [f"sx_fixed <- {lhs} ~ {rhs}"]
+    return CENTRE_R + [f"sx_fixed <- stats::as.formula(gsub(\"@TC@\", sx_tc_txt, {r_str(f'{lhs} ~ {rhs}')}, fixed = TRUE))"]
 
 
 def _fixed_rhs(ds: Dataset, s: MixedSpec) -> str:
     a = lambda n: alias(ds.var(n).alias)  # noqa: E731
+    c = centred(s)
     if s.terms:
         sq = time_sq(s) if s.time else None
-        name = lambda n: "sx_time" if n == s.time else "I(sx_time^2)" if n == sq else a(n)  # noqa: E731
+        lin, quad = ("I(sx_time - @TC@)", "I((sx_time - @TC@)^2)") if c else ("sx_time", "I(sx_time^2)")
+        name = lambda n: lin if n == s.time else quad if n == sq else a(n)  # noqa: E731
         return " + ".join(":".join(name(v) for v in t) for t in s.terms)
     preds = [a(p) for p in s.predictors]
     terms: list[str] = []
     if s.time:
-        t = "sx_time"
-        terms.append(t if s.time_type != "quadratic" else "poly(sx_time, 2, raw = TRUE)")
+        t = "I(sx_time - @TC@)" if c else "sx_time"
+        terms.append(t if s.time_type != "quadratic" else f"poly({t}, 2, raw = TRUE)")
     tt = terms[0] if terms else None
     if s.interactions == "all" and preds:
         body = f"({' + '.join(([tt] if tt else []) + preds)})^2"
@@ -629,13 +664,22 @@ def build(ds: Dataset, s: MixedSpec, plot_paths: list[str], helpers: bool = True
     ds = view(ds, s)
     validate(ds, s)
     if s.family != "gaussian" or s.estimator == "gee":
-        return _build_generalized(ds, s, plot_paths, helpers)
+        return _centre_tail(_build_generalized(ds, s, plot_paths, helpers), s)
     a = lambda n: alias(ds.var(n).alias)  # noqa: E731
     y = a(s.outcome)
     conf = r_num(s.conf)
     reml = "TRUE" if s.method == "REML" else "FALSE"
-    L = _prep(ds, s, helpers) + ["sx_dg <- NULL; sx_run <- NULL", f"sx_fixed <- {y} ~ {_fixed_rhs(ds, s)}"]
-    return _build_gaussian(ds, s, plot_paths, L, y, conf, reml)
+    L = _prep(ds, s, helpers) + ["sx_dg <- NULL; sx_run <- NULL"] + _formula_r(y, _fixed_rhs(ds, s), s)
+    return _centre_tail(_build_gaussian(ds, s, plot_paths, L, y, conf, reml), s)
+
+
+def _centre_tail(script: str, s: MixedSpec) -> str:
+    """The saved transformation travels with the result (AUD19-04)."""
+    if not centred(s):
+        return script
+    assert script.count("sx_result <- list(") == 1, "one result list per fitted model"
+    return script.replace("sx_result <- list(", "sx_result <- list(time_transform = list(type = \"centred ordinary "
+                          f"polynomial\", centre = sx_tc, degree = {2 if s.time_type == 'quadratic' else 1}L), ", 1)
 
 
 def _prep(ds: Dataset, s: MixedSpec, helpers: bool = True) -> list[str]:
@@ -944,7 +988,7 @@ def _build_generalized(ds: Dataset, s: MixedSpec, plot_paths: list[str], helpers
     y = a(s.outcome)
     conf = r_num(s.conf)
     L = _prep(ds, s, helpers) + ["sx_dg <- NULL; sx_run <- NULL", GLMM_HELPERS] + _outcome_lines(ds, s, y) + [
-        f"sx_fixed <- sx_y ~ {_fixed_rhs(ds, s)}",
+        *_formula_r("sx_y", _fixed_rhs(ds, s), s),
         f"sx_z <- stats::qnorm(1 - (1 - {conf}) / 2)",
         "sx_checks <- character()",
     ]
@@ -1366,6 +1410,35 @@ def _internal_names(ds: Dataset, s: MixedSpec) -> dict[str, str]:
     return out
 
 
+def text_time_problem(ds: Dataset, s: MixedSpec) -> str:
+    """OWNER-DQ-02: a TEXT time variable has no numeric spacing and its default (alphabetical) level order is a display
+    fallback only. Structures whose inference depends on the spacing of the occasions (random time slopes, continuous-
+    time AR(1)) are refused for text time, because equal spacing would be inferred from labels; structures that depend
+    on the ORDER of the occasions (AR(1) on the occasion index, nlme or GEE) need an explicitly declared category order.
+    "" when the specification does not depend on either (categorical time means, random intercepts, unstructured)."""
+    if not s.time:
+        return ""
+    v = ds.var(s.time)
+    if not v.is_categorical or v.storage is Storage.NUMERIC:
+        return ""
+    name = v.display_name
+    if s.random in ("slope", "slope_uncorrelated") and s.estimator != "gee":
+        return (f"A random time slope needs the actual spacing of the occasions, but the time variable '{name}' is text: "
+                "its occasion number would treat the occasions as equally spaced, which is never inferred from labels. "
+                "Use a numeric time variable (e.g. months since baseline) or a random intercept.")
+    if s.residual == "car1" and s.estimator != "gee":
+        return (f"Continuous-time AR(1) uses the actual time values, but the time variable '{name}' is text (no "
+                "spacing). Use a numeric time variable, or AR(1) on the occasion order with a declared category order.")
+    if (s.residual == "ar1" and s.estimator != "gee") or (s.estimator == "gee" and s.gee_corstr == "ar1"):
+        if not v.category_order:
+            levels = [ds.level_label(s.time, c) for c in ds.levels(s.time)]
+            return (f"AR(1) uses the order of the occasions, and the text time variable '{name}' has no declared order: "
+                    "its default alphabetical order (" + " → ".join(levels[:8]) + (" → …" if len(levels) > 8 else "")
+                    + ") is a display fallback and is never used for inference. Set the category order of "
+                    f"'{name}' in the Dataset Explorer (the chronological order of the occasions) and fit again.")
+    return ""
+
+
 def text_time_order_warning(ds: Dataset, time: str | None) -> str:
     """Owner-approved alpha.4 disposition (AUD17 design question): text time levels keep their order (alphabetical
     unless the user set a category order); say so when that default order is in use."""
@@ -1376,8 +1449,10 @@ def text_time_order_warning(ds: Dataset, time: str | None) -> str:
         return ""
     levels = [ds.level_label(time, c) for c in ds.levels(time)]
     return ("Time order: the text time variable '" + v.display_name + "' uses its default alphabetical level order ("
-            + " → ".join(levels[:8]) + (" → …" if len(levels) > 8 else "") + "). If the occasions are in a different "
-            "order, set the category order in the Dataset Explorer and fit again.")
+            + " → ".join(levels[:8]) + (" → …" if len(levels) > 8 else "") + ") for display and as the reference "
+            "occasion of the time coefficients; no test of this model depends on that order and no spacing is assumed "
+            "(OWNER-DQ-02). If the occasions are in a different order, set the category order in the Dataset Explorer "
+            "and fit again.")
 
 
 def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, dict[str, bytes]]:
@@ -1453,6 +1528,21 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
                                         "optimizer": str(_as_list(dg.get("optimizer"))[0] if dg.get("optimizer") else ""),
                                         "apvar": str(_as_list(dg.get("apvar"))[0] if dg.get("apvar") else "")}
     result.values["model_spec"] = canonical_spec(ds, s)
+    tt = raw.get("time_transform")
+    if centred(s) and isinstance(tt, dict):            # AUD19-04: the saved transformation
+        c = float(_as_list(tt.get("centre"))[0])
+        tname = ds.var(s.time).display_name
+        result.values["time_transform"] = {
+            "type": "centred ordinary polynomial", "variable": tname, "centre": c,
+            "degree": int(_as_list(tt.get("degree"))[0]),
+            "fixed_terms": f"{tname} - {c:.15g}" + (f", ({tname} - {c:.15g})^2" if s.time_type == "quadratic" else ""),
+            "note": (f"Time is centred at {c:.15g} (the mean analysed {tname}) in the fixed-effect polynomial: the "
+                     f"intercept is the expected outcome at {tname} = {c:.15g} and the linear coefficient is the slope "
+                     "there. This is an exact reparametrization of the raw polynomial (same fitted values, likelihood "
+                     "and tests of the highest-order term); predictions use the original time scale."
+                     + (" The random time slope uses the original time values." if s.random in
+                        ("slope", "slope_uncorrelated") else ""))}
+        result.values["notes"] = list(result.values.get("notes") or []) + [result.values["time_transform"]["note"]]
     if raw.get("plot_data") is not None:
         from .plots import bind
 
@@ -1572,7 +1662,8 @@ def comparison_variants(base: MixedSpec, which: str) -> list[tuple[str, MixedSpe
         # form, and the random part, residual correlation, cluster and ID policy are kept exactly
         def tv(t: str) -> MixedSpec:
             terms = remap_time_terms(base.terms, base.time, t) if base.terms else None
-            return replace(base, time_type=t, method="ML" if gauss else base.method, terms=terms)
+            return replace(base, time_type=t, method="ML" if gauss else base.method, terms=terms,
+                           centre_time=base.centre_time and t != "categorical")   # AUD19-04: no polynomial to centre
         return [(TIME_TYPES[t], tv(t)) for t in ("continuous", "quadratic", "categorical")]
     if which == "random":
         kinds = ("intercept", "slope_uncorrelated", "slope") if gauss or base.family == "binomial" else ("intercept", "slope")

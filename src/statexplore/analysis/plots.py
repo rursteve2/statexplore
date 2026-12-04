@@ -790,9 +790,14 @@ def _check_x(pd_, X, xn, tr, bad) -> bool:
     if not pd_.get("time_categorical"):
         j = raw.index("sx_time") if "sx_time" in raw else next(
             (k for k, n in enumerate(raw) if re.fullmatch(r"poly\(sx_time, \d+, raw = TRUE\)1", n)), None)
-        if j is None:
-            return False
-        if len(X) != len(tr["x"]) or any(not _close(row[j], x) for row, x in zip(X, tr["x"])):
+        shift = 0.0
+        if j is None:          # AUD19-04: centred time, column = time - c (I(sx_time - c) or its raw polynomial)
+            hit = next(((k, m) for k, n in enumerate(raw) for m in [re.fullmatch(
+                r"(?:poly\()?I\(sx_time - ([-0-9.e+]+)\)(?:, \d+, raw = TRUE\)1)?", n)] if m), None)
+            if hit is None:
+                return False
+            j, shift = hit[0], float(hit[1].group(1))
+        if len(X) != len(tr["x"]) or any(not _close(row[j] + shift, x) for row, x in zip(X, tr["x"])):
             bad.append("plotted trajectory x positions differ from the time values the prediction used")
         return True
     levels, values = pd_.get("time_levels"), pd_.get("time_level_values")
@@ -1226,8 +1231,10 @@ def mixed_payload_r(ds, s) -> str:
         f"sx_pd_held <- lapply(sx_d[, {r_vec(others) if others else 'character(0)'}, drop = FALSE],",
         "  function(v) if (is.factor(v)) factor(levels(v)[1], levels = levels(v)) else mean(v))",
         "sx_pd_nd <- do.call(expand.grid, c(sx_pd_grid, sx_pd_held, list(KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)))",
-        "sx_pd_nd$sx_tnum <- if (is.factor(sx_pd_nd$sx_time)) as.numeric(as.character(sx_pd_nd$sx_time)) else sx_pd_nd$sx_time",
-        "if (is.factor(sx_d$sx_time)) sx_pd_nd$sx_tnum <- sx_d$sx_tnum[match(as.character(sx_pd_nd$sx_time), as.character(sx_d$sx_time))]",
+        # categorical time: each level's occasion value is looked up from the analysed rows (text levels have no
+        # numeric value of their own; coercing them warned and turned a clean fit into WARNING, OWNER-DQ-02)
+        "sx_pd_nd$sx_tnum <- if (is.factor(sx_pd_nd$sx_time)) sx_d$sx_tnum[match(as.character(sx_pd_nd$sx_time),",
+        "  as.character(sx_d$sx_time))] else sx_pd_nd$sx_time",
         "sx_pd_tt <- stats::delete.response(stats::terms(sx_fixed))",
         "sx_pd_xl <- lapply(Filter(is.factor, sx_d[, intersect(names(sx_d), all.vars(sx_pd_tt)), drop = FALSE]), levels)",
         "sx_pd_X <- stats::model.matrix(sx_pd_tt, stats::model.frame(sx_pd_tt, sx_pd_nd, xlev = sx_pd_xl))",

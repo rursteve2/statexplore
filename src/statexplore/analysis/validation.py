@@ -396,6 +396,13 @@ def prediction_uncertainty(session: RSession, ds: Dataset, m: ModelSpec, x: str 
     x = x or (m.focal[0] if m.focal else m.variables[0])
     if x not in m.variables:
         raise ValidationInputError("The x variable must be in the model.")
+    from .builders import _PI_STATUS_R
+
+    if m.family not in ("gaussian", "binomial"):       # AUD10-07: never borrow another family's intervals
+        raise ValidationInputError(
+            f"Prediction uncertainty is offered for linear (Gaussian) models (mean CI and new-observation prediction "
+            f"interval) and binary logistic models (probability CI only). This is a {m.family} model: no interval is "
+            "implemented for it, and treating it as binary or Gaussian would give invalid intervals.")
     a = lambda n: alias(ds.var(n).alias)  # noqa: E731
     xa = a(x)
     others = [a(v) for v in m.variables if v != x]
@@ -415,6 +422,10 @@ def prediction_uncertainty(session: RSession, ds: Dataset, m: ModelSpec, x: str 
             f"sx_pi <- stats::predict(sx_lm, newdata = sx_nd, interval = \"prediction\", level = {r_num(conf)})",
             "sx_nd$predicted <- sx_ci[, 1]; sx_nd$ci_low <- sx_ci[, 2]; sx_nd$ci_high <- sx_ci[, 3]",
             "sx_nd$pi_low <- sx_pi[, 2]; sx_nd$pi_high <- sx_pi[, 3]",
+            # AUD10-07: the screens of the same fit beside the interval (no automatic switching)
+            "sx_fit <- sx_lm; sx_ex <- rep(FALSE, nrow(sx_nd)); sx_po <- sx_nd",
+            *_PI_STATUS_R,
+            "sx_nd$pi_status <- sx_po$pi_status; sx_nd$pi_review <- sx_po$pi_review",
             f"sx_p <- ggplot2::ggplot(sx_nd, ggplot2::aes(x = {xa}, y = predicted, group = 1)) +",
             "  ggplot2::geom_ribbon(ggplot2::aes(ymin = pi_low, ymax = pi_high), fill = \"#fdae61\", alpha = 0.25) +",
             "  ggplot2::geom_ribbon(ggplot2::aes(ymin = ci_low, ymax = ci_high), fill = \"#2166ac\", alpha = 0.35) +",
@@ -452,7 +463,8 @@ def prediction_uncertainty(session: RSession, ds: Dataset, m: ModelSpec, x: str 
               "  ggplot2::labs(title = \"Calibration (deciles of predicted probability)\", x = \"Mean predicted\", y = \"Observed proportion\") +",
               "  ggplot2::theme_minimal()"]
     L += [f"ggplot2::ggsave({r_str(p2.as_posix())}, sx_p2, width = 6, height = 4.8, dpi = 120)",
-          f"sx_result <- list(tables = list(sx_table(\"Predictions\", sx_nd, notes = {r_str(note)})), n_used = nrow(sx_d))"]
+          f"sx_result <- list(tables = list(sx_table(\"Predictions\", sx_nd, notes = "
+          + (f"paste({r_str(note)}, sx_pi_note)" if m.family == "gaussian" else r_str(note)) + ")), n_used = nrow(sx_d))"]
     res, art, _ = _finish(session, ds, "prediction_uncertainty", f"Prediction uncertainty: {m.display(ds)}",
                           "\n".join(L) + "\n", {"model": m.to_dict(), "x": x}, ["ggplot2"])
     for p in (p1, p2):
