@@ -29,7 +29,7 @@ interval screens, centred polynomial time option, ordering rules); fixes for a v
 fits (A5-D01) and for Cronbach's alpha with ordinal items (A5-D02); testing adapter 0.5.0 (ATA-CONTRACT-1.5.0) and acceptance kit SX-ACC-1.4.0a5-1 with C+D cases. Known
 limitations and open owner decisions are listed in the release notes. Download:
 [1.4.0-alpha.5 pre-release](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.5) (portable zip,
-installer, acceptance kit, source zip, SHA256SUMS).
+installer, acceptance kit, developer evidence, source zip, SHA256SUMS).
 
 Previous pre-release: **1.4.0-alpha.4** — [release notes](docs/RELEASE_NOTES_v1.4.0-alpha.4.md) ·
 [registers](docs/v1.4.0-alpha.4/) (Milestones C + D; not accepted, see the alpha.5 correction).
