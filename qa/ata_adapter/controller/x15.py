@@ -466,7 +466,7 @@ def _studio_raw(A, d, refs, ck):
     cs = A.load(raw / 'consent.json')
     ck.put(f'{c}.consent_refused', cs.get('refused') is True and cs.get('type') == 'PermissionError' and
            'individual observed values' in str(cs.get('message')) and cs.get('written') == [] and
-           (raw / 'export_refused').is_dir() and not any((raw / 'export_refused').iterdir()), cs,
+           not ((raw / 'export_refused').is_dir() and any((raw / 'export_refused').iterdir())), cs,   # an empty folder may be absent from a re-packed archive
            'PermissionError before anything is written')
 
 
