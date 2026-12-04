@@ -137,20 +137,12 @@ def check_file(path: Path, fmt: str, s: dict[str, Any], dpi: int) -> list[str]:
 
 
 def spreadsheet_csv(p: Payload) -> str:
-    """The plot data for people (EXT-A4-19): the same rows and numbers as plot_data.csv, with every TEXT cell that a
-    spreadsheet would run as a formula neutralized (leading apostrophe). Not used for replay.
-    LOCAL HELPER: switch `neutralize` to WS-A's shared presentation-CSV protection when it is merged."""
-    from ..export.safe_text import neutralize
+    """The plot data for people (EXT-A4-19): the same rows and numbers as plot_data.csv, written by the shared
+    presentation-CSV writer (export/safe_text.csv_text: formula-looking text protected, RFC 4180 quoting, numbers
+    unchanged). Not used for replay."""
+    from ..export.safe_text import csv_text
 
-    src = list(csv.reader(io.StringIO(render.table_csv(p))))
-    num = {"x", "xd", "y", "lo", "hi", "q1", "med", "q3", "wlo", "whi", "xmin", "xmax"}
-    head = src[0]
-    buf = io.StringIO()
-    w = csv.writer(buf, lineterminator="\r\n")
-    w.writerow([neutralize(h) for h in head])
-    for row in src[1:]:
-        w.writerow([c if head[j] in num else neutralize(c) for j, c in enumerate(row)])
-    return buf.getvalue()
+    return csv_text(csv.reader(io.StringIO(render.table_csv(p))))
 
 
 def _check(cancel: Callable[[], bool] | None) -> None:

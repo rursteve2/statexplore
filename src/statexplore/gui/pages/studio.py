@@ -49,16 +49,12 @@ GRID = "grid"                                    # panel_combo data of the edita
 RECENT_MAX = 10                                  # REQ-06: recent plots kept per project
 
 
-def _clip_cell(text: str) -> str:
-    """A spreadsheet-safe clipboard cell (EXT-A4-19 / EXT-A3-02, Studio side): formula starts neutralized, and a cell
-    with an embedded tab, newline, carriage return or quote is quoted (inner quotes doubled) so it stays ONE cell.
-    LOCAL HELPER: switch to WS-A's shared clipboard protection in export/safe_text.py when it is merged."""
-    from ...export.safe_text import neutralize
+def _clip_cell(value) -> str:
+    """A spreadsheet-safe clipboard cell (EXT-A4-19 / EXT-A3-02): the shared writer of export/safe_text (formula starts
+    protected, tabs / line breaks inside a cell flattened so it stays ONE cell, numbers exact)."""
+    from ...export.safe_text import cell_text
 
-    t = neutralize(text)
-    if any(c in t for c in "\t\n\r\""):
-        t = '"' + t.replace('"', '""') + '"'
-    return t
+    return cell_text(value, flatten=True)
 
 
 class StudioPage(QWidget):
@@ -1180,7 +1176,7 @@ class StudioPage(QWidget):
             for j in range(model.columnCount()):
                 it = model.item(r, j)
                 v = it.data(Qt.UserRole) if it is not None else None
-                cells.append(repr(v) if isinstance(v, float) else _clip_cell(it.text() if it is not None else ""))
+                cells.append(_clip_cell(v) if isinstance(v, float) else _clip_cell(it.text() if it is not None else ""))
             lines.append("\t".join(cells))
         QGuiApplication.clipboard().setText("\n".join(lines) + "\n")
 

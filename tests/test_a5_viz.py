@@ -172,8 +172,9 @@ def test_ext_a4_19_replay_csv_is_exact_and_the_spreadsheet_copy_is_protected(tmp
     assert [r[7] for r in sheet[1:]] == [r[7] for r in exact[1:]]     # numbers untouched
     from statexplore.gui.pages.studio import _clip_cell
 
-    assert _clip_cell("a\tb") == '"a\tb"' and _clip_cell("x\ny") == '"x\ny"' and _clip_cell("=1") == "'=1"
-    assert _clip_cell('say "hi"') == '"say ""hi"""'
+    assert _clip_cell("a\tb") == "a b" and _clip_cell("x\ny") == "x y" and _clip_cell("=1") == "'=1"   # shared writer
+    assert _clip_cell(-2.5) == "-2.5" and _clip_cell("\n=cmd").startswith("'")
+    assert _clip_cell('say "hi"') == 'say "hi"'
 
 
 # ---- EXT-A4-13: teaching follows the actual layers ------------------------------------------------------------------

@@ -1,8 +1,7 @@
 """Result binding checks for the Studio (EXT-A4-07, Studio side).
 
-LOCAL HELPER: WS-A is building the shared fit / sample / result binding verifier; the integrator replaces
-`verify_binding` by it (same contract: a list of problems, [] = bound). Until then this module applies the exact
-rule the Studio needs: the stored plot data must name THIS result and exactly its analysed rows and n, with no
+The shared verifier `core.binding.verify_result` (data identity at fit time, script, analysed rows, plot-data
+binding) must return "verified"; on top of it the Studio applies its own exact rule: the stored plot data must name THIS result and exactly its analysed rows and n, with no
 exemption for missing or partial bindings (a historical result without a binding is not drawn; it is never refitted).
 """
 from __future__ import annotations
@@ -35,6 +34,11 @@ def verify_binding(result) -> list[str]:
         bad.append(f"the stored plot data has n {pd_.get('n')}, the result used {result.n_used}")
     if set(b) - {"result_id", "rows"}:
         bad.append("the binding record has unknown fields")
+    from ..core.binding import verify_result as shared
+
+    verdict = shared(result)
+    if not verdict.ok:
+        bad += [q for q in verdict.problems if q not in bad]
     return bad
 
 
