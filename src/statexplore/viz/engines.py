@@ -24,9 +24,10 @@ FLEXPLOT_DRAWS = {
     "histogram": "its own histogram bins (verified: right-closed counts on its own bin edges; its bin edges differ "
                  "from the Studio payload's)",
     "box": "the raw points (jittered) with the MEDIAN and the first / third QUARTILES of each cell (verified, type 7) "
-           "— not a Tukey box with whiskers",
+           "— not a Tukey box with whiskers; flexplot orders the categories itself (by its summaries)",
     "means": "the raw points (jittered) with the MEDIAN and the first / third QUARTILES of each cell (verified, "
-             "type 7) — NOT the payload's means and t intervals",
+             "type 7) — NOT the payload's means and t intervals; flexplot orders the categories itself (by its "
+             "summaries)",
 }
 # REQ-07: fitted (stored-result) payloads, per class, with the reason flexplot is refused
 FLEXPLOT_FITTED_REFUSAL = {

@@ -455,8 +455,10 @@ def _flexplot(p: Payload, s: dict[str, Any], out: str, fmt: str, dpi: int, viewp
         "sx_b <- ggplot2::ggplot_build(sx_p)",
         "sx_keep <- c(\"x\", \"y\", \"ymin\", \"ymax\", \"xmin\", \"xmax\", \"count\", \"PANEL\", \"group\")",
         "sx_lay <- sx_b$layout$layout",
+        "sx_xs <- sx_b$layout$panel_scales_x[[1]]",
+        "sx_xlv <- if (!is.null(sx_xs) && sx_xs$is_discrete()) as.character(sx_xs$get_limits()) else NULL",
         "list(engine = \"flexplot\", ids = I(character()), payload = " + r_str(p.payload_id) + ", data_sha256 = sx_csv_sha, "
-        "n_layers = length(sx_b$data), "
+        "n_layers = length(sx_b$data), x_levels = if (is.null(sx_xlv)) NULL else I(sx_xlv), "
         "panel_names = if (\"sx_panel\" %in% names(sx_lay)) I(as.character(sx_lay$sx_panel)) else NULL, "
         "flex_layers = Map(function(sx_l, sx_y) { sx_l <- as.data.frame(sx_l)[, intersect(names(sx_l), sx_keep), "
         "drop = FALSE]; list(geom = class(sx_y$geom)[1], stat = class(sx_y$stat)[1], data = lapply(sx_l, function(v) "
@@ -753,7 +755,11 @@ def verify_flexplot(p: Payload, s: dict[str, Any], drawn: dict[str, Any], tol: f
     y_name = "sx_x" if p.plot_type == "histogram" else "sx_y"
     ys = _vals(data.get(y_name))
     xcat = "sx_x" in levels
-    cats = levels.get("sx_x") or []
+    # flexplot orders the categories itself (by its summary): positions are read from ITS axis, which must hold
+    # exactly the payload's categories
+    cats = _strs(drawn.get("x_levels")) if xcat else []
+    if xcat and sorted(cats) != sorted(levels.get("sx_x") or []):
+        return bad + ["flexplot's category axis does not hold exactly the plotted categories"]
     xs = data.get("sx_x") if p.plot_type != "histogram" else None
     seen = set()
     for L in lay:

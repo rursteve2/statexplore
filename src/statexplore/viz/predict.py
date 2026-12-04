@@ -56,9 +56,14 @@ def eligibility(result) -> tuple[bool, str]:
     if g.get("X_names") is None or pd_.get("vcov") is None:
         return False, ("this result was fitted before the coefficient covariance was stored with its plot data; run "
                        "the analysis again to edit its prediction grid")
-    if names != ["(Intercept)", names[1] if len(names) == 2 else None] or list(g.get("X_names") or []) != names:
-        return False, ("the predictor does not enter as one linear term with an intercept (e.g. a polynomial or "
-                       "spline term); its grid is not editable here")
+    X = g.get("X")
+    xn = list(g.get("X_names") or [])
+    linear = (len(names) == 2 and names[0] == "(Intercept)" and len(xn) == 2 and xn[0] == "(Intercept)"
+              and isinstance(X, list) and len(X) == len(g.get("x") or [])
+              and all(isinstance(r, list) and len(r) == 2 and r[0] == 1.0 and r[1] == x for r, x in zip(X, g["x"])))
+    if not linear:                                   # the design rows must be exactly (1, x) at the stored grid
+        return False, ("the predictor does not enter as one linear term with an intercept (e.g. a polynomial, "
+                       "spline or transformed term); its grid is not editable here")
     if pd_.get("link") not in ("identity", "log", "logit"):
         return False, f"the {pd_.get('link')} link is not supported for editable grids"
     return True, f"predictions of the stored fit over {g.get('predictor')} (no refit)"
@@ -85,7 +90,7 @@ def r_code(result, spec: GridSpec) -> str:
     off = math.log(spec.exposure) if pd_.get("has_offset") else 0.0
     c = spec.contrast
     return "\n".join([
-        "local({",
+        "sx_result <- local({",
         f"sx_b <- {_r_vec(b)}",
         f"sx_V <- matrix({_r_vec([x for row in V for x in row])}, nrow = {len(b)}, byrow = TRUE)",
         f"sx_q <- {q}; sx_inv <- {inv}; sx_d1 <- {dmu}; sx_d2 <- {d2}; sx_off <- {off!r}",

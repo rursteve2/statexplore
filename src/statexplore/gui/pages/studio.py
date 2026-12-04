@@ -77,8 +77,8 @@ class StudioPage(QWidget):
                                               else None))
         self._cleanup_final = weakref.finalize(self, shutil.rmtree, str(self._workdir), True)
         app = QApplication.instance()
-        if app is not None:
-            app.aboutToQuit.connect(self.cleanup)
+        if app is not None:                          # holds only the path: safe after the page is gone
+            app.aboutToQuit.connect(lambda d=str(self._workdir): shutil.rmtree(d, ignore_errors=True))
         self._loading = False
 
         left = QWidget()
