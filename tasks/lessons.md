@@ -303,3 +303,14 @@
 ## Check that a scanning tool exists before trusting a zero (Alpha.3, W1.10)
 - A scan of old release zips reported "0 hits" because `unzip` is not installed in WSL and its errors were filtered
   out; the files did contain the builder's computer name. Use Python `zipfile` and print a positive control.
+
+## Session state in the persistent R worker (Alpha.5, A5-D01)
+- A per-chunk limit (AMD validation fit cap) set in the shared R session outlived the chunk and refused later ordinary
+  fits. Any state a script sets for itself in the persistent worker must be reset in `tryCatch(..., finally = ...)`;
+  an order-dependent failure that "passes alone" is a candidate for this, not noise.
+
+## Public source archives (Alpha.5)
+- `git archive` of the repository ships historical evidence and fixtures with the owner's name (AUD23-04): scan the
+  source zip with the build privacy check before publishing, and sanitize the public derivative only.
+- Rewriting a `git archive` zip with Python drops its comment (the commit id): `tools/sx_provenance.py` then fails
+  archive.commit. Copy `zin.comment` to the new archive.

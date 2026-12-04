@@ -887,14 +887,26 @@ Input: `E:\Downloads\StatExplore_Alpha4_Consolidated_Correction_Directive_rev1.m
 HOLD; corrective development authorized; W3 / stable NOT authorized). Deliver v1.4.0-alpha.5 as a GitHub pre-release.
 Work dir `E:\sx_a5_work` (t_<ws>.bat / py_<ws>.bat per worktree). Four parallel workstreams on branches off dev/alpha4:
 
-- [ ] WS-A `a5/integrity` (E:\sx_a5_int): EXT-A3-02, OWNER-DQ-01 (clipboard / presentation CSV), EXT-A4-14 (bundle
+- [x] WS-A `a5/integrity` (E:\sx_a5_int): EXT-A3-02, OWNER-DQ-01 (clipboard / presentation CSV), EXT-A4-14 (bundle
   staging), EXT-A4-15 (worker protocol), EXT-A3-06 (AIC/BIC deltas), EXT-A3-08 (two-group rows), EXT-A4-07 (binding
   before transfer/export, shared verifier), AUD21-02, AUD22-06 / AUD23-01..04 privacy and evidence hygiene
-- [ ] WS-B `a5/viz` (E:\sx_a5_viz): EXT-A4-03/-04/-16/-01/-18/-02/-19/-17/-13, EXT-A3-01/AUD22-01, EXT-A3-03,
+- [x] WS-B `a5/viz` (E:\sx_a5_viz): EXT-A4-03/-04/-16/-01/-18/-02/-19/-17/-13, EXT-A3-01/AUD22-01, EXT-A3-03,
   EXT-A3-04, Studio side of EXT-A4-07/-14, REQ-06..REQ-11
-- [ ] WS-C `a5/screen` (E:\sx_a5_scr): EXT-A4-05/-06/-11/-10, REQ-01..REQ-05
-- [ ] WS-D `a5/teach` (E:\sx_a5_tch): EXT-A3-05/-07, EXT-A4-08/-09/-12/-20, REQ-12, TOST power assessment,
+- [x] WS-C `a5/screen` (E:\sx_a5_scr): EXT-A4-05/-06/-11/-10, REQ-01..REQ-05
+- [x] WS-D `a5/teach` (E:\sx_a5_tch): EXT-A3-05/-07, EXT-A4-08/-09/-12/-20, REQ-12, TOST power assessment,
   AUD10-06, AUD10-07, OWNER-DQ-02, AUD19-04, F-04 / QUAL-04 preservation checks
-- [ ] Integrate (dev/alpha5), full suite on a pinned tree, ATA adapter for alpha.5 + kit C+D cases, registers (28 EXT
+- [x] Integrate (dev/alpha5), full suite on a pinned tree, ATA adapter for alpha.5 + kit C+D cases, registers (28 EXT
   IDs + 12 REQ + 8 decisions, all historical records kept), release notes, EVIDENCE, dependency inventory, build,
   frozen self-test, offline Studio smoke, privacy scan, SHA256SUMS, README, push, tag = build commit, pre-release
+
+### Review (alpha.5)
+- Five agent workstreams (A integrity, B Studio, C screening/AMD, D teaching/design, E adapter/kit) merged into
+  dev/alpha5 without conflicts; Studio local helpers switched to the shared writer / binding verifier.
+- Integration found two pre-existing P2 defects: A5-D01 (validation fit cap persisted in the shared R session — surfaced
+  only as an order-dependent audit14 failure in a workstream batch) and A5-D02 (Cronbach's alpha on ordinal items).
+- Pinned full suite 17e5b08: 2343 passed / 241 skipped / 0 failed. Build 8d0a0c6 clean; frozen self-test OK; kit
+  SX-ACC-1.4.0a5-1 209/209 on the extracted portable; provenance PASS.
+- The plain git-archive source zip carried the owner's name (AUD23-04 files): the public source zip is sanitized
+  (PUBLIC_SOURCE_NOTE.md), the repository keeps the originals (owner decision).
+- Open owner decisions: TOST power reference, AUD23-04, C56 teaching card (library revision), centred-time default,
+  proportion-MDE domain threshold.
