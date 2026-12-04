@@ -25,8 +25,8 @@ the remaining approved A–D functionality (Poisson / NB2 / quasi-Poisson / Gamm
 validation with time-ordered forecast splits in Automated Model Discovery; count and survey screening; a survey rank
 test; Studio favourites / recent plots, zoom / pan / tooltips, model comparison, editable prediction grids and survey /
 validation routes; proportion MDE); the eight approved Alpha.3 decisions completed (separate effect-size table, prediction
-interval screens, centred polynomial time option, ordering rules); a fix for a validation fit cap that leaked into later
-fits (A5-D01); testing adapter 0.5.0 (ATA-CONTRACT-1.5.0) and acceptance kit SX-ACC-1.4.0a5-1 with C+D cases. Known
+interval screens, centred polynomial time option, ordering rules); fixes for a validation fit cap that leaked into later
+fits (A5-D01) and for Cronbach's alpha with ordinal items (A5-D02); testing adapter 0.5.0 (ATA-CONTRACT-1.5.0) and acceptance kit SX-ACC-1.4.0a5-1 with C+D cases. Known
 limitations and open owner decisions are listed in the release notes. Download:
 [1.4.0-alpha.5 pre-release](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.5) (portable zip,
 installer, acceptance kit, source zip, SHA256SUMS).

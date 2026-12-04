@@ -139,6 +139,11 @@ NEW = [
      "session failed with 'fit budget reached'.", "Chunk wrapped in tryCatch(finally = sx_budget_reset()).",
      f"{I}::test_a5_d01_*", "CLOSED", "Developer (pre-existing since v1.3.5 validation-3)", "Red on the merged tree before "
      "the fix, green after."),
+    ("A5-D02", "P2", "Alpha.5 development (reported by workstream D)", "Cronbach's alpha with ordinal (labelled) items "
+     "failed in R ('non-numeric argument to binary operator'); nominal items were not refused.",
+     "Ordinal / binary items are scored by their numeric codes (explicit label -> code map); nominal and text-coded items "
+     "are refused before R (AnalysisSpec.check).", f"{I}::test_a5_d02_*", "CLOSED", "Developer (pre-existing)",
+     "Red before the fix (R error), green after; oracle: Cronbach's formula on the codes."),
 ]
 FIELDS = ["id", "severity", "origin", "summary", "correction", "regression_tests", "status", "disposition_source", "notes"]
 

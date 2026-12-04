@@ -10,8 +10,8 @@ Alpha.3 decisions to be implemented in full.
 stable publication are not authorized. The last stable release is 1.3.6.
 
 **Deliverables** (in [`docs/v1.4.0-alpha.5/`](v1.4.0-alpha.5/)):
-- **Defect register:** `defect_register_v1.4.0-alpha.5.csv`, 230 records. It carries all 201 alpha.4 records forward and
-  adds the 28 external IDs plus one integration defect. Overlapping findings are linked in the notes; none were merged
+- **Defect register:** `defect_register_v1.4.0-alpha.5.csv`, 231 records. It carries all 201 alpha.4 records forward and
+  adds the 28 external IDs plus two integration defects. Overlapping findings are linked in the notes; none were merged
   or deleted.
 - **Capability matrix:** `capability_register_v1.4.0-alpha.5.csv`.
 - **Testing interfaces:** `TESTING_INTERFACES.md`.
@@ -183,12 +183,15 @@ Every external finding below has a correction and a developer regression test na
   `--release-only` bypass.
 - AUD23-04 needs an owner decision.
 
-## 6. Defect found during integration
+## 6. Defects found during integration
 - **A5-D01 (P2, pre-existing since v1.3.5):**
   - Cause: an AMD validation chunk's hard fit cap stayed active in the shared R session.
   - Effect: later ordinary mixed-model fits in the same session failed with "fit budget reached".
   - Fix: the cap is now always removed when the chunk ends, including on error.
   - Test: `tests/test_a5_integration.py`, red before the fix and green after.
+- **A5-D02 (P2, pre-existing):** Cronbach's alpha failed with an R error when the items were ordinal (labelled)
+  variables. Ordinal and binary items are now scored by their numeric codes, and nominal or text-coded items are refused
+  with a reason. Test: `tests/test_a5_integration.py`.
 
 ## 7. Testing interfaces
 - **ATA adapter 0.5.0:**
@@ -213,4 +216,7 @@ Every external finding below has a correction and a developer regression test na
 ## Open owner decisions
 - Mean TOST / noninferiority power planning: adopt a reference or confirm the deferral (WSD_SCOPE_NOTES §1).
 - AUD23-04: accept, or regenerate the two pinned fixtures that contain the owner's first name.
-- C56 survey rank teaching card wording, now that C56 is implemented (REQ-04).
+- C56 survey rank teaching card: the approved Teaching Library rev1 text (verbatim, hash-pinned) still says the
+  method is deferred; a library revision is needed now that C56 is implemented (REQ-04).
+- Optional: make centred polynomial time the default for new, non-transferred fits (currently opt-in); confirm the
+  proportion-MDE domain threshold (5 expected events and non-events per group).
