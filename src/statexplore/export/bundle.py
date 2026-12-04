@@ -18,6 +18,11 @@ A `bundle_inventory.json` lists every file with its SHA-256, kind, the consent a
   code-only      runnable code that needs the matching data file (verified by SHA-256) placed next to it;
   runnable       code plus the consented analysis data.
 Hash scratch for no-consent exports lives in a private temporary folder outside the export.
+
+EXT-A4-14: a failed or cancelled export removes its stage and scratch and VERIFIES that they are gone (read-only files
+are made writable, files still held open are retried); if anything remains, a CleanupError names it instead of the
+leftovers being ignored. `staged_folder` / `StagedFolder` give the same guarantees to exporters that write files
+themselves (e.g. a renderer): write into `.stage`, publish on success.
 """
 from __future__ import annotations
 
@@ -27,6 +32,7 @@ import hashlib
 import json
 import os
 import shutil
+import sys
 import tempfile
 import uuid
 from contextlib import contextmanager
@@ -78,15 +84,123 @@ def unique_child(parent: Path, name: str) -> Path:
     return cand
 
 
+class CleanupError(ExportError):
+    """Staging files of a failed or cancelled export could not be removed (EXT-A4-14): the message names them."""
+
+
+def _safe_name(name: str) -> str:
+    """A folder name that stays inside the chosen parent (no separators, no '..', no drive letters)."""
+    out = "".join("_" if c in '<>:"/\\|?*' or ord(c) < 32 else c for c in str(name)).strip(". ")[:120]
+    return out or "export"
+
+
+def remove_tree(path: str | os.PathLike, *, attempts: int = 5, delay: float = 0.2) -> list[str]:
+    """Remove a staging folder and VERIFY it is gone (EXT-A4-14). Read-only files are made writable first (Windows
+    refuses to delete them), and a file still held open by another process (an antivirus scan, a late R child) is
+    retried a few times. Returns the paths that could not be removed (empty when the folder is gone). Only `path`
+    itself is touched; a symbolic link inside is removed as a link, never followed."""
+    import stat
+    import time
+
+    root = Path(path)
+
+    def _retry(func, p, _exc):
+        try:
+            os.chmod(p, stat.S_IWRITE | stat.S_IREAD | (stat.S_IEXEC if os.path.isdir(p) else 0))
+            func(p)
+        except OSError:
+            pass
+
+    for i in range(max(1, attempts)):
+        if not os.path.lexists(root):
+            return []
+        if root.is_symlink() or not root.is_dir():
+            try:
+                os.chmod(root, stat.S_IWRITE | stat.S_IREAD)
+            except OSError:
+                pass
+            try:
+                os.unlink(root)
+            except OSError:
+                pass
+        else:
+            if sys.version_info >= (3, 12):
+                shutil.rmtree(root, onexc=_retry)
+            else:
+                shutil.rmtree(root, onerror=_retry)
+        if not os.path.lexists(root):
+            return []
+        time.sleep(delay * (i + 1))
+    left = [str(root)]
+    if root.is_dir() and not root.is_symlink():
+        left += [str(p) for p in sorted(root.rglob("*"))]
+    return left
+
+
+def _cleanup_or_raise(path: Path, what: str, cause: BaseException | None) -> None:
+    left = remove_tree(path)
+    if left:
+        shown = ", ".join(left[:6]) + (f" (+{len(left) - 6} more)" if len(left) > 6 else "")
+        why = f"The export failed or was cancelled ({type(cause).__name__}: {cause}). " if cause is not None else ""
+        raise CleanupError(f"{why}Its {what} could not be removed and may contain sensitive files; delete it by "
+                           f"hand: {shown}")
+
+
+class StagedFolder:
+    """One new export folder built in a private stage (EXT-A4-14; shared helper for every staged exporter, e.g. the
+    Visualization Studio).
+
+    `stage` is a new hidden-named folder `.<name>.incomplete-<random>` inside `parent`. `publish()` renames it to a
+    NEW unique folder `<name>_<timestamp>[_n]` (nothing existing is overwritten) and returns that path. `discard()`
+    removes the stage and verifies it is gone (raises CleanupError naming any leftover file). Nothing else in
+    `parent` is ever touched. Use `staged_folder()` so failures and cancellation (any BaseException) discard."""
+
+    def __init__(self, parent: str | os.PathLike, name: str):
+        self.parent = Path(parent)
+        self.parent.mkdir(parents=True, exist_ok=True)
+        self.name = _safe_name(name)
+        self.stage = Path(tempfile.mkdtemp(prefix=f".{self.name}.incomplete-", dir=self.parent))
+        self.final: Path | None = None
+
+    def publish(self) -> Path:
+        if self.final is not None:
+            return self.final
+        final = unique_child(self.parent, self.name)
+        os.rename(self.stage, final)       # same parent folder: an atomic rename on one volume; never overwrites
+        self.final = final
+        return final
+
+    def discard(self, cause: BaseException | None = None) -> None:
+        if self.final is None:
+            _cleanup_or_raise(self.stage, "staging folder", cause)
+
+
+@contextmanager
+def staged_folder(parent: str | os.PathLike, name: str) -> Iterator[StagedFolder]:
+    """`with staged_folder(parent, name) as sf:` write into `sf.stage`; on normal exit the folder is published
+    (`sf.final`); on an exception or cancellation the stage is removed (verified) and the error re-raised (a
+    CleanupError chained to it when files could not be removed)."""
+    sf = StagedFolder(parent, name)
+    try:
+        yield sf
+        sf.publish()
+    except BaseException as e:
+        try:
+            sf.discard(e)
+        except CleanupError as ce:
+            raise ce from e
+        raise
+
+
 class ExportTransaction:
     def __init__(self, parent: str | os.PathLike, name: str, include_data: bool):
         if type(include_data) is not bool:
             raise ConsentError("explicit data consent (True / False) is required for every export")
         self.parent = Path(parent)
         self.parent.mkdir(parents=True, exist_ok=True)
-        self.name = name
+        self.name = _safe_name(name)
         self.include_data = include_data
-        self.stage = Path(tempfile.mkdtemp(prefix=f".{name}.incomplete-", dir=self.parent))
+        self.stage = Path(tempfile.mkdtemp(prefix=f".{self.name}.incomplete-", dir=self.parent))
         self.final: Path | None = None
         self.files: dict[str, str] = {}          # relative posix path -> kind
         self.bundle_kind = "results-only"
@@ -199,13 +313,16 @@ class ExportTransaction:
         self.done = True
         return final
 
-    def abort(self) -> None:
-        shutil.rmtree(self.stage, ignore_errors=True)
+    def abort(self, cause: BaseException | None = None) -> None:
+        """Remove the stage of a failed / cancelled export and verify it is gone (EXT-A4-14: it used to be removed
+        with errors ignored, so a read-only or still-open file silently stayed behind). Raises CleanupError."""
+        if not self.done:
+            _cleanup_or_raise(self.stage, "staging folder", cause)
 
     def close_scratch(self) -> None:
         if self._scratch is not None:
-            shutil.rmtree(self._scratch, ignore_errors=True)
-            self._scratch = None
+            scratch, self._scratch = self._scratch, None
+            _cleanup_or_raise(scratch, "private scratch folder (data hashed for the checksum)", None)
 
     def published(self, rels: list[str] | None = None) -> list[Path]:
         """Final paths of the registered files (all, or `rels` in that order) plus the inventory."""
@@ -218,13 +335,18 @@ def export_transaction(parent: str | os.PathLike, name: str, include_data: bool)
     tx = ExportTransaction(parent, name, include_data)
     token = _ACTIVE.set(_ACTIVE.get() + (tx,))
     try:
-        yield tx
-        tx.finish()
-    except BaseException:
-        tx.abort()
-        raise
+        try:
+            yield tx
+            tx.finish()
+        except BaseException as e:
+            try:
+                tx.abort(e)
+            except CleanupError as ce:
+                raise ce from e
+            raise
+        finally:
+            _ACTIVE.reset(token)
     finally:
-        _ACTIVE.reset(token)
         tx.close_scratch()
 
 
