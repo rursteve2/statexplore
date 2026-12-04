@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="50" skipped="0" tests="56" time="380.782" timestamp="2026-11-28T17:35:17.079681-05:00" hostname="<computer>"><testcase classname="tests.test_v140a1" name="test_aud136_01_probe_same_nominal_spec_different_realized_mask_both_orders" time="0.135"><failure message="AssertionError: assert ('f31e0ddde90da3b5ef7bd2925099c2658544284b54df125a0ba074e151f7e9c1' != 'f31e0ddde90da3b5ef7bd2925099c2658544284b54df125a0ba074e151f7e9c1')">tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_probe_same_nomi0')
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="50" skipped="0" tests="56" time="380.782" timestamp="2026-11-28T17:35:17.079681-05:00" hostname="REDACTED-COMPUTER"><testcase classname="tests.test_v140a1" name="test_aud136_01_probe_same_nominal_spec_different_realized_mask_both_orders" time="0.135"><failure message="AssertionError: assert ('f31e0ddde90da3b5ef7bd2925099c2658544284b54df125a0ba074e151f7e9c1' != 'f31e0ddde90da3b5ef7bd2925099c2658544284b54df125a0ba074e151f7e9c1')">tmp_path = WindowsPath('E:/sx_tmp/G0_red_v140a1_tests_on_v136/test_aud136_01_probe_same_nomi0')
 
     def test_aud136_01_probe_same_nominal_spec_different_realized_mask_both_orders(tmp_path):
         from statexplore.analysis.session import RSession
@@ -923,7 +923,7 @@ tests\test_v140a1.py:743: TypeError</failure></testcase><testcase classname="tes
 
 tests\test_v140a1.py:760: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-C:\Users\<user>\AppData\Local\Programs\Python\Python311\Lib\shutil.py:419: in copy
+C:\Users\REDACTED-USER\AppData\Local\Programs\Python\Python311\Lib\shutil.py:419: in copy
     copyfile(src, dst, follow_symlinks=follow_symlinks)
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
@@ -965,7 +965,7 @@ follow_symlinks = True
                  ^^^^^^^^^^^^^^^
 E           FileNotFoundError: [Errno 2] No such file or directory: 'E:\\sx_v140_base\\packaging\\acceptance_kit\\Run_Acceptance.ps1'
 
-C:\Users\<user>\AppData\Local\Programs\Python\Python311\Lib\shutil.py:256: FileNotFoundError</failure></testcase><testcase classname="tests.test_v140a1" name="test_aud136_04_kit_manifest_equals_the_release_pin" time="0.001"><failure message="ModuleNotFoundError: No module named 'statexplore.acceptance.contract'">def test_aud136_04_kit_manifest_equals_the_release_pin():
+C:\Users\REDACTED-USER\AppData\Local\Programs\Python\Python311\Lib\shutil.py:256: FileNotFoundError</failure></testcase><testcase classname="tests.test_v140a1" name="test_aud136_04_kit_manifest_equals_the_release_pin" time="0.001"><failure message="ModuleNotFoundError: No module named 'statexplore.acceptance.contract'">def test_aud136_04_kit_manifest_equals_the_release_pin():
 &gt;       from statexplore.acceptance.contract import PINNED_FIXTURES
 E       ModuleNotFoundError: No module named 'statexplore.acceptance.contract'
 

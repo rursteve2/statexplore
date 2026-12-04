@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="71" skipped="0" tests="210" time="40.049" timestamp="2026-11-27T16:04:30.598379-05:00" hostname="<computer>"><testcase classname="tests.test_v135" name="test_fixture_bytes_match_manifest" time="0.004" /><testcase classname="tests.test_v135" name="test_shared_selector_orders_underflowed_tails_and_ties" time="0.359"><failure message="AssertionError: Error in sx_select_min(a) : could not find function &quot;sx_select_min&quot;&#10;  Calls: stopifnot&#10;  Execution halted&#10;  &#10;assert (1 == 0)&#10; +  where 1 = CompletedProcess(args=['C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe', '--vanilla', 'E:\\sx_tmp\\G0_red_v135_t...'', stderr='Error in sx_select_min(a) : could not find function &quot;sx_select_min&quot;\nCalls: stopifnot\nExecution halted\n').returncode">tmp_path = WindowsPath('E:/sx_tmp/G0_red_v135_tests_on_v134/test_shared_selector_orders_un0')
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="71" skipped="0" tests="210" time="40.049" timestamp="2026-11-27T16:04:30.598379-05:00" hostname="REDACTED-COMPUTER"><testcase classname="tests.test_v135" name="test_fixture_bytes_match_manifest" time="0.004" /><testcase classname="tests.test_v135" name="test_shared_selector_orders_underflowed_tails_and_ties" time="0.359"><failure message="AssertionError: Error in sx_select_min(a) : could not find function &quot;sx_select_min&quot;&#10;  Calls: stopifnot&#10;  Execution halted&#10;  &#10;assert (1 == 0)&#10; +  where 1 = CompletedProcess(args=['C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe', '--vanilla', 'E:\\sx_tmp\\G0_red_v135_t...'', stderr='Error in sx_select_min(a) : could not find function &quot;sx_select_min&quot;\nCalls: stopifnot\nExecution halted\n').returncode">tmp_path = WindowsPath('E:/sx_tmp/G0_red_v135_tests_on_v134/test_shared_selector_orders_un0')
 
     @pytest.mark.r
     def test_shared_selector_orders_underflowed_tails_and_ties(tmp_path):
@@ -102,7 +102,7 @@ key = 'selected_index'
 &gt;           return self._engine.get_loc(casted_key)
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\indexes\base.py:3816: 
+C:\Users\REDACTED-USER\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\indexes\base.py:3816: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 pandas/_libs/index.pyx:172: in pandas._libs.index.IndexEngine.get_loc
     ???
@@ -139,7 +139,7 @@ tmp_path = WindowsPath('E:/sx_tmp/G0_red_v135_tests_on_v134/test_55l_legacy_proc
 
 tests\test_v135.py:161: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\frame.py:4330: in __getitem__
+C:\Users\REDACTED-USER\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\frame.py:4330: in __getitem__
     indexer = self.columns.get_loc(key)
               ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -204,7 +204,7 @@ key = 'selected_index'
 &gt;           raise KeyError(key) from err
 E           KeyError: 'selected_index'
 
-C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\indexes\base.py:3823: KeyError</failure></testcase><testcase classname="tests.test_v135" name="test_adjusted_ranking_uses_log_tails[False-BH]" time="0.050"><failure message="AssertionError: ('p_adj', [0, 1, 2, 3, 5])&#10;assert [0, 1] == [1, 0]&#10;  &#10;  At index 0 diff: 0 != 1&#10;  Use -v to get more diff">correction = 'BH', reverse = False
+C:\Users\REDACTED-USER\Desktop\My stuff\statexplore\.venv\Lib\site-packages\pandas\core\indexes\base.py:3823: KeyError</failure></testcase><testcase classname="tests.test_v135" name="test_adjusted_ranking_uses_log_tails[False-BH]" time="0.050"><failure message="AssertionError: ('p_adj', [0, 1, 2, 3, 5])&#10;assert [0, 1] == [1, 0]&#10;  &#10;  At index 0 diff: 0 != 1&#10;  Use -v to get more diff">correction = 'BH', reverse = False
 
     @pytest.mark.parametrize("correction", ["BH", "holm"])
     @pytest.mark.parametrize("reverse", [False, True])
