@@ -427,3 +427,121 @@ def test_ext_a3_08_two_group_results_record_analysed_rows(r_session, tmp_path, k
     assert res.n_used == 19 == flow["analysed_rows"]                    # old: 29 (all three groups' complete cases)
     sel = flow["group_selection"]
     assert sel["labels"] == ["a", "c"] and sel["rows_per_group"] == [11, 8] and sel["excluded_rows_other_groups"] == 10
+
+
+# ---- EXT-A4-07 (core): exact fit / sample / result binding before Studio, model transfer and export ----------------------
+def _bound_result(ds, rid="r1"):
+    import hashlib
+
+    from statexplore.core.identity import IDENTITY_SCHEMA, content_id, view_id
+
+    script = "x <- 1\n"
+    r = _res([Table("Model fit", ["n", "AIC"], [[3, 10.0]])], kind="lm", n_used=3)
+    r.id, r.script = rid, script
+    r.values["analysis_provenance"] = {"schema": 1, "identity_schema": IDENTITY_SCHEMA, "content_id": content_id(ds),
+                                       "view_id": view_id(ds), "script_sha256": hashlib.sha256(script.encode()).hexdigest()}
+    r.values["sample_flow"] = {"row_positions_sha256": "S"}
+    r.values["identity"] = {"rows": "IR", "response": "Y", "design": "D", "groups": "G", "n": 3}
+    r.values["plot_data"] = {"status": "ok", "binding": {"result_id": rid, "rows": "S"}}
+    return r
+
+
+def _small_ds(tmp_path):
+    from statexplore.core.importers import import_file
+
+    p = tmp_path / "s.csv"
+    p.write_bytes(b"y,x\n1,2\n2,3\n4,4\n")
+    return import_file(p)
+
+
+def test_ext_a4_07_verifier_accepts_exact_binding_and_rejects_mismatches(tmp_path):
+    import copy
+
+    from statexplore.core.binding import BindingError, require_verified, result_binding, verify_result
+
+    ds = _small_ds(tmp_path)
+    r = _bound_result(ds)
+    b = result_binding(r)
+    good = verify_result(r, binding=b, dataset=ds, origin_identity={"rows": "IR", "response": "Y", "design": "D",
+                                                                     "groups": "G", "n": 3})
+    assert good.ok, good.problems
+    assert len(good.checked) == 6
+    # a binding saved for another result / other rows / an older revision
+    other = _bound_result(ds, "r2")
+    assert verify_result(r, binding=result_binding(other)).status == "mismatch"
+    stale = copy.deepcopy(b)
+    stale["rows"] = "S-old"
+    assert verify_result(r, binding=stale).status == "mismatch"
+    # the expected fit differs (another candidate / data revision)
+    v = verify_result(r, origin_identity={"rows": "IR", "response": "Y2", "design": "D", "groups": "G"})
+    assert v.status == "mismatch" and "response" in v.text()
+    # plot data bound to another result or other rows
+    r2 = copy.deepcopy(r)
+    r2.values["plot_data"]["binding"]["result_id"] = "zz"
+    assert verify_result(r2).status == "mismatch"
+    r2.values["plot_data"]["binding"] = {"result_id": "r1", "rows": "S2"}
+    assert verify_result(r2).status == "mismatch"
+    # an edited script
+    r3 = copy.deepcopy(r)
+    r3.script += "y <- 2\n"
+    assert verify_result(r3).status == "mismatch"
+    # other data
+    (tmp_path / "x").mkdir()
+    (tmp_path / "x" / "s.csv").write_bytes(b"y,x\n1,2\n2,3\n4,5\n")
+    from statexplore.core.importers import import_file
+
+    assert verify_result(r, dataset=import_file(tmp_path / "x" / "s.csv")).status == "mismatch"
+    # historical identity schema / no binding fields -> unverifiable, never verified
+    h = copy.deepcopy(r)
+    h.values["analysis_provenance"]["identity_schema"] = 3
+    assert verify_result(h).status == "unverifiable"
+    assert verify_result(r, binding={"result_id": "r1"}).status == "unverifiable"
+    with pytest.raises(BindingError):
+        require_verified(h)
+
+
+def test_ext_a4_07_export_refuses_a_mismatched_binding(tmp_path):
+    from statexplore.core.project import Project
+    from statexplore.export.bundle import ExportError
+    from statexplore.export.exporters import export
+
+    ds = _small_ds(tmp_path)
+    pr = Project(ds)
+    r = _bound_result(ds)
+    pr.add_result(r)
+    out = tmp_path / "ex"
+    first = export(pr, [r.id], out, set(), include_history=False)
+    assert first
+    r.values["plot_data"]["binding"]["rows"] = "other rows"
+    before = sorted(p.name for p in out.iterdir())
+    with pytest.raises(ExportError, match="MISMATCH"):
+        export(pr, [r.id], out, set(), include_history=False)
+    assert sorted(p.name for p in out.iterdir()) == before
+
+
+def test_ext_a4_07_visualize_model_skips_a_stored_analysis_of_another_fit(qtbot, tmp_path):
+    from types import SimpleNamespace
+
+    from statexplore.core.project import Project
+    from statexplore.gui.pages.discovery import DiscoveryPage
+    from statexplore.gui.state import AppState
+
+    ds = _small_ds(tmp_path)
+    st = AppState()
+    st.set_project(Project(ds))
+    page = DiscoveryPage(st)
+    qtbot.addWidget(page)
+    old, new = _bound_result(ds, "a"), _bound_result(ds, "b")
+    for r, resp in ((old, "Y"), (new, "Y-changed")):
+        r.values["discovery"] = {"run": "r1", "candidate": 3}
+        r.values["plot_data"]["kind"] = "model"
+        r.values["identity"]["response"] = resp
+    st.project.results += [old, new]
+    run = SimpleNamespace(id="r1", settings=SimpleNamespace(participant=None))
+    from statexplore.analysis import plots as std
+
+    if not std.has_panels(new):
+        pytest.skip("synthetic plot data has no panels in this build")
+    assert page.stored_full_analysis(run, 3, {"rows": "IR", "response": "Y"}) is old
+    assert page.stored_full_analysis(run, 3) is new
+    st.cleanup()

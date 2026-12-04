@@ -653,11 +653,20 @@ def export(project: Project, result_ids: Iterable[str], folder: Path, formats: s
     its own data file) and only when the data that analysis actually read can be proven (AUD135-07,
     `historical.resolve`); otherwise the analysis gets REPRODUCTION_UNAVAILABLE.txt with the reason and its recorded
     code as a labelled, non-runnable record. Tables, reports, plots, search settings and audits are always written."""
-    from .bundle import export_transaction
+    from ..core.binding import verify_result
+    from .bundle import ExportError, export_transaction
 
     ids = list(result_ids)
     results = [r for r in project.results if r.id in ids]
+    # EXT-A4-07: every exported result must be exactly the fit / sample / result it claims; a contradicting binding
+    # (edited script, plot data bound to another result or other rows) is refused before anything is written, and a
+    # historical result that cannot be proven is exported labelled as unverified
+    verdicts = [(r, verify_result(r)) for r in results]
+    bad = [f"{r.id} ({r.title}): {v.text()}" for r, v in verdicts if v.status == "mismatch"]
+    if bad:
+        raise ExportError("Not exported: " + " | ".join(bad))
     with export_transaction(folder, "statexplore_export", include_data) as tx:
+        tx.notes += [f"Result {r.id}: {v.text()}" for r, v in verdicts if v.status != "verified"]
         rels = _export_into(tx, project, results, formats, search_ids, include_history)
     return tx.published(rels)
 
