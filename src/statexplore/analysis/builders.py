@@ -1419,8 +1419,34 @@ def _mediation(ctx: Ctx) -> str:
     return "\n".join(L) + "\n"
 
 
+def _alpha_check(ds, vars_: dict, opts: dict) -> None:
+    """A5-D02: Cronbach's alpha sums item SCORES. Nominal items have no score and are refused; ordinal / binary items
+    enter with their numeric category codes (mapped explicitly from the labels, never factor indexes)."""
+    from ..core.variables import Storage
+
+    for name in vars_.get("items", []):
+        v = ds.var(name)
+        if not v.is_categorical:
+            continue
+        if v.measure is Measure.NOMINAL:
+            raise AnalysisInputError(f"{v.display_name} is nominal: Cronbach's alpha needs item scores. Declare it "
+                                     "ordinal (if its codes are ordered scores) or leave it out.")
+        if v.storage is not Storage.NUMERIC:
+            raise AnalysisInputError(f"{v.display_name} has text categories: Cronbach's alpha needs numeric item "
+                                     "scores (recode it to numbers first).")
+
+
 def _alpha(ctx: Ctx) -> str:
-    L = _prologue(ctx, "items") + [
+    from .eda import category_codes
+
+    recode = []
+    for name in ctx.vars.get("items", []):
+        if ctx.ds.var(name).is_categorical:
+            a = ctx.a(name)
+            codes, labels = category_codes(ctx.ds, name)
+            recode.append(f"sx_d${a} <- {r_vec([float(c) for c in codes])}[match(as.character(sx_d${a}), "
+                          f"{r_vec(labels)})]  # explicit label -> numeric score (A5-D02)")
+    L = _prologue(ctx, "items") + recode + [
         "sx_al <- psych::alpha(sx_d, check.keys = FALSE, warnings = FALSE)",
         "sx_tot <- sx_al$total",
         "sx_drop <- sx_al$alpha.drop",
@@ -1782,7 +1808,7 @@ SPECS.append(AnalysisSpec(
     "alpha", "Psychometrics (optional)", "Scale reliability (Cronbach's alpha)",
     "Internal consistency of a set of items (psych::alpha). Runs only when you choose it.",
     [Slot("items", "Items", "any", 2, 40)], [], ["psych"], _alpha,
-    missing_data="Complete cases on all items."))
+    missing_data="Complete cases on all items.", check=_alpha_check))
 
 from .glm import specs as _glm_specs  # noqa: E402  (W1.05: C43-C46 ordinary GLMs)
 
