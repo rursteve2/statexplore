@@ -97,3 +97,12 @@ over-long-path check enforces the Windows path rule for the check (records the m
 | Adapter suite (`unittest discover`, 335 tests, env incl. the two archives above, legacy 0.3.3 ... 0.5.0, candidate portable) | 331 pass, 36 skipped (frozen-only `ATA_CURRENT_*`); 4 stale version expectations then fixed and re-run (117 tests OK); remaining: `test_x16.Evidence16.test_01_strict_binding_passes` (needs workstream A; passes on a tree with A's `binding.py`) |
 | Acceptance kit `--only A5` (SX-ACC-1.4.0a6-1) | PASS on this branch; PASS on a scratch tree with workstream A's `binding.py` |
 | pytest `tests/test_a6_ata.py`, `tests/test_ata_pilot.py`, `tests/test_a5_acceptance.py` (pure parts) | pass (1 skip without `ATA_CANDIDATE_PORTABLE_DIR`) |
+
+## Phase 2 runs (after merging dev/alpha6 0a4371a; nothing under qa/ata_adapter controller / reference / worker changed)
+
+| Run | Result |
+|---|---|
+| Candidate-source pilot, pinned export of `db03617`, A1 + A3 offscreen, candidate runtime | 31 CONTRACT_PASS, 2 REFUSAL_PASS, A3 30 GUI_PASS (ATA-209 now passes), anchors 55/55; `ATA_Pilot_20261207_071816_64c6782c.zip` (SHA-256 `644afae5…`) |
+| Strict replay | STRICT_REPLAY CONSISTENT, all cases pass |
+| `test_x16` + `test_x15` with that archive | 62 tests OK (incl. `test_01_strict_binding_passes`) |
+| `--acceptance --only A6` / `--only A5` from source | PASS 23/23 / PASS 24/24 |
