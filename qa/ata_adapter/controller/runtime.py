@@ -258,3 +258,24 @@ def verify_candidate(portable, rscript, rlib):
     require(disk[LOCK_REL] == inv['candidate_lock_sha256'], 'candidate R package lock differs from the inventory')
     require(load_json_bytes((base / LOCK_REL).read_bytes()) == exp, 'candidate R package lock is not historical lock + approved additions')
     return len(disk)
+
+
+def main(argv=None):
+    """Preflight for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
+    R/ and rlib/>. Exit 0 = the runtime is exactly the pinned candidate inventory; 1 = refused (reason printed)."""
+    import sys
+    a = list(sys.argv[1:] if argv is None else argv)
+    if len(a) != 2:
+        print(main.__doc__); return 64
+    base = Path(a[1])
+    try:
+        n = verify_candidate(Path(a[0]), base / 'R/bin/x64/Rscript.exe', base / 'rlib')
+    except (ValueError, OSError) as e:
+        print('RUNTIME REFUSED:', e); return 1
+    print(f'RUNTIME VERIFIED: {n} files = {RULE_CANDIDATE} (inventory {INVENTORY_PIN})'); return 0
+
+
+if __name__ == '__main__':
+    import sys
+    sys.path.insert(0, str(ROOT))
+    sys.exit(main())

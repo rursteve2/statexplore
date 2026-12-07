@@ -615,6 +615,48 @@ class CurrentArchive16(unittest.TestCase):
             self.assertEqual(s['status'], 'GUI_PASS', (c, {k: x for k, x in v.items() if x != 'PASS'}))
 
 
+KILLED = os.environ.get('ATA_KILLED_SOURCE_ZIP')
+
+
+@unittest.skipUnless(KILLED and FIXT and _current(KILLED), 'ATA_KILLED_SOURCE_ZIP (a 0.6.0 source pilot run with a short --timeout) / ATA_FIXTURES_ZIP not set')
+class InterruptedRun16(unittest.TestCase):
+    """An interrupted 0.6.0 run (workers killed by the controller at a short time limit): the replay is CONSISTENT and
+    never all-pass; every killed case is FAIL / BLOCKED with 'worker timeout' and its GUI never started; erasing the kill
+    from the evidence cannot make a pass."""
+    def test_killed_run_replays_and_never_passes(self):
+        out = review.audit(Path(KILLED), Path(FIXT))
+        self.assertEqual((out['consistent_with_claimed_summary'], out['all_cases_pass']), (True, False))
+        killed = 0
+        with zipfile.ZipFile(KILLED) as z:
+            for x in out['cases']:
+                pr = json.loads(z.read(f"cases/{x['case_id']}/process.json"))
+                if pr['worker']['killed']:
+                    killed += 1
+                    self.assertIn(x['status'], ('FAIL', 'BLOCKED'), x)
+                    self.assertEqual(x['detail'], 'worker timeout')
+                    self.assertNotIn('gui', pr); self.assertNotIn('gui', x)
+        self.assertGreaterEqual(killed, len(x16.IDS))
+
+    def test_erasing_the_kill_is_not_a_pass(self):
+        tmp = Path(tempfile.mkdtemp(prefix='ata_x16k_'))
+        try:
+            with zipfile.ZipFile(KILLED) as z:
+                z.extractall(tmp / 'run')
+            for c in x16.IDS:
+                d = tmp / 'run/cases' / c
+                pr = json.loads((d / 'process.json').read_text(encoding='utf-8'))
+                if pr['worker']['killed']:
+                    pr['worker'] = {'exit_code': 0, 'killed': False, 'reason': None}
+                    (d / 'process.json').write_text(json.dumps(pr), encoding='utf-8')
+                    st = json.loads((d / 'raw/worker_status.json').read_text(encoding='utf-8'))
+                    (d / 'raw/worker_status.json').write_text(json.dumps(st['worker_reported'] or {'status': 'COMPLETED'}), encoding='utf-8')
+            out = review.audit(_rezip(tmp / 'run', tmp / 'e.zip'), Path(FIXT))
+            self.assertFalse(out['all_cases_pass'])
+            self.assertTrue(all(x['status'] not in ('CONTRACT_PASS',) for x in out['cases'] if x['case_id'] in x16.IDS))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 @unittest.skipUnless(LEG50 and FIXT, 'ATA_LEGACY50_ZIPS / ATA_FIXTURES_ZIP not set')
 class Legacy050Replay(unittest.TestCase):
     """The Alpha.5 adapter 0.5.0 evidence still replays under its own rules (--legacy, CONSISTENT, its own outcome); a strict
