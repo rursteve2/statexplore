@@ -338,13 +338,13 @@ class MixedPage(QWidget):
         split.setSizes([460, 900])
         split.setChildrenCollapsible(True)
         self.main_split = split
-        from PySide6.QtCore import QSettings
+        from ..settings import app_settings
 
-        st = QSettings("StatExplore", "StatExplore")
+        st = app_settings()
         for key, sp in (("mixed/main_split", split), ("mixed/right_split", self.right_split)):
             if st.value(key) is not None:
                 sp.restoreState(st.value(key))
-            sp.splitterMoved.connect(lambda *_, key=key, sp=sp: QSettings("StatExplore", "StatExplore").setValue(
+            sp.splitterMoved.connect(lambda *_, key=key, sp=sp: app_settings().setValue(
                 key, sp.saveState()))
         lay = QVBoxLayout(self)
         t = QLabel("Mixed & Longitudinal Models")
