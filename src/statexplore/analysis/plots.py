@@ -59,7 +59,7 @@ _DESIGN_R = [
     "    term_vars = lapply(tl, function(t) I(rownames(fac)[fac[, t] > 0])),",
     "    term_coding = lapply(tl, function(t) I(unname(fac[fac[, t] > 0, t]))),",
     "    contrasts = lapply(attr(mm, \"contrasts\"), function(z) if (is.character(z)) z else \"(matrix)\"),",
-    "    X_names = I(colnames(mm)))",
+    "    X_names = I(colnames(mm)), weighted = !is.null(stats::model.weights(sx_pd_mf)))",
     "}), error = function(e) list(status = \"unavailable\", reason = conditionMessage(e)))",
     f"sx_pd_rn <- if (length(sx_pd_rn0) <= {MAX_POINTS}) I(sx_pd_rn0) else \"omitted\"",
     f"sx_pd_rows <- if (length(sx_pd_rn0) <= {MAX_POINTS}) lapply(stats::setNames(sx_pd_dv, sx_pd_dv), function(v) {{",
@@ -1056,15 +1056,18 @@ def _design_required(result) -> bool:
 #    Python each make that error, so two computations of x'b differ by at most 2 gamma_p sum|x_j b_j| and two
 #    computations of x'Vx by 2 gamma_{p^2} sum|x_j V_jk x_k| (the existing 4 (p^2 + 2) u bound is this with margin);
 #  * a covariance matrix is judged on the CORRELATION scale C_jk = V_jk / sqrt(V_jj V_kk), which does not depend on
-#    the units of the predictors. A backward-stable computation (QR / Cholesky inverse, sandwich products) perturbs C
-#    by at most c p u kappa, where kappa is the condition number of the problem; StatExplore accepts at most
-#    COV_TAU = sqrt(u) (= 2^-26, about 1.5e-8) per entry, i.e. half of the double-precision digits, which covers the
-#    roundoff of every legitimately computed covariance with kappa up to about 1e7 / p and rejects any edit that changes
-#    a correlation in its 8th significant digit or earlier. Asymmetry |C_jk - C_kj| <= COV_TAU; by Weyl's theorem the
-#    same per-entry bound limits the smallest eigenvalue of the symmetric part to >= -p COV_TAU (PSD up to roundoff);
+#    the units of the predictors. A backward-stable computation (QR / Cholesky inverse, sandwich products B M B)
+#    perturbs the entries of C by about u kappa, kappa = lambda_max / lambda_min of C (measured: HC sandwich
+#    covariances of a predictor at 2000 +- 0.05 / 0.5 / 5 had asymmetries 0.33 / 0.44 / 0.14 u kappa). Accepted:
+#    asymmetry |C_jk - C_kj| <= 64 p u kappa (kappa of the symmetric part, at most 1 / u), and a smallest eigenvalue
+#    of the symmetric part >= -COV_TAU lambda_max with COV_TAU = sqrt(u) = 2^-26: roundoff can push an exactly
+#    semi-definite matrix below zero only by about u kappa lambda_max, which reaches sqrt(u) only beyond
+#    kappa = 1 / sqrt(u) (6.7e7), where no Wald computation in double precision is reliable; a material defect (a
+#    correlation beyond +-1, an edited entry) gives an eigenvalue of order -0.1 .. -1;
 #  * a derived variance x'Vx may then be below zero by at most  2 gamma_{p^2} sum|x_j V_jk x_k| + p COV_TAU
-#    sum_j x_j^2 V_jj; anything more negative is an invalid (materially negative) variance and is refused, never
-#    clamped. Only values inside that bound are treated as zero (the R band uses pmax(., 0) for the same roundoff).
+#    sum_j x_j^2 V_jj (Weyl: lambda_min(C) >= -COV_TAU lambda_max, lambda_max <= p); anything more negative is an
+#    invalid (materially negative) variance and is refused, never clamped. Only values inside that bound are treated
+#    as zero (the R band uses pmax(., 0) for the same roundoff).
 _U = 2.0 ** -53
 COV_TAU = 2.0 ** -26
 
@@ -1090,15 +1093,18 @@ def covariance_problems(V: Any, p: int) -> tuple[list[list[float]] | None, list[
     s = [math.sqrt(V[i][i]) for i in range(p)]
     C = [[V[i][j] / (s[i] * s[j]) for j in range(p)] for i in range(p)]
     bad = []
-    if any(abs(C[i][j] - C[j][i]) > COV_TAU for i in range(p) for j in range(i)):
-        bad.append("the stored covariance is not symmetric (beyond roundoff on the correlation scale)")
     if p > 1:
         import numpy as np
 
-        sym = (np.array(C) + np.array(C).T) / 2
-        lam = float(np.linalg.eigvalsh(sym)[0])
-        if lam < -p * COV_TAU:
-            bad.append(f"the stored covariance is not positive semi-definite (smallest eigenvalue {lam:.3g} on the "
+        lam = np.linalg.eigvalsh((np.array(C) + np.array(C).T) / 2)
+        lmin, lmax = float(lam[0]), float(lam[-1])
+        kappa = lmax / max(lmin, _U * lmax)
+        tau = 64 * p * _U * kappa
+        if any(abs(C[i][j] - C[j][i]) > tau for i in range(p) for j in range(i)):
+            bad.append("the stored covariance is not symmetric (beyond the roundoff of its conditioning, on the "
+                       "correlation scale)")
+        if lmin < -COV_TAU * lmax:
+            bad.append(f"the stored covariance is not positive semi-definite (smallest eigenvalue {lmin:.3g} on the "
                        "correlation scale)")
     return V, bad
 
@@ -1352,7 +1358,10 @@ def _verify_model_rows(result, pd_, coef, bad: list[str], done: list[str]) -> No
             return
     ident = result.values.get("identity") if isinstance(result.values.get("identity"), dict) else {}
     rn, rows = pd_.get("rownames"), pd_.get("row_vars")
-    rows = {} if rows is None and isinstance(rn, list) else rows
+    d0 = pd_.get("design") if isinstance(pd_.get("design"), dict) else {}
+    if rows is None and isinstance(rn, list) and d0.get("status") == "ok" and not d0.get("variables") \
+            and not d0.get("offset_variables"):
+        rows = {}                                     # an intercept-only model has no per-row predictor values
     if rn == "omitted" or rows == "omitted":
         done.append(f"NOT checked: the per-row values (n > {MAX_POINTS:,}: not stored, and not drawn)")
         return
