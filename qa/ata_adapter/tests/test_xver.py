@@ -268,7 +268,7 @@ class LegacyReplay(unittest.TestCase):
             rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r2.zip'), python=PYTHONS[0], pins=FROZEN_ARGS)   # the original archive's pins
             self.assertNotEqual((rc, out and out.get('all_cases_pass')), (2, True), text[-400:])
             # >= 0.4.0 plans 24 cases: a nine-case 0.3.1 archive is refused by the contract / plan checks first
-            self.assertTrue('missing process record' in text or 'ATA-CONTRACT-1.4' in text or 'ATA-CONTRACT-1.5.0' in text or 'run contract mismatch' in text, text[-400:])
+            self.assertTrue('missing process record' in text or 'ATA-CONTRACT-1.4' in text or 'ATA-CONTRACT-1.5.0' in text or 'ATA-CONTRACT-1.6.0' in text or 'run contract mismatch' in text, text[-400:])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

@@ -17,11 +17,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from controller.adapter import evaluate, readcsv, IDS  # noqa: E402
-from controller import review, contract, x14, x15  # noqa: E402
+from controller import review, contract, x14, x15, x16  # noqa: E402
 
 EVID = os.environ.get('ATA_EVIDENCE_ZIP')
 FIXT = os.environ.get('ATA_FIXTURES_ZIP')
-CASES = {c['case_id']: c for c in readcsv(ROOT / 'reference/Pilot_Case_Map.csv') + readcsv(ROOT / 'reference/Refusal_Case_Map.csv') + x14.case_map() + x15.case_map()}
+CASES = {c['case_id']: c for c in readcsv(ROOT / 'reference/Pilot_Case_Map.csv') + readcsv(ROOT / 'reference/Refusal_Case_Map.csv') + x14.case_map() + x15.case_map() + x16.case_map()}
 KEYS = readcsv(ROOT / 'reference/Pilot_Reference_Keys.csv')
 ROSTERS = readcsv(ROOT / 'reference/Pilot_Expected_Input_Rosters.csv') + x14.rosters()   # + ATA-CONTRACT-1.4
 need_evidence = unittest.skipUnless(EVID and FIXT, 'ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set')
