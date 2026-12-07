@@ -442,7 +442,7 @@ def _bound_result(ds, rid="r1"):
                                        "view_id": view_id(ds), "script_sha256": hashlib.sha256(script.encode()).hexdigest()}
     r.values["sample_flow"] = {"row_positions_sha256": "S"}
     r.values["identity"] = {"rows": "IR", "response": "Y", "design": "D", "groups": "G", "n": 3}
-    r.values["plot_data"] = {"status": "ok", "binding": {"result_id": rid, "rows": "S"}}
+    r.values["plot_data"] = {"status": "ok", "n": 3, "binding": {"result_id": rid, "rows": "S"}}
     return r
 
 
