@@ -57,6 +57,8 @@ def full_analysis(session: RSession, ds: Dataset, run: DiscoveryRun,
     key = amd_destination(run.family)   # the registry's single AMD -> production mapping (fails closed)
     spec = BY_KEY[key]
     vars_ = {"dependent": [s.outcome], "predictors": list(c.variables)}
+    if getattr(s, "exposure", None) and run.family in ("poisson", "nb2", "quasipoisson"):
+        vars_["exposure"] = [s.exposure]     # REQ-01 (alpha.6): the same offset(log(exposure)) as the search
     opts: dict[str, Any] = {"conf": s.conf}
     if run.family == "binomial" and getattr(s, "event", None) is not None:
         opts["event"] = s.event

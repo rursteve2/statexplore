@@ -539,6 +539,14 @@ class DiscoveryPage(QWidget):
         self.reference_combo.setToolTip("Multinomial: every other category is compared with this baseline")
         self.reference_combo.currentIndexChanged.connect(self._invalidate_estimate)
         form.addRow("Reference category (multinomial)", self.reference_combo)
+        # REQ-01 (alpha.6): exposure of a count search (Poisson / NB2 / quasi-Poisson): offset(log(exposure))
+        self.exposure_combo = QComboBox()
+        self.exposure_combo.addItem("(none)", None)
+        self.exposure_combo.setToolTip("Count families only: offset(log(exposure)) in every model, coefficient fixed at "
+                                       "1 (rate per unit of exposure); positive finite values on every row with an "
+                                       "outcome, never imputed. Gamma and longitudinal searches take no exposure.")
+        self.exposure_combo.currentIndexChanged.connect(self._invalidate_estimate)
+        form.addRow("Exposure (count models)", self.exposure_combo)
         cl.addLayout(form)
         self._build_study_box(cl)
         cand_box = QGroupBox("Candidate predictors (up to 39)")
@@ -1201,6 +1209,16 @@ class DiscoveryPage(QWidget):
                     combo.addItem(f"{c} = {ds.level_label(out, code)}", code)
             combo.setCurrentIndex(max(0, combo.findData(keep)) if keep is not None else 0)
             combo.blockSignals(False)
+        keep = self.exposure_combo.currentData()
+        self.exposure_combo.blockSignals(True)
+        self.exposure_combo.clear()
+        self.exposure_combo.addItem("(none)", None)
+        if ds is not None:
+            for v in ds.variables.values():
+                if v.name != out and v.storage is Storage.NUMERIC and not v.is_categorical and v.role.value != "excluded":
+                    self.exposure_combo.addItem(v.display_name, v.name)
+        self.exposure_combo.setCurrentIndex(max(0, self.exposure_combo.findData(keep)) if keep is not None else 0)
+        self.exposure_combo.blockSignals(False)
         self._family_changed()
 
     def _search_view(self):
@@ -1222,6 +1240,9 @@ class DiscoveryPage(QWidget):
             self._fill_structures()
         self.event_combo.setEnabled(fam == "binomial")
         self.reference_combo.setEnabled(fam == "multinomial")
+        from ...discovery.space import EXPOSURE_FAMILIES
+
+        self.exposure_combo.setEnabled(fam in EXPOSURE_FAMILIES)
         key, why = self._suggested()
         if key:
             label = FAMILIES[key].split(" (")[0]
@@ -1302,7 +1323,7 @@ class DiscoveryPage(QWidget):
                 "time_interactions": self.time_inter.isChecked(), "time_eligible": self.time_elig.isChecked(),
                 "cluster": self.cluster_combo.currentData(),
                 "id_policy": self.id_policy.currentData(), "cluster_compare": self.cluster_compare.isChecked(),
-                "strategy": self.strategy.currentData()}
+                "strategy": self.strategy.currentData(), "exposure": self.exposure_combo.currentData()}
 
     def restore_form(self, st: dict[str, Any]) -> None:
         def pick(combo, val):
@@ -1319,6 +1340,7 @@ class DiscoveryPage(QWidget):
         pick(self.id_policy, st.get("id_policy"))
         pick(self.workflow, st.get("workflow"))
         pick(self.strategy, st.get("strategy"))
+        pick(self.exposure_combo, st.get("exposure"))
         self.time_fixed.setChecked(bool(st.get("time_fixed", True)))
         self.time_inter.setChecked(bool(st.get("time_interactions")))
         self.time_elig.setChecked(bool(st.get("time_eligible")))
@@ -1379,6 +1401,7 @@ class DiscoveryPage(QWidget):
             time_eligible=bool(long and time and self.time_elig.isChecked() and self.time_elig.isEnabled()
                                and self.strategy.currentData() in ("combinations", "factorial")),
             min_predictors=self.min_pred.value(), min_obs=self.min_obs.value(),
+            exposure=(self.exposure_combo.currentData() if self.exposure_combo.isEnabled() and not long else None),
         )
 
     def _estimate(self) -> dict[str, Any] | None:
@@ -1395,7 +1418,8 @@ class DiscoveryPage(QWidget):
                                                   self._settings().participant else "focal test") + \
             f": {html.escape(c['focal_test'])}"
         extra = []
-        for key, label in (("event", "event"), ("reference", "reference"), ("ordering", "order")):
+        for key, label in (("event", "event"), ("reference", "reference"), ("ordering", "order"),
+                           ("exposure", "exposure")):
             if c.get(key):
                 val = " < ".join(c[key]) if isinstance(c[key], list) else c[key]
                 extra.append(f"{label}: {html.escape(str(val))}")
