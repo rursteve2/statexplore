@@ -49,7 +49,9 @@ class ReportsPage(QWidget):
         row.addWidget(sbox, 1)
         lay.addLayout(row, 1)
         fbox = QGroupBox("Formats")
-        fl = QHBoxLayout(fbox)
+        from ..widgets.layout import FlowLayout
+
+        fl = FlowLayout(fbox)          # EXT-A5-05: the format check boxes wrap in a narrow window
         self.formats: dict[str, QCheckBox] = {}
         for key, label in FORMATS.items():
             cb = QCheckBox(label)

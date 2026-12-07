@@ -28,7 +28,9 @@ class ResultActions(QWidget):
         super().__init__(parent)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        self.row = QHBoxLayout()
+        from .layout import FlowLayout
+
+        self.row = FlowLayout()       # EXT-A5-05: the buttons wrap onto a second line in a narrow panel
         lay.addLayout(self.row)
         self.reasons = QLabel("")
         self.reasons.setObjectName("hint")

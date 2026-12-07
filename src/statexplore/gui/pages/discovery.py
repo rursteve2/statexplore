@@ -184,9 +184,9 @@ class ResultTable(QWidget):
         self._apply_density()
 
     def _settings(self):
-        from PySide6.QtCore import QSettings
+        from ..settings import app_settings
 
-        return QSettings("StatExplore", "StatExplore")
+        return app_settings()
 
     def _layout_key(self) -> str:
         """Column layouts are stored per set of columns (longitudinal searches show extra columns)."""
@@ -863,11 +863,12 @@ class DiscoveryPage(QWidget):
         sort_row.addWidget(self.viz_btn)        # Milestone D: kept off the action row (V134-017 minimum width)
         rl.addLayout(sort_row)
         # UI-28: actions on their own row so the results panel stays usable on narrow / scaled screens
-        act_row = QHBoxLayout()
+        from ..widgets.layout import FlowLayout
+
+        act_row = FlowLayout()      # EXT-A5-05: wraps in a narrow results pane instead of clipping / widening
         for b in (self.open_btn, self.code_btn, self.teach_btn, self.set_btn, self.main_btn):
             act_row.addWidget(b)
         self._top_row.addWidget(self.audit_btn)     # beside the search picker: it acts on the whole search
-        act_row.addStretch()
         rl.addLayout(act_row)
 
         split = QSplitter()
@@ -1835,9 +1836,9 @@ class DiscoveryPage(QWidget):
 
     # ---------- layout (UI-28) ----------
     def _qsettings(self):
-        from PySide6.QtCore import QSettings
+        from ..settings import app_settings
 
-        return QSettings("StatExplore", "StatExplore")
+        return app_settings()
 
     def _save_layout(self) -> None:
         st = self._qsettings()

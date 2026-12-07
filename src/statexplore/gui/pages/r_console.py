@@ -202,7 +202,9 @@ class RConsolePage(QWidget):
         warn.setWordWrap(True)
         warn.setStyleSheet("background:#fff3e0;border:1px solid #e0a060;padding:6px;")
         lay.addWidget(warn)
-        bar = QHBoxLayout()
+        from ..widgets.layout import FlowLayout
+
+        bar = FlowLayout()             # EXT-A5-05: the tool rows wrap in a narrow window instead of widening it
         self.run_btn = QPushButton("▶ Run Script")
         self.run_btn.clicked.connect(self.run_script)
         self.stop_btn = QPushButton("■ Stop")
@@ -221,15 +223,13 @@ class RConsolePage(QWidget):
             b = QPushButton(text)
             b.clicked.connect(fn)
             bar.addWidget(b)
-        bar.addStretch()
         lay.addLayout(bar)
-        ebar = QHBoxLayout()
+        ebar = FlowLayout()
         for text, fn in (("Open .R…", self.open_file), ("Save .R…", self.save_file), ("Copy code", self.copy_code),
                          ("Clear editor", lambda: self.editor.clear()), ("Clear output", self.clear_output)):
             b = QPushButton(text)
             b.clicked.connect(fn)
             ebar.addWidget(b)
-        ebar.addStretch()
         self.status = QLabel()
         ebar.addWidget(self.status)
         lay.addLayout(ebar)

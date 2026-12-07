@@ -8,7 +8,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel,
     QListWidget, QPushButton,
-    QMainWindow, QMessageBox, QPlainTextEdit, QStackedWidget, QVBoxLayout, QWidget,
+    QMainWindow, QMessageBox, QPlainTextEdit, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
 from ..core.importers import (
@@ -34,6 +34,7 @@ from .pages.survey import SurveyPage
 from .pages.studio import StudioPage
 from .pages.validation import ValidationPage
 from .state import AppState
+from .widgets.layout import PanelSplit, main_splitter, wrap_words_only
 
 SECTIONS = [
     "Dashboard", "Dataset Explorer", "Guided Assistant", "Exploratory Data Analysis", "Visualization Studio",
@@ -42,12 +43,26 @@ SECTIONS = [
     "Survey Analysis", "Teaching Studio", "R Console", "Reports", "Settings",
 ]
 PLANNED: dict[str, tuple[int, str]] = {}
+# EXT-A5-05: pages with a list / options / result layout -> (result pane index in the page's main splitter, the share of
+# the width the result pane keeps in automatic layouts, preferred widths of the other panes in logical px -- the
+# pages' own designed widths). The Guided Assistant's question pane is its main work area.
+PANEL_PAGES: dict[str, tuple[int, float, tuple[int, ...]]] = {
+    "Guided Assistant": (-1, 0.4, (760,)), "Exploratory Data Analysis": (-1, 0.5, (360,)),
+    "Visualization Studio": (-1, 0.5, (430,)), "Analysis Builder": (-1, 0.45, (220, 440)),
+    "Statistical Screening": (-1, 0.5, (480,)), "Research Design": (-1, 0.5, (380,)),
+    "Automated Model Discovery": (-1, 0.5, (460,)), "Model Comparison": (-1, 0.5, (480,)),
+    "Validation & Uncertainty": (-1, 0.5, (460,)), "Mixed & Longitudinal Models": (-1, 0.5, (460,)),
+    "Survey Analysis": (-1, 0.5, (460,)), "Teaching Studio": (-1, 0.5, (460,)),
+}
+SIDEBAR_WIDE, SIDEBAR_COMPACT, SIDEBAR_COMPACT_BELOW = 270, 220, 1400   # logical px
 FILE_FILTER = "Datasets (*.csv *.sav *.xlsx);;CSV (*.csv);;SPSS (*.sav);;Excel (*.xlsx)"
 PROJECT_FILTER = "StatExplore project (*.sxp)"
 
 STYLE = """
 QListWidget#sidebar { background: #12263f; color: #dfe9f5; border: none; font-size: 14px; }
 QListWidget#sidebar::item { padding: 10px 14px; }
+QListWidget#sidebar[compact="true"] { font-size: 13px; }
+QListWidget#sidebar[compact="true"]::item { padding: 6px 10px; }
 QListWidget#sidebar::item:selected { background: #2b5d8c; color: white; }
 QListWidget#sidebar::item:disabled { color: #7d8ea3; }
 QLabel#pageTitle { font-size: 20px; font-weight: 600; color: #12263f; padding: 4px 0 8px 0; }
@@ -98,9 +113,10 @@ class MainWindow(QMainWindow):
 
         self.sidebar = QListWidget()
         self.sidebar.setObjectName("sidebar")
-        self.sidebar.setFixedWidth(270)
+        self.sidebar.setFixedWidth(SIDEBAR_WIDE)
         self.sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.sidebar.setTextElideMode(Qt.ElideRight)
+        self.sidebar.setAccessibleName("Workspaces")
         self.stack = QStackedWidget()
         pages: dict[str, QWidget] = {
             "Dashboard": DashboardPage(self.state, self.import_dialog, self.open_dialog),
@@ -125,9 +141,23 @@ class MainWindow(QMainWindow):
             page = pages.get(name) or PlannedPage(name, *PLANNED[name])
             self.stack.addWidget(page)
             self.sidebar.addItem(name if name not in PLANNED else f"{name}  (Phase {PLANNED[name][0]})")
+            self.sidebar.item(self.sidebar.count() - 1).setToolTip(name)     # full name when the list is compact
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
         self.sidebar.setCurrentRow(0)
         self.pages = pages
+        # EXT-A5-05: responsive list / options / result panels, word-boundary wrapping in result views, wrapping titles
+        self.panels: dict[str, PanelSplit] = {}
+        for name, (result, share, preferred) in PANEL_PAGES.items():
+            split = main_splitter(pages[name])
+            if split is not None:
+                self.panels[name] = PanelSplit(split, result, share=share, preferred=preferred)
+                split.splitterMoved.connect(lambda *_: self._sync_view_actions())
+        for page in pages.values():
+            wrap_words_only(page)
+            for title in page.findChildren(QLabel, "pageTitle"):
+                title.setWordWrap(True)      # a long dataset path wraps (or is cut) instead of widening the window
+                title.setMinimumWidth(200)
+        self._expanded = False
 
         central = QWidget()
         h = QHBoxLayout(central)
@@ -140,6 +170,8 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
         self._build_menu()
+        self._build_view_menu()
+        self.sidebar.currentRowChanged.connect(self._page_changed)
         self.r_label = QLabel("Starting R…")
         self.statusBar().addPermanentWidget(self.r_label)
         self.state.r_status_changed.connect(self.r_label.setText)
@@ -175,6 +207,132 @@ class MainWindow(QMainWindow):
         self.state.project_changed.connect(self._update_title)
         self.state.metadata_changed.connect(self._update_title)
         self.state.result_added.connect(lambda _r: self._update_title())
+
+    # ---- responsive layout (EXT-A5-05) --------------------------------------------------------------------------
+    def _build_view_menu(self) -> None:
+        """View menu + always-visible toggle buttons (menu-bar corner): navigation sidebar, the current page's list /
+        options panes and an expanded result view. Every page stays reachable from the Go menu, also while the
+        navigation sidebar is hidden."""
+        m = self.menuBar().addMenu("&View")
+        self.act_nav = QAction("&Navigation", self, checkable=True, checked=True)
+        self.act_nav.setShortcut(QKeySequence("Ctrl+B"))
+        self.act_nav.toggled.connect(self._set_sidebar)
+        self.act_options = QAction("&Options", self, checkable=True, checked=True)
+        self.act_options.setShortcut(QKeySequence("Ctrl+Shift+O"))
+        self.act_options.toggled.connect(self._set_options)
+        self.act_expand = QAction("&Expand results", self, checkable=True)
+        self.act_expand.setShortcut(QKeySequence("Ctrl+Shift+M"))
+        self.act_nav.setToolTip("Show / hide the navigation sidebar (Ctrl+B); every page is also in the Go menu")
+        self.act_expand.setToolTip("Expand results: hide the navigation sidebar and this page's list / options panes "
+                                   "so the results use the whole window (Ctrl+Shift+M again restores them)")
+        self.act_expand.toggled.connect(self._set_expanded)
+        self.act_reset = QAction("&Reset panel layout", self)
+        self.act_reset.triggered.connect(self.reset_layout)
+        for a in (self.act_nav, self.act_options, self.act_expand):
+            a.setShortcutContext(Qt.WindowShortcut)
+            m.addAction(a)
+        m.addSeparator()
+        m.addAction(self.act_reset)
+        go = self.menuBar().addMenu("&Go")
+        for i, name in enumerate(SECTIONS):
+            act = QAction(name, self)
+            act.triggered.connect(lambda _c=False, i=i: self.sidebar.setCurrentRow(i))
+            go.addAction(act)
+        corner = QWidget()
+        cl = QHBoxLayout(corner)
+        cl.setContentsMargins(0, 0, 4, 0)
+        cl.setSpacing(2)
+        self.toggle_buttons: dict[str, QToolButton] = {}
+        for key, act, name in (("nav", self.act_nav, "Show or hide the navigation sidebar"),
+                               ("options", self.act_options, "Show or hide the list and options panes"),
+                               ("expand", self.act_expand, "Expand results")):
+            b = QToolButton()
+            b.setDefaultAction(act)         # text, check state, enabled state and tooltip follow the action
+            b.setAccessibleName(name)
+            b.setFocusPolicy(Qt.TabFocus)
+            b.setAutoRaise(True)
+            cl.addWidget(b)
+            self.toggle_buttons[key] = b
+        self.view_corner = corner        # kept referenced: PySide does not take ownership of a corner widget
+        self.menuBar().setCornerWidget(corner, Qt.TopRightCorner)
+        self._sync_view_actions()
+
+    def current_panels(self) -> PanelSplit | None:
+        row = self.sidebar.currentRow()
+        return self.panels.get(SECTIONS[row]) if 0 <= row < len(SECTIONS) else None
+
+    def _sync_view_actions(self) -> None:
+        try:
+            self._sync_view_actions_now()
+        except RuntimeError:        # the window is being destroyed (its buttons are already gone)
+            pass
+
+    def _sync_view_actions_now(self) -> None:
+        p = self.current_panels()
+        for a, on in ((self.act_nav, not self.sidebar.isHidden()),
+                      (self.act_options, p is not None and not p.sides_collapsed()),
+                      (self.act_expand, self._expanded)):
+            a.blockSignals(True)
+            a.setChecked(on)
+            a.blockSignals(False)
+        self.act_options.setEnabled(p is not None)
+        self.act_options.setToolTip("Show / hide this page's list and options panes (Ctrl+Shift+O)" if p is not None
+                                    else "Unavailable: this page has no separate list / options pane")
+
+    def _set_sidebar(self, on: bool) -> None:
+        self.sidebar.setVisible(on)
+        if on and self._expanded:
+            self._expanded = False
+        self._sync_view_actions()
+
+    def _set_options(self, on: bool) -> None:
+        p = self.current_panels()
+        if p is not None and on == p.sides_collapsed():
+            p.toggle_sides()
+        if on and self._expanded:
+            self._expanded = False
+        self._sync_view_actions()
+
+    def _set_expanded(self, on: bool) -> None:
+        self._expanded = on
+        self.sidebar.setVisible(not on)
+        p = self.current_panels()
+        if p is not None:
+            p.collapse_sides() if on else p.restore_sides()
+        self._sync_view_actions()
+
+    def _page_changed(self, _row: int) -> None:
+        if self._expanded:          # the expanded view follows the user to the next page
+            p = self.current_panels()
+            if p is not None:
+                p.collapse_sides()
+        self._sync_view_actions()
+
+    def reset_layout(self) -> None:
+        """Navigation shown, every page's panels back to the automatic layout."""
+        self._expanded = False
+        self.sidebar.setVisible(True)
+        for p in self.panels.values():
+            p.reset()
+        self._sync_view_actions()
+
+    def resizeEvent(self, e) -> None:  # noqa: N802 - Qt API
+        width = SIDEBAR_WIDE if e.size().width() >= SIDEBAR_COMPACT_BELOW else SIDEBAR_COMPACT
+        if self.sidebar.width() != width:
+            self.sidebar.setFixedWidth(width)
+            self.sidebar.setProperty("compact", width == SIDEBAR_COMPACT)
+            self.sidebar.style().unpolish(self.sidebar)       # re-apply the compact / wide item style
+            self.sidebar.style().polish(self.sidebar)
+        super().resizeEvent(e)
+
+    def show_fitted(self) -> None:
+        """Start maximized when the default size does not fit the screen's available area (small or scaled screens)."""
+        screen = self.screen()
+        avail = screen.availableGeometry() if screen is not None else None
+        if avail is not None and (avail.width() < self.width() + 16 or avail.height() < self.height() + 40):
+            self.showMaximized()
+        else:
+            self.show()
 
     def _to_studio(self, result) -> None:
         self.sidebar.setCurrentRow(SECTIONS.index("Visualization Studio"))
