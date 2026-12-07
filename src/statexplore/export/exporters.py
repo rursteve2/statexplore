@@ -537,6 +537,14 @@ def _effect_frame(result: AnalysisResult) -> pd.DataFrame | None:
     return effect_frame(result)
 
 
+def _group_frames(result: AnalysisResult) -> list:
+    if result.status not in (Status.OK, Status.WARNING):
+        return []
+    from ..analysis.effect_table import group_frames
+
+    return group_frames(result)
+
+
 def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str, pd.DataFrame] | None = None) -> None:
     used: set[str] = set()
 
@@ -558,6 +566,8 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
                 xw, sheet_name=sheet(f"{r.id} summary"), index=False)
             for t in r.tables:
                 table_frame(t).to_excel(xw, sheet_name=sheet(f"{r.id} {t.name}"), index=False)
+            for _t, gf, _n in _group_frames(r):  # EXT-A5-04: observed group descriptives, a sheet per block
+                gf.to_excel(xw, sheet_name=sheet(f"{r.id} groups"), index=False)
             ef = _effect_frame(r)                 # AUD10-06: the separate effect-size table, its own sheet
             if ef is not None:
                 ef.to_excel(xw, sheet_name=sheet(f"{r.id} effect sizes"), index=False)
@@ -622,6 +632,20 @@ def write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path:
                 doc.add_paragraph(f"(first 60 of {len(df)} rows; the Excel export has all rows)")
             if t.notes:
                 doc.add_paragraph(t.notes).italic = True
+        for title, gf, gnotes in _group_frames(r):   # EXT-A5-04: observed group descriptives, own sections
+            doc.add_heading(title, 2)
+            table = doc.add_table(rows=1, cols=len(gf.columns))
+            table.style = "Light Grid Accent 1"
+            for i, c in enumerate(gf.columns):
+                table.rows[0].cells[i].text = str(c)
+            for rec in gf.itertuples(index=False):
+                cells = table.add_row().cells
+                for i, v in enumerate(rec):
+                    cells[i].text = ("" if v is None or (isinstance(v, float) and v != v) else
+                                     fmt_cell(v).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+                                     if not isinstance(v, str) else v)
+            if gnotes:
+                doc.add_paragraph(gnotes).italic = True
         ef = _effect_frame(r)                      # AUD10-06: the separate effect-size table, its own section
         if ef is not None:
             from ..analysis.effect_table import TITLE

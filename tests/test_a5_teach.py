@@ -619,7 +619,9 @@ def test_AUD10_06_separate_effect_size_table_displayed_and_exported_without_chan
     assert row[head.index("ci_low")] == rep.fmt_number(lo) and row[head.index("ci_high")] == rep.fmt_number(hi)
     assert row[head.index("ci_level")] == "90%" and row[head.index("sidedness")] == "two-sided"
     om = next(r for r in eff[0]["rows"] if r[0] == "omega squared")
-    assert om[head.index("ci_low")] == "not available" and "anchored" in om[head.index("reason")]
+    # alpha.6 reporting: the reason is a numbered note under the table (word for word), the cell holds its marker
+    assert om[head.index("ci_low")] == "not available" and om[head.index("note")].startswith("[")
+    assert f"{om[head.index('note')]} omega squared:" in doc.toPlainText() and "anchored" in doc.toPlainText()
     # exported: its own xlsx sheet and docx section
     import openpyxl
 

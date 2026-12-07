@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QSpinBox, QSplitter, QTextBrowser, QVBoxLayout, QWidget,
 )
 
+from ...design import equivalence as eqv
 from ...design.power import DESIGNS, EFFECT_LABEL, DesignError, DesignSpec, report
 from ..state import AppState
 
@@ -27,6 +28,12 @@ HELP = {
     "regression_overall": "f^2 = R^2 / (1 - R^2) for k predictors.",
     "regression_incremental": "f^2 = (R^2 full - R^2 reduced) / (1 - R^2 full); u tested of k total predictors.",
     "chi_square": "Cohen's w; df = u.",
+    "equiv_one": "TOST: is the mean within (lower, upper) of the reference value? Raw units; SD of the observations.",
+    "equiv_paired": "TOST on the paired differences; n counts pairs; SD of the DIFFERENCES (not of either measurement).",
+    "equiv_two": "TOST for group 2 minus group 1, pooled equal-variance t; common within-group SD; n2 = ceil(ratio x n).",
+    "noninf_one": "One-sided t test against the margin; the direction (higher or lower is better) is fixed by the design.",
+    "noninf_paired": "One-sided t test on the paired differences against the margin; SD of the DIFFERENCES; n counts pairs.",
+    "noninf_two": "One-sided pooled t test for group 2 minus group 1 against the margin; n2 = ceil(ratio x n).",
 }
 
 
@@ -89,6 +96,8 @@ class ResearchDesignPage(QWidget):
         self.design = QComboBox()
         for k, v in DESIGNS.items():
             self.design.addItem(v, k)
+        for k, v in eqv.EQ_DESIGNS.items():      # owner decision 1 (B-02): mean equivalence / noninferiority
+            self.design.addItem(v, k)
         self.design.currentIndexChanged.connect(self._design_changed)
         f.addRow("Design", self.design)
         self.help = QLabel()
@@ -98,17 +107,36 @@ class ResearchDesignPage(QWidget):
         self.effect = self._dspin(-10, 10, 0.5, 4)
         self.effect_label = QLabel("Effect")
         f.addRow(self.effect_label, self.effect)
+        # mean equivalence / noninferiority (raw units)
+        self.diff = self._dspin(-1e6, 1e6, 0.0, 4)
+        self.diff_label = QLabel("Expected true difference")
+        f.addRow(self.diff_label, self.diff)
+        self.sd = self._dspin(0.0001, 1e6, 1.0, 4)
+        self.sd_label = QLabel("SD")
+        f.addRow(self.sd_label, self.sd)
+        self.lower = self._dspin(-1e6, 1e6, -0.5, 4)
+        f.addRow("Lower equivalence margin", self.lower)
+        self.upper = self._dspin(-1e6, 1e6, 0.5, 4)
+        f.addRow("Upper equivalence margin", self.upper)
+        self.margin = self._dspin(0.0001, 1e6, 0.5, 4)
+        f.addRow("Noninferiority margin (> 0)", self.margin)
+        self.direction = QComboBox()
+        for k, v in eqv.DIRECTIONS.items():
+            self.direction.addItem(v, k)
+        f.addRow("Direction (fixed by the design)", self.direction)
         self.p0 = self._dspin(0.0001, 0.9999, 0.5, 4)
         self.p0_label = QLabel("p0")
         f.addRow(self.p0_label, self.p0)
         self.alpha = self._dspin(0.0001, 0.4999, 0.05, 4)
-        f.addRow("Significance level (alpha)", self.alpha)
+        self.alpha_label = QLabel("Significance level (alpha)")
+        f.addRow(self.alpha_label, self.alpha)
         self.target = self._dspin(0.06, 0.9999, 0.8, 4)
         f.addRow("Target power", self.target)
         self.sides = QComboBox()
         self.sides.addItem("Two-sided", 2)
         self.sides.addItem("One-sided (direction of the effect's sign)", 1)
-        f.addRow("Test", self.sides)
+        self.sides_label = QLabel("Test")
+        f.addRow(self.sides_label, self.sides)
         self.ratio = self._dspin(0.1, 10, 1.0, 3)
         self.ratio_label = QLabel("Allocation ratio n2 / n1")
         f.addRow(self.ratio_label, self.ratio)
@@ -127,9 +155,10 @@ class ResearchDesignPage(QWidget):
         self.m = QSpinBox()
         self.m.setRange(1, 10000)
         self.m.setValue(1)
-        f.addRow("Cluster size m (1 = no clusters)", self.m)
+        f.addRow(QLabel("Cluster size m (1 = no clusters)"), self.m)
         self.icc = self._dspin(0, 0.99, 0.0, 4)
-        f.addRow("Intracluster correlation (ICC)", self.icc)
+        f.addRow(QLabel("Intracluster correlation (ICC)"), self.icc)
+        self.form = f
         self.use_n = QCheckBox("Also evaluate a planned n")
         self.n = QSpinBox()
         self.n.setRange(4, 1_000_000)
@@ -184,6 +213,25 @@ class ResearchDesignPage(QWidget):
     def _design_changed(self, *_) -> None:
         d = self.design.currentData()
         self.help.setText(HELP[d])
+        eq = eqv.is_mean_equiv(d)
+        for w in (self.diff, self.sd, self.lower, self.upper, self.margin, self.direction):
+            self.form.setRowVisible(w, eq)
+        for w in (self.effect, self.sides, self.m, self.icc):
+            self.form.setRowVisible(w, not eq)
+        if eq:
+            test, layout = eqv._kind(d)
+            for w in (self.p0, self.k, self.u):
+                self.form.setRowVisible(w, False)
+            self.form.setRowVisible(self.ratio, layout == "two")
+            self.form.setRowVisible(self.lower, test == "equiv")
+            self.form.setRowVisible(self.upper, test == "equiv")
+            self.form.setRowVisible(self.margin, test == "noninf")
+            self.form.setRowVisible(self.direction, test == "noninf")
+            self.diff_label.setText(f"Expected true difference ({eqv.DIFF_LABEL[layout]})")
+            self.sd_label.setText(eqv.SD_LABEL[layout][0].upper() + eqv.SD_LABEL[layout][1:])
+            self.alpha_label.setText("Significance level of each one-sided test (alpha)")
+            return
+        self.alpha_label.setText("Significance level (alpha)")
         self.effect_label.setText(EFFECT_LABEL[d])
         prop = d in ("one_prop", "two_prop")
         self.p0.setVisible(prop)
@@ -208,7 +256,14 @@ class ResearchDesignPage(QWidget):
         if prop and not 0 < self.effect.value() < 1:
             self.effect.setValue(0.4)
 
-    def spec(self) -> DesignSpec:
+    def spec(self) -> DesignSpec | eqv.MeanEquivSpec:
+        d = self.design.currentData()
+        if eqv.is_mean_equiv(d):
+            return eqv.MeanEquivSpec(design=d, diff=self.diff.value(), sd=self.sd.value(), lower=self.lower.value(),
+                                     upper=self.upper.value(), margin=self.margin.value(),
+                                     direction=self.direction.currentData(), alpha=self.alpha.value(),
+                                     target=self.target.value(), ratio=self.ratio.value(),
+                                     attrition=self.attrition.value())
         return DesignSpec(design=self.design.currentData(), effect=self.effect.value(), alpha=self.alpha.value(),
                           target=self.target.value(), sides=int(self.sides.currentData()), ratio=self.ratio.value(),
                           p0=self.p0.value(), k=self.k.value(), u=self.u.value(), attrition=self.attrition.value(),
@@ -217,7 +272,8 @@ class ResearchDesignPage(QWidget):
     def calculate(self) -> None:
         spec = self.spec()
         try:
-            rep = report(spec, self.n.value() if self.use_n.isChecked() else None)
+            n = self.n.value() if self.use_n.isChecked() else None
+            rep = eqv.report(spec, n) if isinstance(spec, eqv.MeanEquivSpec) else report(spec, n)
         except DesignError as e:
             self.last = None
             self.out.setHtml(f"<p style='color:#c0392b'><b>Not calculated:</b> {html.escape(str(e))}</p>")
@@ -236,6 +292,8 @@ class ResearchDesignPage(QWidget):
         if not self.last:
             return ""
         rep, ss = self.last, self.last["sample_size"]
+        if rep.get("family") == "mean_equivalence":
+            return self._eq_summary(rep)
         c = ss["counts"]
         s = rep["spec"]
         lines = [f"{rep['design_label']}: {rep['effect_label']} = {s['effect']}, alpha = {s['alpha']}, "
@@ -256,7 +314,61 @@ class ResearchDesignPage(QWidget):
             lines.append(f"Minimum detectable {rep['effect_label']} at n = {rep['mde']['n']}: {rep['mde']['effect']:.4f}.")
         return "\n".join(lines)
 
+    @staticmethod
+    def _eq_setting(rep: dict) -> str:
+        s = rep["spec"]
+        test, layout = eqv._kind(s["design"])
+        what = (f"margins ({s['lower']:g}, {s['upper']:g})" if test == "equiv" else
+                f"margin {s['margin']:g}, {eqv.DIRECTIONS[s['direction']]}")
+        return (f"{rep['design_label']}: expected difference {s['diff']:g}, {eqv.SD_LABEL[layout]} {s['sd']:g}, {what}, "
+                f"alpha = {s['alpha']:g} per one-sided test, target power {s['target']:g}"
+                + (f", ratio n2 / n1 = {s['ratio']:g}" if layout == "two" else "") + ".")
+
+    def _eq_summary(self, rep: dict) -> str:
+        ss, s = rep["sample_size"], rep["spec"]
+        c = ss["counts"]
+        lines = [self._eq_setting(rep),
+                 f"Minimal analysable n = {ss['min_n']}" + (f" (n1 = {c['n1']}, n2 = {c['n2']}, total {c['total_analyzable']})"
+                                                           if c["n2"] else "")
+                 + f": power {ss['power_at_min']:.4f}" + (f"; the previous n = {ss['previous_n']} gives "
+                                                              f"{ss['power_previous']:.4f}." if ss["power_previous"] ==
+                                                              ss["power_previous"] else " (the smallest valid n)."),
+                 f"Recruit {c['recruited']} for an attrition of {s['attrition']:.0%} (rounded up per arm)."]
+        if "power_at_n" in rep:
+            lines.append(f"Planned n = {rep['power_at_n']['n']}: power {rep['power_at_n']['power']:.4f}.")
+        return "\n".join(lines)
+
+    def _eq_html(self, rep: dict) -> str:
+        ss = rep["sample_size"]
+        c = ss["counts"]
+        prev = ss["power_previous"]
+        rows = [("Minimal analysable n" + (" (first group)" if c["n2"] else " (pairs)" if "paired" in rep["spec"]["design"]
+                                           else ""), ss["min_n"]),
+                ("Power at that n", f"{ss['power_at_min']:.6f}"),
+                (f"Power at the previous n = {ss['previous_n']}", f"{prev:.6f}") if prev == prev else
+                ("Previous n", "none (this is the smallest valid n)")]
+        if c["n2"]:
+            rows += [("Second group n2", c["n2"]), ("Total analysable", c["total_analyzable"])]
+        rows.append(("Recruit (attrition, rounded up per arm)", c["recruited"]))
+        if "power_at_n" in rep:
+            pn = rep["power_at_n"]
+            rows.append((f"Power at planned n = {pn['n']}", f"{pn['power']:.6f}"))
+            if pn["counts"].get("n2"):
+                rows.append(("Planned second group n2 / total analysable",
+                             f"{pn['counts']['n2']} / {pn['counts']['total_analyzable']}"))
+            rows.append(("Recruit for the planned n (attrition, per arm)", pn["counts"]["recruited"]))
+        if "mde" in rep:
+            rows.append(("Minimum detectable effect", "not available: " + rep["mde"]["unavailable"]))
+        body = "".join(f"<tr><td>{html.escape(str(a))}</td><td align='right'><b>{html.escape(str(b))}</b></td></tr>"
+                       for a, b in rows)
+        spec = eqv.MeanEquivSpec(**rep["spec"])
+        notes = [self._eq_setting(rep)] + eqv.notes(spec)
+        return (f"<h3>{html.escape(rep['design_label'])}</h3><table cellpadding='4'>{body}</table>"
+                + "".join(f"<p><i>{html.escape(n)}</i></p>" for n in notes))
+
     def _html(self, spec: DesignSpec, rep: dict) -> str:
+        if rep.get("family") == "mean_equivalence":
+            return self._eq_html(rep)
         ss = rep["sample_size"]
         c = ss["counts"]
         prev = ss["power_previous"]
@@ -298,9 +410,38 @@ class ResearchDesignPage(QWidget):
         if spec.design in ("one_prop", "two_prop") and "mde" in rep:
             notes.append("Minimum detectable proportion: the alternative proportion closest to the comparison proportion, "
                          "in the direction entered, reaching the target power; offered only where every group expects at "
-                         "least 5 events and 5 non-events (the declared domain of the approximation).")
-        return (f"<h3>{html.escape(rep['design_label'])}</h3><table cellpadding='4'>{body}</table>"
+                         "least 5 events and 5 non-events at the null and at the alternative (eligibility heuristic).")
+        extra = self._prop_counts_html(rep) if spec.design in ("one_prop", "two_prop") else ""
+        return (f"<h3>{html.escape(rep['design_label'])}</h3><table cellpadding='4'>{body}</table>" + extra
                 + "".join(f"<p><i>{n}</i></p>" for n in notes))
+
+    @staticmethod
+    def _prop_counts_html(rep: dict) -> str:
+        """Owner decision 5 / REQ-12: the actual expected counts behind the eligibility heuristic, a warning outside it,
+        the directional convention and the selected calibration statement (not a guarantee)."""
+        dom = rep.get("prop_domain") or {}
+        parts = []
+        blocks = [("At the minimal n", dom.get("min_n")), ("At the planned n", dom.get("planned"))]
+        m = rep.get("mde") or {}
+        if m.get("expected_counts"):
+            blocks.append(("At the minimum detectable proportion" + ("" if "effect" in m else " (refused)"),
+                           {"n": m["n"], "expected_counts": m["expected_counts"], "warning": ""}))
+        for title, b in blocks:
+            if not b:
+                continue
+            rows = "".join(f"<tr><td>{html.escape(c['group'])}</td><td>{html.escape(c['hypothesis'])}</td>"
+                           f"<td align='right'>{c['proportion']:.4g}</td><td align='right'>{c['n']}</td>"
+                           f"<td align='right'>{c['events']:.3g}</td><td align='right'>{c['non_events']:.3g}</td></tr>"
+                           for c in b["expected_counts"])
+            parts.append(f"<p><b>Expected counts {html.escape(title.lower())} (n = {b['n']})</b></p><table cellpadding='3'>"
+                         "<tr><th>Group</th><th>Hypothesis</th><th>Proportion</th><th>n</th><th>Expected events</th>"
+                         f"<th>Expected non-events</th></tr>{rows}</table>")
+            if b.get("warning"):
+                parts.append(f"<p style='color:#c0392b'><b>Warning:</b> {html.escape(b['warning'])}.</p>")
+        for key in ("direction_note", "calibration_note"):
+            if dom.get(key):
+                parts.append(f"<p><i>{html.escape(dom[key])}</i></p>")
+        return "".join(parts)
 
     def _copy(self) -> None:
         QApplication.clipboard().setText(self.summary_text())

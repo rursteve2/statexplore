@@ -53,8 +53,10 @@ def test_brief_interpretation_and_tsv(tmp_path, r_session):
     df.to_csv(p, index=False)
     res, _ = run_analysis(r_session, import_file(p), BY_KEY["lm"], {"dependent": ["y"], "predictors": ["x"]}, {})
     text = res.values["interpretation"]
-    assert text.startswith("Tested term: x — statistically significant (p < .001; estimate 0.") and "not evidence of cause" in text
-    assert len(text) < 300
+    # alpha.6 reporting refinement (directive section 2): the overall model, then every predictor with its direction and
+    # interval, then the limitations; no single "tested term by p" sentence for linear regression
+    assert text.startswith("Overall model: R² = ") and "x: 0." in text and "95% CI" in text and "not causal effects" in text
+    assert "smallest p-value" not in text and len(text) < 900
     tsv = tables_tsv(res)
     assert "Coefficients\nterm\testimate" in tsv and "\n(Intercept)\t" in tsv
 

@@ -170,8 +170,9 @@ def build_html(doc: QTextDocument,result: AnalysisResult, artifacts: dict[str, b
     if eta_line:
         parts.append(f"<p><b>Effect size interval.</b> {html.escape(eta_line)}</p>")
     if result.status in (Status.OK, Status.WARNING):
-        from ..analysis.effect_table import effect_html
+        from ..analysis.effect_table import effect_html, group_html
 
+        parts.append(group_html(result))      # EXT-A5-04: observed group descriptives first (primary, unheaded block)
         parts.append(effect_html(result))     # AUD10-06: the separate effect-size table (not a result table)
     images = []
     for i, key in enumerate(result.plots):
