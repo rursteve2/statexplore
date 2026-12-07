@@ -246,6 +246,12 @@ class StudioPage(QWidget):
         for k, v in (("saved", "Saved plots"), ("favourites", "Favourites"), ("recent", "Recent plots")):
             self.saved_filter.addItem(v, k)
         self.saved_filter.setAccessibleName("Show saved, favourite or recent plots")
+        from ..settings import app_settings      # REQ-06: the chosen list is a user preference (kept across sessions)
+
+        k = self.saved_filter.findData(app_settings().value("studio/saved_filter", "saved"))
+        self.saved_filter.setCurrentIndex(max(k, 0))
+        self.saved_filter.currentIndexChanged.connect(
+            lambda *_: app_settings().setValue("studio/saved_filter", self.saved_filter.currentData()))
         self.saved_filter.currentIndexChanged.connect(self._fill_saved)
         sl.addWidget(self.saved_filter)
         self.saved = QListWidget()
@@ -1297,7 +1303,10 @@ class StudioPage(QWidget):
             it = QListWidgetItem(f"{star}{sp.get('name')}  ({sp.get('mode')}, {sp.get('engine')}, {sp.get('created')})")
             it.setData(Qt.AccessibleTextRole, ("favourite: " if star else "") + str(sp.get("name")))
             self.saved.addItem(it)
-        self.fav_btn.setEnabled(self.saved_filter.currentData() != "recent")
+        recent = self.saved_filter.currentData() == "recent"
+        self.fav_btn.setEnabled(not recent)
+        self.fav_btn.setToolTip("Unavailable: recent plots cannot be favourites; save the plot first (Ctrl+Shift+S)"
+                                if recent else "Mark / unmark the selected saved plot as a favourite (Ctrl+D)")
 
     def _record(self, name: str) -> dict[str, Any]:
         """The saved settings of the SNAPSHOT on screen (EXT-A4-16: never the controls as edited since)."""
@@ -1347,6 +1356,7 @@ class StudioPage(QWidget):
         lst = [r for r in self._recent_list() if not (r.get("payload_id") == rec["payload_id"]
                                                        and r.get("overrides") == rec["overrides"])]
         self._viz_settings()["recent"] = ([rec] + lst)[:RECENT_MAX]
+        self.state.dirty = True             # REQ-06: the project's plot history is saved with the project
         if self.saved_filter.currentData() == "recent":
             self._fill_saved()
 
@@ -1426,6 +1436,5 @@ class StudioPage(QWidget):
         name, j = shown[i]
         lst = self._recent_list() if name == "recent" else self._saved_list()
         del lst[j]
-        if name == "saved":
-            self.state.dirty = True
+        self.state.dirty = True             # REQ-06: removing a recent plot is a project change too
         self._fill_saved()
