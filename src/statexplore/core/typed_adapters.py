@@ -18,6 +18,7 @@ from typing import Any, Callable
 
 from statexplore.core import effects as fx
 from statexplore.core import registry as reg
+from statexplore.core import typed_math as tm
 from statexplore.core.schema import AnalysisResult
 from statexplore.core.typed_result import (
     _DIAG_NOTE, TypedResultError, _close, _num, _table,
@@ -53,7 +54,7 @@ def _log10(p: float | None, direct: Any = None) -> dict[str, Any]:
     if p == 0.0:
         return {"value": None, "status": "unavailable", "reason": "p underflowed to 0; no direct log tail for this "
                 "statistic", "source": ""}
-    return {"value": math.log10(p), "status": "ok", "reason": "", "source": "log10(p)"}
+    return {"value": tm.log10(p), "status": "ok", "reason": "", "source": "log10(p)"}
 
 
 def _hyp(key: str, label: str, *, stat_name: str, stat: Any, dist: str, df: Any = None, df2: Any = None,
@@ -480,9 +481,10 @@ def _lm_predictions(result: AnalysisResult, conf: float) -> dict[str, Any] | Non
                                                           "extrapolation", "pi_status", "pi_review")}
         pi = {"low": plo, "high": phi, "level": conf,
               "type": "prediction interval for one new observation (Gaussian, homoskedastic, independent errors)"}
-        if "pi_status" in r:        # AUD10-07: the screens of the same fit, per point (results before alpha.5: absent)
-            pi["status"] = str(r.get("pi_status"))
-            pi["review"] = str(r.get("pi_review") or "")
+        # AUD10-07: the screens of the same fit, per point. Schema 0.10 (EXT-A5-03): the keys are always present; None
+        # for a result computed before the screens existed (no pi_status column), never an invented status
+        pi["status"] = str(r.get("pi_status")) if "pi_status" in r else None
+        pi["review"] = str(r.get("pi_review") or "") if "pi_status" in r else None
         out.append({"at": point, "fit": fit, "se_fit": _num(r.get("se_fit"), "se_fit"),
                     "mean_ci": {"low": lo, "high": hi, "level": conf, "type": "confidence interval of the mean response"},
                     "prediction_interval": pi, "extrapolation": bool(r.get("extrapolation"))})

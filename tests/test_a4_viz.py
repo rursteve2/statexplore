@@ -431,11 +431,24 @@ def test_visualize_model_uses_the_stored_full_analysis(qtbot, data, monkeypatch)
     st.set_project(Project(ds))
     page = DiscoveryPage(st)
     qtbot.addWidget(page)
-    mk = lambda run, cand: AnalysisResult(kind="lm", title="t", engine=EngineInfo("R", ""), script="", inputs={},  # noqa: E731
-                                          values={"discovery": {"run": run, "candidate": cand},
-                                                  "plot_data": {"status": "ok", "kind": "model"}})
+    import hashlib
+
+    from statexplore.core.identity import IDENTITY_SCHEMA, content_id, view_id
+
+    def mk(run, cand, bound=True):
+        # EXT-A4-07 (alpha.6): only a VERIFIED stored analysis (exact script fingerprint, rows, n, plot binding) is used
+        r = AnalysisResult(kind="lm", title="t", engine=EngineInfo("R", ""), script="x <- 1\n", inputs={},
+                           values={"discovery": {"run": run, "candidate": cand}}, n_used=3)
+        r.values["plot_data"] = {"status": "ok", "kind": "model", "n": 3, "binding": {"result_id": r.id, "rows": "S"}}
+        r.values["sample_flow"] = {"row_positions_sha256": "S"}
+        if bound:
+            r.values["analysis_provenance"] = {"identity_schema": IDENTITY_SCHEMA, "content_id": content_id(ds),
+                                               "view_id": view_id(ds),
+                                               "script_sha256": hashlib.sha256(r.script.encode()).hexdigest()}
+        return r
+
     other, mine = mk("r1", 2), mk("r1", 3)
-    st.project.results += [other, mine, mk("r2", 3)]
+    st.project.results += [other, mine, mk("r2", 3), mk("r1", 3, bound=False)]
     run = SimpleNamespace(id="r1", settings=SimpleNamespace(participant=None))
     assert page.stored_full_analysis(run, 3) is mine
     assert page.stored_full_analysis(run, 7) is None

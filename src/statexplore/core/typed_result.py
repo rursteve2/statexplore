@@ -18,10 +18,15 @@ from typing import Any, Callable
 
 from statexplore.core import effects as fx
 from statexplore.core import registry as reg
+from statexplore.core import typed_math as tm
 from statexplore.core.identity import digest
 from statexplore.core.schema import AnalysisResult, Status
 
-TYPED_SCHEMA = "sx-typed-result/0.9-provisional"   # 0.9: + typed kinds lm_robust, boot_* (C13, C14); others unchanged
+# 0.10 (alpha.6, EXT-A5-03): every lm prediction interval carries `status` and `review` (the per-point screens of
+# its own fit, AUD10-07; None for results computed before those screens existed), and the values a record derives in
+# Python (log10 p, log / Fisher-z interval scales, squared GVIF) are computed platform-independently (core.typed_math)
+TYPED_SCHEMA = "sx-typed-result/0.10-provisional"
+SCHEMA_09 = "sx-typed-result/0.9-provisional"      # 0.9: + typed kinds lm_robust, boot_* (C13, C14); others unchanged
 SCHEMA_08 = "sx-typed-result/0.8-provisional"      # 0.8: RM records state the Mauchly p method (AUD16-02)
 SCHEMA_07 = "sx-typed-result/0.7-provisional"      # 0.7: assessment n / package / source, AUD13 fields
 SCHEMA_06 = "sx-typed-result/0.6-provisional"      # 0.6: B-01 assumption assessment; more typed kinds
@@ -30,7 +35,7 @@ SCHEMA_04 = "sx-typed-result/0.4-provisional"      # 0.4: C01-C04 only; effects 
 # Stored records this version can read. 0.1 - 0.3 existed only inside provisional test runs (never in a released
 # project); a 0.4 record is verified against the 0.4 projection of a fresh derivation (versioned reader). A record with
 # any other schema (older, newer, unknown) is preserved verbatim by the project and refused here, never re-derived over.
-READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_08, SCHEMA_07, SCHEMA_06, SCHEMA_05, SCHEMA_04)
+READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_09, SCHEMA_08, SCHEMA_07, SCHEMA_06, SCHEMA_05, SCHEMA_04)
 ORIGINS = ("at_fit", "migrated", "derived")
 
 # execution status (Architecture section 3), distinct from the capability's feature status
@@ -87,7 +92,7 @@ def _log10_p(p: float | None) -> dict[str, Any]:
         return {"value": None, "status": "unavailable", "reason": "p not returned"}
     if p == 0.0:   # the t path returns R's p value; a zero here is an underflow whose log tail was not computed
         return {"value": None, "status": "unavailable", "reason": "p underflowed to 0; log tail not computed for this test yet"}
-    return {"value": math.log10(p), "status": "ok", "reason": ""}
+    return {"value": tm.log10(p), "status": "ok", "reason": ""}
 
 
 def _interval(r: dict[str, Any], alt: str, conf: float) -> dict[str, Any]:
@@ -425,7 +430,14 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
         raise TypedResultError(f"stored typed record has origin {record.get('origin')!r}")
     if record.get("test_id") is not None and record["test_id"] != test_identity(result, str(record.get("config_id"))):
         raise TypedResultError("stored typed record does not match its result's request and data identity (stale)")
-    fresh = typed_record(result, origin=record["origin"])
+    if schema == TYPED_SCHEMA:
+        fresh = typed_record(result, origin=record["origin"])
+    else:   # records of 0.9 and older derived their log10 p / interval scales with the C library (core.typed_math)
+        with tm.libm():
+            fresh = typed_record(result, origin=record["origin"])
+    if schema not in (TYPED_SCHEMA, SCHEMA_09) and _pi_screens(fresh, True) != _pi_screens(fresh, False):
+        raise TypedResultError(f"a {schema} record cannot belong to a result with prediction-interval screens: that "
+                               "version had no reader for them (EXT-A5-03)")
     if record.get("config_id") != fresh.get("config_id"):
         raise TypedResultError("stored typed record was made under another statistical configuration "
                                f"({record.get('config_id')!r}, the result reads as {fresh.get('config_id')!r})")
@@ -472,7 +484,8 @@ def schema_projections(schema: str) -> tuple[Any, ...]:
     if schema == TYPED_SCHEMA:
         return (lambda r: r,)
     table = {SCHEMA_04: (_as_schema_04,), SCHEMA_05: (_as_schema_05,),
-             SCHEMA_06: (_as_schema_06, _as_schema_06_577908e), SCHEMA_07: (_as_schema_07,), SCHEMA_08: (_as_schema_08,)}
+             SCHEMA_06: (_as_schema_06, _as_schema_06_577908e), SCHEMA_07: (_as_schema_07,), SCHEMA_08: (_as_schema_08,),
+             SCHEMA_09: (_as_schema_09,)}
     if schema not in table:
         raise TypedResultError(f"stored typed record schema {schema!r} has no reader in this version")
     return table[schema]
@@ -481,14 +494,38 @@ def schema_projections(schema: str) -> tuple[Any, ...]:
 _KINDS_09 = ("lm_robust", "boot_mean", "boot_paired", "boot_two_group")   # first typed in 0.9
 
 
+def _pi_screens(rec: dict[str, Any], keep_recorded: bool) -> dict[str, Any]:
+    """A copy of `rec` without the 0.10 prediction-interval `status` / `review` keys; `keep_recorded` keeps them where
+    the result recorded the screens (status not None), as 0.9 records of alpha.5 have them."""
+    import copy
+
+    out = copy.deepcopy(rec)
+    pr = out.get("predictions")
+    if isinstance(pr, dict):
+        for row in pr.get("rows") or []:
+            pi = row.get("prediction_interval") if isinstance(row, dict) else None
+            if isinstance(pi, dict) and not (keep_recorded and pi.get("status") is not None):
+                pi.pop("status", None)
+                pi.pop("review", None)
+    return out
+
+
+def _as_schema_09(rec: dict[str, Any]) -> dict[str, Any]:
+    """The 0.9 projection. 0.9 was written with two layouts under one label (EXT-A5-03): 3fe9a94 ... alpha.4 had no
+    prediction-interval screens (and no result of theirs records them), v1.4.0-alpha.5 added `status` / `review`
+    exactly when the result recorded the per-point screens (pi_status column). Both are this one exact rule: the keys
+    are present iff the result recorded the screens. A 0.9 record that omits screens its result recorded is refused."""
+    return {**_pi_screens(rec, True), "schema": SCHEMA_09}
+
+
 def _as_schema_08(rec: dict[str, Any]) -> dict[str, Any]:
     """The 0.8 projection (af23913 ... 2632260): 0.9 only added kinds (verify_stored refuses an older record of one of
-    them); the layout of every kind 0.8 typed is unchanged."""
-    return {**rec, "schema": SCHEMA_08}
+    them); the layout of every kind 0.8 typed is unchanged (no prediction-interval screens)."""
+    return {**_pi_screens(rec, False), "schema": SCHEMA_08}
 
 
 def _drop_08(rec: dict[str, Any]) -> dict[str, Any]:
-    out = {k: v for k, v in rec.items() if k != "mauchly_method"}
+    out = {k: v for k, v in _pi_screens(rec, False).items() if k != "mauchly_method"}
     return out
 
 
@@ -522,7 +559,7 @@ def _as_schema_05(rec: dict[str, Any]) -> dict[str, Any]:
     with its log10, AUD10-04)."""
     import copy
 
-    out = copy.deepcopy({k: v for k, v in rec.items() if k not in ("assessment", "mauchly_method")})
+    out = copy.deepcopy({k: v for k, v in _pi_screens(rec, False).items() if k not in ("assessment", "mauchly_method")})
     out["schema"] = SCHEMA_05
     out["hypotheses"] = [h for h in out.get("hypotheses") or [] if not str(h.get("key", "")).startswith("slope:")]
     for h in out["hypotheses"]:
@@ -537,7 +574,7 @@ def _as_schema_05(rec: dict[str, Any]) -> dict[str, Any]:
             h.pop("p_raw_status", None)
             h["p_raw"] = p
             h["log10_p"] = ({"value": None, "status": "unavailable", "reason": "", "source": ""} if not p else
-                            {"value": math.log10(p), "status": "ok", "reason": "", "source": "log10(p)"})
+                            {"value": tm.log10(p), "status": "ok", "reason": "", "source": "log10(p)"})
     return out
 
 
@@ -548,7 +585,7 @@ def _as_schema_04(rec: dict[str, Any]) -> dict[str, Any]:
 
     if rec.get("capability_id") not in ("C01", "C02", "C03", "C04"):
         raise TypedResultError(f"a {SCHEMA_04} record can only belong to C01-C04")
-    out = copy.deepcopy({k: v for k, v in rec.items() if k not in ("assessment", "mauchly_method")})
+    out = copy.deepcopy({k: v for k, v in _pi_screens(rec, False).items() if k not in ("assessment", "mauchly_method")})
     out["schema"] = SCHEMA_04
     out["effects"] = [{**{k: e[k] for k in _EFFECT_04 if k != "ci"}, "ci": {k: e["ci"].get(k) for k in _CI_04}}
                       for e in out.get("effects") or []]

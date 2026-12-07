@@ -23,6 +23,14 @@ EXT-A4-14: a failed or cancelled export removes its stage and scratch and VERIFI
 are made writable, files still held open are retried); if anything remains, a CleanupError names it instead of the
 leftovers being ignored. `staged_folder` / `StagedFolder` give the same guarantees to exporters that write files
 themselves (e.g. a renderer): write into `.stage`, publish on success.
+
+EXT-A5-06: Windows without long-path support (the `LongPathsEnabled` policy off, or a process without the
+long-path-aware manifest) cannot create a file whose full path exceeds 259 characters (directories: 247). The
+transaction checks the full length of every staged AND final path BEFORE the file or folder is created (`path_limit`,
+`PathTooLongError`): a destination that is too long is refused with the measured lengths and the longest usable folder
+length; the stage is removed (verified), so there is no partial export and no data left behind. The machine policy is
+never changed. Exporters that know their file names call `ExportTransaction.require_room(rels)` first, so the refusal
+normally comes before anything is written.
 """
 from __future__ import annotations
 
@@ -54,6 +62,46 @@ class ExportError(RuntimeError):
 
 class ConsentError(ExportError):
     """Analysis data would be written without the user's consent for this export."""
+
+
+class PathTooLongError(ExportError):
+    """EXT-A5-06: the export's full file paths would exceed what this Windows process can create (no long-path
+    support); refused before the file is created, with the measured lengths and the usable folder length."""
+
+
+WIN_MAX_PATH = 259     # longest full file path without long-path support (MAX_PATH = 260 including the terminator)
+WIN_MAX_DIR = 247      # CreateDirectory: MAX_PATH - 12 (room for an 8.3 file name) - terminator
+_STAMP_LEN = len("_YYYYmmdd-HHMMSS") + len("_99")      # unique_child suffix, with room for a collision counter
+
+
+def path_limit() -> int | None:
+    """The longest full file path this process can create: None (no practical limit) off Windows or when Windows
+    long paths are enabled for this process (`RtlAreLongPathsEnabled`: the machine policy AND a long-path-aware
+    executable), else WIN_MAX_PATH. Read only; the policy is never changed."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+
+        f = ctypes.windll.ntdll.RtlAreLongPathsEnabled
+        f.argtypes = []
+        f.restype = ctypes.c_ubyte          # BOOLEAN: without restype the upper bytes of EAX are garbage
+        if f():
+            return None
+    except (AttributeError, OSError):       # older Windows without the call: the classic limit applies
+        pass
+    return WIN_MAX_PATH
+
+
+def _too_long(parent: Path, need: int, parent_len: int, limit: int, what: str,
+              room: int | None = None) -> PathTooLongError:
+    room = limit - (need - parent_len) if room is None else room
+    usable = (f"Choose a destination folder whose full path has at most {room} characters (this one has "
+              f"{parent_len}) and export again." if room > 3 else "No destination folder is short enough for this "
+              "export: shorten the result titles or enable Windows long paths (an administrator setting).")
+    return PathTooLongError(f"Not exported: the destination folder path is too long for Windows. {what} would need a "
+                            f"full path of {need} characters, but this Windows allows at most {limit} (long paths are "
+                            f"not enabled). {usable} Nothing was exported. (Destination: {parent})")
 
 
 _ACTIVE: contextvars.ContextVar[tuple["ExportTransaction", ...]] = contextvars.ContextVar("sx_export_tx", default=())
@@ -146,6 +194,38 @@ def _cleanup_or_raise(path: Path, what: str, cause: BaseException | None) -> Non
                            f"hand: {shown}")
 
 
+def _stage_len(parent_len: int, name: str) -> int:
+    return parent_len + 1 + len(f".{name}.incomplete-") + 8          # tempfile.mkdtemp adds 8 random characters
+
+
+def _preflight_parent(parent: Path, name: str, rels: tuple[str, ...] = ()) -> None:
+    """Refuse (PathTooLongError) BEFORE anything is created when the parent, the stage or the final folder (and any
+    planned relative path, including its folders) cannot be created by this process (EXT-A5-06). The message names the
+    binding constraint and the longest destination folder that satisfies ALL of them."""
+    limit = path_limit()
+    if limit is None:
+        return
+    absp = os.path.abspath(parent)
+    plen = len(absp)
+    # (full length needed, the limit that applies, what) for the folders and every planned file
+    need = [(max(plen, _stage_len(plen, name), plen + 1 + len(name) + _STAMP_LEN), WIN_MAX_DIR, "Its export folder")]
+    for rel in rels:
+        need.append((_need(plen, name, rel), limit, f"Its longest file ({rel!r})"))
+        if "/" in rel:
+            d = rel.rsplit("/", 1)[0]
+            need.append((_need(plen, name, d), WIN_MAX_DIR, f"Its folder {d!r}"))
+    over = [(n - lim, n, lim, what) for n, lim, what in need if n > lim]
+    if over:
+        _, n, lim, what = max(over)
+        room = min(lim2 - (n2 - plen) for n2, lim2, _ in need)
+        raise _too_long(Path(absp), n, plen, lim, what, room)
+
+
+def _need(parent_len: int, name: str, rel: str) -> int:
+    """Longest full path of `rel` in the stage or in the final folder."""
+    return max(_stage_len(parent_len, name), parent_len + 1 + len(name) + _STAMP_LEN) + 1 + len(rel)
+
+
 class StagedFolder:
     """One new export folder built in a private stage (EXT-A4-14; shared helper for every staged exporter, e.g. the
     Visualization Studio).
@@ -157,8 +237,9 @@ class StagedFolder:
 
     def __init__(self, parent: str | os.PathLike, name: str):
         self.parent = Path(parent)
-        self.parent.mkdir(parents=True, exist_ok=True)
         self.name = _safe_name(name)
+        _preflight_parent(self.parent, self.name)
+        self.parent.mkdir(parents=True, exist_ok=True)
         self.stage = Path(tempfile.mkdtemp(prefix=f".{self.name}.incomplete-", dir=self.parent))
         self.final: Path | None = None
 
@@ -193,12 +274,13 @@ def staged_folder(parent: str | os.PathLike, name: str) -> Iterator[StagedFolder
 
 
 class ExportTransaction:
-    def __init__(self, parent: str | os.PathLike, name: str, include_data: bool):
+    def __init__(self, parent: str | os.PathLike, name: str, include_data: bool, planned: Any = ()):
         if type(include_data) is not bool:
             raise ConsentError("explicit data consent (True / False) is required for every export")
         self.parent = Path(parent)
-        self.parent.mkdir(parents=True, exist_ok=True)
         self.name = _safe_name(name)
+        _preflight_parent(self.parent, self.name, tuple(self._rel(r) for r in planned))   # EXT-A5-06
+        self.parent.mkdir(parents=True, exist_ok=True)
         self.include_data = include_data
         self.stage = Path(tempfile.mkdtemp(prefix=f".{self.name}.incomplete-", dir=self.parent))
         self.final: Path | None = None
@@ -215,9 +297,26 @@ class ExportTransaction:
             raise ExportError(f"invalid bundle path {rel!r}")
         return rel
 
+    def require_room(self, rels: Any) -> None:
+        """EXT-A5-06 preflight: refuse (PathTooLongError) before anything is written when one of the planned relative
+        paths cannot be created in the stage or in the final folder by this process."""
+        _preflight_parent(self.parent, self.name, tuple(self._rel(r) for r in rels))
+
+    def _check_length(self, rel: str) -> None:
+        if path_limit() is None:
+            return
+        _preflight_parent(self.parent, self.name, (rel,))
+        limit = path_limit() or WIN_MAX_PATH
+        actual = len(os.path.abspath(self.stage / rel))       # the real stage name, should it be longer
+        if actual > limit:
+            plen = len(os.path.abspath(self.parent))
+            raise _too_long(Path(os.path.abspath(self.parent)), actual, plen, limit, f"The file {rel!r}")
+
     def path(self, rel: str, kind: str) -> Path:
-        """Register `rel` (kind) and return its staging path (parent folders created)."""
+        """Register `rel` (kind) and return its staging path (parent folders created). EXT-A5-06: a path this
+        process cannot create is refused before the file or its folder is created."""
         rel = self._rel(rel)
+        self._check_length(rel)
         if kind not in KINDS:
             raise ExportError(f"unknown artifact kind {kind!r}")
         if kind == "data" and not self.include_data:
@@ -331,8 +430,10 @@ class ExportTransaction:
 
 
 @contextmanager
-def export_transaction(parent: str | os.PathLike, name: str, include_data: bool) -> Iterator[ExportTransaction]:
-    tx = ExportTransaction(parent, name, include_data)
+def export_transaction(parent: str | os.PathLike, name: str, include_data: bool,
+                       planned: Any = ()) -> Iterator[ExportTransaction]:
+    """`planned`: relative paths the export can write (EXT-A5-06 preflight before anything is created)."""
+    tx = ExportTransaction(parent, name, include_data, planned)
     token = _ACTIVE.set(_ACTIVE.get() + (tx,))
     try:
         try:

@@ -214,9 +214,16 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
             good = tr.values.get("identity_check") == "verified"
             say(f"  {'ok ' if good else 'BAD'} transfer identity (fingerprints): {tr.values.get('identity_check')}")
             ok &= good
-        out = export(proj, [r.id for r in proj.results], tmp / "export", {"xlsx", "docx", "pdf", "R", "py"},
+        # EXT-A5-06: record the measured destination lengths (a destination too long for this Windows is refused
+        # by the export itself with the lengths and the usable folder length, before anything is written)
+        from .export.bundle import path_limit
+
+        dest = tmp / "export"
+        say(f"  export destination: {len(str(dest.resolve()))} characters; path limit: "
+            f"{path_limit() or 'none (long paths enabled or not Windows)'}")
+        out = export(proj, [r.id for r in proj.results], dest, {"xlsx", "docx", "pdf", "R", "py"},
                      [run.id])
-        say(f"  ok  exports: {len(out)} files")
+        say(f"  ok  exports: {len(out)} files; longest full path {max(len(str(p)) for p in out)} characters")
         proj.save(tmp / "p.sxp")
         Project.open(tmp / "p.sxp")
         say("  ok  project save/reopen")

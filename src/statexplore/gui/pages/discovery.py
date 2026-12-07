@@ -2025,8 +2025,9 @@ class DiscoveryPage(QWidget):
 
     def stored_full_analysis(self, run, idx: int, identity: dict | None = None):
         """The newest stored full analysis of candidate `idx` of `run` that carries plot data (None if none). EXT-A4-07:
-        a stored analysis whose fit / sample / result binding contradicts the candidate's recorded fit identity (or
-        itself) is never used (core.binding.verify_result)."""
+        only a stored analysis whose fit / sample / result binding is VERIFIED (exact script fingerprint, rows, n, plot
+        binding and, when the candidate records one, its fit identity) is used (core.binding.verify_result); a
+        contradicting or unverifiable (historical) one is skipped, so Visualize Model offers a new explicit fit."""
         from ...analysis import plots as std
         from ...core.binding import verify_result
 
@@ -2034,7 +2035,7 @@ class DiscoveryPage(QWidget):
         for r in reversed(p.results if p else []):
             d = r.values.get("discovery") if isinstance(r.values, dict) else None
             if isinstance(d, dict) and d.get("run") == run.id and int(d.get("candidate", -1)) == idx \
-                    and std.has_panels(r) and verify_result(r, origin_identity=identity).status != "mismatch":
+                    and std.has_panels(r) and verify_result(r, origin_identity=identity).ok:
                 return r
         return None
 
