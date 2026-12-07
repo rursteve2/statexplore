@@ -147,8 +147,9 @@ until your independent verification.
     and its dependencies). Any unapproved, missing, changed or extra file fails.
   - New cases ATA-207/208 (flexplot raw routes and fitted refusal) and ATA-209 (strict binding).
   - Real-page routes for ATA-201..205 and 207..209; ATA-206 is scored through the API only.
-- **Acceptance kit `SX-ACC-1.4.0a6-1`:** all 209 earlier checks plus case A6 for the alpha.6 corrections (count in
-  `TESTING_INTERFACES.md`).
+- **Acceptance kit `SX-ACC-1.4.0a6-1`:** 232 mandatory checks (the 209 earlier checks unchanged, digest-pinned, plus
+  case A6 with 23 checks for the alpha.6 corrections) and the same 10 measurements. Case A6 uses real R fits on
+  generated synthetic data and takes about 20 s.
 
 ## Known limitations
 

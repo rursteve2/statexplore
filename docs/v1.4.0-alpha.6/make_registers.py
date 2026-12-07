@@ -237,8 +237,8 @@ CAP_NEW = [
      "gui/settings.py", f"{TE}::test_profile_*", "docs/v1.4.0-alpha.6/UPGRADE_AND_ROLLBACK.md"),
     ("ATA-0.6.0", "Testing adapter for alpha.6 (ATA-CONTRACT-1.6.0, candidate runtime inventory, ATA-207..209, GUI "
      "routes)", "IMPLEMENTED", "qa/ata_adapter", "qa/ata_adapter/tests", "ATA-206 A1 only."),
-    ("KIT-A6", "Acceptance kit SX-ACC-1.4.0a6-1 (case A6 added to the 209 checks)", "IMPLEMENTED",
-     "src/statexplore/acceptance", TF, "See TESTING_INTERFACES.md for the exact count."),
+    ("KIT-A6", "Acceptance kit SX-ACC-1.4.0a6-1 (209 checks + case A6, 23 checks = 232)", "IMPLEMENTED",
+     "src/statexplore/acceptance/cases_a6.py", TF, "A6 red controls: tests/test_a6_ata.py."),
 ]
 
 def main():
