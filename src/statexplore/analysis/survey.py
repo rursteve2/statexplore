@@ -53,8 +53,29 @@ RANK_UNSUPPORTED = (
     "test exists here), calibrated / PPS designs, JKn and Fay replicate weights, one-sided alternatives and intervals.")
 
 
+# REQ-04 (alpha.6): stable capability identifiers of the explicit refusals of the design-based rank route (the message
+# text may be reworded; the identifier is the stable key for GUI, teaching, records and the capability register)
+RANK_CAPABILITIES = {
+    "survey.rank.eligible": "design-based rank test (svyranktest): Taylor or JK1 / BRR / bootstrap replicate design, "
+                            "continuous or ordered outcome, 2..20 independent groups, full-design domain",
+    "survey.rank.scores": "unknown rank scores (Wilcoxon / Kruskal-Wallis, van der Waerden, median are eligible)",
+    "survey.rank.outcome_missing": "no outcome chosen",
+    "survey.rank.groups_count": "not exactly one grouping variable",
+    "survey.rank.continuous_group": "continuous grouping variable (the test compares groups)",
+    "survey.rank.group_levels": "fewer than 2 or more than 20 observed groups",
+    "survey.rank.unordered_outcome": "nominal outcome, or text ordinal outcome without an explicit category order",
+    "survey.rank.paired": "paired / repeated-measures comparison (no design-based paired rank test)",
+    "survey.rank.one_sided_or_interval": "one-sided alternative or confidence interval (svyranktest reports neither)",
+    "survey.design.replicate_jkn": "JKn replicate weights (replicate scales are not collected)",
+    "survey.design.replicate_fay": "Fay replicate weights (Fay's rho is not collected)",
+    "survey.design.calibrated_pps": "calibrated / PPS designs (not built by StatExplore)",
+}
+
+
 class SurveyInputError(ValueError):
-    pass
+    def __init__(self, msg: str, capability: str = ""):
+        super().__init__(msg)
+        self.capability = capability
 
 
 @dataclass
@@ -167,7 +188,9 @@ def check_design(ds: Dataset, d: SurveyDesign) -> list[str]:
         # not collect; the design could only fail in R. Refused here, before anything runs.
         need = "the replicate scales (rscales) of each replicate" if d.replicate_type == "JKn" else "Fay's rho"
         raise SurveyInputError(f"{REP_TYPES[d.replicate_type]} replicate weights need {need}, which StatExplore cannot "
-                               "take yet. Use the design variables (PSU, strata, weights) or another replication method.")
+                               "take yet. Use the design variables (PSU, strata, weights) or another replication method.",
+                               capability="survey.design.replicate_jkn" if d.replicate_type == "JKn"
+                               else "survey.design.replicate_fay")
     # longitudinal data: a cross-sectional weight is not automatically valid for pooled waves
     ids = [v.name for v in ds.variables.values() if v.role is Role.ID]
     if ids and d.psu != ids[0]:
@@ -226,19 +249,22 @@ def _design_lines(ds: Dataset, d: SurveyDesign, used: list[str]) -> list[str]:
 def check_rank(ds: Dataset, variables: list[str], outcome: str | None, scores: str = "wilcoxon") -> str:
     """REQ-04: the grouping variable of an eligible design-based rank test (SurveyInputError with the reason)."""
     if scores not in RANK_SCORES:
-        raise SurveyInputError(f"Unknown rank scores {scores!r}.")
+        raise SurveyInputError(f"Unknown rank scores {scores!r}.", capability="survey.rank.scores")
     if not outcome:
-        raise SurveyInputError("Choose the outcome whose distribution is compared.")
+        raise SurveyInputError("Choose the outcome whose distribution is compared.",
+                               capability="survey.rank.outcome_missing")
     groups = [n for n in variables if n != outcome]
     if len(groups) != 1:
-        raise SurveyInputError("Choose exactly one grouping variable (besides the outcome).")
+        raise SurveyInputError("Choose exactly one grouping variable (besides the outcome).",
+                               capability="survey.rank.groups_count")
     g, yv = ds.var(groups[0]), ds.var(outcome)
     if not g.is_categorical:
         raise SurveyInputError(f"{g.display_name} is not categorical: the rank test compares groups. "
-                               + RANK_UNSUPPORTED)
+                               + RANK_UNSUPPORTED, capability="survey.rank.continuous_group")
     k = ds.analysis_frame([groups[0]])[groups[0]].dropna().nunique()
     if not 2 <= k <= 20:
-        raise SurveyInputError(f"{g.display_name} has {k} observed categories (2 to 20 are supported).")
+        raise SurveyInputError(f"{g.display_name} has {k} observed categories (2 to 20 are supported).",
+                               capability="survey.rank.group_levels")
     if yv.measure is Measure.CONTINUOUS and yv.storage is Storage.NUMERIC:
         return groups[0]
     if yv.measure is Measure.ORDINAL and (yv.storage is Storage.NUMERIC or yv.category_order):
@@ -246,7 +272,7 @@ def check_rank(ds: Dataset, variables: list[str], outcome: str | None, scores: s
     raise SurveyInputError(f"{yv.display_name} is {yv.measure.value}"
                            + (" text without an explicit category order" if yv.measure is Measure.ORDINAL else "")
                            + ": the rank test needs a continuous outcome or an ordinal one with a defined order. "
-                           + RANK_UNSUPPORTED)
+                           + RANK_UNSUPPORTED, capability="survey.rank.unordered_outcome")
 
 
 def build(ds: Dataset, d: SurveyDesign, kind: str, variables: list[str], outcome: str | None = None,
@@ -320,6 +346,16 @@ def build(ds: Dataset, d: SurveyDesign, kind: str, variables: list[str], outcome
             "  sx_rnote <- paste0(\"F = Chisq / (k - 1) on (k - 1, degf(design) - (k - 1)) degrees of freedom \",",
             "    \"(survey's k-group rank test). Two-sided.\")",
             "}",
+            # REQ-04 (alpha.6): the typed result record (method, scores, direction, design t / F with their df, the
+            # design df and the domain sample per group) for teaching, Studio and qualification
+            "sx_rn <- table(factor(as.character(sx_rg[sx_keep]), levels = sx_lv))",
+            "sx_rank <- list(method = sx_rt$method, scores = " + r_str(rank_scores) + ", k = length(sx_lv),",
+            "  levels = I(sx_lv), group_n = I(as.numeric(sx_rn)), domain_rows = sum(sx_keep), rows_in_design = nrow(sx_dd),",
+            "  degf_design = survey::degf(sx_sub), p = exp(sx_lp), log10_p = sx_lp / log(10))",
+            "if (length(sx_lv) == 2) sx_rank <- c(sx_rank, list(reference = sx_lv[1], comparison = sx_lv[2],",
+            "  estimate = unname(sx_rt$estimate), t = unname(sx_rt$statistic), df = unname(sx_rt$parameter))) else",
+            "  sx_rank <- c(sx_rank, list(chisq = as.numeric(sx_rt$parameter), F = sx_F, df1 = as.numeric(sx_rt$statistic),",
+            "    df2 = as.numeric(sx_rt$ddf)))",
             "sx_tabs <- list(sx_table(\"Design-based rank test\", sx_rtab, notes = paste0(sx_rnote, \" \", "
             + r_str("Lumley & Scott design-based rank test (survey::svyranktest): ranks are estimated population ranks "
                     "from the sampling weights and the variance comes from the design; it is not an ordinary rank test "
@@ -387,6 +423,8 @@ def build(ds: Dataset, d: SurveyDesign, kind: str, variables: list[str], outcome
         f"sx_tabs <- c(list(sx_table(\"Survey design\", sx_info, notes = {r_str(info_note)})), sx_tabs)",
         "sx_result <- list(tables = sx_tabs, n_used = sum(sx_keep), n_excluded = nrow(dat) - sum(sx_keep))",
     ]
+    if kind == "rank":
+        L.append("sx_result$rank <- sx_rank")
     return "\n".join(L) + "\n"
 
 
@@ -415,4 +453,46 @@ def run(session: RSession, ds: Dataset, d: SurveyDesign, kind: str, variables: l
         result.n_used = raw.get("n_used")
         result.values["n_excluded"] = raw.get("n_excluded")
         result.values["notes"] = explain_design(ds, d)
+        if kind == "rank":
+            result.values["rank_test"] = rank_record(raw.get("rank"), d, ds, rank_scores)
     return result, {}
+
+
+def _one(x: Any) -> Any:
+    return x[0] if isinstance(x, list) and len(x) == 1 else x
+
+
+def rank_record(raw: Any, d: SurveyDesign, ds: Dataset, scores: str) -> dict[str, Any]:
+    """REQ-04: the typed record of one design-based rank test (survey::svyranktest), as returned by R. Two groups:
+    estimate = difference in mean rank score (comparison - reference), design t on df = degf(design) - 1. Three or
+    more: F = Chisq / (k - 1) on (k - 1, degf(design) - k + 1). Two-sided; no interval under the current contract."""
+    if not isinstance(raw, dict):
+        return {}
+    r = {k: _one(v) for k, v in raw.items()}
+    levels = [str(x) for x in (raw.get("levels") if isinstance(raw.get("levels"), list) else [raw.get("levels")])]
+    gn = raw.get("group_n") if isinstance(raw.get("group_n"), list) else [raw.get("group_n")]
+    k = int(r["k"])
+    out: dict[str, Any] = {
+        "schema": 1, "capability": "survey.rank.eligible", "engine": "survey::svyranktest",
+        "method": r.get("method"), "scores": scores, "scores_label": RANK_SCORES[scores], "k": k,
+        "levels": levels, "group_n": {lv: int(n) for lv, n in zip(levels, gn)},
+        "domain": {"rows_analysed": int(r["domain_rows"]), "rows_in_design": int(r["rows_in_design"]),
+                   "definition": "rows complete on the outcome and the grouping variable; subset() of the full design "
+                                 "(design variance over all PSUs / replicates)"},
+        "design": {"type": "replicate" if d.replicate_weights else "taylor",
+                   "replicate_type": d.replicate_type if d.replicate_weights else None,
+                   "replicates": len(d.replicate_weights), "weight": d.weight, "psu": d.psu, "strata": d.strata,
+                   "fpc": d.fpc, "nest": d.nest, "lonely_psu": d.lonely_psu},
+        "degf_design": float(r["degf_design"]), "p": float(r["p"]), "log10_p": float(r["log10_p"]),
+        "alternative": "two-sided", "interval": None,
+        "interval_reason": "survey::svyranktest reports no confidence interval (current contract)",
+    }
+    if k == 2:
+        out.update(reference=str(r["reference"]), comparison=str(r["comparison"]),
+                   direction="comparison minus reference", estimate=float(r["estimate"]),
+                   estimand="difference in mean rank score (comparison - reference) on design-weighted population ranks",
+                   statistic="t", t=float(r["t"]), df=float(r["df"]), df_rule="degf(design) - 1")
+    else:
+        out.update(statistic="F", chisq=float(r["chisq"]), F=float(r["F"]), df1=float(r["df1"]), df2=float(r["df2"]),
+                   F_rule="Chisq / (k - 1)", df_rule="(k - 1, degf(design) - k + 1)")
+    return out
