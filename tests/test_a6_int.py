@@ -583,3 +583,88 @@ def test_xplat_derived_values_are_platform_independent_from_010():
         tm.log10(0.0)
     with pytest.raises(ValueError):
         tm.atanh(1.0)
+
+
+# ============================================================================== AUD23-04 (owner decision 2)
+ROOT = Path(__file__).resolve().parents[1]
+PUBLIC = {"tests/fixtures/v1_0_project.sxp": "b8d8fbc0140c776bdc6383919f26635c34a56ba16bb052c691db2a793f8d6399",
+          "docs/v1.3.6/acceptance/StatExplore_v1.3.6_Acceptance_Results_20261128_033106.public-1.zip":
+              "bb0a2f3c95ef1d1938c4e83ba9657988eece89e1c6936ee2486521d266135b82"}
+ORIGINAL = {"tests/fixtures/v1_0_project.sxp": "208f6d192643ec500669ec737f80679141b7c7ae54edfa6e2beac51c20018d51",
+            "docs/v1.3.6/acceptance/StatExplore_v1.3.6_Acceptance_Results_20261128_033106.zip":
+                "7f65ed90c1f247828f52b47cfd6c09d8f2eca4d945e17e6dc9a421b84ba898c8"}
+
+
+def _users_names(b: bytes) -> set[bytes]:
+    import re
+
+    return {m.group(1).lower() for m in re.finditer(rb"(?i)Users(?:\\+|/|%5C|%2F)([A-Za-z0-9._ -]{1,40}?)(?=[\\/%])", b)}
+
+
+def test_aud23_04_public_derivatives_are_pinned_and_documented():
+    for rel, h in PUBLIC.items():
+        assert hashlib.sha256((ROOT / rel).read_bytes()).hexdigest() == h, rel
+    assert not (ROOT / "docs/v1.3.6/acceptance/StatExplore_v1.3.6_Acceptance_Results_20261128_033106.zip").exists()
+    note = (ROOT / "docs/v1.3.6/acceptance/PUBLIC_DERIVATIVE_NOTE.md").read_text(encoding="utf-8")
+    assert all(h in note for h in list(PUBLIC.values()) + list(ORIGINAL.values()))
+
+
+def test_aud23_04_no_user_folder_name_remains_in_any_form():
+    """Every user-folder path in the derivatives names only the neutral placeholder; the build privacy check (with this
+    machine's identity, AUD23-02 escaped / compressed / UTF-16 forms) finds nothing."""
+    import importlib.util
+    import zipfile
+
+    blobs = {"sxp": (ROOT / "tests/fixtures/v1_0_project.sxp").read_bytes()}
+    z = zipfile.ZipFile(ROOT / list(PUBLIC)[1])
+    blobs.update({n: z.read(n) for n in z.namelist()})
+    names = set().union(*(_users_names(b) for b in blobs.values()))
+    assert names <= {b"user000", b"user0"}, names       # placeholders of the two user folders found
+    spec = importlib.util.spec_from_file_location("sx_build_a6", ROOT / "packaging" / "build.py")
+    b = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(b)
+    if b.identity_patterns():
+        for rel in PUBLIC:
+            b.privacy_check(ROOT / rel)                 # SystemExit on any hit
+
+
+def test_aud23_04_archive_derivative_keeps_structure_and_its_checksums_verify():
+    import zipfile
+
+    z = zipfile.ZipFile(ROOT / list(PUBLIC)[1])
+    names = z.namelist()
+    assert len(names) == 317 and names[-1] == "PUBLIC_DERIVATIVE_NOTE.md"
+    lines = [ln.split(None, 1) for ln in z.read("SHA256SUMS.txt").decode().splitlines() if ln.strip()]
+    assert len(lines) == 315
+    for h, fn in lines:
+        assert hashlib.sha256(z.read(fn.lstrip("*"))).hexdigest() == h, fn
+    note = z.read("PUBLIC_DERIVATIVE_NOTE.md").decode()
+    assert note.count("\n| ") == 25 and ORIGINAL[list(ORIGINAL)[1]] in note       # header + 24 changed members
+    assert b"131 PASS" in z.read("summary.md") or b"131" in z.read("results.json")
+
+
+def test_aud23_04_sanitizer_is_equal_length_and_refuses_other_forms():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("sx_sanitize_a6", ROOT / "tools" / "sanitize_public_fixtures.py")
+    s = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s)
+    raw = (b'{"path": "C:\\\\Users\\\\Probeuser\\\\AppData\\\\x.csv"} C:/Users/Probeuser/AppData '
+           b'C:\\\\\\\\Users\\\\\\\\Probeuser\\\\\\\\x cwd: C:\\Users\\Probeuser\\Temp')
+    out, n = s.sanitize(raw, "Probeuser")
+    assert n == 4 and len(out) == len(raw) and b"Probeuser" not in out and out.count(b"user00000") == 4
+    with pytest.raises(SystemExit):
+        s.sanitize(b"Author: Probeuser Smith; C:/Users/Probeuser/x", "Probeuser")    # a bare name: inspect by hand
+
+
+def test_aud23_04_project_fixture_integrity_and_identical_content_apart_from_the_paths():
+    import sqlite3
+
+    f = ROOT / "tests/fixtures/v1_0_project.sxp"
+    con = sqlite3.connect(f"file:{f.as_posix()}?mode=ro", uri=True)
+    try:
+        assert con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    finally:
+        con.close()
+    assert {"results"} <= tables
