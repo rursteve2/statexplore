@@ -145,13 +145,13 @@ def test_gui_seam_isolates_every_qsettings_object(tmp_path, monkeypatch):
     """FABLE-W0-05-01 / R6-01: module-level AND function-local QSettings of the application use the INI file."""
     import PySide6.QtCore as qc
     from statexplore import ata_gui
-    import statexplore.gui.state as gs
+    import statexplore.gui.settings as gs                        # alpha.6: the one settings factory (app_settings)
     monkeypatch.setattr(qc, "QSettings", qc.QSettings)          # restored after the test
     monkeypatch.setattr(gs, "QSettings", gs.QSettings)
     ini = str(tmp_path / "settings.ini")
     ata_gui.isolate_settings(ini)
     from PySide6.QtCore import QSettings as local_import        # what function-local imports in the pages get
-    for obj in (local_import("StatExplore", "StatExplore"), gs.QSettings("StatExplore", "StatExplore")):
+    for obj in (local_import("StatExplore", "StatExplore"), gs.QSettings("StatExplore", "StatExplore"), gs.app_settings()):
         assert Path(obj.fileName()).resolve() == Path(ini).resolve()
         obj.setValue("probe", 1)
         obj.sync()

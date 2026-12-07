@@ -107,11 +107,39 @@ def test_acceptance_kit_a6_identity_with_unchanged_inventory():
     from statexplore.acceptance import contract
 
     assert contract.CONTRACT_VERSION == "SX-ACC-1.4.0a6-1"
-    assert sum(len(v) for v in contract.INVENTORY.values()) == 209
-    # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (digest of the a5-1 tables)
-    digest = hashlib.sha256(json.dumps([contract.INVENTORY, contract.MEASUREMENTS, contract.CASE_ORDER, contract.CASE_FIXTURES,
-                                        contract.PINNED_FIXTURES, contract.GENERATED_FIXTURES], sort_keys=True).encode()).hexdigest()
+    assert sum(len(v) for v in contract.INVENTORY.values()) == 232 and len(contract.INVENTORY["A6"]) == 23
+    # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (digest of the a5-1 tables without A6)
+    a5 = lambda d: {k: v for k, v in d.items() if k != "A6"}                                        # noqa: E731
+    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith("a6_")}
+    digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), contract.MEASUREMENTS, [c for c in contract.CASE_ORDER if c != "A6"],
+                                        a5(contract.CASE_FIXTURES), contract.PINNED_FIXTURES, gen], sort_keys=True).encode()).hexdigest()
     assert digest == "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
+    assert contract.CASE_ORDER[-1] == "A6" and "A6" not in contract.MEASUREMENTS
+
+
+def test_acceptance_case_a6_inventory_fixtures_and_embedded_data(tmp_path):
+    import csv
+    import inspect
+    import re as _re
+
+    from statexplore.acceptance import a6_data, cases, cases_a6, contract
+
+    inv = contract.INVENTORY["A6"]
+    assert inv == cases_a6.CHECK_IDS and len(set(inv)) == 23
+    assert set(_re.findall(r'ctx\.check\(\s*"(A6\.[^"]+)"', inspect.getsource(cases_a6))) == set(inv)
+    assert [c for c, _ in cases.CASES] == contract.CASE_ORDER
+    files = cases_a6.write_fixtures(tmp_path)
+    assert {n: hashlib.sha256(p.read_bytes()).hexdigest() for n, p in files.items()} == \
+        {n: v for n, v in contract.GENERATED_FIXTURES.items() if n.startswith("a6_")}
+    # the embedded reference data are verbatim copies of the repository fixtures
+    rec = json.loads((ROOT / "tests/fixtures/a3/r8d0a0c6/8d0a0c6_records.json").read_text(encoding="utf-8"))["lm_pi_extrapolated"]
+    assert json.dumps(rec, sort_keys=True, separators=(",", ":")) == a6_data.TYPED_09_JSON
+    assert hashlib.sha256(a6_data.TYPED_09_JSON.encode()).hexdigest() == a6_data.TYPED_09_SHA256
+    base = ROOT / "tests/fixtures/a6/mean_equiv_power"
+    for name, rows in (("reference_tost.csv", a6_data.MEQ_TOST), ("reference_noninf.csv", a6_data.MEQ_NONINF),
+                       ("reference_min_n.csv", a6_data.MEQ_MIN_N)):
+        ref = {r["id"]: r for r in csv.DictReader((base / name).open(encoding="utf-8", newline=""))}
+        assert all(ref[r["id"]] == r for r in rows) and rows, name
 
 
 def test_acceptance_kit_texts_name_alpha6():
@@ -121,3 +149,54 @@ def test_acceptance_kit_texts_name_alpha6():
         assert "alpha.6" in t and "alpha.5-portable" not in t and "v1.4.0-alpha.5 contract" not in t, f
     assert "SX-ACC-1.4.0a6-1" in (kit / "README.md").read_text(encoding="utf-8")
     assert (ROOT / "docs/v1.4.0-alpha.6/manual_acceptance_v1.4.0-alpha.6.md").is_file()   # tools/make_acceptance_kit.py needs it
+
+
+def _run_a6(tmp_path):
+    import shutil
+
+    from statexplore.acceptance import Ctx, cases_a6, contract
+
+    name = "StatExplore_Test50_Reproducibility.sxp"
+    staged = tmp_path / "staged"
+    staged.mkdir(parents=True)
+    shutil.copy2(ROOT / "tests/fixtures/v134" / name, staged / name)
+    ctx = Ctx(tmp_path / "fx", tmp_path / "work", quick=True, staged={name: staged / name})
+    ctx.case = "A6"
+    cases_a6.case_a6(ctx)
+    assert sorted(r["check_id"] for r in ctx.rows) == sorted(contract.INVENTORY["A6"])   # every declared check, once
+    return {r["check_id"]: r["status"] for r in ctx.rows}
+
+
+@pytest.mark.r
+def test_acceptance_case_a6_passes_and_red_controls_fail(tmp_path, monkeypatch):
+    """Case A6 passes on this tree; three red controls fail their own checks: a changed fixture pin, a binding verifier
+    that again accepts a missing script fingerprint (the alpha.5 rule), a group table that reports the planned instead of
+    the analysed n."""
+    from statexplore.acceptance import contract
+    from statexplore.analysis import effect_table as ET
+    from statexplore.core import binding as B
+
+    rows = _run_a6(tmp_path / "ok")
+    assert rows == {k: "PASS" for k in contract.INVENTORY["A6"]}, {k: v for k, v in rows.items() if v != "PASS"}
+    real_verify, real_groups = B.verify_result, ET.group_tables
+
+    def old_rule(result, **kw):                    # alpha.5: an absent script fingerprint counted as agreement
+        v = real_verify(result, **kw)
+        if v.status == "unverifiable" and all("script fingerprint" in p for p in v.problems):
+            return B.BindingVerdict("verified", [], v.checked)
+        return v
+
+    def planned_n(result):
+        out = real_groups(result)
+        for t in out:
+            i = t.columns.index("n")
+            for r in t.rows:
+                r[i] = r[i] + 1
+        return out
+    monkeypatch.setattr(B, "verify_result", old_rule)
+    monkeypatch.setattr(ET, "group_tables", planned_n)
+    monkeypatch.setitem(contract.GENERATED_FIXTURES, "a6_expo.csv", "0" * 64)
+    rows = _run_a6(tmp_path / "red")
+    bad = {k for k, v in rows.items() if v != "PASS"}
+    assert {"A6.fixtures", "A6.binding.missing_script", "A6.anova.groups"} <= bad, rows
+    assert "A6.equiv.power" not in bad and "A6.split.roster" not in bad

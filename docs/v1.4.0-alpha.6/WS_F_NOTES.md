@@ -60,12 +60,19 @@ Fitted routes: refused per class (line / band, diagnostic scatter, coefficient f
 `engines.resolve` and shown disabled with the class reason on the page; ggplot2 accepted as control. Status: fitted flexplot
 routes "unsupported by approved contract" (no exact-fit route), refusal verified.
 
-## Acceptance kit — SX-ACC-1.4.0a6-1
+## Acceptance kit — SX-ACC-1.4.0a6-1 (phase 2: case A6 added)
 
-Identity and texts (README, launchers, manual guide) for alpha.6; every case, check id (209) and measurement (10) of a5-1
-unchanged (digest pinned in `tests/test_a6_ata.py`). **Case A6 is NOT scaffolded** (phase 2): an empty registered case would
-fail every full run (`contract.verify` requires a non-empty inventory). Do not publish a kit under a6-1 before A6 is added;
-otherwise A6 must take a new identity (a6-2).
+Identity and texts (README, launchers, manual guide) for alpha.6. Every case, check id (209) and measurement (10) of
+a5-1 unchanged (digest pinned in `tests/test_a6_ata.py`) + **case A6, 23 checks** (`acceptance/cases_a6.py`; total 232):
+A6.fixtures, A6.binding.{valid, missing_script, changed_script, historical}, A6.typed.{round_trip, v09_reads},
+A6.plot.{exposure_tenfold, nonpsd}, A6.drawn.extra_record, A6.compare.different_data, A6.grid.{overflow_before_r,
+edited_output}, A6.split.roster, A6.anova.groups, A6.design.{invalid_numbers, prop_mde_domain}, A6.equiv.power,
+A6.c56.supplement, A6.mixed.centred_default, A6.export.long_path, A6.amd.exposure, A6.flexplot.fitted_refused. Synthetic data
+generated in the case (5 files, pinned in `GENERATED_FIXTURES`), reference data embedded in `acceptance/a6_data.py` (genuine
+alpha.5 0.9 typed record; 10 rows of the A6-MEQ-1 PowerTOST / TOSTER campaign; verbatim copies checked by the tests), the
+pinned project of fixture 50. A5.fixtures now compares only the four A5 files (the pin table also holds A6's). The
+over-long-path check enforces the Windows path rule for the check (records the machine's own limit as evidence). Details:
+`docs/v1.4.0-alpha.6/TESTING_INTERFACES.md`.
 
 ## Observations for other workstreams (not changed here)
 

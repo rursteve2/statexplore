@@ -3,7 +3,8 @@
 One unattended run covers the automatable part of owner tests 55–61, the owner's R diagnostic (NUM/ID/SEL/SUM) on the
 verifier this build generates, the realized analysis-view identity case (AUD136-01) and the Alpha.3 case A3 (new
 methods against independent R, saving / backups / recovery, cancellation) and the Alpha.5 case A5 (Milestone C + D
-workflows: screening, assistant, Visualization Studio drawings, binding, AMD Poisson / BY). Run it once and upload one ZIP.
+workflows: screening, assistant, Visualization Studio drawings, binding, AMD Poisson / BY) and the Alpha.6 case A6 (the
+alpha.6 corrections). Run it once and upload one ZIP.
 This kit belongs to ONE build: `expected_build.json` names its version, build commit and the SHA-256 of its
 `StatExplore.exe`.
 
@@ -33,8 +34,8 @@ The run uses the R that ships with StatExplore. It installs nothing, needs no ne
   and observed SHA-256 in `fixture_preflight.json`. The run works on hashed copies in a private folder; the files in
   `fixtures\` are never changed.
 - **Coverage is predeclared.** Every check has a stable id (`case`, `check_id`) in a versioned inventory
-  (`SX-ACC-1.4.0a6-1`, 209 mandatory checks + 10 measurements: the cases, check ids and measurements of `SX-ACC-1.4.0a5-1`
-  unchanged; `SX-ACC-1.4.0a5-1` = `SX-ACC-1.4.0a3-1` + the 24 checks of case A5). Exit 0 only when every requested case ran to completion
+  (`SX-ACC-1.4.0a6-1`, 232 mandatory checks + 10 measurements: the 209 checks and 10 measurements of `SX-ACC-1.4.0a5-1`
+  unchanged + the 23 checks of case A6; `SX-ACC-1.4.0a5-1` = `SX-ACC-1.4.0a3-1` + the 24 checks of case A5). Exit 0 only when every requested case ran to completion
   and every mandatory check id was recorded exactly once and passed, with no unexpected or duplicate check. A silent
   case, a missing / duplicate / unexpected check, an unknown or empty `--only`, a crash, FAIL or BLOCKED all give exit 1.
 - **Negative controls name their reason.** A tamper counts as rejected only when the generated script exits nonzero AND
@@ -73,6 +74,7 @@ logic without R; **script-R** a script exported by the application, run in a fre
 | 60 | 53A space, cancellation, budgets | 147,713,444 without materializing, budget 100, fixed #50, cancellation (latency measured), pre-cancelled cached run, exact cap / cap−1 + reproduction |
 | A3 | Alpha.3 additions (new in SX-ACC-1.4.0a3-1) | Poisson GLM and HC3 robust SE vs independent R (glm; sandwich formula written in base R), Research Design two-sample t vs `power.t.test(strict = TRUE)`; validated save under an injected read-back failure and a truncated write (previous file byte-identical, no temporary file), 3 rolling backups, autosave recovery copy (offered, reopened, cleared), 25 open / save cycles with identical identities, a 100k-row project; a 2000-draw bootstrap of 100k rows cancelled while running (worker killed, no orphan Rscript, next analysis correct); save / open / cycle times and cancellation latency measured |
 | A5 | Alpha.5 C + D workflows (new in SX-ACC-1.4.0a5-1) | Synthetic data generated in the case (bytes pinned: A5.fixtures). Screening family (Pearson / Welch, per-test missing values, a refused constant) under BH / BY / Holm / Bonferroni vs independent R (p, n, p.adjust) and exact arithmetic, hypothesis / family ids by the documented rule, duplicated row / record / transfer refused; Guided Assistant c07-2 paths and whole tree; Visualization Studio: codes sharing a label, histogram values on bin edges, the ACTUAL ggplot2 and base R drawings compared tuple-wise with independent R values, export manifest SHA-256 / verification / PNG size, consent refusal, fitted lm line and band vs R predict; binding verdicts (verified / mismatch / unverifiable) and the Studio's refusal; AMD Poisson search with Benjamini-Yekutieli families (ids, sizes, exact BY, 9 LR statistics vs R glm) |
+| A6 | Alpha.6 corrections (new in SX-ACC-1.4.0a6-1) | Synthetic data generated in the case (bytes pinned: A6.fixtures), real R fits, pinned reference data embedded in the application (a genuine alpha.5 typed record; rows of the external A6-MEQ-1 PowerTOST / TOSTER campaign) and the project of fixture 50. Binding: valid verified, missing / empty / absent script fingerprint unverifiable, changed script mismatch, historical layout reloads unverifiable (EXT-A4-07); typed schema 0.10 round trip and the genuine 0.9 record still reads (EXT-A5-03); tenfold exposure and non-PSD covariance refused (EXT-A3-03); extra incomplete drawn record refused (EXT-A4-01); same row ids with different data not compared (EXT-A5-01); overflowing grid refused before R, edited native grid output refused (EXT-A5-02); fold roster verified, duplicate / leakage refused (EXT-A4-21); ANOVA group n / mean / SD from complete cases (EXT-A5-04); 10**400 and Boolean design inputs refused (EXT-A3-07); proportion MDE below 5 expected events refused (REQ-12); mean TOST / noninferiority power and minimal n vs PowerTOST / TOSTER (decision 1); C56 supplement of a two-group svyranktest (decision 3); centred quadratic default on the Mixed page, raw API (decision 4); over-long export destination refused before writing (EXT-A5-06, Windows path rule enforced for the check); AMD Poisson exposure carried into the full analysis (REQ-01); flexplot refused for fitted payloads by the API (A6-I01) |
 | 61 | 54B 100k and sorting | identity budget, 15 fits on 100,000 rows, 2 BH-significant, planted pair = independent lm oracle, ordered by the adjusted log-tail field, adjusted log p = independent BH, family-specific raw vs adjusted order, no literal 0; wall time and memory measured |
 
 ## Still manual

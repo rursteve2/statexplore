@@ -744,8 +744,8 @@ def test_aud136_03_inventory_is_static_unique_and_matches_case_source():
     from statexplore.acceptance import cases, contract
 
     ids = [k for c in contract.CASE_ORDER for k in contract.INVENTORY[c]]
-    assert len(ids) == len(set(ids)) == 209          # 170 + three AUD140A1-01 checks in case I (alpha.2) + 12 in A3 (alpha.3)
-    #                                                  + 24 in A5 (alpha.5)
+    assert len(ids) == len(set(ids)) == 232          # 170 + three AUD140A1-01 checks in case I (alpha.2) + 12 in A3 (alpha.3)
+    #                                                  + 24 in A5 (alpha.5) + 23 in A6 (alpha.6)
     assert [c for c, _ in cases.CASES] == contract.CASE_ORDER
     src = inspect.getsource(cases)
     literal = set(re.findall(r'ctx\.(?:check|close|blocked)\(\s*"([^"{]+)"', src))

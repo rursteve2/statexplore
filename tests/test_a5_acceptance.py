@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_inventory_and_contract_version():
     assert contract.CONTRACT_VERSION == "SX-ACC-1.4.0a6-1"   # alpha.6: a5-1 cases and ids unchanged (tests/test_a6_ata.py)
-    assert contract.CASE_ORDER[-1] == "A5" and [c for c, _ in cases.CASES] == contract.CASE_ORDER
+    assert contract.CASE_ORDER[-2:] == ["A5", "A6"] and [c for c, _ in cases.CASES] == contract.CASE_ORDER
     inv = contract.INVENTORY["A5"]
     assert len(inv) == len(set(inv)) == 24 and contract.CASE_FIXTURES["A5"] == []
     src = inspect.getsource(cases_a5)
@@ -28,14 +28,15 @@ def test_inventory_and_contract_version():
     dynamic = {f"A5.studio.drawn.{e}" for e in ("ggplot2", "base")}          # f-string ids
     assert literal | dynamic == set(inv), sorted(set(inv) ^ (literal | dynamic))
     # the earlier cases are unchanged (alpha.3 inventory = 185 checks)
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k != "A5") == 185
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("A5", "A6")) == 185
 
 
 def test_generated_fixtures_are_pinned_and_equal_the_adapter_fixtures(tmp_path):
     import hashlib
 
     files = cases_a5.write_fixtures(tmp_path)
-    assert {n: hashlib.sha256(p.read_bytes()).hexdigest() for n, p in files.items()} == contract.GENERATED_FIXTURES
+    assert {n: hashlib.sha256(p.read_bytes()).hexdigest() for n, p in files.items()} == \
+        {n: contract.GENERATED_FIXTURES[n] for n in cases_a5.GENERATORS}
     for n, p in files.items():
         assert p.read_bytes() == (ROOT / "qa/ata_adapter/reference/x15/fixtures" / n).read_bytes(), n
 
