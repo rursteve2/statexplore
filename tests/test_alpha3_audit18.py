@@ -24,8 +24,11 @@ AF_SHA = "feb0285f97ceb5c9ecf89ddd9aceeb4d73b8179efab7b1bf08b79255372195bd"
 A82RM = A3 / "a82cda5" / "a82_rm_records.json"
 A82RM_SHA = "5d66be8f7761919f7133f162d34e86e8ed1ef0df58d9bfb18f5411169bf94c18"
 # the genuine fixture of the CURRENT schema: every typed kind, written at fit time by the build that introduced it
-CURRENT_REL = "r3fe9a94/3fe9a94_records.json"
-CURRENT_SHA = "0ff9ff306ba78eceb586f89c5ee2cc963806fdc0fd84bba51749cd414189af7d"
+CURRENT_REL = "rfde7ec8/fde7ec8_records.json"
+CURRENT_SHA = "48d4823450968b5c8cff3240c6ef0a627e3735618bed6fe7d66cdd4652685e29"
+R3FE = ("r3fe9a94/3fe9a94_records.json", "0ff9ff306ba78eceb586f89c5ee2cc963806fdc0fd84bba51749cd414189af7d")
+# EXT-A5-03: the second 0.9 layout, written by v1.4.0-alpha.5 (8d0a0c6) without a schema increment
+R8D0 = ("r8d0a0c6/8d0a0c6_records.json", "472c096c08f8b77259330bef8bc32d233ae83e6b9e147f9886afcb0f4198b830")
 # genuine fixtures per schema version (file, SHA-256); every fingerprinted schema that is not current must be here
 SCHEMA_FIXTURES = {
     "sx-typed-result/0.5-provisional": [("a82cda5/a82_records.json",
@@ -39,9 +42,12 @@ SCHEMA_FIXTURES = {
                                          "7465ceb1673f77a47261a3415e5a6296b3a0e7ac710c5788c37e9af910b1df76")],
     "sx-typed-result/0.8-provisional": [("raf23913/af23913_records.json", AF_SHA)],
     # 0.9 (ATA-X14 corrections): + lm_robust, boot_* kinds; every 0.8 kind's layout unchanged (its fingerprints equal)
-    "sx-typed-result/0.9-provisional": [(CURRENT_REL, CURRENT_SHA)],
+    "sx-typed-result/0.9-provisional": [R3FE, R8D0],
+    # 0.10 (alpha.6, EXT-A5-03): lm prediction intervals always carry status / review; platform-independent derived values
+    "sx-typed-result/0.10-provisional": [(CURRENT_REL, CURRENT_SHA)],
 }
-HISTORIC = {"sx-typed-result/0.8-provisional", "sx-typed-result/0.9-provisional"}   # fingerprinted versions can be
+HISTORIC = {"sx-typed-result/0.8-provisional", "sx-typed-result/0.9-provisional",
+            "sx-typed-result/0.10-provisional"}                                       # fingerprinted versions can be
 #                                                                                    added, never removed
 
 

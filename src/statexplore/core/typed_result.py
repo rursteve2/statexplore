@@ -435,6 +435,9 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     else:   # records of 0.9 and older derived their log10 p / interval scales with the C library (core.typed_math)
         with tm.libm():
             fresh = typed_record(result, origin=record["origin"])
+    if schema not in (TYPED_SCHEMA, SCHEMA_09) and _pi_screens(fresh, True) != _pi_screens(fresh, False):
+        raise TypedResultError(f"a {schema} record cannot belong to a result with prediction-interval screens: that "
+                               "version had no reader for them (EXT-A5-03)")
     if record.get("config_id") != fresh.get("config_id"):
         raise TypedResultError("stored typed record was made under another statistical configuration "
                                f"({record.get('config_id')!r}, the result reads as {fresh.get('config_id')!r})")
@@ -482,7 +485,7 @@ def schema_projections(schema: str) -> tuple[Any, ...]:
         return (lambda r: r,)
     table = {SCHEMA_04: (_as_schema_04,), SCHEMA_05: (_as_schema_05,),
              SCHEMA_06: (_as_schema_06, _as_schema_06_577908e), SCHEMA_07: (_as_schema_07,), SCHEMA_08: (_as_schema_08,),
-             SCHEMA_09: (_as_schema_09, _as_schema_09_alpha5)}
+             SCHEMA_09: (_as_schema_09,)}
     if schema not in table:
         raise TypedResultError(f"stored typed record schema {schema!r} has no reader in this version")
     return table[schema]
@@ -493,7 +496,7 @@ _KINDS_09 = ("lm_robust", "boot_mean", "boot_paired", "boot_two_group")   # firs
 
 def _pi_screens(rec: dict[str, Any], keep_recorded: bool) -> dict[str, Any]:
     """A copy of `rec` without the 0.10 prediction-interval `status` / `review` keys; `keep_recorded` keeps them where
-    the result recorded the screens (status not None): the alpha.5 layout of 0.9."""
+    the result recorded the screens (status not None), as 0.9 records of alpha.5 have them."""
     import copy
 
     out = copy.deepcopy(rec)
@@ -508,20 +511,17 @@ def _pi_screens(rec: dict[str, Any], keep_recorded: bool) -> dict[str, Any]:
 
 
 def _as_schema_09(rec: dict[str, Any]) -> dict[str, Any]:
-    """The 0.9 projection as 3fe9a94 ... alpha.4 wrote it: no prediction-interval status / review."""
-    return {**_pi_screens(rec, False), "schema": SCHEMA_09}
-
-
-def _as_schema_09_alpha5(rec: dict[str, Any]) -> dict[str, Any]:
-    """The second 0.9 layout, written by v1.4.0-alpha.5 without a schema increment (EXT-A5-03): an lm prediction
-    interval carries `status` / `review` exactly when its result recorded the per-point screens (pi_status column)."""
+    """The 0.9 projection. 0.9 was written with two layouts under one label (EXT-A5-03): 3fe9a94 ... alpha.4 had no
+    prediction-interval screens (and no result of theirs records them), v1.4.0-alpha.5 added `status` / `review`
+    exactly when the result recorded the per-point screens (pi_status column). Both are this one exact rule: the keys
+    are present iff the result recorded the screens. A 0.9 record that omits screens its result recorded is refused."""
     return {**_pi_screens(rec, True), "schema": SCHEMA_09}
 
 
 def _as_schema_08(rec: dict[str, Any]) -> dict[str, Any]:
     """The 0.8 projection (af23913 ... 2632260): 0.9 only added kinds (verify_stored refuses an older record of one of
-    them); the layout of every kind 0.8 typed is unchanged."""
-    return {**_as_schema_09(rec), "schema": SCHEMA_08}
+    them); the layout of every kind 0.8 typed is unchanged (no prediction-interval screens)."""
+    return {**_pi_screens(rec, False), "schema": SCHEMA_08}
 
 
 def _drop_08(rec: dict[str, Any]) -> dict[str, Any]:

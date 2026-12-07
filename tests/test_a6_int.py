@@ -418,3 +418,168 @@ def test_ext_a5_06_path_limit_reads_the_process_capability_only():
     assert v is None or v == WIN_MAX_PATH
     if os.name != "nt":
         assert v is None
+
+
+# ============================================================================== EXT-A5-03 (P2): typed-record schema 0.10
+A3 = Path(__file__).parent / "fixtures" / "a3"
+FDE = ("rfde7ec8/fde7ec8_records.json", "48d4823450968b5c8cff3240c6ef0a627e3735618bed6fe7d66cdd4652685e29")
+A5_09 = ("r8d0a0c6/8d0a0c6_records.json", "472c096c08f8b77259330bef8bc32d233ae83e6b9e147f9886afcb0f4198b830")
+
+
+def _fx(rel, sha):
+    import json
+
+    p = A3 / rel
+    assert hashlib.sha256(p.read_bytes()).hexdigest() == sha, f"fixture bytes changed: {rel}"
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _pis(rec):
+    return [(x["prediction_interval"].get("status"), x["prediction_interval"].get("review"))
+            for x in rec["predictions"]["rows"]]
+
+
+def test_ext_a5_03_new_schema_version_with_pinned_layout_fingerprint():
+    """Red on alpha.5: the status / review layout change kept the 0.9 label (no new version, no fingerprint)."""
+    import json
+
+    from statexplore.core import typed_result as tr
+
+    assert tr.TYPED_SCHEMA == "sx-typed-result/0.10-provisional" and tr.SCHEMA_09 == "sx-typed-result/0.9-provisional"
+    assert tr.READABLE_SCHEMAS[:2] == (tr.TYPED_SCHEMA, tr.SCHEMA_09)
+    fp = json.loads((A3 / "layout_fingerprints.json").read_text(encoding="utf-8"))
+    old, new = fp[tr.SCHEMA_09], fp[tr.TYPED_SCHEMA]
+    assert sorted(k for k in old if new.get(k) != old[k]) == ["lm"]          # only the lm layout changed
+    assert set(new) - set(old) == {"lm_pi_extrapolated"}
+    assert len(tr.schema_projections(tr.SCHEMA_09)) == 1                     # an explicit 0.9 reader
+
+
+def test_ext_a5_03_genuine_current_fit_records_carry_status_and_review():
+    from statexplore.core import typed_result as tr
+    from statexplore.core.schema import AnalysisResult
+
+    data = _fx(*FDE)
+    for case in ("lm", "lm_pi_extrapolated"):
+        d = data[case]
+        assert d["typed"]["schema"] == tr.TYPED_SCHEMA and d["typed"]["origin"] == "at_fit"
+        back = tr.verify_stored(d["typed"], AnalysisResult.from_dict(d["result"]))
+        assert _pis(back) == _pis(d["typed"])
+    ext = _pis(data["lm_pi_extrapolated"]["typed"])
+    assert ext[0][0] == "no_detected_concern" and ext[1][0] == "review_recommended"
+    assert "extrapolation beyond the observed predictor range" in ext[1][1]
+    # every other kind keeps its exact layout (no prediction rows) and reads as stored
+    for case, d in data.items():
+        tr.verify_stored(d["typed"], AnalysisResult.from_dict(d["result"]))
+
+
+@pytest.mark.parametrize("edit", ["status", "review", "drop", "relabel_09"])
+def test_ext_a5_03_edited_status_or_review_is_refused(edit):
+    from statexplore.core import typed_result as tr
+    from statexplore.core.schema import AnalysisResult
+
+    d = _fx(*FDE)["lm_pi_extrapolated"]
+    rec = copy.deepcopy(d["typed"])
+    pi = rec["predictions"]["rows"][1]["prediction_interval"]
+    if edit == "status":
+        pi["status"] = "no_detected_concern"
+    elif edit == "review":
+        pi["review"] = ""
+    elif edit == "drop":
+        pi.pop("status"), pi.pop("review")
+    else:                                   # a 0.10 record relabelled 0.9 derives with the C library: not as stored
+        rec["schema"] = tr.SCHEMA_09
+        pi.pop("status"), pi.pop("review")
+    with pytest.raises(tr.TypedResultError):
+        tr.verify_stored(rec, AnalysisResult.from_dict(d["result"]))
+
+
+def test_ext_a5_03_alpha5_09_records_remain_immutable_and_readable():
+    """Genuine alpha.5 (8d0a0c6) 0.9 records with status / review read as stored by the explicit 0.9 reader; a 0.9
+    record that omits screens its result recorded, or the same record relabelled 0.8, is refused."""
+    from statexplore.core import typed_result as tr
+    from statexplore.core.schema import AnalysisResult
+
+    data = _fx(*A5_09)
+    for case, d in data.items():
+        assert d["typed"]["schema"] == tr.SCHEMA_09
+        tr.verify_stored(d["typed"], AnalysisResult.from_dict(d["result"]))
+    d = data["lm_pi_extrapolated"]
+    assert [s for s, _ in _pis(d["typed"])] == ["no_detected_concern", "review_recommended"]
+    stripped = copy.deepcopy(d["typed"])
+    for row in stripped["predictions"]["rows"]:
+        row["prediction_interval"].pop("status"), row["prediction_interval"].pop("review")
+    with pytest.raises(tr.TypedResultError):
+        tr.verify_stored(stripped, AnalysisResult.from_dict(d["result"]))
+    with pytest.raises(tr.TypedResultError):
+        tr.verify_stored({**stripped, "schema": "sx-typed-result/0.8-provisional"}, AnalysisResult.from_dict(d["result"]))
+
+
+def test_ext_a5_03_result_without_screens_types_none_never_an_invented_status():
+    import json
+
+    from statexplore.core import typed_result as tr
+    from statexplore.core.schema import AnalysisResult
+
+    d = json.loads((A3 / "r3fe9a94" / "3fe9a94_records.json").read_text(encoding="utf-8"))["lm"]
+    res = AnalysisResult.from_dict(d["result"])
+    assert d["typed"]["schema"] == tr.SCHEMA_09
+    tr.verify_stored(d["typed"], res)                                      # historical 0.9 (no screens) still reads
+    fresh = tr.typed_record(res, origin="migrated")
+    assert fresh["schema"] == tr.TYPED_SCHEMA and set(_pis(fresh)) == {(None, None)}
+
+
+@pytest.mark.r
+def test_ext_a5_03_live_fit_status_review_round_trip_through_project(r_session, tmp_path):
+    import numpy as np
+
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.analysis.framework import run_analysis
+    from statexplore.core import typed_result as tr
+    from statexplore.core.importers import import_file
+    from statexplore.core.project import Project
+
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=50).round(4)
+    df = pd.DataFrame({"x": x, "y": (2 + x + rng.normal(size=50)).round(4)})
+    p = tmp_path / "d.csv"
+    df.to_csv(p, index=False)
+    ds = import_file(p)
+    for v in ("x", "y"):
+        ds.set_variable_field(v, "measure", "continuous")
+    res, art = run_analysis(r_session, ds, BY_KEY["lm"], {"dependent": ["y"], "predictors": ["x"]},
+                            {"predict_at": "x = 0, 8"})
+    proj = Project(ds)
+    proj.add_result(res, art)
+    rec = proj.typed[res.id]
+    assert rec["schema"] == tr.TYPED_SCHEMA and [s for s, _ in _pis(rec)] == ["no_detected_concern",
+                                                                              "review_recommended"]
+    f = tmp_path / "p.sxp"
+    proj.save(f)
+    q = Project.open(f)
+    back, how = q.typed_record(q.results[0])
+    assert how == "stored" and _pis(back) == _pis(rec) and back == rec
+
+
+# ============================================================================== cross-platform typed records (§5)
+def test_xplat_derived_values_are_platform_independent_from_010():
+    """0.10 derives log10 p / log / Fisher-z with libmpdec (pinned bit patterns, identical on every platform); records
+    of 0.9 and older are re-derived with the C library they were written with (their exact identity is unchanged)."""
+    import math
+
+    from statexplore.core import typed_math as tm
+
+    pins = {("log10", 0.05): "-0x1.4d104d427de80p+0", ("log10", 1e-300): "-0x1.2c00000000000p+8",
+            ("log10", 0.6789): "-0x1.58763238f71b5p-3", ("atanh", 0.5936948682623372): "0x1.5de0717a27ef7p-1",
+            ("log", 2.5): "0x1.d5240f0e0e078p-1"}
+    for (fn, x), h in pins.items():
+        v = getattr(tm, fn)(x)
+        if h is not None:
+            assert v.hex() == h, (fn, x, v.hex())
+        with tm.libm():
+            assert getattr(tm, fn)(x) == getattr(math, fn)(x)
+        assert abs(v - getattr(math, fn)(x)) <= 2 * math.ulp(v)           # the same number up to the C library's ulps
+    assert tm.atanh(0.0) == 0.0 and tm.square(1.1) == 1.1 * 1.1
+    with pytest.raises(ValueError):
+        tm.log10(0.0)
+    with pytest.raises(ValueError):
+        tm.atanh(1.0)
