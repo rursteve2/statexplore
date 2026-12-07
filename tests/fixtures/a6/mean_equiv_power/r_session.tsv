@@ -1,0 +1,7 @@
+R	R version 4.6.2 (2026-10-29 ucrt)
+platform	x86_64-w64-mingw32
+PowerTOST	1.5.7
+TOSTER	0.8.6
+mvtnorm	1.5.0
+cubature	2.1.4.1
+library_paths	E:/sx_a6_ref/rlib;C:/Program Files/R/R-4.6.2/library

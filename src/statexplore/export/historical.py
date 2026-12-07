@@ -66,6 +66,9 @@ def resolve(result: Any, current: Dataset | None, scratch: Path) -> Dataset:
                          "provenance, so the data it analysed cannot be proven (a current data file could differ in "
                          "rows, holdout split, user-missing codes or worksheet)")
     script = getattr(result, "script", "") or ""
+    if not p.get("script_sha256"):      # EXT-A4-07: a missing fingerprint is never treated as a match
+        raise Unverified("no script fingerprint (SHA-256) was recorded with this result, so the code that produced it "
+                         "cannot be proven")
     if hashlib.sha256(script.encode("utf-8")).hexdigest() != p.get("script_sha256"):
         raise Unverified("the recorded script differs from the script captured with the result")
     try:

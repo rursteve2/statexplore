@@ -93,6 +93,9 @@ class SearchSettings:
     # ---- v1.3.4 (V134-007): time as an interaction-eligible variable (opt-in; off = the v1.3.3 grammar) ----
     time_eligible: bool = False        # combinations / factorial: time (a required main effect) joins every subset's
                                        # interaction sets; counted once among the predictors, never an optional candidate
+    # ---- alpha.6 (REQ-01): exposure of a count search (Poisson / NB2 / quasi-Poisson): offset(log(exposure)) in every
+    # candidate and every reduced / null model, coefficient fixed at 1; positive finite values only, never imputed ----
+    exposure: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -192,8 +195,8 @@ FAMILIES = {
     "binomial": "Binary logistic regression (stats::glm, binomial)",
     "ordinal": "Ordinal logistic regression (ordinal::clm, cumulative logit, proportional odds)",
     "multinomial": "Multinomial logistic regression (nnet::multinom)",
-    # REQ-01 (alpha.5): the alpha.3 ordinary GLMs (analysis.glm, C43-C46), log link, no exposure offset in discovery,
-    # single-level searches only (no implied mixed / longitudinal versions)
+    # REQ-01 (alpha.5): the alpha.3 ordinary GLMs (analysis.glm, C43-C46), log link, single-level searches only (no
+    # implied mixed / longitudinal versions); alpha.6: optional exposure offset for the count families (EXPOSURE_FAMILIES)
     "poisson": "Poisson regression, log link (stats::glm; likelihood-ratio tests)",
     "nb2": "Negative binomial NB2 regression, log link (MASS::glm.nb; likelihood-ratio tests, theta re-estimated)",
     "quasipoisson": "Quasi-Poisson regression, log link (stats::glm; deviance F tests; no likelihood criteria)",
@@ -201,6 +204,7 @@ FAMILIES = {
 }
 GLM_FAMILIES = ("poisson", "nb2", "quasipoisson", "gamma")
 QUASI_FAMILIES = ("quasipoisson", "gamma")      # no AIC / BIC / likelihood-ratio ranking (REQ-01)
+EXPOSURE_FAMILIES = ("poisson", "nb2", "quasipoisson")   # REQ-01 (alpha.6): offset(log(exposure)); never Gamma
 GLM_CONTROL = "glm.control(epsilon = 1e-11, maxit = 200); NB2: MASS default (maxit 25)"   # = analysis.glm (F-04)
 FOCAL_TESTS = {
     "gaussian": "nested-model F test",
@@ -333,6 +337,37 @@ def _check_family(ds: Dataset, s: "SearchSettings") -> None:
         raise SearchSpaceError(f"The reference category {s.reference!r} is not a category of {dn}.")
 
 
+def _check_exposure(ds: Dataset, s: "SearchSettings") -> None:
+    """REQ-01 (alpha.6): the exposure of a count search (the same rule as the Analysis Builder's count GLMs): a numeric
+    variable, finite and > 0 on every row with an outcome value; a missing exposure on such a row is refused, never
+    imputed or dropped silently (filter those rows explicitly)."""
+    e = s.exposure
+    if s.family not in EXPOSURE_FAMILIES:
+        raise SearchSpaceError(f"An exposure (offset) applies to count models (Poisson, NB2, quasi-Poisson) only; "
+                               f"{FAMILIES.get(s.family, s.family).split(' (')[0]} takes none.")
+    if s.participant:
+        raise SearchSpaceError("Exposure offsets are available for single-level count searches only.")
+    if e not in ds.variables:
+        raise SearchSpaceError(f"Unknown exposure variable {e!r}.")
+    if e == s.outcome or e in s.candidates or e in s.required:
+        raise SearchSpaceError("The exposure cannot also be the outcome or a predictor (its coefficient is fixed at 1).")
+    v = ds.var(e)
+    if v.storage is not Storage.NUMERIC or v.is_categorical:
+        raise SearchSpaceError(f"{v.display_name} is not a continuous numeric variable: an exposure must be a positive "
+                               "number (time at risk, population, area ...).")
+    f = ds.analysis_frame([s.outcome, e])
+    has_y = f[s.outcome].notna()
+    col = pd.to_numeric(f.loc[has_y, e], errors="coerce").astype(float)
+    miss = int(col.isna().sum())
+    if miss:
+        raise SearchSpaceError(f"Invalid exposure: {miss} row(s) with an outcome value have no {v.display_name}. Exposure "
+                               "is never imputed or dropped silently: filter those rows explicitly, or search without "
+                               "exposure.")
+    bad = int(((col <= 0) | ~np.isfinite(col)).sum())
+    if bad:
+        raise SearchSpaceError(f"Invalid exposure: {bad} value(s) of {v.display_name} are not finite and > 0.")
+
+
 def outcome_family(ds: Dataset, outcome: str) -> str:
     v = ds.var(outcome)
     n_values = ds.analysis_frame([outcome])[outcome].dropna().nunique()
@@ -354,6 +389,8 @@ def validate_settings(ds: Dataset, s: SearchSettings) -> str:
     if s.participant:
         _check_longitudinal(ds, s)
     family = search_family(ds, s)
+    if getattr(s, "exposure", None):
+        _check_exposure(ds, s)
     if s.outcome in s.candidates or s.outcome in s.required:
         raise SearchSpaceError("The outcome cannot also be a predictor.")
     overlap = set(s.candidates) & set(s.required)
@@ -1083,6 +1120,9 @@ def coding(ds: Dataset, s: SearchSettings, family: str) -> dict[str, Any]:
                            "predictor_coding": "categorical predictors: treatment (dummy) contrasts against the "
                                                "reference category (first category unless one is set)",
                            "treatments": [r["description"] for r in treatment_records(ds)]}
+    if getattr(s, "exposure", None) and family in EXPOSURE_FAMILIES:     # REQ-01 (alpha.6); absent otherwise
+        out["exposure"] = (f"offset(log({ds.var(s.exposure).display_name})) in every model, coefficient fixed at 1: "
+                           "exp(B) = rate ratio (counts per unit of exposure)")
     if s.participant:
         out["structure"] = (", ".join(STRUCTURES[x][0] for x in s.structures) if s.workflow == "structure"
                             else STRUCTURES[s.structure or "ri"][0])

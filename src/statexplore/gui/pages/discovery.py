@@ -184,9 +184,9 @@ class ResultTable(QWidget):
         self._apply_density()
 
     def _settings(self):
-        from PySide6.QtCore import QSettings
+        from ..settings import app_settings
 
-        return QSettings("StatExplore", "StatExplore")
+        return app_settings()
 
     def _layout_key(self) -> str:
         """Column layouts are stored per set of columns (longitudinal searches show extra columns)."""
@@ -539,6 +539,14 @@ class DiscoveryPage(QWidget):
         self.reference_combo.setToolTip("Multinomial: every other category is compared with this baseline")
         self.reference_combo.currentIndexChanged.connect(self._invalidate_estimate)
         form.addRow("Reference category (multinomial)", self.reference_combo)
+        # REQ-01 (alpha.6): exposure of a count search (Poisson / NB2 / quasi-Poisson): offset(log(exposure))
+        self.exposure_combo = QComboBox()
+        self.exposure_combo.addItem("(none)", None)
+        self.exposure_combo.setToolTip("Count families only: offset(log(exposure)) in every model, coefficient fixed at "
+                                       "1 (rate per unit of exposure); positive finite values on every row with an "
+                                       "outcome, never imputed. Gamma and longitudinal searches take no exposure.")
+        self.exposure_combo.currentIndexChanged.connect(self._invalidate_estimate)
+        form.addRow("Exposure (count models)", self.exposure_combo)
         cl.addLayout(form)
         self._build_study_box(cl)
         cand_box = QGroupBox("Candidate predictors (up to 39)")
@@ -863,11 +871,12 @@ class DiscoveryPage(QWidget):
         sort_row.addWidget(self.viz_btn)        # Milestone D: kept off the action row (V134-017 minimum width)
         rl.addLayout(sort_row)
         # UI-28: actions on their own row so the results panel stays usable on narrow / scaled screens
-        act_row = QHBoxLayout()
+        from ..widgets.layout import FlowLayout
+
+        act_row = FlowLayout()      # EXT-A5-05: wraps in a narrow results pane instead of clipping / widening
         for b in (self.open_btn, self.code_btn, self.teach_btn, self.set_btn, self.main_btn):
             act_row.addWidget(b)
         self._top_row.addWidget(self.audit_btn)     # beside the search picker: it acts on the whole search
-        act_row.addStretch()
         rl.addLayout(act_row)
 
         split = QSplitter()
@@ -1201,6 +1210,16 @@ class DiscoveryPage(QWidget):
                     combo.addItem(f"{c} = {ds.level_label(out, code)}", code)
             combo.setCurrentIndex(max(0, combo.findData(keep)) if keep is not None else 0)
             combo.blockSignals(False)
+        keep = self.exposure_combo.currentData()
+        self.exposure_combo.blockSignals(True)
+        self.exposure_combo.clear()
+        self.exposure_combo.addItem("(none)", None)
+        if ds is not None:
+            for v in ds.variables.values():
+                if v.name != out and v.storage is Storage.NUMERIC and not v.is_categorical and v.role.value != "excluded":
+                    self.exposure_combo.addItem(v.display_name, v.name)
+        self.exposure_combo.setCurrentIndex(max(0, self.exposure_combo.findData(keep)) if keep is not None else 0)
+        self.exposure_combo.blockSignals(False)
         self._family_changed()
 
     def _search_view(self):
@@ -1222,6 +1241,9 @@ class DiscoveryPage(QWidget):
             self._fill_structures()
         self.event_combo.setEnabled(fam == "binomial")
         self.reference_combo.setEnabled(fam == "multinomial")
+        from ...discovery.space import EXPOSURE_FAMILIES
+
+        self.exposure_combo.setEnabled(fam in EXPOSURE_FAMILIES)
         key, why = self._suggested()
         if key:
             label = FAMILIES[key].split(" (")[0]
@@ -1302,7 +1324,7 @@ class DiscoveryPage(QWidget):
                 "time_interactions": self.time_inter.isChecked(), "time_eligible": self.time_elig.isChecked(),
                 "cluster": self.cluster_combo.currentData(),
                 "id_policy": self.id_policy.currentData(), "cluster_compare": self.cluster_compare.isChecked(),
-                "strategy": self.strategy.currentData()}
+                "strategy": self.strategy.currentData(), "exposure": self.exposure_combo.currentData()}
 
     def restore_form(self, st: dict[str, Any]) -> None:
         def pick(combo, val):
@@ -1319,6 +1341,7 @@ class DiscoveryPage(QWidget):
         pick(self.id_policy, st.get("id_policy"))
         pick(self.workflow, st.get("workflow"))
         pick(self.strategy, st.get("strategy"))
+        pick(self.exposure_combo, st.get("exposure"))
         self.time_fixed.setChecked(bool(st.get("time_fixed", True)))
         self.time_inter.setChecked(bool(st.get("time_interactions")))
         self.time_elig.setChecked(bool(st.get("time_eligible")))
@@ -1379,6 +1402,7 @@ class DiscoveryPage(QWidget):
             time_eligible=bool(long and time and self.time_elig.isChecked() and self.time_elig.isEnabled()
                                and self.strategy.currentData() in ("combinations", "factorial")),
             min_predictors=self.min_pred.value(), min_obs=self.min_obs.value(),
+            exposure=(self.exposure_combo.currentData() if self.exposure_combo.isEnabled() and not long else None),
         )
 
     def _estimate(self) -> dict[str, Any] | None:
@@ -1395,7 +1419,8 @@ class DiscoveryPage(QWidget):
                                                   self._settings().participant else "focal test") + \
             f": {html.escape(c['focal_test'])}"
         extra = []
-        for key, label in (("event", "event"), ("reference", "reference"), ("ordering", "order")):
+        for key, label in (("event", "event"), ("reference", "reference"), ("ordering", "order"),
+                           ("exposure", "exposure")):
             if c.get(key):
                 val = " < ".join(c[key]) if isinstance(c[key], list) else c[key]
                 extra.append(f"{label}: {html.escape(str(val))}")
@@ -1835,9 +1860,9 @@ class DiscoveryPage(QWidget):
 
     # ---------- layout (UI-28) ----------
     def _qsettings(self):
-        from PySide6.QtCore import QSettings
+        from ..settings import app_settings
 
-        return QSettings("StatExplore", "StatExplore")
+        return app_settings()
 
     def _save_layout(self) -> None:
         st = self._qsettings()
@@ -2024,8 +2049,9 @@ class DiscoveryPage(QWidget):
 
     def stored_full_analysis(self, run, idx: int, identity: dict | None = None):
         """The newest stored full analysis of candidate `idx` of `run` that carries plot data (None if none). EXT-A4-07:
-        a stored analysis whose fit / sample / result binding contradicts the candidate's recorded fit identity (or
-        itself) is never used (core.binding.verify_result)."""
+        only a stored analysis whose fit / sample / result binding is VERIFIED (exact script fingerprint, rows, n, plot
+        binding and, when the candidate records one, its fit identity) is used (core.binding.verify_result); a
+        contradicting or unverifiable (historical) one is skipped, so Visualize Model offers a new explicit fit."""
         from ...analysis import plots as std
         from ...core.binding import verify_result
 
@@ -2033,7 +2059,7 @@ class DiscoveryPage(QWidget):
         for r in reversed(p.results if p else []):
             d = r.values.get("discovery") if isinstance(r.values, dict) else None
             if isinstance(d, dict) and d.get("run") == run.id and int(d.get("candidate", -1)) == idx \
-                    and std.has_panels(r) and verify_result(r, origin_identity=identity).status != "mismatch":
+                    and std.has_panels(r) and verify_result(r, origin_identity=identity).ok:
                 return r
         return None
 

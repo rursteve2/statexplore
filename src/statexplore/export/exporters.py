@@ -537,6 +537,14 @@ def _effect_frame(result: AnalysisResult) -> pd.DataFrame | None:
     return effect_frame(result)
 
 
+def _group_frames(result: AnalysisResult) -> list:
+    if result.status not in (Status.OK, Status.WARNING):
+        return []
+    from ..analysis.effect_table import group_frames
+
+    return group_frames(result)
+
+
 def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str, pd.DataFrame] | None = None) -> None:
     used: set[str] = set()
 
@@ -558,6 +566,8 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
                 xw, sheet_name=sheet(f"{r.id} summary"), index=False)
             for t in r.tables:
                 table_frame(t).to_excel(xw, sheet_name=sheet(f"{r.id} {t.name}"), index=False)
+            for _t, gf, _n in _group_frames(r):  # EXT-A5-04: observed group descriptives, a sheet per block
+                gf.to_excel(xw, sheet_name=sheet(f"{r.id} groups"), index=False)
             ef = _effect_frame(r)                 # AUD10-06: the separate effect-size table, its own sheet
             if ef is not None:
                 ef.to_excel(xw, sheet_name=sheet(f"{r.id} effect sizes"), index=False)
@@ -622,6 +632,20 @@ def write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path:
                 doc.add_paragraph(f"(first 60 of {len(df)} rows; the Excel export has all rows)")
             if t.notes:
                 doc.add_paragraph(t.notes).italic = True
+        for title, gf, gnotes in _group_frames(r):   # EXT-A5-04: observed group descriptives, own sections
+            doc.add_heading(title, 2)
+            table = doc.add_table(rows=1, cols=len(gf.columns))
+            table.style = "Light Grid Accent 1"
+            for i, c in enumerate(gf.columns):
+                table.rows[0].cells[i].text = str(c)
+            for rec in gf.itertuples(index=False):
+                cells = table.add_row().cells
+                for i, v in enumerate(rec):
+                    cells[i].text = ("" if v is None or (isinstance(v, float) and v != v) else
+                                     fmt_cell(v).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+                                     if not isinstance(v, str) else v)
+            if gnotes:
+                doc.add_paragraph(gnotes).italic = True
         ef = _effect_frame(r)                      # AUD10-06: the separate effect-size table, its own section
         if ef is not None:
             from ..analysis.effect_table import TITLE
@@ -694,10 +718,35 @@ def export(project: Project, result_ids: Iterable[str], folder: Path, formats: s
     bad = [f"{r.id} ({r.title}): {v.text()}" for r, v in verdicts if v.status == "mismatch"]
     if bad:
         raise ExportError("Not exported: " + " | ".join(bad))
-    with export_transaction(folder, "statexplore_export", include_data) as tx:
+    planned = planned_paths(project, results, formats, search_ids, include_history,   # EXT-A5-06: refused before
+                            include_data=include_data)                                # anything is written
+    with export_transaction(folder, "statexplore_export", include_data, planned=planned) as tx:
         tx.notes += [f"Result {r.id}: {v.text()}" for r, v in verdicts if v.status != "verified"]
         rels = _export_into(tx, project, results, formats, search_ids, include_history)
     return tx.published(rels)
+
+
+def planned_paths(project: Project, results: list[AnalysisResult], formats: set[str], search_ids: Iterable[str],
+                  include_history: bool, *, include_data: bool = True) -> list[str]:
+    """Every relative path `_export_into` can write for this request (EXT-A5-06 preflight of the full path lengths;
+    the transaction still checks each file as it is created)."""
+    from .bundle import INVENTORY
+
+    rels = [INVENTORY, "statexplore_results.xlsx", "statexplore_report.docx", "statexplore_report.pdf", TYPED_EXPORT]
+    for sid in search_ids:
+        rels += [f"search_{sid}_settings.json", f"search_{sid}_audit.json", f"search_{sid}_audit_report.md"]
+    if formats & {"R", "py"}:
+        for r in results:
+            sub = f"{slug(r.title)}_{r.id}"
+            rels += [f"{sub}/REPRODUCTION_UNAVAILABLE.txt", f"{sub}/recorded_code_not_runnable.R"]
+            if not code_refusal(r.kind):     # a runnable bundle is possible: its files too
+                rels += [f"{sub}/{x}" for x in ("README.txt", f"{sub}.R", f"{sub}.py", f"{sub}_manifest.json",
+                                                f"result_{r.id}.json") + ((f"{sub}_data.csv",) if include_data else ())]
+    for r in results:
+        rels += [f"plots/{Path(k).name}" for k in r.plots]
+    if include_history:
+        rels += ["analysis_history.csv", "variable_changes.csv"]
+    return rels
 
 
 def _export_into(tx: Any, project: Project, results: list[AnalysisResult], formats: set[str],
@@ -759,6 +808,8 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
                 why = code_refusal(r.kind)
                 if why:
                     raise Unverified(why)
+                # EXT-A4-07: `resolve` requires the PRESENT exact script fingerprint and the current-schema data
+                # identity (a contradicting binding was refused before the export started)
                 view = resolve(r, project.dataset, tx.scratch())
             except Unverified as e:
                 written.append(tx.write_text(f"{sub}/REPRODUCTION_UNAVAILABLE.txt", refusal_text(r, str(e)),

@@ -27,6 +27,8 @@ from enum import Enum
 from types import MappingProxyType
 from typing import Any, Mapping
 
+from statexplore.core import typed_math as tm
+
 EFFECT_LIBRARY_VERSION = 1
 
 
@@ -436,12 +438,12 @@ def typed_effect(defn: EffectDef, estimate: Any, low: Any = None, high: Any = No
         if defn.ci_scale == "log":           # ratio: the interval lives on the log scale; endpoints exponentiated
             if lo <= 0:
                 raise EffectError(f"{defn.measure}: ratio interval bound <= 0")
-            ci["transformed"] = {"scale": "log", "estimate": math.log(est), "low": math.log(lo), "high": math.log(hi)}
+            ci["transformed"] = {"scale": "log", "estimate": tm.log(est), "low": tm.log(lo), "high": tm.log(hi)}
         elif defn.ci_scale == "fisher_z":
             if not (-1 < lo and hi < 1 and -1 < est < 1):
                 raise EffectError(f"{defn.measure}: Fisher z needs |r| < 1")
-            ci["transformed"] = {"scale": "Fisher z (atanh)", "estimate": math.atanh(est), "low": math.atanh(lo),
-                                 "high": math.atanh(hi)}
+            ci["transformed"] = {"scale": "Fisher z (atanh)", "estimate": tm.atanh(est), "low": tm.atanh(lo),
+                                 "high": tm.atanh(hi)}
         if defn.ci_status is FeatureStatus.PROPOSED:
             ci["reason"] = defn.ci_reason
     rec["ci"] = ci

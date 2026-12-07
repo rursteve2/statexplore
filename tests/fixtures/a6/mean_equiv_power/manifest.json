@@ -1,0 +1,200 @@
+{
+ "campaign": "A6-MEQ-1",
+ "command": "Rscript --vanilla generate_reference.R <separate reference library> <output directory>",
+ "files": {
+  "README.md": "76161826456d1532aca1b762d30cd5b9c7f3115c3a76937a7a493c98fa3b51bc",
+  "generate_reference.R": "0a59bdee92c6ccf55554298c60eb886d4cec60840b5f365119e05f22bd697cb9",
+  "make_manifest.py": "f7689f16f04ea6083add15e4eb490a438f155a01bcec67674ee10cc7b3750093",
+  "r_session.tsv": "8013dcd4577b219ae9847c3f94e5410547390197e9c3dcaef3e29702e759d623",
+  "reference_min_n.csv": "fc4fd700461eb046e98779cfc5a6d1af3af09abc1135dbe80947f55ab130d259",
+  "reference_noninf.csv": "9f5810c29971571cbe42ae8fa42def08ae6ce9d78d522db633ffa89b1d00bf58",
+  "reference_tost.csv": "7dc87ed7346526c4e018672bb5a84fee1d5ab49bb4ef4261960636c0d71ce0c7"
+ },
+ "generator": "generate_reference.R",
+ "purpose": "external reference for StatExplore mean equivalence (TOST) and noninferiority power / minimal n",
+ "r_session": {
+  "PowerTOST": "1.5.7",
+  "R": "R version 4.6.2 (2026-10-29 ucrt)",
+  "TOSTER": "0.8.6",
+  "cubature": "2.1.4.1",
+  "library_paths": "E:/sx_a6_ref/rlib;C:/Program Files/R/R-4.6.2/library",
+  "mvtnorm": "1.5.0",
+  "platform": "x86_64-w64-mingw32"
+ },
+ "reference_functions": [
+  "PowerTOST::power.TOST(method = 'exact', logscale = FALSE)",
+  "PowerTOST::power.noninf(logscale = FALSE)",
+  "PowerTOST::sampleN.TOST (cross-check)",
+  "TOSTER::power_t_TOST"
+ ],
+ "reference_library_packages": {
+  "PowerTOST": {
+   "sha256": "063d69b96fd1c62f4cb1d27c1cb63a24874828b43e7cf4bcb2bfe2cffa72ab6b",
+   "version": "1.5-7"
+  },
+  "R6": {
+   "sha256": "4937dbf3c3f1a6231320535c7e1794a35474465f14464db27d45ec9eb83f0a92",
+   "version": "2.6.1"
+  },
+  "RColorBrewer": {
+   "sha256": "5b693ac441c406a6ebfe945f94902600631ccb6028474ad3a2b22d1e417ef863",
+   "version": "1.1-3"
+  },
+  "Rcpp": {
+   "sha256": "4e11eeb599bee5fcb8ef50c9e5ddc505b9ec3e498bfaaf17b29d6fd8b5255190",
+   "version": "1.1.2"
+  },
+  "S7": {
+   "sha256": "ebca08f17d3d818fd39e40f725ce9cf68a6f7e2984caf6c2048b1a42206035dc",
+   "version": "1.0.0"
+  },
+  "TOSTER": {
+   "sha256": "68df1dc14326bdb8fbb2f3850a7ccac83aebf897959fcf969aaac93f5c8fa084",
+   "version": "0.8.6"
+  },
+  "base64enc": {
+   "sha256": "672026d8a8552c2122df38fe71c0e9b92a86b300c14ed252b3f2942e7f671322",
+   "version": "0.1-6"
+  },
+  "cli": {
+   "sha256": "738dbda736163ef1821d8c301bfeed721c1c7d19696a5a7efd74a9464205b9d2",
+   "version": "3.6.6"
+  },
+  "cowplot": {
+   "sha256": "0da3dde78883b2c65d0f7a8e7e8ca809a22deaed91e985ebe2c70e2e26f9b3ea",
+   "version": "1.2.0"
+  },
+  "cpp11": {
+   "sha256": "bb911d83adde2a151a74f3e3fbdbbf27f4820f58029cf030cac3fa794f317464",
+   "version": "0.5.5"
+  },
+  "cubature": {
+   "sha256": "00e125226a5047f1d3d3d0dee2df49e69c31df465dac4391cbac3c30744c7d06",
+   "version": "2.1.4-1"
+  },
+  "distributional": {
+   "sha256": "5b49dbf061b6020e11d5536c054cc4cf59bc751e1a425d1050501cadd4259e37",
+   "version": "0.9.0"
+  },
+  "dplyr": {
+   "sha256": "615a5f61f6119d4e9c6fad8a8abba175cc6a1c56542fe66eb78f6762ff0f9bb5",
+   "version": "1.2.1"
+  },
+  "farver": {
+   "sha256": "e0dfbf5ea882acceda777c277326c8169ac7724c57d3d70a92b4912857ba218a",
+   "version": "2.1.2"
+  },
+  "generics": {
+   "sha256": "c086447815e35d49f827150641daddb9c2bac4282c8ab86306eb1bcf07588f90",
+   "version": "0.1.4"
+  },
+  "ggdist": {
+   "sha256": "f6d11716fbc7dfcfd1390539d91a27551a2682012f7f39297a3d38ebb8031a87",
+   "version": "3.3.3"
+  },
+  "ggplot2": {
+   "sha256": "278c4c57956d113b0cbf23bc94406e2a6d7dbdfa70da3dad6d7bd9f7441c661e",
+   "version": "4.0.5"
+  },
+  "glue": {
+   "sha256": "2aa39f592cac793cdc30c47a86c4b9aaa97137a2ad86c33e29a325c03c198649",
+   "version": "1.8.1"
+  },
+  "gtable": {
+   "sha256": "736eed3cd1c3a8f8f7b1657d120fff5b3656630ece2b5d5a0e724666282e585f",
+   "version": "0.3.6"
+  },
+  "isoband": {
+   "sha256": "ae7c5cc456e3e54d0f091838c28519fcc3f3b677a32e224bc28748bcf1925526",
+   "version": "0.3.0"
+  },
+  "jmvcore": {
+   "sha256": "75ceed1a7422b5ac7e195935d007de0f8a643d29c0c62963810ce6caf919e3c9",
+   "version": "28.3"
+  },
+  "jsonlite": {
+   "sha256": "6e021b4ae89902aedb2201495ddeb9db7e29b3785a54b7f4110ca6f372130470",
+   "version": "2.0.0"
+  },
+  "labeling": {
+   "sha256": "07eeae0c29191e54e5a2478797e17301ef020fa7d502a09d953ca1c0552c7611",
+   "version": "0.4.3"
+  },
+  "lifecycle": {
+   "sha256": "d909996cf17e464aac05c069155541be9a8015299cd02a397cdd4326b5837c7a",
+   "version": "1.0.5"
+  },
+  "magrittr": {
+   "sha256": "223db1ca9c6fe96b7eef6f22816da83a28eda41e0d07a2e66576b0f8a2c56c21",
+   "version": "2.0.5"
+  },
+  "mvtnorm": {
+   "sha256": "b372d69be54a790c0dcb8a542a199d9ee8ce7d21edde716aa0743a0a8a2eb357",
+   "version": "1.5-0"
+  },
+  "numDeriv": {
+   "sha256": "db3b240734d4b0f92d576a28b32f64f92443154012061a569c302332ecef8f4a",
+   "version": "2016.8-1.1"
+  },
+  "pillar": {
+   "sha256": "4de794d05655f09480e2dcda3d6eafa4284cc75920f2947fd93b82b54788309c",
+   "version": "1.11.1"
+  },
+  "pkgconfig": {
+   "sha256": "c67a005ee1697a7855a71491d4f8253f6c79ee0efd66ef5d7e1bbffac6aced27",
+   "version": "2.0.3"
+  },
+  "purrr": {
+   "sha256": "cfd529b56b0db9e22c4af214d846c0d880d481e68f7a61c4618f219a395d5309",
+   "version": "1.2.2"
+  },
+  "quadprog": {
+   "sha256": "9ab101c91271aa189010ae7294c5aa4c63f55afbeb4626a6afb348c324daabb3",
+   "version": "1.5-8"
+  },
+  "rlang": {
+   "sha256": "e9a9bfc4fa8a11c31606dc697d3da7f74db1a8c136353c1ae6fc19499ec6604d",
+   "version": "1.3.0"
+  },
+  "scales": {
+   "sha256": "e8184afc8681f5de26f04f3772d0b2e9358570b77feb03d6fa7fd743b3b7c286",
+   "version": "1.4.0"
+  },
+  "stringi": {
+   "sha256": "ebce45d5bc67582bc69ffef0e570ae3d68cfb720b2da3a5bb517ceba59908cb1",
+   "version": "1.8.9"
+  },
+  "stringr": {
+   "sha256": "6577bfe0e2ea84789090fd93ee255560c0ef2c86bd779da7af7a36ffff33e7f4",
+   "version": "1.6.0"
+  },
+  "tibble": {
+   "sha256": "5a57cac11340e902511828225fb996763e136ad2f88c554ed2fad15a48ee8747",
+   "version": "3.3.1"
+  },
+  "tidyr": {
+   "sha256": "47aa77e8e3b460c2a9e58a7f3f031e911ba61b3e415f2af4521c43f58037249f",
+   "version": "1.3.2"
+  },
+  "tidyselect": {
+   "sha256": "eb69a721145814d48184c5e5e336ad948ce423dfaaca17f02ffd319be8cb69a0",
+   "version": "1.2.1"
+  },
+  "utf8": {
+   "sha256": "f10171a3e4116a09cd61275cae80e263f7d3d31066ebf5be8e1e14391f38ffec",
+   "version": "1.2.6"
+  },
+  "vctrs": {
+   "sha256": "4349a23b584882e760a7d67810dcb76ca01ce51871f84277d67d00905f505722",
+   "version": "0.7.3"
+  },
+  "viridisLite": {
+   "sha256": "6994e2ad4950f51b9726a1eb0d7d260c738d100f6059fe1047df4df5e96779b4",
+   "version": "0.4.3"
+  },
+  "withr": {
+   "sha256": "9d5f2be3c98ba94b381c78625a10d10c45096965f40872ce576aa60ddcfbefde",
+   "version": "3.0.3"
+  }
+ }
+}

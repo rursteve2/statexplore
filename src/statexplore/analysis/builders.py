@@ -462,6 +462,49 @@ def _eta2_ci_lines(conf: str) -> list[str]:
     ]
 
 
+# EXT-A5-04: observed (raw) group descriptives of the ANALYSED complete cases, by the actual factor identities of sx_d
+# (never inferred from the total n or the degrees of freedom): n, mean, SD, SE = SD / sqrt(n) and each group's own t
+# interval. Delivered as a supplementary value (values$group_descriptives, a list of sx_table records), so the frozen
+# table inventories of the inherited ANOVA outputs (ATA-003 / ATA-113 one-way, ATA-102 factorial) are unchanged.
+_GDESC_R = [
+    "sx_gdesc <- function(y, g, conf) do.call(rbind, lapply(levels(g), function(l) { x <- y[g == l]; n <- length(x)",
+    "  m <- if (n > 0) mean(x) else NA_real_; s <- if (n > 1) stats::sd(x) else NA_real_; se <- s / sqrt(n)",
+    "  h <- if (n > 1) stats::qt(1 - (1 - conf) / 2, n - 1) * se else NA_real_",
+    "  data.frame(n = n, mean = m, sd = s, se = se, ci_low = m - h, ci_high = m + h) }))",
+    "sx_gd_unused <- function(f) if (is.factor(dat[[f]])) setdiff(levels(dat[[f]]), levels(sx_d[[f]])) else character()",
+]
+
+
+_EMM_SEE = "The model-based means, SEs and intervals (pooled error variance) are in the 'Estimated marginal means' tables."
+
+
+def _group_desc_lines(y: str, fs: list[str], conf: str, model_note: str) -> list[str]:
+    """R lines defining sx_gd: one sx_table per factor (marginal over the other factors) and, with two or more factors,
+    one for all cells. `model_note`: where the model-based (EMM) means are."""
+    note = ("paste0(\"Observed (raw) descriptives of the analysed complete cases: n, mean and SD per group; SE = SD / \", "
+            "\"sqrt(n) and a \", format(100 * " + conf + "), \"% t interval from the group's own SD (n - 1 df). \", "
+            + r_str(model_note) + ")")
+    L = list(_GDESC_R) + ["sx_gd <- list()"]
+    for f in fs:
+        L += [
+            f"sx_gd_u <- sx_gd_unused(\"{f}\")",
+            f"sx_gd[[length(sx_gd) + 1]] <- sx_table(paste0(\"Group descriptives (observed): \", sx_names[[\"{f}\"]]),",
+            f"  data.frame(group = levels(sx_d${f}), sx_gdesc(sx_d${y}, sx_d${f}, {conf}), check.names = FALSE),",
+            f"  notes = paste0({note}, if (length(sx_gd_u)) paste0(\" Levels without analysed rows (not shown): \",",
+            "    paste(sx_gd_u, collapse = \", \"), \".\") else \"\"))",
+        ]
+    if len(fs) > 1:
+        L += [
+            f"sx_gd_cell <- interaction(sx_d[{r_vec(fs)}], drop = TRUE, lex.order = TRUE, sep = \"\\r\")",
+            f"sx_gd_key <- sx_d[match(levels(sx_gd_cell), as.character(sx_gd_cell)), {r_vec(fs)}, drop = FALSE]",
+            "sx_gd[[length(sx_gd) + 1]] <- sx_table(\"Group descriptives (observed): all cells\",",
+            f"  data.frame(lapply(sx_gd_key, as.character), sx_gdesc(sx_d${y}, sx_gd_cell, {conf}), check.names = FALSE,",
+            f"    row.names = NULL), notes = paste0({note}, \" Marginal rows above pool the raw rows of the other factors \",",
+            "    \"(weighted by the cell sizes); in an unbalanced design they differ from the equally weighted marginal means.\"))",
+        ]
+    return L
+
+
 # C07 (owner decision A-01): Type III with sum-to-zero contrasts stays the default; Type II and Type I on explicit
 # choice only, each with its own estimand label. afex gives Type III / II; Type I (sequential, factor order) comes
 # from stats::anova on the same full-factorial lm (Type I SS do not depend on the contrast coding).
@@ -508,7 +551,9 @@ def _anova_between(ctx: Ctx) -> str:
         *ASSESS_R, "sx_assess <- NULL", *_residual_normality("sx_lm0"),
         *(["sx_values$assessment <- sx_assess   # one-way: the ANOVA inventory is frozen (ATA-003): no new table"]
           if len(fs) == 1 else [f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Assumption assessment\", data.frame(sx_assess, row.names = NULL), notes = {ASSESS_NOTE})"]),
-        f"sx_result <- list(tables = sx_tabs, {'values = sx_values, ' if len(fs) == 1 else ''}{COMMON_TAIL})",
+        *_group_desc_lines(y, fs, conf, _EMM_SEE),
+        *(["sx_values$group_descriptives <- sx_gd"] if len(fs) == 1 else ["sx_values <- list(group_descriptives = sx_gd)"]),
+        f"sx_result <- list(tables = sx_tabs, values = sx_values, {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
 
@@ -526,6 +571,9 @@ def _anova_welch(ctx: Ctx) -> str:
         f"sx_es <- suppressMessages(effectsize::effectsize(sx_ow, ci = {ctx.num('conf')}))",
         f"sx_desc <- do.call(rbind, lapply(levels(sx_d${g}), function(l) {{ x <- sx_d${y}[sx_d${g} == l]",
         "  data.frame(group = l, n = length(x), mean = mean(x), sd = stats::sd(x)) }))",
+        "# EXT-A5-04: each group's SE = SD / sqrt(n) and its own t interval (added columns; the inventory is frozen, ATA-101)",
+        f"sx_desc$se <- sx_desc$sd / sqrt(sx_desc$n); sx_desc_h <- stats::qt(1 - (1 - {ctx.num('conf')}) / 2, sx_desc$n - 1) * sx_desc$se",
+        "sx_desc$ci_low <- sx_desc$mean - sx_desc_h; sx_desc$ci_high <- sx_desc$mean + sx_desc_h",
         f"sx_lv <- levels(sx_d${g}); sx_pairs <- utils::combn(length(sx_lv), 2)",
         "sx_pw <- do.call(rbind, lapply(seq_len(ncol(sx_pairs)), function(j) { i1 <- sx_pairs[1, j]; i2 <- sx_pairs[2, j]",
         f"  tt <- stats::t.test(sx_d${y}[sx_d${g} == sx_lv[i1]], sx_d${y}[sx_d${g} == sx_lv[i2]], var.equal = FALSE,",
@@ -543,7 +591,9 @@ def _anova_welch(ctx: Ctx) -> str:
         "    ci_low = sx_es$CI_low, ci_high = sx_es$CI_high), notes = paste0(\"effectsize: eta^2 from Welch F is an approximation.\",",
         "    if (isTRUE(sx_es$CI_high == 1)) paste0(\" The interval is ONE-SIDED: \", 100 * sx_es$CI, \"% lower bound; the upper \",",
         "      \"limit 1 is fixed by effectsize's default (not a two-sided interval; AUD22-04).\") else \"\")),",
-        "  sx_table(\"Group descriptives\", sx_desc),",
+        "  sx_table(\"Group descriptives\", sx_desc, notes = paste0(\"Observed (raw) descriptives of the analysed \",",
+        f"    \"complete cases; SE = SD / sqrt(n); \", format(100 * {ctx.num('conf')}), \"% t interval from each group's own \",",
+        "    \"SD (n - 1 df), no pooled variance.\")),",
         f"  sx_table(\"Pairwise Welch t-tests\", sx_pw, notes = paste0(\"Each pair of the original groups by a Welch t test \",",
         f"    \"(no pooled variance). p adjusted over all \", nrow(sx_pw), \" pairs: \", {ctx.str_('adjust')}, \". The \",",
         "    format(100 * " + ctx.num('conf') + "), \"% CIs are per comparison (unadjusted). Difference = first minus second group.\"))),",
@@ -695,7 +745,9 @@ def _ancova(ctx: Ctx) -> str:
         "  \"stats::anova(common slopes vs all factor x covariate interactions)\", sx_st_p(sx_hs[[\"Pr(>F)\"]][2]), sx_rule_p, \"F\", sx_hs$F[2], sx_hs$Df[2],",
         "  sx_hs[[\"Pr(>F)\"]][2], n = nrow(sx_d)))",
         f"sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Assumption assessment\", data.frame(sx_assess, row.names = NULL), notes = {ASSESS_NOTE})",
-        f"sx_result <- list(tables = sx_tabs, {COMMON_TAIL})",
+        *_group_desc_lines(y, fs, conf, "These are NOT adjusted for the covariates; the covariate-adjusted means are in "
+                                        "the 'Estimated marginal means' tables."),
+        f"sx_result <- list(tables = sx_tabs, values = list(group_descriptives = sx_gd), {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
 

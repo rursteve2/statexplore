@@ -52,10 +52,30 @@ EFFECT_MAX = {"one_t": 10.0, "paired_t": 10.0, "two_t": 10.0, "anova": 10.0, "re
 # REQ-12: the declared validity domain of the normal approximation for proportions (P04 / P05): every group's expected
 # events and non-events n p and n (1 - p) are at least PROP_MIN_EXPECTED at the null and at the alternative proportion
 PROP_MIN_EXPECTED = 5.0
+# owner decision 5 (2026-12-05): the threshold is an ELIGIBILITY HEURISTIC, applied to every group at the null AND at the
+# alternative; the selected calibration below is recorded as a statement, not a guarantee or a numerical tolerance
+PROP_CALIBRATION_NOTE = (
+    "Normal approximation, not an exact binomial test. The rule of at least 5 expected events and 5 non-events in every "
+    "group, at the null and at the alternative, is an eligibility heuristic only. Selected calibration (not a "
+    "guarantee): for a nominal 80% power, exact enumeration of the normal-score rule gave 75.79-84.08% actual power for "
+    "one proportion and 78.13-81.96% for two proportions (pooled score) in the eligible domain; these are not exact-test "
+    "design values or tolerances.")
+PROP_DIRECTION_NOTE = (
+    "Direction: the alternative proportion is searched on the side of the comparison proportion that was entered "
+    "(above or below); a one-sided test has power only in that direction, a two-sided test includes both tails.")
 
 
 class DesignError(ValueError):
     """Invalid or impossible design input: refused with a reason, never approximated."""
+
+
+class PropDomainError(DesignError):
+    """The proportion MDE exists but lies outside the eligibility domain (owner decision 5): refused; the crossing is
+    kept so the actual expected counts can be shown."""
+
+    def __init__(self, message: str, p_alt: float):
+        super().__init__(message)
+        self.p_alt = p_alt
 
 
 def _whole(value: Any, name: str, lo: int, hi: int) -> int:
@@ -68,13 +88,42 @@ def _whole(value: Any, name: str, lo: int, hi: int) -> int:
     if isinstance(value, numbers.Integral):
         iv = int(value)
     else:
-        fv = float(value)
+        try:
+            fv = float(value)
+        except (OverflowError, ValueError, TypeError):
+            raise DesignError(f"{name} is too large to be represented as a number.") from None
         if not math.isfinite(fv) or not fv.is_integer():
             raise DesignError(f"{name} must be a whole number (got {value!r}).")
         iv = int(fv)
     if not lo <= iv <= hi:
         raise DesignError(f"{name} must be between {lo:,} and {hi:,} (got {iv:,}).")
     return iv
+
+
+def _finite(value: Any, name: str) -> float:
+    """A finite real number as float (EXT-A3-07): booleans, text, arrays, complex, non-finite values and integers too
+    large for a float (10**400) are refused with a reason before any arithmetic."""
+    import numbers
+
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+        raise DesignError(f"{name} must be a finite number (got {type(value).__name__}).")
+    try:
+        fv = float(value)
+    except (OverflowError, ValueError, TypeError):
+        raise DesignError(f"{name} is too large to be represented as a number.") from None
+    if not math.isfinite(fv):
+        raise DesignError(f"{name} must be a finite number (got {fv!r}).")
+    return fv
+
+
+def _n_at(spec: "DesignSpec", n: Any, name: str = "n") -> int:
+    """An analysable size accepted by power / recruitment / r_code (EXT-A3-07): a whole number from the design's
+    smallest valid n to twice the largest planned n (the curve's upper end)."""
+    start, _ = _start(spec)
+    n = _whole(n, name, 1, 2 * MAX_PLANNED_N + 10)
+    if n < start:
+        raise DesignError(f"{name} must be at least {start} for this design (got {n}).")
+    return n
 
 
 @dataclass
@@ -98,13 +147,9 @@ class DesignSpec:
         if not isinstance(self.design, str) or self.design not in DESIGNS:
             raise DesignError(f"Unknown design {self.design!r}.")
         for name in ("effect", "alpha", "target", "ratio", "p0", "attrition", "icc"):
-            v = getattr(self, name)
-            if isinstance(v, bool) or not isinstance(v, numbers.Real) or not math.isfinite(float(v)):
-                raise DesignError(f"{name} must be a finite number.")
-            setattr(self, name, float(v))
-        # EXT-A3-07: dimensions are whole numbers within bounds (never booleans or fractions)
-        if self.sides not in (1, 2) or isinstance(self.sides, bool):
-            raise DesignError("sides must be 1 or 2.")
+            setattr(self, name, _finite(getattr(self, name), name))
+        # EXT-A3-07: dimensions are whole numbers within bounds (never booleans, fractions, arrays or text); checked
+        # before any comparison, so an array or a huge integer cannot reach a truth test or a float conversion
         self.sides = _whole(self.sides, "sides", 1, 2)
         self.k = _whole(self.k, "k (groups / predictors)", 0, MAX_K)
         self.u = _whole(self.u, "u (tested predictors / df)", 0, MAX_K)
@@ -184,6 +229,9 @@ def n2_of(spec: DesignSpec, n: int) -> int:
 def power(spec: DesignSpec, n: int, effect: float | None = None) -> float:
     """Power at analysable size n (first group for two-group designs, pairs for paired, total otherwise). A value that
     is not a probability is refused, never returned (EXT-A3-07)."""
+    n = _n_at(spec, n)
+    if effect is not None:
+        effect = _finite(effect, "effect")
     try:
         v = _power(spec, n, effect)
     except (OverflowError, ZeroDivisionError, FloatingPointError) as e:
@@ -250,6 +298,7 @@ def _start(spec: DesignSpec) -> tuple[int, int]:
 
 def recruited_arms(spec: DesignSpec, n: int) -> list[int]:
     """Recruited count per arm (attrition, ceiling per arm)."""
+    n = _n_at(spec, n)
     a = spec.attrition
     n2 = n2_of(spec, n)
     if n2:
@@ -261,6 +310,7 @@ def recruited_arms(spec: DesignSpec, n: int) -> list[int]:
 
 def recruitment(spec: DesignSpec, n: int) -> dict[str, int]:
     """Analysable and recruited counts for analysable size n (attrition per arm, ceiling)."""
+    n = _n_at(spec, n)
     a = spec.attrition
     n2 = n2_of(spec, n)
     if n2:
@@ -371,19 +421,34 @@ def planned_n(spec: DesignSpec, n: Any) -> int:
     return n
 
 
-def prop_domain_problem(spec: DesignSpec, n: int, p_alt: float) -> str:
-    """REQ-12: "" when every group's expected events and non-events reach PROP_MIN_EXPECTED at the null and at the
-    alternative proportion p_alt, else the reason (the normal approximation is outside its declared domain)."""
+def prop_expected_counts(spec: DesignSpec, n: int, p_alt: float) -> list[dict[str, Any]]:
+    """REQ-12 / owner decision 5: the expected events and non-events of every group at the null and at the alternative
+    proportion p_alt. One proportion: the null is p0. Two proportions: the null is the n-weighted pooled proportion the
+    power model uses for its null SD (both groups share it); the alternative is p1 in group 1 and p_alt in group 2."""
+    n = _n_at(spec, n)
+    p_alt = _finite(p_alt, "alternative proportion")
     if spec.design == "one_prop":
-        cells = [("n p0", n * spec.p0), ("n (1 - p0)", n * (1 - spec.p0)), ("n p1", n * p_alt),
-                 ("n (1 - p1)", n * (1 - p_alt))]
+        groups = [("sample", "null", spec.p0, n), ("sample", "alternative", p_alt, n)]
     else:
         n2 = n2_of(spec, n)
-        cells = [("n1 p1", n * spec.p0), ("n1 (1 - p1)", n * (1 - spec.p0)), ("n2 p2", n2 * p_alt),
-                 ("n2 (1 - p2)", n2 * (1 - p_alt))]
-    low = [f"{name} = {v:.3g}" for name, v in cells if v < PROP_MIN_EXPECTED]
+        pool = (n * spec.p0 + n2 * p_alt) / (n + n2)
+        groups = [("group 1", "null (pooled)", pool, n), ("group 2", "null (pooled)", pool, n2),
+                  ("group 1", "alternative", spec.p0, n), ("group 2", "alternative", p_alt, n2)]
+    return [{"group": g, "hypothesis": h, "proportion": p, "n": m, "events": m * p, "non_events": m * (1 - p)}
+            for g, h, p, m in groups]
+
+
+def prop_domain_problem(spec: DesignSpec, n: int, p_alt: float) -> str:
+    """REQ-12: "" when every group's expected events and non-events reach PROP_MIN_EXPECTED at the null and at the
+    alternative proportion p_alt, else the reason with the actual counts (outside the eligibility heuristic)."""
+    low = []
+    for c in prop_expected_counts(spec, n, p_alt):
+        for what in ("events", "non_events"):
+            if c[what] < PROP_MIN_EXPECTED:
+                low.append(f"{c['group']} {c['hypothesis']} expected {what.replace('_', '-')} = {c[what]:.3g}")
     return ("" if not low else "outside the validated domain of the normal approximation (expected events and "
-            f"non-events must be at least {PROP_MIN_EXPECTED:g} in every group): " + ", ".join(low))
+            f"non-events must be at least {PROP_MIN_EXPECTED:g} in every group at the null and at the alternative): "
+            + ", ".join(low))
 
 
 def _prop_power_p_vec(spec: DesignSpec, n: int, p1: "np.ndarray") -> "np.ndarray":
@@ -436,8 +501,9 @@ def _mde_prop(spec: DesignSpec, n: int) -> tuple[float, float]:
     p_alt = spec.p0 + sign * dlt
     why = prop_domain_problem(spec, n, p_alt)
     if why:
-        raise DesignError(f"The minimum detectable proportion ({p_alt:.4g}) is {why}.")
+        raise PropDomainError(f"The minimum detectable proportion ({p_alt:.4g}) is {why}.", p_alt)
     return p_alt, power(spec, n, p_alt)
+
 
 
 def mde(spec: DesignSpec, n: int) -> tuple[float, float]:
@@ -499,8 +565,21 @@ def _report(spec: DesignSpec, n: int | None = None) -> dict[str, Any]:
         try:
             e, p = mde(spec, n)
             out["mde"] = {"n": n, "effect": e, "power": p}
+            if spec.design in ("one_prop", "two_prop"):
+                out["mde"]["expected_counts"] = prop_expected_counts(spec, n, e)
+        except PropDomainError as err:     # REQ-12: refused, with the actual expected counts at the crossing
+            out["mde"] = {"n": n, "unavailable": str(err), "expected_counts": prop_expected_counts(spec, n, err.p_alt)}
         except DesignError as err:   # the minimal n and the power at n stay valid (AUD4B-04)
             out["mde"] = {"n": n, "unavailable": str(err)}
+    if spec.design in ("one_prop", "two_prop"):
+        # owner decision 5: the expected counts at the minimal (and planned) n for the ENTERED alternative; outside the
+        # heuristic domain they are a warning on the sample size (the approximation's power is still reported)
+        out["prop_domain"] = {"threshold": PROP_MIN_EXPECTED, "calibration_note": PROP_CALIBRATION_NOTE,
+                              "direction_note": PROP_DIRECTION_NOTE}
+        for key, at in (("min_n", ss.min_n), ("planned", n)):
+            if at is not None:
+                out["prop_domain"][key] = {"n": at, "expected_counts": prop_expected_counts(spec, at, spec.effect),
+                                           "warning": prop_domain_problem(spec, at, spec.effect)}
     hi = max(ss.min_n * 2, (n or 0) + 10)
     out["curve"] = curve(spec, _start(spec)[0], hi)
     out["r_code"] = r_code(spec, n, out)
@@ -528,6 +607,9 @@ def r_code(spec: DesignSpec, n: int | None = None, displayed: dict[str, Any] | N
     and MDE at the planned n, and every point of the displayed power curve, each computed by ONE power_at() function in
     R. With `displayed` (the report the page shows) the script ends with a self-check against those values; a quantity
     StatExplore did not compute is reported as unavailable, with its reason, never as a number."""
+    spec.validate()
+    if n is not None:
+        n = planned_n(spec, n)
     d, e = spec.design, spec.effect
     head = [f"# StatExplore Research Design: {DESIGNS[d]}",
             f"# effect ({EFFECT_LABEL[d]}) = {e!r}, alpha = {spec.alpha!r}, target power = {spec.target!r}, sides = {spec.sides}",
@@ -618,7 +700,8 @@ def _r_mde(spec: DesignSpec) -> list[str]:
     d = spec.design
     if d in ("one_prop", "two_prop"):
         cells = ("c(N * p0, N * (1 - p0), N * p1, N * (1 - p1))" if d == "one_prop" else
-                 "c(N * p0, N * (1 - p0), ceiling(ratio * N) * p1, ceiling(ratio * N) * (1 - p1))")
+                 "{ n2 <- ceiling(ratio * N); pool <- (N * p0 + n2 * p1) / (N + n2); "
+                 "c(N * pool, N * (1 - pool), n2 * pool, n2 * (1 - pool), N * p0, N * (1 - p0), n2 * p1, n2 * (1 - p1)) }")
         return [
             "# ---- MDE (REQ-12): the alternative proportion closest to p0, in the direction entered, reaching the target",
             "# power at N; first crossing on a fine grid between p0 and the boundary, refined by uniroot; refused when power",
@@ -631,7 +714,9 @@ def _r_mde(spec: DesignSpec) -> list[str]:
             "  if (any(v[i:length(v)] < 0)) \"power is not monotone in the proportion: no unique MDE\" else",
             "  if (i == 1) \"the target is reached at the smallest bracketed difference\" else \"\"",
             "if (!nzchar(mde_why)) { p1 <- p0 + sgn * uniroot(fm, c(grid[i - 1], grid[i]), tol = 1e-13)$root",
-            f"  if (any({cells} < {PROP_MIN_EXPECTED!r})) mde_why <- \"outside the validated domain of the normal approximation\" else mde <- p1 }}",
+            f"  cells <- {cells}",
+            "  cat(\"expected counts at the MDE crossing (events / non-events; null then alternative):\", num(cells), \"\\n\")",
+            f"  if (any(cells < {PROP_MIN_EXPECTED!r})) mde_why <- \"outside the validated domain of the normal approximation\" else mde <- p1 }}",
             "if (is.na(mde)) cat(\"MDE at n =\", N, \": not available (\", mde_why, \")\\n\") else",
             "  cat(\"MDE at n =\", paste0(N, \":\"), num(mde), \"\\n\")",
             "if (!is.na(mde)) cat(\"MDE power:\", num(power_at(N, mde)), \"\\n\")",

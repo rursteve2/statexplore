@@ -97,6 +97,14 @@ def _isolated_recovery_dir(tmp_path_factory):
     yield
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _isolated_profile(tmp_path_factory):
+    """alpha.6: every test (and every process a test starts) uses an isolated StatExplore profile: application
+    settings in an INI file, never the user's registry (lessons: QSettings in tests), and no per-user folders."""
+    os.environ["STATEXPLORE_PROFILE_DIR"] = str(tmp_path_factory.mktemp("profile"))
+    yield
+
+
 def close_main_window(w, qtbot) -> None:
     """Let the window's R warm-up (started 300 ms after creation) finish before closing, so no callback reaches
     deleted widgets during a later test."""

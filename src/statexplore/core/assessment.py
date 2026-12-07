@@ -17,6 +17,7 @@ import math
 from typing import Any
 
 from statexplore.core.schema import AnalysisResult
+from statexplore.core import typed_math as tm
 
 STATUSES = ("no_detected_concern", "review_recommended", "serious_concern", "not_assessable", "not_applicable",
             "unavailable", "failed")
@@ -52,7 +53,7 @@ def item(check: str, kind: str, status: str, *, algorithm: str = "", rule: str =
            "df": _num(df) if not isinstance(df, list) else df, "p": _num(p), "value": _num(value), "n": _num(n),
            "reason": reason, "limitations": list(limitations)}
     pv = out["p"]
-    out["log10_p"] = math.log10(pv) if pv else None
+    out["log10_p"] = tm.log10(pv) if pv else None
     return out
 
 
@@ -272,7 +273,7 @@ def _by_kind(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]
                                 "not a universal cutoff)", value=v, reason="" if v is not None else "not computed"))
         vif = _rows(result, "Multicollinearity")
         if vif:
-            vals = [(_num(r.get("GVIF_adj")) ** 2 if "GVIF_adj" in r else _num(r.get("VIF"))) for r in vif]
+            vals = [(tm.square(_num(r.get("GVIF_adj"))) if "GVIF_adj" in r else _num(r.get("VIF"))) for r in vif]
             m = max(v for v in vals if v is not None)
             out.append(item("Multicollinearity (largest VIF, GVIF^(1/df) for multi-df terms)", "diagnostic",
                             "review_recommended" if m > 10 else "no_detected_concern", algorithm="car::vif on the "

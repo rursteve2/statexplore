@@ -73,7 +73,10 @@ def r_version_string(rscript: str | None = None) -> str:
 
 def user_library(r_version: str | None = None) -> Path:
     """%LOCALAPPDATA%\\StatExplore\\R\\<major.minor>\\user-library (packages are R-version specific)."""
-    base = Path(os.environ.get("STATEXPLORE_USER_LIB_ROOT") or os.environ.get("LOCALAPPDATA") or Path.home())
+    from ..core.profile import profile_dir
+
+    base = Path(os.environ.get("STATEXPLORE_USER_LIB_ROOT") or profile_dir() or os.environ.get("LOCALAPPDATA")
+                or Path.home())
     mm = ".".join((r_version or _cached_r_version()).split(".")[:2])
     return base / "StatExplore" / "R" / mm / "user-library"
 

@@ -92,6 +92,20 @@ def _family(s: dict[str, Any]) -> str:
     return {"sans": "sans", "serif": "serif", "mono": "mono"}[s["font"]]
 
 
+def engine_refusal(p: Payload, engine: str) -> str | None:
+    """REQ-07: why `engine` cannot draw `p` exactly (None = it can). The API refuses per class before anything is
+    written, as the Studio does (never a KeyError on a fitted payload)."""
+    if engine != "flexplot":
+        return None
+    from . import engines
+    if p.mode != "raw":
+        why = engines.FLEXPLOT_FITTED_REFUSAL.get(p.plot_type, "flexplot cannot draw a stored result exactly")
+        return f"flexplot is not offered for fitted results ({p.plot_type}): {why}"
+    if p.plot_type not in engines.FLEXPLOT_TYPES or not p.flexplot:
+        return f"flexplot has no route for a {p.plot_type} plot here"
+    return None
+
+
 def script(p: Payload, s: dict[str, Any], engine: str, csv_path: str, out_path: str, fmt: str = "png",
            dpi: int | None = None, standalone: bool = False, viewports: bool = False,
            flex_path: str = "flexplot_data.csv") -> str:
@@ -100,6 +114,9 @@ def script(p: Payload, s: dict[str, Any], engine: str, csv_path: str, out_path: 
     data tooltips (REQ-09); exported replay scripts never contain it."""
     if fmt not in FORMATS:
         raise ValueError(f"unsupported format {fmt!r}")
+    refusal = engine_refusal(p, engine)
+    if refusal:
+        raise ValueError(refusal)
     dpi = int(dpi or s["dpi"])
     head = [
         "# StatExplore Visualization Studio — renderer replay (draws the stored payload; fits nothing)",
@@ -498,6 +515,9 @@ def render(worker, p: Payload, s: dict[str, Any], engine: str, folder: Path, fmt
     """Draw `p` into folder/<name>.<fmt> with the R worker. Returns the drawn layer data, versions and paths."""
     from . import engines
 
+    refusal = engine_refusal(p, engine)
+    if refusal:
+        raise ValueError(refusal)
     data_path = write_inputs(p, folder, engine)
     out = folder / f"{name}.{fmt}"
     if out.exists():
@@ -562,9 +582,10 @@ _YCOLS = ("y", "ymin", "ymax", "lower", "middle", "upper", "yintercept")
 
 
 def _expected(p: Payload, s: dict[str, Any]) -> dict[tuple[str, str], list[tuple]]:
-    """Every coordinate tuple the payload asks to draw: (panel, series, coordinates...) per (layer, part). Rows with a
-    missing coordinate are not drawn by either engine, so they are left out on both sides (a drawn NA where the payload
-    has a number then shows as a missing tuple)."""
+    """Every coordinate tuple the payload asks to draw: (panel, series, coordinates...) per (layer, part). A tuple keeps
+    a missing coordinate as None (EXT-A4-01: nullability is part of the roster); `_split` separates the complete tuples
+    (which must ALL be drawn exactly) from the incomplete ones (an explicitly supported missing value: a renderer may
+    leave it out or record it with the same missing positions, never with other values)."""
     want: dict[tuple[str, str], list[tuple]] = {}
     for ly in p.layers:
         if ly.role == "raw" and not s["show_raw"] or ly.kind == "ribbon" and not s["show_intervals"]:
@@ -585,13 +606,17 @@ def _expected(p: Payload, s: dict[str, Any]) -> dict[tuple[str, str], list[tuple
                         xs = ly.rows.get("x")
                         v = xs[i] if xs is not None else None
                     vals.append(_vals(v)[0] if _vals(v) else None)
-                if None in vals:
-                    continue
                 pan = (ly.rows.get("panel") or [None] * n)[i]
                 ser = (ly.rows.get("series") or [None] * n)[i]
                 rows.append((str(pan) if pan is not None else "all", str(ser) if ser is not None else "all", *vals))
             want[(ly.id, part)] = rows
     return want
+
+
+def _split(rows: list[tuple]) -> tuple[list[tuple], list[tuple]]:
+    """(complete tuples, tuples with a missing coordinate)."""
+    full = [r for r in rows if None not in r[2:]]
+    return full, [r for r in rows if None in r[2:]]
 
 
 def _drawn_ggplot(p: Payload, drawn: dict[str, Any], bad: list[str]) -> dict[tuple[str, str], list[tuple]]:
@@ -602,6 +627,9 @@ def _drawn_ggplot(p: Payload, drawn: dict[str, Any], bad: list[str]) -> dict[tup
     if isinstance(geoms, dict):
         geoms = [geoms]
     for g in geoms:
+        if not isinstance(g, dict):
+            bad.append("a malformed drawing record")
+            continue
         lid, part = g.get("layer"), g.get("part")
         ly = kinds.get(lid)
         if ly is None or (ly.kind, part) not in _COORDS:
@@ -612,9 +640,20 @@ def _drawn_ggplot(p: Payload, drawn: dict[str, Any], bad: list[str]) -> dict[tup
             continue
         d = g.get("data") or {}
         spec = _COORDS[(ly.kind, part)]
+        need = [c for _, c, _ in spec if c != "@mid"] + (["xmin", "xmax"] if any(c == "@mid" for _, c, _ in spec)
+                                                          else [])
+        absent = [c for c in need if c not in d]
+        if absent and ly.n():
+            bad.append(f"{lid}: the drawing record has no field {absent[0]!r} (missing field)")
+            continue
         keys = _strs(d.get("key"))
         panel_ix = _vals(d.get("PANEL"))
-        n = max([len(_vals(d.get(c))) for _, c, _ in spec if c != "@mid"] + [len(keys)] + [0])
+        lens = {len(_vals(d.get(c))) for c in need}
+        n = max(lens | {0})
+        by = g.get("by")
+        if len(lens) > 1 or (by in ("row", "series") and len(keys) != n) or (pnames and len(panel_ix) != n):
+            bad.append(f"{lid}: the drawing record's fields have different lengths (ragged record)")
+            continue
         cols = {}
         for _, c, _ in spec:
             if c == "@mid":
@@ -625,25 +664,30 @@ def _drawn_ggplot(p: Payload, drawn: dict[str, Any], bad: list[str]) -> dict[tup
                 if p.y_log and c in _YCOLS:
                     v = [10 ** x if x is not None else None for x in v]
                 cols[c] = v
-        by = g.get("by")
         rows = []
         for i in range(n):
-            vals = [(cols[c][i] if i < len(cols[c]) else None) for _, c, _ in spec]
-            if None in vals:
-                continue
+            vals = [cols[c][i] for _, c, _ in spec]
             pi = panel_ix[i] if i < len(panel_ix) else None
-            pan = pnames[int(pi) - 1] if pnames and pi is not None and 1 <= pi <= len(pnames) else "all"
+            if pnames and (pi is None or not 1 <= pi <= len(pnames)):
+                bad.append(f"{lid}: a drawn element is not in a declared panel")
+                break
+            pan = pnames[int(pi) - 1] if pnames else "all"
             key = keys[i] if i < len(keys) else None
             if by == "row":
                 try:
                     j = int(key) - 1
+                    if j < 0:
+                        raise IndexError
                     ser_col = ly.rows.get("series")
                     ser = str(ser_col[j]) if ser_col is not None and ser_col[j] is not None else "all"
                 except (TypeError, ValueError, IndexError):
                     bad.append(f"{lid}: a drawn element is not tied to a payload row")
                     break
             elif by == "series":
-                ser = key if key is not None else "all"
+                if key is None:
+                    bad.append(f"{lid}: a drawn element has no series")
+                    break
+                ser = key
             else:
                 ser = "all"
             rows.append((pan, ser, *vals))
@@ -665,21 +709,27 @@ def _drawn_base(p: Payload, drawn: dict[str, Any], bad: list[str]) -> dict[tuple
             bad.append(f"drawn layer {lid!r} ({part}) is not in the payload")
             continue
         spec = _COORDS[(ly.kind, part)]
+        absent = [c for _, _, c in spec if c not in r]
+        if absent:
+            bad.append(f"{lid}: the drawing record has no field {absent[0]!r} (missing field)")
+            continue
         cols = [_vals(r.get(c)) for _, _, c in spec]
         ser, pan = _strs(r.get("series")), _strs(r.get("panel"))
         n = max([len(c) for c in cols] + [0])
+        if any(len(c) != n for c in cols) or len(ser) != n or len(pan) != n:
+            bad.append(f"{lid}: the drawing record's fields have different lengths (ragged record)")
+            continue
         rows = got.setdefault((lid, part), [])
         for i in range(n):
-            vals = [c[i] if i < len(c) else None for c in cols]
-            if None in vals:
-                continue
-            rows.append((pan[i] if i < len(pan) and pan[i] is not None else "all",
-                         ser[i] if i < len(ser) and ser[i] is not None else "all", *vals))
+            if ser[i] is None or pan[i] is None:
+                bad.append(f"{lid}: a drawn element has no series or panel")
+                break
+            rows.append((pan[i], ser[i], *[c[i] for c in cols]))
     return got
 
 
 def _tkey(t: tuple) -> tuple:
-    return tuple((0, v) if isinstance(v, str) else (1, v) for v in t)
+    return tuple((0, v) if isinstance(v, str) else (2, 0.0) if v is None else (1, v) for v in t)
 
 
 def _same_tuples(a: list[tuple], b: list[tuple], tol: float) -> str:
@@ -694,13 +744,31 @@ def _same_tuples(a: list[tuple], b: list[tuple], tol: float) -> str:
     return ""
 
 
+def _match_incomplete(want: list[tuple], got: list[tuple], tol: float) -> str:
+    """'' when every drawn incomplete tuple is a DISTINCT payload tuple with the same panel, series, the same missing
+    positions and the same values elsewhere (EXT-A4-01: extra, duplicated or relocated incomplete records are refused;
+    a renderer may leave a missing value out entirely)."""
+    pool = list(want)
+    for y in got:
+        hit = next((k for k, x in enumerate(pool) if x[:2] == y[:2] and all(
+            (u is None) == (v is None) and (u is None or abs(u - v) <= tol * max(1.0, abs(u)))
+            for u, v in zip(x[2:], y[2:]))), None)
+        if hit is None:
+            return f"an incomplete drawn element {y} has no counterpart in the payload"
+        pool.pop(hit)
+    return ""
+
+
 def verify_layers(p: Payload, s: dict[str, Any], drawn: dict[str, Any], tol: float = 1e-9) -> list[str]:
     """Compare what the renderer actually drew with the payload (D-14). [] = every scientific coordinate matches.
-    EXT-A4-01: complete coordinate TUPLES (panel, series, x, y, interval / box statistics) per layer and part are
-    compared as multisets, so a missing, extra, duplicated or swapped value, series or facet is detected; every drawn
-    layer must be a payload layer and every shown payload layer must be drawn exactly once. EXT-A4-18: the renderer
-    reports the SHA-256 of the data file it read and the payload id; both must be this payload's. Display-only jitter /
-    dodge (`xd`) is compared to the payload's own display column."""
+    EXT-A4-01: the complete coordinate ROSTER is compared per layer and part: (panel, series, x / position, y, interval
+    pair or box statistics) tuples as multisets, so a missing, extra, duplicated or swapped value, series or facet is
+    detected; every drawn layer must be a payload layer and every shown payload layer must be drawn exactly once; a
+    drawing record with a missing field, ragged fields or an element without series / panel is refused; an incomplete
+    drawn element (a missing coordinate) must be one of the payload's explicitly missing values, at the same position
+    with the same other coordinates. EXT-A4-18: the renderer reports the SHA-256 of the data file it read and the
+    payload id; both must be this payload's. Display-only jitter / dodge (`xd`) is compared to the payload's own
+    display column."""
     eng = drawn.get("engine") if isinstance(drawn, dict) else None
     if eng == "flexplot":
         return verify_flexplot(p, s, drawn)
@@ -715,7 +783,9 @@ def verify_layers(p: Payload, s: dict[str, Any], drawn: dict[str, Any], tol: flo
         if key not in got:
             bad.append(f"{lid}: not drawn" + ("" if part == "main" else f" ({part})"))
             continue
-        diff = _same_tuples(rows, got[key], tol)
+        w_full, w_part = _split(rows)
+        g_full, g_part = _split(got[key])
+        diff = _same_tuples(w_full, g_full, tol) or _match_incomplete(w_part, g_part, tol)
         if diff:
             bad.append(f"{lid}" + ("" if part == "main" else f" {part}") + f": {diff}")
     for key in got:

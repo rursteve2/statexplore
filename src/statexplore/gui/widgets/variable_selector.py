@@ -35,16 +35,16 @@ ORDER_TIP = ("The order of the selected candidates is the search order: it defin
 
 def _pinned() -> set[str]:
     """Variables pinned by the user (remembered across sessions; shared by every selector)."""
-    from PySide6.QtCore import QSettings
+    from ..settings import app_settings
 
-    v = QSettings("StatExplore", "StatExplore").value("pinned_variables") or []
+    v = app_settings().value("pinned_variables") or []
     return set([v] if isinstance(v, str) else v)
 
 
 def _set_pinned(names: set[str]) -> None:
-    from PySide6.QtCore import QSettings
+    from ..settings import app_settings
 
-    QSettings("StatExplore", "StatExplore").setValue("pinned_variables", sorted(names))
+    app_settings().setValue("pinned_variables", sorted(names))
 
 
 class VariableSelector(QWidget):

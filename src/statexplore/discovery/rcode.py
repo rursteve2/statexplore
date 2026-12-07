@@ -59,6 +59,7 @@ sx_disc_ctx <- "search"               # sample context: "search", or a validatio
 sx_disc_cache_log <- new.env()        # hits / misses (audit)
 sx_disc_cache_log$hits <- 0L; sx_disc_cache_log$misses <- 0L
 sx_disc_current <- NA_integer_        # candidate being evaluated (cache provenance)
+sx_disc_exposure <- ""                # REQ-01 (alpha.6): exposure column of a count search ("" = none)
 sx_cache_reset <- function(ctx = "search") {
   rm(list = ls(sx_disc_cache, all.names = TRUE), envir = sx_disc_cache)
   rm(list = ls(sx_col_hashes, all.names = TRUE), envir = sx_col_hashes)
@@ -134,7 +135,11 @@ sx_fit_lmm <- function(f, d, st, reml, clustered = sx_disc_clustered) {
   if (is.null(run$fit)) stop(run$error)
   run$fit
 }
+# REQ-01 (alpha.6): a count search with an exposure fits offset(log(exposure)) in EVERY model (candidate, reduced, null,
+# validation refits), coefficient fixed at 1; the same formula term as the Analysis Builder's count GLMs
+sx_offf <- function(f) if (nzchar(sx_disc_exposure) && sx_glm4()) sx_add(f, paste0("offset(log(", sx_disc_exposure, "))")) else f
 sx_fit_model <- function(f, d) {
+  f <- sx_offf(f)
   st <- sx_disc_struct
   if (sx_disc_family != "lmm" || startsWith(st, "mmrm")) sx_budget_take()     # nlme / lme4 attempts count themselves
   switch(sx_disc_family,
@@ -333,7 +338,8 @@ sx_discover_one <- function(full, tests, vars, focal_vars, struct = NULL, cluste
               ci_low = NA_real_, ci_high = NA_real_, r2 = NA_real_, adj_r2 = NA_real_, aic = NA_real_,
               bic = NA_real_, loglik = NA_real_, tests = list())
   invalid <- function(why) { res$status <- "invalid"; res$reason <- why; res$flags <- ""; res$tests <- NULL; res }
-  d <- sx_complete(sx_dd, c("sx_y", vars, if (sx_long()) c("sx_gid", if (sx_disc_has_cluster) "sx_cluster",
+  d <- sx_complete(sx_dd, c("sx_y", vars, if (nzchar(sx_disc_exposure)) sx_disc_exposure,
+                            if (sx_long()) c("sx_gid", if (sx_disc_has_cluster) "sx_cluster",
                                                             if (sx_disc_has_time) c("sx_time", "sx_timef", "sx_occ"))))
   # occasion index over the model's own rows (sx_timef levels were dropped above): a time value no analysed row has
   # is compressed exactly as in Full Analysis; a participant's skipped occasion still leaves an index gap
@@ -388,7 +394,7 @@ sx_discover_one <- function(full, tests, vars, focal_vars, struct = NULL, cluste
   if (sx_disc_family == "gee") res$gee <- sx_gee_readback(m1)
   if (sx_disc_family == "nb2") {   # boundary (no overdispersion): never an NB2 likelihood at theta -> Inf (AUD4A-02)
     sx_budget_take("aux")
-    pois <- stats::glm(f1, data = d, family = stats::poisson(link = "log"), control = sx_glm_ctl)
+    pois <- stats::glm(sx_offf(f1), data = d, family = stats::poisson(link = "log"), control = sx_glm_ctl)
     if (!is.finite(s1$theta_se) || !(s1$ll - as.numeric(stats::logLik(pois)) > 1e-6))
       return(invalid(paste0("not estimable as NB2: theta diverges (the NB2 log-likelihood does not exceed the Poisson ",
                             "one by more than 1e-6); use the Poisson family")))
@@ -404,7 +410,7 @@ sx_discover_one <- function(full, tests, vars, focal_vars, struct = NULL, cluste
       collapse = "; ")
   } else if (nzchar(s1$conv)) res$flags <- c(res$flags, s1$conv)
   # identity fingerprints of exactly what was fitted (rows, outcome, design, grouping): STAT-22
-  res$identity <- sx_identity(d, f1, "sx_y", if (sx_long()) c("sx_gid", if (sx_disc_clustered) "sx_cluster") else character())
+  res$identity <- sx_identity(d, sx_offf(f1), "sx_y", if (sx_long()) c("sx_gid", if (sx_disc_clustered) "sx_cluster") else character())
   if (sx_long()) {
     res$n_groups <- nlevels(droplevels(d$sx_gid))
     res$clustered <- sx_disc_clustered
@@ -539,7 +545,8 @@ def setup_script(ds: Dataset, s: SearchSettings, family: str) -> str:
     a = lambda n: alias(ds.var(n).alias)  # noqa: E731
     cluster = getattr(s, "cluster", None) if s.participant else None
     long = ([s.participant] + ([s.time] if s.time else []) + ([cluster] if cluster else [])) if s.participant else []
-    vars_ = [a(n) for n in dict.fromkeys([s.outcome] + s.candidates + s.required + long)]
+    expo = getattr(s, "exposure", None) if family in ("poisson", "nb2", "quasipoisson") else None
+    vars_ = [a(n) for n in dict.fromkeys([s.outcome] + s.candidates + s.required + long + ([expo] if expo else []))]
     y = a(s.outcome)
     gstruct = "list(" + ", ".join(f"{k} = {r_vec(list(v))}" for k, v in GAUSSIAN_STRUCTURES.items()) + ")"
     lines = [
@@ -557,6 +564,12 @@ def setup_script(ds: Dataset, s: SearchSettings, family: str) -> str:
         f"sx_disc_shared <- {'TRUE' if s.sample == 'shared' else 'FALSE'}",
         f"sx_disc_fit_rules <- {r_str('fit-rules-' + str(FIT_RULES_R))}  # part of every fit key",
         "sx_cache_reset(\"search\")",
+        *([f"sx_disc_exposure <- {r_str(a(expo))}  # REQ-01: offset(log(exposure)) in every model",
+           f"sx_ye <- dat[!is.na(dat${y}), {r_str(a(expo))}]",
+           "if (anyNA(sx_ye)) stop(\"Invalid exposure: \", sum(is.na(sx_ye)), \" row(s) with an outcome value have no \",",
+           "  \"exposure. Exposure is never imputed or dropped silently: filter those rows explicitly.\")",
+           "if (!is.numeric(sx_ye) || any(!is.finite(sx_ye)) || any(sx_ye <= 0)) stop(\"Invalid exposure: exposure must be \",",
+           "  \"finite and > 0 on every analysed row.\")"] if expo else ["sx_disc_exposure <- \"\""]),
         ("sx_dd <- sx_complete(dat, sx_disc_vars)  # shared complete-case sample"
          if s.sample == "shared" else
          "sx_dd <- droplevels(dat[, sx_disc_vars, drop = FALSE])  # complete cases are taken per model"),
@@ -889,10 +902,14 @@ def educational_script(ds: Dataset, s: SearchSettings, family: str, c: Candidate
         return (EDU_NOTE + f"# No educational version is available for this engine ({family}, {st}); use the complete "
                 "reproducible script.\n")
     terms = full_terms(c)
-    L += ["", "# The full model of this candidate", f"full <- {fit(f'{y} ~ {rhs(terms)}')}", "summary(full)"]
+    expo = getattr(s, "exposure", None) if family in ("poisson", "nb2", "quasipoisson") else None
+    off = f" + offset(log({nm(expo)}))" if expo else ""
+    if expo:
+        L.append(f"# Exposure: offset(log({nm(expo)})) in every model (coefficient fixed at 1: rates per unit of exposure)")
+    L += ["", "# The full model of this candidate", f"full <- {fit(f'{y} ~ {rhs(terms)}{off}')}", "summary(full)"]
     for t in candidate_tests(c):
         L += ["", f"# Hypothesis: {test_label(v, c, t)}  (reference model: the full model without it)",
-              "reduced <- " + fit(f"{y} ~ {rhs(t['reduced'])}"), cmp]
+              "reduced <- " + fit(f"{y} ~ {rhs(t['reduced'])}{off}"), cmp]
     if family in ("gaussian", "lmm", "binomial", "glmm", "ordinal", "multinomial", "poisson", "nb2"):
         L += ["", "AIC(full); BIC(full)                 # information criteria (smaller = better on the same rows)"]
     L += ["", "# Reading the result: a small p-value is evidence against the reference model GIVEN this model; it is",

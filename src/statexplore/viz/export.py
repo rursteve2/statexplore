@@ -158,6 +158,9 @@ def export(worker, p: Payload, s: dict[str, Any], engine: str, parent: Path, fmt
     Returns {"folder", "manifest", "problems" ([] after a successful export)}."""
     if fmt not in render.FORMATS:
         raise ValueError(f"unsupported format {fmt!r}")
+    refusal = render.engine_refusal(p, engine)
+    if refusal:                                   # REQ-07: refused before any staging folder exists
+        raise ValueError(refusal)
     disc = disclosure(p, engine)
     if (include_data or spreadsheet_copy) and disc["consent_needed"] and not consent:
         raise PermissionError("the plot data contains individual observed values (" + disc["text"].rstrip(".")

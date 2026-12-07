@@ -214,9 +214,16 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
             good = tr.values.get("identity_check") == "verified"
             say(f"  {'ok ' if good else 'BAD'} transfer identity (fingerprints): {tr.values.get('identity_check')}")
             ok &= good
-        out = export(proj, [r.id for r in proj.results], tmp / "export", {"xlsx", "docx", "pdf", "R", "py"},
+        # EXT-A5-06: record the measured destination lengths (a destination too long for this Windows is refused
+        # by the export itself with the lengths and the usable folder length, before anything is written)
+        from .export.bundle import path_limit
+
+        dest = tmp / "export"
+        say(f"  export destination: {len(str(dest.resolve()))} characters; path limit: "
+            f"{path_limit() or 'none (long paths enabled or not Windows)'}")
+        out = export(proj, [r.id for r in proj.results], dest, {"xlsx", "docx", "pdf", "R", "py"},
                      [run.id])
-        say(f"  ok  exports: {len(out)} files")
+        say(f"  ok  exports: {len(out)} files; longest full path {max(len(str(p)) for p in out)} characters")
         proj.save(tmp / "p.sxp")
         Project.open(tmp / "p.sxp")
         say("  ok  project save/reopen")
@@ -235,6 +242,14 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
 
 
 def main() -> int:
+    from .core.profile import take_profile_argument
+
+    try:      # alpha.6: `--profile <dir>` isolates settings, recovery, snapshots, user library and log
+        sys.argv[1:] = take_profile_argument(sys.argv[1:])
+    except ValueError as e:
+        if sys.stderr is not None:          # windowed build: no stderr (lessons)
+            print(f"StatExplore: {e}", file=sys.stderr)
+        return 2
     if len(sys.argv) > 1 and sys.argv[1] == "--ata-pilot":
         from .ata_pilot import main as ata_main
 
@@ -253,7 +268,9 @@ def main() -> int:
 
     from .gui.main_window import MainWindow
 
-    log_dir = Path.home() / "AppData" / "Local" / "StatExplore"
+    from .core.profile import profile_dir
+
+    log_dir = profile_dir() or Path.home() / "AppData" / "Local" / "StatExplore"
     log_dir.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         filename=log_dir / "statexplore.log", level=logging.INFO,
@@ -262,7 +279,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("StatExplore")
     win = MainWindow()
-    win.show()
+    win.show_fitted()
     if len(sys.argv) > 1:
         arg = sys.argv[1]
         if arg.lower().endswith(".sxp"):
