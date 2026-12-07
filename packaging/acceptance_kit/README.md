@@ -1,4 +1,4 @@
-# StatExplore 1.4.0-alpha.5 — consolidated acceptance kit (Milestones A–D internal qualification)
+# StatExplore 1.4.0-alpha.6 — consolidated acceptance kit (Milestones A–D internal qualification)
 
 One unattended run covers the automatable part of owner tests 55–61, the owner's R diagnostic (NUM/ID/SEL/SUM) on the
 verifier this build generates, the realized analysis-view identity case (AUD136-01) and the Alpha.3 case A3 (new
@@ -9,14 +9,14 @@ This kit belongs to ONE build: `expected_build.json` names its version, build co
 
 ## Run
 
-1. Extract `StatExplore-1.4.0-alpha.5-portable.zip` into its own folder (the portable application is the primary
+1. Extract `StatExplore-1.4.0-alpha.6-portable.zip` into its own folder (the portable application is the primary
    acceptance target; no installation is needed).
 2. Extract this kit anywhere (paths with spaces or non-ASCII letters are fine).
 3. Double-click **`Run_Acceptance.cmd`** and select `StatExplore.exe` inside the extracted portable folder, or run
    `Run_Acceptance.cmd "D:\path\StatExplore.exe"`. Add `-Quick` for 3 instead of 20 51C bootstrap draws (labelled as
    NOT a full release acceptance).
 4. Wait (about 15 minutes on the developer's 4-core machine; quick about 8). Progress: `results\acceptance_live_*.log`.
-5. Upload `results\StatExplore_v1.4.0-alpha.5_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
+5. Upload `results\StatExplore_v1.4.0-alpha.6_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
 
 The launcher runs exactly the executable you give it: an invalid path is an error (exit 2), never a fallback to an
 installed or other copy; an executable whose SHA-256 is not the one in `expected_build.json` is refused (exit 3); a
@@ -33,7 +33,8 @@ The run uses the R that ships with StatExplore. It installs nothing, needs no ne
   and observed SHA-256 in `fixture_preflight.json`. The run works on hashed copies in a private folder; the files in
   `fixtures\` are never changed.
 - **Coverage is predeclared.** Every check has a stable id (`case`, `check_id`) in a versioned inventory
-  (`SX-ACC-1.4.0a5-1`, 209 mandatory checks + 10 measurements; `SX-ACC-1.4.0a3-1` + the 24 checks of case A5). Exit 0 only when every requested case ran to completion
+  (`SX-ACC-1.4.0a6-1`, 209 mandatory checks + 10 measurements: the cases, check ids and measurements of `SX-ACC-1.4.0a5-1`
+  unchanged; `SX-ACC-1.4.0a5-1` = `SX-ACC-1.4.0a3-1` + the 24 checks of case A5). Exit 0 only when every requested case ran to completion
   and every mandatory check id was recorded exactly once and passed, with no unexpected or duplicate check. A silent
   case, a missing / duplicate / unexpected check, an unknown or empty `--only`, a crash, FAIL or BLOCKED all give exit 1.
 - **Negative controls name their reason.** A tamper counts as rejected only when the generated script exits nonzero AND
@@ -76,6 +77,6 @@ logic without R; **script-R** a script exported by the application, run in a fre
 
 ## Still manual
 
-See `manual_acceptance_v1.4.0-alpha.5.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
+See `manual_acceptance_v1.4.0-alpha.6.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
 new export folder message, responsiveness during the 100k search). Owner-approved deferrals stay open (not PASS):
 clean-machine offline installation, installer upgrade provenance, physical display scaling.
