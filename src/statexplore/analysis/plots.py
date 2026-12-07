@@ -305,7 +305,7 @@ def panels(result) -> list[dict[str, Any]]:
                         "ylab": "residual", "scale": "response scale", "interval": "none"})
         g = pd_.get("grid")
         if isinstance(g, dict):
-            out.append({"id": "fitted_line", "type": "line_band", "title": f"Fitted relationship: {g.get('predictor')}",
+            out.append({"id": "fitted_line", "type": "line_band", "title": f"Fitted relationship: {_names(result).get(g.get('predictor'), g.get('predictor'))}",
                         "x": g["x"], "y": g["fit"], "lo": g["lo"], "hi": g["hi"],
                         "scale": ("response scale" if pd_.get("link") == "identity" else
                                   f"response scale (inverse {pd_.get('link')} link)")

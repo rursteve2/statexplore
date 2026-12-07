@@ -92,6 +92,20 @@ def _family(s: dict[str, Any]) -> str:
     return {"sans": "sans", "serif": "serif", "mono": "mono"}[s["font"]]
 
 
+def engine_refusal(p: Payload, engine: str) -> str | None:
+    """REQ-07: why `engine` cannot draw `p` exactly (None = it can). The API refuses per class before anything is
+    written, as the Studio does (never a KeyError on a fitted payload)."""
+    if engine != "flexplot":
+        return None
+    from . import engines
+    if p.mode != "raw":
+        why = engines.FLEXPLOT_FITTED_REFUSAL.get(p.plot_type, "flexplot cannot draw a stored result exactly")
+        return f"flexplot is not offered for fitted results ({p.plot_type}): {why}"
+    if p.plot_type not in engines.FLEXPLOT_TYPES or not p.flexplot:
+        return f"flexplot has no route for a {p.plot_type} plot here"
+    return None
+
+
 def script(p: Payload, s: dict[str, Any], engine: str, csv_path: str, out_path: str, fmt: str = "png",
            dpi: int | None = None, standalone: bool = False, viewports: bool = False,
            flex_path: str = "flexplot_data.csv") -> str:
@@ -100,6 +114,9 @@ def script(p: Payload, s: dict[str, Any], engine: str, csv_path: str, out_path: 
     data tooltips (REQ-09); exported replay scripts never contain it."""
     if fmt not in FORMATS:
         raise ValueError(f"unsupported format {fmt!r}")
+    refusal = engine_refusal(p, engine)
+    if refusal:
+        raise ValueError(refusal)
     dpi = int(dpi or s["dpi"])
     head = [
         "# StatExplore Visualization Studio — renderer replay (draws the stored payload; fits nothing)",
@@ -498,6 +515,9 @@ def render(worker, p: Payload, s: dict[str, Any], engine: str, folder: Path, fmt
     """Draw `p` into folder/<name>.<fmt> with the R worker. Returns the drawn layer data, versions and paths."""
     from . import engines
 
+    refusal = engine_refusal(p, engine)
+    if refusal:
+        raise ValueError(refusal)
     data_path = write_inputs(p, folder, engine)
     out = folder / f"{name}.{fmt}"
     if out.exists():
