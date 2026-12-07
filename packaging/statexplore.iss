@@ -18,6 +18,14 @@ SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequiredOverridesAllowed=dialog
 
+[InstallDelete]
+; an upgrade replaces the bundled program, Python runtime, R and R library completely (no stale files from
+; an earlier version; the candidate runtime inventory must match exactly). User projects, settings and recovery
+; copies are never under {app}.
+Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\R"
+Type: filesandordirs; Name: "{app}\rlib"
+
 [Files]
 Source: "{#DistDir}\StatExplore\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs
 
