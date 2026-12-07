@@ -132,6 +132,11 @@ def snapshot_dir(project: Project) -> Path:
         return project.path.parent / "snapshots"
     import os
 
+    from .profile import profile_dir
+
+    prof = profile_dir()
+    if prof is not None:            # alpha.6 isolated profile
+        return prof / "snapshots"
     return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "StatExplore" / "snapshots"
 
 

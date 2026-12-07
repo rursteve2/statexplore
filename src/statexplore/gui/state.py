@@ -7,7 +7,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Callable
 
-from PySide6.QtCore import QObject, QRunnable, QSettings, QThreadPool, Signal
+from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
 
 from ..analysis.session import RSession
 from ..core.project import Project
@@ -61,7 +61,9 @@ class AppState(QObject):
 
     def __init__(self) -> None:
         super().__init__()
-        self.settings = QSettings("StatExplore", "StatExplore")
+        from .settings import app_settings
+
+        self.settings = app_settings()
         self.project: Project | None = None
         self.dirty = False
         self._worker: RWorker | None = None

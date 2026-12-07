@@ -235,6 +235,14 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
 
 
 def main() -> int:
+    from .core.profile import take_profile_argument
+
+    try:      # alpha.6: `--profile <dir>` isolates settings, recovery, snapshots, user library and log
+        sys.argv[1:] = take_profile_argument(sys.argv[1:])
+    except ValueError as e:
+        if sys.stderr is not None:          # windowed build: no stderr (lessons)
+            print(f"StatExplore: {e}", file=sys.stderr)
+        return 2
     if len(sys.argv) > 1 and sys.argv[1] == "--ata-pilot":
         from .ata_pilot import main as ata_main
 
@@ -253,7 +261,9 @@ def main() -> int:
 
     from .gui.main_window import MainWindow
 
-    log_dir = Path.home() / "AppData" / "Local" / "StatExplore"
+    from .core.profile import profile_dir
+
+    log_dir = profile_dir() or Path.home() / "AppData" / "Local" / "StatExplore"
     log_dir.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         filename=log_dir / "statexplore.log", level=logging.INFO,
@@ -262,7 +272,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("StatExplore")
     win = MainWindow()
-    win.show()
+    win.show_fitted()
     if len(sys.argv) > 1:
         arg = sys.argv[1]
         if arg.lower().endswith(".sxp"):

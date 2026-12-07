@@ -162,6 +162,11 @@ def recovery_dir() -> Path:
     env = os.environ.get("STATEXPLORE_RECOVERY_DIR")
     if env:
         return Path(env)
+    from .profile import profile_dir
+
+    prof = profile_dir()
+    if prof is not None:            # alpha.6 isolated profile
+        return prof / "recovery"
     base = os.environ.get("LOCALAPPDATA")
     return (Path(base) / "StatExplore" / "recovery") if base else Path.home() / ".statexplore" / "recovery"
 
