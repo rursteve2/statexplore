@@ -411,3 +411,14 @@ def test_owner_decision_5_page_shows_counts_warning_direction_and_calibration(qt
     assert "Expected counts at the planned n (n = 20)" in txt and "Warning:" in txt
     assert "75.79-84.08%" in txt and "Direction:" in txt
     assert "Expected counts at the minimum detectable proportion (refused)" in txt
+
+
+@pytest.mark.r
+def test_owner_decision_1_code_views_curve_script_runs_for_mean_equivalence(tmp_path):
+    from statexplore.export.code_views import design_views
+
+    rep = E.report(E.MeanEquivSpec("noninf_two", diff=0.0, sd=1.0, margin=0.5, ratio=1.5), 100)
+    views = design_views(rep)
+    assert views["design"].text == rep["r_code"]
+    out = _rscript_out(views["visualization"].text, tmp_path)
+    assert "power" in out and all(": OK (" in x for x in out.splitlines() if x.startswith("check "))
