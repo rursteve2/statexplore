@@ -916,17 +916,29 @@ Input: `E:\Downloads\StatExplore_Alpha5_Consolidated_Correction_Directive_rev1.m
 development authorized; beta/stable/W3 NOT authorized). Deliver v1.4.0-alpha.6 as a GitHub pre-release.
 Work dir `E:\sx_a6_work` (t_<ws>.bat / py_<ws>.bat / g_<ws>.sh per worktree). Six workstreams off dev/alpha6 (3b22bb3):
 
-- [ ] WS-A `a6/integrity` (E:\sx_a6_int): EXT-A4-07 (core/binding, all non-Studio callers, table helper sample
+- [x] WS-A `a6/integrity` (E:\sx_a6_int): EXT-A4-07 (core/binding, all non-Studio callers, table helper sample
   metadata), EXT-A5-03 (typed schema version + migration), EXT-A5-06 (long export paths), decision 2 (AUD23-04
   sanitized fixtures), cross-platform typed-record investigation
-- [ ] WS-B `a6/viz` (E:\sx_a6_viz): EXT-A3-03, EXT-A4-01, EXT-A5-01, EXT-A5-02, Studio side of EXT-A4-07,
+- [x] WS-B `a6/viz` (E:\sx_a6_viz): EXT-A3-03, EXT-A4-01, EXT-A5-01, EXT-A5-02, Studio side of EXT-A4-07,
   REQ-07..REQ-11 (Studio parts)
-- [ ] WS-C `a6/valid` (E:\sx_a6_val): EXT-A4-21, REQ-01..REQ-05, REQ-11 (partition/metric side)
-- [ ] WS-D `a6/teach` (E:\sx_a6_tch): EXT-A3-07, EXT-A5-04, reporting improvements, decisions 1 (mean TOST/NI power
+- [x] WS-C `a6/valid` (E:\sx_a6_val): EXT-A4-21, REQ-01..REQ-05, REQ-11 (partition/metric side)
+- [x] WS-D `a6/teach` (E:\sx_a6_tch): EXT-A3-07, EXT-A5-04, reporting improvements, decisions 1 (mean TOST/NI power
   with external TOSTER/PowerTOST reference campaign), 3 (C56 rev), 4 (centred time default), 5 (REQ-12)
-- [ ] WS-E `a6/gui` (E:\sx_a6_gui): EXT-A5-05 responsive layout, REQ-06
-- [ ] WS-F `a6/ata` (E:\sx_a6_ata): EXT-A5-07 (candidate package inventory), adapter for alpha.6, GUI routes for
+- [x] WS-E `a6/gui` (E:\sx_a6_gui): EXT-A5-05 responsive layout, REQ-06
+- [x] WS-F `a6/ata` (E:\sx_a6_ata): EXT-A5-07 (candidate package inventory), adapter for alpha.6, GUI routes for
   ATA-201..206, flexplot coverage, kit SX-ACC-1.4.0a6-1
-- [ ] Integrate (dev/alpha6), pinned full suite, registers (231 records + 36 EXT IDs, statuses per §6), release notes,
+- [x] Integrate (dev/alpha6), pinned full suite, registers (231 records + 36 EXT IDs, statuses per §6), release notes,
   capability matrix, EVIDENCE, DEPENDENCIES, upgrade/rollback guide, build, frozen self-test, kit, privacy scan,
   SHA256SUMS, README, push, tag = build commit, pre-release
+
+### Review (alpha.6)
+- Six agent workstreams (A integrity, B Studio, C validation/AMD, D teaching/design, E GUI, F adapter/kit) merged into
+  dev/alpha6 without textual conflicts; F's phase 2 added kit case A6 (23 checks, 232 total) on the merged tree.
+- Integration found A6-I01 (fitted flexplot KeyError in the API), A6-I02 (alias in a panel title) and A6-I03 (Studio
+  tables ignored the verified fold roster: A and B had each invented their own partition identity before C existed).
+  Workstream C found pre-existing A6-D01 / A6-D02 (NA-fold rows in every training part).
+- Pinned full suite 0a4371a: 2666 passed / 242 skipped / 1 failed (settings-isolation test, fixed on tip); post-pin
+  changed tests on the tip: 166 passed / 1 skipped. Candidate-source ATA pilot db03617: 31 CONTRACT_PASS, 2 REFUSAL_PASS,
+  30 GUI_PASS, anchors 55/55, strict replay CONSISTENT.
+- Setup now clears _internal / R / rlib on upgrade (stale files would fail the candidate runtime inventory).
+- Open owner decisions: listed in docs/RELEASE_NOTES_v1.4.0-alpha.6.md.

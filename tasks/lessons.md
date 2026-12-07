@@ -314,3 +314,12 @@
   source zip with the build privacy check before publishing, and sanitize the public derivative only.
 - Rewriting a `git archive` zip with Python drops its comment (the commit id): `tools/sx_provenance.py` then fails
   archive.commit. Copy `zin.comment` to the new archive.
+
+## Shared identities need one named owner before parallel work starts (alpha.6)
+- Workstreams A and B each invented a validation "partition identity" (different keys, different byte layouts) before
+  workstream C built the actual roster verifier; the Studio then trusted a fingerprint of an unverified roster
+  (A6-I03). When parallel briefs touch a shared identity, name its single producer and field in every brief up front.
+
+## In-place installer upgrades leave stale files (alpha.6)
+- Inno Setup without [InstallDelete] keeps files of the previous version in _internal / rlib; an exact runtime
+  inventory (ATA candidate runtime) would fail on an upgraded install. Clear the bundled folders on upgrade.
