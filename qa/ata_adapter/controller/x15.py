@@ -232,8 +232,10 @@ def same_multiset(got, want, *, rel, absolute=0.0):
 
 
 # ---- per-case evaluation -----------------------------------------------------------------------------------------------------
-def _lock_problems(A, packages, r_version):
-    pins = A.lock(); bad = []
+def _lock_problems(A, packages, r_version, d=None):
+    """Problems of reported R / package versions against the pins of the run that wrote case folder `d` (adapter 0.6.0:
+    its runtime rule; every archive before 0.6.0 has none and is checked against the historical lock as before)."""
+    pins = A.run_pins(d) if d is not None else A.lock(); bad = []
     if r_version is not None and r_version != pins['R']:
         bad.append(f'R {r_version!r} differs from the accepted lock')
     for pkg, ver in (packages or {}).items():
@@ -255,7 +257,7 @@ def _screening(A, d, refs, ck):
         return
     lock = []
     for m, r in recs.items():
-        lock += _lock_problems(A, (r.get('engine') or {}).get('packages'), (r.get('engine') or {}).get('version'))
+        lock += _lock_problems(A, (r.get('engine') or {}).get('packages'), (r.get('engine') or {}).get('version'), d)
     ck.put(f'{c}.runtime', not lock, lock or 'R 4.6.2 and packages of the accepted lock', 'accepted R lock')
     sc = {m: (r.get('values') or {}).get('screening') or {} for m, r in recs.items()}
     hyp = {m: {h.get('predictor'): h for h in (s.get('hypotheses') or [])} for m, s in sc.items()}
@@ -392,7 +394,7 @@ def _studio_raw(A, d, refs, ck):
     vers = [(v.get('versions') or {}) for k, v in ren.items() if k != 'identity']
     lock = []
     for v in vers:
-        lock += _lock_problems(A, v.get('packages'), v.get('r_version'))
+        lock += _lock_problems(A, v.get('packages'), v.get('r_version'), d)
     ck.put(f'{c}.runtime', not lock and all((v.get('packages') or {}).get('ggplot2') for v in vers[:1]), lock or 'accepted R lock (ggplot2 4.0.4)', 'accepted R lock')
     xc = pm.get('x_categories')
     ok = isinstance(xc, list) and len(xc) == 3 and len(set(xc)) == 3 and xc[0] == 'Same' and str(xc[1]).startswith('Same') and xc[2] == 'Other'
@@ -493,9 +495,9 @@ def _fitted(A, d, refs, ck):
             ck.missing(cid, 'fitted-payload evidence incomplete')
         return
     r = A.load(raw / 'result.json'); ren = A.load(raw / 'render.json')
-    lock = _lock_problems(A, (r.get('engine') or {}).get('packages'), (r.get('engine') or {}).get('version'))
+    lock = _lock_problems(A, (r.get('engine') or {}).get('packages'), (r.get('engine') or {}).get('version'), d)
     for k, v in ren.items():
-        lock += _lock_problems(A, (v.get('versions') or {}).get('packages'), (v.get('versions') or {}).get('r_version'))
+        lock += _lock_problems(A, (v.get('versions') or {}).get('packages'), (v.get('versions') or {}).get('r_version'), d)
     ck.put(f'{c}.runtime', not lock, lock or 'accepted R lock', 'accepted R lock')
     try:
         co = A.rows(r, 'Coefficients')
@@ -550,7 +552,7 @@ def _binding(A, d, refs, ck):
             ck.missing(cid, 'binding evidence incomplete')
         return
     b = A.load(raw / 'binding.json'); r = A.load(raw / 'result.json')
-    lock = _lock_problems(A, (r.get('engine') or {}).get('packages'), (r.get('engine') or {}).get('version'))
+    lock = _lock_problems(A, (r.get('engine') or {}).get('packages'), (r.get('engine') or {}).get('version'), d)
     ck.put(f'{c}.runtime', not lock, lock or 'accepted R lock', 'accepted R lock')
     rule = {'verified': ('verified', None), 'tampered_plot_rows': ('mismatch', 'the stored plot data is bound to other analysed rows'),
             'tampered_binding': ('mismatch', 'the stored binding does not match this result (n_used)'),
@@ -583,7 +585,7 @@ def _amd(A, d, refs, ck):
             ck.missing(cid, 'amd.json not returned')
         return
     a = A.load(f); eng = a.get('engine') or {}
-    lock = _lock_problems(A, eng.get('packages'), eng.get('r_version'))
+    lock = _lock_problems(A, eng.get('packages'), eng.get('r_version'), d)
     ck.put(f'{c}.runtime', not lock and bool(eng.get('packages')), lock or 'accepted R lock', 'accepted R lock')
     tests = a.get('tests') or []
     ok = a.get('status') == 'complete' and a.get('family') == 'poisson' and (a.get('settings') or {}).get('correction') == 'BY' \

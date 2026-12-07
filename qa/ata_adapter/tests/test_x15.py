@@ -25,10 +25,11 @@ CAND = Path(os.environ.get('ATA_CANDIDATE_SRC') or ROOT.parents[1] / 'src')
 
 class Pure15(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((A.ADAPTER_VERSION, x15.VERSION, x14.VERSION), ('0.5.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
-        self.assertEqual(A.CANDIDATE_APP_VERSION, '1.4.0-alpha.5')
-        self.assertEqual(A.CANDIDATE_RULE, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5'})
-        self.assertEqual(A.IDS, A.IDS_13 + x14.IDS + x15.IDS)
+        # adapter 0.6.0 keeps ATA-CONTRACT-1.5.0 unchanged (test_x16 pins the current versions)
+        self.assertEqual((x15.VERSION, x14.VERSION), ('ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION},
+                         {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5'})
+        self.assertEqual(A.IDS_15, A.IDS_13 + x14.IDS + x15.IDS)
 
     def test_expected_version_table(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -122,8 +123,8 @@ class Pure15(unittest.TestCase):
         self.assertEqual(sum(v.endswith('(0.4.5)') for v in review.LEGACY_ARCHIVES.values()), 3)
 
     def test_x15_cases_have_no_planned_gui(self):
-        self.assertFalse(any(A.gui_planned(c) for c in x15.IDS))
-        self.assertTrue(all(A.gui_planned(c) for c in A.IDS_13[:8] + x14.IDS[:14]))
+        self.assertFalse(any(A.gui_planned(c, '0.5.0') for c in x15.IDS))   # adapter 0.5.0 planned no A3 for them (0.6.0: test_x16)
+        self.assertTrue(all(A.gui_planned(c, '0.5.0') and A.gui_planned(c) for c in A.IDS_13[:8] + x14.IDS[:14]))
 
     def test_frozen_controller_bundles_the_15_files(self):
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')

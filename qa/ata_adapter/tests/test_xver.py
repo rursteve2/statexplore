@@ -262,8 +262,8 @@ class LegacyReplay(unittest.TestCase):
             rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r.zip'), python=PYTHONS[0], pins=FROZEN_ARGS)   # the original archive's pins
             self.assertEqual(rc, 1, text[-400:])
             # adapter >= 0.4.0 also checks the contract revision label before the controller digest
-            from controller import x15   # adapter 0.5.0: the current contract label is ATA-CONTRACT-1.5.0
-            self.assertTrue('other controller code' in text or f'ATA-CONTRACT-1.3, not {ADAPTER_VERSION} / {x15.VERSION}' in text, text[-400:])
+            from controller import x16   # adapter 0.6.0: the current contract label is ATA-CONTRACT-1.6.0
+            self.assertTrue('other controller code' in text or 'run manifest fields differ' in text or f'ATA-CONTRACT-1.3, not {ADAPTER_VERSION} / {x16.VERSION}' in text, text[-400:])
             jedit(tmp / 'run/run_manifest.json', lambda d: d.__setitem__('controller_digest', __import__('controller.adapter', fromlist=['x']).controller_digest()))
             rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r2.zip'), python=PYTHONS[0], pins=FROZEN_ARGS)   # the original archive's pins
             self.assertNotEqual((rc, out and out.get('all_cases_pass')), (2, True), text[-400:])

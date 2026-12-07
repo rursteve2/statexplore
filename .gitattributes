@@ -1,1 +1,3 @@
 tests/fixtures/a3/** -text
+qa/ata_adapter/reference/runtime/*.json -text
+qa/ata_adapter/reference/runtime/*.csv -text

@@ -1,0 +1,42 @@
+case_id,check_id,oracle,policy,description
+ATA-207,ATA-207.runtime,"EXACT:""run runtime rule: candidate inventory = Accepted_R_Package_Lock.json + Approved_R_Package_Additions_1.4.0-alpha.6.csv""",lock,R / packages of the three drawings equal the run runtime pins; drawn with flexplot 0.27.0
+ATA-207,ATA-207.available,"EXACT:""0.27.0""",exact,"the Studio query of the bundled library (""versions"" request) reports flexplot 0.27.0 and ggplot2"
+ATA-207,ATA-207.choice.hist,"EXACT:""Manual choice: flexplot draws""",exact,engines.resolve accepts flexplot for the raw hist payload with its labelled reason
+ATA-207,ATA-207.choice.means,"EXACT:""Manual choice: flexplot draws""",exact,engines.resolve accepts flexplot for the raw means payload with its labelled reason
+ATA-207,ATA-207.choice.box,"EXACT:""Manual choice: flexplot draws""",exact,engines.resolve accepts flexplot for the raw box payload with its labelled reason
+ATA-207,ATA-207.identity,"SELF:payload id, SHA-256 of the returned flexplot data file",identity,each drawing names its payload and read exactly the returned data file
+ATA-207,ATA-207.figure,"EXACT:[288, 216]",exact,"PNG IHDR of each drawing (4 x 3 in at 72 dpi), read by the controller"
+ATA-207,ATA-207.app_verify,EXACT:[],exact,render.verify_flexplot reports no problem for any drawing
+ATA-207,ATA-207.data.hist,SELF:fixture column v,exact,"the file flexplot read holds exactly the 15 fixture values of v (no cap, no recoding)"
+ATA-207,ATA-207.hist.bins,SELF:right-closed counts on the drawn edges,exact,"flexplot's own bins: contiguous, cover every value, counts = right-closed counts of the fixture (first bin closed), exact rational comparison"
+ATA-207,ATA-207.data.means,SELF:fixture rows per code,exact,"means: three distinct labels, each exactly the y values of one code (codes 1 and 2 share the label ""Same"": never pooled)"
+ATA-207,ATA-207.means.points,SELF:fixture rows per code,numeric,means: every drawn raw point lies in its category column and equals a fixture row (rel 1e-12)
+ATA-207,ATA-207.means.summary,SELF:exact type-7 median and quartiles per code,numeric,"means: flexplot's summary (point and error bar) = median, first and third quartile (R type 7) of each code, exact rational arithmetic (rel 1e-9)"
+ATA-207,ATA-207.data.box,SELF:fixture rows per code,exact,"box: three distinct labels, each exactly the y values of one code (codes 1 and 2 share the label ""Same"": never pooled)"
+ATA-207,ATA-207.box.points,SELF:fixture rows per code,numeric,box: every drawn raw point lies in its category column and equals a fixture row (rel 1e-12)
+ATA-207,ATA-207.box.summary,SELF:exact type-7 median and quartiles per code,numeric,"box: flexplot's summary (point and error bar) = median, first and third quartile (R type 7) of each code, exact rational arithmetic (rel 1e-9)"
+ATA-208,ATA-208.runtime,"EXACT:""run runtime rule: candidate inventory = Accepted_R_Package_Lock.json + Approved_R_Package_Additions_1.4.0-alpha.6.csv""",lock,R / packages of the stored lm fit and of the drawing equal the run runtime pins; flexplot 0.27.0
+ATA-208,ATA-208.available,"EXACT:""0.27.0""",exact,the Studio query of the bundled library reports flexplot 0.27.0 and ggplot2
+ATA-208,ATA-208.choice.scatter,"EXACT:""Manual choice: flexplot draws""",exact,engines.resolve accepts flexplot for the raw scatter payload with its labelled reason
+ATA-208,ATA-208.identity,"SELF:payload id, SHA-256 of the returned flexplot data file",identity,the drawing names its payload and read exactly the returned data file
+ATA-208,ATA-208.figure,"EXACT:[288, 216]",exact,PNG IHDR of the drawing
+ATA-208,ATA-208.app_verify,EXACT:[],exact,render.verify_flexplot reports no problem
+ATA-208,ATA-208.data.scatter,"SELF:fixture rows (x, y)",exact,the file flexplot read holds exactly the 40 fixture rows
+ATA-208,ATA-208.scatter.points,"SELF:fixture rows (x, y)",numeric,the 40 drawn points equal the fixture rows (rel 1e-12)
+ATA-208,ATA-208.scatter.line,SELF:exact OLS + X15:lm.qt,numeric,"flexplot's lm line and 95% band at every drawn x = exact OLS of the fixture with qt(0.975, 38) (rel 1e-9); spans the observed x range"
+ATA-208,ATA-208.fitted.line_band,"EXACT:""flexplot cannot draw this plot: flexplot is not offered for fitted results (fitted_line_band): flexplot would refit the model""",refusal,"the stored lm line / band payload: flexplot refused by the Studio gate (engines.resolve) with its class reason (no refit, no claim of fitted equivalence)"
+ATA-208,ATA-208.fitted.every_class,EXACT:controller/x16.py FITTED_REFUSAL,refusal,every fitted payload of the stored lm: flexplot refused with the declared reason of its class
+ATA-208,ATA-208.fitted.ggplot2_control,"EXACT:""ggplot2""",exact,control: ggplot2 is accepted for the same fitted payloads (the refusal is specific to flexplot)
+ATA-208,ATA-208.other_version,"EXACT:""flexplot cannot draw this plot: flexplot 0.26.0 is installed, but only the bundled, verified flexplot 0.27.0""",refusal,a flexplot version other than the pinned 0.27.0 is refused (pinned API)
+ATA-209,ATA-209.runtime,"EXACT:""run runtime rule: candidate inventory = Accepted_R_Package_Lock.json + Approved_R_Package_Additions_1.4.0-alpha.6.csv""",lock,R / packages of the fit equal the run runtime pins
+ATA-209,ATA-209.verified,"EXACT:""verified""",exact,"unchanged result + its complete binding + the same data: verified, five checks performed, no problem"
+ATA-209,ATA-209.missing_script_hash,"EXACT:""unverifiable""",exact,script fingerprint None: unverifiable (EXT-A4-07 reopened: absence is never agreement)
+ATA-209,ATA-209.missing_script_hash_with_binding,"EXACT:""unverifiable""",exact,"script fingerprint None, with the binding derived from that result: unverifiable (EXT-A4-07 reopened: absence is never agreement)"
+ATA-209,ATA-209.absent_script_hash,"EXACT:""unverifiable""",exact,script fingerprint field absent: unverifiable (EXT-A4-07 reopened: absence is never agreement)
+ATA-209,ATA-209.empty_script_hash,"EXACT:""unverifiable""",exact,empty script fingerprint: unverifiable (EXT-A4-07 reopened: absence is never agreement)
+ATA-209,ATA-209.changed_script,"EXACT:""mismatch""",exact,script edited after the fit: mismatch (EXT-A4-07 reopened: absence is never agreement)
+ATA-209,ATA-209.changed_script_hash,"EXACT:""mismatch""",exact,another script fingerprint: mismatch (EXT-A4-07 reopened: absence is never agreement)
+ATA-209,ATA-209.incomplete_binding,"EXACT:""unverifiable""",exact,stored binding without its script_sha256 field: unverifiable (EXT-A4-07 reopened: absence is never agreement)
+ATA-209,ATA-209.studio_refuses,"EXACT:""PayloadError""",refusal,the Studio refuses to draw the result without a script fingerprint
+ATA-209,ATA-209.result_still_loads,"EXACT:{""loaded"": true, ""status"": ""unverifiable""}",exact,that result still loads (AnalysisResult round trip unchanged) and stays unverifiable
+ATA-209,ATA-209.binding_record,"SELF:result id, script SHA-256, provenance",identity,"result_binding fields equal the result's own id, rows, data identity and the SHA-256 of its script"

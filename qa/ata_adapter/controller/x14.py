@@ -352,7 +352,7 @@ def evaluate(c, d, case, roster, refs, worker_sha=None, module_root=None, proces
     A.require(r['script'].encode() == (d / 'raw/executed.R').read_bytes(), 'serialized script mismatch')
     A.require(r['engine']['engine'] == 'R' and r['engine']['version'].startswith('R version 4.6.2'), 'unexpected R runtime')
     A.require(env['worker_script_sha256'] == A.WORKER_R_PIN, 'R worker script differs from the pinned source')
-    pins = A.lock(); A.require(r['engine']['version'] == pins['R'], 'R version differs from the accepted lock')
+    pins = A.run_pins(d); A.require(r['engine']['version'] == pins['R'], 'R version differs from the accepted lock')   # 0.6.0: the run's runtime rule (historical lock before 0.6.0)
     for pkg, ver in {**r['engine']['packages'], **A.load(d / 'raw/capture_versions.json')['packages']}.items():
         A.require(type(ver) is str and str(pins['packages'].get(pkg)).replace('-', '.') == ver.replace('-', '.'), f'R package {pkg} {ver} differs from the accepted lock')
     n = _verify_sample(A, cap, roster, A.readcsv(d / 'input.csv'), json.loads(case['identity_columns'])); A.require(r['n_used'] == n, 'result n mismatch')

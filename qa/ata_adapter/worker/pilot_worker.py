@@ -1,6 +1,8 @@
 """Execution-only adapter against accepted alpha.2 source (ATA-001 ... ATA-008, ATA-R01), the Alpha.3 candidate
-(ATA-CONTRACT-1.4 cases ATA-101 ... ATA-114, ATA-R02) and the Alpha.5 candidate (ATA-CONTRACT-1.5.0 cases ATA-201 ...
-ATA-206: screening, assistant, Visualization Studio, binding, AMD Poisson / BY). No oracle imports.
+(ATA-CONTRACT-1.4 cases ATA-101 ... ATA-114, ATA-R02), the Alpha.5 candidate (ATA-CONTRACT-1.5.0 cases ATA-201 ...
+ATA-206: screening, assistant, Visualization Studio, binding, AMD Poisson / BY) and the Alpha.6 candidate
+(ATA-CONTRACT-1.6.0 cases ATA-207 ... ATA-209: flexplot raw routes, flexplot fitted-route refusal, strict binding).
+No oracle imports.
 Run in an isolated subprocess, one case per process, on synthetic fixtures only.
 """
 import argparse, hashlib, json, os, platform, sys, traceback, math
@@ -8,7 +10,8 @@ from pathlib import Path
 
 CASES = ('ATA-001','ATA-002','ATA-003','ATA-004','ATA-005','ATA-006','ATA-007','ATA-008','ATA-R01',
          'ATA-101','ATA-102','ATA-103','ATA-104','ATA-105','ATA-106','ATA-107','ATA-108','ATA-109','ATA-110','ATA-111',
-         'ATA-112','ATA-113','ATA-114','ATA-R02','ATA-201','ATA-202','ATA-203','ATA-204','ATA-205','ATA-206')
+         'ATA-112','ATA-113','ATA-114','ATA-R02','ATA-201','ATA-202','ATA-203','ATA-204','ATA-205','ATA-206',
+         'ATA-207','ATA-208','ATA-209')
 # ATA-R01 (NC12): an unsupported request (GEE with a random intercept) that must be refused before any R process starts
 # ATA-101 ... ATA-114, ATA-R02: ATA-CONTRACT-1.4 (Alpha.3 W1 methods); fixed requests below, no option from outside
 
@@ -48,6 +51,14 @@ X15_ADJUST = ('BH', 'BY', 'holm', 'bonferroni')
 X15_MEASURES = {'ATA-201': {'y': 'continuous', 'x1': 'continuous', 'x2': 'continuous', 'x3': 'continuous', 'const': 'continuous', 'g': 'nominal'},
                 'ATA-203': {'code': 'nominal', 'y': 'continuous', 'v': 'continuous'}, 'ATA-204': {'x': 'continuous', 'y': 'continuous'},
                 'ATA-205': {'x': 'continuous', 'y': 'continuous'}, 'ATA-206': {'y': 'continuous', 'x': 'continuous', 'z': 'continuous', 'g': 'nominal'}}
+# ATA-CONTRACT-1.6.0 (adapter 0.6.0): the same pinned synthetic fixtures (reference/x15/fixtures)
+X16 = ('ATA-207','ATA-208','ATA-209')
+DATASET_HASHES.update({'ATA-207': DATASET_HASHES['ATA-203'], 'ATA-208': DATASET_HASHES['ATA-204'], 'ATA-209': DATASET_HASHES['ATA-204']})
+X15_MEASURES.update({'ATA-207': X15_MEASURES['ATA-203'], 'ATA-208': X15_MEASURES['ATA-204'], 'ATA-209': X15_MEASURES['ATA-204']})
+X16_FLEX_RAW = {'ATA-207': {'hist': {'plot_type': 'histogram', 'x': 'v', 'bins': 4}, 'means': {'plot_type': 'means', 'x': 'code', 'y': 'y'},
+                            'box': {'plot_type': 'box', 'x': 'code', 'y': 'y'}},
+                'ATA-208': {'scatter': {'plot_type': 'scatter', 'x': 'x', 'y': 'y', 'trend': True}}}
+X16_OTHER_FLEXPLOT = '0.26.0'   # ATA-208: a flexplot version other than the pinned one must be refused (engines.FLEXPLOT_VERSION)
 X15_LABELS = {'code': {1: 'Same', 2: 'Same', 3: 'Other'}}    # ATA-203: two category codes share one value label (EXT-A4-03)
 X15_STYLE = {'dpi': 72, 'width': 4.0, 'height': 3.0}
 X15_AMD = {'outcome': 'y', 'candidates': ['x', 'z', 'g'], 'family': 'poisson', 'correction': 'BY', 'strategy': 'combinations',
@@ -198,7 +209,7 @@ def _x15_import(case, path):
     if sha(path)!=DATASET_HASHES[case]: raise ValueError('fixture hash mismatch')
     ds=import_file(path,csv_options=CsvOptions(delimiter=',',encoding='utf-8'))
     for v,m in X15_MEASURES.get(case,{}).items(): ds.set_variable_field(v,'measure',m)
-    if case=='ATA-203':
+    if case in ('ATA-203','ATA-207'):
         for v,labels in X15_LABELS.items(): ds.var(v).value_labels=dict(labels)
     return ds
 
@@ -349,6 +360,95 @@ def run_x15(case,path,out,rscript,rlib):
         else: raise ValueError('unknown case')
     dump(out/'worker_status.json',{'status':'COMPLETED'})
 
+def _render_versions(w):
+    """{package: installed version or False} exactly as the Studio page reads it (its worker 'versions' request)."""
+    res=w.request('versions',{'packages':['ggplot2','flexplot']}).result
+    pk=(res or {}).get('packages') or {}
+    return {k:(str(v) if v is not None else False) for k,v in pk.items()}
+
+def run_x16(case,path,out,rscript,rlib):
+    """ATA-CONTRACT-1.6.0: flexplot raw routes drawn by the bundled flexplot (ATA-207 / -208), the controlled refusal of
+    flexplot for fitted payloads and for another flexplot version (ATA-208), strict binding verdicts (ATA-209). Writes
+    what the production code returned; no expected value enters this process."""
+    import copy
+    import pandas as pd, numpy as np
+    from statexplore.rbridge.worker import RWorker
+    from statexplore.rbridge.locate import WORKER_SCRIPT
+    from statexplore.analysis.session import RSession
+    dump(out/'environment.json',{'python':sys.version,'pandas':pd.__version__,'numpy':np.__version__,'platform':platform.platform(),'frozen':bool(getattr(sys,'frozen',False)),'rscript_sha256':sha(rscript),'worker_script_sha256':sha(WORKER_SCRIPT),'rscript':str(rscript),'rlib':str(rlib),'source_module':__import__('statexplore').__file__, 'app_version':__import__('statexplore').__version__, 'executable_sha256':sha(sys.executable) if getattr(sys,'frozen',False) else None})
+    ext={'STATEXPLORE_R_LIB':str(rlib),'R_LIBS_USER':str(rlib),'R_LIBS_SITE':str(rlib)}
+    cfg={'case':case,'dataset_sha256':sha(path),'measures':X15_MEASURES.get(case,{})}
+    ds=_x15_import(case,path)
+    from statexplore.viz import payload as P, style as S, render as R, engines as E
+    with RWorker(rscript,extra_env=ext) as w:
+        res=None
+        if case in ('ATA-208','ATA-209'):   # the stored lm result (fitted payloads / binding)
+            from statexplore.analysis.builders import BY_KEY
+            from statexplore.analysis.framework import run_analysis
+            sess=RSession(w,out/'session'); res,_=run_analysis(sess,ds,BY_KEY['lm'],{'dependent':['y'],'predictors':['x']},{})
+            dump(out/'result.json',res.to_dict()); (out/'executed.R').write_bytes(res.script.encode('utf-8'))
+            if res.status.value not in ('ok','warning'): raise RuntimeError('production analysis status '+res.status.value)
+        if case in X16_FLEX_RAW:
+            dump(out/'configuration.json',{**cfg,'kind':'studio_flexplot','style':X15_STYLE,'payloads':X16_FLEX_RAW[case],
+                                           **({'labels':{k:{str(a):b for a,b in v.items()} for k,v in X15_LABELS.items()}} if case=='ATA-207' else {}),
+                                           **({'roles':{'dependent':['y'],'predictors':['x']},'options':{},'other_flexplot':X16_OTHER_FLEXPLOT} if case=='ATA-208' else {})})
+            avail=_render_versions(w); s=S.effective(plot=dict(X15_STYLE)); ren={'available':avail}
+            for name,spec in X16_FLEX_RAW[case].items():
+                p=P.raw_payload(ds,P.RawSpec(**spec))
+                dump(out/f'payload_{name}.json',_payload_record(p))
+                try: ch=E.resolve(p,'flexplot',avail); choice={'engine':ch.engine,'reason':ch.reason}
+                except ValueError as e: choice={'refused':True,'message':str(e)}
+                rec={'choice':choice,'payload_id':p.payload_id}
+                if choice.get('engine')=='flexplot':
+                    o=R.render(w,p,s,'flexplot',out/f'render_flexplot_{name}')
+                    dump(out/f'drawn_flexplot_{name}.json',o['drawn'])
+                    (out/f'flex_data_{name}.csv').write_bytes((out/f'render_flexplot_{name}'/'flexplot_data.csv').read_bytes())   # the file flexplot read
+                    rec.update(file=o['file'].relative_to(out).as_posix(),versions=o['versions'],warnings=o['warnings'],
+                               app_verify_flexplot=R.verify_flexplot(p,s,o['drawn']))
+                ren[name]=rec
+            if case=='ATA-208':   # flexplot is refused for every fitted payload of the stored result, and for another version
+                fit={}
+                for p in P.fitted_payloads(res):
+                    try: ch=E.resolve(p,'flexplot',avail); r1={'refused':False,'engine':ch.engine}
+                    except ValueError as e: r1={'refused':True,'message':str(e)}
+                    try: r1['ggplot2']=E.resolve(p,'ggplot2',avail).engine
+                    except ValueError as e: r1['ggplot2']='refused: '+str(e)
+                    fit.setdefault(p.plot_type,[]).append(r1)
+                ren['fitted']=fit
+                p=P.raw_payload(ds,P.RawSpec(**X16_FLEX_RAW[case]['scatter']))
+                try: ch=E.resolve(p,'flexplot',{**avail,'flexplot':X16_OTHER_FLEXPLOT}); ren['other_version']={'refused':False,'engine':ch.engine}
+                except ValueError as e: ren['other_version']={'refused':True,'message':str(e)}
+            dump(out/'render.json',ren)
+        elif case=='ATA-209':   # strict binding: a present, exact script fingerprint and complete binding (EXT-A4-07 reopened)
+            from statexplore.core import binding as B
+            dump(out/'configuration.json',{**cfg,'kind':'lm','roles':{'dependent':['y'],'predictors':['x']},'options':{}})
+            v={}
+            b=B.result_binding(res); v['binding']=b
+            v['verified']=_verdict(B.verify_result(res,binding=b,dataset=ds))
+            t_none=copy.deepcopy(res); t_none.values['analysis_provenance']['script_sha256']=None
+            v['missing_script_hash']=_verdict(B.verify_result(t_none,dataset=ds))
+            v['missing_script_hash_with_binding']=_verdict(B.verify_result(t_none,binding=B.result_binding(t_none),dataset=ds))
+            t_del=copy.deepcopy(res); t_del.values['analysis_provenance'].pop('script_sha256',None)
+            v['absent_script_hash']=_verdict(B.verify_result(t_del,dataset=ds))
+            t_empty=copy.deepcopy(res); t_empty.values['analysis_provenance']['script_sha256']=''
+            v['empty_script_hash']=_verdict(B.verify_result(t_empty,dataset=ds))
+            t_scr=copy.deepcopy(res); t_scr.script=t_scr.script+'\n# edited after the fit\n'
+            v['changed_script']=_verdict(B.verify_result(t_scr,dataset=ds))
+            t_hash=copy.deepcopy(res); t_hash.values['analysis_provenance']['script_sha256']='0'*64
+            v['changed_script_hash']=_verdict(B.verify_result(t_hash,dataset=ds))
+            b2=dict(b); b2.pop('script_sha256')
+            v['incomplete_binding']=_verdict(B.verify_result(res,binding=b2,dataset=ds))
+            try: P.fitted_payloads(t_none); v['studio_missing_script']={'refused':False}
+            except P.PayloadError as e: v['studio_missing_script']={'refused':True,'type':type(e).__name__,'message':str(e)}
+            # the historical-looking result still loads and displays: a serialization round trip keeps it unchanged
+            from statexplore.core.schema import AnalysisResult
+            back=AnalysisResult.from_dict(json.loads(json.dumps(t_none.to_dict(),default=str)))
+            v['missing_script_loads']={'loaded':back.to_dict()==json.loads(json.dumps(t_none.to_dict(),default=str)),
+                                       'status':_verdict(B.verify_result(back,dataset=ds))['status']}
+            dump(out/'binding.json',v)
+        else: raise ValueError('unknown case')
+    dump(out/'worker_status.json',{'status':'COMPLETED'})
+
 def main(argv=None):
     p=argparse.ArgumentParser(); p.add_argument('--case',choices=CASES,required=True); p.add_argument('--dataset',type=Path,required=True); p.add_argument('--out',type=Path,required=True); p.add_argument('--rscript',type=Path,required=True); p.add_argument('--rlib',type=Path,required=True)
     # Windowed exe: sys.stderr is None and Python 3.11's argparse writes the usage message unguarded
@@ -360,7 +460,7 @@ def main(argv=None):
     # controller timeout, so every failure path returns an exit code instead (argparse errors return 2 above).
     try: a.out.mkdir(parents=True,exist_ok=False)
     except OSError: return 3  # existing or unwritable output directory: refused, nothing written
-    try: (run_x15 if a.case in X15 else run_case)(a.case,a.dataset.resolve(),a.out.resolve(),a.rscript.resolve(),a.rlib.resolve()); return 0
+    try: (run_x15 if a.case in X15 else run_x16 if a.case in X16 else run_case)(a.case,a.dataset.resolve(),a.out.resolve(),a.rscript.resolve(),a.rlib.resolve()); return 0
     except Exception as e:
         try: dump(a.out/'worker_status.json',{'status':'ERROR','type':type(e).__name__,'message':str(e),'traceback':traceback.format_exc()})
         except Exception: pass

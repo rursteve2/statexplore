@@ -28,11 +28,16 @@ a = Analysis(
           + [(str(root / "reference" / "x15" / n), "reference/x15") for n in ("ATA_X15_expected.csv", "X15_Case_Map.csv")]
           + [(str(root / "reference" / "x15" / "fixtures" / n), "reference/x15/fixtures") for n in
              ("x15_screening.csv", "x15_assistant_paths.csv", "x15_studio.csv", "x15_lm.csv", "x15_counts.csv")]
+          # ATA-CONTRACT-1.6.0 files (adapter 0.6.0; controller/x16.py) and the candidate runtime inventory (controller/runtime.py)
+          + [(str(root / "reference" / "contracts" / "ATA_Contract_v1_6_0.csv"), "reference/contracts"),
+             (str(root / "reference" / "x16" / "X16_Case_Map.csv"), "reference/x16")]
+          + [(str(root / "reference" / "runtime" / n), "reference/runtime") for n in
+             ("Candidate_Runtime_Inventory_1.4.0-alpha.6.json", "Approved_R_Package_Additions_1.4.0-alpha.6.csv")]
           + [
              # controller digest of the reviewed source (launcher/build_kit.py; read by controller.adapter.controller_digest)
              (os.environ["ATA_CONTROLLER_DIGEST_FILE"], ".")],
     hiddenimports=["controller.adapter", "controller.review", "controller.contract", "controller.x14", "controller.display",
-                   "controller.pf034c", "controller.x15", "build_contract_x14",
+                   "controller.pf034c", "controller.x15", "controller.x16", "controller.runtime", "build_contract_x14",
                    "verify_design", "compare_frozen_anchors"],
     excludes=["tkinter", "pytest", "PySide6", "pandas", "matplotlib", "statexplore"],
 )
