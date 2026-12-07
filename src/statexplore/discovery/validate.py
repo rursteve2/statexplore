@@ -1321,6 +1321,8 @@ class ValidationRunner:
         if bad:
             out["status"] = "failed"
             out["problems"].append("Part accounting failed verification: " + "; ".join(f.text() for f in bad[:8]))
+        if not bad and out["partition"]["roster_verified"]:
+            out["partition_identity"] = out["partition"]["identity"]
         T = [x for x in trace if len(x)]
         out["trace"] = pd.concat(T, ignore_index=True).to_dict("records") if T else []
         try:      # V134-008 / AUD134-11: one complete, portable script (data load + setup + every chunk + checks)
@@ -1497,6 +1499,7 @@ class ValidationRunner:
             "performance": summary, "stability": stability, "manifest": manifest, "draws": draws,
             "scripts": self.scripts,
             "partition": self.partition_block(manifest, draws),
+            "partition_identity": None,           # set below only when every committed part's roster was verified
             "result_scope": RESULT_SCOPE,
         }
 

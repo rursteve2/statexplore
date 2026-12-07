@@ -527,7 +527,7 @@ def test_req_01_exposure_validation_predicts_with_the_offset(tmp_path, r_session
     cand = int(_erow(res, "x", "g")["idx"])
     cfg = V.ValidationConfig(target="rows", modes=["holdout"], pipeline="fixed", candidate=cand, seed=5)
     v = V.ValidationRunner(r_session, ds, run, cfg).execute()
-    assert v["status"] == "complete" and v["partition"]["roster_verified"]
+    assert v["status"] == "complete" and v["partition"]["roster_verified"] and v["partition_identity"] == v["partition"]["identity"]
     P = pd.DataFrame(v["predictions"])
     test = set(P["row_id"])
     train = [i for i in range(len(df)) if i + 1 not in test]
@@ -625,6 +625,7 @@ def test_ext_a4_21_workspace_cv_rosters_are_verified_and_mutations_refused(tmp_p
     pb = res.values["partition"]
     assert pb["verified"] is True and res.status is not Status.FAILED, pb["findings"]
     assert pb["rows"] == 238 and pb["scheme"] == scheme
+    assert res.values["partition_identity"] == pb["identity"]
     assert res.values["result_scope"]["metric"]
     raw, sch, kw = seen[0]
 
@@ -637,7 +638,7 @@ def test_ext_a4_21_workspace_cv_rosters_are_verified_and_mutations_refused(tmp_p
         return out, {f["check"] for f in out.values["partition"]["findings"]}
 
     out, checks = mutated(lambda r: r["roster"][0]["test"].append(r["roster"][1]["test"][0]))
-    assert out.status is Status.FAILED and checks
+    assert out.status is Status.FAILED and checks and out.values["partition_identity"] is None
     _, checks = mutated(lambda r: r["roster"][0]["fit"].append(r["roster"][0]["test"][0]))
     assert "roster.fit_outside_train" in checks
     _, checks = mutated(lambda r: r["universe"].append(9999))

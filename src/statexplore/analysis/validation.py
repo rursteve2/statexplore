@@ -227,6 +227,9 @@ def _verify(res: AnalysisResult, raw: dict[str, Any], scheme: str, *, k: int | N
                             "parts": [[d["part"], d["train_sha256"], d["test_sha256"]] for d in pdig]}),
         "parts": pdig, "verified": not F, "findings": [vars(f) for f in F], "checks": sorted(PV.CHECKS)}
     res.values["result_scope"] = RESULT_SCOPE.get(res.kind, {})
+    # the single source of the partition identity (core.binding.sample_metadata reads it): recorded ONLY from a verified
+    # actual roster; a refused roster records none, so no consumer can bind to it
+    res.values["partition_identity"] = res.values["partition"]["identity"] if not F else None
     if F:
         res.status = Status.FAILED
         res.messages.append(str(PV.PartitionError(F)) + " The validation result is refused.")
