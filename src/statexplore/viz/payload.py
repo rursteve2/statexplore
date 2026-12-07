@@ -54,6 +54,7 @@ class Layer:
     rows: dict[str, list[Any]] = field(default_factory=dict)   # column -> values (COLUMNS subset)
     n_full: int | None = None      # raw layers: rows before the display cap
     n_plotted: int | None = None
+    open_ends: bool = False        # a one-sided interval: one bound may be missing (infinite), declared per layer
 
     def n(self) -> int:
         return len(next(iter(self.rows.values()))) if self.rows else 0
@@ -628,7 +629,8 @@ def _fit_estimate_ci(p, pn):
         p.notes.append("An infinite bound of a one-sided interval is not drawn (open interval).")
     p.x_categories = ["estimate"]
     p.layers.append(Layer("estimate", "pointrange", "model", "estimate with the test's interval",
-                          {"x": [1.0], "xd": [1.0], "y": [_num(pn.get("y"))], "lo": [lo], "hi": [hi]}))
+                          {"x": [1.0], "xd": [1.0], "y": [_num(pn.get("y"))], "lo": [lo], "hi": [hi]},
+                          open_ends=(lo is None) != (hi is None)))
     if pn.get("null") is not None:
         p.layers.append(Layer("null", "hline", "reference", "null value", {"y": [_num(pn["null"])]}))
     p.ylab = "estimate"
@@ -739,10 +741,23 @@ _ADAPT = {"points_ci": _fit_points_ci, "estimate_ci": _fit_estimate_ci, "strip":
 # ---- payload checks (D-14) -------------------------------------------------------------------------------------------------
 
 _PER_UNIT_SERIES = ("observed", "pairs")      # one series per participant / pair: drawn grey, not in the legend
+# EXT-A4-01: the complete roster of every layer kind: required columns, the columns that may hold an explicitly
+# supported missing value, and the key that must be unique in a summary / model layer.
+_REQUIRED_COLS = {"point": ("x", "y"), "line": ("x", "y"), "ribbon": ("x", "lo", "hi"),
+                  "pointrange": ("x", "y", "lo", "hi"), "rect": ("xmin", "xmax", "y"),
+                  "box": ("x", "q1", "med", "q3", "wlo", "whi"), "bar": ("x", "y"), "hline": ("y",), "identity": ()}
+_NULLABLE_COLS = {"pointrange": ("y", "lo", "hi"),   # an empty cell (all three), no interval (lo and hi), open end
+                  "line": ("y",),                    # a gap in a profile (an empty cell)
+                  "ribbon": ("lo", "hi"),            # a withheld band (both bounds)
+                  "bar": ("y",)}                     # an empty cell of a stored table
+_KEYS = {"line": ("x",), "ribbon": ("x",), "pointrange": ("x",), "bar": ("x",), "box": ("x",),
+         "rect": ("xmin", "xmax")}
+
 
 def check(p: Payload) -> list[str]:
-    """Structural problems of a payload ([] = valid): unknown kinds, ragged columns, reversed intervals, nonfinite
-    numbers, unknown series / panels / categories."""
+    """Structural problems of a payload ([] = valid): unknown kinds, ragged or missing columns, missing values where
+    none is supported, unpaired interval bounds, duplicate keys in summary / model layers, reversed intervals,
+    nonfinite numbers, unknown series / panels / categories (EXT-A4-01)."""
     bad = []
     ids = [ly.id for ly in p.layers]
     if len(set(ids)) != len(ids):
@@ -750,18 +765,44 @@ def check(p: Payload) -> list[str]:
     for ly in p.layers:
         if ly.kind not in LAYER_KINDS:
             bad.append(f"{ly.id}: unknown layer kind {ly.kind!r}")
+            continue
         lens = {len(v) for v in ly.rows.values()}
         if len(lens) > 1:
             bad.append(f"{ly.id}: columns of different lengths")
+            continue
         for c in ly.rows:
             if c not in COLUMNS:
                 bad.append(f"{ly.id}: unknown column {c!r}")
+        n = ly.n()
+        missing = [c for c in _REQUIRED_COLS[ly.kind] if c not in ly.rows]
+        if missing and ly.rows:
+            bad.append(f"{ly.id}: missing column(s) {', '.join(missing)}")
+            continue
         for c in ("x", "y", "lo", "hi", "q1", "med", "q3", "wlo", "whi", "xmin", "xmax", "xd"):
             for v in ly.rows.get(c, []):
-                if v is not None and not (isinstance(v, (int, float)) and math.isfinite(v)):
+                if v is not None and not (isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)):
                     bad.append(f"{ly.id}: non-finite or non-numeric {c}")
                     break
+        nullable = _NULLABLE_COLS.get(ly.kind, ()) + (("y",) if ly.kind == "point" and ly.role == "summary" else ())
+        for c in _REQUIRED_COLS[ly.kind]:
+            if c not in nullable and any(v is None for v in ly.rows.get(c, [])):
+                bad.append(f"{ly.id}: missing {c} (no missing value is supported there)")
+                break
         lo, y, hi = ly.rows.get("lo"), ly.rows.get("y"), ly.rows.get("hi")
+        if ly.kind in ("pointrange", "ribbon") and lo is not None and hi is not None:
+            for i, (a, b) in enumerate(zip(lo, hi)):
+                one = (a is None) != (b is None)
+                if one and not (ly.kind == "pointrange" and ly.open_ends):
+                    bad.append(f"{ly.id}: row {i + 1} has only one interval bound (unpaired interval)")
+                    break
+                if ly.kind == "pointrange" and y is not None and y[i] is None and (a is not None or b is not None):
+                    bad.append(f"{ly.id}: row {i + 1} has an interval without its estimate")
+                    break
+        if ly.role != "raw" and ly.kind in _KEYS and ly.id not in _PER_UNIT_SERIES:
+            keys = list(zip(ly.rows.get("panel") or ["all"] * n, ly.rows.get("series") or ["all"] * n,
+                            *[ly.rows.get(c) or [None] * n for c in _KEYS[ly.kind]]))
+            if len(set(keys)) != len(keys):
+                bad.append(f"{ly.id}: duplicate elements (the same panel, series and position twice)")
         if lo and hi:
             for i, (a, b) in enumerate(zip(lo, hi)):
                 if a is not None and b is not None and a > b:
@@ -775,19 +816,20 @@ def check(p: Payload) -> list[str]:
         if p.series_order and "series" in ly.rows and ly.id not in _PER_UNIT_SERIES:
             unknown = {s for s in ly.rows["series"] if s not in p.series_order}
             if unknown:
-                bad.append(f"{ly.id}: series not in the declared order: {sorted(unknown)[:3]}")
+                bad.append(f"{ly.id}: series not in the declared order: {sorted(map(str, unknown))[:3]}")
         if p.panels and "panel" in ly.rows:
             unknown = {s for s in ly.rows["panel"] if s not in p.panels}
             if unknown:
-                bad.append(f"{ly.id}: panels not declared: {sorted(unknown)[:3]}")
+                bad.append(f"{ly.id}: panels not declared: {sorted(map(str, unknown))[:3]}")
         if p.x_categories is not None and "x" in ly.rows and ly.kind not in ("hline", "identity"):
             k = len(p.x_categories)
-            if any(v is not None and not (1 <= v <= k and float(v).is_integer()) for v in ly.rows["x"]):
+            if any(v is not None and not (isinstance(v, (int, float)) and 1 <= v <= k and float(v).is_integer())
+                   for v in ly.rows["x"]):
                 bad.append(f"{ly.id}: x outside the declared categories")
     if p.y_log:
         for ly in p.layers:
             for c in ("y", "lo", "hi"):
-                if any(v is not None and v <= 0 for v in ly.rows.get(c, [])):
+                if any(v is not None and isinstance(v, (int, float)) and v <= 0 for v in ly.rows.get(c, [])):
                     bad.append(f"{ly.id}: non-positive value on a log axis ({c})")
                     break
     return bad

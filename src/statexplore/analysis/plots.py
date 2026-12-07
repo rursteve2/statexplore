@@ -38,6 +38,36 @@ def _cap(expr: str) -> str:
     return f"if (length({expr}) <= {MAX_POINTS}) I(unname(as.numeric({expr}))) else \"omitted\""
 
 
+# Alpha.6 (EXT-A3-03 / REQ-10): the design STRUCTURE of the fit (variables, factor levels, terms, coding, contrasts,
+# design-column names) and, up to MAX_POINTS rows, the analysed rows' names and their predictor / exposure values as
+# they entered the fit. They let the verifier recompute the fit's own design and row fingerprints (exact exposure,
+# predictor and response values) and let the Studio build prediction rows without the fitted object. A failure here
+# never costs the plot data: it is recorded as unavailable (and then nothing that needs it is claimed or drawn).
+_DESIGN_R = [
+    "sx_pd_rn0 <- rownames(sx_pd_mf)",
+    "sx_pd_dv <- intersect(all.vars(sx_pd_tt), names(sx_d))   # the variables the fit identity hashes",
+    "sx_pd_design <- tryCatch(local({",
+    "  mm <- stats::model.matrix(sx_fit); fac <- attr(sx_pd_tt, \"factors\"); tl <- attr(sx_pd_tt, \"term.labels\")",
+    "  pv <- setdiff(sx_pd_dv, sx_pd_off_vars)",
+    "  list(status = \"ok\", variables = I(pv), offset_variables = I(intersect(sx_pd_off_vars, sx_pd_dv)),",
+    "    offset_terms = I(if (is.null(attr(sx_pd_tt, \"offset\"))) character() else",
+    "      vapply(attr(sx_pd_tt, \"offset\"), function(k) deparse(attr(sx_pd_tt, \"variables\")[[k + 1]]), \"\")),",
+    "    types = I(unname(vapply(pv, function(v) if (is.factor(sx_d[[v]])) \"factor\" else if (is.numeric(sx_d[[v]]))",
+    "      \"numeric\" else \"other\", \"\"))),",
+    "    levels = lapply(pv, function(v) I(if (is.factor(sx_d[[v]])) levels(sx_d[[v]]) else character())),",
+    "    term_labels = I(tl), intercept = attr(sx_pd_tt, \"intercept\"),",
+    "    term_vars = lapply(tl, function(t) I(rownames(fac)[fac[, t] > 0])),",
+    "    term_coding = lapply(tl, function(t) I(unname(fac[fac[, t] > 0, t]))),",
+    "    contrasts = lapply(attr(mm, \"contrasts\"), function(z) if (is.character(z)) z else \"(matrix)\"),",
+    "    X_names = I(colnames(mm)))",
+    "}), error = function(e) list(status = \"unavailable\", reason = conditionMessage(e)))",
+    f"sx_pd_rn <- if (length(sx_pd_rn0) <= {MAX_POINTS}) I(sx_pd_rn0) else \"omitted\"",
+    f"sx_pd_rows <- if (length(sx_pd_rn0) <= {MAX_POINTS}) lapply(stats::setNames(sx_pd_dv, sx_pd_dv), function(v) {{",
+    "  x <- sx_d[[v]][match(sx_pd_rn0, rownames(sx_d))]",
+    "  I(if (is.factor(x)) as.character(x) else unname(as.numeric(x))) }) else \"omitted\"",
+]
+
+
 def payload_r(key: str, ctx) -> str:
     """R code appended after the analysis body: `sx_result$plot_data` from the fitted object, never fatal."""
     from .builders import EMM_NOTES_R
@@ -115,6 +145,7 @@ def payload_r(key: str, ctx) -> str:
             f"sx_pd_V <- {_COV[key]}   # the covariance the result reports (stored for verification, EXT-A3-03)",
             "sx_pd_mf <- stats::model.frame(sx_fit)",
             "sx_pd_y <- stats::model.response(sx_pd_mf)",
+            "sx_pd_ylev <- if (is.factor(sx_pd_y)) I(levels(sx_pd_y)) else NULL",
             "if (is.factor(sx_pd_y)) sx_pd_y <- as.integer(sx_pd_y) - 1L",
             "if (is.logical(sx_pd_y)) sx_pd_y <- as.integer(sx_pd_y)",
             "sx_pd_off <- stats::model.offset(sx_pd_mf)",
@@ -149,6 +180,7 @@ def payload_r(key: str, ctx) -> str:
             "    X = unname(sx_pd_X), X_names = I(colnames(sx_pd_X)),",
             "    raw_x = " + _cap("sx_pd_mf[[sx_pd_pred]]") + ")",
             "}",
+            *_DESIGN_R,
             head + f"kind = \"model\", n = nrow(sx_pd_mf), conf = {conf},",
             "  family = if (inherits(sx_fit, \"glm\")) stats::family(sx_fit)$family else \"gaussian\",",
             "  link = if (inherits(sx_fit, \"glm\")) stats::family(sx_fit)$link else \"identity\",",
@@ -159,7 +191,8 @@ def payload_r(key: str, ctx) -> str:
             "  coef = I(unname(stats::coef(sx_fit))), coef_names = I(names(stats::coef(sx_fit))),",
             "  vcov = unname(as.matrix(sx_pd_V)),   # EXT-A3-03: the covariance of the band, checked against the table",
             "  quantile_df = " + ("stats::df.residual(sx_fit)" if _QUANT[key] == "t" else "NULL") + ",",
-            "  grid = sx_pd_grid, grid_unavailable = sx_pd_grid_why)",
+            "  grid = sx_pd_grid, grid_unavailable = sx_pd_grid_why,",
+            "  design = sx_pd_design, rownames = sx_pd_rn, row_vars = sx_pd_rows, response_levels = sx_pd_ylev)",
         ]
     return ("\n# ---- StatExplore: standard plot data from the fitted object above (B-07; no refit) ----\n"
             "sx_result$plot_data <- tryCatch(local({\n" + "\n".join("  " + ln for ln in body) + "\n}), error = "
@@ -684,6 +717,10 @@ def _check_band(pd_, X, b, inv, tr, bad, done, result=None) -> bool:
     V = tr.get("V")
     if not (isinstance(V, list) and V and isinstance(V[0], list) and len(V) == len(b)):
         return False
+    V, cbad = covariance_problems(V, len(b))          # EXT-A3-03: finite, symmetric, PSD up to roundoff
+    if cbad or V is None:
+        bad += [f"the trajectory's coefficient covariance: {c}" for c in cbad]
+        return True
     z = NormalDist().inv_cdf((1 + (pd_.get("conf") or 0.95)) / 2)
     u = 2.0 ** -53
     withheld = 0
@@ -725,6 +762,10 @@ def _check_band(pd_, X, b, inv, tr, bad, done, result=None) -> bool:
                        + ILL_CONDITIONED_CAUSE)
             break
         tol = 4 * (n * n + 2) * u * a           # rounding bound of x V x' (any summation order, both sides)
+        _, _, why = derived_variance(list(row), V)  # EXT-A3-03: a materially negative variance is refused, not clamped
+        if why:
+            bad.append(f"the interval band at grid row {i}: {why}")
+            break
         try:
             ses = [math.sqrt(max(var + d, 0.0)) for d in (-tol, 0.0, tol)]
             los, his = [inv(eta - z * se) for se in ses], [inv(eta + z * se) for se in ses]
@@ -1003,86 +1044,457 @@ def _cov_required(result) -> bool:
     return "vcov = unname(as.matrix(sx_pd_V))" in (getattr(result, "script", "") or "")
 
 
+def _design_required(result) -> bool:
+    """Provenance (Alpha.6): a fit whose own script stored its design structure and rows must still carry them."""
+    return "design = sx_pd_design, rownames = sx_pd_rn" in (getattr(result, "script", "") or "")
+
+
+# ---- numerical tolerances of the plot verifier (EXT-A3-03) ---------------------------------------------------------------
+# u = 2^-53 is the unit roundoff of IEEE doubles. Every tolerance below is a ROUNDOFF bound, never a statistical one:
+#  * a sum of k products computed in any order differs from the exact value by at most gamma_k * sum|terms| with
+#    gamma_k = k u / (1 - k u) (Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., eq. 3.5); R (BLAS) and
+#    Python each make that error, so two computations of x'b differ by at most 2 gamma_p sum|x_j b_j| and two
+#    computations of x'Vx by 2 gamma_{p^2} sum|x_j V_jk x_k| (the existing 4 (p^2 + 2) u bound is this with margin);
+#  * a covariance matrix is judged on the CORRELATION scale C_jk = V_jk / sqrt(V_jj V_kk), which does not depend on
+#    the units of the predictors. A backward-stable computation (QR / Cholesky inverse, sandwich products) perturbs C
+#    by at most c p u kappa, where kappa is the condition number of the problem; StatExplore accepts at most
+#    COV_TAU = sqrt(u) (= 2^-26, about 1.5e-8) per entry, i.e. half of the double-precision digits, which covers the
+#    roundoff of every legitimately computed covariance with kappa up to about 1e7 / p and rejects any edit that changes
+#    a correlation in its 8th significant digit or earlier. Asymmetry |C_jk - C_kj| <= COV_TAU; by Weyl's theorem the
+#    same per-entry bound limits the smallest eigenvalue of the symmetric part to >= -p COV_TAU (PSD up to roundoff);
+#  * a derived variance x'Vx may then be below zero by at most  2 gamma_{p^2} sum|x_j V_jk x_k| + p COV_TAU
+#    sum_j x_j^2 V_jj; anything more negative is an invalid (materially negative) variance and is refused, never
+#    clamped. Only values inside that bound are treated as zero (the R band uses pmax(., 0) for the same roundoff).
+_U = 2.0 ** -53
+COV_TAU = 2.0 ** -26
+
+
+def _gamma(k: int) -> float:
+    return k * _U / (1 - k * _U)
+
+
+def covariance_problems(V: Any, p: int) -> tuple[list[list[float]] | None, list[str]]:
+    """(V as a p x p list, problems): finite, square, positive diagonal, symmetric and positive semi-definite on the
+    correlation scale up to COV_TAU (see above). EXT-A3-03."""
+    if p == 1 and isinstance(V, list) and V and not isinstance(V[0], list):
+        V = [V]
+    if isinstance(V, (int, float)) and not isinstance(V, bool) and p == 1:
+        V = [[V]]
+    if not (isinstance(V, list) and len(V) == p and all(isinstance(r, list) and len(r) == p for r in V)):
+        return None, ["the stored covariance does not have one row and column per coefficient"]
+    if any(not isinstance(x, (int, float)) or isinstance(x, bool) or not math.isfinite(x) for r in V for x in r):
+        return None, ["the stored covariance has a missing or non-finite entry"]
+    V = [[float(x) for x in r] for r in V]
+    if any(V[i][i] <= 0 for i in range(p)):
+        return None, ["the stored covariance has a variance that is not positive"]
+    s = [math.sqrt(V[i][i]) for i in range(p)]
+    C = [[V[i][j] / (s[i] * s[j]) for j in range(p)] for i in range(p)]
+    bad = []
+    if any(abs(C[i][j] - C[j][i]) > COV_TAU for i in range(p) for j in range(i)):
+        bad.append("the stored covariance is not symmetric (beyond roundoff on the correlation scale)")
+    if p > 1:
+        import numpy as np
+
+        sym = (np.array(C) + np.array(C).T) / 2
+        lam = float(np.linalg.eigvalsh(sym)[0])
+        if lam < -p * COV_TAU:
+            bad.append(f"the stored covariance is not positive semi-definite (smallest eigenvalue {lam:.3g} on the "
+                       "correlation scale)")
+    return V, bad
+
+
+def derived_variance(x: list[float], V: list[list[float]]) -> tuple[float, float, str]:
+    """(x'Vx, its roundoff half-width, problem): x'Vx below -(roundoff + p COV_TAU sum x_j^2 V_jj) is an invalid
+    derived variance (refused); a nonfinite one too."""
+    p = len(x)
+    terms = [x[j] * V[j][k] * x[k] for j in range(p) for k in range(p)]
+    var, a = math.fsum(terms), math.fsum(abs(t) for t in terms)
+    tol = 2 * _gamma(p * p) * a + p * COV_TAU * math.fsum(x[j] * x[j] * V[j][j] for j in range(p))
+    if not math.isfinite(var) or not math.isfinite(tol):
+        return var, tol, "a derived variance is not finite"
+    if var < -tol:
+        return var, tol, f"a derived variance x'Vx = {var:.3g} is negative beyond roundoff ({tol:.1g})"
+    return var, tol, ""
+
+
+def _band_ends(inv, eta: float, deta: float, q: float, var: float, tol: float) -> tuple[list, list, list]:
+    """Candidate fit / lo / hi values at the ends of the roundoff ranges of eta and of the variance (monotone link)."""
+    ses = [math.sqrt(max(var + d, 0.0)) for d in (-tol, tol)]
+    etas = [eta - deta, eta + deta]
+    fits = [inv(e) for e in etas]
+    los = [inv(e - q * se) for e in etas for se in ses]
+    his = [inv(e + q * se) for e in etas for se in ses]
+    return fits, los, his
+
+
+def _in_range(v: Any, ends: list[float]) -> bool:
+    """v (stored) lies within [min, max] of the candidate values, widened by 4 u relative for the inverse link's own
+    rounding in R and Python."""
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v):
+        return False
+    lo, hi = min(ends), max(ends)
+    w = 4 * _U * max(abs(lo), abs(hi))
+    return lo - w <= v <= hi + w
+
+
 def _verify_model_cov(result, pd_, t, names, coef, bad: list[str], done: list[str]) -> None:
-    """EXT-A3-03: the stored covariance (its diagonal = the table's squared SEs), the band of the fitted line
-    (eta = X b, se = sqrt(x V x'), lo / hi = linkinv(eta -+ q se), q from the stored df), and the exposure."""
+    """EXT-A3-03: the stored covariance (finite, symmetric, PSD up to roundoff; its diagonal = the table's squared SEs;
+    the full matrix = the 'Coefficient covariance' table when the result has one), the band of the fitted line
+    (eta = X b, se = sqrt(x V x'), lo / hi = linkinv(eta -+ q se), q from the stored df; EVERY grid row must have both
+    bounds), the design rows of the grid, and the exposure (`_verify_model_rows`)."""
     V = pd_.get("vcov")
     g = pd_.get("grid") if isinstance(pd_.get("grid"), dict) else None
     inv = _LINKINV.get(pd_.get("link"))
+    p = len(coef)
     if V is None:
         if _cov_required(result):
             bad.append("the covariance this fit stored with its plot data is missing")
         else:
             done.append("NOT checked: the band's covariance (fitted before the covariance was stored)")
     else:
-        p = len(coef)
-        if p == 1 and isinstance(V, list) and V and not isinstance(V[0], list):
-            V = [V]
-        if not (isinstance(V, list) and len(V) == p and all(isinstance(r, list) and len(r) == p for r in V)):
-            bad.append("the stored covariance does not have one row and column per coefficient")
+        V, cbad = covariance_problems(V, p)
+        bad += cbad
+        if V is None:
             return
-        if any(not _close(V[i][j], V[j][i], 1e-10, 1e-300) for i in range(p) for j in range(i)):
-            bad.append("the stored covariance is not symmetric")
+        done.append("the covariance: finite, symmetric and positive semi-definite up to roundoff")
         if t is not None and "se" in t.columns:
             se = {r[t.columns.index("term")]: r[t.columns.index("se")] for r in t.rows}
             for i, n in enumerate(names):
-                if n in se and se[n] is not None and not _close(math.sqrt(max(V[i][i], 0.0)), se[n], 1e-8, 1e-300):
+                if n in se and se[n] is not None and not _close(math.sqrt(V[i][i]), se[n], 1e-8, 1e-300):
                     bad.append(f"the stored covariance of {n} does not give the table's standard error")
                     break
             done.append("the covariance diagonal against the coefficient table's standard errors")
+        ct = _table(result, "Coefficient covariance")
+        if ct is not None and {"row", "col", "covariance"} <= set(ct.columns):
+            c = ct.columns
+            ix = {n: i for i, n in enumerate(names)}
+            seen = set()
+            for r in ct.rows:
+                i, j = ix.get(r[c.index("row")]), ix.get(r[c.index("col")])
+                if i is None or j is None or not _close(V[i][j], r[c.index("covariance")], 1e-12, 1e-300):
+                    bad.append("the stored covariance differs from the result's 'Coefficient covariance' table")
+                    break
+                seen.add((i, j))
+            else:
+                if len(seen) != p * p:
+                    bad.append("the stored covariance and the 'Coefficient covariance' table do not have the same "
+                               "entries")
+            done.append("every covariance entry against the 'Coefficient covariance' table")
         if g is not None:
-            X = g.get("X")
-            if not isinstance(X, list):
-                if _cov_required(result):
-                    bad.append("the design rows of the fitted line are missing")
-            elif inv is not None:
-                q = g.get("quantile")
-                df = pd_.get("quantile_df")
-                conf = pd_.get("conf") or 0.95
-                try:
-                    import scipy.stats as st
+            _verify_grid_band(result, pd_, g, coef, V, inv, bad, done)
+    _verify_model_rows(result, pd_, coef, bad, done)
 
-                    q_want = st.t.ppf((1 + conf) / 2, df) if df is not None else st.norm.ppf((1 + conf) / 2)
-                except Exception:          # noqa: BLE001
-                    q_want = None
-                if q_want is None or not _close(q, q_want, 1e-9):
-                    bad.append(f"the band's quantile {q} is not the {conf:g} quantile of its reference distribution")
-                xs = g.get("x") or []
-                if len(X) != len(xs) or any(not isinstance(r, list) or len(r) != p for r in X):
-                    bad.append("the fitted line's design rows do not match its grid")
-                else:
-                    u = 2.0 ** -53
-                    for i, row in enumerate(X):
-                        eta = sum(b * v for b, v in zip(coef, row))
-                        terms = [row[j] * V[j][k] * row[k] for j in range(p) for k in range(p)]
-                        var, a = sum(terms), sum(abs(x) for x in terms)
-                        tol = 4 * (p * p + 2) * u * a
-                        try:
-                            ses = [math.sqrt(max(var + d, 0.0)) for d in (-tol, 0.0, tol)]
-                            los = [inv(eta - q * se_) for se_ in ses]
-                            his = [inv(eta + q * se_) for se_ in ses]
-                            f = inv(eta)
-                        except (OverflowError, TypeError):
-                            bad.append(f"the fitted line's band at grid row {i} cannot be recomputed")
-                            break
-                        if not _close(f, g["fit"][i], 1e-9, 1e-12) or not _within(g["lo"][i], los) or \
-                                not _within(g["hi"][i], his):
-                            bad.append(f"the fitted line or its band at grid row {i} is not the model's Wald band "
-                                       "from the stored coefficients and covariance")
-                            break
-                    done.append("the fitted line and its band recomputed from the coefficients and the stored "
-                                "covariance")
-    expo = pd_.get("exposure")
-    if pd_.get("has_offset"):
-        if expo == "omitted":
-            pass
-        elif not isinstance(expo, list) or len(expo) != (pd_.get("n") or 0) or \
-                any(e is None or not e > 0 for e in expo):
-            bad.append("the exposure of this offset model is missing or not positive for every row")
+
+_GRID_COLS = ("x", "fit", "lo", "hi")
+
+
+def _verify_grid_band(result, pd_, g, coef, V, inv, bad, done) -> None:
+    p = len(coef)
+    X = g.get("X")
+    if not isinstance(X, list):
+        if _cov_required(result):
+            bad.append("the design rows of the fitted line are missing")
+        return
+    if inv is None:
+        done.append(f"NOT checked: the band of the {pd_.get('link')} link")
+        return
+    q = g.get("quantile")
+    df = pd_.get("quantile_df")
+    conf = pd_.get("conf") or 0.95
+    try:
+        import scipy.stats as st
+
+        q_want = st.t.ppf((1 + conf) / 2, df) if df is not None else st.norm.ppf((1 + conf) / 2)
+    except Exception:          # noqa: BLE001
+        q_want = None
+    if q_want is None or not isinstance(q, (int, float)) or not _close(q, q_want, 1e-9):
+        bad.append(f"the band's quantile {q} is not the {conf:g} quantile of its reference distribution")
+        return
+    n = len(X)
+    cols = {k: g.get(k) for k in _GRID_COLS}
+    if any(not isinstance(v, list) or len(v) != n for v in cols.values()) or \
+            any(not isinstance(r, list) or len(r) != p for r in X):
+        bad.append("the fitted line's grid (x, fit, lo, hi) and its design rows do not have one row per grid point")
+        return
+    for key in ("eta", "se_link"):
+        if g.get(key) is not None and (not isinstance(g[key], list) or len(g[key]) != n):
+            bad.append(f"the stored {key} of the grid does not have one value per grid point")
+            return
+    for i, row in enumerate(X):
+        if any(not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) for v in row):
+            bad.append(f"the fitted line's design row {i} is not finite")
+            return
+        for key in _GRID_COLS:
+            if cols[key][i] is None:                     # a model grid has no legitimate withholding
+                bad.append(f"the fitted line's {'interval' if key in ('lo', 'hi') else key} at grid row {i} is missing")
+                return
+        eta = math.fsum(b * v for b, v in zip(coef, row))
+        deta = 2 * _gamma(p) * math.fsum(abs(b * v) for b, v in zip(coef, row))
+        var, tol, why = derived_variance(row, V)
+        if why:
+            bad.append(f"the fitted line's band at grid row {i}: {why}")
+            return
+        try:
+            fits, los, his = _band_ends(inv, eta, deta, q, var, tol)
+        except (OverflowError, ValueError):
+            bad.append(f"the fitted line's band at grid row {i} cannot be recomputed")
+            return
+        if not _in_range(cols["fit"][i], fits) or not _in_range(cols["lo"][i], los) or \
+                not _in_range(cols["hi"][i], his):
+            bad.append(f"the fitted line or its band at grid row {i} is not the model's Wald band from the stored "
+                       "coefficients and covariance")
+            return
+        if isinstance(g.get("eta"), list) and not _in_range(g["eta"][i], [eta - deta, eta + deta]):
+            bad.append(f"the stored linear predictor at grid row {i} is not x'b")
+            return
+        if isinstance(g.get("se_link"), list):
+            se_ends = [math.sqrt(max(var - tol, 0.0)), math.sqrt(max(var + tol, 0.0))]
+            if not _in_range(g["se_link"][i], se_ends):
+                bad.append(f"the stored standard error at grid row {i} is not sqrt(x'Vx)")
+                return
+    done.append("the fitted line, its band, linear predictor and standard errors at every grid row recomputed from the "
+                "coefficients and the stored covariance (roundoff bounds only)")
+    _check_grid_x(pd_, g, X, bad, done)
+
+
+def _check_grid_x(pd_, g, X, bad, done) -> None:
+    """The grid's x positions are the predictor values in its design rows (exact design rebuilt from the stored
+    structure; a historical result without it: the plain (1, x) design only)."""
+    from ..viz.design import DesignError, DesignSpec
+
+    pred = g.get("predictor")
+    try:
+        spec = DesignSpec.from_plot_data(pd_)
+    except DesignError:
+        spec = None
+    xs = g["x"]
+    if spec is not None and pred in spec.variables and spec.types.get(pred) == "numeric" and len(spec.variables) == 1:
+        for i, (row, x) in enumerate(zip(X, xs)):
+            want = spec.row({pred: x})
+            if any(not _close(a, b, 1e-12, 1e-300) for a, b in zip(row, want)):
+                bad.append(f"the fitted line's design row {i} is not the design at x = {x}")
+                return
+        done.append("the grid's x positions against its design rows")
+    elif g.get("X_names") == ["(Intercept)", pred]:
+        if any(row != [1.0, x] for row, x in zip(X, xs)):
+            bad.append("the fitted line's design rows are not (1, x) at its grid")
+            return
+        done.append("the grid's x positions against its design rows")
+    else:
+        done.append("NOT checked: the grid's x positions against its design rows (historical result)")
+
+
+# ---- per-row values: rows, response, predictors and exposure against the fit's fingerprints ------------------------------
+
+def _put_txt(values: list) -> bytes:
+    import struct
+
+    enc = [str(v).encode("utf-8") for v in values]
+    return struct.pack("<i", len(enc)) + b"".join(str(len(e)).encode() + b":" + e for e in enc)
+
+
+def _canonical_order(rn: list) -> list[int] | None:
+    """R's canonical row order of the identity fingerprints: by numeric row name (None if a name is not numeric: the
+    locale order R would use is not re-derived)."""
+    try:
+        return sorted(range(len(rn)), key=lambda i: float(rn[i]))
+    except (TypeError, ValueError):
+        return None
+
+
+def design_fingerprint(design_columns: list, row_vars: dict[str, list], levels: dict[str, list], rn: list) -> str | None:
+    """The fit identity's `design` SHA-256 (codegen.IDENTITY_R_HELPERS sx_identity) recomputed from the stored per-row
+    values: canonical design-column names, variable names, and the SHA-256 of every variable's values in canonical row
+    order (a factor as its level labels + integer codes). None if it cannot be recomputed."""
+    import hashlib
+
+    o = _canonical_order(rn)
+    if o is None:
+        return None
+    vh = {}
+    for v, vals in row_vars.items():
+        if not isinstance(vals, list) or len(vals) != len(rn):
+            return None
+        if v in levels and levels[v]:
+            lv = [str(x) for x in levels[v]]
+            try:
+                codes = [lv.index(str(vals[i])) + 1 for i in o]
+            except ValueError:
+                return None
+            b = _put_txt(lv) + _r_num_bytes(codes)
         else:
-            done.append("the exposure (present and positive for every row)")
-    elif expo is not None:
+            if any(x is not None and not isinstance(x, (int, float)) for x in vals):
+                return None
+            b = _r_num_bytes([vals[i] for i in o])
+        vh[v] = hashlib.sha256(b).hexdigest()
+    vn = sorted(vh)
+    return hashlib.sha256(_put_txt([str(c) for c in design_columns]) + _put_txt(vn) + _put_txt([vh[v] for v in vn])
+                          ).hexdigest()
+
+
+def _verify_model_rows(result, pd_, coef, bad: list[str], done: list[str]) -> None:
+    """EXT-A3-03: the ACTUAL exposure values and the per-row predictor / response values (Alpha.6 fits: exactly, via
+    the fit identity's row, response and design fingerprints), the stored exposure = exp(log exposure) of those
+    values, and every fitted value = linkinv(x_i'b + log exposure_i) (roundoff bounds). A tenfold exposure changes
+    the design fingerprint and every fitted value. Historical fits: the fitted values of a one-predictor fit from its
+    stored predictor values; an offset model whose exposure cannot be verified this way is refused."""
+    expo = pd_.get("exposure")
+    has_off = bool(pd_.get("has_offset"))
+    n = pd_.get("n") or 0
+    if not has_off and expo is not None:
         bad.append("exposure values are stored for a model without an offset")
+        return
+    if has_off and expo != "omitted":
+        if not isinstance(expo, list) or len(expo) != n or any(
+                not isinstance(e, (int, float)) or isinstance(e, bool) or not math.isfinite(e) or not e > 0
+                for e in expo):
+            bad.append("the exposure of this offset model is missing or not positive and finite for every row")
+            return
+    ident = result.values.get("identity") if isinstance(result.values.get("identity"), dict) else {}
+    rn, rows = pd_.get("rownames"), pd_.get("row_vars")
+    rows = {} if rows is None and isinstance(rn, list) else rows
+    if rn == "omitted" or rows == "omitted":
+        done.append(f"NOT checked: the per-row values (n > {MAX_POINTS:,}: not stored, and not drawn)")
+        return
+    if not isinstance(rn, list) or not isinstance(rows, dict):
+        if _design_required(result):
+            bad.append("the per-row values this fit stored with its plot data are missing")
+            return
+        _verify_rows_historical(result, pd_, coef, expo, has_off, bad, done)
+        return
+    if len(rn) != n:
+        bad.append("the stored row names do not have one entry per analysed row")
+        return
+    # rows and response against the fit identity
+    o = _canonical_order(rn)
+    if o is None:
+        bad.append("the stored row names are not the source row numbers: the rows cannot be verified")
+        return
+    if _r_txt_sha([rn[i] for i in o]) != ident.get("rows"):
+        bad.append("the stored rows are not the fit's analysed rows (row fingerprint differs)")
+        return
+    obs = pd_.get("observed")
+    if isinstance(obs, list) and len(obs) == n and ident.get("response"):
+        import hashlib
+
+        ylev = pd_.get("response_levels")
+        try:
+            if isinstance(ylev, list) and ylev:
+                b = _put_txt(ylev) + _r_num_bytes([int(obs[i]) + 1 for i in o])
+            else:
+                b = _r_num_bytes([obs[i] for i in o])
+        except (TypeError, ValueError):
+            b = b""
+        if hashlib.sha256(b).hexdigest() != ident["response"]:
+            bad.append("the plotted observed values are not the fit's outcome (response fingerprint differs)")
+            return
+        done.append("the observed values against the fit's response fingerprint")
+    d = pd_.get("design") if isinstance(pd_.get("design"), dict) else {}
+    lv = {}
+    if d.get("status") == "ok":
+        vs, lvs = d.get("variables"), d.get("levels")
+        vs = vs if isinstance(vs, list) else [vs] if vs else []
+        lvs = lvs if isinstance(lvs, list) else []
+        lv = {v: (x if isinstance(x, list) else [x] if x not in (None, {}) else []) for v, x in zip(vs, lvs)}
+    cols = ident.get("design_columns")
+    cols = cols if isinstance(cols, list) else [cols]
+    sha = design_fingerprint(cols, rows, lv, rn) if d.get("status") == "ok" else None
+    if sha is None or sha != ident.get("design"):
+        bad.append("the stored per-row predictor and exposure values are not the fit's design (design fingerprint "
+                   + ("differs" if sha is not None else "cannot be recomputed") + ")")
+        return
+    done.append("the analysed rows and every predictor and exposure value against the fit's row and design "
+                "fingerprints")
+    offs = d.get("offset_terms")
+    offs = offs if isinstance(offs, list) else [offs] if offs else []
+    ov = d.get("offset_variables")
+    ov = ov if isinstance(ov, list) else [ov] if ov else []
+    if has_off:
+        if len(ov) != 1 or offs != [f"offset(log({ov[0]}))"]:
+            bad.append("the offset of this model is not log(exposure) of one variable: its exposure cannot be verified")
+            return
+        raw = rows.get(ov[0])
+        if expo != "omitted":
+            for i, (e, r) in enumerate(zip(expo, raw)):
+                if not isinstance(r, (int, float)) or not r > 0 or \
+                        abs(e - r) > 4 * _U * (abs(math.log(r)) + 2) * r:
+                    bad.append(f"the stored exposure of row {rn[i]} is not the exposure the fit used ({r!r})")
+                    return
+            done.append("the stored exposure equals the fit's exposure on every row")
+    _check_fitted_from_design(pd_, coef, rows, ov[0] if has_off else None, bad, done)
+
+
+def _check_fitted_from_design(pd_, coef, rows, expo_var, bad, done) -> None:
+    from ..viz.design import DesignError, DesignSpec
+
+    fam, link = pd_.get("family"), pd_.get("link")
+    fit = pd_.get("fitted")
+    inv = _LINKINV.get(link)
+    if not isinstance(fit, list) or inv is None or (fam == "gaussian" and link == "identity" and expo_var is None):
+        # lm: fitted values come from the QR decomposition, not from X b (roundoff then depends on the conditioning)
+        done.append("NOT checked: fitted values against x'b (" + ("least-squares fit" if inv else f"{link} link") + ")")
+        return
+    try:
+        spec = DesignSpec.from_plot_data(pd_)
+    except DesignError as e:
+        done.append(f"NOT checked: fitted values against x'b ({e})")
+        return
+    p = len(coef)
+    for i, f in enumerate(fit):
+        try:
+            row = spec.row({v: rows[v][i] for v in spec.variables})
+        except (DesignError, KeyError, IndexError) as e:
+            bad.append(f"the design of row {i} cannot be rebuilt ({e})")
+            return
+        off = math.log(rows[expo_var][i]) if expo_var else 0.0
+        eta = math.fsum(b * x for b, x in zip(coef, row)) + off
+        deta = 2 * _gamma(p + 1) * (math.fsum(abs(b * x) for b, x in zip(coef, row)) + abs(off)) + 2 * _U * abs(off)
+        try:
+            ends = [inv(eta - deta), inv(eta + deta)]
+        except OverflowError:
+            ends = [math.inf]
+        if not _in_range(f, ends):
+            bad.append(f"the fitted value of row {i} is not linkinv(x'b" + (" + log exposure" if expo_var else "")
+                       + ") of the stored coefficients")
+            return
+    done.append("every fitted value = linkinv(x'b" + (" + log exposure" if expo_var else "") + ") from the stored "
+                "coefficients and per-row values")
+
+
+def _verify_rows_historical(result, pd_, coef, expo, has_off, bad, done) -> None:
+    """A fit before Alpha.6 (no stored rows): a one-predictor GLM's fitted values from its stored predictor values,
+    which also verifies the exposure; an offset model that cannot be checked this way is refused."""
+    g = pd_.get("grid") if isinstance(pd_.get("grid"), dict) else {}
+    rx, fit = g.get("raw_x"), pd_.get("fitted")
+    inv = _LINKINV.get(pd_.get("link"))
+    simple = (g.get("X_names") == ["(Intercept)", g.get("predictor")] and len(coef) == 2 and isinstance(rx, list)
+              and isinstance(fit, list) and len(rx) == len(fit) and inv is not None)
+    if has_off and expo == "omitted":
+        done.append("NOT checked: the exposure (n too large to store it; the rate panel is not drawn)")
+        return
+    if simple and (pd_.get("family") != "gaussian" or has_off):
+        for i, (x, f) in enumerate(zip(rx, fit)):
+            off = math.log(expo[i]) if has_off else 0.0
+            if not isinstance(x, (int, float)):
+                bad.append(f"the stored predictor value of row {i} is missing")
+                return
+            eta = coef[0] + coef[1] * x + off
+            deta = 2 * _gamma(3) * (abs(coef[0]) + abs(coef[1] * x) + abs(off)) + 2 * _U * abs(off)
+            try:
+                ends = [inv(eta - deta), inv(eta + deta)]
+            except OverflowError:
+                ends = [math.inf]
+            if not _in_range(f, ends):
+                bad.append(f"the fitted value of row {i} is not linkinv(b0 + b1 x" + (" + log exposure" if has_off else "")
+                           + ") (exposure or fitted values changed)")
+                return
+        done.append("every fitted value from the coefficients and stored predictor values"
+                    + (", which verifies the exposure values" if has_off else ""))
+    elif has_off:
+        bad.append("the exposure values of this offset model cannot be verified against the fit (no per-row design "
+                   "is stored: fitted before Alpha.6); its plots are not drawn: run the analysis again")
+    else:
+        done.append("NOT checked: the per-row values against the fit's fingerprints (fitted before Alpha.6)")
 
 
 def verify(result) -> list[str]:
