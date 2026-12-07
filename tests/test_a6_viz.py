@@ -604,6 +604,8 @@ def test_req_11_metrics_and_per_row_values_are_labelled_distinctly():
                                          "identity_schema": IDENTITY_SCHEMA,
                                          "script_sha256": hashlib.sha256(b"x <- 1").hexdigest()}
     res.values["sample_identity"] = {"schema": 1, "n": 100, "rows": "r" * 64, "partition": "p" * 64}
+    res.values["partition"] = {"verified": True, "identity": "q" * 64}      # alpha.6: verified roster (A6-I03)
+    res.values["partition_identity"] = "q" * 64
     (p,) = TB.table_payloads(res)
     assert "not per-row" in p.scale and "not a per-row value" in p.layers[0].label and P.check(p) == []
     assert any("undefined in 1 split" in n for n in p.notes)

@@ -114,6 +114,15 @@ def table_sample_problems(result) -> list[str]:
         part = si.get("partition")
         if not isinstance(part, str) or len(part) != 64:
             bad.append("the sample identity has no partition (fold / holdout) fingerprint")
+    v = _values(result)
+    if getattr(result, "kind", None) in ("cross_validation", "holdout_evaluation") or "partition" in v:
+        # EXT-A4-21: the fold / holdout roster R actually used must have passed discovery.partition's checks; the
+        # verified roster is the single source of the partition identity (analysis/validation.py)
+        part, pid = v.get("partition"), v.get("partition_identity")
+        if not isinstance(part, dict) or part.get("verified") is not True:
+            bad.append("the validation split (fold / holdout roster) is not verified, so the result is not drawn")
+        elif not isinstance(pid, str) or len(pid) != 64 or pid != part.get("identity"):
+            bad.append("the verified partition identity is missing or differs from the recorded roster")
     return bad
 
 

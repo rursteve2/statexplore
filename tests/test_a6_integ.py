@@ -44,3 +44,27 @@ def test_a6_i02_fitted_line_panel_title_names_the_variable_not_the_internal_alia
     res = _run(r_session, ds, "lm", dependent="y", predictors="x")
     titles = [p["title"] for p in std.panels(res) if p["id"] == "fitted_line"]
     assert titles == ["Fitted relationship: x"]
+
+
+@pytest.mark.r
+def test_a6_i03_studio_tables_require_the_verified_validation_partition(r_session, mdata):
+    """A6-I03 (integration of EXT-A4-21 with REQ-11): the Studio table helper checked only B's partition fingerprint;
+    a validation result whose actual roster failed discovery.partition's checks (or whose verified partition identity is
+    missing / altered) is now refused."""
+    import copy
+
+    from statexplore.analysis import validation
+    from statexplore.analysis.models import ModelSpec
+    from statexplore.viz import tables as TB
+
+    _, ds = mdata
+    cv, _ = validation.cross_validate(r_session, ds, ModelSpec("y", [("x",)], "gaussian"))
+    assert cv.values["partition"]["verified"] is True and TB.table_payloads(cv)          # valid control
+    for edit, msg in ((lambda r: r.values["partition"].__setitem__("verified", False), "not verified"),
+                      (lambda r: r.values.pop("partition"), "not verified"),
+                      (lambda r: r.values.__setitem__("partition_identity", None), "partition identity"),
+                      (lambda r: r.values.__setitem__("partition_identity", "0" * 64), "partition identity")):
+        bad = copy.deepcopy(cv)
+        edit(bad)
+        with pytest.raises(P.PayloadError, match=msg):
+            TB.table_payloads(bad)
