@@ -694,14 +694,42 @@ def export(project: Project, result_ids: Iterable[str], folder: Path, formats: s
     bad = [f"{r.id} ({r.title}): {v.text()}" for r, v in verdicts if v.status == "mismatch"]
     if bad:
         raise ExportError("Not exported: " + " | ".join(bad))
-    with export_transaction(folder, "statexplore_export", include_data) as tx:
+    planned = planned_paths(project, results, formats, search_ids, include_history,   # EXT-A5-06: refused before
+                            include_data=include_data, verdicts={r.id: v for r, v in verdicts})   # anything is written
+    with export_transaction(folder, "statexplore_export", include_data, planned=planned) as tx:
         tx.notes += [f"Result {r.id}: {v.text()}" for r, v in verdicts if v.status != "verified"]
-        rels = _export_into(tx, project, results, formats, search_ids, include_history)
+        rels = _export_into(tx, project, results, formats, search_ids, include_history,
+                            verdicts={r.id: v for r, v in verdicts})
     return tx.published(rels)
 
 
+def planned_paths(project: Project, results: list[AnalysisResult], formats: set[str], search_ids: Iterable[str],
+                  include_history: bool, *, include_data: bool = True, verdicts: dict[str, Any] | None = None
+                  ) -> list[str]:
+    """Every relative path `_export_into` can write for this request (EXT-A5-06 preflight of the full path lengths;
+    the transaction still checks each file as it is created)."""
+    from .bundle import INVENTORY
+
+    rels = [INVENTORY, "statexplore_results.xlsx", "statexplore_report.docx", "statexplore_report.pdf", TYPED_EXPORT]
+    for sid in search_ids:
+        rels += [f"search_{sid}_settings.json", f"search_{sid}_audit.json", f"search_{sid}_audit_report.md"]
+    if formats & {"R", "py"}:
+        for r in results:
+            sub = f"{slug(r.title)}_{r.id}"
+            rels += [f"{sub}/REPRODUCTION_UNAVAILABLE.txt", f"{sub}/recorded_code_not_runnable.R"]
+            v = (verdicts or {}).get(r.id)
+            if v is None or v.ok:      # a runnable bundle is possible: its files too
+                rels += [f"{sub}/{x}" for x in ("README.txt", f"{sub}.R", f"{sub}.py", f"{sub}_manifest.json",
+                                                f"result_{r.id}.json") + ((f"{sub}_data.csv",) if include_data else ())]
+    for r in results:
+        rels += [f"plots/{Path(k).name}" for k in r.plots]
+    if include_history:
+        rels += ["analysis_history.csv", "variable_changes.csv"]
+    return rels
+
+
 def _export_into(tx: Any, project: Project, results: list[AnalysisResult], formats: set[str],
-                 search_ids: Iterable[str], include_history: bool) -> list[str]:
+                 search_ids: Iterable[str], include_history: bool, verdicts: dict[str, Any] | None = None) -> list[str]:
     written: list[str] = []
     extra: dict[str, pd.DataFrame] = {}
     for sid in search_ids:
@@ -759,6 +787,17 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
                 why = code_refusal(r.kind)
                 if why:
                     raise Unverified(why)
+                # EXT-A4-07 (alpha.6): a runnable reproduction is a verified-only operation; an unverifiable result
+                # (no script fingerprint, historical identity, incomplete sample / plot binding) keeps its tables,
+                # report and labelled recorded code
+                vd = (verdicts or {}).get(r.id)
+                if vd is None:
+                    from ..core.binding import verify_result
+
+                    vd = verify_result(r)
+                if not vd.ok:
+                    raise Unverified("its fit / sample / result binding is not verified (" + "; ".join(vd.problems)
+                                     + ")")
                 view = resolve(r, project.dataset, tx.scratch())
             except Unverified as e:
                 written.append(tx.write_text(f"{sub}/REPRODUCTION_UNAVAILABLE.txt", refusal_text(r, str(e)),
