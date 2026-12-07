@@ -396,7 +396,9 @@ def run(session: RSession, ds: Dataset, d: SurveyDesign, kind: str, variables: l
     from .framework import _alias_map, _as_list, _parse_table
 
     warnings = check_design(ds, d)
-    body = build(ds, d, kind, variables, outcome, conf, rank_scores)
+    from .sample_identity import parse as sample_identity, r_lines as sample_identity_r
+
+    body = build(ds, d, kind, variables, outcome, conf, rank_scores) + sample_identity_r("survey")
     result, raw = session.run(ds, kind="survey", title=f"Survey analysis: {KINDS[kind]}", body=body,
                               packages=["survey"], inputs={"design": d.to_dict(), "analysis": kind,
                                                            "variables": variables, "outcome": outcome,
@@ -413,6 +415,8 @@ def run(session: RSession, ds: Dataset, d: SurveyDesign, kind: str, variables: l
         for t in _as_list(raw.get("tables")):
             result.tables.append(_parse_table(t, names))
         result.n_used = raw.get("n_used")
+        if sample_identity(raw) is not None:     # EXT-A4-07 / REQ-11: analysed rows and n
+            result.values["sample_identity"] = sample_identity(raw)
         result.values["n_excluded"] = raw.get("n_excluded")
         result.values["notes"] = explain_design(ds, d)
     return result, {}

@@ -154,6 +154,19 @@ class StudioPage(QWidget):
 
         self.grid_box = QGroupBox("Prediction grid and marginal effects (editable)")
         gf = QFormLayout(self.grid_box)
+        self.grid_focal = QComboBox()          # REQ-10: the focal predictor (alias as data)
+        self.grid_focal.setAccessibleName("Focal predictor")
+        self.grid_focal.currentIndexChanged.connect(self._focal_changed)
+        self.grid_target = QComboBox()
+        self.grid_target.setAccessibleName("Prediction target")
+        self.grid_target.addItem("Conditional: other predictors at the values below", "conditional")
+        self.grid_target.addItem("Standardized: averaged over the analysed rows", "average")
+        self.grid_settings = QLineEdit()
+        self.grid_settings.setAccessibleName("Values of the other predictors")
+        self.grid_settings.setPlaceholderText("other predictors, e.g. age = 40; group = b (defaults: mean / reference)")
+        gf.addRow("Focal predictor", self.grid_focal)
+        gf.addRow("Target", self.grid_target)
+        gf.addRow("Other predictors", self.grid_settings)
         self.grid_from, self.grid_to = QDoubleSpinBox(), QDoubleSpinBox()
         for w in (self.grid_from, self.grid_to):
             w.setRange(-1e12, 1e12)
@@ -162,13 +175,13 @@ class StudioPage(QWidget):
         self.grid_n.setRange(2, 1000)
         self.grid_n.setValue(50)
         self.grid_values = QLineEdit()
-        self.grid_values.setPlaceholderText("or list x values: 1, 2.5, 4")
+        self.grid_values.setPlaceholderText("or list values: 1, 2.5, 4 (levels of a factor: a, b)")
         self.grid_expo = QDoubleSpinBox()
         self.grid_expo.setRange(1e-9, 1e12)
         self.grid_expo.setDecimals(6)
         self.grid_expo.setValue(1.0)
         self.grid_c1, self.grid_c2 = QLineEdit(), QLineEdit()
-        self.grid_c1.setPlaceholderText("x1 (optional)")
+        self.grid_c1.setPlaceholderText("from (optional)")
         self.grid_c2.setPlaceholderText("x2")
         gf.addRow("Grid from", self.grid_from)
         gf.addRow("Grid to", self.grid_to)
@@ -178,7 +191,7 @@ class StudioPage(QWidget):
         crow = QHBoxLayout()
         crow.addWidget(self.grid_c1)
         crow.addWidget(self.grid_c2)
-        gf.addRow("Contrast x1 → x2", crow)
+        gf.addRow("Contrast from → to", crow)
         self.grid_note = QLabel("")
         self.grid_note.setWordWrap(True)
         self.grid_note.setObjectName("hint")
@@ -191,9 +204,17 @@ class StudioPage(QWidget):
         self.models_list.setMaximumHeight(140)
         self.models_list.setAccessibleName("Models to compare")
         mlay.addWidget(self.models_list)
-        mnote = QLabel("Check two or more results. They are drawn together only if they have the same response, "
-                       "predictor, analysed rows, grid, scale and interval level (checked exactly); otherwise every "
-                       "reason is shown.")
+        self.models_panel = QComboBox()        # REQ-08: which comparable panel (D-07)
+        self.models_panel.setAccessibleName("Panel to compare")
+        self.models_panel.addItem("First common panel", None)
+        from ...viz import multi as MU
+
+        for k, v in MU.PANELS.items():
+            self.models_panel.addItem(v.capitalize(), k)
+        mlay.addWidget(self.models_panel)
+        mnote = QLabel("Check two or more results. They are drawn together only if they have the same data (content "
+                       "and view), analysed rows, response, estimand, grid, scale and interval level (checked exactly); "
+                       "otherwise every reason is shown. Results on different data are never overlaid.")
         mnote.setWordWrap(True)
         mnote.setObjectName("hint")
         mlay.addWidget(mnote)
@@ -363,8 +384,10 @@ class StudioPage(QWidget):
             w.valueChanged.connect(lambda *_: self._update_actions())
         for w in (self.trend, self.points):
             w.toggled.connect(lambda *_: self._update_actions())
-        for w in (self.grid_values, self.grid_c1, self.grid_c2):
+        for w in (self.grid_values, self.grid_c1, self.grid_c2, self.grid_settings):
             w.textChanged.connect(lambda *_: self._update_actions())
+        for w in (self.grid_target, self.models_panel):
+            w.currentIndexChanged.connect(lambda *_: self._update_actions())
         self.models_list.itemChanged.connect(lambda *_: self._update_actions())
         self.refresh()
         self._mode_changed()
@@ -633,16 +656,15 @@ class StudioPage(QWidget):
         self._fill_models()
 
     def _fill_models(self) -> None:
-        """REQ-08: results with a fitted-relationship panel, checkable (check states kept across refreshes)."""
-        from ...analysis import plots as std
+        """REQ-08: results with a comparable panel (D-07), checkable (check states kept across refreshes)."""
+        from ...viz import multi as MU
 
         keep = {self.models_list.item(i).data(Qt.UserRole) for i in range(self.models_list.count())
                 if self.models_list.item(i).checkState() == Qt.Checked}
         self.models_list.blockSignals(True)
         self.models_list.clear()
         for r in self._results():
-            pd_ = r.values.get("plot_data") if isinstance(r.values, dict) else None
-            if not (std.has_panels(r) and isinstance(pd_, dict) and isinstance(pd_.get("grid"), dict)):
+            if not MU.common_panels([r]):
                 continue
             it = QListWidgetItem(f"{r.title}  [{r.id}]")
             it.setData(Qt.UserRole, r.id)
@@ -680,18 +702,56 @@ class StudioPage(QWidget):
                     self.panel_combo.addItem(p.title or p.plot_type, i)
             except P.PayloadError as e:
                 self.res_note.setText(f"Not drawn: {e}")
-            ok, why = PR.eligibility(r)
+            el = PR.assess(r)
+            ok, why = el.ok, el.reason if el.ok else f"{el.reason} [{el.capability}]"
             if ok:
                 self.panel_combo.addItem("Prediction grid and marginal effects (editable)", GRID)
-                g = r.values["plot_data"]["grid"]
+                from ...analysis.plots import _names
+
+                names = _names(r)
                 self._loading = True
-                self.grid_from.setValue(float(min(g["x"])))
-                self.grid_to.setValue(float(max(g["x"])))
+                self.grid_focal.blockSignals(True)
+                self.grid_focal.clear()
+                for v in el.design.variables:
+                    self.grid_focal.addItem(names.get(v, v), v)
+                self.grid_focal.setCurrentIndex(max(0, self.grid_focal.findData(PR.default_focal(r))))
+                self.grid_focal.blockSignals(False)
                 self._loading = False
                 self.grid_expo.setEnabled(bool(r.values["plot_data"].get("has_offset")))
+                self._focal_changed()
             self.grid_note.setText(why if ok else f"Not available: {why}")
         self.panel_combo.blockSignals(False)
         self._panel_changed()
+
+    def _focal_changed(self) -> None:
+        """REQ-10: the grid range of a numeric focal predictor (its observed range) and the displayed defaults of the
+        other predictors."""
+        from ...analysis.plots import _names
+        from ...viz import predict as PR
+
+        r = self._result(self.result_combo.currentData())
+        if r is None or self._loading:
+            return
+        el = PR.assess(r)
+        focal = self.grid_focal.currentData()
+        if not el.ok or focal not in el.design.variables:
+            return
+        pd_ = r.values["plot_data"]
+        rows = pd_.get("row_vars")
+        obs = rows.get(focal) if isinstance(rows, dict) else (pd_.get("grid") or {}).get("x")
+        numeric = el.design.types[focal] == "numeric"
+        for w in (self.grid_from, self.grid_to, self.grid_n):
+            w.setEnabled(numeric)
+        if numeric and isinstance(obs, list) and obs:
+            self._loading = True
+            self.grid_from.setValue(float(min(obs)))
+            self.grid_to.setValue(float(max(obs)))
+            self._loading = False
+        names = _names(r)
+        d = PR.default_settings(r, focal)
+        self.grid_settings.setPlaceholderText("other predictors (defaults: " + "; ".join(
+            f"{names.get(v, v)} = {x:.6g}" if isinstance(x, float) else f"{names.get(v, v)} = {x}"
+            for v, x in d.items()) + ")" if d else "no other predictors")
 
     def _panel_changed(self) -> None:
         self.grid_box.setVisible(self.mode.currentData() == "result" and self.panel_combo.currentData() == GRID)
@@ -735,15 +795,28 @@ class StudioPage(QWidget):
                          show_points=self.points.isChecked(), cap=self.cap.value())
 
     def grid_spec(self):
-        """REQ-10: the edited grid (explicit values win over from / to / points)."""
+        """REQ-10: the edited request: focal predictor, values (explicit values win over from / to / points; a factor:
+        level labels, default all levels), target, other predictors' values ("name = value; ..."), exposure,
+        contrast. Validation of the values happens in viz.predict (before R)."""
+        from ...analysis.plots import _names
         from ...viz import predict as PR
 
+        r = self._result(self.result_combo.currentData())
+        el = PR.assess(r) if r is not None else None
+        focal = self.grid_focal.currentData()
+        factor = bool(el and el.ok and el.design.types.get(focal) == "factor")
         text = self.grid_values.text().strip()
-        if text:
+
+        def num(x: str, what: str) -> float:
             try:
-                vals = [float(x) for x in text.replace(";", ",").split(",") if x.strip()]
+                return float(x)
             except ValueError:
-                raise P.PayloadError("grid values: write numbers separated by commas") from None
+                raise P.PayloadError(f"{what}: write numbers separated by commas") from None
+        if factor:
+            vals = [x.strip() for x in text.replace(";", ",").split(",") if x.strip()] if text else \
+                list(el.design.levels[focal])
+        elif text:
+            vals = [num(x, "grid values") for x in text.replace(";", ",").split(",") if x.strip()]
         else:
             a, b, n = self.grid_from.value(), self.grid_to.value(), self.grid_n.value()
             if not a < b:
@@ -751,12 +824,21 @@ class StudioPage(QWidget):
             vals = [a + (b - a) * i / (n - 1) for i in range(n)]
         c = None
         if self.grid_c1.text().strip() or self.grid_c2.text().strip():
-            try:
-                c = (float(self.grid_c1.text()), float(self.grid_c2.text()))
-            except ValueError:
-                raise P.PayloadError("contrast: write two numbers x1 and x2") from None
+            ends = (self.grid_c1.text().strip(), self.grid_c2.text().strip())
+            c = ends if factor else tuple(num(x, "contrast") for x in ends)
+        settings = {}
+        alias = {v: k for k, v in (_names(r) if r is not None else {}).items()}
+        for part in self.grid_settings.text().split(";"):
+            if not part.strip():
+                continue
+            if "=" not in part:
+                raise P.PayloadError("other predictors: write name = value; name = value")
+            k, v = (x.strip() for x in part.split("=", 1))
+            key = alias.get(k, k)
+            settings[key] = v if el is not None and el.ok and el.design.types.get(key) == "factor" else \
+                num(v, f"the value of {k}")
         return PR.GridSpec(values=vals, exposure=self.grid_expo.value() if self.grid_expo.isEnabled() else 1.0,
-                           contrast=c)
+                           contrast=c, focal=focal, settings=settings, target=self.grid_target.currentData())
 
     def _key(self) -> str:
         m = self.mode.currentData()
@@ -769,7 +851,7 @@ class StudioPage(QWidget):
                     extra = str(e)
             return json.dumps(["result", self.result_combo.currentData(), self.panel_combo.currentData(), extra])
         if m == "models":
-            return json.dumps(["models", [r.id for r in self.checked_models()]])
+            return json.dumps(["models", [r.id for r in self.checked_models()], self.models_panel.currentData()])
         ds = self.state.dataset
         from ...core.identity import view_id
 
@@ -794,7 +876,7 @@ class StudioPage(QWidget):
         elif m == "models":
             from ...viz import multi as MU
 
-            p = MU.compare_payload(self.checked_models())
+            p = MU.compare_payload(self.checked_models(), self.models_panel.currentData())
         else:
             if self.state.dataset is None:
                 raise P.PayloadError("import a dataset first")
@@ -1040,7 +1122,8 @@ class StudioPage(QWidget):
         for (v, cap), c, r, bad in zip(views, choices, res, problems):
             v.set_image(QPixmap(str(r["file"])))
             frames = R.panel_frames(p, prev, r["drawn"], PREVIEW_DPI) if c.engine != "flexplot" else []
-            v.lookup = (lambda px, py, f=frames: self._tooltip(p, f, px, py)) if frames else None
+            # REQ-09: tooltips only where the drawn layers were verified to be the payload's coordinates
+            v.lookup = (lambda px, py, f=frames: self._tooltip(p, f, px, py)) if frames and not bad else None
             cap.setText(f"{ENGINE_CHOICES[c.engine]} — {c.reason}" + ("" if not bad else
                         "  ⚠ CHECK FAILED: " + "; ".join(bad[:3])))
         self.last = {"payload": p, "style": s, "choices": choices, "results": res, "problems": problems,
@@ -1126,15 +1209,18 @@ class StudioPage(QWidget):
 
         g = self.grid_out or {}
         me, ct = g.get("marginal") or {}, g.get("contrast")
-        rows = "".join(f"<tr><td>{x:.6g}</td><td>{e:.6g}</td><td>{a:.6g}</td><td>{b:.6g}</td></tr>"
-                       for x, e, a, b in zip(me.get("x", []), me.get("effect", []), me.get("lo", []), me.get("hi", []))
-                       if None not in (x, e, a, b))
-        out = (f"<h3>Marginal effect (slope) of the stored fit</h3><p>{escape(me.get('units', ''))}; "
-               f"{escape(me.get('interval', ''))}.</p><table border=1 cellspacing=0 cellpadding=2><tr><th>x</th>"
-               f"<th>effect</th><th>lower</th><th>upper</th></tr>{rows}</table>")
+        f = lambda v: f"{v:.6g}" if isinstance(v, (int, float)) else escape(str(v))  # noqa: E731
+        out = ""
+        if me:
+            rows = "".join(f"<tr><td>{f(x)}</td><td>{f(e)}</td><td>{f(a)}</td><td>{f(b)}</td></tr>"
+                           for x, e, a, b in zip(me.get("x", []), me.get("effect", []), me.get("lo", []),
+                                                 me.get("hi", [])) if None not in (x, e, a, b))
+            out = (f"<h3>Marginal effect (slope) of the stored fit</h3><p>{escape(me.get('units', ''))}; "
+                   f"{escape(me.get('interval', ''))}.</p><table border=1 cellspacing=0 cellpadding=2><tr><th>x</th>"
+                   f"<th>effect</th><th>lower</th><th>upper</th></tr>{rows}</table>")
         if ct:
-            out += (f"<h3>Contrast</h3><p>{escape(ct['measure'])} from x = {ct['from']:g} to x = {ct['to']:g}: "
-                    f"{ct['estimate']:.6g} [{ct['lo']:.6g}, {ct['hi']:.6g}] ({escape(ct['interval'])}).</p>")
+            out += (f"<h3>Contrast</h3><p>{escape(ct['measure'])} from {f(ct['from'])} to {f(ct['to'])}: "
+                    f"{f(ct['estimate'])} [{f(ct['lo'])}, {f(ct['hi'])}] ({escape(ct['interval'])}).</p>")
         return out
 
     def _fill_audit(self) -> None:
@@ -1403,11 +1489,15 @@ class StudioPage(QWidget):
             self.panel_combo.setCurrentIndex(max(0, self.panel_combo.findData(rec.get("panel"))))
             g = rec.get("grid")
             if g:
-                self.grid_values.setText(", ".join(repr(float(v)) for v in g.get("values") or []))
+                txt = lambda v: v if isinstance(v, str) else repr(float(v))  # noqa: E731
+                self.grid_focal.setCurrentIndex(max(0, self.grid_focal.findData(g.get("focal"))))
+                self.grid_target.setCurrentIndex(max(0, self.grid_target.findData(g.get("target") or "conditional")))
+                self.grid_settings.setText("; ".join(f"{k} = {txt(v)}" for k, v in (g.get("settings") or {}).items()))
+                self.grid_values.setText(", ".join(txt(v) for v in g.get("values") or []))
                 self.grid_expo.setValue(float(g.get("exposure") or 1.0))
                 c = g.get("contrast")
-                self.grid_c1.setText("" if not c else repr(float(c[0])))
-                self.grid_c2.setText("" if not c else repr(float(c[1])))
+                self.grid_c1.setText("" if not c else txt(c[0]))
+                self.grid_c2.setText("" if not c else txt(c[1]))
         for combo, k in ((self.engine, "engine"), (self.engine_b, "engine_b")):
             combo.setCurrentIndex(max(0, combo.findData(rec.get(k))))
         s = self._inherited()

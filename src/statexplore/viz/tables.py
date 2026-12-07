@@ -11,6 +11,14 @@ row percentages of a cross-tabulation; prediction uncertainty (predicted mean wi
 Gaussian model, the prediction interval); cross-validation per-fold metrics with the cross-validated mean; holdout
 training vs holdout metrics. Other validation results (discovery stability, full-procedure CV) are refused with a
 reason.
+
+EXT-A4-07 (Alpha.6): this direct table route requires the same complete sample metadata as fitted plots: the data
+identity recorded at fit time with the PRESENT, matching script fingerprint, n used, and the result's recorded sample
+identity (analysed-row fingerprint with the same n; for cross-validation and holdout results also the partition
+fingerprint) - `binding.table_sample_problems`. The payload source carries them, so a changed sample, partition,
+script or table changes the payload id and the drawing becomes stale. Historical results without them load and show
+their tables, but are not drawn. REQ-11: per-row values (predictions over a grid of x) and metrics (one value per split
+or sample, not per row) are labelled as such; no row-level data is drawn.
 """
 from __future__ import annotations
 
@@ -18,7 +26,7 @@ import math
 from typing import Any
 
 from ..core.identity import digest
-from .binding import rows_identity
+from .binding import table_sample_problems
 from .payload import Layer, Payload, PayloadError
 
 KINDS = ("survey", "prediction_uncertainty", "cross_validation", "holdout_evaluation")
@@ -81,9 +89,13 @@ def _routes(result) -> list[tuple[str, Any]]:
 
 
 def _source(result, t) -> dict[str, Any]:
+    v = result.values if isinstance(result.values, dict) else {}
+    si = v.get("sample_identity") if isinstance(v.get("sample_identity"), dict) else {}
+    prov = v.get("analysis_provenance") if isinstance(v.get("analysis_provenance"), dict) else {}
     return {"kind": "result_table", "result_id": result.id, "result_kind": result.kind, "table": t.name,
-            "table_sha256": digest([t.name, t.columns, t.rows, t.row_names]), "rows": rows_identity(result),
-            "n_used": result.n_used}
+            "table_sha256": digest([t.name, t.columns, t.rows, t.row_names]), "rows": si.get("rows"),
+            "partition": si.get("partition"), "n_used": result.n_used, "content_id": prov.get("content_id"),
+            "view_id": prov.get("view_id"), "script_sha256": prov.get("script_sha256")}
 
 
 def table_payloads(result) -> list[Payload]:
@@ -91,6 +103,9 @@ def table_payloads(result) -> list[Payload]:
     routes = _routes(result)
     if not routes:
         raise PayloadError(f"no Studio route for this result: {unavailable_reason(result)}")
+    bad = table_sample_problems(result)
+    if bad:
+        raise PayloadError(f"the result {result.id} cannot be drawn: " + "; ".join(bad[:4]))
     out = []
     for how, t in routes:
         out += {"estimates": _estimates, "bars": _bars, "prediction": _prediction, "folds": _folds,
@@ -98,7 +113,9 @@ def table_payloads(result) -> list[Payload]:
     for p in out:
         p.notes.append(f"Drawn from the stored table '{p.source['table']}' of result {result.id} ({result.title}); "
                        "nothing is refitted or recomputed.")
-        p.verification = [f"bound to result {result.id} and the SHA-256 of its table '{p.source['table']}'"]
+        p.verification = [f"bound to result {result.id} and the SHA-256 of its table '{p.source['table']}'",
+                          "data identity and script fingerprint recorded at fit time; analysed rows and n"
+                          + (" and the partition" if p.source.get("partition") else "") + " recorded with the result"]
     return out
 
 
@@ -198,7 +215,7 @@ def _prediction(result, t) -> list[Payload]:
         if has_pi:
             p.series_order = ["confidence interval", "prediction interval"]
             p.series_title = "interval"
-    p.scale = "response scale"
+    p.scale = "response scale (one prediction per grid value of the stored table; no individual rows)"
     p.interval = "as in the table: confidence interval of the mean" + (
         " and prediction interval for one new observation" if "pi_low" in c else "")
     return [p]
@@ -220,11 +237,14 @@ def _folds(result, t) -> list[Payload]:
         p.spec["metric"] = m
         xs = [i + 1.0 for i in range(len(splits))]
         p.x_categories = splits
-        p.layers.append(Layer("folds", "point", "summary", f"{m} in each test split", {"x": xs, "xd": xs, "y": y}))
+        p.layers.append(Layer("folds", "point", "summary", f"{m} of each test split (one metric per split, computed over "
+                              "that split's test rows; not a per-row value)", {"x": xs, "xd": xs, "y": y}))
         if mean.get(m) is not None:
             p.layers.append(Layer("cv_mean", "hline", "reference", "mean over the splits (summary table)",
                                   {"y": [mean[m]]}))
-        p.scale, p.interval, p.ylab = f"{m} (test rows)", "none", m
+        p.scale, p.interval, p.ylab = f"{m}: one value per split (a metric, not per-row data)", "none", m
+        if any(v is None for v in y):
+            p.notes.append(f"{m} is undefined in {sum(v is None for v in y)} split(s) (not drawn).")
         out.append(p)
     return out
 
@@ -237,7 +257,8 @@ def _holdout(result, t) -> list[Payload]:
         p = _base(result, t, "table_holdout", f"{m}: training vs holdout", "table_holdout")
         p.spec["metric"] = m
         p.x_categories = ["training", "holdout"]
-        p.layers.append(Layer("metric", "point", "summary", f"{m} on the training rows and on the holdout",
+        p.layers.append(Layer("metric", "point", "summary", f"{m} on the training rows and on the holdout (one metric "
+                              "per sample, not per-row values)",
                               {"x": [1.0, 2.0], "xd": [1.0, 2.0],
                                "y": [_num(r[c.index("training")]), _num(r[c.index("holdout")])]}))
         p.scale, p.interval, p.ylab = m, "none", m
@@ -249,7 +270,12 @@ def verify_table_payload(result, p: Payload) -> list[str]:
     """[] when `p` is still exactly what the result's stored table gives (EXT-A4-16 / REQ-11)."""
     if result is None or result.id != p.source.get("result_id"):
         return ["the result behind this plot is no longer in the project"]
+    bad = table_sample_problems(result)
+    if bad:
+        return bad
     t = _tab(result, p.source.get("table"))
     if t is None or _source(result, t)["table_sha256"] != p.source.get("table_sha256"):
         return ["the stored table behind this plot has changed"]
+    if _source(result, t) != p.source:
+        return ["the sample, partition, data identity or script behind this plot has changed"]
     return []

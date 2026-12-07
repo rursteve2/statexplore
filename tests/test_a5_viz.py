@@ -574,9 +574,10 @@ def test_req_10_prediction_grid_matches_an_independent_oracle(r_session, r_worke
     assert next(ly for ly in o2["payload"].layers if ly.id == "fit").rows["y"] == pytest.approx(want.tolist(), rel=1e-7)
     assert o2["contrast"]["estimate"] == pytest.approx(math.exp(g.params[1]), rel=1e-7)
     assert "rate ratio" in o2["contrast"]["measure"]
-    # refusals: two predictors; a fit without the stored covariance
+    # refusals: a fit without the stored covariance. (Alpha.6, REQ-10: a model with several predictors is now eligible
+    # through its stored design; tests/test_a6_viz.py covers it against statsmodels.)
     two = _run(r_session, ds, "lm", dependent="y", predictors=["x", "g"])
-    assert not PR.eligibility(two)[0]
+    assert PR.eligibility(two)[0]
     old = copy.deepcopy(lm)
     old.values["plot_data"].pop("vcov")
     old.script = old.script.replace("vcov = unname(as.matrix(sx_pd_V))", "")
@@ -593,8 +594,16 @@ def _survey_result():
                                                 "or_ci_low", "or_ci_high"],
               [["(Intercept)", 0.1, 0.2, 0.5, 0.6, -0.3, 0.5, 1.105, 0.74, 1.65],
                ["x", 0.4, 0.1, 4.0, 0.001, 0.2, 0.6, 1.492, 1.221, 1.822]])
-    return AnalysisResult(kind="survey", title="Survey analysis: logistic", engine=EngineInfo("R", ""), script="",
-                          inputs={"analysis": "logistic"}, tables=[t], n_used=200)
+    res = AnalysisResult(kind="survey", title="Survey analysis: logistic", engine=EngineInfo("R", ""), script="",
+                         inputs={"analysis": "logistic"}, tables=[t], n_used=200)
+    # Alpha.6 (EXT-A4-07): the direct table route requires the data identity, the script fingerprint and the sample
+    # identity recorded with the result
+    from statexplore.core.identity import IDENTITY_SCHEMA
+
+    res.values["analysis_provenance"] = {"content_id": "c" * 64, "view_id": "v" * 64, "identity_schema": IDENTITY_SCHEMA,
+                                         "script_sha256": hashlib.sha256(b"").hexdigest()}
+    res.values["sample_identity"] = {"schema": 1, "n": 200, "rows": "r" * 64}
+    return res
 
 
 def test_req_11_survey_tables_are_drawn_exactly_and_bound_to_the_table():

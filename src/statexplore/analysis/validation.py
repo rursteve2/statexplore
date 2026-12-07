@@ -78,9 +78,10 @@ def _finish(session: RSession, ds: Dataset, kind: str, title: str, body: str, in
     from .framework import _alias_map, _as_list, _parse_table
 
     from .measurement import record
+    from .sample_identity import parse as sample_identity, r_lines as sample_identity_r
 
-    result, raw = session.run(ds, kind=kind, title=title, body=R_VALIDATION_HELPERS + body, packages=packages,
-                              inputs=inputs)
+    result, raw = session.run(ds, kind=kind, title=title, body=R_VALIDATION_HELPERS + body
+                              + sample_identity_r(kind, inputs.get("scheme")), packages=packages, inputs=inputs)
     record(result, ds)
     artifacts: dict[str, bytes] = {}
     if raw is None:
@@ -89,6 +90,8 @@ def _finish(session: RSession, ds: Dataset, kind: str, title: str, body: str, in
     for t in _as_list(raw.get("tables")):
         result.tables.append(_parse_table(t, names))
     result.n_used = raw.get("n_used")
+    if sample_identity(raw) is not None:        # EXT-A4-07 / REQ-11: analysed rows, n, partition
+        result.values["sample_identity"] = sample_identity(raw)
     result.values["notes"] = [str(n) for n in _as_list(raw.get("notes"))]
     for c in _as_list(raw.get("checks")):
         result.messages.append(f"Check: {c}")
