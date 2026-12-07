@@ -990,4 +990,7 @@ def render(result: AnalysisResult, level: str = "intermediate", style: str = "ap
     sections["Limitations"] = _limitations(fx)
     sections["Source"] = (f"Deterministic offline text from result {result.id} and the {LIBRARY} "
                           f"(card {fx.card_id or 'none'}); the same result always gives the same text.")
+    from .teaching_supplement import apply as apply_supplement   # owner decision 3: versioned C56 supplement S1
+
+    sections = apply_supplement(result, sections, level, dataset)
     return Report(level, style, sections, fx)
