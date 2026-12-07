@@ -910,3 +910,23 @@ Work dir `E:\sx_a5_work` (t_<ws>.bat / py_<ws>.bat per worktree). Four parallel 
   (PUBLIC_SOURCE_NOTE.md), the repository keeps the originals (owner decision).
 - Open owner decisions: TOST power reference, AUD23-04, C56 teaching card (library revision), centred-time default,
   proportion-MDE domain threshold.
+
+# Alpha.6 — consolidated correction of Alpha.5 (directive rev 1, 2026-12-05)
+Input: `E:\Downloads\StatExplore_Alpha5_Consolidated_Correction_Directive_rev1.md` (review of 8d0a0c6: HOLD; corrective
+development authorized; beta/stable/W3 NOT authorized). Deliver v1.4.0-alpha.6 as a GitHub pre-release.
+Work dir `E:\sx_a6_work` (t_<ws>.bat / py_<ws>.bat / g_<ws>.sh per worktree). Six workstreams off dev/alpha6 (3b22bb3):
+
+- [ ] WS-A `a6/integrity` (E:\sx_a6_int): EXT-A4-07 (core/binding, all non-Studio callers, table helper sample
+  metadata), EXT-A5-03 (typed schema version + migration), EXT-A5-06 (long export paths), decision 2 (AUD23-04
+  sanitized fixtures), cross-platform typed-record investigation
+- [ ] WS-B `a6/viz` (E:\sx_a6_viz): EXT-A3-03, EXT-A4-01, EXT-A5-01, EXT-A5-02, Studio side of EXT-A4-07,
+  REQ-07..REQ-11 (Studio parts)
+- [ ] WS-C `a6/valid` (E:\sx_a6_val): EXT-A4-21, REQ-01..REQ-05, REQ-11 (partition/metric side)
+- [ ] WS-D `a6/teach` (E:\sx_a6_tch): EXT-A3-07, EXT-A5-04, reporting improvements, decisions 1 (mean TOST/NI power
+  with external TOSTER/PowerTOST reference campaign), 3 (C56 rev), 4 (centred time default), 5 (REQ-12)
+- [ ] WS-E `a6/gui` (E:\sx_a6_gui): EXT-A5-05 responsive layout, REQ-06
+- [ ] WS-F `a6/ata` (E:\sx_a6_ata): EXT-A5-07 (candidate package inventory), adapter for alpha.6, GUI routes for
+  ATA-201..206, flexplot coverage, kit SX-ACC-1.4.0a6-1
+- [ ] Integrate (dev/alpha6), pinned full suite, registers (231 records + 36 EXT IDs, statuses per §6), release notes,
+  capability matrix, EVIDENCE, DEPENDENCIES, upgrade/rollback guide, build, frozen self-test, kit, privacy scan,
+  SHA256SUMS, README, push, tag = build commit, pre-release
