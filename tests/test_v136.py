@@ -773,9 +773,11 @@ class _ChunkSession:
             recs = []
             for f in folds:
                 ok = denied == 0 and take()
-                recs.append({"split": sid, "fold": f, "status": "scored" if ok else "budget", "reason": "",
+                recs.append({"split": sid, "fold": f, "status": "scored" if ok else "budget",
+                             "reason": "" if ok else "fit budget (mock)",
                              "selected": "", "selected_index": 1 if ok else None, "selected_key": "k",
-                             "train_score": -1.0 if ok else None, "n_train": 5, "n_test": 1 if ok else 0})
+                             "train_score": -1.0 if ok else None, "n_train": 5, "n_test": 1 if ok else 0,
+                             "train_mean": 1.0 if ok else None})
             if self.dup:
                 recs.append(dict(recs[0]))
             # alpha.6 (EXT-A4-21): the R response also carries the actual roster of every part and one prediction
@@ -799,7 +801,8 @@ class _ChunkSession:
             recs = []
             for b in sorted(set(bs)):
                 ok = denied == 0 and take()
-                recs.append({"b": b, "status": "fitted" if ok else "budget", "selected_index": 1 if ok else None,
+                recs.append({"b": b, "status": "fitted" if ok else "budget", "reason": "" if ok else "fit budget (mock)",
+                             "selected_index": 1 if ok else None,
                              "selected_key": "k", "estimate": 1.0 if ok else None, "coefficient": "",
                              "diagnostics": "clean"})
             rows = [int(x) for x in re.findall(r"(\d+)L", re.search(r"row_id = c\(([^)]*)\)", body).group(1))]
