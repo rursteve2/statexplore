@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / 'reference/contracts'))
-from controller import adapter as A, review, runtime, x14, x15, x16  # noqa: E402
+from controller import adapter as A, review, runtime, x14, x15, x16, x16gui  # noqa: E402
 
 CAND_PORTABLE = os.environ.get('ATA_CANDIDATE_PORTABLE_DIR')
 A2_ZIP = os.environ.get('ATA_PORTABLE_ZIP')
@@ -60,14 +60,24 @@ class Pure16(unittest.TestCase):
     def test_contract_and_case_map_are_reproduced(self):
         import build_contract_x16 as b
         with tempfile.TemporaryDirectory() as tmp:
-            n = b.build(Path(tmp) / 'c.csv', Path(tmp) / 'm.csv')
+            n = b.build(Path(tmp) / 'c.csv', Path(tmp) / 'm.csv', Path(tmp) / 'g.csv')
             self.assertEqual((Path(tmp) / 'c.csv').read_bytes(), x16.CONTRACT.read_bytes())
+            self.assertEqual((Path(tmp) / 'g.csv').read_bytes(), x16.CONTRACT_GUI.read_bytes())
             self.assertEqual((Path(tmp) / 'm.csv').read_bytes(), x16.CASE_MAP.read_bytes())
         self.assertEqual(n, 41)
 
     def test_inventory(self):
         rows = x16.load_contract()
         self.assertEqual({c: sum(r['case_id'] == c for r in rows) for c in x16.IDS}, {'ATA-207': 16, 'ATA-208': 13, 'ATA-209': 12})
+        g = x16gui.load_contract()
+        self.assertEqual({c: sum(r['case_id'] == c for r in g) for c in x16gui.IDS},
+                         {'ATA-201': 10, 'ATA-202': 10, 'ATA-203': 8, 'ATA-204': 5, 'ATA-205': 2, 'ATA-207': 18, 'ATA-208': 14, 'ATA-209': 2})
+        self.assertTrue(all(r['check_id'].startswith(r['case_id'] + '.gui.') for r in g))
+        # every A1 check of ATA-207 has its A3 twin; ATA-208's except the other-version request (no page route)
+        for c in ('ATA-207', 'ATA-208'):
+            a1 = {r['check_id'].split('.', 1)[1] for r in rows if r['case_id'] == c}
+            a3 = {r['check_id'].split('.gui.', 1)[1] for r in g if r['case_id'] == c}
+            self.assertEqual(a1 - a3, set() if c == 'ATA-207' else {'other_version'}, c)
         self.assertTrue(all(r['check_id'].startswith(r['case_id'] + '.') for r in rows))
         self.assertEqual({r['case_id']: r['dataset_sha256'] for r in x16.case_map()}, {c: WORKER.DATASET_HASHES[c] for c in x16.IDS})
         # 1.5.0 is unchanged: its contract and references still bind (95 checks, 66 references)
@@ -95,19 +105,37 @@ class Pure16(unittest.TestCase):
         for c in x15.IDS + x16.IDS:
             self.assertFalse(A.gui_planned(c, '0.5.0'), c)
             self.assertEqual(A.gui_planned(c), c in A.GUI_2XX, c)
+        self.assertEqual(A.GUI_2XX, ('ATA-201', 'ATA-202', 'ATA-203', 'ATA-204', 'ATA-205', 'ATA-207', 'ATA-208', 'ATA-209'))   # ATA-206: A1 only
         self.assertTrue(all(A.gui_planned(c) for c in A.IDS_13[:8] + x14.IDS[:14]))
         self.assertFalse(any(A.gui_planned(c) for c in ('ATA-R01', 'ATA-R02')))
 
     def test_frozen_controller_bundles_the_16_files(self):
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
-        for f in (x16.CONTRACT, x16.CASE_MAP, runtime.INVENTORY, runtime.ADDITIONS):
+        for f in (x16.CONTRACT, x16.CONTRACT_GUI, x16.CASE_MAP, runtime.INVENTORY, runtime.ADDITIONS):
             self.assertIn('"%s"' % f.name, spec, f.name)
-        self.assertIn('"controller.x16"', spec); self.assertIn('"controller.runtime"', spec)
+        self.assertIn('"controller.x16"', spec); self.assertIn('"controller.runtime"', spec); self.assertIn('"controller.x16gui"', spec)
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
         self.assertIn("'--candidate-runtime'", ps1); self.assertIn('StatExplore-1.4.0-alpha.6-portable', ps1)
 
     def test_worker_copy_in_the_application(self):
         self.assertEqual((ROOT.parents[1] / 'src/statexplore/ata_pilot.py').read_bytes(), (ROOT / 'worker/pilot_worker.py').read_bytes())
+        self.assertEqual((ROOT.parents[1] / 'src/statexplore/ata_gui.py').read_bytes(), (ROOT / 'worker/gui_worker.py').read_bytes())
+
+    def test_gui_worker_declares_the_same_routes(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('gui_worker_x16', ROOT / 'worker/gui_worker.py')
+        sys.path.insert(0, str(ROOT / 'worker'))
+        try:
+            m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        finally:
+            sys.path.remove(str(ROOT / 'worker'))
+        self.assertEqual(m.GUI_2XX, x16gui.IDS)
+
+    def test_half_unit_display_rule(self):
+        self.assertTrue(x16gui._half_unit('0.0247', 0.024713)); self.assertTrue(x16gui._half_unit('0.0247', 0.02465))
+        self.assertFalse(x16gui._half_unit('0.0247', 0.02476)); self.assertFalse(x16gui._half_unit('0.0247', None))
+        self.assertTrue(x16gui._half_unit('3.21e-05', 3.214e-05)); self.assertFalse(x16gui._half_unit('3.21e-05', 3.216e-05))
+        self.assertFalse(x16gui._half_unit('—', 0.5)); self.assertFalse(x16gui._half_unit('< 1e-300 (log10 p = -400.00)', 0.0))
 
 
 class RuntimeTrustFiles(unittest.TestCase):
@@ -460,6 +488,131 @@ class Evidence16(unittest.TestCase):
                 ('ATA-209', lambda raw: self.jedit(raw / 'worker_status.json', lambda e: e.__setitem__('status', 'ERROR')), 'worker incomplete')):
             with self.assertRaisesRegex(ValueError, msg):
                 self.score(c, mutate)
+
+
+EVID = os.environ.get('ATA_EVIDENCE_ZIP')
+
+
+def _current(z):
+    try:
+        return json.loads(zipfile.ZipFile(z).read('run_manifest.json')).get('adapter') == A.ADAPTER_VERSION
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+        return False
+
+
+def _rezip(folder, dest):
+    """Re-pack an extracted archive with a recomputed RESULT_SHA256SUMS.txt (what someone editing the evidence would do)."""
+    (folder / 'RESULT_SHA256SUMS.txt').unlink(missing_ok=True)
+    A.manifest(folder)
+    with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(p for p in folder.rglob('*') if p.is_file()):
+            z.write(f, f.relative_to(folder).as_posix())
+    return dest
+
+
+@unittest.skipUnless(EVID and FIXT and _current(EVID), 'ATA_EVIDENCE_ZIP (a 0.6.0 source pilot with --gui) / ATA_FIXTURES_ZIP not set')
+class CurrentArchive16(unittest.TestCase):
+    """A fresh adapter-0.6.0 pilot archive (candidate runtime, A1 + A3): strict replay, runtime-rule fields, A3 negative controls."""
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='ata_x16a_'))
+        with zipfile.ZipFile(EVID) as z:
+            z.extractall(cls.tmp / 'run')
+        cls.refs = {**__import__('controller.contract', fromlist=['x']).load_references(Path(FIXT)), **x14.load_references(Path(FIXT)), **x15.load_references()}
+        cls.n = 0
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_strict_replay(self):
+        out = review.audit(Path(EVID), Path(FIXT))
+        self.assertEqual((out['mode'], out['consistent_with_claimed_summary'], out['runtime_rule']), ('STRICT_REPLAY', True, runtime.RULE_CANDIDATE))
+        self.assertEqual([c['case_id'] for c in out['cases']], A.IDS)
+        self.assertEqual(sum('gui' in c for c in out['cases']), 22 + len(A.GUI_2XX))
+        st = {c['case_id']: (c['status'], (c.get('gui') or {}).get('status')) for c in out['cases']}
+        self.assertTrue(all(v[0] in ('CONTRACT_PASS', 'REFUSAL_PASS') for k, v in st.items() if k != 'ATA-209'), st)
+        self.assertTrue(all(v[1] in (None, 'GUI_PASS') for k, v in st.items() if k != 'ATA-209'), st)
+
+    def test_runtime_rule_fields(self):
+        m = json.loads((self.tmp / 'run/run_manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual((m['runtime_rule'], m['runtime_inventory_sha256'], m['approved_additions_sha256'], m['runtime_files_verified']),
+                         (runtime.RULE_CANDIDATE, runtime.INVENTORY_PIN, runtime.ADDITIONS_PIN, 8844))
+        for k, v, msg in (('runtime_inventory_sha256', '0' * 64, 'another candidate inventory'), ('runtime_rule', 'NO_CHECK', 'unknown runtime rule'),
+                          ('runtime_files_verified', 0, 'no verified runtime files'), ('approved_additions_sha256', None, 'another candidate inventory')):
+            type(self).n += 1
+            run = self.tmp / f'm{self.n}'; shutil.copytree(self.tmp / 'run', run)
+            m2 = dict(m); m2[k] = v; (run / 'run_manifest.json').write_text(json.dumps(m2), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, msg):
+                review.audit(_rezip(run, self.tmp / f'm{self.n}.zip'), Path(FIXT))
+        run = self.tmp / 'mdel'; shutil.copytree(self.tmp / 'run', run)
+        m2 = dict(m); m2.pop('runtime_rule'); (run / 'run_manifest.json').write_text(json.dumps(m2), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'run manifest fields differ'):
+            review.audit(_rezip(run, self.tmp / 'mdel.zip'), Path(FIXT))
+
+    def gui(self, c, mutate=None):
+        type(self).n += 1
+        run = self.tmp / f'g{self.n}'; d = run / 'cases' / c
+        shutil.copytree(self.tmp / 'run/cases' / c, d); shutil.copy(self.tmp / 'run/run_manifest.json', run / 'run_manifest.json')
+        (d / 'gui_checks.json').unlink(missing_ok=True)
+        if mutate:
+            mutate(d / 'gui')
+        s = x16gui.evaluate_gui(c, d, self.refs, None, None)
+        return s, {r['check_id']: r['verdict'] for r in json.loads((d / 'gui_checks.json').read_text(encoding='utf-8'))}
+
+    def red(self, c, mutate, *checks):
+        s, v = self.gui(c, mutate)
+        self.assertEqual(s['status'], 'FAIL', (c, checks))
+        for k in checks:
+            self.assertEqual(v[f'{c}.gui.{k}'], 'FAIL', (c, k, {x: y for x, y in v.items() if y != 'PASS'}))
+
+    @staticmethod
+    def jedit(f, fn):
+        d = json.loads(f.read_text(encoding='utf-8')); fn(d); f.write_text(json.dumps(d), encoding='utf-8')
+
+    def rec(self, fn):
+        return lambda g: self.jedit(g / 'gui_2xx.json', fn)
+
+    def test_gui_negative_controls(self):
+        def cell(m, row, col, val):
+            def f(r):
+                run = r['screening'][m]; run['table'][row][run['table_header'].index(col)] = val
+            return f
+        self.red('ATA-201', self.rec(cell('BH', 0, 'p', '0.0125')), 'display')
+        self.red('ATA-201', self.rec(cell('holm', 3, 'Adjusted p', '0.0300')), 'display')
+        self.red('ATA-201', self.rec(lambda r: r['screening']['BY']['result']['values']['screening']['family'].__setitem__('id', 'fam-v2-' + '0' * 20)), 'family_id', 'parity')
+        self.red('ATA-201', self.rec(lambda r: r['screening']['BH']['result']['values']['screening']['hypotheses'][0].__setitem__(
+            'p_adj', r['screening']['BH']['result']['values']['screening']['hypotheses'][0]['p_adj'] * (1 + 1e-11))), 'arith', 'parity')
+        self.red('ATA-201', self.rec(lambda r: r['screening']['bonferroni']['form'].__setitem__('references', {})), 'form')
+        self.red('ATA-202', self.rec(lambda r: r['assistant'][2]['open_buttons'][0].__setitem__('key', 'wilcoxon_paired')), 'path.P03_ordinal_paired_two', 'no_signed_rank', 'parity')
+        self.red('ATA-202', self.rec(lambda r: r['assistant'][0].__setitem__('status_heading', '<b>Recommendation</b>')), 'path.P01_survey_paired')
+
+        def drawn_means(g):
+            self.jedit(g / 'drawn_ggplot2_means.json', lambda d: next(x for x in d['geoms'] if x['layer'] == 'means' and x['part'] == 'main')['data']['y'].__setitem__(0, 0.0))
+        self.red('ATA-203', drawn_means, 'drawn.ggplot2.means')
+        self.red('ATA-203', self.rec(lambda r: r['draws'][1].__setitem__('caption', r['draws'][1]['caption'] + '  ⚠ CHECK FAILED: x')), 'display')
+        self.red('ATA-204', lambda g: self.jedit(g / 'drawn_base_band.json', lambda d: next(x for x in d['recorded'] if x['layer'] == 'band')['ymin'].__setitem__(3, 0.0)), 'drawn.base')
+        self.red('ATA-205', self.rec(lambda r: r['draws'][1].update(drawn=True, status='Drawn. Payload x')), 'studio_refuses')
+        self.red('ATA-207', lambda g: self.jedit(g / 'drawn_flexplot_hist.json', lambda d: next(L for L in d['flex_layers'] if L['stat'] == 'StatBin')['data']['count'].__setitem__(0, 9)), 'hist.bins')
+        self.red('ATA-207', lambda g: (g / 'flex_data_box.csv').write_bytes(b'sx_y,sx_x\n1,Same\n'), 'data.box', 'identity')
+
+        def enable(r):
+            r['fitted_panels']['fitted_line_band'][0]['flexplot']['enabled'] = True
+        self.red('ATA-208', self.rec(enable), 'fitted.line_band', 'fitted.every_class')
+        self.red('ATA-208', self.rec(lambda r: r['fitted_panels']['fitted_forest'][0]['ggplot2'].__setitem__('enabled', False)), 'fitted.ggplot2_control')
+        for c, mutate, msg in (('ATA-203', lambda g: self.jedit(g / 'gui_environment.json', lambda e: e.__setitem__('app_version', '1.4.0-alpha.5')), 'application version mismatch'),
+                               ('ATA-207', lambda g: self.jedit(g / 'gui_environment.json', lambda e: e.__setitem__('settings_file', 'HKCU')), 'isolated settings'),
+                               ('ATA-202', lambda g: self.jedit(g / 'gui_2xx.json', lambda e: e.__setitem__('case', 'ATA-201')), 'another case'),
+                               ('ATA-201', lambda g: self.jedit(g / 'gui_status.json', lambda e: e.__setitem__('status', 'ERROR')), 'GUI worker incomplete')):
+            with self.assertRaisesRegex(ValueError, msg):
+                self.gui(c, mutate)
+
+    def test_gui_cases_pass(self):
+        for c in A.GUI_2XX:
+            if c == 'ATA-209':
+                continue   # needs the corrected core.binding (workstream A): test_01_strict_binding_passes
+            s, v = self.gui(c)
+            self.assertEqual(s['status'], 'GUI_PASS', (c, {k: x for k, x in v.items() if x != 'PASS'}))
 
 
 @unittest.skipUnless(LEG50 and FIXT, 'ATA_LEGACY50_ZIPS / ATA_FIXTURES_ZIP not set')

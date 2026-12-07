@@ -8,7 +8,7 @@ sys.path.insert(0,str(ROOT))
 sys.path.insert(0,str(ROOT/'reference'))
 from verify_design import verify, PIN
 from compare_frozen_anchors import compare
-from controller import contract, display, x14, x15, x16, runtime
+from controller import contract, display, x14, x15, x16, x16gui, runtime
 ADAPTER_VERSION='0.6.0'  # Alpha.6 WS-F (EXT-A5-07): ATA-CONTRACT-1.6.0 = 1.5.0 unchanged + ATA-207..209 (controller/x16.py: flexplot raw routes, flexplot fitted-route refusal, strict binding) + A3 routes for ATA-2xx where the pages allow (adapter.gui_planned); candidate runtime rule (--candidate-runtime: controller/runtime.py, the pinned candidate inventory = Alpha.2 portable files + approved additions); candidate-source / frozen QA runs expect 1.4.0-alpha.6; 0.5.0 archives keep 1.4.0-alpha.5. 0.5.0: Alpha.5 WS-E: ATA-CONTRACT-1.5.0 = 1.4.3 unchanged + C/D cases ATA-201..206 (controller/x15.py, synthetic fixtures reference/x15); candidate-source / frozen QA runs expect the Alpha.5 candidate 1.4.0-alpha.5; adapter 0.4.4 / 0.4.5 archives keep their own rule (1.4.0-alpha.3). 0.4.5: AUD22-06: the R installer's uninstall log R/unins000.dat / .exe (not runtime; records the installing user and computer) may be absent from a QA build, everything else of R/ and rlib/ still byte-identical to the accepted portable. 0.4.4: Alpha.3 qualification: the application version expected of a run follows its mode (baseline alpha.2 source -> 1.4.0-alpha.2; candidate source / frozen QA -> the Alpha.3 candidate 1.4.0-alpha.3); contract unchanged (ATA-CONTRACT-1.4.3). 0.4.3: ATA-CONTRACT-1.4.3 (GLM keys of ATA-110 / -111 with the tolerance of the declared convergence criterion, ATA-X14-F04 decision). 0.4.2: ATA-CONTRACT-1.4.2 (additive: dual-leg GLM keys of ATA-110 / -111, AUD21-05); reviewer compares the per-case claimed check files (AUD21-03). 0.4.1: ATA-CONTRACT-1.4.1 (additive: C13 / C14 typed records, ATA-102 emmeans note); Windows error mode at start. 0.4.0: ATA-CONTRACT-1.4, + cases ATA-101..114, ATA-R02 (controller/x14.py). 0.3.3: W0 closure (AUD-ATA4-01)
 # Informational R start-up lines observed and reviewed (afex's documented Type III coding; lme4 method registration).
 # Anything else on R's stderr, or any warning of the read-only capture, makes the case REVIEW.
@@ -282,6 +282,7 @@ def evaluate(c,d,case,roster,keys,refs,worker_sha=None,module_root=None,process_
 def evaluate_gui(c,d,refs,worker_sha=None,module_root=None,process_required=True):
     """A3: the case run through the real Qt pages (gui/ written by the --ata-gui seam). Display contract, the GUI-path
     result scored on the same stored contract, exact parity with the A1 result and Copy-tables fidelity."""
+    if c in x15.IDS or c in x16.IDS:return x16gui.evaluate_gui(c,d,refs,worker_sha,module_root,process_required)   # ATA-CONTRACT-1.6.0 A3 route of a 2xx case
     if c in x14.IDS:return x14.evaluate_gui(c,d,refs,worker_sha,module_root,process_required)   # ATA-CONTRACT-1.4 case
     f=process_failure(d,'gui',process_required);require(f is None,f)
     g=d/'gui';require(load(g/'gui_status.json')['status']=='COMPLETED','GUI worker incomplete')
@@ -300,7 +301,7 @@ def evaluate_gui(c,d,refs,worker_sha=None,module_root=None,process_required=True
     else:status='GUI_PASS'
     return {'status':status,'platform':env['platform'],'page':disp['page'],'display':ds,'gui_path':{k:gs[k] for k in ('checks','pass','fail','missing','decision_pending')},'parity_with_A1':par,'clipboard_missing':clip[:20]}
 
-GUI_2XX=()   # adapter 0.6.0: ATA-2xx cases with an A3 route (--ata-gui seam, controller/x16gui.py)
+GUI_2XX=x16gui.IDS   # adapter 0.6.0: ATA-2xx cases with an A3 route (--ata-gui seam, controller/x16gui.py); ATA-206 A1 only
 def gui_planned(c,adapter=None):
     """A3 (real Qt page) is planned for every case except the refusals (validation-boundary contracts) and the C/D cases
     without a page route: adapter 0.5.0 planned no A3 for ATA-201..206; adapter 0.6.0 plans it for the cases in GUI_2XX

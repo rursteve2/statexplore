@@ -74,6 +74,70 @@ row(c, 'result_still_loads', 'EXACT:{"loaded": true, "status": "unverifiable"}',
 row(c, 'binding_record', 'SELF:result id, script SHA-256, provenance', 'identity', 'result_binding fields equal the result\'s own id, rows, data identity and the SHA-256 of its script')
 
 
+# ---- A3 (page routes of the 2xx cases, controller/x16gui.py) -----------------------------------------------------------
+GUI_CONTRACT = ROOT / 'reference/contracts/ATA_Contract_v1_6_0_gui.csv'
+GUI = []
+
+
+def grow(case, check, oracle, policy, text):
+    GUI.append((case, f'{case}.gui.{check}', oracle, policy, text))
+
+
+c = 'ATA-201'
+grow(c, 'form', 'EXACT:{"outcome": "y", "predictors": ["x1", "x2", "x3", "g", "const"], "references": {"g": "ctl"}}', 'exact', 'the page form of each of the four runs holds the declared request and the run\'s adjustment')
+grow(c, 'family_id', 'X15:scr.fid.*', 'exact', 'family id of each page run')
+grow(c, 'hypothesis_ids', 'X15:scr.hid.*', 'exact', 'hypothesis ids of each page run, declared order')
+grow(c, 'n', 'X15:scr.n.*', 'exact', 'per-test n of each page run')
+grow(c, 'p', 'X15:scr.p.*', 'numeric', 'raw p of each page run (P_TAIL)')
+grow(c, 'p_adj', 'X15:scr.padj.*', 'numeric', 'adjusted p of each page run (PADJ)')
+grow(c, 'arith', 'SELF:exact p.adjust of the page run\'s raw p', 'numeric', 'adjusted p = exact rational p.adjust of the page result\'s own raw p (rel 1e-12)')
+grow(c, 'refused_const', 'EXACT:"refused"', 'exact', 'the constant predictor is refused in every page run')
+grow(c, 'display', 'SELF:half a unit of the last shown digit', 'display', 'results table as displayed: rows x1, x2, x3, g, const; status; n; p and adjusted p within half a unit of the last shown digit of the reference and of the record; send enabled for a consistent record')
+grow(c, 'parity', 'SELF:A1 records of the same run', 'exact', 'page results equal the A1 results (ids, n, statistics, p, adjusted p, family id)')
+c = 'ATA-202'
+for pid in ('P01_survey_paired', 'P02_survey_one_sample', 'P03_ordinal_paired_two', 'P04_skewed_paired_two',
+            'P05_contradictory_dependence', 'P06_unknown_outcome', 'P07_survey_unsure', 'P08_ordinal_paired_three'):
+    grow(c, f'path.{pid}', 'EXACT:controller/x15.py ASSISTANT_PATHS', 'display', f'{pid} clicked into the page: displayed heading, recommendation cards and Open targets as declared (c07-2)')
+grow(c, 'no_signed_rank', 'EXACT:no Wilcoxon card', 'display', 'ordinal paired outcome: the page shows no Wilcoxon signed-rank recommendation')
+grow(c, 'parity', 'SELF:A1 assistant record', 'exact', 'page advice (status, reason, targets) equals the A1 record for every path')
+c = 'ATA-203'
+for eng in ('ggplot2', 'base'):
+    grow(c, f'drawn.{eng}.means', 'X15:studio.* + SELF:fixture rows', 'numeric', f'means, intervals and raw points as drawn by the page with {eng}')
+    grow(c, f'drawn.{eng}.hist', 'X15:studio.bin.*', 'exact', f'histogram bins as drawn by the page with {eng}')
+grow(c, 'payload_identity', 'SELF:A1 payload ids', 'identity', 'the page drew the same statistical payloads (ids) as A1')
+grow(c, 'display', 'EXACT:"Drawn. Payload"', 'display', 'status, caption (no CHECK FAILED) and the page\'s own layer check of every drawing')
+grow(c, 'figure', 'EXACT:[440, 330]', 'exact', 'PNG of every page drawing: 4 x 3 in at the 110 dpi preview')
+grow(c, 'app_verify', 'EXACT:[]', 'exact', 'render.verify_layers as run by the page reports no problem')
+c = 'ATA-204'
+grow(c, 'fit', 'X15:lm.b0 + X15:lm.b1', 'numeric', 'lm fitted through the Analysis Builder page: coefficients and n 40')
+for eng in ('ggplot2', 'base'):
+    grow(c, f'drawn.{eng}', 'SELF:exact OLS + X15:lm.qt', 'numeric', f'the stored band opened in the Studio result mode and drawn by {eng} = exact OLS')
+grow(c, 'display', 'EXACT:"Drawn. Payload"', 'display', 'status, caption and the page\'s own layer check')
+grow(c, 'app_verify', 'EXACT:[]', 'exact', 'render.verify_layers as run by the page reports no problem')
+for c, word in (('ATA-205', 'plot data bound to other analysed rows'), ('ATA-209', 'no script fingerprint')):
+    grow(c, 'control', 'EXACT:"Drawn. Payload"', 'display', 'control: the untampered stored lm (page fit) is drawn and verified')
+    grow(c, 'studio_refuses', 'EXACT:"Not drawn:"', 'refusal', f'a stored result with {word}: the Studio result mode refuses it and draws nothing')
+c = 'ATA-207'
+for k, text in (('runtime', 'R / packages of the page drawings equal the run runtime pins; flexplot 0.27.0'), ('available', 'the page\'s versions query reports flexplot 0.27.0'),
+                ('choice.hist', 'flexplot accepted for the raw histogram'), ('choice.means', 'flexplot accepted for the raw means plot'), ('choice.box', 'flexplot accepted for the raw box plot'),
+                ('identity', 'payload ids and data SHA-256 of the page drawings'), ('figure', 'PNG 440 x 330 (110 dpi preview)'), ('app_verify', 'render.verify_flexplot as run by the page'),
+                ('data.hist', 'the data file flexplot read (page)'), ('hist.bins', 'right-closed counts on flexplot\'s own edges (page drawing)'),
+                ('data.means', 'labels <-> codes (page data file)'), ('means.points', 'raw points (page drawing)'), ('means.summary', 'median / quartiles type 7 (page drawing)'),
+                ('data.box', 'labels <-> codes (page data file)'), ('box.points', 'raw points (page drawing)'), ('box.summary', 'median / quartiles type 7 (page drawing)'),
+                ('display', 'status, caption and the page\'s own flexplot check'), ('control', 'ggplot2 control drawn first (renderer versions read by the page)')):
+    grow(c, k, 'SELF:the A1 rule of ATA-207.' + k + ' on the page drawing' if k not in ('display', 'control') else 'EXACT:"Drawn. Payload"', 'display' if k in ('display', 'control') else 'numeric', text)
+c = 'ATA-208'
+for k, text in (('runtime', 'R / packages of the page fit and drawing; flexplot 0.27.0'), ('available', 'the page\'s versions query reports flexplot 0.27.0'),
+                ('choice.scatter', 'flexplot accepted for the raw scatter'), ('identity', 'payload id and data SHA-256 of the page drawing'), ('figure', 'PNG 440 x 330'),
+                ('app_verify', 'render.verify_flexplot as run by the page'), ('data.scatter', 'the data file flexplot read (page)'), ('scatter.points', 'raw points (page drawing)'),
+                ('scatter.line', 'lm line and 95% band of the page drawing = exact OLS'),
+                ('fitted.line_band', 'Studio result mode, fitted line / band panel: flexplot item disabled, tooltip = the class reason (fitted_line_band)'),
+                ('fitted.every_class', 'every fitted panel of the page-fitted lm: flexplot item disabled with its class reason'),
+                ('fitted.ggplot2_control', 'control: ggplot2 enabled for the same panels'), ('display', 'status, caption and the page\'s own flexplot check'),
+                ('control', 'ggplot2 control drawn first')):
+    grow(c, k, 'SELF:the A1 rule of ATA-208.' + k + ' on the page drawing' if k not in ('display', 'control') else 'EXACT:"Drawn. Payload"', 'display' if k in ('display', 'control') else 'numeric', text)
+
+
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
@@ -100,8 +164,9 @@ def write(path, header, rows):
     path.write_bytes(buf.getvalue().encode('utf-8'))
 
 
-def build(contract=CONTRACT, case_map=CASE_MAP):
+def build(contract=CONTRACT, case_map=CASE_MAP, gui=GUI_CONTRACT):
     write(Path(contract), ('case_id', 'check_id', 'oracle', 'policy', 'description'), ROWS)
+    write(Path(gui), ('case_id', 'check_id', 'oracle', 'policy', 'description'), GUI)
     write(Path(case_map), ('case_id', 'fixture', 'dataset_sha256', 'configuration_json'),
           [(c, f, sha(FX / f), json.dumps(cfg, sort_keys=True)) for c, f, cfg in CASES])
     return len(ROWS)
@@ -109,7 +174,7 @@ def build(contract=CONTRACT, case_map=CASE_MAP):
 
 def main():
     n = build()
-    print(n, 'checks;', CONTRACT.name, sha(CONTRACT)); print(CASE_MAP.name, sha(CASE_MAP))
+    print(n, 'checks;', CONTRACT.name, sha(CONTRACT)); print(len(GUI), 'A3 checks;', GUI_CONTRACT.name, sha(GUI_CONTRACT)); print(CASE_MAP.name, sha(CASE_MAP))
 
 
 if __name__ == '__main__':

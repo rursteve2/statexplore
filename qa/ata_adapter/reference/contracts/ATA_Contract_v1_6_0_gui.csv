@@ -1,0 +1,70 @@
+case_id,check_id,oracle,policy,description
+ATA-201,ATA-201.gui.form,"EXACT:{""outcome"": ""y"", ""predictors"": [""x1"", ""x2"", ""x3"", ""g"", ""const""], ""references"": {""g"": ""ctl""}}",exact,the page form of each of the four runs holds the declared request and the run's adjustment
+ATA-201,ATA-201.gui.family_id,X15:scr.fid.*,exact,family id of each page run
+ATA-201,ATA-201.gui.hypothesis_ids,X15:scr.hid.*,exact,"hypothesis ids of each page run, declared order"
+ATA-201,ATA-201.gui.n,X15:scr.n.*,exact,per-test n of each page run
+ATA-201,ATA-201.gui.p,X15:scr.p.*,numeric,raw p of each page run (P_TAIL)
+ATA-201,ATA-201.gui.p_adj,X15:scr.padj.*,numeric,adjusted p of each page run (PADJ)
+ATA-201,ATA-201.gui.arith,SELF:exact p.adjust of the page run's raw p,numeric,adjusted p = exact rational p.adjust of the page result's own raw p (rel 1e-12)
+ATA-201,ATA-201.gui.refused_const,"EXACT:""refused""",exact,the constant predictor is refused in every page run
+ATA-201,ATA-201.gui.display,SELF:half a unit of the last shown digit,display,"results table as displayed: rows x1, x2, x3, g, const; status; n; p and adjusted p within half a unit of the last shown digit of the reference and of the record; send enabled for a consistent record"
+ATA-201,ATA-201.gui.parity,SELF:A1 records of the same run,exact,"page results equal the A1 results (ids, n, statistics, p, adjusted p, family id)"
+ATA-202,ATA-202.gui.path.P01_survey_paired,EXACT:controller/x15.py ASSISTANT_PATHS,display,"P01_survey_paired clicked into the page: displayed heading, recommendation cards and Open targets as declared (c07-2)"
+ATA-202,ATA-202.gui.path.P02_survey_one_sample,EXACT:controller/x15.py ASSISTANT_PATHS,display,"P02_survey_one_sample clicked into the page: displayed heading, recommendation cards and Open targets as declared (c07-2)"
+ATA-202,ATA-202.gui.path.P03_ordinal_paired_two,EXACT:controller/x15.py ASSISTANT_PATHS,display,"P03_ordinal_paired_two clicked into the page: displayed heading, recommendation cards and Open targets as declared (c07-2)"
+ATA-202,ATA-202.gui.path.P04_skewed_paired_two,EXACT:controller/x15.py ASSISTANT_PATHS,display,"P04_skewed_paired_two clicked into the page: displayed heading, recommendation cards and Open targets as declared (c07-2)"
+ATA-202,ATA-202.gui.path.P05_contradictory_dependence,EXACT:controller/x15.py ASSISTANT_PATHS,display,"P05_contradictory_dependence clicked into the page: displayed heading, recommendation cards and Open targets as declared (c07-2)"
+ATA-202,ATA-202.gui.path.P06_unknown_outcome,EXACT:controller/x15.py ASSISTANT_PATHS,display,"P06_unknown_outcome clicked into the page: displayed heading, recommendation cards and Open targets as declared (c07-2)"
+ATA-202,ATA-202.gui.path.P07_survey_unsure,EXACT:controller/x15.py ASSISTANT_PATHS,display,"P07_survey_unsure clicked into the page: displayed heading, recommendation cards and Open targets as declared (c07-2)"
+ATA-202,ATA-202.gui.path.P08_ordinal_paired_three,EXACT:controller/x15.py ASSISTANT_PATHS,display,"P08_ordinal_paired_three clicked into the page: displayed heading, recommendation cards and Open targets as declared (c07-2)"
+ATA-202,ATA-202.gui.no_signed_rank,EXACT:no Wilcoxon card,display,ordinal paired outcome: the page shows no Wilcoxon signed-rank recommendation
+ATA-202,ATA-202.gui.parity,SELF:A1 assistant record,exact,"page advice (status, reason, targets) equals the A1 record for every path"
+ATA-203,ATA-203.gui.drawn.ggplot2.means,X15:studio.* + SELF:fixture rows,numeric,"means, intervals and raw points as drawn by the page with ggplot2"
+ATA-203,ATA-203.gui.drawn.ggplot2.hist,X15:studio.bin.*,exact,histogram bins as drawn by the page with ggplot2
+ATA-203,ATA-203.gui.drawn.base.means,X15:studio.* + SELF:fixture rows,numeric,"means, intervals and raw points as drawn by the page with base"
+ATA-203,ATA-203.gui.drawn.base.hist,X15:studio.bin.*,exact,histogram bins as drawn by the page with base
+ATA-203,ATA-203.gui.payload_identity,SELF:A1 payload ids,identity,the page drew the same statistical payloads (ids) as A1
+ATA-203,ATA-203.gui.display,"EXACT:""Drawn. Payload""",display,"status, caption (no CHECK FAILED) and the page's own layer check of every drawing"
+ATA-203,ATA-203.gui.figure,"EXACT:[440, 330]",exact,PNG of every page drawing: 4 x 3 in at the 110 dpi preview
+ATA-203,ATA-203.gui.app_verify,EXACT:[],exact,render.verify_layers as run by the page reports no problem
+ATA-204,ATA-204.gui.fit,X15:lm.b0 + X15:lm.b1,numeric,lm fitted through the Analysis Builder page: coefficients and n 40
+ATA-204,ATA-204.gui.drawn.ggplot2,SELF:exact OLS + X15:lm.qt,numeric,the stored band opened in the Studio result mode and drawn by ggplot2 = exact OLS
+ATA-204,ATA-204.gui.drawn.base,SELF:exact OLS + X15:lm.qt,numeric,the stored band opened in the Studio result mode and drawn by base = exact OLS
+ATA-204,ATA-204.gui.display,"EXACT:""Drawn. Payload""",display,"status, caption and the page's own layer check"
+ATA-204,ATA-204.gui.app_verify,EXACT:[],exact,render.verify_layers as run by the page reports no problem
+ATA-205,ATA-205.gui.control,"EXACT:""Drawn. Payload""",display,control: the untampered stored lm (page fit) is drawn and verified
+ATA-205,ATA-205.gui.studio_refuses,"EXACT:""Not drawn:""",refusal,a stored result with plot data bound to other analysed rows: the Studio result mode refuses it and draws nothing
+ATA-209,ATA-209.gui.control,"EXACT:""Drawn. Payload""",display,control: the untampered stored lm (page fit) is drawn and verified
+ATA-209,ATA-209.gui.studio_refuses,"EXACT:""Not drawn:""",refusal,a stored result with no script fingerprint: the Studio result mode refuses it and draws nothing
+ATA-207,ATA-207.gui.runtime,SELF:the A1 rule of ATA-207.runtime on the page drawing,numeric,R / packages of the page drawings equal the run runtime pins; flexplot 0.27.0
+ATA-207,ATA-207.gui.available,SELF:the A1 rule of ATA-207.available on the page drawing,numeric,the page's versions query reports flexplot 0.27.0
+ATA-207,ATA-207.gui.choice.hist,SELF:the A1 rule of ATA-207.choice.hist on the page drawing,numeric,flexplot accepted for the raw histogram
+ATA-207,ATA-207.gui.choice.means,SELF:the A1 rule of ATA-207.choice.means on the page drawing,numeric,flexplot accepted for the raw means plot
+ATA-207,ATA-207.gui.choice.box,SELF:the A1 rule of ATA-207.choice.box on the page drawing,numeric,flexplot accepted for the raw box plot
+ATA-207,ATA-207.gui.identity,SELF:the A1 rule of ATA-207.identity on the page drawing,numeric,payload ids and data SHA-256 of the page drawings
+ATA-207,ATA-207.gui.figure,SELF:the A1 rule of ATA-207.figure on the page drawing,numeric,PNG 440 x 330 (110 dpi preview)
+ATA-207,ATA-207.gui.app_verify,SELF:the A1 rule of ATA-207.app_verify on the page drawing,numeric,render.verify_flexplot as run by the page
+ATA-207,ATA-207.gui.data.hist,SELF:the A1 rule of ATA-207.data.hist on the page drawing,numeric,the data file flexplot read (page)
+ATA-207,ATA-207.gui.hist.bins,SELF:the A1 rule of ATA-207.hist.bins on the page drawing,numeric,right-closed counts on flexplot's own edges (page drawing)
+ATA-207,ATA-207.gui.data.means,SELF:the A1 rule of ATA-207.data.means on the page drawing,numeric,labels <-> codes (page data file)
+ATA-207,ATA-207.gui.means.points,SELF:the A1 rule of ATA-207.means.points on the page drawing,numeric,raw points (page drawing)
+ATA-207,ATA-207.gui.means.summary,SELF:the A1 rule of ATA-207.means.summary on the page drawing,numeric,median / quartiles type 7 (page drawing)
+ATA-207,ATA-207.gui.data.box,SELF:the A1 rule of ATA-207.data.box on the page drawing,numeric,labels <-> codes (page data file)
+ATA-207,ATA-207.gui.box.points,SELF:the A1 rule of ATA-207.box.points on the page drawing,numeric,raw points (page drawing)
+ATA-207,ATA-207.gui.box.summary,SELF:the A1 rule of ATA-207.box.summary on the page drawing,numeric,median / quartiles type 7 (page drawing)
+ATA-207,ATA-207.gui.display,"EXACT:""Drawn. Payload""",display,"status, caption and the page's own flexplot check"
+ATA-207,ATA-207.gui.control,"EXACT:""Drawn. Payload""",display,ggplot2 control drawn first (renderer versions read by the page)
+ATA-208,ATA-208.gui.runtime,SELF:the A1 rule of ATA-208.runtime on the page drawing,numeric,R / packages of the page fit and drawing; flexplot 0.27.0
+ATA-208,ATA-208.gui.available,SELF:the A1 rule of ATA-208.available on the page drawing,numeric,the page's versions query reports flexplot 0.27.0
+ATA-208,ATA-208.gui.choice.scatter,SELF:the A1 rule of ATA-208.choice.scatter on the page drawing,numeric,flexplot accepted for the raw scatter
+ATA-208,ATA-208.gui.identity,SELF:the A1 rule of ATA-208.identity on the page drawing,numeric,payload id and data SHA-256 of the page drawing
+ATA-208,ATA-208.gui.figure,SELF:the A1 rule of ATA-208.figure on the page drawing,numeric,PNG 440 x 330
+ATA-208,ATA-208.gui.app_verify,SELF:the A1 rule of ATA-208.app_verify on the page drawing,numeric,render.verify_flexplot as run by the page
+ATA-208,ATA-208.gui.data.scatter,SELF:the A1 rule of ATA-208.data.scatter on the page drawing,numeric,the data file flexplot read (page)
+ATA-208,ATA-208.gui.scatter.points,SELF:the A1 rule of ATA-208.scatter.points on the page drawing,numeric,raw points (page drawing)
+ATA-208,ATA-208.gui.scatter.line,SELF:the A1 rule of ATA-208.scatter.line on the page drawing,numeric,lm line and 95% band of the page drawing = exact OLS
+ATA-208,ATA-208.gui.fitted.line_band,SELF:the A1 rule of ATA-208.fitted.line_band on the page drawing,numeric,"Studio result mode, fitted line / band panel: flexplot item disabled, tooltip = the class reason (fitted_line_band)"
+ATA-208,ATA-208.gui.fitted.every_class,SELF:the A1 rule of ATA-208.fitted.every_class on the page drawing,numeric,every fitted panel of the page-fitted lm: flexplot item disabled with its class reason
+ATA-208,ATA-208.gui.fitted.ggplot2_control,SELF:the A1 rule of ATA-208.fitted.ggplot2_control on the page drawing,numeric,control: ggplot2 enabled for the same panels
+ATA-208,ATA-208.gui.display,"EXACT:""Drawn. Payload""",display,"status, caption and the page's own flexplot check"
+ATA-208,ATA-208.gui.control,"EXACT:""Drawn. Payload""",display,ggplot2 control drawn first

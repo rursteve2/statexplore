@@ -37,9 +37,10 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = 'ATA-CONTRACT-1.6.0'
 IDS = ['ATA-207', 'ATA-208', 'ATA-209']
 CONTRACT = ROOT / 'reference/contracts/ATA_Contract_v1_6_0.csv'
+CONTRACT_GUI = ROOT / 'reference/contracts/ATA_Contract_v1_6_0_gui.csv'   # A3 checks of the 2xx cases (controller/x16gui.py)
 CASE_MAP = ROOT / 'reference/x16/X16_Case_Map.csv'
 FIXTURES = x15.FIXTURES
-FILES = {'contract_x16_sha256': CONTRACT, 'x16_case_map_sha256': CASE_MAP}
+FILES = {'contract_x16_sha256': CONTRACT, 'contract_x16_gui_sha256': CONTRACT_GUI, 'x16_case_map_sha256': CASE_MAP}
 FLEXPLOT_VERSION = '0.27.0'
 TOL_DRAWN = x15.TOL_DRAWN
 FIGURE_PX = [288, 216]   # 4 x 3 in at 72 dpi (the declared style)
@@ -139,7 +140,7 @@ def _runtime(A, d, ck, cid, ren, names, extra=()):
            'run runtime pins (candidate inventory: historical lock + approved additions)')
 
 
-def _common(A, d, ck, c, ren, names):
+def _common(A, d, ck, c, ren, names, raw=None, figure=FIGURE_PX):
     """available / choice / identity / figure / app_verify checks of the flexplot drawings of one case."""
     av = ren.get('available') or {}
     ck.put(f'{c}.available', av.get('flexplot') == FLEXPLOT_VERSION and bool(av.get('ggplot2')), av,
@@ -150,7 +151,8 @@ def _common(A, d, ck, c, ren, names):
                ch, 'engines.resolve(payload, "flexplot") accepts the raw route with its labelled reason')
     bad = []
     for n in names:
-        f = d / f'raw/drawn_flexplot_{n}.json'; data = d / f'raw/flex_data_{n}.csv'; pay = d / f'raw/payload_{n}.json'
+        raw = raw or d / 'raw'
+        f = raw / f'drawn_flexplot_{n}.json'; data = raw / f'flex_data_{n}.csv'; pay = raw / f'payload_{n}.json'
         if not (f.is_file() and data.is_file() and pay.is_file()):
             bad.append(f'{n}: drawing, data file or payload not returned'); continue
         dr = A.load(f); pid = A.load(pay).get('payload_id')
@@ -164,9 +166,9 @@ def _common(A, d, ck, c, ren, names):
     sizes = {}
     for n in names:
         rel = (ren.get(n) or {}).get('file')
-        p = d / 'raw' / str(rel)
+        p = (raw or d / 'raw') / str(rel)
         sizes[n] = x15.png_size(p) if rel and p.is_file() and str(rel).startswith(f'render_flexplot_{n}/') else None
-    ck.put(f'{c}.figure', all(v == FIGURE_PX for v in sizes.values()) and bool(sizes), sizes, f'{FIGURE_PX[0]} x {FIGURE_PX[1]} px PNG per drawing')
+    ck.put(f'{c}.figure', all(v == figure for v in sizes.values()) and bool(sizes), sizes, f'{figure[0]} x {figure[1]} px PNG per drawing')
     av = {n: (ren.get(n) or {}).get('app_verify_flexplot') for n in names}
     ck.put(f'{c}.app_verify', all(v == [] for v in av.values()), av, 'render.verify_flexplot == [] for every drawing')
 
@@ -178,13 +180,18 @@ def _code_groups(d):
     return g
 
 
-def _flex207(A, d, refs, ck):
-    c = 'ATA-207'; raw = d / 'raw'; names = ('hist', 'means', 'box')
-    if not (raw / 'render.json').is_file():
-        return _all_missing(ck, c, 'render.json not returned')
-    ren = A.load(raw / 'render.json')
+def _flex207(A, d, refs, ck, view=None):
+    """view = (folder, render record, figure size) of the A3 route (x16gui); default: the A1 evidence in raw/."""
+    c = 'ATA-207'; names = ('hist', 'means', 'box')
+    if view is None:
+        raw = d / 'raw'
+        if not (raw / 'render.json').is_file():
+            return _all_missing(ck, c, 'render.json not returned')
+        ren, fig = A.load(raw / 'render.json'), FIGURE_PX
+    else:
+        raw, ren, fig = view
     _runtime(A, d, ck, f'{c}.runtime', ren, names)
-    _common(A, d, ck, c, ren, names)
+    _common(A, d, ck, c, ren, names, raw, fig)
     rows = x15._fixture_rows(d); groups = _code_groups(d)
     vs = sorted(Fraction(r['v']) for r in rows)
     # --- histogram: data file, bins on flexplot's own edges (right-closed, first bin closed: R / ggplot2 closed = "right")
@@ -273,13 +280,19 @@ def _ols(d):
     return x15._ols(d)
 
 
-def _flex208(A, d, refs, ck):
-    c = 'ATA-208'; raw = d / 'raw'
-    if not ((raw / 'render.json').is_file() and (raw / 'result.json').is_file()):
-        return _all_missing(ck, c, 'render.json / result.json not returned')
-    ren = A.load(raw / 'render.json'); r = A.load(raw / 'result.json')
+def _flex208(A, d, refs, ck, view=None):
+    """view = (folder, render record, figure size, stored result) of the A3 route (x16gui; no other-version request
+    there); default: the A1 evidence in raw/."""
+    c = 'ATA-208'
+    if view is None:
+        raw = d / 'raw'
+        if not ((raw / 'render.json').is_file() and (raw / 'result.json').is_file()):
+            return _all_missing(ck, c, 'render.json / result.json not returned')
+        ren = A.load(raw / 'render.json'); r = A.load(raw / 'result.json'); fig = FIGURE_PX
+    else:
+        raw, ren, fig, r = view
     _runtime(A, d, ck, f'{c}.runtime', ren, ('scatter',), extra=[((r.get('engine') or {}).get('packages'), (r.get('engine') or {}).get('version'))])
-    _common(A, d, ck, c, ren, ('scatter',))
+    _common(A, d, ck, c, ren, ('scatter',), raw, fig)
     rows = x15._fixture_rows(d); want_pts = sorted((Fraction(q['x']), Fraction(q['y'])) for q in rows)
     try:
         fr = _flex_rows(raw / 'flex_data_scatter.csv')
@@ -331,6 +344,8 @@ def _flex208(A, d, refs, ck):
         ck.put(f'{c}.fitted.ggplot2_control', bool(allr) and all(isinstance(x, dict) and x.get('ggplot2') == 'ggplot2' for _, x in allr),
                {t: [x.get('ggplot2') if isinstance(x, dict) else x for x in (v if isinstance(v, list) else [v])] for t, v in fit.items()},
                'control: the same fitted payloads are drawable by ggplot2 (the refusal is flexplot-specific)')
+    if view is not None:
+        return
     ov = ren.get('other_version') or {}
     ck.put(f'{c}.other_version', ov.get('refused') is True and str(ov.get('message', '')).startswith(OTHER_VERSION_PREFIX), ov, OTHER_VERSION_PREFIX)
 
