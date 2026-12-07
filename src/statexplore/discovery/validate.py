@@ -72,6 +72,74 @@ METRIC_KINDS = {"gaussian": ("RMSE", "MAE", "R2_out_of_sample"), "binary": ("log
                 "count": ("RMSE", "MAE", "R2_out_of_sample", "mean_poisson_deviance"),
                 "gamma": ("RMSE", "MAE", "R2_out_of_sample", "mean_gamma_deviance")}
 
+# REQ-11: which stored blocks are per-row values and which are metrics (aggregates), for the Studio and exports. A metric
+# is never drawn as if it were a row, and a per-row prediction is never summarized without its part and weighting.
+RESULT_SCOPE = {
+    "per_row": {"predictions": "one held-out prediction per test row (split, fold, row_id, observed, predicted, "
+                               "participant, cluster)",
+                "manifest": "planned fold of every analysed row in every split",
+                "draws": "every drawn row of every bootstrap draw (position, source row, drawn unit)",
+                "units": "every analysed row with its participant / cluster key"},
+    "per_part": {"folds": "one record per planned part (status, reason, training / test sizes, selected candidate)",
+                 "bootstrap": "one record per draw (status, reason, selected candidate, one coefficient)",
+                 "realized": "requested vs realized test size per part",
+                 "partition.parts": "exact training / test row digests per part"},
+    "metric": {"performance": "held-out metrics: weighting 'fold' = one part's test rows; 'observation-weighted' = "
+                              "pooled rows of a mode; unit-weighted = each participant / cluster once",
+               "stability": "selection frequency and estimate percentiles over draws",
+               "estimands": "sign stability and percentiles per selected coefficient over draws",
+               "failure_accounting": "counts of planned / scored / failed / budget-stopped parts and draws"},
+}
+
+
+# REQ-05 (alpha.6): stable capability identifiers of every configuration AMD validation refuses, with the specific
+# reason. Eligible: Gaussian / binary single-level, Gaussian LMM (non-mmrm), GEE, Poisson / NB2 / quasi-Poisson / Gamma
+# (with or without exposure). Refused configurations are never approximated or silently replaced.
+VALIDATION_CAPABILITIES = {
+    "amd.validation.eligible": "eligible configuration (family metrics, training-only procedure, verified partitions)",
+    "amd.validation.family.ordinal": "ordinal searches: validation would need predicted class probabilities and "
+                                     "multiclass held-out metrics (log loss / Brier / ranked probability score), which "
+                                     "the validation evidence schema does not carry; not implemented",
+    "amd.validation.family.multinomial": "multinomial searches: same as ordinal (class-probability predictions and "
+                                         "multiclass metrics are not implemented)",
+    "amd.validation.family.glmm": "binary mixed models (GLMM): a marginal prediction for a new participant needs "
+                                  "integration over the random effects; the inverse link of the fixed part is not that "
+                                  "prediction",
+    "amd.validation.family.clmm": "ordinal mixed models (CLMM): marginal class probabilities need integration over the "
+                                  "random effects; not implemented",
+    "amd.validation.mmrm": "marginal mmrm searches: no prediction for new participants is implemented",
+    "amd.validation.survey": "survey-design-aware validation (design-based splits / weighted held-out metrics): AMD "
+                             "searches take no survey design, so no survey-aware validation exists",
+    "amd.validation.rule.aic_quasi": "AIC selection rule for quasi-Poisson / Gamma (no likelihood comparison)",
+    "amd.validation.rule.aic_gee": "AIC selection rule for GEE (no likelihood; QIC selection not implemented)",
+    "amd.validation.rule.aic_per_model": "AIC selection rule with per-model complete cases (different training rows)",
+    "amd.validation.rule.p_structure": "p rule for workflow B (structures are compared by information criteria)",
+}
+_FAMILY_CAPABILITY = {"ordinal": "amd.validation.family.ordinal", "multinomial": "amd.validation.family.multinomial",
+                      "glmm": "amd.validation.family.glmm", "clmm": "amd.validation.family.clmm"}
+
+
+def refusals(run: Any, cfg: "ValidationConfig") -> list[dict[str, str]]:
+    """Every refused configuration of this run + settings: [{capability, reason}] ([] = the configuration is eligible)."""
+    s = run.settings
+    out = []
+
+    def add(cap: str) -> None:
+        out.append({"capability": cap, "reason": VALIDATION_CAPABILITIES[cap]})
+    if run.family not in SUPPORTED_FAMILIES:
+        add(_FAMILY_CAPABILITY.get(run.family, "amd.validation.family.glmm"))
+    if s.participant and (s.structure or "").startswith("mmrm") and s.workflow != "structure":
+        add("amd.validation.mmrm")
+    if cfg.rule == "aic" and run.family in ("quasipoisson", "gamma"):
+        add("amd.validation.rule.aic_quasi")
+    if cfg.rule == "aic" and run.family == "gee":
+        add("amd.validation.rule.aic_gee")
+    if cfg.rule == "aic" and getattr(s, "sample", "shared") != "shared" and cfg.pipeline == "pipeline":
+        add("amd.validation.rule.aic_per_model")
+    if s.workflow == "structure" and cfg.rule == "p":
+        add("amd.validation.rule.p_structure")
+    return out
+
 
 def metric_kind(run: Any) -> str:
     fam = getattr(run, "family", "")
@@ -81,7 +149,9 @@ def metric_kind(run: Any) -> str:
 
 
 class ValidationError(ValueError):
-    pass
+    def __init__(self, msg: str = "", capabilities: list[str] | None = None):
+        super().__init__(msg)
+        self.capabilities = list(capabilities or [])
 
 
 @dataclass
@@ -277,7 +347,7 @@ def feasibility(ds: Dataset, run: Any, cfg: ValidationConfig) -> dict[str, Any]:
         problems.append("The holdout fraction must be between 5% and 50%.")
     if cfg.k < 2 or cfg.repeats < 1 or cfg.B < 1:
         problems.append("K must be at least 2; repeats and bootstrap draws at least 1.")
-    info: dict[str, Any] = {"problems": problems, "warnings": warnings}
+    info: dict[str, Any] = {"problems": problems, "warnings": warnings, "refusals": refusals(run, cfg)}
     if why:
         return info
     u = unit_frame(ds, run)
@@ -659,6 +729,29 @@ def check_split(u: pd.DataFrame, split: dict[str, Any], target: str,
     return out
 
 
+def manifest_records(u: pd.DataFrame, splits: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The planned split manifest: one record per (split, analysed row)."""
+    return [{"split": sp["id"], "mode": sp["mode"], "repeat": sp["repeat"], "row_id": int(r),
+             "participant": pk, "cluster": ck, "fold": int(sp["folds"][int(r)])}
+            for sp in splits for r, pk, ck in zip(u["row_id"], u["participant"], u["cluster"])]
+
+
+def draw_records(draws: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The planned bootstrap draws: one record per drawn row, with its position in the draw."""
+    return [{"b": d["b"], "position": k, "row_id": r[0], "draw_participant": r[1], "draw_cluster": r[2],
+             "original_participant": r[3], "original_cluster": r[4]} for d in draws
+            for k, r in enumerate(d["rows"], start=1)]
+
+
+def _records(x: Any) -> list[dict[str, Any]]:
+    """A list of R records from jsonlite (a list of objects; one object; or nothing)."""
+    if x is None:
+        return []
+    if isinstance(x, dict):
+        return [dict(x)]
+    return [dict(r) for r in x if isinstance(r, dict)]
+
+
 # ---- R ---------------------------------------------------------------------------------------------------------------
 
 R_VALIDATE = r"""
@@ -677,7 +770,7 @@ sx_val_with <- function(a, expr_fun) {
     on.exit(sx_disc_clustered <<- oc, add = TRUE) }
   expr_fun()
 }
-sx_val_need <- function(a) c("sx_y", a$vars, if (sx_long()) c("sx_gid", if (sx_disc_has_cluster) "sx_cluster",
+sx_val_need <- function(a) c("sx_y", a$vars, if (nzchar(sx_disc_exposure)) sx_disc_exposure, if (sx_long()) c("sx_gid", if (sx_disc_has_cluster) "sx_cluster",
                                                                 if (sx_disc_has_time) c("sx_time", "sx_timef", "sx_occ")))
 sx_val_fit <- function(a, d) sx_val_with(a, function() {
   d <- sx_complete(d, sx_val_need(a))
@@ -784,16 +877,21 @@ sx_val_fold_budget <- function(split_id, f, n_train, reason) list(split = split_
   train_mean = NA_real_, train_groups = NA_real_, test_groups = NA_real_, train_clusters = NA_real_,
   test_clusters = NA_real_, excluded_incomplete = NA_real_, excluded_unseen_levels = NA_real_,
   excluded_unpredicted = NA_real_, test_events = NA_real_, diagnostics = "")
+# EXT-A4-21 (alpha.6): the ACTUAL roster of every part - training rows, test rows, the selected model's fit rows, the
+# predicted rows and whether the selection ran on exactly the training rows - returned for independent verification
+sx_val_ids <- function(x) I(as.integer(sx_rid(x)))
 sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
   sx_val_trace <<- list()
   folds <- sort(unique(fold_of[!is.na(fold_of) & fold_of > 0]))
-  preds <- list(); info <- list()
+  preds <- list(); info <- list(); roster <- list()
   for (f in folds) {
-    # REQ-05 time-ordered parts: training = EARLIER folds only (never later rows, never rows without a time value)
+    # REQ-05 time-ordered parts: training = EARLIER folds only (never later rows, never rows without a time value);
+    # EXT-A4-21: a row without a planned fold (NA) is in no part (never silently in training)
     tr <- if (ordered) sx_val_full[!is.na(fold_of) & fold_of >= 0 & fold_of < f, , drop = FALSE] else
-      sx_val_full[is.na(fold_of) | fold_of != f, , drop = FALSE]
+      sx_val_full[!is.na(fold_of) & fold_of >= 0 & fold_of != f, , drop = FALSE]
     te <- sx_val_full[!is.na(fold_of) & fold_of == f, , drop = FALSE]
     d0 <- sx_fit_budget$denied; pf <- NULL
+    ro_sel <- FALSE; ro_selected <- FALSE; ro_fit <- integer(); ro_fitted <- FALSE
     res <- if (d0 > 0) sx_val_fold_budget(split_id, f, nrow(tr), "fit budget used up before this part started (not run)") else tryCatch({
       if (length(intersect(rownames(tr), rownames(te)))) stop("internal: a row is in both parts")
       if (ordered) {
@@ -808,11 +906,13 @@ sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
       if (sx_val_target == "participant_in_cluster" && !all(as.character(te$sx_cluster) %in% as.character(tr$sx_cluster)))
         stop("internal: a test cluster has no training rows")
       sel <- sx_val_select(tr, paste0(split_id, ":fold", f))
+      ro_selected <- TRUE; ro_sel <- identical(rownames(sx_dd), rownames(tr))
       if (is.na(sel$j)) stop("no candidate could be fitted on the training part")
       a <- sx_val_cands[[sel$j]]
       m <- sx_val_fit(a, tr)
       sx_val_check_terms(m, a)
       trc <- sx_complete(tr, sx_val_need(a))
+      ro_fit <- as.integer(sx_rid(rownames(trc))); ro_fitted <- TRUE
       tec <- sx_complete(te, sx_val_need(a)); n_incomplete <- nrow(te) - nrow(tec)
       seen <- sx_val_seen(trc, tec, setdiff(a$vars, c("sx_timef", "sx_gid", "sx_cluster")))
       # forecast: a participant with no earlier (training) rows has no estimated effect: excluded, counted
@@ -849,21 +949,27 @@ sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
     }
     if (!is.null(pf) && identical(res$status, "scored")) preds[[length(preds) + 1]] <- pf
     info[[length(info) + 1]] <- as.data.frame(res, stringsAsFactors = FALSE)
+    roster[[length(roster) + 1]] <- list(split = split_id, fold = f, train = sx_val_ids(rownames(tr)),
+      test = sx_val_ids(rownames(te)), selected = ro_selected, selection_ok = ro_sel, fitted = ro_fitted,
+      fit = I(ro_fit), predicted = sx_val_ids(if (is.null(pf)) character() else pf$row_id))
   }
   sx_dd <<- sx_val_full
   sx_cache_reset("search")
   list(folds = do.call(rbind, info), predictions = if (length(preds)) do.call(rbind, preds) else NULL,
-       trace = if (length(sx_val_trace)) do.call(rbind, sx_val_trace) else NULL)
+       trace = if (length(sx_val_trace)) do.call(rbind, sx_val_trace) else NULL, roster = roster)
 }
 sx_val_boot_budget <- function(b, reason) list(b = b, status = "budget", reason = reason, selected = "",
   selected_index = NA_integer_, selected_key = "", train_score = NA_real_, visited = NA_integer_, scored = NA_integer_,
   n_sig_train = NA_integer_, coefficient = "", estimate = NA_real_, n_coef = 0L, diagnostics = "budget", flags = "",
   n = NA_real_, groups = NA_real_)
 sx_val_boot <- function(draws) {
-  out <- list(); coefs <- list(); sx_val_trace <<- list()
+  out <- list(); coefs <- list(); sx_val_trace <<- list(); roster <- list()
   for (b in sort(unique(draws$b))) {
     dr <- draws[draws$b == b, , drop = FALSE]
     d0 <- sx_fit_budget$denied; cfb <- NULL
+    # EXT-A4-21: the rows actually fitted (source row, drawn unit), in fitted order; rows R could not find are counted
+    keep0 <- !is.na(match(sx_rid(dr$row_id), rownames(sx_val_full)))
+    ro_rows <- as.integer(sx_rid(dr$row_id[keep0])); ro_gid <- as.character(dr$draw_gid[keep0]); ro_sel <- FALSE
     res <- if (d0 > 0) sx_val_boot_budget(b, "fit budget used up before this draw started (not run)") else tryCatch({
       d <- sx_val_full[match(sx_rid(dr$row_id), rownames(sx_val_full)), , drop = FALSE]
       keep <- !is.na(match(sx_rid(dr$row_id), rownames(sx_val_full)))
@@ -874,8 +980,11 @@ sx_val_boot <- function(draws) {
       }
       # deterministic, draw-specific row identities: draw b, position k in the draw (source row kept in the manifest)
       rownames(d) <- paste0("b", b, ".", seq_len(nrow(d)))
-      if (sx_long() && sx_disc_has_time) d <- d[order(d$sx_gid, d$sx_time), , drop = FALSE]
+      if (sx_long() && sx_disc_has_time) {
+        o <- order(d$sx_gid, d$sx_time); d <- d[o, , drop = FALSE]; ro_rows <- ro_rows[o]; ro_gid <- ro_gid[o]
+      }
       sel <- sx_val_select(d, paste0("boot", b))
+      ro_sel <- identical(rownames(sx_dd), rownames(d))
       if (is.na(sel$j)) stop("no candidate could be fitted on this resample")
       a <- sx_val_cands[[sel$j]]
       m <- sx_val_fit(a, d)
@@ -899,11 +1008,13 @@ sx_val_boot <- function(draws) {
     if (d0 == 0 && sx_val_denied_since(d0) && res$status != "budget") { res <- sx_val_boot_budget(b, sx_val_budget_reason); cfb <- NULL }
     if (!is.null(cfb) && identical(res$status, "fitted")) coefs[[length(coefs) + 1]] <- cfb
     out[[length(out) + 1]] <- as.data.frame(res, stringsAsFactors = FALSE)
+    roster[[length(roster) + 1]] <- list(b = b, rows = I(ro_rows), gid = I(ro_gid), dropped = sum(!keep0),
+                                         selection_ok = ro_sel)
   }
   sx_dd <<- sx_val_full
   sx_cache_reset("search")
   list(draws = do.call(rbind, out), coefs = if (length(coefs)) do.call(rbind, coefs) else NULL,
-       trace = if (length(sx_val_trace)) do.call(rbind, sx_val_trace) else NULL)
+       trace = if (length(sx_val_trace)) do.call(rbind, sx_val_trace) else NULL, roster = roster)
 }
 """
 
@@ -935,7 +1046,8 @@ class ValidationRunner:
         self.session, self.ds, self.run, self.cfg = session, ds, run, cfg
         info = feasibility(ds, run, cfg)
         if info["problems"]:
-            raise ValidationError(" ".join(info["problems"]))
+            raise ValidationError(" ".join(info["problems"]),
+                                  capabilities=[r["capability"] for r in info.get("refusals", [])])
         ctx = context(ds, run)
         if not ctx.current:
             raise ValidationError("The project changed since this search (" + "; ".join(ctx.differences) + "). "
@@ -1005,6 +1117,19 @@ class ValidationRunner:
             if bad:
                 raise ValidationError("Internal split check failed: " + "; ".join(bad))
         self.draws = make_draws(self.units, cfg) if "bootstrap" in cfg.modes else []
+        # EXT-A4-21: the planned roster is verified independently of the code that made it (exact membership, legal
+        # folds, non-empty parts, unit overlap, chronology, repeat structure, whole-unit bootstrap draws)
+        from . import partition as PV
+
+        self.unit_records = [{"row_id": int(r), "participant": str(pk), "cluster": str(ck)} for r, pk, ck in
+                             zip(self.units["row_id"], self.units["participant"], self.units["cluster"])]
+        self.manifest_records = manifest_records(self.units, self.splits)
+        self.draw_records = draw_records(self.draws)
+        bad = (PV.verify_manifest(self.unit_records, self.manifest_records, cfg.to_dict(), self.times)
+               + PV.verify_draws(self.unit_records, self.draw_records, cfg.to_dict()))
+        if bad:
+            raise ValidationError(str(PV.PartitionError(bad)))
+        self.roster_checked: list[str] = []      # parts whose ACTUAL R roster passed verification
         self.scripts: list[str] = []      # every DISPATCHED chunk (execution record, with its outcome)
         self.chunks: list[str] = []       # COMMITTED chunks only (validated responses): the reproduction replays these
         self.plan = execution_plan(self.splits, self.draws, int(getattr(self, "chunk", 10)))
@@ -1031,7 +1156,8 @@ class ValidationRunner:
             "sx_val_full <- sx_dd; sx_val_lastd <- sx_dd",
         ])
 
-    def _call(self, body: str, title: str, chunk: int, parts: list[str]) -> Any:
+    def _call(self, body: str, title: str, chunk: int, parts: list[str],
+              check: Callable[[dict[str, Any]], list[Any]] | None = None) -> Any:
         """Dispatch one chunk. AUD135-04: the chunk is COMMITTED (replayable, counted) only after its response was
         received and validated - every dispatched part returned exactly once, counters well-formed; a lost or invalid
         response leaves the chunk uncommitted and the fit counters unknown (`used` becomes a lower bound)."""
@@ -1079,6 +1205,12 @@ class ValidationRunner:
                                       f"{sorted(parts)[:5]}")
             if counts["used"] > remaining or any(c != int(c) for c in counts.values()):
                 raise ValidationError("the R response reports more fits than the chunk was allowed")
+            if check is not None:       # EXT-A4-21: the actual roster R used, before the chunk is committed
+                from .partition import PartitionError
+
+                bad = check(raw)
+                if bad:
+                    raise ValidationError(str(PartitionError(bad)))
         except ValidationError as e:
             att.update(outcome="uncertain", error=str(e))
             self.budget["counters_known"] = False
@@ -1129,9 +1261,11 @@ class ValidationRunner:
                            f"sx_vr <- sx_val_split({r_str(sp['id'])}, sx_vf, ordered = TRUE, "
                            "tvals = unname(sx_vtime[rownames(sx_val_full)]))"] if sp.get("ordered") else
                           [f"sx_vr <- sx_val_split({r_str(sp['id'])}, sx_vf)"]),
-                        "sx_result <- list(folds = sx_vr$folds, predictions = sx_vr$predictions, trace = sx_vr$trace)",
+                        "sx_result <- list(folds = sx_vr$folds, predictions = sx_vr$predictions, trace = sx_vr$trace,",
+                        "                  roster = sx_vr$roster)",
                     ])
-                    raw = self._call(body, f"AMD validation: {sp['id']}", ch["chunk"], ch["parts"])
+                    raw = self._call(body, f"AMD validation: {sp['id']}", ch["chunk"], ch["parts"],
+                                     check=self._split_check(sp, ch["parts"]))
                     fr = _frame(raw.get("folds"))
                     fr["mode"], fr["repeat"] = sp["mode"], sp["repeat"]
                     folds.append(fr)
@@ -1149,7 +1283,7 @@ class ValidationRunner:
                         "sx_result <- list(boot = sx_val_boot(sx_vdraws))",
                     ])
                     raw = self._call(body, f"AMD validation: bootstrap {part[0]['b']}-{part[-1]['b']}", ch["chunk"],
-                                     ch["parts"])
+                                     ch["parts"], check=self._boot_check([int(d["b"]) for d in part]))
                     bt = raw.get("boot") or {}
                     boot.append(_frame(bt.get("draws") if isinstance(bt, dict) and "draws" in bt else bt))
                     coefs.append(_frame(bt.get("coefs") if isinstance(bt, dict) else None))
@@ -1181,6 +1315,12 @@ class ValidationRunner:
             problems.append(f"fit counters are a lower bound: a chunk's response was lost ({self.budget['used']:,} "
                             "counted)")
         out = self.assemble(folds, preds, boot, status, problems, coefs)
+        from .partition import verify_accounting
+
+        bad = verify_accounting(out)       # EXT-A4-21: failed-part accounting is verified, never assumed
+        if bad:
+            out["status"] = "failed"
+            out["problems"].append("Part accounting failed verification: " + "; ".join(f.text() for f in bad[:8]))
         T = [x for x in trace if len(x)]
         out["trace"] = pd.concat(T, ignore_index=True).to_dict("records") if T else []
         try:      # V134-008 / AUD134-11: one complete, portable script (data load + setup + every chunk + checks)
@@ -1194,6 +1334,57 @@ class ValidationRunner:
         except Exception as e:  # noqa: BLE001 - never lose a finished validation over its export text
             out["reproduce_script"] = f"# reproduction script unavailable: {e}\n"
         return out
+
+    def _split_check(self, sp: dict[str, Any], parts: list[str]) -> Callable[[dict[str, Any]], list[Any]]:
+        from . import partition as PV
+
+        def check(raw: dict[str, Any]) -> list[Any]:
+            ro = [r for r in _records(raw.get("roster"))]
+            for r in ro:
+                if not r.get("fitted"):
+                    r["fit"] = None
+                if not r.get("selected"):
+                    r["selection_ok"] = None
+            P = _frame(raw.get("predictions"))
+            for r in ro:     # the predicted rows of the part, from the returned predictions themselves
+                if len(P) and "fold" in P:
+                    got = P[(P["split"].astype(str) == str(r.get("split"))) & (P["fold"].astype(int) == int(r["fold"]))]
+                    r["predicted"] = [int(x) for x in got["row_id"]]
+            out = PV.verify_roster(self.manifest_records, [{"split": sp["id"], "mode": sp["mode"]}], ro, parts,
+                                   self.unit_records, self.cfg.to_dict(), self.times)
+            if not out:
+                self.roster_checked += list(parts)
+            return out
+        return check
+
+    def _boot_check(self, bs: list[int]) -> Callable[[dict[str, Any]], list[Any]]:
+        from . import partition as PV
+
+        def check(raw: dict[str, Any]) -> list[Any]:
+            bt = raw.get("boot") or {}
+            ro = _records(bt.get("roster") if isinstance(bt, dict) else None)
+            out = PV.verify_boot_roster([r for r in self.draw_records if int(r["b"]) in set(bs)], ro, bs)
+            if not out:
+                self.roster_checked += [f"boot{b}" for b in bs]
+            return out
+        return check
+
+    def partition_block(self, manifest: list[dict[str, Any]], draws: list[dict[str, Any]]) -> dict[str, Any]:
+        """REQ-11 / EXT-A4-21: the exact partition identity (digest of units, manifests, draws, time values and the
+        partition settings), per-part training / test row digests, and whether every committed part's ACTUAL R roster
+        was verified."""
+        from . import partition as PV
+
+        committed = {p for got in self.committed.values() for p in got}
+        splits = [{"split": sp["id"], "mode": sp["mode"]} for sp in self.splits]
+        times = ([[int(r), float(t)] for r, t in sorted(self.times.items())] if self.times is not None else None)
+        return {"schema": PV.SCHEMA, "identity": PV.partition_identity(self.unit_records, manifest, draws,
+                                                                       self.cfg.to_dict(), self.times),
+                "parts": PV.part_digests(manifest, splits), "times": times,
+                "time_var": time_variable(self.run, self.cfg) if self.cfg.target == "forecast" else None,
+                "roster_verified": committed <= set(self.roster_checked),
+                "roster_parts_verified": sorted(committed & set(self.roster_checked)),
+                "checks": sorted(PV.CHECKS)}
 
     def ledger(self) -> list[dict[str, Any]]:
         """AUD135-04: every PLANNED part with its execution state: the returned status of a committed part, 'uncommitted'
@@ -1256,14 +1447,9 @@ class ValidationRunner:
         index_of = [int(c.index) for c in self.cands]
         stability = stability_table(Bt, self.labels, index_of, self.keys) if len(Bt) else []
         estimands = estimand_table(Bt, C, dict(zip(index_of, self.labels))) if len(Bt) else []
-        manifest = [{"split": sp["id"], "mode": sp["mode"], "repeat": sp["repeat"], "row_id": int(r),
-                     "participant": pk, "cluster": ck, "fold": int(sp["folds"][int(r)])}
-                    for sp in self.splits for r, pk, ck in zip(self.units["row_id"], self.units["participant"],
-                                                                 self.units["cluster"])]
+        manifest = manifest_records(self.units, self.splits)
         # AUD135-02: an explicit draw-position key (a source row drawn twice appears twice in a draw)
-        draws = [{"b": d["b"], "position": k, "row_id": r[0], "draw_participant": r[1], "draw_cluster": r[2],
-                  "original_participant": r[3], "original_cluster": r[4]} for d in self.draws
-                 for k, r in enumerate(d["rows"], start=1)]
+        draws = draw_records(self.draws)
         import uuid
 
         from .space import GRAMMAR_VERSION
@@ -1310,6 +1496,8 @@ class ValidationRunner:
             "folds": F.to_dict("records"), "predictions": P.to_dict("records"), "bootstrap": Bt.to_dict("records"),
             "performance": summary, "stability": stability, "manifest": manifest, "draws": draws,
             "scripts": self.scripts,
+            "partition": self.partition_block(manifest, draws),
+            "result_scope": RESULT_SCOPE,
         }
 
 
@@ -1500,7 +1688,7 @@ def execution_plan(splits: list[dict[str, Any]], draws: list[dict[str, Any]], ch
     for i, sp in enumerate(splits):
         k += 1
         ids = []
-        for f in sorted(set(sp["folds"].values()) - {0}):
+        for f in sorted(x for x in set(sp["folds"].values()) if x > 0):   # 0 = training only, -1 = in no part
             pid = f"{sp['id']}:fold{int(f)}"
             parts[pid] = {"mode": sp["mode"], "split": sp["id"], "fold": int(f), "b": None}
             ids.append(pid)
@@ -1548,12 +1736,25 @@ def summary_text(v: dict[str, Any]) -> str:
              f"Modes: {', '.join(MODES[m] for m in c['modes'])}; holdout {c['holdout_fraction']:.0%}, K = {c['k']}, "
              f"repeats = {c['repeats']}, B = {c['B']}, seed = {c['seed']}.",
              *([_coverage_text(v["execution"])] if v.get("execution") else []),
+             *([_partition_text(v)] if v.get("partition") is not None or v.get("validation_id") else []),
              "This is a predictive check of the stated target, separate from the discovery p-values; it is not a "
              "confirmatory test, and bootstrap selection frequencies are not probabilities that a hypothesis is true."]
     if c["pipeline"] == "fixed":
         parts.append("Fixed candidate: the model was chosen on ALL the data, so these scores are a conditional "
                      "(post-selection) assessment, not an independent validation of the search.")
     return "\n".join(parts)
+
+
+def _partition_text(v: dict[str, Any]) -> str:
+    """EXT-A4-21 / REQ-11: the partition identity and whether the actual R roster was verified."""
+    pb = v.get("partition")
+    if not pb:
+        return ("Partitions: recorded before alpha.6 - the planned manifest is shown, but the training / test rows R "
+                "actually used were not verified (legacy record).")
+    ok = pb.get("roster_verified")
+    return (f"Partitions: identity {str(pb.get('identity'))[:16]}…; {len(pb.get('parts') or [])} planned part(s); "
+            + ("the actual training / test rows of every committed part were verified against the plan."
+               if ok else "the actual rows of some committed parts were NOT verified."))
 
 
 def _coverage_text(e: dict[str, Any]) -> str:

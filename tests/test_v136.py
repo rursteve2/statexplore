@@ -778,7 +778,22 @@ class _ChunkSession:
                              "train_score": -1.0 if ok else None, "n_train": 5, "n_test": 1 if ok else 0})
             if self.dup:
                 recs.append(dict(recs[0]))
-            raw = {"folds": recs, "predictions": None, "trace": None}
+            # alpha.6 (EXT-A4-21): the R response also carries the actual roster of every part and one prediction
+            # per reported test row; the mock returns the planned roster (what a correct R run uses)
+            fv = [int(x) for x in re.search(r"sx_vfold <- c\(([^)]*)\)", body).group(1).split(", ")]
+            rid = [int(x) for x in re.findall(r'"(\d+)"', re.search(r"names\(sx_vfold\) <- c\(([^)]*)\)", body).group(1))]
+            roster, preds = [], []
+            for r in recs[:len(folds)]:
+                f = r["fold"]
+                te = [i for i, v in zip(rid, fv) if v == f]
+                tr = [i for i, v in zip(rid, fv) if v != f and v >= 0]
+                ok = r["status"] == "scored"
+                roster.append({"split": sid, "fold": f, "train": tr, "test": te, "selected": ok, "selection_ok": ok,
+                               "fitted": ok, "fit": tr if ok else [], "predicted": te[:1] if ok else []})
+                if ok:
+                    preds.append({"split": sid, "fold": f, "row_id": te[0], "observed": 1.0, "predicted": 1.0,
+                                  "participant": str(te[0]), "cluster": ""})
+            raw = {"folds": recs, "predictions": preds or None, "trace": None, "roster": roster}
         else:
             bs = [int(x) for x in re.search(r"b = c\(([^)]*)\)", body).group(1).split(", ")]
             recs = []
@@ -787,7 +802,12 @@ class _ChunkSession:
                 recs.append({"b": b, "status": "fitted" if ok else "budget", "selected_index": 1 if ok else None,
                              "selected_key": "k", "estimate": 1.0 if ok else None, "coefficient": "",
                              "diagnostics": "clean"})
-            raw = {"boot": {"draws": recs, "coefs": None, "trace": None}}
+            rows = [int(x) for x in re.findall(r"(\d+)L", re.search(r"row_id = c\(([^)]*)\)", body).group(1))]
+            gid = re.findall(r'"([^"]*)"', re.search(r"draw_gid = c\(([^)]*)\)", body).group(1))
+            roster = [{"b": b, "rows": [r for r, x in zip(rows, bs) if x == b],
+                       "gid": [g for g, x in zip(gid, bs) if x == b], "dropped": 0, "selection_ok": True}
+                      for b in sorted(set(bs))]
+            raw = {"boot": {"draws": recs, "coefs": None, "trace": None, "roster": roster}}
         raw["budget"] = {"used": used, "retries": 0, "aux": 0, "cap": rem, "at_cap": used >= rem, "denied": denied,
                          "cache_hits": 0, "cache_misses": 0}
         return SimpleNamespace(messages=[]), raw
