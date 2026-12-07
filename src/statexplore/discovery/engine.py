@@ -386,6 +386,8 @@ def fit_identity(ds: Dataset, s: SearchSettings, family: str) -> str:
         from .space import GLM_CONTROL
 
         payload["glm_control"] = GLM_CONTROL
+    if getattr(s, "exposure", None):   # REQ-01 (alpha.6): absent without an exposure (earlier identities unchanged)
+        payload["exposure"] = s.exposure
     return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
 
 

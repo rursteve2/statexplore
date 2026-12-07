@@ -3,8 +3,12 @@ grouped, temporal), holdout evaluation with replication test, discovery stabilit
 resampling, full-procedure CV (selection inside training folds), prediction intervals."""
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any
+
+import numpy as np
+import pandas as pd
 
 from ..core.dataset import Dataset
 from ..core.schema import AnalysisResult, Status
@@ -28,6 +32,23 @@ sx_seen <- function(train, test, vars) {
   for (v in vars) if (is.factor(test[[v]])) ok <- ok & as.character(test[[v]]) %in% unique(as.character(train[[v]]))
   ok
 }
+# EXT-A4-21 (alpha.6): the ACTUAL roster of every part (training rows, test rows, the fitted rows, the predicted rows,
+# and for selection routes whether the selection ran on exactly the training rows), returned for verification
+sx_roster <- list()
+sx_rows_of <- function(x) I(as.integer(if (is.null(x)) integer() else if (is.data.frame(x)) rownames(x) else x))
+sx_roster_add <- function(part, fold, train, test = NULL) {
+  sx_roster[[length(sx_roster) + 1L]] <<- list(part = as.character(part), fold = fold, train = sx_rows_of(train),
+    test = sx_rows_of(test), fitted = FALSE, fit = sx_rows_of(NULL), predicted_known = FALSE,
+    predicted = sx_rows_of(NULL), selected = FALSE, selection_ok = FALSE)
+  length(sx_roster)
+}
+sx_roster_set <- function(i, fit = NULL, pred = NULL, selection_ok = NULL) {
+  if (!is.null(fit)) { sx_roster[[i]]$fitted <<- TRUE; sx_roster[[i]]$fit <<- sx_rows_of(fit) }
+  if (!is.null(pred)) { sx_roster[[i]]$predicted_known <<- TRUE; sx_roster[[i]]$predicted <<- sx_rows_of(pred) }
+  if (!is.null(selection_ok)) { sx_roster[[i]]$selected <<- TRUE; sx_roster[[i]]$selection_ok <<- isTRUE(selection_ok) }
+  invisible(NULL)
+}
+sx_model_rows <- function(m) tryCatch(rownames(stats::model.frame(m)), error = function(e) NULL)
 """
 
 SCHEMES = {"kfold": "k-fold (random rows)", "grouped": "Grouped k-fold (whole participants)",
@@ -100,6 +121,200 @@ def _finish(session: RSession, ds: Dataset, kind: str, title: str, body: str, in
     return result, artifacts, raw
 
 
+# ---- EXT-A4-21: actual roster verification ----------------------------------------------
+
+def _complete_rows(ds: Dataset, names: list[str], part: str = "train") -> set[int]:
+    """Row IDs (source position + 1 = R rowname) of the rows complete on `names` in the given part (independent of R)."""
+    f = ds.analysis_frame(list(dict.fromkeys(names)), part=part).dropna()
+    pos = pd.Series(np.arange(len(ds.raw.index)) + 1, index=ds.raw.index)
+    return {int(x) for x in pos.loc[f.index]}
+
+
+def _vec(x: Any) -> list[Any]:
+    if x is None:
+        return []
+    return list(x) if isinstance(x, (list, tuple)) else [x]
+
+
+def _verify(res: AnalysisResult, raw: dict[str, Any], scheme: str, *, k: int | None = None,
+            expected: set[int] | None = None, table: str | None = None, n_test_col: str | None = None,
+            n_train_col: str | None = None, plan: dict[str, tuple[set[int], set[int]]] | None = None,
+            units: dict[int, str] | None = None, fraction: float | None = None, seed: int | None = None,
+            skips: bool = False, target: str | None = None) -> None:
+    """Verify the roster R actually used and record the partition identity (REQ-11). Any finding refuses the result:
+    status FAILED, the reason in `messages`, `values['partition']['verified']` False (never drawn or exported as a
+    verified validation)."""
+    from ..core.identity import digest
+    from ..discovery import partition as PV
+
+    ro = [dict(r) for r in _vec(raw.get("roster")) if isinstance(r, dict)]
+    universe = [int(x) for x in _vec(raw.get("universe"))]
+    F: list[PV.Finding] = []
+    if expected is not None and set(universe) != set(expected):
+        if set(universe) - set(expected):
+            F.append(PV.Finding("id.unexpected", "", f"{len(set(universe) - set(expected))} analysed row(s) are not "
+                                                     "complete rows of the analysis"))
+        if set(expected) - set(universe):
+            F.append(PV.Finding("id.missing", "", f"{len(set(expected) - set(universe))} complete row(s) are missing"))
+    if len(set(universe)) != len(universe):
+        F.append(PV.Finding("id.duplicate", "", "the analysed rows have duplicate row IDs"))
+    unit_of = units
+    if unit_of is None and raw.get("units") is not None:
+        unit_of = dict(zip(universe, (str(u) for u in _vec(raw.get("units")))))
+    times = None
+    if raw.get("tpos") is not None:
+        times = dict(zip(universe, (float(t) if t is not None else math.nan for t in _vec(raw.get("tpos")))))
+    elif scheme == "temporal" and raw.get("times") is not None:
+        times = dict(zip(universe, (float(t) if t is not None else math.nan for t in _vec(raw.get("times")))))
+    clusters = dict(zip(universe, map(str, _vec(raw.get("clusters"))))) if _vec(raw.get("clusters")) else None
+    parts = []
+    for r in ro:
+        parts.append({"part": r.get("part"), "fold": r.get("fold"), "train": _vec(r.get("train")),
+                      "test": _vec(r.get("test")), "fit": _vec(r.get("fit")) if r.get("fitted") else None,
+                      "predicted": _vec(r.get("predicted")) if r.get("predicted_known") else None,
+                      "selection_ok": r.get("selection_ok") if r.get("selected") else None})
+    if scheme == "subsample":
+        F += _verify_subsamples(universe, parts, unit_of or {}, k or 0, fraction or 0.0)
+    else:
+        grouped = scheme == "grouped" or (scheme == "holdout" and unit_of is not None)
+        F += PV.verify_parts(universe, parts, "grouped" if grouped and scheme != "holdout" else scheme,
+                             k=k, unit_of=unit_of if grouped else None, times=times,
+                             cluster_of=clusters if target == "cluster" else None)
+        if scheme == "holdout" and unit_of is not None:
+            for p in parts:
+                ut = {unit_of.get(int(x)) for x in p["train"]}
+                us = {unit_of.get(int(x)) for x in p["test"]}
+                if ut & us:
+                    F.append(PV.Finding("unit.overlap", str(p["part"]), f"{len(ut & us)} participant(s) in both parts"))
+        if plan:
+            for p in parts:
+                tr, te = plan.get(str(p["part"]), (None, None))
+                if tr is not None and {int(x) for x in p["train"]} != tr:
+                    F.append(PV.Finding("roster.train_mismatch", str(p["part"]), "training rows are not the planned rows"))
+                if te is not None and {int(x) for x in p["test"]} != te:
+                    F.append(PV.Finding("roster.test_mismatch", str(p["part"]), "test rows are not the planned rows"))
+        if scheme == "temporal" and times:
+            F += _verify_temporal(universe, parts, times)
+    t = next((t for t in res.tables if t.name == table), None) if table else None
+    if t is not None:
+        rows = [dict(zip(t.columns, r)) for r in t.rows]
+        by = {str(p["part"]): p for p in parts}
+        reported = []
+        for r in rows:
+            fv = r.get("fold")
+            key = (str(r.get("split")) if "split" in r else "fold " + (
+                str(int(fv)) if isinstance(fv, (int, float)) and not isinstance(fv, bool) and math.isfinite(fv)
+                and float(fv).is_integer() else str(fv)))
+            p = by.get(key)
+            if p is None:
+                F.append(PV.Finding("accounting.part", key, "reported part without a roster"))
+                continue
+            reported.append(str(p["part"]))
+            if n_test_col and n_test_col in r and p["predicted"] is not None and int(r[n_test_col]) != len(p["predicted"]):
+                F.append(PV.Finding("accounting.predictions", key, f"n_test {r[n_test_col]} but {len(p['predicted'])} "
+                                                                   "predicted row(s)"))
+            if n_train_col and n_train_col in r and int(r[n_train_col]) != len(p["train"]):
+                F.append(PV.Finding("accounting.totals", key, f"n_train {r[n_train_col]} but {len(p['train'])} training rows"))
+        n_skip = sum(1 for m in res.messages if m.startswith("Check: fold ")) if skips else 0
+        if len(set(reported)) != len(reported) or len(reported) + n_skip != len(parts):
+            F.append(PV.Finding("accounting.part", "", f"{len(parts)} part(s) ran; {len(reported)} reported and "
+                                                       f"{n_skip} skipped with a reason"))
+    pdig = [{"part": str(p["part"]), "fold": p["fold"], "train_rows": len(p["train"]), "test_rows": len(p["test"]),
+             "predicted_rows": None if p["predicted"] is None else len(p["predicted"]),
+             "train_sha256": digest(sorted(int(x) for x in p["train"])),
+             "test_sha256": digest(sorted(int(x) for x in p["test"]))} for p in parts]
+    res.values["partition"] = {
+        "schema": PV.SCHEMA, "scheme": scheme, "k": k, "seed": seed, "rows": len(universe),
+        "rows_sha256": digest(sorted(universe)),
+        "identity": digest({"scheme": scheme, "k": k, "seed": seed, "universe": sorted(universe),
+                            "parts": [[d["part"], d["train_sha256"], d["test_sha256"]] for d in pdig]}),
+        "parts": pdig, "verified": not F, "findings": [vars(f) for f in F], "checks": sorted(PV.CHECKS)}
+    res.values["result_scope"] = RESULT_SCOPE.get(res.kind, {})
+    # the single source of the partition identity (core.binding.sample_metadata reads it): recorded ONLY from a verified
+    # actual roster; a refused roster records none, so no consumer can bind to it
+    res.values["partition_identity"] = res.values["partition"]["identity"] if not F else None
+    if F:
+        res.status = Status.FAILED
+        res.messages.append(str(PV.PartitionError(F)) + " The validation result is refused.")
+
+
+def _verify_subsamples(universe: list[int], parts: list[dict[str, Any]], unit_of: dict[int, str], n: int,
+                       fraction: float) -> list[Any]:
+    """Stability subsamples: whole units sampled without replacement, floor(fraction x units) of them."""
+    from collections import Counter
+
+    from ..discovery import partition as PV
+
+    F = []
+    U = set(universe)
+    rows_of: dict[str, set[int]] = {}
+    for r, u in unit_of.items():
+        rows_of.setdefault(u, set()).add(int(r))
+    want = math.floor(fraction * len(rows_of))
+    if len(parts) != n:
+        F.append(PV.Finding("roster.part", "", f"{len(parts)} subsample(s) for {n} declared"))
+    for p in parts:
+        name = str(p["part"])
+        xs = [int(x) for x in p["train"]]
+        if set(xs) - U:
+            F.append(PV.Finding("roster.unexpected_id", name, "rows outside the analysed rows"))
+        if any(c > 1 for c in Counter(xs).values()):
+            F.append(PV.Finding("roster.duplicate_id", name, "a row sampled twice (sampling is without replacement)"))
+        got = {unit_of.get(x) for x in xs if x in U}
+        if any(rows_of.get(u, set()) != {x for x in xs if unit_of.get(x) == u} for u in got):
+            F.append(PV.Finding("draw.unit_integrity", name, "a sampled unit is incomplete"))
+        if len(got) != want:
+            F.append(PV.Finding("draw.size", name, f"{len(got)} units sampled, declared {want}"))
+        if not xs:
+            F.append(PV.Finding("fold.empty_train", name, "empty subsample"))
+        if p.get("selection_ok") is not None and p["selection_ok"] is not True:
+            F.append(PV.Finding("roster.selection", name, "the selection did not run on exactly the subsample"))
+    return F
+
+
+def _verify_temporal(universe: list[int], parts: list[dict[str, Any]], times: dict[int, float]) -> list[Any]:
+    """Temporal composition: occasion-position folds (train = occasions <= f, test = occasion f + 1) or rolling
+    origins (train = time < t, test = time == t)."""
+    from ..discovery import partition as PV
+
+    F = []
+    for p in parts:
+        te = {int(x) for x in p["test"]}
+        tr = {int(x) for x in p["train"]}
+        if not te:
+            continue
+        ts = {times[x] for x in te if x in times}
+        if len(ts) != 1:
+            F.append(PV.Finding("time.chronology", str(p["part"]), "the test part is not one occasion"))
+            continue
+        t0 = next(iter(ts))
+        want_te = {r for r in universe if times.get(r) == t0}
+        want_tr = {r for r in universe if times.get(r, math.inf) < t0}
+        if te != want_te:
+            F.append(PV.Finding("roster.test_mismatch", str(p["part"]), "the test part is not every row of its occasion"))
+        if tr != want_tr:
+            F.append(PV.Finding("roster.train_mismatch", str(p["part"]), "training is not every earlier row"))
+    return F
+
+
+# REQ-11: per-row vs metric tables of the Validation workspace results (the Studio draws metric tables only)
+RESULT_SCOPE = {
+    "cross_validation": {"metric": ["Cross-validation summary", "Per-fold results"],
+                         "per_row": [], "per_part": ["Per-fold results", "Participant overlap between training and test"],
+                         "note": "every value is a metric of a part's held-out rows (one row per fold) or a summary "
+                                 "of those metrics; no per-row prediction is stored"},
+    "holdout_evaluation": {"metric": ["Holdout performance"], "per_row": [], "per_part": ["Interaction replication"],
+                           "note": "training and holdout metrics over all rows of each part"},
+    "procedure_cv": {"metric": ["Full-procedure cross-validation", "Full-procedure validation"], "per_row": [],
+                     "per_part": ["Full-procedure cross-validation", "Full-procedure validation",
+                                  "Models selected across folds"],
+                     "note": "one row per fold: the selected model and its held-out metrics"},
+    "discovery_stability": {"metric": ["Discovery stability"], "per_row": [],
+                            "per_part": ["Selection trace (log10 p of every candidate in every resample)"],
+                            "note": "selection frequencies over subsamples (not estimates with intervals)"},
+}
+
+
 # ---- cross-validation ------------------------------------------------------------------
 
 def cross_validate(session: RSession, ds: Dataset, m: ModelSpec, scheme: str = "kfold", k: int = 5,
@@ -138,9 +353,11 @@ def cross_validate(session: RSession, ds: Dataset, m: ModelSpec, scheme: str = "
         L += ["  sx_train <- sx_d[sx_fold != sx_f, , drop = FALSE]; sx_test <- sx_d[sx_fold == sx_f, , drop = FALSE]",
               "  sx_label <- paste(\"fold\", sx_f)"]
     L += [
+        "  sx_ri <- sx_roster_add(sx_label, sx_f, sx_train, sx_test)",
         "  sx_ok <- sx_seen(sx_train, sx_test, sx_mvars); sx_dropped <- sx_dropped + sum(!sx_ok); sx_test <- sx_test[sx_ok, , drop = FALSE]",
         "  sx_m <- sx_fitfun(sx_train)",
         "  sx_pred <- stats::predict(sx_m, newdata = sx_test, type = \"response\")",
+        "  sx_roster_set(sx_ri, fit = sx_model_rows(sx_m), pred = rownames(sx_test))",
         "  sx_rows[[sx_f]] <- data.frame(split = sx_label, n_train = nrow(sx_train), n_test = nrow(sx_test),",
         "    t(sx_metrics(sx_test$sx_y, sx_pred, sx_family)))",
     ]
@@ -167,10 +384,18 @@ def cross_validate(session: RSession, ds: Dataset, m: ModelSpec, scheme: str = "
     else:
         L.append("sx_checks <- character()")
     L += ["if (sx_dropped > 0) sx_checks <- c(sx_checks, paste(sx_dropped, \"test rows had factor levels unseen in training and were not predicted.\"))",
-          "sx_result <- list(tables = sx_tabs, checks = sx_checks, n_used = nrow(sx_d))"]
-    res, art, _ = _finish(session, ds, "cross_validation", f"Cross-validation: {m.display(ds)}", "\n".join(L) + "\n",
-                          {"model": m.to_dict(), "scheme": scheme, "k": k, "seed": seed}, ["stats"])
+          "sx_result <- list(tables = sx_tabs, checks = sx_checks, n_used = nrow(sx_d), roster = sx_roster,",
+          "  universe = sx_rows_of(sx_d)" + (f", units = I(as.character(sx_d${a(idv)}))" if idv else "")
+          + (", tpos = I(match(as.character(sx_t), as.character(sx_tl)))" if scheme == "temporal" else "") + ")"]
+    res, art, raw = _finish(session, ds, "cross_validation", f"Cross-validation: {m.display(ds)}", "\n".join(L) + "\n",
+                            {"model": m.to_dict(), "scheme": scheme, "k": k, "seed": seed}, ["stats"])
     res.seed = seed
+    if raw is not None:
+        used = list(dict.fromkeys([m.outcome] + list(m.variables) + list(m.sample_vars)
+                                  + ([idv] if idv else []) + ([tv] if scheme == "temporal" else [])))
+        _verify(res, raw, {"kfold": "kfold", "grouped": "grouped", "temporal": "temporal"}[scheme],
+                k=None if scheme == "temporal" else k, expected=_complete_rows(ds, used), table="Per-fold results",
+                n_test_col="n_test", n_train_col="n_train", seed=seed)
     return res, art
 
 
@@ -186,8 +411,10 @@ def holdout_evaluate(session: RSession, ds: Dataset, m: ModelSpec) -> tuple[Anal
         "sx_train <- sx_d; sx_m <- sx_fitfun(sx_train)",
     ] + _model_lines(ds, m, "sx_holdout_dat", [], reuse_levels=True) + [
         "sx_test <- sx_d",
+        "sx_ri <- sx_roster_add(\"holdout\", 1L, sx_train, sx_test)",
         "sx_ok <- sx_seen(sx_train, sx_test, sx_mvars); sx_test <- sx_test[sx_ok, , drop = FALSE]",
         "sx_pred <- stats::predict(sx_m, newdata = sx_test, type = \"response\")",
+        "sx_roster_set(sx_ri, fit = sx_model_rows(sx_m), pred = rownames(sx_test))",
         "sx_out <- sx_metrics(sx_test$sx_y, sx_pred, sx_family)",
         "sx_in <- sx_metrics(sx_train$sx_y, stats::fitted(sx_m), sx_family)",
         "sx_tabs <- list(sx_table(\"Holdout performance\", data.frame(metric = names(sx_out), training = unname(sx_in),",
@@ -207,11 +434,21 @@ def holdout_evaluate(session: RSession, ds: Dataset, m: ModelSpec) -> tuple[Anal
             "  \"proof the effect is absent.\"))",
         ]
     L.append("sx_result <- list(tables = sx_tabs, n_used = nrow(sx_test), checks = if (sum(!sx_ok)) paste(sum(!sx_ok), "
-             "\"holdout rows had unseen factor levels and were not predicted.\") else character())")
+             "\"holdout rows had unseen factor levels and were not predicted.\") else character(), roster = sx_roster)")
     ds.holdout.evaluations += 1
-    res, art, _ = _finish(session, ds, "holdout_evaluation", f"Holdout evaluation: {m.display(ds)}",
-                          "\n".join(L) + "\n", {"model": m.to_dict(), "evaluation_number": ds.holdout.evaluations},
-                          ["stats"])
+    res, art, raw = _finish(session, ds, "holdout_evaluation", f"Holdout evaluation: {m.display(ds)}",
+                            "\n".join(L) + "\n", {"model": m.to_dict(), "evaluation_number": ds.holdout.evaluations},
+                            ["stats"])
+    if raw is not None:
+        used = list(dict.fromkeys([m.outcome] + list(m.variables) + list(m.sample_vars)))
+        tr, te = _complete_rows(ds, used), _complete_rows(ds, used, part="holdout")
+        raw = dict(raw, universe=sorted(tr | te))
+        unit = None
+        if ds.holdout.group:
+            f = ds.analysis_frame([ds.holdout.group], filtered=False)[ds.holdout.group]
+            pos = pd.Series(np.arange(len(ds.raw.index)) + 1, index=ds.raw.index)
+            unit = {int(pos[i]): repr(v) for i, v in f.items()}
+        _verify(res, raw, "holdout", expected=tr | te, plan={"holdout": (tr, te)}, units=unit)
     if ds.holdout.evaluations > 1:
         res.messages.append(f"Check: the holdout has now been used {ds.holdout.evaluations} times. Each extra "
                             "look makes it less of an independent test (it starts to act as a tuning set).")
@@ -294,7 +531,9 @@ def stability(session: RSession, ds: Dataset, run: Any, rs: ResampleSpec) -> tup
         f"for (sx_b in seq_len({int(rs.resamples)})) {{",
         f"  sx_take <- sample(sx_units, floor({r_num(rs.fraction)} * length(sx_units)))",
         "  sx_dd <- sx_full[sx_full$sx_group %in% sx_take, , drop = FALSE]",
+        "  sx_ri <- sx_roster_add(paste0(\"resample\", sx_b), sx_b, sx_dd)",
         "  sx_LP[sx_b, ] <- sx_scores()$lp",
+        "  sx_roster_set(sx_ri, selection_ok = identical(rownames(sx_dd), as.character(sx_roster[[sx_ri]]$train)))",
         "}",
         "sx_dd <- sx_full",
         "sx_sf <- sx_scores()",
@@ -319,11 +558,13 @@ def stability(session: RSession, ds: Dataset, run: Any, rs: ResampleSpec) -> tup
         "  \"ordered.\")),",
         "  sx_table(\"Selection trace (log10 p of every candidate in every resample)\", sx_trace,",
         "    notes = \"NA = the candidate could not be tested in that resample (failed, invalid or withheld): it never wins.\")),",
-        "  n_used = nrow(sx_full))",
+        "  n_used = nrow(sx_full), roster = sx_roster, universe = sx_rows_of(sx_full), units = I(as.character(sx_full$sx_group)))",
     ]) + "\n"
     res, art, raw = _finish(session, ds, "discovery_stability", "Discovery stability (resampling)", body,
                             {"run": run.id, "resample": vars(rs)}, ["detectseparation"])
     res.seed = rs.seed
+    if raw is not None:
+        _verify(res, raw, "subsample", k=int(rs.resamples), fraction=float(rs.fraction), seed=rs.seed)
     if raw is not None and res.tables:
         t = res.tables[0]
         ci, si, fi = t.columns.index("candidate"), t.columns.index("selected_significant"), t.columns.index("ranked_first")
@@ -360,13 +601,16 @@ def procedure_cv(session: RSession, ds: Dataset, run: Any, rs: ResampleSpec) -> 
         "sx_rows <- list()",
         f"for (sx_f in seq_len({int(rs.folds)})) {{",
         "  sx_dd <- sx_full[sx_fold != sx_f, , drop = FALSE]      # selection uses the training fold only",
+        "  sx_ri <- sx_roster_add(paste(\"fold\", sx_f), sx_f, sx_dd, sx_full[sx_fold == sx_f, , drop = FALSE])",
         "  sx_sc <- sx_scores(); sx_p <- sx_sc$p; sx_j <- sx_select_min(sx_sc$lp)",
+        "  sx_roster_set(sx_ri, selection_ok = identical(rownames(sx_dd), as.character(sx_roster[[sx_ri]]$train)))",
         "  if (is.na(sx_j)) stop(paste(\"fold\", sx_f, \": no candidate could be tested on the training part\"))",
         "  sx_train <- sx_dd; sx_test <- sx_full[sx_fold == sx_f, , drop = FALSE]",
         f"  sx_m <- stats::glm(stats::as.formula(paste(\"sx_y ~\", sx_rhs[sx_j])), data = sx_train, family = {fam})",
         "  sx_vars <- all.vars(stats::as.formula(paste(\"~\", sx_rhs[sx_j])))",
         "  sx_test <- sx_complete(sx_test, c(\"sx_y\", sx_vars)); sx_test <- sx_test[sx_seen(sx_train, sx_test, sx_vars), , drop = FALSE]",
         "  sx_pred <- stats::predict(sx_m, newdata = sx_test, type = \"response\")",
+        "  sx_roster_set(sx_ri, fit = sx_model_rows(sx_m), pred = rownames(sx_test))",
         "  sx_dd <- sx_test; sx_rt <- sx_run_one(sx_cands[[sx_j]])",
         "  sx_p_test <- if (is.null(sx_rt) || is.null(sx_rt$p)) NA_real_ else as.numeric(sx_rt$p)[1]",
         "  sx_rows[[sx_f]] <- data.frame(fold = sx_f, selected = sx_labels[sx_j], selected_index = sx_idx[sx_j],",
@@ -383,11 +627,14 @@ def procedure_cv(session: RSession, ds: Dataset, run: Any, rs: ResampleSpec) -> 
         "    \"test of the selected interaction in data that played no part in selecting it.\")),",
         "  sx_table(\"Models selected across folds\", sx_sel[order(-sx_sel$Freq), , drop = FALSE],",
         "    notes = \"If different folds select different interactions, the discovery is unstable.\")),",
-        "  n_used = nrow(sx_full))",
+        "  n_used = nrow(sx_full), roster = sx_roster, universe = sx_rows_of(sx_full), units = I(as.character(sx_full$sx_group)))",
     ]) + "\n"
-    res, art, _ = _finish(session, ds, "procedure_cv", "Full-procedure cross-validation", body,
-                          {"run": run.id, "resample": vars(rs)}, ["detectseparation"])
+    res, art, raw = _finish(session, ds, "procedure_cv", "Full-procedure cross-validation", body,
+                            {"run": run.id, "resample": vars(rs)}, ["detectseparation"])
     res.seed = rs.seed
+    if raw is not None:
+        _verify(res, raw, "grouped", k=int(rs.folds), table="Full-procedure cross-validation", n_test_col="n_test",
+                seed=rs.seed)
     return res, art
 
 
@@ -541,6 +788,7 @@ def procedure_cv_longitudinal(session: RSession, ds: Dataset, run: Any,
         "  d <- sx_complete(d, c(\"sx_y\", a$vars, \"sx_gid\", if (sx_disc_has_cluster) \"sx_cluster\",",
         "                       if (sx_disc_has_time) c(\"sx_time\", \"sx_timef\", \"sx_occ\")))",
         "  if (sx_disc_has_time) d$sx_occ <- as.integer(d$sx_timef)",
+        "  sx_fit_rows <<- rownames(d)",
         "  sx_fit_model(f, d)",
         "}",
         "sx_predict_target <- function(m, newd, target) {",
@@ -572,11 +820,14 @@ def procedure_cv_longitudinal(session: RSession, ds: Dataset, run: Any,
         "  \"). Rows of the same participant are never split at random instead.\"))",
         "for (sx_f in seq_along(sx_folds)) {",
         "  sx_dd <- sx_full[sx_folds[[sx_f]]$train, , drop = FALSE]      # the whole search sees the training part only",
+        "  sx_ri <- sx_roster_add(paste(\"fold\", sx_folds[[sx_f]]$label), sx_f, sx_dd, sx_full[sx_folds[[sx_f]]$test, , drop = FALSE])",
         "  sx_sc <- sx_scores(); sx_p <- sx_sc$p",
+        "  sx_roster_set(sx_ri, selection_ok = identical(rownames(sx_dd), as.character(sx_roster[[sx_ri]]$train)))",
         "  sx_j <- sx_select_min(sx_sc$lp)     # AUD134-01: smallest log tail; exact ties -> lower candidate position",
         "  if (is.na(sx_j)) { sx_skip <- c(sx_skip, paste0(\"fold \", sx_f, \": no candidate could be tested\")); next }",
         "  sx_m <- tryCatch(sx_fit_selected(sx_cands[[sx_j]], sx_dd), error = function(e) e)",
         "  if (inherits(sx_m, \"error\")) { sx_skip <- c(sx_skip, paste0(\"fold \", sx_f, \": \", conditionMessage(sx_m))); next }",
+        "  sx_roster_set(sx_ri, fit = sx_fit_rows)",
         "  sx_test <- sx_full[sx_folds[[sx_f]]$test, , drop = FALSE]",
         "  sx_vars <- sx_cands[[sx_j]]$vars",
         "  sx_test <- sx_complete(sx_test, c(\"sx_y\", sx_vars, \"sx_gid\", if (sx_disc_has_cluster) \"sx_cluster\",",
@@ -585,6 +836,7 @@ def procedure_cv_longitudinal(session: RSession, ds: Dataset, run: Any,
         "  if (sx_target == \"temporal\") sx_test <- sx_test[as.character(sx_test$sx_gid) %in% as.character(sx_dd$sx_gid), , drop = FALSE]",
         "  sx_pred <- tryCatch(sx_predict_target(sx_m, sx_test, sx_target), error = function(e) rep(NA_real_, nrow(sx_test)))",
         "  sx_ok <- is.finite(sx_pred)",
+        "  sx_roster_set(sx_ri, pred = rownames(sx_test)[sx_ok])",
         "  if (!any(sx_ok)) { sx_skip <- c(sx_skip, paste0(\"fold \", sx_f, \": no test row could be predicted\")); next }",
         "  sx_rows[[length(sx_rows) + 1]] <- data.frame(fold = sx_folds[[sx_f]]$label, selected = sx_labels[sx_j],",
         "    selected_index = sx_idx[sx_j], p_training = sx_p[sx_j], log10_p_training = sx_sc$lp[sx_j] / log(10),",
@@ -601,10 +853,16 @@ def procedure_cv_longitudinal(session: RSession, ds: Dataset, run: Any,
         "    \"model was then evaluated on the held-out part. Exploratory: post-selection limits still apply.\")),",
         "  sx_table(\"Models selected across folds\", sx_sel[order(-sx_sel$Freq), , drop = FALSE],",
         "    notes = \"If different folds select different models, the discovery is unstable.\")),",
-        "  checks = sx_skip, n_used = nrow(sx_full))",
+        "  checks = sx_skip, n_used = nrow(sx_full), roster = sx_roster, universe = sx_rows_of(sx_full),",
+        f"  units = I(as.character(sx_full${unit})), times = I(as.numeric(sx_full$sx_time)),",
+        "  clusters = I(if (sx_disc_has_cluster) as.character(sx_full$sx_cluster) else character()))",
     ]) + "\n"
-    res, art, _ = _finish(session, v, "procedure_cv", "Full-procedure validation (longitudinal)", body,
-                          {"run": run.id, "resample": vars(rs), "target": target}, ["lme4", "nlme"])
+    res, art, raw = _finish(session, v, "procedure_cv", "Full-procedure validation (longitudinal)", body,
+                            {"run": run.id, "resample": vars(rs), "target": target}, ["lme4", "nlme"])
     res.seed = rs.seed
+    if raw is not None:
+        _verify(res, raw, "temporal" if target == "temporal" else "grouped",
+                k=None if target == "temporal" else k, table="Full-procedure validation", seed=rs.seed,
+                skips=True, target=target)
     res.values["validation_target"] = TARGETS[target]
     return res, art
