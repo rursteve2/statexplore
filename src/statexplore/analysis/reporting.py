@@ -714,9 +714,13 @@ def _methods(fx: Facts, style: str) -> str:
 def _results(fx: Facts, style: str, limit: int | None) -> str:
     r = fx.result
     margin = margin_facts(r)
-    rows = [f for f in fx.rows if f.has_inference() and not (margin and f.table in margin["tables"])]
+    # EXT-A5-04: the observed group descriptives (n, mean, SD, each group's own interval) are stated once, first, as
+    # descriptives; their rows are not test results (and never use up the beginner level's row limit)
+    rows = [f for f in fx.rows if f.has_inference() and f.table != "Group descriptives"
+            and not (margin and f.table in margin["tables"])]
     shown = rows if limit is None else rows[:limit]
     out = margin_results(margin, style) if margin else []
+    out += [x + "." for x in group_desc_lines(r)]      # EXT-A5-04: observed group descriptives first (raw, not EMMs)
     out += [s for s in (fact_sentence(f, fx.conf, style) for f in shown) if s]
     if limit is not None and len(rows) > limit:
         out.append(f"… {len(rows) - limit} further row(s) are in the result tables (every value there is part of "
@@ -774,6 +778,7 @@ def _interpretation(fx: Facts) -> str:
     unadj = {t.name for t in fx.result.tables if _first(list(t.columns), P_ADJ_COLS) and len(t.rows) > 1
              and re.search(r"\bunadjusted\b", t.notes or "", re.I)}
     picked = [f for f in fx.rows + fx.effects if f.has_inference() and not is_diagnostic(f.table)
+              and f.table != "Group descriptives"
               and not (margin and f.table in margin["tables"])][:8]
     for f in picked:
         s = interpretation_line(f, fx.conf)
@@ -857,6 +862,8 @@ def key_facts(fx: "Facts") -> list[str]:
             vals = [f"{k} = {fmt_number(row[k])}" for k in SAMPLE_COLS if k in row and row[k] is not None]
             if vals:
                 add(f"Sample ({t.name}): " + ", ".join(vals))
+    for line in group_desc_lines(r):                     # 2b. observed group n / mean / SD (EXT-A5-04)
+        add(line)
     main = next((f for f in fx.rows if f.statistic is not None and f.p is not None and not is_diagnostic(f.table)
                  and not is_intercept(f.label)
                  and "context only" not in f.table), None)
@@ -888,6 +895,9 @@ def key_facts(fx: "Facts") -> list[str]:
             vals = [f"{k} = {fmt_number(d[k])}" for k in FIT_COLS if k in d and d[k] is not None]
             if vals:
                 add("Model fit: " + ", ".join(vals))
+            if all(_num(d.get(k)) is not None for k in ("F", "df1", "df2", "p")):   # the overall model test
+                add(f"Overall model test ({t.name}): F({fmt_number(d['df1'])}, {fmt_number(d['df2'])}) = "
+                    f"{fmt_number(d['F'])}, {fmt_p_text(d['p'])}")
     for t in r.tables:                                   # 6. multiplicity
         if any(c in t.columns for c in P_ADJ_COLS + ("p.value",)) and len(t.rows) > 1:
             adj = [x for x in _sentences(t.notes) if "adjust" in x.lower()]
@@ -899,6 +909,27 @@ def key_facts(fx: "Facts") -> list[str]:
                     if k in d and d[k] not in (None, "")]
             if vals:
                 add(f"Recorded settings ({t.name}): " + ", ".join(vals))
+    return out
+
+
+def group_desc_lines(result: AnalysisResult) -> list[str]:
+    """EXT-A5-04: one line per observed group-descriptive block (the supplementary blocks of one-way / factorial ANOVA
+    and ANCOVA, and a 'Group descriptives' table with mean and SD): each group's analysed n, mean and SD exactly as
+    stored (display format). Raw descriptives, labelled as such: never the model-based (EMM) means."""
+    from .effect_table import group_tables
+
+    out = []
+    for t in group_tables(result) + [t for t in result.tables if t.name == "Group descriptives"]:
+        c = list(t.columns)
+        if not all(k in c for k in ("n", "mean", "sd")) or not t.rows or len(t.rows) > 24:
+            continue
+        labs = [k for k in c if all(isinstance(row[c.index(k)], str) for row in t.rows)]
+        items = []
+        for row in t.rows:
+            d = dict(zip(c, row))
+            lab = " × ".join(str(d[k]) for k in labs) or "group"
+            items.append(f"{lab}: n = {fmt_number(d['n'])}, mean = {fmt_number(d['mean'])}, SD = {fmt_number(d['sd'])}")
+        out.append(f"Observed (raw) descriptives ({t.name}): " + "; ".join(items))
     return out
 
 

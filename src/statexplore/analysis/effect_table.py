@@ -19,7 +19,7 @@ from ..core.schema import AnalysisResult
 
 COLUMNS = ["effect", "estimate", "ci_low", "ci_high", "ci_level", "sidedness", "ci_method", "ci_status", "definition",
            "denominator", "orientation", "hypothesis", "reason"]
-TITLE = "Effect sizes (separate table; definitions and intervals as recorded)"
+TITLE = "Effect sizes (definitions and intervals as recorded)"
 
 
 def _typed(result: AnalysisResult, typed: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -84,20 +84,28 @@ def effect_frame(result: AnalysisResult, typed: dict[str, Any] | None = None):
 
 def effect_html(result: AnalysisResult, typed: dict[str, Any] | None = None) -> str:
     """The table as HTML for the result view / PDF. Its caption is a bold paragraph, not a table heading: the result's
-    own tables (and their frozen inventories) are the level-3 headings."""
+    own tables (and their frozen inventories) are the level-3 headings. Readability (alpha.6 reporting): the table keeps
+    the estimate and the interval columns; the long texts (definition, interval method, the reason an interval is
+    unavailable) are numbered notes under the table, word for word, and every column stays in the xlsx / docx export."""
     from ..gui.result_view import fmt_cell
 
     rows = effect_rows(result, typed)
     if not rows:
         return ""
-    shown = ["effect", "hypothesis", "estimate", "ci_low", "ci_high", "ci_level", "sidedness", "ci_method", "definition",
-             "reason"]
+    shown = ["effect", "hypothesis", "estimate", "ci_low", "ci_high", "ci_level", "sidedness", "note"]
     head = "".join(f"<th>{html.escape(c)}</th>" for c in shown)
-    body = []
+    body, notes = [], []
     for r in rows:
         cells = []
+        long = [(k, r[k]) for k in ("definition", "ci_method", "reason") if r.get(k)]
+        ref = ""
+        if long:
+            what = {"definition": "definition", "ci_method": "interval method",
+                    "reason": "interval not available:" if r["ci_status"] == "unavailable" else "note:"}
+            notes.append(f"[{len(notes) + 1}] {r['effect']}: " + "; ".join(f"{what[k]} {v}" for k, v in long))
+            ref = f"[{len(notes)}]"
         for c in shown:
-            v = r[c]
+            v = ref if c == "note" else r[c]
             if c == "ci_level" and v is not None:
                 txt = f"{v * 100:g}%"
             elif c in ("ci_low", "ci_high") and v is None:
@@ -107,5 +115,58 @@ def effect_html(result: AnalysisResult, typed: dict[str, Any] | None = None) -> 
             cells.append(f"<td>{txt}</td>")
         body.append("<tr>" + "".join(cells) + "</tr>")
     return (f"<p><b>{html.escape(TITLE)}</b></p><table cellspacing='0' cellpadding='4' border='1'><tr>{head}</tr>"
-            + "".join(body) + "</table><p class='note'>Derived from this result's stored values and its typed record; "
-            "an interval that is not available states why. Effect magnitudes carry no small / medium / large label.</p>")
+            + "".join(body) + "</table>" + "".join(f"<p class='note'>{html.escape(n)}</p>" for n in notes)
+            + "<p class='note'>Derived from this result's stored values and its typed record; an interval that is not "
+            "available states why. Effect magnitudes carry no small / medium / large label.</p>")
+
+
+# ---- EXT-A5-04: observed group descriptives (supplementary block; the result's frozen table inventory is unchanged) ----
+GROUP_PREFIX = "Group descriptives (observed)"
+
+
+def group_tables(result: AnalysisResult) -> list[Any]:
+    """The observed (raw) group descriptives a builder stored as values$group_descriptives (one-way / factorial ANOVA,
+    ANCOVA): one Table per factor (and all cells). Read by POSITION (the supplement renames the column list to display
+    names but keeps the data keys). Malformed records are skipped, never repaired."""
+    from ..core.schema import Table
+
+    sup = result.values.get("supplement") or {}
+    raw = sup.get("group_descriptives") if isinstance(sup, dict) else None
+    if isinstance(raw, dict):
+        raw = [raw]
+    out = []
+    for t in raw or []:
+        if not isinstance(t, dict) or not isinstance(t.get("data"), dict):
+            continue
+        cols = t.get("columns")
+        cols = [str(c) for c in (cols if isinstance(cols, list) else [cols])]
+        data = [v if isinstance(v, list) else [v] for v in t["data"].values()]
+        if len(data) != len(cols) or len({len(v) for v in data}) > 1:
+            continue
+        rows = [list(r) for r in zip(*data)] if data else []
+        out.append(Table(str(t.get("name") or GROUP_PREFIX), cols, rows,
+                         notes=str(t.get("notes") or "") if not isinstance(t.get("notes"), list) else
+                         " ".join(str(x) for x in t["notes"])))
+    return out
+
+
+def group_frames(result: AnalysisResult) -> list[tuple[str, Any, str]]:
+    """(title, DataFrame, notes) per group-descriptive block, for the xlsx / docx export."""
+    import pandas as pd
+
+    return [(t.name, pd.DataFrame(t.rows, columns=t.columns), t.notes) for t in group_tables(result)]
+
+
+def group_html(result: AnalysisResult) -> str:
+    """The blocks as HTML, shown first (primary descriptives) with a bold caption, never a level-3 heading."""
+    from ..gui.result_view import fmt_cell
+
+    parts = []
+    for t in group_tables(result):
+        head = "".join(f"<th>{html.escape(c)}</th>" for c in t.columns)
+        body = "".join("<tr>" + "".join(
+            f"<td align='{'right' if isinstance(v, (int, float)) and not isinstance(v, bool) else 'left'}'>"
+            f"{fmt_cell(v) if not isinstance(v, str) else html.escape(v)}</td>" for v in row) + "</tr>" for row in t.rows)
+        parts.append(f"<p><b>{html.escape(t.name)}</b></p><table cellspacing='0' cellpadding='4' border='1'>"
+                     f"<tr>{head}</tr>{body}</table>" + (f"<p class='note'>{html.escape(t.notes)}</p>" if t.notes else ""))
+    return "".join(parts)
