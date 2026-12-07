@@ -44,6 +44,11 @@ FLEXPLOT_FITTED_REFUSAL = {
                       "can draw without refitting",
     "fitted_strip": "flexplot has no route for stored values with a reference line",
     "fitted_pairs": "flexplot has no route for stored paired trajectories",
+    "fitted_compare_lines": "flexplot would refit each model; a multi-model overlay draws the stored numbers only",
+    "fitted_compare_estimates": "flexplot has no route for stored estimates of several analyses",
+    "fitted_compare_cells": "flexplot would compute raw cell summaries, not the stored group means of each analysis",
+    "fitted_prediction_grid": "flexplot::visualize() would refit or predict from a model object; the Studio predicts "
+                              "from the stored coefficients and covariance only",
 }
 
 

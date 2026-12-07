@@ -170,6 +170,33 @@ TEXT["fitted_compare_lines"] = {
     "pitfalls": "The models were fitted separately; their differences can reflect assumptions (family, link, "
                 "covariance) rather than the data alone.",
 }
+TEXT["fitted_compare_estimates"] = {
+    "shows": "The estimate of the same quantity (the same difference or mean of the same response on the same rows) "
+             "from several stored analyses, each with its own interval.",
+    "read": "The estimates agree when the analyses differ only in how they compute the interval (for example pooled "
+            "or separate variances); compare the widths of the intervals.",
+    "not": "Choosing the analysis with the narrowest interval or the smallest p-value is not a valid way to choose a "
+           "method; the method should follow from the design and assumptions.",
+    "pitfalls": "Each interval uses its own method, named in the notes.",
+}
+TEXT["fitted_compare_cells"] = {
+    "shows": "The group means of the same factor and response on the same rows from several stored analyses, each "
+             "with its own interval (for example a pooled-variance ANOVA and a Welch ANOVA).",
+    "read": "The means agree; the intervals differ when the analyses use different variance assumptions.",
+    "not": "Overlap of intervals is not a test, and the comparison does not choose a method.",
+    "pitfalls": "Each interval uses its own method, named in the notes.",
+}
+TEXT["fitted_prediction_grid"] = {
+    "shows": "Predictions of the stored model at the grid you chose: the predicted mean (line or points) with its "
+             "confidence interval, at the stated values of the other predictors or averaged over the analysed rows.",
+    "read": "Conditional predictions hold the other predictors at the stated values; averaged (standardized) "
+            "predictions average the model's predictions over the analysed rows with the focal predictor set to each "
+            "grid value.",
+    "not": "These are confidence intervals of the MEAN, not prediction intervals for one new observation, and a "
+           "model-based 'what if' is not a causal effect.",
+    "pitfalls": "Grid values outside the observed range are extrapolations. On a non-identity link the average of "
+                "predictions is not the prediction at the average.",
+}
 TEXT["fitted_group_means"] = {
     "shows": "The model-based mean of the outcome in each group of the single factor, each with its interval.",
     "read": "Compare the group means and how precisely each is estimated. The ANOVA table tests whether the means "
