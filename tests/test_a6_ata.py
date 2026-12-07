@@ -1,0 +1,123 @@
+"""Alpha.6 WS-F (ATA adapter 0.6.0 / acceptance kit SX-ACC-1.4.0a6-1): regression tests named after the directive IDs.
+
+EXT-A5-07 (testing interface): the adapter blocked every case of the Alpha.5 candidate because it accepted only the
+historical Alpha.2 R runtime (144 packages). The candidate runtime is now verified against a pinned candidate inventory
+that is itself proved against the unchanged Alpha.2 trust anchors and an explicit approved-additions list. The adapter's
+own unittest suite (qa/ata_adapter/tests, test_x16.py) holds the full negative controls; these pytest tests are the
+red / green record in the application's suite. R / runtime tests skip without the environment named in each skip.
+"""
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+ATA = ROOT / "qa/ata_adapter"
+sys.path.insert(0, str(ATA))
+from controller import adapter as A, review, runtime, x15, x16, x16gui  # noqa: E402
+
+CAND = os.environ.get("ATA_CANDIDATE_PORTABLE_DIR")      # an extracted candidate portable (157-package runtime)
+A2_ZIP = os.environ.get("ATA_PORTABLE_ZIP")              # the accepted Alpha.2 portable ZIP (trust anchor)
+
+
+def _x16_tests():
+    spec = importlib.util.spec_from_file_location("ata_test_x16", ATA / "tests/test_x16.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+# ---- EXT-A5-07 -------------------------------------------------------------------------------------------------------------
+def test_ext_a5_07_historical_trust_anchors_unchanged():
+    """The Alpha.2 anchors and the historical lock stay byte-identical (pins unchanged since Alpha.2)."""
+    assert (A.SRC_PIN, A.PORTABLE_PIN) == ("b9c24312434938cf11927f6712e19405172381e62d21a92505f51c74bee94d82",
+                                           "b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b")
+    assert hashlib.sha256((ATA / "reference/Accepted_R_Package_Lock.json").read_bytes()).hexdigest() == runtime.BASELINE_LOCK_PIN
+    assert len(runtime.baseline_lock()["packages"]) == 144
+
+
+def test_ext_a5_07_candidate_inventory_is_lock_plus_approved_additions():
+    inv = runtime.inventory()                                # pinned (code constant) and consistent with the anchors
+    base, add = runtime.baseline_lock()["packages"], runtime.approved_additions()
+    assert len(add) == 13 and add["flexplot"] == "0.27.0" and not set(add) & set(base)
+    assert {k: v["version"] for k, v in inv["packages"].items()} == {**base, **add}
+    assert len(inv["packages"]) == 157 and inv["candidate"] == A.CANDIDATE_APP_VERSION == "1.4.0-alpha.6"
+
+
+@pytest.mark.parametrize("name", ["test_unapproved_extra_package", "test_extra_unapproved_files", "test_missing_files",
+                                  "test_altered_files", "test_wrong_versions", "test_altered_candidate_lock",
+                                  "test_trust_files_and_pins", "test_optional_uninstall_log"])
+def test_ext_a5_07_integrity_gates_fail_closed(name):
+    """Synthetic runtimes: every unapproved extra, missing / altered file, wrong version, altered lock or other trust file
+    is refused (the adapter's own negative controls, run here as well)."""
+    m = _x16_tests()
+    t = m.SyntheticRuntime(name)
+    getattr(t, name)()
+
+
+def test_ext_a5_07_valid_synthetic_runtime_verifies():
+    m = _x16_tests()
+    with m.synthetic() as (tmp, base, zp):
+        assert m.verify(base, zp) == 9
+
+
+@pytest.mark.skipif(not (CAND and A2_ZIP), reason="ATA_CANDIDATE_PORTABLE_DIR / ATA_PORTABLE_ZIP not set")
+def test_ext_a5_07_candidate_runtime_red_under_old_rule_green_under_new():
+    c = Path(CAND)
+    with pytest.raises(ValueError):            # red: the 0.5.0 rule (accepted Alpha.2 files only) blocks the candidate
+        A.verify_runtime(Path(A2_ZIP), c / "R/bin/x64/Rscript.exe", c / "rlib")
+    assert A.verify_runtime(Path(A2_ZIP), c / "R/bin/x64/Rscript.exe", c / "rlib", runtime.RULE_CANDIDATE) == 8844
+
+
+def test_ext_a5_07_new_contract_identity_and_versions():
+    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.6.0", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
+    assert A.CANDIDATE_RULE["0.5.0"] == "1.4.0-alpha.5" and A.CANDIDATE_RULE["0.6.0"] == "1.4.0-alpha.6"
+    assert A.IDS[:30] == A.IDS_15 and A.IDS[30:] == x16.IDS
+    assert review.LEGACY["0.5.0"]["contract"] == x15.VERSION     # 0.5.0 archives replay under their own rules
+    assert len(x16.load_contract()) == 41 and len(x16gui.load_contract()) == 69
+
+
+def test_ext_a5_07_gui_routes_declared():
+    assert A.GUI_2XX == x16gui.IDS and "ATA-206" not in A.GUI_2XX
+    assert not any(A.gui_planned(c, "0.5.0") for c in x15.IDS)
+    assert all(A.gui_planned(c) for c in x16gui.IDS)
+
+
+def test_ext_a4_07_ata209_declares_strict_binding():
+    """EXT-A4-07 (reopened) as an adapter contract: a missing / empty / absent script fingerprint must be unverifiable,
+    a changed one a mismatch; the scorer fails the old 'verified' verdict (negative control)."""
+    rows = {r["check_id"]: r for r in x16.load_contract() if r["case_id"] == "ATA-209"}
+    for k in ("missing_script_hash", "missing_script_hash_with_binding", "absent_script_hash", "empty_script_hash", "incomplete_binding"):
+        assert rows[f"ATA-209.{k}"]["oracle"] == 'EXACT:"unverifiable"'
+    for k in ("changed_script", "changed_script_hash"):
+        assert rows[f"ATA-209.{k}"]["oracle"] == 'EXACT:"mismatch"'
+    old = {"status": "verified", "ok": True, "problems": [], "checked": ["a", "b", "c", "d", "e"]}
+    assert not x16._status(old, "unverifiable", "script")
+    assert x16._status({"status": "unverifiable", "ok": False, "problems": ["no script fingerprint (SHA-256) was recorded"]}, "unverifiable", "script")
+    assert x16._status({"status": "verified", "ok": True, "problems": [], "checked": list("abcde")}, "verified")
+
+
+# ---- acceptance kit SX-ACC-1.4.0a6-1 ---------------------------------------------------------------------------------------
+def test_acceptance_kit_a6_identity_with_unchanged_inventory():
+    from statexplore.acceptance import contract
+
+    assert contract.CONTRACT_VERSION == "SX-ACC-1.4.0a6-1"
+    assert sum(len(v) for v in contract.INVENTORY.values()) == 209
+    # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (digest of the a5-1 tables)
+    digest = hashlib.sha256(json.dumps([contract.INVENTORY, contract.MEASUREMENTS, contract.CASE_ORDER, contract.CASE_FIXTURES,
+                                        contract.PINNED_FIXTURES, contract.GENERATED_FIXTURES], sort_keys=True).encode()).hexdigest()
+    assert digest == "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
+
+
+def test_acceptance_kit_texts_name_alpha6():
+    kit = ROOT / "packaging/acceptance_kit"
+    for f in ("README.md", "Run_Acceptance.cmd", "Run_Acceptance.ps1"):
+        t = (kit / f).read_text(encoding="utf-8")
+        assert "alpha.6" in t and "alpha.5-portable" not in t and "v1.4.0-alpha.5 contract" not in t, f
+    assert "SX-ACC-1.4.0a6-1" in (kit / "README.md").read_text(encoding="utf-8")
+    assert (ROOT / "docs/v1.4.0-alpha.6/manual_acceptance_v1.4.0-alpha.6.md").is_file()   # tools/make_acceptance_kit.py needs it

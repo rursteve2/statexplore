@@ -1,3 +1,79 @@
+# StatExplore Application Testing Adapter v0.6.0 (ATA-CONTRACT-1.6.0)
+
+**v0.6.0 (2026-12-07, Alpha.6 WS-F, EXT-A5-07).** Candidate: `1.4.0-alpha.6` (`adapter.CANDIDATE_APP_VERSION`; 0.5.0
+archives keep `1.4.0-alpha.5`, 0.4.4 / 0.4.5 `1.4.0-alpha.3`, baseline source mode and older archives `1.4.0-alpha.2`).
+
+**Why.** Adapter 0.5.0 accepted exactly one R runtime, the files of the accepted Alpha.2 portable (144 packages,
+`reference/Accepted_R_Package_Lock.json`). The Alpha.5 candidate bundles 157 packages (the 144, byte-identical, + 13 for
+flexplot 0.27.0), so every case was BLOCKED before it started.
+
+**Candidate runtime rule** (`controller/runtime.py`, `--candidate-runtime`, run manifest `runtime_rule`):
+
+| Rule | Used for | What is verified |
+|---|---|---|
+| `ACCEPTED_ALPHA2_PORTABLE` | default; every archive before 0.6.0 | unchanged (`adapter.verify_runtime`): every R / rlib file equals the accepted Alpha.2 portable; packages vs the historical lock |
+| `CANDIDATE_INVENTORY_1.4.0-alpha.6` | `--candidate-runtime` (candidate source and frozen QA runs) | the pinned inventory `reference/runtime/Candidate_Runtime_Inventory_1.4.0-alpha.6.json` (8844 files: SHA-256 of every R / rlib file; per package version, folder and tree fingerprint; R version; Rscript; candidate lock) and, independently of it: Rscript and every Alpha.2 R / baseline-package file byte-identical to the pinned Alpha.2 portable ZIP; every other file inside an approved addition's folder (`reference/runtime/Approved_R_Package_Additions_1.4.0-alpha.6.csv`, 13 packages with exact versions, pinned) or the candidate lock; disk == inventory (no extra, no missing file); package identity read from each DESCRIPTION = historical lock + approved additions; the candidate `rlib/packages.lock.json` = the same set |
+
+Trust pins are code constants (part of the controller digest): `BASELINE_LOCK_PIN` (the historical lock, unchanged since
+Alpha.2, now pinned explicitly), `ADDITIONS_PIN`, `INVENTORY_PIN`. Every historical reference lock and Alpha.2 anchor is
+unchanged. Per case, R / package versions are checked against the RUN's rule (`adapter.run_pins`): historical lock, or
+historical lock + approved additions. The reviewer validates the rule fields (`review._check_runtime_fields`) and the exact
+0.6.0 manifest fields. Preflight: `python controller\runtime.py <Alpha.2 portable ZIP> <candidate StatExplore folder>`.
+New inventory for a build with another runtime: `python reference\runtime\build_inventory.py <StatExplore folder>` (refuses
+anything that is not historical lock + approved additions), then a reviewed commit of the file and its new
+`INVENTORY_PIN` (new controller digest). An unapproved package needs an owner decision and a new additions list (new pin).
+
+**ATA-CONTRACT-1.6.0** = 1.5.0 unchanged (every 1.3 / 1.4.x / 1.5.0 file, row and tolerance byte-identical, same scoring)
++ `reference/contracts/ATA_Contract_v1_6_0.csv` (41 checks, `controller/x16.py`) + `reference/contracts/ATA_Contract_v1_6_0_gui.csv`
+(69 A3 checks, `controller/x16gui.py`), case map `reference/x16/X16_Case_Map.csv` (the pinned 1.5.0 fixtures); built by
+`reference/contracts/build_contract_x16.py`. Manifest: `contract_x16_sha256`, `contract_x16_gui_sha256`, `x16_case_map_sha256`.
+
+| Case | What | Checks |
+|---|---|---:|
+| ATA-207 | flexplot 0.27.0 raw routes (histogram, means, box; codes sharing a label) drawn by the bundled flexplot: right-closed counts on its own bin edges, every raw point, median / quartiles type 7 in exact arithmetic, data file identity, PNG | 16 |
+| ATA-208 | flexplot scatter with its lm line and 95% band vs exact OLS (X15:lm.qt); flexplot REFUSED by `engines.resolve` for every fitted payload of a stored lm with the class reason (ggplot2 accepted: control); another flexplot version refused | 13 |
+| ATA-209 | `core.binding` under the corrected EXT-A4-07 rule: missing / absent / empty script fingerprint -> unverifiable, changed script / fingerprint -> mismatch, incomplete binding -> unverifiable, Studio refusal, the result still loads | 12 |
+
+ATA-209 fails until the corrected `core.binding` (workstream A) is merged: that is the defect it detects (with that
+change it passes; checked on a tree carrying it).
+
+**A3 (real pages) for the C + D cases** (`--gui`; `adapter.GUI_2XX`): ATA-201 (Screening page: four adjustment runs from the
+page form; ids, n, p, adjusted p, exact p.adjust, what the table DISPLAYS within half a unit of the last digit, parity with
+A1), ATA-202 (Guided Assistant: the 8 paths clicked into the question boxes; headings, cards, Open targets, parity), ATA-203
+(Studio raw means / histogram, ggplot2 + base R: the page's own drawings vs the independent values), ATA-204 (lm fitted on
+the Analysis Builder page, band drawn in the Studio result mode vs exact OLS), ATA-205 / ATA-209 (the Studio refuses a result
+whose plot data are bound to other rows / that has no script fingerprint; untampered control drawn), ATA-207 / ATA-208 (the
+ATA-207 / -208 checks on the page's drawings; for every fitted panel the page offers flexplot DISABLED with the class
+reason). **Not GUI-scored:** ATA-206 (Automated Model Discovery: A1 only), the export dialog and consent prompt of ATA-203
+(A1 scores the export API), the other-version flexplot refusal of ATA-208 (no page route: only the installed version is
+queried), the assistant's Open-button navigation, and zoom / pan / tooltips (REQ-09). GUI drawings are at the 110 dpi
+preview (4 x 3 in -> 440 x 330 px). Offscreen runs are not real-display runs.
+
+**Review.** STRICT replay for 0.6.0 archives (exact manifest fields incl. the runtime rule). The Alpha.5 archive of adapter
+**0.5.0** (`eddbae60`, SHA-256 `74ebb7b5…`) replays with `--legacy` (controller digest `defb444d…`, its 30 cases, no A3 for
+2xx, historical lock). Tests: `tests/test_x16.py` (pure: versions, contract / case map reproduced, legacy pin, A3 plan, spec
+bundle, trust files, synthetic-runtime negative controls; `ATA_CANDIDATE_PORTABLE_DIR` + `ATA_PORTABLE_ZIP` + `ATA_PORTABLE_DIR`:
+real runtime; `ATA_CANDIDATE_PORTABLE_DIR`: ATA-207..209 evidence and negative controls, killed worker; `ATA_EVIDENCE_ZIP` (a
+0.6.0 pilot with --gui): strict replay, runtime-field tampering, A3 negative controls; `ATA_LEGACY50_ZIPS`: 0.5.0 legacy replay).
+
+Commands (Windows, from `qa\ata_adapter`; `<in>` = the three Alpha.2 archives, `<cand>` = an extracted candidate portable):
+
+```
+rem candidate-source pilot (A1 + A3 offscreen, real R, candidate runtime)
+python -X utf8 controller\adapter.py --source <in>\statexplore-1.4.0-alpha.2-source.zip --portable <in>\StatExplore-1.4.0-alpha.2-portable.zip ^
+  --fixtures <in>\StatExplore_Permanent_Fixtures_v0.16.0.zip --rscript <cand>\R\bin\x64\Rscript.exe --rlib <cand>\rlib ^
+  --out <out> --candidate-src <tree>\src --candidate-runtime --gui --gui-offscreen
+rem frozen QA pilot (the QA build IS the candidate portable; QA_BUILD_SHA256SUMS.txt from launcher\build_kit.py)
+python -X utf8 controller\adapter.py ... --rscript <cand>\R\bin\x64\Rscript.exe --rlib <cand>\rlib --out <out> ^
+  --worker-exe <cand>\StatExplore.exe --worker-sha <SHA-256 of the exe> --worker-tree QA_BUILD_SHA256SUMS.txt --candidate-runtime --gui
+rem review (exit 2 consistent, 3 inconsistent, 1 rejected)
+python -X utf8 controller\review.py <ATA_Pilot_*.zip> <in>\StatExplore_Permanent_Fixtures_v0.16.0.zip [--worker-sha S --worker-tree-sha T]
+rem owner kit (frozen controller + launcher; runs --candidate-runtime --gui)
+python launcher\build_kit.py --qa-dir <dist\StatExplore> --out <kitout>
+```
+
+---
+
 # StatExplore Application Testing Adapter v0.5.0 (ATA-CONTRACT-1.5.0)
 
 **v0.5.0 (2026-12-03, Alpha.5 WS-E).** Candidate: the Alpha.5 application (`adapter.CANDIDATE_RULE`: a 0.5.0 candidate-source

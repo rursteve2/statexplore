@@ -5,7 +5,10 @@ Design vs power.t.test, validated saves under injected faults, rolling backups, 
 project and cancellation of a running R analysis (185 checks). alpha.5 (SX-ACC-1.4.0a5-1) adds case A5 (24 checks): the
 Milestone C + D workflows (screening family and identities, assistant paths, Visualization Studio drawings verified against
 independent R, export manifest, consent refusal, binding verdicts, AMD Poisson / BY) on synthetic fixtures the case
-generates deterministically and checks against `GENERATED_FIXTURES` (209 checks).
+generates deterministically and checks against `GENERATED_FIXTURES` (209 checks). alpha.6 (SX-ACC-1.4.0a6-1) is the
+contract of the alpha.6 candidate: every case, check id and measurement of a5-1 unchanged (209 checks, 10 measurements).
+The case for the alpha.6 corrections (A6) is added after integration; until then no kit is published under this identity
+(a kit built before A6 exists would reuse the identity for another inventory: if that happens, A6 gets a6-2).
 
 - `PINNED_FIXTURES`: the release pin of the official fixture set (names and SHA-256). It is part of this package, so
   the digests cannot be replaced together with the fixtures they protect.
@@ -21,7 +24,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-CONTRACT_VERSION = "SX-ACC-1.4.0a5-1"   # a3-1 + case A5 (alpha.5); earlier cases and ids unchanged
+CONTRACT_VERSION = "SX-ACC-1.4.0a6-1"   # alpha.6 candidate: a5-1 cases and ids unchanged (A6 follows after integration)
 FIXTURE_SET = "StatExplore acceptance fixtures 2026-11-28 (10 files; v1.3.6 kit, unchanged)"
 
 PINNED_FIXTURES: dict[str, str] = {

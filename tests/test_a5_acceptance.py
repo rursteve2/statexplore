@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_inventory_and_contract_version():
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.4.0a5-1"
+    assert contract.CONTRACT_VERSION == "SX-ACC-1.4.0a6-1"   # alpha.6: a5-1 cases and ids unchanged (tests/test_a6_ata.py)
     assert contract.CASE_ORDER[-1] == "A5" and [c for c, _ in cases.CASES] == contract.CASE_ORDER
     inv = contract.INVENTORY["A5"]
     assert len(inv) == len(set(inv)) == 24 and contract.CASE_FIXTURES["A5"] == []

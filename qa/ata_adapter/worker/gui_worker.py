@@ -6,6 +6,14 @@ the Mixed page's load_spec + form, the Survey page's design controls), the form 
 request, and the page's own Run / Fit button is clicked. Recorded: the displayed result document (headings and table
 cells read from the rendered QTextDocument), the result object behind it, the Copy-tables clipboard text and the form
 state. No oracle, no expected values, no statistical computation here. One case per process.
+
+Adapter 0.6.0 (ATA-CONTRACT-1.6.0): the C + D cases with a page route (GUI_2XX) run through their real pages too:
+Statistical Screening (ATA-201: the four adjustment runs from the page's own form), Guided Assistant (ATA-202: the eight
+declared answer paths clicked into the question boxes), Visualization Studio raw mode (ATA-203 ggplot2 / base, ATA-207
+flexplot, ATA-208 flexplot scatter) and result mode (ATA-204 band, ATA-205 / ATA-209 refusal of a result that fails
+verification, ATA-208 flexplot refused per fitted panel) after an lm fitted through the Analysis Builder page. What the
+pages drew (the renderer records of the page's own drawings) and displayed is recorded; nothing is computed here.
+Automated Model Discovery (ATA-206) has no A3 route (A1 only).
 """
 import argparse, json, os, sys, time, traceback
 from pathlib import Path
@@ -14,6 +22,7 @@ try:  # frozen QA build / candidate source
     from statexplore.ata_pilot import CASES, DESIGN_CASE, setup, sha, dump
 except ImportError:  # source pilot against the accepted alpha.2 source (no seam module): sibling worker file
     from pilot_worker import CASES, DESIGN_CASE, setup, sha, dump
+GUI_2XX = ('ATA-201', 'ATA-202', 'ATA-203', 'ATA-204', 'ATA-205', 'ATA-207', 'ATA-208', 'ATA-209')   # adapter 0.6.0 A3 routes
 
 PAGES = {'mixed': 'Mixed & Longitudinal Models', 'survey': 'Survey Analysis', 'design': 'Research Design'}
 
@@ -99,6 +108,8 @@ def set_combo(combo, value, what):
 
 
 def run_case(case, path, out, rscript, rlib, offscreen):
+    if case in GUI_2XX:
+        return run_2xx(case, path, out, rscript, rlib, offscreen)
     ds, kind, roles, opts, spec = setup(case, path)       # pinned input checked BEFORE the environment is touched
     if offscreen:
         os.environ['QT_QPA_PLATFORM'] = 'offscreen'
@@ -221,6 +232,266 @@ def run_case(case, path, out, rscript, rlib, offscreen):
     dump(out / 'gui_display.json', {'page': page_name, 'title': w.windowTitle(), 'tables': displayed_tables(output.document()),
                                     'text': output.toPlainText()})
     (out / 'gui_clipboard.tsv').write_text(QApplication.clipboard().text(), encoding='utf-8')
+    rs = getattr(w.state._worker, 'rscript', None)
+    if dialogs:
+        raise RuntimeError('unexpected message: ' + json.dumps(dialogs))
+    dump(out / 'gui_environment.json', {'platform': app.platformName(), 'frozen': bool(getattr(sys, 'frozen', False)),
+                                        'gui_rscript_sha256': sha(rs) if rs else None,
+                                        'settings_file': 'settings.ini' if Path(w.state.settings.fileName()).resolve() == Path(ini).resolve() else w.state.settings.fileName(),
+                                        'executable_sha256': sha(sys.executable) if getattr(sys, 'frozen', False) else None,
+                                        'app_version': __import__('statexplore').__version__,
+                                        'source_module': __import__('statexplore').__file__, 'dataset_sha256': sha(path)})
+    w.state.dirty = False
+    w.state.shutdown_r()
+    w.close()
+    dump(out / 'gui_status.json', {'status': 'COMPLETED'})
+
+
+# ---- adapter 0.6.0: A3 routes of the C + D cases ----------------------------------------------------------------------------
+def _pilot():
+    try:
+        import statexplore.ata_pilot as m
+    except ImportError:
+        import pilot_worker as m
+    return m
+
+
+def _open(app, w, name):
+    from statexplore.gui.main_window import SECTIONS
+    w.sidebar.setCurrentRow(SECTIONS.index(name))
+    app.processEvents()
+    page = w.pages[name]
+    if w.stack.currentWidget() is not page:
+        raise RuntimeError('sidebar did not open ' + name)
+    return page
+
+
+def _idle(app, w, dialogs, what, timeout=300):
+    wait(app, lambda: not w.state._busy, timeout, what + ' (application idle)', dialogs)
+
+
+def _builder_lm(app, w, dialogs):
+    """Fit y ~ x through the Analysis Builder page's own form and Run button (as the A3 pilots of the W0 cases)."""
+    from PySide6.QtCore import Qt
+    page = _open(app, w, 'Analysis Builder')
+    items = [page.tree.topLevelItem(i).child(j) for i in range(page.tree.topLevelItemCount())
+             for j in range(page.tree.topLevelItem(i).childCount())
+             if page.tree.topLevelItem(i).child(j).data(0, Qt.UserRole) == 'lm']
+    if len(items) != 1:
+        raise RuntimeError('lm not uniquely offered by the Analysis Builder')
+    page.tree.setCurrentItem(items[0]); app.processEvents()
+    set_combo(page.slot_widgets['dependent'].combo, 'y', 'dependent')
+    page.slot_widgets['predictors'].selector.set_selected(['x'])
+    app.processEvents()
+    vars_, o = page._values(); vars_ = {k: v for k, v in vars_.items() if v}
+    if vars_ != {'dependent': ['y'], 'predictors': ['x']}:   # options: the form's own defaults (recorded with the result)
+        raise RuntimeError(f'Analysis Builder form differs from the request: {vars_} {o}')
+    click_when_enabled(app, page.run_btn, 'the Run button', dialogs)
+    wait(app, lambda: page.current is not None, 300, 'the Analysis Builder result', dialogs, page)
+    _idle(app, w, dialogs, 'the lm fit')
+    return page.current[0]
+
+
+def _engine_items(page):
+    m = page.engine.model()
+    return {page.engine.itemData(i): {'enabled': m.item(i).isEnabled(), 'tooltip': m.item(i).toolTip()} for i in range(page.engine.count())}
+
+
+def _studio_draw(app, w, page, dialogs, out, name, engine, *, raw=None, result_id=None, panel_type=None):
+    """Enter the request into the Studio's own controls, press Generate and record what the page drew / displayed."""
+    import shutil as _sh
+    if raw is not None:
+        set_combo(page.mode, 'raw', 'mode'); app.processEvents()
+        set_combo(page.ptype, raw['plot_type'], 'plot type'); app.processEvents()
+        for role in ('x', 'y', 'group', 'panel'):
+            c = page.role_combo[role]
+            if c.isEnabled():
+                set_combo(c, raw.get(role), role)
+        page.bins.setValue(int(raw.get('bins') or 0))
+        page.trend.setChecked(bool(raw.get('trend')))
+        app.processEvents()
+        got = page.raw_spec()
+        if (got.plot_type, got.x, got.y, got.bins, got.trend) != (raw['plot_type'], raw.get('x'), raw.get('y'), raw.get('bins'), bool(raw.get('trend'))):
+            raise RuntimeError(f'Studio form differs from the request: {got.to_dict()} vs {raw}')
+    else:
+        set_combo(page.mode, 'result', 'mode'); app.processEvents()
+        page.refresh(); app.processEvents()
+        set_combo(page.result_combo, result_id, 'result'); app.processEvents()
+        if panel_type is not None:
+            pays = page._source_payloads(page._result(result_id))
+            idx = [i for i, p in enumerate(pays) if p.plot_type == panel_type]
+            if len(idx) != 1:
+                raise RuntimeError(f'{len(idx)} {panel_type} panels offered')
+            set_combo(page.panel_combo, idx[0], 'panel')
+        app.processEvents()
+    items = _engine_items(page)
+    set_combo(page.engine, engine, 'renderer'); app.processEvents()
+    page.status.setText('')
+    click_when_enabled(app, page.gen_btn, 'the Generate button', dialogs)
+    wait(app, lambda: page.status.text().startswith(('Drawn.', 'Not drawn:')), 300, 'the Studio drawing', dialogs)
+    _idle(app, w, dialogs, 'the Studio drawing')
+    rec = {'name': name, 'requested': engine, 'status': page.status.text(), 'caption': page.cap_a.text(), 'engine_items': items,
+           'res_note': page.res_note.text(), 'drawn': bool(page.last), 'available': page.available}
+    if page.last:
+        last = page.last; r0 = last['results'][0]; ch = last['choices'][0]
+        rec.update(payload_id=last['payload'].payload_id, choice={'engine': ch.engine, 'reason': ch.reason}, problems=last['problems'][0],
+                   versions=r0['versions'], audit=page.audit.toPlainText(), style=last['style'])
+        dump(out / f'drawn_{ch.engine}_{name}.json', r0['drawn'])
+        dump(out / f'payload_{name}.json', {**last['payload'].to_dict(), 'layer_rows': {ly.id: ly.rows for ly in last['payload'].layers}})
+        src = Path(r0['file']).parent
+        dest = out / f'render_{ch.engine}_{name}'; dest.mkdir()
+        for f in src.iterdir():
+            if f.is_file():
+                _sh.copy2(f, dest / f.name)
+        rec['file'] = f'render_{ch.engine}_{name}/' + Path(r0['file']).name
+        if ch.engine == 'flexplot':
+            (out / f'flex_data_{name}.csv').write_bytes((src / 'flexplot_data.csv').read_bytes())
+    return rec
+
+
+def _screening(app, w, dialogs, P):
+    page = _open(app, w, 'Statistical Screening'); runs = {}
+    spec_decl = P.X15_SCREEN
+    for m in P.X15_ADJUST:
+        set_combo(page.outcome, spec_decl['outcome'], 'outcome'); app.processEvents()
+        page.pred_sel.set_selected(list(spec_decl['predictors'])); app.processEvents()
+        set_combo(page.adjust, m, 'adjustment'); app.processEvents()
+        page.preview_btn.click(); app.processEvents()
+        for i in range(page.plan_table.rowCount()):   # the reference category of g, chosen in the plan table
+            combo = page.plan_table.cellWidget(i, 3)
+            if combo is not None and page.tests[i].predictor in spec_decl['references']:
+                set_combo(combo, spec_decl['references'][page.tests[i].predictor], 'reference'); app.processEvents()
+        page.confirm.setChecked(True); app.processEvents()
+        sp = page.spec()
+        # the reference category actually planned (the plan table's choice; the page's default when already that level)
+        form = {'outcome': sp.outcome, 'predictors': list(sp.predictors),
+                'references': {t.predictor: t.reference for t in page.tests if t.predictor in spec_decl['references']}, 'adjust': sp.adjust}
+        if form != {**spec_decl, 'adjust': m}:
+            raise RuntimeError(f'Screening form differs from the request: {form}')
+        prev = page.current
+        click_when_enabled(app, page.run_btn, 'the Run screening button', dialogs)
+        wait(app, lambda: page.current is not None and page.current is not prev, 300, 'the screening result', dialogs, page)
+        _idle(app, w, dialogs, 'the screening run')
+        rows = [[page.model.item(i, j).text() for j in range(page.model.columnCount())] for i in range(page.model.rowCount())]
+        heads = [page.model.headerData(j, __import__('PySide6.QtCore', fromlist=['Qt']).Qt.Horizontal) for j in range(page.model.columnCount())]
+        runs[m] = {'form': form, 'spec': sp.__dict__ if hasattr(sp, '__dict__') else None, 'result': page.current.to_dict(),
+                   'table_header': heads, 'table': rows, 'plan': [[page.plan_table.item(i, j).text() if page.plan_table.item(i, j) else
+                                                                   (page.plan_table.cellWidget(i, j).currentText() if page.plan_table.cellWidget(i, j) else '')
+                                                                   for j in range(page.plan_table.columnCount())] for i in range(page.plan_table.rowCount())],
+                   'send_enabled': page.send_btn.isEnabled(), 'output_text': page.output.toPlainText()}
+    return {'screening': runs}
+
+
+def _assistant(app, w, dialogs, P, path):
+    import csv as _csv
+    page = _open(app, w, 'Guided Assistant'); out = []
+    with open(path, newline='', encoding='utf-8') as f:
+        paths = [(r['path_id'], json.loads(r['answers_json'])) for r in _csv.DictReader(f)]
+    for pid, answers in paths:
+        page.reset(); app.processEvents()
+        todo = dict(answers)
+        while todo:   # click the answer buttons of each question when the page shows it (the path decides the order)
+            shown = [k for k in todo if page.boxes[k].isVisible()]
+            if not shown:
+                break   # the remaining declared answers belong to questions this path never asks (recorded)
+            key = shown[0]; value = todo.pop(key)
+            for v in (value if isinstance(value, list) else [value]):
+                page.boxes[key].buttons[v].setChecked(True); app.processEvents()
+        if page.answers() != {k: v for k, v in answers.items() if k not in todo}:
+            raise RuntimeError(f'{pid}: the page holds other answers {page.answers()}')
+        cards = [b.parentWidget().title() for b, _t in page.open_buttons]   # the recommendation cards shown now
+        out.append({'path_id': pid, 'answers': page.answers(), 'not_asked': sorted(todo), 'status_heading': page.status_label.text(), 'cards': cards,
+                    'open_buttons': [{'text': b.text(), **t.as_dict()} for b, t in page.open_buttons],
+                    'advice': {'status': page.advice.status, 'reason': page.advice.reason},
+                    'status_visible': page.status_label.isVisible()})
+    return {'assistant': out}
+
+
+def run_2xx(case, path, out, rscript, rlib, offscreen):
+    """A3 route of one ATA-2xx case (adapter 0.6.0)."""
+    import copy
+    P = _pilot()
+    if sha(path) != P.DATASET_HASHES[case]:
+        raise ValueError('fixture hash mismatch')
+    ds = None if case == 'ATA-202' else P._x15_import(case, path)
+    if offscreen:
+        os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+    os.environ['STATEXPLORE_RSCRIPT'] = str(rscript)
+    os.environ['STATEXPLORE_R_LIB'] = str(rlib)
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    app = QApplication.instance() or QApplication([])
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import MainWindow
+    from statexplore.gui.state import AppState
+    ini = str(out / 'settings.ini')
+    isolate_settings(ini)
+    dialogs = []
+
+    def record(box_kind):
+        def box(parent, title, text, *a, **k):
+            dialogs.append({'kind': box_kind, 'title': str(title), 'text': str(text)})
+            return QMessageBox.Ok
+        return box
+    for box_kind in ('information', 'warning', 'critical', 'question'):
+        setattr(QMessageBox, box_kind, staticmethod(record(box_kind)))
+    w = MainWindow(AppState())
+    w.resize(1400, 950)
+    w.show()
+    if ds is not None:
+        w.state.set_project(Project(ds))
+    app.processEvents()
+    rec = {'case': case}
+    if case == 'ATA-201':
+        rec.update(_screening(app, w, dialogs, P))
+    elif case == 'ATA-202':
+        rec.update(_assistant(app, w, dialogs, P, path))
+    else:
+        studio_needed = True
+        lm = None
+        if case in ('ATA-204', 'ATA-205', 'ATA-208', 'ATA-209'):
+            lm = _builder_lm(app, w, dialogs)
+            dump(out / 'gui_result.json', lm.to_dict())
+        page = _open(app, w, 'Visualization Studio')
+        page.set_style({**page.style_values(), **P.X15_STYLE}); app.processEvents()
+        draws = []
+        if case == 'ATA-203':
+            for eng in ('ggplot2', 'base'):
+                for name, spec in (('means', {'plot_type': 'means', 'x': 'code', 'y': 'y'}), ('hist', {'plot_type': 'histogram', 'x': 'v', 'bins': 4})):
+                    draws.append(_studio_draw(app, w, page, dialogs, out, name, eng, raw=spec))
+        elif case == 'ATA-207':
+            draws.append(_studio_draw(app, w, page, dialogs, out, 'control', 'ggplot2', raw=P.X16_FLEX_RAW['ATA-207']['means']))
+            for name, spec in P.X16_FLEX_RAW['ATA-207'].items():
+                draws.append(_studio_draw(app, w, page, dialogs, out, name, 'flexplot', raw=spec))
+        elif case == 'ATA-208':
+            draws.append(_studio_draw(app, w, page, dialogs, out, 'control', 'ggplot2', raw=P.X16_FLEX_RAW['ATA-208']['scatter']))
+            draws.append(_studio_draw(app, w, page, dialogs, out, 'scatter', 'flexplot', raw=P.X16_FLEX_RAW['ATA-208']['scatter']))
+            panels = {}
+            set_combo(page.mode, 'result', 'mode'); page.refresh(); app.processEvents()
+            set_combo(page.result_combo, lm.id, 'result'); app.processEvents()
+            pays = page._source_payloads(page._result(lm.id))
+            for i in range(page.panel_combo.count()):
+                k = page.panel_combo.itemData(i)
+                if not isinstance(k, int):
+                    continue
+                page.panel_combo.setCurrentIndex(i); app.processEvents()
+                page.build_payload(); page._update_engine_state(); app.processEvents()
+                panels.setdefault(pays[k].plot_type, []).append(_engine_items(page))
+            rec['fitted_panels'] = panels
+        elif case == 'ATA-204':
+            for eng in ('ggplot2', 'base'):
+                draws.append(_studio_draw(app, w, page, dialogs, out, 'band', eng, result_id=lm.id, panel_type='fitted_line_band'))
+        elif case in ('ATA-205', 'ATA-209'):
+            draws.append(_studio_draw(app, w, page, dialogs, out, 'control', 'ggplot2', result_id=lm.id, panel_type='fitted_line_band'))
+            t = copy.deepcopy(lm); t.id = 'atatamper' + lm.id[:3]; t.values['plot_data']['binding']['result_id'] = t.id
+            if case == 'ATA-205':
+                t.values['plot_data']['binding']['rows'] = '0' * 64
+            else:
+                t.values['analysis_provenance']['script_sha256'] = None
+            w.state.add_result(t, {}); app.processEvents()
+            draws.append(_studio_draw(app, w, page, dialogs, out, 'tampered', 'ggplot2', result_id=t.id))
+            rec['tampered_id'] = t.id
+        rec['draws'] = draws
+    dump(out / 'gui_2xx.json', rec)
     rs = getattr(w.state._worker, 'rscript', None)
     if dialogs:
         raise RuntimeError('unexpected message: ' + json.dumps(dialogs))

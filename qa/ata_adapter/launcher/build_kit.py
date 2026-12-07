@@ -3,15 +3,16 @@
   python launcher/build_kit.py --qa-dir E:\\...\\dist\\StatExplore --out E:\\...\\kitbuild
 
 The QA build is only hashed: QA_EXE_SHA256.txt (the exe) and QA_BUILD_SHA256SUMS.txt (every file of the QA build
-except R/ and rlib/, which the controller verifies against the accepted portable). It ships in the separate QA
-portable zip, never inside the kit. Output: <out>/StatExplore-1.4.0-alpha.3-ATA-Pilot-Kit(.zip). Alpha.3 (adapter 0.4.4):
-the QA build IS the Alpha.3 candidate portable (the --ata-pilot / --ata-gui seams are part of the application since W0).
+except R/ and rlib/, which the controller verifies against the pinned candidate runtime inventory and the accepted
+Alpha.2 portable, adapter 0.6.0). It ships in the separate QA
+portable zip, never inside the kit. Output: <out>/StatExplore-1.4.0-alpha.6-ATA-Pilot-Kit(.zip). As since Alpha.3:
+the QA build IS the candidate portable (the --ata-pilot / --ata-gui seams are part of the application since W0).
 """
 import argparse, hashlib, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = 'StatExplore-1.4.0-alpha.3-ATA-Pilot-Kit'   # Alpha.3 kit (controller 0.4.5, ATA-CONTRACT-1.4.3); W0: ...-alpha.2-QA-ATA5-Pilot-Kit
+KIT = 'StatExplore-1.4.0-alpha.6-ATA-Pilot-Kit'   # Alpha.6 kit (controller 0.6.0, ATA-CONTRACT-1.6.0); Alpha.3: ...-alpha.3-ATA-Pilot-Kit (0.4.5)
 
 
 def sha(p):
