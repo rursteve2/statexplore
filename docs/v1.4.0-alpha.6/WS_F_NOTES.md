@@ -60,12 +60,19 @@ Fitted routes: refused per class (line / band, diagnostic scatter, coefficient f
 `engines.resolve` and shown disabled with the class reason on the page; ggplot2 accepted as control. Status: fitted flexplot
 routes "unsupported by approved contract" (no exact-fit route), refusal verified.
 
-## Acceptance kit — SX-ACC-1.4.0a6-1
+## Acceptance kit — SX-ACC-1.4.0a6-1 (phase 2: case A6 added)
 
-Identity and texts (README, launchers, manual guide) for alpha.6; every case, check id (209) and measurement (10) of a5-1
-unchanged (digest pinned in `tests/test_a6_ata.py`). **Case A6 is NOT scaffolded** (phase 2): an empty registered case would
-fail every full run (`contract.verify` requires a non-empty inventory). Do not publish a kit under a6-1 before A6 is added;
-otherwise A6 must take a new identity (a6-2).
+Identity and texts (README, launchers, manual guide) for alpha.6. Every case, check id (209) and measurement (10) of
+a5-1 unchanged (digest pinned in `tests/test_a6_ata.py`) + **case A6, 23 checks** (`acceptance/cases_a6.py`; total 232):
+A6.fixtures, A6.binding.{valid, missing_script, changed_script, historical}, A6.typed.{round_trip, v09_reads},
+A6.plot.{exposure_tenfold, nonpsd}, A6.drawn.extra_record, A6.compare.different_data, A6.grid.{overflow_before_r,
+edited_output}, A6.split.roster, A6.anova.groups, A6.design.{invalid_numbers, prop_mde_domain}, A6.equiv.power,
+A6.c56.supplement, A6.mixed.centred_default, A6.export.long_path, A6.amd.exposure, A6.flexplot.fitted_refused. Synthetic data
+generated in the case (5 files, pinned in `GENERATED_FIXTURES`), reference data embedded in `acceptance/a6_data.py` (genuine
+alpha.5 0.9 typed record; 10 rows of the A6-MEQ-1 PowerTOST / TOSTER campaign; verbatim copies checked by the tests), the
+pinned project of fixture 50. A5.fixtures now compares only the four A5 files (the pin table also holds A6's). The
+over-long-path check enforces the Windows path rule for the check (records the machine's own limit as evidence). Details:
+`docs/v1.4.0-alpha.6/TESTING_INTERFACES.md`.
 
 ## Observations for other workstreams (not changed here)
 
@@ -90,3 +97,12 @@ otherwise A6 must take a new identity (a6-2).
 | Adapter suite (`unittest discover`, 335 tests, env incl. the two archives above, legacy 0.3.3 ... 0.5.0, candidate portable) | 331 pass, 36 skipped (frozen-only `ATA_CURRENT_*`); 4 stale version expectations then fixed and re-run (117 tests OK); remaining: `test_x16.Evidence16.test_01_strict_binding_passes` (needs workstream A; passes on a tree with A's `binding.py`) |
 | Acceptance kit `--only A5` (SX-ACC-1.4.0a6-1) | PASS on this branch; PASS on a scratch tree with workstream A's `binding.py` |
 | pytest `tests/test_a6_ata.py`, `tests/test_ata_pilot.py`, `tests/test_a5_acceptance.py` (pure parts) | pass (1 skip without `ATA_CANDIDATE_PORTABLE_DIR`) |
+
+## Phase 2 runs (after merging dev/alpha6 0a4371a; nothing under qa/ata_adapter controller / reference / worker changed)
+
+| Run | Result |
+|---|---|
+| Candidate-source pilot, pinned export of `db03617`, A1 + A3 offscreen, candidate runtime | 31 CONTRACT_PASS, 2 REFUSAL_PASS, A3 30 GUI_PASS (ATA-209 now passes), anchors 55/55; `ATA_Pilot_20261207_071816_64c6782c.zip` (SHA-256 `644afae5…`) |
+| Strict replay | STRICT_REPLAY CONSISTENT, all cases pass |
+| `test_x16` + `test_x15` with that archive | 62 tests OK (incl. `test_01_strict_binding_passes`) |
+| `--acceptance --only A6` / `--only A5` from source | PASS 23/23 / PASS 24/24 |

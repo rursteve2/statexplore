@@ -1370,3 +1370,7 @@ CASES.append(("A3", case_a3))
 from .cases_a5 import case_a5  # noqa: E402  (alpha.5: Milestone C + D workflows, SX-ACC-1.4.0a5-1)
 
 CASES.append(("A5", case_a5))
+
+from .cases_a6 import case_a6  # noqa: E402  (alpha.6 corrections, SX-ACC-1.4.0a6-1)
+
+CASES.append(("A6", case_a6))

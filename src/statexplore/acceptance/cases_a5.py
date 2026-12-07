@@ -276,7 +276,7 @@ def case_a5(ctx) -> None:
     files = write_fixtures(ctx.dir("data"))
     got = {n: _sha(p) for n, p in files.items()}
     ctx.check("A5.fixtures", "generated synthetic fixtures equal the pinned SHA-256 (same bytes as the ATA 1.5.0 fixtures)",
-              contract.GENERATED_FIXTURES, got)
+              {n: contract.GENERATED_FIXTURES[n] for n in GENERATORS}, got)   # alpha.6: the table also pins the A6 files
     ds_s = _imp(files["x15_screening.csv"], {"y": "continuous", "x1": "continuous", "x2": "continuous", "x3": "continuous",
                                             "const": "continuous", "g": "nominal"})
     ds_v = _imp(files["x15_studio.csv"], {"code": "nominal", "y": "continuous", "v": "continuous"},

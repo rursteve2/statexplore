@@ -3,9 +3,8 @@
 **Run the automated parts first.**
 
 1. `StatExplore-1.4.0-alpha.6-Acceptance-Kit.zip` → `Run_Acceptance.cmd`, select the `StatExplore.exe` of the extracted
-   `StatExplore-1.4.0-alpha.6-portable.zip`, then return the one ZIP it writes. Contract `SX-ACC-1.4.0a6-1`: the 209
-   mandatory checks and 10 measurements of alpha.5 unchanged (case A6 for the alpha.6 corrections is added after
-   integration).
+   `StatExplore-1.4.0-alpha.6-portable.zip`, then return the one ZIP it writes. Contract `SX-ACC-1.4.0a6-1`: 232
+   mandatory checks (the 209 of alpha.5 unchanged + 23 in the new case A6, the alpha.6 corrections) and 10 measurements.
 2. The ATA adapter 0.6.0 (`qa/ata_adapter`, ATA-CONTRACT-1.6.0: the 30 cases of 1.5.0 unchanged + ATA-207..209, A3 page
    routes for the C + D cases except ATA-206) runs with the candidate runtime rule (`--candidate-runtime`) from the source
    archive of this release against the portable program; see `docs/v1.4.0-alpha.6/WS_F_NOTES.md` and
@@ -20,8 +19,8 @@ the build commit in `StatExplore\_internal\statexplore\_build.json` and in every
 ## What changed since alpha.5, and what needs a check
 
 alpha.6 corrects the findings of the consolidated alpha.5 directive (see the release notes). Their numbers are checked
-automatically (full suite, kit, ATA 0.6.0); the GUI groups for the alpha.6 corrections are added with case A6. Until
-then, repeat the alpha.5 groups below on this build.
+automatically (full suite, kit case A6, ATA 0.6.0); repeat the alpha.5 groups below on this build and look at the
+changed displays they name.
 
 | Group | alpha.6 | Why |
 |---|---|---|
