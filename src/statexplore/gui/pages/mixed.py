@@ -158,6 +158,16 @@ class MixedPage(QWidget):
         self.centre_time_chk = QCheckBox("Centre time at its mean in the time polynomial (recommended for calendar "
                                          "time; same fitted model, well-conditioned coefficients)")
         self.centre_time_chk.setEnabled(False)
+        self.centre_time_chk.setToolTip(
+            "Default for a new quadratic time trend (owner decision AUD19-04, alpha.6): the intercept and linear "
+            "coefficient then describe the expected outcome and slope at the mean analysed time; predictions stay on "
+            "the original time scale. Untick for raw time. A transferred, reloaded or reverted model keeps its "
+            "recorded setting; changing it is shown as a modification of the transferred model.")
+        # AUD19-04 (alpha.6): centred time is the DEFAULT for a NEW quadratic fit. The default follows the time form
+        # only while the setting is not explicit: a loaded model (transfer, reload, return to origin, revert) or a
+        # click by the user fixes it. MixedSpec.centre_time itself stays False (API / stored / frozen specifications).
+        self._centre_explicit = False
+        self.centre_time_chk.clicked.connect(self._centre_clicked)
         self.random = self._choice(mixed.RANDOM)
         self.residual = self._choice(mixed.RESIDUAL)
         self.method = QComboBox()
@@ -501,6 +511,7 @@ class MixedPage(QWidget):
             self.cluster_random_chk.setChecked(bool(s.cluster_random))
             self.cluster_random_chk.setEnabled(bool(s.cluster))
             self.centre_time_chk.setChecked(bool(getattr(s, "centre_time", False)))
+            self._centre_explicit = True          # AUD19-04: the recorded setting, never replaced by the default
             # the preset that produces exactly these terms, else Custom (each actual term is listed either way)
             self.interactions.setCurrentIndex(self.interactions.findData(mixed.matching_preset(s, mixed.fixed_terms(s))))
             self.terms_editor.set_universe(mixed.term_universe(s), mixed.fixed_terms(s), self._term_name)
@@ -682,6 +693,7 @@ class MixedPage(QWidget):
 
     def _new_project(self) -> None:
         self.draft = None
+        self._centre_explicit = False
         self.fitted_spec = None
         self._reload()
         self._sync_terms()
@@ -724,6 +736,12 @@ class MixedPage(QWidget):
         ok = bool(t and ds is not None and t in ds.variables and self.time_type.currentData() in ("continuous", "quadratic")
                   and ds.var(t).storage is mixed.Storage.NUMERIC)
         self.centre_time_chk.setEnabled(ok)
+        if not getattr(self, "_binding", True) and not self._centre_explicit:
+            # AUD19-04: a new (not loaded) model defaults to centred time for a quadratic trend, raw time otherwise
+            self.centre_time_chk.setChecked(ok and self.time_type.currentData() == "quadratic")
+
+    def _centre_clicked(self, *_args) -> None:
+        self._centre_explicit = True              # the user's choice (raw or centred) is kept from now on
 
     def _preflight(self, *_args) -> None:
         """Availability by time point for the current outcome / participant / time (§12), before fitting."""
