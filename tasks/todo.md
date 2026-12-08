@@ -970,3 +970,20 @@ stable NOT authorized). Work dir `E:\sx_a7_work` (t_/py_/g_<ws> helpers). Workst
 - Build 5d36ac7: frozen self-test OK, provenance PASS, runtime inventory = pin, kit 255/255 on the portable, frozen ATA
   pilot 35 CONTRACT_PASS / 2 REFUSAL_PASS / 31 GUI_PASS, anchors 55/55, strict replay CONSISTENT, privacy clean.
 - Open owner decisions: release notes "Open owner decisions".
+
+# Pre-beta candidate (v1.4.0-beta.1 for independent beta-readiness qualification) — directive Final Rev2, 2026-12-08
+Input: `E:\Downloads\StatExplore_Alpha7_PreBeta_Correction_Directive_FINAL_rev2.md` + the owner's 12 Alpha.6 failed
+observations CSV (copies in `E:\sx_a8_in`). Alpha.7 HOLD; 3 new findings (EXT-A7-01/02/03), six approved 42A decisions,
+D-10 completion, A7-P01 investigation, isolation audit of all pages. Owner chose tag v1.4.0-beta.1 (GitHub pre-release,
+"candidate for independent beta-readiness qualification", 1.3.6 stays Latest); alpha.8 if mandatory work is incomplete.
+Work dir `E:\sx_pb_work`; integration branch dev/prebeta (E:\sx_pb_integ), base b30350d = alpha.7 + `AppState.context()`.
+
+- [ ] WS-TEACH `pb/teach`: EXT-A7-03 Teaching Studio stale state (P1), EXT-A7-01 input validation, EXT-A7-02 finder
+- [ ] WS-ISO `pb/iso`: equivalent isolation defects across all other pages (matrix + fixes)
+- [ ] WS-D10 `pb/d10`: 42A-03 standardized/conditional targets, contrasts/slopes, class contrasts; 42A-01 labels
+- [ ] WS-VAL `pb/val`: 42A-02 GLMM/CLMM/MMRM/survey AMD validation deferral parity; affected-config table
+- [ ] WS-PERF `pb/perf`: A7-P01 matched benchmark, root cause, fix
+- [ ] Integrate; pinned full suite (regenerated file list)
+- [ ] Kit (SX-ACC-1.4.0b1-1, new case for the new findings) + ATA adapter/lock bump; real-GUI routes
+- [ ] Registers (40 external ids), traceability, release notes, evidence, upgrade guide, README
+- [ ] Build, frozen self-test, kit on portable, frozen pilot, privacy scan, SHA256SUMS, push, tag = build commit, pre-release
