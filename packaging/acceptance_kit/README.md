@@ -1,23 +1,23 @@
-# StatExplore 1.4.0-alpha.6 — consolidated acceptance kit (Milestones A–D internal qualification)
+# StatExplore 1.4.0-alpha.7 — consolidated acceptance kit (Milestones A–D internal qualification)
 
 One unattended run covers the automatable part of owner tests 55–61, the owner's R diagnostic (NUM/ID/SEL/SUM) on the
 verifier this build generates, the realized analysis-view identity case (AUD136-01) and the Alpha.3 case A3 (new
 methods against independent R, saving / backups / recovery, cancellation) and the Alpha.5 case A5 (Milestone C + D
-workflows: screening, assistant, Visualization Studio drawings, binding, AMD Poisson / BY) and the Alpha.6 case A6 (the
-alpha.6 corrections). Run it once and upload one ZIP.
+workflows: screening, assistant, Visualization Studio drawings, binding, AMD Poisson / BY), the Alpha.6 case A6 (the
+alpha.6 corrections) and the Alpha.7 case A7 (the alpha.7 corrections). Run it once and upload one ZIP.
 This kit belongs to ONE build: `expected_build.json` names its version, build commit and the SHA-256 of its
 `StatExplore.exe`.
 
 ## Run
 
-1. Extract `StatExplore-1.4.0-alpha.6-portable.zip` into its own folder (the portable application is the primary
+1. Extract `StatExplore-1.4.0-alpha.7-portable.zip` into its own folder (the portable application is the primary
    acceptance target; no installation is needed).
 2. Extract this kit anywhere (paths with spaces or non-ASCII letters are fine).
 3. Double-click **`Run_Acceptance.cmd`** and select `StatExplore.exe` inside the extracted portable folder, or run
    `Run_Acceptance.cmd "D:\path\StatExplore.exe"`. Add `-Quick` for 3 instead of 20 51C bootstrap draws (labelled as
    NOT a full release acceptance).
 4. Wait (about 15 minutes on the developer's 4-core machine; quick about 8). Progress: `results\acceptance_live_*.log`.
-5. Upload `results\StatExplore_v1.4.0-alpha.6_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
+5. Upload `results\StatExplore_v1.4.0-alpha.7_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
 
 The launcher runs exactly the executable you give it: an invalid path is an error (exit 2), never a fallback to an
 installed or other copy; an executable whose SHA-256 is not the one in `expected_build.json` is refused (exit 3); a
@@ -34,8 +34,9 @@ The run uses the R that ships with StatExplore. It installs nothing, needs no ne
   and observed SHA-256 in `fixture_preflight.json`. The run works on hashed copies in a private folder; the files in
   `fixtures\` are never changed.
 - **Coverage is predeclared.** Every check has a stable id (`case`, `check_id`) in a versioned inventory
-  (`SX-ACC-1.4.0a6-1`, 232 mandatory checks + 10 measurements: the 209 checks and 10 measurements of `SX-ACC-1.4.0a5-1`
-  unchanged + the 23 checks of case A6; `SX-ACC-1.4.0a5-1` = `SX-ACC-1.4.0a3-1` + the 24 checks of case A5). Exit 0 only when every requested case ran to completion
+  (`SX-ACC-1.4.0a7-1`, 255 mandatory checks + 10 measurements: the 232 checks and 10 measurements of `SX-ACC-1.4.0a6-1`
+  unchanged + the 23 checks of case A7; `SX-ACC-1.4.0a6-1` = `SX-ACC-1.4.0a5-1` (209 checks) + the 23 checks of case A6;
+  `SX-ACC-1.4.0a5-1` = `SX-ACC-1.4.0a3-1` + the 24 checks of case A5). Exit 0 only when every requested case ran to completion
   and every mandatory check id was recorded exactly once and passed, with no unexpected or duplicate check. A silent
   case, a missing / duplicate / unexpected check, an unknown or empty `--only`, a crash, FAIL or BLOCKED all give exit 1.
 - **Negative controls name their reason.** A tamper counts as rejected only when the generated script exits nonzero AND
@@ -75,10 +76,11 @@ logic without R; **script-R** a script exported by the application, run in a fre
 | A3 | Alpha.3 additions (new in SX-ACC-1.4.0a3-1) | Poisson GLM and HC3 robust SE vs independent R (glm; sandwich formula written in base R), Research Design two-sample t vs `power.t.test(strict = TRUE)`; validated save under an injected read-back failure and a truncated write (previous file byte-identical, no temporary file), 3 rolling backups, autosave recovery copy (offered, reopened, cleared), 25 open / save cycles with identical identities, a 100k-row project; a 2000-draw bootstrap of 100k rows cancelled while running (worker killed, no orphan Rscript, next analysis correct); save / open / cycle times and cancellation latency measured |
 | A5 | Alpha.5 C + D workflows (new in SX-ACC-1.4.0a5-1) | Synthetic data generated in the case (bytes pinned: A5.fixtures). Screening family (Pearson / Welch, per-test missing values, a refused constant) under BH / BY / Holm / Bonferroni vs independent R (p, n, p.adjust) and exact arithmetic, hypothesis / family ids by the documented rule, duplicated row / record / transfer refused; Guided Assistant c07-2 paths and whole tree; Visualization Studio: codes sharing a label, histogram values on bin edges, the ACTUAL ggplot2 and base R drawings compared tuple-wise with independent R values, export manifest SHA-256 / verification / PNG size, consent refusal, fitted lm line and band vs R predict; binding verdicts (verified / mismatch / unverifiable) and the Studio's refusal; AMD Poisson search with Benjamini-Yekutieli families (ids, sizes, exact BY, 9 LR statistics vs R glm) |
 | A6 | Alpha.6 corrections (new in SX-ACC-1.4.0a6-1) | Synthetic data generated in the case (bytes pinned: A6.fixtures), real R fits, pinned reference data embedded in the application (a genuine alpha.5 typed record; rows of the external A6-MEQ-1 PowerTOST / TOSTER campaign) and the project of fixture 50. Binding: valid verified, missing / empty / absent script fingerprint unverifiable, changed script mismatch, historical layout reloads unverifiable (EXT-A4-07); typed schema 0.10 round trip and the genuine 0.9 record still reads (EXT-A5-03); tenfold exposure and non-PSD covariance refused (EXT-A3-03); extra incomplete drawn record refused (EXT-A4-01); same row ids with different data not compared (EXT-A5-01); overflowing grid refused before R, edited native grid output refused (EXT-A5-02); fold roster verified, duplicate / leakage refused (EXT-A4-21); ANOVA group n / mean / SD from complete cases (EXT-A5-04); 10**400 and Boolean design inputs refused (EXT-A3-07); proportion MDE below 5 expected events refused (REQ-12); mean TOST / noninferiority power and minimal n vs PowerTOST / TOSTER (decision 1); C56 supplement of a two-group svyranktest (decision 3); centred quadratic default on the Mixed page, raw API (decision 4); over-long export destination refused before writing (EXT-A5-06, Windows path rule enforced for the check); AMD Poisson exposure carried into the full analysis (REQ-01); flexplot refused for fitted payloads by the API (A6-I01) |
+| A7 | Alpha.7 corrections (new in SX-ACC-1.4.0a7-1) | Synthetic data generated in the case (bytes pinned: A7.fixtures), real R fits, independent values computed in the kit (Python / SciPy, and base R / ordinal / nnet refits: kind oracle-R) and pinned reference data embedded in the application (the genuine alpha.3 ATA-108 result; the alpha.6 Research Design values). Visualization Studio on a real main window in the application's own Qt (offscreen during the run; only the modal dialogs are answered by the kit): the Save button CLICKED and Ctrl+Shift+S open the naming dialog and save, cancel / blank name save nothing, a Boolean name is refused, favourite by button and Ctrl+D, project save then a NEW window restores the names, the favourite and the exact plots with nothing refitted (EXT-A6-01); a drawing alone is a plot-metadata-only change with its own prompt, an analytical change gets the generic prompt (decision 8); the historical ATA-108 band without covariance stays readable with its band withheld, the edited bound 1048.38621272 and other impossible bounds are refused, a fresh robust band is verified and drawn (EXT-A3-03); invalid Research Design inputs are DesignError refusals and the reference values are unchanged (EXT-A3-07); the 8 adverse partition controls are refused with their check ids and valid plans pass (EXT-A4-21); ordinal / multinomial AMD validation probabilities and metrics vs independent refits and recomputation (decision 1); Gamma / longitudinal exposure refused, the offset exactly once (decision 2); spline lm prediction / PI and clm class probabilities vs independent refits, PI refused for non-lm classes (decision 3); RM ANOVA cell descriptives vs independent values |
 | 61 | 54B 100k and sorting | identity budget, 15 fits on 100,000 rows, 2 BH-significant, planted pair = independent lm oracle, ordered by the adjusted log-tail field, adjusted log p = independent BH, family-specific raw vs adjusted order, no literal 0; wall time and memory measured |
 
 ## Still manual
 
-See `manual_acceptance_v1.4.0-alpha.6.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
+See `manual_acceptance_v1.4.0-alpha.7.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
 new export folder message, responsiveness during the 100k search). Owner-approved deferrals stay open (not PASS):
 clean-machine offline installation, installer upgrade provenance, physical display scaling.
