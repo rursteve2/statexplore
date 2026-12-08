@@ -836,3 +836,56 @@ def check(p: Payload) -> list[str]:
                     bad.append(f"{ly.id}: non-positive value on a log axis ({c})")
                     break
     return bad
+
+
+# ---- alpha.7 (REQ-10): class-specific checks of prediction-grid payloads (separate from `check`) ----------------------
+def prediction_problems(p: Payload) -> list[str]:
+    """Problems of a `fitted_prediction_grid` payload beyond the structural roster of `check` ([] = consistent):
+
+    * class probabilities (spec["classes"]): the series are exactly the stored classes in their order; at every grid
+      position the drawn probabilities sum to one (within 1e-9) and lie strictly inside (0, 1) with their interval;
+    * prediction intervals: a prediction-interval layer ("pband" / "pi") exists if and only if the request asked for
+      one (spec["grid"]["interval"] == "prediction"), and it encloses the confidence interval of the mean at every
+      position (its variance adds sigma^2 to the mean's);
+    * every prediction payload states its scale and interval definition."""
+    if p.plot_type != "fitted_prediction_grid":
+        return []
+    bad = []
+    if not p.scale or not p.interval or p.interval == "none":
+        bad.append("the prediction payload does not state its scale and interval definition")
+    by_id = {ly.id: ly for ly in p.layers}
+    classes = p.spec.get("classes") if isinstance(p.spec, dict) else None
+    if classes:
+        if p.series_order != list(classes):
+            bad.append("the class-probability series are not the model's classes in their stored order")
+        ly = by_id.get("pred") or by_id.get("fit")
+        if ly is None:
+            return bad + ["the class-probability payload has no estimate layer"]
+        sums: dict[Any, float] = {}
+        for s, x, y in zip(ly.rows.get("series", []), ly.rows.get("x", []), ly.rows.get("y", [])):
+            if s not in classes or y is None or not 0 < y < 1:
+                bad.append(f"class probability outside (0, 1) or of an unknown class at x = {x}")
+                break
+            sums[x] = sums.get(x, 0.0) + y
+        if any(abs(v - 1.0) > 1e-9 for v in sums.values()):
+            bad.append("the class probabilities do not sum to one at every grid position")
+        if any(len([s for s, x2 in zip(ly.rows.get("series", []), ly.rows.get("x", [])) if x2 == x]) != len(classes)
+               for x in sums):
+            bad.append("a grid position lacks a class")
+        band = by_id.get("pred") or by_id.get("band")
+        if band is not None and any(a is None or b is None or not 0 < a <= b < 1
+                                    for a, b in zip(band.rows.get("lo", []), band.rows.get("hi", []))):
+            bad.append("a class-probability interval is missing or outside (0, 1)")
+    grid = (p.spec.get("grid") or {}) if isinstance(p.spec, dict) else {}
+    want_pi = grid.get("interval") == "prediction"
+    pi = by_id.get("pband") or by_id.get("pi")
+    if want_pi != (pi is not None):
+        bad.append("a prediction-interval layer is drawn without being requested" if pi is not None else
+                   "the requested prediction interval is not drawn")
+    ci = by_id.get("band") or by_id.get("pred")
+    if pi is not None and ci is not None:
+        for a, b, c, d in zip(pi.rows.get("lo", []), pi.rows.get("hi", []), ci.rows.get("lo", []), ci.rows.get("hi", [])):
+            if None in (a, b, c, d) or not (a <= c and d <= b):
+                bad.append("the prediction interval does not enclose the confidence interval of the mean")
+                break
+    return bad

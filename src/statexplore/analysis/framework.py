@@ -308,6 +308,9 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
     from .plots import payload_r
 
     body += payload_r(spec.key, ctx)     # B-07: plot data from the SAME fitted object, in the same run (never fatal)
+    from .pred_basis import ordinary_r as basis_r
+
+    body += basis_r(spec.key, ctx)       # REQ-10 (alpha.7): stored prediction basis, same run (never fatal)
     inputs = {
         "analysis": spec.key,
         "variables": {k: [{"name": n, "alias": ds.var(n).alias} for n in v] for k, v in ctx.vars.items()},
@@ -368,6 +371,10 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         if isinstance(pdat.get("coef_names"), list):     # the same names as the coefficient table (aliases renamed)
             pdat["coef_names"] = [_rename(str(n), names) for n in pdat["coef_names"]]
         result.values["plot_data"] = bind(pdat, result)
+    if raw.get("pred_basis") is not None:       # REQ-10 (alpha.7): the stored prediction basis (aliases kept)
+        from . import pred_basis as PB
+
+        result.values["pred_basis"] = PB.bind(PB.parse(raw["pred_basis"], _alias_map(ds)), result)
     checks = [_rename(str(c), names) for c in _as_list(raw.get("checks"))]
     if checks:
         result.messages.extend(f"Check: {c}" for c in checks)

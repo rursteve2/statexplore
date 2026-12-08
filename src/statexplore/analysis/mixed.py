@@ -1468,6 +1468,9 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
     from .plots import mixed_payload_r, parse as parse_plot
 
     body += mixed_payload_r(ds, s)        # B-07: plot data from the same fitted object, same run (never fatal)
+    from .pred_basis import mixed_r
+
+    body += mixed_r(s.engine, s.family, s.conf)   # REQ-10 (alpha.7): stored prediction basis, same run (never fatal)
     pk = ENGINE_PACKAGES[s.engine] + (["pbkrtest"] if s.inference == "kenward_roger" else [])
     title = ENGINE_TITLES[s.engine]
     result, raw = session.run(ds, kind="mixed_model", title=title, body=body, packages=pk + ["ggplot2"],
@@ -1560,6 +1563,11 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
         if isinstance(pdat.get("held_names"), list):
             pdat["held_names"] = [_rn(x) for x in pdat["held_names"]]
         result.values["plot_data"] = bind(pdat, result)
+    if raw.get("pred_basis") is not None:       # REQ-10 (alpha.7): the stored prediction basis (aliases kept)
+        from . import pred_basis as PB
+
+        result.values["pred_basis"] = PB.bind(PB.parse(raw["pred_basis"], {**_alias_map(ds), **_internal_names(ds, s)}),
+                                              result)
     checks = [str(c) for c in _as_list(raw.get("checks"))]
     # an R warning that a check already reports (e.g. lme4 convergence) is shown once
     result.messages = [m for m in result.messages if not any(m.removeprefix("R warning: ") in c for c in checks)]

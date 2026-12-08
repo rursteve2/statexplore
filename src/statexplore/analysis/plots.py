@@ -191,6 +191,8 @@ def payload_r(key: str, ctx) -> str:
             "  coef = I(unname(stats::coef(sx_fit))), coef_names = I(names(stats::coef(sx_fit))),",
             "  vcov = unname(as.matrix(sx_pd_V)),   # EXT-A3-03: the covariance of the band, checked against the table",
             "  quantile_df = " + ("stats::df.residual(sx_fit)" if _QUANT[key] == "t" else "NULL") + ",",
+            # alpha.7 (REQ-10): the residual SD of an ordinary lm, the variance source of an opt-in prediction interval
+            "  sigma = " + ("stats::sigma(sx_fit)" if key == "lm" else "NULL") + ",",
             "  grid = sx_pd_grid, grid_unavailable = sx_pd_grid_why,",
             "  design = sx_pd_design, rownames = sx_pd_rn, row_vars = sx_pd_rows, response_levels = sx_pd_ylev)",
         ]

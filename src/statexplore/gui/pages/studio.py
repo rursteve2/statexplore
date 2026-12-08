@@ -161,6 +161,7 @@ class StudioPage(QWidget):
         self.grid_target.setAccessibleName("Prediction target")
         self.grid_target.addItem("Conditional: other predictors at the values below", "conditional")
         self.grid_target.addItem("Standardized: averaged over the analysed rows", "average")
+        self.grid_target.addItem("Population-averaged (mixed / GEE models)", "population")   # alpha.7 (REQ-10)
         self.grid_settings = QLineEdit()
         self.grid_settings.setAccessibleName("Values of the other predictors")
         self.grid_settings.setPlaceholderText("other predictors, e.g. age = 40; group = b (defaults: mean / reference)")
@@ -188,6 +189,10 @@ class StudioPage(QWidget):
         gf.addRow("Grid points", self.grid_n)
         gf.addRow("Grid values", self.grid_values)
         gf.addRow("Exposure", self.grid_expo)
+        # alpha.7 (REQ-10, decision 3): never a default; refused with a reason for every model but the Gaussian lm
+        self.grid_pi = QCheckBox("Also a prediction interval for one new observation (Gaussian lm only)")
+        self.grid_pi.setAccessibleName("Prediction interval")
+        gf.addRow(self.grid_pi)
         crow = QHBoxLayout()
         crow.addWidget(self.grid_c1)
         crow.addWidget(self.grid_c2)
@@ -383,7 +388,7 @@ class StudioPage(QWidget):
             w.currentIndexChanged.connect(lambda *_: self._update_actions())
         for w in (self.conf, self.bins, self.cap, self.grid_from, self.grid_to, self.grid_n, self.grid_expo):
             w.valueChanged.connect(lambda *_: self._update_actions())
-        for w in (self.trend, self.points):
+        for w in (self.trend, self.points, self.grid_pi):
             w.toggled.connect(lambda *_: self._update_actions())
         for w in (self.grid_values, self.grid_c1, self.grid_c2, self.grid_settings):
             w.textChanged.connect(lambda *_: self._update_actions())
@@ -641,7 +646,10 @@ class StudioPage(QWidget):
         from ...viz import tables as TB
 
         p = self.state.project
-        return [r for r in (p.results if p else []) if std.has_panels(r) or TB.has_table_panels(r)]
+        from ...viz import predict as PR
+
+        return [r for r in (p.results if p else []) if std.has_panels(r) or TB.has_table_panels(r)
+                or PR.has_prediction_basis(r)]      # alpha.7: ordinal / multinomial / mixed fits with a stored basis
 
     def _fill_results(self) -> None:
         keep = self.result_combo.currentData()
@@ -698,18 +706,25 @@ class StudioPage(QWidget):
         self.res_note.setText("Results with stored plot data (verified against the result before drawing) and survey "
                               "/ validation results (drawn from their stored tables) are listed; nothing is refitted.")
         if r is not None:
-            try:
-                for i, p in enumerate(self._source_payloads(r)):
-                    self.panel_combo.addItem(p.title or p.plot_type, i)
-            except P.PayloadError as e:
-                self.res_note.setText(f"Not drawn: {e}")
+            from ...analysis import plots as std
+            from ...viz import tables as TB
+
+            if std.has_panels(r) or TB.has_table_panels(r):
+                try:
+                    for i, p in enumerate(self._source_payloads(r)):
+                        self.panel_combo.addItem(p.title or p.plot_type, i)
+                except P.PayloadError as e:
+                    self.res_note.setText(f"Not drawn: {e}")
+            else:                                   # alpha.7: listed for its stored prediction basis only
+                self.res_note.setText("This result has no stored plot panels; its prediction grid is computed from "
+                                      "the prediction basis stored with the fit (nothing is refitted).")
             el = PR.assess(r)
             ok, why = el.ok, el.reason if el.ok else f"{el.reason} [{el.capability}]"
             if ok:
                 self.panel_combo.addItem("Prediction grid and marginal effects (editable)", GRID)
                 from ...analysis.plots import _names
 
-                names = _names(r)
+                names = {**_names(r), **getattr(el.design, "labels", {})}
                 self._loading = True
                 self.grid_focal.blockSignals(True)
                 self.grid_focal.clear()
@@ -718,7 +733,7 @@ class StudioPage(QWidget):
                 self.grid_focal.setCurrentIndex(max(0, self.grid_focal.findData(PR.default_focal(r))))
                 self.grid_focal.blockSignals(False)
                 self._loading = False
-                self.grid_expo.setEnabled(bool(r.values["plot_data"].get("has_offset")))
+                self.grid_expo.setEnabled(PR.has_offset(r))
                 self._focal_changed()
             self.grid_note.setText(why if ok else f"Not available: {why}")
         self.panel_combo.blockSignals(False)
@@ -737,9 +752,7 @@ class StudioPage(QWidget):
         focal = self.grid_focal.currentData()
         if not el.ok or focal not in el.design.variables:
             return
-        pd_ = r.values["plot_data"]
-        rows = pd_.get("row_vars")
-        obs = rows.get(focal) if isinstance(rows, dict) else (pd_.get("grid") or {}).get("x")
+        obs = PR.observed_values(r, focal)
         numeric = el.design.types[focal] == "numeric"
         for w in (self.grid_from, self.grid_to, self.grid_n):
             w.setEnabled(numeric)
@@ -748,7 +761,7 @@ class StudioPage(QWidget):
             self.grid_from.setValue(float(min(obs)))
             self.grid_to.setValue(float(max(obs)))
             self._loading = False
-        names = _names(r)
+        names = {**_names(r), **getattr(el.design, "labels", {})}
         d = PR.default_settings(r, focal)
         self.grid_settings.setPlaceholderText("other predictors (defaults: " + "; ".join(
             f"{names.get(v, v)} = {x:.6g}" if isinstance(x, float) else f"{names.get(v, v)} = {x}"
@@ -828,7 +841,8 @@ class StudioPage(QWidget):
             ends = (self.grid_c1.text().strip(), self.grid_c2.text().strip())
             c = ends if factor else tuple(num(x, "contrast") for x in ends)
         settings = {}
-        alias = {v: k for k, v in (_names(r) if r is not None else {}).items()}
+        alias = {v: k for k, v in ({**_names(r), **getattr(el.design, "labels", {})} if r is not None and el is not None
+                                   and el.ok else {}).items()}
         for part in self.grid_settings.text().split(";"):
             if not part.strip():
                 continue
@@ -839,7 +853,8 @@ class StudioPage(QWidget):
             settings[key] = v if el is not None and el.ok and el.design.types.get(key) == "factor" else \
                 num(v, f"the value of {k}")
         return PR.GridSpec(values=vals, exposure=self.grid_expo.value() if self.grid_expo.isEnabled() else 1.0,
-                           contrast=c, focal=focal, settings=settings, target=self.grid_target.currentData())
+                           contrast=c, focal=focal, settings=settings, target=self.grid_target.currentData(),
+                           interval="prediction" if self.grid_pi.isChecked() else "confidence")
 
     def _key(self) -> str:
         m = self.mode.currentData()
@@ -1531,6 +1546,7 @@ class StudioPage(QWidget):
                 self.grid_settings.setText("; ".join(f"{k} = {txt(v)}" for k, v in (g.get("settings") or {}).items()))
                 self.grid_values.setText(", ".join(txt(v) for v in g.get("values") or []))
                 self.grid_expo.setValue(float(g.get("exposure") or 1.0))
+                self.grid_pi.setChecked(g.get("interval") == "prediction")
                 c = g.get("contrast")
                 self.grid_c1.setText("" if not c else txt(c[0]))
                 self.grid_c2.setText("" if not c else txt(c[1]))

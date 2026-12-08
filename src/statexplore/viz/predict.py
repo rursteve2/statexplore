@@ -46,24 +46,32 @@ from .design import DesignError, DesignSpec
 from .payload import Layer, Payload, PayloadError
 
 ELIGIBLE_KINDS = ("lm", "lm_robust", "logistic", "glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma")
+# alpha.7: kinds that may carry a stored prediction basis (analysis.pred_basis) for the viz.predict_basis route
+BASIS_KINDS = ("mixed_model", "ordinal_reg", "multinom_reg", "survey")
 LINKS = ("identity", "log", "logit")
 MAX_GRID = 1000
 ROW_BUDGET = 200_000          # standardized predictions: analysed rows x grid values computed in one request
 TARGETS = {"conditional": "conditional mean at the stated values of the other predictors",
-           "average": "standardized mean: averaged over the analysed rows (average of the inverse link)"}
+           "average": "standardized mean: averaged over the analysed rows (average of the inverse link)",
+           # alpha.7 (REQ-10, decision 3): mixed / GEE only (viz.predict_basis); refused for GLMMs (PRED-MIXED-MARGINAL)
+           "population": "population-averaged mean (marginal over random effects / clusters) at the stated values"}
+INTERVALS = {"confidence": "confidence interval of the mean (default)",
+             # alpha.7: opt-in only; Gaussian identity-link lm with its residual variance (sigma^2 + se^2, t df)
+             "prediction": "prediction interval for one new observation (lm only)"}
 REFUSED_KINDS = {
-    "mixed_model": ("PRED-MIXED", "mixed models: conditional (known cluster), fixed-effects-only and population-"
-                    "integrated predictions differ and need the fitted object; the Studio never refits"),
-    "ordinal_reg": ("PRED-CLASS-PROB", "class probabilities of an ordinal model are not offered (they must sum to "
-                    "one over the ordered categories and need the fitted thresholds' covariance)"),
-    "multinom_reg": ("PRED-CLASS-PROB", "class probabilities of a multinomial model are not offered"),
+    "mixed_model": ("PRED-MIXED", "this mixed model has no stored prediction basis (fitted before alpha.7, or an "
+                    "engine without one: mmrm, ordinal / multinomial mixed models); the Studio never refits"),
+    "ordinal_reg": ("PRED-CLASS-PROB", "this ordinal model has no stored prediction basis (thresholds, slopes and "
+                    "their covariance; fitted before alpha.7): run the analysis again"),
+    "multinom_reg": ("PRED-CLASS-PROB", "this multinomial model has no stored prediction basis (fitted before "
+                     "alpha.7): run the analysis again"),
     "anova_oneway": ("PRED-ANOVA-EMM", "ANOVA cell means come from emmeans on the fitted object; use the stored cell "
                      "means panel"),
     "anova_factorial": ("PRED-ANOVA-EMM", "ANOVA cell means come from emmeans on the fitted object; use the stored "
                         "cell means panel"),
     "anova_welch": ("PRED-ANOVA-EMM", "Welch ANOVA has separate variances per group; use the stored group means panel"),
-    "survey": ("PRED-SURVEY", "survey-weighted predictions need design-based variances; no unverified weighted "
-               "prediction is drawn"),
+    "survey": ("PRED-SURVEY", "this survey result has no stored prediction basis (only survey-weighted linear and "
+               "logistic regressions fitted since alpha.7 have one); no unverified weighted prediction is drawn"),
 }
 
 
@@ -81,11 +89,15 @@ class GridSpec:
     focal: str | None = None                              # alias; default: the stored grid predictor / first predictor
     settings: dict[str, Any] = field(default_factory=dict)   # alias -> value of the other predictors (conditional)
     target: str = "conditional"
+    interval: str = "confidence"                          # alpha.7: "prediction" is opt-in (lm only)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"values": [v if isinstance(v, str) else float(v) for v in self.values],
-                "exposure": float(self.exposure), "contrast": list(self.contrast) if self.contrast else None,
-                "focal": self.focal, "settings": dict(sorted(self.settings.items())), "target": self.target}
+        d = {"values": [v if isinstance(v, str) else float(v) for v in self.values],
+             "exposure": float(self.exposure), "contrast": list(self.contrast) if self.contrast else None,
+             "focal": self.focal, "settings": dict(sorted(self.settings.items())), "target": self.target}
+        if self.interval != "confidence":                 # alpha.6 requests keep their identity
+            d["interval"] = self.interval
+        return d
 
 
 @dataclass
@@ -95,18 +107,24 @@ class Eligibility:
     reason: str
     design: DesignSpec | None = None
     legacy: bool = False                 # an earlier fit: one linear predictor, no stored design (conditional only)
+    route: str = "design"                # alpha.7: "basis" = the stored prediction basis (viz.predict_basis)
+    basis: dict[str, Any] | None = None
 
 
 def assess(result) -> Eligibility:
     """Eligibility of `result` for editable predictions, with a stable capability identifier."""
+    from . import predict_basis as PB
+
     kind = getattr(result, "kind", None)
     v = result.values if isinstance(result.values, dict) else {}
+    if kind in BASIS_KINDS and PB.basis_of(result) is not None:
+        return PB.assess(result)          # alpha.7: mixed / GEE / survey / class probabilities from the stored basis
     if kind in REFUSED_KINDS:
         cap, why = REFUSED_KINDS[kind]
         if kind == "mixed_model" and str((result.inputs or {}).get("engine", "")).startswith("gee") or \
                 kind == "mixed_model" and (v.get("plot_data") or {}).get("estimator") == "gee":
-            cap, why = "PRED-GEE", ("GEE models: population-averaged predictions need the robust covariance of the "
-                                    "fitted object; the Studio never refits")
+            cap, why = "PRED-GEE", ("this GEE model has no stored prediction basis (fitted before alpha.7): run the "
+                                    "analysis again; the Studio never refits")
         return Eligibility(False, cap, why)
     if kind not in ELIGIBLE_KINDS:
         return Eligibility(False, "PRED-NOT-MODEL", f"editable predictions are defined for ordinary regression models, "
@@ -122,6 +140,8 @@ def assess(result) -> Eligibility:
     try:
         spec = DesignSpec.from_plot_data(pd_)
     except DesignError as e:
+        if e.capability == "PRED-TERM-UNSUPPORTED" and PB.basis_of(result) is not None:
+            return PB.assess(result)      # alpha.7: spline terms through the stored basis (knots stored)
         if e.capability == "PRED-NO-DESIGN" and _legacy_linear(pd_):
             g = pd_["grid"]
             spec = DesignSpec(variables=[g["predictor"]], types={g["predictor"]: "numeric"}, levels={},
@@ -175,10 +195,38 @@ def _legacy_linear(pd_: dict[str, Any]) -> bool:
             and all(isinstance(r, list) and r == [1.0, x] for r, x in zip(X, g["x"])))
 
 
+def has_prediction_basis(result) -> bool:
+    """alpha.7: a result of a basis kind (ordinal / multinomial / mixed / survey) with a stored prediction basis (the
+    Studio lists it even without plot data; eligibility is still decided by `assess`)."""
+    from .predict_basis import has_basis
+
+    return getattr(result, "kind", None) in BASIS_KINDS and has_basis(result)
+
+
+def has_offset(result) -> bool:
+    e = assess(result)
+    if e.ok and e.route == "basis":
+        return bool(e.basis.get("offset_variables"))
+    pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
+    return bool(isinstance(pd_, dict) and pd_.get("has_offset"))
+
+
+def observed_values(result, focal: str) -> list | None:
+    """The analysed values of the focal predictor (grid range), from the stored rows of either route."""
+    e = assess(result)
+    if e.ok and e.route == "basis":
+        return (e.basis.get("rows") or {}).get(focal)
+    pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else {}
+    rows = pd_.get("row_vars")
+    return rows.get(focal) if isinstance(rows, dict) else (pd_.get("grid") or {}).get("x")
+
+
 def default_focal(result) -> str | None:
     e = assess(result)
     if not e.ok:
         return None
+    if e.route == "basis":
+        return e.design.variables[0]
     g = result.values["plot_data"].get("grid")
     if isinstance(g, dict) and g.get("predictor") in e.design.variables:
         return g["predictor"]
@@ -190,6 +238,10 @@ def default_settings(result, focal: str) -> dict[str, Any]:
     e = assess(result)
     if not e.ok:
         return {}
+    if e.route == "basis":
+        from .predict_basis import default_settings as basis_defaults
+
+        return basis_defaults(e, focal)
     rows = result.values["plot_data"].get("row_vars")
     out = {}
     for v in e.design.variables:
@@ -229,6 +281,10 @@ def validate(result, gs: GridSpec) -> tuple[Eligibility, GridSpec]:
     e = assess(result)
     if not e.ok:
         raise PredictionError(e.capability, e.reason)
+    if e.route == "basis":
+        from .predict_basis import validate as basis_validate
+
+        return basis_validate(result, e, gs)
     spec, pd_ = e.design, result.values["plot_data"]
     focal = gs.focal or default_focal(result)
     if focal not in spec.variables:
@@ -290,9 +346,44 @@ def validate(result, gs: GridSpec) -> tuple[Eligibility, GridSpec]:
         if spec.types[focal] == "numeric" and not math.isfinite(con[1] - con[0]):
             raise PredictionError("PRED-OVERFLOW", "the contrast's difference overflows: choose end points of a "
                                   "representable distance")
-    out = GridSpec(values=vals, exposure=expo, contrast=con, focal=focal, settings=settings, target=gs.target)
+    _pi_check(result, e, gs)
+    out = GridSpec(values=vals, exposure=expo, contrast=con, focal=focal, settings=settings, target=gs.target,
+                   interval=gs.interval)
     _overflow_check(result, e, out)
     return e, out
+
+
+def _pi_check(result, e: Eligibility, gs: GridSpec) -> None:
+    """alpha.7 (REQ-10, decision 3): a prediction interval is opt-in and needs a predictive variance source: only the
+    Gaussian identity-link ordinary lm (unweighted), conditional target, with its residual SD stored at fit time, which
+    must agree with the stored residuals (sum of squares / residual df)."""
+    if gs.interval == "confidence":
+        return
+    if gs.interval != "prediction":
+        raise PredictionError("PRED-REQUEST", f"unknown interval type {gs.interval!r}")
+    pd_ = result.values["plot_data"]
+    if result.kind != "lm" or pd_.get("link") != "identity":
+        raise PredictionError("PRED-PI-UNSUPPORTED", "a prediction interval needs a predictive variance source: only "
+                              "the Gaussian identity-link ordinary lm (residual variance, t df) has one here"
+                              + (" (robust lm: its HC covariance does not define a constant residual variance)"
+                                 if result.kind == "lm_robust" else ""))
+    if gs.target != "conditional":
+        raise PredictionError("PRED-PI-UNSUPPORTED", "a prediction interval is defined for a conditional prediction "
+                              "(one new observation at stated values), not for a standardized mean")
+    if (pd_.get("design") or {}).get("weighted"):
+        raise PredictionError("PRED-PI-UNSUPPORTED", "the fit has prior weights: the variance of a new observation "
+                              "depends on its weight, which is not defined here")
+    sig, df = pd_.get("sigma"), pd_.get("quantile_df")
+    if not isinstance(sig, (int, float)) or isinstance(sig, bool) or not math.isfinite(sig) or sig < 0 or df is None:
+        raise PredictionError("PRED-PI-NO-VARIANCE", "the residual SD (sigma) is not stored with this fit (fitted "
+                              "before alpha.7): run the analysis again for a prediction interval")
+    res = pd_.get("residual")
+    if isinstance(res, list) and res and all(isinstance(r, (int, float)) for r in res):
+        ss = math.fsum(r * r for r in res) / float(df)
+        bound = (2 * _gam(len(res) + 1) + 8 * _U) * ss
+        if abs(sig * sig - ss) > bound:
+            raise PredictionError("PRED-PI-NO-VARIANCE", "the stored residual SD does not agree with the stored "
+                                  "residuals (sum of squares / residual df): no prediction interval")
 
 
 def _overflow_check(result, e: Eligibility, gs: GridSpec) -> None:
@@ -427,6 +518,10 @@ def r_code(result, e: Eligibility, gs: GridSpec) -> str:
             "  lo = I(sx_inv(sx_eta - sx_q * sx_se)), hi = I(sx_inv(sx_eta + sx_q * sx_se)), quantile = sx_q,",
             "  X = sx_X)",
         ]
+        if gs.interval == "prediction":       # alpha.7: opt-in PI of the Gaussian lm (sigma^2 + se^2, t df)
+            L += [f"sx_sig <- {float(pd_['sigma'])!r}; sx_sp <- sqrt(sx_se^2 + sx_sig^2)",
+                  "sx_out$se_pred <- I(sx_sp); sx_out$plo <- I(sx_eta - sx_q * sx_sp); "
+                  "sx_out$phi <- I(sx_eta + sx_q * sx_sp)"]
     else:
         L += [
             f"sx_x <- {gv}",
@@ -659,6 +754,15 @@ def verify_output(result, e: Eligibility, gs: GridSpec, res: Any) -> dict[str, A
                 z = eta.v + sg * q * s.v
                 bz = L.inv(z)
                 _ok(val, bz, abs(L.d1(bz)) * (eta.e + q * s.e) * (1 + 1e-6) + 4 * _U * abs(bz), f"{what} bound at {v!r}")
+            if gs.interval == "prediction":
+                if i == 0:
+                    sp, plo, phi = (_vec(res.get(k), n, k) for k in ("se_pred", "plo", "phi"))
+                    sig = float(pd_["sigma"])
+                var = _Num(s.v * s.v + sig * sig, 2 * s.v * s.e + 4 * _U * (s.v * s.v + sig * sig))
+                spn = _sqrt(var, f"prediction interval at {v!r}")
+                _ok(sp[i], spn.v, spn.e, f"predictive standard error at {v!r}")
+                _ok(plo[i], eta.v - q * spn.v, eta.e + q * spn.e + 4 * _U * abs(eta.v), f"prediction bound at {v!r}")
+                _ok(phi[i], eta.v + q * spn.v, eta.e + q * spn.e + 4 * _U * abs(eta.v), f"prediction bound at {v!r}")
         else:
             for j in range(p):
                 _ok(G[i][j], g[j].v, g[j].e, f"gradient at {v!r}")
@@ -678,6 +782,11 @@ def verify_output(result, e: Eligibility, gs: GridSpec, res: Any) -> dict[str, A
         if not lo[i] <= fit[i] <= hi[i]:
             raise PredictionError("PRED-OUTPUT", f"the interval at {v!r} does not contain its estimate: not shown")
     out: dict[str, Any] = {"x": list(gs.values), "fit": fit, "lo": lo, "hi": hi, "se": se}
+    if gs.interval == "prediction":
+        out.update({"plo": plo, "phi": phi, "se_pred": sp})
+    elif any(k in res for k in ("plo", "phi", "se_pred")):
+        raise PredictionError("PRED-OUTPUT", "the computation returned a prediction interval that was not requested: "
+                              "not shown")
     me = res.get("me")
     if slope_ok(e.design, gs.focal):
         if not isinstance(me, dict):
@@ -752,18 +861,54 @@ def verify_output(result, e: Eligibility, gs: GridSpec, res: Any) -> dict[str, A
 def build(worker, result, spec: GridSpec, timeout: float = 120.0) -> dict[str, Any]:
     """Validate, run in the worker, verify the output independently, and return {"payload", "marginal",
     "contrast", "request"} (PredictionError with a capability id otherwise)."""
-    from .binding import verify_result
-
     e = assess(result)
     if not e.ok:
         raise PredictionError(e.capability, e.reason)
-    problems, _ = verify_result(result)
+    problems = source_problems(result, e)
     if problems:
         raise PredictionError("PRED-UNVERIFIED", "the stored model data failed verification: " + "; ".join(problems[:3]))
     e, gs = validate(result, spec)
-    resp = worker.run(r_code(result, e, gs), packages=[], timeout=timeout)
+    if e.route == "basis":
+        from . import predict_basis as PB
+
+        code = PB.r_code(result, e, gs)
+        resp = worker.run(code, packages=[], timeout=timeout)
+        res = PB.verify_output(result, e, gs, resp.result if isinstance(resp.result, dict) else None)
+        return _checked(PB.assemble(result, e, gs, res))
+    code = r_code(result, e, gs)
+    resp = worker.run(code, packages=[], timeout=timeout)
     res = verify_output(result, e, gs, resp.result if isinstance(resp.result, dict) else None)
-    return _assemble(result, e, gs, res)
+    out = _assemble(result, e, gs, res)
+    out["code"] = code
+    return _checked(out)
+
+
+def _checked(out: dict[str, Any]) -> dict[str, Any]:
+    """The assembled payload passes the structural roster (`payload.check`) and the class-specific prediction checks
+    (`payload.prediction_problems`: class probabilities sum to one in their order, PI only when requested and enclosing
+    the CI, scale / interval stated) before it is returned."""
+    from .payload import check, prediction_problems
+
+    bad = check(out["payload"]) + prediction_problems(out["payload"])
+    if bad:
+        raise PredictionError("PRED-OUTPUT", "the prediction payload failed its checks: " + "; ".join(bad[:3]))
+    return out
+
+
+def source_problems(result, e: Eligibility) -> list[str]:
+    """The result's own verification before predicting: plot-data results the full Studio verification; results
+    without plot data (ordinal / multinomial / survey / mixed without a time variable) provenance and sample metadata
+    (EXT-A4-07 rules: data identity, script fingerprint, n, analysed-row fingerprint)."""
+    from .binding import sample_problems, table_sample_problems, verify_result
+
+    pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
+    if isinstance(pd_, dict) and pd_.get("status") == "ok":
+        return verify_result(result)[0]
+    if e.route != "basis":
+        return ["the result has no usable stored plot data"]
+    if result.kind == "survey":
+        return table_sample_problems(result)
+    return sample_problems(result)
 
 
 def _label(result, alias: str) -> str:
@@ -802,14 +947,26 @@ def _assemble(result, e: Eligibility, gs: GridSpec, res: dict[str, Any]) -> dict
                 source=source, spec={"result_id": result.id, "grid": gs.to_dict()}, layers=[], xlab=fname, ylab=unit,
                 scale=scale, interval=interval, teaching_key="fitted_prediction_grid")
     factor = e.design.types[focal] == "factor"
+    pi = gs.interval == "prediction"
+    if pi:                                # alpha.7: opt-in, labelled; the confidence interval stays drawn
+        p.interval = (f"{conf:.0%} PREDICTION interval for one new observation (variance sigma^2 + se^2 of the mean, "
+                      f"sigma = {float(pd_['sigma']):.6g}, t quantile on {float(pd_['quantile_df']):g} residual df), "
+                      f"drawn with the {conf:.0%} confidence interval of the mean (the result's own covariance)")
     if factor:
         cats = [str(v) for v in gs.values]
         xs = [i + 1.0 for i in range(len(cats))]
         p.x_categories = cats
         p.layers.append(Layer("pred", "pointrange", "model", f"predicted {what} with its interval",
                               {"x": xs, "xd": xs, "y": res["fit"], "lo": res["lo"], "hi": res["hi"]}))
+        if pi:
+            p.layers.append(Layer("pi", "pointrange", "model", f"{conf:.0%} prediction interval (new observation)",
+                                  {"x": xs, "xd": [x + 0.2 for x in xs], "y": res["fit"], "lo": res["plo"],
+                                   "hi": res["phi"]}))
     else:
         xs = [float(v) for v in gs.values]
+        if pi:
+            p.layers.append(Layer("pband", "ribbon", "model", f"{conf:.0%} prediction interval (new observation)",
+                                  {"x": xs, "lo": res["plo"], "hi": res["phi"]}))
         p.layers.append(Layer("band", "ribbon", "model", "interval of the predicted mean",
                               {"x": xs, "lo": res["lo"], "hi": res["hi"]}))
         p.layers.append(Layer("fit", "line", "model", f"predicted {what} (stored fit)", {"x": xs, "y": res["fit"]}))
@@ -823,6 +980,16 @@ def _assemble(result, e: Eligibility, gs: GridSpec, res: dict[str, Any]) -> dict
     p.notes.append(f"Target: {TARGETS[gs.target]}." + (f" Other predictors held at: {held}." if held else ""))
     p.notes.append(f"Computed from the stored coefficients and covariance of result {result.id}; nothing is refitted. "
                    "R built the design rows natively; every number was checked against an independent recomputation.")
+    table = [{"x": v, "class": None, "estimate": res["fit"][i], "se": res["se"][i],
+              "se_scale": "link" if link != "identity" else "response",
+              "lower": res["lo"][i], "upper": res["hi"][i], "scale": scale, "interval": "confidence (mean)",
+              "df": pd_.get("quantile_df"), "status": "verified: recomputed independently"}
+             for i, v in enumerate(gs.values)]
+    if pi:
+        table += [{"x": v, "class": None, "estimate": res["fit"][i], "se": res["se_pred"][i], "se_scale": "response",
+                   "lower": res["plo"][i], "upper": res["phi"][i], "scale": scale,
+                   "interval": "prediction (new observation)", "df": pd_.get("quantile_df"),
+                   "status": "verified: recomputed independently"} for i, v in enumerate(gs.values)]
     marginal = None
     if "me" in res:
         marginal = {"x": res["me"]["x"], "effect": res["me"]["effect"], "lo": res["me"]["lo"],
@@ -832,4 +999,5 @@ def _assemble(result, e: Eligibility, gs: GridSpec, res: dict[str, Any]) -> dict
     elif not factor:
         p.notes.append(f"No slope is shown: {fname} enters the model non-linearly (polynomial) "
                        "[PRED-SLOPE-NONLINEAR]; use a contrast between two values.")
-    return {"payload": p, "marginal": marginal, "contrast": res.get("contrast"), "request": gs.to_dict()}
+    return {"payload": p, "marginal": marginal, "contrast": res.get("contrast"), "request": gs.to_dict(),
+            "table": table}
