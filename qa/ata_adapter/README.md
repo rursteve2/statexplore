@@ -1,3 +1,51 @@
+# StatExplore Application Testing Adapter v0.7.0 (ATA-CONTRACT-1.7.0)
+
+**v0.7.0 (2026-12-08, Alpha.7 WS-K).** Candidate: `1.4.0-alpha.7` (`adapter.CANDIDATE_APP_VERSION`; 0.6.0 archives keep
+`1.4.0-alpha.6`, 0.5.0 `1.4.0-alpha.5`, 0.4.4 / 0.4.5 `1.4.0-alpha.3`, baseline source mode and older archives
+`1.4.0-alpha.2`).
+
+**ATA-CONTRACT-1.7.0** = 1.6.0 unchanged (every 1.3 / 1.4.x / 1.5.0 / 1.6.0 file, row and tolerance byte-identical, same
+scoring) + `reference/contracts/ATA_Contract_v1_7_0.csv` (41 A1 checks, `controller/x17.py`) +
+`reference/contracts/ATA_Contract_v1_7_0_gui.csv` (19 A3 checks, `controller/x17gui.py`), case map
+`reference/x17/X17_Case_Map.csv` (inputs named relative to `reference/`: the pinned 1.5.0 lm fixture and
+`reference/x17/fixtures/ATA-108_alpha3_result.json`, a byte copy of `cases/ATA-108/raw/result.json` of the accepted alpha.3
+pilot archive `bdf75a9c`), built by `reference/contracts/build_contract_x17.py`. Manifest: `contract_x17_sha256`,
+`contract_x17_gui_sha256`, `x17_case_map_sha256`.
+
+| Case | Correction | What | Checks |
+|---|---|---|---:|
+| ATA-210 | EXT-A6-01, decision 8 | A1: a project holding saved / favourite plot records and an lm result saved and reopened: records, result and the payload ids rebuilt from the stored raw specification / result unchanged, ONE fit in the whole case; plot-metadata-only dirty flags and prompt text. A3 (real MainWindow): the Save button CLICKED (`QTest.mouseClick`, Qt's `clicked(bool)`), Ctrl+Shift+S in the active window, Cancel and a blank name, the Favourite button and Ctrl+D, the plot-list prompt, project saved, a NEW window opens it, both plots reopened with Enter; model fits and prediction grids counted at every module binding (none after the save); raw payload parity with A1; privacy of the saved records | 8 + 19 A3 |
+| ATA-211 | EXT-A3-03 | the GENUINE archived ATA-108 robust result (no covariance): readable, band WITHHELD (`BAND-UNVERIFIED-NO-COVARIANCE`), the line drawn from the stored values, tables unchanged; the reviewer's lower bound 1048.38621272 and four other impossible edits refused (verification problem + PayloadError), each edited input checked to be the genuine grid with exactly that edit; a consistent forgery is never drawn | 12 |
+| ATA-212 | EXT-A4-21 | a rows plan over the 40 lm-fixture rows: the returned manifest verified independently (complete roster, exact integers, legal non-empty folds); the helper and verifiers accept it; the 8 adverse controls (extra / missing / empty (train, test) / illegal parts; fold 0.9, fold False, row id 1.9, missing row id) refused with their check ids; each adverse input = the valid plan with exactly the declared edit | 14 |
+| ATA-213 | EXT-A3-03 (positive) | a fresh lm_robust HC3 fit: stored covariance = the exact HC3 sandwich of the fixture (rational arithmetic), band verified and drawn, every grid point = exact OLS +- X15:lm.qt x exact HC3 SE (rel 1e-9), an edited bound refused | 7 |
+
+**A3 plan** (`adapter.GUI_2XX`): the 1.6.0 routes + ATA-210; ATA-206 and ATA-211 ... ATA-213 are A1 only (no page route:
+API-level corrections). Offscreen runs are not real-display runs.
+
+**Runtime rule.** `CANDIDATE_INVENTORY_1.4.0-alpha.7` (`controller/runtime.py`). No R package was added in alpha.7: the
+build source `r/library` holds every rlib file of the alpha.6 inventory byte-identical (only help / doc / html files the
+build excludes are extra) and the package set is the same (historical lock + the same 13 approved additions; the alpha.6
+additions list and pin are reused). `reference/runtime/Candidate_Runtime_Inventory_1.4.0-alpha.7.json` is therefore the
+alpha.6 inventory with candidate `1.4.0-alpha.7` (pin `INVENTORY_PIN`). **Integrator, at build time:** run
+`python reference\runtime\build_inventory.py <dist>\StatExplore` and compare the printed SHA-256 with `INVENTORY_PIN`; if
+it differs, review, commit the regenerated file and the new pin (new controller digest; rerun `tests/test_x17.py`). The
+alpha.6 rule (`CANDIDATE_INVENTORY_1.4.0-alpha.6`, inventory and pin unchanged) stays for the legacy replay of 0.6.0
+archives; the reviewer accepts only the alpha.7 rule (or the accepted Alpha.2 rule) for current archives.
+
+**Review.** STRICT replay for 0.7.0 archives (exact manifest fields `_M070`). Adapter **0.6.0** archives replay with
+`--legacy` (controller digest `875d93c6…`): the Alpha.6 candidate-source pilot `64c6782c` (SHA-256 `644afae5…`) and the
+Alpha.6 release frozen pilot `aab0aa7b` (SHA-256 `6bcded86…`, needs `--worker-sha` / `--worker-tree-sha`). Tests:
+`tests/test_x17.py` (pure: versions, contract / case map reproduced and pinned, inventory, inputs, worker / GUI-worker
+declarations, legacy 0.6.0, A3 plan, spec bundle, worker copies, runtime rules, the controller's independent partition and
+HC3 arithmetic; `ATA_CANDIDATE_PORTABLE_DIR` (+ `ATA_CANDIDATE_SRC` reporting 1.4.0-alpha.7): every case CONTRACT_PASS
+and negative controls per check family, `ATA_X17_GUI=1` the A3 route offscreen; `ATA_LEGACY60_ZIPS` + `ATA_FIXTURES_ZIP`:
+0.6.0 legacy replay).
+
+Kit build (`launcher/build_kit.py`): `StatExplore-1.4.0-alpha.7-ATA-Pilot-Kit`; the spec bundles the 1.7.0 files, both
+inventories and the ATA-108 input.
+
+---
+
 # StatExplore Application Testing Adapter v0.6.0 (ATA-CONTRACT-1.6.0)
 
 **v0.6.0 (2026-12-07, Alpha.6 WS-F, EXT-A5-07).** Candidate: `1.4.0-alpha.6` (`adapter.CANDIDATE_APP_VERSION`; 0.5.0

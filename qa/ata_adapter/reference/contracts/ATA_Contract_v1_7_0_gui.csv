@@ -1,0 +1,20 @@
+case_id,check_id,oracle,policy,description
+ATA-210,ATA-210.gui.after_draw,"EXACT:{""dirty"": true, ""plot_metadata_only"": true, ""title_star"": true}",exact,decision 8: a drawing alone is a plot-metadata-only change; the window title shows *
+ATA-210,ATA-210.gui.d8_prompt,"EXACT:[""Only the Visualization Studio's plot list of this project changed (recent, favourite or saved plots)."", ""No data, model fit, sample or result changed.""]",exact,decision 8: the close / open prompt is the plot-list question; Cancel keeps everything
+ATA-210,ATA-210.gui.click,"EXACT:{""asked"": [""Save plot""], ""saved"": [""ata raw""]}",exact,"EXT-A6-01: the REAL click on Save plot to project (clicked(bool)) opens the naming dialog and saves; Saved list shown, entry selected, status names it"
+ATA-210,ATA-210.gui.shortcut,"EXACT:{""asked"": [""Save plot""], ""saved"": [""ata raw"", ""ata second""]}",exact,EXT-A6-01: Ctrl+Shift+S in the active main window opens the naming dialog and saves
+ATA-210,ATA-210.gui.cancel,"EXACT:{""saved"": [""ata raw"", ""ata second""]}",refusal,EXT-A6-01: Cancel saves nothing; the status says so
+ATA-210,ATA-210.gui.blank,"EXACT:{""saved"": [""ata raw"", ""ata second""], ""warning"": ""name""}",refusal,EXT-A6-01: a blank name saves nothing; one warning
+ATA-210,ATA-210.gui.fit_saved,"EXACT:[""ata raw"", ""ata second"", ""ata fit""]",exact,the fitted line of the stored lm saved by the button
+ATA-210,ATA-210.gui.favourite_button,"EXACT:{""ata fit"": true}",exact,the Favourite button marks the selected saved plot
+ATA-210,ATA-210.gui.ctrl_d,"EXACT:{""ata raw"": true, ""ata second"": false}",exact,Ctrl+D on the list toggles a favourite (once: on; twice: on and off)
+ATA-210,ATA-210.gui.favourites_filter,"EXACT:[""ata fit"", ""ata raw""]",exact,the Favourites filter lists exactly the starred plots
+ATA-210,ATA-210.gui.saved_clean,EXACT:true,exact,"no unsaved change after the project save, nor after opening it in a new window"
+ATA-210,ATA-210.gui.reopen_saved,"SELF:names, favourites and payload ids before the save",identity,"a NEW main window opens the project: names, favourite flags and payload ids identical"
+ATA-210,ATA-210.gui.reopen_plots,SELF:the saved payload ids,identity,both saved plots reopen (Enter) with their saved payload ids; snapshot current
+ATA-210,ATA-210.gui.no_refit,"EXACT:{""fit"": 1, ""after save"": 0}",exact,one model fit in the case (Analysis Builder); no fit and no prediction grid after the save (counted)
+ATA-210,ATA-210.gui.results_unchanged,SELF:the result list before the save,exact,the result list is unchanged; only the plot list may be dirty
+ATA-210,ATA-210.gui.no_stale_notice,EXACT:[],exact,"no ""changed since it was saved"" notice (or any message) while reopening"
+ATA-210,ATA-210.gui.raw_parity,SELF:A1 raw_payload_id,identity,the raw scatter saved through the page has the payload id of the A1 payload of the same specification
+ATA-210,ATA-210.gui.privacy,EXACT:keys within the saved-plot schema; no paths,exact,"the saved records hold settings and identities only (no file paths, no row values)"
+ATA-210,ATA-210.gui.drawn,"EXACT:""Drawn.""",exact,the raw scatter and the fitted line were drawn by ggplot2 and verified (no problems)

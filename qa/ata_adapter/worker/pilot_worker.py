@@ -1,7 +1,9 @@
 """Execution-only adapter against accepted alpha.2 source (ATA-001 ... ATA-008, ATA-R01), the Alpha.3 candidate
 (ATA-CONTRACT-1.4 cases ATA-101 ... ATA-114, ATA-R02), the Alpha.5 candidate (ATA-CONTRACT-1.5.0 cases ATA-201 ...
-ATA-206: screening, assistant, Visualization Studio, binding, AMD Poisson / BY) and the Alpha.6 candidate
-(ATA-CONTRACT-1.6.0 cases ATA-207 ... ATA-209: flexplot raw routes, flexplot fitted-route refusal, strict binding).
+ATA-206: screening, assistant, Visualization Studio, binding, AMD Poisson / BY), the Alpha.6 candidate
+(ATA-CONTRACT-1.6.0 cases ATA-207 ... ATA-209: flexplot raw routes, flexplot fitted-route refusal, strict binding) and the
+Alpha.7 candidate (ATA-CONTRACT-1.7.0 cases ATA-210 ... ATA-213: Studio saved plots / favourites / reopen without refit,
+the historical ATA-108 band withheld and edited bounds refused, partition identities, a fresh robust band).
 No oracle imports.
 Run in an isolated subprocess, one case per process, on synthetic fixtures only.
 """
@@ -11,7 +13,7 @@ from pathlib import Path
 CASES = ('ATA-001','ATA-002','ATA-003','ATA-004','ATA-005','ATA-006','ATA-007','ATA-008','ATA-R01',
          'ATA-101','ATA-102','ATA-103','ATA-104','ATA-105','ATA-106','ATA-107','ATA-108','ATA-109','ATA-110','ATA-111',
          'ATA-112','ATA-113','ATA-114','ATA-R02','ATA-201','ATA-202','ATA-203','ATA-204','ATA-205','ATA-206',
-         'ATA-207','ATA-208','ATA-209')
+         'ATA-207','ATA-208','ATA-209','ATA-210','ATA-211','ATA-212','ATA-213')
 # ATA-R01 (NC12): an unsupported request (GEE with a random intercept) that must be refused before any R process starts
 # ATA-101 ... ATA-114, ATA-R02: ATA-CONTRACT-1.4 (Alpha.3 W1 methods); fixed requests below, no option from outside
 
@@ -59,6 +61,16 @@ X16_FLEX_RAW = {'ATA-207': {'hist': {'plot_type': 'histogram', 'x': 'v', 'bins':
                             'box': {'plot_type': 'box', 'x': 'code', 'y': 'y'}},
                 'ATA-208': {'scatter': {'plot_type': 'scatter', 'x': 'x', 'y': 'y', 'trend': True}}}
 X16_OTHER_FLEXPLOT = '0.26.0'   # ATA-208: a flexplot version other than the pinned one must be refused (engines.FLEXPLOT_VERSION)
+# ATA-CONTRACT-1.7.0 (adapter 0.7.0): the 1.5.0 lm fixture (ATA-210, -212, -213) and the genuine archived alpha.3 ATA-108
+# result (ATA-211: input bytes = cases/ATA-108/raw/result.json of the accepted alpha.3 pilot archive bdf75a9c)
+X17 = ('ATA-210','ATA-211','ATA-212','ATA-213')
+DATASET_HASHES.update({'ATA-210': DATASET_HASHES['ATA-204'], 'ATA-211': 'fbe1aeca4294e154333770fed30e6678fadf82e0a061f31f9b0a3e421aa4f957',
+                       'ATA-212': DATASET_HASHES['ATA-204'], 'ATA-213': DATASET_HASHES['ATA-204']})
+X15_MEASURES.update({'ATA-210': X15_MEASURES['ATA-204'], 'ATA-212': X15_MEASURES['ATA-204'], 'ATA-213': X15_MEASURES['ATA-204']})
+X17_RAW = {'plot_type': 'scatter', 'x': 'x', 'y': 'y'}                     # ATA-210: the raw plot saved / reopened
+X17_SAVED = [('ata raw', 'raw', True), ('ata fit', 'result', False)]       # ATA-210 A1: (name, mode, favourite) of the stored records
+X17_SPLIT = {'target': 'rows', 'modes': ['holdout', 'cv', 'bootstrap'], 'k': 4, 'repeats': 1, 'B': 3, 'seed': 20261208}
+X17_BAND_EDITS = ('reviewer_lo_1048', 'hi_below_fit', 'one_bound_missing', 'nan_bound', 'widened_band')
 X15_LABELS = {'code': {1: 'Same', 2: 'Same', 3: 'Other'}}    # ATA-203: two category codes share one value label (EXT-A4-03)
 X15_STYLE = {'dpi': 72, 'width': 4.0, 'height': 3.0}
 X15_AMD = {'outcome': 'y', 'candidates': ['x', 'z', 'g'], 'family': 'poisson', 'correction': 'BY', 'strategy': 'combinations',
@@ -449,6 +461,147 @@ def run_x16(case,path,out,rscript,rlib):
         else: raise ValueError('unknown case')
     dump(out/'worker_status.json',{'status':'COMPLETED'})
 
+def _env(rscript,rlib):
+    import pandas as pd, numpy as np
+    from statexplore.rbridge.locate import WORKER_SCRIPT
+    return {'python':sys.version,'pandas':pd.__version__,'numpy':np.__version__,'platform':platform.platform(),'frozen':bool(getattr(sys,'frozen',False)),'rscript_sha256':sha(rscript),'worker_script_sha256':sha(WORKER_SCRIPT),'rscript':str(rscript),'rlib':str(rlib),'source_module':__import__('statexplore').__file__, 'app_version':__import__('statexplore').__version__, 'executable_sha256':sha(sys.executable) if getattr(sys,'frozen',False) else None}
+
+def _err(fn):
+    try: fn(); return None
+    except Exception as e: return {'type':type(e).__name__,'message':str(e)[:400]}
+
+def _band_edit(g,k):
+    if k=='reviewer_lo_1048': g['lo'][0]=1048.38621272
+    elif k=='hi_below_fit': g['hi'][5]=g['fit'][5]-0.1
+    elif k=='one_bound_missing': g['lo'][2]=None
+    elif k=='nan_bound': g['hi'][2]=float('nan')
+    elif k=='widened_band': g['lo'][3]=g['lo'][3]-0.5; g['hi'][3]=g['hi'][3]+0.5
+    else: raise ValueError('unknown edit '+k)
+
+def _band_record(res):
+    """What the production code says about the fitted line / band of a stored result: verification, withheld reason,
+    the line / band payload (layers and rows) and the Plots-window panel."""
+    from statexplore.analysis import plots as std
+    from statexplore.viz import payload as P
+    from statexplore.viz.binding import verify_result
+    bad,done=verify_result(res)
+    rec={'problems':list(bad),'checked':list(done),'band_withheld':std.band_withheld(res)}
+    try:
+        lb=[p for p in P.fitted_payloads(res) if p.plot_type=='fitted_line_band']
+        rec['line_band']=[{'layers':[ly.id for ly in p.layers],'rows':{ly.id:ly.rows for ly in p.layers},'notes':list(p.notes),'interval':p.interval,'check':P.check(p),'payload_id':p.payload_id} for p in lb]
+    except Exception as e: rec['studio']={'refused':True,'type':type(e).__name__,'message':str(e)[:400]}
+    return rec
+
+def run_x17(case,path,out,rscript,rlib):
+    """ATA-CONTRACT-1.7.0: the alpha.7 corrections through the production code paths (no GUI; the A3 route of ATA-210 is
+    worker/gui_worker.py). Writes what the production code returned; no expected value enters this process."""
+    import copy
+    if sha(path)!=DATASET_HASHES[case]: raise ValueError('fixture hash mismatch')
+    dump(out/'environment.json',_env(rscript,rlib))
+    cfg={'case':case,'dataset_sha256':sha(path),'measures':X15_MEASURES.get(case,{})}
+    if case=='ATA-211':   # EXT-A3-03: the genuine historical robust result without stored covariance
+        from statexplore.core.schema import AnalysisResult
+        dump(out/'configuration.json',{**cfg,'kind':'historical_band','edits':list(X17_BAND_EDITS)})
+        d=json.loads(Path(path).read_bytes())
+        res=AnalysisResult.from_dict(copy.deepcopy(d))
+        rec={'genuine':_band_record(res),'tables_unchanged':res.to_dict()['tables']==d['tables'],'edits':{},'inputs':{}}
+        for k in X17_BAND_EDITS:
+            m=copy.deepcopy(d); _band_edit(m['values']['plot_data']['grid'],k)
+            rec['inputs'][k]=m['values']['plot_data']['grid']
+            rec['edits'][k]=_band_record(AnalysisResult.from_dict(m))
+        f=copy.deepcopy(d); g=f['values']['plot_data']['grid']   # a fully consistent forgery: cannot be refused, must not be drawn
+        g['se_link'][3]*=2; g['lo'][3]=g['eta'][3]-g['quantile']*g['se_link'][3]; g['hi'][3]=g['eta'][3]+g['quantile']*g['se_link'][3]
+        rec['forged']=_band_record(AnalysisResult.from_dict(f))
+        dump(out/'band.json',rec)
+    elif case=='ATA-212':   # EXT-A4-21: partition identities, legacy helper and verifier
+        import pandas as pd
+        from statexplore.discovery import partition as PV, validate as V
+        dump(out/'configuration.json',{**cfg,'kind':'partition','split':X17_SPLIT})
+        n=len(pd.read_csv(path))
+        u=pd.DataFrame({'row_id':list(range(1,n+1)),'participant':[str(i) for i in range(1,n+1)],'cluster':''})
+        vc=V.ValidationConfig(**X17_SPLIT); splits=V.make_splits(u,vc)
+        units=[{'row_id':int(r),'participant':p,'cluster':c} for r,p,c in zip(u.row_id,u.participant,u.cluster)]
+        man=V.manifest_records(u,splits); draws=V.draw_records(V.make_draws(u,vc)); c=vc.to_dict()
+        ids=lambda probs: sorted({q[1:q.index(']')] for q in probs})
+        chk=lambda fs: sorted({f.check for f in fs})
+        rec={'n':n,'manifest':man,'splits':[{'id':sp['id'],'mode':sp['mode'],'folds':{str(k):v for k,v in sp['folds'].items()}} for sp in splits],
+             'valid':{'helper':{sp['id']:V.check_split(u,sp,'rows',k=vc.k) for sp in splits},'manifest':chk(PV.verify_manifest(units,man,c)),'draws':chk(PV.verify_draws(units,draws,c))},
+             'adverse':{},'inputs':{}}
+        ho=next(sp for sp in splits if sp['id']=='holdout'); cv=next(sp for sp in splits if sp['id']=='cv1'); r0=1
+        def helper(name,folds,**kw):
+            rec['inputs'][name]={'split':(kw.pop('split',None) or ho)['id'],'folds':{str(k):v for k,v in folds.items()}}
+            sp=dict(ho if rec['inputs'][name]['split']=='holdout' else cv,folds=folds)
+            rec['adverse'][name]=ids(V.check_split(u,sp,'rows',**kw))
+        helper('helper.extra_rows',{**ho['folds'],n+9999:1},k=vc.k)
+        f=dict(ho['folds']); del f[6]; helper('helper.missing_rows',f,k=vc.k)
+        helper('helper.empty_train',{r:1 for r in ho['folds']})
+        helper('helper.empty_test',{r:0 for r in ho['folds']})
+        helper('helper.illegal_fold',{**cv['folds'],r0:99},split=cv,k=vc.k)
+        i_test=next(i for i,r in enumerate(man) if r['split']=='holdout' and r['fold']==0); i_first=next(i for i,r in enumerate(man) if r['split']=='holdout')
+        def verifier(name,i,field,value):
+            m=copy.deepcopy(man)
+            if value is _ABSENT: m[i].pop(field)
+            else: m[i][field]=value
+            rec['inputs'][name]={'index':i,'record':m[i]}
+            rec['adverse'][name]=chk(PV.verify_manifest(units,m,c))
+        verifier('verifier.fold_0.9',i_test,'fold',0.9)
+        verifier('verifier.fold_False',i_test,'fold',False)
+        verifier('verifier.row_id_1.9',i_first,'row_id',man[i_first]['row_id']+0.9)
+        verifier('verifier.row_id_missing',i_first,'row_id',_ABSENT)
+        dump(out/'partition.json',rec)
+    elif case in ('ATA-210','ATA-213'):
+        from statexplore.rbridge.worker import RWorker
+        from statexplore.analysis.session import RSession
+        from statexplore.analysis.builders import BY_KEY
+        import statexplore.analysis.framework as F
+        ds=_x15_import(case,path)
+        ext={'STATEXPLORE_R_LIB':str(rlib),'R_LIBS_USER':str(rlib),'R_LIBS_SITE':str(rlib)}
+        with RWorker(rscript,extra_env=ext) as w:
+            sess=RSession(w,out/'session')
+            if case=='ATA-213':   # EXT-A3-03 positive: a fresh robust fit stores its covariance; its band is verified and drawn
+                dump(out/'configuration.json',{**cfg,'kind':'lm_robust','roles':{'dependent':['y'],'predictors':['x']},'options':{'hc_type':'HC3'}})
+                res,_=F.run_analysis(sess,ds,BY_KEY['lm_robust'],{'dependent':['y'],'predictors':['x']},{'hc_type':'HC3'})
+                dump(out/'result.json',res.to_dict()); (out/'executed.R').write_bytes(res.script.encode('utf-8'))
+                if res.status.value not in ('ok','warning'): raise RuntimeError('production analysis status '+res.status.value)
+                from statexplore.core.schema import AnalysisResult
+                rec={'fresh':_band_record(res)}
+                d=res.to_dict(); g=d['values']['plot_data']['grid']; g['lo'][0]=g['fit'][0]+(g['fit'][0]-g['lo'][0])*0.5
+                rec['edited']=_band_record(AnalysisResult.from_dict(d)); rec['edited_input_lo0']=g['lo'][0]
+                dump(out/'band.json',rec)
+            else:   # ATA-210 A1: persistence of saved / favourite plot records and reopen without refit (EXT-A6-01, D8)
+                from statexplore.core.project import Project
+                from statexplore.viz import payload as P
+                from statexplore.gui.state import AppState
+                calls=[]; real=F.run_analysis
+                def counted(*a,**k): calls.append(1); return real(*a,**k)
+                F.run_analysis=counted
+                dump(out/'configuration.json',{**cfg,'kind':'studio_saved','roles':{'dependent':['y'],'predictors':['x']},'options':{},'raw':X17_RAW,'saved':X17_SAVED})
+                res,art=F.run_analysis(sess,ds,BY_KEY['lm'],{'dependent':['y'],'predictors':['x']},{})
+                dump(out/'result.json',res.to_dict()); (out/'executed.R').write_bytes(res.script.encode('utf-8'))
+                if res.status.value not in ('ok','warning'): raise RuntimeError('production analysis status '+res.status.value)
+                raw=P.raw_payload(ds,P.RawSpec(**X17_RAW)); fitted=[p.payload_id for p in P.fitted_payloads(res)]
+                pr=Project(ds); pr.add_result(res,art)
+                recs=[{'schema':1,'name':nm,'mode':mode,'engine':'ggplot2','payload_id':raw.payload_id if mode=='raw' else fitted[0],'favourite':fav,
+                       **({'raw_spec':P.RawSpec(**X17_RAW).to_dict()} if mode=='raw' else {'result_id':res.id,'panel':0})} for nm,mode,fav in X17_SAVED]
+                pr.settings.setdefault('viz',{})['saved']=copy.deepcopy(recs)
+                f=out/'ata210.sxp'; pr.save(f)
+                back=Project.open(f); r2=back.results[0]; ds2=back.dataset
+                st=AppState(); flags=[]
+                st.dirty=False; flags.append((st.dirty,st.plot_metadata_only))
+                st.mark_plot_metadata_changed(); flags.append((st.dirty,st.plot_metadata_only))
+                st.dirty=True; flags.append((st.dirty,st.plot_metadata_only))
+                st.dirty=False; flags.append((st.dirty,st.plot_metadata_only))
+                from statexplore.gui import main_window as MW
+                rec={'fits':len(calls),'raw_payload_id':raw.payload_id,'raw_rebuilt':P.raw_payload(ds2,P.RawSpec.from_dict(back.settings['viz']['saved'][0]['raw_spec'])).payload_id,
+                     'fitted_ids':fitted,'fitted_reopened':[p.payload_id for p in P.fitted_payloads(r2)],'result_equal':r2.to_dict()==res.to_dict(),
+                     'saved_written':recs,'saved_reopened':back.settings.get('viz',{}).get('saved'),'d8_flags':flags,'d8_prompt':MW.PLOT_METADATA_ONLY_PROMPT}
+                F.run_analysis=real
+                dump(out/'studio_saved.json',rec)
+    else: raise ValueError('unknown case')
+    dump(out/'worker_status.json',{'status':'COMPLETED'})
+
+_ABSENT=object()
+
 def main(argv=None):
     p=argparse.ArgumentParser(); p.add_argument('--case',choices=CASES,required=True); p.add_argument('--dataset',type=Path,required=True); p.add_argument('--out',type=Path,required=True); p.add_argument('--rscript',type=Path,required=True); p.add_argument('--rlib',type=Path,required=True)
     # Windowed exe: sys.stderr is None and Python 3.11's argparse writes the usage message unguarded
@@ -460,7 +613,7 @@ def main(argv=None):
     # controller timeout, so every failure path returns an exit code instead (argparse errors return 2 above).
     try: a.out.mkdir(parents=True,exist_ok=False)
     except OSError: return 3  # existing or unwritable output directory: refused, nothing written
-    try: (run_x15 if a.case in X15 else run_x16 if a.case in X16 else run_case)(a.case,a.dataset.resolve(),a.out.resolve(),a.rscript.resolve(),a.rlib.resolve()); return 0
+    try: (run_x15 if a.case in X15 else run_x16 if a.case in X16 else run_x17 if a.case in X17 else run_case)(a.case,a.dataset.resolve(),a.out.resolve(),a.rscript.resolve(),a.rlib.resolve()); return 0
     except Exception as e:
         try: dump(a.out/'worker_status.json',{'status':'ERROR','type':type(e).__name__,'message':str(e),'traceback':traceback.format_exc()})
         except Exception: pass

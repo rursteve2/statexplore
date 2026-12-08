@@ -1,0 +1,42 @@
+case_id,check_id,oracle,policy,description
+ATA-210,ATA-210.runtime,"EXACT:""run runtime rule: candidate inventory = Accepted_R_Package_Lock.json + Approved_R_Package_Additions_1.4.0-alpha.6.csv""",lock,R / packages of the stored lm fit equal the run runtime pins
+ATA-210,ATA-210.fits,EXACT:1,exact,one model fit in the whole case: saving and reopening the project and rebuilding payloads never refit
+ATA-210,ATA-210.result_reopened,SELF:the saved result,exact,the lm result reopened from the saved project equals the saved result (40 rows)
+ATA-210,ATA-210.raw_rebuilt,SELF:the saved payload id,identity,the raw scatter payload rebuilt from the reopened raw_spec has the saved payload id
+ATA-210,ATA-210.fitted_rebuilt,SELF:the saved payload ids,identity,the fitted payloads of the reopened result have the saved payload ids (no refit)
+ATA-210,ATA-210.saved_roundtrip,"EXACT:[[""ata raw"", ""raw"", true], [""ata fit"", ""result"", false]]",exact,the saved / favourite plot records round-trip unchanged through the project file
+ATA-210,ATA-210.d8_flags,"EXACT:[[false, false], [true, true], [true, false], [false, false]]",exact,"decision 8: (dirty, plot_metadata_only) clean; after a plot-list change; after an analytical change; after save / discard"
+ATA-210,ATA-210.d8_prompt,"EXACT:[""Only the Visualization Studio's plot list of this project changed (recent, favourite or saved plots)."", ""No data, model fit, sample or result changed.""]",exact,decision 8: the plot-metadata-only prompt states that only the plot list changed and nothing analytical
+ATA-211,ATA-211.input_genuine,"EXACT:{""kind"": ""lm_robust"", ""vcov"": false, ""lo0"": 46.20064856, ""fit0"": 48.38621272}",exact,"the input is the archived alpha.3 ATA-108 result: lm_robust HC3, no stored covariance"
+ATA-211,ATA-211.readable,"EXACT:{""problems"": [], ""checked"": ""NOT verified ... WITHHELD""}",exact,the historical result verifies (no problem) with its band declared NOT verified / WITHHELD
+ATA-211,ATA-211.withheld,"EXACT:""BAND-UNVERIFIED-NO-COVARIANCE""",exact,the withheld reason carries the stable capability id
+ATA-211,ATA-211.line_only,"SELF:input grid x, fit",exact,"the line / band payload draws the stored fitted line only (no band layer) with an ""Interval band withheld"" note"
+ATA-211,ATA-211.tables_unchanged,EXACT:true,exact,the result tables of the historical record are unchanged (readable)
+ATA-211,ATA-211.edited.reviewer_lo_1048,"EXACT:{""problems"": ""non-empty"", ""studio"": ""PayloadError""}",refusal,"edit reviewer_lo_1048: refused by verification and by the Studio (nothing drawn) (the reviewer's lower bound 1048.38621272, estimate 48.38621272)"
+ATA-211,ATA-211.edited.hi_below_fit,"EXACT:{""problems"": ""non-empty"", ""studio"": ""PayloadError""}",refusal,edit hi_below_fit: refused by verification and by the Studio (nothing drawn)
+ATA-211,ATA-211.edited.one_bound_missing,"EXACT:{""problems"": ""non-empty"", ""studio"": ""PayloadError""}",refusal,edit one_bound_missing: refused by verification and by the Studio (nothing drawn)
+ATA-211,ATA-211.edited.nan_bound,"EXACT:{""problems"": ""non-empty"", ""studio"": ""PayloadError""}",refusal,edit nan_bound: refused by verification and by the Studio (nothing drawn)
+ATA-211,ATA-211.edited.widened_band,"EXACT:{""problems"": ""non-empty"", ""studio"": ""PayloadError""}",refusal,edit widened_band: refused by verification and by the Studio (nothing drawn)
+ATA-211,ATA-211.edited_inputs,SELF:input grid with exactly the declared edit,exact,each refused input is the genuine grid with exactly the declared edit
+ATA-211,ATA-211.forged_not_drawn,"EXACT:{""problems"": [], ""layers"": [""fit""]}",exact,a fully consistent forgery of bounds and standard error cannot be refused without covariance: it is never drawn
+ATA-212,ATA-212.manifest_structure,"SELF:rows 1..40 once per split; holdout {0, 1}; CV 1..4",exact,"the returned valid manifest: complete roster, exact integer identities, legal non-empty folds"
+ATA-212,ATA-212.valid.helper,EXACT:[],exact,the inherited helper (validate.check_split) accepts every valid split
+ATA-212,ATA-212.valid.manifest,EXACT:[],exact,partition.verify_manifest accepts the valid manifest
+ATA-212,ATA-212.valid.draws,EXACT:[],exact,partition.verify_draws accepts the bootstrap draws (multiplicities preserved)
+ATA-212,ATA-212.adverse.helper.extra_rows,"EXACT:[""id.unexpected""]",refusal,EXT-A4-21 adverse control helper.extra_rows: refused with its check id(s)
+ATA-212,ATA-212.adverse.helper.missing_rows,"EXACT:[""id.missing""]",refusal,EXT-A4-21 adverse control helper.missing_rows: refused with its check id(s)
+ATA-212,ATA-212.adverse.helper.empty_train,"EXACT:[""fold.empty_train""]",refusal,EXT-A4-21 adverse control helper.empty_train: refused with its check id(s)
+ATA-212,ATA-212.adverse.helper.empty_test,"EXACT:[""fold.empty_test""]",refusal,EXT-A4-21 adverse control helper.empty_test: refused with its check id(s)
+ATA-212,ATA-212.adverse.helper.illegal_fold,"INCLUDES:[""fold.illegal""] within [""fold.illegal"", ""fold.empty_test""]",refusal,EXT-A4-21 adverse control helper.illegal_fold: refused with its check id(s)
+ATA-212,ATA-212.adverse.verifier.fold_0.9,"INCLUDES:[""fold.malformed""] within [""fold.malformed"", ""id.missing"", ""fold.empty_test""]",refusal,EXT-A4-21 adverse control verifier.fold_0.9: refused with its check id(s)
+ATA-212,ATA-212.adverse.verifier.fold_False,"INCLUDES:[""fold.malformed""] within [""fold.malformed"", ""id.missing"", ""fold.empty_test""]",refusal,EXT-A4-21 adverse control verifier.fold_False: refused with its check id(s)
+ATA-212,ATA-212.adverse.verifier.row_id_1.9,"INCLUDES:[""id.malformed"", ""id.missing""]",refusal,EXT-A4-21 adverse control verifier.row_id_1.9: refused with its check id(s)
+ATA-212,ATA-212.adverse.verifier.row_id_missing,"INCLUDES:[""id.malformed"", ""id.missing""]",refusal,EXT-A4-21 adverse control verifier.row_id_missing: refused with its check id(s)
+ATA-212,ATA-212.adverse_inputs,SELF:valid plan with exactly the declared edit,exact,"each adverse input is the valid plan with exactly the declared edit (0.9, False, 1.9, absent row id, extra / missing / empty / illegal parts)"
+ATA-213,ATA-213.runtime,"EXACT:""run runtime rule: candidate inventory = Accepted_R_Package_Lock.json + Approved_R_Package_Additions_1.4.0-alpha.6.csv""",lock,R / packages of the lm_robust fit equal the run runtime pins
+ATA-213,ATA-213.vcov,SELF:exact HC3 covariance of the fixture,numeric,the stored coefficient covariance = the exact HC3 sandwich (rel 1e-9)
+ATA-213,ATA-213.verified,"EXACT:{""problems"": [], ""band_withheld"": """"}",exact,the fresh band verifies and is not withheld
+ATA-213,ATA-213.band_drawn,"EXACT:[""band"", ""fit""]",exact,the line / band payload holds the band and the line; payload check []
+ATA-213,ATA-213.quantile,X15:lm.qt,numeric,"the band quantile = qt(0.975, 38)"
+ATA-213,ATA-213.band_hc3,SELF:exact OLS + exact HC3 + X15:lm.qt,numeric,every drawn grid point: line and band = exact OLS and HC3 band of the fixture (rel 1e-9)
+ATA-213,ATA-213.edited_refused,"EXACT:{""problems"": ""non-empty"", ""studio"": ""PayloadError""}",refusal,an edited bound of the CURRENT fit is refused

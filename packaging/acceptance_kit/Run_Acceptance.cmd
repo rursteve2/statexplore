@@ -1,5 +1,5 @@
 @echo off
-rem StatExplore consolidated acceptance run (v1.4.0-alpha.6 contract). No installation, no network, no upload.
+rem StatExplore consolidated acceptance run (v1.4.0-alpha.7 contract). No installation, no network, no upload.
 rem Usage:  Run_Acceptance.cmd                               (asks for StatExplore.exe with a file dialog)
 rem         Run_Acceptance.cmd "D:\path\StatExplore.exe"     (that exact executable; never another copy)
 rem         Run_Acceptance.cmd "D:\path\StatExplore.exe" -Quick
