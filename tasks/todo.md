@@ -942,3 +942,21 @@ Work dir `E:\sx_a6_work` (t_<ws>.bat / py_<ws>.bat / g_<ws>.sh per worktree). Si
   30 GUI_PASS, anchors 55/55, strict replay CONSISTENT.
 - Setup now clears _internal / R / rlib on upgrade (stale files would fail the candidate runtime inventory).
 - Open owner decisions: listed in docs/RELEASE_NOTES_v1.4.0-alpha.6.md.
+
+# Alpha.7 — consolidated pre-beta correction of Alpha.6 (directive Final Rev3, 2026-12-07)
+Input: `E:\Downloads\StatExplore_Alpha6_PreBeta_Correction_Directive_FINAL_rev3.md` (Alpha.6 HOLD; 4 defects, Rev4
+completion, 8 approved scope decisions). Deliver ONE consolidated candidate v1.4.0-alpha.7 (GitHub pre-release; beta /
+stable NOT authorized). Work dir `E:\sx_a7_work` (t_/py_/g_<ws> helpers). Workstreams off dev/alpha7 (04b6968):
+
+- [ ] WS-S `a7/studio` (E:\sx_a7_studio): EXT-A6-01 (real-click save), decision 8 (transparent metadata dirty flag),
+  EXT-A3-03 (historical bounds), REQ-06/08/09 checks, decisions 4/5 verification
+- [ ] WS-P `a7/predict` (E:\sx_a7_pred): decision 3 / REQ-10 (mixed/GEE, survey, splines, ordinal/multinomial
+  probabilities, opt-in PI) — implement verified routes, refuse the rest with PRED ids
+- [ ] WS-V `a7/valid` (E:\sx_a7_valid): EXT-A4-21, decision 1 (ordinal RPS, multinomial metrics), decision 2
+  (exposure), REQ-01..05/11 preserve
+- [ ] WS-T `a7/teach` (E:\sx_a7_teach): EXT-A3-07, repeated/mixed ANOVA cell descriptives, REQ-12 preserve
+- [x] Decision 7: mapping verified (tools/verify_public_derivatives.py, 13/13; docs/v1.4.0-alpha.7/PRIVACY_DECISION7_VERIFICATION.md)
+- [ ] Integrate; pinned full suite (look for the owner's 12 consolidated failures; list not supplied)
+- [ ] WS-K kit/adapter: SX-ACC-1.4.0a7-1 case A7, adapter 0.7.0 candidate lock, real-click GUI routes
+- [ ] Registers (defect incl. 37 external ids, capability, requirements traceability), release notes, evidence,
+  build, frozen self-test, kit on portable, privacy scan, SHA256SUMS, README, push, tag = build commit, pre-release
