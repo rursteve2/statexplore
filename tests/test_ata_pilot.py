@@ -88,7 +88,8 @@ def test_dataset_pins_match_the_adapter_case_map():
     import csv
     cases = {}
     for m in ("Pilot_Case_Map.csv", "Refusal_Case_Map.csv", "x14/X14_Case_Map.csv",   # + ATA-R01, + ATA-CONTRACT-1.4
-              "x15/X15_Case_Map.csv", "x16/X16_Case_Map.csv"):                        # + ATA-CONTRACT-1.5.0 / 1.6.0 (synthetic fixtures)
+              "x15/X15_Case_Map.csv", "x16/X16_Case_Map.csv",                         # + ATA-CONTRACT-1.5.0 / 1.6.0 (synthetic fixtures)
+              "x17/X17_Case_Map.csv"):                                                # + ATA-CONTRACT-1.7.0
         with (ROOT / "qa/ata_adapter/reference" / m).open(newline="", encoding="utf-8") as f:
             cases.update({r["case_id"]: r["dataset_sha256"] for r in csv.DictReader(f)})
     assert ata_pilot.DATASET_HASHES == cases

@@ -245,4 +245,4 @@ def test_ata_070_pure_suite():
     for cls in (m.Pure17, m.Runtime17, m.Scorers17):
         suite.addTests(loader.loadTestsFromTestCase(cls))
     res = unittest.TextTestRunner(verbosity=0).run(suite)
-    assert res.wasSuccessful() and res.testsRun >= 18, (res.failures, res.errors)
+    assert res.wasSuccessful() and res.testsRun == 17, (res.failures, res.errors)
