@@ -39,7 +39,7 @@ MM_R = (
 
 def basis_r(cls: str, *, formula: str, data: str, xfit: str, beta: str, vcov: str, link: str, family: str,
             df: str = "NULL", sigma: str = "NULL", theta: str = "NULL", classes: str = "NULL",
-            match_rows_of: str | None = None, max_points: int | None = None) -> str:
+            match_rows_of: str | None = None, max_points: int | None = None, conf: float | None = None) -> str:
     """R code that sets `sx_result$pred_basis` (never fatal: an error or warning gives status "unavailable").
 
     `formula`: the fit's (fixed-effect) formula; `data`: the analysed rows (or, with `match_rows_of`, a frame whose rows
@@ -96,6 +96,7 @@ def basis_r(cls: str, *, formula: str, data: str, xfit: str, beta: str, vcov: st
         "  coef_rows = if (is.matrix(b)) I(rownames(b)) else NULL,",
         "  vcov = unname(V), vcov_names = I(if (is.null(colnames(V))) character() else colnames(V)),",
         f"  df = {df}, sigma = {sigma}, theta = {theta}, classes = {classes},",
+        f"  conf = {repr(float(conf)) if conf is not None else 'NULL'},   # the result's interval level",
         "  X_sums = list(s1 = I(unname(colSums(Xr))), s2 = I(unname(colSums(Xr * Xr))),",
         "    s3 = I(unname(colSums(Xr * seq_len(nrow(Xr)))))),",
         f"  n = nrow(d0), rownames = if (length(rn) <= {cap}) I(rn) else \"omitted\",",
@@ -114,6 +115,13 @@ _ORD_COV = {"lm": "stats::vcov(sx_fit)", "logistic": "stats::vcov(sx_fit)", "lm_
 _ORD_T = ("lm", "lm_robust", "glm_quasipoisson", "glm_gamma")
 
 
+def _conf(ctx) -> float | None:
+    try:
+        return float(ctx.opts["conf"]) if "conf" in ctx.opts else None
+    except (TypeError, ValueError):
+        return None
+
+
 def ordinary_r(key: str, ctx) -> str:
     """Ordinary regression kinds whose design the alpha.6 route cannot rebuild (natural-spline terms), ordinal and
     multinomial regression. Other ordinary fits keep their alpha.6 route (the design structure in the plot data)."""
@@ -127,43 +135,43 @@ def ordinary_r(key: str, ctx) -> str:
             vcov=_ORD_COV[key], link=f"if ({glm}) stats::family(sx_fit)$link else \"identity\"",
             family=f"if ({glm}) stats::family(sx_fit)$family else \"gaussian\"",
             df="stats::df.residual(sx_fit)" if key in _ORD_T else "NULL",
-            sigma="stats::sigma(sx_fit)" if key == "lm" else "NULL")
+            sigma="stats::sigma(sx_fit)" if key == "lm" else "NULL", conf=_conf(ctx))
     y = ctx.one("dependent") if "dependent" in ctx.vars else None
     if key == "ordinal_reg":
         return basis_r("clm", formula="sx_form", data="sx_d", xfit="stats::model.matrix(sx_fit)$X",
                        beta="sx_fit$beta", vcov="stats::vcov(sx_fit)", link="\"logit\"", family="\"cumulative logit\"",
-                       theta="I(unname(sx_fit$alpha))", classes=f"I(levels(sx_d${y}))")
+                       theta="I(unname(sx_fit$alpha))", classes=f"I(levels(sx_d${y}))", conf=_conf(ctx))
     if key == "multinom_reg":
         return basis_r("multinom", formula="sx_form", data="sx_d", xfit="stats::model.matrix(sx_fit)",
                        beta="sx_cf", vcov="sx_V", link="\"logit\"", family="\"multinomial (baseline-category logit)\"",
-                       classes=f"I(levels(sx_d${y}))")
+                       classes=f"I(levels(sx_d${y}))", conf=_conf(ctx))
     return ""
 
 
-def mixed_r(engine: str, family: str) -> str:
+def mixed_r(engine: str, family: str, conf: float | None = None) -> str:
     """lme4 / nlme / glmer / geepack fits of analysis.mixed (sx_fixed, sx_d, sx_beta, sx_V)."""
     if engine == "lme4":
         return basis_r("lmer", formula="sx_fixed", data="sx_d", xfit="lme4::getME(sx_fit, \"X\")", beta="sx_beta",
-                       vcov="sx_V", link="\"identity\"", family="\"gaussian\"")
+                       vcov="sx_V", link="\"identity\"", family="\"gaussian\"", conf=conf)
     if engine == "nlme":
         return basis_r("lme", formula="sx_fixed", data="sx_d", xfit="stats::model.matrix(sx_fixed, sx_d)",
-                       beta="sx_beta", vcov="sx_V", link="\"identity\"", family="\"gaussian\"")
+                       beta="sx_beta", vcov="sx_V", link="\"identity\"", family="\"gaussian\"", conf=conf)
     if engine == "glmer":
         return basis_r("glmer", formula="sx_fixed", data="sx_d", xfit="lme4::getME(sx_fit, \"X\")", beta="sx_beta",
-                       vcov="sx_V", link="stats::family(sx_fit)$link", family="stats::family(sx_fit)$family")
+                       vcov="sx_V", link="stats::family(sx_fit)$link", family="stats::family(sx_fit)$family", conf=conf)
     if engine == "geepack":
         return basis_r("geeglm", formula="sx_fixed", data="sx_d", xfit="stats::model.matrix(sx_fit)", beta="sx_beta",
-                       vcov="sx_V", link="sx_fit$family$link", family="sx_fit$family$family")
+                       vcov="sx_V", link="sx_fit$family$link", family="sx_fit$family$family", conf=conf)
     return ""
 
 
-def survey_r() -> str:
+def survey_r(conf: float | None = None) -> str:
     """survey::svyglm (linear / quasibinomial logistic): design-based covariance and the residual design df that the
     result's coefficient tests and intervals use (degf - p + 1)."""
     return basis_r("svyglm", formula="stats::formula(sx_fit)", data="stats::model.frame(sx_fit)",
                    xfit="stats::model.matrix(sx_fit)", beta="stats::coef(sx_fit)", vcov="stats::vcov(sx_fit)",
                    link="stats::family(sx_fit)$link", family="stats::family(sx_fit)$family",
-                   df="sx_fit$df.residual")
+                   df="sx_fit$df.residual", conf=conf)
 
 
 # ---- parse ----------------------------------------------------------------------------------------------------------------
@@ -196,7 +204,7 @@ def parse(raw: Any, labels: dict[str, str] | None = None) -> dict[str, Any] | No
     for k in ("levels", "term_vars", "term_coding"):
         v = out.get(k)
         out[k] = [x if isinstance(x, list) else ([] if x in (None, {}) else [x]) for x in _list(v)]
-    for k in ("df", "sigma"):
+    for k in ("df", "sigma", "conf"):
         if out.get(k) in ({}, []):
             out[k] = None
     if isinstance(out.get("rows"), dict):

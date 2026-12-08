@@ -1470,7 +1470,7 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
     body += mixed_payload_r(ds, s)        # B-07: plot data from the same fitted object, same run (never fatal)
     from .pred_basis import mixed_r
 
-    body += mixed_r(s.engine, s.family)   # REQ-10 (alpha.7): stored prediction basis, same run (never fatal)
+    body += mixed_r(s.engine, s.family, s.conf)   # REQ-10 (alpha.7): stored prediction basis, same run (never fatal)
     pk = ENGINE_PACKAGES[s.engine] + (["pbkrtest"] if s.inference == "kenward_roger" else [])
     title = ENGINE_TITLES[s.engine]
     result, raw = session.run(ds, kind="mixed_model", title=title, body=body, packages=pk + ["ggplot2"],

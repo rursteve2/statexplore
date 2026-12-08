@@ -195,6 +195,32 @@ def _legacy_linear(pd_: dict[str, Any]) -> bool:
             and all(isinstance(r, list) and r == [1.0, x] for r, x in zip(X, g["x"])))
 
 
+def has_prediction_basis(result) -> bool:
+    """alpha.7: a result of a basis kind (ordinal / multinomial / mixed / survey) with a stored prediction basis (the
+    Studio lists it even without plot data; eligibility is still decided by `assess`)."""
+    from .predict_basis import has_basis
+
+    return getattr(result, "kind", None) in BASIS_KINDS and has_basis(result)
+
+
+def has_offset(result) -> bool:
+    e = assess(result)
+    if e.ok and e.route == "basis":
+        return bool(e.basis.get("offset_variables"))
+    pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
+    return bool(isinstance(pd_, dict) and pd_.get("has_offset"))
+
+
+def observed_values(result, focal: str) -> list | None:
+    """The analysed values of the focal predictor (grid range), from the stored rows of either route."""
+    e = assess(result)
+    if e.ok and e.route == "basis":
+        return (e.basis.get("rows") or {}).get(focal)
+    pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else {}
+    rows = pd_.get("row_vars")
+    return rows.get(focal) if isinstance(rows, dict) else (pd_.get("grid") or {}).get("x")
+
+
 def default_focal(result) -> str | None:
     e = assess(result)
     if not e.ok:
@@ -848,12 +874,24 @@ def build(worker, result, spec: GridSpec, timeout: float = 120.0) -> dict[str, A
         code = PB.r_code(result, e, gs)
         resp = worker.run(code, packages=[], timeout=timeout)
         res = PB.verify_output(result, e, gs, resp.result if isinstance(resp.result, dict) else None)
-        return PB.assemble(result, e, gs, res)
+        return _checked(PB.assemble(result, e, gs, res))
     code = r_code(result, e, gs)
     resp = worker.run(code, packages=[], timeout=timeout)
     res = verify_output(result, e, gs, resp.result if isinstance(resp.result, dict) else None)
     out = _assemble(result, e, gs, res)
     out["code"] = code
+    return _checked(out)
+
+
+def _checked(out: dict[str, Any]) -> dict[str, Any]:
+    """The assembled payload passes the structural roster (`payload.check`) and the class-specific prediction checks
+    (`payload.prediction_problems`: class probabilities sum to one in their order, PI only when requested and enclosing
+    the CI, scale / interval stated) before it is returned."""
+    from .payload import check, prediction_problems
+
+    bad = check(out["payload"]) + prediction_problems(out["payload"])
+    if bad:
+        raise PredictionError("PRED-OUTPUT", "the prediction payload failed its checks: " + "; ".join(bad[:3]))
     return out
 
 

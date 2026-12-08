@@ -440,7 +440,7 @@ def run(session: RSession, ds: Dataset, d: SurveyDesign, kind: str, variables: l
     if kind in ("linear", "logistic"):          # REQ-10 (alpha.7): stored prediction basis, same run (never fatal)
         from .pred_basis import survey_r
 
-        body += survey_r()
+        body += survey_r(conf)
     result, raw = session.run(ds, kind="survey", title=f"Survey analysis: {KINDS[kind]}", body=body,
                               packages=["survey"], inputs={"design": d.to_dict(), "analysis": kind,
                                                            "variables": variables, "outcome": outcome,

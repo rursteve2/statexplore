@@ -202,8 +202,9 @@ def conf_level(result) -> float:
     """The interval level of the result (its analysis options / specification), default 0.95."""
     v = result.values if isinstance(result.values, dict) else {}
     pd_ = v.get("plot_data") if isinstance(v.get("plot_data"), dict) else {}
+    b = v.get("pred_basis") if isinstance(v.get("pred_basis"), dict) else {}
     inp = result.inputs if isinstance(result.inputs, dict) else {}
-    for c in (pd_.get("conf"), (inp.get("options") or {}).get("conf"), (inp.get("spec") or {}).get("conf")):
+    for c in (b.get("conf"), pd_.get("conf"), (inp.get("options") or {}).get("conf"), (inp.get("spec") or {}).get("conf")):
         if isinstance(c, (int, float)) and not isinstance(c, bool) and 0 < c < 1:
             return float(c)
     return 0.95

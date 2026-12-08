@@ -566,7 +566,13 @@ def test_req_10_unsupported_classes_are_refused_with_capability_ids(r_session, m
     assert not PR.slope_ok(e.design, "v001")
     spl = _run(r_session, ds, "lm", {"nl_type": "spline"}, dependent="y", predictors=["g"], nonlinear=["x"])
     e = PR.assess(spl)
-    assert not e.ok and e.capability == "PRED-TERM-UNSUPPORTED"
+    # alpha.7 (REQ-10, owner decision 3): a natural spline is no longer refused: its knots are stored with the fit's
+    # prediction basis (viz.predict_basis; tests/test_a7_pred.py). The alpha.6 design route itself still refuses it.
+    assert e.ok and e.route == "basis"
+    from statexplore.viz.design import DesignError, DesignSpec
+
+    with pytest.raises(DesignError, match="cannot be rebuilt|not a plain variable"):
+        DesignSpec.from_plot_data(spl.values["plot_data"])
     lm = _run(r_session, ds, "lm", dependent="y", predictors="x")
     nodesign = copy.deepcopy(lm)
     nodesign.values["plot_data"].pop("design")
