@@ -314,6 +314,19 @@ class MainWindow(QMainWindow):
             if p is not None:
                 p.collapse_sides()
         self._sync_view_actions()
+        self._sync_save_as_key()
+
+    def _sync_save_as_key(self) -> None:
+        """EXT-A6-01: Ctrl+Shift+S is the Visualization Studio's 'Save plot to project' key, and on Windows it is also
+        the standard Save As key (QKeySequence.SaveAs). Two active shortcuts with one key make Qt fire NEITHER (an
+        ambiguous shortcut), so in the real window Ctrl+Shift+S did nothing on the Studio page. While the Studio is
+        shown, File > Save Project As keeps its menu entry without the key; on every other page it has it again."""
+        act = getattr(self, "_save_as_action", None)
+        if act is None:
+            return
+        row = self.sidebar.currentRow()
+        studio = 0 <= row < len(SECTIONS) and SECTIONS[row] == "Visualization Studio"
+        act.setShortcut(QKeySequence() if studio else QKeySequence(QKeySequence.SaveAs))
 
     def reset_layout(self) -> None:
         """Navigation shown, every page's panels back to the automatic layout."""
@@ -386,6 +399,8 @@ class MainWindow(QMainWindow):
             act.setShortcut(key)
             act.triggered.connect(slot)
             m.addAction(act)
+            if slot == self.save_project_as:
+                self._save_as_action = act
 
     def _update_title(self) -> None:
         p = self.state.project
