@@ -22,7 +22,9 @@ from __future__ import annotations
 from typing import Any
 
 SCHEMA = "sx-pred-basis/1"
-CLASSES = ("lm", "glm", "lmer", "lme", "glmer", "geeglm", "svyglm", "clm", "multinom")
+CLASSES = ("lm", "glm", "lmer", "lme", "glmer", "geeglm", "svyglm", "clm", "multinom",
+           # pre-beta (REQ-10 / 42A-03): mmrm (marginal mean), clmm and mblogit (fixed part, random effects = 0)
+           "mmrm", "clmm", "mblogit")
 
 # The design builder used both at fit time (to prove the stored terms reproduce the fit's design) and in the Studio's
 # prediction code (one definition: the same R function builds both).
@@ -39,12 +41,15 @@ MM_R = (
 
 def basis_r(cls: str, *, formula: str, data: str, xfit: str, beta: str, vcov: str, link: str, family: str,
             df: str = "NULL", sigma: str = "NULL", theta: str = "NULL", classes: str = "NULL",
-            match_rows_of: str | None = None, max_points: int | None = None, conf: float | None = None) -> str:
+            match_rows_of: str | None = None, max_points: int | None = None, conf: float | None = None,
+            row_weights: str | None = None, prelude: str = "") -> str:
     """R code that sets `sx_result$pred_basis` (never fatal: an error or warning gives status "unavailable").
 
     `formula`: the fit's (fixed-effect) formula; `data`: the analysed rows (or, with `match_rows_of`, a frame whose rows
     are matched to the row names of that fit's model frame); `xfit`: the fit's own design matrix; `beta`: the (fixed)
-    coefficients in design-column order (multinom: the coefficient matrix); `vcov`: the covariance the result reports."""
+    coefficients in design-column order (multinom: the coefficient matrix); `vcov`: the covariance the result reports;
+    `row_weights` (pre-beta, svyglm only): the fit's weight of every analysed row, in the analysed-row order (the
+    averaging weights of a survey-weighted standardized prediction); stored only with the rows."""
     from .plots import MAX_POINTS
 
     if cls not in CLASSES:
@@ -53,6 +58,7 @@ def basis_r(cls: str, *, formula: str, data: str, xfit: str, beta: str, vcov: st
     d0 = (f"{data}[match(rownames(stats::model.frame({match_rows_of})), rownames({data})), , drop = FALSE]"
           if match_rows_of else data)
     body = [
+        *[ln for ln in prelude.split("\n") if ln],
         MM_R.rstrip("\n"),
         f"tf <- stats::delete.response(stats::terms({formula}))",
         "off <- attr(tf, \"offset\")",
@@ -101,8 +107,15 @@ def basis_r(cls: str, *, formula: str, data: str, xfit: str, beta: str, vcov: st
         "    s3 = I(unname(colSums(Xr * seq_len(nrow(Xr)))))),",
         f"  n = nrow(d0), rownames = if (length(rn) <= {cap}) I(rn) else \"omitted\",",
         f"  rows = if (length(rn) <= {cap}) lapply(stats::setNames(pd, pd), function(v) {{ x <- d0[[v]]",
-        "    I(if (is.factor(x)) as.character(x) else unname(as.numeric(x))) }) else \"omitted\")",
+        "    I(if (is.factor(x)) as.character(x) else unname(as.numeric(x))) }) else \"omitted\"" + ("," if row_weights
+                                                                                                   else ")"),
     ]
+    if row_weights:
+        at = next(i for i, ln in enumerate(body) if ln.startswith("list(status = "))
+        body[at:at] = [f"rw <- as.numeric({row_weights})",
+                       "if (length(rw) != nrow(d0) || any(!is.finite(rw)) || any(rw < 0) || !(sum(rw) > 0))",
+                       "  stop(\"the fit's row weights do not match its analysed rows\")"]
+        body.append(f"  row_weights = if (length(rn) <= {cap}) I(unname(rw)) else \"omitted\")")
     return ("\n# ---- StatExplore: stored prediction basis of the fitted object above (REQ-10; no refit) ----\n"
             "sx_result$pred_basis <- tryCatch(local({\n" + "\n".join("  " + ln for ln in body) + "\n}), error = "
             "function(e) list(status = \"unavailable\", reason = conditionMessage(e)), warning = function(w) "
@@ -162,7 +175,38 @@ def mixed_r(engine: str, family: str, conf: float | None = None) -> str:
     if engine == "geepack":
         return basis_r("geeglm", formula="sx_fixed", data="sx_d", xfit="stats::model.matrix(sx_fit)", beta="sx_beta",
                        vcov="sx_V", link="sx_fit$family$link", family="sx_fit$family$family", conf=conf)
+    # pre-beta (REQ-10 / 42A-03): the three engines that alpha.7 left without a basis
+    if engine == "mmrm":            # marginal model: X b is its population mean; the covariance the result reports
+        return basis_r("mmrm", formula="sx_fixed", data="sx_d", xfit="mmrm::component(sx_fit, \"x_matrix\")",
+                       beta="sx_beta", vcov="sx_V", link="\"identity\"", family="\"gaussian\"", conf=conf)
+    if engine == "clmm":            # thresholds + fixed slopes and their block of the reported covariance (RE = 0)
+        return basis_r("clmm", formula="sx_fixed", data="sx_d", xfit="stats::model.matrix(sx_fixed, sx_d)",
+                       beta="sx_fit$beta",
+                       vcov="as.matrix(stats::vcov(sx_fit))[c(names(sx_fit$alpha), names(sx_fit$beta)), "
+                            "c(names(sx_fit$alpha), names(sx_fit$beta)), drop = FALSE]",
+                       link="\"logit\"", family="\"cumulative logit (mixed; random effects = 0)\"",
+                       theta="I(unname(sx_fit$alpha))", classes="I(levels(sx_d$sx_y))", conf=conf)
+    if engine == "mblogit":         # coefficient matrix (category x term) and the reported covariance, class-major
+        return basis_r("mblogit", formula="sx_fixed", data="sx_d", xfit="stats::model.matrix(sx_fixed, sx_d)",
+                       beta="sx_pb_B", vcov="sx_pb_V", link="\"logit\"",
+                       family="\"multinomial baseline-category logit (mixed, PQL; random effects = 0)\"",
+                       classes="I(levels(sx_d$sx_y))", conf=conf, prelude=_MBLOGIT_R)
     return ""
+
+
+# mblogit stores its coefficients term-major ("2~(Intercept)", "3~(Intercept)", "2~x", ...) and their covariance in
+# that order: the basis holds the category x term matrix and the covariance reordered class-major ("2:(Intercept)",
+# "2:x", ..., "3:(Intercept)", ...), as for multinom. The reorder is checked by name, never by position.
+_MBLOGIT_R = (
+    "sx_pb_B <- as.matrix(sx_fit$coefmat)\n"
+    "sx_pb_cf <- stats::coef(sx_fit)\n"
+    "sx_pb_nm <- paste0(rep(rownames(sx_pb_B), each = ncol(sx_pb_B)), \"~\", rep(colnames(sx_pb_B), nrow(sx_pb_B)))\n"
+    "if (!setequal(sx_pb_nm, names(sx_pb_cf)) || !identical(colnames(sx_Vb), names(sx_pb_cf)))\n"
+    "  stop(\"the mblogit coefficients cannot be matched to the coefficient matrix\")\n"
+    "if (!isTRUE(all(sx_pb_cf[sx_pb_nm] == as.vector(t(sx_pb_B))))) stop(\"the mblogit coefficient matrix is inconsistent\")\n"
+    "sx_pb_V <- sx_Vb[sx_pb_nm, sx_pb_nm, drop = FALSE]\n"
+    "dimnames(sx_pb_V) <- rep(list(sub(\"~\", \":\", sx_pb_nm, fixed = TRUE)), 2)\n"
+)
 
 
 def survey_r(conf: float | None = None) -> str:
@@ -171,7 +215,10 @@ def survey_r(conf: float | None = None) -> str:
     return basis_r("svyglm", formula="stats::formula(sx_fit)", data="stats::model.frame(sx_fit)",
                    xfit="stats::model.matrix(sx_fit)", beta="stats::coef(sx_fit)", vcov="stats::vcov(sx_fit)",
                    link="stats::family(sx_fit)$link", family="stats::family(sx_fit)$family",
-                   df="sx_fit$df.residual", conf=conf)
+                   df="sx_fit$df.residual", conf=conf,
+                   # pre-beta (REQ-10 / 42A-03): the survey weights svyglm used for each analysed row (its prior
+                   # weights = sampling weights rescaled to mean 1; a weighted average does not depend on the scale)
+                   row_weights="stats::weights(sx_fit, \"prior\")")
 
 
 # ---- parse ----------------------------------------------------------------------------------------------------------------
@@ -191,7 +238,7 @@ def parse(raw: Any, labels: dict[str, str] | None = None) -> dict[str, Any] | No
         return {"schema": SCHEMA, "status": "unavailable", "reason": str(raw.get("reason") or "unknown")}
     out = dict(raw)
     for k in ("variables", "offset_variables", "types", "term_labels", "X_names", "coef_names", "vcov_names",
-              "classes", "coef_rows", "theta", "rownames"):
+              "classes", "coef_rows", "theta", "rownames", "row_weights"):
         if out.get(k) == "omitted":
             continue
         out[k] = [] if out.get(k) in (None, {}) else _list(out.get(k))
@@ -215,7 +262,7 @@ def parse(raw: Any, labels: dict[str, str] | None = None) -> dict[str, Any] | No
         out["contrasts"] = {k: str(_list(v)[0]) if _list(v) else "" for k, v in out["contrasts"].items()}
     xs = out.get("X_sums") if isinstance(out.get("X_sums"), dict) else {}
     out["X_sums"] = {k: _list(xs.get(k)) for k in ("s1", "s2", "s3")}
-    if out.get("class") != "multinom":
+    if out.get("class") not in ("multinom", "mblogit"):
         out["coef"] = _list(out.get("coef"))
     elif isinstance(out.get("coef"), list) and out["coef"] and not isinstance(out["coef"][0], list):
         out["coef"] = [out["coef"]]           # one non-reference class: a 1 x p matrix arrives as a vector
