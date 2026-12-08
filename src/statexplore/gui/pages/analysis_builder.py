@@ -133,7 +133,7 @@ class AnalysisBuilderPage(QWidget):
         self.fav_btn = QToolButton()
         self.fav_btn.setText("☆")
         self.fav_btn.setAccessibleName("Favourite")
-        self.fav_btn.clicked.connect(self._toggle_favourite)
+        self.fav_btn.clicked.connect(lambda *_: self._toggle_favourite())   # EXT-A6-01 class: never pass `checked`
 
         self.form_host = QWidget()
         self.form_layout = QVBoxLayout(self.form_host)

@@ -255,9 +255,10 @@ class StudioPage(QWidget):
                   and self.export_dialog())
         self.save_btn = QPushButton("&Save plot to project")
         self.save_btn.setToolTip("Save the drawn plot's settings in the project (Ctrl+Shift+S)")
-        self.save_btn.clicked.connect(self.save_plot)
+        # EXT-A6-01: clicked(bool) must never reach save_plot's `name` (checked=False skipped the dialog): adapter slot
+        self.save_btn.clicked.connect(self._save_clicked)
         self.save_btn.setEnabled(False)
-        QShortcut(QKeySequence("Ctrl+Shift+S"), self, activated=lambda: self.save_btn.isEnabled() and self.save_plot())
+        QShortcut(QKeySequence("Ctrl+Shift+S"), self, activated=self._save_clicked)
         for b in (self.gen_btn, self.export_btn, self.save_btn):
             brow.addWidget(b)
         ll.addLayout(brow)
@@ -1413,23 +1414,57 @@ class StudioPage(QWidget):
             rec["models"] = snap["models"]
         return rec
 
-    def save_plot(self, name: str | None = None) -> None:
+    def _mark_plot_metadata(self) -> None:
+        """Owner decision 8: the plot list is project metadata only (no data, fit, sample or result changes)."""
+        self.state.mark_plot_metadata_changed()
+        win = self.window()
+        if hasattr(win, "_update_title"):
+            win._update_title()
+
+    def _save_clicked(self, *_signal_args) -> None:
+        """EXT-A6-01: the Save button / Ctrl+Shift+S. Signal arguments (clicked's `checked`) are ignored: the user is
+        always asked for the name."""
+        if self.save_btn.isEnabled():
+            self.save_plot()
+
+    def save_plot(self, name: str | None = None) -> bool:
+        """Save the drawing on screen in the project (None: ask for the name). True when saved. EXT-A6-01: every
+        outcome is visible, and the lists / dirty state change only after a successful save."""
+        if name is not None and not isinstance(name, str):
+            raise TypeError(f"save_plot(name) takes a str or None, not {type(name).__name__}")
         if not self.last or self.state.project is None:
-            return
+            self.status.setText("Nothing to save: draw a plot first (Generate).")
+            QMessageBox.information(self, "Save plot", "There is no drawn plot to save: press Generate first.")
+            return False
         why = self.snapshot_problem()
         if why:
             QMessageBox.warning(self, "Save plot", f"The plot on screen is out of date ({why}). Press Generate first.")
             self._update_actions()
-            return
+            return False
         if name is None:
             name, ok = QInputDialog.getText(self, "Save plot", "Name:", text=self.last["payload"].title or "plot")
             if not ok:
-                return
-        if not name.strip():
-            return
-        self._viz_settings().setdefault("saved", []).append(self._record(name.strip()[:120]))
-        self.state.dirty = True
+                self.status.setText("Save plot cancelled: nothing was saved.")
+                return False
+        name = (name or "").strip()[:120]
+        if not name:
+            self.status.setText("Not saved: a saved plot needs a name.")
+            QMessageBox.warning(self, "Save plot", "A saved plot needs a name: nothing was saved.")
+            return False
+        try:
+            rec = self._record(name)
+            self._viz_settings().setdefault("saved", []).append(rec)
+        except Exception as e:  # noqa: BLE001 - a failed save is reported, never silent
+            self.status.setText(f"The plot was NOT saved: {e}")
+            QMessageBox.warning(self, "Save plot", f"The plot could not be saved: {e}")
+            return False
+        self._mark_plot_metadata()
+        if self.saved_filter.currentData() != "saved":
+            self.saved_filter.setCurrentIndex(self.saved_filter.findData("saved"))   # show the new entry
         self._fill_saved()
+        self.saved.setCurrentRow(len(self._saved_list()) - 1)
+        self.status.setText(f"Saved plot '{name}' in the project (it is kept when the project is saved).")
+        return True
 
     def _remember_recent(self) -> None:
         """REQ-06: the last RECENT_MAX drawings of this project (newest first; the same plot is listed once)."""
@@ -1442,7 +1477,7 @@ class StudioPage(QWidget):
         lst = [r for r in self._recent_list() if not (r.get("payload_id") == rec["payload_id"]
                                                        and r.get("overrides") == rec["overrides"])]
         self._viz_settings()["recent"] = ([rec] + lst)[:RECENT_MAX]
-        self.state.dirty = True             # REQ-06: the project's plot history is saved with the project
+        self._mark_plot_metadata()          # REQ-06 / decision 8: the plot history is saved with the project
         if self.saved_filter.currentData() == "recent":
             self._fill_saved()
 
@@ -1453,7 +1488,7 @@ class StudioPage(QWidget):
             return
         rec = self._saved_list()[shown[i][1]]
         rec["favourite"] = not rec.get("favourite")
-        self.state.dirty = True
+        self._mark_plot_metadata()
         self._fill_saved()
         self.saved.setCurrentRow(min(i, self.saved.count() - 1))
 
@@ -1526,5 +1561,5 @@ class StudioPage(QWidget):
         name, j = shown[i]
         lst = self._recent_list() if name == "recent" else self._saved_list()
         del lst[j]
-        self.state.dirty = True             # REQ-06: removing a recent plot is a project change too
+        self._mark_plot_metadata()          # REQ-06: removing a plot is a (plot-metadata) project change too
         self._fill_saved()

@@ -57,6 +57,13 @@ PANEL_PAGES: dict[str, tuple[int, float, tuple[int, ...]]] = {
 SIDEBAR_WIDE, SIDEBAR_COMPACT, SIDEBAR_COMPACT_BELOW = 270, 220, 1400   # logical px
 FILE_FILTER = "Datasets (*.csv *.sav *.xlsx);;CSV (*.csv);;SPSS (*.sav);;Excel (*.xlsx)"
 PROJECT_FILTER = "StatExplore project (*.sxp)"
+# owner decision 8: the unsaved-changes prompt when only the Studio's plot list changed
+PLOT_METADATA_ONLY_PROMPT = (
+    "Only the Visualization Studio's plot list of this project changed (recent, favourite or saved plots).\n"
+    "No data, model fit, sample or result changed.\n\n"
+    "Save: keep the plot list in the project file.\n"
+    "Discard: drop only these plot-list changes.\n"
+    "Cancel: go back.")
 
 STYLE = """
 QListWidget#sidebar { background: #12263f; color: #dfe9f5; border: none; font-size: 14px; }
@@ -623,8 +630,13 @@ class MainWindow(QMainWindow):
     def _confirm_discard(self) -> bool:
         if not (self.state.project and self.state.dirty):
             return True
-        r = QMessageBox.question(self, "Unsaved changes", "Save the current project first?",
-                                 QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
+        if self.state.plot_metadata_only:           # owner decision 8: say exactly what is unsaved
+            r = QMessageBox.question(
+                self, "Unsaved plot list", PLOT_METADATA_ONLY_PROMPT,
+                QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
+        else:
+            r = QMessageBox.question(self, "Unsaved changes", "Save the current project first?",
+                                     QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
         if r == QMessageBox.Save:
             return self.save_project()
         if r == QMessageBox.Discard:

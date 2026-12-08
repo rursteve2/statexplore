@@ -65,7 +65,8 @@ class AppState(QObject):
 
         self.settings = app_settings()
         self.project: Project | None = None
-        self.dirty = False
+        self._dirty = False             # the project's data, analyses, results or settings changed
+        self._plot_meta_dirty = False   # owner decision 8: ONLY the Studio's plot list (recent / favourite / saved)
         self._worker: RWorker | None = None
         self._session: RSession | None = None
         self._workdir = Path(tempfile.mkdtemp(prefix="statexplore_"))
@@ -80,6 +81,27 @@ class AppState(QObject):
         self._cancel_requested = False
 
     # ---- project ----------------------------------------------------
+    @property
+    def dirty(self) -> bool:
+        """Unsaved changes of any kind (analytical or plot metadata)."""
+        return self._dirty or self._plot_meta_dirty
+
+    @dirty.setter
+    def dirty(self, value: bool) -> None:
+        self._dirty = bool(value)
+        if not value:                   # saved / discarded / a new project: nothing is pending
+            self._plot_meta_dirty = False
+
+    def mark_plot_metadata_changed(self) -> None:
+        """Owner decision 8: the Studio's per-project recent / favourite / saved-plot list changed. It is kept with the
+        project like any change, but the unsaved-changes prompt says that nothing else changed."""
+        self._plot_meta_dirty = True
+
+    @property
+    def plot_metadata_only(self) -> bool:
+        """True when the only unsaved change is the Studio's plot list (no data, fit, sample or result changed)."""
+        return self._plot_meta_dirty and not self._dirty
+
     @property
     def dataset(self):
         return self.project.dataset if self.project else None
