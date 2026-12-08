@@ -1378,3 +1378,7 @@ CASES.append(("A6", case_a6))
 from .cases_a7 import case_a7  # noqa: E402  (alpha.7 corrections, SX-ACC-1.4.0a7-1)
 
 CASES.append(("A7", case_a7))
+
+from .cases_b1 import case_b1  # noqa: E402  (pre-beta corrections, SX-ACC-1.4.0b1-1)
+
+CASES.append(("B1", case_b1))
