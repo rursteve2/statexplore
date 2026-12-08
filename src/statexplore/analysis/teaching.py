@@ -7,6 +7,9 @@ panel variables take displayed values, and every other predictor is held at a di
 """
 from __future__ import annotations
 
+import math
+import numbers
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -41,33 +44,92 @@ class PlotSpec:
     held: dict[str, Any] | None = None  # user-chosen values for other predictors (default: mean / reference)
 
 
+MODERATOR_VALUES = ("sd", "quantiles")
+_NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
+
+
+def parse_number(text: Any, what: str = "the value") -> float:
+    """EXT-A7-01: a typed held value (GUI text) as a finite number; anything else is a controlled refusal."""
+    t = str(text).strip()
+    if not _NUMBER.fullmatch(t):
+        raise TeachingInputError(f"{what}: enter a finite number (got {t!r}).")
+    f = float(t)
+    if not math.isfinite(f):
+        raise TeachingInputError(f"{what}: enter a finite number (got {t!r}).")
+    return f
+
+
+def _is_real(v: Any) -> bool:
+    return isinstance(v, numbers.Real) and not isinstance(v, bool)
+
+
+def held_level(ds: Dataset, name: str, value: Any) -> str:
+    """EXT-A7-01: the exact R factor level a held category value names. Accepts the R level itself (duplicated value
+    labels are made distinct, "Label [2]") or an unambiguous value label; anything else is refused."""
+    dn = ds.var(name).display_name
+    if not isinstance(value, str):
+        raise TeachingInputError(f"{dn}: choose one of its categories (got {type(value).__name__} {value!r}).")
+    codes = ds.levels(name)
+    exact = [factor_label(ds, name, c) for c in codes]
+    if value in exact:
+        return value
+    plain = [i for i, c in enumerate(codes) if ds.level_label(name, c) == value]
+    if len(plain) == 1:
+        return exact[plain[0]]
+    if len(plain) > 1:
+        raise TeachingInputError(f"{value!r} is ambiguous for {dn}: several categories have this label; choose one of "
+                                 + ", ".join(repr(exact[i]) for i in plain) + ".")
+    raise TeachingInputError(f"{value!r} is not a category of {dn}.")
+
+
 def validate(ds: Dataset, m: ModelSpec, p: PlotSpec) -> None:
+    """Every plot setting is checked here, before any R code is generated or a worker is started (EXT-A7-01)."""
     ds = model_view(ds, m)
     try:
         check_model(ds, m)
     except ModelCheckError as e:
         raise TeachingInputError(str(e)) from None
     vs = m.variables
-    for v in (p.x, p.group, p.panel):
-        if v is not None and v not in vs:
+    if not isinstance(p.x, str) or not p.x:
+        raise TeachingInputError("Choose the x-axis variable.")
+    for role, v in (("x axis", p.x), ("lines (group)", p.group), ("panels", p.panel)):
+        if v is None:
+            continue
+        if not isinstance(v, str) or v not in ds.variables:
+            raise TeachingInputError(f"The {role} variable {v!r} is not a variable of this dataset.")
+        if v not in vs:
             raise TeachingInputError(f"{ds.var(v).display_name} is not in the model.")
     chosen = [v for v in (p.x, p.group, p.panel) if v]
     if len(set(chosen)) != len(chosen):
         raise TeachingInputError("x, group and panel must be different variables.")
-    if p.backend not in BACKENDS or p.fmt not in FORMATS:
-        raise TeachingInputError("Unknown backend or format.")
+    if not isinstance(p.backend, str) or not isinstance(p.fmt, str) or p.backend not in BACKENDS or p.fmt not in FORMATS:
+        raise TeachingInputError(f"Unknown backend or format ({p.backend!r}, {p.fmt!r}); supported backends: "
+                                 f"{', '.join(BACKENDS)}; formats: {', '.join(FORMATS)}.")
+    if not isinstance(p.moderator_values, str) or p.moderator_values not in MODERATOR_VALUES:
+        raise TeachingInputError(f"Unknown moderator values {p.moderator_values!r}: use 'sd' (mean and ±1 SD) or "
+                                 "'quantiles' (10th, 50th, 90th percentiles).")
+    if not _is_real(p.conf) or not math.isfinite(float(p.conf)) or not 0 < float(p.conf) < 1:
+        raise TeachingInputError(f"The confidence level must be a number strictly between 0 and 1 (got {p.conf!r}).")
+    if not isinstance(p.ci, bool) or not isinstance(p.show_data, bool):
+        raise TeachingInputError("Show confidence bands / show raw data must be true or false.")
+    for what, text in (("title", p.title), ("x label", p.xlab), ("y label", p.ylab)):
+        if not isinstance(text, str):
+            raise TeachingInputError(f"The {what} must be text.")
+    if p.held is not None and not isinstance(p.held, dict):
+        raise TeachingInputError("Held values must be given per predictor.")
     for name, value in (p.held or {}).items():
+        if not isinstance(name, str) or name not in ds.variables:
+            raise TeachingInputError(f"{name!r} is not a variable of this dataset.")
         if name not in vs or name in chosen:
             raise TeachingInputError(f"{ds.var(name).display_name} is not a held predictor of this model.")
         if ds.var(name).is_categorical:
-            labels = [ds.level_label(name, c) for c in ds.levels(name)]
-            if str(value) not in labels:
-                raise TeachingInputError(f"{value!r} is not a category of {ds.var(name).display_name}.")
-        else:
-            try:
-                float(value)
-            except (TypeError, ValueError):
-                raise TeachingInputError(f"{ds.var(name).display_name}: enter a number.") from None
+            held_level(ds, name, value)
+        elif not _is_real(value):
+            raise TeachingInputError(f"{ds.var(name).display_name}: the held value must be a number "
+                                     f"(got {type(value).__name__} {value!r}).")
+        elif not math.isfinite(float(value)):
+            raise TeachingInputError(f"{ds.var(name).display_name}: the held value must be a finite number "
+                                     f"(got {value!r}).")
 
 
 def _continuous_values_r(v: str, how: str) -> str:
@@ -167,7 +229,7 @@ def build(ds: Dataset, m: ModelSpec, p: PlotSpec, plot_path: str) -> str:
         f"sx_held <- lapply(sx_d[, {r_vec(others) if others else 'character(0)'}, drop = FALSE],",
         "  function(v) if (is.factor(v)) factor(levels(v)[1], levels = levels(v)) else mean(v))",
     ] + [
-        (f"sx_held${a(n)} <- factor({r_str(v)}, levels = levels(sx_d${a(n)}))  # chosen by the user"
+        (f"sx_held${a(n)} <- factor({r_str(held_level(ds, n, v))}, levels = levels(sx_d${a(n)}))  # chosen by the user"
          if ds.var(n).is_categorical else f"sx_held${a(n)} <- {r_num(float(v))}  # chosen by the user")
         for n, v in (p.held or {}).items()
     ] + [
