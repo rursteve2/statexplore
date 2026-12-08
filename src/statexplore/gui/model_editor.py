@@ -57,6 +57,9 @@ class ModelEditor(QWidget):
         self._sample_vars: list[str] = []
         self._source = "manual"
         self._selected_from: int | None = None
+        # The outcome coding of the model last set (event / reference category): kept while the outcome is unchanged,
+        # so an edited or re-shown model never silently switches to the default category.
+        self._coding: tuple[str, object, object] | None = None
         self.set_dataset(ds)
 
     def set_dataset(self, ds: Dataset | None) -> None:
@@ -148,9 +151,12 @@ class ModelEditor(QWidget):
         except SearchSpaceError as e:
             raise ValueError(str(e)) from None
         terms = [(v,) for v in vs] + self._checked_inters()
+        event = reference = None
+        if self._coding is not None and self._coding[0] == out:
+            event, reference = self._coding[1], self._coding[2]
         return ModelSpec(outcome=out, terms=terms, family=family, label=self.label.text().strip(),
                          source=self._source, sample_vars=list(self._sample_vars),
-                         selected_from=self._selected_from)
+                         selected_from=self._selected_from, event=event, reference=reference)
 
     def set_model(self, m: ModelSpec) -> None:
         self.outcome.setCurrentIndex(max(0, self.outcome.findData(m.outcome)))
@@ -164,6 +170,7 @@ class ModelEditor(QWidget):
         self._sample_vars = list(m.sample_vars)
         self._source = m.source
         self._selected_from = m.selected_from
+        self._coding = (m.outcome, m.event, m.reference)
         self.changed.emit()
 
 
