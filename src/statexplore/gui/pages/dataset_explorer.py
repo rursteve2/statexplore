@@ -281,6 +281,15 @@ class DatasetExplorerPage(QWidget):
             self.overview_model.set_frame(as_frame_empty())
             self.stats_label.setText("")
             self.review.refresh()
+            # EXT-A7-03: no variable details, change log, derived / filter list or missing-data tables of a previous
+            # project stay on screen when no dataset is open
+            self._refresh_derived()
+            self._refresh_missing()
+            self.log_view.clear()
+            for w in (self.f_name, self.f_label, self.f_display, self.f_missing):
+                w.clear()
+            self.f_values.clear()
+            self.f_ref.clear()
             return
         self.title.setText(f"Dataset: {ds.source.path}")
         self.refresh_metadata()

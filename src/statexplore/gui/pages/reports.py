@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...export.exporters import FORMATS, export
+from ..isolation import capture, live
 from ..state import AppState
 
 
@@ -70,6 +71,7 @@ class ReportsPage(QWidget):
         self.log.setMaximumHeight(160)
         lay.addWidget(self.log)
         state.project_changed.connect(self._reload)
+        state.project_changed.connect(self.log.clear)      # EXT-A7-03: the previous project's export listing
         state.result_added.connect(lambda _r: self._reload())
         self._reload()
 
@@ -106,6 +108,7 @@ class ReportsPage(QWidget):
         p = self.state.project
         if p is None:
             return
+        ctx = capture(self.state)
         rids, sids = self._checked(self.results), self._checked(self.searches)
         fmts = {k for k, cb in self.formats.items() if cb.isChecked()}
         if not rids and not sids and not self.history.isChecked():
@@ -126,6 +129,10 @@ class ReportsPage(QWidget):
             if ans == QMessageBox.Cancel:
                 return
             include_data = ans == QMessageBox.Yes
+        if not live(self.state, ctx):       # EXT-A7-03: the project changed while a dialog was open: export nothing
+            QMessageBox.information(self, "Reports", "The project changed during the export dialog; nothing was "
+                                    "exported. Choose the analyses again.")
+            return
         try:
             written = export(p, rids, Path(folder), fmts, sids, self.history.isChecked(), include_data=include_data)
         except Exception as e:  # surfaced to the user

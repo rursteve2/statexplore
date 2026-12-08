@@ -1093,6 +1093,10 @@ class StudioPage(QWidget):
         self.grid_out = None
         self.view_a.clear(); self.view_b.clear()
         self.cap_a.setText(""); self.cap_b.setText("")
+        # EXT-A7-03: the plot-data table, explanation, replay code and audit of the withdrawn drawing go with it
+        self.table.setModel(QStandardItemModel(0, 0))
+        for w in (self.table_note, self.teach, self.code, self.audit):
+            w.clear()
         self._clean_previews(keep=None)
         self.refresh()
         self._update_engine_state()
@@ -1275,6 +1279,8 @@ class StudioPage(QWidget):
         if not rows:
             return
         p = self.last.get("payload") if self.last else self.payload
+        if p is None:                   # EXT-A7-03: no current drawing or payload: nothing of an old one is copied
+            return
         sensitive = {ly.id for ly in (P.row_level_layers(p) + P.extreme_value_layers(p))} if p is not None else set()
         hit = sorted({model.item(r, 0).text() for r in rows if model.item(r, 0) is not None} & sensitive)
         if hit and not self.confirm_copy(hit):
