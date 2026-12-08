@@ -33,11 +33,15 @@ added in alpha.7: the build source r/library holds every rlib file of the alpha.
 help / doc / html files the build excludes are extra), and the package set is the same historical lock + the same 13
 approved additions (the alpha.6 additions list and pin are reused). The alpha.7 inventory therefore starts as the alpha.6
 content with candidate "1.4.0-alpha.7".
-    INTEGRATOR TODO (build time): after building the alpha.7 portable, run
+Adapter 0.8.0 (ATA-CONTRACT-1.8.0, candidate 1.4.0-beta.1) keeps this rule unchanged: no workstream changed the R
+library (r/packages.lock.json is byte-identical to v1.4.0-alpha.7), so the beta.1 runtime IS the alpha.7 inventory (rule
+name, file and pin 622b2490 unchanged; the inventory's "candidate" field names the release that first carried it).
+    INTEGRATOR TODO (build time): after building the beta.1 portable, run
         python reference/runtime/build_inventory.py <dist>/StatExplore
     It writes reference/runtime/Candidate_Runtime_Inventory_1.4.0-alpha.7.json from the BUILD and prints its SHA-256.
-    If that equals INVENTORY_PIN below, nothing changes. Otherwise review the difference, commit the new file and set
-    INVENTORY_PIN to the printed SHA-256 (the controller digest changes; rerun qa/ata_adapter/tests/test_x17.py).
+    If that equals INVENTORY_PIN below, nothing changes (expected). Otherwise review the difference: a changed runtime
+    needs a NEW rule / file for beta.1 (do not overwrite the alpha.7 file: 0.7.0 archives replay against it); then
+    rerun qa/ata_adapter/tests/test_x17.py and test_x18.py.
 Standard library only.
 """
 import csv
@@ -48,7 +52,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / 'reference/runtime'
-CANDIDATE = '1.4.0-alpha.7'              # adapter 0.7.0: the current candidate
+CANDIDATE = '1.4.0-alpha.7'              # adapter 0.7.0 / 0.8.0: the current candidate runtime (beta.1 = alpha.7 runtime)
 CANDIDATE_A6 = '1.4.0-alpha.6'           # adapter 0.6.0 archives (legacy replay)
 SCHEMA = 'sx-ata-runtime-inventory/1'
 INVENTORY = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.7.json'

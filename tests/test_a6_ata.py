@@ -78,8 +78,9 @@ def test_ext_a5_07_candidate_runtime_red_under_old_rule_green_under_new():
 
 
 def test_ext_a5_07_new_contract_identity_and_versions():
-    # alpha.7 (WS-K, intended): adapter 0.7.0 / ATA-CONTRACT-1.7.0 = 1.6.0 unchanged + ATA-210..213 (test_x17.py)
-    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.7.0", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
+    # alpha.7 (WS-K, intended): adapter 0.7.0 / ATA-CONTRACT-1.7.0 = 1.6.0 unchanged + ATA-210..213 (test_x17.py);
+    # pre-beta (WS-KIT, intended): adapter 0.8.0 / ATA-CONTRACT-1.8.0 = 1.7.0 unchanged + ATA-214, ATA-215 (test_x18.py)
+    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.8.0", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
     assert A.CANDIDATE_RULE["0.5.0"] == "1.4.0-alpha.5" and A.CANDIDATE_RULE["0.6.0"] == "1.4.0-alpha.6"
     assert A.IDS[:30] == A.IDS_15 and A.IDS[30:33] == x16.IDS and A.IDS_16 == A.IDS[:33]
     assert review.LEGACY["0.5.0"]["contract"] == x15.VERSION     # 0.5.0 archives replay under their own rules

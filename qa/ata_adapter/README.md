@@ -1,3 +1,41 @@
+# StatExplore Application Testing Adapter v0.8.0 (ATA-CONTRACT-1.8.0)
+
+**v0.8.0 (2026-12-08, pre-beta WS-KIT).** Candidate: `1.4.0-beta.1` (`adapter.CANDIDATE_APP_VERSION`; 0.7.0 archives keep
+`1.4.0-alpha.7`, 0.6.0 `1.4.0-alpha.6`, 0.5.0 `1.4.0-alpha.5`, 0.4.4 / 0.4.5 `1.4.0-alpha.3`, baseline source mode and older
+archives `1.4.0-alpha.2`).
+
+**ATA-CONTRACT-1.8.0** = 1.7.0 unchanged (every 1.3 / 1.4.x / 1.5.0 / 1.6.0 / 1.7.0 file, row and tolerance byte-identical,
+same scoring; the 37 cases, the 31 A3 routes and the 55 anchors are preserved) + `reference/contracts/ATA_Contract_v1_8_0.csv`
+(20 A1 checks, `controller/x18.py`) + `reference/contracts/ATA_Contract_v1_8_0_gui.csv` (9 A3 checks, `controller/x18gui.py`),
+case map `reference/x18/X18_Case_Map.csv` (inputs `reference/x18/fixtures/x18_clm.csv` and `x18_teach_a.csv`, byte copies of
+the acceptance kit's generated fixtures `b1_d10.csv` / `b1_teach_a.csv` of `SX-ACC-1.4.0b1-1`), built by
+`reference/contracts/build_contract_x18.py`. Manifest: `contract_x18_sha256`, `contract_x18_gui_sha256`, `x18_case_map_sha256`.
+
+| Case | Correction | What | Checks |
+|---|---|---|---:|
+| ATA-214 | 42A-03 (D-10) | ordinal clm `o ~ x + g` on 240 rows, stored-basis route: the stored coefficients are the maximum-likelihood fit of the input (score of the clm log-likelihood computed here = 0); standardized class probabilities at x = -1 / 0.5, their class contrast (stored class order, sums to zero) and the standardized class slopes recomputed from the input rows; contrast SEs by the delta method with the observed information computed here; payload / effect checks empty; a prediction interval still refused (PRED-PI-UNSUPPORTED) | 10 |
+| ATA-215 | EXT-A7-03, EXT-A7-01, EXT-A7-02 | A1: project B derived from the input (outcome + 100, exact decimals); the production drawings of A and B = exact OLS of each file (rational arithmetic), B - A = 100, same interaction, B's code names B's file only; 17 adverse settings refused with TeachingInputError, 5 valid settings accepted; the Example Finder's classification of 13 neutral / missing / unknown / positive messages. A3 (real MainWindow): Teaching Studio A drawn; real `set_project` A -> B: nothing of A shown or offered, View Code / Save graph forced enabled or A's output put back do nothing, nothing drawn; a held A request delivered after the switch dropped (and its late error); the explicit B drawing recorded in B only, = exact OLS of B = the A1 drawing of B; drawings counted at every module binding | 10 + 9 A3 |
+
+**A3 plan** (`adapter.GUI_2XX`): the 1.7.0 routes (`GUI_2XX_17`) + ATA-215; ATA-214 is A1 only (API-level correction).
+
+**Runtime rule.** Unchanged: `CANDIDATE_INVENTORY_1.4.0-alpha.7` (pin `622b2490…`). No workstream changed the R library
+(`r/packages.lock.json` byte-identical to v1.4.0-alpha.7), so the beta.1 runtime is the alpha.7 inventory. **Integrator, at
+build time:** `python reference\runtime\build_inventory.py <dist>\StatExplore` must print the pin; if not, review the
+difference and add a NEW rule / inventory for beta.1 (never overwrite the alpha.7 file: 0.7.0 archives replay against it).
+
+**Review.** STRICT replay for 0.8.0 archives (exact manifest fields `_M080`). Adapter **0.7.0** archives replay with
+`--legacy` (controller digest `e9413b2c…`): the Alpha.7 candidate-source pilot `de1e7c91` (SHA-256 `35789d6b…`) and the
+Alpha.7 release frozen pilot `37b6b86a` (SHA-256 `12d14623…`, needs `--worker-sha` / `--worker-tree-sha`). Tests:
+`tests/test_x18.py` (pure: versions, contract / case map reproduced and pinned, inventory, inputs = kit fixtures, worker /
+GUI-worker declarations, legacy 0.7.0, A3 plan, spec bundle and kit texts, worker copies, runtime rule, the controller's
+derived project B, exact OLS and clm score / information; `ATA_CANDIDATE_PORTABLE_DIR` (+ `ATA_CANDIDATE_SRC` reporting
+1.4.0-beta.1): both cases CONTRACT_PASS and negative controls per check family, `ATA_X18_GUI=1` the A3 route offscreen;
+`ATA_LEGACY70_ZIPS` + `ATA_FIXTURES_ZIP`: 0.7.0 legacy replay). `tests/test_x17.py` still asserts every 1.7.0 part.
+
+Kit build (`launcher/build_kit.py`): `StatExplore-1.4.0-beta.1-ATA-Pilot-Kit`; the spec bundles the 1.8.0 files and inputs.
+
+---
+
 # StatExplore Application Testing Adapter v0.7.0 (ATA-CONTRACT-1.7.0)
 
 **v0.7.0 (2026-12-08, Alpha.7 WS-K).** Candidate: `1.4.0-alpha.7` (`adapter.CANDIDATE_APP_VERSION`; 0.6.0 archives keep

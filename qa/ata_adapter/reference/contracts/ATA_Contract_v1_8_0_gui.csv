@@ -1,0 +1,10 @@
+case_id,check_id,oracle,policy,description
+ATA-215,ATA-215.gui.same_project,"EXACT:{""shown"": ""all"", ""draws"": 1, ""code names"": ""Synthetic_A.csv""}",exact,"positive control in A: drawing, report, View Code / Save graph offered; the code window names A's file"
+ATA-215,ATA-215.gui.switch_clears,"EXACT:{""shown"": ""nothing"", ""note"": ""a different project is open""}",exact,EXT-A7-03: after the real set_project A -> B nothing of A is shown or offered
+ATA-215,ATA-215.gui.actions_guarded,"EXACT:{""code_windows"": 0, ""stale_file"": false, ""reinjected_cleared"": true}",exact,"View Code / Save graph forced enabled, or A's output put back, do nothing"
+ATA-215,ATA-215.gui.no_hidden_fit,"EXACT:{""draws"": 0, ""b_results"": []}",exact,nothing drawn or recorded by the switch
+ATA-215,ATA-215.gui.delayed_dropped,"EXACT:{""shown"": ""nothing"", ""late_error_shown"": false, ""a_results"": 1, ""b_results"": []}",exact,a Draw of A computed on A's data and delivered after the switch is dropped; its late error is not shown
+ATA-215,ATA-215.gui.b_recorded,"EXACT:{""b_results"": 1, ""a_results"": 1, ""code names"": ""Synthetic_B.csv""}",exact,an explicit Draw in B is recorded in B only; its code names B's file only
+ATA-215,ATA-215.gui.b_numbers,SELF:exact OLS of y ~ x1 * x2 of the derived B file (rational arithmetic),rel 1e-9,the page's B drawing has B's exact numbers
+ATA-215,ATA-215.gui.parity,SELF:the A1 drawing of B (raw/teaching.json),rel 1e-12,page drawing of B = production drawing of B
+ATA-215,ATA-215.gui.draws,"EXACT:{""draws"": 3, ""boxes"": []}",exact,"three drawings in the case (A, the held A request, B); no message"

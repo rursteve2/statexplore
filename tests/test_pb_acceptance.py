@@ -307,3 +307,23 @@ def test_acceptance_case_b1_red_controls_fail_exactly_their_checks(tmp_path, mon
     bad = {k for k, v in rows.items() if v != "PASS"}
     assert must <= bad <= must | may, (item, rows)
     assert len(rows) == len(ctx.rows) and len(rows) > len(must)    # the step's other checks ran (and passed)
+
+
+# ---- ATA adapter 0.8.0 / ATA-CONTRACT-1.8.0 (the adapter's own unittest suite: qa/ata_adapter/tests/test_x18.py) --------
+def test_ata_080_pure_suite():
+    import importlib.util
+    import sys
+    import unittest
+
+    ata = ROOT / "qa/ata_adapter"
+    if str(ata) not in sys.path:
+        sys.path.insert(0, str(ata))
+    spec = importlib.util.spec_from_file_location("ata_test_x18", ata / "tests/test_x18.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    m.setUpModule()
+    suite = unittest.TestSuite()
+    for cls in (m.Pure18, m.Runtime18, m.Scorers18):
+        suite.addTests(unittest.TestLoader().loadTestsFromTestCase(cls))
+    res = unittest.TextTestRunner(verbosity=0).run(suite)
+    assert res.wasSuccessful() and res.testsRun == 14, (res.failures, res.errors)

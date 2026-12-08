@@ -224,10 +224,26 @@ def _ata():
     return adapter, review, runtime, x16, x17
 
 
+def test_ata_080_identity_preserves_070():
+    """pre-beta (WS-KIT): adapter 0.8.0 / ATA-CONTRACT-1.8.0 = the 37 cases of 1.7.0 unchanged + ATA-214, ATA-215; the
+    candidate runtime rule unchanged (beta.1 runtime = the alpha.7 inventory, pin 622b2490); 0.7.0 archives are legacy."""
+    A, review, runtime, x16, x17 = _ata()
+    from controller import x18
+
+    assert (A.ADAPTER_VERSION, x18.VERSION, A.CANDIDATE_APP_VERSION) == ("0.8.0", "ATA-CONTRACT-1.8.0", "1.4.0-beta.1")
+    assert A.IDS == A.IDS_17 + x18.IDS and len(A.IDS_17) == 37 and len(A.IDS) == 39
+    assert A.GUI_2XX == A.GUI_2XX_17 + ("ATA-215",) and "ATA-210" in A.GUI_2XX_17
+    assert runtime.RULE_CANDIDATE == "CANDIDATE_INVENTORY_1.4.0-alpha.7"
+    assert runtime.INVENTORY_PIN == "622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720"
+    assert review.LEGACY["0.7.0"]["contract"] == x17.VERSION and A.CANDIDATE_RULE["0.7.0"] == "1.4.0-alpha.7"
+
+
 def test_ata_070_identity_runtime_rule_and_legacy_060():
     A, review, runtime, x16, x17 = _ata()
-    assert (A.ADAPTER_VERSION, x17.VERSION, A.CANDIDATE_APP_VERSION) == ("0.7.0", "ATA-CONTRACT-1.7.0", "1.4.0-alpha.7")
-    assert A.IDS == A.IDS_16 + x17.IDS and len(A.IDS) == 37 and "ATA-210" in A.GUI_2XX
+    # pre-beta (WS-KIT, intended): the current adapter is 0.8.0 (test_ata_080_identity_preserves_070); every 1.7.0 part
+    # is still asserted here
+    assert x17.VERSION == "ATA-CONTRACT-1.7.0" and A.CANDIDATE_RULE["0.7.0"] == "1.4.0-alpha.7"
+    assert A.IDS_17 == A.IDS_16 + x17.IDS and len(A.IDS_17) == 37 and "ATA-210" in A.GUI_2XX
     # no R package added in alpha.7: the alpha.7 inventory is the alpha.6 runtime (only its candidate differs)
     a7, a6 = runtime.inventory(runtime.RULE_CANDIDATE), runtime.inventory(runtime.RULE_CANDIDATE_A6)
     assert {k: v for k, v in a7.items() if k != "candidate"} == {k: v for k, v in a6.items() if k != "candidate"}

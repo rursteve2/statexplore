@@ -3,7 +3,9 @@
 ATA-206: screening, assistant, Visualization Studio, binding, AMD Poisson / BY), the Alpha.6 candidate
 (ATA-CONTRACT-1.6.0 cases ATA-207 ... ATA-209: flexplot raw routes, flexplot fitted-route refusal, strict binding) and the
 Alpha.7 candidate (ATA-CONTRACT-1.7.0 cases ATA-210 ... ATA-213: Studio saved plots / favourites / reopen without refit,
-the historical ATA-108 band withheld and edited bounds refused, partition identities, a fresh robust band).
+the historical ATA-108 band withheld and edited bounds refused, partition identities, a fresh robust band) and the
+Beta.1 candidate (ATA-CONTRACT-1.8.0 cases ATA-214, ATA-215: standardized class probabilities / contrasts / slopes on the
+stored-basis route of a clm fit; Teaching Studio project A / derived project B, input refusals, finder classification).
 No oracle imports.
 Run in an isolated subprocess, one case per process, on synthetic fixtures only.
 """
@@ -13,7 +15,7 @@ from pathlib import Path
 CASES = ('ATA-001','ATA-002','ATA-003','ATA-004','ATA-005','ATA-006','ATA-007','ATA-008','ATA-R01',
          'ATA-101','ATA-102','ATA-103','ATA-104','ATA-105','ATA-106','ATA-107','ATA-108','ATA-109','ATA-110','ATA-111',
          'ATA-112','ATA-113','ATA-114','ATA-R02','ATA-201','ATA-202','ATA-203','ATA-204','ATA-205','ATA-206',
-         'ATA-207','ATA-208','ATA-209','ATA-210','ATA-211','ATA-212','ATA-213')
+         'ATA-207','ATA-208','ATA-209','ATA-210','ATA-211','ATA-212','ATA-213','ATA-214','ATA-215')
 # ATA-R01 (NC12): an unsupported request (GEE with a random intercept) that must be refused before any R process starts
 # ATA-101 ... ATA-114, ATA-R02: ATA-CONTRACT-1.4 (Alpha.3 W1 methods); fixed requests below, no option from outside
 
@@ -71,6 +73,30 @@ X17_RAW = {'plot_type': 'scatter', 'x': 'x', 'y': 'y'}                     # ATA
 X17_SAVED = [('ata raw', 'raw', True), ('ata fit', 'result', False)]       # ATA-210 A1: (name, mode, favourite) of the stored records
 X17_SPLIT = {'target': 'rows', 'modes': ['holdout', 'cv', 'bootstrap'], 'k': 4, 'repeats': 1, 'B': 3, 'seed': 20261208}
 X17_BAND_EDITS = ('reviewer_lo_1048', 'hi_below_fit', 'one_bound_missing', 'nan_bound', 'widened_band')
+# ATA-CONTRACT-1.8.0 (adapter 0.8.0): byte copies of the acceptance kit's generated fixtures b1_d10.csv (ATA-214) and
+# b1_teach_a.csv (ATA-215; project B is derived here: the outcome + 100 in exact decimals)
+X18 = ('ATA-214','ATA-215')
+DATASET_HASHES.update({'ATA-214': '842195c1c61b9bcc35ae0e454f51f86529cbd6ec4f47d2fb3e4534cda0d72097',
+                       'ATA-215': 'dac3f8905d9cf9e30f91879bec6929b75832e490a05864ec755cf3ac6a5c687c'})
+X15_MEASURES.update({'ATA-214': {'x': 'continuous', 'g': 'nominal', 'y': 'continuous', 'o': 'ordinal'},
+                     'ATA-215': {'x1': 'continuous', 'x2': 'continuous', 'c': 'continuous', 'h': 'nominal', 'y': 'continuous'}})
+X18_CLM_GRID = [-1.0, 0.5]
+X18_TEACH_MODEL = {'outcome': 'y', 'terms': [['x1', 'x2']], 'family': 'gaussian'}
+X18_ADVERSE = {'held_c_nan': {'held': {'c': 'nan'}}, 'held_c_inf': {'held': {'c': 'inf'}}, 'held_c_minus_inf': {'held': {'c': '-inf'}},
+               'held_c_true': {'held': {'c': True}}, 'held_c_none': {'held': {'c': None}}, 'held_c_text': {'held': {'c': '1.5'}},
+               'held_h_unknown': {'held': {'h': 'zz'}}, 'conf_0': {'conf': 0.0}, 'conf_1': {'conf': 1.0}, 'conf_1.5': {'conf': 1.5},
+               'conf_nan': {'conf': 'nan'}, 'conf_true': {'conf': True}, 'mode_unknown': {'moderator_values': 'bogus'},
+               'backend_unknown': {'backend': 'bogus'}, 'format_unknown': {'fmt': 'bogus'}, 'x_unknown': {'x': 'nope'},
+               'x_equals_group': {'group': 'x1'}}
+X18_VALID = {'defaults': {}, 'held_numeric_and_category': {'held': {'c': 1.5, 'h': 'q'}}, 'conf_0.9': {'conf': 0.9},
+             'quantiles': {'moderator_values': 'quantiles'}, 'base_svg': {'backend': 'base', 'fmt': 'svg'}}
+X18_MESSAGES = [["Levene's test found no unequal variance", 'assumption'], ['No convergence problems', 'unstable'],
+                ['no evidence of heteroscedasticity (Breusch-Pagan p = 0.6)', 'assumption'],
+                ['Complete separation was not detected', 'unstable'], ['The fit is not singular', 'unstable'],
+                ["Levene's test: p = 0.43", 'assumption'], ['Sphericity (Mauchly) could not be computed for: w', 'assumption'],
+                ["Levene's test", 'assumption'], ['The model did not converge.', 'unstable'],
+                ['Separation detected (infinite estimates for: x)', 'unstable'], ['Residuals are not normally distributed', 'assumption'],
+                ["Levene's test p = 0.012", 'assumption'], ['No convergence problems; boundary (singular) fit', 'unstable']]
 X15_LABELS = {'code': {1: 'Same', 2: 'Same', 3: 'Other'}}    # ATA-203: two category codes share one value label (EXT-A4-03)
 X15_STYLE = {'dpi': 72, 'width': 4.0, 'height': 3.0}
 X15_AMD = {'outcome': 'y', 'candidates': ['x', 'z', 'g'], 'family': 'poisson', 'correction': 'BY', 'strategy': 'combinations',
@@ -602,6 +628,94 @@ def run_x17(case,path,out,rscript,rlib):
 
 _ABSENT=object()
 
+def x18_derive_b(data):
+    """ATA-215 project B: the input with every outcome (last column, 4 decimals) + 100 exactly (integer arithmetic)."""
+    lines=data.decode('ascii').split('\n'); out=[lines[0]]
+    for ln in lines[1:]:
+        if not ln: out.append(ln); continue
+        *head,y=ln.split(','); neg=y.startswith('-'); w,f=y.lstrip('-').split('.')
+        k=(-1 if neg else 1)*(int(w)*10000+int(f))+1000000
+        out.append(','.join(head+[('-' if k<0 else '')+f'{abs(k)//10000}.{abs(k)%10000:04d}']))
+    return '\n'.join(out).encode('ascii')
+
+def x18_projects(path,out):
+    """(dataset A, dataset B) of ATA-215 imported from Synthetic_A.csv (the input) / Synthetic_B.csv (derived) in out."""
+    from statexplore.core.importers import import_file, CsvOptions
+    data=Path(path).read_bytes()
+    if hashlib.sha256(data).hexdigest()!=DATASET_HASHES['ATA-215']: raise ValueError('fixture hash mismatch')
+    (out/'Synthetic_A.csv').write_bytes(data); (out/'Synthetic_B.csv').write_bytes(x18_derive_b(data))
+    dss=[]
+    for n in ('Synthetic_A.csv','Synthetic_B.csv'):
+        ds=import_file(out/n,csv_options=CsvOptions(delimiter=',',encoding='utf-8'))
+        for v,m in X15_MEASURES['ATA-215'].items(): ds.set_variable_field(v,'measure',m)
+        dss.append(ds)
+    return dss
+
+def x18_teaching_record(res):
+    """What the production Teaching Studio drawing returned: plotted predictions, interaction estimate, script names."""
+    def tab(name):
+        t=next(t for t in res.tables if t.name.startswith(name)); return [dict(zip(t.columns,r)) for r in t.rows]
+    return {'engine':res.to_dict().get('engine'),'status':res.status.value,'n_used':res.n_used,
+            'predictions':[{k:r[k] for k in ('x1','x2','predicted','ci_low','ci_high')} for r in tab('Plotted predictions')],
+            'interaction':tab('Interaction coefficient(s)')[0]['estimate'],
+            'names_a':'"Synthetic_A.csv"' in res.script,'names_b':'"Synthetic_B.csv"' in res.script}
+
+def _x18_value(v):
+    return {'nan':float('nan'),'inf':float('inf'),'-inf':float('-inf')}.get(v,v) if isinstance(v,str) else v
+
+def run_x18(case,path,out,rscript,rlib):
+    """ATA-CONTRACT-1.8.0: the pre-beta corrections through the production code paths (no GUI; the A3 route of ATA-215
+    is worker/gui_worker.py). Writes what the production code returned; no expected value enters this process."""
+    if sha(path)!=DATASET_HASHES[case]: raise ValueError('fixture hash mismatch')
+    dump(out/'environment.json',_env(rscript,rlib))
+    cfg={'case':case,'dataset_sha256':sha(path),'measures':X15_MEASURES.get(case,{})}
+    from statexplore.rbridge.worker import RWorker
+    from statexplore.analysis.session import RSession
+    ext={'STATEXPLORE_R_LIB':str(rlib),'R_LIBS_USER':str(rlib),'R_LIBS_SITE':str(rlib)}
+    if case=='ATA-214':   # 42A-03: standardized class probabilities, class contrast and slopes on the stored-basis route
+        from statexplore.analysis.builders import BY_KEY
+        import statexplore.analysis.framework as F
+        from statexplore.viz import payload as P, predict as PR
+        roles={'dependent':['o'],'predictors':['x','g']}
+        dump(out/'configuration.json',{**cfg,'kind':'clm_standardized','roles':roles,'grid':X18_CLM_GRID})
+        ds=_x15_import(case,path); xa=ds.var('x').alias
+        with RWorker(rscript,extra_env=ext) as w:
+            sess=RSession(w,out/'session')
+            res,_=F.run_analysis(sess,ds,BY_KEY['ordinal_reg'],roles,{})
+            dump(out/'result.json',res.to_dict()); (out/'executed.R').write_bytes(res.script.encode('utf-8'))
+            if res.status.value not in ('ok','warning'): raise RuntimeError('production analysis status '+res.status.value)
+            o=PR.build(w,res,PR.GridSpec(values=list(X18_CLM_GRID),focal=xa,target='average',contrast=tuple(X18_CLM_GRID)))
+            pay=o['payload']
+            rec={'average':{'table':o['table'],'contrast':o['contrast'],'marginal':o['marginal'],'title':pay.title,
+                            'payload_check':P.check(pay),'effect_problems':P.effect_problems(pay,o['contrast'],o['marginal'])},
+                 'pi_refusal':_err(lambda: PR.validate(res,PR.GridSpec(values=[0.0],focal=xa,target='average',interval='prediction')))}
+            dump(out/'predictions.json',rec)
+    elif case=='ATA-215':   # EXT-A7-03 / -01 / -02: Teaching Studio drawings of A and derived B, input refusals, finder
+        from statexplore.analysis import teaching as T, teaching_finder as TF
+        from statexplore.analysis.models import ModelSpec
+        dump(out/'configuration.json',{**cfg,'kind':'teaching_projects','model':X18_TEACH_MODEL,'adverse':X18_ADVERSE,
+                                       'valid':X18_VALID,'messages':X18_MESSAGES})
+        da,db=x18_projects(path,out)
+        m=ModelSpec('y',[tuple(t) for t in X18_TEACH_MODEL['terms']],'gaussian')
+        full=ModelSpec('y',[('x1','x2'),('c',),('h',)],'gaussian')
+        rec={}
+        with RWorker(rscript,extra_env=ext) as w:
+            sess=RSession(w,out/'session')
+            for side,ds in (('a',da),('b',db)):
+                res,_=T.run(sess,ds,m,T.PlotSpec(x='x1',group='x2'))
+                (out/f'executed_{side}.R').write_bytes(res.script.encode('utf-8'))
+                rec[side]=x18_teaching_record(res)
+        def outcome(kw):
+            kw={k:({kk:_x18_value(vv) for kk,vv in v.items()} if k=='held' else _x18_value(v)) for k,v in kw.items()}
+            e=_err(lambda: T.validate(da,full,T.PlotSpec(**{'x':'x1','group':'x2',**kw})))
+            return e['type'] if e else 'accepted'
+        rec['adverse']={k:outcome(kw) for k,kw in X18_ADVERSE.items()}
+        rec['valid']={k:outcome(kw) for k,kw in X18_VALID.items()}
+        rec['classify']={msg:TF.classify(msg,topic) for msg,topic in X18_MESSAGES}
+        dump(out/'teaching.json',rec)
+    else: raise ValueError('unknown case')
+    dump(out/'worker_status.json',{'status':'COMPLETED'})
+
 def main(argv=None):
     p=argparse.ArgumentParser(); p.add_argument('--case',choices=CASES,required=True); p.add_argument('--dataset',type=Path,required=True); p.add_argument('--out',type=Path,required=True); p.add_argument('--rscript',type=Path,required=True); p.add_argument('--rlib',type=Path,required=True)
     # Windowed exe: sys.stderr is None and Python 3.11's argparse writes the usage message unguarded
@@ -613,7 +727,7 @@ def main(argv=None):
     # controller timeout, so every failure path returns an exit code instead (argparse errors return 2 above).
     try: a.out.mkdir(parents=True,exist_ok=False)
     except OSError: return 3  # existing or unwritable output directory: refused, nothing written
-    try: (run_x15 if a.case in X15 else run_x16 if a.case in X16 else run_x17 if a.case in X17 else run_case)(a.case,a.dataset.resolve(),a.out.resolve(),a.rscript.resolve(),a.rlib.resolve()); return 0
+    try: (run_x15 if a.case in X15 else run_x16 if a.case in X16 else run_x17 if a.case in X17 else run_x18 if a.case in X18 else run_case)(a.case,a.dataset.resolve(),a.out.resolve(),a.rscript.resolve(),a.rlib.resolve()); return 0
     except Exception as e:
         try: dump(a.out/'worker_status.json',{'status':'ERROR','type':type(e).__name__,'message':str(e),'traceback':traceback.format_exc()})
         except Exception: pass
