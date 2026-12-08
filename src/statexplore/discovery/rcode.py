@@ -137,7 +137,14 @@ sx_fit_lmm <- function(f, d, st, reml, clustered = sx_disc_clustered) {
 }
 # REQ-01 (alpha.6): a count search with an exposure fits offset(log(exposure)) in EVERY model (candidate, reduced, null,
 # validation refits), coefficient fixed at 1; the same formula term as the Analysis Builder's count GLMs
-sx_offf <- function(f) if (nzchar(sx_disc_exposure) && sx_glm4()) sx_add(f, paste0("offset(log(", sx_disc_exposure, "))")) else f
+# alpha.7 (owner decision 2): exactly once - sx_add de-duplicates a repeated identical term; any other second offset
+# (or none) stops the fit instead of fitting a doubled / missing exposure
+sx_offf <- function(f) {
+  if (!(nzchar(sx_disc_exposure) && sx_glm4())) return(f)
+  g <- sx_add(f, paste0("offset(log(", sx_disc_exposure, "))"))
+  if (length(attr(stats::terms(g), "offset")) != 1L) stop("internal: the exposure offset must enter the model exactly once")
+  g
+}
 sx_fit_model <- function(f, d) {
   f <- sx_offf(f)
   st <- sx_disc_struct

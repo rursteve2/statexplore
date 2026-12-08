@@ -570,8 +570,10 @@ def test_req_05_refused_configurations_have_stable_capability_ids():
     cfg = V.ValidationConfig(target="rows")
     assert V.refusals(run("gaussian"), cfg) == []
     assert V.refusals(run("poisson"), cfg) == []
-    for fam, cap in [("ordinal", "amd.validation.family.ordinal"), ("multinomial", "amd.validation.family.multinomial"),
-                     ("glmm", "amd.validation.family.glmm"), ("clmm", "amd.validation.family.clmm")]:
+    # alpha.7 (owner decision 1): ordinal / multinomial validation implemented; their alpha.6 refusals are lifted
+    # (tests/test_a7_valid.py::test_owner_decision_1_*)
+    assert V.refusals(run("ordinal"), cfg) == [] and V.refusals(run("multinomial"), cfg) == []
+    for fam, cap in [("glmm", "amd.validation.family.glmm"), ("clmm", "amd.validation.family.clmm")]:
         assert [r["capability"] for r in V.refusals(run(fam), cfg)] == [cap]
         assert cap in V.VALIDATION_CAPABILITIES and V.refusals(run(fam), cfg)[0]["reason"]
     assert [r["capability"] for r in V.refusals(run("lmm", participant="p", structure="mmrm_us"), cfg)] == \

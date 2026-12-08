@@ -356,7 +356,7 @@ class ValidationPanel(QWidget):
                 t = f[f["fold"] == k]
                 lines.append(f"{sp['id']} fold {k}: {len(t)} test rows, {t[col].nunique() if cfg.target != 'rows' else len(t)}"
                              f" test units" + (f", {t['cluster'].nunique()} clusters" if (u['cluster'] != '').any() else ""))
-            bad = V.check_split(u, sp, cfg.target, times)
+            bad = V.check_split(u, sp, cfg.target, times, k=cfg.k, cuts=cfg.time_cuts)
             lines.append("  disjointness checks: " + ("OK" if not bad else "; ".join(bad)))
         if "bootstrap" in cfg.modes:
             lines.append(f"bootstrap: {cfg.B} draws of the {('clusters' if cfg.target == 'cluster' else 'participants' if cfg.target != 'rows' else 'rows')}"

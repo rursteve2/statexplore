@@ -18,6 +18,7 @@ check. Nothing here repairs a roster: a finding refuses the result.
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any, Iterable
@@ -27,6 +28,12 @@ from ..core.identity import digest
 SCHEMA = 1
 
 CHECKS: dict[str, str] = {
+    # exact schema and identity types (alpha.7, EXT-A4-21): checked BEFORE anything is coerced; a record that fails is
+    # excluded from every later check (never repaired: int(0.9) == 0 and False == 0 must never become legal IDs)
+    "schema.fields": "every record is a mapping with exactly the declared fields (none missing, none undeclared)",
+    "id.malformed": "every row ID is present and an exact integer (not missing, Boolean, fractional or non-finite)",
+    "fold.malformed": "every fold / repeat / draw / position identity is present and an exact integer (not missing, "
+                      "Boolean, fractional or non-finite)",
     # planned roster (AMD manifests)
     "split.roster": "the splits are exactly the declared ones (holdout, cv1..cvR, time), each once, legal repeat numbers",
     "id.unexpected": "every row ID is an analysed row of the search (no unexpected IDs)",
@@ -89,16 +96,105 @@ class PartitionError(ValueError):
                          + (f" (+{len(self.findings) - 8} more)" if len(self.findings) > 8 else ""))
 
 
+_INT_TEXT = re.compile(r"^-?(0|[1-9][0-9]{0,15})$")
+
+
+def strict_int(x: Any) -> int | None:
+    """An exact integer identity, validated BEFORE any coercion (alpha.7, EXT-A4-21): a Python / numpy integer that is
+    not a Boolean, an integral finite float (JSON / pandas may carry 3.0) or canonical decimal text ("12"). Everything
+    else - None, a Boolean (False == 0), a fractional number (int(0.9) == 0, int(1.9) == 1), NaN / infinity, "1.0",
+    "" - is malformed: None. Never truncates or rounds."""
+    try:
+        import numpy as np
+        if isinstance(x, (bool, np.bool_)):
+            return None
+        if isinstance(x, np.integer):
+            return int(x)
+        if isinstance(x, np.floating):
+            x = float(x)
+    except ImportError:          # pragma: no cover - numpy is a dependency
+        if isinstance(x, bool):
+            return None
+    if isinstance(x, bool):
+        return None
+    if isinstance(x, int):
+        return x
+    if isinstance(x, float):
+        return int(x) if math.isfinite(x) and x.is_integer() and abs(x) <= 2 ** 53 else None
+    if isinstance(x, str) and _INT_TEXT.match(x):
+        return int(x)
+    return None
+
+
 def _ids(xs: Iterable[Any]) -> list[int]:
     out = []
     for x in xs or []:
-        if isinstance(x, bool):
-            raise TypeError("a row ID is not a Boolean")
-        f = float(x)
-        if not math.isfinite(f) or f != int(f):
-            raise TypeError(f"row ID {x!r} is not an integer")
-        out.append(int(f))
+        v = strict_int(x)
+        if v is None:
+            raise TypeError(f"row ID {x!r} is not an exact integer (missing, Boolean, fractional or non-finite)")
+        out.append(v)
     return out
+
+
+# declared record layouts (exact field sets) of the planned roster
+UNIT_FIELDS = ("row_id", "participant", "cluster")
+MANIFEST_FIELDS = ("split", "mode", "repeat", "row_id", "participant", "cluster", "fold")
+DRAW_FIELDS = ("b", "position", "row_id", "draw_participant", "draw_cluster", "original_participant", "original_cluster")
+_TEXT = {"split", "mode", "participant", "cluster", "draw_participant", "draw_cluster", "original_participant",
+         "original_cluster"}
+
+
+def _typed_records(recs: Any, fields: tuple[str, ...], what: str, out: list["Finding"], *,
+                   optional: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+    """Schema and identity types of planned-roster records, before any coercion: exactly the declared fields, text
+    fields as text, integer identities exact. Returns the well-formed records with their integers parsed; each
+    malformed record is reported once (schema.fields / id.malformed / fold.malformed) and EXCLUDED."""
+    good: list[dict[str, Any]] = []
+    if recs is None:
+        recs = []
+    if not isinstance(recs, (list, tuple)):
+        out.append(Finding("schema.fields", what, f"the {what} are not a list of records"))
+        return good
+    bad: dict[str, list[str]] = defaultdict(list)
+    for i, r in enumerate(recs, start=1):
+        if not isinstance(r, dict):
+            bad["schema.fields"].append(f"#{i} is not a record")
+            continue
+        keys = set(r)
+        miss = [f for f in fields if f not in keys and f not in optional and f != "row_id"]
+        extra = sorted(map(str, keys - set(fields) - set(optional)))
+        if miss or extra:
+            bad["schema.fields"].append(f"#{i}" + (f" lacks {', '.join(miss)}" if miss else "")
+                                        + (f" has undeclared {', '.join(extra)}" if extra else ""))
+            continue
+        rec = dict(r)
+        ok = True
+        if "row_id" in fields:
+            v = strict_int(r.get("row_id"))
+            if v is None or v < 1:
+                bad["id.malformed"].append(f"#{i} row_id {r.get('row_id', '<missing>')!r}")
+                ok = False
+            else:
+                rec["row_id"] = v
+        for f in fields:
+            if f == "row_id" or f not in r:
+                continue
+            if f in _TEXT:
+                if not isinstance(r[f], str):
+                    bad["schema.fields"].append(f"#{i} {f} {r[f]!r} is not text")
+                    ok = False
+            else:
+                v = strict_int(r[f])
+                if v is None:
+                    bad["fold.malformed"].append(f"#{i} {f} {r[f]!r}")
+                    ok = False
+                else:
+                    rec[f] = v
+        if ok:
+            good.append(rec)
+    for check, xs in bad.items():
+        out.append(Finding(check, what, f"{len(xs)} malformed record(s), excluded: {_show(xs, 3)}"))
+    return good
 
 
 def _as_list(x: Any) -> list[Any]:
@@ -133,13 +229,11 @@ def verify_parts(universe: Iterable[int], parts: list[dict[str, Any]], scheme: s
         if c > 1:
             out.append(Finding("roster.part", n, f"reported {c} times"))
     if scheme in ("kfold", "grouped") and k is not None:
-        labels = []
-        for p in parts:
-            try:
-                labels.append(int(p.get("fold")))
-            except (TypeError, ValueError):
-                labels.append(None)
-        bad = [lab for lab in labels if lab is None or not 1 <= lab <= int(k)]
+        labels = [strict_int(p.get("fold")) for p in parts]
+        mal = [repr(p.get("fold")) for p, lab in zip(parts, labels) if lab is None]
+        if mal:
+            out.append(Finding("fold.malformed", "", f"fold IDs {_show(mal)} are not exact integers"))
+        bad = [lab for lab in labels if lab is not None and not 1 <= lab <= int(k)]
         if bad:
             out.append(Finding("fold.illegal", "", f"fold IDs {_show(map(str, bad))} outside 1..{k}"))
         if sorted(lab for lab in labels if lab is not None and 1 <= lab <= int(k)) != list(range(1, int(k) + 1)):
@@ -155,7 +249,7 @@ def verify_parts(universe: Iterable[int], parts: list[dict[str, Any]], scheme: s
             fit = None if p.get("fit") is None else _ids(_as_list(p.get("fit")))
             pred = None if p.get("predicted") is None else _ids(_as_list(p.get("predicted")))
         except TypeError as e:
-            out.append(Finding("roster.unexpected_id", name, str(e)))
+            out.append(Finding("id.malformed", name, str(e)))
             continue
         for lab, xs in (("training", tr), ("test", te)):
             unexp = set(xs) - U
@@ -235,11 +329,14 @@ def time_fold(t: float, cuts: list[float]) -> int:
 
 
 def manifest_parts(manifest: list[dict[str, Any]], split: str, mode: str) -> dict[int, dict[str, set[int]]]:
-    """{fold: {train, test}} planned by one split's manifest (fold 0 never tested; time: training = earlier folds)."""
+    """{fold: {train, test}} planned by one split's manifest (fold 0 never tested; time: training = earlier folds).
+    Records with a malformed row or fold identity are in no part (they fail `verify_manifest`; never coerced)."""
     fold_of: dict[int, int] = {}
     for r in manifest:
         if r.get("split") == split:
-            fold_of.setdefault(int(r["row_id"]), int(r["fold"]))
+            rid, fo = strict_int(r.get("row_id")), strict_int(r.get("fold"))
+            if rid is not None and fo is not None:
+                fold_of.setdefault(rid, fo)
     out = {}
     for f in sorted({v for v in fold_of.values() if v > 0}):
         test = {r for r, v in fold_of.items() if v == f}
@@ -249,107 +346,174 @@ def manifest_parts(manifest: list[dict[str, Any]], split: str, mode: str) -> dic
     return out
 
 
+def _unit_map(units: Any, out: list[Finding]) -> dict[int, dict[str, Any]]:
+    """The analysed rows (exact schema; duplicates reported)."""
+    good = _typed_records(units, UNIT_FIELDS, "units", out)
+    U = {u["row_id"]: u for u in good}
+    if len(U) != len(good):
+        out.append(Finding("id.duplicate", "units", "the analysed-row list has duplicate row IDs"))
+    return U
+
+
+def _verify_split_records(sid: str, mode: str, recs: list[dict[str, Any]], U: dict[int, dict[str, Any]], target: str,
+                          k: int | None, cuts: list[float] | None, times: dict[int, float] | None) -> list[Finding]:
+    """One split's (well-formed) records against the analysed rows: exact membership, legal folds for the mode,
+    non-empty training / test parts, unit overlap, cluster coverage and chronology. `k` / `cuts` None (the inherited
+    single-split check without the configuration): legal = any positive fold (cv) / any fold >= -1 (time), and the
+    tested folds are the ones present."""
+    out: list[Finding] = []
+    ids = [r["row_id"] for r in recs]
+    unexp = set(ids) - set(U)
+    if unexp:
+        out.append(Finding("id.unexpected", sid, f"rows {_show(unexp)} are not analysed rows"))
+    dup = [x for x, c in Counter(ids).items() if c > 1]
+    if dup:
+        out.append(Finding("id.duplicate", sid, f"rows {_show(dup)} appear more than once"))
+    miss = set(U) - set(ids)
+    if miss:
+        out.append(Finding("id.missing", sid, f"rows {_show(miss)} are missing"))
+    recs = [r for r in recs if r["row_id"] in U]
+    mism = [r["row_id"] for r in recs if ("participant" in r and str(r.get("participant")) != str(U[r["row_id"]]["participant"]))
+            or ("cluster" in r and str(r.get("cluster", "")) != str(U[r["row_id"]].get("cluster", "")))]
+    if mism:
+        out.append(Finding("id.unit_mismatch", sid, f"rows {_show(mism)} carry another row's unit keys"))
+    fold_of: dict[int, int] = {}
+    for r in recs:
+        fold_of.setdefault(r["row_id"], r["fold"])
+    if mode == "holdout":
+        legal = lambda f: f in (0, 1)  # noqa: E731
+        what = "0/1"
+    elif mode == "cv":
+        lo = 0 if target == "participant_in_cluster" else 1
+        legal = (lambda f: lo <= f <= k) if k is not None else (lambda f: f >= lo)  # noqa: E731
+        what = f"{lo}..{k}" if k is not None else f"{lo} or more"
+    elif mode == "time":
+        legal = (lambda f: -1 <= f <= len(cuts)) if cuts is not None else (lambda f: f >= -1)  # noqa: E731
+        what = f"-1..{len(cuts)}" if cuts is not None else "-1 or more"
+    else:
+        out.append(Finding("split.roster", sid, f"unknown split mode {mode!r}"))
+        return out
+    bad = {r: f for r, f in fold_of.items() if not legal(f)}
+    if bad:
+        out.append(Finding("fold.illegal", sid, f"fold IDs {_show(set(bad.values()))} are illegal for {mode} "
+                                                f"(legal {what}; rows {_show(bad)})"))
+    fold_of = {r: f for r, f in fold_of.items() if legal(f)}
+    if mode == "cv" and target == "participant_in_cluster":
+        per = defaultdict(set)
+        for u in U.values():
+            per[str(u.get("cluster", ""))].add(str(u["participant"]))
+        zero = [r for r, f in fold_of.items() if f == 0 and len(per[str(U[r].get("cluster", ""))]) >= 2]
+        if zero:
+            out.append(Finding("fold.illegal", sid, f"rows {_show(zero)} of eligible clusters are never tested"))
+    t = times or {}
+    if mode == "time":
+        if cuts is not None:
+            wrong = [r for r, f in fold_of.items() if f != time_fold(t.get(r, math.nan), cuts)]
+            if wrong:
+                out.append(Finding("time.chronology", sid, f"rows {_show(wrong)} are not in the fold of their time"))
+            tested_folds = list(range(1, len(cuts) + 1))
+        else:
+            tested_folds = sorted({f for f in fold_of.values() if f > 0}) or [1]
+    elif mode == "holdout":
+        tested_folds = [1]
+    elif k is not None and target != "participant_in_cluster":
+        tested_folds = list(range(1, k + 1))
+    else:
+        tested_folds = sorted({f for f in fold_of.values() if f > 0}) or [1]
+    for f in tested_folds:
+        test = {r for r, v in fold_of.items() if v == f}
+        train = ({r for r, v in fold_of.items() if 0 <= v < f} if mode == "time" else
+                 {r for r, v in fold_of.items() if v != f and v >= 0})
+        name = f"{sid}:fold{f}"
+        if not test:
+            out.append(Finding("fold.empty_test", name, "no test rows"))
+        if not train:
+            out.append(Finding("fold.empty_train", name, "no training rows"))
+        if not test or not train:
+            continue
+        if mode == "time":
+            tt = [t.get(r, math.nan) for r in train]
+            ts = [t.get(r, math.nan) for r in test]
+            if any(not math.isfinite(x) for x in tt + ts) or not max(tt) < min(ts):
+                out.append(Finding("time.chronology", name, "a training row is not earlier than every test row"))
+            continue
+        if target in ("participant", "cluster", "participant_in_cluster"):
+            col = _unit_col(target)
+            ut = {str(U[r][col]) for r in train}
+            us = {str(U[r][col]) for r in test}
+            if ut & us:
+                out.append(Finding("unit.overlap", name, f"{len(ut & us)} {col}(s) in both parts"))
+        if target == "participant_in_cluster":
+            ct = {str(U[r].get("cluster", "")) for r in train}
+            cs = {str(U[r].get("cluster", "")) for r in test}
+            if not cs <= ct:
+                out.append(Finding("cluster.no_training", name, f"{len(cs - ct)} test cluster(s) without training"))
+    return out
+
+
 def verify_manifest(units: list[dict[str, Any]], manifest: list[dict[str, Any]], cfg: dict[str, Any],
                     times: dict[int, float] | None = None) -> list[Finding]:
-    """Legality of the planned AMD split manifests (records: split, mode, repeat, row_id, participant, cluster, fold)."""
+    """Legality of the planned AMD split manifests (records: split, mode, repeat, row_id, participant, cluster, fold).
+    alpha.7 (EXT-A4-21): the exact record schema and every row / fold / repeat identity are validated FIRST, without
+    coercion; malformed records are reported and excluded (so the rows they should have carried are also missing)."""
     out: list[Finding] = []
     target = str(cfg.get("target", ""))
-    U = {int(u["row_id"]): u for u in units}
-    if len(U) != len(units):
-        out.append(Finding("id.duplicate", "units", "the analysed-row list has duplicate row IDs"))
+    U = _unit_map(units, out)
+    good = _typed_records(manifest, MANIFEST_FIELDS, "manifest", out)
     by: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for r in manifest:
-        by[str(r.get("split"))].append(r)
+    for r in good:
+        by[r["split"]].append(r)
     exp = expected_split_ids(cfg)
     want = {sid: (mode, rep) for sid, mode, rep in exp}
     for sid in sorted(set(by) - set(want)):
         out.append(Finding("split.roster", sid, "undeclared split"))
     for sid in sorted(set(want) - set(by)):
         out.append(Finding("split.roster", sid, "declared split missing"))
-    k = int(cfg.get("k", 0) or 0)
+    k = strict_int(cfg.get("k", 0) or 0)
     cuts = [float(c) for c in cfg.get("time_cuts") or []]
     for sid, recs in sorted(by.items()):
         if sid not in want:
             continue
         mode, rep = want[sid]
-        if any(str(r.get("mode")) != mode or int(r.get("repeat", -1)) != rep for r in recs):
+        if any(r["mode"] != mode or r["repeat"] != rep for r in recs):
             out.append(Finding("split.roster", sid, f"records do not carry mode {mode!r} / repeat {rep}"))
-        ids = [int(r["row_id"]) for r in recs]
-        unexp = set(ids) - set(U)
-        if unexp:
-            out.append(Finding("id.unexpected", sid, f"rows {_show(unexp)} are not analysed rows"))
-        dup = [x for x, c in Counter(ids).items() if c > 1]
-        if dup:
-            out.append(Finding("id.duplicate", sid, f"rows {_show(dup)} appear more than once"))
-        miss = set(U) - set(ids)
-        if miss:
-            out.append(Finding("id.missing", sid, f"rows {_show(miss)} are missing"))
-        recs = [r for r in recs if int(r["row_id"]) in U]
-        mism = [int(r["row_id"]) for r in recs if str(r.get("participant")) != str(U[int(r["row_id"])]["participant"])
-                or str(r.get("cluster", "")) != str(U[int(r["row_id"])].get("cluster", ""))]
-        if mism:
-            out.append(Finding("id.unit_mismatch", sid, f"rows {_show(mism)} carry another row's unit keys"))
-        fold_of: dict[int, int] = {}
-        for r in recs:
-            fold_of.setdefault(int(r["row_id"]), int(r["fold"]))
-        if mode == "holdout":
-            legal = {0, 1}
-        elif mode == "cv":
-            legal = set(range(1, k + 1)) | ({0} if target == "participant_in_cluster" else set())
-        else:
-            legal = set(range(-1, len(cuts) + 1))
-        bad = {r: f for r, f in fold_of.items() if f not in legal}
-        if bad:
-            out.append(Finding("fold.illegal", sid, f"fold IDs {_show(set(bad.values()))} are illegal for {mode} "
-                                                    f"(rows {_show(bad)})"))
-        fold_of = {r: f for r, f in fold_of.items() if f in legal}
-        if mode == "cv" and target == "participant_in_cluster":
-            per = defaultdict(set)
-            for u in U.values():
-                per[str(u.get("cluster", ""))].add(str(u["participant"]))
-            zero = [r for r, f in fold_of.items() if f == 0 and len(per[str(U[r].get("cluster", ""))]) >= 2]
-            if zero:
-                out.append(Finding("fold.illegal", sid, f"rows {_show(zero)} of eligible clusters are never tested"))
-        if mode == "time":
-            t = times or {}
-            wrong = [r for r, f in fold_of.items() if f != time_fold(t.get(r, math.nan), cuts)]
-            if wrong:
-                out.append(Finding("time.chronology", sid, f"rows {_show(wrong)} are not in the fold of their time"))
-            tested_folds = list(range(1, len(cuts) + 1))
-        elif mode == "holdout":
-            tested_folds = [1]
-        else:
-            tested_folds = (list(range(1, k + 1)) if target != "participant_in_cluster"
-                            else sorted({f for f in fold_of.values() if f > 0}) or [1])
-        for f in tested_folds:
-            test = {r for r, v in fold_of.items() if v == f}
-            train = ({r for r, v in fold_of.items() if 0 <= v < f} if mode == "time" else
-                     {r for r, v in fold_of.items() if v != f and v >= 0})
-            name = f"{sid}:fold{f}"
-            if not test:
-                out.append(Finding("fold.empty_test", name, "no test rows"))
-            if not train:
-                out.append(Finding("fold.empty_train", name, "no training rows"))
-            if not test or not train:
-                continue
-            if mode == "time":
-                tt = [t.get(r, math.nan) for r in train]
-                ts = [t.get(r, math.nan) for r in test]
-                if any(not math.isfinite(x) for x in tt + ts) or not max(tt) < min(ts):
-                    out.append(Finding("time.chronology", name, "a training row is not earlier than every test row"))
-                continue
-            if target in ("participant", "cluster", "participant_in_cluster"):
-                col = _unit_col(target)
-                ut = {str(U[r][col]) for r in train}
-                us = {str(U[r][col]) for r in test}
-                if ut & us:
-                    out.append(Finding("unit.overlap", name, f"{len(ut & us)} {col}(s) in both parts"))
-            if target == "participant_in_cluster":
-                ct = {str(U[r].get("cluster", "")) for r in train}
-                cs = {str(U[r].get("cluster", "")) for r in test}
-                if not cs <= ct:
-                    out.append(Finding("cluster.no_training", name, f"{len(cs - ct)} test cluster(s) without training"))
+        out += _verify_split_records(sid, mode, recs, U, target, k or 0, cuts, times)
     return out
+
+
+def verify_split(units: list[dict[str, Any]], split: Any, target: str, *, k: int | None = None,
+                 cuts: list[float] | None = None, times: dict[int, float] | None = None) -> list[Finding]:
+    """The inherited single-split check (validate.check_split, v1.3.3) on the same rules as `verify_manifest`
+    (alpha.7, EXT-A4-21): split = {id, mode, repeat, folds: {row_id: fold}}. Exact schema and integer identities first
+    (no coercion), then exact membership (no extra / missing rows), legal folds for the mode, non-empty training and
+    test parts, unit overlap, cluster coverage and chronology."""
+    out: list[Finding] = []
+    U = _unit_map(units, out)
+    if not isinstance(split, dict) or not isinstance(split.get("folds"), dict):
+        return out + [Finding("schema.fields", "split", "the split is not a mapping with a 'folds' mapping")]
+    sid = split.get("id")
+    mode = split.get("mode")
+    if not isinstance(sid, str) or mode not in ("holdout", "cv", "time"):
+        out.append(Finding("schema.fields", str(sid), f"split id {sid!r} / mode {mode!r} is not a declared split"))
+        return out
+    recs, mal_id, mal_fold = [], [], []
+    for r, f in split["folds"].items():
+        rid, fo = strict_int(r), strict_int(f)
+        if rid is None or rid < 1:
+            mal_id.append(repr(r))
+        elif fo is None:
+            mal_fold.append(f"row {rid}: {f!r}")
+        else:
+            recs.append({"row_id": rid, "fold": fo})
+    if mal_id:
+        out.append(Finding("id.malformed", sid, f"{len(mal_id)} row ID(s) are not exact integers: {_show(mal_id, 3)}"))
+    if mal_fold:
+        out.append(Finding("fold.malformed", sid, f"{len(mal_fold)} fold ID(s) are not exact integers: "
+                                                  f"{_show(mal_fold, 3)}"))
+    if mode == "time" and times is None:
+        out.append(Finding("time.chronology", sid, "a time-ordered split needs the time values of the analysed rows"))
+        return out
+    return out + _verify_split_records(sid, mode, recs, U, target, k, cuts, times)
 
 
 def verify_draws(units: list[dict[str, Any]], draws: list[dict[str, Any]], cfg: dict[str, Any]) -> list[Finding]:
@@ -361,28 +525,28 @@ def verify_draws(units: list[dict[str, Any]], draws: list[dict[str, Any]], cfg: 
             out.append(Finding("draw.roster", "", "draws present for a validation without bootstrap"))
         return out
     target = str(cfg.get("target", ""))
-    U = {int(u["row_id"]): u for u in units}
+    U = _unit_map(units, [])          # unit-list findings are reported by verify_manifest (not twice)
     rows_of: dict[str, list[int]] = defaultdict(list)
-    for u in units:
-        rows_of[str(u["participant"]) if target != "rows" else str(int(u["row_id"]))].append(int(u["row_id"]))
+    for rid, u in U.items():
+        rows_of[str(u["participant"]) if target != "rows" else str(rid)].append(rid)
     clusters: dict[str, set[str]] = defaultdict(set)
-    for u in units:
+    for u in U.values():
         clusters[str(u.get("cluster", ""))].add(str(u["participant"]))
     by: dict[int, list[dict[str, Any]]] = defaultdict(list)
-    for r in draws:
-        by[int(r["b"])].append(r)
-    B = int(cfg.get("B", 0) or 0)
+    for r in _typed_records(draws, DRAW_FIELDS, "draws", out):
+        by[r["b"]].append(r)
+    B = strict_int(cfg.get("B", 0) or 0) or 0
     if sorted(by) != list(range(1, B + 1)):
         out.append(Finding("draw.roster", "", f"draws {_show(by)} are not 1..{B}"))
     for b, recs in sorted(by.items()):
         name = f"boot{b}"
-        pos = [int(r["position"]) for r in recs]
+        pos = [r["position"] for r in recs]
         if sorted(pos) != list(range(1, len(recs) + 1)):
             out.append(Finding("draw.position", name, "positions are not 1..n"))
-        unexp = {int(r["row_id"]) for r in recs} - set(U)
+        unexp = {r["row_id"] for r in recs} - set(U)
         if unexp:
             out.append(Finding("draw.unexpected_id", name, f"rows {_show(unexp)} are not analysed rows"))
-        recs = [r for r in recs if int(r["row_id"]) in U]
+        recs = [r for r in recs if r["row_id"] in U]
         units_in: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for r in recs:
             units_in[str(r["draw_participant"])].append(r)
@@ -390,9 +554,9 @@ def verify_draws(units: list[dict[str, Any]], draws: list[dict[str, Any]], cfg: 
         for du, rr in units_in.items():
             orig = {str(r["original_participant"]) for r in rr}
             key = next(iter(orig)) if len(orig) == 1 else None
-            ok = key is not None and sorted(int(r["row_id"]) for r in rr) == sorted(rows_of.get(key, []))
-            ok = ok and all((str(U[int(r["row_id"])]["participant"]) if target != "rows" else str(int(r["row_id"])))
-                            == key and str(r.get("original_cluster", "")) == str(U[int(r["row_id"])].get("cluster", ""))
+            ok = key is not None and sorted(r["row_id"] for r in rr) == sorted(rows_of.get(key, []))
+            ok = ok and all((str(U[r["row_id"]]["participant"]) if target != "rows" else str(r["row_id"]))
+                            == key and str(r.get("original_cluster", "")) == str(U[r["row_id"]].get("cluster", ""))
                             for r in rr)
             if not ok:
                 broken.append(du)
@@ -426,11 +590,21 @@ def verify_roster(manifest: list[dict[str, Any]], splits: list[dict[str, Any]], 
     """The actual training / test rows that R used for each dispatched split part, against the planned manifest."""
     out: list[Finding] = []
     target = str(cfg.get("target", ""))
-    U = [int(u["row_id"]) for u in units]
+    UM = _unit_map(units, out)
+    U = list(UM)
     modes = {str(s["split"] if "split" in s else s["id"]): str(s["mode"]) for s in splits}
     got = {}
-    for r in roster:
-        pid = f"{r.get('split')}:fold{int(r.get('fold'))}"
+    for i, r in enumerate(roster or [], start=1):
+        # alpha.7 (EXT-A4-21): the part identity is validated before use (a fold 1.9 / True is never part 1)
+        if not isinstance(r, dict) or not {"split", "fold", "train", "test"} <= set(r) or not isinstance(r.get("split"), str):
+            out.append(Finding("schema.fields", f"roster #{i}", "a roster record lacks split / fold / train / test"))
+            continue
+        fo = strict_int(r.get("fold"))
+        if fo is None:
+            out.append(Finding("fold.malformed", f"roster #{i}", f"fold {r.get('fold')!r} is not an exact integer"))
+            continue
+        r = dict(r, fold=fo)
+        pid = f"{r.get('split')}:fold{fo}"
         if pid in got:
             out.append(Finding("roster.part", pid, "returned twice"))
         got[pid] = r
@@ -438,7 +612,7 @@ def verify_roster(manifest: list[dict[str, Any]], splits: list[dict[str, Any]], 
         out.append(Finding("roster.part", pid, "dispatched part without a returned roster"))
     for pid in sorted(set(got) - set(parts)):
         out.append(Finding("roster.part", pid, "roster returned for a part that was not dispatched"))
-    unit_of = {int(u["row_id"]): str(u[_unit_col(target)]) for u in units} if target in (
+    unit_of = {rid: str(u[_unit_col(target)]) for rid, u in UM.items()} if target in (
         "participant", "cluster", "participant_in_cluster") else None
     for pid in sorted(set(parts) & set(got)):
         r = got[pid]
@@ -446,7 +620,7 @@ def verify_roster(manifest: list[dict[str, Any]], splits: list[dict[str, Any]], 
         plan = manifest_parts(manifest, sid, mode).get(int(r["fold"]))
         rec = {"part": pid, "fold": r["fold"], "train": _as_list(r.get("train")), "test": _as_list(r.get("test")),
                "fit": r.get("fit"), "predicted": r.get("predicted"), "selection_ok": r.get("selection_ok")}
-        cl = ({int(u["row_id"]): str(u.get("cluster", "")) for u in units}
+        cl = ({rid: str(u.get("cluster", "")) for rid, u in UM.items()}
               if target == "participant_in_cluster" and mode != "time" else None)
         out += verify_parts(U, [rec], "temporal" if mode == "time" else ("grouped" if unit_of else "kfold"),
                             unit_of=unit_of, cluster_of=cl, cluster_coverage=True, times=times, cover=False)
@@ -470,11 +644,14 @@ def verify_boot_roster(draws: list[dict[str, Any]], roster: list[dict[str, Any]]
     """The rows R fitted in each bootstrap draw (in draw order, with multiplicities) against the declared draw."""
     out: list[Finding] = []
     decl: dict[int, list[tuple[int, str]]] = defaultdict(list)
-    for r in sorted(draws, key=lambda r: (int(r["b"]), int(r["position"]))):
-        decl[int(r["b"])].append((int(r["row_id"]), str(r["draw_participant"])))
+    for r in sorted(_typed_records(draws, DRAW_FIELDS, "draws", out), key=lambda r: (r["b"], r["position"])):
+        decl[r["b"]].append((r["row_id"], str(r["draw_participant"])))
     got = {}
-    for r in roster:
-        b = int(r.get("b"))
+    for i, r in enumerate(roster or [], start=1):
+        b = strict_int(r.get("b")) if isinstance(r, dict) else None
+        if b is None:
+            out.append(Finding("fold.malformed", f"roster #{i}", "the draw number is missing or not an exact integer"))
+            continue
         if b in got:
             out.append(Finding("roster.part", f"boot{b}", "returned twice"))
         got[b] = r
@@ -491,7 +668,8 @@ def verify_boot_roster(draws: list[dict[str, Any]], roster: list[dict[str, Any]]
             continue
         gids = [str(x) for x in _as_list(r.get("gid"))]
         want = decl.get(b, [])
-        dropped = int(r.get("dropped", 0) or 0)
+        dropped = strict_int(r.get("dropped", 0) or 0)
+        dropped = 1 if dropped is None else dropped       # a malformed count is never "nothing dropped"
         # the fitted rows as a multiset of (source row, drawn unit): R may reorder rows within the draw
         same = (Counter(zip(rows, gids)) == Counter(want)) if len(gids) == len(rows) else False
         if not same or dropped:
@@ -511,8 +689,16 @@ def verify_accounting(v: dict[str, Any]) -> list[Finding]:
     ex = v.get("execution") or {}
     ledger = ex.get("parts") or []
     committed = {p["part"] for p in ledger if p.get("committed")}
-    folds = v.get("folds") or []
-    seen: Counter = Counter(f"{f.get('split')}:fold{int(f.get('fold'))}" for f in folds)
+    def pid_of(rec: Any, what: str) -> str | None:
+        fo = strict_int(rec.get("fold")) if isinstance(rec, dict) else None
+        if fo is None:
+            out.append(Finding("fold.malformed", what, f"fold {rec.get('fold') if isinstance(rec, dict) else rec!r} "
+                                                       "is not an exact integer"))
+            return None
+        return f"{rec.get('split')}:fold{fo}"
+
+    folds = [f for f in (v.get("folds") or []) if pid_of(f, "folds") is not None]
+    seen: Counter = Counter(pid_of(f, "folds") for f in folds)
     for p, c in seen.items():
         if c > 1:
             out.append(Finding("accounting.part", p, f"reported {c} times"))
@@ -521,9 +707,9 @@ def verify_accounting(v: dict[str, Any]) -> list[Finding]:
         out.append(Finding("accounting.part", p, "committed part missing from the results"))
     for p in sorted(set(seen) - split_parts):
         out.append(Finding("accounting.part", p, "result for a part that was not committed"))
-    n_pred: Counter = Counter(f"{p.get('split')}:fold{int(p.get('fold'))}" for p in v.get("predictions") or [])
+    n_pred: Counter = Counter(x for x in (pid_of(p, "predictions") for p in v.get("predictions") or []) if x)
     for f in folds:
-        pid = f"{f.get('split')}:fold{int(f.get('fold'))}"
+        pid = str(pid_of(f, "folds"))
         st = str(f.get("status"))
         if st not in PART_STATUSES:
             out.append(Finding("accounting.status", pid, f"illegal status {st!r}"))
@@ -540,13 +726,19 @@ def verify_accounting(v: dict[str, Any]) -> list[Finding]:
         elif n_pred.get(pid, 0):
             out.append(Finding("accounting.predictions", pid, f"{n_pred[pid]} prediction(s) for a {st} part"))
     boot_parts = {p for p in committed if p.startswith("boot")}
-    bseen: Counter = Counter(f"boot{int(b.get('b'))}" for b in v.get("bootstrap") or [])
+    bb_ok = []
+    for b in v.get("bootstrap") or []:
+        if strict_int(b.get("b") if isinstance(b, dict) else None) is None:
+            out.append(Finding("fold.malformed", "bootstrap", "a draw number is missing or not an exact integer"))
+        else:
+            bb_ok.append(b)
+    bseen: Counter = Counter(f"boot{strict_int(b.get('b'))}" for b in bb_ok)
     for p, c in bseen.items():
         if c > 1:
             out.append(Finding("accounting.part", p, f"reported {c} times"))
     for p in sorted(boot_parts ^ set(bseen)):
         out.append(Finding("accounting.part", p, "draw committed and reported do not agree"))
-    for b in v.get("bootstrap") or []:
+    for b in bb_ok:
         st = str(b.get("status"))
         if st not in DRAW_STATUSES:
             out.append(Finding("accounting.status", f"boot{b.get('b')}", f"illegal status {st!r}"))
@@ -599,24 +791,35 @@ def verify_record(v: dict[str, Any]) -> dict[str, Any]:
     cfg = v.get("config") or {}
     units = v.get("units") or []
     pb = v.get("partition") or {}
-    times = {int(k): float(x) for k, x in (pb.get("times") or [])} if pb.get("times") is not None else None
+    bad_t = [k for k, _ in (pb.get("times") or []) if strict_int(k) is None]
+    times = ({strict_int(k): float(x) for k, x in (pb.get("times") or []) if strict_int(k) is not None}
+             if pb.get("times") is not None else None)
     manifest, draws = v.get("manifest") or [], v.get("draws") or []
     f = verify_manifest(units, manifest, cfg, times if cfg.get("target") == "forecast" else None)
     f += verify_draws(units, draws, cfg)
     f += verify_accounting(v)
+    if bad_t:
+        f.append(Finding("id.malformed", "partition.times", f"time rows {_show(map(repr, bad_t))} are not exact IDs"))
     splits = [{"split": sid, "mode": mode} for sid, mode, _ in expected_split_ids(cfg)]
     plan = {p["part"]: p for p in part_digests(manifest, splits)}
     for p in v.get("predictions") or []:
-        pid = f"{p.get('split')}:fold{int(p.get('fold'))}"
+        fo, rid = strict_int(p.get("fold")), strict_int(p.get("row_id"))
+        if fo is None or rid is None:
+            f.append(Finding("id.malformed", "predictions", f"prediction identity (fold {p.get('fold')!r}, row "
+                                                            f"{p.get('row_id')!r}) is not exact"))
+            continue
+        pid = f"{p.get('split')}:fold{fo}"
         if pid in plan:
-            test = manifest_parts(manifest, str(p.get("split")), plan[pid]["mode"]).get(int(p.get("fold")), {})
-            if int(p.get("row_id")) not in test.get("test", set()):
+            test = manifest_parts(manifest, str(p.get("split")), plan[pid]["mode"]).get(fo, {})
+            if rid not in test.get("test", set()):
                 f.append(Finding("roster.prediction_outside_test", pid, f"row {p.get('row_id')} is not a test row"))
         else:
             f.append(Finding("accounting.predictions", pid, "prediction for an unplanned part"))
-    ident = partition_identity(units, manifest, draws, cfg, times)
+    malformed = any(x.check in ("schema.fields", "id.malformed", "fold.malformed") for x in f)
+    # a malformed roster has no identity: it is never digested after coercion
+    ident = None if malformed else partition_identity(units, manifest, draws, cfg, times)
     legacy = not pb
-    if pb:
+    if pb and not malformed:
         if pb.get("identity") != ident:
             f.append(Finding("identity.partition", "", "the stored partition identity is not the digest of the roster"))
         stored = {p["part"]: p for p in pb.get("parts") or []}

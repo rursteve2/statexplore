@@ -148,8 +148,21 @@ def _verify(res: AnalysisResult, raw: dict[str, Any], scheme: str, *, k: int | N
     from ..discovery import partition as PV
 
     ro = [dict(r) for r in _vec(raw.get("roster")) if isinstance(r, dict)]
-    universe = [int(x) for x in _vec(raw.get("universe"))]
     F: list[PV.Finding] = []
+    # alpha.7 (EXT-A4-21): exact integer row IDs, validated before use (int(1.9) == 1 is never row 1)
+    universe = [PV.strict_int(x) for x in _vec(raw.get("universe"))]
+    if any(x is None for x in universe):
+        F.append(PV.Finding("id.malformed", "", f"{sum(x is None for x in universe)} analysed row ID(s) are not exact "
+                                                "integers"))
+    universe = [x for x in universe if x is not None]
+    for r in ro:            # malformed part identities refuse the result before any later comparison coerces them
+        try:
+            PV._ids(_vec(r.get("train")) + _vec(r.get("test")) + (_vec(r.get("fit")) if r.get("fitted") else [])
+                    + (_vec(r.get("predicted")) if r.get("predicted_known") else []))
+        except TypeError as e:
+            F.append(PV.Finding("id.malformed", str(r.get("part")), str(e)))
+    if F:
+        ro = []
     if expected is not None and set(universe) != set(expected):
         if set(universe) - set(expected):
             F.append(PV.Finding("id.unexpected", "", f"{len(set(universe) - set(expected))} analysed row(s) are not "

@@ -63,14 +63,24 @@ PIPELINES = {"pipeline": "Whole selection pipeline (search repeated inside each 
 RULES = {"p": "Smallest training p-value (natural-log tail) of the candidate's primary test (the search's discovery "
               "ranking); exact ties: lower candidate index",
          "aic": "Lowest training AIC (same likelihood basis for every candidate)"}
-SUPPORTED_FAMILIES = {"gaussian", "binomial", "lmm", "gee", "poisson", "nb2", "quasipoisson", "gamma"}
+SUPPORTED_FAMILIES = {"gaussian", "binomial", "lmm", "gee", "poisson", "nb2", "quasipoisson", "gamma",
+                      "ordinal", "multinomial"}   # alpha.7 (owner decision 1): single-level ordinal / multinomial
+CATEGORICAL_KINDS = ("ordinal", "multinomial")
 # REQ-05: the held-out metrics of each outcome family (computed from the held-out predictions only; the R reproduction
 # script recomputes them independently). Count families: response-scale errors plus the mean Poisson deviance (a count
 # error for every count family; NB2's own deviance would depend on its estimated theta); Gamma: response-scale errors
 # plus the mean Gamma deviance. Predictions are the response-scale mean (inverse link) of the training fit.
 METRIC_KINDS = {"gaussian": ("RMSE", "MAE", "R2_out_of_sample"), "binary": ("log_loss", "Brier", "AUC"),
                 "count": ("RMSE", "MAE", "R2_out_of_sample", "mean_poisson_deviance"),
-                "gamma": ("RMSE", "MAE", "R2_out_of_sample", "mean_gamma_deviance")}
+                "gamma": ("RMSE", "MAE", "R2_out_of_sample", "mean_gamma_deviance"),
+                # alpha.7 (owner decision 1, C-08): class-probability metrics, classes in their declared order
+                # (ordinal: lowest first). log_loss = -mean log p(observed class) (p clipped to [1e-12, 1 - 1e-12] as
+                # for binary); Brier_multiclass = mean over rows of sum over classes (p_k - 1[y = k])^2 (range 0..2);
+                # accuracy = share of rows whose most probable class (ties: the lowest class) is the observed one;
+                # ranked_probability_score (ordinal) = mean over rows of sum_{k<K} (F_k - 1[y <= k])^2 / (K - 1) with
+                # F_k the cumulative predicted probability (range 0..1). Per-class metrics: class_performance.
+                "ordinal": ("log_loss", "Brier_multiclass", "ranked_probability_score", "accuracy"),
+                "multinomial": ("log_loss", "Brier_multiclass", "accuracy")}
 
 # REQ-11: which stored blocks are per-row values and which are metrics (aggregates), for the Studio and exports. A metric
 # is never drawn as if it were a row, and a per-row prediction is never summarized without its part and weighting.
@@ -97,11 +107,15 @@ RESULT_SCOPE = {
 # (with or without exposure). Refused configurations are never approximated or silently replaced.
 VALIDATION_CAPABILITIES = {
     "amd.validation.eligible": "eligible configuration (family metrics, training-only procedure, verified partitions)",
-    "amd.validation.family.ordinal": "ordinal searches: validation would need predicted class probabilities and "
-                                     "multiclass held-out metrics (log loss / Brier / ranked probability score), which "
-                                     "the validation evidence schema does not carry; not implemented",
-    "amd.validation.family.multinomial": "multinomial searches: same as ordinal (class-probability predictions and "
-                                         "multiclass metrics are not implemented)",
+    # alpha.6 refusals lifted in alpha.7 (owner decision 1): single-level ordinal (ordinal::clm, logit) and multinomial
+    # (nnet::multinom) searches are validated with class-probability metrics (METRIC_KINDS). The identifiers stay
+    # registered for traceability of alpha.6 records; `refusals` no longer returns them.
+    "amd.validation.family.ordinal": "ordinal searches (alpha.6 refusal, lifted in alpha.7: class-probability "
+                                     "predictions with log loss / multiclass Brier / ranked probability score / accuracy "
+                                     "and per-class metrics are implemented and verified)",
+    "amd.validation.family.multinomial": "multinomial searches (alpha.6 refusal, lifted in alpha.7: class-probability "
+                                         "predictions with log loss / multiclass Brier / accuracy and per-class metrics "
+                                         "are implemented and verified)",
     "amd.validation.family.glmm": "binary mixed models (GLMM): a marginal prediction for a new participant needs "
                                   "integration over the random effects; the inverse link of the fixed part is not that "
                                   "prediction",
@@ -145,6 +159,8 @@ def metric_kind(run: Any) -> str:
     fam = getattr(run, "family", "")
     if fam == "binomial" or getattr(run.settings, "family", "") == "binomial":
         return "binary"
+    if fam in CATEGORICAL_KINDS:
+        return fam
     return {"poisson": "count", "nb2": "count", "quasipoisson": "count", "gamma": "gamma"}.get(fam, "gaussian")
 
 
@@ -703,30 +719,17 @@ def make_draws(u: pd.DataFrame, cfg: ValidationConfig) -> list[dict[str, Any]]:
 
 
 def check_split(u: pd.DataFrame, split: dict[str, Any], target: str,
-                times: dict[int, float] | None = None) -> list[str]:
-    """Disjointness assertions on the manifest itself (also asserted again in R on the fitted rows)."""
-    f = u.assign(fold=u["row_id"].map(split["folds"]))
-    out = []
-    if split.get("ordered"):          # time-ordered: training = earlier folds only, every training time < every test time
-        f = f.assign(time=f["row_id"].map(times or {}))
-        for k in sorted(set(f["fold"]) - {0, -1}):
-            test, train = f[f["fold"] == k], f[(f["fold"] >= 0) & (f["fold"] < k)]
-            if len(train) and len(test) and not train["time"].max() < test["time"].min():
-                out.append(f"part {k}: a training row is not earlier than every test row")
-            if set(test["row_id"]) & set(train["row_id"]):
-                out.append(f"part {k}: a row is in both parts")
-        return out
-    for k in sorted(set(f["fold"]) - {0}):
-        test, train = f[f["fold"] == k], f[f["fold"] != k]
-        if set(test["row_id"]) & set(train["row_id"]):
-            out.append(f"fold {k}: a row is in both parts")
-        if target != "rows" and set(test["participant"]) & set(train["participant"]):
-            out.append(f"fold {k}: a participant is in both parts")
-        if target == "cluster" and set(test["cluster"]) & set(train["cluster"]):
-            out.append(f"fold {k}: a cluster is in both parts")
-        if target == "participant_in_cluster" and not set(test["cluster"]) <= set(train["cluster"]):
-            out.append(f"fold {k}: a test cluster has no training participant")
-    return out
+                times: dict[int, float] | None = None, *, k: int | None = None,
+                cuts: list[float] | None = None) -> list[str]:
+    """The inherited split check (v1.3.3; also asserted again in R on the fitted rows). alpha.7 (EXT-A4-21): delegated
+    to the partition verifier's rules - exact schema and integer identities first (no coercion), no extra or missing
+    rows, legal fold IDs for the mode (with `k` / `cuts` when known), non-empty training and test parts, unit overlap,
+    cluster coverage and chronology. Each problem is "[stable check id] part: detail" ([] = the split is legal)."""
+    from . import partition as PV
+
+    units = [{"row_id": r, "participant": str(pk), "cluster": str(ck)}
+             for r, pk, ck in zip(u["row_id"], u["participant"], u["cluster"])]
+    return [f.text() for f in PV.verify_split(units, split, target, k=k, cuts=cuts, times=times)]
 
 
 def manifest_records(u: pd.DataFrame, splits: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -815,7 +818,35 @@ sx_val_budget <- function() list(used = sx_fit_budget$used, retries = sx_fit_bud
 # swallowed the refusal as a failed candidate: its selection would not have considered every candidate)
 sx_val_denied_since <- function(d0) sx_fit_budget$denied > d0
 sx_val_budget_reason <- "fit budget: a model fit was refused by the hard cap (part not scored; the selection could not consider every candidate)"
+# alpha.7 (owner decision 1): ordinal (clm) / multinomial (multinom) searches predict CLASS PROBABILITIES - a matrix
+# n x K whose columns are the analysed classes in their declared order (sx_val_classes; ordinal: lowest first). The
+# response is removed from newdata first (predict.clm with the response returns only the observed class' probability).
+sx_val_cat <- function() sx_disc_family %in% c("ordinal", "multinomial")
+sx_val_class_set <- function() {
+  have <- unique(as.character(sx_val_full$sx_y[!is.na(sx_val_full$sx_y)]))
+  out <- sx_val_classes_declared[sx_val_classes_declared %in% have]
+  if (!setequal(out, have)) stop("internal: analysed outcome classes are not the declared categories")
+  out
+}
+sx_val_need_classes <- function(y, what) {
+  miss <- setdiff(sx_val_classes, unique(as.character(y[!is.na(y)])))
+  if (length(miss)) stop(sprintf("outcome class(es) %s absent from the %s (class absence: a model fitted without a class cannot predict it; part not scored)",
+                                 paste(miss, collapse = ", "), what))
+  invisible(TRUE)
+}
+sx_val_probs <- function(m, newd) {
+  nd <- newd[, setdiff(names(newd), "sx_y"), drop = FALSE]
+  P <- if (inherits(m, "clm")) stats::predict(m, newdata = nd, type = "prob")$fit else
+    stats::predict(m, newdata = nd, type = "probs")
+  if (is.null(dim(P))) P <- matrix(P, nrow = nrow(nd), dimnames = list(NULL, names(P)))
+  if (!setequal(colnames(P), sx_val_classes) || ncol(P) != length(sx_val_classes))
+    stop(sprintf("the model predicts classes (%s), not the analysed classes (%s)", paste(colnames(P), collapse = ", "),
+                 paste(sx_val_classes, collapse = ", ")))
+  P <- as.matrix(P[, sx_val_classes, drop = FALSE]); storage.mode(P) <- "double"
+  P
+}
 sx_val_predict <- function(m, newd) {
+  if (sx_val_cat()) return(sx_val_probs(m, newd))
   if (sx_val_target == "forecast") {     # conditional forecast: fixed part + the participant's estimated random effects
     if (inherits(m, "merMod")) return(as.numeric(stats::predict(m, newdata = newd, re.form = NULL, type = "response")))
     if (inherits(m, "lme")) return(as.numeric(stats::predict(m, newdata = newd, level = ncol(m$groups))))
@@ -883,14 +914,14 @@ sx_val_ids <- function(x) I(as.integer(sx_rid(x)))
 sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
   sx_val_trace <<- list()
   folds <- sort(unique(fold_of[!is.na(fold_of) & fold_of > 0]))
-  preds <- list(); info <- list(); roster <- list()
+  preds <- list(); info <- list(); roster <- list(); probs <- list()
   for (f in folds) {
     # REQ-05 time-ordered parts: training = EARLIER folds only (never later rows, never rows without a time value);
     # EXT-A4-21: a row without a planned fold (NA) is in no part (never silently in training)
     tr <- if (ordered) sx_val_full[!is.na(fold_of) & fold_of >= 0 & fold_of < f, , drop = FALSE] else
       sx_val_full[!is.na(fold_of) & fold_of >= 0 & fold_of != f, , drop = FALSE]
     te <- sx_val_full[!is.na(fold_of) & fold_of == f, , drop = FALSE]
-    d0 <- sx_fit_budget$denied; pf <- NULL
+    d0 <- sx_fit_budget$denied; pf <- NULL; pp <- NULL
     ro_sel <- FALSE; ro_selected <- FALSE; ro_fit <- integer(); ro_fitted <- FALSE
     res <- if (d0 > 0) sx_val_fold_budget(split_id, f, nrow(tr), "fit budget used up before this part started (not run)") else tryCatch({
       if (length(intersect(rownames(tr), rownames(te)))) stop("internal: a row is in both parts")
@@ -905,6 +936,7 @@ sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
         stop("internal: a cluster is in both parts")
       if (sx_val_target == "participant_in_cluster" && !all(as.character(te$sx_cluster) %in% as.character(tr$sx_cluster)))
         stop("internal: a test cluster has no training rows")
+      if (sx_val_cat()) sx_val_need_classes(tr$sx_y, "training part")
       sel <- sx_val_select(tr, paste0(split_id, ":fold", f))
       ro_selected <- TRUE; ro_sel <- identical(rownames(sx_dd), rownames(tr))
       if (is.na(sel$j)) stop("no candidate could be fitted on the training part")
@@ -912,6 +944,7 @@ sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
       m <- sx_val_fit(a, tr)
       sx_val_check_terms(m, a)
       trc <- sx_complete(tr, sx_val_need(a))
+      if (sx_val_cat()) sx_val_need_classes(trc$sx_y, "training rows of the selected model")
       ro_fit <- as.integer(sx_rid(rownames(trc))); ro_fitted <- TRUE
       tec <- sx_complete(te, sx_val_need(a)); n_incomplete <- nrow(te) - nrow(tec)
       seen <- sx_val_seen(trc, tec, setdiff(a$vars, c("sx_timef", "sx_gid", "sx_cluster")))
@@ -920,16 +953,32 @@ sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
       n_unseen <- sum(!seen); tec <- tec[seen, , drop = FALSE]
       if (sx_long() && sx_disc_has_time) tec$sx_occ <- as.integer(tec$sx_timef)
       p <- sx_val_predict(m, tec)
+      if (sx_val_cat()) {
+        # a row is predicted only with a complete, valid probability vector (finite, >= 0, summing to 1); otherwise it
+        # is counted as unpredicted (excluded_unpredicted), never dropped silently
+        yi <- match(as.character(tec$sx_y), sx_val_classes)
+        ok <- !is.na(yi) & apply(p, 1, function(r) all(is.finite(r)) && all(r >= 0)) &
+          abs(rowSums(p) - 1) < 1e-6
+        ok[is.na(ok)] <- FALSE
+        K <- length(sx_val_classes); pk <- p[ok, , drop = FALSE]; rid_ok <- as.integer(rownames(tec))[ok]
+        pp <- data.frame(split = rep(split_id, K * sum(ok)), fold = rep(f, K * sum(ok)),
+          row_id = rep(rid_ok, each = K), class_index = rep(seq_len(K), sum(ok)),
+          class = rep(sx_val_classes, sum(ok)), probability = as.vector(t(pk)), stringsAsFactors = FALSE)
+        pf <- data.frame(split = split_id, fold = f, row_id = rid_ok, observed = as.numeric(yi[ok]),
+          predicted = as.numeric(max.col(pk, ties.method = "first")),
+          participant = as.character(rownames(tec))[ok], cluster = "", stringsAsFactors = FALSE)
+      } else {
       ok <- is.finite(p)
       pf <- data.frame(split = split_id, fold = f, row_id = as.integer(rownames(tec))[ok],
         observed = tec$sx_y[ok], predicted = p[ok],
         participant = if (sx_long()) as.character(tec$sx_gid)[ok] else as.character(rownames(tec))[ok],
         cluster = if (sx_long() && sx_disc_has_cluster) as.character(tec$sx_cluster)[ok] else "", stringsAsFactors = FALSE)
+      }
       list(split = split_id, fold = f, status = "scored", reason = "", selected = sx_val_labels[sel$j],
            selected_index = sx_val_index[sel$j], selected_key = sx_val_keys[sel$j], train_score = sel$score,
            visited = sel$visited,
            scored = sel$scored, n_sig_train = sel$n_sig, n_train = nrow(trc), n_test = sum(ok),
-           train_mean = mean(trc$sx_y), train_groups = if (sx_long()) nlevels(droplevels(trc$sx_gid)) else nrow(trc),
+           train_mean = if (sx_val_cat()) NA_real_ else mean(trc$sx_y), train_groups = if (sx_long()) nlevels(droplevels(trc$sx_gid)) else nrow(trc),
            test_groups = if (sx_long()) length(unique(as.character(tec$sx_gid[ok]))) else sum(ok),
            train_clusters = if (sx_long() && sx_disc_has_cluster) nlevels(droplevels(trc$sx_cluster)) else 0L,
            test_clusters = if (sx_long() && sx_disc_has_cluster) length(unique(as.character(tec$sx_cluster[ok]))) else 0L,
@@ -947,7 +996,10 @@ sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
     if (d0 == 0 && sx_val_denied_since(d0) && res$status != "budget") {
       res <- sx_val_fold_budget(split_id, f, nrow(tr), sx_val_budget_reason); pf <- NULL
     }
-    if (!is.null(pf) && identical(res$status, "scored")) preds[[length(preds) + 1]] <- pf
+    if (!is.null(pf) && identical(res$status, "scored")) {
+      preds[[length(preds) + 1]] <- pf
+      if (!is.null(pp)) probs[[length(probs) + 1]] <- pp
+    }
     info[[length(info) + 1]] <- as.data.frame(res, stringsAsFactors = FALSE)
     roster[[length(roster) + 1]] <- list(split = split_id, fold = f, train = sx_val_ids(rownames(tr)),
       test = sx_val_ids(rownames(te)), selected = ro_selected, selection_ok = ro_sel, fitted = ro_fitted,
@@ -956,7 +1008,8 @@ sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
   sx_dd <<- sx_val_full
   sx_cache_reset("search")
   list(folds = do.call(rbind, info), predictions = if (length(preds)) do.call(rbind, preds) else NULL,
-       trace = if (length(sx_val_trace)) do.call(rbind, sx_val_trace) else NULL, roster = roster)
+       trace = if (length(sx_val_trace)) do.call(rbind, sx_val_trace) else NULL, roster = roster,
+       probs = if (length(probs)) do.call(rbind, probs) else NULL)
 }
 sx_val_boot_budget <- function(b, reason) list(b = b, status = "budget", reason = reason, selected = "",
   selected_index = NA_integer_, selected_key = "", train_score = NA_real_, visited = NA_integer_, scored = NA_integer_,
@@ -1113,7 +1166,7 @@ class ValidationRunner:
         self.times = time_values(ds, run, cfg, self.units) if cfg.target == "forecast" else None
         self.splits = make_splits(self.units, cfg, self.times)
         for sp in self.splits:
-            bad = check_split(self.units, sp, cfg.target, self.times)
+            bad = check_split(self.units, sp, cfg.target, self.times, k=cfg.k, cuts=cfg.time_cuts)
             if bad:
                 raise ValidationError("Internal split check failed: " + "; ".join(bad))
         self.draws = make_draws(self.units, cfg) if "bootstrap" in cfg.modes else []
@@ -1154,7 +1207,19 @@ class ValidationRunner:
             "  # the search's stopping rule, replayed on training data (NA = none)",
             "if (!exists(\"sx_disc_gee_family\")) sx_disc_gee_family <- \"\"",
             "sx_val_full <- sx_dd; sx_val_lastd <- sx_dd",
+            *self._class_lines(),
         ])
+
+    def _class_lines(self) -> list[str]:
+        """alpha.7 (owner decision 1): the declared outcome categories (ordinal: lowest first; multinomial: the
+        variable's category order, not the reference-first factor order) - the class order of every probability."""
+        if self.run.family not in CATEGORICAL_KINDS:
+            return []
+        from ..analysis.eda import category_codes
+
+        _codes, labels = category_codes(self.v, self.run.settings.outcome)
+        return [f"sx_val_classes_declared <- {r_vec(list(labels))}  # declared category order",
+                "sx_val_classes <- sx_val_class_set()  # the analysed classes, in the declared order"]
 
     def _call(self, body: str, title: str, chunk: int, parts: list[str],
               check: Callable[[dict[str, Any]], list[Any]] | None = None) -> Any:
@@ -1236,6 +1301,7 @@ class ValidationRunner:
         if not self.attempts:      # the chunk size may be set after construction (draws per R call)
             self.plan = execution_plan(self.splits, self.draws, int(getattr(self, "chunk", 10)))
         folds, preds, boot, problems = [], [], [], []
+        probs: list[pd.DataFrame] = []
         coefs: list[pd.DataFrame] = []
         trace: list[pd.DataFrame] = []
         stop = ""
@@ -1263,6 +1329,8 @@ class ValidationRunner:
                           [f"sx_vr <- sx_val_split({r_str(sp['id'])}, sx_vf)"]),
                         "sx_result <- list(folds = sx_vr$folds, predictions = sx_vr$predictions, trace = sx_vr$trace,",
                         "                  roster = sx_vr$roster)",
+                        *(["sx_result$probs <- sx_vr$probs; sx_result$classes <- I(sx_val_classes)"]
+                          if self.run.family in CATEGORICAL_KINDS else []),
                     ])
                     raw = self._call(body, f"AMD validation: {sp['id']}", ch["chunk"], ch["parts"],
                                      check=self._split_check(sp, ch["parts"]))
@@ -1270,6 +1338,7 @@ class ValidationRunner:
                     fr["mode"], fr["repeat"] = sp["mode"], sp["repeat"]
                     folds.append(fr)
                     preds.append(_frame(raw.get("predictions")))
+                    probs.append(_frame(raw.get("probs")))
                     trace.append(_frame(raw.get("trace")))
                 else:
                     part = self.draws[ch["index"]:ch["index"] + ch["size"]]
@@ -1314,7 +1383,7 @@ class ValidationRunner:
         if not self.budget["counters_known"]:
             problems.append(f"fit counters are a lower bound: a chunk's response was lost ({self.budget['used']:,} "
                             "counted)")
-        out = self.assemble(folds, preds, boot, status, problems, coefs)
+        out = self.assemble(folds, preds, boot, status, problems, coefs, probs)
         from .partition import verify_accounting
 
         bad = verify_accounting(out)       # EXT-A4-21: failed-part accounting is verified, never assumed
@@ -1331,7 +1400,8 @@ class ValidationRunner:
                                                        {"status": out["status"], "target": cfg.target,
                                                         "binary": self.run.family == "binomial"
                                                         or getattr(self.run.settings, "family", "") == "binomial",
-                                                        "metric_kind": metric_kind(self.run)},
+                                                        "metric_kind": metric_kind(self.run),
+                                                        "classes": out.get("classes")},
                                                        replay=self.replay_spec(out))
         except Exception as e:  # noqa: BLE001 - never lose a finished validation over its export text
             out["reproduce_script"] = f"# reproduction script unavailable: {e}\n"
@@ -1354,10 +1424,68 @@ class ValidationRunner:
                     r["predicted"] = [int(x) for x in got["row_id"]]
             out = PV.verify_roster(self.manifest_records, [{"split": sp["id"], "mode": sp["mode"]}], ro, parts,
                                    self.unit_records, self.cfg.to_dict(), self.times)
+            if self.run.family in CATEGORICAL_KINDS:
+                out += self._class_check(raw, P)
             if not out:
                 self.roster_checked += list(parts)
             return out
         return check
+
+    def _class_check(self, raw: dict[str, Any], P: pd.DataFrame) -> list[Any]:
+        """alpha.7 (owner decision 1): the class probabilities R returned, before the chunk is committed - the
+        declared class order, exactly one complete probability vector (K classes, finite, >= 0, sum 1) per predicted
+        row and no other rows, the observed class index in 1..K and the predicted class = the most probable one."""
+        from .partition import Finding, strict_int
+
+        out: list[Any] = []
+        cls = raw.get("classes")
+        cls = [cls] if isinstance(cls, str) else list(cls or [])
+        want = self.class_labels()
+        if not want or cls != [c for c in want if c in cls] or len(cls) < 3:
+            out.append(Finding("accounting.predictions", "", f"classes {cls!r} are not the declared category order"))
+            return out
+        if getattr(self, "classes", None) is None:
+            self.classes = cls
+        elif self.classes != cls:
+            out.append(Finding("accounting.predictions", "", "the analysed classes changed between chunks"))
+            return out
+        K = len(cls)
+        Q = _frame(raw.get("probs"))
+        keys = {(str(r["split"]), strict_int(r["fold"]), strict_int(r["row_id"])): r for r in P.to_dict("records")} \
+            if len(P) else {}
+        if not len(Q):
+            if keys:
+                out.append(Finding("accounting.predictions", "", "predictions without class probabilities"))
+            return out
+        got: dict[tuple, list[tuple[int, str, float]]] = {}
+        for r in Q.to_dict("records"):
+            k = (str(r.get("split")), strict_int(r.get("fold")), strict_int(r.get("row_id")))
+            got.setdefault(k, []).append((strict_int(r.get("class_index")), str(r.get("class")),
+                                          float(r.get("probability")) if r.get("probability") is not None else math.nan))
+        if set(got) != set(keys):
+            out.append(Finding("accounting.predictions", "", f"{len(set(got) ^ set(keys))} row(s) with probabilities "
+                                                             "and predictions that do not match"))
+        for k, recs in got.items():
+            recs = sorted(recs, key=lambda x: (x[0] is None, x[0] or 0))
+            p = np.array([x[2] for x in recs])
+            if [x[0] for x in recs] != list(range(1, K + 1)) or [x[1] for x in recs] != cls or \
+                    not np.all(np.isfinite(p)) or np.any(p < 0) or abs(p.sum() - 1) > 1e-6:
+                out.append(Finding("accounting.predictions", f"{k[0]}:fold{k[1]}", f"row {k[2]}: not one complete "
+                                                                                  "probability vector in class order"))
+                continue
+            r = keys.get(k)
+            if r is not None and (strict_int(r.get("observed")) not in range(1, K + 1)
+                                  or strict_int(r.get("predicted")) != int(np.argmax(p)) + 1):
+                out.append(Finding("accounting.predictions", f"{k[0]}:fold{k[1]}", f"row {k[2]}: observed / predicted "
+                                                                                  "class index inconsistent"))
+        return out
+
+    def class_labels(self) -> list[str]:
+        if self.run.family not in CATEGORICAL_KINDS:
+            return []
+        from ..analysis.eda import category_codes
+
+        return [str(x) for x in category_codes(self.v, self.run.settings.outcome)[1]]
 
     def _boot_check(self, bs: list[int]) -> Callable[[dict[str, Any]], list[Any]]:
         from . import partition as PV
@@ -1423,7 +1551,8 @@ class ValidationRunner:
 
     # ---- aggregation ----
     def assemble(self, folds: list[pd.DataFrame], preds: list[pd.DataFrame], boot: list[pd.DataFrame], status: str,
-                 problems: list[str], coefs: list[pd.DataFrame] | None = None) -> dict[str, Any]:
+                 problems: list[str], coefs: list[pd.DataFrame] | None = None,
+                 probs: list[pd.DataFrame] | None = None) -> dict[str, Any]:
         cfg = self.cfg
         F = pd.concat(folds, ignore_index=True) if folds else pd.DataFrame()
         P = pd.concat([p for p in preds if len(p)], ignore_index=True) if any(len(p) for p in preds) else pd.DataFrame()
@@ -1439,7 +1568,14 @@ class ValidationRunner:
             status = "partial"
         if len(F) and (F["status"] == "budget").any() or len(Bt) and (Bt["status"] == "budget").any():
             status = "partial" if status in ("complete", "partial") else status
-        summary = performance(F, P, binary, cfg.target, kind) if len(P) else []
+        Q = pd.concat([q for q in (probs or []) if len(q)], ignore_index=True) if any(len(q) for q in (probs or [])) \
+            else pd.DataFrame()
+        class_perf: list[dict[str, Any]] = []
+        classes = list(getattr(self, "classes", None) or [])
+        if kind in CATEGORICAL_KINDS:
+            summary, class_perf = categorical_performance(P, Q, classes, kind) if len(P) else ([], [])
+        else:
+            summary = performance(F, P, binary, cfg.target, kind) if len(P) else []
         C = pd.concat([c for c in (coefs or []) if len(c)], ignore_index=True) if any(len(c) for c in (coefs or [])) \
             else pd.DataFrame()
         if len(C):
@@ -1501,6 +1637,8 @@ class ValidationRunner:
             "partition": self.partition_block(manifest, draws),
             "partition_identity": None,           # set below only when every committed part's roster was verified
             "result_scope": RESULT_SCOPE,
+            **({"classes": classes, "class_probs": Q.to_dict("records") if len(Q) else [],
+                "class_performance": class_perf} if kind in CATEGORICAL_KINDS else {}),
         }
 
 
@@ -1577,6 +1715,63 @@ def performance(F: pd.DataFrame, P: pd.DataFrame, binary: bool, target: str,
                         "RMSE": float(np.sqrt(per["mse"].mean())), "MAE": float(per["mae"].mean()),
                         "R2_out_of_sample": float("nan")})
     return out
+
+
+def _cat_metrics(y: np.ndarray, P: np.ndarray, ordinal: bool) -> dict[str, float]:
+    """Class-probability metrics (METRIC_KINDS["ordinal" / "multinomial"]): y = observed class index 1..K, P = n x K
+    probabilities in the declared class order."""
+    n, K = P.shape
+    O = np.zeros_like(P)
+    O[np.arange(n), y - 1] = 1.0
+    q = np.clip(P[np.arange(n), y - 1], 1e-12, 1 - 1e-12)
+    out = {"log_loss": float(-np.mean(np.log(q))), "Brier_multiclass": float(np.mean(np.sum((P - O) ** 2, axis=1)))}
+    if ordinal:
+        C, Oc = np.cumsum(P, axis=1)[:, :-1], np.cumsum(O, axis=1)[:, :-1]
+        out["ranked_probability_score"] = float(np.mean(np.sum((C - Oc) ** 2, axis=1) / (K - 1)))
+    out["accuracy"] = float(np.mean(np.argmax(P, axis=1) + 1 == y))     # argmax: the first (lowest) class on ties
+    return out
+
+
+def _class_rows(y: np.ndarray, P: np.ndarray, classes: list[str]) -> list[dict[str, Any]]:
+    """Per-class metrics: observed / predicted (most probable) counts, recall = correct / observed, precision = correct /
+    predicted (missing when the denominator is 0), mean predicted probability of the class."""
+    n = len(y)
+    pred = np.argmax(P, axis=1) + 1
+    out = []
+    for k, c in enumerate(classes, start=1):
+        obs, prd = int(np.sum(y == k)), int(np.sum(pred == k))
+        hit = int(np.sum((y == k) & (pred == k)))
+        out.append({"class_index": k, "class": c, "n": n, "n_observed": obs, "n_predicted": prd,
+                    "recall": hit / obs if obs else float("nan"), "precision": hit / prd if prd else float("nan"),
+                    "mean_probability": float(np.mean(P[:, k - 1])) if n else float("nan")})
+    return out
+
+
+def categorical_performance(P: pd.DataFrame, Q: pd.DataFrame, classes: list[str],
+                            kind: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """alpha.7 (owner decision 1): ordinal / multinomial held-out metrics from the predicted class probabilities, per
+    fold and pooled per split mode (observation-weighted: every held-out row once; repeats of K-fold pooled). Rows
+    that could not be predicted are not in P (counted per part in folds.excluded_*); no metric imputes them."""
+    K = len(classes)
+    if not len(P) or not len(Q) or K < 3:
+        return [], []
+    wide = Q.assign(class_index=Q["class_index"].astype(int)).pivot_table(
+        index=["split", "fold", "row_id"], columns="class_index", values="probability", aggfunc="first")
+    wide = wide.reindex(columns=list(range(1, K + 1)))
+    D = P[["split", "fold", "row_id", "observed"]].merge(wide.reset_index(), on=["split", "fold", "row_id"], how="left")
+    perf, cls = [], []
+
+    def add(sp: str, fo: int, weighting: str, g: pd.DataFrame) -> None:
+        y = g["observed"].to_numpy(float).astype(int)
+        M = g[list(range(1, K + 1))].to_numpy(float)
+        perf.append({"split": sp, "fold": int(fo), "weighting": weighting, "n": int(len(g)),
+                     **_cat_metrics(y, M, kind == "ordinal")})
+        cls.extend({"split": sp, "fold": int(fo), "weighting": weighting, **r} for r in _class_rows(y, M, classes))
+    for (sp, fo), g in D.groupby(["split", "fold"], sort=True):
+        add(sp, fo, "fold", g)
+    for sp, g in D.groupby(D["split"].str.replace(r"\d+$", "", regex=True)):
+        add(sp, 0, "observation-weighted (pooled rows)", g)
+    return perf, cls
 
 
 def coef_display(ds: Dataset, name: str) -> str:
@@ -1787,7 +1982,22 @@ def tables(v: dict[str, Any]) -> list[tuple[str, list[str], list[list[Any]], str
                     "mean_poisson_deviance = mean of 2 (y log(y / mu) - (y - mu)), the count error for every count "
                     "family (NB2's own deviance would depend on its estimated theta).",
            "gamma": " Gamma searches: predictions are expected means (inverse link); mean_gamma_deviance = mean of "
-                    "2 (-log(y / mu) + (y - mu) / mu)."}.get(v.get("metric_kind", ""), ""))
+                    "2 (-log(y / mu) + (y - mu) / mu).",
+           "ordinal": " Ordinal searches: predicted class probabilities of the training fit, classes lowest first; "
+                      "log_loss = -mean log p(observed class); Brier_multiclass = mean of sum over classes (p_k - "
+                      "1[y = k])^2; ranked_probability_score = mean of sum_{k<K} (F_k - 1[y <= k])^2 / (K - 1) "
+                      "(cumulative probabilities, class order respected); accuracy = most probable class (ties: the "
+                      "lower class) equals the observed one. Unpredicted rows are counted in Folds, never scored.",
+           "multinomial": " Multinomial searches: predicted class probabilities of the training fit, classes in the "
+                          "variable's category order; log_loss = -mean log p(observed class); Brier_multiclass = mean "
+                          "of sum over classes (p_k - 1[y = k])^2; accuracy = most probable class (ties: the earlier "
+                          "class) equals the observed one. Per-class metrics: Class performance. Unpredicted rows are "
+                          "counted in Folds, never scored."}.get(v.get("metric_kind", ""), ""))
+    if v.get("metric_kind") in CATEGORICAL_KINDS:
+        tab("Class performance", v.get("class_performance") or [],
+            "Per class (declared order) and part: held-out rows, observed and predicted (most probable) counts, recall "
+            "= correct / observed, precision = correct / predicted (missing when the denominator is 0), mean predicted "
+            "probability of the class. Pooled rows: every held-out row of the mode once.")
     fa = v.get("failure_accounting")
     if fa:
         tab("Failure accounting", [{"item": k, "value": (", ".join(f"{a} x{n}" for a, n in x.items()) or "none")
@@ -1862,6 +2072,10 @@ def expected_files(v: dict[str, Any]) -> list[dict[str, Any]]:
                       or key in ("draws", "bootstrap", "stability", "coefs", "estimands") and "bootstrap" in modes
                       or key == "trace")
         out.append({"file": name, "required": bool(applicable), "rows": n, "applicable": bool(applicable)})
+    if v.get("metric_kind") in CATEGORICAL_KINDS:      # alpha.7: only for class-probability validations
+        for key, name in CATEGORICAL_FILES:
+            applicable = bool(modes & {"holdout", "cv"})
+            out.append({"file": name, "required": applicable, "rows": len(v.get(key) or []), "applicable": applicable})
     out.append({"file": "execution_ledger.csv", "required": True,
                 "rows": len((v.get("execution") or {}).get("parts") or []), "applicable": True})
     return out
@@ -1872,6 +2086,7 @@ EVIDENCE_FILES = (("manifest", "split_manifest.csv"), ("draws", "bootstrap_draws
                   ("stability", "stability.csv"), ("bootstrap", "bootstrap_results.csv"),
                   ("estimands", "bootstrap_estimands.csv"), ("coefs", "bootstrap_coefficients.csv"),
                   ("trace", "candidate_trace.csv"), ("realized", "realized_sizes.csv"))
+CATEGORICAL_FILES = (("class_probs", "class_probabilities.csv"), ("class_performance", "class_performance.csv"))
 
 # ---- typed evidence (AUD135-01) ----------------------------------------------------------------------------------------
 # Every evidence CSV is written from this declared schema (fixed columns, header even when empty) and the generated R
@@ -1886,7 +2101,10 @@ _I, _N, _T, _B = "int", "num", "text", "bool"
 _PERF_G = [("RMSE", _N, "na"), ("MAE", _N, "na"), ("R2_out_of_sample", _N, "na")]
 _PERF_B = [("log_loss", _N, "na"), ("Brier", _N, "na"), ("AUC", _N, "na")]
 _PERF_KIND = {"gaussian": _PERF_G, "binary": _PERF_B, "count": _PERF_G + [("mean_poisson_deviance", _N, "na")],
-              "gamma": _PERF_G + [("mean_gamma_deviance", _N, "na")]}
+              "gamma": _PERF_G + [("mean_gamma_deviance", _N, "na")],
+              "ordinal": [("log_loss", _N, "na"), ("Brier_multiclass", _N, "na"),
+                          ("ranked_probability_score", _N, "na"), ("accuracy", _N, "na")],
+              "multinomial": [("log_loss", _N, "na"), ("Brier_multiclass", _N, "na"), ("accuracy", _N, "na")]}
 EVIDENCE: dict[str, dict[str, Any]] = {
     "manifest": {"keys": ["split", "row_id"], "cols": [
         ("split", _T, ""), ("mode", _T, ""), ("repeat", _I, ""), ("row_id", _I, ""), ("participant", _T, ""),
@@ -1938,6 +2156,14 @@ EVIDENCE: dict[str, dict[str, Any]] = {
         ("split", _T, ""), ("mode", _T, ""), ("fold", _I, ""), ("requested_fraction", _N, "tol=tight"),
         ("test_units", _I, ""), ("units", _I, ""), ("realized_unit_fraction", _N, "na tol=tight"), ("test_rows", _I, ""),
         ("rows", _I, ""), ("realized_row_fraction", _N, "na tol=tight"), ("rule", _T, "")]},
+    # alpha.7 (owner decision 1): ordinal / multinomial only (CATEGORICAL_FILES)
+    "class_probs": {"keys": ["split", "fold", "row_id", "class_index"], "cols": [
+        ("split", _T, ""), ("fold", _I, ""), ("row_id", _I, ""), ("class_index", _I, ""), ("class", _T, ""),
+        ("probability", _N, "tol=tol")]},
+    "class_performance": {"keys": ["split", "fold", "weighting", "class_index"], "cols": [
+        ("split", _T, ""), ("fold", _I, ""), ("weighting", _T, ""), ("class_index", _I, ""), ("class", _T, ""),
+        ("n", _I, ""), ("n_observed", _I, ""), ("n_predicted", _I, ""), ("recall", _N, "na tol=tol"),
+        ("precision", _N, "na tol=tol"), ("mean_probability", _N, "na tol=tol")]},
     "ledger": {"keys": ["part"], "cols": [
         ("part", _T, ""), ("mode", _T, ""), ("split", _T, ""), ("fold", _I, "na"), ("b", _I, "na"), ("chunk", _I, ""),
         ("status", _T, ""), ("committed", _B, "")]},
@@ -1948,6 +2174,8 @@ def evidence_columns(key: str, recs: list[dict[str, Any]] | None = None, binary:
                      kind: str | None = None) -> list[tuple]:
     cols = list(EVIDENCE[key]["cols"])
     if key == "performance":
+        if kind is None and any("accuracy" in r for r in (recs or [])):          # alpha.7 class-probability kinds
+            kind = "ordinal" if any("ranked_probability_score" in r for r in (recs or [])) else "multinomial"
         if kind is None:
             if binary is None:
                 binary = any("log_loss" in r for r in (recs or []))
@@ -1994,9 +2222,9 @@ def _cell(v: Any, typ: str, flags: str, where: str) -> str:
     return repr(f)
 
 
-def evidence_csv(key: str, recs: list[dict[str, Any]], binary: bool | None = None) -> str:
+def evidence_csv(key: str, recs: list[dict[str, Any]], binary: bool | None = None, kind: str | None = None) -> str:
     """Typed, canonical CSV of an evidence table (header even when empty; unknown columns are refused)."""
-    cols = evidence_columns(key, recs, binary)
+    cols = evidence_columns(key, recs, binary, kind if kind in CATEGORICAL_KINDS else None)
     names = [c[0] for c in cols]
     extra = sorted({k for r in recs for k in r} - set(names))
     if extra:
@@ -2010,7 +2238,8 @@ def evidence_csv(key: str, recs: list[dict[str, Any]], binary: bool | None = Non
 
 
 def _evidence_applicable(v: dict[str, Any], key: str) -> bool:
-    return next((e["applicable"] for e in expected_files(v) if e["file"] == dict(EVIDENCE_FILES)[key]), False)
+    name = dict(EVIDENCE_FILES + CATEGORICAL_FILES)[key]
+    return next((e["applicable"] for e in expected_files(v) if e["file"] == name), False)
 
 
 ID_FIELDS = {"manifest": (("participant", "participant"), ("cluster", "cluster")),
@@ -2100,6 +2329,8 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
                                       "target_estimand", "pipeline_label", "rule_label", "candidates", "candidate_keys",
                                       "feasibility", "rng", "realized", "provenance", "fit_budget", "execution",
                                       "metric_kind", "failure_accounting")}
+        if v.get("metric_kind") in CATEGORICAL_KINDS:
+            meta["classes"] = v.get("classes")
         meta["identifiers"] = {"namespace": namespace, "pseudonymized_keys": n_pseud, "note": (
             "participant / cluster keys exactly as recorded at fit time (exported with data consent)"
             if namespace == "recorded" else "participant / cluster keys replaced by stable pseudonyms P<n> / C<n> (no "
@@ -2115,9 +2346,9 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
                                  "bundle_kind": "results-only"})
         w("validation_manifest.json", json.dumps(meta, indent=1, default=str), "manifest")
         typed = bool(v.get("execution"))      # v1.3.6 records; older records are exported as recorded (results only)
-        for key, name in EVIDENCE_FILES:
+        for key, name in EVIDENCE_FILES + (CATEGORICAL_FILES if v.get("metric_kind") in CATEGORICAL_KINDS else ()):
             if typed and _evidence_applicable(v, key):
-                w(name, evidence_csv(key, v.get(key) or [], binary=bool(v.get("binary"))))
+                w(name, evidence_csv(key, v.get(key) or [], binary=bool(v.get("binary")), kind=v.get("metric_kind")))
             elif not typed and v.get(key):
                 w(name, _csv(v[key]))
         if typed:
@@ -2370,6 +2601,38 @@ sx_perf <- function(P, F, binary, target) {
   }
   do.call(rbind, out)
 }
+# alpha.7 (owner decision 1): an independent R implementation of the class-probability metrics (classes in the declared
+# order sx_classes; observed / predicted = class index; ties of the most probable class: the first class)
+sx_perf_cat <- function(P, PR, ordinal) {
+  if (is.null(P) || !nrow(P) || is.null(PR) || !nrow(PR)) return(list(perf = NULL, cls = NULL))
+  K <- length(sx_classes); key <- paste(P$split, P$fold, sx_rid(P$row_id))
+  M <- matrix(NA_real_, nrow(P), K)
+  M[cbind(match(paste(PR$split, PR$fold, sx_rid(PR$row_id)), key), as.integer(PR$class_index))] <- as.numeric(PR$probability)
+  y <- as.integer(P$observed)
+  one <- function(sp, fo, w, i) {
+    m <- M[i, , drop = FALSE]; yy <- y[i]; n <- length(yy)
+    O <- matrix(0, n, K); O[cbind(seq_len(n), yy)] <- 1
+    q <- pmin(pmax(m[cbind(seq_len(n), yy)], 1e-12), 1 - 1e-12); pc <- max.col(m, ties.method = "first")
+    met <- c(log_loss = -mean(log(q)), Brier_multiclass = mean(rowSums((m - O)^2)))
+    if (ordinal) {
+      C <- matrix(t(apply(m, 1, cumsum)), n, K)[, -K, drop = FALSE]; Oc <- matrix(t(apply(O, 1, cumsum)), n, K)[, -K, drop = FALSE]
+      met <- c(met, ranked_probability_score = mean(rowSums((C - Oc)^2) / (K - 1)))
+    }
+    met <- c(met, accuracy = mean(pc == yy))
+    cls <- do.call(rbind, lapply(seq_len(K), function(k) {
+      o <- sum(yy == k); p <- sum(pc == k); h <- sum(yy == k & pc == k)
+      data.frame(split = sp, fold = fo, weighting = w, class_index = k, class = sx_classes[k], n = n, n_observed = o,
+                 n_predicted = p, recall = if (o) h / o else NA_real_, precision = if (p) h / p else NA_real_,
+                 mean_probability = mean(m[, k]), stringsAsFactors = FALSE) }))
+    list(perf = data.frame(split = sp, fold = fo, weighting = w, n = n, t(met), check.names = FALSE,
+                           stringsAsFactors = FALSE), cls = cls)
+  }
+  res <- list(); g <- paste(P$split, P$fold, sep = "\r")
+  for (k in unique(g)) { i <- which(g == k); res[[length(res) + 1]] <- one(P$split[i[1]], P$fold[i[1]], "fold", i) }
+  mode <- sub("[0-9]+$", "", P$split)
+  for (md in unique(mode)) res[[length(res) + 1]] <- one(md, 0, "observation-weighted (pooled rows)", which(mode == md))
+  list(perf = do.call(rbind, lapply(res, `[[`, "perf")), cls = do.call(rbind, lapply(res, `[[`, "cls")))
+}
 # AUD135-02: selection frequencies over the DECLARED pool (index / key / label from the search setup, never from
 # stability.csv), denominators = committed draws / successful draws, sign stability and type-7 percentiles of the
 # estimates of the draws that selected the candidate; failed draws are never zeros
@@ -2554,7 +2817,17 @@ if (sx_has("folds.csv")) {
     Fr$`repeat` <- sx_plan_splits$`repeat`[match(Fr$split, sx_plan_splits$split)] }
   sx_compare("folds", "folds.csv", Fr, sx_schema$folds)
 }
-if (sx_has("performance.csv"))
+if (sx_kind %in% c("ordinal", "multinomial")) {
+  sx_catp <- sx_perf_cat(sx_P, if (exists("sx_PR")) sx_PR else NULL, sx_kind == "ordinal")
+  if (sx_has("class_probabilities.csv"))
+    sx_compare("class probabilities", "class_probabilities.csv", if (exists("sx_PR")) sx_PR else NULL, sx_schema$class_probs)
+  if (sx_has("performance.csv"))
+    sx_compare("performance (recomputed in R from the reproduced class probabilities)", "performance.csv",
+               sx_catp$perf, sx_schema$performance)
+  if (sx_has("class_performance.csv"))
+    sx_compare("class performance (recomputed in R from the reproduced class probabilities)", "class_performance.csv",
+               sx_catp$cls, sx_schema$class_performance)
+} else if (sx_has("performance.csv"))
   sx_compare("performance (recomputed in R from the reproduced predictions)", "performance.csv",
              sx_perf(sx_P, sx_F, sx_binary, sx_target), sx_schema$performance)
 if (sx_has("realized_sizes.csv"))
@@ -2690,6 +2963,7 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
     expected files are embedded, so a removed, truncated or altered file - or a partial run presented as complete -
     fails a named check."""
     meta = meta or {}
+    cat = meta.get("metric_kind") in CATEGORICAL_KINDS
     exp = expected or []
     rp = replay or {"ledger": [], "pending_manifest": [], "pending_draws": [], "splits": [],
                     "config": {"holdout_fraction": 0.2, "k": 5}, "alias_map": {}, "rules": {}}
@@ -2698,7 +2972,8 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
          "# section and verifies its results against the CSV files StatExplore exported (same folder).",
          load, setup,
          "sx_rep_pred <- list(); sx_rep_folds <- list(); sx_rep_boot <- list(); sx_rep_coef <- list()",
-         "sx_rep_trace <- list(); sx_rep_man <- list(); sx_rep_draws <- list()"]
+         "sx_rep_trace <- list(); sx_rep_man <- list(); sx_rep_draws <- list()",
+         *(["sx_rep_prob <- list()  # class probabilities (ordinal / multinomial)"] if cat else [])]
     for k, body in enumerate(chunks, start=1):
         L += [f"# ---- committed chunk {k} ----", "sx_vfold <- NULL; sx_vdraws <- NULL; sx_vr <- NULL", body,
               "if (!is.null(sx_vfold)) sx_rep_man[[length(sx_rep_man) + 1]] <- data.frame(split = sx_vr$folds$split[1],",
@@ -2711,11 +2986,16 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
               "if (!is.null(sx_result$trace)) sx_rep_trace[[length(sx_rep_trace) + 1]] <- sx_result$trace",
               "if (!is.null(sx_result$boot)) { sx_rep_boot[[length(sx_rep_boot) + 1]] <- sx_result$boot$draws",
               "  if (!is.null(sx_result$boot$trace)) sx_rep_trace[[length(sx_rep_trace) + 1]] <- sx_result$boot$trace",
-              "  if (!is.null(sx_result$boot$coefs)) sx_rep_coef[[length(sx_rep_coef) + 1]] <- sx_result$boot$coefs }"]
+              "  if (!is.null(sx_result$boot$coefs)) sx_rep_coef[[length(sx_rep_coef) + 1]] <- sx_result$boot$coefs }",
+              *(["if (!is.null(sx_result$probs)) sx_rep_prob[[length(sx_rep_prob) + 1]] <- sx_result$probs"]
+                if cat else [])]
     sp = rp.get("splits") or []
     L += ["sx_bind <- function(x) if (length(x)) do.call(rbind, x) else NULL",
           "sx_P <- sx_bind(sx_rep_pred); sx_F <- sx_bind(sx_rep_folds); sx_B <- sx_bind(sx_rep_boot)",
           "sx_C <- sx_bind(sx_rep_coef); sx_T <- sx_bind(sx_rep_trace); sx_M <- sx_bind(sx_rep_man); sx_D <- sx_bind(sx_rep_draws)",
+          *(["sx_PR <- sx_bind(sx_rep_prob)",
+             'if (!is.null(sx_PR)) utils::write.csv(sx_PR, "reproduced_class_probabilities.csv", row.names = FALSE)']
+            if cat else []),
           'if (!is.null(sx_P)) utils::write.csv(sx_P, "reproduced_predictions.csv", row.names = FALSE)',
           'if (!is.null(sx_F)) utils::write.csv(sx_F, "reproduced_folds.csv", row.names = FALSE)',
           'if (!is.null(sx_B)) utils::write.csv(sx_B, "reproduced_bootstrap.csv", row.names = FALSE)',
@@ -2759,6 +3039,12 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
           "if (sx_kind %in% c(\"count\", \"gamma\")) sx_schema$performance$cols <- rbind(sx_schema$performance$cols, "
           "data.frame(name = if (sx_kind == \"count\") \"mean_poisson_deviance\" else \"mean_gamma_deviance\", "
           "type = \"num\", flags = \"na tol=tol\", stringsAsFactors = FALSE))",
+          *([f"sx_classes <- {r_vec([str(c) for c in (meta.get('classes') or [])])}  # analysed classes, declared order",
+             "# alpha.7 class-probability kinds: the performance columns of the kind; folds carry no training mean",
+             "sx_schema$performance$cols <- rbind(sx_schema$performance$cols[1:4, ], data.frame(name = c(\"log_loss\", "
+             "\"Brier_multiclass\", if (sx_kind == \"ordinal\") \"ranked_probability_score\", \"accuracy\"), type = \"num\", "
+             "flags = \"na tol=tol\", stringsAsFactors = FALSE))",
+             "sx_schema$folds$cols$flags[sx_schema$folds$cols$name == \"train_mean\"] <- \"na tol=tol\""] if cat else []),
           R_REPRO_CHECKS]
     return "\n".join(L) + "\n"
 
