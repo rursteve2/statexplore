@@ -131,11 +131,14 @@ def group_tables(result: AnalysisResult) -> list[Any]:
     from ..core.schema import Table
 
     sup = result.values.get("supplement") or {}
-    raw = sup.get("group_descriptives") if isinstance(sup, dict) else None
-    if isinstance(raw, dict):
-        raw = [raw]
+    raw: list[Any] = []
+    # alpha.7: repeated-measures / mixed ANOVA store their observed CELL descriptives (participants and observations per
+    # cell) as values$cell_descriptives; shown, exported and reported through the same block
+    for key in ("group_descriptives", "cell_descriptives"):
+        part = sup.get(key) if isinstance(sup, dict) else None
+        raw += [part] if isinstance(part, dict) else part if isinstance(part, list) else []
     out = []
-    for t in raw or []:
+    for t in raw:
         if not isinstance(t, dict) or not isinstance(t.get("data"), dict):
             continue
         cols = t.get("columns")
