@@ -26,6 +26,7 @@ from typing import Any, Callable
 import numpy as np
 import pandas as pd
 
+from ..core import registry as _REG
 from ..core.dataset import Dataset
 from ..rbridge.codegen import r_str, r_vec
 
@@ -63,8 +64,8 @@ PIPELINES = {"pipeline": "Whole selection pipeline (search repeated inside each 
 RULES = {"p": "Smallest training p-value (natural-log tail) of the candidate's primary test (the search's discovery "
               "ranking); exact ties: lower candidate index",
          "aic": "Lowest training AIC (same likelihood basis for every candidate)"}
-SUPPORTED_FAMILIES = {"gaussian", "binomial", "lmm", "gee", "poisson", "nb2", "quasipoisson", "gamma",
-                      "ordinal", "multinomial"}   # alpha.7 (owner decision 1): single-level ordinal / multinomial
+# alpha.7 (owner decision 1): single-level ordinal / multinomial. 42A-02: the one copy lives in core.registry.
+SUPPORTED_FAMILIES = set(_REG.AMD_VALIDATION_FAMILIES)
 CATEGORICAL_KINDS = ("ordinal", "multinomial")
 # REQ-05: the held-out metrics of each outcome family (computed from the held-out predictions only; the R reproduction
 # script recomputes them independently). Count families: response-scale errors plus the mean Poisson deviance (a count
@@ -116,14 +117,16 @@ VALIDATION_CAPABILITIES = {
     "amd.validation.family.multinomial": "multinomial searches (alpha.6 refusal, lifted in alpha.7: class-probability "
                                          "predictions with log loss / multiclass Brier / accuracy and per-class metrics "
                                          "are implemented and verified)",
-    "amd.validation.family.glmm": "binary mixed models (GLMM): a marginal prediction for a new participant needs "
-                                  "integration over the random effects; the inverse link of the fixed part is not that "
-                                  "prediction",
-    "amd.validation.family.clmm": "ordinal mixed models (CLMM): marginal class probabilities need integration over the "
-                                  "random effects; not implemented",
-    "amd.validation.mmrm": "marginal mmrm searches: no prediction for new participants is implemented",
-    "amd.validation.survey": "survey-design-aware validation (design-based splits / weighted held-out metrics): AMD "
-                             "searches take no survey design, so no survey-aware validation exists",
+    # 42A-02 (owner scope amendment, 2026-12-08): deferred from v1.4 - the stable text is core.registry's
+    # (amd_validation_deferred_text) plus the specific reason; a scope deferral, never a verified or failed result
+    **{cap: _REG.amd_validation_deferred_text(cap) + " Reason: " + why for cap, why in {
+        "amd.validation.family.glmm": "a marginal prediction for a new participant needs integration over the random "
+                                      "effects; the inverse link of the fixed part is not that prediction",
+        "amd.validation.family.clmm": "marginal class probabilities need integration over the random effects",
+        "amd.validation.mmrm": "no qualified prediction contract for new participants exists for mmrm fits",
+        "amd.validation.survey": "AMD searches take no verified survey design, so there is no design-aware sampling, "
+                                 "weighting or design-based held-out metric (C-08: no survey validation without them)",
+    }.items()},
     "amd.validation.rule.aic_quasi": "AIC selection rule for quasi-Poisson / Gamma (no likelihood comparison)",
     "amd.validation.rule.aic_gee": "AIC selection rule for GEE (no likelihood; QIC selection not implemented)",
     "amd.validation.rule.aic_per_model": "AIC selection rule with per-model complete cases (different training rows)",
@@ -140,10 +143,8 @@ def refusals(run: Any, cfg: "ValidationConfig") -> list[dict[str, str]]:
 
     def add(cap: str) -> None:
         out.append({"capability": cap, "reason": VALIDATION_CAPABILITIES[cap]})
-    if run.family not in SUPPORTED_FAMILIES:
-        add(_FAMILY_CAPABILITY.get(run.family, "amd.validation.family.glmm"))
-    if s.participant and (s.structure or "").startswith("mmrm") and s.workflow != "structure":
-        add("amd.validation.mmrm")
+    for cap in deferred(run, cfg):
+        add(cap)
     if cfg.rule == "aic" and run.family in ("quasipoisson", "gamma"):
         add("amd.validation.rule.aic_quasi")
     if cfg.rule == "aic" and run.family == "gee":
@@ -153,6 +154,61 @@ def refusals(run: Any, cfg: "ValidationConfig") -> list[dict[str, str]]:
     if s.workflow == "structure" and cfg.rule == "p":
         add("amd.validation.rule.p_structure")
     return out
+
+
+def _mmrm_structures(run: Any, cfg: "ValidationConfig | None") -> list[str]:
+    """mmrm structures this validation could fit and predict: the locked workflow A structure, or (workflow B) every
+    compared mmrm structure the whole pipeline could select, or the fixed candidate's own structure."""
+    s = run.settings
+    if not s.participant:
+        return []
+    if s.workflow != "structure":
+        return [s.structure] if (s.structure or "").startswith("mmrm") else []
+    if cfg is not None and cfg.pipeline == "fixed":
+        row = next((r for r in getattr(run, "rows", []) or [] if _same_index(r.get("idx"), cfg.candidate)), None)
+        st = str((row or {}).get("structure") or "")
+        return [st] if st.startswith("mmrm") else []
+    return [k for k in (s.structures or []) if str(k).startswith("mmrm")]
+
+
+def _same_index(a: Any, b: Any) -> bool:
+    try:
+        return a is not None and b is not None and int(a) == int(b)
+    except (TypeError, ValueError):
+        return False
+
+
+def declares_survey(run: Any) -> bool:
+    """Whether a search declares a survey design / design weights (no shipped AMD route does: 42A-02 refuses it)."""
+    s = run.settings
+    return bool(getattr(s, "survey", None) or getattr(s, "design", "") == "survey" or getattr(s, "weights", None))
+
+
+def deferred(run: Any, cfg: "ValidationConfig | None" = None) -> list[str]:
+    """42A-02: the capability ids of the deferred configurations this validation request falls under (in a fixed
+    order); [] = not deferred. Checked before anything is split or fitted."""
+    out = []
+    if run.family not in SUPPORTED_FAMILIES:
+        out.append(_FAMILY_CAPABILITY.get(run.family, "amd.validation.family.glmm"))
+    if _mmrm_structures(run, cfg):
+        out.append("amd.validation.mmrm")
+    if declares_survey(run):
+        out.append("amd.validation.survey")
+    return out
+
+
+def deferral_notes(v: dict[str, Any], run: Any) -> list[str]:
+    """A stored validation record whose configuration is now deferred (42A-02) is shown as recorded - its identities,
+    configuration and numbers are never changed - with this note; [] otherwise. Read-only: nothing is refitted."""
+    try:
+        cfg = ValidationConfig.from_dict(dict(v.get("config") or {}))
+        caps = deferred(run, cfg)
+    except Exception:   # a historical record this version cannot interpret is still shown unchanged
+        return []
+    return [f"Historical record [{cap}]: produced before {_REG.AMD_VALIDATION_DEFERRAL}, when this configuration was "
+            "not refused. It is shown exactly as recorded (same identities, partitions and numbers; nothing is refitted). "
+            "AMD validation of this configuration is deferred from v1.4 and not qualified: this record is not "
+            "evidence that it is supported." for cap in caps]
 
 
 def metric_kind(run: Any) -> str:
@@ -328,12 +384,8 @@ def feasibility(ds: Dataset, run: Any, cfg: ValidationConfig) -> dict[str, Any]:
     why = allowed_targets(run).get(cfg.target, "unknown target")
     if why:
         problems.append(f"{TARGETS.get(cfg.target, (cfg.target,))[0]}: not available ({why}).")
-    if run.family not in SUPPORTED_FAMILIES:
-        problems.append(f"Validation predictions for {run.family} searches are not implemented: a marginal prediction "
-                        "for a nonlinear mixed model needs integration over the random effects, and the inverse link "
-                        "of the fixed part is not that prediction. Reported as unavailable instead of approximated.")
-    if s.participant and (s.structure or "").startswith("mmrm") and s.workflow != "structure":
-        problems.append("Marginal mmrm searches are not validated (no prediction for new participants is implemented).")
+    for cap in deferred(run, cfg):        # 42A-02: stable refusal with its capability id (scope deferral)
+        problems.append(f"[{cap}] {VALIDATION_CAPABILITIES[cap]}")
     if cfg.rule == "aic" and run.family in ("quasipoisson", "gamma"):
         problems.append("The AIC rule is not available for quasi-Poisson / Gamma searches (no likelihood / likelihood "
                         "comparison outside the approved scope): choose the p rule.")

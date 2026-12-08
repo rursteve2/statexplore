@@ -35,6 +35,37 @@ AMD_DESTINATIONS: Mapping[str, str] = MappingProxyType(
      "poisson": "glm_poisson", "nb2": "glm_nb2", "quasipoisson": "glm_quasipoisson", "gamma": "glm_gamma"})
 
 
+# AMD validation (C-08) scope. This is the ONLY copy: discovery.validate (refusals, feasibility, record notes), the
+# validation panel and the Validation & Uncertainty workspace read it here, and the parity tests check them against it.
+# Eligible search families (discovery run.family): single-level Gaussian / binary / count / Gamma / ordinal / multinomial,
+# Gaussian longitudinal (lme4 / nlme; mmrm structures excepted) and GEE.
+AMD_VALIDATION_FAMILIES = frozenset({"gaussian", "binomial", "lmm", "gee", "poisson", "nb2", "quasipoisson", "gamma",
+                                     "ordinal", "multinomial"})
+# Owner decision 42A-02 (approved v1.4 scope amendment, 2026-12-08): AMD validation of these configurations is DEFERRED
+# from v1.4 - a scope decision, not a verified result and not pass evidence. Refused before any split or fit with these
+# stable capability ids; a future contract must first define the estimand, new vs existing groups, marginalization,
+# design weights / sampling, aggregation and uncertainty.
+AMD_VALIDATION_DEFERRAL = "owner scope decision 42A-02"
+AMD_VALIDATION_DEFERRED: Mapping[str, str] = MappingProxyType({
+    "amd.validation.family.glmm": "binary logistic mixed models (GLMM, lme4::glmer)",
+    "amd.validation.family.clmm": "ordinal cumulative-logit mixed models (CLMM, ordinal::clmm)",
+    "amd.validation.mmrm": "marginal mmrm models (MMRM, mmrm::mmrm; a workflow A structure, or a workflow B comparison "
+                           "that can select or fix an mmrm structure)",
+    "amd.validation.survey": "survey-design-aware validation (design-based splits, design weights and weighted "
+                             "held-out metrics)",
+})
+
+
+def amd_validation_deferred_text(capability_id: str) -> str:
+    """The stable user-facing refusal of a deferred AMD validation configuration (42A-02; fail closed)."""
+    what = AMD_VALIDATION_DEFERRED.get(capability_id)
+    if what is None:
+        raise RegistryError(f"{capability_id!r} is not a deferred AMD validation configuration")
+    return (f"AMD validation of {what} is deferred from v1.4 ({AMD_VALIDATION_DEFERRAL}): it is not qualified in this "
+            "release. This is a scope deferral, not a verified result and not a failed test; nothing is split or "
+            "fitted, and no other model or target is validated in its place.")
+
+
 OPERATIONS = ("ordinary", "amd", "screening", "diagnostics", "comparison", "code", "plot", "prediction")
 
 
