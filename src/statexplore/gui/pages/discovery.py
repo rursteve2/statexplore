@@ -31,6 +31,7 @@ from ...analysis.measurement import TreatmentError, apply_treatments
 from ..widgets.layout import section_scroll
 from ..widgets.treatment_panel import TreatmentPanel
 from ..widgets.variable_selector import VariableSelector
+from ..isolation import STALE_NOTE, bound, capture, close_dialogs, live
 from ..models import ResultFrameModel
 from ..result_view import render
 from ..state import AppState
@@ -900,6 +901,9 @@ class DiscoveryPage(QWidget):
 
         self._fill_structures()
         self._study_changed()
+        self._launch_ctx = None          # EXT-A7-03: the project of the running search
+        self._detail_dialogs: list[QDialog] = []
+        state.project_changed.connect(self._project_switched)
         state.project_changed.connect(self._reload)
         state.metadata_changed.connect(self._reload_lists)
         state.metadata_changed.connect(lambda: self._update_resume())
@@ -1115,6 +1119,26 @@ class DiscoveryPage(QWidget):
             self.long_info.setHtml(f"<i>{html.escape(str(e))}</i>")
 
     # ---------- variable lists ----------
+    def _project_switched(self) -> None:
+        """EXT-A7-03: full-analysis windows and the screening hand-over of the previous project are withdrawn."""
+        close_dialogs(*self._detail_dialogs)
+        self._detail_dialogs = []
+        self.screening_provenance = None
+        self.screening_note.setText("")
+        self.screening_note.hide()
+        if self.cancel_btn.isEnabled():       # a search of the previous project is still finishing in the background
+            self.progress.setRange(0, 1)
+            self.progress.setValue(0)
+            self.progress_label.setText("A search started in the previously open project is still finishing; its "
+                                        "rows stay with that project and are not shown here.")
+
+    def _submit(self, job, done, title: str) -> None:
+        """A refit / code request: its completion is shown or recorded only while the requesting project is open."""
+        ctx = capture(self.state)
+        stale = lambda: self.progress_label.setText(STALE_NOTE)  # noqa: E731
+        self.state.run_r(job, bound(self.state, ctx, done, stale),
+                         bound(self.state, ctx, lambda m: QMessageBox.warning(self, title, m), stale))
+
     def _reload(self) -> None:
         # UI-49: a reopened project shows its most recent search (settings, results, summary) immediately instead of
         # an empty page until a history entry is picked
@@ -1518,6 +1542,7 @@ class DiscoveryPage(QWidget):
         previous = list(self.state.project.searches) if self.state.project else []
         cache = engine.cache_from(run, previous, ds)
         self._set_running(True)
+        self._launch_ctx = capture(self.state)
         # V134-016: QProgressBar holds 32-bit ints; huge spaces are shown on a scaled range (counts stay exact in text)
         self._pscale = max(1, -(-int(run.total) // 2_000_000_000))
         self.progress.setRange(0, max(1, int(run.total) // self._pscale))
@@ -1538,6 +1563,8 @@ class DiscoveryPage(QWidget):
         self._update_resume()        # never re-enabled blindly: only a truly resumable search can resume
 
     def _on_progress(self, run: engine.DiscoveryRun) -> None:
+        if not live(self.state, self._launch_ctx):      # EXT-A7-03: a search of the previous project
+            return
         done = len(run.rows)
         self.progress.setValue(min(done, run.total) // getattr(self, "_pscale", 1))
         rate = done / run.elapsed_s if run.elapsed_s > 0 else 0
@@ -1547,7 +1574,18 @@ class DiscoveryPage(QWidget):
         self.progress_label.setText(f"{done:,} of {run.total:,} evaluated · {sig:,} with raw p < "
                                     f"{run.settings.alpha:g} · {run.elapsed_s:.0f} s{eta}")
 
+    def _launch_stale(self) -> bool:
+        """EXT-A7-03: the search that just ended belongs to a project that is no longer open (its rows stay in that
+        project's search record; nothing is shown, marked or validated here)."""
+        if live(self.state, self._launch_ctx):
+            return False
+        self._set_running(False)
+        self.progress_label.setText(STALE_NOTE)
+        return True
+
     def _finished(self, run: engine.DiscoveryRun) -> None:
+        if self._launch_stale():
+            return
         self._set_running(False)
         self.state.dirty = True
         self._on_progress(run)
@@ -1556,6 +1594,8 @@ class DiscoveryPage(QWidget):
             self.validation_panel.start(run=run)
 
     def _failed(self, message: str) -> None:
+        if self._launch_stale():
+            return
         self._set_running(False)
         self._show_run()
         QMessageBox.warning(self, "Discovery failed", message)
@@ -2044,8 +2084,7 @@ class DiscoveryPage(QWidget):
             self._to_mixed(row, ds, reasons)
             return
         cand = candidate_from_row(run, row)
-        self.state.run_r(lambda s: full_analysis(s, ds, run, cand, reasons), self._detail_done,
-                         lambda m: QMessageBox.warning(self, "Analysis failed", m))
+        self._submit(lambda s: full_analysis(s, ds, run, cand, reasons), self._detail_done, "Analysis failed")
 
     def stored_full_analysis(self, run, idx: int, identity: dict | None = None):
         """The newest stored full analysis of candidate `idx` of `run` that carries plot data (None if none). EXT-A4-07:
@@ -2100,13 +2139,13 @@ class DiscoveryPage(QWidget):
             self.state.add_result(result, artifacts)
             self.state.show_in_studio.emit(result)
 
-        self.state.run_r(lambda s: full_analysis(s, ds, run, cand, reasons), done,
-                         lambda m: QMessageBox.warning(self, "Analysis failed", m))
+        self._submit(lambda s: full_analysis(s, ds, run, cand, reasons), done, "Analysis failed")
 
     def _detail_done(self, out) -> None:
         result, artifacts = out
         self.state.add_result(result, artifacts)
         dlg = QDialog(self)
+        self._detail_dialogs = [d for d in self._detail_dialogs if d.isVisible()] + [dlg]
         dlg.setWindowTitle(result.title)
         dlg.resize(1000, 800)
         lay = QVBoxLayout(dlg)
@@ -2179,8 +2218,7 @@ class DiscoveryPage(QWidget):
             spec.descriptor = dict(spec.descriptor or {}, new_analysis=True, new_analysis_reasons=list(reasons))
             spec.source = f"NEW analysis under the current settings, started from {spec.source.split(' (')[0]}"
         if ds is not None and ds is not self.state.dataset:      # rebuilt original view
-            self.state.run_r(lambda s: mx.run(s, ds, spec), self._detail_done,
-                             lambda m: QMessageBox.warning(self, "Analysis failed", m))
+            self._submit(lambda s: mx.run(s, ds, spec), self._detail_done, "Analysis failed")
             return
         self.state.show_in_mixed.emit(spec)
 
@@ -2293,7 +2331,7 @@ class DiscoveryPage(QWidget):
             edu = educational_script(ds, run.settings, run.family, cand)
         except Exception as e:  # noqa: BLE001 - the educational view never blocks the exact script
             edu = f"# Educational code unavailable for this candidate: {e}\n"
-        self.state.run_r(build, lambda script: CodeDialog(
+        self._submit(build, lambda script: CodeDialog(
             None, self, title=f"Candidate #{cand.index}", script=script, dataset=ds, provenance=prov, educational=edu,
             identity=row.get("identity"), engine=run.engine, packages=FAMILY_PACKAGES.get(run.family),
             extra={"candidate": int(cand.index), "search_id": run.id, "formula": row.get("formula"),
@@ -2302,5 +2340,4 @@ class DiscoveryPage(QWidget):
                    "(inside sx_discover_batch, which also records warnings)"
                    + ("; the reported covariance-structure comparisons are recomputed at the end." if comparisons
                       else ".") + " The script stops with a message if n, the analysis rows, logLik/AIC/BIC or any "
-                   "test differ from the recorded values beyond the stated tolerances.").exec(),
-            lambda m: QMessageBox.warning(self, "Code", m))
+                   "test differ from the recorded values beyond the stated tolerances.").exec(), "Code")

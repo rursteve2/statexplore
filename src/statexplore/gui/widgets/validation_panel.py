@@ -380,8 +380,20 @@ class ValidationPanel(QWidget):
         self.cancel_btn.setEnabled(True)
         self.status.setText("Validation status: RUNNING…")
         self.view.setHtml("<p>Fitting in R…</p>")
-        self.state.run_r(lambda _s: runner.execute(should_stop=lambda: self._stop), lambda v: self._done(run, v),
-                         self._error)
+        from ..isolation import bound, capture
+
+        ctx = capture(self.state)       # EXT-A7-03: a validation of a closed project is never shown or recorded here
+        self.state.run_r(lambda _s: runner.execute(should_stop=lambda: self._stop),
+                         bound(self.state, ctx, lambda v: self._done(run, v), self._stale),
+                         bound(self.state, ctx, self._error, self._stale))
+
+    def _stale(self) -> None:
+        from ..isolation import STALE_NOTE
+
+        self._running = False
+        self.cancel_btn.setEnabled(False)
+        self.status.setText("Validation status: " + STALE_NOTE)
+        self.refresh()
 
     def cancel(self) -> None:
         self._stop = True
@@ -428,7 +440,9 @@ class ValidationPanel(QWidget):
         self.view.setHtml("".join(parts))
 
     def export(self) -> None:
-        if self.current is None:
+        run_now = self.get_run()
+        # EXT-A7-03: only a validation record of the search selected in the open project is exported
+        if self.current is None or not any(v is self.current for v in getattr(run_now, "validation_runs", None) or []):
             QMessageBox.information(self, "Validation", "Run or select a validation first.")
             return
         d = QFileDialog.getExistingDirectory(self, "Export validation to folder")
