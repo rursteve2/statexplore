@@ -602,6 +602,49 @@ def _anova_welch(ctx: Ctx) -> str:
     return "\n".join(L) + "\n"
 
 
+# alpha.7 (disclosed alpha.6 gap, ANOVA-GROUPS): observed CELL descriptives of repeated-measures / mixed ANOVA, from the
+# ANALYSED participants (afex keeps only participants with every within-subject cell). Each participant contributes ONE
+# value per cell (their row, or the mean of their rows in that cell: afex aggregates replicates the same way), so a
+# cell's mean is an ordinary mean of n_participants independent values and its own t interval (n_participants - 1 df)
+# is valid FOR THAT CELL ALONE; cells share participants (dependent), so the intervals are not for comparing cells.
+# participants and observations (rows) are counted separately. Delivered as a supplementary block
+# (values$cell_descriptives): the result's table inventory is unchanged.
+def _rm_cell_desc_lines(y: str, idv: str, fs: list[str], conf: str) -> list[str]:
+    note = ("paste0(\"Observed (raw) cell descriptives of the analysed participants (those with every within-subject \", "
+            "\"cell; afex). n_participants = participants contributing to the cell; n_observations = analysed data rows \", "
+            "\"in the cell. Each participant contributes one value per cell (the mean of their rows in that cell if they \", "
+            "\"have several, as analysed): mean and SD across participants, SE = SD / sqrt(n_participants) and a \", "
+            "format(100 * " + conf + "), \"% t interval (n_participants - 1 df) for that cell's mean ON ITS OWN. The cells \", "
+            "\"are measured on the same participants (dependent), so these intervals ignore the within-participant \", "
+            "\"correlation and must not be used to compare cells (overlap is not a test): compare conditions with the \", "
+            "\"within-subject tests and the pairwise comparisons. Observed means, not model-based: the estimated \", "
+            "\"marginal means (EMMs) and their model SEs are in the 'Estimated marginal means' tables.\")")
+    return [
+        "sx_cd_keep <- as.character(sx_d[[\"" + idv + "\"]]) %in% as.character(sx_fit$data$wide[[\"" + idv + "\"]])",
+        "sx_cd_d <- sx_d[sx_cd_keep, , drop = FALSE]",
+        f"sx_cd_f <- {r_vec(fs)}",
+        "sx_cd_lev <- stats::setNames(lapply(sx_cd_f, function(f) if (is.factor(sx_d[[f]])) levels(sx_d[[f]]) else",
+        "  sort(unique(as.character(sx_d[[f]])))), sx_cd_f)",
+        "sx_cd_key <- rev(expand.grid(rev(sx_cd_lev), KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE))  # first factor slowest",
+        "sx_cd_rows <- lapply(seq_len(nrow(sx_cd_key)), function(i) { sel <- rep(TRUE, nrow(sx_cd_d))",
+        "  for (f in sx_cd_f) sel <- sel & as.character(sx_cd_d[[f]]) == sx_cd_key[[f]][i]",
+        f"  pm <- if (any(sel)) as.numeric(tapply(sx_cd_d${y}[sel], as.character(sx_cd_d${idv}[sel]), mean)) else numeric(0)",
+        "  k <- length(pm); m <- if (k > 0) mean(pm) else NA_real_; s <- if (k > 1) stats::sd(pm) else NA_real_",
+        f"  se <- s / sqrt(k); h <- if (k > 1) stats::qt(1 - (1 - {conf}) / 2, k - 1) * se else NA_real_",
+        "  data.frame(n_participants = k, n_observations = sum(sel), mean = m, sd = s, se = se, ci_low = m - h,",
+        "    ci_high = m + h) })",
+        "sx_cd <- data.frame(sx_cd_key, do.call(rbind, sx_cd_rows), check.names = FALSE, row.names = NULL)",
+        "sx_cd_gone <- if (any(sx_cd$n_participants == 0)) apply(sx_cd_key[sx_cd$n_participants == 0, , drop = FALSE], 1,",
+        "  paste, collapse = \" x \") else character()",
+        "sx_cd <- sx_cd[sx_cd$n_participants > 0, , drop = FALSE]; rownames(sx_cd) <- NULL",
+        "sx_cdesc <- list(sx_table(\"Cell descriptives (observed): participants per cell\", sx_cd, notes = paste0(" + note + ",",
+        "  if (any(sx_cd$n_observations > sx_cd$n_participants)) paste0(\" Some participants have more than one row in a \",",
+        "    \"cell: n_observations counts the rows; mean, SD, SE and the interval use each participant's cell mean.\") else \"\",",
+        "  if (length(sx_cd_gone)) paste0(\" Cells without analysed participants (not shown): \", paste(sx_cd_gone,",
+        "    collapse = \"; \"), \".\") else \"\")))",
+    ]
+
+
 def _anova_rm(ctx: Ctx, mixed: bool) -> str:
     y, idv = ctx.one("dependent"), ctx.one("id")
     within = ctx.aliases("within")
@@ -706,8 +749,9 @@ def _anova_rm(ctx: Ctx, mixed: bool) -> str:
         "  \" (sphericity could not be computed)\", if (length(sx_ok)) \"; other within-subject effects with more than one \"",
         "  else \"\", if (length(sx_ok)) \"contrast use the Greenhouse-Geisser correction.\" else \".\")",
     ] + _emm_tables("sx_fit", within + between, adj, conf, shift="sx_ybar", scale="sx_sg",
-                    pair_fits={w: ("sx_fitW", "sx_sw") for w in within}) + [
-        "sx_result <- list(tables = sx_tabs, checks = sx_checks, n_used = sx_ids_used, n_excluded = sx_ids_all - sx_ids_used,",
+                    pair_fits={w: ("sx_fitW", "sx_sw") for w in within}) + _rm_cell_desc_lines(y, idv, within + between, conf) + [
+        "sx_result <- list(tables = sx_tabs, values = list(cell_descriptives = sx_cdesc), checks = sx_checks,",
+        "  n_used = sx_ids_used, n_excluded = sx_ids_all - sx_ids_used,",
         "  notes = c(paste0(\"n counts participants. \", sx_ids_all - sx_ids_used, \" participant(s) with a missing \",",
         "    \"within-subject cell were excluded (afex requires complete data per participant).\"),",
         "    \"Data must be in long format: one row per participant per within-level.\"))",

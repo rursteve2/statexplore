@@ -27,6 +27,7 @@ No observed (post hoc) power is ever computed.
 """
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -116,6 +117,53 @@ def _finite(value: Any, name: str) -> float:
     return fv
 
 
+def _controlled(fn):
+    """EXT-A3-07 (alpha.7): a public Research Design entry point. Inputs are validated at the start of each entry
+    (before any arithmetic); this wrapper is the safety net that turns any remaining arithmetic failure into a
+    controlled DesignError with a reason, never another exception type."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except DesignError:
+            raise
+        except (TypeError, ValueError, OverflowError, ZeroDivisionError, FloatingPointError, MemoryError) as e:
+            raise DesignError(f"Not computable for this input ({type(e).__name__}: {e}).") from None
+    return wrapper
+
+
+def _effect_arg(spec: "DesignSpec", effect: Any, bounded: bool = True) -> float:
+    """An explicit effect passed to power() (EXT-A3-07): a finite real number inside the design's COMPUTABLE domain.
+    The null value (0, or p = p0 for proportions) is allowed: power at the null (= the type I error rate) is a
+    legitimate calculation (curves, MDE brackets, null checks); only solve_n / mde / report refuse a null planned effect."""
+    e = _finite(effect, "effect")
+    _effect_domain(spec.design, e, "effect", bounded)
+    return e
+
+
+def _effect_domain(d: str, e: float, what: str, bounded: bool = True) -> None:
+    """The effect's computable domain; `bounded` adds the supported magnitude EFFECT_MAX (public inputs). The MDE
+    bracket (private path) may probe beyond that bound, exactly as before alpha.7."""
+    if bounded and d in EFFECT_MAX and abs(e) > EFFECT_MAX[d]:
+        raise DesignError(f"{EFFECT_LABEL[d]} = {e:g} is outside the supported range (|effect| <= {EFFECT_MAX[d]:g}); "
+                          "such an effect is detected at the smallest valid n.")
+    if d in ("one_prop", "two_prop") and not 0 < e < 1:
+        raise DesignError("Proportions must be strictly between 0 and 1.")
+    if d == "correlation" and not -1 < e < 1:
+        raise DesignError("r must be between -1 and 1 and not 0.")
+    if d in ("anova", "regression_overall", "regression_incremental", "chi_square") and e < 0:
+        raise DesignError(f"{EFFECT_LABEL[d]} must be > 0.")
+
+
+def _checked(spec: Any, plan: bool = False) -> "DesignSpec":
+    """EXT-A3-07 (alpha.7): the shared public boundary. A DesignSpec whose fields are checked (and normalized) before
+    any arithmetic: validate() for planning entries (solve_n / mde / curve / report / r_code: an effect to detect is
+    required), check_domain() for the computational entries (power, counts: the null effect is allowed)."""
+    if not isinstance(spec, DesignSpec):
+        raise DesignError(f"A DesignSpec is required (got {type(spec).__name__}).")
+    return spec.validate() if plan else spec.check_domain()
+
+
 def _n_at(spec: "DesignSpec", n: Any, name: str = "n") -> int:
     """An analysable size accepted by power / recruitment / r_code (EXT-A3-07): a whole number from the design's
     smallest valid n to twice the largest planned n (the curve's upper end)."""
@@ -142,8 +190,26 @@ class DesignSpec:
     icc: float = 0.0
 
     def validate(self) -> "DesignSpec":
-        import numbers
+        """A plannable specification: computable (check_domain) AND an effect to detect (not the null value)."""
+        self.check_domain()
+        d = self.design
+        if d in ("one_prop", "two_prop"):
+            if self.effect == self.p0:
+                raise DesignError("The alternative proportion equals the null / comparison proportion: no effect to detect.")
+        elif d == "correlation":
+            if self.effect == 0:
+                raise DesignError("r must be between -1 and 1 and not 0.")
+        elif d in ("anova", "regression_overall", "regression_incremental", "chi_square"):
+            if self.effect <= 0:
+                raise DesignError(f"{EFFECT_LABEL[d]} must be > 0.")
+        elif self.effect == 0:
+            raise DesignError("The effect must not be 0 (nothing to detect).")
+        return self
 
+    def check_domain(self) -> "DesignSpec":
+        """EXT-A3-07: every field has the right type, is finite and inside the range where the power model is
+        COMPUTABLE (checked before any arithmetic; the fields are normalized to float / int). Unlike validate(), the null
+        effect (0, or p1 = p0) is allowed here: power at the null is a legitimate calculation."""
         if not isinstance(self.design, str) or self.design not in DESIGNS:
             raise DesignError(f"Unknown design {self.design!r}.")
         for name in ("effect", "alpha", "target", "ratio", "p0", "attrition", "icc"):
@@ -169,19 +235,9 @@ class DesignSpec:
         d = self.design
         if d in ("two_t", "two_prop") and not 0.1 <= self.ratio <= 10:
             raise DesignError("Allocation ratio n2 / n1 must be between 0.1 and 10.")
-        if d in ("one_prop", "two_prop"):
-            if not (0 < self.p0 < 1 and 0 < self.effect < 1):
-                raise DesignError("Proportions must be strictly between 0 and 1.")
-            if self.effect == self.p0:
-                raise DesignError("The alternative proportion equals the null / comparison proportion: no effect to detect.")
-        elif d == "correlation":
-            if not -1 < self.effect < 1 or self.effect == 0:
-                raise DesignError("r must be between -1 and 1 and not 0.")
-        elif d in ("anova", "regression_overall", "regression_incremental", "chi_square"):
-            if self.effect <= 0:
-                raise DesignError(f"{EFFECT_LABEL[d]} must be > 0.")
-        elif self.effect == 0:
-            raise DesignError("The effect must not be 0 (nothing to detect).")
+        if d in ("one_prop", "two_prop") and not 0 < self.p0 < 1:
+            raise DesignError("Proportions must be strictly between 0 and 1.")
+        _effect_domain(d, self.effect, "effect")
         if d == "anova" and self.k < 2:
             raise DesignError("ANOVA needs k >= 2 groups.")
         if d == "anova" and 2 * self.k > MAX_N:
@@ -222,16 +278,36 @@ def _nct_tail(x: float, df: float, nc: float, upper: bool) -> float:
     return float(sum(integrate.quad(g, a, b, epsabs=1e-16, epsrel=1e-12, limit=500)[0] for a, b in zip(pts, pts[1:])))
 
 
+@_controlled
 def n2_of(spec: DesignSpec, n: int) -> int:
+    """The second group's analysable size for first-group size n (0 for one-group designs); checked inputs."""
+    _checked(spec)
+    return _n2(spec, _n_at(spec, n))
+
+
+def _n2(spec: DesignSpec, n: int) -> int:
     return math.ceil(spec.ratio * n) if spec.design in ("two_t", "two_prop") else 0
 
 
+@_controlled
 def power(spec: DesignSpec, n: int, effect: float | None = None) -> float:
     """Power at analysable size n (first group for two-group designs, pairs for paired, total otherwise). A value that
-    is not a probability is refused, never returned (EXT-A3-07)."""
+    is not a probability is refused, never returned (EXT-A3-07). Public boundary (alpha.7): the specification is
+    checked (types, finiteness, computable ranges; check_domain) and an explicit effect is checked against the design's
+    domain BEFORE any arithmetic. The null effect (0 / p0) stays computable (power = the type I error rate)."""
+    _checked(spec)
+    if effect is not None:
+        effect = _effect_arg(spec, effect)
+    return _power_at(spec, n, effect)
+
+
+def _power_at(spec: DesignSpec, n: int, effect: float | None = None) -> float:
+    """power() for a specification already checked by the caller (solve_n / mde / curve / report after validate();
+    the MDE brackets pass explicit effects, including values near the null). n and an explicit effect are still
+    checked here."""
     n = _n_at(spec, n)
     if effect is not None:
-        effect = _finite(effect, "effect")
+        effect = _effect_arg(spec, effect, bounded=False)
     try:
         v = _power(spec, n, effect)
     except (OverflowError, ZeroDivisionError, FloatingPointError) as e:
@@ -246,7 +322,7 @@ def _power(spec: DesignSpec, n: int, effect: float | None = None) -> float:
     st = _st()
     e = spec.effect if effect is None else effect
     a, side, d = spec.alpha, spec.sides, spec.design
-    n2 = n2_of(spec, n)
+    n2 = _n2(spec, n)
     if d in ("one_t", "paired_t", "two_t"):
         df = n - 1 if d != "two_t" else n + n2 - 2
         nc = e * math.sqrt(n if d != "two_t" else n * n2 / (n + n2))
@@ -266,8 +342,12 @@ def _power(spec: DesignSpec, n: int, effect: float | None = None) -> float:
         else:
             u = spec.k if d == "regression_overall" else spec.u
             d1, d2, lam = u, n - spec.k - 1, n * e
+        if lam == 0:        # the null (power = alpha): SciPy's noncentral F is not valid at noncentrality 0
+            return float(st.f.sf(st.f.isf(a, d1, d2), d1, d2))
         return float(st.ncf.sf(st.f.isf(a, d1, d2), d1, d2, lam))
     if d == "chi_square":
+        if e == 0:          # the null: the central chi-square
+            return float(st.chi2.sf(st.chi2.isf(a, spec.u), spec.u))
         return float(st.ncx2.sf(st.chi2.isf(a, spec.u), spec.u, n * e * e))
     crit = st.norm.isf(a / side)
     if d == "one_prop":
@@ -296,11 +376,13 @@ def _start(spec: DesignSpec) -> tuple[int, int]:
     return 4, 1
 
 
+@_controlled
 def recruited_arms(spec: DesignSpec, n: int) -> list[int]:
     """Recruited count per arm (attrition, ceiling per arm)."""
+    _checked(spec)
     n = _n_at(spec, n)
     a = spec.attrition
-    n2 = n2_of(spec, n)
+    n2 = _n2(spec, n)
     if n2:
         return [math.ceil(n / (1 - a)), math.ceil(n2 / (1 - a))]
     if spec.design == "anova":
@@ -308,11 +390,13 @@ def recruited_arms(spec: DesignSpec, n: int) -> list[int]:
     return [math.ceil(n / (1 - a))]
 
 
+@_controlled
 def recruitment(spec: DesignSpec, n: int) -> dict[str, int]:
     """Analysable and recruited counts for analysable size n (attrition per arm, ceiling)."""
+    _checked(spec)
     n = _n_at(spec, n)
     a = spec.attrition
-    n2 = n2_of(spec, n)
+    n2 = _n2(spec, n)
     if n2:
         rec = math.ceil(n / (1 - a)) + math.ceil(n2 / (1 - a))
     elif spec.design == "anova":
@@ -322,14 +406,17 @@ def recruitment(spec: DesignSpec, n: int) -> dict[str, int]:
     return {"n1": n, "n2": n2, "total_analyzable": n + n2, "recruited": rec}
 
 
+@_controlled
 def cluster(spec: DesignSpec, effective_n: int | list[int]) -> dict[str, Any] | None:
     """Equal-size cluster inflation (approximation): DE = 1 + (m - 1) ICC, whole clusters PER ARM (AUD4B-01: rounding
     the pooled total under-recruited a two-group / ANOVA design by up to one cluster per arm)."""
+    _checked(spec)
     m = int(spec.cluster_size)
     if m <= 1:
         return None
     de = 1 + (m - 1) * spec.icc
-    arms = [effective_n] if isinstance(effective_n, int) else list(effective_n)
+    arms = [_whole(a, "Effective n", 1, 10 ** 15)
+            for a in ([effective_n] if not isinstance(effective_n, (list, tuple)) else effective_n)]
     per_arm = [math.ceil(a * de / m) for a in arms]
     clusters = sum(per_arm)
     return {"cluster_size": m, "icc": spec.icc, "design_effect": de, "clusters": clusters,
@@ -348,12 +435,13 @@ class SampleSize:
     cluster: dict[str, Any] | None = None
 
 
+@_controlled
 def solve_n(spec: DesignSpec) -> SampleSize:
-    spec.validate()
+    _checked(spec, plan=True)
     start, step = _start(spec)
     if spec.design == "two_prop":
         return _solve_two_prop(spec, start)
-    reach = lambda k: power(spec, start + k * step) >= spec.target  # noqa: E731
+    reach = lambda k: _power_at(spec, start + k * step) >= spec.target  # noqa: E731
     # power is non-decreasing in n for every declared model: gallop to a reaching size, then bisect to the FIRST one;
     # the preceding feasible size is then verified below target (the PF007 minimality check), so a non-monotone
     # model would be caught, never hidden (AUD4B-03: the exhaustive scan froze the page for small effects)
@@ -368,11 +456,11 @@ def solve_n(spec: DesignSpec) -> SampleSize:
         lo, hi = (lo, mid) if reach(mid) else (mid, hi)
     m = start + hi * step
     prev = m - step
-    p_prev = power(spec, prev) if prev >= start else float("nan")
+    p_prev = _power_at(spec, prev) if prev >= start else float("nan")
     if prev >= start and not p_prev < spec.target:
         raise DesignError("Internal check failed: the preceding feasible size already reaches the target.")
     counts = recruitment(spec, m)
-    return SampleSize(m, power(spec, m), prev, p_prev, counts, cluster(spec, recruited_arms(spec, m)))
+    return SampleSize(m, _power_at(spec, m), prev, p_prev, counts, cluster(spec, recruited_arms(spec, m)))
 
 
 def _two_prop_power_vec(spec: DesignSpec, n: "np.ndarray") -> "np.ndarray":
@@ -405,14 +493,16 @@ def _solve_two_prop(spec: DesignSpec, start: int) -> SampleSize:
         raise DesignError(f"The target power is not reached below n = {MAX_N}: the effect is too small for this design.")
     m = int(ns[hit[0]])
     prev = m - 1
-    p_prev = power(spec, prev) if prev >= start else float("nan")
+    p_prev = _power_at(spec, prev) if prev >= start else float("nan")
     counts = recruitment(spec, m)
-    return SampleSize(m, power(spec, m), prev, p_prev, counts, cluster(spec, recruited_arms(spec, m)))
+    return SampleSize(m, _power_at(spec, m), prev, p_prev, counts, cluster(spec, recruited_arms(spec, m)))
 
 
+@_controlled
 def planned_n(spec: DesignSpec, n: Any) -> int:
     """A planned analysable n: a whole number from the design's smallest valid n to MAX_PLANNED_N, on the design's
     step (ANOVA: a multiple of k), else DesignError (EXT-A3-07)."""
+    _checked(spec)
     start, step = _start(spec)
     n = _whole(n, "The planned n", 1, MAX_PLANNED_N)
     if n < start or (n - start) % step:
@@ -421,16 +511,21 @@ def planned_n(spec: DesignSpec, n: Any) -> int:
     return n
 
 
+@_controlled
 def prop_expected_counts(spec: DesignSpec, n: int, p_alt: float) -> list[dict[str, Any]]:
     """REQ-12 / owner decision 5: the expected events and non-events of every group at the null and at the alternative
     proportion p_alt. One proportion: the null is p0. Two proportions: the null is the n-weighted pooled proportion the
     power model uses for its null SD (both groups share it); the alternative is p1 in group 1 and p_alt in group 2."""
+    _checked(spec)
+    if spec.design not in ("one_prop", "two_prop"):
+        raise DesignError("Expected event counts are defined for proportion designs only.")
     n = _n_at(spec, n)
     p_alt = _finite(p_alt, "alternative proportion")
+    _effect_domain(spec.design, p_alt, "alternative proportion")
     if spec.design == "one_prop":
         groups = [("sample", "null", spec.p0, n), ("sample", "alternative", p_alt, n)]
     else:
-        n2 = n2_of(spec, n)
+        n2 = _n2(spec, n)
         pool = (n * spec.p0 + n2 * p_alt) / (n + n2)
         groups = [("group 1", "null (pooled)", pool, n), ("group 2", "null (pooled)", pool, n2),
                   ("group 1", "alternative", spec.p0, n), ("group 2", "alternative", p_alt, n2)]
@@ -438,6 +533,7 @@ def prop_expected_counts(spec: DesignSpec, n: int, p_alt: float) -> list[dict[st
             for g, h, p, m in groups]
 
 
+@_controlled
 def prop_domain_problem(spec: DesignSpec, n: int, p_alt: float) -> str:
     """REQ-12: "" when every group's expected events and non-events reach PROP_MIN_EXPECTED at the null and at the
     alternative proportion p_alt, else the reason with the actual counts (outside the eligibility heuristic)."""
@@ -461,7 +557,7 @@ def _prop_power_p_vec(spec: DesignSpec, n: int, p1: "np.ndarray") -> "np.ndarray
     if spec.design == "one_prop":
         se0, se1 = math.sqrt(p0 * (1 - p0) / n), np.sqrt(p1 * (1 - p1) / n)
     else:
-        n2 = n2_of(spec, n)
+        n2 = _n2(spec, n)
         pool = (n * p0 + n2 * p1) / (n + n2)
         se0 = np.sqrt(pool * (1 - pool) * (1 / n + 1 / n2))
         se1 = np.sqrt(p0 * (1 - p0) / n + p1 * (1 - p1) / n2)
@@ -483,7 +579,7 @@ def _mde_prop(spec: DesignSpec, n: int) -> tuple[float, float]:
     room = (1.0 - spec.p0) if sign > 0 else spec.p0
     # interior grid of the distance from p0: dense near p0, never touching p0 or the boundary 0 / 1
     grid = np.unique(np.r_[room * np.geomspace(1e-6, 1e-2, 200), room * np.linspace(1e-2, 1 - 1e-6, 4000)])
-    f = lambda dlt: power(spec, n, spec.p0 + sign * dlt) - spec.target  # noqa: E731
+    f = lambda dlt: _power_at(spec, n, spec.p0 + sign * dlt) - spec.target  # noqa: E731
     vals = _prop_power_p_vec(spec, n, spec.p0 + sign * grid) - spec.target
     hit = np.flatnonzero(vals >= 0)
     side = "above" if sign > 0 else "below"
@@ -502,16 +598,17 @@ def _mde_prop(spec: DesignSpec, n: int) -> tuple[float, float]:
     why = prop_domain_problem(spec, n, p_alt)
     if why:
         raise PropDomainError(f"The minimum detectable proportion ({p_alt:.4g}) is {why}.", p_alt)
-    return p_alt, power(spec, n, p_alt)
+    return p_alt, _power_at(spec, n, p_alt)
 
 
 
+@_controlled
 def mde(spec: DesignSpec, n: int) -> tuple[float, float]:
     """Smallest effect (in the design's effect units; negative for a one-sided test of a negative effect) reaching the
     target power at n; (effect, power). Proportions (REQ-12): the alternative proportion, see _mde_prop."""
     from scipy.optimize import brentq
 
-    spec.validate()
+    _checked(spec, plan=True)
     start, _ = _start(spec)
     n = _whole(n, "n", 1, MAX_PLANNED_N)
     if n < start:
@@ -520,24 +617,26 @@ def mde(spec: DesignSpec, n: int) -> tuple[float, float]:
         return _mde_prop(spec, n)
     limit = 0.999 if spec.design == "correlation" else 50.0
     sign = -1.0 if spec.effect < 0 and spec.sides == 1 else 1.0
-    f = lambda e: power(spec, n, sign * e) - spec.target  # noqa: E731
+    f = lambda e: _power_at(spec, n, sign * e) - spec.target  # noqa: E731
     hi = 0.05
     while f(hi) < 0:                          # grow the bracket from a small effect (no extreme noncentrality)
         if hi >= limit:
             raise DesignError("No effect within the valid range reaches the target power at this n.")
         hi = min(limit, hi * 2)
     v = brentq(f, 1e-9, hi, xtol=1e-13, rtol=1e-14, maxiter=500)
-    return sign * v, power(spec, n, sign * v)
+    return sign * v, _power_at(spec, n, sign * v)
 
 
+@_controlled
 def curve(spec: DesignSpec, n_from: int, n_to: int, points: int = 40) -> list[tuple[int, float]]:
-    spec.validate()
+    _checked(spec, plan=True)
+    points = _whole(points, "Curve points", 1, 1000)
     n_from = _whole(n_from, "Curve start", 1, MAX_PLANNED_N)
     n_to = _whole(n_to, "Curve end", 1, 2 * MAX_PLANNED_N + 10)
     start, step = _start(spec)
     lo = max(start, n_from - n_from % step if step > 1 else n_from)
     grid = sorted({max(lo, int(round(lo + (n_to - lo) * i / max(1, points - 1)))) // step * step for i in range(points)})
-    return [(n, power(spec, n)) for n in grid if n >= start]
+    return [(n, _power_at(spec, n)) for n in grid if n >= start]
 
 
 def report(spec: DesignSpec, n: int | None = None) -> dict[str, Any]:
@@ -552,7 +651,7 @@ def report(spec: DesignSpec, n: int | None = None) -> dict[str, Any]:
 
 
 def _report(spec: DesignSpec, n: int | None = None) -> dict[str, Any]:
-    spec.validate()
+    _checked(spec, plan=True)
     if n is not None:
         n = planned_n(spec, n)
     out: dict[str, Any] = {"spec": asdict(spec), "design_label": DESIGNS[spec.design],
@@ -560,7 +659,7 @@ def _report(spec: DesignSpec, n: int | None = None) -> dict[str, Any]:
     ss = solve_n(spec)
     out["sample_size"] = asdict(ss)
     if n is not None:
-        out["power_at_n"] = {"n": n, "power": power(spec, n), "counts": recruitment(spec, n),
+        out["power_at_n"] = {"n": n, "power": _power_at(spec, n), "counts": recruitment(spec, n),
                              "cluster": cluster(spec, recruited_arms(spec, n))}
         try:
             e, p = mde(spec, n)
@@ -601,13 +700,14 @@ nct_tail <- function(x, df, ncp, upper) {
 """
 
 
+@_controlled
 def r_code(spec: DesignSpec, n: int | None = None, displayed: dict[str, Any] | None = None) -> str:
     """A base-R script reproducing the calculation (B-06 research-design view, EXT-A4-20): the minimal n with the power
     at it and at the preceding feasible n, the analysable and recruited counts (and whole clusters), the power, counts
     and MDE at the planned n, and every point of the displayed power curve, each computed by ONE power_at() function in
     R. With `displayed` (the report the page shows) the script ends with a self-check against those values; a quantity
     StatExplore did not compute is reported as unavailable, with its reason, never as a number."""
-    spec.validate()
+    _checked(spec, plan=True)
     if n is not None:
         n = planned_n(spec, n)
     d, e = spec.design, spec.effect

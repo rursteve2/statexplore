@@ -921,14 +921,17 @@ def group_desc_lines(result: AnalysisResult) -> list[str]:
     out = []
     for t in group_tables(result) + [t for t in result.tables if t.name == "Group descriptives"]:
         c = list(t.columns)
-        if not all(k in c for k in ("n", "mean", "sd")) or not t.rows or len(t.rows) > 24:
+        cells = "n" not in c and all(k in c for k in ("n_participants", "n_observations"))   # alpha.7: RM / mixed cells
+        if not (cells or "n" in c) or not all(k in c for k in ("mean", "sd")) or not t.rows or len(t.rows) > 24:
             continue
         labs = [k for k in c if all(isinstance(row[c.index(k)], str) for row in t.rows)]
         items = []
         for row in t.rows:
             d = dict(zip(c, row))
             lab = " × ".join(str(d[k]) for k in labs) or "group"
-            items.append(f"{lab}: n = {fmt_number(d['n'])}, mean = {fmt_number(d['mean'])}, SD = {fmt_number(d['sd'])}")
+            n_txt = (f"{fmt_number(d['n_participants'])} participants ({fmt_number(d['n_observations'])} observations)"
+                     if cells else fmt_number(d['n']))
+            items.append(f"{lab}: n = {n_txt}, mean = {fmt_number(d['mean'])}, SD = {fmt_number(d['sd'])}")
         out.append(f"Observed (raw) descriptives ({t.name}): " + "; ".join(items))
     return out
 
