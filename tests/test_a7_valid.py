@@ -438,6 +438,7 @@ def _export_and_replay(v, ds, run, tmp_path, tamper=None):
     from statexplore.discovery.space import view
     from statexplore.rbridge.locate import find_rscript
 
+    (tmp_path / "export").mkdir(parents=True, exist_ok=True)
     out = Path(V.export(v, str(tmp_path / "export"), ds=view(ds, run.settings), include_data=True)[-1]).parent
     moved = tmp_path / ("moved" if tamper is None else "tampered")
     shutil.copytree(out, moved)
@@ -765,3 +766,40 @@ def test_owner_decision_2_gamma_and_longitudinal_exposure_refused_with_capabilit
         assert e.value.capability == cap and cap in EXPOSURE_CAPABILITIES, (kw, str(e.value))
     # the same Gamma search without an exposure is still a Gamma search (never turned into a count model)
     assert validate_settings(ds, SearchSettings("gy", ["x"], family="gamma", strategy="main")) == "gamma"
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("family", ["ordinal", "multinomial"])
+def test_owner_decision_1_categorical_forecast_and_bootstrap(tmp_path, r_session, family):
+    """Time-ordered (forecast) splits of a single-level ordinal / multinomial search (training rows strictly earlier),
+    the AIC selection rule inside the training parts, and bootstrap selection stability; native replay."""
+    ds, df = (_ord_data if family == "ordinal" else _mn_data)(tmp_path)
+    n = len(df)
+    df["t"] = np.arange(n, dtype=float) / n * 10
+    ds = _load(tmp_path, df, name="tc.csv", y="ordinal" if family == "ordinal" else "nominal", g="nominal")
+    run, res = _search(ds, tmp_path, family=family, strategy="main")
+    cfg = V.ValidationConfig(target="forecast", modes=["time"], time_var="t", time_cuts=[6.0, 8.0],
+                             pipeline="pipeline", rule="aic", seed=1)
+    assert not V.feasibility(ds, run, cfg)["problems"] and V.refusals(run, cfg) == []
+    v = V.ValidationRunner(r_session, ds, run, cfg).execute()
+    assert v["status"] == "complete", v["problems"]
+    assert v["partition"]["roster_verified"] and v["metric_kind"] == family
+    P = pd.DataFrame(v["predictions"])
+    times = dict(zip(range(1, n + 1), df["t"]))
+    for f in v["folds"]:
+        test = set(P.loc[P["fold"] == f["fold"], "row_id"])
+        assert min(times[r] for r in test) >= [6.0, 8.0][f["fold"] - 1]
+    assert {p["weighting"] for p in v["performance"]} == {"fold", "observation-weighted (pooled rows)"}
+    r, chk = _export_and_replay(v, ds, run, tmp_path / "f")
+    assert r.returncode == 0, (r.stdout[-2000:], r.stderr[-3000:])
+    # bootstrap selection stability (rows): runs and replays; multinomial has no single coefficient per term
+    bcfg = V.ValidationConfig(target="rows", modes=["bootstrap"], pipeline="pipeline", B=3, seed=4)
+    vb = V.ValidationRunner(r_session, ds, run, bcfg).execute()
+    assert vb["status"] == "complete", vb["problems"]
+    assert sum(s["selected"] for s in vb["stability"]) == 3
+    if family == "multinomial":
+        assert all(b["n_coef"] == 0 for b in vb["bootstrap"])          # estimand summaries unavailable (documented)
+    else:
+        assert all(b["n_coef"] >= 1 for b in vb["bootstrap"])
+    r, chk = _export_and_replay(vb, ds, run, tmp_path / "b")
+    assert r.returncode == 0, (r.stdout[-2000:], r.stderr[-3000:])
