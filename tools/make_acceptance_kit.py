@@ -54,7 +54,7 @@ def main(app: Path, fixtures: Path, out: Path) -> Path:
     src = ROOT / "packaging" / "acceptance_kit"
     for f in ("README.md", "Run_Acceptance.cmd", "Run_Acceptance.ps1", "fixtures_SHA256SUMS.txt"):
         shutil.copy2(src / f, kit / f)
-    # the guide of THIS version: docs/v<version>/ (releases) or another docs folder (beta.1: docs/v1.4.0-prebeta/);
+    # the guide of THIS version: docs/v<version>/ (releases) or another docs folder (beta.1: docs/v1.4.0-beta.1/);
     # exactly one file of that name may exist
     found = sorted({p.resolve() for p in (ROOT / "docs").glob(f"*/manual_acceptance_v{__version__}.md")})
     if len(found) != 1:

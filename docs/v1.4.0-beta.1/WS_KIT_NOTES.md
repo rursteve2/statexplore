@@ -52,10 +52,10 @@ string. README / release notes / registers / tasks not edited.
 - GUI checks run in the application's own Qt on one real MainWindow with an isolated profile; the kit answers only
   QMessageBox, QFileDialog.getSaveFileName (a file of the run) and CodeDialog.exec (records result + scripts).
 - Kit docs: `packaging/acceptance_kit/README.md` (+ both launchers) name beta.1, `SX-ACC-1.4.0b1-1`, 276 checks and the
-  B1 row; guide `docs/v1.4.0-prebeta/manual_acceptance_v1.4.0-beta.1.md` (real-display Teaching Studio A -> B walkthrough
+  B1 row; guide `docs/v1.4.0-beta.1/manual_acceptance_v1.4.0-beta.1.md` (real-display Teaching Studio A -> B walkthrough
   with synthetic projects, isolation pages, inputs / finder, 42A-02 deferral, D-10, replay, portable).
 - `tools/make_acceptance_kit.py` (one change): the guide of the version is found under ANY `docs/*/` folder and must exist
-  exactly once (beta.1's lives in `docs/v1.4.0-prebeta/`); before it required `docs/v<version>/`.
+  exactly once (beta.1's lives in `docs/v1.4.0-beta.1/`); before it required `docs/v<version>/`.
 - Tests `tests/test_pb_acceptance.py` (21): version; identity (a7-1 / a6-1 / a5-1 digests); inventory = recorded literals;
   generated fixtures (+ B = A + 100 per row); texts; pin red control; **B1 passes on source**; **red controls, one
   corrected item at a time, each failing exactly its own checks while the rest of the step passes**: alpha.7 Teaching
@@ -125,7 +125,7 @@ Paths as in alpha.7's `E:\sx_a7_work\*.bat`; replace the build checkout / dist /
    runtime changed: stop and add a NEW rule / inventory (do not touch the alpha.7 file).
 3. **Acceptance kit (mkkit.bat)**: unchanged command, new names: `set PYTHONPATH=<bld>\src` ; `python tools\make_acceptance_kit.py
    <dist>\StatExplore E:\sx_a5_work\ata\kitfx <kitout>` -> `StatExplore-1.4.0-beta.1-Acceptance-Kit.zip` (the guide is now
-   taken from `docs\v1.4.0-prebeta\manual_acceptance_v1.4.0-beta.1.md`; the 10 official fixtures are unchanged).
+   taken from `docs\v1.4.0-beta.1\manual_acceptance_v1.4.0-beta.1.md`; the 10 official fixtures are unchanged).
 4. **Frozen kit run (kitrun.bat)**: `powershell -NoProfile -ExecutionPolicy Bypass -File
    "<kitx>\StatExplore-1.4.0-beta.1-Acceptance-Kit\Run_Acceptance.ps1" "<portable>\StatExplore\StatExplore.exe"`.
    Expected: 276/276 PASS + 12 measurements (B1 21/21; B1 drives a real main window offscreen, ~40 s).

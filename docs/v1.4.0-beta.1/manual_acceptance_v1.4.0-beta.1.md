@@ -13,7 +13,7 @@
    standardized class probabilities / class contrasts / slopes of an ordinal fit) and ATA-215 (Teaching Studio project
    A / project B, input refusals, finder classification, with an A3 route through the real Teaching Studio page) = 39
    cases) runs with the candidate runtime rule (`--candidate-runtime`, unchanged since alpha.7) from the source archive
-   of this release against the portable program; see `docs/v1.4.0-prebeta/WS_KIT_NOTES.md` and `qa/ata_adapter/README.md`.
+   of this release against the portable program; see `docs/v1.4.0-beta.1/WS_KIT_NOTES.md` and `qa/ata_adapter/README.md`.
 
 What remains here is what only a person at the GUI can see. Use the **portable** application on the real display (also
 at 100 / 125 / 150 % scaling and the 1536 x 864 logical resolution where the reviewer asks for it). Record each step as

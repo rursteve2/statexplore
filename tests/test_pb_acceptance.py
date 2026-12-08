@@ -92,7 +92,7 @@ def test_acceptance_kit_texts_name_beta1():
     assert "manual_acceptance_v1.4.0-beta.1.md" in readme
     # tools/make_acceptance_kit.py finds the guide of this version exactly once under docs/
     found = sorted((ROOT / "docs").glob("*/manual_acceptance_v1.4.0-beta.1.md"))
-    assert found == [ROOT / "docs/v1.4.0-prebeta/manual_acceptance_v1.4.0-beta.1.md"]
+    assert found == [ROOT / "docs/v1.4.0-beta.1/manual_acceptance_v1.4.0-beta.1.md"]
     guide = found[0].read_text(encoding="utf-8")
     assert "SX-ACC-1.4.0b1-1" in guide and "276" in guide and "Teaching Studio" in guide
     assert 'glob(f"*/manual_acceptance_v{__version__}.md")' in (ROOT / "tools/make_acceptance_kit.py").read_text(

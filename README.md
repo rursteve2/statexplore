@@ -9,27 +9,31 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**Current version: 1.4.0-alpha.7** (December 2026, developer pre-release: consolidated pre-beta correction of
-Alpha.6) — [release notes](docs/RELEASE_NOTES_v1.4.0-alpha.7.md) ·
-[registers, traceability, evidence, testing interfaces and upgrade guide](docs/v1.4.0-alpha.7/).
-The independent qualification of Alpha.6 held acceptance and authorized corrective development; beta and stable
-publication need independent qualification and the owner's explicit approval, and zero unresolved P0–P2 defects remains
-mandatory before a stable release. Supported platform for v1.4: Windows x64. The last stable public release is
-[1.3.6](https://github.com/rursteve2/statexplore/releases/tag/v1.3.6) (the "latest" download link still points to it).
+**Current version: 1.4.0-beta.1** (December 2026, pre-release **candidate for independent beta-readiness
+qualification** — not an accepted beta and not a stable release) — [release notes](docs/RELEASE_NOTES_v1.4.0-beta.1.md) ·
+[registers, traceability, evidence, testing interfaces and upgrade guide](docs/v1.4.0-beta.1/).
+The independent review of Alpha.7 held acceptance and authorized one corrected candidate (owner decision 42A-06); beta
+and stable publication need independent qualification and the owner's explicit approval, and zero unresolved P0–P2
+defects remains mandatory before a stable release. Supported platform for v1.4: Windows x64. The last stable public
+release is [1.3.6](https://github.com/rursteve2/statexplore/releases/tag/v1.3.6) (the "latest" download link still
+points to it).
 
-**New in 1.4.0-alpha.7:** the four outstanding corrections — **Save plot to project** in the Visualization Studio now
-works from the actual button and Ctrl+Shift+S (naming dialog, visible result, favourites, recents, reopen and restart
-restore the plot); historical plot bands without stored covariance are checked (finite, paired, ordered, link-symmetric)
-and withheld as unverified instead of drawn; every Research Design entry refuses invalid, non-finite and overflowing
-inputs before computing; validation partitions refuse fractional, Boolean and missing fold / row identities in both the
-old and new verifiers. Completed functionality: verified **prediction grids** for spline terms, mixed models (random
-effects at zero, labelled), GEE, survey-weighted regression and ordinal / multinomial class probabilities, plus opt-in
-prediction intervals for linear regression; **ordinal and multinomial AMD validation** metrics (log loss, Brier,
-ranked probability score, per-class); exposure offsets applied exactly once (Gamma / longitudinal exposure refused);
-observed **cell descriptives for repeated-measures and mixed ANOVA**. When only the plot list changed, the
-unsaved-changes prompt now says so. Testing adapter 0.7.0 and acceptance kit `SX-ACC-1.4.0a7-1` (255 checks).
-Download: [1.4.0-alpha.7 pre-release](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-alpha.7) (portable
+**New in 1.4.0-beta.1:** pages no longer show or reuse another project's output — after opening, creating or
+replacing a project, the Teaching Studio and every analysis, comparison, discovery, validation, reporting and console
+page clear their results and disable their actions, and a computation that finishes after the switch is discarded
+instead of being shown or **saved into the new project** (EXT-A7-03); the Teaching Studio refuses invalid held values,
+confidence levels, modes, levels and axes before computing (EXT-A7-01); the Example Finder no longer lists neutral or
+negated diagnostics as problems (EXT-A7-02); a binary model's event category is kept when it is shown in the Teaching
+Studio. **Prediction grids** gain standardized targets, contrasts and slopes for splines, mixed models (random effects
+at zero, labelled z intervals), MMRM, GEE, survey regression and ordinal / multinomial / CLMM / mblogit class
+probabilities (D-10). AMD validation of GLMM, CLMM, mmrm and survey designs is **deferred from v1.4** with a stated
+reason (owner decision 42A-02). Exported reproduction scripts run directly with `Rscript` in seconds instead of ~30
+minutes for large bundles (A7-P01). Testing adapter 0.8.0 and acceptance kit `SX-ACC-1.4.0b1-1` (276 checks).
+Download: [1.4.0-beta.1 pre-release](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-beta.1) (portable
 zip, installer, acceptance kit, ATA pilot kit, developer evidence, source zip, SHA256SUMS).
+
+Previous pre-release: **1.4.0-alpha.7** — [release notes](docs/RELEASE_NOTES_v1.4.0-alpha.7.md) ·
+[registers](docs/v1.4.0-alpha.7/) (not accepted, see the beta.1 correction).
 
 Previous pre-release: **1.4.0-alpha.6** — [release notes](docs/RELEASE_NOTES_v1.4.0-alpha.6.md) ·
 [registers](docs/v1.4.0-alpha.6/) (not accepted, see the alpha.7 correction).
@@ -369,12 +373,12 @@ In **Validation & Uncertainty**:
 | **Dataset Explorer** | **Overview** of every variable; **Data** spreadsheet view (tick *Show value labels* to see "Male" instead of 1; red = a declared missing code); **Variables** to set measurement level, role, reference group and display name; **Derived & Filters**; **Missing data** (how much is missing, common patterns, how many rows each model can use). |
 | **Exploratory Data Analysis** | Descriptive statistics (psych) for continuous variables; **Frequencies** (counts, %, valid %, missing, mode, number of categories; cumulative % and median category for ordinal) for categorical ones — no means of category codes; **Cross-tabulation** (row / column / total %, expected counts, chi-square with Fisher advice); bar, percentage, horizontal, clustered, stacked, 100 % stacked, mosaic and ordinal-distribution plots; correlation tests (Spearman ranks ordinal categories; Pearson needs "treat as continuous"). Every list has search, *Check visible*, *Clear visible*, *Check all*, *Clear all* and a count. |
 | **Guided Assistant** | Answers a few questions (objective, outcome type, design, dependence, survey) and recommends compatible analyses with reasons, estimands, limitations and alternatives; asks for clarification on contradictory or unknown answers and says when a combination is unsupported. Opens the chosen analysis preselected after you confirm — it never fits anything itself. Offline, deterministic rules (versioned rules). Since 1.4.0-alpha.5 (rules `c07-2`) survey comparisons also ask the number of groups and the pairing; a paired survey comparison and a clustered one-sample question are refused with a reason, and an ordinal paired outcome gets the sign test. |
-| **Visualization Studio** | Raw-data plots (scatter with optional descriptive trend, histogram, box, means with intervals, counts), plots of any stored analysis result (never refitted) and two renderers side by side. ggplot2, Base R and flexplot (raw exploratory plots; its own summaries, labelled). Themes, palettes, labels, sizes, zoom ranges and saved style defaults; Plot data, Teaching, R code and Audit tabs; a check that every drawn coordinate equals the plot data; PNG / TIFF (300 / 600 dpi), SVG and PDF export with replay script and checksums (row-level plot data only with consent). Since 1.4.0-alpha.5: favourites and recent plots, keyboard navigation, zoom / pan and tooltips (view only), **Compare models** for fitted lines with identical identities, an editable **prediction grid** with marginal effects and contrasts (one linear numeric predictor; since 1.4.0-alpha.6 several predictors, factors, polynomials, interactions, standardized predictions and exposure for single-level lm / glm; since 1.4.0-alpha.7 also spline terms, mixed models with random effects at zero, GEE, survey-weighted regression, ordinal / multinomial class probabilities and opt-in prediction intervals for linear regression), Survey and Validation results open in the Studio, and every drawing / export is checked against the exact result it came from (a stale or unbound drawing is not exported). |
+| **Visualization Studio** | Raw-data plots (scatter with optional descriptive trend, histogram, box, means with intervals, counts), plots of any stored analysis result (never refitted) and two renderers side by side. ggplot2, Base R and flexplot (raw exploratory plots; its own summaries, labelled). Themes, palettes, labels, sizes, zoom ranges and saved style defaults; Plot data, Teaching, R code and Audit tabs; a check that every drawn coordinate equals the plot data; PNG / TIFF (300 / 600 dpi), SVG and PDF export with replay script and checksums (row-level plot data only with consent). Since 1.4.0-alpha.5: favourites and recent plots, keyboard navigation, zoom / pan and tooltips (view only), **Compare models** for fitted lines with identical identities, an editable **prediction grid** with marginal effects and contrasts (one linear numeric predictor; since 1.4.0-alpha.6 several predictors, factors, polynomials, interactions, standardized predictions and exposure for single-level lm / glm; since 1.4.0-alpha.7 also spline terms, mixed models with random effects at zero, GEE, survey-weighted regression, ordinal / multinomial class probabilities and opt-in prediction intervals for linear regression; since 1.4.0-beta.1 standardized targets, contrasts and slopes on those routes, MMRM, and CLMM / mblogit class probabilities), Survey and Validation results open in the Studio, and every drawing / export is checked against the exact result it came from (a stale or unbound drawing is not exported). |
 | **Analysis Builder** | Standard tests and regressions with effect sizes, confidence intervals, assumption checks and diagnostic plots. **Categorical Association**: chi-square / Fisher's exact (r × c, Cramér's V) and the **2 × 2 table** (you choose the event and reference outcome categories and the exposed and comparison groups; the table is shown before anything is computed; odds ratio, risk ratio, risk difference with labelled CI methods, phi). **Ordinal** and **multinomial** logistic regression, a **Likert sensitivity** comparison (Gaussian on the codes vs ordinal), **Mediation** and **Scale reliability**. **Copy tables** pastes the results into Word or Excel. |
 | **Statistical Screening** | One-predictor association tests for one outcome (Pearson / Spearman / Kendall, Welch / Student t, Mann–Whitney, one-way / Welch ANOVA, Kruskal–Wallis, chi-square / Fisher, unadjusted logistic). You preview and confirm the plan; each test shows n, missing, effect, interval, statistic, df, p and log p, with Benjamini–Hochberg (default), BY, Holm, Bonferroni or no adjustment in the log domain. Exploratory: unadjusted associations, not independent effects. Chosen predictors can be sent to Automated Model Discovery. Since 1.4.0-alpha.5: declared count outcomes (Poisson / NB2 / quasi-Poisson) and design-adjusted survey screening; each hypothesis and family has an exact identity and incomplete or duplicate results are refused before adjustment. |
 | **Automated Model Discovery** | Systematic search over main effects and interactions (see Step 6). You must confirm the **outcome model family** (Gaussian, binary logistic, ordinal logistic or multinomial logistic; a suggestion is shown); every hypothesis is tested with the family's own nested-model test. Longitudinal searches lock one random-effect / covariance structure (workflow A) or compare structures with the fixed part locked (workflow B, REML). Modes: *Exhaustive* tests everything in the defined space; *First significant* / *Target number* stop early (labelled incomplete); *Budget-limited* stops after a set number of models or minutes. Profiles Fast / Balanced / Thorough set sensible budgets. You can **Cancel** and later **Resume**. Since 1.4.0-alpha.5 the families also include Poisson, negative binomial (NB2), quasi-Poisson and Gamma (single-level; quasi families are never ranked by AIC/BIC), and the multiplicity correction can be BH, Holm, BY or Bonferroni. Since 1.4.0-alpha.6 count searches accept an exposure (offset) that is carried to the full analysis, and validation splits are verified against the rows R actually used. |
 | **Model Comparison** | Put models side by side (AIC, BIC, R²). Models that contain one another get a formal test. **Edit a copy** changes a model without losing the original. |
-| **Validation & Uncertainty** | Holdout, cross-validation, stability, full-procedure CV, prediction intervals (see Step 8). Since 1.4.0-alpha.5: count and Gamma deviance metrics, a failure-accounting table, and **time-ordered forecast** validation (fit on earlier occasions, score later ones). Since 1.4.0-alpha.7: ordinal and multinomial outcomes (log loss, Brier, ranked probability score, per-class tables). |
+| **Validation & Uncertainty** | Holdout, cross-validation, stability, full-procedure CV, prediction intervals (see Step 8). Since 1.4.0-alpha.5: count and Gamma deviance metrics, a failure-accounting table, and **time-ordered forecast** validation (fit on earlier occasions, score later ones). Since 1.4.0-alpha.7: ordinal and multinomial outcomes (log loss, Brier, ranked probability score, per-class tables). Since 1.4.0-beta.1: validation of GLMM, CLMM, mmrm and survey-design searches is deferred from v1.4 (refused with a reason). |
 | **Mixed & Longitudinal Models** | For repeated measurements. **Detect structure** suggests the ID and time variables; **Wide → long** converts one-row-per-person data. The **preflight** panel shows, before fitting, how many records, participants and observed values each time point has (e.g. `R_LTACTX` is not asked in HRS waves 1–6, so the analysis range is waves 7–16). Outcome families: **Gaussian** (random intercepts or slopes, AR(1), unstructured; inference by Satterthwaite, Kenward–Roger or likelihood-ratio tests), **binary logistic** (glmer: odds ratios, conditional *and* population-average predicted probabilities), **ordinal** (clmm) and **multinomial** (mblogit, an approximate PQL method — limitations are shown). **GEE** fits population-average models with robust standard errors. |
 | **Survey Analysis** | Declare the sampling weight, PSUs, strata (and optionally a finite population correction or replicate weights); then weighted means, proportions and frequency tables, survey-adjusted cross-tabs (Rao–Scott), and survey-weighted linear / logistic regression. StatExplore never guesses design variables (in HRS extracts, `R_WEIGHT` is body weight, not a survey weight). Since 1.4.0-alpha.5: a design-based rank test (Wilcoxon, van der Waerden or median scores; paired, calibrated / PPS and JKn/Fay designs are refused). |
 | **Teaching Studio** | Interaction graphs with interpretations (see Step 7). **Find teaching examples** lists analyses already run that illustrate a point (significant after adjustment, significant only before adjustment, unstable estimates, assumption problems, Gaussian vs ordinal disagreement, GLMM vs GEE). |
@@ -596,13 +600,13 @@ undoable setting.
   - they cannot be resumed or exported as runnable reproductions;
   - use *New search from this one* to refit them as a new, linked search.
 - The same values imported from a different file count as different data (deliberately conservative).
-- Since 1.4.0-alpha.7: AMD validation for GLMM / CLMM / mmrm and survey designs is refused with a reason; prediction
-  grids refuse standardized targets for the new model classes, GLMM predictions averaged over random effects, slopes on
-  the new routes and prediction intervals beyond linear regression; results fitted before 1.4.0-alpha.7 do not gain the
-  new prediction routes or the ANOVA cell block; plot bands of older results without stored covariance are withheld;
-  results without a script fingerprint load but are not drawn; typed records from 1.4.0-alpha.5 and earlier verify only
-  on Windows x64; while the Studio page is shown, Save Project As has no keyboard shortcut. See the
-  [alpha.7 release notes](docs/RELEASE_NOTES_v1.4.0-alpha.7.md).
+- Since 1.4.0-beta.1: AMD validation for GLMM / CLMM / mmrm (including workflow B mmrm structures) and survey designs
+  is deferred from v1.4 and refused with a reason; prediction grids refuse fits with more than 20,000 analysed rows,
+  GLMM / CLMM predictions averaged over random effects and prediction intervals beyond linear regression; results
+  fitted before 1.4.0-alpha.7 have no stored prediction basis; reproduction bundles exported before beta.1 are slow
+  when run directly with `Rscript` (use `source()`); plot bands of older results without stored covariance are
+  withheld; typed records from 1.4.0-alpha.5 and earlier verify only on Windows x64; while the Studio page is shown,
+  Save Project As has no keyboard shortcut. See the [beta.1 release notes](docs/RELEASE_NOTES_v1.4.0-beta.1.md).
 
 **New in 1.4.0-alpha.2:** corrective checkpoint (`docs/RELEASE_NOTES_v1.4.0-alpha.2.md`, evidence in
 `docs/v1.4.0-alpha.2/`).
