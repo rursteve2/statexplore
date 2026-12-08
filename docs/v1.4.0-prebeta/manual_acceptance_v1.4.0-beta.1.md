@@ -9,9 +9,11 @@
    Exploratory Data Analysis and Model Comparison pages of a real main window in the program's own Qt (offscreen, no
    window appears; only the modal dialogs, the file dialog and the code window are answered by the kit), so the
    PHYSICAL-display steps below are still needed.
-2. The ATA adapter 0.8.0 (`qa/ata_adapter`, ATA-CONTRACT-1.8.0: the 37 cases of 1.7.0 unchanged + the new pre-beta
-   cases) runs with the candidate runtime rule (`--candidate-runtime`) from the source archive of this release against
-   the portable program; see `docs/v1.4.0-prebeta/WS_KIT_NOTES.md` and `qa/ata_adapter/README.md`.
+2. The ATA adapter 0.8.0 (`qa/ata_adapter`, ATA-CONTRACT-1.8.0: the 37 cases of 1.7.0 unchanged + ATA-214 (42A-03:
+   standardized class probabilities / class contrasts / slopes of an ordinal fit) and ATA-215 (Teaching Studio project
+   A / project B, input refusals, finder classification, with an A3 route through the real Teaching Studio page) = 39
+   cases) runs with the candidate runtime rule (`--candidate-runtime`, unchanged since alpha.7) from the source archive
+   of this release against the portable program; see `docs/v1.4.0-prebeta/WS_KIT_NOTES.md` and `qa/ata_adapter/README.md`.
 
 What remains here is what only a person at the GUI can see. Use the **portable** application on the real display (also
 at 100 / 125 / 150 % scaling and the 1536 x 864 logical resolution where the reviewer asks for it). Record each step as
