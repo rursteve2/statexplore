@@ -561,3 +561,46 @@ def test_ext_a7_03_analysis_builder_closes_result_windows_and_hides_closed_title
     page._done((res, {}), token, a)
     assert "Secret A" not in page.status_note.text()
     assert d.jobs == []
+
+
+def test_ext_a7_03_late_import_does_not_silently_replace_another_project(qtbot, tmp_path, monkeypatch):
+    from PySide6.QtCore import QSettings
+
+    from statexplore.gui.main_window import MainWindow
+
+    QSettings.setDefaultFormat(QSettings.IniFormat)
+    QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(tmp_path / "settings"))
+    w = MainWindow(AppState())
+    try:
+        st = w.state
+        ios: list = []
+        st.run_io = lambda fn, done, err: ios.append((fn, done))
+        xlsx = tmp_path / "imp.xlsx"
+        _frame().to_excel(xlsx, index=False)
+        # positive control: an import that completes with nothing else opened meanwhile is opened
+        w.import_path(str(xlsx))
+        fn, done = ios.pop()
+        done(fn())
+        imported = st.project
+        assert imported is not None and imported.dataset.n_rows == len(_frame())
+        st.dirty = False
+        # an import still running when another project (with unsaved changes) is opened
+        w.import_path(str(xlsx))
+        fn, done = ios.pop()
+        b = _project(tmp_path, "b", SHIFT)
+        st.set_project(b)
+        st.dirty = True
+        asked: list = []
+        monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: asked.append(a[1]) or QMessageBox.Cancel))
+        done(fn())
+        assert asked and st.project is b                  # asked again; cancelled: B stays open
+        monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: QMessageBox.Discard))
+        w.import_path(str(xlsx))
+        fn, done = ios.pop()
+        st.set_project(b)                                  # replacement while running; the user discards B
+        st.dirty = True
+        done(fn())
+        assert st.project is not b and st.project.dataset.n_rows == len(_frame())
+    finally:
+        w.state.dirty = False
+        w.close()
