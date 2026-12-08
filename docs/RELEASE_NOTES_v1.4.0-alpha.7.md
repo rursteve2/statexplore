@@ -10,8 +10,8 @@ Alpha.6 is not accepted; beta and stable publication are not authorized. The las
 Supported platform for v1.4 qualification: **Windows x64 only** (owner decision 6).
 
 **Deliverables** (in [`docs/v1.4.0-alpha.7/`](v1.4.0-alpha.7/)):
-- **Defect register** `defect_register_v1.4.0-alpha.7.csv`: 249 records. All 245 alpha.6 records carried forward
-  (none merged or deleted), plus EXT-A6-01 (37 external IDs in all) and 3 development records. New columns
+- **Defect register** `defect_register_v1.4.0-alpha.7.csv`: 250 records. All 245 alpha.6 records carried forward
+  (none merged or deleted), plus EXT-A6-01 (37 external IDs in all) and 4 development / integration records. New columns
   `alpha7_category` / `alpha7_rationale` on every record.
 - **Capability register** `capability_register_v1.4.0-alpha.7.csv`, with refused configurations and their stable
   capability identifiers.
@@ -36,6 +36,8 @@ Every correction has positive and negative developer tests named after its ID. I
   clicks / key presses: save, favourite by button and Ctrl+D, Enter / Delete, project save, reopen and a fresh window
   restore the plot and favourite flag, no refit. The same bug class was found and fixed in three other buttons
   (A7-D01); a static check now guards the whole GUI.
+  In the real main window Ctrl+Shift+S was also the Save Project As key, so Qt fired neither (found by the kit
+  workstream): while the Studio page is shown, File > Save Project As keeps its menu entry without the key.
 - **EXT-A3-03 (P2) — historical bounds without covariance.** Reproduced on the genuine alpha.3 ATA-108 record (the
   1048.38621272 edit passed before). Bands without stored covariance must be finite, paired, ordered (lower ≤
   estimate ≤ upper), inside the link's range and symmetric on the identity / log / logit link scale; even a consistent
@@ -98,9 +100,16 @@ Every correction has positive and negative developer tests named after its ID. I
 - **8 Studio dirty flag:** drawing still records per-project recents, but when only plot metadata changed the
   unsaved-changes prompt says exactly that (no data, fit, sample or result changed) with Save / Discard / Cancel.
 
-## 4. Testing interfaces
+## 4. Testing interfaces and developer evidence
 
-See `TESTING_INTERFACES.md` and `WS_K_NOTES.md`.
+- **Acceptance kit `SX-ACC-1.4.0a7-1`:** 255 checks = the 232 alpha.6 checks unchanged + case A7 (23 checks, each
+  correction with a positive and a negative side). On the frozen portable: **255 / 255 PASS**.
+- **ATA adapter 0.7.0 / `ATA-CONTRACT-1.7.0`:** 1.6.0 unchanged + ATA-210 (Studio save / favourites / reopen through
+  real clicks, decision 8), ATA-211 (historical ATA-108 band), ATA-212 (partition controls), ATA-213 (fresh robust
+  band); candidate lock 1.4.0-alpha.7 (runtime identical to alpha.6). Frozen pilot on the release executable: 35
+  CONTRACT_PASS, 2 REFUSAL_PASS, 31 GUI_PASS, anchors 55/55, strict replay CONSISTENT.
+- **Pinned full suite:** 3,154 passed, 242 declared skips, 1 failure under load (the 100k-row replay test; passes alone,
+  A7-P01). Details: `EVIDENCE.md`, `TESTING_INTERFACES.md`, `WS_K_NOTES.md`.
 
 ## Known limitations
 
@@ -111,6 +120,9 @@ See `TESTING_INTERFACES.md` and `WS_K_NOTES.md`.
 - Physical DPI 100/125/150 %, 1536×864 logical resolution, screen reader, frozen real-display clicks, installed
   upgrade / rollback / uninstall: independent environment. Clean-machine install: owner-approved deferral.
 - Historical typed records of schema 0.9 and older verify only on Windows x64 (decision 6).
+- A7-P01 (pre-existing): running a large exported `validation_reproduce.R` directly with `Rscript` is very slow
+  (100k-row bootstrap ~25 min); `Rscript -e "source('validation_reproduce.R')"` takes seconds.
+- While the Studio page is shown, Save Project As has no keyboard shortcut (Ctrl+Shift+S saves the plot).
 
 ## Open owner decisions
 
@@ -118,5 +130,6 @@ See `TESTING_INTERFACES.md` and `WS_K_NOTES.md`.
    Kenward-Roger.
 2. GLMM / CLMM / mmrm / survey AMD validation: remain refused for v1.4 (explicit), or authorize a verified contract.
 3. Attest the case-57 original-to-derivative mapping (decision 7).
-4. The independent consolidated run reported 12 failures; their list was not supplied with the directive.
+4. A7-P01: emit a short launcher that `source()`s large reproduction scripts (a versioned bundle change), or keep.
+5. The independent consolidated run reported 12 failures; their list was not supplied with the directive.
    The developer's pinned full suite on this candidate is reported in `EVIDENCE.md`.
