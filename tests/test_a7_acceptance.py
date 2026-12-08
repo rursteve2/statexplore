@@ -23,13 +23,15 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_acceptance_kit_a7_identity_with_unchanged_a6_inventory():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.4.0a7-1"
-    assert sum(len(v) for v in contract.INVENTORY.values()) == 255 and len(contract.INVENTORY["A7"]) == 23
+    # pre-beta (WS-KIT, intended): the kit is now SX-ACC-1.4.0b1-1 = this a7-1 contract unchanged + case B1
+    # (tests/test_pb_acceptance.py, which also pins the a7-1 digest); B1 is left out here
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a7-1", "SX-ACC-1.4.0b1-1")
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k != "B1") == 255 and len(contract.INVENTORY["A7"]) == 23
     # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (the digest pinned by test_a6_ata.py)
-    a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7")}                          # noqa: E731
-    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_"))}
-    digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), contract.MEASUREMENTS,
-                                        [c for c in contract.CASE_ORDER if c not in ("A6", "A7")],
+    a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7", "B1")}                    # noqa: E731
+    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_"))}
+    digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), a5(contract.MEASUREMENTS),
+                                        [c for c in contract.CASE_ORDER if c not in ("A6", "A7", "B1")],
                                         a5(contract.CASE_FIXTURES), contract.PINNED_FIXTURES, gen],
                                        sort_keys=True).encode()).hexdigest()
     assert digest == "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
@@ -48,7 +50,7 @@ def test_acceptance_kit_a7_identity_with_unchanged_a6_inventory():
         "a6_survey.csv": "24bff72bf2f3bbedfa5bb8daad28f47e8e85aa18843b1bc1dad62ea7d34eaadf",
         "a6_expo.csv": "8e80f487d32cc09e3e61dfc120811c25cf56e6076be1be710335b57cec21d7bb",
         "a6_calendar.csv": "fdc8e79a3deef53098e0412a7b80a462dd4ad0ec5ca53897516db58ed9172428"}
-    assert contract.CASE_ORDER[-2:] == ["A6", "A7"] and "A7" not in contract.MEASUREMENTS
+    assert [c for c in contract.CASE_ORDER if c != "B1"][-2:] == ["A6", "A7"] and "A7" not in contract.MEASUREMENTS
 
 
 def test_acceptance_case_a7_inventory_fixtures_and_embedded_data(tmp_path):
@@ -75,12 +77,14 @@ def test_acceptance_case_a7_inventory_fixtures_and_embedded_data(tmp_path):
 
 
 def test_acceptance_kit_texts_name_alpha7():
+    """pre-beta (WS-KIT, intended): the launchers now name beta.1 (tests/test_pb_acceptance.py); the README still
+    describes the a7-1 contract it extends (255 checks), and the alpha.7 manual guide stays in place."""
     kit = ROOT / "packaging/acceptance_kit"
     for f in ("README.md", "Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         t = (kit / f).read_text(encoding="utf-8")
-        assert "alpha.7" in t and "alpha.6-portable" not in t and "v1.4.0-alpha.6 contract" not in t, f
+        assert ("alpha.7" in t or "beta.1" in t) and "alpha.6-portable" not in t and "v1.4.0-alpha.6 contract" not in t, f
     readme = (kit / "README.md").read_text(encoding="utf-8")
-    assert "SX-ACC-1.4.0a7-1" in readme and "255 mandatory checks" in readme
+    assert "SX-ACC-1.4.0a7-1" in readme and "255 checks" in readme
     assert (ROOT / "docs/v1.4.0-alpha.7/manual_acceptance_v1.4.0-alpha.7.md").is_file()   # make_acceptance_kit.py needs it
 
 
@@ -220,10 +224,26 @@ def _ata():
     return adapter, review, runtime, x16, x17
 
 
+def test_ata_080_identity_preserves_070():
+    """pre-beta (WS-KIT): adapter 0.8.0 / ATA-CONTRACT-1.8.0 = the 37 cases of 1.7.0 unchanged + ATA-214, ATA-215; the
+    candidate runtime rule unchanged (beta.1 runtime = the alpha.7 inventory, pin 622b2490); 0.7.0 archives are legacy."""
+    A, review, runtime, x16, x17 = _ata()
+    from controller import x18
+
+    assert (A.ADAPTER_VERSION, x18.VERSION, A.CANDIDATE_APP_VERSION) == ("0.8.0", "ATA-CONTRACT-1.8.0", "1.4.0-beta.1")
+    assert A.IDS == A.IDS_17 + x18.IDS and len(A.IDS_17) == 37 and len(A.IDS) == 39
+    assert A.GUI_2XX == A.GUI_2XX_17 + ("ATA-215",) and "ATA-210" in A.GUI_2XX_17
+    assert runtime.RULE_CANDIDATE == "CANDIDATE_INVENTORY_1.4.0-alpha.7"
+    assert runtime.INVENTORY_PIN == "622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720"
+    assert review.LEGACY["0.7.0"]["contract"] == x17.VERSION and A.CANDIDATE_RULE["0.7.0"] == "1.4.0-alpha.7"
+
+
 def test_ata_070_identity_runtime_rule_and_legacy_060():
     A, review, runtime, x16, x17 = _ata()
-    assert (A.ADAPTER_VERSION, x17.VERSION, A.CANDIDATE_APP_VERSION) == ("0.7.0", "ATA-CONTRACT-1.7.0", "1.4.0-alpha.7")
-    assert A.IDS == A.IDS_16 + x17.IDS and len(A.IDS) == 37 and "ATA-210" in A.GUI_2XX
+    # pre-beta (WS-KIT, intended): the current adapter is 0.8.0 (test_ata_080_identity_preserves_070); every 1.7.0 part
+    # is still asserted here
+    assert x17.VERSION == "ATA-CONTRACT-1.7.0" and A.CANDIDATE_RULE["0.7.0"] == "1.4.0-alpha.7"
+    assert A.IDS_17 == A.IDS_16 + x17.IDS and len(A.IDS_17) == 37 and "ATA-210" in A.GUI_2XX
     # no R package added in alpha.7: the alpha.7 inventory is the alpha.6 runtime (only its candidate differs)
     a7, a6 = runtime.inventory(runtime.RULE_CANDIDATE), runtime.inventory(runtime.RULE_CANDIDATE_A6)
     assert {k: v for k, v in a7.items() if k != "candidate"} == {k: v for k, v in a6.items() if k != "candidate"}

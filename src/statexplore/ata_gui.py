@@ -21,6 +21,13 @@ clicked(bool) signal) and Ctrl+Shift+S pressed (through the shortcut map of the 
 the Favourite button and Ctrl+D, the plot-metadata-only prompt, project saved, a NEW MainWindow opens it and both saved
 plots are reopened with Enter while model fitting is counted. Only the modal dialogs are answered by the seam
 (QInputDialog.getText with the declared names, QMessageBox recorded): a modal dialog would block an unattended run.
+
+Adapter 0.8.0 (ATA-CONTRACT-1.8.0): ATA-215 (EXT-A7-03) on a real MainWindow's Teaching Studio: project A (the input,
+saved as Synthetic_A.csv) and project B (derived: outcome + 100) opened with the real AppState.set_project; the model sent
+by the real show_in_teaching signal; Draw / View Code / Save graph CLICKED; what the page shows and offers is recorded
+after the switch, with View Code / Save graph forced enabled; a Draw request of A held by the seam, computed on A's data
+and delivered after the switch to B; an explicit Draw in B. Drawings counted at every module binding of teaching.run.
+Only QMessageBox, QFileDialog.getSaveFileName (a file of the case folder) and the code window (recorded) are answered.
 """
 import argparse, json, os, sys, time, traceback
 from pathlib import Path
@@ -31,6 +38,7 @@ except ImportError:  # source pilot against the accepted alpha.2 source (no seam
     from pilot_worker import CASES, DESIGN_CASE, setup, sha, dump
 GUI_2XX = ('ATA-201', 'ATA-202', 'ATA-203', 'ATA-204', 'ATA-205', 'ATA-207', 'ATA-208', 'ATA-209')   # adapter 0.6.0 A3 routes
 GUI_X17 = ('ATA-210',)   # adapter 0.7.0 A3 route (ATA-CONTRACT-1.7.0)
+GUI_X18 = ('ATA-215',)   # adapter 0.8.0 A3 route (ATA-CONTRACT-1.8.0)
 X17_NAMES = [('ata raw', True), ('ata second', True), ('ignored', False), ('   ', True), ('ata fit', True)]   # the seam's answers, in order
 
 PAGES = {'mixed': 'Mixed & Longitudinal Models', 'survey': 'Survey Analysis', 'design': 'Research Design'}
@@ -121,6 +129,8 @@ def run_case(case, path, out, rscript, rlib, offscreen):
         return run_2xx(case, path, out, rscript, rlib, offscreen)
     if case in GUI_X17:
         return run_x17(case, path, out, rscript, rlib, offscreen)
+    if case in GUI_X18:
+        return run_x18(case, path, out, rscript, rlib, offscreen)
     ds, kind, roles, opts, spec = setup(case, path)       # pinned input checked BEFORE the environment is touched
     if offscreen:
         os.environ['QT_QPA_PLATFORM'] = 'offscreen'
@@ -700,6 +710,145 @@ def run_x17(case, path, out, rscript, rlib, offscreen):
         x.state.dirty = False
         x.state.shutdown_r()
         x.close()
+    dump(out / 'gui_status.json', {'status': 'COMPLETED'})
+
+
+def run_x18(case, path, out, rscript, rlib, offscreen):
+    """A3 route of ATA-215 (adapter 0.8.0): Teaching Studio project isolation on a real MainWindow."""
+    P = _pilot()
+    if sha(path) != P.DATASET_HASHES[case]:
+        raise ValueError('fixture hash mismatch')
+    da, db = P.x18_projects(path, out)
+    if offscreen:
+        os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+    os.environ['STATEXPLORE_RSCRIPT'] = str(rscript)
+    os.environ['STATEXPLORE_R_LIB'] = str(rlib)
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
+    app = QApplication.instance() or QApplication([])
+    import statexplore.analysis.teaching as T
+    from statexplore.analysis.models import ModelSpec
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import SECTIONS, MainWindow
+    from statexplore.gui.pages import eda as EDA
+    from statexplore.gui.state import AppState
+    ini = str(out / 'settings.ini')
+    isolate_settings(ini)
+    boxes, codes, saves = [], [], []
+
+    def record(box_kind):
+        def box(parent, title, text, *a, **k):
+            boxes.append({'kind': box_kind, 'title': str(title), 'text': str(text)})
+            return QMessageBox.Ok
+        return box
+    for box_kind in ('information', 'warning', 'critical', 'question'):
+        setattr(QMessageBox, box_kind, staticmethod(record(box_kind)))
+    QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: (str(saves.pop(0)), '*.png') if saves else ('', ''))
+    EDA.CodeDialog.exec = lambda dlg: codes.append({'result_id': getattr(dlg.result, 'id', None),
+                                                    'names_a': any('"Synthetic_A.csv"' in t for t in dlg.scripts.values()),
+                                                    'names_b': any('"Synthetic_B.csv"' in t for t in dlg.scripts.values())}) or 0
+    draws = []
+    real_run = T.run
+
+    def counted(*a, **k):
+        draws.append(1)
+        return real_run(*a, **k)
+    for name, mod in list(sys.modules.items()):      # every module binding of the drawing entry point
+        if name.startswith('statexplore') and mod is not None and getattr(mod, 'run', None) is real_run:
+            mod.run = counted
+    w = MainWindow(AppState())
+    w.resize(1400, 950)
+    w.show()
+    QTest.qWaitForWindowExposed(w, 10000)
+    st = w.state
+    w.sidebar.setCurrentRow(SECTIONS.index('Teaching Studio'))
+    app.processEvents()
+    page = w.pages['Teaching Studio']
+    A, B = Project(da), Project(db)
+
+    def shown():
+        txt = page.output.toPlainText()
+        return {'current': page.current is not None, 'code_enabled': page.code_btn.isEnabled(), 'save_enabled': page.save_btn.isEnabled(),
+                'image': '<img' in page.output.toHtml(), 'report': any(x in txt for x in ('Interpretation', 'Interaction test', 'Plotted predictions'))}
+
+    def draw():
+        wait(app, page.draw_btn.isEnabled, 300, 'the Draw button')
+        QTest.mouseClick(page.draw_btn, Qt.LeftButton)
+        wait(app, lambda: page.current is not None or '#c62828' in page.output.toHtml(), 300, 'the drawing')
+        wait(app, lambda: st._busy == 0, 300, 'the worker')
+        if page.current is None:
+            raise RuntimeError('the drawing failed: ' + page.output.toPlainText()[:1000])
+        return page.current[0]
+    rec = {'case': case}
+    st.set_project(A)
+    app.processEvents()
+    st.show_in_teaching.emit(ModelSpec('y', [('x1', 'x2')], 'gaussian'))
+    app.processEvents()
+    res_a = draw()
+    rec['a'] = {'shown': shown(), 'draws': len(draws), 'result_ids': [r.id for r in A.results], 'result_id': res_a.id}
+    QTest.mouseClick(page.code_btn, Qt.LeftButton)
+    rec['a']['code'] = codes[-1] if codes else None
+    old = (page.current, page._current_ctx)
+    n_draws, n_codes = len(draws), len(codes)
+    st.set_project(B)
+    app.processEvents()
+    after = shown()
+    note = page.output.toPlainText()
+    for b in (page.code_btn, page.save_btn):
+        b.setEnabled(True)
+    stale = out / 'stale.png'
+    saves[:] = [stale, stale]
+    QTest.mouseClick(page.code_btn, Qt.LeftButton)
+    QTest.mouseClick(page.save_btn, Qt.LeftButton)
+    page.current, page._current_ctx = old
+    page._view_code()
+    saves.clear()
+    rec['switch'] = {'shown': after, 'note': note[:400], 'code_windows': len(codes) - n_codes, 'stale_file': stale.exists(),
+                     'reinjected_cleared': page.current is None, 'draws': len(draws) - n_draws, 'b_results': [r.id for r in B.results]}
+    held = []
+    st.run_r = lambda fn, done, err: held.append((fn, done, err))
+    st.set_project(A)
+    app.processEvents()
+    QTest.mouseClick(page.draw_btn, Qt.LeftButton)
+    app.processEvents()
+    if len(held) != 1:
+        raise RuntimeError(f'the Draw click queued {len(held)} requests')
+    fn, done, err = held.pop()
+    late_out = fn(st.r_session())
+    n_a = len(A.results)
+    st.set_project(B)
+    app.processEvents()
+    done(late_out)
+    err('ATA-215 late failure of the A request')
+    app.processEvents()
+    del st.run_r
+    rec['delayed'] = {'shown': shown(), 'late_error_shown': 'ATA-215 late failure' in page.output.toPlainText(),
+                      'a_results_before': n_a, 'a_results': len(A.results), 'b_results': [r.id for r in B.results],
+                      'late_result_id': late_out[0].id}
+    n_codes = len(codes)
+    res_b = draw()
+    QTest.mouseClick(page.code_btn, Qt.LeftButton)
+    t = next(t for t in res_b.tables if t.name.startswith('Plotted predictions'))
+    rec['b'] = {'shown': shown(), 'result_id': res_b.id, 'b_results': [r.id for r in B.results], 'a_results': len(A.results),
+                'code': codes[-1] if len(codes) > n_codes else None,
+                'predictions': [{k: r[t.columns.index(k)] for k in ('x1', 'x2', 'predicted')} for r in t.rows]}
+    rec['draws'] = len(draws)
+    rec['boxes'] = boxes
+    for name, mod in list(sys.modules.items()):
+        if name.startswith('statexplore') and mod is not None and getattr(mod, 'run', None) is counted:
+            mod.run = real_run
+    dump(out / 'gui_2xx.json', rec)
+    rs = getattr(st._worker, 'rscript', None)
+    dump(out / 'gui_environment.json', {'platform': app.platformName(), 'frozen': bool(getattr(sys, 'frozen', False)),
+                                        'gui_rscript_sha256': sha(rs) if rs else None,
+                                        'settings_file': 'settings.ini' if Path(st.settings.fileName()).resolve() == Path(ini).resolve() else st.settings.fileName(),
+                                        'executable_sha256': sha(sys.executable) if getattr(sys, 'frozen', False) else None,
+                                        'app_version': __import__('statexplore').__version__,
+                                        'source_module': __import__('statexplore').__file__, 'dataset_sha256': sha(path)})
+    st.dirty = False
+    st.shutdown_r()
+    w.close()
     dump(out / 'gui_status.json', {'status': 'COMPLETED'})
 
 

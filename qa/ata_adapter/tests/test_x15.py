@@ -25,9 +25,9 @@ CAND = Path(os.environ.get('ATA_CANDIDATE_SRC') or ROOT.parents[1] / 'src')
 
 class Pure15(unittest.TestCase):
     def test_versions(self):
-        # adapters 0.6.0 / 0.7.0 keep ATA-CONTRACT-1.5.0 unchanged (test_x17 pins the current versions)
+        # adapters 0.6.0 / 0.7.0 / 0.8.0 keep ATA-CONTRACT-1.5.0 unchanged (test_x18 pins the current versions)
         self.assertEqual((x15.VERSION, x14.VERSION), ('ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.6.0')},
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.6.0', '0.7.0')},
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5'})
         self.assertEqual(A.IDS_15, A.IDS_13 + x14.IDS + x15.IDS)
 

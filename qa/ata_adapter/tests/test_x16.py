@@ -37,10 +37,10 @@ def setUpModule():
 
 class Pure16(unittest.TestCase):
     def test_versions(self):
-        # adapter 0.7.0 (test_x17 pins the current versions) keeps ATA-CONTRACT-1.6.0 unchanged; 0.6.0 archives keep
-        # their own candidate version (1.4.0-alpha.6) and replay with --legacy
+        # adapters 0.7.0 / 0.8.0 (test_x18 pins the current versions) keep ATA-CONTRACT-1.6.0 unchanged; 0.6.0 archives
+        # keep their own candidate version (1.4.0-alpha.6) and replay with --legacy
         self.assertEqual((x16.VERSION, x15.VERSION, x14.VERSION), ('ATA-CONTRACT-1.6.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION},
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.7.0')},
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5', '0.6.0': '1.4.0-alpha.6'})
         self.assertEqual(A.IDS_16, A.IDS_15 + x16.IDS)
         self.assertEqual(len(A.IDS_16), 33)

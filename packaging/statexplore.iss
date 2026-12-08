@@ -6,10 +6,10 @@
 [Setup]
 LicenseFile=..\LICENSE
 AppName=StatExplore
-AppVersion=1.4.0-alpha.7
+AppVersion=1.4.0-beta.1
 AppPublisher=Stephen
 AppPublisherURL=https://github.com/rursteve2/statexplore
-OutputBaseFilename=StatExplore-1.4.0-alpha.7-Setup
+OutputBaseFilename=StatExplore-1.4.0-beta.1-Setup
 DefaultDirName={autopf}\StatExplore
 DefaultGroupName=StatExplore
 OutputDir=..\dist\installer

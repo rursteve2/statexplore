@@ -40,11 +40,16 @@ a = Analysis(
              (str(root / "reference" / "contracts" / "ATA_Contract_v1_7_0_gui.csv"), "reference/contracts"),
              (str(root / "reference" / "x17" / "X17_Case_Map.csv"), "reference/x17"),
              (str(root / "reference" / "x17" / "fixtures" / "ATA-108_alpha3_result.json"), "reference/x17/fixtures")]
+          # ATA-CONTRACT-1.8.0 files (adapter 0.8.0; controller/x18.py, x18gui.py) and its two synthetic inputs
+          + [(str(root / "reference" / "contracts" / "ATA_Contract_v1_8_0.csv"), "reference/contracts"),
+             (str(root / "reference" / "contracts" / "ATA_Contract_v1_8_0_gui.csv"), "reference/contracts"),
+             (str(root / "reference" / "x18" / "X18_Case_Map.csv"), "reference/x18")]
+          + [(str(root / "reference" / "x18" / "fixtures" / n), "reference/x18/fixtures") for n in ("x18_clm.csv", "x18_teach_a.csv")]
           + [
              # controller digest of the reviewed source (launcher/build_kit.py; read by controller.adapter.controller_digest)
              (os.environ["ATA_CONTROLLER_DIGEST_FILE"], ".")],
     hiddenimports=["controller.adapter", "controller.review", "controller.contract", "controller.x14", "controller.display",
-                   "controller.pf034c", "controller.x15", "controller.x16", "controller.x16gui", "controller.x17", "controller.x17gui", "controller.runtime", "build_contract_x14",
+                   "controller.pf034c", "controller.x15", "controller.x16", "controller.x16gui", "controller.x17", "controller.x17gui", "controller.x18", "controller.x18gui", "controller.runtime", "build_contract_x14",
                    "verify_design", "compare_frozen_anchors"],
     excludes=["tkinter", "pytest", "PySide6", "pandas", "matplotlib", "statexplore"],
 )

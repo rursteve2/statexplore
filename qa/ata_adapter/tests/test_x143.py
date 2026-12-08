@@ -35,7 +35,7 @@ def moved(key):
 
 class Revision143(unittest.TestCase):
     def test_versions_files_and_revisions(self):
-        self.assertEqual((adapter.ADAPTER_VERSION, x14.VERSION), ('0.7.0', 'ATA-CONTRACT-1.4.3'))   # 0.4.4 / 0.4.5 keep the 1.4.3 contract; 0.5.0 / 0.6.0 / 0.7.0 add 1.5.0 / 1.6.0 / 1.7.0 on top (unchanged 1.4.3 rows)
+        self.assertEqual((adapter.ADAPTER_VERSION, x14.VERSION), ('0.8.0', 'ATA-CONTRACT-1.4.3'))   # 0.4.4 / 0.4.5 keep the 1.4.3 contract; 0.5.0 / 0.6.0 / 0.7.0 / 0.8.0 add 1.5.0 / 1.6.0 / 1.7.0 / 1.8.0 on top (unchanged 1.4.3 rows)
         self.assertEqual(hashlib.sha256(x14.CONTRACT_142.read_bytes()).hexdigest(), SHA142)   # byte-identical
         self.assertEqual(set(x14.FILES) - set(x14.FILES_141), {'contract_x143_sha256', 'x143_expected_sha256'})
         r = rows(x14.CONTRACT) + rows(x14.CONTRACT_141) + rows(x14.CONTRACT_143)

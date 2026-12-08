@@ -42,24 +42,26 @@ def setUpModule():
 
 class Pure17(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((A.ADAPTER_VERSION, x17.VERSION, x16.VERSION, x15.VERSION, x14.VERSION),
-                         ('0.7.0', 'ATA-CONTRACT-1.7.0', 'ATA-CONTRACT-1.6.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
-        self.assertEqual(A.CANDIDATE_APP_VERSION, '1.4.0-alpha.7')
-        self.assertEqual(A.CANDIDATE_RULE, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
-                                            '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7'})
-        self.assertEqual(A.IDS, A.IDS_16 + x17.IDS)
-        self.assertEqual(len(A.IDS), 37)
+        # pre-beta (WS-KIT, intended): adapter 0.8.0 / ATA-CONTRACT-1.8.0 = 1.7.0 unchanged + ATA-214, ATA-215 (test_x18);
+        # 0.7.0 archives keep their own candidate version (1.4.0-alpha.7) and replay with --legacy
+        self.assertEqual((x17.VERSION, x16.VERSION, x15.VERSION, x14.VERSION),
+                         ('ATA-CONTRACT-1.7.0', 'ATA-CONTRACT-1.6.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION},
+                         {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
+                          '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7'})
+        self.assertEqual(A.IDS_17, A.IDS_16 + x17.IDS)
+        self.assertEqual(len(A.IDS_17), 37)
         self.assertEqual(runtime.CANDIDATE, '1.4.0-alpha.7')
         self.assertEqual(runtime.RULE_CANDIDATE, 'CANDIDATE_INVENTORY_1.4.0-alpha.7')
 
     def test_expected_version_table(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for ver, mode, want in (('0.7.0', 'SOURCE_CANDIDATE_UNACCEPTED', '1.4.0-alpha.7'), ('0.7.0', 'FROZEN_QA_PILOT_UNACCEPTED_HOST', '1.4.0-alpha.7'),
+            for ver, mode, want in (('0.7.0', 'SOURCE_CANDIDATE_UNACCEPTED', '1.4.0-alpha.7'), ('0.7.0', 'FROZEN_QA_PILOT_UNACCEPTED_HOST', '1.4.0-alpha.7'),   # legacy since 0.8.0
                                     ('0.7.0', 'SOURCE_REAL_R_PILOT_NOT_PORTABLE', '1.4.0-alpha.2'), ('0.6.0', 'FROZEN_QA_PILOT_UNACCEPTED_HOST', '1.4.0-alpha.6')):
                 run = Path(tmp) / ver / mode; d = run / 'cases' / 'ATA-210'; d.mkdir(parents=True)
                 (run / 'run_manifest.json').write_text(json.dumps({'adapter': ver, 'mode': mode}), encoding='utf-8')
                 self.assertEqual(A.expected_app_version(d), want, (ver, mode))
-                for wrong in {'1.4.0-alpha.2', '1.4.0-alpha.6', '1.4.0-alpha.7'} - {want}:
+                for wrong in {'1.4.0-alpha.2', '1.4.0-alpha.6', '1.4.0-alpha.7', '1.4.0-beta.1'} - {want}:
                     with self.assertRaisesRegex(ValueError, 'application version mismatch'):
                         x14._env_checks(A, d, {'app_version': wrong, 'frozen': False}, None, None)
 
@@ -124,14 +126,15 @@ class Pure17(unittest.TestCase):
         self.assertEqual(sorted(v for v in review.LEGACY_ARCHIVES.values() if v.endswith('(0.6.0)')),
                          ['Alpha.6 a6/ata db03617 candidate-source pilot ATA_Pilot_20261207_071816_64c6782c (0.6.0)',
                           'Alpha.6 release 80ff1bf frozen pilot, real display ATA_Pilot_20261207_100405_aab0aa7b (0.6.0)'])
-        self.assertNotEqual(A.controller_digest(), L['controller_digest'])   # 0.7.0 is other scoring code
+        self.assertNotEqual(A.controller_digest(), L['controller_digest'])   # 0.7.0 / 0.8.0 are other scoring code
 
     def test_gui_plan(self):
         for c in x15.IDS + x16.IDS + x17.IDS:
             self.assertFalse(A.gui_planned(c, '0.5.0'), c)
             self.assertEqual(A.gui_planned(c), c in A.GUI_2XX, c)
             self.assertEqual(A.gui_planned(c, '0.6.0'), c in A.GUI_2XX_16, c)
-        self.assertEqual(A.GUI_2XX, A.GUI_2XX_16 + ('ATA-210',))   # ATA-206, ATA-211..213: A1 only
+            self.assertEqual(A.gui_planned(c, '0.7.0'), c in A.GUI_2XX_17, c)
+        self.assertEqual(A.GUI_2XX_17, A.GUI_2XX_16 + ('ATA-210',))   # ATA-206, ATA-211..213: A1 only (pre-beta: GUI_2XX_17)
 
     def test_frozen_controller_bundles_the_17_files(self):
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
@@ -140,10 +143,8 @@ class Pure17(unittest.TestCase):
             self.assertIn('"%s"' % f.name, spec, f.name)
         self.assertIn('"controller.x17"', spec); self.assertIn('"controller.x17gui"', spec)
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
-        self.assertIn("'--candidate-runtime'", ps1); self.assertIn('StatExplore-1.4.0-alpha.7-portable', ps1)
-        kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('Application Testing Adapter v0.7.0, ATA-CONTRACT-1.7.0', kit); self.assertIn('37 cases', kit)
-        self.assertIn("'StatExplore-1.4.0-alpha.7-ATA-Pilot-Kit'", (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))
+        self.assertIn("'--candidate-runtime'", ps1)
+        # pre-beta (WS-KIT, intended): the kit texts / names are those of adapter 0.8.0 (pinned in test_x18)
 
     def test_worker_copy_in_the_application(self):
         self.assertEqual((ROOT.parents[1] / 'src/statexplore/ata_pilot.py').read_bytes(), (ROOT / 'worker/pilot_worker.py').read_bytes())
@@ -393,5 +394,5 @@ class Legacy060(unittest.TestCase):
                 ws, wt = m['worker_sha256'], m['worker_tree_sha256']
             out = review.audit(Path(z), Path(FIXT), ws, wt, legacy=True)
             self.assertEqual((out['mode'], out['consistent_with_claimed_summary'], out['all_cases_pass']), ('LEGACY_STRICT_REPLAY', True, True), z)
-            with self.assertRaisesRegex(ValueError, 'not 0.7.0'):
+            with self.assertRaisesRegex(ValueError, 'not ' + A.ADAPTER_VERSION.replace('.', r'\.')):
                 review.audit(Path(z), Path(FIXT), ws, wt)                   # never current evidence
