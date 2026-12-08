@@ -1136,6 +1136,7 @@ class StudioPage(QWidget):
             msg += f" Points: {n_plot:,} drawn of {n_full:,}."
         if any(problems):
             msg += " A drawn layer does not match the plot data (see Audit); export is refused."
+        msg += "".join(f"\n{n}" for n in p.notes if n.startswith("Interval band withheld"))   # EXT-A3-03: visible
         self.status.setText(msg)
         self._update_actions()
         if any(problems):

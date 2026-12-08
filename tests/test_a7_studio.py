@@ -414,3 +414,252 @@ def test_d8_plot_metadata_only_changes_prompt_transparently_and_stay_per_project
     assert w._confirm_discard() is False and dlg.boxes[-1][1] == "Save the current project first?"
     st.dirty = False
     assert not st.dirty and not st.plot_metadata_only
+
+
+# ==== EXT-A3-03: historical bands without stored covariance ==============================================================
+
+ATA108_ZIP = (Path(__file__).parents[1] / "docs" / "v1.4.0-alpha.3" / "evidence" / "ata"
+              / "ATA_Pilot_20261202_191209_bdf75a9c.zip")
+ATA108_SHA = "fbe1aeca4294e154333770fed30e6678fadf82e0a061f31f9b0a3e421aa4f957"
+
+
+def _ata108() -> dict:
+    """The GENUINE alpha.3 ATA-108 result (lm_robust HC3, Score ~ Stress), as archived by the accepted pilot run: a
+    fitted line with a band, eta, se_link and quantile, but no coefficient covariance in its plot data."""
+    import hashlib
+    import zipfile
+
+    b = zipfile.ZipFile(ATA108_ZIP).read("cases/ATA-108/raw/result.json")
+    assert hashlib.sha256(b).hexdigest() == ATA108_SHA
+    d = json.loads(b)
+    assert d["kind"] == "lm_robust" and "vcov" not in d["values"]["plot_data"]
+    return d
+
+
+def _verify(d):
+    from statexplore.viz.binding import verify_result
+
+    return verify_result(AnalysisResult.from_dict(d))
+
+
+def test_ext_a3_03_genuine_historical_ata108_stays_readable_with_its_band_withheld_unverified():
+    d = _ata108()
+    g = d["values"]["plot_data"]["grid"]
+    assert g["lo"][0] == pytest.approx(46.20064856, abs=1e-8) and g["fit"][0] == pytest.approx(48.38621272, abs=1e-8)
+    res = AnalysisResult.from_dict(copy.deepcopy(d))
+    bad, done = _verify(d)
+    assert bad == []
+    assert any("finite, paired, ordered and symmetric" in c for c in done)
+    assert any("WITHHELD" in c and c.startswith("NOT verified") for c in done)
+    assert std.BAND_UNVERIFIED in std.band_withheld(res)
+    pays = P.fitted_payloads(res)                                    # readable: every panel is still offered
+    assert [p.plot_type for p in pays] == ["fitted_scatter", "fitted_scatter", "fitted_line_band", "fitted_forest"]
+    lb = pays[2]
+    fit = next(ly for ly in lb.layers if ly.id == "fit")
+    assert [ly.id for ly in lb.layers] == ["fit"]                              # the band is never drawn ...
+    assert fit.rows["y"] == g["fit"]                                            # ... the estimate line is
+    pn = next(p for p in std.panels(res) if p["id"] == "fitted_line")
+    assert set(pn["lo"]) == {None} and set(pn["hi"]) == {None}                  # Plots window: no band either
+    assert P.check(lb) == [] and "UNVERIFIED" in lb.interval
+    assert any(n.startswith("Interval band withheld") and std.BAND_UNVERIFIED in n for n in lb.notes)
+    assert any(std.BAND_UNVERIFIED in u for u in std.unavailable(res))
+    code = std.drawing_code(res)
+    assert "interval band NOT drawn" in code and "lines(g$x, g$lo" not in code
+    # the result's own tables are untouched (the original record stays readable)
+    assert res.to_dict()["tables"] == d["tables"]
+    coef = next(p for p in std.panels(res) if p["id"] == "coefficients")
+    assert coef["lo"] and None not in coef["lo"]
+
+
+def _mut(path_vals):
+    def f(g):
+        for key, i, v in path_vals:
+            if i is None:
+                g[key] = v
+            else:
+                g[key][i] = v
+    return f
+
+
+@pytest.mark.parametrize("mutate,why", [
+    (lambda g: g["lo"].__setitem__(0, 1048.38621272), "not ordered"),          # the reviewer's edit
+    (lambda g: g["hi"].__setitem__(5, g["fit"][5] - 0.1), "not ordered"),
+    (lambda g: g["lo"].__setitem__(3, g["lo"][3] + 0.01), "not symmetric"),
+    (lambda g: (g["lo"].__setitem__(3, g["lo"][3] - 0.5), g["hi"].__setitem__(3, g["hi"][3] + 0.5)),
+     "quantile x standard error"),
+    (lambda g: g["lo"].__setitem__(2, None), "unpaired"),
+    (lambda g: g["hi"].__setitem__(2, float("nan")), "non-finite"),
+    (lambda g: g["lo"].__setitem__(2, float("-inf")), "non-finite"),
+    (lambda g: g["hi"].__setitem__(7, True), "non-numeric"),
+    (lambda g: g["lo"].__setitem__(1, "46.4"), "non-numeric"),
+    (lambda g: g["se_link"].__setitem__(1, -1.0), "negative"),
+    (lambda g: g.__setitem__("quantile", 0.5), "quantile"),
+    (lambda g: g["lo"].pop(), "one value per grid point"),
+    (lambda g: g.pop("eta"), "incomplete"),
+    (lambda g: g["eta"].__setitem__(4, g["eta"][4] + 1.0), "inverse link"),
+], ids=["reviewer_lo_1048", "hi_below_fit", "lo_shifted", "widened_both", "missing_one_bound", "nan", "minus_inf",
+        "bool", "string", "negative_se", "small_quantile", "short_column", "eta_removed", "eta_changed"])
+def test_ext_a3_03_impossible_changed_and_missing_bounds_are_refused(mutate, why):
+    d = _ata108()
+    mutate(d["values"]["plot_data"]["grid"])
+    bad, _ = _verify(d)
+    assert any(why in b for b in bad), bad
+    with pytest.raises(P.PayloadError, match="failed verification"):
+        P.fitted_payloads(AnalysisResult.from_dict(d))
+
+
+def test_ext_a3_03_consistent_or_absent_bounds_without_covariance_are_never_drawn():
+    """What cannot be refused (a consistent forgery of bounds AND their standard errors, or a pair of absent bounds)
+    is still not drawn: without covariance the band is UNVERIFIED and withheld."""
+    for change in ("forged", "absent"):
+        d = _ata108()
+        g = d["values"]["plot_data"]["grid"]
+        if change == "forged":
+            g["se_link"][3] *= 2
+            g["lo"][3] = g["eta"][3] - g["quantile"] * g["se_link"][3]
+            g["hi"][3] = g["eta"][3] + g["quantile"] * g["se_link"][3]
+        else:
+            g["lo"][3] = g["hi"][3] = None
+        assert _verify(d)[0] == []
+        lb = next(p for p in P.fitted_payloads(AnalysisResult.from_dict(d)) if p.plot_type == "fitted_line_band")
+        assert [ly.id for ly in lb.layers] == ["fit"], change
+
+
+def test_ext_a3_03_unverified_longitudinal_band_must_be_paired_and_is_withheld():
+    from statexplore.core.schema import EngineInfo
+
+    pd_ = {"status": "ok", "kind": "longitudinal", "conf": 0.95, "link": "identity", "family": "gaussian",
+           "observed": "omitted", "traj": {"series": ["all"] * 3, "x": [0.0, 1.0, 2.0], "fit": [1.0, 2.0, 3.0],
+                                           "lo": [0.5, None, 2.5], "hi": [1.5, 2.5, 3.5]}}
+    res = AnalysisResult(kind="mixed_model", title="old", engine=EngineInfo("R", ""), script="", inputs={},
+                         values={"plot_data": pd_}, n_used=3)
+    bad, done = [], []
+    std._verify_longitudinal(res, pd_, bad, done)
+    assert any("unpaired" in b for b in bad)
+    pd_["traj"]["lo"][1] = 1.5
+    bad, done = [], []
+    std._verify_longitudinal(res, pd_, bad, done)
+    assert bad == [] and any("WITHHELD" in c for c in done)
+    pn = std.panels(res)[0]
+    assert std.BAND_UNVERIFIED in pn["band_withheld"] and pn["series"][0]["lo"] == [None] * 3
+    assert pn["series"][0]["y"] == [1.0, 2.0, 3.0]
+
+
+@pytest.fixture
+def glm_data(tmp_path):
+    rng = np.random.default_rng(7)
+    n = 160
+    x = rng.normal(size=n).round(4)
+    t = rng.uniform(1, 4, n).round(3)
+    df = pd.DataFrame({"x": x, "t": t, "ev": (rng.uniform(size=n) < 1 / (1 + np.exp(-(0.3 + 0.9 * x)))).astype(int),
+                       "cnt": rng.poisson(np.exp(0.2 + 0.4 * x) * t), "y": (2 + 1.5 * x + rng.normal(size=n)).round(4)})
+    ds = _load(tmp_path, df, "glm.csv")
+    ds.set_variable_field("ev", "measure", "nominal")
+    return ds
+
+
+@pytest.mark.r
+def test_ext_a3_03_current_robust_logit_log_and_exposure_bands_still_verify_and_are_drawn(r_session, glm_data):
+    fits = {"robust HC3": _run(r_session, glm_data, "lm_robust", {"hc_type": "HC3"}, dependent="y", predictors="x"),
+            "logistic": _run(r_session, glm_data, "logistic", dependent="ev", predictors="x"),
+            "poisson exposure": _run(r_session, glm_data, "glm_poisson", dependent="cnt", predictors="x", exposure="t")}
+    for name, res in fits.items():
+        pd_ = res.values["plot_data"]
+        assert pd_["vcov"] is not None and std.band_withheld(res) == "", name
+        bad, _ = _verify(res.to_dict())
+        assert bad == [], (name, bad)
+        lb = next(p for p in P.fitted_payloads(res) if p.plot_type == "fitted_line_band")
+        band = next(ly for ly in lb.layers if ly.id == "band")
+        assert None not in band.rows["lo"] and band.rows["lo"] == pd_["grid"]["lo"], name
+        # the possibility checks hold for genuine R bands on the identity, logit and log scales ...
+        assert std.legacy_band_problems(pd_, pd_["grid"]) == [], name
+        # ... and the reviewer-style edit of a CURRENT fit is refused by the covariance recomputation
+        d = res.to_dict()
+        g = d["values"]["plot_data"]["grid"]
+        g["lo"][0] = g["fit"][0] + (g["fit"][0] - g["lo"][0]) * 0.5
+        assert _verify(d)[0], name
+        mid = std.legacy_band_problems(d["values"]["plot_data"], g)
+        assert mid and ("not ordered" in mid[0] or "symmetric" in mid[0]), (name, mid)
+
+
+# ==== REQ-07 / decision 4 and decision 5 (verify only) =================================================================
+
+def test_req_07_decision_4_fitted_flexplot_refusal_is_class_specific_and_raw_flexplot_is_offered(data):
+    from statexplore.viz import engines as E
+
+    av = {"ggplot2": True, "flexplot": E.FLEXPLOT_VERSION}
+    seen = set()
+    for pt, reason in E.FLEXPLOT_FITTED_REFUSAL.items():
+        ok, why = E.compatibility(P.Payload(pt, "fitted", "", {}, {}, []), "flexplot", av)
+        assert not ok and reason in why and pt in why                  # explained, per class
+        assert E.compatibility(P.Payload(pt, "fitted", "", {}, {}, []), "ggplot2", av)[0]   # qualified alternative
+        seen.add(reason)
+    assert len(seen) == len(E.FLEXPLOT_FITTED_REFUSAL)                 # one explanation per class, none shared
+    _, ds = data
+    raw = P.raw_payload(ds, P.RawSpec("scatter", x="x", y="y"))
+    assert E.compatibility(raw, "flexplot", av)[0]                     # raw flexplot route preserved
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("eng", ["ggplot2", "base"])
+def test_ext_a3_03_withheld_band_draws_the_estimate_line_only_and_verifies(r_worker, tmp_path, eng):
+    from statexplore.viz import render as R
+    from statexplore.viz import style as S
+
+    lb = next(p for p in P.fitted_payloads(AnalysisResult.from_dict(_ata108())) if p.plot_type == "fitted_line_band")
+    s = S.effective(plot={"dpi": 72, "width": 4.0, "height": 3.0})
+    out = R.render(r_worker, lb, s, eng, tmp_path / eng)
+    assert R.verify_layers(lb, s, out["drawn"]) == []
+    assert out["warnings"] == []
+    # the same line with a band would be a different drawing: a forged extra ribbon is refused by layer verification
+    forged = copy.deepcopy(lb)
+    fit = forged.layers[0]
+    forged.layers.insert(0, P.Layer("band", "ribbon", "model", "x", {"x": list(fit.rows["x"]), "lo": [v - 1 for v in
+                                                                      fit.rows["y"]], "hi": [v + 1 for v in fit.rows["y"]]}))
+    assert R.verify_layers(lb, s, R.render(r_worker, forged, s, eng, tmp_path / (eng + "f"))["drawn"])
+
+
+# ==== REQ-08 same-payload renderer comparison and REQ-09 view-only interaction (regression) =============================
+
+@pytest.mark.r
+def test_req_08_09_same_payload_comparison_and_view_only_zoom_pan(qtbot, data, monkeypatch):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import QApplication
+
+    from statexplore.core.project import Project
+    from statexplore.gui.state import AppState
+
+    _, ds = data
+    st = AppState()
+    st.set_project(Project(ds))
+    _Dialogs(monkeypatch)
+    page = _shown_page(qtbot, st)
+    page.mode.setCurrentIndex(page.mode.findData("compare"))
+    page.ptype.setCurrentIndex(page.ptype.findData("scatter"))
+    page.role_combo["x"].setCurrentIndex(page.role_combo["x"].findData("x"))
+    page.role_combo["y"].setCurrentIndex(page.role_combo["y"].findData("y"))
+    page.engine.setCurrentIndex(page.engine.findData("ggplot2"))
+    page.engine_b.setCurrentIndex(page.engine_b.findData("base"))
+    _draw(qtbot, page)
+    assert [c.engine for c in page.last["choices"]] == ["ggplot2", "base"]       # one payload, two renderers
+    assert page.last["problems"] == [[], []] and page.view_b.has_image()
+    before = (page.render_calls, page.generation, page.last["payload"].payload_id,
+              json.dumps(st.project.settings.get("viz"), sort_keys=True), st.dirty)
+    z0 = page.view_a.zoom
+    qtbot.mouseClick(next(b for b in page.findChildren(type(page.gen_btn)) if b.text().startswith("Zoom in")),
+                     Qt.LeftButton)
+    assert page.view_a.zoom > z0
+    vp = page.view_a.viewport()
+    ev = QWheelEvent(QPointF(20, 20), QPointF(vp.mapToGlobal(QPoint(20, 20))), QPoint(0, 0), QPoint(0, 120),
+                     Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+    QApplication.sendEvent(vp, ev)
+    _key(qtbot, page.view_a, Qt.Key_Right, Qt.NoModifier)
+    _key(qtbot, page.view_a, Qt.Key_0, Qt.NoModifier)
+    qtbot.mouseMove(vp, QPoint(40, 40))
+    qtbot.wait(50)
+    after = (page.render_calls, page.generation, page.last["payload"].payload_id,
+             json.dumps(st.project.settings.get("viz"), sort_keys=True), st.dirty)
+    assert after == before and page.snapshot_problem() == ""                    # view only: nothing redrawn / saved
+    page.cleanup()
+    st.cleanup()

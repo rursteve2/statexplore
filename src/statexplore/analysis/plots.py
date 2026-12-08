@@ -305,13 +305,16 @@ def panels(result) -> list[dict[str, Any]]:
                         "ylab": "residual", "scale": "response scale", "interval": "none"})
         g = pd_.get("grid")
         if isinstance(g, dict):
+            held = band_withheld(result)          # EXT-A3-03: an unverifiable band is withheld, the line is drawn
+            lo, hi = (g["lo"], g["hi"]) if not held else ([None] * len(g["x"]), [None] * len(g["x"]))
             out.append({"id": "fitted_line", "type": "line_band", "title": f"Fitted relationship: {_names(result).get(g.get('predictor'), g.get('predictor'))}",
-                        "x": g["x"], "y": g["fit"], "lo": g["lo"], "hi": g["hi"],
+                        "x": g["x"], "y": g["fit"], "lo": lo, "hi": hi, "band_withheld": held,
                         "scale": ("response scale" if pd_.get("link") == "identity" else
                                   f"response scale (inverse {pd_.get('link')} link)")
                         + ("; rate per ONE unit of exposure" if pd_.get("has_offset") or isinstance(expo, list)
                            else ""),
-                        "interval": f"{lvl} Wald interval of the fitted mean on the link scale, transformed; "
+                        "interval": f"none drawn ({held})" if held else
+                        f"{lvl} Wald interval of the fitted mean on the link scale, transformed; "
                         f"{_COV_LABEL.get(result.kind, 'model covariance')}; not a prediction interval"})
         coef = _coef_panel(result)
         if coef:
@@ -355,11 +358,13 @@ def _cells_panel(result, pd_: dict[str, Any], lvl: str) -> dict[str, Any]:
 def _longitudinal_panels(result, pd_: dict[str, Any], lvl: str) -> list[dict[str, Any]]:
     gee = pd_.get("estimator") == "gee"
     tr = pd_["traj"]
+    withheld = band_withheld(result)              # EXT-A3-03: an unverifiable band is withheld, the line is drawn
     series = []
     for name in dict.fromkeys(tr["series"]):
         idx = [i for i, s_ in enumerate(tr["series"]) if s_ == name]
         series.append({"name": name, "x": [tr["x"][i] for i in idx], "y": [tr["fit"][i] for i in idx],
-                       "lo": [tr["lo"][i] for i in idx], "hi": [tr["hi"][i] for i in idx]})
+                       "lo": [None if withheld else tr["lo"][i] for i in idx],
+                       "hi": [None if withheld else tr["hi"][i] for i in idx]})
     raw: dict[str, tuple[list, list]] = {}
     if pd_.get("id") != "omitted" and pd_.get("observed") != "omitted":
         for i, t, y in zip(pd_["id"], pd_["time"], pd_["observed"]):
@@ -375,8 +380,9 @@ def _longitudinal_panels(result, pd_: dict[str, Any], lvl: str) -> list[dict[str
                       + (": conditional, not marginal, for this logit model" if pd_.get("family") == "binomial" else
                          ": with an identity link this is also the marginal mean")),
             "scale": scale + ("" if not held else f"; other predictors held at {held}") + "; grey: observed data",
-            "interval": f"{lvl} Wald interval on the linear-predictor scale, transformed; "
-            + ("robust (sandwich) covariance" if gee else "model-based fixed-effect covariance")}]
+            "band_withheld": withheld,
+            "interval": f"none drawn ({withheld})" if withheld else f"{lvl} Wald interval on the linear-predictor scale, "
+            "transformed; " + ("robust (sandwich) covariance" if gee else "model-based fixed-effect covariance")}]
     if pd_.get("family") == "gaussian" and pd_.get("observed") != "omitted":
         fit = pd_.get("fitted_subject") or pd_.get("fitted_population")
         out.append({"id": "observed_fitted", "type": "scatter", "title": "Observed vs fitted ("
@@ -416,7 +422,38 @@ def unavailable(result) -> list[str]:
                    f"ill-conditioned to be reliable ({ILL_CONDITIONED_CAUSE})")
     if pd_.get("kind") == "model" and not isinstance(pd_.get("grid"), dict):
         out.append("fitted relationship: " + str(pd_.get("grid_unavailable") or "not available"))
+    held = band_withheld(result)
+    if held:
+        out.append("interval band: " + held)
     return out
+
+
+BAND_UNVERIFIED = "BAND-UNVERIFIED-NO-COVARIANCE"
+
+
+def band_withheld(result) -> str:
+    """EXT-A3-03 (alpha.7): why the interval band of the fitted line / trajectory is withheld ('' = it is drawn).
+    A historical fit stored no coefficient covariance with its plot data, so its band cannot be recomputed; its stored
+    bounds are checked for possibility only (finite, paired, ordered, symmetric on the link scale: `verify_report`).
+    Covariance is never invented: the band is UNVERIFIED and withheld, the fitted line and the result's own tables stay
+    readable. A fit whose script stored the covariance and lost it is refused instead (`_cov_required`)."""
+    pd_ = result.values.get("plot_data") if isinstance(result.values, dict) else None
+    if not isinstance(pd_, dict) or pd_.get("status") != "ok":
+        return ""
+    k = pd_.get("kind")
+    if k == "model":
+        if not isinstance(pd_.get("grid"), dict) or pd_.get("vcov") is not None or _cov_required(result):
+            return ""
+    elif k == "longitudinal":
+        tr = pd_.get("traj") if isinstance(pd_.get("traj"), dict) else {}
+        V = tr.get("V")
+        if isinstance(V, list) and V or _table(result, "Population-level trajectory") is not None:
+            return ""
+    else:
+        return ""
+    return (f"UNVERIFIED [{BAND_UNVERIFIED}]: this result was fitted before the coefficient covariance was stored with "
+            "its plot data, so the interval band cannot be recomputed and is not drawn (only the fitted line is). "
+            "Run the analysis again for a verified band; the result's own tables are unchanged.")
 
 
 def _coef_panel(result) -> dict[str, Any] | None:
@@ -693,11 +730,16 @@ def _verify_longitudinal(result, pd_, bad: list[str], done: list[str]) -> None:
         done.append("NOT checked: the held-at values")
     lo, hi, fit = tr.get("lo"), tr.get("hi"), tr.get("fit")
     if not band_checked and all(isinstance(v, list) for v in (lo, hi, fit)):
-        if any(a is not None and b is not None and f is not None and not (a - 1e-12 <= f <= b + 1e-12)
-               for a, f, b in zip(lo, fit, hi)):
+        if len({len(lo), len(hi), len(fit)}) != 1 or any((a is None) != (b is None) for a, b in zip(lo, hi)):
+            bad.append("the stored interval band has unpaired bounds (one bound missing)")       # EXT-A3-03
+        elif any(not _real(v) for a, b in zip(lo, hi) if a is not None for v in (a, b)):
+            bad.append("the stored interval band has a non-finite or non-numeric bound")
+        elif any(a is not None and b is not None and f is not None and not (a - 1e-12 <= f <= b + 1e-12)
+                 for a, f, b in zip(lo, fit, hi)):
             bad.append("the plotted interval band does not contain the plotted fit")
-        done.append("NOT checked: the interval band beyond containing the fit (no coefficient covariance stored with "
-                    "this result: fitted before it was stored)")
+        done.append("NOT checked: the interval band beyond containing the fit with finite, paired bounds (no "
+                    "coefficient covariance stored with this result: fitted before it was stored); the band is "
+                    "WITHHELD, not drawn")
     _check_raw_rows(result, pd_, bad, done)
     if pd_.get("family") == "gaussian" and isinstance(obs, list):        # the observed-vs-fitted panel is drawn
         done.append("NOT checked: the fitted values of the observed-vs-fitted panel (no stored per-row design)")
@@ -1143,6 +1185,80 @@ def _in_range(v: Any, ends: list[float]) -> bool:
     return lo - w <= v <= hi + w
 
 
+def _real(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+# link function g and |v g'(v)| (the factor by which a relative rounding of v moves g(v)), for monotone links
+_LINKFUN = {"identity": (lambda m: m, lambda m: abs(m)), "log": (math.log, lambda m: 1.0),
+            "logit": (lambda m: math.log(m / (1 - m)), lambda m: 1 / (1 - m))}
+_LINK_DOMAIN = {"identity": lambda m: True, "log": lambda m: m > 0, "logit": lambda m: 0 < m < 1}
+
+
+def legacy_band_problems(pd_: dict[str, Any], g: dict[str, Any]) -> list[str]:
+    """EXT-A3-03 (alpha.7): the bounds of a fitted-line band that CANNOT be recomputed (no stored covariance) must
+    still be possible for a Wald band of a monotone link: every row finite, both bounds present or both absent,
+    lower <= fitted <= upper, inside the link's range, symmetric about the fitted value on the link scale, and -- when
+    the fit stored them -- equal to linkinv(eta -+ q se) with eta = link(fitted), se >= 0 and q not below the normal
+    quantile of the level. Tolerances are roundoff bounds (16 u per operand), never statistical ones."""
+    u = _U
+    cols = {k: g.get(k) for k in _GRID_COLS}
+    n = len(cols["x"]) if isinstance(cols["x"], list) else -1
+    if n < 1 or any(not isinstance(v, list) or len(v) != n for v in cols.values()):
+        return ["the stored band (x, fit, lo, hi) does not have one value per grid point"]
+    link = pd_.get("link")
+    fun = _LINKFUN.get(link)
+    dom = _LINK_DOMAIN.get(link)
+    eta, se = g.get("eta"), g.get("se_link")
+    q = g.get("quantile")
+    for key, v in (("eta", eta), ("se_link", se)):
+        if v is not None and (not isinstance(v, list) or len(v) != n):
+            return [f"the stored {key} of the band does not have one value per grid point"]
+    if (eta is None) != (se is None) or (se is not None and q is None):
+        return ["the band's stored linear predictor, standard error and quantile are incomplete"]
+    if q is not None:
+        from statistics import NormalDist
+
+        z = NormalDist().inv_cdf((1 + (pd_.get("conf") or 0.95)) / 2)
+        if not _real(q) or q < z * (1 - 1e-12):
+            return [f"the band's stored quantile {q!r} is not a valid quantile for its level (at least {z:.6g})"]
+    for i in range(n):
+        x, f, lo, hi = (cols[k][i] for k in _GRID_COLS)
+        if not _real(x) or not _real(f):
+            return [f"the fitted line at grid row {i} is missing or not finite"]
+        if (lo is None) != (hi is None):
+            return [f"the band at grid row {i} has only one bound (unpaired interval)"]
+        if lo is None:
+            continue
+        if not _real(lo) or not _real(hi):
+            return [f"the band at grid row {i} has a non-finite or non-numeric bound"]
+        w = 4 * u * max(abs(lo), abs(f), abs(hi))
+        if not (lo - w <= f <= hi + w):
+            return [f"the band at grid row {i} is not ordered (lower {lo!r} <= fitted {f!r} <= upper {hi!r} fails): "
+                    "impossible for a Wald interval"]
+        if fun is None:
+            continue
+        if not (dom(lo) and dom(f) and dom(hi)):
+            return [f"the band at grid row {i} lies outside the range of the {link} link"]
+        gfun, slope = fun
+        el, ef, eh = gfun(lo), gfun(f), gfun(hi)
+        tol = 16 * u * (abs(el) + abs(ef) + abs(eh) + slope(lo) + slope(f) + slope(hi))
+        if abs((ef - el) - (eh - ef)) > tol:
+            return [f"the band at grid row {i} is not symmetric about the fitted value on the {link} scale, as the "
+                    "model's Wald band is"]
+        if se is not None:
+            e_i, s_i = eta[i], se[i]
+            if not _real(e_i) or not _real(s_i) or s_i < 0:
+                return [f"the stored linear predictor / standard error at grid row {i} is missing, negative or not "
+                        "finite"]
+            if abs(ef - e_i) > tol + 16 * u * abs(e_i):
+                return [f"the fitted line at grid row {i} is not the inverse link of its stored linear predictor"]
+            half = (eh - el) / 2
+            if abs(half - q * s_i) > tol + 16 * u * abs(q * s_i):
+                return [f"the band at grid row {i} is not the stored linear predictor -+ quantile x standard error"]
+    return []
+
+
 def _verify_model_cov(result, pd_, t, names, coef, bad: list[str], done: list[str]) -> None:
     """EXT-A3-03: the stored covariance (finite, symmetric, PSD up to roundoff; its diagonal = the table's squared SEs;
     the full matrix = the 'Coefficient covariance' table when the result has one), the band of the fitted line
@@ -1155,6 +1271,15 @@ def _verify_model_cov(result, pd_, t, names, coef, bad: list[str], done: list[st
     if V is None:
         if _cov_required(result):
             bad.append("the covariance this fit stored with its plot data is missing")
+        elif g is not None:                          # EXT-A3-03 (alpha.7): historical band, no covariance
+            lb = legacy_band_problems(pd_, g)
+            bad += lb
+            if not lb:
+                done.append("the stored band's bounds: finite, paired, ordered and symmetric about the fitted line on "
+                            "the link scale, consistent with its stored linear predictor, standard error and quantile "
+                            "(possibility only)")
+            done.append("NOT verified: the band's width (no covariance stored with this fit: fitted before it was "
+                        "stored); the band is WITHHELD, not drawn")
         else:
             done.append("NOT checked: the band's covariance (fitted before the covariance was stored)")
     else:
@@ -1574,6 +1699,10 @@ def _panel_code(pn: dict[str, Any], pd_: dict[str, Any], r_str) -> list[str]:
     if t == "scatter":                                   # longitudinal observed vs fitted
         return ["sx_fx <- if (!is.null(sx_pd$fitted_subject)) sx_pd$fitted_subject else sx_pd$fitted_population",
                 f"plot(sx_fx, sx_pd$observed, xlab = \"fitted\", ylab = \"observed\", main = {main}); abline(0, 1, lty = 2)"]
+    if t == "line_band" and pn.get("band_withheld"):
+        return [f"# interval band NOT drawn: {pn['band_withheld']}", "g <- sx_pd$grid",
+                f"plot(g$x, g$fit, type = \"l\", xlab = g$predictor, ylab = \"fitted mean\", main = {main})",
+                "print(head(data.frame(x = g$x, fit = g$fit)))"]
     if t == "line_band":
         return ["g <- sx_pd$grid",
                 f"plot(g$x, g$fit, type = \"l\", ylim = range(c(g$lo, g$hi)), xlab = g$predictor, ylab = \"fitted mean\",",
@@ -1602,6 +1731,11 @@ def _panel_code(pn: dict[str, Any], pd_: dict[str, Any], r_str) -> list[str]:
                 "  if (length(unique(sx_s)) > 1) lines(sx_xx, sx_pd$mean[sx_j][sx_o], col = sx_i)",
                 "  arrows(sx_xx, sx_pd$lo[sx_j][sx_o], sx_xx, sx_pd$hi[sx_j][sx_o], angle = 90, code = 3, length = 0.04, col = sx_i) }",
                 "print(data.frame(cell = paste(sx_x, sx_s), mean = sx_pd$mean, lo = sx_pd$lo, hi = sx_pd$hi))"]
+    if t == "trajectories" and pn.get("band_withheld"):
+        return [f"# interval band NOT drawn: {pn['band_withheld']}"] + _panel_code(
+            {k: v for k, v in pn.items() if k != "band_withheld"}, pd_, r_str)[:1] + \
+            ["sx_tr$lo[] <- NA_real_; sx_tr$hi[] <- NA_real_"] + _panel_code(
+            {k: v for k, v in pn.items() if k != "band_withheld"}, pd_, r_str)[1:]
     if t == "trajectories":
         return ["sx_tr <- sx_pd$traj",
                 "plot(NA, xlim = range(c(sx_tr$x, if (is.numeric(sx_pd$time)) sx_pd$time)), ylim = range(c(sx_tr$lo, sx_tr$hi,",
