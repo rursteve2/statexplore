@@ -32,6 +32,16 @@ class ValidationPanel(QWidget):
         intro.setWordWrap(True)
         intro.setObjectName("hint")
         lay.addWidget(intro)
+        # 42A-02: the deferred configurations are stated up front (same registry text as every refusal)
+        from ...core import registry as _REG
+
+        self.deferred_note = QLabel(
+            "Not available in this release (" + _REG.AMD_VALIDATION_DEFERRAL + "; a scope deferral, not a verified "
+            "result): AMD validation of " + "; ".join(f"{what} [{cap}]" for cap, what in
+                                                      _REG.AMD_VALIDATION_DEFERRED.items()) + ".")
+        self.deferred_note.setWordWrap(True)
+        self.deferred_note.setObjectName("hint")
+        lay.addWidget(self.deferred_note)
         form = QFormLayout()
         self.target = QComboBox()
         for k, (label, _) in V.TARGETS.items():
@@ -308,6 +318,8 @@ class ValidationPanel(QWidget):
         self.rule.setEnabled(not fixed)
         self.scope.setEnabled(not fixed)
         self.prefix_n.setEnabled(not fixed and self.scope.currentData() == "prefix")
+        self.run_btn.setToolTip("")
+        self.preview_btn.setToolTip("")
         if run is None or ds is None:
             self.feas.setText("Configure now; validation runs on a completed search (or automatically when it finishes "
                               "if ticked above).")
@@ -340,6 +352,10 @@ class ValidationPanel(QWidget):
         ok = not info["problems"] and not self._running
         self.run_btn.setEnabled(ok)
         self.preview_btn.setEnabled(not info["problems"])
+        # 42A-02: a deferred configuration's controls are disabled WITH the stable reason
+        why = "\n".join(f"[{c}] {V.VALIDATION_CAPABILITIES[c]}" for c in V.deferred(run, self.config()))
+        self.run_btn.setToolTip(why)
+        self.preview_btn.setToolTip(why)
 
     def preview(self) -> None:
         run, ds = self.get_run(), self.get_dataset()
@@ -422,6 +438,9 @@ class ValidationPanel(QWidget):
         self.status.setText(f"<span style='color:{col}'><b>Validation status: {html.escape(v['status'])}</b></span> — "
                             f"{html.escape(v['target_label'])}; {html.escape(v['pipeline_label'])}")
         parts = ["<pre style='white-space:pre-wrap'>" + html.escape(V.summary_text(v)) + "</pre>"]
+        run = self.get_run()
+        if run is not None:      # 42A-02: a record of a now-deferred configuration is shown as recorded, with a note
+            parts += [f"<p style='color:#8d6e00'>⚠ {html.escape(n)}</p>" for n in V.deferral_notes(v, run)]
         for name, cols, rows, notes in V.tables(v):
             parts.append(f"<h4>{html.escape(name)}</h4>" + table_html(Table(name=name, columns=cols, rows=rows,
                                                                              notes=notes)))

@@ -56,7 +56,19 @@ SCHEMES = {"kfold": "k-fold (random rows)", "grouped": "Grouped k-fold (whole pa
 
 
 class ValidationInputError(ValueError):
-    pass
+    def __init__(self, msg: str = "", capabilities: list[str] | None = None):
+        super().__init__(msg)
+        self.capabilities = list(capabilities or [])
+
+
+def _refuse_deferred(run: Any) -> None:
+    """42A-02: a search whose validation is deferred from v1.4 (GLMM / CLMM / mmrm / survey) is refused here too, with
+    the same stable capability ids and text as the AMD validation panel, before anything is split or fitted."""
+    from ..discovery import validate as V
+
+    caps = V.deferred(run)
+    if caps:
+        raise ValidationInputError(" ".join(f"[{c}] {V.VALIDATION_CAPABILITIES[c]}" for c in caps), capabilities=caps)
 
 
 def _id_var(ds: Dataset) -> str | None:
@@ -531,6 +543,7 @@ def _discovery_setup(ds: Dataset, run: Any) -> tuple[str, list[Any], str | None]
 def stability(session: RSession, ds: Dataset, run: Any, rs: ResampleSpec) -> tuple[AnalysisResult, dict[str, bytes]]:
     from ..discovery.space import focal_label, view
 
+    _refuse_deferred(run)
     ds = view(ds, run.settings)
 
     body, cands, idv = _discovery_setup(ds, run)
@@ -593,6 +606,7 @@ def procedure_cv(session: RSession, ds: Dataset, run: Any, rs: ResampleSpec) -> 
 
     if run.family == "lmm":
         return procedure_cv_longitudinal(session, ds, run, rs)
+    _refuse_deferred(run)
     ds = view(ds, run.settings)
 
     body, cands, idv = _discovery_setup(ds, run)
@@ -754,14 +768,13 @@ def procedure_cv_longitudinal(session: RSession, ds: Dataset, run: Any,
     individual repeated rows are never split at random, and too few groups means 'unavailable', not a row split."""
     from ..discovery.history import context
     from ..discovery.rcode import candidate_args, setup_script
-    from ..discovery.space import STRUCTURES, enumerate_candidates, focal_label, view
+    from ..discovery.space import enumerate_candidates, focal_label, view
 
     s = run.settings
     if s.workflow == "structure":
         raise ValidationInputError("Workflow B compares covariance structures for one fixed part; there is no "
                                    "fixed-effect selection to cross-validate.")
-    if (s.structure or "ri").startswith("mmrm"):
-        raise ValidationInputError(f"Procedure validation is not available for {STRUCTURES[s.structure][0]}.")
+    _refuse_deferred(run)       # 42A-02: mmrm (workflow A) is deferred - stable id, nothing fitted
     if run.total > rs.max_candidates:
         raise ValidationInputError(f"The whole search is repeated in every fold: limit it to searches with at most "
                                    f"{rs.max_candidates:,} candidates.")
