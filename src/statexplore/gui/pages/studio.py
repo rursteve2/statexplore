@@ -161,7 +161,7 @@ class StudioPage(QWidget):
         self.grid_target.setAccessibleName("Prediction target")
         self.grid_target.addItem("Conditional: other predictors at the values below", "conditional")
         self.grid_target.addItem("Standardized: averaged over the analysed rows", "average")
-        self.grid_target.addItem("Population-averaged (mixed / GEE models)", "population")   # alpha.7 (REQ-10)
+        self.grid_target.addItem("Population-averaged (mixed / MMRM / GEE models)", "population")   # alpha.7 (REQ-10)
         self.grid_settings = QLineEdit()
         self.grid_settings.setAccessibleName("Values of the other predictors")
         self.grid_settings.setPlaceholderText("other predictors, e.g. age = 40; group = b (defaults: mean / reference)")
@@ -1229,13 +1229,25 @@ class StudioPage(QWidget):
         f = lambda v: f"{v:.6g}" if isinstance(v, (int, float)) else escape(str(v))  # noqa: E731
         out = ""
         if me:
-            rows = "".join(f"<tr><td>{f(x)}</td><td>{f(e)}</td><td>{f(a)}</td><td>{f(b)}</td></tr>"
-                           for x, e, a, b in zip(me.get("x", []), me.get("effect", []), me.get("lo", []),
-                                                 me.get("hi", [])) if None not in (x, e, a, b))
+            # pre-beta (42A-03): class slopes carry a "class" column; the basis route states its method (step h)
+            cls = me.get("class")
+            rows = "".join(f"<tr><td>{f(x)}</td>" + (f"<td>{escape(str(c))}</td>" if cls is not None else "")
+                           + f"<td>{f(e)}</td><td>{f(a)}</td><td>{f(b)}</td></tr>"
+                           for x, c, e, a, b in zip(me.get("x", []), cls if cls is not None else me.get("x", []),
+                                                    me.get("effect", []), me.get("lo", []), me.get("hi", []))
+                           if None not in (x, e, a, b))
+            meth = f" {escape(me['method'])}." if me.get("method") else ""
             out = (f"<h3>Marginal effect (slope) of the stored fit</h3><p>{escape(me.get('units', ''))}; "
-                   f"{escape(me.get('interval', ''))}.</p><table border=1 cellspacing=0 cellpadding=2><tr><th>x</th>"
-                   f"<th>effect</th><th>lower</th><th>upper</th></tr>{rows}</table>")
-        if ct:
+                   f"{escape(me.get('interval', ''))}.{meth}</p><table border=1 cellspacing=0 cellpadding=2><tr><th>x</th>"
+                   + ("<th>category</th>" if cls is not None else "")
+                   + f"<th>effect</th><th>lower</th><th>upper</th></tr>{rows}</table>")
+        if ct and ct.get("classes") is not None:
+            rows = "".join(f"<tr><td>{escape(str(r['class']))}</td><td>{f(r['estimate'])}</td><td>{f(r['lo'])}</td>"
+                           f"<td>{f(r['hi'])}</td></tr>" for r in ct["classes"])
+            out += (f"<h3>Contrast</h3><p>{escape(ct['measure'])} from {f(ct['from'])} to {f(ct['to'])} "
+                    f"({escape(ct['interval'])}).</p><table border=1 cellspacing=0 cellpadding=2><tr><th>category</th>"
+                    f"<th>difference</th><th>lower</th><th>upper</th></tr>{rows}</table>")
+        elif ct:
             out += (f"<h3>Contrast</h3><p>{escape(ct['measure'])} from {f(ct['from'])} to {f(ct['to'])}: "
                     f"{f(ct['estimate'])} [{f(ct['lo'])}, {f(ct['hi'])}] ({escape(ct['interval'])}).</p>")
         return out
