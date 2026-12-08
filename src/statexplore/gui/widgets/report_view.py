@@ -73,7 +73,7 @@ class ReportDialog(QDialog):
         lay.addWidget(self.status)
         btns = QDialogButtonBox(QDialogButtonBox.Close)
         b = btns.addButton("Copy section", QDialogButtonBox.ActionRole)
-        b.clicked.connect(self.copy)
+        b.clicked.connect(lambda *_: self.copy())     # EXT-A6-01 class: `checked` must not become `whole`
         b = btns.addButton("Copy all", QDialogButtonBox.ActionRole)
         b.clicked.connect(lambda: self.copy(whole=True))
         b = btns.addButton("Export…", QDialogButtonBox.ActionRole)

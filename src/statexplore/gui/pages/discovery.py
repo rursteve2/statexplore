@@ -860,7 +860,7 @@ class DiscoveryPage(QWidget):
                                   "grammar, every candidate fit with diagnostics and cache provenance, every hypothesis "
                                   "with raw / log / adjusted p, validation runs) and a readable Markdown report. No "
                                   "row-level data and no personal paths are included.")
-        self.audit_btn.clicked.connect(self._export_audit)
+        self.audit_btn.clicked.connect(lambda *_: self._export_audit())   # EXT-A6-01 class: never pass `checked`
         self.details_btn = QPushButton("Details pane")
         self.details_btn.setCheckable(True)
         self.details_btn.setChecked(True)

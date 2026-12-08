@@ -178,15 +178,19 @@ def compare_payload(results: list, panel: str | None = None) -> Payload:
         band = {c: [] for c in ("series", "x", "lo", "hi")}
         fit = {c: [] for c in ("series", "x", "y")}
         for name, p in zip(names, pays):
-            b = next(ly for ly in p.layers if ly.id == "band")
+            b = next((ly for ly in p.layers if ly.id == "band"), None)   # EXT-A3-03: None = withheld (unverified)
             f = next(ly for ly in p.layers if ly.id == "fit")
-            band["series"] += [name] * b.n(); band["x"] += b.rows["x"]; band["lo"] += b.rows["lo"]
-            band["hi"] += b.rows["hi"]
+            if b is not None:
+                band["series"] += [name] * b.n(); band["x"] += b.rows["x"]; band["lo"] += b.rows["lo"]
+                band["hi"] += b.rows["hi"]
+            else:
+                out.notes.append(f"{name}: interval band withheld (UNVERIFIED: no covariance stored with this fit)")
             fit["series"] += [name] * f.n(); fit["x"] += f.rows["x"]; fit["y"] += f.rows["y"]
         pred = results[0].values["plot_data"]["grid"].get("predictor")
         out.title = f"Fitted relationships of {len(results)} models: {pred}"
         out.xlab = out.xlab or str(pred)
-        out.layers.append(Layer("band", "ribbon", "model", "interval of each model's fitted mean", band))
+        if band["x"]:
+            out.layers.append(Layer("band", "ribbon", "model", "interval of each model's fitted mean", band))
         out.layers.append(Layer("fit", "line", "model", "fitted mean of each model", fit))
     else:
         rows = {c: [] for c in ("series", "x", "xd", "y", "lo", "hi")}

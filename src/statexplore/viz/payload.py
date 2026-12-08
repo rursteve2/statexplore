@@ -599,6 +599,9 @@ def fitted_payloads(result, verify: bool = True) -> list[Payload]:
                     scale=panel.get("scale", ""), interval=panel.get("interval", "none"),
                     teaching_key=f"fitted_{panel['type']}")
         _ADAPT[panel["type"]](p, panel)
+        if panel.get("band_withheld"):           # EXT-A3-03 (alpha.7): an unverifiable band is withheld, visibly
+            p.layers = [ly for ly in p.layers if ly.id != "band"]
+            p.notes.append("Interval band withheld: " + panel["band_withheld"])
         p.notes.append(f"Drawn from the stored plot data of result {result.id} ({result.title}); nothing is refitted.")
         p.verification = list(checks)
         out.append(p)
