@@ -212,10 +212,12 @@ DIRECT_RUN_MARKER = "# StatExplore portable R script (a direct Rscript run of th
 # over ~31,000 lines) costs O(lines^2): ~25 min, against < 2 s for parse(). These first statements make a direct run
 # evaluate the SAME file through source() (one parse, global evaluation, visible values printed as in the REPL) and
 # then stop before file mode reads the rest. They do nothing when the file is source()d (sys.nframe() > 0), pasted
-# into a console (no --file), or when the --file target does not start with the marker line.
+# into a console (no --file), run with input echo (R CMD BATCH, R --file without --no-echo: the transcript keeps its
+# echo) or when the --file target does not start with the marker line.
 DIRECT_RUN_LAUNCHER = (
     DIRECT_RUN_MARKER + "\n"
-    'if (sys.nframe() == 0L && length(.sx_self <- grep("^--file=", commandArgs(FALSE), value = TRUE)) == 1L &&\n'
+    'if (sys.nframe() == 0L && any(c("--no-echo", "--slave", "-s") %in% commandArgs(FALSE)) &&\n'
+    '    length(.sx_self <- grep("^--file=", commandArgs(FALSE), value = TRUE)) == 1L &&\n'
     '    identical(tryCatch(readLines(.sx_self <- gsub("~+~", " ", substring(.sx_self, 8L), fixed = TRUE), n = 1L,\n'
     '                                 warn = FALSE), error = function(e) NA_character_),\n'
     f'              "{DIRECT_RUN_MARKER}")) {{\n'

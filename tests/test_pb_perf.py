@@ -166,6 +166,15 @@ def test_a7_p01_launcher_inert_when_sourced_wrapped_or_edited(tmp_path):
     r = _rscript(["analysis.R"], folder)       # plain file mode (the edited first line is not the marker)
     assert r.returncode == 0 and "EDITED" in r.stdout and "NESTED FALSE" in r.stdout
     assert (folder / "runs.txt").read_text() == "RUN"
+    (folder / "runs.txt").unlink()
+    p.write_text(p.read_text(encoding="utf-8").split("\n", 1)[1], encoding="utf-8")      # marker first again
+    from statexplore.rbridge.locate import find_rscript
+    rterm = Path(find_rscript()).with_name("Rterm.exe")
+    if rterm.is_file():          # input echo on (as R CMD BATCH): file mode keeps its transcript, no relaunch
+        r = subprocess.run([str(rterm), "--vanilla", "--file=analysis.R"], cwd=folder, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=600, env=_env())
+        assert r.returncode == 0 and "NESTED FALSE" in r.stdout and "> sx_probe" in r.stdout, r.stdout[-2000:]
+        assert (folder / "runs.txt").read_text() == "RUN"
 
 
 def test_a7_p01_launcher_has_no_dependencies_or_network():
