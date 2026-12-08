@@ -62,7 +62,7 @@ base feasibility text had no capability id; on base the workflow B + mmrm config
 
 `tests/test_a7_valid.py` + `tests/test_a6_val.py`: 112 passed (EXT-A4-21 strict identities / roster verification,
 ordinal / multinomial metrics vs independent refits with fresh-R replay, exposure offsets, workspace roster
-verification, refusal ids). Batch 2 results are in the integrator message. C-08 items and their evidence:
+verification, refusal ids). Also rerun: `test_validation.py`, `test_v132.py`, `test_v133.py`, `test_v133_gui.py`, `test_w1_01_contracts.py` (175 passed, 6 skipped: inherited `mu exists only for the one-sample test`); `test_v134.py`, `test_v135.py`, `test_v136.py`, `test_v136_gui.py`, `test_a6_gui.py` (335 passed). Not rerun: `test_v140a1.py` (contains the 100k-row replay test, A7-P01 / PERF scope), `test_a5_screen.py`, `test_a5_integration.py`. C-08 items and their evidence:
 
 - training-only selection / preprocessing: `roster.selection` / `roster.fit_outside_train` actual-roster checks
   (`test_a6_val.py::test_ext_a4_21_actual_roster_mutations_fail_on_their_own_checks`, workspace roster tests), leaky
