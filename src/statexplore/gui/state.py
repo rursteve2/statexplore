@@ -5,6 +5,7 @@ import logging
 import tempfile
 import traceback
 from pathlib import Path
+from dataclasses import dataclass
 from typing import Any, Callable
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
@@ -43,6 +44,22 @@ class _Task(QRunnable):
             self.signals.done.emit(out)
 
 
+@dataclass(frozen=True)
+class ProjectContext:
+    """EXT-A7-03: the identity of the open project and of its data at one moment.
+
+    ``project_epoch`` changes on every project switch, new project, open or replacement (even when the new project has
+    the same name or the same object); ``data_epoch`` also changes on every data / metadata change of the open project.
+    Pages capture a context when they start work or show output, and drop a worker completion, output or action whose
+    context is no longer current. A ``project_key`` of ``id(project)`` is used only together with the epochs."""
+    project_epoch: int
+    data_epoch: int
+    project_key: int
+
+    def same_project(self, other: "ProjectContext") -> bool:
+        return self.project_epoch == other.project_epoch and self.project_key == other.project_key
+
+
 class AppState(QObject):
     project_changed = Signal()
     metadata_changed = Signal()
@@ -67,6 +84,8 @@ class AppState(QObject):
         self.project: Project | None = None
         self._dirty = False             # the project's data, analyses, results or settings changed
         self._plot_meta_dirty = False   # owner decision 8: ONLY the Studio's plot list (recent / favourite / saved)
+        self._project_epoch = 0         # EXT-A7-03: bumped on every project switch / new / open / replacement
+        self._data_epoch = 0            # EXT-A7-03: also bumped on every data / metadata change
         self._worker: RWorker | None = None
         self._session: RSession | None = None
         self._workdir = Path(tempfile.mkdtemp(prefix="statexplore_"))
@@ -106,7 +125,20 @@ class AppState(QObject):
     def dataset(self):
         return self.project.dataset if self.project else None
 
+    def context(self) -> ProjectContext:
+        """EXT-A7-03: the current project / data identity (see ``ProjectContext``)."""
+        return ProjectContext(self._project_epoch, self._data_epoch, id(self.project) if self.project else 0)
+
+    def is_current(self, ctx: ProjectContext | None, data: bool = True) -> bool:
+        """True when ``ctx`` still describes the open project (and, with ``data``, its unchanged data / metadata)."""
+        if ctx is None or self.project is None:
+            return False
+        now = self.context()
+        return now == ctx if data else now.same_project(ctx)
+
     def set_project(self, project: Project | None) -> None:
+        self._project_epoch += 1        # before the signal: every handler already sees the new identity
+        self._data_epoch += 1
         self.project = project
         self.dirty = False
         if self._session:
@@ -114,6 +146,7 @@ class AppState(QObject):
         self.project_changed.emit()
 
     def notify_metadata_changed(self) -> None:
+        self._data_epoch += 1
         self.dirty = True
         self.metadata_changed.emit()
 
