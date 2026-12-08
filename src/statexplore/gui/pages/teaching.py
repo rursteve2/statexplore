@@ -1,6 +1,8 @@
 """Teaching Studio (§16): interaction plots with controls and brief interpretations."""
 from __future__ import annotations
 
+import html
+import logging
 from pathlib import Path
 
 from PySide6.QtWidgets import (
@@ -10,18 +12,25 @@ from PySide6.QtWidgets import (
 
 from ...analysis import teaching
 from ...analysis.models import ModelSpec
+from ...rbridge.codegen import factor_label
 from ..model_editor import ModelEditor
 from ..result_view import render
 from ..widgets.layout import section_scroll
 from ..state import AppState
 from .eda import CodeDialog
 
+log = logging.getLogger(__name__)
 
 class TeachingPage(QWidget):
     def __init__(self, state: AppState):
         super().__init__()
         self.state = state
+        # EXT-A7-03: the shown graph / report / code / artifacts belong to ONE project and data state (``_current_ctx``)
+        # and one request generation; ``_gen`` changes on every invalidation, so an older completion is dropped
         self.current = None
+        self._current_ctx = None
+        self._gen = 0
+        self._examples_dialog = None
         self.flexplot_available: bool | None = None
 
         left = QWidget()
@@ -77,7 +86,7 @@ class TeachingPage(QWidget):
         self.draw_btn.clicked.connect(self._draw)
         self.code_btn = QPushButton("View Code")
         self.code_btn.setEnabled(False)
-        self.code_btn.clicked.connect(lambda: self.current and CodeDialog(self.current[0], self, dataset=self.state.dataset).exec())
+        self.code_btn.clicked.connect(self._view_code)
         self.save_btn = QPushButton("Save graph…")
         self.save_btn.setEnabled(False)
         self.save_btn.clicked.connect(self._save_graph)
@@ -109,19 +118,62 @@ class TeachingPage(QWidget):
         lay.addWidget(note)
         lay.addWidget(split, 1)
 
-        state.project_changed.connect(self._reload)
-        state.metadata_changed.connect(self._reload)
+        state.project_changed.connect(self._project_changed)
+        state.metadata_changed.connect(self._metadata_changed)
         state.models_changed.connect(self._refresh_saved)
         state.show_in_teaching.connect(self.show_model)
         state.busy_changed.connect(lambda b: self.draw_btn.setEnabled(not b))
-        self._reload()
+        self._reload(same_project=False)
 
-    def _reload(self) -> None:
+    # ---- EXT-A7-03: output bound to the project / data it was computed from -----------------------------
+    def _invalidate(self, note: str = "") -> None:
+        """Clear the shown graph, report, code and artifacts and disable their actions; any request still running
+        belongs to an earlier generation from now on and is dropped when it completes. Saved results stay in the
+        project."""
+        self._gen += 1
+        self.current = None
+        self._current_ctx = None
+        self.code_btn.setEnabled(False)
+        self.save_btn.setEnabled(False)
+        self.output.setHtml(f"<p>{html.escape(note)}</p>" if note else "")
+
+    def _valid_current(self):
+        """The shown (result, artifacts) when they still belong to the open project, its unchanged data and a result
+        that is still in the project; otherwise the output is cleared and None is returned (guards every action,
+        whatever the button state)."""
+        cur, ctx, p = self.current, self._current_ctx, self.state.project
+        if cur is None:
+            return None
+        if not self.state.is_current(ctx) or p is None or not any(r is cur[0] for r in p.results):
+            self._invalidate("The graph shown earlier no longer belongs to the open project or its current data, so it "
+                             "was cleared. Draw again to compute it here.")
+            return None
+        return cur
+
+    def _project_changed(self) -> None:
+        if self._examples_dialog is not None:      # the example list belongs to the previous project
+            self._examples_dialog.close()
+            self._examples_dialog = None
+        self._invalidate("A different project is open: the previous graph, report and code were cleared (saved "
+                         "results stay with their own project). Nothing is drawn until you click Draw."
+                         if self.state.project is not None else "")
+        self._reload(same_project=False)
+
+    def _metadata_changed(self) -> None:
+        self._invalidate("The data or variable settings changed: the previous graph was cleared (it stays in the "
+                         "project's results). Click Draw to draw it for the current data.")
+        self._reload(same_project=True)
+
+    def _reload(self, same_project: bool = True) -> None:
         keep = None
         try:
             keep = self.editor.model()
         except ValueError:
             pass
+        if keep is not None and not same_project:
+            # the same variable choices may carry over (no fit), but never the previous project's origin (search
+            # sample, candidate count, source)
+            keep = ModelSpec(outcome=keep.outcome, terms=keep.terms, family=keep.family, label=keep.label)
         self.editor.set_dataset(self.state.dataset)
         if keep is not None and self.state.dataset is not None and all(
                 v in self.state.dataset.variables for v in [keep.outcome] + keep.variables):
@@ -146,6 +198,14 @@ class TeachingPage(QWidget):
             self.show_model(m)
 
     def show_model(self, m: ModelSpec) -> None:
+        ds = self.state.dataset
+        if ds is None:
+            return
+        missing = [v for v in [m.outcome] + m.variables if v not in ds.variables]
+        if missing:      # EXT-A7-03: a model of another dataset is never mapped onto this one
+            QMessageBox.information(self, "Teaching Studio", "This model does not belong to the open dataset (missing "
+                                    f"variables: {', '.join(missing)}); it was not loaded.")
+            return
         self.editor.set_model(m)
         self._model_changed()
         if m.focal:  # x = first focal variable, lines = second, panels = third
@@ -212,7 +272,7 @@ class TeachingPage(QWidget):
             c.setEditable(not v.is_categorical)
             if v.is_categorical:
                 c.addItem("(reference level)")
-                c.addItems([ds.level_label(n, code) for code in ds.levels(n)])
+                c.addItems([factor_label(ds, n, code) for code in ds.levels(n)])   # exact, distinct levels
             else:
                 c.addItem("(mean)")
                 c.setToolTip("Type a number to hold this predictor at that value.")
@@ -223,8 +283,15 @@ class TeachingPage(QWidget):
         self.held_box.setVisible(bool(self.held_widgets))
 
     def _held_values(self) -> dict:
-        return {n: w.currentText() for n, w in self.held_widgets.items()
-                if w.currentText() and not w.currentText().startswith("(")}
+        """EXT-A7-01: typed numbers become finite floats (refused otherwise); categories stay their exact level."""
+        ds = self.state.dataset
+        out = {}
+        for n, w in self.held_widgets.items():
+            t = w.currentText()
+            if not t.strip() or t.startswith("("):
+                continue
+            out[n] = t if ds.var(n).is_categorical else teaching.parse_number(t, ds.var(n).display_name)
+        return out
 
     def _plotspec(self) -> teaching.PlotSpec:
         return teaching.PlotSpec(
@@ -236,40 +303,64 @@ class TeachingPage(QWidget):
 
     def _draw(self) -> None:
         ds = self.state.dataset
-        if ds is None:
+        if ds is None or self.state.project is None:
             return
         try:
             m = self.editor.model()
             p = self._plotspec()
-            if not p.x:
-                raise ValueError("Choose the x-axis variable.")
             teaching.validate(ds, m, p)
-        except (ValueError, teaching.TeachingInputError) as e:
+        except ValueError as e:          # TeachingInputError included: refused before any code or worker
+            self._invalidate(f"Not drawn: {e}")
             QMessageBox.information(self, "Teaching Studio", str(e))
             return
+        self._invalidate()
+        ctx, gen = self.state.context(), self._gen
         self.output.setHtml("<p>Drawing in R…</p>")
-        self.state.run_r(lambda s: teaching.run(s, ds, m, p), self._done,
-                         lambda msg: (self.output.setHtml(f"<p style='color:#c62828'>{msg}</p>")))
+        self.state.run_r(lambda s: teaching.run(s, ds, m, p), lambda out: self._done(out, ctx, gen, ds),
+                         lambda msg: self._failed(msg, ctx, gen))
 
-    def _done(self, out) -> None:
+    def _stale(self, ctx, gen: int, ds=None) -> bool:
+        return gen != self._gen or not self.state.is_current(ctx) or (ds is not None and ds is not self.state.dataset)
+
+    def _done(self, out, ctx=None, gen: int | None = None, ds=None) -> None:
+        if ctx is None or gen is None or self._stale(ctx, gen, ds):
+            # EXT-A7-03: a completion of an earlier project, data state or request is dropped: not shown, not
+            # recorded in the open project
+            log.info("Teaching Studio: dropped a completion of an earlier request or project")
+            return
         result, artifacts = out
         self.state.add_result(result, artifacts)
         self.current = (result, artifacts)
+        self._current_ctx = ctx
         self.code_btn.setEnabled(True)
         self.save_btn.setEnabled(bool(result.plots))
         render(self.output, result, artifacts)
 
-    def _save_graph(self) -> None:
-        if not self.current:
+    def _failed(self, msg: str, ctx, gen: int) -> None:
+        if self._stale(ctx, gen):
             return
-        result, artifacts = self.current
+        self.output.setHtml(f"<p style='color:#c62828'>{html.escape(msg)}</p>")
+
+    def _view_code(self) -> None:
+        cur = self._valid_current()
+        if cur is None:
+            return
+        CodeDialog(cur[0], self, dataset=self.state.dataset).exec()
+
+    def _save_graph(self) -> None:
+        cur = self._valid_current()
+        if cur is None or not cur[0].plots:
+            return
+        result, artifacts = cur
         key = result.values.get("export") or result.plots[0]
         ext = Path(key).suffix
         path, _ = QFileDialog.getSaveFileName(self, "Save graph", f"interaction{ext}", f"*{ext}")
-        if path:
+        if path and self.current is cur and self._valid_current() is cur:   # still the same output after the dialog
             Path(path).write_bytes(artifacts[key])
 
     def _add_to_set(self) -> None:
+        if self.state.project is None:
+            return
         try:
             m = self.editor.model()
         except ValueError as e:
@@ -286,6 +377,8 @@ class TeachingPage(QWidget):
 
         if self.state.project is None:
             return []
+        if self._examples_dialog is not None:
+            self._examples_dialog.close()
         examples = find(self.state.project)
         dlg = QDialog(self)
         dlg.setWindowTitle("Teaching examples found in this project")
