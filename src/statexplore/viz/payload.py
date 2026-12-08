@@ -889,3 +889,63 @@ def prediction_problems(p: Payload) -> list[str]:
                 bad.append("the prediction interval does not enclose the confidence interval of the mean")
                 break
     return bad
+
+
+def effect_problems(p: Payload, contrast: Any, marginal: Any) -> list[str]:
+    """Pre-beta (REQ-10 / 42A-03): problems of the effects computed with a `fitted_prediction_grid` payload ([] =
+    consistent). Contrasts: finite, the interval contains the estimate; class-probability contrasts list exactly the
+    payload's classes in their stored order, each difference lies in [-1, 1] and the differences sum to zero. Slopes:
+    at the payload's grid values in order (per class, classes in their stored order), finite, the interval contains the
+    estimate, class slopes sum to zero at each grid value. A standardized target is labelled as such in the payload."""
+    import math
+
+    if p.plot_type != "fitted_prediction_grid":
+        return []
+    bad: list[str] = []
+    grid = (p.spec.get("grid") or {}) if isinstance(p.spec, dict) else {}
+    classes = p.spec.get("classes") if isinstance(p.spec, dict) else None
+
+    def fin(*xs) -> bool:
+        return all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in xs)
+
+    if grid.get("target") == "average" and "standardized" not in (p.title + " " + " ".join(p.notes)).lower():
+        bad.append("a standardized prediction is not labelled as standardized")
+    if contrast is not None:
+        if not isinstance(contrast, dict):
+            bad.append("the contrast is malformed")
+        elif contrast.get("classes") is not None:
+            rows = contrast["classes"]
+            if not classes or [r.get("class") for r in rows] != list(classes):
+                bad.append("the class-probability contrast does not list the model's classes in their stored order")
+            elif any(not fin(r.get("estimate"), r.get("lo"), r.get("hi"), r.get("se")) or
+                     not r["lo"] <= r["estimate"] <= r["hi"] or not -1 <= r["estimate"] <= 1 for r in rows):
+                bad.append("a class-probability contrast is not finite, outside [-1, 1] or outside its interval")
+            elif abs(math.fsum(r["estimate"] for r in rows)) > 1e-9:
+                bad.append("the class-probability contrasts do not sum to zero")
+        elif not fin(contrast.get("estimate"), contrast.get("lo"), contrast.get("hi")) or \
+                not contrast["lo"] <= contrast["estimate"] <= contrast["hi"]:
+            bad.append("the contrast is not finite or lies outside its interval")
+    if marginal:
+        if not isinstance(marginal, dict):
+            return bad + ["the slopes are malformed"]
+        xs, ef, lo, hi = (marginal.get(k) or [] for k in ("x", "effect", "lo", "hi"))
+        vals = [float(v) for v in grid.get("values") or [] if not isinstance(v, str)]
+        cl = marginal.get("class")
+        if cl is not None:
+            K = len(classes or [])
+            want_x = [v for v in vals for _ in range(K)]
+            want_c = [c for _ in vals for c in (classes or [])]
+            if list(cl) != want_c or [float(x) for x in xs] != want_x:
+                bad.append("the class slopes are not at the grid values in the stored class order")
+            else:
+                for i in range(0, len(ef), max(K, 1)):
+                    part = ef[i:i + K]
+                    if fin(*part) and abs(math.fsum(part)) > 1e-6 * max(1.0, math.fsum(abs(x) for x in part)):
+                        bad.append("the class slopes do not sum to zero at a grid value")
+                        break
+        elif vals and [float(x) for x in xs] != vals:
+            bad.append("the slopes are not at the grid values")
+        if len({len(xs), len(ef), len(lo), len(hi)}) != 1 or any(
+                not fin(e, a, b) or not a <= e <= b for e, a, b in zip(ef, lo, hi)):
+            bad.append("a slope is not finite or lies outside its interval")
+    return bad

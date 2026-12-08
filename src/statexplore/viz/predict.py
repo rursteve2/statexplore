@@ -48,19 +48,24 @@ from .payload import Layer, Payload, PayloadError
 ELIGIBLE_KINDS = ("lm", "lm_robust", "logistic", "glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma")
 # alpha.7: kinds that may carry a stored prediction basis (analysis.pred_basis) for the viz.predict_basis route
 BASIS_KINDS = ("mixed_model", "ordinal_reg", "multinom_reg", "survey")
+# pre-beta (42A-03): the basis route also offers standardized targets, class-probability contrasts and slopes
+# (viz.predict_basis); mmrm / clmm / mblogit fits store a basis too
 LINKS = ("identity", "log", "logit")
 MAX_GRID = 1000
 ROW_BUDGET = 200_000          # standardized predictions: analysed rows x grid values computed in one request
 TARGETS = {"conditional": "conditional mean at the stated values of the other predictors",
            "average": "standardized mean: averaged over the analysed rows (average of the inverse link)",
-           # alpha.7 (REQ-10, decision 3): mixed / GEE only (viz.predict_basis); refused for GLMMs (PRED-MIXED-MARGINAL)
+           # alpha.7 (REQ-10, decision 3): mixed / MMRM / GEE only (viz.predict_basis); refused for GLMM / CLMM /
+           # mblogit (PRED-MIXED-MARGINAL)
            "population": "population-averaged mean (marginal over random effects / clusters) at the stated values"}
 INTERVALS = {"confidence": "confidence interval of the mean (default)",
              # alpha.7: opt-in only; Gaussian identity-link lm with its residual variance (sigma^2 + se^2, t df)
              "prediction": "prediction interval for one new observation (lm only)"}
 REFUSED_KINDS = {
-    "mixed_model": ("PRED-MIXED", "this mixed model has no stored prediction basis (fitted before alpha.7, or an "
-                    "engine without one: mmrm, ordinal / multinomial mixed models); the Studio never refits"),
+    "mixed_model": ("PRED-MIXED", "this mixed model has no stored prediction basis: a historical result (lme4 / nlme "
+                    "/ glmer fitted before alpha.7; mmrm / clmm / mblogit fitted before the pre-beta release) is kept "
+                    "unchanged and the Studio never refits it; run the analysis again (an explicit refit, a separate "
+                    "new result) for predictions"),
     "ordinal_reg": ("PRED-CLASS-PROB", "this ordinal model has no stored prediction basis (thresholds, slopes and "
                     "their covariance; fitted before alpha.7): run the analysis again"),
     "multinom_reg": ("PRED-CLASS-PROB", "this multinomial model has no stored prediction basis (fitted before "
@@ -121,10 +126,17 @@ def assess(result) -> Eligibility:
         return PB.assess(result)          # alpha.7: mixed / GEE / survey / class probabilities from the stored basis
     if kind in REFUSED_KINDS:
         cap, why = REFUSED_KINDS[kind]
-        if kind == "mixed_model" and str((result.inputs or {}).get("engine", "")).startswith("gee") or \
+        eng = str((result.inputs or {}).get("engine", "") or ((result.inputs or {}).get("spec") or {}).get("engine", "")
+                  if isinstance(result.inputs, dict) else "")
+        if kind == "mixed_model" and eng.startswith("gee") or \
                 kind == "mixed_model" and (v.get("plot_data") or {}).get("estimator") == "gee":
-            cap, why = "PRED-GEE", ("this GEE model has no stored prediction basis (fitted before alpha.7): run the "
-                                    "analysis again; the Studio never refits")
+            cap, why = "PRED-GEE", ("this GEE model has no stored prediction basis (a historical result fitted before "
+                                    "alpha.7, kept unchanged): run the analysis again (a separate new result); the "
+                                    "Studio never refits")
+        elif kind == "mixed_model" and eng in ("mmrm", "clmm", "mblogit"):
+            why = (f"this {eng} fit has no stored prediction basis (a historical result fitted before the pre-beta "
+                   "release, kept unchanged; new fits store one): run the analysis again (a separate new result); the "
+                   "Studio never refits")
         return Eligibility(False, cap, why)
     if kind not in ELIGIBLE_KINDS:
         return Eligibility(False, "PRED-NOT-MODEL", f"editable predictions are defined for ordinary regression models, "
@@ -887,9 +899,10 @@ def _checked(out: dict[str, Any]) -> dict[str, Any]:
     """The assembled payload passes the structural roster (`payload.check`) and the class-specific prediction checks
     (`payload.prediction_problems`: class probabilities sum to one in their order, PI only when requested and enclosing
     the CI, scale / interval stated) before it is returned."""
-    from .payload import check, prediction_problems
+    from .payload import check, effect_problems, prediction_problems
 
-    bad = check(out["payload"]) + prediction_problems(out["payload"])
+    bad = (check(out["payload"]) + prediction_problems(out["payload"])
+           + effect_problems(out["payload"], out.get("contrast"), out.get("marginal")))
     if bad:
         raise PredictionError("PRED-OUTPUT", "the prediction payload failed its checks: " + "; ".join(bad[:3]))
     return out
