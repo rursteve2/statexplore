@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 from ...core.schema import AnalysisResult, EngineInfo, Status
 from ...rbridge import package_manager as PM
 from ...rbridge.console import SECURITY_WARNING, ConsoleResult, RConsole
+from ..isolation import STALE_NOTE, capture
 from ..state import AppState
 
 R_KEYWORDS = ("if else repeat while function for in next break TRUE FALSE NULL Inf NaN NA NA_integer_ NA_real_ "
@@ -192,6 +193,7 @@ class RConsolePage(QWidget):
         self.console: RConsole | None = None
         self.last: ConsoleResult | None = None
         self._busy = False
+        self._run_ctx = None        # EXT-A7-03: the project the running script reads (my_data)
         self._file: Path | None = None
         lay = QVBoxLayout(self)
         t = QLabel("R Console")
@@ -253,8 +255,15 @@ class RConsolePage(QWidget):
         split.setSizes([300, 420])
         lay.addWidget(split, 1)
         state.project_changed.connect(self._project_changed)
+        state.project_changed.connect(self._project_switched)
         state.metadata_changed.connect(self._project_changed)
         self._project_changed()
+
+    def _project_switched(self) -> None:
+        """EXT-A7-03: console output and plots are project-bound (they show results computed from the previous
+        project's my_data), so a switch clears them; the editor keeps the user's own code (it holds no project data)."""
+        self.last = None
+        self.clear_output()
 
     # ---- session -------------------------------------------------------------------------------
     def _ensure(self) -> RConsole:
@@ -286,6 +295,7 @@ class RConsolePage(QWidget):
         self.stop_btn.setEnabled(True)
         self.status.setText("Running…")
         self._code = code
+        self._run_ctx = capture(self.state)
 
         def work():
             try:
@@ -303,8 +313,19 @@ class RConsolePage(QWidget):
         self.run_btn.setEnabled(True)
         self.stop_btn.setEnabled(False)
 
+    def _stale(self) -> bool:
+        """True when the project (or the absence of one) the script ran against is no longer the open one."""
+        ctx, now = self._run_ctx, capture(self.state)
+        if ctx is None or now is None or now.same_project(ctx):   # also a run with no project open, still none
+            return False
+        self.status.setText("Discarded")
+        self.output.append(f"<p><i>{html.escape(STALE_NOTE)}</i></p>")
+        return True
+
     def _done(self, res: ConsoleResult) -> None:
         self._finish()
+        if self._stale():               # EXT-A7-03: never shown or recorded in another project
+            return
         self.last = res
         self.status.setText(f"Done in {res.elapsed:.1f} s · {res.mode} session"
                             + (" · stopped at an error" if res.error else ""))
@@ -326,6 +347,8 @@ class RConsolePage(QWidget):
 
     def _failed(self, message: str) -> None:
         self._finish()
+        if self._stale():
+            return
         self.status.setText("Stopped" if "stopped" in message.lower() else "Failed")
         self.output.append(f"<pre style='color:#c62828'>{html.escape(message)}</pre>")
 

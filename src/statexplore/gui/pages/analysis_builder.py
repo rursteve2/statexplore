@@ -267,6 +267,10 @@ class AnalysisBuilderPage(QWidget):
         if self._pending is not None:        # B-09: a run of the previous project can no longer reach this page
             self._pending = None
             self.cancel_btn.setEnabled(False)
+        from ..isolation import close_dialogs   # EXT-A7-03: result windows of the previous project are closed
+
+        close_dialogs(*(getattr(self, n, None) for n in ("tables_dialog", "plots_dialog", "report_dialog")))
+        self.tables_dialog = self.plots_dialog = self.report_dialog = None
         self._rebuild_form()
         self._refresh_history()
         self.output.clear()
@@ -549,8 +553,8 @@ class AnalysisBuilderPage(QWidget):
     def _done(self, out, token: object = None, project=None) -> None:
         result, artifacts = out
         if token is not None and not self._finish(token):
-            self.status_note.setText(f"A result of '{result.title}' arrived after its project was closed; it was "
-                                     "not added to the current project.")
+            self.status_note.setText("A result arrived after its project was closed; it was not added to the current "
+                                     "project.")      # EXT-A7-03: no title / variable names of the closed project
             return
         if project is not None and project is not self.state.project:   # defensive: never record into another project
             return

@@ -438,12 +438,19 @@ class MainWindow(QMainWindow):
                 sheet, ok = QInputDialog.getItem(self, "Select worksheet", "Worksheet:", sheets, 0, False)
                 if not ok:
                     return
+        ctx = self.state.context()
         self.state.run_io(
             lambda: Project(import_file(path, csv_options=csv_opts, sheet=sheet)),
-            self._imported, lambda msg: QMessageBox.warning(self, "Import failed", msg),
+            lambda project: self._imported(project, ctx), lambda msg: QMessageBox.warning(self, "Import failed", msg),
         )
 
-    def _imported(self, project: Project) -> None:
+    def _imported(self, project: Project, ctx=None) -> None:
+        # EXT-A7-03: another project was opened (or changed identity) while this import ran in the background: the
+        # unsaved-changes check made when the import started no longer covers it, so it is asked again
+        if ctx is not None and not self.state.context().same_project(ctx) and not self._confirm_discard():
+            self.statusBar().showMessage("The import finished after another project was opened; it was not opened.",
+                                         8000)
+            return
         self.state.set_project(project)
         self.state.dirty = True
         self._update_title()

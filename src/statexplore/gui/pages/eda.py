@@ -18,6 +18,7 @@ from ...analysis.measurement import TreatmentError, apply_treatments
 from ...core.overview import suggest_plots
 from ...core.schema import AnalysisResult, Status
 from ...core.variables import Measure, Role, Storage
+from ..isolation import STALE_NOTE, bound, capture, live
 from ..models import FrameModel, NumericSortProxy, table_to_frame
 from ..result_view import render
 from ..state import AppState
@@ -443,10 +444,38 @@ class EdaPage(QWidget):
         lay.addWidget(QLabel("Exploratory graphics describe associations only; they do not establish causal relationships."))
         lay.addWidget(split, 1)
 
+        self.last_result = None
+        self._ctx = None            # EXT-A7-03: the project the shown output belongs to
         state.project_changed.connect(self.reload)
+        state.project_changed.connect(self._clear_output)
         state.metadata_changed.connect(self.reload)
         state.busy_changed.connect(self._busy)
         self.reload()
+
+    def _clear_output(self) -> None:
+        """EXT-A7-03: a project switch withdraws the previous project's plot, tables, messages and code."""
+        self.last_result, self._ctx = None, None
+        self.code_btn.setEnabled(False)
+        self.image._pix = None
+        self.image.clear()
+        self.image.setText("Plots appear here.")
+        import pandas as pd
+
+        self.desc_model.set_frame(pd.DataFrame())
+        self.desc_note.setText("")
+        self.result_view.clear()
+        self.messages.setText("")
+
+    def _submit(self, job, done) -> None:
+        """Run `job` in R; its completion is shown / recorded only while the requesting project is open."""
+        ctx = capture(self.state)
+        stale = lambda: self.messages.setText(STALE_NOTE)  # noqa: E731
+
+        def accept(out) -> None:
+            self._ctx = ctx
+            done(out)
+
+        self.state.run_r(job, bound(self.state, ctx, accept, stale), bound(self.state, ctx, self._error, stale))
 
     # ---- variable lists ---------------------------------------------
     def reload(self) -> None:
@@ -536,7 +565,7 @@ class EdaPage(QWidget):
         except eda.AnalysisInputError as e:
             QMessageBox.information(self, "Plot", str(e))
             return
-        self.state.run_r(lambda s: eda.plot(s, ds, req), self._plot_done, self._error)
+        self._submit(lambda s: eda.plot(s, ds, req), self._plot_done)
 
     def _plot_done(self, out) -> None:
         result, artifacts = out
@@ -559,9 +588,9 @@ class EdaPage(QWidget):
             QMessageBox.information(self, "Describe", "Check at least one variable.")
             return
         if names:
-            self.state.run_r(lambda s: eda.describe(s, ds, names, group), self._describe_done, self._error)
+            self._submit(lambda s: eda.describe(s, ds, names, group), self._describe_done)
         if cats:
-            self.state.run_r(lambda s: eda.frequencies(s, ds, cats), self._tables_done, self._error)
+            self._submit(lambda s: eda.frequencies(s, ds, cats), self._tables_done)
 
     def _frequencies(self) -> None:
         ds = self.state.dataset and self._checked_view("Frequencies")
@@ -572,7 +601,7 @@ class EdaPage(QWidget):
             QMessageBox.information(self, "Frequencies", "Check at least one categorical (nominal, ordinal or "
                                     "binary) variable.")
             return
-        self.state.run_r(lambda s: eda.frequencies(s, ds, cats), self._tables_done, self._error)
+        self._submit(lambda s: eda.frequencies(s, ds, cats), self._tables_done)
 
     def _crosstab(self) -> None:
         ds = self.state.dataset and self._checked_view("Cross-tabulation")
@@ -585,7 +614,7 @@ class EdaPage(QWidget):
             QMessageBox.information(self, "Cross-tabulation", "Check exactly two categorical variables (rows, then "
                                     "columns), or one plus a 'Group by' variable.")
             return
-        self.state.run_r(lambda s: eda.crosstab(s, ds, cats[0], cats[1]), self._tables_done, self._error)
+        self._submit(lambda s: eda.crosstab(s, ds, cats[0], cats[1]), self._tables_done)
 
     def _corr_tests(self) -> None:
         ds = self.state.dataset and self._checked_view("Correlation tests")
@@ -604,8 +633,8 @@ class EdaPage(QWidget):
             QMessageBox.information(self, "Correlation tests", str(e))
             return
         base = self.state.dataset
-        self.state.run_r(lambda s: run_analysis(s, base, spec, {"variables": names}, opts, treatments=treatments),
-                         self._corr_done, self._error)
+        self._submit(lambda s: run_analysis(s, base, spec, {"variables": names}, opts, treatments=treatments),
+                     self._corr_done)
 
     def _corr_done(self, out) -> None:
         result, artifacts = out
@@ -645,7 +674,7 @@ class EdaPage(QWidget):
         self.messages.setText(" · ".join(parts) + msgs)
 
     def _view_code(self) -> None:
-        if self.last_result:
+        if self.last_result and live(self.state, self._ctx):
             CodeDialog(self.last_result, self, dataset=self.state.dataset).exec()
 
     def _error(self, message: str) -> None:
