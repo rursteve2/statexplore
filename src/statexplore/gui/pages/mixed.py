@@ -714,7 +714,10 @@ class MixedPage(QWidget):
 
     def _shown(self) -> bool:
         """A fit is on screen and belongs to the open project (actions are guarded by this, not only by buttons)."""
-        return self.current is not None and live(self.state, getattr(self, "_ctx", None))
+        # a fit loaded without a request context (set directly by a caller) belongs to the open project: every switch
+        # clears `current` (_new_project), so a context, when there is one, must still be live
+        ctx = getattr(self, "_ctx", None)
+        return self.current is not None and (ctx is None or live(self.state, ctx))
 
     def _view_code(self) -> None:
         if self._shown():

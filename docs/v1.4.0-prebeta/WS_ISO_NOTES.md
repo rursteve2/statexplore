@@ -112,6 +112,14 @@ The late-import test (added afterwards) also fails on alpha.7 (no second unsaved
 - `main_window.py`: `import_path` (ctx), `_imported(project, ctx=None)` (backwards compatible signature).
 - `gui/state.py`: not changed.
 
+## Regression runs (worktree, offscreen)
+
+- g1: test_gui, test_gui_v11, test_v12_gui, test_v132_gui, test_v133_gui, test_v134_gui, test_w1_02_gui: 43 passed, 1 skipped (screenshots only with STATEXPLORE_SHOTS).
+- g2: test_w1_03_gui, test_a4_screening, test_a7_studio, test_a5_viz, test_a4_viz, test_a6_tch_mixed: 116 passed.
+- g3: test_alpha3_ata_x14_fixes, test_w1_08_compare, test_w1_08_compare_mixed, test_w1_09_interface, test_a6_gui, test_w1_08_code_views: 106 passed.
+- g4: test_a5_screen, test_a4_assistant, test_w1_08_missing, test_w1_09_persistence, test_a5_integrity, test_v133, test_alpha3_audit14: 284 passed, 1 failed (`test_aud14_z26_compare_click_refuses_before_r` sets `MixedPage.current` directly; fixed in mixed `_shown`: a fit without a request context counts as the open project's, since every switch clears `current`); rerun test_alpha3_audit14 + test_pb_iso: 53 passed.
+- Not run here (long R suites; integrator full run): test_v136_gui, test_a7_acceptance, test_v13/v131/v135, test_alpha3_audit*, test_a6_int, test_w0.
+
 ## Open / owner decisions
 
 - Not cancelled: a Discovery search (or validation run) of the previous project keeps running to its end for that
