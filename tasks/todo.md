@@ -985,5 +985,16 @@ Work dir `E:\sx_pb_work`; integration branch dev/prebeta (E:\sx_pb_integ), base 
 - [x] WS-PERF `pb/perf`: A7-P01 matched benchmark, root cause, fix
 - [x] Integrate; pinned full suite (regenerated file list)
 - [x] Kit (SX-ACC-1.4.0b1-1, new case for the new findings) + ATA adapter/lock bump; real-GUI routes
-- [ ] Registers (40 external ids), traceability, release notes, evidence, upgrade guide, README
-- [ ] Build, frozen self-test, kit on portable, frozen pilot, privacy scan, SHA256SUMS, push, tag = build commit, pre-release
+- [x] Registers (40 external ids), traceability, release notes, evidence, upgrade guide, README
+- [x] Build, frozen self-test, kit on portable, frozen pilot, privacy scan, SHA256SUMS, push, tag = build commit, pre-release
+
+### Review (beta.1)
+- Five correction workstreams (TEACH, ISO, D10, VAL, PERF) + KIT merged into dev/prebeta without textual conflicts.
+  The EXT-A7-03 audit found the same defect on eight other pages, worse than the Teaching Studio: a late worker result
+  was SAVED into the newly opened project (PB-D01). TEACH found PB-D03 (model editor dropped the event category).
+- A7-P01 root cause was not R parsing or srcrefs but Rscript's file-mode REPL re-parsing an unfinished expression per
+  line (quadratic); a 10-line launcher keeps the direct-run contract: 1,869-2,118 s -> 7.8 s, identical checks.
+- Final-commit suite c311f9b: 3,318 passed / 242 declared skips / 0 failed. Build c311f9b: self-test OK, provenance
+  PASS, runtime = pin 622b2490, kit 276/276, frozen ATA 37 + 2 + 32 GUI, anchors 55/55, strict replay CONSISTENT.
+- Open owner decisions: release notes "Open owner decisions" (survey margin variance, > 20k rows, PB-D02, running work
+  after a switch, same-project data change policy).

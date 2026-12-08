@@ -328,3 +328,15 @@
 - `Rscript big.R` on a multi-megabyte generated script took ~25 min; `Rscript -e "source('big.R')"` took 8 s (same
   bundle). Time a slow generated script both ways before profiling R code, and remember a test that "only" times out
   in the full suite may be load + a pre-existing slow path: rerun it alone and compare with the previous release.
+
+## Async completions must carry the identity they were requested under (beta.1, EXT-A7-03 / PB-D01)
+- Pages refreshed their lists on `project_changed` but kept `current` output, and `_done` callbacks accepted any
+  result — so a fit requested in project A and finishing after a switch was shown AND `add_result`-ed into project B.
+  Capture `AppState.context()` at request time, drop completions whose context is not current, clear output and
+  disable actions on every switch, and re-check validity inside each action (never rely on button state alone).
+- When one page shows a defect class, audit every page for it: the Teaching Studio finding was the mildest instance.
+
+## Measure the cause of a slow path before naming it (beta.1, A7-P01)
+- Alpha.7 attributed the slow direct Rscript replay to "re-parsing a multi-megabyte script". Timing showed parse() takes
+  0.7 s; the cost was the file-mode REPL re-parsing one 31,424-line expression after every line (quadratic). Profile
+  with controlled sizes (1k / 2k / 4k lines) before choosing a fix.
