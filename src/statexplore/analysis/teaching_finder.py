@@ -2,14 +2,108 @@
 point. Uses only results and searches already in the project — nothing is fitted or invented here."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
 from ..core.project import Project
 
-UNSTABLE = ("singular", "separation", "did not converge", "convergence", "condition number", "large standard errors")
-ASSUMPTION = ("shapiro", "levene", "breusch", "proportional-odds", "proportional odds", "sphericity",
-              "heteroscedastic", "non-normal", "nominal_test")
+# EXT-A7-02: a teaching example needs a POSITIVE problem. Structured assessment statuses (core.assessment) are used where
+# the result has them; free-text messages and screening flags are classified clause by clause, and a negated ("no
+# convergence problems"), neutral ("Levene's test p = .43"), missing ("not tested") or unknown message is never a problem.
+FLAGGED = ("review_recommended", "serious_concern")
+STATUS_TEXT = {"review_recommended": "review recommended", "serious_concern": "serious concern"}
+# structured diagnostic items that describe unstable estimation (the rest of the diagnostics are other teaching points)
+STABILITY_CHECKS = ("Convergence", "Singular fit", "Separation", "Information matrix", "Random-effect variance at the "
+                    "boundary", "Random-effect correlation at the boundary", "Events per parameter")
+
+_UNSTABLE_POS = (r"did not converge", r"failed to converge", r"not converged", r"non-?convergence",
+                 r"convergence (?:problem|failure|warning|code)", r"singular(?: fit|ity)?\b", r"separation",
+                 r"large standard errors", r"ill-conditioned", r"(?:large|high|huge) condition number",
+                 r"iteration limit reached", r"not (?:uniquely )?identifiable")
+_ASSUMPTION_POS = (r"violat\w*", r"heteroscedastic\w*", r"heteroskedastic\w*", r"non-?normal\w*",
+                   r"not normally distributed", r"unequal variances?", r"assumption is doubtful", r"departs? from",
+                   r"doubtful")
+_TESTS = (r"levene\w*", r"shapiro(?:-wilk)?", r"breusch(?:-pagan)?", r"mauchly\w*", r"sphericity",
+          r"proportional[- ]odds", r"nominal_test", r"bartlett\w*")
+_NEGATORS = re.compile(r"\b(?:no|not|none|never|without|nor|absence of|free of|neither|cannot be|could not be)\b")
+_MISSING = re.compile(r"\b(?:not tested|not computed|could not be computed|cannot be computed|unavailable|not available|"
+                      r"not assessable|not stored|approximate only|skipped)\b")
+_P = re.compile(r"\bp\s*(<|=|≤|<=|>|>=)\s*(\d*\.\d+|\d+(?:\.\d*)?)(?:e(-?\d+))?")
+_CLAUSES = re.compile(r";|\.(?=\s|$)|,?\s+but\s+|\s+however\b|\n")
+_P_ABOVE_IS_NEUTRAL = 0.05
+
+
+def _clauses(text: str) -> list[str]:
+    return [c.strip() for c in _CLAUSES.split(text.lower()) if c and c.strip()]
+
+
+_POST_NEG = re.compile(r"^\W*(?:(?:was|were|is|are|has been|have been)\s+)?(?:(?:not|never)\s+(?:detected|found|present|"
+                       r"observed|seen|indicated|an issue|a problem)\b|absent\b|:\s*(?:none|no|false)\b|=\s*false\b)")
+
+
+def _negated(clause: str, start: int, end: int) -> bool:
+    """A negator in the few words before the match ("no convergence problems") or a negated predicate right after it
+    ("separation was not detected"), within its clause."""
+    before = clause[:start].split()[-4:]
+    return bool(_NEGATORS.search(" ".join(before))) or bool(_POST_NEG.match(clause[end:]))
+
+
+def _p_values(clause: str) -> list[tuple[str, float]]:
+    out = []
+    for op, num, exp in _P.findall(clause):
+        try:
+            out.append((op, float(num) * (10 ** int(exp) if exp else 1)))
+        except ValueError:
+            continue
+    return out
+
+
+def classify(text: str, topic: str) -> str:
+    """"positive" (a stated problem), "neutral" (negated / no problem / p above the threshold), "missing" (a check that
+    was not done) or "unknown" for one message about ``topic`` ("unstable" or "assumption"). Only "positive" is a
+    teaching example; a named test without a stated result is "unknown", never a violation and never proof."""
+    pos = _UNSTABLE_POS if topic == "unstable" else _ASSUMPTION_POS
+    verdicts = []
+    for c in _clauses(text):
+        hit = neg = False
+        for pat in pos:
+            for m in re.finditer(pat, c):
+                if _negated(c, m.start(), m.end()):
+                    neg = True
+                else:
+                    hit = True
+        if topic == "assumption" and not hit:
+            if any(re.search(t, c) for t in _TESTS):
+                ps = _p_values(c)
+                if _MISSING.search(c):
+                    verdicts.append("missing")
+                    continue
+                if any(op in ("<", "≤", "<=") and v <= _P_ABOVE_IS_NEUTRAL or op == "=" and v < _P_ABOVE_IS_NEUTRAL
+                       for op, v in ps):
+                    hit = True
+                elif ps:
+                    neg = True
+        if hit and _MISSING.search(c) and not re.search(r"did not converge|failed to converge|not converged", c):
+            verdicts.append("missing")
+        elif hit:
+            verdicts.append("positive")
+        elif neg:
+            verdicts.append("neutral")
+        elif _MISSING.search(c) and (topic == "assumption" or any(re.search(p, c) for p in pos)):
+            verdicts.append("missing")
+    for v in ("positive", "neutral", "missing"):
+        if v in verdicts:
+            return v
+    return "unknown"
+
+
+def positive_clause(text: str, topic: str) -> str | None:
+    """The first clause of ``text`` that states a problem, or None."""
+    for c in _clauses(text):
+        if classify(c, topic) == "positive":
+            return c
+    return None
 
 
 @dataclass
@@ -57,11 +151,49 @@ def _from_searches(project: Project, alpha: float) -> list[Example]:
                                f"p = {r['p']:.3g} but adjusted p = {r['p_adj']:.3g} ({fam.correction}); "
                                f"{len(df[df['in_family']])} tests in the family",
                                f"search {run.id} #{int(r['idx'])}"))
-        flagged = df[(df["status"] == "warning") & df["flags"].str.contains("|".join(UNSTABLE), case=False, na=False)]
+        flagged = df[(df["status"] == "warning")
+                     & df["flags"].fillna("").astype(str).map(lambda f: classify(f, "unstable") == "positive")]
         for _, r in flagged.head(3).iterrows():
             out.append(Example("Unstable estimates (screening flags)", r["formula"], r["flags"],
                                f"search {run.id} #{int(r['idx'])}"))
     return out
+
+
+def _assessment_items(project: Project, r) -> list[dict[str, Any]] | None:
+    """The result's structured assessment (B-01), or None when it has none (or it cannot be derived)."""
+    try:
+        a = project.assessment(r)
+    except Exception:       # an unreadable / untypeable record has no structured status: fall back to the messages
+        return None
+    items = (a or {}).get("items") if isinstance(a, dict) else None
+    return items if isinstance(items, list) and items else None
+
+
+def _item_detail(x: dict[str, Any]) -> str:
+    st = x.get("statistic") or {}
+    parts = [f"{x.get('check')}: {STATUS_TEXT[x['status']]}"]
+    if st.get("name") and st.get("value") is not None:
+        parts.append(f"{st['name']} = {st['value']:.4g}")
+    if x.get("p") is not None:
+        parts.append(f"p = {x['p']:.3g}")
+    if x.get("value") is not None and not x.get("p"):
+        parts.append(f"value = {x['value']:.4g}")
+    rule = f" (rule: {x['rule']})" if x.get("rule") else ""
+    return ", ".join(parts) + rule + "."
+
+
+def _structured(items: list[dict[str, Any]]) -> tuple[str | None, str | None]:
+    """(unstable detail, assumption detail) from flagged structured items (native warnings are classified as text)."""
+    unstable = assumption = None
+    for x in items:
+        if x.get("status") not in FLAGGED or x.get("kind") == "native_warning":
+            continue
+        check = str(x.get("check") or "")
+        if x.get("kind") == "assumption" and assumption is None:
+            assumption = _item_detail(x)
+        elif x.get("kind") == "diagnostic" and unstable is None and check.startswith(STABILITY_CHECKS):
+            unstable = _item_detail(x)
+    return unstable, assumption
 
 
 def _from_results(project: Project) -> list[Example]:
@@ -69,15 +201,17 @@ def _from_results(project: Project) -> list[Example]:
     glmm: dict[str, Any] = {}
     gee: dict[str, Any] = {}
     for r in project.results:
-        text = " ".join(r.messages).lower()
-        if any(k in text for k in UNSTABLE):
-            out.append(Example("Unstable estimates", r.title, next(m for m in r.messages
-                                                                    if any(k in m.lower() for k in UNSTABLE)),
-                               f"result {r.id}"))
-        if any(k in text for k in ASSUMPTION):
-            out.append(Example("Assumption violation", r.title, next(m for m in r.messages
-                                                                      if any(k in m.lower() for k in ASSUMPTION)),
-                               f"result {r.id}"))
+        items = _assessment_items(project, r)
+        unstable, assumption = _structured(items) if items else (None, None)
+        for m in r.messages:
+            if unstable is None and classify(m, "unstable") == "positive":
+                unstable = m
+            if assumption is None and classify(m, "assumption") == "positive":
+                assumption = m
+        if unstable:
+            out.append(Example("Unstable estimates", r.title, unstable, f"result {r.id}"))
+        if assumption:
+            out.append(Example("Assumption problem flagged", r.title, assumption, f"result {r.id}"))
         if r.kind == "likert_sensitivity" and any("DISAGREE" in str(n) for n in r.values.get("notes") or []):
             out.append(Example("Gaussian and ordinal approaches disagree", r.title,
                                "Direction or significance of a term depends on treating the outcome as numeric vs "
