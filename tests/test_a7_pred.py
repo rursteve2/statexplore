@@ -125,8 +125,10 @@ def test_req_10_spline_basis_predictions_and_prediction_interval_match_r_predict
     lmer = _mixed(r_session, ds, outcome="y", id="id", time="time", predictors=["x"])
     with pytest.raises(P.PayloadError, match="PRED-PI-UNSUPPORTED"):
         PR.build(r_worker, lmer, PR.GridSpec(values=[0.0], focal="sx_time", interval="prediction"))
-    with pytest.raises(P.PayloadError, match="PRED-BASIS-AVERAGE"):
-        PR.build(r_worker, spl, PR.GridSpec(values=[0.0], focal=x, target="average"))
+    # pre-beta (42A-03, intended change): the standardized target is now offered on the basis route
+    # (tests/test_pb_d10.py); a prediction interval of a standardized mean stays refused
+    with pytest.raises(P.PayloadError, match="PRED-PI-UNSUPPORTED"):
+        PR.validate(spl, PR.GridSpec(values=[0.0], focal=x, target="average", interval="prediction"))
 
 
 @pytest.mark.r
@@ -255,8 +257,8 @@ def test_req_10_mixed_population_level_predictions_match_hand_built_and_emmeans_
     for r in (lmer, lme, glmer):
         with pytest.raises(P.PayloadError, match="PRED-PI-UNSUPPORTED"):
             PR.validate(r, PR.GridSpec(values=tv, focal="sx_time", interval="prediction"))
-        with pytest.raises(P.PayloadError, match="PRED-BASIS-AVERAGE"):
-            PR.validate(r, PR.GridSpec(values=tv, focal="sx_time", target="average"))
+        # pre-beta (42A-03, intended change): standardized (row-averaged, random effects = 0) is now offered
+        assert PR.validate(r, PR.GridSpec(values=tv, focal="sx_time", target="average"))[1].target == "average"
 
 
 # ==== (b) GEE: population-averaged mean with the robust covariance ================================================
@@ -327,8 +329,12 @@ def test_req_10_survey_predictions_use_the_design_covariance_and_design_df(r_ses
     row = o90["table"][0]
     assert "90%" in o90["payload"].interval
     assert row["upper"] - row["estimate"] == pytest.approx(sst.t.ppf(0.95, row["df"]) * row["se"], rel=1e-9)
+    # pre-beta (42A-03, intended change): survey-weighted standardized predictions are offered for fits that store
+    # their row weights (tests/test_pb_d10.py); an alpha.7 basis without them is refused with the same id
+    old = copy.deepcopy(res)
+    old.values["pred_basis"].pop("row_weights", None)
     with pytest.raises(P.PayloadError, match="PRED-SURVEY-AVERAGE"):
-        PR.validate(res, PR.GridSpec(values=[0.0], focal=x, target="average"))
+        PR.validate(old, PR.GridSpec(values=[0.0], focal=x, target="average"))
     with pytest.raises(P.PayloadError, match="PRED-PI-UNSUPPORTED"):
         PR.validate(res, PR.GridSpec(values=[0.0], focal=x, interval="prediction"))
     rank, _ = SV.run(r_session, ds, d, "rank", ["g"], outcome="y")              # no basis: refused, as before
@@ -375,8 +381,8 @@ def test_req_10_ordinal_and_multinomial_class_probabilities_sum_to_one_and_match
             pay = out["payload"]
             assert pay.series_order == ["1", "2", "3"] and "sum to one" in pay.scale
             _drawn_ok(r_worker, pay, tmp_path)
-        with pytest.raises(P.PayloadError, match="PRED-CLASS-CONTRAST"):
-            PR.validate(res, PR.GridSpec(values=[0.0, 1.0], focal=x, contrast=(0.0, 1.0)))
+        # pre-beta (42A-03, intended change): class-probability contrasts are offered (tests/test_pb_d10.py)
+        assert PR.validate(res, PR.GridSpec(values=[0.0, 1.0], focal=x, contrast=(0.0, 1.0)))[1].contrast
         with pytest.raises(P.PayloadError, match="PRED-PI-UNSUPPORTED"):
             PR.validate(res, PR.GridSpec(values=[0.0], focal=x, interval="prediction"))
     # an edited class probability is refused by the independent recomputation
