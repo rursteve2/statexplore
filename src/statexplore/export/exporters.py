@@ -206,6 +206,26 @@ def required_packages(script: str) -> list[str]:
     return sorted({m for m in _PKG.findall(code)} - _BASE_R)
 
 
+DIRECT_RUN_MARKER = "# StatExplore portable R script (a direct Rscript run of this file evaluates it through source())"
+# A7-P01: `Rscript file.R` (R's file mode on Windows) reads a script line by line and re-parses the whole pending
+# top-level expression after every line, so one multi-megabyte literal (a 100,000-row bootstrap draw manifest wrapped
+# over ~31,000 lines) costs O(lines^2): ~25 min, against < 2 s for parse(). These first statements make a direct run
+# evaluate the SAME file through source() (one parse, global evaluation, visible values printed as in the REPL) and
+# then stop before file mode reads the rest. They do nothing when the file is source()d (sys.nframe() > 0), pasted
+# into a console (no --file), or when the --file target does not start with the marker line.
+DIRECT_RUN_LAUNCHER = (
+    DIRECT_RUN_MARKER + "\n"
+    'if (sys.nframe() == 0L && length(.sx_self <- grep("^--file=", commandArgs(FALSE), value = TRUE)) == 1L &&\n'
+    '    identical(tryCatch(readLines(.sx_self <- gsub("~+~", " ", substring(.sx_self, 8L), fixed = TRUE), n = 1L,\n'
+    '                                 warn = FALSE), error = function(e) NA_character_),\n'
+    f'              "{DIRECT_RUN_MARKER}")) {{\n'
+    "  .sx_direct_run <- TRUE\n"
+    "  source(.sx_self, echo = FALSE, print.eval = TRUE)\n"
+    "}\n"
+    'if (sys.nframe() == 0L && isTRUE(get0(".sx_direct_run", envir = globalenv(), inherits = FALSE)))\n'
+    '  quit(save = "no", status = 0L)  # the whole file already ran through source() above\n')
+
+
 def package_check(packages: list[str]) -> str:
     if not packages:
         return ""
@@ -393,7 +413,7 @@ def portable_into(tx: Any, sub: str, script: str, ds: Dataset, name: str = "anal
     if ids:
         text = ("# Participant IDs in the data file are order-preserving codes (1, 2, ...), not the original IDs; "
                 "grouping, row order and results are unchanged.\n" + text)
-    tx.write_text(pre + f"{name}.R", text, "script")
+    tx.write_text(pre + f"{name}.R", DIRECT_RUN_LAUNCHER + text, "script")
     versions = _engine_versions(engine)
     tx.bundle_kind = "runnable"      # code-only when the data are withheld (decided by the transaction)
     manifest = {"manifest_schema": 3, "created": _dt.datetime.now().isoformat(timespec="seconds"),
