@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...analysis import comparison
+from ..isolation import STALE_NOTE, bound, capture, live
 from ..model_editor import ModelDialog
 from ..result_view import render
 from ..state import AppState
@@ -19,6 +20,7 @@ class ComparisonPage(QWidget):
         super().__init__()
         self.state = state
         self.current = None
+        self._ctx = None            # EXT-A7-03: the project the shown comparison belongs to
         left = QWidget()
         ll = QVBoxLayout(left)
         ll.addWidget(QLabel("Model set — check the models to compare:"))
@@ -39,7 +41,7 @@ class ComparisonPage(QWidget):
         self.compare_btn.clicked.connect(self._compare)
         self.code_btn = QPushButton("View Code")
         self.code_btn.setEnabled(False)
-        self.code_btn.clicked.connect(lambda: self.current and CodeDialog(self.current, self, dataset=self.state.dataset).exec())
+        self.code_btn.clicked.connect(self._view_code)
         r2.addWidget(self.compare_btn)
         r2.addWidget(self.code_btn)
         ll.addLayout(r2)
@@ -59,9 +61,20 @@ class ComparisonPage(QWidget):
         lay.addWidget(note)
         lay.addWidget(split, 1)
         state.project_changed.connect(self._refresh)
+        state.project_changed.connect(self._clear_output)
         state.models_changed.connect(self._refresh)
         state.busy_changed.connect(lambda b: self.compare_btn.setEnabled(not b))
         self._refresh()
+
+    def _clear_output(self) -> None:
+        """EXT-A7-03: the previous project's comparison is withdrawn with its actions."""
+        self.current, self._ctx = None, None
+        self.code_btn.setEnabled(False)
+        self.output.clear()
+
+    def _view_code(self) -> None:
+        if self.current is not None and live(self.state, self._ctx):
+            CodeDialog(self.current, self, dataset=self.state.dataset).exec()
 
     def _refresh(self) -> None:
         shown = {self.list.item(i).data(Qt.UserRole) for i in range(self.list.count())}
@@ -127,12 +140,15 @@ class ComparisonPage(QWidget):
             QMessageBox.information(self, "Model Comparison", str(e))
             return
         ds, common = p.dataset, self.common.isChecked()
-        self.state.run_r(lambda s: comparison.compare(s, ds, models, common), self._done,
-                         lambda msg: QMessageBox.warning(self, "Comparison failed", msg))
+        ctx = capture(self.state)
+        stale = lambda: self.output.setHtml(f"<p>{STALE_NOTE}</p>")  # noqa: E731
+        self.state.run_r(lambda s: comparison.compare(s, ds, models, common),
+                         bound(self.state, ctx, lambda out: self._done(out, ctx), stale),
+                         bound(self.state, ctx, lambda msg: QMessageBox.warning(self, "Comparison failed", msg), stale))
 
-    def _done(self, out) -> None:
+    def _done(self, out, ctx=None) -> None:
         result, artifacts = out
         self.state.add_result(result, artifacts)
-        self.current = result
+        self.current, self._ctx = result, ctx if ctx is not None else capture(self.state)
         self.code_btn.setEnabled(True)
         render(self.output, result, artifacts)

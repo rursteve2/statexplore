@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 from ...analysis import multiplicity as M
 from ...analysis import screening as S
 from ...core.variables import Storage
+from ..isolation import STALE_NOTE, bound, capture, live
 from ..result_view import render
 from ..state import AppState
 from ..widgets.layout import section_scroll
@@ -61,6 +62,7 @@ class ScreeningPage(QWidget):
         super().__init__()
         self.state = state
         self.current = None
+        self._ctx = None            # EXT-A7-03: the project the shown screening belongs to
         self.tests: list[S.PlannedTest] = []
         self.references: dict[str, Any] = {}
         left = QWidget()
@@ -192,8 +194,7 @@ class ScreeningPage(QWidget):
         self.run_btn.clicked.connect(self._run)
         self.code_btn = QPushButton("View Code")
         self.code_btn.setEnabled(False)
-        self.code_btn.clicked.connect(
-            lambda: self.current and CodeDialog(self.current, self, dataset=self.state.dataset).exec())
+        self.code_btn.clicked.connect(self._view_code)
         brow.addWidget(self.run_btn)
         brow.addWidget(self.code_btn)
         pl.addLayout(brow)
@@ -240,10 +241,27 @@ class ScreeningPage(QWidget):
         lay.addWidget(self.caution)
         lay.addWidget(split, 1)
         state.project_changed.connect(self._reload)
+        state.project_changed.connect(self._clear_output)
         state.metadata_changed.connect(self._reload)
         self._busy = False
         state.busy_changed.connect(self._on_busy)
         self._reload()
+
+    def _clear_output(self) -> None:
+        """EXT-A7-03: a project switch withdraws the previous project's result and its actions."""
+        self.current, self._ctx = None, None
+        self.record_problems = []
+        self.model.removeRows(0, self.model.rowCount())
+        self.output.clear()
+        self.code_btn.setEnabled(False)
+        self.send_btn.setEnabled(False)
+
+    def _shown(self) -> bool:
+        return self.current is not None and live(self.state, self._ctx)
+
+    def _view_code(self) -> None:
+        if self._shown():
+            CodeDialog(self.current, self, dataset=self.state.dataset).exec()
 
     # ---- form ---------------------------------------------------------------------------------------------------
     def _design_changed(self, *_: Any) -> None:
@@ -409,13 +427,16 @@ class ScreeningPage(QWidget):
             QMessageBox.information(self, "Statistical screening", str(e))
             return
         self.output.setHtml("<p>Running in R…</p>")
-        self.state.run_r(lambda s: S.run(s, ds, spec), self._done,
-                         lambda m: self.output.setHtml(f"<p style='color:#c62828'>{html.escape(m)}</p>"))
+        ctx = capture(self.state)
+        stale = lambda: self.output.setHtml(f"<p>{STALE_NOTE}</p>")  # noqa: E731
+        self.state.run_r(lambda s: S.run(s, ds, spec), bound(self.state, ctx, lambda out: self._done(out, ctx), stale),
+                         bound(self.state, ctx, lambda m: self.output.setHtml(
+                             f"<p style='color:#c62828'>{html.escape(m)}</p>"), stale))
 
-    def _done(self, out) -> None:
+    def _done(self, out, ctx=None) -> None:
         result, artifacts = out
         self.state.add_result(result, artifacts)
-        self.current = result
+        self.current, self._ctx = result, ctx if ctx is not None else capture(self.state)
         self.code_btn.setEnabled(True)
         self.show_result(result)
         render(self.output, result, artifacts)
@@ -465,7 +486,7 @@ class ScreeningPage(QWidget):
             it.setCheckState(Qt.Checked if it.data(Qt.UserRole) in names else Qt.Unchecked)
 
     def _send(self) -> None:
-        if self.current is None:
+        if not self._shown():           # EXT-A7-03: never a previous project's screening, whatever the button says
             return
         try:
             payload = S.transfer_payload(self.current, self.checked_predictors())

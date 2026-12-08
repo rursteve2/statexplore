@@ -13,6 +13,7 @@ from ...core.schema import Status
 from ...core.structure import ReshapeSpec, suggest_structure, wide_to_long
 from ...core.variables import Measure, Role, Storage
 from ...analysis.measurement import TreatmentError, apply_treatments
+from ..isolation import STALE_NOTE, bound, capture, close_dialogs, live
 from ..result_view import render
 from ..widgets.layout import section_scroll
 from ..state import AppState
@@ -117,6 +118,7 @@ class MixedPage(QWidget):
         super().__init__()
         self.state = state
         self.current = None
+        self._ctx = None            # EXT-A7-03: the project the shown fit belongs to
         left = QWidget()
         ll = QVBoxLayout(left)
 
@@ -302,7 +304,7 @@ class MixedPage(QWidget):
         self.fit_btn.clicked.connect(self._fit)
         self.code_btn = QPushButton("View Code")
         self.code_btn.setEnabled(False)
-        self.code_btn.clicked.connect(lambda: self.current and CodeDialog(self.current, self, dataset=self.state.dataset).exec())
+        self.code_btn.clicked.connect(self._view_code)
         self.copy_btn = QPushButton("Copy tables")
         self.copy_btn.clicked.connect(self._copy_tables)
         row.addWidget(self.fit_btn)
@@ -692,12 +694,42 @@ class MixedPage(QWidget):
             self.load_spec(self.fitted_spec)
 
     def _new_project(self) -> None:
+        # EXT-A7-03: the previous project's fit, preflight, suggestions, plots window and actions are withdrawn
+        self.current, self._ctx, self._approach_pending = None, None, None
+        self.output.clear()
+        self.suggestions.clear()
+        self.code_btn.setEnabled(False)
+        for b in (self.plots_btn, self.approaches_btn):
+            b.setEnabled(False)
+            b.setToolTip("Unavailable: fit a model first")
+        close_dialogs(getattr(self, "plots_dialog", None))
+        self.plots_dialog = None
         self.draft = None
         self._centre_explicit = False
         self.fitted_spec = None
         self._reload()
         self._sync_terms()
         self._update_lineage()
+        self._preflight()
+
+    def _shown(self) -> bool:
+        """A fit is on screen and belongs to the open project (actions are guarded by this, not only by buttons)."""
+        return self.current is not None and live(self.state, getattr(self, "_ctx", None))
+
+    def _view_code(self) -> None:
+        if self._shown():
+            CodeDialog(self.current, self, dataset=self.state.dataset).exec()
+
+    def _submit(self, job, done, failed) -> None:
+        """EXT-A7-03: a completion is shown / recorded only while the requesting project is open."""
+        ctx = capture(self.state)
+        stale = lambda: self.output.setHtml(f"<p>{STALE_NOTE}</p>")  # noqa: E731
+
+        def accept(out) -> None:
+            self._ctx = ctx
+            done(out)
+
+        self.state.run_r(job, bound(self.state, ctx, accept, stale), bound(self.state, ctx, failed, stale))
 
     def _update_engine(self, *_args) -> None:
         if not self._binding and self.residual.currentData() == "unstructured" and self.random.currentData() != "none":
@@ -811,8 +843,8 @@ class MixedPage(QWidget):
     def _run_fit(self, s: "mixed.MixedSpec", msg: str) -> None:
         ds = self.state.dataset
         self.output.setHtml(msg)
-        self.state.run_r(lambda sess: mixed.run(sess, ds, s), lambda out: self._fit_done(out, s),
-                         lambda m: self.output.setHtml(f"<p style='color:#c62828'>{m}</p>"))
+        self._submit(lambda sess: mixed.run(sess, ds, s), lambda out: self._fit_done(out, s),
+                     lambda m: self.output.setHtml(f"<p style='color:#c62828'>{m}</p>"))
 
     def fit_spec(self, s: "mixed.MixedSpec") -> None:
         """Fit an exact specification (e.g. a discovery candidate): the form shows ALL of it - every fixed term, the
@@ -845,15 +877,15 @@ class MixedPage(QWidget):
             "Covariance comparisons are REML fits of the same fixed part.")
         self.output.setHtml("<p>Fitting the alternative specifications in R: " + ", ".join(v[0] for v in variants)
                             + (f". {changed}" if changed else "") + "</p>")
-        self.state.run_r(lambda sess: mixed.compare_specs(sess, ds, s, which), self._done,
-                         lambda m: self.output.setHtml(f"<p style='color:#c62828'>{m}</p>"))
+        self._submit(lambda sess: mixed.compare_specs(sess, ds, s, which), self._done,
+                     lambda m: self.output.setHtml(f"<p style='color:#c62828'>{m}</p>"))
 
     def _compare_approaches(self) -> None:
         """B-03: refit the registered compatible approaches (mixed REML / explicit ML refit / GEE) as new results."""
         from ...analysis import compare_mixed as cm
 
         res = self.current
-        if res is None or res.kind != "mixed_model" or getattr(self, "_approach_pending", False):
+        if not self._shown() or res.kind != "mixed_model" or getattr(self, "_approach_pending", None):
             return
         try:
             base = cm.spec_of(res)
@@ -862,26 +894,35 @@ class MixedPage(QWidget):
             QMessageBox.information(self, "Compare approaches", str(e))
             return
         ds = self.state.dataset
-        self._approach_pending = True
-        project = self.state.project
+        token = self._approach_pending = object()      # one submission at a time (per project: reset on a switch)
         self.output.setHtml("<p>Fitting the approaches in R: " + ", ".join(labels) + ".</p>")
 
-        def done(out) -> None:
-            self._approach_pending = False
-            if project is not self.state.project:      # late answer of a closed project: not recorded
-                return
+        def release() -> None:
+            if self._approach_pending is token:
+                self._approach_pending = None
+
+        def done(out) -> None:          # EXT-A7-03: late answer of a closed project: not recorded (see _submit)
+            release()
             for r, a in out[:-1]:
                 self.state.add_result(r, a)
             self._done(out[-1])
 
         def failed(m: str) -> None:
-            self._approach_pending = False
+            release()
             self.output.setHtml(f"<p style='color:#c62828'>{m}</p>")
 
-        self.state.run_r(lambda sess: cm.run(sess, ds, res, base), done, failed)
+        ctx = capture(self.state)
+        stale = lambda: (release(), self.output.setHtml(f"<p>{STALE_NOTE}</p>"))  # noqa: E731
+
+        def accept(out) -> None:
+            self._ctx = ctx
+            done(out)
+
+        self.state.run_r(lambda sess: cm.run(sess, ds, res, base), bound(self.state, ctx, accept, stale),
+                         bound(self.state, ctx, failed, stale))
 
     def _open_plots(self) -> None:
-        if self.current is None or not self.plots_btn.isEnabled():
+        if not self._shown() or not self.plots_btn.isEnabled():
             return
         from ..widgets.plot_view import PlotsDialog
 
@@ -969,5 +1010,5 @@ class MixedPage(QWidget):
 
         from ...analysis.interpret import tables_tsv
 
-        if self.current is not None:
+        if self._shown():
             QApplication.clipboard().setText(tables_tsv(self.current))

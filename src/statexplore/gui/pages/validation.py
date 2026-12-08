@@ -11,6 +11,7 @@ from ...analysis import validation
 from ...core.dataset import DatasetError, HoldoutSpec
 from ...core.variables import Role
 from ..model_editor import ModelDialog
+from ..isolation import STALE_NOTE, bound, capture, live
 from ..result_view import render
 from ..widgets.layout import section_scroll
 from ..state import AppState
@@ -22,6 +23,7 @@ class ValidationPage(QWidget):
         super().__init__()
         self.state = state
         self.current = None
+        self._ctx = None            # EXT-A7-03: the project the shown output belongs to
         left = QWidget()
         ll = QVBoxLayout(left)
 
@@ -115,13 +117,13 @@ class ValidationPage(QWidget):
         crow = QHBoxLayout()
         self.code_btn = QPushButton("View Code")
         self.code_btn.setEnabled(False)
-        self.code_btn.clicked.connect(lambda: self.current and CodeDialog(self.current, self, dataset=self.state.dataset).exec())
+        self.code_btn.clicked.connect(self._view_code)
         crow.addWidget(self.code_btn)
         self.studio_btn = QPushButton("Open in Visualization Studio")
         self.studio_btn.setToolTip("Draw this result's stored estimates in the Visualization Studio (REQ-11: bound to "
                                    "this result and its stored table; nothing is refitted)")
         self.studio_btn.setEnabled(False)
-        self.studio_btn.clicked.connect(lambda: self.current is not None and self.state.show_in_studio.emit(self.current))
+        self.studio_btn.clicked.connect(lambda: self._shown() and self.state.show_in_studio.emit(self.current))
         crow.addWidget(self.studio_btn)
         crow.addStretch()
         ll.addLayout(crow)
@@ -143,8 +145,23 @@ class ValidationPage(QWidget):
         lay.addWidget(split, 1)
         for sig in (state.project_changed, state.metadata_changed, state.models_changed):
             sig.connect(self._reload)
+        state.project_changed.connect(self._clear_output)
         state.result_added.connect(lambda _r: self._reload_searches())
         self._reload()
+
+    def _clear_output(self) -> None:
+        """EXT-A7-03: a project switch withdraws the previous project's result and its actions."""
+        self.current, self._ctx = None, None
+        self.output.clear()
+        for b in (self.code_btn, self.studio_btn):
+            b.setEnabled(False)
+
+    def _shown(self) -> bool:
+        return self.current is not None and live(self.state, self._ctx)
+
+    def _view_code(self) -> None:
+        if self._shown():
+            CodeDialog(self.current, self, dataset=self.state.dataset).exec()
 
     def _reload(self) -> None:
         ds, p = self.state.dataset, self.state.project
@@ -223,7 +240,11 @@ class ValidationPage(QWidget):
 
     def _run(self, fn) -> None:
         self.output.setHtml("<p>Running in R…</p>")
-        self.state.run_r(fn, self._done, lambda msg: self.output.setHtml(f"<p style='color:#c62828'>{msg}</p>"))
+        ctx = capture(self.state)
+        stale = lambda: self.output.setHtml(f"<p>{STALE_NOTE}</p>")  # noqa: E731
+        self.state.run_r(fn, bound(self.state, ctx, lambda out: self._done(out, ctx), stale),
+                         bound(self.state, ctx, lambda msg: self.output.setHtml(
+                             f"<p style='color:#c62828'>{msg}</p>"), stale))
 
     def _cv(self) -> None:
         m, ds = self._selected_model(), self.state.dataset
@@ -269,10 +290,10 @@ class ValidationPage(QWidget):
     def _procedure(self) -> None:
         self._run_for_search(validation.procedure_cv)
 
-    def _done(self, out) -> None:
+    def _done(self, out, ctx=None) -> None:
         result, artifacts = out
         self.state.add_result(result, artifacts)
-        self.current = result
+        self.current, self._ctx = result, ctx if ctx is not None else capture(self.state)
         self.code_btn.setEnabled(True)
         from ...viz import tables as _TB
 

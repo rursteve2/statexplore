@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 
 from ...analysis import survey as S
 from ...core.variables import Storage
+from ..isolation import STALE_NOTE, bound, capture, live
 from ..result_view import render
 from ..widgets.layout import section_scroll
 from ..state import AppState
@@ -23,6 +24,7 @@ class SurveyPage(QWidget):
         super().__init__()
         self.state = state
         self.current = None
+        self._ctx = None            # EXT-A7-03: the project the shown output belongs to
         left = QWidget()
         ll = QVBoxLayout(left)
         dbox = QGroupBox("Survey design (declare it — StatExplore never invents design variables)")
@@ -82,7 +84,7 @@ class SurveyPage(QWidget):
         self.run_btn.clicked.connect(self._run)
         self.code_btn = QPushButton("View Code")
         self.code_btn.setEnabled(False)
-        self.code_btn.clicked.connect(lambda: self.current and CodeDialog(self.current, self, dataset=self.state.dataset).exec())
+        self.code_btn.clicked.connect(self._view_code)
         self.copy_btn = QPushButton("Copy tables")
         self.copy_btn.clicked.connect(self._copy_tables)
         brow.addWidget(self.run_btn)
@@ -91,7 +93,7 @@ class SurveyPage(QWidget):
         self.studio_btn.setToolTip("Draw this result's stored estimates in the Visualization Studio (REQ-11: bound to "
                                    "this result and its stored table; nothing is refitted)")
         self.studio_btn.setEnabled(False)
-        self.studio_btn.clicked.connect(lambda: self.current is not None and self.state.show_in_studio.emit(self.current))
+        self.studio_btn.clicked.connect(lambda: self._shown() and self.state.show_in_studio.emit(self.current))
         brow.addWidget(self.studio_btn)
         brow.addWidget(self.copy_btn)
         ll.addLayout(brow)
@@ -113,9 +115,24 @@ class SurveyPage(QWidget):
         lay.addWidget(note)
         lay.addWidget(split, 1)
         state.project_changed.connect(self._reload)
+        state.project_changed.connect(self._clear_output)
         state.metadata_changed.connect(self._reload)
         state.busy_changed.connect(lambda b: self.run_btn.setEnabled(not b))
         self._reload()
+
+    def _clear_output(self) -> None:
+        """EXT-A7-03: a project switch withdraws the previous project's result and its actions."""
+        self.current, self._ctx = None, None
+        self.output.clear()
+        for b in (self.code_btn, self.studio_btn):
+            b.setEnabled(False)
+
+    def _shown(self) -> bool:
+        return self.current is not None and live(self.state, self._ctx)
+
+    def _view_code(self) -> None:
+        if self._shown():
+            CodeDialog(self.current, self, dataset=self.state.dataset).exec()
 
     def _reload(self) -> None:
         ds = self.state.dataset
@@ -189,13 +206,17 @@ class SurveyPage(QWidget):
         self.output.setHtml("<p>Running in R…</p>")
         out = outcome if kind in ("linear", "logistic", "rank") else None
         scores = self.scores.currentData()
-        self.state.run_r(lambda s: S.run(s, ds, d, kind, variables, out, rank_scores=scores), self._done,
-                         lambda m: self.output.setHtml(f"<p style='color:#c62828'>{html.escape(m)}</p>"))
+        ctx = capture(self.state)
+        stale = lambda: self.output.setHtml(f"<p>{STALE_NOTE}</p>")  # noqa: E731
+        self.state.run_r(lambda s: S.run(s, ds, d, kind, variables, out, rank_scores=scores),
+                         bound(self.state, ctx, lambda o: self._done(o, ctx), stale),
+                         bound(self.state, ctx, lambda m: self.output.setHtml(
+                             f"<p style='color:#c62828'>{html.escape(m)}</p>"), stale))
 
-    def _done(self, out) -> None:
+    def _done(self, out, ctx=None) -> None:
         result, artifacts = out
         self.state.add_result(result, artifacts)
-        self.current = result
+        self.current, self._ctx = result, ctx if ctx is not None else capture(self.state)
         self.code_btn.setEnabled(True)
         from ...viz import tables as _TB
 
@@ -209,5 +230,5 @@ class SurveyPage(QWidget):
 
         from ...analysis.interpret import tables_tsv
 
-        if self.current is not None:
+        if self._shown():
             QApplication.clipboard().setText(tables_tsv(self.current))
