@@ -613,3 +613,155 @@ def test_owner_decision_1_metric_definitions_by_hand():
     rows = V._class_rows(y, P, ["a", "b", "c"])
     assert [(r["n_observed"], r["n_predicted"]) for r in rows] == [(1, 2), (1, 0), (1, 1)]
     assert math.isnan(rows[1]["precision"]) and rows[0]["recall"] == 1.0
+
+
+# ================================================================ owner decision 2: exposure offsets exactly once
+
+def _expo_data(tmp_path, kind="count", n=400, seed=41):
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    g = rng.integers(0, 2, n).astype(float)
+    z = rng.normal(size=n)
+    t = rng.uniform(0.2, 5.0, n)                     # exposure (time at risk)
+    mu = t * np.exp(0.1 + 0.4 * x + 0.3 * g + 0.5 * x * g)
+    y = (rng.poisson(mu) if kind == "count" else rng.negative_binomial(3.0, 3.0 / (3.0 + mu))).astype(float)
+    df = pd.DataFrame({"y": y, "x": x, "g": g, "z": z, "t": t, "pid": np.repeat(np.arange(n // 4), 4),
+                       "gy": rng.gamma(2.0, mu / 2.0) + 0.01})
+    return _load(tmp_path, df, name=f"e{kind}.csv", y="continuous", g="nominal"), df
+
+
+def _sm_poisson(df, k=1.0, rows=None):
+    import statsmodels.api as sm
+
+    d = df if rows is None else df.iloc[rows]
+    X = sm.add_constant(pd.DataFrame({"x": d.x, "g": d.g, "xg": d.x * d.g}))
+    return sm.GLM(d.y, X, family=sm.families.Poisson(), offset=k * np.log(d.t)).fit(tol=1e-12, maxiter=200), X
+
+
+def _rscript_run(code, cwd):
+    import subprocess
+    from pathlib import Path
+
+    from statexplore.rbridge.locate import find_rscript
+
+    lib = Path(__file__).resolve().parents[1] / "r" / "library"
+    (cwd / "chk.R").write_text(code, encoding="utf-8")
+    return subprocess.run([str(find_rscript()), "--vanilla", str(cwd / "chk.R")], cwd=cwd, capture_output=True,
+                          text=True, encoding="utf-8", errors="replace", timeout=900,
+                          env=dict(os.environ, R_LIBS=str(lib), R_LIBS_USER=str(lib), OPENBLAS_NUM_THREADS="1"))
+
+
+@pytest.mark.r
+def test_owner_decision_2_offset_helper_adds_the_exposure_exactly_once(tmp_path):
+    import re
+
+    from statexplore.discovery import rcode
+
+    src = rcode.DISCOVERY_HELPERS
+    add = re.search(r"^sx_add <- function.*$", src, re.M).group(0)
+    off = re.search(r"^sx_offf <- function\(f\) \{.*?^\}", src, re.M | re.S).group(0)
+    r = _rscript_run("\n".join([add, "sx_glm4 <- function() TRUE", 'sx_disc_exposure <- "t"', off,
+                                "f1 <- sx_offf(y ~ x); f2 <- sx_offf(f1)",
+                                'cat("@@", length(attr(terms(f1), "offset")), length(attr(terms(f2), "offset")), '
+                                'deparse(f2), "\\n")',
+                                'e <- tryCatch(sx_offf(y ~ x + offset(log(u))), error = function(e) conditionMessage(e))',
+                                'cat("@@E", e, "\\n")',
+                                'sx_disc_exposure <- ""; cat("@@N", deparse(sx_offf(y ~ x)), "\\n")']), tmp_path)
+    assert r.returncode == 0, r.stderr[-2000:]
+    out = {ln.split()[0]: ln for ln in r.stdout.splitlines() if ln.startswith("@@")}
+    assert out["@@"].split()[1:3] == ["1", "1"] and "offset(log(t))" in out["@@"]
+    assert "exactly once" in out["@@E"]                     # a second (different) offset is refused, never summed
+    assert "offset" not in out["@@N"]                       # no exposure: no offset
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("family", ["poisson", "quasipoisson"])
+def test_owner_decision_2_offset_exactly_once_in_fit(tmp_path, family):
+    ds, df = _expo_data(tmp_path)
+    run, res = _search(ds, tmp_path, family=family, exposure="t")
+    assert run.family == family                              # no silent family substitution
+    r = _row(res, "x", "g")
+    once, _ = _sm_poisson(df, 1.0)
+    twice, _ = _sm_poisson(df, 2.0)
+    assert r["estimate"] == pytest.approx(once.params["xg"], rel=1e-7)
+    assert abs(twice.params["xg"] - once.params["xg"]) > 1e-4      # a doubled offset would be detectable here
+    if family == "poisson":
+        assert r["aic"] == pytest.approx(once.aic, rel=1e-9)
+        assert abs(r["aic"] - twice.aic) > 1.0
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("family", ["poisson", "nb2"])
+def test_owner_decision_2_offset_exactly_once_in_transfer_and_native_replay(tmp_path, r_session, family):
+    import re
+
+    from statexplore.discovery.detail import candidate_from_row, full_analysis
+    from statexplore.discovery.space import view
+    from statexplore.export.exporters import write_portable
+
+    ds, df = _expo_data(tmp_path, "count" if family == "poisson" else "overdispersed")
+    run, res = _search(ds, tmp_path, family=family, exposure="t")
+    assert run.family == family
+    r = _row(res, "x", "g")
+    out, _ = full_analysis(r_session, ds, run, candidate_from_row(run, r.to_dict()))
+    assert out.values["identity_check"] == "verified", out.messages[:3]
+    forms = [ln for ln in out.script.splitlines() if ln.startswith("sx_form <-")]
+    assert forms and all(len(re.findall(r"offset\(log\(", f)) == 1 for f in forms), forms
+    assert ("glm.nb" in out.script) == (family == "nb2")             # the search's family, never substituted
+    folder = write_portable(out.script, tmp_path / "export", view(ds, run.settings), include_data=True)[0].parent
+    rr = _rscript_run(f'source("{(folder / "analysis.R").as_posix()}")\n'
+                      'cat("@@", length(attr(terms(formula(sx_fit)), "offset")), sprintf("%.15g", coef(sx_fit)), '
+                      'sprintf("%.15g", as.numeric(logLik(sx_fit))), "\\n")\n', tmp_path)
+    assert rr.returncode == 0, rr.stderr[-3000:]
+    vals = next(ln for ln in rr.stdout.splitlines() if ln.startswith("@@")).split()[1:]
+    assert vals[0] == "1"
+    coef = np.array([float(x) for x in vals[1:-1]])
+    if family == "poisson":
+        once, _ = _sm_poisson(df, 1.0)
+        assert np.allclose(coef, once.params.to_numpy(), rtol=1e-7, atol=1e-9)
+        assert float(vals[-1]) == pytest.approx(once.llf, rel=1e-10)
+    else:
+        assert float(vals[-1]) == pytest.approx(r["loglik"], rel=1e-8)       # same fit as the search's candidate
+
+
+@pytest.mark.r
+def test_owner_decision_2_offset_exactly_once_in_validation_and_its_replay(tmp_path, r_session):
+    ds, df = _expo_data(tmp_path)
+    run, res = _search(ds, tmp_path, family="poisson", exposure="t")
+    cfg = V.ValidationConfig(target="rows", modes=["holdout", "cv"], k=3, pipeline="fixed", seed=5,
+                             candidate=int(_row(res, "x", "g")["idx"]))
+    v = V.ValidationRunner(r_session, ds, run, cfg).execute()
+    assert v["status"] == "complete" and v["partition"]["roster_verified"]
+    P = pd.DataFrame(v["predictions"])
+    for (split, fold), g in P.groupby(["split", "fold"]):
+        train = [i for i in range(len(df)) if i + 1 not in set(g["row_id"])]
+        fit, X = _sm_poisson(df, 1.0, train)
+        idx = [r - 1 for r in g["row_id"]]
+        import statsmodels.api as sm
+
+        Xt = sm.add_constant(pd.DataFrame({"x": df.x, "g": df.g, "xg": df.x * df.g})).iloc[idx]
+        pred = fit.predict(Xt, offset=np.log(df.t.iloc[idx]))
+        assert np.allclose(g["predicted"].to_numpy(float), pred.to_numpy(), rtol=1e-6), (split, fold)
+    r, chk = _export_and_replay(v, ds, run, tmp_path)
+    assert r.returncode == 0, (r.stdout[-2000:], r.stderr[-3000:])
+    assert "predictions: predicted" in set(chk.loc[chk["status"] == "PASS", "check"])
+
+
+def test_owner_decision_2_gamma_and_longitudinal_exposure_refused_with_capability(tmp_path):
+    from statexplore.discovery.space import (EXPOSURE_CAPABILITIES, SearchSettings, SearchSpaceError,
+                                             validate_settings)
+
+    ds, df = _expo_data(tmp_path)
+    assert validate_settings(ds, SearchSettings("y", ["x"], family="poisson", exposure="t", strategy="main")) == "poisson"
+    cases = [(dict(outcome="gy", family="gamma"), "amd.exposure.gamma"),
+             (dict(outcome="gy", family="gaussian"), "amd.exposure.family"),
+             (dict(outcome="gy"), "amd.exposure.family"),                       # inferred family: controlled too
+             (dict(outcome="y", family="poisson", participant="pid"), "amd.exposure.longitudinal"),
+             (dict(outcome="gy", family="gaussian", participant="pid"), "amd.exposure.longitudinal")]
+    for kw, cap in cases:
+        o = kw.pop("outcome")
+        with pytest.raises(SearchSpaceError) as e:
+            validate_settings(ds, SearchSettings(o, ["x"], exposure="t", strategy="main", **kw))
+        assert e.value.capability == cap and cap in EXPOSURE_CAPABILITIES, (kw, str(e.value))
+    # the same Gamma search without an exposure is still a Gamma search (never turned into a count model)
+    assert validate_settings(ds, SearchSettings("gy", ["x"], family="gamma", strategy="main")) == "gamma"

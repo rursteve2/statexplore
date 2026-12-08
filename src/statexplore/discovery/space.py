@@ -43,7 +43,12 @@ PROFILES: dict[str, dict[str, Any]] = {
 
 
 class SearchSpaceError(ValueError):
-    pass
+    """A refused search configuration. `capability` (alpha.7) is a stable identifier when the refusal is a scope
+    decision (EXPOSURE_CAPABILITIES), else None."""
+
+    def __init__(self, msg: str = "", capability: str | None = None):
+        super().__init__(msg)
+        self.capability = capability
 
 
 @dataclass
@@ -205,6 +210,16 @@ FAMILIES = {
 GLM_FAMILIES = ("poisson", "nb2", "quasipoisson", "gamma")
 QUASI_FAMILIES = ("quasipoisson", "gamma")      # no AIC / BIC / likelihood-ratio ranking (REQ-01)
 EXPOSURE_FAMILIES = ("poisson", "nb2", "quasipoisson")   # REQ-01 (alpha.6): offset(log(exposure)); never Gamma
+# alpha.7 (owner decision 2): stable identifiers of the refused exposure routes (no family is substituted)
+EXPOSURE_CAPABILITIES = {
+    "amd.exposure.count": "eligible: single-level Poisson / NB2 / quasi-Poisson search, offset(log(exposure)) exactly "
+                          "once in every model, transfer and replay",
+    "amd.exposure.gamma": "Gamma searches take no exposure in v1.4 (owner decision 2: no automatic Gamma exposure; a "
+                          "future contract needs scientific justification and independent verification)",
+    "amd.exposure.longitudinal": "longitudinal (mixed / GEE) searches take no exposure in v1.4 (owner decision 2: no "
+                                 "longitudinal count-search exposure; there is no longitudinal count / Gamma AMD family)",
+    "amd.exposure.family": "exposure applies to count families only (Poisson / NB2 / quasi-Poisson)",
+}
 GLM_CONTROL = "glm.control(epsilon = 1e-11, maxit = 200); NB2: MASS default (maxit 25)"   # = analysis.glm (F-04)
 FOCAL_TESTS = {
     "gaussian": "nested-model F test",
@@ -344,9 +359,12 @@ def _check_exposure(ds: Dataset, s: "SearchSettings") -> None:
     e = s.exposure
     if s.family not in EXPOSURE_FAMILIES:
         raise SearchSpaceError(f"An exposure (offset) applies to count models (Poisson, NB2, quasi-Poisson) only; "
-                               f"{FAMILIES.get(s.family, s.family).split(' (')[0]} takes none.")
+                               f"{FAMILIES.get(s.family, str(s.family or 'this outcome family')).split(' (')[0]} "
+                               "takes none.",
+                               capability="amd.exposure.gamma" if s.family == "gamma" else "amd.exposure.family")
     if s.participant:
-        raise SearchSpaceError("Exposure offsets are available for single-level count searches only.")
+        raise SearchSpaceError("Exposure offsets are available for single-level count searches only.",
+                               capability="amd.exposure.longitudinal")
     if e not in ds.variables:
         raise SearchSpaceError(f"Unknown exposure variable {e!r}.")
     if e == s.outcome or e in s.candidates or e in s.required:
@@ -388,6 +406,9 @@ def validate_settings(ds: Dataset, s: SearchSettings) -> str:
         raise SearchSpaceError("A time variable needs a participant ID (Study structure: repeated measures).")
     if s.participant:
         _check_longitudinal(ds, s)
+    if getattr(s, "exposure", None) and s.participant:     # owner decision 2: refused before any family resolution
+        raise SearchSpaceError("Exposure offsets are available for single-level count searches only (no longitudinal "
+                               "count-search exposure in v1.4).", capability="amd.exposure.longitudinal")
     family = search_family(ds, s)
     if getattr(s, "exposure", None):
         _check_exposure(ds, s)
