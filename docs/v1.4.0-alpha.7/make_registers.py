@@ -87,6 +87,15 @@ NEW = [
       "Refused with capability amd.exposure.family before family resolution.",
       f"{TV}::test_owner_decision_2_gamma_and_longitudinal_exposure_refused_with_*", FPV,
       "Found by the decision 2 tests.", "Pre-existing. Linked: REQ-01.", origin="alpha.7 development (workstream V)"),
+    R("A7-P01", "P3", "Running an exported validation_reproduce.R directly with Rscript is very slow on large "
+      "bundles (100,000-row bootstrap: ~1500 s; the same script through source() takes ~8 s): Rscript's file mode "
+      "re-parses the multi-megabyte script incrementally.", "Not changed in alpha.7 (bundle layout is frozen by the "
+      "accepted contracts; feature freeze). Workaround: Rscript -e \"source('validation_reproduce.R')\".",
+      "tests/test_v140a1.py::test_review_bootstrap_on_100k_rows_keeps_row_100000 (passes alone in 1553 s; timed out "
+      "at 1800 s in the pinned full suite under concurrent load)", OPEN,
+      "Pre-existing (alpha.6: 1500 s); diagnosed in alpha.7 integration by timing the same bundle both ways.",
+      "Owner decision offered: emit a short launcher that source()s the script, as a versioned bundle change.",
+      status="OPEN", origin="alpha.7 integration"),
 ]
 
 

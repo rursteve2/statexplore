@@ -323,3 +323,8 @@
 ## In-place installer upgrades leave stale files (alpha.6)
 - Inno Setup without [InstallDelete] keeps files of the previous version in _internal / rlib; an exact runtime
   inventory (ATA candidate runtime) would fail on an upgraded install. Clear the bundled folders on upgrade.
+
+## Rscript file mode on huge scripts (alpha.7)
+- `Rscript big.R` on a multi-megabyte generated script took ~25 min; `Rscript -e "source('big.R')"` took 8 s (same
+  bundle). Time a slow generated script both ways before profiling R code, and remember a test that "only" times out
+  in the full suite may be load + a pre-existing slow path: rerun it alone and compare with the previous release.
