@@ -357,3 +357,259 @@ def test_ext_a4_21_strict_int_never_coerces():
         assert PV.strict_int(x) is None, x
     for x, want in ((0, 0), (3, 3), (np.int64(7), 7), (3.0, 3), (np.float64(4.0), 4), ("12", 12), ("-1", -1)):
         assert PV.strict_int(x) == want
+
+
+# ================================================================ owner decision 1: ordinal / multinomial validation
+
+def _ord_data(tmp_path, n=360, seed=11, rare=False):
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    g = rng.integers(0, 2, n)
+    z = rng.normal(size=n)
+    latent = 0.5 * x + 0.4 * g + 1.2 * x * g + rng.logistic(size=n)
+    y = (np.digitize(latent, [-1.0, 0.3, 1.5]) + 1).astype(float)          # 1..4 (declared order lowest first)
+    if rare:                                                                 # class 5 observed exactly once
+        y[np.argmax(latent)] = 5.0
+    df = pd.DataFrame({"y": y, "x": x, "g": g.astype(float), "z": z})
+    return _load(tmp_path, df, name="ord.csv", y="ordinal", g="nominal"), df
+
+
+def _mn_data(tmp_path, n=450, seed=5):
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    g = rng.integers(0, 2, n)
+    z = rng.normal(size=n)
+    eta1 = 0.3 + 0.5 * x + 1.4 * x * g
+    eta2 = -0.2 - 0.4 * x + 0.6 * g
+    P = np.column_stack([np.ones(n), np.exp(eta1), np.exp(eta2)])
+    P /= P.sum(1, keepdims=True)
+    y = np.array([rng.choice(3, p=row) for row in P]) + 1
+    df = pd.DataFrame({"y": y.astype(float), "x": x, "g": g.astype(float), "z": z})
+    return _load(tmp_path, df, name="mn.csv", y="nominal", g="nominal"), df
+
+
+def _search(ds, tmp_path, **kw):
+    from statexplore.discovery.engine import create_run, execute, results_frame
+    from statexplore.discovery.space import SearchSettings
+
+    s = SearchSettings(outcome="y", candidates=["x", "g", "z"], workers=1, max_models=None, max_minutes=None, **kw)
+    run = create_run(ds, s)
+    execute(run, ds, workdir=tmp_path / "w")
+    return run, results_frame(run)
+
+
+def _row(df, a, b):
+    return df[df["focal"].apply(lambda f: set(f) == {a, b})].iloc[0]
+
+
+def _by_hand(y, P, ordinal):
+    """Independent, loop-based metric definitions (not the app's vectorised code)."""
+    n, K = len(y), len(P[0])
+    ll = br = rps = acc = 0.0
+    for yi, p in zip(y, P):
+        ll -= math.log(min(max(p[yi - 1], 1e-12), 1 - 1e-12))
+        br += sum((p[k] - (1.0 if k == yi - 1 else 0.0)) ** 2 for k in range(K))
+        c = o = 0.0
+        s = 0.0
+        for k in range(K - 1):
+            c += p[k]
+            o += 1.0 if k == yi - 1 else 0.0
+            s += (c - o) ** 2
+        rps += s / (K - 1)
+        best = max(range(K), key=lambda k: (p[k], -k))
+        acc += 1.0 if best == yi - 1 else 0.0
+    out = {"log_loss": ll / n, "Brier_multiclass": br / n, "accuracy": acc / n}
+    if ordinal:
+        out["ranked_probability_score"] = rps / n
+    return out
+
+
+def _probs(v):
+    Q = pd.DataFrame(v["class_probs"])
+    W = Q.pivot_table(index=["split", "fold", "row_id"], columns="class_index", values="probability")
+    return W
+
+
+def _export_and_replay(v, ds, run, tmp_path, tamper=None):
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    from statexplore.discovery.space import view
+    from statexplore.rbridge.locate import find_rscript
+
+    out = Path(V.export(v, str(tmp_path / "export"), ds=view(ds, run.settings), include_data=True)[-1]).parent
+    moved = tmp_path / ("moved" if tamper is None else "tampered")
+    shutil.copytree(out, moved)
+    if tamper is not None:
+        tamper(moved)
+    lib = Path(__file__).resolve().parents[1] / "r" / "library"
+    env = dict(os.environ, R_LIBS=str(lib), R_LIBS_USER=str(lib), OPENBLAS_NUM_THREADS="1")
+    r = subprocess.run([str(find_rscript()), "--vanilla", "validation_reproduce.R"], cwd=moved, capture_output=True,
+                       text=True, encoding="utf-8", errors="replace", timeout=1800, env=env)
+    chk = pd.read_csv(moved / "validation_check_results.csv") if (moved / "validation_check_results.csv").exists() \
+        else pd.DataFrame(columns=["check", "status", "detail"])
+    return r, chk
+
+
+@pytest.mark.r
+def test_owner_decision_1_ordinal_validation_metrics_match_independent_refits(tmp_path, r_session):
+    from statsmodels.miscmodels.ordinal_model import OrderedModel
+
+    ds, df = _ord_data(tmp_path)
+    run, res = _search(ds, tmp_path, family="ordinal")
+    cfg = V.ValidationConfig(target="rows", modes=["holdout", "cv"], pipeline="fixed", k=3, seed=7,
+                             candidate=int(_row(res, "x", "g")["idx"]))
+    assert V.refusals(run, cfg) == [] and not V.feasibility(ds, run, cfg)["problems"]
+    v = V.ValidationRunner(r_session, ds, run, cfg).execute()
+    assert v["status"] == "complete", v["problems"]
+    assert v["metric_kind"] == "ordinal" and v["classes"] == ["1", "2", "3", "4"]
+    assert v["partition"]["roster_verified"] and v["partition_identity"] == v["partition"]["identity"]
+    W = _probs(v)
+    P = pd.DataFrame(v["predictions"])
+    assert len(W) == len(P) == sum(f["n_test"] for f in v["folds"])
+    assert np.allclose(W.sum(axis=1), 1.0, atol=1e-9)
+    X = pd.DataFrame({"x": df.x, "g": df.g, "xg": df.x * df.g})
+    perf = {(p["split"], p["fold"], p["weighting"]): p for p in v["performance"]}
+    for (split, fold), g in P.groupby(["split", "fold"]):
+        test = sorted(g["row_id"])
+        train = [i for i in range(len(df)) if i + 1 not in set(test)]
+        fit = OrderedModel(df.y.iloc[train], X.iloc[train], distr="logit").fit(method="bfgs", disp=False,
+                                                                                maxiter=5000, gtol=1e-10)
+        oracle = np.asarray(fit.predict(X.iloc[[r - 1 for r in g["row_id"]]]))
+        got = W.loc[[(split, fold, r) for r in g["row_id"]]].to_numpy()
+        assert np.allclose(got, oracle, atol=2e-5), (split, fold, np.abs(got - oracle).max())
+        y = g["observed"].astype(int).to_numpy()
+        assert (y == df.y.iloc[[r - 1 for r in g["row_id"]]].astype(int).to_numpy()).all()   # class index = level
+        ref = _by_hand(y, oracle, True)
+        mine = _by_hand(y, got, True)
+        p = perf[(split, fold, "fold")]
+        for m in ("log_loss", "Brier_multiclass", "ranked_probability_score"):
+            assert p[m] == pytest.approx(mine[m], rel=1e-10, abs=1e-12), m      # exact recomputation
+            assert p[m] == pytest.approx(ref[m], rel=1e-4), m                   # independent statsmodels refit
+        assert p["accuracy"] == pytest.approx(mine["accuracy"], abs=1e-12)
+    # pooled over the three folds = every held-out row of the mode once
+    cv = P[P["split"].str.startswith("cv")]
+    pooled = _by_hand(cv["observed"].astype(int).to_numpy(), W.loc[list(zip(cv.split, cv.fold, cv.row_id))].to_numpy(), True)
+    pc = perf[("cv", 0, "observation-weighted (pooled rows)")]
+    assert pc["n"] == len(cv) and pc["ranked_probability_score"] == pytest.approx(pooled["ranked_probability_score"], rel=1e-10)
+    # class metrics in class order
+    cp = [r for r in v["class_performance"] if r["split"] == "holdout" and r["weighting"] == "fold"]
+    assert [r["class"] for r in cp] == ["1", "2", "3", "4"] and sum(r["n_observed"] for r in cp) == cp[0]["n"]
+    assert sum(r["n_predicted"] for r in cp) == cp[0]["n"]
+    names = [t[0] for t in V.tables(v)]
+    assert "Class performance" in names and "Validation performance" in names
+    # native replay in a fresh R process: every evidence file (incl. class probabilities and class metrics) verified
+    r, chk = _export_and_replay(v, ds, run, tmp_path)
+    assert r.returncode == 0, (r.stdout[-2000:], r.stderr[-3000:])
+    assert {"class probabilities: probability", "class performance (recomputed in R from the reproduced class "
+            "probabilities): recall"} <= set(chk.loc[chk["status"] == "PASS", "check"])
+
+    def tamper(folder):
+        f = folder / "class_probabilities.csv"
+        lines = f.read_bytes().decode().split("\n")
+        parts = lines[1].split(",")
+        parts[-1] = repr(float(parts[-1]) + 0.01)
+        lines[1] = ",".join(parts)
+        f.write_bytes("\n".join(lines).encode())
+    r2, chk2 = _export_and_replay(v, ds, run, tmp_path, tamper=tamper)
+    assert r2.returncode != 0
+    assert "class probabilities: probability" in set(chk2.loc[chk2["status"] == "FAIL", "check"])
+
+
+@pytest.mark.r
+def test_owner_decision_1_multinomial_validation_preserves_class_order(tmp_path, r_session):
+    from statsmodels.discrete.discrete_model import MNLogit
+    import statsmodels.api as sm
+
+    ds, df = _mn_data(tmp_path)
+    run, res = _search(ds, tmp_path, family="multinomial", reference=3.0)     # baseline 3 is not the first class
+    cfg = V.ValidationConfig(target="rows", modes=["holdout"], pipeline="fixed", seed=3,
+                             candidate=int(_row(res, "x", "g")["idx"]))
+    v = V.ValidationRunner(r_session, ds, run, cfg).execute()
+    assert v["status"] == "complete", v["problems"]
+    assert v["metric_kind"] == "multinomial" and v["classes"] == ["1", "2", "3"]     # declared order, not ref-first
+    W = _probs(v)
+    P = pd.DataFrame(v["predictions"])
+    test = sorted(P["row_id"])
+    train = [i for i in range(len(df)) if i + 1 not in set(test)]
+    X = sm.add_constant(pd.DataFrame({"x": df.x, "g": df.g, "xg": df.x * df.g}))
+    fit = MNLogit(df.y.iloc[train], X.iloc[train]).fit(disp=False, method="newton", maxiter=200)
+    oracle = np.asarray(fit.predict(X.iloc[[r - 1 for r in P["row_id"]]]))        # columns: sorted classes 1, 2, 3
+    got = W.loc[list(zip(P.split, P.fold, P.row_id))].to_numpy()
+    assert np.allclose(got, oracle, atol=2e-5), np.abs(got - oracle).max()
+    y = P["observed"].astype(int).to_numpy()
+    assert (y == df.y.iloc[[r - 1 for r in P["row_id"]]].astype(int).to_numpy()).all()
+    assert (P["predicted"].astype(int).to_numpy() == got.argmax(1) + 1).all()
+    p = next(q for q in v["performance"] if q["weighting"] == "fold")
+    ref = _by_hand(y, oracle, False)
+    for m in ("log_loss", "Brier_multiclass"):
+        assert p[m] == pytest.approx(ref[m], rel=1e-4), m
+    assert "ranked_probability_score" not in p                                   # no order: no RPS
+    cp = [r for r in v["class_performance"] if r["weighting"] == "fold"]
+    for r in cp:
+        k = r["class_index"]
+        pred = got.argmax(1) + 1
+        assert r["n_observed"] == int((y == k).sum()) and r["n_predicted"] == int((pred == k).sum())
+        assert r["mean_probability"] == pytest.approx(got[:, k - 1].mean(), rel=1e-10)
+        if r["n_observed"]:
+            assert r["recall"] == pytest.approx(((y == k) & (pred == k)).sum() / (y == k).sum(), abs=1e-12)
+    r, chk = _export_and_replay(v, ds, run, tmp_path)
+    assert r.returncode == 0, (r.stdout[-2000:], r.stderr[-3000:])
+
+
+@pytest.mark.r
+def test_owner_decision_1_ordinal_pipeline_and_class_absence(tmp_path, r_session):
+    """Whole-pipeline validation (selection repeated on training rows only) and an explicit refusal of a part whose
+    training rows lack an outcome class (never scored, counted with its reason); bootstrap stability runs."""
+    ds, df = _ord_data(tmp_path, n=240, seed=4, rare=True)
+    run, res = _search(ds, tmp_path, family="ordinal", strategy="main")
+    cfg = V.ValidationConfig(target="rows", modes=["cv", "bootstrap"], pipeline="pipeline", k=3, B=3, seed=2)
+    assert not V.feasibility(ds, run, cfg)["problems"]
+    v = V.ValidationRunner(r_session, ds, run, cfg).execute()
+    rare_row = int(df["y"].idxmax()) + 1
+    fold_of = next(r["fold"] for r in v["manifest"] if r["split"] == "cv1" and r["row_id"] == rare_row)
+    bad = next(f for f in v["folds"] if f["fold"] == fold_of)
+    assert bad["status"] == "failed" and "absent from the training part" in bad["reason"] and "5" in bad["reason"]
+    assert v["status"] == "partial" and v["failure_accounting"]["parts_not_scored"] == 1
+    assert not any(p["fold"] == fold_of for p in v["predictions"])
+    assert not any(p["fold"] == fold_of for p in v["class_probs"])
+    assert v["classes"] == ["1", "2", "3", "4", "5"]
+    ok = [f for f in v["folds"] if f["status"] == "scored"]
+    assert len(ok) == 2 and all(f["selected_key"] for f in ok)
+    assert v["partition"]["roster_verified"]
+    assert len(v["bootstrap"]) == 3
+    r, chk = _export_and_replay(v, ds, run, tmp_path)
+    assert r.returncode == 0, (r.stdout[-2000:], r.stderr[-3000:])
+
+
+def test_owner_decision_1_refusal_scope_after_lifting():
+    from types import SimpleNamespace
+
+    def run(family, **kw):
+        st = dict(participant=None, structure="ri", workflow="fixed", sample="shared")
+        st.update(kw)
+        return SimpleNamespace(family=family, settings=SimpleNamespace(**st))
+    cfg = V.ValidationConfig(target="rows")
+    assert V.refusals(run("ordinal"), cfg) == [] and V.refusals(run("multinomial"), cfg) == []
+    assert V.metric_kind(run("ordinal")) == "ordinal" and V.metric_kind(run("multinomial")) == "multinomial"
+    for fam, cap in [("glmm", "amd.validation.family.glmm"), ("clmm", "amd.validation.family.clmm")]:
+        assert [r["capability"] for r in V.refusals(run(fam), cfg)] == [cap]
+    assert [r["capability"] for r in V.refusals(run("lmm", participant="p", structure="mmrm_us"), cfg)] == \
+        ["amd.validation.mmrm"]
+    assert "amd.validation.survey" in V.VALIDATION_CAPABILITIES
+
+
+def test_owner_decision_1_metric_definitions_by_hand():
+    P = np.array([[0.7, 0.2, 0.1], [0.1, 0.3, 0.6], [0.4, 0.4, 0.2]])
+    y = np.array([1, 2, 3])
+    got = V._cat_metrics(y, P, True)
+    # row 1: RPS = ((0.7-1)^2 + (0.9-1)^2)/2 = 0.05; row 2: ((0.1)^2 + (0.4-1)^2)/2 = 0.185; row 3: (0.16 + 0.64)/2 = 0.4
+    assert got["ranked_probability_score"] == pytest.approx((0.05 + 0.185 + 0.4) / 3, abs=1e-15)
+    assert got["log_loss"] == pytest.approx(-(math.log(0.7) + math.log(0.3) + math.log(0.2)) / 3, abs=1e-15)
+    assert got["Brier_multiclass"] == pytest.approx((0.09 + 0.04 + 0.01 + 0.01 + 0.49 + 0.36 + 0.16 + 0.16 + 0.64) / 3)
+    assert got["accuracy"] == pytest.approx(1 / 3)          # row 3 tie (0.4, 0.4) -> class 1 (lowest), observed 3
+    assert set(V._cat_metrics(y, P, False)) == {"log_loss", "Brier_multiclass", "accuracy"}
+    rows = V._class_rows(y, P, ["a", "b", "c"])
+    assert [(r["n_observed"], r["n_predicted"]) for r in rows] == [(1, 2), (1, 0), (1, 1)]
+    assert math.isnan(rows[1]["precision"]) and rows[0]["recall"] == 1.0
