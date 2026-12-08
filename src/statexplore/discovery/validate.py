@@ -703,30 +703,17 @@ def make_draws(u: pd.DataFrame, cfg: ValidationConfig) -> list[dict[str, Any]]:
 
 
 def check_split(u: pd.DataFrame, split: dict[str, Any], target: str,
-                times: dict[int, float] | None = None) -> list[str]:
-    """Disjointness assertions on the manifest itself (also asserted again in R on the fitted rows)."""
-    f = u.assign(fold=u["row_id"].map(split["folds"]))
-    out = []
-    if split.get("ordered"):          # time-ordered: training = earlier folds only, every training time < every test time
-        f = f.assign(time=f["row_id"].map(times or {}))
-        for k in sorted(set(f["fold"]) - {0, -1}):
-            test, train = f[f["fold"] == k], f[(f["fold"] >= 0) & (f["fold"] < k)]
-            if len(train) and len(test) and not train["time"].max() < test["time"].min():
-                out.append(f"part {k}: a training row is not earlier than every test row")
-            if set(test["row_id"]) & set(train["row_id"]):
-                out.append(f"part {k}: a row is in both parts")
-        return out
-    for k in sorted(set(f["fold"]) - {0}):
-        test, train = f[f["fold"] == k], f[f["fold"] != k]
-        if set(test["row_id"]) & set(train["row_id"]):
-            out.append(f"fold {k}: a row is in both parts")
-        if target != "rows" and set(test["participant"]) & set(train["participant"]):
-            out.append(f"fold {k}: a participant is in both parts")
-        if target == "cluster" and set(test["cluster"]) & set(train["cluster"]):
-            out.append(f"fold {k}: a cluster is in both parts")
-        if target == "participant_in_cluster" and not set(test["cluster"]) <= set(train["cluster"]):
-            out.append(f"fold {k}: a test cluster has no training participant")
-    return out
+                times: dict[int, float] | None = None, *, k: int | None = None,
+                cuts: list[float] | None = None) -> list[str]:
+    """The inherited split check (v1.3.3; also asserted again in R on the fitted rows). alpha.7 (EXT-A4-21): delegated
+    to the partition verifier's rules - exact schema and integer identities first (no coercion), no extra or missing
+    rows, legal fold IDs for the mode (with `k` / `cuts` when known), non-empty training and test parts, unit overlap,
+    cluster coverage and chronology. Each problem is "[stable check id] part: detail" ([] = the split is legal)."""
+    from . import partition as PV
+
+    units = [{"row_id": r, "participant": str(pk), "cluster": str(ck)}
+             for r, pk, ck in zip(u["row_id"], u["participant"], u["cluster"])]
+    return [f.text() for f in PV.verify_split(units, split, target, k=k, cuts=cuts, times=times)]
 
 
 def manifest_records(u: pd.DataFrame, splits: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1113,7 +1100,7 @@ class ValidationRunner:
         self.times = time_values(ds, run, cfg, self.units) if cfg.target == "forecast" else None
         self.splits = make_splits(self.units, cfg, self.times)
         for sp in self.splits:
-            bad = check_split(self.units, sp, cfg.target, self.times)
+            bad = check_split(self.units, sp, cfg.target, self.times, k=cfg.k, cuts=cfg.time_cuts)
             if bad:
                 raise ValidationError("Internal split check failed: " + "; ".join(bad))
         self.draws = make_draws(self.units, cfg) if "bootstrap" in cfg.modes else []
