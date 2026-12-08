@@ -29,9 +29,9 @@ def case_dir(tmp, adapter_version, mode):
 
 class AppVersion144(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((adapter.ADAPTER_VERSION, x14.VERSION), ('0.6.0', 'ATA-CONTRACT-1.4.3'))   # 0.5.0 / 0.6.0 keep 1.4.3
-        self.assertEqual(adapter.CANDIDATE_RULE_ADAPTERS, ('0.4.4', '0.4.5', '0.5.0', '0.6.0'))
-        self.assertEqual((adapter.BASELINE_APP_VERSION, adapter.CANDIDATE_APP_VERSION), ('1.4.0-alpha.2', '1.4.0-alpha.6'))
+        self.assertEqual((adapter.ADAPTER_VERSION, x14.VERSION), ('0.7.0', 'ATA-CONTRACT-1.4.3'))   # 0.5.0 / 0.6.0 / 0.7.0 keep 1.4.3
+        self.assertEqual(adapter.CANDIDATE_RULE_ADAPTERS, ('0.4.4', '0.4.5', '0.5.0', '0.6.0', '0.7.0'))
+        self.assertEqual((adapter.BASELINE_APP_VERSION, adapter.CANDIDATE_APP_VERSION), ('1.4.0-alpha.2', '1.4.0-alpha.7'))
         self.assertEqual({v: adapter.CANDIDATE_RULE[v] for v in ('0.4.4', '0.4.5')}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3'})
 
     def test_expected_version_by_mode(self):

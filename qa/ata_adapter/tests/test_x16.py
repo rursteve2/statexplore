@@ -37,14 +37,13 @@ def setUpModule():
 
 class Pure16(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((A.ADAPTER_VERSION, x16.VERSION, x15.VERSION, x14.VERSION),
-                         ('0.6.0', 'ATA-CONTRACT-1.6.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
-        self.assertEqual(A.CANDIDATE_APP_VERSION, '1.4.0-alpha.6')
-        init = (ROOT.parents[1] / 'src/statexplore/__init__.py').read_text(encoding='utf-8')
-        self.assertIn('__version__ = "1.4.0-alpha.6"', init)   # the candidate this adapter qualifies
-        self.assertEqual(A.CANDIDATE_RULE, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5', '0.6.0': '1.4.0-alpha.6'})
-        self.assertEqual(A.IDS, A.IDS_15 + x16.IDS)
-        self.assertEqual(len(A.IDS), 33)
+        # adapter 0.7.0 (test_x17 pins the current versions) keeps ATA-CONTRACT-1.6.0 unchanged; 0.6.0 archives keep
+        # their own candidate version (1.4.0-alpha.6) and replay with --legacy
+        self.assertEqual((x16.VERSION, x15.VERSION, x14.VERSION), ('ATA-CONTRACT-1.6.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION},
+                         {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5', '0.6.0': '1.4.0-alpha.6'})
+        self.assertEqual(A.IDS_16, A.IDS_15 + x16.IDS)
+        self.assertEqual(len(A.IDS_16), 33)
 
     def test_expected_version_table(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -105,17 +104,18 @@ class Pure16(unittest.TestCase):
         for c in x15.IDS + x16.IDS:
             self.assertFalse(A.gui_planned(c, '0.5.0'), c)
             self.assertEqual(A.gui_planned(c), c in A.GUI_2XX, c)
-        self.assertEqual(A.GUI_2XX, ('ATA-201', 'ATA-202', 'ATA-203', 'ATA-204', 'ATA-205', 'ATA-207', 'ATA-208', 'ATA-209'))   # ATA-206: A1 only
+            self.assertEqual(A.gui_planned(c, '0.6.0'), c in A.GUI_2XX_16, c)       # what a 0.6.0 archive planned
+        self.assertEqual(A.GUI_2XX_16, ('ATA-201', 'ATA-202', 'ATA-203', 'ATA-204', 'ATA-205', 'ATA-207', 'ATA-208', 'ATA-209'))   # ATA-206: A1 only
         self.assertTrue(all(A.gui_planned(c) for c in A.IDS_13[:8] + x14.IDS[:14]))
         self.assertFalse(any(A.gui_planned(c) for c in ('ATA-R01', 'ATA-R02')))
 
     def test_frozen_controller_bundles_the_16_files(self):
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
-        for f in (x16.CONTRACT, x16.CONTRACT_GUI, x16.CASE_MAP, runtime.INVENTORY, runtime.ADDITIONS):
+        for f in (x16.CONTRACT, x16.CONTRACT_GUI, x16.CASE_MAP, runtime.INVENTORY_A6, runtime.ADDITIONS):
             self.assertIn('"%s"' % f.name, spec, f.name)
         self.assertIn('"controller.x16"', spec); self.assertIn('"controller.runtime"', spec); self.assertIn('"controller.x16gui"', spec)
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
-        self.assertIn("'--candidate-runtime'", ps1); self.assertIn('StatExplore-1.4.0-alpha.6-portable', ps1)
+        self.assertIn("'--candidate-runtime'", ps1)   # the portable name is the current candidate's (test_x17)
 
     def test_worker_copy_in_the_application(self):
         self.assertEqual((ROOT.parents[1] / 'src/statexplore/ata_pilot.py').read_bytes(), (ROOT / 'worker/pilot_worker.py').read_bytes())
@@ -161,8 +161,10 @@ class RuntimeTrustFiles(unittest.TestCase):
             runtime.pins_for('SOMETHING_ELSE')
 
     def test_inventory_is_pinned_and_consistent(self):
-        inv = runtime.inventory()
-        self.assertEqual(runtime.sha_file(runtime.INVENTORY), runtime.INVENTORY_PIN)
+        # the alpha.6 inventory and pin are unchanged under adapter 0.7.0 (its rule replays 0.6.0 archives)
+        inv = runtime.inventory(runtime.RULE_CANDIDATE_A6)
+        self.assertEqual(runtime.sha_file(runtime.INVENTORY_A6), runtime.INVENTORY_PIN_A6)
+        self.assertEqual(runtime.INVENTORY_PIN_A6, '778cc861ad537edbff57e1b945c32725fb5045a0ad2fb9bfaa71cde2810fbadc')
         self.assertEqual((inv['candidate'], len(inv['packages']), inv['R']), ('1.4.0-alpha.6', 157, 'R version 4.6.2 (2026-10-29 ucrt)'))
         self.assertEqual(inv['packages']['flexplot']['location'], 'rlib/flexplot')
         self.assertEqual(sum(1 for k in inv['files'] if k.startswith('rlib/flexplot/')), inv['packages']['flexplot']['files'])

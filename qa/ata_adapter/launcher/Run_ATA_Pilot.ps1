@@ -1,4 +1,4 @@
-# StatExplore ATA v0.6.0 (Alpha.6 kit, ATA-CONTRACT-1.6.0; the QA program is the Alpha.6 candidate portable; candidate runtime inventory) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
+# StatExplore ATA v0.7.0 (Alpha.7 kit, ATA-CONTRACT-1.7.0; the QA program is the Alpha.7 candidate portable; candidate runtime inventory) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
 # against the separately labelled QA StatExplore.exe, then the independent review of the returned evidence ZIP.
 # Nothing is installed or downloaded. Exit code 2 = run completed (never an acceptance verdict); 1 = blocked;
 # 3 = review found a summary that differs from the recomputed result. The review's last line (REVIEW: ...) states
@@ -84,14 +84,14 @@ try {
   #    folder level), otherwise you are asked.
   # Alpha.6 (as Alpha.3): the candidate portable ZIP holds the folder StatExplore\ ("Extract All" adds one more level named after the ZIP).
   # Only a file whose SHA-256 equals QA_EXE_SHA256.txt is used; any other StatExplore.exe found here is skipped.
-  $qaZip = 'StatExplore-1.4.0-alpha.6-portable'
+  $qaZip = 'StatExplore-1.4.0-alpha.7-portable'
   $exe = $null
   foreach ($base in @((Split-Path $kit -Parent), (Split-Path (Split-Path $kit -Parent) -Parent))) {
     foreach ($cand in @((Join-Path $base 'StatExplore\StatExplore.exe'), (Join-Path $base "$qaZip\StatExplore\StatExplore.exe"))) {
       if (-not $exe -and (Test-Path -LiteralPath $cand) -and ((Get-FileHash -Algorithm SHA256 -LiteralPath $cand).Hash.ToLower() -eq $qaSha)) { $exe = $cand }
     }
   }
-  if (-not $exe) { $exe = Pick 'Select StatExplore.exe in the extracted StatExplore 1.4.0-alpha.6 portable folder' 'StatExplore.exe|StatExplore.exe' }
+  if (-not $exe) { $exe = Pick 'Select StatExplore.exe in the extracted StatExplore 1.4.0-alpha.7 portable folder' 'StatExplore.exe|StatExplore.exe' }
   if (-not $exe) { Blocked 'cancelled; no test executed.' }
   $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower()
   if ($actual -ne $qaSha) { Blocked "QA executable hash $actual does not match $qaSha" }
@@ -103,7 +103,7 @@ try {
   if (-not $pp.WaitForExit(60000)) { try { $pp.Kill() } catch {}; Blocked 'QA executable did not respond within 60 s (missing runtime?)' }
   if ($pp.ExitCode -ne 2) { Blocked "QA executable preflight returned $($pp.ExitCode), expected 2" }
   # 3. Fresh pilot (the controller verifies every archive pin, every QA build file and every bundled R / rlib file:
-  #    adapter 0.6.0 --candidate-runtime = the pinned candidate inventory, proved against the Alpha.2 portable).
+  #    adapter 0.7.0 --candidate-runtime = the pinned candidate inventory, proved against the Alpha.2 portable).
   $r = Invoke-Controller @('run', '--source', $found.source, '--portable', $found.portable, '--fixtures', $found.fixtures,
       '--rscript', (Join-Path $base 'R\bin\x64\Rscript.exe'), '--rlib', (Join-Path $base 'rlib'),
       '--out', $results, '--worker-exe', $exe, '--worker-sha', $qaSha, '--worker-tree', $tree, '--candidate-runtime', '--gui')

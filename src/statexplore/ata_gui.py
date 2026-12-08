@@ -14,6 +14,13 @@ flexplot, ATA-208 flexplot scatter) and result mode (ATA-204 band, ATA-205 / ATA
 verification, ATA-208 flexplot refused per fitted panel) after an lm fitted through the Analysis Builder page. What the
 pages drew (the renderer records of the page's own drawings) and displayed is recorded; nothing is computed here.
 Automated Model Discovery (ATA-206) has no A3 route (A1 only).
+
+Adapter 0.7.0 (ATA-CONTRACT-1.7.0): ATA-210 (EXT-A6-01 / decision 8) on a real MainWindow: lm fitted through the Analysis
+Builder page, a raw scatter and the fitted line drawn in the Studio, the Save button CLICKED (QTest.mouseClick: Qt's
+clicked(bool) signal) and Ctrl+Shift+S pressed (through the shortcut map of the active window), Cancel and a blank name,
+the Favourite button and Ctrl+D, the plot-metadata-only prompt, project saved, a NEW MainWindow opens it and both saved
+plots are reopened with Enter while model fitting is counted. Only the modal dialogs are answered by the seam
+(QInputDialog.getText with the declared names, QMessageBox recorded): a modal dialog would block an unattended run.
 """
 import argparse, json, os, sys, time, traceback
 from pathlib import Path
@@ -23,6 +30,8 @@ try:  # frozen QA build / candidate source
 except ImportError:  # source pilot against the accepted alpha.2 source (no seam module): sibling worker file
     from pilot_worker import CASES, DESIGN_CASE, setup, sha, dump
 GUI_2XX = ('ATA-201', 'ATA-202', 'ATA-203', 'ATA-204', 'ATA-205', 'ATA-207', 'ATA-208', 'ATA-209')   # adapter 0.6.0 A3 routes
+GUI_X17 = ('ATA-210',)   # adapter 0.7.0 A3 route (ATA-CONTRACT-1.7.0)
+X17_NAMES = [('ata raw', True), ('ata second', True), ('ignored', False), ('   ', True), ('ata fit', True)]   # the seam's answers, in order
 
 PAGES = {'mixed': 'Mixed & Longitudinal Models', 'survey': 'Survey Analysis', 'design': 'Research Design'}
 
@@ -110,6 +119,8 @@ def set_combo(combo, value, what):
 def run_case(case, path, out, rscript, rlib, offscreen):
     if case in GUI_2XX:
         return run_2xx(case, path, out, rscript, rlib, offscreen)
+    if case in GUI_X17:
+        return run_x17(case, path, out, rscript, rlib, offscreen)
     ds, kind, roles, opts, spec = setup(case, path)       # pinned input checked BEFORE the environment is touched
     if offscreen:
         os.environ['QT_QPA_PLATFORM'] = 'offscreen'
@@ -504,6 +515,191 @@ def run_2xx(case, path, out, rscript, rlib, offscreen):
     w.state.dirty = False
     w.state.shutdown_r()
     w.close()
+    dump(out / 'gui_status.json', {'status': 'COMPLETED'})
+
+
+def run_x17(case, path, out, rscript, rlib, offscreen):
+    """A3 route of ATA-210 (adapter 0.7.0): saved plots, favourites, the plot-list prompt and reopen in a new window."""
+    P = _pilot()
+    if sha(path) != P.DATASET_HASHES[case]:
+        raise ValueError('fixture hash mismatch')
+    ds = P._x15_import(case, path)
+    if offscreen:
+        os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+    os.environ['STATEXPLORE_RSCRIPT'] = str(rscript)
+    os.environ['STATEXPLORE_R_LIB'] = str(rlib)
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox
+    app = QApplication.instance() or QApplication([])
+    import statexplore.analysis.framework as F
+    import statexplore.viz.predict as PR
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import MainWindow
+    from statexplore.gui.state import AppState
+    ini = str(out / 'settings.ini')
+    isolate_settings(ini)
+    dialogs, boxes, asked, names = [], [], [], list(X17_NAMES)
+
+    def record(box_kind):
+        def box(parent, title, text, *a, **k):
+            boxes.append({'kind': box_kind, 'title': str(title), 'text': str(text)})
+            return QMessageBox.Cancel if box_kind == 'question' else QMessageBox.Ok
+        return box
+    for box_kind in ('information', 'warning', 'critical', 'question'):
+        setattr(QMessageBox, box_kind, staticmethod(record(box_kind)))
+
+    def get_text(parent, title, label, *a, **k):
+        asked.append(str(title))
+        return names.pop(0) if names else ('', False)
+    QInputDialog.getText = staticmethod(get_text)
+    import statexplore.analysis.mixed as MX
+    import statexplore.analysis.survey as SV
+    calls = {'fit': 0, 'grid': 0}
+    real = {'fit': [F.run_analysis, MX.run, SV.run], 'grid': [PR.build]}
+
+    def counter(kind, f):
+        def g(*a, **k):
+            calls[kind] += 1
+            return f(*a, **k)
+        return g
+    swaps = {id(f): (f, counter(kind, f)) for kind, fs in real.items() for f in fs}
+
+    def bind(on):
+        """Every module binding of the fitting / grid entry points (also `from ... import run_analysis` copies in pages)."""
+        for name, mod in list(sys.modules.items()):
+            if not name.startswith('statexplore') or mod is None:
+                continue
+            for attr, v in list(vars(mod).items()):
+                for f, g in swaps.values():
+                    if (on and v is f) or (not on and v is g):
+                        setattr(mod, attr, g if on else f)
+    bind(True)
+    windows = []
+
+    def window():
+        w = MainWindow(AppState())
+        w.resize(1400, 950)
+        w.show()
+        QTest.qWaitForWindowExposed(w, 10000)
+        activate(w)
+        windows.append(w)
+        return w
+
+    def activate(w):
+        w.raise_()
+        w.activateWindow()
+        QTest.qWaitForWindowActive(w, 10000)
+        app.processEvents()
+
+    def key(widget, k, mods):
+        activate(widget.window())
+        widget.setFocus(Qt.OtherFocusReason)
+        app.processEvents()
+        QTest.keyClick(widget, k, mods)
+        app.processEvents()
+
+    def click(button):
+        wait(app, button.isEnabled, 60, button.text() + ' to become enabled')
+        QTest.mouseClick(button, Qt.LeftButton)
+        app.processEvents()
+
+    def saved(w):
+        return copy_.deepcopy(w.state.project.settings.get('viz', {}).get('saved', []))
+
+    def shown(page):
+        return [page.saved.item(i).text() for i in range(page.saved.count())]
+
+    def select(page, name):
+        set_combo(page.saved_filter, 'saved', 'saved filter'); app.processEvents()
+        rows = shown(page)
+        hit = [i for i, t in enumerate(rows) if name in t]
+        if len(hit) != 1:
+            raise RuntimeError(f'saved plot {name!r} not listed once: {rows}')
+        page.saved.setCurrentRow(hit[0]); app.processEvents()
+
+    import copy as copy_
+    w = window()
+    w.state.set_project(Project(ds))
+    app.processEvents()
+    lm = _builder_lm(app, w, dialogs)
+    page = _open(app, w, 'Visualization Studio')
+    page.set_style({**page.style_values(), **P.X15_STYLE}); app.processEvents()
+    rec = {'case': case, 'result_id_a3': lm.id}
+    proj = out / 'ata210.sxp'
+    if not w._save_to(proj):
+        raise RuntimeError('the project could not be saved')
+    draws = [_studio_draw(app, w, page, dialogs, out, 'raw', 'ggplot2', raw=P.X17_RAW)]
+    rec['after_draw'] = {'dirty': w.state.dirty, 'plot_metadata_only': w.state.plot_metadata_only, 'title_star': w.windowTitle().endswith('*')}
+    nb = len(boxes)
+    rec['confirm_discard'] = w._confirm_discard()            # the seam answers Cancel
+    rec['prompt'] = boxes[nb:]
+    steps = {}
+    for name, act in (('click', lambda: click(page.save_btn)),
+                      ('shortcut', lambda: key(page.gen_btn, Qt.Key_S, Qt.ControlModifier | Qt.ShiftModifier)),
+                      ('cancel', lambda: click(page.save_btn)), ('blank', lambda: click(page.save_btn))):
+        na, nb = len(asked), len(boxes)
+        act()
+        steps[name] = {'asked': asked[na:], 'saved': [r['name'] for r in saved(w)], 'status': page.status.text(), 'boxes': boxes[nb:],
+                       'filter': page.saved_filter.currentData(), 'shown': shown(page), 'current_row': page.saved.currentRow()}
+    draws.append(_studio_draw(app, w, page, dialogs, out, 'fit', 'ggplot2', result_id=lm.id, panel_type='fitted_line_band'))
+    na = len(asked)
+    click(page.save_btn)
+    steps['fit'] = {'asked': asked[na:], 'saved': [r['name'] for r in saved(w)], 'status': page.status.text()}
+    select(page, 'ata fit')
+    click(page.fav_btn)
+    steps['favourite_button'] = {r['name']: bool(r.get('favourite')) for r in saved(w)}
+    select(page, 'ata raw')
+    key(page.saved, Qt.Key_D, Qt.ControlModifier)
+    steps['ctrl_d_on'] = {r['name']: bool(r.get('favourite')) for r in saved(w)}
+    select(page, 'ata second')
+    key(page.saved, Qt.Key_D, Qt.ControlModifier)
+    key(page.saved, Qt.Key_D, Qt.ControlModifier)
+    steps['ctrl_d_twice'] = {r['name']: bool(r.get('favourite')) for r in saved(w)}
+    set_combo(page.saved_filter, 'favourites', 'saved filter'); app.processEvents()
+    steps['favourites_filter'] = shown(page)
+    rec['steps'] = steps
+    rec['saved_records'] = saved(w)
+    rec['saved_before'] = [(r['name'], bool(r.get('favourite')), r.get('payload_id')) for r in saved(w)]
+    if not w._save_to(proj):
+        raise RuntimeError('the project could not be saved')
+    rec['saved_clean'] = not w.state.dirty
+    results = [r.id for r in w.state.project.results]
+    calls_before = dict(calls)
+    nb = len(boxes)
+    w2 = window()
+    w2.open_project(str(proj))
+    app.processEvents()
+    rec['reopen_clean'] = not w2.state.dirty
+    page2 = _open(app, w2, 'Visualization Studio')
+    reopened = {}
+    for name in ('ata raw', 'ata fit'):
+        pid = next(r['payload_id'] for r in rec['saved_records'] if r['name'] == name)
+        select(page2, name)
+        key(page2.saved, Qt.Key_Return, Qt.NoModifier)
+        wait(app, lambda pid=pid: bool(page2.last) and page2.last['payload'].payload_id == pid, 300, 'the reopened plot ' + name)
+        _idle(app, w2, dialogs, 'the reopened plot')
+        reopened[name] = {'payload_id': page2.last['payload'].payload_id, 'snapshot_problem': page2.snapshot_problem()}
+    rec['reopen'] = {'saved': [(r['name'], bool(r.get('favourite')), r.get('payload_id')) for r in saved(w2)], 'plots': reopened,
+                     'results': [r.id for r in w2.state.project.results], 'results_before': results,
+                     'calls_before': calls_before, 'calls_after': dict(calls), 'boxes': boxes[nb:],
+                     'analytical_dirty': w2.state.dirty and not w2.state.plot_metadata_only}
+    rec['draws'] = draws
+    bind(False)
+    dump(out / 'gui_2xx.json', rec)
+    rs = getattr(w.state._worker, 'rscript', None)
+    if dialogs:
+        raise RuntimeError('unexpected message: ' + json.dumps(dialogs))
+    dump(out / 'gui_environment.json', {'platform': app.platformName(), 'frozen': bool(getattr(sys, 'frozen', False)),
+                                        'gui_rscript_sha256': sha(rs) if rs else None,
+                                        'settings_file': 'settings.ini' if Path(w.state.settings.fileName()).resolve() == Path(ini).resolve() else w.state.settings.fileName(),
+                                        'executable_sha256': sha(sys.executable) if getattr(sys, 'frozen', False) else None,
+                                        'app_version': __import__('statexplore').__version__,
+                                        'source_module': __import__('statexplore').__file__, 'dataset_sha256': sha(path)})
+    for x in windows:
+        x.state.dirty = False
+        x.state.shutdown_r()
+        x.close()
     dump(out / 'gui_status.json', {'status': 'COMPLETED'})
 
 

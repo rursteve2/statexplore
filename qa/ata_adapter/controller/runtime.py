@@ -26,6 +26,18 @@ This module adds a second, explicitly named runtime rule without touching the fi
 
 The historical lock file and every older rule stay byte-identical; archives written before 0.6.0 carry no runtime rule
 and are scored against the historical lock as before (`pins_for(None)`).
+
+Adapter 0.7.0 (ATA-CONTRACT-1.7.0) adds the rule CANDIDATE_INVENTORY_1.4.0-alpha.7 for the alpha.7 candidate; the
+alpha.6 rule stays (its inventory file and pin unchanged) so that 0.6.0 archives replay with --legacy. No R package was
+added in alpha.7: the build source r/library holds every rlib file of the alpha.6 inventory byte-identical (only
+help / doc / html files the build excludes are extra), and the package set is the same historical lock + the same 13
+approved additions (the alpha.6 additions list and pin are reused). The alpha.7 inventory therefore starts as the alpha.6
+content with candidate "1.4.0-alpha.7".
+    INTEGRATOR TODO (build time): after building the alpha.7 portable, run
+        python reference/runtime/build_inventory.py <dist>/StatExplore
+    It writes reference/runtime/Candidate_Runtime_Inventory_1.4.0-alpha.7.json from the BUILD and prints its SHA-256.
+    If that equals INVENTORY_PIN below, nothing changes. Otherwise review the difference, commit the new file and set
+    INVENTORY_PIN to the printed SHA-256 (the controller digest changes; rerun qa/ata_adapter/tests/test_x17.py).
 Standard library only.
 """
 import csv
@@ -36,19 +48,30 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / 'reference/runtime'
-CANDIDATE = '1.4.0-alpha.6'
+CANDIDATE = '1.4.0-alpha.7'              # adapter 0.7.0: the current candidate
+CANDIDATE_A6 = '1.4.0-alpha.6'           # adapter 0.6.0 archives (legacy replay)
 SCHEMA = 'sx-ata-runtime-inventory/1'
-INVENTORY = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.6.json'
-ADDITIONS = DIR / 'Approved_R_Package_Additions_1.4.0-alpha.6.csv'
+INVENTORY = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.7.json'
+INVENTORY_A6 = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.6.json'
+ADDITIONS = DIR / 'Approved_R_Package_Additions_1.4.0-alpha.6.csv'   # alpha.7: no new package; the same approved list
 BASELINE_LOCK = ROOT / 'reference/Accepted_R_Package_Lock.json'
 # Trust pins (part of the controller digest). The historical lock is pinned for the first time here; its bytes are
 # unchanged since Alpha.2 (also compared with the pinned Alpha.2 portable at run time).
 BASELINE_LOCK_PIN = '812edbf6d075e952196c798ed40a95b10b3d622c147d68f8493621bee0c84823'
 ADDITIONS_PIN = '21ac8fef26b723c9178d4481c22f9add316e537867ef675adb6192ab0148461a'
-INVENTORY_PIN = '778cc861ad537edbff57e1b945c32725fb5045a0ad2fb9bfaa71cde2810fbadc'
+INVENTORY_PIN = '622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720'      # alpha.7 (see the integrator TODO above)
+INVENTORY_PIN_A6 = '778cc861ad537edbff57e1b945c32725fb5045a0ad2fb9bfaa71cde2810fbadc'   # alpha.6, unchanged
 RULE_ACCEPTED = 'ACCEPTED_ALPHA2_PORTABLE'
 RULE_CANDIDATE = 'CANDIDATE_INVENTORY_' + CANDIDATE
-RULES = (RULE_ACCEPTED, RULE_CANDIDATE)
+RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6
+RULES = (RULE_ACCEPTED, RULE_CANDIDATE, RULE_CANDIDATE_A6)
+CANDIDATE_RULES = (RULE_CANDIDATE, RULE_CANDIDATE_A6)
+
+
+def rule_files(rule):
+    """(candidate version, inventory file, inventory pin) of a candidate rule, read from the module at call time."""
+    require(rule in CANDIDATE_RULES, 'unknown candidate runtime rule ' + repr(rule))
+    return (CANDIDATE, INVENTORY, INVENTORY_PIN) if rule == RULE_CANDIDATE else (CANDIDATE_A6, INVENTORY_A6, INVENTORY_PIN_A6)
 LOCK_REL = 'rlib/packages.lock.json'
 ANCHOR_LOCK_MEMBER = 'StatExplore/rlib/packages.lock.json'
 OPTIONAL_RUNTIME = {'r/unins000.dat', 'r/unins000.exe'}   # the R installer's uninstall log (adapter 0.4.5, AUD22-06)
@@ -116,18 +139,19 @@ def pins_for(rule):
     """The package pins a case of a run under `rule` is checked against (None = archive before 0.6.0: historical lock)."""
     if rule in (None, RULE_ACCEPTED):
         return baseline_lock()
-    require(rule == RULE_CANDIDATE, 'unknown runtime rule ' + repr(rule))
-    inventory()   # the pinned inventory must still be the one the rule names
+    require(rule in CANDIDATE_RULES, 'unknown runtime rule ' + repr(rule))
+    inventory(rule)   # the pinned inventory must still be the one the rule names
     return expected_packages()
 
 
-def inventory():
-    b = INVENTORY.read_bytes()
-    require(sha_bytes(b) == INVENTORY_PIN, 'candidate runtime inventory differs from its pin')
+def inventory(rule=RULE_CANDIDATE):
+    cand, path, pin = rule_files(rule)
+    b = path.read_bytes()
+    require(sha_bytes(b) == pin, 'candidate runtime inventory differs from its pin')
     inv = load_json_bytes(b)
     require(set(inv) == {'schema', 'candidate', 'R', 'rscript_sha256', 'baseline_lock_sha256', 'approved_additions_sha256',
                          'candidate_lock_sha256', 'packages', 'files'}, 'candidate runtime inventory fields')
-    require(inv['schema'] == SCHEMA and inv['candidate'] == CANDIDATE, 'candidate runtime inventory schema / candidate')
+    require(inv['schema'] == SCHEMA and inv['candidate'] == cand, 'candidate runtime inventory schema / candidate')
     require(inv['baseline_lock_sha256'] == BASELINE_LOCK_PIN and inv['approved_additions_sha256'] == ADDITIONS_PIN,
             'candidate runtime inventory was built from other trust files')
     exp = expected_packages()
@@ -205,11 +229,11 @@ def build(base):
             'candidate_lock_sha256': files[LOCK_REL], 'packages': describe(base, files), 'files': files}
 
 
-def verify_candidate(portable, rscript, rlib):
+def verify_candidate(portable, rscript, rlib, rule=RULE_CANDIDATE):
     """Prove that the runtime used (rscript / rlib, siblings under one folder) is exactly the pinned candidate inventory
-    and that its baseline part is byte-identical to the accepted Alpha.2 portable (module text). Returns the number of
-    files verified."""
-    inv = inventory(); exp = expected_packages(); add = approved_additions()
+    of `rule` and that its baseline part is byte-identical to the accepted Alpha.2 portable (module text). Returns the
+    number of files verified."""
+    inv = inventory(rule); exp = expected_packages(); add = approved_additions()
     base = Path(rlib).resolve().parent
     require(Path(rlib).resolve() == base / 'rlib' and Path(rscript).resolve() == base / 'R/bin/x64/Rscript.exe',
             'select exact portable R and rlib siblings')

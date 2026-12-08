@@ -42,11 +42,14 @@ def test_ext_a5_07_historical_trust_anchors_unchanged():
 
 
 def test_ext_a5_07_candidate_inventory_is_lock_plus_approved_additions():
-    inv = runtime.inventory()                                # pinned (code constant) and consistent with the anchors
+    # alpha.7 (WS-K, intended): adapter 0.7.0 keeps the alpha.6 rule (inventory and pin unchanged) for 0.6.0 replays and
+    # adds the alpha.7 rule with the same package set (qa/ata_adapter/tests/test_x17.py)
+    inv = runtime.inventory(runtime.RULE_CANDIDATE_A6)       # pinned (code constant) and consistent with the anchors
     base, add = runtime.baseline_lock()["packages"], runtime.approved_additions()
     assert len(add) == 13 and add["flexplot"] == "0.27.0" and not set(add) & set(base)
     assert {k: v["version"] for k, v in inv["packages"].items()} == {**base, **add}
-    assert len(inv["packages"]) == 157 and inv["candidate"] == A.CANDIDATE_APP_VERSION == "1.4.0-alpha.6"
+    assert len(inv["packages"]) == 157 and inv["candidate"] == A.CANDIDATE_RULE["0.6.0"] == "1.4.0-alpha.6"
+    assert runtime.INVENTORY_PIN_A6 == "778cc861ad537edbff57e1b945c32725fb5045a0ad2fb9bfaa71cde2810fbadc"
 
 
 @pytest.mark.parametrize("name", ["test_unapproved_extra_package", "test_extra_unapproved_files", "test_missing_files",
@@ -71,19 +74,20 @@ def test_ext_a5_07_candidate_runtime_red_under_old_rule_green_under_new():
     c = Path(CAND)
     with pytest.raises(ValueError):            # red: the 0.5.0 rule (accepted Alpha.2 files only) blocks the candidate
         A.verify_runtime(Path(A2_ZIP), c / "R/bin/x64/Rscript.exe", c / "rlib")
-    assert A.verify_runtime(Path(A2_ZIP), c / "R/bin/x64/Rscript.exe", c / "rlib", runtime.RULE_CANDIDATE) == 8844
+    assert A.verify_runtime(Path(A2_ZIP), c / "R/bin/x64/Rscript.exe", c / "rlib", runtime.RULE_CANDIDATE_A6) == 8844
 
 
 def test_ext_a5_07_new_contract_identity_and_versions():
-    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.6.0", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
+    # alpha.7 (WS-K, intended): adapter 0.7.0 / ATA-CONTRACT-1.7.0 = 1.6.0 unchanged + ATA-210..213 (test_x17.py)
+    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.7.0", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
     assert A.CANDIDATE_RULE["0.5.0"] == "1.4.0-alpha.5" and A.CANDIDATE_RULE["0.6.0"] == "1.4.0-alpha.6"
-    assert A.IDS[:30] == A.IDS_15 and A.IDS[30:] == x16.IDS
+    assert A.IDS[:30] == A.IDS_15 and A.IDS[30:33] == x16.IDS and A.IDS_16 == A.IDS[:33]
     assert review.LEGACY["0.5.0"]["contract"] == x15.VERSION     # 0.5.0 archives replay under their own rules
     assert len(x16.load_contract()) == 41 and len(x16gui.load_contract()) == 69
 
 
 def test_ext_a5_07_gui_routes_declared():
-    assert A.GUI_2XX == x16gui.IDS and "ATA-206" not in A.GUI_2XX
+    assert A.GUI_2XX_16 == x16gui.IDS and "ATA-206" not in A.GUI_2XX and A.GUI_2XX[:len(x16gui.IDS)] == x16gui.IDS
     assert not any(A.gui_planned(c, "0.5.0") for c in x15.IDS)
     assert all(A.gui_planned(c) for c in x16gui.IDS)
 
@@ -104,17 +108,20 @@ def test_ext_a4_07_ata209_declares_strict_binding():
 
 # ---- acceptance kit SX-ACC-1.4.0a6-1 ---------------------------------------------------------------------------------------
 def test_acceptance_kit_a6_identity_with_unchanged_inventory():
+    """alpha.7 (WS-K, intended): the kit is now SX-ACC-1.4.0a7-1 = this a6-1 contract unchanged + case A7
+    (tests/test_a7_acceptance.py). The a6-1 part (232 checks, A6 = 23) is still asserted here in full."""
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.4.0a6-1"
-    assert sum(len(v) for v in contract.INVENTORY.values()) == 232 and len(contract.INVENTORY["A6"]) == 23
-    # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (digest of the a5-1 tables without A6)
-    a5 = lambda d: {k: v for k, v in d.items() if k != "A6"}                                        # noqa: E731
-    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith("a6_")}
-    digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), contract.MEASUREMENTS, [c for c in contract.CASE_ORDER if c != "A6"],
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a6-1", "SX-ACC-1.4.0a7-1")
+    a6 = {k: v for k, v in contract.INVENTORY.items() if k != "A7"}
+    assert sum(len(v) for v in a6.values()) == 232 and len(contract.INVENTORY["A6"]) == 23
+    # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (digest of the a5-1 tables without A6 / A7)
+    a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7")}                            # noqa: E731
+    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_"))}
+    digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), contract.MEASUREMENTS, [c for c in contract.CASE_ORDER if c not in ("A6", "A7")],
                                         a5(contract.CASE_FIXTURES), contract.PINNED_FIXTURES, gen], sort_keys=True).encode()).hexdigest()
     assert digest == "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
-    assert contract.CASE_ORDER[-1] == "A6" and "A6" not in contract.MEASUREMENTS
+    assert [c for c in contract.CASE_ORDER if c != "A7"][-1] == "A6" and "A6" not in contract.MEASUREMENTS
 
 
 def test_acceptance_case_a6_inventory_fixtures_and_embedded_data(tmp_path):
@@ -143,10 +150,12 @@ def test_acceptance_case_a6_inventory_fixtures_and_embedded_data(tmp_path):
 
 
 def test_acceptance_kit_texts_name_alpha6():
+    """alpha.7 (WS-K, intended): the launchers now name alpha.7 (tests/test_a7_acceptance.py); the README still
+    describes the a6-1 contract it extends, and the alpha.6 manual guide stays in place."""
     kit = ROOT / "packaging/acceptance_kit"
     for f in ("README.md", "Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         t = (kit / f).read_text(encoding="utf-8")
-        assert "alpha.6" in t and "alpha.5-portable" not in t and "v1.4.0-alpha.5 contract" not in t, f
+        assert ("alpha.6" in t or "alpha.7" in t) and "alpha.5-portable" not in t and "v1.4.0-alpha.5 contract" not in t, f
     assert "SX-ACC-1.4.0a6-1" in (kit / "README.md").read_text(encoding="utf-8")
     assert (ROOT / "docs/v1.4.0-alpha.6/manual_acceptance_v1.4.0-alpha.6.md").is_file()   # tools/make_acceptance_kit.py needs it
 

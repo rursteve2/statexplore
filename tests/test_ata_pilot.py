@@ -56,7 +56,7 @@ def test_only_fixed_options_and_cases(capsys):
                                *extra]) == 2
     assert ata_pilot.CASES == tuple(f"ATA-{i:03}" for i in range(1, 9)) + ("ATA-R01",) + \
         tuple(f"ATA-{i}" for i in range(101, 115)) + ("ATA-R02",) + \
-        tuple(f"ATA-{i}" for i in range(201, 210))                          # + 1.4 cases + 1.5.0 C/D cases + 1.6.0 (ATA-207..209)
+        tuple(f"ATA-{i}" for i in range(201, 214))                          # + 1.4 cases + 1.5.0 C/D cases + 1.6.0 (ATA-207..209) + 1.7.0 (ATA-210..213)
 
 
 def test_usage_error_without_console_returns_2(monkeypatch):
