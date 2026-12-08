@@ -40,7 +40,7 @@ import math
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from .power import MAX_N, MAX_PLANNED_N, DesignError, _finite, _nct_tail, _whole
+from .power import MAX_N, MAX_PLANNED_N, DesignError, _controlled, _finite, _nct_tail, _whole
 
 EQ_DESIGNS = {
     "equiv_one": "Mean equivalence (TOST): one sample",
@@ -86,6 +86,29 @@ class MeanEquivSpec:
     attrition: float = 0.0
 
     def validate(self) -> "MeanEquivSpec":
+        """A plannable specification: computable (check_domain) and a reachable target (the expected difference strictly
+        inside the equivalence margins / on the alternative side of the noninferiority margin)."""
+        self.check_domain()
+        test, layout = _kind(self.design)
+        if test == "equiv":
+            if not self.lower < self.diff < self.upper:
+                raise DesignError(f"The expected difference {self.diff:g} is not strictly inside the equivalence margins "
+                                  f"({self.lower:g}, {self.upper:g}): TOST power cannot exceed alpha, so no sample size "
+                                  "reaches the target (impossible target).")
+            ratio_ = (self.upper - self.lower) / self.sd
+            if ratio_ < 1e-6:
+                raise DesignError("The equivalence range is negligible relative to the SD; refused.")
+        else:
+            null_side = self.diff <= -self.margin if self.direction == "higher" else self.diff >= self.margin
+            if null_side:
+                raise DesignError(f"The expected difference {self.diff:g} lies in the noninferiority null hypothesis "
+                                  f"({DIRECTIONS[self.direction]}, margin {self.margin:g}): power cannot exceed alpha "
+                                  "(impossible target).")
+        return self
+
+    def check_domain(self) -> "MeanEquivSpec":
+        """EXT-A3-07 (alpha.7): types, finiteness and the ranges where power is COMPUTABLE, checked before any
+        arithmetic (fields normalized to float). A difference on or outside a margin is computable (power <= alpha)."""
         if not is_mean_equiv(self.design):
             raise DesignError(f"Unknown mean equivalence / noninferiority design {self.design!r}.")
         for name in ("diff", "sd", "lower", "upper", "margin", "alpha", "target", "ratio", "attrition"):
@@ -107,33 +130,40 @@ class MeanEquivSpec:
         if test == "equiv":
             if not self.lower < self.upper:
                 raise DesignError("The lower equivalence margin must be below the upper margin.")
-            if not self.lower < self.diff < self.upper:
-                raise DesignError(f"The expected difference {self.diff:g} is not strictly inside the equivalence margins "
-                                  f"({self.lower:g}, {self.upper:g}): TOST power cannot exceed alpha, so no sample size "
-                                  "reaches the target (impossible target).")
-            ratio_ = (self.upper - self.lower) / self.sd
-            if ratio_ < 1e-6:
-                raise DesignError("The equivalence range is negligible relative to the SD; refused.")
         else:
             if not isinstance(self.direction, str) or self.direction not in DIRECTIONS:
                 raise DesignError("Noninferiority direction must be 'higher' or 'lower' (fixed by the design).")
             if not self.margin > 0:
                 raise DesignError("The noninferiority margin must be > 0 (raw units).")
-            null_side = self.diff <= -self.margin if self.direction == "higher" else self.diff >= self.margin
-            if null_side:
-                raise DesignError(f"The expected difference {self.diff:g} lies in the noninferiority null hypothesis "
-                                  f"({DIRECTIONS[self.direction]}, margin {self.margin:g}): power cannot exceed alpha "
-                                  "(impossible target).")
         return self
 
 
+def _checked(spec: Any, plan: bool = False) -> MeanEquivSpec:
+    """EXT-A3-07 (alpha.7): the shared public boundary of this engine (as design.power._checked)."""
+    if not isinstance(spec, MeanEquivSpec):
+        raise DesignError(f"A MeanEquivSpec is required (got {type(spec).__name__}).")
+    return spec.validate() if plan else spec.check_domain()
+
+
+@_controlled
 def n2_of(spec: MeanEquivSpec, n: int) -> int:
+    _checked(spec)
+    return _n2(spec, _n_at(n))
+
+
+def _n2(spec: MeanEquivSpec, n: int) -> int:
     return math.ceil(spec.ratio * n) if _kind(spec.design)[1] == "two" else 0
 
 
+@_controlled
 def df_se(spec: MeanEquivSpec, n: int) -> tuple[int, float]:
+    _checked(spec)
+    return _df_se(spec, _n_at(n))
+
+
+def _df_se(spec: MeanEquivSpec, n: int) -> tuple[int, float]:
     if _kind(spec.design)[1] == "two":
-        n2 = n2_of(spec, n)
+        n2 = _n2(spec, n)
         return n + n2 - 2, spec.sd * math.sqrt(1.0 / n + 1.0 / n2)
     return n - 1, spec.sd / math.sqrt(n)
 
@@ -144,11 +174,31 @@ def _st():
     return st
 
 
+def _kernel_args(alpha: Any, se: Any, df: Any, **vals: Any) -> tuple[float, float, float, dict[str, float]]:
+    """EXT-A3-07: the numeric arguments of the power kernels, checked before any arithmetic."""
+    alpha, se, df = _finite(alpha, "alpha"), _finite(se, "se"), _finite(df, "df")
+    if not 0 < alpha < 0.5:
+        raise DesignError("alpha (the level of each one-sided test) must be between 0 and 0.5.")
+    if not se > 0:
+        raise DesignError("se must be > 0.")
+    if not 1 <= df <= 1e9:
+        raise DesignError("df must be between 1 and 1e9.")
+    out = {}
+    for k, v in vals.items():
+        out[k] = _finite(v, k)
+        if abs(out[k]) > _MAX_ABS:
+            raise DesignError(f"{k} = {out[k]:g} is outside the supported range (|value| <= {_MAX_ABS:g}).")
+    return alpha, se, df, out
+
+
+@_controlled
 def tost_power(alpha: float, lower: float, upper: float, theta: float, se: float, df: float) -> float:
     """P(both one-sided t tests reject) = integral over s = sqrt(V / df), V ~ chi-square(df), of
     [Phi((upper - theta) / se - t s) - Phi((lower - theta) / se + t s)] on 0 < s < s* = (upper - lower) / (2 t se)."""
     from scipy import integrate
 
+    alpha, se, df, v = _kernel_args(alpha, se, df, lower=lower, upper=upper, theta=theta)
+    lower, upper, theta = v["lower"], v["upper"], v["theta"]
     st = _st()
     t = float(st.t.isf(alpha, df))
     a, b = (upper - theta) / se, (lower - theta) / se
@@ -177,7 +227,12 @@ def tost_power(alpha: float, lower: float, upper: float, theta: float, se: float
     return tot
 
 
+@_controlled
 def noninf_power(alpha: float, margin: float, direction: str, theta: float, se: float, df: float) -> float:
+    alpha, se, df, v = _kernel_args(alpha, se, df, margin=margin, theta=theta)
+    margin, theta = v["margin"], v["theta"]
+    if not isinstance(direction, str) or direction not in DIRECTIONS:
+        raise DesignError("Noninferiority direction must be 'higher' or 'lower' (fixed by the design).")
     st = _st()
     t = float(st.t.isf(alpha, df))
     if direction == "higher":
@@ -192,10 +247,18 @@ def _n_at(n: Any, name: str = "n") -> int:
     return n
 
 
+@_controlled
 def power(spec: MeanEquivSpec, n: int) -> float:
-    """Power at analysable n (pairs; observations; first group for two groups). Non-probabilities are refused."""
+    """Power at analysable n (pairs; observations; first group for two groups). Non-probabilities are refused. Public
+    boundary (EXT-A3-07, alpha.7): the specification is checked (check_domain) before any arithmetic."""
+    _checked(spec)
+    return _power_at(spec, n)
+
+
+def _power_at(spec: MeanEquivSpec, n: int) -> float:
+    """power() for a specification already checked by the caller."""
     n = _n_at(n)
-    df, se = df_se(spec, n)
+    df, se = _df_se(spec, n)
     if df < 1:
         raise DesignError(f"n = {n} leaves no degrees of freedom.")
     try:
@@ -210,18 +273,21 @@ def power(spec: MeanEquivSpec, n: int) -> float:
     return min(1.0, max(0.0, v))
 
 
+@_controlled
 def recruitment(spec: MeanEquivSpec, n: int) -> dict[str, int]:
+    _checked(spec)
     n = _n_at(n)
     a = spec.attrition
-    n2 = n2_of(spec, n)
+    n2 = _n2(spec, n)
     rec = math.ceil(n / (1 - a)) + (math.ceil(n2 / (1 - a)) if n2 else 0)
     return {"n1": n, "n2": n2, "total_analyzable": n + n2, "recruited": rec}
 
 
+@_controlled
 def solve_n(spec: MeanEquivSpec) -> dict[str, Any]:
-    spec.validate()
+    _checked(spec, plan=True)
     start = START_N
-    reach = lambda n: power(spec, n) >= spec.target  # noqa: E731
+    reach = lambda n: _power_at(spec, n) >= spec.target  # noqa: E731
     lo, hi = start - 1, start
     while not reach(hi):
         if hi >= MAX_N:
@@ -239,27 +305,34 @@ def solve_n(spec: MeanEquivSpec) -> dict[str, Any]:
             m = k
             break
     prev = m - 1
-    p_prev = power(spec, prev) if prev >= start else float("nan")
+    p_prev = _power_at(spec, prev) if prev >= start else float("nan")
     if prev >= start and not p_prev < spec.target:
         raise DesignError("Internal check failed: the preceding n already reaches the target.")
-    return {"min_n": m, "power_at_min": power(spec, m), "previous_n": prev, "power_previous": p_prev,
+    return {"min_n": m, "power_at_min": _power_at(spec, m), "previous_n": prev, "power_previous": p_prev,
             "counts": recruitment(spec, m), "cluster": None}
 
 
+@_controlled
 def planned_n(spec: MeanEquivSpec, n: Any) -> int:
+    _checked(spec)
     n = _whole(n, "The planned n", 1, MAX_PLANNED_N)
     if n < START_N:
         raise DesignError(f"The planned n must be at least {START_N}.")
     return n
 
 
+@_controlled
 def curve(spec: MeanEquivSpec, n_to: int, points: int = 40) -> list[tuple[int, float]]:
+    _checked(spec)
     n_to = _whole(n_to, "Curve end", START_N, 2 * MAX_PLANNED_N + 10)
+    points = _whole(points, "Curve points", 1, 1000)
     grid = sorted({max(START_N, int(round(START_N + (n_to - START_N) * i / max(1, points - 1)))) for i in range(points)})
-    return [(n, power(spec, n)) for n in grid]
+    return [(n, _power_at(spec, n)) for n in grid]
 
 
+@_controlled
 def labels(spec: MeanEquivSpec) -> dict[str, str]:
+    _checked(spec)
     test, layout = _kind(spec.design)
     return {"design_label": EQ_DESIGNS[spec.design], "effect_label": f"expected difference ({DIFF_LABEL[layout]})",
             "sd_label": SD_LABEL[layout], "test": test, "layout": layout}
@@ -276,7 +349,7 @@ def report(spec: MeanEquivSpec, n: int | None = None) -> dict[str, Any]:
 
 
 def _report(spec: MeanEquivSpec, n: int | None) -> dict[str, Any]:
-    spec.validate()
+    _checked(spec, plan=True)
     if n is not None:
         n = planned_n(spec, n)
     lab = labels(spec)
@@ -285,7 +358,7 @@ def _report(spec: MeanEquivSpec, n: int | None) -> dict[str, Any]:
     ss = solve_n(spec)
     out["sample_size"] = ss
     if n is not None:
-        out["power_at_n"] = {"n": n, "power": power(spec, n), "counts": recruitment(spec, n), "cluster": None}
+        out["power_at_n"] = {"n": n, "power": _power_at(spec, n), "counts": recruitment(spec, n), "cluster": None}
         out["mde"] = {"n": n, "unavailable": "a minimum detectable effect is not defined for equivalence / "
                                              "noninferiority designs (the margins, not the effect, are planned)"}
     hi = max(ss["min_n"] * 2, (n or 0) + 10)
@@ -294,7 +367,9 @@ def _report(spec: MeanEquivSpec, n: int | None) -> dict[str, Any]:
     return out
 
 
+@_controlled
 def notes(spec: MeanEquivSpec) -> list[str]:
+    _checked(spec)
     test, layout = _kind(spec.design)
     out = [f"Normal {'paired differences' if layout == 'paired' else 'observations'}; raw units; "
            + ("pooled equal-variance t (not a Welch planning model); " if layout == "two" else "")
@@ -326,12 +401,13 @@ tost_power <- function(lower, upper, theta, se, df) {
 """
 
 
+@_controlled
 def r_code(spec: MeanEquivSpec, n: int | None = None, displayed: dict[str, Any] | None = None) -> str:
     """A base-R script reproducing the calculation (as for EXT-A4-20): power_at(), the minimal n with the power at it and
     at the preceding n, counts, the power at the planned n, the displayed curve and a self-check."""
     from .power import _R_NCT
 
-    spec.validate()
+    _checked(spec, plan=True)
     if n is not None:
         n = planned_n(spec, n)
     test, layout = _kind(spec.design)
