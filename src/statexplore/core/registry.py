@@ -695,6 +695,72 @@ _T.update({
                      "AIC values of the two fits are not comparable")),
 })
 
+# Beta.2 (directive section 6, A-02 / C23 / C24 / C27): Rev4 Milestone A section 2.2 ("Preserve existing tables/history
+# and build canonical typed records behind them") and A2 (C23-24, C27 "existing ... enhancements"). The inherited
+# association analyses keep their RETAINED_LEGACY feature status, their builders and their tables unchanged; a read-only
+# adapter (core.typed_adapters._assoc_table / _assoc_2x2) types the values of those tables. No stored record migrates.
+_ASSOC = dict(family="Categorical Association", operations=_ops(ordinary=True, code=True), packages=("stats",),
+              sample_policy="complete cases on both variables; categories with no observations omitted (C23 / C24); "
+                            "rows outside the chosen categories excluded and counted (C27)")
+_T.update({
+    "assoc_table": Capability(
+        "C23", "assoc_table", FeatureStatus.RETAINED_LEGACY, design="two categorical variables, r x c table of "
+        "observed categories", roles={"row": "categorical", "col": "categorical"}, estimator="observed cell counts",
+        engine="R stats::chisq.test(tab, correct = Yates only when chosen and the table is 2 x 2)",
+        inference="Pearson chi-square, df = (r - 1)(c - 1), no continuity correction",
+        interval="none (Cramer's V and phi are reported without an interval)", null_value=None,
+        alternatives=("two.sided",), estimand="independence of the row and column variables",
+        orientation="row categories x column categories in category order (phi sign follows it)",
+        effects=(_E["assoc.cramer_v"], _E["assoc.phi"]), contract_id="CON-C23",
+        reference_candidates=("PF002:chi_square_sparse", "PF011:PF011_2x2", "PF022"),
+        limitations=("phi only for a 2 x 2 table", "sparse expected counts are warned about, never switched to "
+                     "another test automatically"),
+        variants={"test": {
+            "chisq": MappingProxyType({}),
+            "chisq_yates": MappingProxyType(dict(
+                inference="chi-square with Yates continuity correction (user-selected; applied to a 2 x 2 table only, "
+                          "Pearson otherwise); Cramer's V from the uncorrected chi-square")),
+            "fisher": MappingProxyType(dict(
+                capability_id="C24", contract_id="CON-C24", engine="R stats::fisher.test(tab, workspace = 2e7)",
+                inference="Fisher's exact conditional test, two-sided by probability ordering (fixed margins); the "
+                          "Pearson chi-square is reported alongside", reference_candidates=("PF002", "PF022:fisher.*"),
+                limitations=("an exact test that exceeds the workspace is refused with a pointer to the Monte Carlo "
+                             "option; never switched automatically",))),
+            "fisher_mc": MappingProxyType(dict(
+                capability_id="C24", contract_id="CON-C24",
+                engine="R stats::fisher.test(tab, simulate.p.value = TRUE, B = 1e5) after set.seed(seed)",
+                inference="Monte Carlo p of Fisher's test (100,000 tables, user seed) for tables larger than 2 x 2; "
+                          "a 2 x 2 table is never simulated (exact p, labelled exact)",
+                reference_candidates=("PF002", "PF022:fisher.*"),
+                limitations=("Monte Carlo p is approximate (simulation error) and reproducible only with the same "
+                             "seed", "2 x 2 tables: exact p, the seed is not used")))}},
+        **_ASSOC),
+    "assoc_2x2": Capability(
+        "C27", "assoc_2x2", FeatureStatus.RETAINED_LEGACY, design="2 x 2 table: exposure / group x binary outcome",
+        roles={"outcome": "categorical (event and reference chosen)", "group": "categorical (exposed and comparison "
+                                                                              "chosen)"},
+        estimator="a, b = exposed event / reference; c, d = comparison event / reference",
+        engine="R base formulas + stats::fisher.test (conditional OR, exact p) / stats::chisq.test",
+        inference="Fisher's exact test (default), Pearson chi-square or Yates-corrected chi-square (user-selected)",
+        interval="OR Woolf log Wald; RR Katz log Wald; RD Newcombe hybrid score (Wilson); conditional OR exact",
+        null_value=None, alternatives=("two.sided",),
+        estimand="association of the chosen exposure with the chosen event (unadjusted)",
+        orientation="exposed vs comparison group, event vs reference category (RD = exposed - comparison)",
+        effects=(_E["ratio.odds_ratio.woolf"], _E["ratio.odds_ratio.conditional"], _E["ratio.risk_ratio"],
+                 _E["diff.risk_difference"], _E["assoc.phi"]), contract_id="CON-C27",
+        reference_candidates=("PF011:PF011_2x2", "PF022:rd.* / rr.* / fisher.*", "PF002"),
+        limitations=("unadjusted measures; case-control sampling does not identify risks",
+                     "a zero cell makes the sample OR / RR 0 or infinite: typed nonestimable unless the explicit "
+                     "Haldane-Anscombe option is chosen (never applied silently)"),
+        variants={"zero_cells": {
+            "none": MappingProxyType({}),
+            "haldane": MappingProxyType(dict(
+                estimator="0.5 added to every cell when a cell is zero (Haldane-Anscombe, user-selected) for the "
+                          "sample OR, RR and their intervals; RD, phi and the conditional OR use the observed counts"))}},
+        **_ASSOC),
+})
+
+
 # Inherited (alpha.2) analyses typed in W1.02: IMPLEMENTED_UNVERIFIED like C01-C04 (never VERIFIED before the W1.10 gate)
 TYPED_EXISTING = frozenset({"t_one_sample", "t_independent", "t_welch", "t_paired", "anova_oneway", "anova_welch",
                             "anova_factorial", "ancova", "anova_rm", "anova_mixed", "lm", "lm_hierarchical",

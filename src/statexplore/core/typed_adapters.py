@@ -1188,6 +1188,144 @@ def _boot(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) ->
                               "z0", "acceleration", "adjusted_level_low", "adjusted_level_high")}})
 
 
+# ------------------------------------------------------------------- A-02: C23 / C24 / C27 (retained legacy, typed)
+# Beta.2: read-only adapters over the UNCHANGED inherited association tables (Rev4 Milestone A section 2.2). The feature
+# status stays retained_legacy; nothing is recomputed.
+
+_FISHER_MC_2X2_OLD = "Monte Carlo"     # beta.1 and earlier labelled the exact 2 x 2 p of fisher_mc as Monte Carlo (D01)
+
+
+def _observed(result: AnalysisResult) -> tuple[list[str], list[str], list[list[float]]]:
+    t = next((t for t in result.tables if t.name == "Contingency table (observed counts)"), None)
+    if t is None or not t.row_names or t.row_names[-1] != "Total" or t.columns[-1] != "Total":
+        raise TypedResultError(f"{result.kind}: unexpected contingency table layout")
+    cells = [[_num(v, "count") for v in r[:-1]] for r in t.rows[:-1]]
+    return list(t.row_names[:-1]), list(t.columns[:-1]), cells
+
+
+def _assoc_table(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
+    conf = opts.get("conf", 0.95)
+    test = opts.get("test", "chisq")
+    rows, cols, cells = _observed(result)
+    n = sum(sum(r) for r in cells)
+    if n != result.n_used:
+        raise TypedResultError("assoc_table: table total differs from n_used")
+    is2 = len(rows) == 2 and len(cols) == 2
+    hyps = []
+    tests = _table(result, "Test of independence")
+    want = 2 if test in ("fisher", "fisher_mc") else 1
+    if len(tests) != want:
+        raise TypedResultError(f"assoc_table: expected {want} test row(s) for test = {test!r}, found {len(tests)}")
+    for r in tests:
+        label = str(r.get("test") or "")
+        if label.startswith("Fisher"):
+            simulated = test == "fisher_mc" and not is2
+            if test == "fisher_mc" and is2 and _FISHER_MC_2X2_OLD in label:
+                note = ("computed by an earlier version that labelled this exact 2 x 2 p 'Monte Carlo': R does not "
+                        "simulate 2 x 2 tables, so the p is exact")
+            elif simulated != ("Monte Carlo" in label):
+                raise TypedResultError(f"assoc_table: Fisher label {label!r} contradicts the request")
+            else:
+                note = ""
+            h = _hyp("fisher", "H0: independence (Fisher, conditional on the margins)", stat_name="none", stat=None,
+                     dist=("Monte Carlo (100,000 simulated tables, seed %d)" % int(opts.get("seed", 1))) if simulated
+                     else "Fisher exact (hypergeometric, probability ordering)", p=r.get("p"), rule=cap.inference)
+            h.update(method="monte_carlo" if simulated else "exact", table_label=label,
+                     replicates=100000 if simulated else None, seed=int(opts.get("seed", 1)) if simulated else None)
+            if note:
+                h["notes"] = [note]
+        else:
+            yates = "Yates" in label
+            if yates != (test == "chisq_yates" and is2):
+                raise TypedResultError(f"assoc_table: chi-square label {label!r} contradicts the request")
+            df = _num(r.get("df"), "df")
+            if df != (len(rows) - 1) * (len(cols) - 1):
+                raise TypedResultError("assoc_table: chi-square df is not (r - 1)(c - 1)")
+            h = _hyp("chisq", "H0: independence (" + ("Yates-corrected" if yates else "Pearson") + " chi-square)",
+                     stat_name="X2", stat=r.get("statistic"), dist="chi-square", df=df, p=r.get("p"),
+                     rule="Yates continuity correction (user-selected)" if yates else "Pearson, no correction")
+            h.update(method="yates" if yates else "pearson", table_label=label)
+        h["alternative"] = "two.sided"
+        hyps.append(h)
+    by = {"Cramer's V": "assoc.cramer_v", "Phi coefficient": "assoc.phi"}
+    defs = _defs(cap)
+    effs = []
+    for e in _table(result, "Association measures"):
+        eid = by.get(e.get("measure"))
+        if eid is None:
+            raise TypedResultError(f"assoc_table: undeclared measure {e.get('measure')!r}")
+        effs.append(fx.typed_effect(defs[eid], e.get("estimate"), level=conf, hypothesis="independence",
+                                    reason="not estimable for this table"))
+    if sorted(x["effect_id"] for x in effs) != sorted(["assoc.cramer_v"] + (["assoc.phi"] if is2 else [])):
+        raise TypedResultError("assoc_table: association measures do not match the table dimensions")
+    rec.update(sample=_sample(result, cap), estimand=_estimand(cap, conf), contrast={
+        "type": "association", "orientation": cap.orientation, "rows": rows, "columns": cols},
+        descriptives={"observed": cells, "n": n}, hypotheses=hyps, effects=effs, diagnostics=[])
+
+
+_ASSOC_2X2 = {"Odds ratio (sample)": "ratio.odds_ratio.woolf", "Odds ratio (conditional MLE)":
+              "ratio.odds_ratio.conditional", "Risk ratio": "ratio.risk_ratio", "Risk difference":
+              "diff.risk_difference", "Phi coefficient": "assoc.phi"}
+
+
+def _assoc_2x2(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
+    conf = opts.get("conf", 0.95)
+    t = next((t for t in result.tables if t.name == "2x2 table"), None)
+    if t is None or len(t.rows) != 3 or len(t.row_names) != 3 or not t.row_names[0].startswith("Exposed: ") \
+            or not t.row_names[1].startswith("Comparison: ") or not t.columns[0].startswith("Event: ") \
+            or not t.columns[1].startswith("Reference: "):
+        raise TypedResultError("assoc_2x2: unexpected 2x2 table layout")
+    (a, b), (c, d) = [[_num(v, "count") for v in r[:2]] for r in t.rows[:2]]
+    if a + b + c + d != result.n_used:
+        raise TypedResultError("assoc_2x2: table total differs from n_used")
+    defs = _defs(cap)
+    effs = []
+    for e in _table(result, "Effect measures (unadjusted)"):
+        eid = _ASSOC_2X2.get(e.get("measure"))
+        if eid is None:
+            raise TypedResultError(f"assoc_2x2: undeclared measure {e.get('measure')!r}")
+        est, lo, hi = e.get("estimate"), e.get("ci_low"), e.get("ci_high")
+        note = str(e.get("note") or "")
+        reason = ci_reason = ""
+        if defs[eid].scale == "ratio" and (est is None or est <= 0):
+            # a zero cell: 0 or infinite (JSON null) on the boundary -- typed nonestimable, the table keeps its values
+            reason = note or "zero cell: the estimate is 0 or infinite (boundary)"
+            if lo is not None or hi is not None:
+                reason += f" (table interval [{lo}, {hi}] kept in the result table)"
+            est = lo = hi = None
+        elif lo is None or hi is None:
+            ci_reason = note or "interval undefined for this table"
+            lo = hi = None
+        effs.append(fx.typed_effect(defs[eid], est, lo, hi, level=conf, hypothesis="association",
+                                    method_label=e.get("ci_method") or None, reason=reason, ci_reason=ci_reason))
+    if sorted(x["effect_id"] for x in effs) != sorted(defs):
+        raise TypedResultError("assoc_2x2: effect table does not match the declared effects")
+    (r,) = _table(result, "Test")
+    label = str(r.get("test") or "")
+    test = opts.get("test", "fisher")
+    if label.startswith("Fisher"):
+        if test != "fisher":
+            raise TypedResultError("assoc_2x2: Fisher row for a chi-square request")
+        h = _hyp("test", "H0: no association (Fisher exact, conditional on the margins)", stat_name="none", stat=None,
+                 dist="Fisher exact (hypergeometric, probability ordering)", p=r.get("p"), rule=cap.inference)
+        h["method"] = "exact"
+    else:
+        yates = "Yates" in label
+        if test == "fisher" or yates != (test == "chisq_yates"):
+            raise TypedResultError(f"assoc_2x2: test label {label!r} contradicts the request")
+        h = _hyp("test", "H0: no association (" + ("Yates-corrected" if yates else "Pearson") + " chi-square)",
+                 stat_name="X2", stat=r.get("statistic"), dist="chi-square", df=r.get("df"), p=r.get("p"),
+                 rule="Yates continuity correction (user-selected)" if yates else "Pearson, no correction")
+        h["method"] = "yates" if yates else "pearson"
+    h.update(alternative="two.sided", table_label=label)
+    rec.update(sample=_sample(result, cap), estimand=_estimand(cap, conf), contrast={
+        "type": "2x2", "orientation": cap.orientation, "exposed": t.row_names[0].removeprefix("Exposed: "),
+        "comparison": t.row_names[1].removeprefix("Comparison: "), "event": t.columns[0].removeprefix("Event: "),
+        "reference": t.columns[1].removeprefix("Reference: "),
+        "zero_cell_correction": "haldane" if opts.get("zero_cells") == "haldane" else "none"},
+        descriptives={"cells": {"a": a, "b": b, "c": c, "d": d}}, hypotheses=[h], effects=effs, diagnostics=[])
+
+
 ADAPTERS: dict[str, Adapter] = {
     **{k: _w103_rest for k in ("sign_one_sample", "sign_paired", "binom_exact", "prop_one", "mcnemar", "cochran_q",
                                "ks_two_sample", "dunn", "pairwise_wilcoxon", "equivalence_tost", "noninferiority")},
@@ -1198,4 +1336,5 @@ ADAPTERS: dict[str, Adapter] = {
     "lm": _lm, "lm_hierarchical": _lm_hierarchical, "cor_pair": _cor_pair, "cor_partial": _cor_partial,
     "logistic": _logistic, "ordinal_reg": _ordinal, "multinom_reg": _multinom,
     "lm_robust": _lm_robust, **{k: _boot for k in _BOOT_ESTIMATE},
+    "assoc_table": _assoc_table, "assoc_2x2": _assoc_2x2,
 }
