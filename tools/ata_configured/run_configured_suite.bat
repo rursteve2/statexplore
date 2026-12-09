@@ -5,7 +5,8 @@ rem   <env.bat>       sets every ATA_* input (copy env_template.bat and fill in 
 rem   <out folder>    receives: run_mode.txt, ata_env.txt (the ATA_* variables only), archives_sha256.txt, collect.txt,
 rem                   adapter_configured.xml / .txt (pytest -v, EXIT=), py313_unittest.txt (the stdlib-only
 rem                   reviewer modules run directly under the second interpreter of ATA_XVER_PYTHONS),
-rem                   nodes.csv / recon.json / recon.txt (tools\ata_junit_reconcile.py against skips.csv)
+rem                   nodes.csv / recon.json / recon.txt (tools\ata_junit_reconcile.py against skips.csv),
+rem                   subtests.json (per-parent subtest record, beta.3)
 rem   <adapter tree>  the PINNED checkout whose qa\ata_adapter is tested (default: this script's checkout)
 rem ATA_SUITE_PYTHON (set in <env.bat>) is the project venv's python.exe. Run nothing else that starts R or
 rem StatExplore meanwhile (SR08 orphan rule, memory: the run needs about 2 GB of free commit).
@@ -69,8 +70,12 @@ set ATA_ > "%OUT%\ata_env.txt"
 cd /d "%TREE%\qa\ata_adapter"
 "%ATA_SUITE_PYTHON%" -X utf8 -m pytest tests -p no:cacheprovider --collect-only -q > "%OUT%\collect.txt" 2>&1
 set COLRC=%ERRORLEVEL%
-"%ATA_SUITE_PYTHON%" -X utf8 -m pytest tests -p no:cacheprovider -v -rfEs --junitxml="%OUT%\adapter_configured.xml" --basetemp=%TEMP%\ata_configured > "%OUT%\adapter_configured.txt" 2>&1
+rem beta.3 (BETA2-AUD-05 decision 5): the sx_subtest_record plugin (this folder) writes subtests.json, one record per
+rem subtest, so the reconciliation can account every parent's subtests (a current run without it is REJECTED)
+set "PYTHONPATH=%HERE:~0,-1%"
+"%ATA_SUITE_PYTHON%" -X utf8 -m pytest tests -p no:cacheprovider -p sx_subtest_record --sx-subtest-record "%OUT%\subtests.json" -v -rfEs --junitxml="%OUT%\adapter_configured.xml" --basetemp=%TEMP%\ata_configured > "%OUT%\adapter_configured.txt" 2>&1
 >> "%OUT%\adapter_configured.txt" echo EXIT=%ERRORLEVEL%
+set PYTHONPATH=
 rem the reviewer-side modules are standard library only: run them directly under the second interpreter (3.13)
 set PYRC=0
 if not "%PY2%"=="" (
@@ -82,7 +87,7 @@ if not "%PY2%"=="" (
 ) else (
   > "%OUT%\py313_unittest.txt" echo NOT RUN: ATA_XVER_PYTHONS names no second interpreter ^(source-only run; a qualification run refuses this^)
 )
-"%ATA_SUITE_PYTHON%" -X utf8 "%TREE%\tools\ata_junit_reconcile.py" --xml "%OUT%\adapter_configured.xml" --console "%OUT%\adapter_configured.txt" --collect "%OUT%\collect.txt" --skips "%HERE%skips.csv" --nodes-csv "%OUT%\nodes.csv" --json "%OUT%\recon.json" --require-pass --require-verbose --mode %MODE% > "%OUT%\recon.txt" 2>&1
+"%ATA_SUITE_PYTHON%" -X utf8 "%TREE%\tools\ata_junit_reconcile.py" --xml "%OUT%\adapter_configured.xml" --console "%OUT%\adapter_configured.txt" --collect "%OUT%\collect.txt" --skips "%HERE%skips.csv" --nodes-csv "%OUT%\nodes.csv" --json "%OUT%\recon.json" --require-pass --require-verbose --mode %MODE% --subtest-record "%OUT%\subtests.json" --current > "%OUT%\recon.txt" 2>&1
 set RC=%ERRORLEVEL%
 if not "%COLRC%"=="0" (
   >> "%OUT%\recon.txt" echo REJECTED: pytest --collect-only exited %COLRC%

@@ -157,8 +157,11 @@ CASES = {
     "f": '<testcase classname="qa.ata_adapter.tests.test_a.T" name="test_fail" time="0.1"><failure message="AssertionError: 1 != 2">x</failure></testcase>',
     "s": '<testcase classname="qa.ata_adapter.tests.test_b.U" name="test_skip" time="0.0"><skipped type="pytest.skip" message="ATA_X not set">s</skipped></testcase>',
 }
+# beta.3 (BETA2-AUD-05 decision 5): a current run must show each subtest per parent; the three passing subtests of
+# test_three_subtests are given as inline pytest lines (the summary-only form is now REJECTED, test_b3_evid.py)
+SUBLINES = "".join(f"qa/ata_adapter/tests/test_a.py::T::test_three_subtests SUBPASSED(i={i}) [ 50%]\n" for i in range(3))
 CONSOLE = ("============================= test session starts =============================\ncollected 4 items\n\n"
-           "...\n=================== {summary} in 0.18s ====================\nEXIT={exit} \n")
+           + SUBLINES + "...\n=================== {summary} in 0.18s ====================\nEXIT={exit} \n")
 SUMMARY = "1 failed, 2 passed, 1 skipped, 3 subtests passed"
 
 
@@ -190,7 +193,8 @@ def test_beta1_junit_01_failing_subtest_is_accounted_not_hidden(tmp_path):
     # subtest counted as "failed" and shown by a SUBFAILED line (pytest 9); accounted, and the failure stays visible
     cases = CASES["p"] + CASES["sub"].replace(' />', '><failure message="subtest">x</failure></testcase>') + CASES["f"] + CASES["s"]
     con = CONSOLE.format(summary="2 failed, 2 passed, 1 skipped, 2 subtests passed", exit=1).replace(
-        "...", "qa/ata_adapter/tests/test_a.py::T::test_three_subtests SUBFAILED(i=1) [ 50%]")
+        "...", "qa/ata_adapter/tests/test_a.py::T::test_three_subtests SUBFAILED(i=1) [ 50%]").replace(
+        "qa/ata_adapter/tests/test_a.py::T::test_three_subtests SUBPASSED(i=1) [ 50%]\n", "")
     r = _rec(tmp_path, xml=XML.format(e=0, f=2, s=1, t=7, cases=cases), console=con)
     assert r["status"] == "ACCOUNTED", r["reasons"]
     assert (r["failed_subtests"], r["outcomes"]["failed"]) == (1, 2)
