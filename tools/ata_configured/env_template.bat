@@ -1,5 +1,5 @@
 @echo off
-rem Inputs of the COMPLETE configured ATA adapter suite (adapter 0.9.0, Beta.2). Copy, fill in, keep the copy private
+rem Inputs of the COMPLETE configured ATA adapter suite (adapter 0.9.0; Beta.2 and Beta.3). Copy, fill in, keep the copy private
 rem (it names local paths). <...> = to fill in. Every archive is identified by SHA-256 in archives_sha256.txt.
 rem BETA2-AUD-04: 1 = QUALIFICATION run (the frozen controller and frozen current / killed archives are required;
 rem run_configured_suite.bat exits 65 without them). Leave it unset only for a SOURCE-ONLY (non-qualifying) run.
@@ -16,7 +16,7 @@ set "ATA_SOURCE_ZIP=<in>\statexplore-1.4.0-alpha.2-source.zip"
 set "ATA_PORTABLE_ZIP=<in>\StatExplore-1.4.0-alpha.2-portable.zip"
 set "ATA_PORTABLE_DIR=<extracted alpha.2 portable>\StatExplore"
 set "ATA_QA_SOURCE_ZIP=<release>\statexplore-1.4.0-alpha.2-QA-ATA-source.zip"
-rem ---- candidate (Beta.2, reports 1.4.0) ----------------------------------------------------------------------------
+rem ---- candidate (Beta.3 / Beta.2, reports 1.4.0) -------------------------------------------------------------------------
 set "ATA_CANDIDATE_PORTABLE_DIR=<extracted StatExplore-1.4.0-portable.zip>\StatExplore"
 set "ATA_CANDIDATE_SRC=<pinned final tree>\src"
 set ATA_X17_GUI=1
