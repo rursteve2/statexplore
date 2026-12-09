@@ -732,6 +732,7 @@ def _results(fx: Facts, style: str, limit: int | None) -> str:
         s = fact_sentence(f, fx.conf, style)
         if s:
             out.append("Effect size — " + s)
+    out += adjusted_residual_lines(fx.typed)
     if fx.typed and fx.typed.get("contrast"):
         c = fx.typed["contrast"]
         if c.get("difference"):
@@ -743,6 +744,31 @@ def _results(fx: Facts, style: str, limit: int | None) -> str:
         out.append("The result tables hold descriptive values only (no estimate with an interval or test).")
     out += multiplicity_lines(fx)
     return " ".join(out) if style != "technical" else "\n".join(out)
+
+
+def adjusted_residual_lines(typed: dict[str, Any] | None) -> list[str]:
+    """C23 (beta.3): the cell residuals of a chi-square independence result, read from its typed record (never from the
+    formatted table): adjusted standardized Pearson residuals, named as such, or an explicit 'not recorded' for a
+    historical result. Nothing for other kinds."""
+    d = (typed or {}).get("descriptives")
+    ar = d.get("adjusted_residuals") if isinstance(d, dict) else None
+    if not isinstance(ar, dict):
+        return []
+    if ar.get("status") != "recorded":
+        return [f"Cell residuals: {ar.get('reason') or 'not recorded'}."]
+    best = None
+    for i, row in enumerate(ar.get("values") or []):
+        for j, v in enumerate(row):
+            if v is not None and (best is None or abs(v) > abs(best[0])):
+                best = (v, ar["rows"][i], ar["columns"][j])
+    line = ("Cell residuals: adjusted standardized Pearson residuals (O - E) / sqrt(E (1 - row / n) (1 - column / n)) "
+            "per cell, not the ordinary Pearson residuals (O - E) / sqrt(E)")
+    if best is not None:
+        line += (f"; largest in absolute value {fmt_number(best[0])} (row {best[1]}, column {best[2]}; cell-wise, "
+                 "not adjusted for multiplicity)")
+    if ar.get("unavailable"):
+        line += f"; {len(ar['unavailable'])} cell(s) undefined (shown as missing)"
+    return [line + "."]
 
 
 def multiplicity_lines(fx: Facts) -> list[str]:

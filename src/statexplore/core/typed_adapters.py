@@ -1230,6 +1230,53 @@ def _observed(result: AnalysisResult) -> tuple[list[str], list[str], list[list[f
     return list(t.row_names[:-1]), list(t.columns[:-1]), cells
 
 
+# C23 (Beta.3, Rev4 Milestone A L77): the adjusted standardized Pearson residuals of assoc_table (analysis/builders.py
+# ADJ_RESID_TABLE), typed from the stored table (schema 0.11). A result computed before they existed has no such table:
+# its record says so explicitly and nothing is recomputed into it.
+ADJ_RESID_TABLE = "Adjusted standardized residuals (Pearson)"
+ADJ_RESID_NOT_RECORDED = ("not recorded in this historical result (computed before StatExplore 1.4.0-beta.3); not "
+                          "recomputed")
+ADJ_RESID_UNDEFINED = "undefined: zero expected count or a margin equal to n (shown as missing, never 0)"
+
+
+def _adjusted_residuals(result: AnalysisResult, rows: list[str], cols: list[str],
+                        cells: list[list[float]]) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "quantity": "adjusted standardized Pearson residual",
+        "formula": "(O - E) / sqrt(E (1 - row_i / n) (1 - col_j / n))",
+        "native_call": "stats::chisq.test(correct = FALSE)$stdres",
+        "distinct_from": "ordinary Pearson residual (O - E) / sqrt(E): not reported",
+        "continuity_correction": "not applicable (the residuals do not depend on it)",
+        "rows": rows, "columns": cols}
+    hits = [t for t in result.tables if t.name == ADJ_RESID_TABLE]
+    if not hits:
+        return {**out, "status": "not_recorded", "values": None, "unavailable": [], "reason": ADJ_RESID_NOT_RECORDED}
+    if len(hits) != 1:
+        raise TypedResultError(f"assoc_table: expected one table {ADJ_RESID_TABLE!r}, found {len(hits)}")
+    t = hits[0]
+    if list(t.row_names) != rows or list(t.columns) != cols or len(t.rows) != len(rows) \
+            or any(len(r) != len(cols) for r in t.rows):
+        raise TypedResultError("assoc_table: the residual table's rows / columns are not those of the contingency table")
+    vals = [[_num(v, "adjusted standardized residual") for v in r] for r in t.rows]
+    n = sum(sum(r) for r in cells)
+    rs, cs = [sum(r) for r in cells], [sum(c) for c in zip(*cells)]
+    unavailable = []
+    for i, ri in enumerate(rs):
+        for j, cj in enumerate(cs):
+            e = ri * cj / n if n else 0.0
+            v = e * (1 - ri / n) * (1 - cj / n) if n else 0.0
+            if not v > 0:
+                if vals[i][j] is not None:
+                    raise TypedResultError("assoc_table: a residual is stored for a cell where it is undefined")
+                unavailable.append({"row": rows[i], "column": cols[j], "reason": ADJ_RESID_UNDEFINED})
+                continue
+            f = (cells[i][j] - e) / math.sqrt(v)
+            if vals[i][j] is None or abs(vals[i][j] - f) > 1e-9 * max(1.0, abs(f)):
+                raise TypedResultError("assoc_table: a stored adjusted standardized residual does not match its "
+                                       "contingency table")
+    return {**out, "status": "recorded", "values": vals, "unavailable": unavailable, "reason": None}
+
+
 def _assoc_table(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> None:
     conf = opts.get("conf", 0.95)
     test = opts.get("test", "chisq")
@@ -1237,6 +1284,7 @@ def _assoc_table(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: d
     n = sum(sum(r) for r in cells)
     if n != result.n_used:
         raise TypedResultError("assoc_table: table total differs from n_used")
+    residuals = _adjusted_residuals(result, rows, cols, cells)
     is2 = len(rows) == 2 and len(cols) == 2
     hyps = []
     tests = _table(result, "Test of independence")
@@ -1291,7 +1339,8 @@ def _assoc_table(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: d
         raise TypedResultError("assoc_table: association measures do not match the table dimensions")
     rec.update(sample=_sample(result, cap), estimand=_estimand(cap, conf), contrast={
         "type": "association", "orientation": cap.orientation, "rows": rows, "columns": cols},
-        descriptives={"observed": cells, "n": n}, hypotheses=hyps, effects=effs, diagnostics=[])
+        descriptives={"observed": cells, "n": n, "adjusted_residuals": residuals}, hypotheses=hyps, effects=effs,
+        diagnostics=[])
 
 
 _ASSOC_2X2 = {"Odds ratio (sample)": "ratio.odds_ratio.woolf", "Odds ratio (conditional MLE)":

@@ -24,8 +24,10 @@ AF_SHA = "feb0285f97ceb5c9ecf89ddd9aceeb4d73b8179efab7b1bf08b79255372195bd"
 A82RM = A3 / "a82cda5" / "a82_rm_records.json"
 A82RM_SHA = "5d66be8f7761919f7133f162d34e86e8ed1ef0df58d9bfb18f5411169bf94c18"
 # the genuine fixture of the CURRENT schema: every typed kind, written at fit time by the build that introduced it
-CURRENT_REL = "rfde7ec8/fde7ec8_records.json"
-CURRENT_SHA = "48d4823450968b5c8cff3240c6ef0a627e3735618bed6fe7d66cdd4652685e29"
+# (beta.3, C23: 0.11, assoc_table records carry descriptives.adjusted_residuals)
+CURRENT_REL = "r78eeac9/78eeac9_records.json"
+CURRENT_SHA = "5cb1183fec3b4e5bb33ef994c6234e1e279f5b4944ebc9b5d682e41d70d521b3"
+FDE = ("rfde7ec8/fde7ec8_records.json", "48d4823450968b5c8cff3240c6ef0a627e3735618bed6fe7d66cdd4652685e29")
 R3FE = ("r3fe9a94/3fe9a94_records.json", "0ff9ff306ba78eceb586f89c5ee2cc963806fdc0fd84bba51749cd414189af7d")
 # B2-INT-01 (beta.2): the 0.10 typed kinds added by Beta.2 (C23 / C24 / C27 retained legacy association analyses,
 # 'assoc_table' in every request variant and 'assoc_2x2'), written at fit time by ee01adb; schema unchanged (additions)
@@ -47,7 +49,9 @@ SCHEMA_FIXTURES = {
     # 0.9 (ATA-X14 corrections): + lm_robust, boot_* kinds; every 0.8 kind's layout unchanged (its fingerprints equal)
     "sx-typed-result/0.9-provisional": [R3FE, R8D0],
     # 0.10 (alpha.6, EXT-A5-03): lm prediction intervals always carry status / review; platform-independent derived values
-    "sx-typed-result/0.10-provisional": [(CURRENT_REL, CURRENT_SHA), REE01],
+    "sx-typed-result/0.10-provisional": [FDE, REE01],
+    # 0.11 (beta.3, C23): assoc_table + descriptives.adjusted_residuals; every other kind's layout unchanged
+    "sx-typed-result/0.11-provisional": [(CURRENT_REL, CURRENT_SHA)],
 }
 HISTORIC = {"sx-typed-result/0.8-provisional", "sx-typed-result/0.9-provisional",
             "sx-typed-result/0.10-provisional"}                                       # fingerprinted versions can be
