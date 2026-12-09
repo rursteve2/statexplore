@@ -39,6 +39,9 @@ def test_candidate_version_is_1_4_0_candidate_beta_2():
     assert statexplore.__version__ == "1.4.0" and statexplore.__candidate__ == "beta.2"
     build = (ROOT / "packaging/build.py").read_text(encoding="utf-8")
     assert '"candidate": __candidate__' in build
+    assert 'version = "1.4.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    iss = (ROOT / "packaging/statexplore.iss").read_text(encoding="utf-8")
+    assert "AppVersion=1.4.0\n" in iss and "OutputBaseFilename=StatExplore-1.4.0-Setup" in iss
 
 
 def test_acceptance_kit_b2_identity_with_unchanged_b1_inventory():
