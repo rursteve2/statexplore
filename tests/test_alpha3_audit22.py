@@ -60,7 +60,8 @@ def _nulled(res, cm):
 
 @pytest.mark.parametrize("cm", [1.0, 1e-300, 0, 1e9, 1e12, float("inf"), "1e10", True, -1e10])
 def test_aud22_01_a_tampered_threshold_cannot_excuse_a_missing_band(gee_fit, cm):
-    """Red on 07d7365 for 1.0 / 1e-300 / 0 / 1e9 / -1e10: the nulled band verified as 'withheld' with no problem."""
+    """Red on 07d7365 for 1.0 / 1e-300 / True / -1e10: the nulled band verified as 'withheld' with no problem.
+    0 and 1e9 passed there (corrected in beta.2, AUD23-03; the evidence logs are unchanged); they stay as controls."""
     bad = _nulled(gee_fit, cm)
     problems = std.verify(bad)
     assert problems, cm
