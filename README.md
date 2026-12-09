@@ -55,7 +55,7 @@ not published.
 - **Other corrections:** the stale-temp cleaning no longer stops at the first file it cannot remove, and the capability
   registry metadata is corrected.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
-  deterministically inside the program, and testing adapter `<<ATA: adapter version>>`.
+  deterministically inside the program, and testing adapter 0.9.0.
 
 **Download:** [1.4.0 candidate beta.2 pre-release](https://github.com/rursteve2/statexplore/releases/tag/<<FINAL: tag>>).
 The assets are:

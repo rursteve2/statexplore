@@ -13,7 +13,7 @@ label does not authorize publication.**
   authorization (directive §11). No rebuild is planned to remove a label.
 - **Latest stable.** 1.3.6 remains the latest stable download.
 
-Build commit: `<<FINAL: build commit>>`. Tag: `<<FINAL: tag>>`. Change inventory against c311f9b: `<<FINAL: path of the
+Build commit: `8f8621a4db7aad4091d1f35e258663d3a82660b5` (8f8621a). Tag: `<<FINAL: tag>>`. Change inventory against c311f9b: `<<FINAL: path of the
 change inventory>>`.
 
 Status of the corrections. Every correction below is **fixed pending verification**. Nothing is closed by developer
@@ -171,17 +171,60 @@ rows, fully quoted). They cover:
   produce a prediction table, and the registry refuses a declaration that the builder lacks. This is a metadata change
   only: no table, number or contract changed.
 
+## 4a. Internal audit and re-audit of the corrective change
+
+A fresh-context internal audit of c311f9b..ee01adb ([`audit/BETA2_INTERNAL_AUDIT_REPORT.md`](v1.4.0-beta.2/audit/BETA2_INTERNAL_AUDIT_REPORT.md),
+verdict GO-with-fixes) and a re-audit of its corrections ([`audit/BETA2_REAUDIT_REPORT.md`](v1.4.0-beta.2/audit/BETA2_REAUDIT_REPORT.md),
+GO-with-fixes) found the items below. Each correction has a red / green test in `tests/test_b2_fix.py` (39 nodes);
+details in [`WS_FIX_NOTES.md`](v1.4.0-beta.2/WS_FIX_NOTES.md).
+
+| ID | Severity | Finding | Correction |
+|---|---|---|---|
+| BETA2-AUD-01 | P2 | The Screening survey route lacked the D04 numeric-code restoration. | One producer of the design R code for Survey and Screening. |
+| BETA2-AUD-02 | P2 | An FPC declared with replicate weights was silently not applied. | Refused (`survey.design.fpc_replicate`); wording of historical records corrected. |
+| BETA2-AUD-03 | P2 | Fresh typed Fisher MC 2 × 2 records carried a false "earlier version" note. | Exact label classification; unknown labels refused. |
+| BETA2-AUD-04 | P2 | The configured ATA suite could report a full pass without frozen evidence. | Qualification mode `ATA_REQUIRE_FROZEN=1`; source-only runs labelled non-qualifying. |
+| BETA2-AUD-05 | P3 | The JUnit reconciler accepted some inconsistent inputs. | Stricter checks. Residual: declared subtest counts of an archived non-verbose run stay a declaration. |
+| BETA2-AUD-06 | P3 | The runner's exit code ignored the 3.13 and collect-only results. | Combined exit code. |
+| BETA2-AUD-07 | P3 | Kit case B2 only logged unexpected dialogs and slot exceptions. | They now fail the window's checks (ids and contract unchanged). |
+| BETA2-AUD-08 | P3 | AUD-05 strictness gaps (planted files, record schema, export pre-check). | Replay, reader and export made strict. |
+| BETA2-AUD-09 | P3 | FPC over-refusal. | Checked on the design rows, relative tolerance 1e-12 (representation noise only). |
+| BETA2-AUD-10 | P3 | Discard deleted the recovery copy before the action completed. | Cleared only after the project was really replaced or the window closed. |
+| BETA2-AUD-11 | P3 / owner | Version label 1.4.0 with the candidate label only in build metadata. | No change: owner decision 2026-12-09. |
+| BETA2-RA-01 | P2 | Regression of AUD-03: valid Fisher MC seeds rendered by R as `1e+05` were refused. | R's exact seed rendering accepted. |
+| BETA2-RA-02 | P3 | A noise-level FPC still produced survey's warning. | One FPC per stratum in that case only. |
+| BETA2-RA-03 | P3 | Test gap for clearing the recovery copy after a successful recover. | Tests added (code was correct). |
+| BETA2-RA-04 | P3 | One interpreter listed twice satisfied "two interpreters". | Distinct paths and versions required. |
+| B2-INT-01 / -02 | tests | Typed-kind corpus and layout-fingerprint test lacked the new association kinds. | Genuine fixture; test lists the five kinds. |
+
 ## 5. ATA adapter and evidence integrity (directive §5)
 
-- **BETA1-ATA-01** (cross-interpreter float summation in the ATA-214 contrast SE): `<<ATA: correction, method, adapter
-  version>>`.
-- **BETA1-ATA-02** (four failed tests): `<<ATA: correction and named rejection reasons>>`.
-- **Interruption archives.** The current killed-worker contract (`ATA_CURRENT_KILLED`) and the historical 0.6.0 source
-  pilot contract (`ATA_KILLED_SOURCE_ZIP`): `<<ATA: killed archives, provenance, SHA-256>>`.
-- **Configured suite** (all supported runtimes, both archives configured): `<<ATA: configured suite counts>>`.
-- **JUnit 393 vs 378** (beta.1 suite header against testcase elements, CSV and console): `<<ATA: explanation of the
-  15-count difference and the strengthened generator / validator>>`. The original XML is preserved unchanged.
-- Register rows QUAL-03, EXT-A5-07, ATA-0.6.0 and ATA-0.8.0: `<<ATA: reconciliation>>`.
+Adapter **0.9.0**, contract **ATA-CONTRACT-1.8.0 unchanged** (39 contract / refusal cases, 32 A3 routes, 55 anchors,
+run-manifest fields preserved). Details: [`WS_ATA_NOTES.md`](v1.4.0-beta.2/WS_ATA_NOTES.md).
+
+- **BETA1-ATA-01** (cross-interpreter float summation in the ATA-214 contrast SE). `_contrast_se` now uses the existing
+  ATA-ARITH-1 convention `pf034c._seqsum` (explicit left-to-right double summation, identical on every interpreter).
+  Contract, reference values and tolerances are unchanged, and no 45A-06 waiver of ATA-ARITH-1 is claimed. An
+  independent exact-rational recomputation agrees; both beta.1 archives replay CONSISTENT under 3.11 and 3.13.
+  Mutated-SE, identity and manifest controls are added.
+- **BETA1-ATA-02** (four failed tests). The case inventories and GUI dispatch now cover x17 / x18. Each adverse mutation
+  reaches its intended safeguard and asserts its named reason (contract identity, manifest shape, plan check,
+  missing process records), with positive controls.
+- **Interruption archives.** Both contracts are now genuine runs, never relabelled:
+  - historical 0.6.0 source-pilot contract (`ATA_KILLED_SOURCE_ZIP`): a real run of the pinned 0.6.0 controller,
+    SHA-256 `447a4cc0…`, pinned in `review.LEGACY_ARCHIVES`;
+  - current 0.9.0 contract (`ATA_CURRENT_KILLED`): a real source-candidate run, SHA-256 `c9cb2aab…`; the frozen SR04
+    killed run of the final build: `<<ATA: frozen killed archive SHA-256>>`.
+- **Configured suite.** Developer run on the source candidate (non-qualifying, source-only): 394 collected, 394
+  passed, 0 failed, 0 skipped, 15 subtests; all 378 beta.1 nodes retained. The qualification run against the frozen
+  candidate (`ATA_REQUIRE_FROZEN=1`, 395 nodes, 3.11 + 3.13): `<<ATA: configured suite counts>>`.
+- **JUnit 393 vs 378.** pytest counts every passing `subTest` in the suite header but writes one `<testcase>` per
+  node. The beta.1 run executed two subTest nodes (11 + 4 subtests) = 15 = 393 − 378. This was shown by inspection,
+  a synthetic reproduction and a controlled re-run of the two beta.1 nodes. The original XML is preserved unchanged.
+  The new validator `tools/ata_junit_reconcile.py` reconciles roster, totals, outcomes, subtests, collection,
+  console, reruns and skips (tightened after BETA2-AUD-05).
+- **Register rows.** QUAL-03 and EXT-A5-07 are mapped to BETA1-ATA-01 / -02 and the 0.9.0 nodes; ATA-0.6.0 and
+  ATA-0.8.0 replay as legacy; the new capability row ATA-0.9.0 is in the capability register.
 
 ## 6. Acceptance kit, performance and build evidence
 
@@ -191,7 +234,8 @@ rows, fully quoted). They cover:
     modal dialogs. It also checks AUD-05, D01, D02, D04 and HIST-D01.
   - From source, B2 passes 31 / 31. On the beta.1 tree it fails 24 / 31: the 7 that pass are positive controls (see
     [`WS_KIT_NOTES.md`](v1.4.0-beta.2/WS_KIT_NOTES.md)).
-  - Frozen portable run: `<<FINAL: kit verdict on the portable, results ZIP SHA-256>>`.
+  - Frozen portable run (8f8621a, exe SHA-256 `dd8f909e…`): **Overall PASS, 307 / 307** (B2 31 / 31), 12
+    measurements; results ZIP SHA-256 `9b0d978101dfdfe8179cf76ee7f82438f8abad1e3925ad9f7e416948b93fe85a`.
 - **Manual acceptance plan.**
   [`manual_acceptance_v1.4.0.md`](v1.4.0-beta.2/manual_acceptance_v1.4.0.md) lists only the physical portable steps
   still needed. Predecessor evidence, automated GUI evidence and physical steps are kept apart.
@@ -203,7 +247,8 @@ rows, fully quoted). They cover:
     flags >20 %)>>`.
   - The alpha.3 unpinned timing (AUD23-05) is context only.
 - **Runtime inventory.** `<<FINAL: 8,844 files / 157 packages / pin 622b2490… confirmed, or the documented change>>`.
-- **Final-commit suites.** Full source suite: `<<FINAL: unique nodes / passed / skipped / failed>>`. Configured ATA:
+- **Final-commit suites.** Full source suite at 8f8621a: **3,889 unique nodes: 3,646 passed, 242 declared skips,
+  1 xfailed (the strict B2-STAT-D03 pin), 0 failed** (per-node outcomes: `evidence_inputs/suite_nodes_8f8621a.csv`). Configured ATA:
   `<<ATA: counts>>`. Frozen self-test and provenance: `<<FINAL: results>>`. Privacy scan of public artifacts:
   `<<FINAL: result>>`.
 
@@ -242,7 +287,6 @@ rows, fully quoted). They cover:
 6. **AUD23-03 reviewer controls.** The reviewer's 11 controls (`AUD23_03_controls.json`, `Verify_AUD23_03.py`) were not
    supplied to the developer. Equivalent controls were re-created, and the docstring now states the true red set. The
    reviewer should re-run its own controls on this candidate.
-7. `<<ATA: any owner decision from the ATA workstream>>`
 
 ## 8. Known limitations
 
@@ -280,13 +324,17 @@ rows, fully quoted). They cover:
 
 | What | Where |
 |---|---|
-| Workstream notes (per-ID changes, tests, red / green raw-output names) | `docs/v1.4.0-beta.2/WS_ISO_NOTES.md`, `WS_VAL_NOTES.md`, `WS_STAT_NOTES.md`, `WS_HIST_NOTES.md`, `WS_KIT_NOTES.md`, `WS_PERF_NOTES.md`, `<<ATA: notes file>>` |
+| Workstream notes (per-ID changes, tests, red / green raw-output names) | `docs/v1.4.0-beta.2/WS_ISO_NOTES.md`, `WS_VAL_NOTES.md`, `WS_STAT_NOTES.md`, `WS_HIST_NOTES.md`, `WS_KIT_NOTES.md`, `WS_PERF_NOTES.md`, `WS_ATA_NOTES.md`, `WS_FIX_NOTES.md` |
 | Systemic audit | `CONTEXT_AUDIT_INVENTORY.md` / `.csv` |
 | Statistical coverage | `STAT_COVERAGE.csv` (generator `make_stat_coverage.py`) |
 | Historical dispositions | `historical_dispositions.csv`, `hist_materials/` |
 | Rev4 governing extracts (C-08 / ATA-W02, C23 / C27, G21, G0–G6 / ATA-G0–G6, G15 / G18, deferrals) | `REV4_GOVERNING_EXTRACTS.md` |
 | Performance plan and results | `PERF_PLAN.md`, `<<FINAL: benchmark comparison files>>` |
-| Registers, crosswalks, final-commit JUnit, privacy scan, build evidence | `<<FINAL: register / crosswalk / EVIDENCE file names>>` |
+| Internal audit and re-audit (BETA2-AUD-01..11, BETA2-RA-01..04) | `audit/BETA2_INTERNAL_AUDIT_REPORT.md`, `audit/BETA2_REAUDIT_REPORT.md` |
+| Registers (generator `make_registers.py`) | `defect_register_v1.4.0-beta.2.csv` (310 rows), `capability_register_v1.4.0-beta.2.csv` (49), `requirements_traceability_v1.4.0-beta.2.csv` (32) |
+| Rev4 crosswalks (82 C/P/X, 40 groups, 40 decisions, 27 gaps, 29 NC/ATA-W) | `rev4/*.csv` |
+| Final-commit suite and frozen kit outcomes | `evidence_inputs/suite_nodes_8f8621a.csv`, `evidence_inputs/kit_results_8f8621a.csv` |
+| Privacy scan, build evidence | `<<FINAL: EVIDENCE file name>>` |
 | Predecessor evidence (unchanged) | `docs/v1.4.0-beta.1/`, including `final_evidence/` |
 
 ## 10. Release assets (pre-release only)
@@ -295,7 +343,7 @@ rows, fully quoted). They cover:
 |---|---|
 | `StatExplore-1.4.0-portable.zip` (the artifact under qualification) | `<<FINAL: SHA-256>>` |
 | `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0b2-1`) | `<<FINAL: SHA-256>>` |
-| `<<ATA: pilot kit file name>>` (ATA pilot kit / controller) | `<<FINAL: SHA-256>>` |
+| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` (ATA pilot kit / controller) | `<<FINAL: SHA-256>>` |
 | `<<FINAL: evidence ZIP file name>>` (developer evidence, sanitized) | `<<FINAL: SHA-256>>` |
 | `<<FINAL: source ZIP file name>>` (source of the build commit) | `<<FINAL: SHA-256>>` |
 | `SHA256SUMS.txt` | |
