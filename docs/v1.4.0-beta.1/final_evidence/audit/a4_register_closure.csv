@@ -1,0 +1,545 @@
+register,id,status,column,result,file,name_pattern,matched_defs
+defect_register_v1.4.0-beta.1.csv,W0-D12,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_04_05_console_import_keeps_missing_rows_and_typed_records,1
+defect_register_v1.4.0-beta.1.csv,W0-D12,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_08_code_only_manifest_lists_the_real_file_columns,1
+defect_register_v1.4.0-beta.1.csv,W0-D12,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_09_datetime_one_column_and_integer_options,1
+defect_register_v1.4.0-beta.1.csv,W0-D12,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_one_column_worker_input_keeps_every_row,1
+defect_register_v1.4.0-beta.1.csv,W0-D12,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_one_column_data_file_is_read_whole_by_standard_readers,1
+defect_register_v1.4.0-beta.1.csv,W0-D12,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_unaffected_files_are_byte_identical,1
+defect_register_v1.4.0-beta.1.csv,W0-D12,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_one_column_bundle_replays_in_fresh_r,1
+defect_register_v1.4.0-beta.1.csv,W0-D13,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_07_non_finite_t_is_not_estimable,1
+defect_register_v1.4.0-beta.1.csv,W0-D13,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_09_datetime_one_column_and_integer_options,1
+defect_register_v1.4.0-beta.1.csv,W0-D13,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d13_nonfinite_or_non_numeric_t_test_options_are_refused_before_r,1
+defect_register_v1.4.0-beta.1.csv,W0-D13,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d13_valid_numeric_options_still_run,1
+defect_register_v1.4.0-beta.1.csv,W0-D14,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_d14_pre_correction_results_read_under_configuration_1,1
+defect_register_v1.4.0-beta.1.csv,W0-D14,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_d14_paired_has_no_legacy_configuration,1
+defect_register_v1.4.0-beta.1.csv,W0-D14,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_01_student_d_g_with_a_one_observation_group,1
+defect_register_v1.4.0-beta.1.csv,W0-D14,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_02_huge_t_keeps_the_test_and_labels_the_interval,1
+defect_register_v1.4.0-beta.1.csv,W0-D14,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_05_hedges_g_is_not_reported_at_df_1,1
+defect_register_v1.4.0-beta.1.csv,W0-D14,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d14_one_sample_d_g_interval_exact_at_large_t,1
+defect_register_v1.4.0-beta.1.csv,W0-D14,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d14_two_sample_d_g_interval_exact_at_large_t,1
+defect_register_v1.4.0-beta.1.csv,W0-D14,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d14_paired_d_z_unchanged,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d14_one_sample_d_g_interval_exact_at_large_t,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d14_two_sample_d_g_interval_exact_at_large_t,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d14_paired_d_z_unchanged,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud02_one_sample_raw_mean_and_mean_minus_mu_are_separate,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud02_one_sided_difference_keeps_the_unbounded_side,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud03_registry_wording_or_status_change_keeps_stored_records_valid,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud03_edited_number_or_other_configuration_is_still_refused,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_03_an_edited_status_claim_never_reaches_display_or_export,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_03_a_tampered_interval_bound_is_refused,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_one_column_worker_input_keeps_every_row,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_one_column_data_file_is_read_whole_by_standard_readers,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_unaffected_files_are_byte_identical,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_one_column_bundle_replays_in_fresh_r,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_one_column_data_file_is_read_whole_by_standard_readers,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_one_column_bundle_replays_in_fresh_r,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud06_ordinary_surface_refuses_before_r,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud06_plot_surface_attaches_no_plot,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud06_code_surfaces_single_bundle_and_dialog,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud06_amd_transfer_and_full_analysis_refuse,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud06_unregistered_kinds_keep_their_behaviour,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_10_withdrawn_code_writes_no_code_file,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-07,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud07_corrupt_typed_row_opens_and_is_written_back_unchanged,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-07,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_06_unreadable_record_keeps_its_schema_cell,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d12_unaffected_files_are_byte_identical,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-09,CLOSED,regression_tests,NO_TEST_REF,,none (documentation / decision item),0
+defect_register_v1.4.0-beta.1.csv,W1-AUD-10,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud10_failed_record_with_old_identity_is_not_verified,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-11,CLOSED,regression_tests,PASSED,tests/test_w1_registry.py,test_typed_record_fails_closed,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-11,CLOSED,regression_tests,FREE_TEXT,,anova_oneway became typed in W1.02),0
+defect_register_v1.4.0-beta.1.csv,W1-AUD-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d14_one_sample_d_g_interval_exact_at_large_t,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d14_two_sample_d_g_interval_exact_at_large_t,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d14_paired_d_z_unchanged,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-12,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_09_datetime_one_column_and_integer_options,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-12,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d13_nonfinite_or_non_numeric_t_test_options_are_refused_before_r,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-12,CLOSED,regression_tests,PASSED,tests/test_alpha3_d12_d14.py,test_d13_valid_numeric_options_still_run,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-13,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud13_worker_runs_r_in_english,1
+defect_register_v1.4.0-beta.1.csv,W1-AUD-14,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,W1-AUD-15,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud15_typed_records_only_in_result_or_code_exports,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_01_student_d_g_with_a_one_observation_group,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_02_huge_t_keeps_the_test_and_labels_the_interval,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_03_an_edited_status_claim_never_reaches_display_or_export,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_03_a_tampered_interval_bound_is_refused,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_04_05_console_import_keeps_missing_rows_and_typed_records,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_04_05_console_import_keeps_missing_rows_and_typed_records,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_06_unreadable_record_keeps_its_schema_cell,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-07,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_07_non_finite_t_is_not_estimable,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_08_code_only_manifest_lists_the_real_file_columns,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-09,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_09_datetime_one_column_and_integer_options,1
+defect_register_v1.4.0-beta.1.csv,AUD-A3-10,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit1.py,test_aud_a3_10_withdrawn_code_writes_no_code_file,1
+defect_register_v1.4.0-beta.1.csv,AUD2-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_01_large_counts_converge_without_false_warnings,1
+defect_register_v1.4.0-beta.1.csv,AUD2-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_01_nb2_ordinary_theta_runs_cleanly,1
+defect_register_v1.4.0-beta.1.csv,AUD2-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_01_exact_aliasing_is_refused_with_the_designed_message,1
+defect_register_v1.4.0-beta.1.csv,AUD2-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_02_all_zero_count_level_is_refused,1
+defect_register_v1.4.0-beta.1.csv,AUD2-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_03_degenerate_dispersion_is_refused,1
+defect_register_v1.4.0-beta.1.csv,AUD2-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_04_nb2_at_the_boundary_on_pf009_count_poisson,1
+defect_register_v1.4.0-beta.1.csv,AUD2-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_05_hedges_g_is_not_reported_at_df_1,1
+defect_register_v1.4.0-beta.1.csv,AUD2-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_06_values_beyond_double_precision_are_not_estimable,1
+defect_register_v1.4.0-beta.1.csv,AUD2-07,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_07_withdrawn_code_is_not_in_xlsx_or_docx,1
+defect_register_v1.4.0-beta.1.csv,AUD2-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_08_glm_log10_p_is_direct_when_p_underflows,1
+defect_register_v1.4.0-beta.1.csv,AUD2-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_08_prediction_labels_follow_the_exposure,1
+defect_register_v1.4.0-beta.1.csv,AUD2-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_08_bootstrap_draws_regenerated_independently_in_fresh_r,1
+defect_register_v1.4.0-beta.1.csv,AUD2-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_08_bca_strict_z0_and_its_refusal_with_frozen_draws,1
+defect_register_v1.4.0-beta.1.csv,AUD2-09,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD2-10,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD2-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_11_contrast_omission_is_stated_and_bootstrap_constant_wording,1
+defect_register_v1.4.0-beta.1.csv,AUD2-12,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud2_12_bootstrap_work_is_bounded,1
+defect_register_v1.4.0-beta.1.csv,AUD3-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud3_01_ordinal_sign_test_uses_the_reference_category,1
+defect_register_v1.4.0-beta.1.csv,AUD3-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud3_02_margin_entry_keeps_ten_decimals,1
+defect_register_v1.4.0-beta.1.csv,AUD3-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud4a_mutant_guards_gui_decimals_and_in_between_reference,1
+defect_register_v1.4.0-beta.1.csv,AUD3-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud3_03_control_characters_in_text_options_are_refused,1
+defect_register_v1.4.0-beta.1.csv,AUD3-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud3_03_residual_xml_incompatible_characters,1
+defect_register_v1.4.0-beta.1.csv,AUD3-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud3_04_mcnemar_event_seen_only_at_the_second_measurement,1
+defect_register_v1.4.0-beta.1.csv,AUD3-05,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD3-06,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD3-07,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD3-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud3_08_auto_exact_threshold_is_pinned,1
+defect_register_v1.4.0-beta.1.csv,AUD4A-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud4a_01_zero_cell_only_refused_when_its_term_is_in_the_model,1
+defect_register_v1.4.0-beta.1.csv,AUD4A-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud4a_02_10_nb2_large_mean_overdispersion_is_accepted,1
+defect_register_v1.4.0-beta.1.csv,AUD4A-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud4a_03_bca_jackknife_is_linear_and_unchanged,1
+defect_register_v1.4.0-beta.1.csv,AUD4A-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud4a_04_text_coded_ordinal_reference_is_refused_cleanly,1
+defect_register_v1.4.0-beta.1.csv,AUD4A-05,CLOSED,regression_tests,NO_TEST_REF,,none (documentation / decision item),0
+defect_register_v1.4.0-beta.1.csv,AUD4A-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud4a_06_labelled_ordinal_grouping_variable,1
+defect_register_v1.4.0-beta.1.csv,AUD4A-07,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD4A-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud4a_08_failed_reduced_refit_keeps_the_analysis,1
+defect_register_v1.4.0-beta.1.csv,AUD4A-09,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud4a_09_uncentred_full_rank_covariate_is_fitted,1
+defect_register_v1.4.0-beta.1.csv,AUD4A-10,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud4a_02_10_nb2_large_mean_overdispersion_is_accepted,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-01,CLOSED,regression_tests,PASSED,tests/test_w1_07_design.py,test_aud4b_01_clusters_are_whole_per_arm,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-02,CLOSED,regression_tests,PASSED,tests/test_w1_07_design.py,test_aud4b_02_04_previous_n_and_planned_n_and_mde_failure,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-02,CLOSED,regression_tests,PASSED,tests/test_w1_07_design.py,test_aud4b_02_page_states_no_smaller_n,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-03,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD4B-04,CLOSED,regression_tests,PASSED,tests/test_w1_07_design.py,test_aud4b_02_04_previous_n_and_planned_n_and_mde_failure,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-05,CLOSED,regression_tests,PASSED,tests/test_w1_07_design.py,test_aud4b_05_r_script_mde_keeps_the_sign,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-06,CLOSED,regression_tests,PASSED,tests/test_w1_09_persistence.py,test_aud4b_06_paths_with_hash_percent_space_save_and_open,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-07,CLOSED,regression_tests,PASSED,tests/test_w1_09_persistence.py,test_aud4b_07_recovered_old_project_still_gets_its_migration_backup,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-08,CLOSED,regression_tests,PASSED,tests/test_w1_09_persistence.py,test_aud4b_08_another_session_never_touches_a_crashed_sessions_copy,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-09,CLOSED,regression_tests,PASSED,tests/test_w1_09_persistence.py,test_aud4b_09_failed_saves_keep_the_backup_history,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-10,CLOSED,regression_tests,PASSED,tests/test_w1_09_persistence.py,test_aud4b_10_a_truncated_data_blob_is_caught_before_replacing,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-11,CLOSED,regression_tests,PASSED,tests/test_w1_09_persistence.py,test_aud4b_11_damaged_sidecars_are_skipped,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-12,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD4B-13,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud5_06_spearman_label_at_1290_and_1291,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-14,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD4B-15,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD4B-16,CLOSED,regression_tests,PASSED,tests/test_w1_08_missing.py,test_aud4b_16_pairwise_analyses_show_no_sample_line,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-17,CLOSED,regression_tests,PASSED,tests/test_w1_08_missing.py,test_highlighter_reads_strings_before_comments,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-18,CLOSED,regression_tests,PASSED,tests/test_w1_08_missing.py,test_save_as_r_reports_write_errors,1
+defect_register_v1.4.0-beta.1.csv,AUD4B-19,CLOSED,regression_tests,PASSED,tests/test_w1_08_missing.py,test_aud4b_19_search_matches_word_prefixes,1
+defect_register_v1.4.0-beta.1.csv,AUD5-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud5_01_infinite_estimates_beyond_zero_sums_are_refused,1
+defect_register_v1.4.0-beta.1.csv,AUD5-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud5_01_lp_check_never_refuses_finite_estimates,1
+defect_register_v1.4.0-beta.1.csv,AUD5-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud5_02_nb2_reduced_boundary_row_keeps_the_analysis,1
+defect_register_v1.4.0-beta.1.csv,AUD5-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud5_03_two_proportions_minimal_n_is_exhaustive,1
+defect_register_v1.4.0-beta.1.csv,AUD5-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud5_04_failed_backup_copy_leaves_no_partial_backup,1
+defect_register_v1.4.0-beta.1.csv,AUD5-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud5_05_08_recovery_dialog_robustness,1
+defect_register_v1.4.0-beta.1.csv,AUD5-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud5_06_spearman_label_at_1290_and_1291,1
+defect_register_v1.4.0-beta.1.csv,AUD5-07,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD5-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud5_05_08_recovery_dialog_robustness,1
+defect_register_v1.4.0-beta.1.csv,AUD5-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud7_02_recovery_listing_never_fails_and_never_deletes_live_copies,1
+defect_register_v1.4.0-beta.1.csv,AUD5-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud8_01_02_a_live_windows_copy_survives_recovery_save_and_autosave,1
+defect_register_v1.4.0-beta.1.csv,AUD6-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud6_01_migration_backup_is_atomic,1
+defect_register_v1.4.0-beta.1.csv,AUD6-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud6_02_05_lp_runs_in_the_worker_and_after_input_validation,1
+defect_register_v1.4.0-beta.1.csv,AUD6-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud6_03_theta_limit_message_is_one_line,1
+defect_register_v1.4.0-beta.1.csv,AUD6-04,CLOSED,regression_tests,NO_TEST_REF,,not individually named in tests/; see the ledger red/green line of the correcting round,0
+defect_register_v1.4.0-beta.1.csv,AUD6-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud6_02_05_lp_runs_in_the_worker_and_after_input_validation,1
+defect_register_v1.4.0-beta.1.csv,AUD6-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud6_06_old_sidecar_without_version_still_gets_migration_backup,1
+defect_register_v1.4.0-beta.1.csv,AUD6-07,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud6_07_one_letter_queries_keep_their_words,1
+defect_register_v1.4.0-beta.1.csv,AUD6-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud6_mutant_two_way_model_with_one_empty_three_way_cell_is_fitted,1
+defect_register_v1.4.0-beta.1.csv,AUD6-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud8_04_no_stale_verdict_after_filter_swap_and_undo,1
+defect_register_v1.4.0-beta.1.csv,AUD7-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud7_01_no_stale_verdict_after_measure_change_and_undo,1
+defect_register_v1.4.0-beta.1.csv,AUD7-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud7_02_recovery_listing_never_fails_and_never_deletes_live_copies,1
+defect_register_v1.4.0-beta.1.csv,AUD7-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud7_03_eta_queries_find_effect_size_analyses,1
+defect_register_v1.4.0-beta.1.csv,AUD7-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud7_01_no_stale_verdict_after_measure_change_and_undo,1
+defect_register_v1.4.0-beta.1.csv,AUD7-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud7_02_recovery_listing_never_fails_and_never_deletes_live_copies,1
+defect_register_v1.4.0-beta.1.csv,AUD7-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud7_03_eta_queries_find_effect_size_analyses,1
+defect_register_v1.4.0-beta.1.csv,AUD7-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud8_04_no_stale_verdict_after_filter_swap_and_undo,1
+defect_register_v1.4.0-beta.1.csv,AUD8-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud8_01_02_a_live_windows_copy_survives_recovery_save_and_autosave,1
+defect_register_v1.4.0-beta.1.csv,AUD8-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud8_01_02_a_live_windows_copy_survives_recovery_save_and_autosave,1
+defect_register_v1.4.0-beta.1.csv,AUD8-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud8_03_effect_size_spellings_find_exactly_the_anova_family,1
+defect_register_v1.4.0-beta.1.csv,AUD8-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud8_03_chi_square_spellings,1
+defect_register_v1.4.0-beta.1.csv,AUD8-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit2_3.py,test_aud8_04_no_stale_verdict_after_filter_swap_and_undo,1
+defect_register_v1.4.0-beta.1.csv,AUD9-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_01_poisson_ratio_judged_on_the_ratio_scale,1
+defect_register_v1.4.0-beta.1.csv,AUD9-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_01_risk_and_odds_ratios_include_one,1
+defect_register_v1.4.0-beta.1.csv,AUD9-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_01_comparison_rows_keep_their_approach_and_scale,1
+defect_register_v1.4.0-beta.1.csv,AUD9-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_01_unknown_measures_are_not_judged,1
+defect_register_v1.4.0-beta.1.csv,AUD9-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_02_reversed_source_keeps_its_orientation,1
+defect_register_v1.4.0-beta.1.csv,AUD9-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_02_two_of_three_levels_subset_for_every_approach,1
+defect_register_v1.4.0-beta.1.csv,AUD9-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_02_refused_before_r_when_the_subset_is_unknown,1
+defect_register_v1.4.0-beta.1.csv,AUD9-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_03_one_sided_interval_is_not_unavailable,1
+defect_register_v1.4.0-beta.1.csv,AUD9-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_04_verifier_catches_tampering_and_binds_the_result,1
+defect_register_v1.4.0-beta.1.csv,AUD9-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_04_window_states_only_the_checks_performed,1
+defect_register_v1.4.0-beta.1.csv,AUD9-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_05_comparison_code_views_and_export_reason,1
+defect_register_v1.4.0-beta.1.csv,AUD9-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_06_criteria_in_roster_order_and_no_deltas_across_rows,1
+defect_register_v1.4.0-beta.1.csv,AUD9-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_06_sensitivity_view_lists_every_comparison,1
+defect_register_v1.4.0-beta.1.csv,AUD9-07,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_07_estimate_csv_log_zero_offset_and_logistic_forest,1
+defect_register_v1.4.0-beta.1.csv,AUD9-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_08_copy_is_the_stored_values,1
+defect_register_v1.4.0-beta.1.csv,AUD9-09,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit9.py,test_aud9_09_visualization_bundle_replays_after_the_session,1
+defect_register_v1.4.0-beta.1.csv,AUD10-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_01_zero_residual_variance_rm_is_not_estimable,1
+defect_register_v1.4.0-beta.1.csv,AUD10-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_01_adapter_refuses_a_nonpositive_error_term,1
+defect_register_v1.4.0-beta.1.csv,AUD10-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_02_genuine_alpha2_anova_results_are_typed_by_their_version,1
+defect_register_v1.4.0-beta.1.csv,AUD10-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_02_genuine_alpha2_welch_without_pairwise_family,1
+defect_register_v1.4.0-beta.1.csv,AUD10-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_02_genuine_alpha2_repeated_measures,1
+defect_register_v1.4.0-beta.1.csv,AUD10-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_03_genuine_alpha2_g_at_df_one_is_not_estimable,1
+defect_register_v1.4.0-beta.1.csv,AUD10-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_04_perfect_correlation_p_is_not_an_underflow,1
+defect_register_v1.4.0-beta.1.csv,AUD10-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_05_m03_fisher_z_both_bounds_transformed,1
+defect_register_v1.4.0-beta.1.csv,AUD10-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_05_m12_spearman_guard_uses_ranks,1
+defect_register_v1.4.0-beta.1.csv,AUD10-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_05_m14_m29_category_tables_checked,1
+defect_register_v1.4.0-beta.1.csv,AUD10-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_05_m23_m24_m28_one_way_and_welch_effects,1
+defect_register_v1.4.0-beta.1.csv,AUD10-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_05_m26_rm_gg_consistency_and_pf021_hf,1
+defect_register_v1.4.0-beta.1.csv,AUD10-06,CORRECTED_PENDING_VERIFICATION,regression_tests,NO_TEST_REF,,none (documentation / decision item),0
+defect_register_v1.4.0-beta.1.csv,AUD10-07,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_alpha3_audit10.py,test_aud10_07_prediction_interval_carries_assumption_status,1
+defect_register_v1.4.0-beta.1.csv,AUD11-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_01_multinomial_regression_rrr_interval_vs_mnlogit,1
+defect_register_v1.4.0-beta.1.csv,AUD11-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_01_multinomial_mixed_model_rrr_interval_vs_mnlogit,1
+defect_register_v1.4.0-beta.1.csv,AUD11-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_01_log_named_and_superiority_measures,1
+defect_register_v1.4.0-beta.1.csv,AUD11-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_02_kenward_roger_source_runs_with_a_declared_ml_inference,1
+defect_register_v1.4.0-beta.1.csv,AUD11-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_03_measure_change_is_not_reported_as_the_same_model,1
+defect_register_v1.4.0-beta.1.csv,AUD11-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_03_n03_n04_fits_with_other_outcome_values_are_not_compared,1
+defect_register_v1.4.0-beta.1.csv,AUD11-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_04_factorial_and_welch_cells_are_verified,1
+defect_register_v1.4.0-beta.1.csv,AUD11-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_04_trajectories_are_verified,1
+defect_register_v1.4.0-beta.1.csv,AUD11-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_05_formula_labels_stay_text,1
+defect_register_v1.4.0-beta.1.csv,AUD11-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_06_decimal_labels_are_not_reported_as_differently_oriented,1
+defect_register_v1.4.0-beta.1.csv,AUD11-07,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_07_08_comparison_presentation_and_labels,1
+defect_register_v1.4.0-beta.1.csv,AUD11-07,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_07_binary_mixed_rows_keep_their_interval,1
+defect_register_v1.4.0-beta.1.csv,AUD11-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_07_08_comparison_presentation_and_labels,1
+defect_register_v1.4.0-beta.1.csv,AUD11-09,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit11.py,test_aud11_09_every_effect_row_is_a_key_fact,1
+defect_register_v1.4.0-beta.1.csv,AUD12-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_01_rm_genuine_data_is_analysed_exactly,1
+defect_register_v1.4.0-beta.1.csv,AUD12-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_01_mixed_unbalanced_genuine_data,1
+defect_register_v1.4.0-beta.1.csv,AUD12-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_01_generalized_eta2_matches_bakeman_formula,1
+defect_register_v1.4.0-beta.1.csv,AUD12-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_01_exact_zero_stays_not_estimable,1
+defect_register_v1.4.0-beta.1.csv,AUD12-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_02_genuine_05_records_verify,1
+defect_register_v1.4.0-beta.1.csv,AUD12-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_03_value_rule_statuses_are_rechecked,1
+defect_register_v1.4.0-beta.1.csv,AUD12-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_03_nb2_excess_zero_status_rechecked,1
+defect_register_v1.4.0-beta.1.csv,AUD12-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_04_unit_leverage_message_and_no_plot_warnings,1
+defect_register_v1.4.0-beta.1.csv,AUD12-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_05_items_carry_n_package_and_consistent_kind,1
+defect_register_v1.4.0-beta.1.csv,AUD12-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_05_historical_results_list_omitted_checks,1
+defect_register_v1.4.0-beta.1.csv,AUD12-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_05_missing_logistic_columns_are_unavailable,1
+defect_register_v1.4.0-beta.1.csv,AUD12-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_06_a07_nb2_expected_zeros_against_own_formula,1
+defect_register_v1.4.0-beta.1.csv,AUD12-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_06_a09_events_per_parameter_boundary,1
+defect_register_v1.4.0-beta.1.csv,AUD12-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_06_a13_gvif_for_a_factor_against_determinant_formula,1
+defect_register_v1.4.0-beta.1.csv,AUD12-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_06_a14_mixed_box_m_is_unavailable,1
+defect_register_v1.4.0-beta.1.csv,AUD12-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit12.py,test_aud12_06_a15_t02_glm_convergence_and_ratio_interval,1
+defect_register_v1.4.0-beta.1.csv,AUD13-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_01_sphericity_is_scale_invariant,1
+defect_register_v1.4.0-beta.1.csv,AUD13-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_01_uncomputed_sphericity_is_never_trivial,1
+defect_register_v1.4.0-beta.1.csv,AUD13-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_02_within_pairs_from_the_exact_error,1
+defect_register_v1.4.0-beta.1.csv,AUD13-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_03_genuine_06_records_verify,1
+defect_register_v1.4.0-beta.1.csv,AUD13-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_04_mcnemar_b_zero_is_typed,1
+defect_register_v1.4.0-beta.1.csv,AUD13-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_05_noninferiority_side_margin_and_decision,1
+defect_register_v1.4.0-beta.1.csv,AUD13-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_06_high_snr_is_not_refused,1
+defect_register_v1.4.0-beta.1.csv,AUD13-07,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_07_one_data_warning_with_the_users_values,1
+defect_register_v1.4.0-beta.1.csv,AUD13-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_08_w103_guards_are_typed_nonestimable,1
+defect_register_v1.4.0-beta.1.csv,AUD13-08,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_08_sign_all_zero_real_run,1
+defect_register_v1.4.0-beta.1.csv,AUD13-09,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_09_families_count_tested_pairs_only,1
+defect_register_v1.4.0-beta.1.csv,AUD13-10,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_10_boundary_rules_spare_residual_and_correlation_singularity,1
+defect_register_v1.4.0-beta.1.csv,AUD13-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_11_rule_thresholds_rechecked_at_their_boundaries,1
+defect_register_v1.4.0-beta.1.csv,AUD13-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_11_mixed_gee_rules,1
+defect_register_v1.4.0-beta.1.csv,AUD13-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit13.py,test_aud13_11_w103_semantics,1
+defect_register_v1.4.0-beta.1.csv,AUD13-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit15.py,test_aud15_m03_generalized_eta2_without_absolute_tolerance,1
+defect_register_v1.4.0-beta.1.csv,AUD13-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit15.py,test_aud15_n04_between_mse_in_user_units,1
+defect_register_v1.4.0-beta.1.csv,AUD13-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit15.py,test_aud15_w01_w07_sign_sides_and_a_non_equivalent_tost,1
+defect_register_v1.4.0-beta.1.csv,AUD13-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit15.py,test_aud15_n24_paired_pairwise_family_excludes_untested_pairs,1
+defect_register_v1.4.0-beta.1.csv,AUD13-11,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit15.py,test_aud15_n25_n27_residual_never_at_boundary_and_singular_not_convergence,1
+defect_register_v1.4.0-beta.1.csv,AUD14-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_01_regrouped_participants_are_not_the_same_model,1
+defect_register_v1.4.0-beta.1.csv,AUD14-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_02a_categorical_time_x_positions,1
+defect_register_v1.4.0-beta.1.csv,AUD14-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_02b_binary_bands_checked_or_declared,1
+defect_register_v1.4.0-beta.1.csv,AUD14-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_02c_grey_trajectories_participants_and_rows,1
+defect_register_v1.4.0-beta.1.csv,AUD14-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_02d_held_values_and_factor_order,1
+defect_register_v1.4.0-beta.1.csv,AUD14-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_03_numbers_and_numeric_labels_untouched_headers_neutralised,1
+defect_register_v1.4.0-beta.1.csv,AUD14-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_03_plots_csv_labels_neutralised,1
+defect_register_v1.4.0-beta.1.csv,AUD14-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_03_z27_history_csv_neutralised,1
+defect_register_v1.4.0-beta.1.csv,AUD14-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_z01_coefficient_scale_interval_with_a_ratio_column,1
+defect_register_v1.4.0-beta.1.csv,AUD14-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_z02_rows_bracketing_both_are_not_judged,1
+defect_register_v1.4.0-beta.1.csv,AUD14-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_z03_a_row_bracketing_neither_makes_the_scale_unknown,1
+defect_register_v1.4.0-beta.1.csv,AUD14-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_z05_multinomial_intercepts_are_not_judged,1
+defect_register_v1.4.0-beta.1.csv,AUD14-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_z08_impossible_plan_refused_before_r,1
+defect_register_v1.4.0-beta.1.csv,AUD14-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_z23_orientation_from_the_options,1
+defect_register_v1.4.0-beta.1.csv,AUD14-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_z26_mixed_page_refuses_an_impossible_plan,1
+defect_register_v1.4.0-beta.1.csv,AUD14-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_z26_compare_click_refuses_before_r,1
+defect_register_v1.4.0-beta.1.csv,AUD14-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_05_negative_bound_is_never_a_ratio_interval,1
+defect_register_v1.4.0-beta.1.csv,AUD14-06,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit14.py,test_aud14_06_comparison_rows_reference_and_level,1
+defect_register_v1.4.0-beta.1.csv,AUD15-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit15.py,test_aud15_01_unavailable_sphericity_is_stated_in_the_display,1
+defect_register_v1.4.0-beta.1.csv,AUD15-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit15.py,test_aud15_02_between_df_do_not_count_as_within_contrasts,1
+defect_register_v1.4.0-beta.1.csv,AUD15-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit15.py,test_aud15_03_genuine_577908e_06_records_verify,1
+defect_register_v1.4.0-beta.1.csv,AUD15-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit15.py,test_aud15_04_mcnemar_b_zero_table_and_record_agree,1
+defect_register_v1.4.0-beta.1.csv,AUD15-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit15.py,test_aud15_05_mauchly_p_matches_stats_mauchly_test_for_a_3x3_interaction,1
+defect_register_v1.4.0-beta.1.csv,AUD16-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit16.py,test_aud16_01_n19_genuine_b01506e_mcnemar_b_zero_verifies,1
+defect_register_v1.4.0-beta.1.csv,AUD16-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit16.py,test_aud16_01_k05_mixed_mauchly_uses_n_minus_groups,1
+defect_register_v1.4.0-beta.1.csv,AUD16-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit16.py,test_aud16_01_k18_k20_every_noncomputable_term_is_listed,1
+defect_register_v1.4.0-beta.1.csv,AUD16-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit16.py,test_aud16_02_mauchly_provenance_of_old_and_new_records,1
+defect_register_v1.4.0-beta.1.csv,AUD16-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit16.py,test_aud16_02_layout_fingerprint_per_schema_version,1
+defect_register_v1.4.0-beta.1.csv,AUD17-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_01_reference_time_level_x,1
+defect_register_v1.4.0-beta.1.csv,AUD17-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_01_text_time_levels_exact_mapping,1
+defect_register_v1.4.0-beta.1.csv,AUD17-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_01_quadratic_time_x,1
+defect_register_v1.4.0-beta.1.csv,AUD17-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_01_clustered_grey_participants,1
+defect_register_v1.4.0-beta.1.csv,AUD17-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_01_y05_unchecked_x_is_declared_not_claimed,1
+defect_register_v1.4.0-beta.1.csv,AUD17-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_02_reference_series_and_held_values,1
+defect_register_v1.4.0-beta.1.csv,AUD17-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_02_factor_order_declared_for_older_results_and_y34_title,1
+defect_register_v1.4.0-beta.1.csv,AUD17-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_03_band_recomputed_and_matches_a_fresh_r_refit,1
+defect_register_v1.4.0-beta.1.csv,AUD17-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_04_only_plain_ascii_numbers_are_exempt,1
+defect_register_v1.4.0-beta.1.csv,AUD17-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_z16_fit_change_inside_the_band_is_caught,1
+defect_register_v1.4.0-beta.1.csv,AUD17-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_y11_row_fingerprint_message,1
+defect_register_v1.4.0-beta.1.csv,AUD17-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_y21_y23_plots_csv_labels,1
+defect_register_v1.4.0-beta.1.csv,AUD17-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_05_compare_mixed_level_and_binary_wording,1
+defect_register_v1.4.0-beta.1.csv,AUD17-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit17.py,test_aud17_05_compare_mixed_records_the_level,1
+defect_register_v1.4.0-beta.1.csv,AUD18-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit18.py,test_aud18_01_corpus_covers_every_typed_kind,1
+defect_register_v1.4.0-beta.1.csv,AUD18-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit18.py,test_aud18_01_layout_fingerprint_per_kind_and_schema,1
+defect_register_v1.4.0-beta.1.csv,AUD18-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit18.py,test_aud18_01_every_older_version_has_a_reader_and_reads_its_genuine_records,1
+defect_register_v1.4.0-beta.1.csv,AUD18-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit18.py,test_aud18_01_genuine_current_records_read_as_stored,1
+defect_register_v1.4.0-beta.1.csv,AUD18-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit18.py,test_aud18_01_a_readable_schema_without_a_reader_is_refused,1
+defect_register_v1.4.0-beta.1.csv,AUD18-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit18.py,test_aud18_02_exact_labels_for_new_and_old_records,1
+defect_register_v1.4.0-beta.1.csv,AUD18-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit18.py,test_aud18_02_two_level_rm_has_no_mauchly_method,1
+defect_register_v1.4.0-beta.1.csv,AUD18-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit18.py,test_aud18_02_genuine_05_rm_records_read_as_stored,1
+defect_register_v1.4.0-beta.1.csv,AUD19-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_01_tie_mean_is_not_a_failure,1
+defect_register_v1.4.0-beta.1.csv,AUD19-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_01_integer_covariate,1
+defect_register_v1.4.0-beta.1.csv,AUD19-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_01_property_sweep_against_r_and_exact_arithmetic,1
+defect_register_v1.4.0-beta.1.csv,AUD19-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_02_cluster_without_cluster_variance,1
+defect_register_v1.4.0-beta.1.csv,AUD19-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_03_colon_in_time_levels,1
+defect_register_v1.4.0-beta.1.csv,AUD19-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_03_colon_in_series_and_held_levels,1
+defect_register_v1.4.0-beta.1.csv,AUD19-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_03_time_columns_beyond_the_stored_levels_are_flagged,1
+defect_register_v1.4.0-beta.1.csv,AUD19-04,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_04_band_withheld_only_when_ill_conditioned_vs_centred_refit,1
+defect_register_v1.4.0-beta.1.csv,AUD19-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_05_band_level_tolerance_and_hi,1
+defect_register_v1.4.0-beta.1.csv,AUD19-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_05_legacy_band_without_covariance,1
+defect_register_v1.4.0-beta.1.csv,AUD19-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_05_w08_other_time_dummies_must_be_zero,1
+defect_register_v1.4.0-beta.1.csv,AUD19-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_05_declarations_held_cluster_series,1
+defect_register_v1.4.0-beta.1.csv,AUD19-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_05_w30_reference_series_renamed_to_a_non_level,1
+defect_register_v1.4.0-beta.1.csv,AUD19-05,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit19.py,test_aud19_05_w28_builder_comparison_records_the_level,1
+defect_register_v1.4.0-beta.1.csv,AUD20-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit20.py,test_aud20_01_covariate_offset_band_drawn_below_threshold,1
+defect_register_v1.4.0-beta.1.csv,AUD20-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit20.py,test_aud20_01_withheld_reason_names_the_cause_and_the_plots_window_says_why,1
+defect_register_v1.4.0-beta.1.csv,AUD20-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit20.py,test_aud20_02_decade_boundaries,1
+defect_register_v1.4.0-beta.1.csv,AUD20-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit20.py,test_aud20_03_v01_v02_tie_slack_and_zero,1
+defect_register_v1.4.0-beta.1.csv,AUD20-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit20.py,test_aud20_03_glmer_predicted_probabilities_withheld,1
+defect_register_v1.4.0-beta.1.csv,AUD20-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit20.py,test_aud20_03_rounding_bound_and_margins,1
+defect_register_v1.4.0-beta.1.csv,AUD20-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit20.py,test_aud20_03_v16_alias_pattern_required,1
+defect_register_v1.4.0-beta.1.csv,AUD20-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit20.py,test_aud20_03_v17_v18_same_level_names_and_unfound_held_level,1
+defect_register_v1.4.0-beta.1.csv,AUD21-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_aud21_01_defect_anywhere_in_typed_record_fails_closed,1
+defect_register_v1.4.0-beta.1.csv,AUD21-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_aud21_01_gui_defect_outside_the_adapter_shows_the_result,1
+defect_register_v1.4.0-beta.1.csv,AUD21-02,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_aud21_02_refusal_and_defect_same_before_and_after_reopen,1
+defect_register_v1.4.0-beta.1.csv,AUD21-02,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_aud21_02_gui_refusal_is_neutral_in_session_and_after_reopen,1
+defect_register_v1.4.0-beta.1.csv,AUD21-03,CLOSED,regression_tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_x14.py,test_claimed_check_files_are_compared,1
+defect_register_v1.4.0-beta.1.csv,AUD21-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_aud21_04_lm_robust_se_must_be_the_root_of_the_covariance_diagonal,1
+defect_register_v1.4.0-beta.1.csv,AUD21-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_aud21_04_boot_settings_and_draws_must_match_the_request,1
+defect_register_v1.4.0-beta.1.csv,AUD21-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_aud21_04_boot_interval_status_and_limits_must_agree,1
+defect_register_v1.4.0-beta.1.csv,AUD21-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_aud21_04_emmeans_warnings_and_errors_are_not_swallowed,1
+defect_register_v1.4.0-beta.1.csv,AUD21-05,CLOSED,regression_tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_x142.py,(whole file),6
+defect_register_v1.4.0-beta.1.csv,AUD21-05,CLOSED,regression_tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_x143.py,(whole file),6
+defect_register_v1.4.0-beta.1.csv,F-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f01_every_glm_family_with_and_without_offset_is_typed,1
+defect_register_v1.4.0-beta.1.csv,F-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f01_a_ratio_column_that_does_not_match_the_request_is_refused,1
+defect_register_v1.4.0-beta.1.csv,F-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f01_adapter_defect_is_a_typed_failure_recorded_and_reported,1
+defect_register_v1.4.0-beta.1.csv,F-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f01_a_plain_refusal_is_still_a_refusal_not_a_defect,1
+defect_register_v1.4.0-beta.1.csv,F-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f01_gui_poisson_with_exposure_shows_the_result_and_stores_its_typed_record,1
+defect_register_v1.4.0-beta.1.csv,F-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f01_gui_adapter_defect_shows_the_result_and_states_the_failure,1
+defect_register_v1.4.0-beta.1.csv,F-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f01_defect_is_reported_again_after_save_and_reopen,1
+defect_register_v1.4.0-beta.1.csv,F-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f01_reopened_old_result_refusal_is_a_refusal_not_a_defect,1
+defect_register_v1.4.0-beta.1.csv,F-01,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f01_gui_note_after_reopening_a_project,1
+defect_register_v1.4.0-beta.1.csv,F-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f02_emmeans_interaction_note_is_shown_with_its_table,1
+defect_register_v1.4.0-beta.1.csv,F-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f02_one_way_anova_output_is_unchanged,1
+defect_register_v1.4.0-beta.1.csv,F-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f02_plot_data_emmeans_note_goes_to_the_result_notes,1
+defect_register_v1.4.0-beta.1.csv,F-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f02_lm_conditional_slopes_emtrends_note_is_shown,1
+defect_register_v1.4.0-beta.1.csv,F-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f02_teaching_simple_effects_and_slopes_notes_are_shown,1
+defect_register_v1.4.0-beta.1.csv,F-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_ata_x14_fixes.py,test_f03_research_design_label_is_escaped_once,1
+defect_register_v1.4.0-beta.1.csv,F-04,ACCEPTED_DECISION,regression_tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_x143.py,test_ten_times_the_bound_fails_every_declared_key,1
+defect_register_v1.4.0-beta.1.csv,F-04,ACCEPTED_DECISION,regression_tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_x143.py,test_p_times_ten_still_fails,1
+defect_register_v1.4.0-beta.1.csv,OWNER-DQ-01,CORRECTED_PENDING_VERIFICATION,regression_tests,NO_TEST_REF,,none (documentation / decision item),0
+defect_register_v1.4.0-beta.1.csv,OWNER-DQ-02,CORRECTED_PENDING_VERIFICATION,regression_tests,NO_TEST_REF,,none (documentation / decision item),0
+defect_register_v1.4.0-beta.1.csv,QUAL-01,CLOSED,regression_tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_x144.py,(whole file),11
+defect_register_v1.4.0-beta.1.csv,QUAL-02,CLOSED,regression_tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_x144.py,test_frozen_controller_bundles_every_reference_file_it_reads,1
+defect_register_v1.4.0-beta.1.csv,QUAL-03,CLOSED,regression_tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_xver.py,(whole file),30
+defect_register_v1.4.0-beta.1.csv,QUAL-03,CLOSED,regression_tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_process_records.py,(whole file),42
+defect_register_v1.4.0-beta.1.csv,AUD22-01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_alpha3_audit22.py,test_aud22_01_*,3
+defect_register_v1.4.0-beta.1.csv,AUD22-01,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,"mutants M8, M9 killed)",0
+defect_register_v1.4.0-beta.1.csv,AUD22-02,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit22.py,test_aud22_02_*,1
+defect_register_v1.4.0-beta.1.csv,AUD22-03,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit22.py,test_aud22_03_*,8
+defect_register_v1.4.0-beta.1.csv,AUD22-03,CLOSED,regression_tests,FREE_TEXT,,mutants M1-M7 killed),0
+defect_register_v1.4.0-beta.1.csv,AUD22-04,CLOSED,regression_tests,PASSED,tests/test_alpha3_audit22.py,test_aud22_04_*,1
+defect_register_v1.4.0-beta.1.csv,AUD22-04,CLOSED,regression_tests,FREE_TEXT,,mutant M13 killed),0
+defect_register_v1.4.0-beta.1.csv,AUD22-05,CLOSED,regression_tests,NO_TEST_REF,,kit KIT_SHA256SUMS / adapter suite 273 OK,0
+defect_register_v1.4.0-beta.1.csv,AUD22-06,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_alpha3_audit22.py,test_aud22_06_*,3
+defect_register_v1.4.0-beta.1.csv,AUD22-06,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,"mutants M11, M12 killed)",0
+defect_register_v1.4.0-beta.1.csv,AUD22-06,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,"build log: privacy check 10124 files, no builder identity",0
+defect_register_v1.4.0-beta.1.csv,QUAL-04,CLOSED,regression_tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_x144.py,test_legacy_044_is_declared,1
+defect_register_v1.4.0-beta.1.csv,AUD23-01,CORRECTED_PENDING_VERIFICATION,regression_tests,EMPTY,,,0
+defect_register_v1.4.0-beta.1.csv,AUD23-02,CORRECTED_PENDING_VERIFICATION,regression_tests,EMPTY,,,0
+defect_register_v1.4.0-beta.1.csv,AUD23-03,OPEN,regression_tests,EMPTY,,,0
+defect_register_v1.4.0-beta.1.csv,AUD23-04,CORRECTED_PENDING_VERIFICATION,regression_tests,EMPTY,,,0
+defect_register_v1.4.0-beta.1.csv,AUD23-05,OPEN,regression_tests,EMPTY,,,0
+defect_register_v1.4.0-beta.1.csv,A4-D01,CLOSED,regression_tests,PASSED,tests/test_a4_viz.py,test_studio_generate_stale_rejection_and_open_result,1
+defect_register_v1.4.0-beta.1.csv,A4-D02,CLOSED,regression_tests,PASSED,tests/test_a4_predictor_order.py,(whole file),8
+defect_register_v1.4.0-beta.1.csv,A4-D03,CLOSED,regression_tests,PASSED,tests/test_v134_gui.py,test_simulated_display_scaling_layout,1
+defect_register_v1.4.0-beta.1.csv,A4-L01,CLOSED,regression_tests,EMPTY,,,0
+defect_register_v1.4.0-beta.1.csv,EXT-A4-03,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_03_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A4-03,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,adapter ATA-203,0
+defect_register_v1.4.0-beta.1.csv,EXT-A4-03,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,kit A5,0
+defect_register_v1.4.0-beta.1.csv,EXT-A4-07,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_integrity.py,test_ext_a4_07_*,3
+defect_register_v1.4.0-beta.1.csv,EXT-A4-07,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_07_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A4-07,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,adapter ATA-205,0
+defect_register_v1.4.0-beta.1.csv,EXT-A4-16,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_16_17_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A3-02,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_integrity.py,test_ext_a3_02_*,5
+defect_register_v1.4.0-beta.1.csv,EXT-A4-04,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_04_*,2
+defect_register_v1.4.0-beta.1.csv,EXT-A4-04,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,adapter ATA-203 consent refusal,0
+defect_register_v1.4.0-beta.1.csv,EXT-A4-14,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_integrity.py,test_ext_a4_14_*,5
+defect_register_v1.4.0-beta.1.csv,EXT-A4-14,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_14_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A4-11,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_screen.py,test_ext_a4_11_*,5
+defect_register_v1.4.0-beta.1.csv,EXT-A4-11,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,adapter ATA-202,0
+defect_register_v1.4.0-beta.1.csv,EXT-A3-08,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_integrity.py,test_ext_a3_08_*,2
+defect_register_v1.4.0-beta.1.csv,EXT-A3-06,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_integrity.py,test_ext_a3_06_*,3
+defect_register_v1.4.0-beta.1.csv,EXT-A4-05,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_screen.py,test_ext_a4_05_*,4
+defect_register_v1.4.0-beta.1.csv,EXT-A4-05,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,adapter ATA-201,0
+defect_register_v1.4.0-beta.1.csv,EXT-A4-06,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_screen.py,test_ext_a4_06_*,4
+defect_register_v1.4.0-beta.1.csv,EXT-A4-06,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,adapter ATA-201,0
+defect_register_v1.4.0-beta.1.csv,EXT-A3-01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a3_01_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A3-01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_alpha3_audit20.py,(whole file),8
+defect_register_v1.4.0-beta.1.csv,EXT-A3-03,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a3_03_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A4-01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_01_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A4-01,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,adapter ATA-203/204,0
+defect_register_v1.4.0-beta.1.csv,EXT-A4-18,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_18_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A4-18,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,adapter ATA-203,0
+defect_register_v1.4.0-beta.1.csv,EXT-A3-04,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a3_04_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A4-02,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_02_*,2
+defect_register_v1.4.0-beta.1.csv,EXT-A4-02,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,adapter ATA-203,0
+defect_register_v1.4.0-beta.1.csv,EXT-A4-19,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_19_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A4-17,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_16_17_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A3-05,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_teach.py,test_EXT_A3_05_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A4-08,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_teach.py,test_EXT_A4_08_*,4
+defect_register_v1.4.0-beta.1.csv,EXT-A4-09,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_teach.py,test_EXT_A4_09_*,2
+defect_register_v1.4.0-beta.1.csv,EXT-A4-10,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_screen.py,test_ext_a4_10_*,2
+defect_register_v1.4.0-beta.1.csv,EXT-A4-10,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,adapter ATA-202,0
+defect_register_v1.4.0-beta.1.csv,EXT-A4-12,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_teach.py,test_EXT_A4_12_*,3
+defect_register_v1.4.0-beta.1.csv,EXT-A4-13,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_viz.py,test_ext_a4_13_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A3-07,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_teach.py,test_EXT_A3_07_*,2
+defect_register_v1.4.0-beta.1.csv,EXT-A4-20,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_teach.py,test_EXT_A4_20_*,2
+defect_register_v1.4.0-beta.1.csv,EXT-A4-15,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a5_integrity.py,test_ext_a4_15_*,2
+defect_register_v1.4.0-beta.1.csv,A5-D01,CLOSED,regression_tests,PASSED,tests/test_a5_integration.py,test_a5_d01_*,1
+defect_register_v1.4.0-beta.1.csv,A5-D02,CLOSED,regression_tests,PASSED,tests/test_a5_integration.py,test_a5_d02_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A4-21,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_val.py,test_ext_a4_21_*,16
+defect_register_v1.4.0-beta.1.csv,EXT-A4-21,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_integ.py,test_a6_i03_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A5-01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_viz.py,test_ext_a5_01_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A5-01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_viz.py,test_req_08_*,2
+defect_register_v1.4.0-beta.1.csv,EXT-A5-02,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_viz.py,test_ext_a5_02_*,2
+defect_register_v1.4.0-beta.1.csv,EXT-A5-02,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_viz.py,test_req_10_*,2
+defect_register_v1.4.0-beta.1.csv,EXT-A5-03,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_int.py,test_ext_a5_03_*,6
+defect_register_v1.4.0-beta.1.csv,EXT-A5-04,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_tch*.py,test_ext_a5_04_*,7
+defect_register_v1.4.0-beta.1.csv,EXT-A5-05,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_gui.py,test_ext_a5_05_*,8
+defect_register_v1.4.0-beta.1.csv,EXT-A5-06,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_int.py,test_ext_a5_06_*,5
+defect_register_v1.4.0-beta.1.csv,EXT-A5-07,CORRECTED_PENDING_VERIFICATION,regression_tests,skipped,tests/test_a6_ata.py,test_ext_a5_07_*,7
+defect_register_v1.4.0-beta.1.csv,EXT-A5-07,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,qa/ata_adapter/tests,0
+defect_register_v1.4.0-beta.1.csv,A6-D01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_val.py,test_ext_a4_21_forecast_chronology_and_missing_time_rows,1
+defect_register_v1.4.0-beta.1.csv,A6-D02,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_val.py,test_ext_a4_21_*,16
+defect_register_v1.4.0-beta.1.csv,A6-I01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_integ.py,test_a6_i01_*,1
+defect_register_v1.4.0-beta.1.csv,A6-I02,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_integ.py,test_a6_i02_*,1
+defect_register_v1.4.0-beta.1.csv,A6-I03,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a6_integ.py,test_a6_i03_*,1
+defect_register_v1.4.0-beta.1.csv,A6-XPLAT,ACCEPTED_DECISION,regression_tests,PASSED,tests/test_a6_int.py,test_xplat_*,1
+defect_register_v1.4.0-beta.1.csv,EXT-A6-01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a7_studio.py,test_ext_a6_01_*,3
+defect_register_v1.4.0-beta.1.csv,A7-D01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a7_studio.py,test_ext_a6_01_no_clicked_signal_reaches_*,1
+defect_register_v1.4.0-beta.1.csv,A7-D02,CORRECTED_PENDING_VERIFICATION,regression_tests,NAME_MISSING,tests/test_a7_teach.py,test_ext_a3_07_null_effect_stays_computable_through_power,0
+defect_register_v1.4.0-beta.1.csv,A7-D03,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_a7_valid.py,test_owner_decision_2_gamma_and_longitudinal_exposure_refused_with_*,1
+defect_register_v1.4.0-beta.1.csv,A7-P01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_v140a1.py,test_review_bootstrap_on_100k_rows_keeps_row_100000,1
+defect_register_v1.4.0-beta.1.csv,A7-P01,CORRECTED_PENDING_VERIFICATION,regression_tests,FREE_TEXT,,timed out at 1800 s in the pinned full suite under concurrent load),0
+defect_register_v1.4.0-beta.1.csv,EXT-A7-03,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_pb_teach.py,test_ext_a7_03_*,6
+defect_register_v1.4.0-beta.1.csv,EXT-A7-03,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_pb_context.py,(whole file),1
+defect_register_v1.4.0-beta.1.csv,EXT-A7-03,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_pb_iso.py,test_ext_a7_03_*,12
+defect_register_v1.4.0-beta.1.csv,EXT-A7-01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_pb_teach.py,test_ext_a7_01_*,7
+defect_register_v1.4.0-beta.1.csv,EXT-A7-02,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_pb_teach.py,test_ext_a7_02_*,3
+defect_register_v1.4.0-beta.1.csv,PB-D01,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_pb_iso.py,test_ext_a7_03_*,12
+defect_register_v1.4.0-beta.1.csv,PB-D02,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_pb_val.py,test_42a_02_*,10
+defect_register_v1.4.0-beta.1.csv,PB-D03,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_pb_integ.py,test_pb_model_editor_keeps_the_event_category_of_a_set_model,1
+defect_register_v1.4.0-beta.1.csv,PB-D04,CORRECTED_PENDING_VERIFICATION,regression_tests,PASSED,tests/test_pb_teach.py,test_ext_a7_01_parse_number_and_exact_category_levels,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-03,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_teach.py,test_ext_a7_03_switch_a_to_b_*,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-03,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_teach.py,_save_reopen_*,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-03,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_iso.py,test_ext_a7_03_same_project_*,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-03,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_teach.py,test_ext_a7_03_delayed_*,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-03,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_teach.py,_b_to_a_*,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-03,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_teach.py,_metadata_*,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-03,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_iso.py,test_ext_a7_03_*,12
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-01,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_teach.py,test_ext_a7_01_valid_*,2
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-01,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_teach.py,test_ext_a7_01_held_values_refused,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-01,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_teach.py,_confidence_level_refused,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-01,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_teach.py,_settings_refused,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-01,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_teach.py,_gui_refusals_*,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-02,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_teach.py,test_ext_a7_02_finder_uses_saved_diagnostics,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-02,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_teach.py,test_ext_a7_02_message_classification,1
+requirements_traceability_v1.4.0-beta.1.csv,EXT-A7-02,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_teach.py,_finder_gui_*,1
+requirements_traceability_v1.4.0-beta.1.csv,A7-P01,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_perf.py,test_a7_p01_direct_rscript_*,1
+requirements_traceability_v1.4.0-beta.1.csv,A7-P01,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_perf.py,_large_*,1
+requirements_traceability_v1.4.0-beta.1.csv,A7-P01,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_perf.py,test_a7_p01_missing_*,1
+requirements_traceability_v1.4.0-beta.1.csv,A7-P01,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_perf.py,_quit_*,1
+requirements_traceability_v1.4.0-beta.1.csv,A7-P01,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_perf.py,_launcher_inert_*,1
+requirements_traceability_v1.4.0-beta.1.csv,A7-P01,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_perf.py,_interrupted_*,1
+requirements_traceability_v1.4.0-beta.1.csv,42A-01,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_d10.py,test_req_10_mixed_gee_and_mmrm_*,1
+requirements_traceability_v1.4.0-beta.1.csv,42A-01,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_d10.py,test_42a_03_remaining_*,1
+requirements_traceability_v1.4.0-beta.1.csv,42A-02,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_val.py,test_42a_02_single_level_*,1
+requirements_traceability_v1.4.0-beta.1.csv,42A-02,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_val.py,_grouped_*,1
+requirements_traceability_v1.4.0-beta.1.csv,42A-02,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_val.py,_gaussian_fixed_*,1
+requirements_traceability_v1.4.0-beta.1.csv,42A-02,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_val.py,test_42a_02_deferred_*,1
+requirements_traceability_v1.4.0-beta.1.csv,42A-02,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_val.py,_gui_*,2
+requirements_traceability_v1.4.0-beta.1.csv,42A-03,CORRECTED_PENDING_VERIFICATION,positive_tests,PASSED,tests/test_pb_d10.py,test_req_10_*,8
+requirements_traceability_v1.4.0-beta.1.csv,42A-03,CORRECTED_PENDING_VERIFICATION,negative_tests,PASSED,tests/test_pb_d10.py,test_42a_03_remaining_refusals_*,1
+requirements_traceability_v1.4.0-beta.1.csv,42A-04,CORRECTED_PENDING_VERIFICATION,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,42A-04,CORRECTED_PENDING_VERIFICATION,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,42A-05,CORRECTED_PENDING_VERIFICATION,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,42A-05,CORRECTED_PENDING_VERIFICATION,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,42A-06,CORRECTED_PENDING_VERIFICATION,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,42A-06,CORRECTED_PENDING_VERIFICATION,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-01,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-01,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-02,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-02,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-03,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-03,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-04,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-04,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-05,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-05,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-06,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-06,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-07,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-07,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-08,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-08,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-09,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-09,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-10,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-10,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-11,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-11,PRESERVED,negative_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-12,PRESERVED,positive_tests,EMPTY,,,0
+requirements_traceability_v1.4.0-beta.1.csv,REQ-12,PRESERVED,negative_tests,EMPTY,,,0
+capability_register_v1.4.0-beta.1.csv,C-01,IMPLEMENTED,tests,NO_TEST_REF,,-,0
+capability_register_v1.4.0-beta.1.csv,C-02,IMPLEMENTED,tests,PASSED,tests/test_a4_predictor_order.py,(whole file),8
+capability_register_v1.4.0-beta.1.csv,C-03,IMPLEMENTED (transfer retained; Visualize Model new),tests,PASSED,tests/test_a4_viz.py,test_visualize_model_uses_the_stored_full_analysis,1
+capability_register_v1.4.0-beta.1.csv,C-04,IMPLEMENTED,tests,PASSED,tests/test_a4_screening.py,(whole file),17
+capability_register_v1.4.0-beta.1.csv,C-05,IMPLEMENTED,tests,PASSED,tests/test_a4_screening.py,(whole file),17
+capability_register_v1.4.0-beta.1.csv,C-06,IMPLEMENTED (rank),tests,NO_TEST_REF,,inherited,0
+capability_register_v1.4.0-beta.1.csv,C-07,IMPLEMENTED,tests,PASSED,tests/test_a4_assistant.py,(whole file),16
+capability_register_v1.4.0-beta.1.csv,C-08,IMPLEMENTED (expanded; verified partitions; ordinal / multinomial metrics); GLMM / CLMM / MMRM / survey deferred (decision 42A-02),tests,NO_TEST_REF,,inherited,0
+capability_register_v1.4.0-beta.1.csv,C-09,RETAINED,tests,NO_TEST_REF,,inherited,0
+capability_register_v1.4.0-beta.1.csv,C-10,IMPLEMENTED,tests,NO_TEST_REF,,GUI tests above,0
+capability_register_v1.4.0-beta.1.csv,D-01,IMPLEMENTED,tests,PASSED,tests/test_a4_viz.py,(whole file),20
+capability_register_v1.4.0-beta.1.csv,D-02,IMPLEMENTED (raw); fitted unsupported by approved contract,tests,NO_TEST_REF,,test_flexplot_route_is_labelled_and_draws,0
+capability_register_v1.4.0-beta.1.csv,D-03,IMPLEMENTED,tests,NO_TEST_REF,,test_ggplot_and_base_draw_exactly_the_payload,0
+capability_register_v1.4.0-beta.1.csv,D-04,IMPLEMENTED,tests,NO_TEST_REF,,test_engines_compatibility_and_no_silent_fallback,0
+capability_register_v1.4.0-beta.1.csv,D-05,IMPLEMENTED,tests,NO_TEST_REF,,same,0
+capability_register_v1.4.0-beta.1.csv,D-06,IMPLEMENTED,tests,PASSED,tests/test_a4_viz.py,(whole file),20
+capability_register_v1.4.0-beta.1.csv,D-07,"IMPLEMENTED (line/band, estimates, one-factor group means)",tests,NO_TEST_REF,,GUI tests,0
+capability_register_v1.4.0-beta.1.csv,D-08,IMPLEMENTED,tests,NO_TEST_REF,,test_style_precedence_and_validation,0
+capability_register_v1.4.0-beta.1.csv,D-09,IMPLEMENTED,tests,NO_TEST_REF,,test_display_cap_*,0
+capability_register_v1.4.0-beta.1.csv,D-10,"IMPLEMENTED (lm / glm; lm splines; mixed / GLMM fixed-only; MMRM; GEE; svyglm; clm / multinom / clmm / mblogit class probabilities; standardized targets, discrete and slope contrasts, class contrasts; opt-in lm PI)",tests,NO_TEST_REF,,-,0
+capability_register_v1.4.0-beta.1.csv,D-11,IMPLEMENTED,tests,NO_TEST_REF,,test_export_formats_sizes_and_manifest,0
+capability_register_v1.4.0-beta.1.csv,D-12,IMPLEMENTED,tests,NO_TEST_REF,,test_replay_script_runs_in_fresh_rscript,0
+capability_register_v1.4.0-beta.1.csv,D-13,IMPLEMENTED,tests,PASSED,tests/test_a4_viz.py,(whole file),20
+capability_register_v1.4.0-beta.1.csv,D-14,IMPLEMENTED,tests,PASSED,tests/test_a4_viz.py,(whole file),20
+capability_register_v1.4.0-beta.1.csv,D-15,IMPLEMENTED,tests,PASSED,tests/test_a4_viz.py,(whole file),20
+capability_register_v1.4.0-beta.1.csv,REQ-12,IMPLEMENTED,tests,PASSED,tests/test_a5_teach.py,test_REQ_12_*,3
+capability_register_v1.4.0-beta.1.csv,REQ-TOST-POWER,"IMPLEMENTED (reference-verified, conditional)",tests,NO_TEST_REF,,-,0
+capability_register_v1.4.0-beta.1.csv,ATA-0.5.0,IMPLEMENTED,tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_x15.py,(whole file),23
+capability_register_v1.4.0-beta.1.csv,KIT-A5,IMPLEMENTED,tests,PASSED,tests/test_a5_acceptance.py,(whole file),5
+capability_register_v1.4.0-beta.1.csv,AUD19-04-DEFAULT,IMPLEMENTED,tests,PASSED,tests/test_a6_tch*.py,test_aud19_04_*,6
+capability_register_v1.4.0-beta.1.csv,ANOVA-GROUPS,IMPLEMENTED,tests,PASSED,tests/test_a6_tch*.py,test_ext_a5_04_*,7
+capability_register_v1.4.0-beta.1.csv,GUI-RESPONSIVE,IMPLEMENTED,tests,PASSED,tests/test_a6_gui.py,test_ext_a5_05_*,8
+capability_register_v1.4.0-beta.1.csv,PROFILE,IMPLEMENTED,tests,PASSED,tests/test_a6_gui.py,test_profile_*,5
+capability_register_v1.4.0-beta.1.csv,ATA-0.6.0,IMPLEMENTED,tests,NO_TEST_REF,,qa/ata_adapter/tests,0
+capability_register_v1.4.0-beta.1.csv,KIT-A6,IMPLEMENTED,tests,skipped,tests/test_a6_ata.py,(whole file),12
+capability_register_v1.4.0-beta.1.csv,DEC-8-DIRTY,IMPLEMENTED,tests,PASSED,tests/test_a7_studio.py,test_d8_*,1
+capability_register_v1.4.0-beta.1.csv,ATA-0.7.0,IMPLEMENTED,tests,ADAPTER_SUITE_NOT_IN_FULL2,qa/ata_adapter/tests/test_x17.py,(whole file),24
+capability_register_v1.4.0-beta.1.csv,KIT-A7,IMPLEMENTED,tests,PASSED,tests/test_a7_acceptance.py,(whole file),9
+capability_register_v1.4.0-beta.1.csv,ISO-CTX,IMPLEMENTED,tests,PASSED,tests/test_pb_teach.py,(whole file),16
+capability_register_v1.4.0-beta.1.csv,ISO-CTX,IMPLEMENTED,tests,PASSED,tests/test_pb_iso.py,(whole file),12
+capability_register_v1.4.0-beta.1.csv,ISO-CTX,IMPLEMENTED,tests,PASSED,tests/test_pb_context.py,(whole file),1
+capability_register_v1.4.0-beta.1.csv,EXPORT-LAUNCHER,IMPLEMENTED,tests,PASSED,tests/test_pb_perf.py,(whole file),8
+capability_register_v1.4.0-beta.1.csv,ATA-0.8.0,IMPLEMENTED,tests,NO_TEST_REF,,qa/ata_adapter/tests,0
+capability_register_v1.4.0-beta.1.csv,KIT-B1,IMPLEMENTED,tests,PASSED,tests/test_pb_acceptance.py,(whole file),8

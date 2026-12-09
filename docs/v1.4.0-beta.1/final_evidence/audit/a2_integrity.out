@@ -1,0 +1,34 @@
+source zip comment: b'c311f9b5bd32128470344320356ce0e248466e3b'
+prefix 'statexplore-1.4.0-beta.1/' files 1137
+archive files 1137
+only in zip []
+only in archive []
+byte diffs 0 []
+portable entries 12169
+StatExplore/StatExplore.exe 18440396 3566a4417b3f23055db91e674333cd08c2489842a011731241de7a2c626ad9f8
+StatExplore/_internal/statexplore/_build.json 723 5e5f8fafe3bdcd569d5668d6e85f5547a7d16fc4998fe5f4b734c6256da5dffd
+{
+  "schema": 1,
+  "version": "1.4.0-beta.1",
+  "commit": "c311f9b5bd32128470344320356ce0e248466e3b",
+  "clean": true,
+  "dirty_paths": [],
+  "src_digest": "8d0eece26ab42a68ce7207697bcd85d7ef8e8ec991b61494af39fff26ffd8dc4",
+  "src_files": 155,
+  "src_digest_rule": "tools/sx_provenance.py tree_digest: src/statexplore/** sorted, SHA-256 per file (CRLF->LF), caches and _build.* excluded",
+  "python": "3.11.1",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "packages": {
+    "pandas": "3.1.1",
+    "numpy": "2.4.6",
+    "pyarrow": "26.0.1",
+    "PySide6": "6.12.0",
+    "scipy": "1.17.1",
+    "pyreadstat": "1.3.8",
+    "openpyxl": "3.1.5",
+    "python-docx": "1.2.0",
+    "pyinstaller": "6.22.3"
+  }
+}
+StatExplore/_internal/statexplore/_build.txt 19 192ee65d3d204c3d5b192fa88d744aa8e9b372c16a47399cf7f95278cd1d1c91
+commit c311f9b5bd32

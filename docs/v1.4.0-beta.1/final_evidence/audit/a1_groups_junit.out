@@ -1,0 +1,16 @@
+test files in tests/ @c311f9b: 123 listed in bat: 123 unique 123
+missing from bat: []
+in bat not in tree: []
+dups: []
+g 1 {'passed': 826} suite attrs [('826', '0', '0', '0')]
+g 2 {'passed': 375} suite attrs [('375', '0', '0', '0')]
+g 3 {'passed': 283, 'skipped': 1} suite attrs [('284', '0', '0', '1')]
+g 4 {'passed': 450, 'skipped': 1} suite attrs [('451', '0', '0', '1')]
+g 5 {'passed': 341, 'skipped': 234} suite attrs [('575', '0', '0', '234')]
+g 6 {'passed': 237} suite attrs [('237', '0', '0', '0')]
+g 7 {'passed': 172} suite attrs [('172', '0', '0', '0')]
+g 8 {'passed': 634, 'skipped': 6} suite attrs [('640', '0', '0', '6')]
+TOTAL {'passed': 3318, 'skipped': 242} 3560
+modules with testcases: 123
+listed files without testcases: []
+dup nodeids 0 []

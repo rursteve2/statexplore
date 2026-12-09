@@ -998,3 +998,27 @@ Work dir `E:\sx_pb_work`; integration branch dev/prebeta (E:\sx_pb_integ), base 
   PASS, runtime = pin 622b2490, kit 276/276, frozen ATA 37 + 2 + 32 GUI, anchors 55/55, strict replay CONSISTENT.
 - Open owner decisions: release notes "Open owner decisions" (survey margin variance, > 20k rows, PB-D02, running work
   after a switch, same-project data change policy).
+
+# Beta.1 final evidence reconciliation (Developer Evidence Request, 2026-12-09; no build, no publication)
+Input: `E:\Downloads\Developer_Evidence_Request.md` + the reviewer's Q1/Q2 summary (both rounds favorable; 44C-F
+deferred to v1.8; stable distribution portable-only). Owner choices: evidence-only commit + push on dev/prebeta, no
+GitHub release; run a fresh independent internal audit of c311f9b now (none existed after AUD23 / alpha.3).
+Output folder: `docs/v1.4.0-beta.1/final_evidence/`. Candidate bytes, tag and release assets unchanged.
+
+- [x] Final-commit JUnit XML + group logs + runner published (hostname / profile redaction, XML-valid, semantic check)
+- [x] Node inventory, collection (123/123 files), skip and warning tables with rationale
+- [x] Register crosswalk (defect / requirements / capability) resolved against executed nodes
+- [x] Adapter suite JUnit at c311f9b (NC01-22 nodes) and adapter references in the crosswalk
+- [x] Historical register rows without named tests: exact references recovered
+- [x] Rev4 crosswalk (82 C/P/X, 40 acceptance groups, 40 decision rows, 27 inherited gaps, NC01-22, ATA-W01-07)
+- [x] Inventory alpha.7 label, AUD23-03 record + docstring correction, AUD23-05 relabel + pinned performance map
+- [x] Multinomial bootstrap estimand disclosure; long-path refusal coverage; remaining physical portable checks
+- [x] Independent final audit BETA1-AUD (fresh agent, own archive of c311f9b); disposition of its findings
+- [x] Reconciliation document, register addendum, README; commit + push (no tag, no release)
+
+### Review (final evidence)
+- Final-commit suite 3,560 / 3,318 / 242 / 0 published as JUnit; adapter configured run 366 / 6 failed / 6 skipped,
+  NC01-22 62 / 62 passed. Rev4: 76 / 82 C/P/X covered, no row wholly uncovered; Fisher MC and FPC survey never executed.
+- Independent audit BETA1-AUD: HOLD (P2: -01, -02, -04 mid-dialog project switch; -05 multinomial estimands undisclosed).
+  Adapter: BETA1-ATA-01 (x18 float sum(), 3.13 replay INCONSISTENT), -02 (stale 0.8.0 tests). None fixed: the request
+  excludes rebuilds and code changes; reported for the owner's disposition.

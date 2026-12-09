@@ -1,0 +1,16 @@
+## poscontrol.zip comment bytes 0
+('desktop_pattern', 'utf16le') 1 files 1
+    poscontrol.zip!nested/inner.zip!b.bin
+('desktop_pattern', 'utf8') 1 files 1
+    poscontrol.zip!mail.txt
+('email', 'utf8') 1 files 1
+    poscontrol.zip!mail.txt
+('hostname', 'utf16le') 1 files 1
+    poscontrol.zip!nested/inner.zip!b.bin
+('owner_mail_local', 'utf8') 1 files 1
+    poscontrol.zip!mail.txt
+('profile_path', 'utf8') 1 files 1
+    poscontrol.zip!nested/inner.zip!a.txt
+('username_word', 'utf8') 1 files 1
+    poscontrol.zip!nested/inner.zip!a.txt
+email domains (local parts withheld): {'yahoo.com': 1}

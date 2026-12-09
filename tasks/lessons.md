@@ -340,3 +340,12 @@
 - Alpha.7 attributed the slow direct Rscript replay to "re-parsing a multi-megabyte script". Timing showed parse() takes
   0.7 s; the cost was the file-mode REPL re-parsing one 31,424-line expression after every line (quadratic). Profile
   with controlled sizes (1k / 2k / 4k lines) before choosing a fix.
+
+## Run the QA suites with the CURRENT evidence archives before calling them green (beta.1 final evidence)
+- The beta.1 adapter suite was reported "378 OK, 205 skipped" from a run without any ATA_* variables: every control
+  that reads real 0.8.0 evidence was skipped. With the current source / frozen pilot archives set, 6 tests failed
+  (x18 broke ATA-ARITH-1 with a float sum(); four tests stale for 0.8.0). A skip-heavy green is not evidence: run the
+  configured suite (current archives + both Python versions) for every adapter version bump, and report its counts.
+- A mid-dialog project switch (background import finishing while a modal dialog is open) is the same isolation defect
+  class as PB-D01: re-check `state.is_current(ctx)` after every modal `exec()` / `QMessageBox.question`, not only on
+  worker completion.

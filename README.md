@@ -32,6 +32,13 @@ minutes for large bundles (A7-P01). Testing adapter 0.8.0 and acceptance kit `SX
 Download: [1.4.0-beta.1 pre-release](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-beta.1) (portable
 zip, installer, acceptance kit, ATA pilot kit, developer evidence, source zip, SHA256SUMS).
 
+**Qualification status (2026-12-09):** the independent reviewer reports two favorable Windows qualification rounds (Q1,
+Q2) on the unchanged beta.1 candidate; installer, upgrade, rollback, uninstall, display-scaling and accessibility
+qualification are deferred to v1.8, so a stable 1.4 would be distributed **portable-only**. The final evidence
+reconciliation (full-suite JUnit of the build commit, requirements crosswalks, an independent internal audit of the
+candidate with its open findings) is in [docs/v1.4.0-beta.1/final_evidence/](docs/v1.4.0-beta.1/final_evidence/BETA1_FINAL_EVIDENCE_RECONCILIATION.md).
+No new build was made; acceptance is not yet granted.
+
 Previous pre-release: **1.4.0-alpha.7** — [release notes](docs/RELEASE_NOTES_v1.4.0-alpha.7.md) ·
 [registers](docs/v1.4.0-alpha.7/) (not accepted, see the beta.1 correction).
 
@@ -607,6 +614,9 @@ undoable setting.
   when run directly with `Rscript` (use `source()`); plot bands of older results without stored covariance are
   withheld; typed records from 1.4.0-alpha.5 and earlier verify only on Windows x64; while the Studio page is shown,
   Save Project As has no keyboard shortcut. See the [beta.1 release notes](docs/RELEASE_NOTES_v1.4.0-beta.1.md).
+- AMD validation of **multinomial** searches reports held-out class-probability metrics and bootstrap selection
+  frequency / stability only: per-coefficient bootstrap estimands are not produced for multinomial models (the
+  "Bootstrap estimands" table does not appear). Multinomial searches could not be validated at all before 1.4.0-alpha.7.
 
 **New in 1.4.0-alpha.2:** corrective checkpoint (`docs/RELEASE_NOTES_v1.4.0-alpha.2.md`, evidence in
 `docs/v1.4.0-alpha.2/`).

@@ -1,0 +1,122 @@
+('capability_r', 'ADAPTER_SUITE_NOT_IN_FULL2') 2
+('capability_r', 'NO_TEST_REF') 18
+('capability_r', 'PASSED') 23
+('capability_r', 'skipped') 1
+('defect_regis', 'ADAPTER_SUITE_NOT_IN_FULL2') 10
+('defect_regis', 'EMPTY') 6
+('defect_regis', 'FREE_TEXT') 19
+('defect_regis', 'NAME_MISSING') 1
+('defect_regis', 'NO_TEST_REF') 19
+('defect_regis', 'PASSED') 384
+('defect_regis', 'skipped') 1
+('requirements', 'EMPTY') 30
+('requirements', 'PASSED') 30
+
+Non-PASSED refs:
+defect_register_v1.4.0-beta.1.csv | W1-AUD-09 | CLOSED | regression_tests | NO_TEST_REF |  | none (documentation / decision item) | 0
+defect_register_v1.4.0-beta.1.csv | W1-AUD-11 | CLOSED | regression_tests | FREE_TEXT |  | anova_oneway became typed in W1.02) | 0
+defect_register_v1.4.0-beta.1.csv | W1-AUD-14 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD2-09 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD2-10 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD3-05 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD3-06 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD3-07 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD4A-05 | CLOSED | regression_tests | NO_TEST_REF |  | none (documentation / decision item) | 0
+defect_register_v1.4.0-beta.1.csv | AUD4A-07 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD4B-03 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD4B-12 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD4B-14 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD4B-15 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD5-07 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD6-04 | CLOSED | regression_tests | NO_TEST_REF |  | not individually named in tests/; see the ledger red/green line of the correcting round | 0
+defect_register_v1.4.0-beta.1.csv | AUD10-06 | CORRECTED_PENDING_VERIFICATION | regression_tests | NO_TEST_REF |  | none (documentation / decision item) | 0
+defect_register_v1.4.0-beta.1.csv | AUD21-03 | CLOSED | regression_tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_x14.py | test_claimed_check_files_are_compared | 1
+defect_register_v1.4.0-beta.1.csv | AUD21-05 | CLOSED | regression_tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_x142.py | (whole file) | 6
+defect_register_v1.4.0-beta.1.csv | AUD21-05 | CLOSED | regression_tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_x143.py | (whole file) | 6
+defect_register_v1.4.0-beta.1.csv | F-04 | ACCEPTED_DECISION | regression_tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_x143.py | test_ten_times_the_bound_fails_every_declared_key | 1
+defect_register_v1.4.0-beta.1.csv | F-04 | ACCEPTED_DECISION | regression_tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_x143.py | test_p_times_ten_still_fails | 1
+defect_register_v1.4.0-beta.1.csv | OWNER-DQ-01 | CORRECTED_PENDING_VERIFICATION | regression_tests | NO_TEST_REF |  | none (documentation / decision item) | 0
+defect_register_v1.4.0-beta.1.csv | OWNER-DQ-02 | CORRECTED_PENDING_VERIFICATION | regression_tests | NO_TEST_REF |  | none (documentation / decision item) | 0
+defect_register_v1.4.0-beta.1.csv | QUAL-01 | CLOSED | regression_tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_x144.py | (whole file) | 11
+defect_register_v1.4.0-beta.1.csv | QUAL-02 | CLOSED | regression_tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_x144.py | test_frozen_controller_bundles_every_reference_file_it_reads | 1
+defect_register_v1.4.0-beta.1.csv | QUAL-03 | CLOSED | regression_tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_xver.py | (whole file) | 30
+defect_register_v1.4.0-beta.1.csv | QUAL-03 | CLOSED | regression_tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_process_records.py | (whole file) | 42
+defect_register_v1.4.0-beta.1.csv | AUD22-01 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | mutants M8, M9 killed) | 0
+defect_register_v1.4.0-beta.1.csv | AUD22-03 | CLOSED | regression_tests | FREE_TEXT |  | mutants M1-M7 killed) | 0
+defect_register_v1.4.0-beta.1.csv | AUD22-04 | CLOSED | regression_tests | FREE_TEXT |  | mutant M13 killed) | 0
+defect_register_v1.4.0-beta.1.csv | AUD22-05 | CLOSED | regression_tests | NO_TEST_REF |  | kit KIT_SHA256SUMS / adapter suite 273 OK | 0
+defect_register_v1.4.0-beta.1.csv | AUD22-06 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | mutants M11, M12 killed) | 0
+defect_register_v1.4.0-beta.1.csv | AUD22-06 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | build log: privacy check 10124 files, no builder identity | 0
+defect_register_v1.4.0-beta.1.csv | QUAL-04 | CLOSED | regression_tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_x144.py | test_legacy_044_is_declared | 1
+defect_register_v1.4.0-beta.1.csv | AUD23-01 | CORRECTED_PENDING_VERIFICATION | regression_tests | EMPTY |  |  | 0
+defect_register_v1.4.0-beta.1.csv | AUD23-02 | CORRECTED_PENDING_VERIFICATION | regression_tests | EMPTY |  |  | 0
+defect_register_v1.4.0-beta.1.csv | AUD23-03 | OPEN | regression_tests | EMPTY |  |  | 0
+defect_register_v1.4.0-beta.1.csv | AUD23-04 | CORRECTED_PENDING_VERIFICATION | regression_tests | EMPTY |  |  | 0
+defect_register_v1.4.0-beta.1.csv | AUD23-05 | OPEN | regression_tests | EMPTY |  |  | 0
+defect_register_v1.4.0-beta.1.csv | A4-L01 | CLOSED | regression_tests | EMPTY |  |  | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-03 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | adapter ATA-203 | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-03 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | kit A5 | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-07 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | adapter ATA-205 | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-04 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | adapter ATA-203 consent refusal | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-11 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | adapter ATA-202 | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-05 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | adapter ATA-201 | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-06 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | adapter ATA-201 | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-01 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | adapter ATA-203/204 | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-18 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | adapter ATA-203 | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-02 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | adapter ATA-203 | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A4-10 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | adapter ATA-202 | 0
+defect_register_v1.4.0-beta.1.csv | EXT-A5-07 | CORRECTED_PENDING_VERIFICATION | regression_tests | skipped | tests/test_a6_ata.py | test_ext_a5_07_* | 7
+defect_register_v1.4.0-beta.1.csv | EXT-A5-07 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | qa/ata_adapter/tests | 0
+defect_register_v1.4.0-beta.1.csv | A7-D02 | CORRECTED_PENDING_VERIFICATION | regression_tests | NAME_MISSING | tests/test_a7_teach.py | test_ext_a3_07_null_effect_stays_computable_through_power | 0
+defect_register_v1.4.0-beta.1.csv | A7-P01 | CORRECTED_PENDING_VERIFICATION | regression_tests | FREE_TEXT |  | timed out at 1800 s in the pinned full suite under concurrent load) | 0
+requirements_traceability_v1.4.0-beta.1.csv | 42A-04 | CORRECTED_PENDING_VERIFICATION | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | 42A-04 | CORRECTED_PENDING_VERIFICATION | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | 42A-05 | CORRECTED_PENDING_VERIFICATION | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | 42A-05 | CORRECTED_PENDING_VERIFICATION | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | 42A-06 | CORRECTED_PENDING_VERIFICATION | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | 42A-06 | CORRECTED_PENDING_VERIFICATION | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-01 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-01 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-02 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-02 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-03 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-03 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-04 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-04 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-05 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-05 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-06 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-06 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-07 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-07 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-08 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-08 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-09 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-09 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-10 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-10 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-11 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-11 | PRESERVED | negative_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-12 | PRESERVED | positive_tests | EMPTY |  |  | 0
+requirements_traceability_v1.4.0-beta.1.csv | REQ-12 | PRESERVED | negative_tests | EMPTY |  |  | 0
+capability_register_v1.4.0-beta.1.csv | C-01 | IMPLEMENTED | tests | NO_TEST_REF |  | - | 0
+capability_register_v1.4.0-beta.1.csv | C-06 | IMPLEMENTED (rank) | tests | NO_TEST_REF |  | inherited | 0
+capability_register_v1.4.0-beta.1.csv | C-08 | IMPLEMENTED (expanded; verified partitions; ordinal / multinomial metrics); GLMM / CLMM / MMRM / survey deferred (decision 42A-02) | tests | NO_TEST_REF |  | inherited | 0
+capability_register_v1.4.0-beta.1.csv | C-09 | RETAINED | tests | NO_TEST_REF |  | inherited | 0
+capability_register_v1.4.0-beta.1.csv | C-10 | IMPLEMENTED | tests | NO_TEST_REF |  | GUI tests above | 0
+capability_register_v1.4.0-beta.1.csv | D-02 | IMPLEMENTED (raw); fitted unsupported by approved contract | tests | NO_TEST_REF |  | test_flexplot_route_is_labelled_and_draws | 0
+capability_register_v1.4.0-beta.1.csv | D-03 | IMPLEMENTED | tests | NO_TEST_REF |  | test_ggplot_and_base_draw_exactly_the_payload | 0
+capability_register_v1.4.0-beta.1.csv | D-04 | IMPLEMENTED | tests | NO_TEST_REF |  | test_engines_compatibility_and_no_silent_fallback | 0
+capability_register_v1.4.0-beta.1.csv | D-05 | IMPLEMENTED | tests | NO_TEST_REF |  | same | 0
+capability_register_v1.4.0-beta.1.csv | D-07 | IMPLEMENTED (line/band, estimates, one-factor group means) | tests | NO_TEST_REF |  | GUI tests | 0
+capability_register_v1.4.0-beta.1.csv | D-08 | IMPLEMENTED | tests | NO_TEST_REF |  | test_style_precedence_and_validation | 0
+capability_register_v1.4.0-beta.1.csv | D-09 | IMPLEMENTED | tests | NO_TEST_REF |  | test_display_cap_* | 0
+capability_register_v1.4.0-beta.1.csv | D-10 | IMPLEMENTED (lm / glm; lm splines; mixed / GLMM fixed-only; MMRM; GEE; svyglm; clm / multinom / clmm / mblogit class probabilities; standardized targets, discrete and slope contrasts, class contrasts; opt-in lm PI) | tests | NO_TEST_REF |  | - | 0
+capability_register_v1.4.0-beta.1.csv | D-11 | IMPLEMENTED | tests | NO_TEST_REF |  | test_export_formats_sizes_and_manifest | 0
+capability_register_v1.4.0-beta.1.csv | D-12 | IMPLEMENTED | tests | NO_TEST_REF |  | test_replay_script_runs_in_fresh_rscript | 0
+capability_register_v1.4.0-beta.1.csv | REQ-TOST-POWER | IMPLEMENTED (reference-verified, conditional) | tests | NO_TEST_REF |  | - | 0
+capability_register_v1.4.0-beta.1.csv | ATA-0.5.0 | IMPLEMENTED | tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_x15.py | (whole file) | 23
+capability_register_v1.4.0-beta.1.csv | ATA-0.6.0 | IMPLEMENTED | tests | NO_TEST_REF |  | qa/ata_adapter/tests | 0
+capability_register_v1.4.0-beta.1.csv | KIT-A6 | IMPLEMENTED | tests | skipped | tests/test_a6_ata.py | (whole file) | 12
+capability_register_v1.4.0-beta.1.csv | ATA-0.7.0 | IMPLEMENTED | tests | ADAPTER_SUITE_NOT_IN_FULL2 | qa/ata_adapter/tests/test_x17.py | (whole file) | 24
+capability_register_v1.4.0-beta.1.csv | ATA-0.8.0 | IMPLEMENTED | tests | NO_TEST_REF |  | qa/ata_adapter/tests | 0

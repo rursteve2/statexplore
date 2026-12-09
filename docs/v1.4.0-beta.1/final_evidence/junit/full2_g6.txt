@@ -1,0 +1,32 @@
+........................................................................ [ 30%]
+........................................................................ [ 60%]
+........................................................................ [ 91%]
+.....................                                                    [100%]
+============================== warnings summary ===============================
+tests/test_a7_acceptance.py::test_acceptance_case_a7_red_controls_fail_their_own_checks
+  E:\sx_pb_full2\src\statexplore\design\power.py:278: IntegrationWarning: The occurrence of roundoff error is detected, which prevents 
+    the requested tolerance from being achieved.  The error may be 
+    underestimated.
+    return float(sum(integrate.quad(g, a, b, epsabs=1e-16, epsrel=1e-12, limit=500)[0] for a, b in zip(pts, pts[1:])))
+
+tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
+tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
+tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
+tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
+tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
+tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
+  E:\sx_pb_full2\src\statexplore\discovery\engine.py:1317: Pandas4Warning: 'bool' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+    df[c] = df[c].fillna(False).astype(bool)
+
+tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
+tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
+  E:\sx_pb_full2\src\statexplore\discovery\engine.py:1318: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+    df["tier"] = df["tier"].fillna("")
+
+tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
+tests/test_v134.py::test_48d_gee_structures_fit_their_own_working_correlation
+  E:\sx_pb_full2\src\statexplore\discovery\engine.py:1319: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+    df["validation"] = df["validation"].fillna("")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+237 passed, 11 warnings in 359.86s (0:05:59)

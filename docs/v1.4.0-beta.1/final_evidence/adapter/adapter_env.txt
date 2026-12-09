@@ -1,0 +1,222 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.1, pytest-9.2.0, pluggy-1.7.0
+PySide6 6.12.0 -- Qt runtime 6.12.0 -- Qt compiled 6.12.0
+rootdir: E:\sx_pb_full2
+configfile: pyproject.toml
+plugins: qt-4.5.0, timeout-2.4.0
+timeout: 300.0s
+timeout method: thread
+timeout func_only: False
+collected 378 items
+
+tests\test_adapter.py ...............                                    [  3%]
+tests\test_launcher_selection.py ....................                    [  9%]
+tests\test_negative_controls.py .F...................................... [ 19%]
+.....................................................                    [ 33%]
+tests\test_process_records.py ...................F...........F.......... [ 44%]
+........sss                                                              [ 47%]
+tests\test_x14.py ...........................                            [ 55%]
+tests\test_x141.py ...........                                           [ 57%]
+tests\test_x142.py ......                                                [ 59%]
+tests\test_x143.py ......                                                [ 61%]
+tests\test_x144.py ............                                          [ 64%]
+tests\test_x15.py .......................                                [ 70%]
+tests\test_x16.py ................................F...ss.                [ 80%]
+tests\test_x17.py ........................                               [ 87%]
+tests\test_x18.py ...................                                    [ 92%]
+tests\test_xver.py .........F...F...............s                        [100%]
+
+================================== FAILURES ===================================
+__________________ EvidenceControls.test_baseline_unmodified __________________
+
+self = <test_negative_controls.EvidenceControls testMethod=test_baseline_unmodified>
+
+    def test_baseline_unmodified(self):
+        claimed = json.loads((self.root / 'summary.json').read_text())
+        for c in IDS:
+>           s, _ = ev(self.case(c), c)
+                   ^^^^^^^^^^^^^^^^^^^
+
+tests\test_negative_controls.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+case_dir = WindowsPath('E:/sx_tmp/ata-nc-aaq3z5if/run/cases/ATA-210')
+c = 'ATA-210', worker_sha = None
+
+    def ev(case_dir, c, worker_sha=None):
+>       return evaluate(c, case_dir, CASES[c], [r for r in ROSTERS if r['case_id'] == c],
+                                     ^^^^^^^^
+                        [k for k in KEYS if k['case_id'] == c], refs(), worker_sha)
+E       KeyError: 'ATA-210'
+
+tests\test_negative_controls.py:40: KeyError
+__ CurrentMutations.test_proc01_original_is_strict_consistent_every_runtime ___
+
+self = <test_process_records.CurrentMutations testMethod=test_proc01_original_is_strict_consistent_every_runtime>
+
+    def test_proc01_original_is_strict_consistent_every_runtime(self):
+        for rt in runtimes():
+            rc, out, text, ver = review(CURRENT, **rt)
+>           self.assertEqual(rc, 2, f'{ver}: {text[-600:]}')
+E           AssertionError: 3 != 2 : 3.13.9:         "missing": 0,
+E                   "decision_pending": 0
+E                 },
+E                 "decisions_pending": [],
+E                 "gui": {
+E                   "status": "GUI_PASS",
+E                   "platform": "windows",
+E                   "contract": {
+E                     "contract": "ATA-CONTRACT-1.8.0",
+E                     "checks": 9,
+E                     "pass": 9,
+E                     "fail": 0,
+E                     "missing": 0
+E                   }
+E                 }
+E               }
+E             ],
+E             "anchor_checks": 55,
+E             "anchor_passes": 55
+E           }
+E           REVIEW: STRICT_REPLAY INCONSISTENT: claimed results differ from the recomputation. Cases: 37 CONTRACT_PASS, 2 REFUSAL_PASS; A3 32 GUI_PASS. Anchors 55/55. NOT all cases pass. Not an acceptance verdict.
+
+tests\test_process_records.py:357: AssertionError
+___________ CurrentMutations.test_w0d01_relabelled_as_older_adapter ___________
+
+self = <test_process_records.CurrentMutations testMethod=test_w0d01_relabelled_as_older_adapter>
+
+    def test_w0d01_relabelled_as_older_adapter(self):
+        # a current archive relabelled 0.3.1 / 0.3.0 does not escape the process-record validation (AUD-W0D-01)
+        m = self.tmp / 'run/run_manifest.json'
+        from controller import x14
+    
+        def as13(d):   # adapter >= 0.4.0 archives: also relabel the contract and drop the 1.4.x digests, so that the
+            d['contract'] = 'ATA-CONTRACT-1.3'   # replay reaches the manifest-shape / process-record checks it targets
+            for k in x14.FILES_142.keys() | x14.FILES.keys():
+                d.pop(k, None)
+        jedit(m, lambda d: [d.__setitem__('adapter', '0.3.1'), None][1])
+        rc, out, text = self.replay('--legacy')                         # AUD-W0D-08: not a pinned historical archive
+        self.assertEqual(rc, 1, text[-400:]); self.assertIn('only the pinned historical archives', text)
+        # the manifest-shape checks behind the pin, exercised with the copy pinned in-process
+        jedit(m, lambda d: [d.__setitem__('adapter', '0.3.1'), as13(d), None][2])
+        rc, out, text = review_pinned(rezip(self.tmp / 'run', self.tmp / 'p1.zip'), ['--legacy']); self.reset()
+        self.assertEqual(rc, 1, text[-400:]); self.assertIn('other run-manifest fields', text)
+        def as031(d):
+            d['adapter'] = '0.3.1'; d['controller_tree_sha256'] = d.pop('controller_digest'); as13(d)
+        jedit(m, as031)
+        jedit(self.pj(), lambda d: [d.pop('worker'), None][1])
+        rc, out, text = review_pinned(rezip(self.tmp / 'run', self.tmp / 'p2.zip'), ['--legacy']); self.reset()
+>       self.assertEqual(rc, 1, text[-400:]); self.assertIn('have no process records', text)
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 'have no process records' not found in 'PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.\nDESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.\nREVIEW REJECTED THE ARCHIVE: ValueError adapter 0.3.1 archives have other run-manifest fields\n'
+
+tests\test_process_records.py:407: AssertionError
+____________________ CurrentArchive16.test_gui_cases_pass _____________________
+
+self = <test_x16.CurrentArchive16 testMethod=test_gui_cases_pass>
+
+    def test_gui_cases_pass(self):
+        for c in A.GUI_2XX:
+            if c == 'ATA-209':
+                continue   # needs the corrected core.binding (workstream A): test_01_strict_binding_passes
+>           s, v = self.gui(c)
+                   ^^^^^^^^^^^
+
+tests\test_x16.py:616: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_x16.py:562: in gui
+    s = x16gui.evaluate_gui(c, d, self.refs, None, None)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+c = 'ATA-210', d = WindowsPath('E:/sx_tmp/ata_x16a_ccpqb7_g/g8/cases/ATA-210')
+refs = {('SUP1:desc.Control.mean', 'ATA-001'): ('49.710137354296066', 1e-12, 1e-09, 'CLOSED'), ('SUP1:desc.Control.n', 'ATA-0...2, 1e-09, 'CLOSED'), ('SUP1:desc.Control.shapiro_W', 'ATA-001'): ('0.99288037636861093', 1e-09, 1e-07, 'SHAPIRO'), ...}
+worker_sha = None, module_root = None, process_required = True
+
+    def evaluate_gui(c, d, refs, worker_sha=None, module_root=None, process_required=True):
+        """A3 evaluation of one ATA-2xx case from the --ata-gui evidence (gui/)."""
+        from controller import adapter as A
+        d = Path(d); g = d / 'gui'
+        f = A.process_failure(d, 'gui', process_required); A.require(f is None, f)
+        A.require(A.load(g / 'gui_status.json')['status'] == 'COMPLETED', 'GUI worker incomplete')
+        env = A.load(g / 'gui_environment.json')
+        A.require(env['dataset_sha256'] == A.sha(d / 'input.csv'), 'GUI run used another dataset')
+        A.require(env['app_version'] == A.expected_app_version(d), 'application version mismatch (GUI)')
+        A.require((env['frozen'] is False and worker_sha is None) or (env['frozen'] is True and env['executable_sha256'] == worker_sha), 'GUI worker mode/executable mismatch')
+        if module_root is not None:
+            A.require(env['source_module'].replace('\\', '/').casefold().startswith(module_root.replace('\\', '/').rstrip('/').casefold() + '/'),
+                      'GUI run did not load the verified application module')
+        run = A.load(d.parent.parent / 'run_manifest.json')
+        A.require(env.get('gui_rscript_sha256') == run['rscript_sha256'], 'GUI session used another Rscript than the controller verified')
+        A.require(env.get('settings_file') == 'settings.ini', 'GUI session did not use the isolated settings file')
+        rec = A.load(g / 'gui_2xx.json'); A.require(rec.get('case') == c, 'GUI record is for another case')
+        ck = _GuiChecks(c)
+>       EVALUATORS[c](A, d, g, rec, refs, ck)
+        ^^^^^^^^^^^^^
+E       KeyError: 'ATA-210'
+
+controller\x16gui.py:361: KeyError
+_ LegacyReplay.test_xver01_relabelled_legacy_archive_is_not_current_evidence __
+
+self = <test_xver.LegacyReplay testMethod=test_xver01_relabelled_legacy_archive_is_not_current_evidence>
+
+    def test_xver01_relabelled_legacy_archive_is_not_current_evidence(self):
+        # FABLE-W0C-01 S00: a 0.3.1 archive whose manifest is edited to claim the current adapter must not pass strict replay
+        from controller.adapter import ADAPTER_VERSION
+        tmp = Path(tempfile.mkdtemp(prefix='ata-xver-r-'))
+        try:
+            with zipfile.ZipFile(QA3) as z:
+                z.extractall(tmp / 'run')
+            jedit(tmp / 'run/run_manifest.json', lambda d: d.__setitem__('adapter', ADAPTER_VERSION))
+            rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r.zip'), python=PYTHONS[0], pins=FROZEN_ARGS)   # the original archive's pins
+            self.assertEqual(rc, 1, text[-400:])
+            # adapter >= 0.4.0 also checks the contract revision label before the controller digest
+            from controller import x16   # adapter 0.6.0: the current contract label is ATA-CONTRACT-1.6.0
+>           self.assertTrue('other controller code' in text or 'run manifest fields differ' in text or f'ATA-CONTRACT-1.3, not {ADAPTER_VERSION} / {x16.VERSION}' in text, text[-400:])
+E           AssertionError: False is not true : rances match. Dynamic keys remain unfrozen.
+E           DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+E           REVIEW REJECTED THE ARCHIVE: ValueError archive written by adapter 0.8.0 / ATA-CONTRACT-1.3, not 0.8.0 / ATA-CONTRACT-1.8.0 (use --legacy for a strict replay of a 0.3.1/0.3.2/0.3.3/0.4.0/0.4.1/0.4.2/0.4.3/0.4.4/0.4.5/0.6.0/0.7.0/0.5.0 archive, --rescore for a diagnostic re-scoring)
+
+tests\test_xver.py:266: AssertionError
+_____ CurrentReplay.test_xver02_strict_replay_identical_on_every_runtime ______
+
+self = <test_xver.CurrentReplay testMethod=test_xver02_strict_replay_identical_on_every_runtime>
+
+    def test_xver02_strict_replay_identical_on_every_runtime(self):
+        outs = []
+        for rt in runtimes():
+            rc, out, text, ver = review(CURRENT, **rt)
+>           self.assertEqual(rc, 2, f'{ver}: {text[-600:]}')
+E           AssertionError: 3 != 2 : 3.13.9:         "missing": 0,
+E                   "decision_pending": 0
+E                 },
+E                 "decisions_pending": [],
+E                 "gui": {
+E                   "status": "GUI_PASS",
+E                   "platform": "windows",
+E                   "contract": {
+E                     "contract": "ATA-CONTRACT-1.8.0",
+E                     "checks": 9,
+E                     "pass": 9,
+E                     "fail": 0,
+E                     "missing": 0
+E                   }
+E                 }
+E               }
+E             ],
+E             "anchor_checks": 55,
+E             "anchor_passes": 55
+E           }
+E           REVIEW: STRICT_REPLAY INCONSISTENT: claimed results differ from the recomputation. Cases: 37 CONTRACT_PASS, 2 REFUSAL_PASS; A3 32 GUI_PASS. Anchors 55/55. NOT all cases pass. Not an acceptance verdict.
+
+tests\test_xver.py:297: AssertionError
+---- generated xml file: E:\sx_pb_work\final_evid\adapter\adapter_env.xml -----
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_process_records.py:530: ATA_FIXTURES_ZIP / ATA_CURRENT_KILLED not set
+SKIPPED [1] tests\test_process_records.py:567: ATA_FIXTURES_ZIP / ATA_CURRENT_KILLED not set
+SKIPPED [1] tests\test_process_records.py:550: ATA_FIXTURES_ZIP / ATA_CURRENT_KILLED not set
+SKIPPED [1] tests\test_x16.py:642: ATA_KILLED_SOURCE_ZIP (a 0.6.0 source pilot run with a short --timeout) / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x16.py:628: ATA_KILLED_SOURCE_ZIP (a 0.6.0 source pilot run with a short --timeout) / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_xver.py:508: ATA_FIXTURES_ZIP / ATA_CURRENT_KILLED not set
+============ 6 failed, 366 passed, 6 skipped in 1883.97s (0:31:23) ============
+EXIT=1 

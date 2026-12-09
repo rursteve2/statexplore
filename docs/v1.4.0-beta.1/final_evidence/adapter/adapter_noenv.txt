@@ -1,0 +1,237 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.1, pytest-9.2.0, pluggy-1.7.0
+PySide6 6.12.0 -- Qt runtime 6.12.0 -- Qt compiled 6.12.0
+rootdir: E:\sx_pb_full2
+configfile: pyproject.toml
+plugins: qt-4.5.0, timeout-2.4.0
+timeout: 300.0s
+timeout method: thread
+timeout func_only: False
+collected 378 items
+
+tests\test_adapter.py ...............                                    [  3%]
+tests\test_launcher_selection.py ............sssssss.                    [  9%]
+tests\test_negative_controls.py ssssssssssssssssssssssssssssssssssssssss [ 19%]
+sssssssssssssssssssssssssssssssssss....sssssss....sss                    [ 33%]
+tests\test_process_records.py ...................sssssssssssssssssssssss [ 44%]
+sssssssssss                                                              [ 47%]
+tests\test_x14.py ...s..............sssssssss                            [ 55%]
+tests\test_x141.py .........ss                                           [ 57%]
+tests\test_x142.py s....s                                                [ 59%]
+tests\test_x143.py .....s                                                [ 61%]
+tests\test_x144.py ..........ss                                          [ 64%]
+tests\test_x15.py ..............sssssssss                                [ 70%]
+tests\test_x16.py ........................sssssssssssssss                [ 80%]
+tests\test_x17.py .................sssssss                               [ 87%]
+tests\test_x18.py ..............sssss                                    [ 92%]
+tests\test_xver.py ....ssssssssssssssssssssssssss                        [100%]
+
+--- generated xml file: E:\sx_pb_work\final_evid\adapter\adapter_noenv.xml ----
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_launcher_selection.py:162: Windows PowerShell + ATA_SOURCE_ZIP/ATA_QA_SOURCE_ZIP needed
+SKIPPED [1] tests\test_launcher_selection.py:175: Windows PowerShell + ATA_SOURCE_ZIP/ATA_QA_SOURCE_ZIP needed
+SKIPPED [1] tests\test_launcher_selection.py:171: Windows PowerShell + ATA_SOURCE_ZIP/ATA_QA_SOURCE_ZIP needed
+SKIPPED [1] tests\test_launcher_selection.py:196: Windows PowerShell + ATA_SOURCE_ZIP/ATA_QA_SOURCE_ZIP needed
+SKIPPED [1] tests\test_launcher_selection.py:185: Windows PowerShell + ATA_SOURCE_ZIP/ATA_QA_SOURCE_ZIP needed
+SKIPPED [1] tests\test_launcher_selection.py:166: Windows PowerShell + ATA_SOURCE_ZIP/ATA_QA_SOURCE_ZIP needed
+SKIPPED [1] tests\test_launcher_selection.py:155: Windows PowerShell + ATA_SOURCE_ZIP/ATA_QA_SOURCE_ZIP needed
+SKIPPED [1] tests\test_negative_controls.py:605: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:130: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:319: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:589: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:376: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:345: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:362: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:353: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:367: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:153: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:148: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:290: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:164: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:298: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:158: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:168: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:174: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:200: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:313: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:303: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:193: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:186: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:204: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:209: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:214: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:220: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:224: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:228: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:238: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:253: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:257: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:243: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:261: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:475: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:480: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:502: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:489: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:496: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:485: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:272: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:265: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:276: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:284: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:552: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:556: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:563: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:507: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:397: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:431: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:444: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:464: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:400: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:415: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:408: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:426: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:469: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:456: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:404: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:437: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:422: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:630: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:381: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:137: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:542: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:548: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:518: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:537: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:530: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:594: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:615: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:626: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:339: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:575: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:335: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:601: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:713: end-to-end controller controls need the pinned archives on Windows
+SKIPPED [1] tests\test_negative_controls.py:756: end-to-end controller controls need the pinned archives on Windows
+SKIPPED [1] tests\test_negative_controls.py:721: end-to-end controller controls need the pinned archives on Windows
+SKIPPED [1] tests\test_negative_controls.py:735: end-to-end controller controls need the pinned archives on Windows
+SKIPPED [1] tests\test_negative_controls.py:717: end-to-end controller controls need the pinned archives on Windows
+SKIPPED [1] tests\test_negative_controls.py:744: end-to-end controller controls need the pinned archives on Windows
+SKIPPED [1] tests\test_negative_controls.py:750: end-to-end controller controls need the pinned archives on Windows
+SKIPPED [1] tests\test_negative_controls.py:826: ATA_PORTABLE_DIR / ATA_EVIDENCE_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:834: ATA_PORTABLE_DIR / ATA_EVIDENCE_ZIP not set
+SKIPPED [1] tests\test_negative_controls.py:861: ATA_LEGACY_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_process_records.py:354: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:286: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:302: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:294: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:298: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:308: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:312: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:321: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:333: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:336: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:363: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:462: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:386: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:422: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:439: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:446: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:452: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:487: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:491: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:286: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:302: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:294: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:298: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:308: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:312: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:321: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:333: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:336: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:502: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:480: ATA_FIXTURES_ZIP / ATA_QA4_ARCHIVE not set
+SKIPPED [1] tests\test_process_records.py:512: ATA_FIXTURES_ZIP / ATA_QA4_KILLED not set
+SKIPPED [1] tests\test_process_records.py:530: ATA_FIXTURES_ZIP / ATA_CURRENT_KILLED not set
+SKIPPED [1] tests\test_process_records.py:567: ATA_FIXTURES_ZIP / ATA_CURRENT_KILLED not set
+SKIPPED [1] tests\test_process_records.py:550: ATA_FIXTURES_ZIP / ATA_CURRENT_KILLED not set
+SKIPPED [1] tests\test_x14.py:171: ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x14.py:339: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x14.py:363: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x14.py:387: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x14.py:368: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x14.py:331: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x14.py:326: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x14.py:377: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x14.py:382: ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x14.py:403: ATA_LEGACY33_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x141.py:177: ATA_LEGACY40_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x141.py:166: ATA_LEGACY40_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x142.py:78: ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x142.py:97: ATA_LEGACY41_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x143.py:100: ATA_LEGACY42_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x144.py:135: ATA_LEGACY43_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x144.py:147: ATA_LEGACY44_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x15.py:200: ATA_PORTABLE_DIR not set (needs the accepted R runtime)
+SKIPPED [1] tests\test_x15.py:214: ATA_PORTABLE_DIR not set (needs the accepted R runtime)
+SKIPPED [1] tests\test_x15.py:234: ATA_PORTABLE_DIR not set (needs the accepted R runtime)
+SKIPPED [1] tests\test_x15.py:245: ATA_PORTABLE_DIR not set (needs the accepted R runtime)
+SKIPPED [1] tests\test_x15.py:282: ATA_PORTABLE_DIR not set (needs the accepted R runtime)
+SKIPPED [1] tests\test_x15.py:293: ATA_PORTABLE_DIR not set (needs the accepted R runtime)
+SKIPPED [1] tests\test_x15.py:304: ATA_PORTABLE_DIR not set (needs the accepted R runtime)
+SKIPPED [1] tests\test_x15.py:315: ATA_PORTABLE_DIR not set (needs the accepted R runtime)
+SKIPPED [1] tests\test_x15.py:330: ATA_LEGACY45_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x16.py:319: ATA_CANDIDATE_PORTABLE_DIR / ATA_PORTABLE_ZIP / ATA_PORTABLE_DIR not set
+SKIPPED [1] tests\test_x16.py:380: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime with flexplot)
+SKIPPED [1] tests\test_x16.py:386: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime with flexplot)
+SKIPPED [1] tests\test_x16.py:393: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime with flexplot)
+SKIPPED [1] tests\test_x16.py:429: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime with flexplot)
+SKIPPED [1] tests\test_x16.py:448: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime with flexplot)
+SKIPPED [1] tests\test_x16.py:483: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime with flexplot)
+SKIPPED [1] tests\test_x16.py:464: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime with flexplot)
+SKIPPED [1] tests\test_x16.py:612: ATA_EVIDENCE_ZIP (a 0.6.0 source pilot with --gui) / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x16.py:578: ATA_EVIDENCE_ZIP (a 0.6.0 source pilot with --gui) / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x16.py:539: ATA_EVIDENCE_ZIP (a 0.6.0 source pilot with --gui) / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x16.py:530: ATA_EVIDENCE_ZIP (a 0.6.0 source pilot with --gui) / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x16.py:642: ATA_KILLED_SOURCE_ZIP (a 0.6.0 source pilot run with a short --timeout) / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x16.py:628: ATA_KILLED_SOURCE_ZIP (a 0.6.0 source pilot run with a short --timeout) / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x16.py:666: ATA_LEGACY50_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x17.py:302: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime)
+SKIPPED [1] tests\test_x17.py:308: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime)
+SKIPPED [1] tests\test_x17.py:318: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime)
+SKIPPED [1] tests\test_x17.py:336: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime)
+SKIPPED [1] tests\test_x17.py:349: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime)
+SKIPPED [1] tests\test_x17.py:360: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime)
+SKIPPED [1] tests\test_x17.py:388: ATA_LEGACY60_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_x18.py:258: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime)
+SKIPPED [1] tests\test_x18.py:264: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime)
+SKIPPED [1] tests\test_x18.py:277: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime)
+SKIPPED [1] tests\test_x18.py:286: ATA_CANDIDATE_PORTABLE_DIR not set (needs the candidate R runtime)
+SKIPPED [1] tests\test_x18.py:314: ATA_LEGACY70_ZIPS / ATA_FIXTURES_ZIP not set
+SKIPPED [1] tests\test_xver.py:205: ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:200: ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:284: ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:227: ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:275: ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:254: ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:248: ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:242: ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:307: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:293: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:357: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:352: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:382: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:386: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:406: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:397: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:390: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:422: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:426: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:447: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:454: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:416: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:438: ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:470: ATA_FIXTURES_ZIP / ATA_KILLED_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:488: ATA_FIXTURES_ZIP / ATA_KILLED_ARCHIVE not set
+SKIPPED [1] tests\test_xver.py:508: ATA_FIXTURES_ZIP / ATA_CURRENT_KILLED not set
+====================== 173 passed, 205 skipped in 6.77s =======================
+EXIT=0 
