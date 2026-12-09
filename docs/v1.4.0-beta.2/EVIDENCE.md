@@ -23,8 +23,8 @@ lists every file in that folder.
 | `StatExplore.exe` SHA-256 | `dd8f909eccbc28af4232c6c709604a7ecd15e5d2e7f1881064700512744e52bd` |
 | `StatExplore-1.4.0-portable.zip` SHA-256 | `7d5ee9c00243483e853217a17828e4d00a6e2a3da632d6de7550d707ff4b738d` |
 | Installer `StatExplore-1.4.0-Setup.exe` | `afe86d67e5e12c271baf84fe1b390104e21c7a1679d7ee1f37dfb92fcc644604`. **Retained privately: not published, not qualified, no stable support claim** (45A-07: stable distribution is Windows x64 portable-only). |
-| Acceptance kit, ATA pilot kit, evidence ZIP, source ZIP | `<<HASH: StatExplore-1.4.0-Acceptance-Kit.zip>>`, `<<HASH: StatExplore-1.4.0-ATA-Pilot-Kit.zip>>`, `<<HASH: StatExplore-1.4.0-Evidence.zip>>`, `<<HASH: statexplore-1.4.0-source.zip>>` |
-| Release `SHA256SUMS.txt` | `<<HASH: SHA256SUMS.txt>>` |
+| Acceptance kit, ATA pilot kit, evidence ZIP, source ZIP | `5d6cedd24767bc93810e471b1578d5940aa17a87bb63eac12be568b8074b08d1`, `dff724c94053ce30f286921b977c91a6bbb355bd5496d1715ab3deda7e6020e2`, see the release `SHA256SUMS.txt` (this file is inside the evidence ZIP), `02a6558dfc614feefa61bc6515504f75a9daa2aa10b40328cbb9bec45edb4895` |
+| Release `SHA256SUMS.txt` | published with the release assets |
 | Candidate R runtime | Inventory equals the pin `622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720`: 8,844 files, 157 packages. The rule `CANDIDATE_INVENTORY_1.4.0-alpha.7` is unchanged and the pinned JSON is not relabelled. |
 | Build-time privacy check | 10,555 files and their compressed contents: no builder identity |
 | Frozen self-test | `StatExplore.exe --selftest --full`: **OK**. All analyses, the discovery variants, transfer identity, 133 export files (longest full path 191, limit 259), project save / reopen and the R console all pass. Output: `final_evidence/selftest_full_8f8621a.txt`. |

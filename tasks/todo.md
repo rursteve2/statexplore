@@ -1033,17 +1033,27 @@ owner decision 2026-12-09: the exe reports the version it will be promoted as). 
 `E:\sx_b2_work\beta1_archive` (SHA256SUMS verified). Workstreams `E:\sx_b2_<ws>` (branches `b2/<ws>`), helpers
 `E:\sx_b2_work` (t_/py_/g_<ws>, mkwt.bat, BRIEF_COMMON.md).
 
-- [ ] iso: AUD-01/02/03/04/06 + systemic modal/async identity audit inventory (§3)
-- [ ] val: AUD-05 multinomial bootstrap coefficient summaries explicitly unavailable + disclosure + honest replay (§4)
-- [ ] ata: ATA-01 (x18 sum), ATA-02 (4 stale tests), adapter for candidate 1.4.0, genuine killed archives (both
+- [x] iso: AUD-01/02/03/04/06 + systemic modal/async identity audit inventory (§3)
+- [x] val: AUD-05 multinomial bootstrap coefficient summaries explicitly unavailable + disclosure + honest replay (§4)
+- [x] ata: ATA-01 (x18 sum), ATA-02 (4 stale tests), adapter for candidate 1.4.0, genuine killed archives (both
       contracts), JUnit 393/378 reconciliation + validator, configured suite py3.11/3.13 (§5)
-- [ ] stat: §6 coverage rows (C01, C24, C42, C47, C55, G19, A-02/C23/C27), statsmodels warnings, STAT_COVERAGE.csv
-- [ ] hist: §7 historical controls, 16 untested rows, REQ-01..12 trace, historical_dispositions.csv
-- [ ] perf: frozen A4 harness; matched beta.1 vs beta.2 measurements on an idle machine (§8)
-- [ ] scope: Rev4 governing extracts (C-08/ATA-W02, C23/C27, G21, G0–G6, ATA-G0–G6) + owner decisions
-- [ ] integrate: merge workstreams, kit B2 checks (frozen replays of the identity fixes), contract SX-ACC-1.4.0b2-1
-- [ ] full pinned final-commit suite + configured ATA suite + kit on portable + frozen pilot
-- [ ] fresh-context final-commit internal audit; fix; re-run affected
-- [ ] build (portable, private installer, kits, evidence, source, SHA256SUMS), privacy scan, provenance
-- [ ] matched A4 benchmark beta.1 vs beta.2 frozen; offline/long-path/runtime inventory
-- [ ] registers (321-row), crosswalks, release notes, README, handoff; pre-release v1.4.0-beta.2 (installer NOT public)
+- [x] stat: §6 coverage rows (C01, C24, C42, C47, C55, G19, A-02/C23/C27), statsmodels warnings, STAT_COVERAGE.csv
+- [x] hist: §7 historical controls, 16 untested rows, REQ-01..12 trace, historical_dispositions.csv
+- [x] perf: frozen A4 harness; matched beta.1 vs beta.2 measurements on an idle machine (§8)
+- [x] scope: Rev4 governing extracts (C-08/ATA-W02, C23/C27, G21, G0–G6, ATA-G0–G6) + owner decisions
+- [x] integrate: merge workstreams, kit B2 checks (frozen replays of the identity fixes), contract SX-ACC-1.4.0b2-1
+- [x] full pinned final-commit suite + configured ATA suite + kit on portable + frozen pilot
+- [x] fresh-context final-commit internal audit; fix; re-run affected
+- [x] build (portable, private installer, kits, evidence, source, SHA256SUMS), privacy scan, provenance
+- [x] matched A4 benchmark beta.1 vs beta.2 frozen; offline/long-path/runtime inventory
+- [x] registers (321-row), crosswalks, release notes, README, handoff; pre-release v1.4.0-beta.2 (installer NOT public)
+
+### Review (2026-12-09)
+- Build commit 8f8621a (tag v1.4.0-beta.2), exe dd8f909e…, `_build.json` 1.4.0 / candidate beta.2, clean; provenance PASS.
+- Final-commit suite 3,889 nodes: 3,646 passed, 242 skipped, 1 xfail (B2-STAT-D03 pin), 0 failed (group 6 re-run at
+  8f8621a after B2-INT-02). Kit SX-ACC-1.4.0b2-1 on the portable 307/307 (B2 31/31). ATA 0.9.0 frozen pilot 37+2,
+  configured QUALIFICATION suite 395/395, 0 skipped, ACCOUNTED. Runtime = pin 622b2490.
+- Internal audit GO-with-fixes (4 P2) -> fixed; re-audit GO-with-fixes (RA-01 P2 regression) -> fixed.
+- Benchmark: all runs LOADED (shared machine); results identical; cancel-latency flag investigated (same two modes).
+- Open owner decisions: OD-B2-01, B2-STAT-D03, C23-SR, B2-VAL-O01, AUD-05 P4, idle-machine A4, missing 45A/44C-F
+  primary records, AUD23-03 reviewer controls. Installer retained privately.

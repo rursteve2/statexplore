@@ -349,3 +349,14 @@
 - A mid-dialog project switch (background import finishing while a modal dialog is open) is the same isolation defect
   class as PB-D01: re-check `state.is_current(ctx)` after every modal `exec()` / `QMessageBox.question`, not only on
   worker completion.
+
+## Beta.2 (2026-12-09)
+- A correction can regress a neighbour: the AUD-03 label check accepted only digits after "seed", but R pastes 1e+05.
+  Generate test inputs with the producer's own formatter (R paste0 over a spread of values), not hand-picked ones.
+- New typed kinds touch every "inventory" test (corpus coverage, schema fingerprint sets): grep tests for the registry
+  or fingerprint name before merging an additive kind, and run the full suite before calling the merge done.
+- Evidence helpers must set a neutral TEMP themselves: the frozen GUI pilot inherited %TEMP% and its archive embedded
+  the profile path; the run had to be repeated so the published archive was the one the qualification suite checked.
+- A benchmark flag on a bimodal metric (cancel latency) needs the raw distribution with more repeats, not the median;
+  and a shared machine (browser, emulator) makes every run LOADED: plan an idle window with the owner.
+- zsh does not word-split `$F` in `sed -i ... $F`: loop over files explicitly, and re-check a generated file after edits.

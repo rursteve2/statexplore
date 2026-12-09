@@ -380,11 +380,11 @@ run-manifest fields preserved). Details: [`WS_ATA_NOTES.md`](v1.4.0-beta.2/WS_AT
 | Asset | SHA-256 |
 |---|---|
 | `StatExplore-1.4.0-portable.zip` (the artifact under qualification) | `7d5ee9c00243483e853217a17828e4d00a6e2a3da632d6de7550d707ff4b738d` |
-| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0b2-1`) | `<<HASH: StatExplore-1.4.0-Acceptance-Kit.zip>>` |
-| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` (ATA pilot kit / controller) | `<<HASH: StatExplore-1.4.0-ATA-Pilot-Kit.zip>>` |
-| `StatExplore-1.4.0-Evidence.zip` (developer evidence, sanitized) | `<<HASH: StatExplore-1.4.0-Evidence.zip>>` |
-| `statexplore-1.4.0-source.zip` (source of the build commit) | `<<HASH: statexplore-1.4.0-source.zip>>` |
-| `SHA256SUMS.txt` | `<<HASH: SHA256SUMS.txt>>` |
+| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0b2-1`) | `5d6cedd24767bc93810e471b1578d5940aa17a87bb63eac12be568b8074b08d1` |
+| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` (ATA pilot kit / controller) | `dff724c94053ce30f286921b977c91a6bbb355bd5496d1715ab3deda7e6020e2` |
+| `StatExplore-1.4.0-Evidence.zip` (developer evidence, sanitized) | `bb4402ddea3b7e9cb4fe4e9edfb2c4635c77f3b2fba6bf353226bbb4ef45a8c2` |
+| `statexplore-1.4.0-source.zip` (source of the build commit) | `02a6558dfc614feefa61bc6515504f75a9daa2aa10b40328cbb9bec45edb4895` |
+| `SHA256SUMS.txt` | `80d00e9fb40128193d90b0f8ec62f2a7876320bdff079df02b149925437cbfe3` |
 
 `StatExplore.exe` inside the portable: `dd8f909eccbc28af4232c6c709604a7ecd15e5d2e7f1881064700512744e52bd`.
 
