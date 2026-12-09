@@ -1192,7 +1192,13 @@ def _boot(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) ->
 # Beta.2: read-only adapters over the UNCHANGED inherited association tables (Rev4 Milestone A section 2.2). The feature
 # status stays retained_legacy; nothing is recomputed.
 
-_FISHER_MC_2X2_OLD = "Monte Carlo"     # beta.1 and earlier labelled the exact 2 x 2 p of fisher_mc as Monte Carlo (D01)
+# The exact Fisher test-row labels of assoc_table (analysis/builders.py). BETA2-AUD-03: identified by the whole label,
+# never by a substring - the beta.2 2 x 2 label itself contains "Monte Carlo" ("... the Monte Carlo option does not
+# apply"), so a substring test gave every fresh record a false "earlier version" note.
+_FISHER_MC_LABEL = re.compile(r"Fisher's exact test \(Monte Carlo p, 100,000 tables, seed [0-9]+\)")   # v1.1 to beta.2
+_FISHER_MC_2X2_EXACT = ("Fisher's exact test (exact p: a 2 x 2 table is never simulated; the Monte Carlo option "
+                        "does not apply)")          # beta.2 (B2-STAT-D01): fisher_mc on a 2 x 2 table
+_FISHER_EXACT = "Fisher's exact test"
 
 
 def _observed(result: AnalysisResult) -> tuple[list[str], list[str], list[list[float]]]:
@@ -1220,13 +1226,17 @@ def _assoc_table(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: d
         label = str(r.get("test") or "")
         if label.startswith("Fisher"):
             simulated = test == "fisher_mc" and not is2
-            if test == "fisher_mc" and is2 and _FISHER_MC_2X2_OLD in label:
-                note = ("computed by an earlier version that labelled this exact 2 x 2 p 'Monte Carlo': R does not "
-                        "simulate 2 x 2 tables, so the p is exact")
-            elif simulated != ("Monte Carlo" in label):
-                raise TypedResultError(f"assoc_table: Fisher label {label!r} contradicts the request")
+            mc2 = test == "fisher_mc" and is2
+            note = ""
+            if _FISHER_MC_LABEL.fullmatch(label):
+                ok = simulated or mc2
+                if mc2:         # beta.1 and earlier (B2-STAT-D01): the exact 2 x 2 p labelled Monte Carlo
+                    note = ("computed by an earlier version that labelled this exact 2 x 2 p 'Monte Carlo': R does not "
+                            "simulate 2 x 2 tables, so the p is exact")
             else:
-                note = ""
+                ok = not simulated and (label == _FISHER_EXACT or (mc2 and label == _FISHER_MC_2X2_EXACT))
+            if not ok:
+                raise TypedResultError(f"assoc_table: Fisher label {label!r} contradicts the request")
             h = _hyp("fisher", "H0: independence (Fisher, conditional on the margins)", stat_name="none", stat=None,
                      dist=("Monte Carlo (100,000 simulated tables, seed %d)" % int(opts.get("seed", 1))) if simulated
                      else "Fisher exact (hypergeometric, probability ordering)", p=r.get("p"), rule=cap.inference)
