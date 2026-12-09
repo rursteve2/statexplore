@@ -1,3 +1,4 @@
 tests/fixtures/a3/** -text
 qa/ata_adapter/reference/runtime/*.json -text
 qa/ata_adapter/reference/runtime/*.csv -text
+docs/v1.4.0-beta.3/evidence_inputs/** -text

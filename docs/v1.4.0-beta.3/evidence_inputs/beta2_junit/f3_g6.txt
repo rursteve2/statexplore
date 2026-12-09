@@ -1,0 +1,50 @@
+........................................................................ [ 12%]
+........................................................................ [ 25%]
+...................................................sssssssssssssssssssss [ 38%]
+ssssssssssssssssssssssssssssss..ss.sss...s..ss...ss.sss...s..ss...ss.sss [ 51%]
+...s..s..sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 64%]
+sssssssssssssssssssssssssssssssssssssss..ss.sss...s..ss...ss.sss...s..s. [ 76%]
+...ss.sss...s..ss...ss.sss...s..s....ss.sss...s..ss...ss.sss...s..s..s.s [ 89%]
+.s.s.s..sssss..ss.s.......................................               [100%]
+============================== warnings summary ===============================
+tests/test_a7_acceptance.py::test_acceptance_case_a7_red_controls_fail_their_own_checks
+  E:\sx_b2_final2\src\statexplore\design\power.py:278: IntegrationWarning: The occurrence of roundoff error is detected, which prevents 
+    the requested tolerance from being achieved.  The error may be 
+    underestimated.
+    return float(sum(integrate.quad(g, a, b, epsabs=1e-16, epsrel=1e-12, limit=500)[0] for a, b in zip(pts, pts[1:])))
+
+tests/test_pb_val.py::test_42a_02_gui_deferred_configurations_disabled_with_reason_nothing_fitted
+tests/test_pb_val.py::test_42a_02_gui_deferred_configurations_disabled_with_reason_nothing_fitted
+tests/test_pb_val.py::test_42a_02_gui_deferred_configurations_disabled_with_reason_nothing_fitted
+  E:\sx_b2_final2\src\statexplore\discovery\engine.py:1317: Pandas4Warning: 'bool' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+    df[c] = df[c].fillna(False).astype(bool)
+
+tests/test_pb_val.py::test_42a_02_gui_deferred_configurations_disabled_with_reason_nothing_fitted
+  E:\sx_b2_final2\src\statexplore\discovery\engine.py:1318: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+    df["tier"] = df["tier"].fillna("")
+
+tests/test_pb_val.py::test_42a_02_gui_deferred_configurations_disabled_with_reason_nothing_fitted
+  E:\sx_b2_final2\src\statexplore\discovery\engine.py:1319: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+    df["validation"] = df["validation"].fillna("")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [51] tests\test_v140a2.py:164: pandas >= 3: copy-on-write is always on
+SKIPPED [10] tests\test_v140a2.py:143: chained_iloc does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: chained_item does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: fillna_inplace does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: frame_to_numpy does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: frame_values does not change a writeable frame here (no-op control)
+SKIPPED [9] tests\test_v140a2.py:143: np_asarray does not change a writeable frame here (no-op control)
+SKIPPED [10] tests\test_v140a2.py:143: series_to_numpy does not change a writeable frame here (no-op control)
+SKIPPED [5] tests\test_v140a2.py:143: series_values does not change a writeable frame here (no-op control)
+SKIPPED [102] tests\test_v140a2.py:175: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:189: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:199: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:213: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:247: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:267: pandas >= 3: copy-on-write is always on
+SKIPPED [4] tests\test_v140a2.py:290: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:314: pandas >= 3: copy-on-write is always on
+SKIPPED [1] tests\test_v140a2.py:338: pandas >= 3: copy-on-write is always on
+328 passed, 234 skipped, 6 warnings in 204.84s (0:03:24)

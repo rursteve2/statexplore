@@ -1,0 +1,18 @@
+........................................................................ [ 17%]
+........................................................................ [ 35%]
+........x............................................................... [ 52%]
+........................................................................ [ 70%]
+........................................................................ [ 88%]
+................................................                         [100%]
+============================== warnings summary ===============================
+tests/test_v140a1.py::test_aud136_02_identity_tampers_fail_with_named_checks[missing_row]
+  E:\sx_b2_final2\tests\test_v140a1.py:453: Pandas4Warning: The inplace keyword in DataFrame.drop is deprecated and will be removed in a future version (PDEP-8).
+  See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
+    ("missing_row", [("split_manifest.csv", lambda df: df.drop(index=3, inplace=True))], ["split manifest: same rows"]),
+
+tests/test_w1_02_ttests.py::test_welch_with_one_constant_group_is_estimable
+  C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\scipy\stats\_axis_nan_policy.py:592: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+    res = hypotest_fun_out(*samples, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+407 passed, 1 xfailed, 2 warnings in 358.67s (0:05:58)

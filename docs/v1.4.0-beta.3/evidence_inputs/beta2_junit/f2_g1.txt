@@ -1,0 +1,39 @@
+........................................................................ [  6%]
+........................................................................ [ 13%]
+........................................................................ [ 20%]
+........................................................................ [ 26%]
+........................................................................ [ 33%]
+........................................................................ [ 40%]
+........................................................................ [ 46%]
+........................................................................ [ 53%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+........................................................................ [ 73%]
+........................................................................ [ 80%]
+........................................................................ [ 87%]
+..................................sss.sss............................... [ 93%]
+...................................................................      [100%]
+============================== warnings summary ===============================
+tests/test_a5_screen.py::test_req_01_nb2_and_gamma_families
+tests/test_a5_screen.py::test_req_01_nb2_and_gamma_families
+  C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\statsmodels\discrete\discrete_model.py:268: ConvergenceWarning: Maximum Likelihood optimization failed to converge. Check mle_retvals
+    mlefit = super().fit(
+
+tests/test_v13.py::test_P1_04_likelihood_parameter_count
+tests/test_v13.py::test_P1_04_likelihood_parameter_count
+tests/test_v13.py::test_P1_04_likelihood_parameter_count
+  E:\sx_b2_final2\src\statexplore\discovery\engine.py:1317: Pandas4Warning: 'bool' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+    df[c] = df[c].fillna(False).astype(bool)
+
+tests/test_v13.py::test_P1_04_likelihood_parameter_count
+  E:\sx_b2_final2\src\statexplore\discovery\engine.py:1318: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+    df["tier"] = df["tier"].fillna("")
+
+tests/test_v13.py::test_P1_04_likelihood_parameter_count
+  E:\sx_b2_final2\src\statexplore\discovery\engine.py:1319: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+    df["validation"] = df["validation"].fillna("")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [6] tests\test_w1_01_contracts.py:222: mu exists only for the one-sample test
+1069 passed, 6 skipped, 7 warnings in 421.47s (0:07:01)
