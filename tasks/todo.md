@@ -1057,3 +1057,27 @@ owner decision 2026-12-09: the exe reports the version it will be promoted as). 
 - Benchmark: all runs LOADED (shared machine); results identical; cancel-latency flag investigated (same two modes).
 - Open owner decisions: OD-B2-01, B2-STAT-D03, C23-SR, B2-VAL-O01, AUD-05 P4, idle-machine A4, missing 45A/44C-F
   primary records, AUD23-03 reviewer controls. Installer retained privately.
+
+## v1.4.0 Beta.3 — final consolidated correction (owner request 2026-12-09, Beta.2 8f8621a HOLD)
+
+Input: `E:\Downloads\StatExplore_Beta2_Final_Correction_Handoff.zip` (copies `E:\sx_b3_work\in`: Developer_Correction_Request.md,
+45A Rev3 record, original + Beta.2 AUD23-03 probes). All Beta.2 FINAL Rev1 requirements stay binding. Base `dev/beta3` =
+eae26db. Workstreams `E:\sx_b3_<ws>` (branches `b3/<ws>`), helpers `E:\sx_b3_work` (t_/py_/g_<ws>).
+Candidate label beta.3; exe still reports 1.4.0 (promotion without rebuild).
+
+- [ ] d03: B2-STAT-D03 multinomial convergence — evidence-based control (reltol/maxit + stationarity diagnostic or
+      refusal), all paths (fit, comparison, Discovery, validation, generated code incl. rcode.py:872), versioned fit rule,
+      independent tight MLE reference, strict xfail -> genuine pass, PF024 tolerances unchanged
+- [ ] c23: adjusted standardized Pearson residuals (chisq.test()$stdres + formula), distinct from Pearson residuals,
+      typed record/export/replay, historical records unchanged
+- [ ] val: B2-VAL-O01 budget exhaustion inside a bootstrap draw -> PARTIAL; boundaries, cancel, tamper, true failure;
+      OD-B2-01 confirmed scope (no new estimand) re-verified
+- [ ] iso: deterministic regression controls S-08/S-11/S-12/S-13 (+ further material findings scan)
+- [ ] evid: AUD-05 parent/subtest reconciliation (historical P4 = unverifiable, current inconsistent -> reject); sanitized
+      Beta.2 raw JUnit; AUD23-03 controls retained + rerun on final source; stale placeholders
+- [ ] integrate: merge, version/candidate beta.3, kit B3 checks (SX-ACC-1.4.0b3-1)
+- [ ] full pinned suite + per-node JUnit; configured ATA under py3.11 + py3.13 + frozen controller
+- [ ] build portable (+private installer), frozen selftest, kit run, provenance, privacy scan
+- [ ] matched idle A4 + cancellation benchmarks beta.2 vs beta.3 (+40.8% cancel flag), owner one-run script
+- [ ] fresh-context internal audit; fix; re-audit closure
+- [ ] registers/crosswalks/release notes/README/EVIDENCE; pre-release v1.4.0-beta.3 (installer private; no stable)
