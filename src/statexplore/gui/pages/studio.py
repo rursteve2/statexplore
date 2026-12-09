@@ -955,8 +955,11 @@ class StudioPage(QWidget):
     # ---- generate / render ----------------------------------------------------------------------------------------
     def generate(self) -> None:
         if self.available is None:
+            # beta.2 systemic audit: the Generate that asked for the renderer versions belongs to this request; after a
+            # switch / new request the versions are kept but nothing is drawn unasked
+            gen, ctx = self.generation, self.state.context()
             self.state.run_r(lambda s: s.worker.request("versions", {"packages": ["ggplot2", "flexplot"]}).result,
-                             self._got_versions, lambda m: self._failed(self.generation, m, None))
+                             lambda res: self._got_versions(res, gen, ctx), lambda m: self._failed(gen, m, None))
             self.status.setText("Checking the bundled R renderers…")
             return
         if self.mode.currentData() == "result" and self.panel_combo.currentData() == GRID:
@@ -1120,11 +1123,13 @@ class StudioPage(QWidget):
         """Delete every preview file (exit / page destroyed)."""
         shutil.rmtree(self._workdir, ignore_errors=True)
 
-    def _got_versions(self, res) -> None:
+    def _got_versions(self, res, gen: int | None = None, ctx=None) -> None:
         pk = (res or {}).get("packages") or {}
         # the installed version (a string) or False; engines.compatibility checks flexplot's pinned version
         self.available = {k: (str(v) if v is not None else False) for k, v in pk.items()}
         self._update_engine_state()
+        if gen is not None and (gen != self.generation or not self.state.is_current(ctx)):
+            return                       # a later request / project: the user has not asked to draw it
         self.generate()
 
     def _rendered(self, gen: int, p: P.Payload, s: dict[str, Any], choices: list[E.Choice], res: list,
@@ -1295,7 +1300,11 @@ class StudioPage(QWidget):
             return
         sensitive = {ly.id for ly in (P.row_level_layers(p) + P.extreme_value_layers(p))} if p is not None else set()
         hit = sorted({model.item(r, 0).text() for r in rows if model.item(r, 0) is not None} & sensitive)
+        last, ctx = self.last, self.state.context()      # beta.2: the drawing / data the confirmation is about
         if hit and not self.confirm_copy(hit):
+            return
+        if hit and (self.table.model() is not model or self.last is not last or not self.state.is_current(ctx)):
+            self.status.setText("Nothing was copied: the drawing or the project changed while the question was open.")
             return
         lines = ["\t".join(_clip_cell(model.horizontalHeaderItem(j).text()) for j in range(model.columnCount()))]
         for r in rows:

@@ -288,8 +288,16 @@ class MeasurementReviewWidget(QWidget):
             + ("<p><i>Only the first 60 categories are shown.</i></p>" if len(ds.levels(name)) > 60 else ""))
 
     # ---- actions (each needs explicit confirmation) -----------------------------------------
-    def _confirm(self, text: str) -> bool:
-        return QMessageBox.question(self, "Confirm measurement level", text) == QMessageBox.Yes
+    def _confirm(self, text: str, ctx=None) -> bool:
+        """Yes, and (beta.2 systemic audit) the project / data the question was asked about are still the open ones:
+        a change inside the question's event loop (a background import) voids the answer."""
+        from ..isolation import confirm_still
+
+        ctx = ctx or self.state.context()
+        ds = self.state.dataset
+        if QMessageBox.question(self, "Confirm measurement level", text) != QMessageBox.Yes:
+            return False
+        return confirm_still(self, "Measurement level", self.state, ctx, ds)
 
     def _apply(self, name: str, measure: str, order=None) -> None:
         ds = self.state.dataset
@@ -346,15 +354,20 @@ class MeasurementReviewWidget(QWidget):
         ds, name = self.state.dataset, self.current()
         if not (ds and name):
             return
+        ctx = self.state.context()
         dlg = CategoryOrderDialog(ds, name, self)
         if dlg.exec() != QDialog.Accepted:
+            return
+        from ..isolation import confirm_still
+
+        if not confirm_still(self, "Category order", self.state, ctx, ds):
             return
         order = dlg.order()
         if order == ds.levels(name):
             return
         v = ds.var(name)
         if not self._confirm(f"Save this category order for {v.display_name}?\n"
-                             + " < ".join(ds.level_label(name, c) for c in order)):
+                             + " < ".join(ds.level_label(name, c) for c in order), ctx):
             return
         try:
             ds.set_variable_field(name, "category_order", order)

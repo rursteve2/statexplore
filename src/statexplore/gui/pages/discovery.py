@@ -379,8 +379,15 @@ class ResultTable(QWidget):
         if path is None:
             from PySide6.QtWidgets import QFileDialog
 
+            # beta.2 systemic audit: the table content is fixed when Save is clicked; a project switch inside the
+            # dialog refills the table with another search, which must not be written under the name chosen here
+            text = self.csv_text()
             path, _ = QFileDialog.getSaveFileName(self, "Save table as CSV", f"{self.name or 'table'}.csv", "CSV (*.csv)")
             if not path:
+                return None
+            if self.csv_text() != text:
+                self.copy_note.setText("Not saved: the table changed while the save dialog was open (another project "
+                                       "or search is shown now). Save it again.")
                 return None
         with open(path, "w", encoding="utf-8", newline="") as fh:
             fh.write(self.csv_text())
@@ -1549,13 +1556,17 @@ class DiscoveryPage(QWidget):
                      "it was asked for no longer matches the open project. Nothing was added or fitted; check the "
                      "settings and start again if you still want it.")
 
-    def _request_current(self, ctx, ds, parent=None) -> bool:
+    def _stale_candidate_note(self) -> None:
+        QMessageBox.information(self, "Discovery", "Nothing was done: the project, its data or the selected search "
+                                "changed while the question was open. Select the candidate again.")
+
+    def _request_current(self, ctx, ds, parent=None, note: bool = True) -> bool:
         """Beta.2 AUD-02: True while the request bound in `ctx` (project, data / metadata revision, dataset object and,
         for a restart, the selected parent search of that project) is still exactly what is open."""
         p = self.state.project
         ok = (self.state.is_current(ctx, data=True) and p is not None and p.dataset is ds
               and (parent is None or (parent is self.run and any(r is parent for r in p.searches))))
-        if not ok:
+        if not ok and note:
             self.progress_label.setText(self.STALE_REQUEST)
         return ok
 
@@ -2058,12 +2069,19 @@ class DiscoveryPage(QWidget):
             return None
         return next(r for r in self.run.rows if r["idx"] == idx)
 
-    def _historical_view(self, action: str):
+    def _historical_view(self, action: str, req=None):
         """(dataset, new-analysis reasons) for refitting a candidate of this search, or None when cancelled.
         Current project = the search's view: refit as is. Changed project: the user chooses between rebuilding the
         search's original data view and an explicitly NEW analysis under the current settings (STAT-39, H5)."""
         from ...discovery.history import context
 
+        # beta.2 systemic audit (AUD-01/02 class): the candidate's search, the project and its data are bound here (or by
+        # the caller's earlier confirmation, `req`); a switch / data change inside a modal makes the request stale
+        req = req or self.state.context()
+        run0 = self.run
+        if not self._request_current(req, self.state.dataset, run0, note=False):
+            self._stale_candidate_note()
+            return None
         ctx = context(self.state.dataset, self.run)
         if ctx.current:
             return self.state.dataset, None
@@ -2086,7 +2104,11 @@ class DiscoveryPage(QWidget):
                        "stays available unchanged in this search. ")
                     + "A new analysis uses the current data and settings and is labelled as a new analysis, never as "
                       "the historical model.")
+        ds_before = self.state.dataset
         box.exec()
+        if not self._request_current(req, ds_before, run0, note=False):
+            self._stale_candidate_note()
+            return None
         if original is not None and box.clickedButton() is original:
             return ctx.original, None
         if box.clickedButton() is new:
@@ -2146,6 +2168,7 @@ class DiscoveryPage(QWidget):
         if stored is not None:
             self.state.show_in_studio.emit(stored)
             return
+        req = self.state.context()
         ans = QMessageBox.question(
             self, "Visualize Model",
             "This candidate has no stored full analysis yet. Create one now? It is a new, explicit fit of exactly this "
@@ -2153,7 +2176,7 @@ class DiscoveryPage(QWidget):
             "results; the search itself is not changed. It then opens in the Visualization Studio.")
         if ans != QMessageBox.Yes:
             return
-        hv = self._historical_view("Visualize Model")
+        hv = self._historical_view("Visualize Model", req)
         if hv is None:
             return
         ds, reasons = hv
@@ -2299,11 +2322,16 @@ class DiscoveryPage(QWidget):
         if self.run is None:
             QMessageBox.information(self, "Audit trail", "Select a search first.")
             return None
+        run, ds, ctx = self.run, self.state.dataset, self.state.context()     # beta.2: bound before the dialog
         folder = folder or QFileDialog.getExistingDirectory(self, "Folder for the audit trail")
         if not folder:
             return None
+        if not self._request_current(ctx, ds, run, note=False):
+            QMessageBox.information(self, "Audit trail", "Nothing was written: the project, its data or the selected "
+                                    "search changed while the folder dialog was open. Select the search again.")
+            return None
         try:
-            files = write_audit(self.run, self.state.dataset, Path(folder))
+            files = write_audit(run, ds, Path(folder))
         except Exception as e:  # noqa: BLE001 - user-facing file error
             QMessageBox.warning(self, "Audit trail", f"Could not write the audit trail: {e}")
             return None

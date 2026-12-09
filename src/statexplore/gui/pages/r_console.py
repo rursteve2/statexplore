@@ -424,9 +424,10 @@ class RConsolePage(QWidget):
             QMessageBox.information(self, "Import", "Import works from a persistent session: switch it on, run the "
                                     "script that changes my_data, then import.")
             return False
+        ctx, ds = self.state.context(), self.state.dataset    # beta.2 systemic audit: the diff is computed for THIS data
         try:
             csv, meta = self._ensure().export_my_data()
-            diff, new_ds = diff_import(self.state.dataset, csv, meta)
+            diff, new_ds = diff_import(ds, csv, meta)
         except Exception as e:  # noqa: BLE001
             QMessageBox.warning(self, "Import", str(e))
             return False
@@ -434,6 +435,11 @@ class RConsolePage(QWidget):
         if confirm and QMessageBox.question(
                 self, "Import resulting dataset", text + "\n\nA snapshot of the current project is saved first so it "
                 "can be recovered. Apply these changes?") != QMessageBox.Yes:
+            return False
+        if not self.state.is_current(ctx, data=True) or self.state.dataset is not ds:
+            QMessageBox.information(self, "Import", "Nothing was imported: the project or its data changed while the "
+                                    "confirmation was open, so the listed changes no longer describe the open project. "
+                                    "Run the script again and import.")
             return False
         new_project, snap = apply_import(self.state.project, new_ds)
         self.state.set_project(new_project)

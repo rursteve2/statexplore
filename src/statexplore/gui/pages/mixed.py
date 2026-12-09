@@ -40,7 +40,7 @@ class ReshapeDialog(QDialog):
     def __init__(self, state: AppState, parent: QWidget | None = None):
         super().__init__(parent)
         self.state = state
-        ds = state.dataset
+        ds = self.ds = state.dataset        # beta.2: the dialog reshapes the data it shows, never a later one
         self.setWindowTitle("Restructure wide → long")
         self.resize(560, 640)
         lay = QVBoxLayout(self)
@@ -104,7 +104,7 @@ class ReshapeDialog(QDialog):
         except ValueError:
             values = raw
         try:
-            self.result_dataset = wide_to_long(self.state.dataset, ReshapeSpec(
+            self.result_dataset = wide_to_long(self.ds, ReshapeSpec(
                 id_var=self.idv.currentData(), measures=self.measures, time_values=values,
                 time_name=self.time_name.text().strip() or "time"))
         except (ValueError, KeyError) as e:
@@ -616,6 +616,7 @@ class MixedPage(QWidget):
         add = mixed.term_set(new) - mixed.term_set(cur)
         rem = mixed.term_set(cur) - mixed.term_set(new)
         fmt = lambda ts: ", ".join(sorted(mixed.term_label(sorted(t), self._term_name) for t in ts))  # noqa: E731
+        ctx, ds = self.state.context(), self.state.dataset      # beta.2: the preset is computed for THIS form / data
         if rem and mixed.matching_preset(ws, cur) == "custom" and QMessageBox.question(
                 self, "Fixed terms", f"The preset '{mixed.INTERACTIONS[key]}' removes: {fmt(rem)}"
                 + (f" and adds: {fmt(add)}" if add else "") + ". Apply it? (Undo restores the current terms.)") \
@@ -623,6 +624,12 @@ class MixedPage(QWidget):
             self.interactions.blockSignals(True)
             self.interactions.setCurrentIndex(self.interactions.findData("custom"))
             self.interactions.blockSignals(False)
+            return
+        from ..isolation import still
+
+        if not still(self.state, ctx, ds):      # the form was reloaded for another project / data inside the question
+            self.terms_editor.note.setText("Preset not applied: the project or its data changed while the question was "
+                                           "open.")
             return
         self.terms_editor.set_universe(mixed.term_universe(ws), cur, self._term_name)
         self.terms_editor.set_checked(new, remember=True)
@@ -999,11 +1006,19 @@ class MixedPage(QWidget):
     def _reshape(self) -> None:
         if self.state.dataset is None:
             return
+        from ..isolation import confirm_still
+
+        # beta.2 systemic audit: the long dataset is built from THIS data, and the question is about THIS project
+        ctx, ds = self.state.context(), self.state.dataset
         dlg = ReshapeDialog(self.state, self)
         if dlg.exec() == QDialog.Accepted and dlg.result_dataset is not None:
+            if not confirm_still(self, "Restructure", self.state, ctx, ds):
+                return
             if self.state.dirty and QMessageBox.question(
                     self, "Restructure", "This opens the long dataset as a new, unsaved project. Continue? "
                     "(Save the current project first if needed.)") != QMessageBox.Yes:
+                return
+            if not confirm_still(self, "Restructure", self.state, ctx, ds):
                 return
             self.state.set_project(Project(dlg.result_dataset))
             self.state.dirty = True

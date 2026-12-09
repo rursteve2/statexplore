@@ -195,8 +195,13 @@ class ResultTablesDialog(QDialog):
         if t is None:
             return
         if path is None:
+            was_shown = self.window().isVisible()
             path, _ = QFileDialog.getSaveFileName(self, "Export table", f"{t.name[:40]}.csv", "CSV (*.csv)")
             if not path:
+                return
+            if was_shown and not self.window().isVisible():     # beta.2: withdrawn (project switch) inside the dialog
+                self.status.setText("Not exported: this window was closed (another project was opened) while the "
+                                    "save dialog was open.")
                 return
         try:
             Path(path).write_text(table_csv(t), encoding="utf-8", newline="")

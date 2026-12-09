@@ -195,8 +195,13 @@ class DatasetExplorerPage(QWidget):
         ds = self.state.dataset
         if ds is None:
             return
+        from ..isolation import confirm_still
+
+        ctx = self.state.context()          # beta.2 systemic audit: the variable is defined for THIS data
         dlg = DeriveDialog(ds, self)
         while dlg.exec() == QDialog.Accepted:
+            if not confirm_still(self, "New variable", self.state, ctx, ds):
+                return
             try:
                 ds.add_derived(dlg.spec, measure=dlg.measure_value)
             except DatasetError as e:
@@ -220,8 +225,13 @@ class DatasetExplorerPage(QWidget):
         ds = self.state.dataset
         if ds is None:
             return
+        from ..isolation import confirm_still
+
+        ctx = self.state.context()          # beta.2 systemic audit: the filter is defined for THIS data
         dlg = FilterDialog(ds, self)
         if dlg.exec() == QDialog.Accepted and dlg.spec:
+            if not confirm_still(self, "Filter", self.state, ctx, ds):
+                return
             try:
                 ds.add_filter(dlg.spec)
             except DatasetError as e:

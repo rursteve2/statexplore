@@ -184,6 +184,8 @@ class TreatmentPanel(QGroupBox):
     def set_variables(self, ds: Dataset | None, names: list[str], outcome: str | None = None) -> None:
         """Show `outcome` (if any) and every variable in `names`; earlier decisions are kept while the
         variable's coding is unchanged."""
+        if ds is not self.ds:                # beta.2 O-3: the open "Codes and labels" window shows the previous data
+            self._close_codes()
         self.ds = ds
         known = (lambda n: ds is not None and n in ds.variables)
         self.outcome = outcome if outcome and known(outcome) else None
@@ -297,7 +299,14 @@ class TreatmentPanel(QGroupBox):
         names = [n for n in names if n not in self._acks and self.status(n)[0] == "eligible"]
         if not names:
             return []
+        # beta.2 systemic audit (AUD-01/02 class): the acknowledgement is bound to the dataset and exact coding shown in
+        # the dialog; a project / data replacement inside its event loop makes it void (never applied to other data)
+        ds = self.ds
+        prints = {n: M.coding_fingerprint(ds, n) for n in names} if ds is not None else {}
         if self.ask and AcknowledgeDialog(self.ds, names, self).exec() != QDialog.Accepted:
+            return []
+        if self.ds is not ds or ds is None or any(n not in ds.variables or M.coding_fingerprint(ds, n) != prints[n]
+                                                  for n in names):
             return []
         for n in names:
             self._acks[n] = (M.VariableTreatment(n, "continuous", acknowledged=True,
@@ -393,6 +402,7 @@ class TreatmentPanel(QGroupBox):
         if self.ds is None or not name:
             return
         dlg = QDialog(self)
+        self._codes_dialogs = [d for d in getattr(self, "_codes_dialogs", []) if d.isVisible()] + [dlg]
         dlg.setWindowTitle(f"Codes and labels — {self.ds.var(name).display_name}")
         dlg.resize(460, 420)
         lay = QVBoxLayout(dlg)
@@ -403,3 +413,9 @@ class TreatmentPanel(QGroupBox):
         btn.rejected.connect(dlg.reject)
         lay.addWidget(btn)
         dlg.show()
+
+    def _close_codes(self) -> None:
+        from ..isolation import close_dialogs
+
+        close_dialogs(*getattr(self, "_codes_dialogs", []))
+        self._codes_dialogs = []

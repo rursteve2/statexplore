@@ -127,8 +127,13 @@ class ReportDialog(QDialog):
         from PySide6.QtWidgets import QFileDialog
 
         if path is None:
+            was_shown = self.window().isVisible()
             path, _ = QFileDialog.getSaveFileName(self, "Export report", "report.txt", "Text (*.txt);;Markdown (*.md)")
             if not path:
+                return
+            if was_shown and not self.window().isVisible():     # beta.2: withdrawn (project switch) inside the dialog
+                self.status.setText("Not exported: this window was closed (another project was opened) while the "
+                                    "save dialog was open.")
                 return
         body = self.report.text() if self.section.currentText() == self.ALL else (
             f"{self.section.currentText()}\n\n{self.shown_text()}")
