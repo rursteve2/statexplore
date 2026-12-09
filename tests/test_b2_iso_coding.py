@@ -308,3 +308,19 @@ def test_o3_model_dialog_positive_control_same_project(win, tmp_path):
     w.pages["Model Comparison"]._new()
     s.check()
     assert len(a.models) == 1 and a.models[0].outcome == "y"
+
+
+def test_beta1_aud_06_same_project_coding_of_a_missing_category_is_not_kept(win, tmp_path):
+    """Same project, the coded event category no longer exists after a data / metadata change: the reloaded model does
+    not keep it (the editor says so); a still-existing category is kept (positive control above)."""
+    w, st, gate, infos = win
+    a = Project(import_file(write_data(tmp_path, "A", frame(n=80))))
+    st.set_project(a)
+    page = w.pages["Teaching Studio"]
+    page.show_model(ModelSpec("resp", list(TERMS), "binomial", event="Maybe", label="stale"))
+    assert page.editor.model().event == "Maybe"          # set explicitly (a category that is not in the data)
+    st.project.dataset.var("x").label = "x relabelled"
+    st.notify_metadata_changed()
+    m = page.editor.model()
+    assert m.event is None and m.outcome == "resp" and len(m.terms) == 3
+    assert "no longer exists" in page.editor.msg.text()

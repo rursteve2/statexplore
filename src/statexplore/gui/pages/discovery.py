@@ -1556,6 +1556,10 @@ class DiscoveryPage(QWidget):
                      "it was asked for no longer matches the open project. Nothing was added or fitted; check the "
                      "settings and start again if you still want it.")
 
+    def _candidate_current(self, ctx, ds, run) -> bool:
+        """The project, its data and the selected search a candidate action was asked for are still the open ones."""
+        return bool(self.state.is_current(ctx, data=True) and self.state.dataset is ds and self.run is run)
+
     def _stale_candidate_note(self) -> None:
         QMessageBox.information(self, "Discovery", "Nothing was done: the project, its data or the selected search "
                                 "changed while the question was open. Select the candidate again.")
@@ -2079,7 +2083,7 @@ class DiscoveryPage(QWidget):
         # the caller's earlier confirmation, `req`); a switch / data change inside a modal makes the request stale
         req = req or self.state.context()
         run0 = self.run
-        if not self._request_current(req, self.state.dataset, run0, note=False):
+        if not self._candidate_current(req, self.state.dataset, run0):
             self._stale_candidate_note()
             return None
         ctx = context(self.state.dataset, self.run)
@@ -2106,7 +2110,7 @@ class DiscoveryPage(QWidget):
                       "the historical model.")
         ds_before = self.state.dataset
         box.exec()
-        if not self._request_current(req, ds_before, run0, note=False):
+        if not self._candidate_current(req, ds_before, run0):
             self._stale_candidate_note()
             return None
         if original is not None and box.clickedButton() is original:

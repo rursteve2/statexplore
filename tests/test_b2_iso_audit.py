@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox, Q
 
 from b2_iso_util import (  # noqa: E402
     ImportGate, Recorder, Script, accept_file_dialog, accept_save_dialog, box_open, click_box, close_window, dialog_open, frame,
-    make_window, track_imports, wait_until, write_data,
+    make_window, track_imports, write_data,
 )
 from statexplore.core.importers import import_file  # noqa: E402
 from statexplore.core.project import Project  # noqa: E402

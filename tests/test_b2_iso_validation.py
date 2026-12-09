@@ -174,7 +174,7 @@ def test_beta1_aud_03_same_project_record_completing_inside_dialog_exports_the_c
     """A validation of the same search completing inside the folder dialog becomes the panel's shown record; the export
     still writes exactly the record the user chose (no implicit retarget)."""
     w, st, gate = win
-    infos = _infos(monkeypatch)
+    _infos(monkeypatch)
     a, page, panel, run = _open(w, st, validated)
     chosen = panel.current
     dest = tmp_path / "dest"

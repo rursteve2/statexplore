@@ -12,7 +12,7 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest  # noqa: E402
-from PySide6.QtWidgets import QApplication, QPushButton  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from b2_iso_util import (  # noqa: E402
     ImportGate, Recorder, Script, close_window, dialog_open, frame, make_window, track_imports, wait_until, write_data,

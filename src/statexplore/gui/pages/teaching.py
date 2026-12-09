@@ -177,11 +177,23 @@ class TeachingPage(QWidget):
         # beta.2 AUD-06: a project switch clears the editor's remembered coding / origin also when no valid model could
         # be read above (an outcome not chosen yet); the same project keeps a still-valid coding
         self.editor.set_dataset(self.state.dataset, keep_coding=same_project)
+        if keep is not None and self.state.dataset is not None and (keep.event is not None or keep.reference is not None) \
+                and not self.editor._coding_valid(self.state.dataset, (keep.outcome, keep.event, keep.reference)):
+            # the coded category no longer exists in the changed data: the model cannot keep it (no stale coding)
+            import dataclasses
+
+            keep = dataclasses.replace(keep, event=None, reference=None)
+            self._coding_note = ("The outcome's event / reference category of this model no longer exists in the changed "
+                                 "data; the default coding is used. Choose the model again to set another one.")
+        else:
+            self._coding_note = ""
         if keep is not None and self.state.dataset is not None and all(
                 v in self.state.dataset.variables for v in [keep.outcome] + keep.variables):
             self.editor.set_model(keep)
         self._refresh_saved()
         self._model_changed()
+        if getattr(self, "_coding_note", ""):
+            self.editor.msg.setText(self._coding_note)
 
     def _refresh_saved(self) -> None:
         self.saved.clear()

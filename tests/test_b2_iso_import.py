@@ -286,3 +286,34 @@ def test_beta1_aud_04_close_during_import_never_opens_it(win, tmp_path):
     wait_until(lambda: len(seen) == 1)
     QApplication.processEvents()
     assert st.project is a
+
+
+def test_beta1_aud_04_discard_keeps_the_recovery_copy_until_the_project_is_replaced(win, tmp_path):
+    """A Discard answer at import start removes A's autosave recovery copy only when the import really replaces A; when
+    A is kept (Cancel at the renewed question) its recovery copy is still there."""
+    from statexplore.core import persistence
+
+    w, st, gate, warnings = win
+    a, _f = _a(w, st, tmp_path, dirty=True)
+    copy = persistence.autosave(a, a.path, w._session)
+    assert copy.exists()
+    b_file = write_data(tmp_path, "B", frame(shift=100.0, seed=99))
+    seen = track_imports(w)
+    s0 = Script([(box_open("Unsaved changes"), click_box(QMessageBox.Discard), "discard at import start")]).start()
+    _start(w, gate, b_file)
+    s0.check()
+    assert copy.exists(), "the recovery copy was deleted before anything replaced the project"
+    _edit(st, "result")
+    s = Script([(box_open("Import finished"), click_box(QMessageBox.Cancel), "keep A")])
+    _complete(w, st, gate, b_file, seen, s)
+    assert st.project is a and copy.exists()
+    # positive control: Discard again, nothing changes meanwhile -> replaced, and only now the copy is removed
+    s0 = Script([(box_open("Unsaved changes"), click_box(QMessageBox.Discard), "discard")]).start()
+    _start(w, gate, b_file)
+    s0.check()
+    assert copy.exists()
+    gate_seen = len(seen)
+    gate.release(b_file)
+    wait_until(lambda: len(seen) > gate_seen)
+    QApplication.processEvents()
+    assert st.project is not a and not copy.exists()
