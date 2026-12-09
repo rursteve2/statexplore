@@ -201,6 +201,8 @@ def check_design(ds: Dataset, d: SurveyDesign) -> list[str]:
                 "cross-sectional weight is not automatically valid across waves. Filter to one wave (Dataset Explorer ▸ "
                 "Derived & Filters), or set the participant ID as the PSU and confirm that the weight is appropriate "
                 "for the pooled rows.")
+    if d.fpc:
+        _check_fpc(ds, d)
     if d.strata and d.psu:
         f = ds.analysis_frame([d.strata, d.psu]).dropna()
         per = f.groupby(d.strata)[d.psu].nunique()
@@ -213,6 +215,50 @@ def check_design(ds: Dataset, d: SurveyDesign) -> list[str]:
     return warnings
 
 
+def _check_fpc(ds: Dataset, d: SurveyDesign) -> None:
+    """B2-STAT-D04: a finite population correction must be one number per stratum (the whole sample without strata),
+    either population counts (all >= 1) or sampling fractions (all <= 1), as survey::svydesign defines it. An
+    inconsistent declaration is refused before R runs; survey would otherwise only warn ('fpc varies within strata')
+    and silently use one of the values."""
+    v = ds.var(d.fpc)
+    if v.storage is not Storage.NUMERIC:
+        raise SurveyInputError(f"{v.display_name} is not numeric; a finite population correction must be population "
+                               "counts or sampling fractions.", capability="survey.design.fpc_invalid")
+    cols = [c for c in (d.fpc, d.strata) if c]
+    f = ds.analysis_frame(cols).dropna(subset=[d.fpc])
+    x = f[d.fpc].astype(float)
+    if len(x) == 0:
+        return
+    if bool((x <= 0).any()):
+        raise SurveyInputError(f"{v.display_name} has {int((x <= 0).sum())} values <= 0: a finite population "
+                               "correction is a population count (>= 1) or a sampling fraction (0 < f <= 1).",
+                               capability="survey.design.fpc_invalid")
+    if bool((x > 1).any()) and bool((x < 1).any()):
+        raise SurveyInputError(f"{v.display_name} mixes sampling fractions (< 1) and population counts (> 1); use one "
+                               "convention for every row.", capability="survey.design.fpc_invalid")
+    per = f.dropna().groupby(d.strata)[d.fpc].nunique().to_dict() if d.strata else {"all": int(x.nunique())}
+    bad = [f"{k:g}" if isinstance(k, float) else str(k) for k, n in per.items() if n > 1]
+    if bad:
+        where = f"stratum {', '.join(bad[:5])}" if d.strata else "the sample (no strata declared)"
+        raise SurveyInputError(f"{v.display_name} varies within {where}: the finite population correction must be one "
+                               "value per stratum (the population count or sampling fraction of that stratum).",
+                               capability="survey.design.fpc_invalid")
+
+
+def _numeric_codes(ds: Dataset, name: str, col: str) -> list[str]:
+    """B2-STAT-D04: a numeric design column (weight, FPC, replicate weight) that is declared categorical arrives in R
+    as a factor of its labels; restore its numeric values from the explicit code <-> label map (never factor
+    indexes)."""
+    v = ds.var(name)
+    if not v.is_categorical or v.storage is not Storage.NUMERIC:
+        return []
+    from .eda import category_codes
+
+    codes, labels = category_codes(ds, name)
+    return [f"sx_dd${col} <- {r_vec([float(c) for c in codes])}[match(as.character(sx_dd${col}), {r_vec(labels)})]"
+            f"  # numeric design values of a categorical column"]
+
+
 # ---- R code ----------------------------------------------------------------------------------------
 
 def _design_lines(ds: Dataset, d: SurveyDesign, used: list[str]) -> list[str]:
@@ -223,6 +269,8 @@ def _design_lines(ds: Dataset, d: SurveyDesign, used: list[str]) -> list[str]:
         f"sx_dv <- {r_vec(dv)}",
         "sx_dd <- dat[stats::complete.cases(dat[, sx_dv, drop = FALSE]), , drop = FALSE]  # rows with design information",
     ]
+    for n in [x for x in (d.weight, d.fpc) if x] + list(d.replicate_weights):
+        L += _numeric_codes(ds, n, a(n))
     if d.weight:
         L.append(f"if (any(sx_dd${a(d.weight)} < 0)) stop(\"Negative sampling weights.\")")
     L.append(f"for (v in {r_vec([a(n) for n in used])}) if (is.factor(sx_dd[[v]])) sx_dd[[v]] <- droplevels(sx_dd[[v]])")
