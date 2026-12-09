@@ -1256,8 +1256,12 @@ def _ordinal_reg(ctx: Ctx) -> str:
 
 
 def _multinom_reg(ctx: Ctx) -> str:
-    """Baseline-category logit model, nnet::multinom: one set of coefficients per non-reference category."""
+    """Baseline-category logit model, nnet::multinom: one set of coefficients per non-reference category.
+    B2-STAT-D03 (v1.4.0-beta.3): fitted by multinomial rule 2 (analysis.multinom_rule): nnet, then Newton-Raphson to
+    the maximum likelihood with a stationarity check; covariance from the equilibrated Hessian; Type II term tests
+    with every reduced model fitted by the same rule. Results of earlier versions keep their own stored script."""
     from .eda import category_codes
+    from .multinom_rule import MULTINOM_R_HELPERS, MULTINOM_TYPE2_R
 
     name = ctx.vars["dependent"][0]
     y = ctx.one("dependent")
@@ -1274,15 +1278,19 @@ def _multinom_reg(ctx: Ctx) -> str:
         f"if (nlevels(sx_d${y}) < 3) stop(\"A multinomial outcome needs at least three observed categories.\")",
         f"sx_absent <- setdiff({r_vec(labels)}, levels(sx_d${y}))",
         f"sx_form <- {y} ~ {rhs}",
-        "sx_fit <- nnet::multinom(sx_form, data = sx_d, trace = FALSE, maxit = 1000, Hess = TRUE, model = TRUE)",
-        "sx_null <- nnet::multinom(" + y + " ~ 1, data = sx_d, trace = FALSE, maxit = 1000)",
+        MULTINOM_R_HELPERS + MULTINOM_TYPE2_R.rstrip("\n"),   # B2-STAT-D03: fitting rule 2 (analysis.multinom_rule)
+        "sx_fit <- sx_multinom(sx_form, data = sx_d, Hess = TRUE, model = TRUE)",
+        "sx_null <- sx_multinom(" + y + " ~ 1, data = sx_d)",
         "sx_checks <- character()",
         "if (length(sx_absent)) sx_checks <- c(sx_checks, paste0(\"Categories not observed in the analysed rows were \",",
         "  \"dropped (no parameters estimated for them): \", paste(sx_absent, collapse = \", \"), \". Observed: \",",
         f"  paste(levels(sx_d${y}), collapse = \", \"), \".\"))",
-        "if (sx_fit$convergence != 0) sx_checks <- c(sx_checks, \"The model did not converge (iteration limit reached).\")",
+        "sx_mn_msg <- function(m, what) if (m$convergence == 0) character() else paste0(\"The \", what, \" did not \",",
+        "  \"converge to the maximum likelihood [\", sx_mn_id, \"]: \", m$sx_mn$reason, \". Its estimates are not \",",
+        "  \"maximum-likelihood estimates.\")",
+        "sx_checks <- c(sx_checks, sx_mn_msg(sx_fit, \"model\"), sx_mn_msg(sx_null, \"intercept-only (null) model\"))",
         "sx_cf <- stats::coef(sx_fit); if (is.null(dim(sx_cf))) sx_cf <- matrix(sx_cf, nrow = 1, dimnames = list(levels(sx_d$" + y + ")[2], names(sx_cf)))",
-        "sx_V <- tryCatch(solve(sx_fit$Hessian), error = function(e) NULL)",
+        "sx_V <- tryCatch(sx_mn_vcov(sx_fit), error = function(e) NULL)",
         "if (is.null(sx_V)) stop(\"The information matrix is singular: some coefficients cannot be estimated (sparse categories or separation).\")",
         "sx_se <- matrix(sqrt(pmax(diag(sx_V), 0)), nrow = nrow(sx_cf), byrow = TRUE)",
         f"sx_z <- stats::qnorm(1 - (1 - {conf}) / 2)",
@@ -1291,7 +1299,9 @@ def _multinom_reg(ctx: Ctx) -> str:
         "sx_tab <- data.frame(comparison_category = sx_rows$category, term = sx_rows$term, B = sx_B, se = sx_SE,",
         "  z = sx_B / sx_SE, p = 2 * stats::pnorm(-abs(sx_B / sx_SE)), RRR = exp(sx_B), ci_low = exp(sx_B - sx_z * sx_SE),",
         "  ci_high = exp(sx_B + sx_z * sx_SE), reference_category = sx_ref)",
-        "sx_an <- tryCatch(car::Anova(sx_fit, type = \"II\"), error = function(e) NULL)",
+        "sx_an <- tryCatch(sx_mn_type2(sx_fit), error = function(e) NULL)",
+        "if (!is.null(sx_an) && any(nzchar(sx_an$flag))) sx_checks <- c(sx_checks, paste0(\"Term test(s) \",",
+        "  paste(sx_an$term[nzchar(sx_an$flag)], collapse = \", \"), \": a reduced model \", sx_an$flag[nzchar(sx_an$flag)][1], \".\"))",
         "sx_small <- min(table(sx_d$" + y + "))",
         "if (sx_small < 10) sx_checks <- c(sx_checks, sprintf(\"The smallest outcome category has only %d rows.\", sx_small))",
         "if (any(!is.finite(sx_SE)) || any(sx_SE > 50)) sx_checks <- c(sx_checks, \"Very large standard errors: possible separation (a category never or always occurs for some predictor values).\")",
@@ -1303,12 +1313,16 @@ def _multinom_reg(ctx: Ctx) -> str:
         "    logLik = as.numeric(stats::logLik(sx_fit)), AIC = sx_fit$AIC, BIC = stats::BIC(sx_fit), LR_chi2 = sx_null$deviance - sx_fit$deviance, df = sx_fit$edf - sx_null$edf,",
         "    p = stats::pchisq(sx_null$deviance - sx_fit$deviance, sx_fit$edf - sx_null$edf, lower.tail = FALSE),",
         "    McFadden_R2 = 1 - sx_fit$deviance / sx_null$deviance, converged = sx_fit$convergence == 0)))",
-        "if (!is.null(sx_an)) sx_tabs[[3]] <- sx_table(\"Term tests (likelihood-ratio, Type II)\", data.frame(term = rownames(sx_an),",
-        "  LR_chi2 = sx_an[[\"LR Chisq\"]], df = sx_an$Df, p = sx_an[[\"Pr(>Chisq)\"]]),",
-        "  notes = \"car::Anova: joint test of each term over all outcome contrasts.\")",
+        "if (!is.null(sx_an)) sx_tabs[[3]] <- sx_table(\"Term tests (likelihood-ratio, Type II)\", data.frame(term = sx_an$term,",
+        "  LR_chi2 = sx_an$LR_chi2, df = sx_an$df, p = sx_an$p),",
+        "  notes = paste0(\"Joint test of each term over all outcome contrasts: Type II as defined by car::Anova (the term \",",
+        "    \"against the model without it and its higher-order relatives); every reduced model fitted and checked with \",",
+        "    \"the same rule as the model (nnet::multinom, then Newton-Raphson to the maximum likelihood).\"))",
         *_category_probability_lines(ctx, "stats::predict(sx_fit, newdata = sx_nd, type = \"probs\")"),
         f"sx_ident <- sx_identity(sx_d, sx_form, \"{y}\")",
-        f"sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, {COMMON_TAIL})",
+        "sx_result <- list(tables = sx_tabs, checks = sx_checks, identity = sx_ident, values = list(",
+        "  multinom_fit = sx_fit$sx_mn, multinom_null_fit = sx_null$sx_mn),   # B2-STAT-D03: rule-2 stationarity check",
+        f"  {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
 

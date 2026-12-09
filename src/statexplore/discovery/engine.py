@@ -133,11 +133,11 @@ class DiscoveryRun:
             return (f"the {n:,} retained results have no recorded R / package versions, so their compatibility with "
                     "this version is not established")
         fr = eng.get("fit_rules")
-        if self.rows and fr != FIT_RULES:
+        if self.rows and family_rules(fr, self.family) != family_rules(FIT_RULES, self.family):
             return (f"the {n:,} retained results were fitted under fit rules {fr if fr is not None else '(not recorded)'}; "
                     f"this version uses fit rules {FIT_RULES} (statistics changed definition: v1.3.4 cache, log tails, "
-                    "GEE working correlation, diagnostics), so old and new rows cannot share one search or one "
-                    "multiplicity family")
+                    "GEE working correlation, diagnostics; v1.4.0-beta.3 multinomial fitting rule), so old and new "
+                    "rows cannot share one search or one multiplicity family")
         if self.identity_schema < IDENTITY_SCHEMA:          # AUD135-06 (checked after the older, more specific reasons)
             from ..core.identity import legacy_identity
 
@@ -400,12 +400,32 @@ ENGINE_PACKAGES = ["detectseparation", "lme4", "ordinal", "nnet", "stats", "nlme
 # 4 = v1.3.4: content-keyed per-sample fit cache (V134-001), native log tails (V134-002), GEE working correlation per
 #     structure + QIC/QICu/CIC (V134-005), per-fit diagnostic attribution (V134-010). Rows from rules <= 3 may carry
 #     contaminated statistics: they stay as labelled history and are never reused.
-FIT_RULES = 4
+# 5 = v1.4.0-beta.3: multinomial fitting rule 2 (B2-STAT-D03; analysis.multinom_rule: nnet, then Newton-Raphson to the
+#     maximum likelihood with a stationarity check). ONLY multinomial statistics changed (FAMILY_RULE_CHANGES): rows of
+#     every other family are the same under rules 4 and 5 and stay continuable / reusable; multinomial rows of rules
+#     <= 4 stay labelled history, are never reused, and their scripts are regenerated under rule 4 (rcode.setup_script).
+FIT_RULES = 5
+# rule versions that changed only SOME families (every earlier version changed all of them)
+FAMILY_RULE_CHANGES: dict[int, frozenset[str]] = {5: frozenset({"multinomial"})}
 
 
-def _engine_id(engine: dict[str, Any]) -> tuple:
+def family_rules(fit_rules: Any, family: str | None) -> int | None:
+    """The fit-rules version that DEFINES `family`'s statistics under recorded `fit_rules`: two records fit identically
+    when these are equal. None for a missing or malformed record (never compatible)."""
+    if not isinstance(fit_rules, int) or isinstance(fit_rules, bool):
+        return None
+    v = fit_rules
+    while v in FAMILY_RULE_CHANGES and family not in FAMILY_RULE_CHANGES[v]:
+        v -= 1
+    return v
+
+
+def _engine_id(engine: dict[str, Any], family: str | None = None) -> tuple:
+    """R / package versions and the fit rules; with `family`, the rules that define that family's statistics."""
     pk = engine.get("packages") or {}
-    return (engine.get("r_version"), tuple((k, pk.get(k)) for k in ENGINE_PACKAGES), engine.get("fit_rules"))
+    fr = engine.get("fit_rules")
+    return (engine.get("r_version"), tuple((k, pk.get(k)) for k in ENGINE_PACKAGES),
+            family_rules(fr, family) if family is not None else fr)
 
 
 def cache_from(run: DiscoveryRun, previous: list[DiscoveryRun], ds: Dataset | None = None) -> dict[str, dict[str, Any]]:
@@ -424,11 +444,11 @@ def cache_from(run: DiscoveryRun, previous: list[DiscoveryRun], ds: Dataset | No
             continue
         if not prev.fit_id or prev.fit_id != ident:
             continue
-        if (prev.engine or {}).get("fit_rules") != FIT_RULES:
+        if family_rules((prev.engine or {}).get("fit_rules"), run.family) != family_rules(FIT_RULES, run.family):
             continue
         for r in prev.rows:
             if r["status"] != "failed" and not r.get("speculative"):
-                out.setdefault(r["key"], dict(r, _engine=_engine_id(prev.engine), _from=prev.id))
+                out.setdefault(r["key"], dict(r, _engine=_engine_id(prev.engine, run.family), _from=prev.id))
     return out
 
 
@@ -488,7 +508,7 @@ def execute(run: DiscoveryRun, ds: Dataset, *, rscript: str | None = None,
             current = envs[0]
             if any(_engine_id(e) != _engine_id(current) for e in envs[1:]):
                 raise ResumeRefused("the R workers run different R / package versions; restart StatExplore")
-            if run.rows and _engine_id(run.engine or {}) != _engine_id(current):
+            if run.rows and _engine_id(run.engine or {}, run.family) != _engine_id(current, run.family):
                 raise ResumeRefused("the retained results were fitted with " + _engine_text(run.engine) + "; this "
                                     "session runs " + _engine_text(current) + ". Continuing would mix fits from "
                                     "different engines in one search: start a new search from this one")
@@ -502,7 +522,7 @@ def execute(run: DiscoveryRun, ds: Dataset, *, rscript: str | None = None,
             if not run.engine:
                 run.engine = current
             # cached fits are reused only when R and the fitting packages are the same versions (F6)
-            usable = {k: r for k, r in (cache or {}).items() if r.get("_engine") == _engine_id(current)}
+            usable = {k: r for k, r in (cache or {}).items() if r.get("_engine") == _engine_id(current, run.family)}
             _dispatch(run, ds, pooled, ex, cancel, progress, t_start, elapsed_before, usable, clock=clock)
     except ResumeRefused:
         run.status, run.stop_reason = before

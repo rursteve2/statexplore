@@ -177,7 +177,8 @@ def audit_record(run: Any, ds: Any, include_current: bool = True) -> dict[str, A
                    "resume": run.resume_reason(ds) or "resumable" if run.status in ("partial", "cancelled") else
                    run.resume_reason(ds), "provisional_adjustment": run.status != "complete",
                    "fit_rules_of_rows": (run.engine or {}).get("fit_rules"),
-                   "historical_old_rules": ((run.engine or {}).get("fit_rules") or 0) < engine.FIT_RULES,
+                   "historical_old_rules": (engine.family_rules((run.engine or {}).get("fit_rules"), run.family) or 0)
+                   < engine.family_rules(engine.FIT_RULES, run.family),
                    "parent_id": getattr(run, "parent_id", "") or None, "lineage": getattr(run, "lineage", None) or None},
         "settings": s.to_dict(),
         "environment": {"engine": run.engine, "engine_label": "R / package versions that fitted this search's rows",

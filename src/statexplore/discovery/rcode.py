@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import math
 
+from ..analysis.multinom_rule import MULTINOM_R_HELPERS
 from ..core.dataset import Dataset
 from ..rbridge.codegen import factor_label, alias, r_num, r_str, r_vec
 from .space import Candidate, SearchSettings
 
-FIT_RULES_R = 4   # = engine.FIT_RULES (kept here to avoid an import cycle; asserted equal in the tests)
+FIT_RULES_R = 5   # = engine.FIT_RULES (kept here to avoid an import cycle; asserted equal in the tests)
 
 DISCOVERY_HELPERS = r"""# ---- StatExplore: discovery helpers ----
 # Fit one candidate's full model once, then evaluate each planned hypothesis as a nested
@@ -162,7 +163,8 @@ sx_fit_model <- function(f, d) {
     gamma = stats::glm(f, data = d, family = stats::Gamma(link = "log"), control = sx_glm_ctl),
     nb2 = sx_fit_nb2(f, d),
     ordinal = ordinal::clm(f, data = d, link = "logit"),
-    multinomial = nnet::multinom(f, data = d, trace = FALSE, maxit = 1000, model = FALSE),
+    multinomial = if (sx_disc_mn_rule == 1L)       # B2-STAT-D03: rule 1 = fit rules <= 4, kept to replay history
+      nnet::multinom(f, data = d, trace = FALSE, maxit = 1000, model = FALSE) else sx_multinom(f, d),
     stats::glm(f, data = d, family = stats::binomial()))
 }
 # GEE (V134-005): the working correlation of THIS candidate's structure, passed explicitly and read back from the
@@ -214,7 +216,7 @@ sx_fit_stats <- function(m, d) {
   if (sx_disc_family == "binomial") { out$dev <- m$deviance; out$dfres <- m$df.residual
     if (!m$converged) out$conv <- "did not converge" }
   if (sx_disc_family == "multinomial") { out$dev <- m$deviance; out$k <- m$edf
-    if (m$convergence != 0) out$conv <- "did not converge (iteration limit)" }
+    if (m$convergence != 0) out$conv <- if (is.null(m$sx_mn)) "did not converge (iteration limit)" else sx_mn_flag(m) }
   if (sx_disc_family == "ordinal" && !identical(as.integer(m$convergence$code), 0L))
     out$conv <- paste("did not converge:", paste(m$convergence$messages, collapse = " "))
   if (sx_disc_family == "glmm" && inherits(m, "merMod")) {
@@ -539,10 +541,13 @@ sx_discover_batch <- function(batch) lapply(batch, function(s) {
   r$i <- s$i
   r
 })
-"""
+sx_disc_mn_rule <- 2L                 # multinomial fitting rule (B2-STAT-D03); the setup sets the run's own rule
+""" + MULTINOM_R_HELPERS
 
 
-def setup_script(ds: Dataset, s: SearchSettings, family: str) -> str:
+def setup_script(ds: Dataset, s: SearchSettings, family: str, fit_rules: int | None = None) -> str:
+    """`fit_rules`: the rules of the search the script reproduces (None = this version's). Only the multinomial fitter
+    differs between rules 4 and 5 (B2-STAT-D03): a script for a search fitted under rules <= 4 keeps nnet's own stop."""
     from ..analysis.eda import category_codes
     from .space import binomial_levels, view
 
@@ -556,6 +561,8 @@ def setup_script(ds: Dataset, s: SearchSettings, family: str) -> str:
     vars_ = [a(n) for n in dict.fromkeys([s.outcome] + s.candidates + s.required + long + ([expo] if expo else []))]
     y = a(s.outcome)
     gstruct = "list(" + ", ".join(f"{k} = {r_vec(list(v))}" for k, v in GAUSSIAN_STRUCTURES.items()) + ")"
+    rules = FIT_RULES_R if fit_rules is None else int(fit_rules)
+    mn_rule = 1 if rules <= 4 else 2
     lines = [
         MIXED_R_HELPERS,
         DISCOVERY_HELPERS,
@@ -569,7 +576,9 @@ def setup_script(ds: Dataset, s: SearchSettings, family: str) -> str:
         f"sx_disc_conf <- {r_num(s.conf)}",
         f"sx_disc_min_obs <- {int(getattr(s, 'min_obs', 0) or 0)}",
         f"sx_disc_shared <- {'TRUE' if s.sample == 'shared' else 'FALSE'}",
-        f"sx_disc_fit_rules <- {r_str('fit-rules-' + str(FIT_RULES_R))}  # part of every fit key",
+        f"sx_disc_fit_rules <- {r_str('fit-rules-' + str(rules))}  # part of every fit key",
+        *([f"sx_disc_mn_rule <- {mn_rule}L  # multinomial fitting rule ({'1: nnet stop, as fitted under fit rules <= 4' if mn_rule == 1 else '2: nnet + Newton-Raphson to the maximum, stationarity check'})"]
+          if family == "multinomial" else []),
         "sx_cache_reset(\"search\")",
         *([f"sx_disc_exposure <- {r_str(a(expo))}  # REQ-01: offset(log(exposure)) in every model",
            f"sx_ye <- dat[!is.na(dat${y}), {r_str(a(expo))}]",
@@ -794,8 +803,10 @@ def verification_script(row: dict, adjusted: list[dict] | None = None) -> str:
 
 def candidate_script(load_script: str, ds: Dataset, s: SearchSettings, family: str, c: Candidate,
                      comparisons: list[dict] | None = None, expected: dict | None = None,
-                     adjusted: list[dict] | None = None, provenance: dict[str, str] | None = None) -> str:
-    setup = setup_script(ds, s, family).replace("sx_result <- list(n = nrow(sx_dd), n_complete = "
+                     adjusted: list[dict] | None = None, provenance: dict[str, str] | None = None,
+                     fit_rules: int | None = None) -> str:
+    """`fit_rules`: the search's recorded fit rules, so a historical row is reproduced under its ORIGINAL rule."""
+    setup = setup_script(ds, s, family, fit_rules=fit_rules).replace("sx_result <- list(n = nrow(sx_dd), n_complete = "
                                                "sum(stats::complete.cases(sx_dd)))\n", "")
     head = ("# ---- model provenance (as recorded by the search) ----\n"
             + "".join(f"#   {k}: {v}\n" for k, v in provenance.items()) if provenance else "")
@@ -868,8 +879,14 @@ def educational_script(ds: Dataset, s: SearchSettings, family: str, c: Candidate
         fit = lambda f: f"clm({f}, data = d, link = \"logit\")"  # noqa: E731
         cmp = "anova(reduced, full)                 # likelihood-ratio test"
     elif family == "multinomial":
-        L += ["library(nnet)", f"d${y} <- factor(d${y})"]
-        fit = lambda f: f"multinom({f}, data = d, trace = FALSE)"  # noqa: E731
+        ref = s.reference if s.reference is not None else v.levels(s.outcome)[0]
+        rv = r_str(ref) if isinstance(ref, str) else f"as.character({r_num(ref)})"
+        L += ["library(nnet)", f"d${y} <- relevel(factor(d${y}), ref = {rv})   # unordered; baseline = the search's "
+              "reference category",
+              "# nnet's own stop (relative improvement) can end short of the maximum likelihood when predictors are on",
+              "# very different scales; StatExplore refines every fit by Newton-Raphson to the maximum and checks it",
+              "# (multinomial fitting rule 2): its exact estimates come from the complete reproducible script."]
+        fit = lambda f: f"multinom({f}, data = d, trace = FALSE, maxit = 1000)"  # noqa: E731
         cmp = "anova(reduced, full)                 # likelihood-ratio test"
     elif family == "lmm" and st in GAUSSIAN_STRUCTURES:
         rnd, res, eng = GAUSSIAN_STRUCTURES[st]

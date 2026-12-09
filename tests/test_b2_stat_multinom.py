@@ -3,7 +3,9 @@ positive model / category orientation / probabilities / intervals against the ar
 tightly converged MLE; adverse controls for the registry's declared refusals (singular information matrix, fewer than
 three categories, unobserved reference) and warnings (sparse category, separation); and the measured finding
 B2-STAT-D03 (nnet's relative-tolerance stop reports convergence for an estimate that is not the MLE when predictors
-are on very different scales) -- an OWNER DECISION, no engine change in this candidate (strict xfail documents it).
+are on very different scales) -- Beta.2: owner decision, strict xfail; Beta.3 (request decision 2): corrected by
+multinomial fitting rule 2 (analysis/multinom_rule.py) and the xfail converted into a regression test against an
+independent reference (tests/b3_d03_ref.py; more in tests/test_b3_d03.py).
 
 Tolerance: PF024 multinomial keys atol 2e-6 / rtol 2e-4 (Permanent Fixtures v0.16.0, PF019_031/expected.csv; the
 same tolerance used by tests/test_w1_02_stats.py::test_c42_multinomial_typed_against_pf024_and_reference_orientation),
@@ -166,7 +168,7 @@ def _scaled_pair(kind: str, n=300, seed=8):
     return pd.DataFrame({cols[0]: a, cols[1]: b, "y": y}), cols
 
 
-def _d03(r_session, tmp_path, request, kind):
+def _d03(r_session, tmp_path, request, kind, independent=False):
     d, cols = _scaled_pair(kind)
     ds, path = load(tmp_path, d, f"{kind}.csv", {cols[0]: "continuous", cols[1]: "continuous", "y": "nominal"})
     res = fit(r_session, ds, "multinom_reg", {}, dependent="y", predictors=list(cols))
@@ -177,6 +179,13 @@ def _d03(r_session, tmp_path, request, kind):
               "cf <- coef(m); se <- matrix(sqrt(diag(solve(m$Hessian))), nrow = 2, byrow = TRUE)\n"
               "out <- list(B = as.vector(t(cf)), se = as.vector(t(se)), dev = m$deviance,\n"
               "  ver = paste(R.version.string, 'nnet', packageVersion('nnet')))", tmp_path, f"{kind}.R")
+    if independent:          # Beta.3: the independent centred / scaled Newton reference (not nnet, not the app)
+        from b3_d03_ref import codes, design, mle
+
+        X, _, _ = design(d, [(cols[0],), (cols[1],)])
+        ref = mle(X, codes(d["y"], ["a", "b", "c"]), 3)
+        o = {**o, "B": list(ref["B"].ravel()), "se": list(ref["se"].ravel()), "dev": ref["deviance"],
+             "ver": "numpy Newton-Raphson on centred / scaled columns, decrement < 1e-12 (tests/b3_d03_ref.py)"}
     fit_row = table(res, "Model fit").iloc[0]
     common = dict(fixture=f"synthetic n=300, {kind} (seed 8)", fixture_sha256=sha256(path),
                   options=f"y ~ {cols[0]} + {cols[1]}, reference a", rt=runtime(res), node=request.node.nodeid)
@@ -202,8 +211,12 @@ def test_b2_stat_d03_measured_impact_realistic_scales(r_session, tmp_path, reque
     _d03(r_session, tmp_path, request, "age_income")
 
 
-@pytest.mark.xfail(strict=True, reason="B2-STAT-D03: owner decision pending -- nnet::multinom(maxit = 1000) default "
-                                       "reltol stop is not the MLE for badly scaled predictors; no engine change")
 def test_b2_stat_d03_ill_scaled_predictors_estimate_is_not_the_mle(r_session, tmp_path, request):
-    bad = _d03(r_session, tmp_path, request, "cost_rate")
+    """Beta.2: strict xfail (6 of 6 coefficients outside the PF024 tolerance; red output kept, see
+    docs/v1.4.0-beta.3/WS_D03_NOTES.md). Beta.3: a genuine regression pass -- every coefficient within the UNCHANGED
+    PF024 tolerance of the independent reference MLE, and the fit reported converged. (Node id kept for traceability;
+    the name records the defect it guards against.)"""
+    bad = _d03(r_session, tmp_path, request, "cost_rate", independent=True)
     assert not any(bad), f"{sum(bad)} of {len(bad)} coefficients outside the PF024 tolerance of the MLE"
+    bad = _d03(r_session, tmp_path, request, "cost_rate")          # and the fresh-R nnet reltol 1e-14 oracle
+    assert not any(bad), f"{sum(bad)} of {len(bad)} coefficients outside the PF024 tolerance of the tight nnet fit"
