@@ -640,8 +640,14 @@ def verify_roster(manifest: list[dict[str, Any]], splits: list[dict[str, Any]], 
     return out
 
 
-def verify_boot_roster(draws: list[dict[str, Any]], roster: list[dict[str, Any]], bs: list[int]) -> list[Finding]:
-    """The rows R fitted in each bootstrap draw (in draw order, with multiplicities) against the declared draw."""
+def verify_boot_roster(draws: list[dict[str, Any]], roster: list[dict[str, Any]], bs: list[int],
+                       statuses: dict[int, str] | None = None, denied: int | None = None) -> list[Finding]:
+    """The rows R fitted in each bootstrap draw (in draw order, with multiplicities) against the declared draw.
+
+    B2-VAL-O01 (beta.3): `statuses` = {draw: returned status}, `denied` = fits the chunk's hard cap refused. A draw whose
+    selection did not complete (`selected` FALSE) makes no selection claim only when it is a budget draw of a chunk in
+    which the cap refused a fit; a fitted draw without a completed selection, a budget draw without a refused fit, or
+    any other interrupted selection (a genuine error) fails closed."""
     out: list[Finding] = []
     decl: dict[int, list[tuple[int, str]]] = defaultdict(list)
     for r in sorted(_typed_records(draws, DRAW_FIELDS, "draws", out), key=lambda r: (r["b"], r["position"])):
@@ -676,6 +682,14 @@ def verify_boot_roster(draws: list[dict[str, Any]], roster: list[dict[str, Any]]
             out.append(Finding("roster.draw_mismatch", f"boot{b}", f"R fitted {len(rows)} row(s), declared "
                                                                    f"{len(want)} (multiset {'equal' if same else 'different'}); "
                                                                    f"{dropped} declared row(s) not found"))
+        st = (statuses or {}).get(b)
+        if r.get("selected") is False and st == "budget":
+            if not denied:
+                out.append(Finding("roster.selection", f"boot{b}", "a draw reported as stopped by the fit budget, but "
+                                                                   "the hard cap refused no fit"))
+            continue          # interrupted by the fit budget: no selection, no fit, no estimate is claimed
+        if r.get("selected") is False and st == "fitted":
+            out.append(Finding("roster.selection", f"boot{b}", "a fitted draw whose selection did not complete"))
         if r.get("selection_ok") is not None and r.get("selection_ok") is not True:
             out.append(Finding("roster.selection", f"boot{b}", "the selection did not run on exactly the drawn rows"))
     return out
@@ -755,6 +769,63 @@ def verify_accounting(v: dict[str, Any]) -> list[Finding]:
             fitted = sum(1 for b in bb if str(b.get("status")) == "fitted")
             if fa.get("draws_returned") != len(bb) or fa.get("draws_fitted") != fitted:
                 out.append(Finding("accounting.totals", "", "draws returned / fitted disagree with the draws"))
+    out += _verify_ledger_and_budget(v, folds, bb_ok, pid_of)
+    return out
+
+
+def _count(x: Any) -> int | None:
+    """An exact non-negative counter (never a bool, NaN or fraction), else None."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or x != x or x < 0 or x != int(x):
+        return None
+    return int(x)
+
+
+def _verify_ledger_and_budget(v: dict[str, Any], folds: list[dict[str, Any]], boots: list[dict[str, Any]],
+                              pid_of: Any) -> list[Finding]:
+    """B2-VAL-O01 (beta.3): a committed part's ledger status is its reported status (a budget-interrupted draw cannot be
+    re-labelled fitted in one place only), and the stored fit-budget counters agree with the committed chunks: used =
+    the sum of the committed chunks' fits and never above the cap, refused fits exactly when a committed part was
+    stopped by the budget, and a run with a budget-stopped part is never COMPLETE. Records without an execution ledger
+    (v1.3.5 and earlier) have nothing to compare."""
+    out: list[Finding] = []
+    ex = v.get("execution") or {}
+    ledger = [p for p in ex.get("parts") or [] if isinstance(p, dict) and p.get("committed")]
+    if not ledger:
+        return out
+    rep = {str(pid_of(f, "folds")): str(f.get("status")) for f in folds}
+    rep.update({f"boot{strict_int(b.get('b'))}": str(b.get("status")) for b in boots})
+    for p in ledger:
+        pid, st = str(p.get("part")), str(p.get("status"))
+        if "status" in p and pid in rep and rep[pid] != st:
+            out.append(Finding("accounting.status", pid, f"the execution ledger says {st!r} but the part is reported "
+                                                         f"{rep[pid]!r}"))
+    stopped = sorted(str(p.get("part")) for p in ledger if p.get("status") == "budget")
+    if stopped and str(v.get("status")) == "complete":
+        out.append(Finding("accounting.status", "", f"{len(stopped)} part(s) stopped by the fit budget in a validation "
+                                                    "reported COMPLETE"))
+    fb = v.get("fit_budget")
+    if not isinstance(fb, dict):
+        return out
+    used, cap, denied = _count(fb.get("used")), _count(fb.get("cap")), _count(fb.get("denied"))
+    if used is None or cap is None or denied is None:
+        out.append(Finding("accounting.totals", "fit_budget", "the fit-budget counters (used / cap / denied) are not "
+                                                              "exact non-negative integers"))
+        return out
+    if used > cap:
+        out.append(Finding("accounting.totals", "fit_budget", f"{used} fits used, above the cap of {cap}"))
+    if denied and not stopped:
+        out.append(Finding("accounting.totals", "fit_budget", f"{denied} fit(s) refused by the cap, but no committed "
+                                                              "part was stopped by the budget"))
+    if stopped and not denied:
+        out.append(Finding("accounting.totals", "fit_budget", f"part(s) {', '.join(stopped[:5])} stopped by the fit "
+                                                              "budget, but the cap refused no fit"))
+    att = [a for a in ex.get("attempts") or [] if isinstance(a, dict) and a.get("outcome") == "committed"]
+    for k in ("used", "denied"):        # per committed chunk ("denied" recorded since beta.3)
+        xs = [_count(a.get(k)) for a in att]
+        if att and all(a.get(k) is not None for a in att):
+            if any(x is None for x in xs) or sum(xs) != (used if k == "used" else denied):
+                out.append(Finding("accounting.totals", "fit_budget", f"{k} = {fb.get(k)!r} is not the sum of the "
+                                                                      f"committed chunks' counters"))
     return out
 
 
