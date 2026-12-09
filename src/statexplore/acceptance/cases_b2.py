@@ -416,6 +416,7 @@ def _accept_folder(path):
         dlg = _modal(QFileDialog)
         if dlg is None:
             raise RuntimeError("no file dialog open")
+        Path(path).mkdir(parents=True, exist_ok=True)      # a missing folder would leave the dialog elsewhere
         dlg.setDirectory(str(path))
         dlg.selectFile("")
         dlg.accept()
