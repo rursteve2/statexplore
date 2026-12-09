@@ -153,3 +153,13 @@ Regression runs (existing files covering the changed modules): see the final sec
 6. `B3.c23.replay`: export bundle of an assoc_table result run in the frozen R: residual table reproduced (rel 1e-12).
 7. Note: kit text `A6.typed.round_trip` says "schema 0.10" in its description while comparing with `tr.TYPED_SCHEMA`
    (now 0.11): the check still passes; its wording is stale (integrator).
+
+## Regression runs on b3/c23 (Windows venv, real R 4.6.2, one pytest at a time; raw outputs in `E:\sx_b3_work\c23\`)
+
+- `regA.out`: test_w1_01_contracts, w1_02_stats, w1_02_ttests, w1_02_typed_more, w1_03_typed, w1_06_effects,
+  w1_07_assessment, w1_08_key_facts, w1_08_reporting, w1_registry, alpha3_audit1/9/10/11/12/13/14/15/16/17/18/22/2_3,
+  a6_int, b2_hist, b2_hist_partial, alpha3_ata_x14_fixes: **712 passed, 6 skipped** (the 6 = declared W1 design skips).
+- `regB.out`: test_b3_c23, association, b2_stat, b2_fix, a4_assistant, a5_teach, a6_tch_c56, a6_tch_report, a7_teach,
+  research_tools, pb_iso, a5_integrity, export, backward_compat, eda_categorical: **804 passed**.
+- `regC.out`: test_b2_stat_multinom, a7_acceptance, v13, v132: **87 passed, 1 xfailed** (the strict D03 xfail, owned by d03).
+- Full suite, configured ATA and the acceptance kit were not run here (integrator).
