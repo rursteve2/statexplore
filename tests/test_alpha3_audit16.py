@@ -132,6 +132,8 @@ LAYOUT_FINGERPRINTS = {
     "sx-typed-result/0.9-provisional": "af75664166f013e658c6682696ebb9cdad54f2195d158eafbcdf4bef58ca8b16",
     # 0.10 (EXT-A5-03): every lm prediction interval carries status / review (this corpus has lm predictions)
     "sx-typed-result/0.10-provisional": "e05b0a4b4f6e7e92add9176baed25c1e5a6d05c5f47e40aa16e6ea3e4061920d",
+    # 0.11 (beta.3, C23): only assoc_table records changed; this corpus has none, so its layout is that of 0.10
+    "sx-typed-result/0.11-provisional": "e05b0a4b4f6e7e92add9176baed25c1e5a6d05c5f47e40aa16e6ea3e4061920d",
 }
 
 

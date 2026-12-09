@@ -349,3 +349,36 @@ def test_c23_older_schema_cannot_claim_an_association_kind():
     for schema in (tr.SCHEMA_09, tr.SCHEMA_08):
         with pytest.raises(tr.TypedResultError, match="no adapter"):
             tr.verify_stored({**d["typed"], "schema": schema}, AnalysisResult.from_dict(d["result"]))
+
+
+def test_c23_schema_011_changes_only_the_assoc_table_layout():
+    """Versioning rule (ALPHA3-AUD18-01): the C23 layout change got schema 0.11, a recorded per-case fingerprint, an
+    explicit 0.10 reader and a genuine 0.11 fixture; every other kind's 0.10 layout is unchanged."""
+    from statexplore.core import typed_result as tr
+
+    fp = json.loads((A3 / "layout_fingerprints.json").read_text(encoding="utf-8"))
+    old, new = fp[tr.SCHEMA_010], fp[tr.TYPED_SCHEMA]
+    assert sorted(k for k in old if new.get(k) != old[k]) == ["assoc_table_chisq_rxc", "assoc_table_chisq_yates_2x2",
+                                                             "assoc_table_fisher_2x2", "assoc_table_fisher_mc_rxc"]
+    assert set(new) - set(old) == {"assoc_table_chisq_3x4_zero_cells"} and len(tr.schema_projections(tr.SCHEMA_010)) == 1
+
+
+def test_c23_existing_statistics_identical_to_genuine_beta2_results(r_session, tmp_path):
+    """Same data as the genuine beta.2 (ee01adb) records: every table beta.2 produced is reproduced exactly (names,
+    columns, rows, values, notes) in every request variant; only the residual table is added."""
+    rng = np.random.default_rng(2611)
+    n = 90
+    d = pd.DataFrame({"r3": rng.choice(["a", "b", "c"], n), "c3": rng.choice(["u", "v", "w"], n),
+                      "y": rng.choice(["yes", "no"], n), "g": rng.choice(["A", "B"], n)})
+    ds, _ = load(tmp_path, d, measures={k: "nominal" for k in d})
+    hist = _fixture(*REE01)
+    for case in ("assoc_table_chisq_rxc", "assoc_table_chisq_yates_2x2", "assoc_table_fisher_2x2",
+                 "assoc_table_fisher_mc_rxc"):
+        old = AnalysisResult.from_dict(hist[case]["result"])
+        o = old.inputs["options"]
+        v = {k: [x["name"] if isinstance(x, dict) else x for x in vs] for k, vs in old.inputs["variables"].items()}
+        new = fit(r_session, ds, "assoc_table", {"test": o["test"], "seed": o.get("seed", 1)}, **v)
+        assert [t.name for t in new.tables] == [t.name for t in old.tables] + [RESID]
+        for a, b in zip(old.tables, new.tables):
+            assert (a.columns, a.row_names, a.rows, a.notes) == (b.columns, b.row_names, b.rows, b.notes), (case, a.name)
+        assert new.n_used == old.n_used

@@ -445,10 +445,11 @@ def test_ext_a5_03_new_schema_version_with_pinned_layout_fingerprint():
 
     from statexplore.core import typed_result as tr
 
-    assert tr.TYPED_SCHEMA == "sx-typed-result/0.10-provisional" and tr.SCHEMA_09 == "sx-typed-result/0.9-provisional"
-    assert tr.READABLE_SCHEMAS[:2] == (tr.TYPED_SCHEMA, tr.SCHEMA_09)
+    # beta.3 (C23): 0.11 is the current schema; 0.10 (this test's version) is read by its explicit reader
+    assert tr.SCHEMA_010 == "sx-typed-result/0.10-provisional" and tr.SCHEMA_09 == "sx-typed-result/0.9-provisional"
+    assert tr.READABLE_SCHEMAS[:3] == (tr.TYPED_SCHEMA, tr.SCHEMA_010, tr.SCHEMA_09)
     fp = json.loads((A3 / "layout_fingerprints.json").read_text(encoding="utf-8"))
-    old, new = fp[tr.SCHEMA_09], fp[tr.TYPED_SCHEMA]
+    old, new = fp[tr.SCHEMA_09], fp[tr.SCHEMA_010]
     assert sorted(k for k in old if new.get(k) != old[k]) == ["lm"]          # only the lm layout changed
     # Beta.2 (B2-INT-01): the five C23/C24/C27 typed kinds added by the read-only legacy adapters had no earlier layout;
     # they are new kinds, not changes of an existing layout (every 0.9 layout except lm is still identical, above).
@@ -465,7 +466,7 @@ def test_ext_a5_03_genuine_current_fit_records_carry_status_and_review():
     data = _fx(*FDE)
     for case in ("lm", "lm_pi_extrapolated"):
         d = data[case]
-        assert d["typed"]["schema"] == tr.TYPED_SCHEMA and d["typed"]["origin"] == "at_fit"
+        assert d["typed"]["schema"] == tr.SCHEMA_010 and d["typed"]["origin"] == "at_fit"   # 0.10 (current until C23)
         back = tr.verify_stored(d["typed"], AnalysisResult.from_dict(d["result"]))
         assert _pis(back) == _pis(d["typed"])
     ext = _pis(data["lm_pi_extrapolated"]["typed"])
