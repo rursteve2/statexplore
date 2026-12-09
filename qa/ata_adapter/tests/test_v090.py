@@ -320,17 +320,18 @@ class Legacy080(unittest.TestCase):
                 for i in s_.infolist():
                     b = s_.read(i.filename)
                     d_.writestr(i, b.replace(b[:64], b'0' * 64, 1) if i.filename == 'RESULT_SHA256SUMS.txt' else b)
-            with self.assertRaisesRegex(ValueError, 'tampered artifact'):
+            with self.assertRaisesRegex(ValueError, 'only the pinned historical archives'):   # the pin refuses it first ...
+                review.audit(t, Path(FIXT), ws, wt, legacy=True)
+            with mock.patch.dict(review.LEGACY_ARCHIVES, {A.sha(t): 'test copy'}), \
+                    self.assertRaisesRegex(ValueError, 'tampered artifact'):                   # ... and behind the pin the digest check
                 review.audit(t, Path(FIXT), ws, wt, legacy=True)
             # relabelled as current evidence (adapter 0.9.0 and its controller digest): the reported version 1.4.0-beta.1
             # is not the Beta.2 candidate, so no case passes
             mm = dict(m, adapter=A.ADAPTER_VERSION, controller_digest=A.controller_digest())
             (src / 'run_manifest.json').write_text(json.dumps(mm), encoding='utf-8')
-            out = review.audit(_rezip(src, tmp / 'r.zip'), Path(FIXT), ws, wt)
-            self.assertIs(out['all_cases_pass'], False)
-            details = ' '.join(x.get('detail', '') for x in out['cases'])
-            self.assertIn('application version mismatch', details)
-            self.assertFalse(any(x['status'] == 'CONTRACT_PASS' for x in out['cases']))
+            # (every case fails its environment check, so no anchor is recomputed and the claimed checks.json is refused)
+            with self.assertRaisesRegex(ValueError, r'claimed anchor checks inconsistent .*ATA-001: application version mismatch'):
+                review.audit(_rezip(src, tmp / 'r.zip'), Path(FIXT), ws, wt)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

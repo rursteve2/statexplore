@@ -28,14 +28,15 @@ set ATA_ > "%OUT%\ata_env.txt"
 cd /d "%TREE%\qa\ata_adapter"
 "%ATA_SUITE_PYTHON%" -X utf8 -m pytest tests -p no:cacheprovider --collect-only -q > "%OUT%\collect.txt" 2>&1
 "%ATA_SUITE_PYTHON%" -X utf8 -m pytest tests -p no:cacheprovider -v -rfEs --junitxml="%OUT%\adapter_configured.xml" --basetemp=%TEMP%\ata_configured > "%OUT%\adapter_configured.txt" 2>&1
-echo EXIT=%ERRORLEVEL%>> "%OUT%\adapter_configured.txt"
+>> "%OUT%\adapter_configured.txt" echo EXIT=%ERRORLEVEL%
 rem the reviewer-side modules are standard library only: run them directly under the second interpreter (3.13)
 set "PY2="
 for /f "tokens=2 delims=;" %%P in ("%ATA_XVER_PYTHONS%") do set "PY2=%%P"
 if not "%PY2%"=="" (
   cd /d "%TREE%\qa\ata_adapter\tests"
-  "%PY2%" -X utf8 -m unittest -v test_adapter test_xver test_process_records test_v090 > "%OUT%\py313_unittest.txt" 2>&1
-  echo EXIT=!ERRORLEVEL!>> "%OUT%\py313_unittest.txt"
+  rem an embeddable runtime ignores the current folder (._pth): put the tests folder on sys.path explicitly
+  "%PY2%" -X utf8 -c "import sys,unittest;sys.path[:0]=['.','..'];unittest.main(module=None,argv=['unittest','-v','test_adapter','test_xver','test_process_records','test_v090'])" > "%OUT%\py313_unittest.txt" 2>&1
+  >> "%OUT%\py313_unittest.txt" echo EXIT=!ERRORLEVEL!
 )
 "%ATA_SUITE_PYTHON%" -X utf8 "%TREE%\tools\ata_junit_reconcile.py" --xml "%OUT%\adapter_configured.xml" --console "%OUT%\adapter_configured.txt" --collect "%OUT%\collect.txt" --skips "%HERE%skips.csv" --nodes-csv "%OUT%\nodes.csv" --json "%OUT%\recon.json" --require-pass > "%OUT%\recon.txt" 2>&1
 set RC=%ERRORLEVEL%

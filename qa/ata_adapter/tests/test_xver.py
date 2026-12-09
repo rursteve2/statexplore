@@ -65,10 +65,10 @@ def qa_sha_for(adapter_version):
 
 
 def frozen_args(archive):
+    if source_mode(archive):       # a source-mode archive (of any adapter label) has no QA program pins
+        return []
     if not written_by_this_adapter(archive):
         return FROZEN_ARGS
-    if source_mode(archive):
-        return []
     if not (CURRENT_QA_SHA and CURRENT_TREE_SHA):
         raise RuntimeError('ATA_CURRENT_QA_SHA256 / ATA_CURRENT_TREE_SHA256 must be set to review an archive of this adapter')
     return ['--worker-sha', CURRENT_QA_SHA, '--worker-tree-sha', CURRENT_TREE_SHA]
@@ -80,9 +80,9 @@ def review(archive, *extra, python=None, frozen_exe=None, pins=None):
     the original archive it was made from."""
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith('PYTHON')}
     if frozen_exe:
-        cmd, ver = [frozen_exe, 'review', str(archive), FIXT, *(pins or frozen_args(archive)), *extra], 'frozen'
+        cmd, ver = [frozen_exe, 'review', str(archive), FIXT, *(pins if pins is not None else frozen_args(archive)), *extra], 'frozen'
     else:
-        cmd = [python, '-X', 'utf8', str(ROOT / 'controller/review.py'), str(archive), FIXT, *(pins or frozen_args(archive)), *extra]
+        cmd = [python, '-X', 'utf8', str(ROOT / 'controller/review.py'), str(archive), FIXT, *(pins if pins is not None else frozen_args(archive)), *extra]
         ver = subprocess.run([python, '-c', 'import sys;print(sys.version.split()[0])'], capture_output=True, text=True).stdout.strip()
     p = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', env=env, timeout=900)
     out = None
