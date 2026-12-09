@@ -1495,22 +1495,31 @@ def _mediation(ctx: Ctx) -> str:
         f"set.seed({seed})",
         f"sx_boot <- replicate({B}, {{ i <- sample.int(nrow(sx_d), replace = TRUE); d <- sx_d[i, , drop = FALSE]",
         f"  unname(stats::coef(sx_fa(d))[\"{x}\"] * stats::coef(sx_fb(d))[\"{m}\"]) }})",
-        f"sx_q <- stats::quantile(sx_boot, c((1 - {conf}) / 2, 1 - (1 - {conf}) / 2), names = FALSE, na.rm = TRUE)",
+        # B2-STAT-D02: a resample whose a or b is not estimable (e.g. X constant in the resample: aliased, NA) is a
+        # FAILED draw; it is counted and disclosed, and the percentile CI and bootstrap SD use the valid draws only
+        "sx_ok <- is.finite(sx_boot); sx_nok <- sum(sx_ok); sx_nfail <- length(sx_boot) - sx_nok",
+        f"sx_q <- if (sx_nok >= 2) stats::quantile(sx_boot[sx_ok], c((1 - {conf}) / 2, 1 - (1 - {conf}) / 2), names = FALSE) else c(NA_real_, NA_real_)",
+        "sx_bse <- if (sx_nok >= 2) stats::sd(sx_boot[sx_ok]) else NA_real_",
+        "sx_checks <- if (sx_nfail > 0) paste0(sx_nfail, \" of \", length(sx_boot), \" bootstrap resamples failed (the indirect \",",
+        "  \"effect was not estimable in the resample, e.g. X or M constant); the percentile CI and bootstrap SD use the \",",
+        "  sx_nok, \" valid resamples.\") else character()",
         "sx_paths <- rbind(",
         f"  sx_row(sx_a, \"{x}\", \"a: X -> M\"), sx_row(sx_b, \"{m}\", \"b: M -> Y (given X)\"),",
         f"  sx_row(sx_b, \"{x}\", \"c': direct effect X -> Y\"), sx_row(sx_c, \"{x}\", \"c: total effect X -> Y\"),",
-        "  data.frame(path = \"a*b: indirect effect\", estimate = sx_ab, se = stats::sd(sx_boot), p = NA_real_,",
+        "  data.frame(path = \"a*b: indirect effect\", estimate = sx_ab, se = sx_bse, p = NA_real_,",
         "    ci_low = sx_q[1], ci_high = sx_q[2]))",
         f"sx_cx <- unname(stats::coef(sx_c)[\"{x}\"])",
         "sx_result <- list(tables = list(",
         "  sx_table(\"Mediation paths\", sx_paths, notes = paste0(\"Indirect effect CI: percentile bootstrap, \",",
-        f"    {B}, \" resamples (seed {seed}); its 'se' is the bootstrap SD. Other CIs are ordinary t-based.\")),",
+        f"    sx_nok, \" valid of {B} resamples (seed {seed}\", if (sx_nfail > 0) paste0(\"; \", sx_nfail, \" failed\") else \"\", \"); \",",
+        "    \"its 'se' is the bootstrap SD of the valid resamples. Other CIs are ordinary t-based.\")),",
         f"  sx_table(\"Summary\", data.frame(indirect = sx_ab, direct = unname(stats::coef(sx_b)[\"{x}\"]),",
-        "    total = sx_cx, proportion_mediated = sx_ab / sx_cx, indirect_ci_excludes_zero = sx_q[1] > 0 || sx_q[2] < 0),",
+        "    total = sx_cx, proportion_mediated = sx_ab / sx_cx, indirect_ci_excludes_zero = sx_q[1] > 0 || sx_q[2] < 0,",
+        f"    boot_requested = {B}, boot_valid = sx_nok, boot_failed = sx_nfail),",
         "    notes = \"Proportion mediated is unstable when the total effect is near zero.\")),",
         "  notes = paste0(\"Mediation is a statistical decomposition, not proof of a causal pathway: it assumes the \",",
         "    \"causal order X -> M -> Y and no unmeasured confounding of any path, which observational data cannot show.\"),",
-        f"  {COMMON_TAIL})",
+        f"  checks = sx_checks, {COMMON_TAIL})",
     ]
     return "\n".join(L) + "\n"
 
@@ -1634,8 +1643,12 @@ def _assoc_table(ctx: Ctx) -> str:
             + (", simulate.p.value = TRUE, B = 1e5" if mc else "") + f", conf.level = {ctx.num('conf')}),",
             "  error = function(e) stop(\"Fisher's exact test could not be computed for this table (\", conditionMessage(e),",
             "    \"). Choose the Monte Carlo version.\"))",
+            # B2-STAT-D01: stats::fisher.test never simulates a 2 x 2 table (simulate.p.value applies to larger tables
+            # only): its p is then exact and must not be labelled Monte Carlo
             "sx_tests <- rbind(data.frame(test = " + (
-                "paste0(\"Fisher's exact test (Monte Carlo p, 100,000 tables, seed \", " + str(int(ctx.opts['seed'])) + ", \")\")"
+                "if (sx_is2) \"Fisher's exact test (exact p: a 2 x 2 table is never simulated; the Monte Carlo option "
+                "does not apply)\" else paste0(\"Fisher's exact test (Monte Carlo p, 100,000 tables, seed \", "
+                + str(int(ctx.opts['seed'])) + ", \")\")"
                 if mc else "\"Fisher's exact test\"") + ", statistic = NA_real_, df = NA_real_, p = sx_ft$p.value), sx_tests)",
         ]
     L += [
