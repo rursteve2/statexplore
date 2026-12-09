@@ -27,6 +27,9 @@ A82RM_SHA = "5d66be8f7761919f7133f162d34e86e8ed1ef0df58d9bfb18f5411169bf94c18"
 CURRENT_REL = "rfde7ec8/fde7ec8_records.json"
 CURRENT_SHA = "48d4823450968b5c8cff3240c6ef0a627e3735618bed6fe7d66cdd4652685e29"
 R3FE = ("r3fe9a94/3fe9a94_records.json", "0ff9ff306ba78eceb586f89c5ee2cc963806fdc0fd84bba51749cd414189af7d")
+# B2-INT-01 (beta.2): the 0.10 typed kinds added by Beta.2 (C23 / C24 / C27 retained legacy association analyses,
+# 'assoc_table' in every request variant and 'assoc_2x2'), written at fit time by ee01adb; schema unchanged (additions)
+REE01 = ("ree01adb/ee01adb_assoc_records.json", "8d0ba57322218966f6bf360f35fc7d253916c383d2e915fe70b91955fea14d59")
 # EXT-A5-03: the second 0.9 layout, written by v1.4.0-alpha.5 (8d0a0c6) without a schema increment
 R8D0 = ("r8d0a0c6/8d0a0c6_records.json", "472c096c08f8b77259330bef8bc32d233ae83e6b9e147f9886afcb0f4198b830")
 # genuine fixtures per schema version (file, SHA-256); every fingerprinted schema that is not current must be here
@@ -44,7 +47,7 @@ SCHEMA_FIXTURES = {
     # 0.9 (ATA-X14 corrections): + lm_robust, boot_* kinds; every 0.8 kind's layout unchanged (its fingerprints equal)
     "sx-typed-result/0.9-provisional": [R3FE, R8D0],
     # 0.10 (alpha.6, EXT-A5-03): lm prediction intervals always carry status / review; platform-independent derived values
-    "sx-typed-result/0.10-provisional": [(CURRENT_REL, CURRENT_SHA)],
+    "sx-typed-result/0.10-provisional": [(CURRENT_REL, CURRENT_SHA), REE01],
 }
 HISTORIC = {"sx-typed-result/0.8-provisional", "sx-typed-result/0.9-provisional",
             "sx-typed-result/0.10-provisional"}                                       # fingerprinted versions can be
@@ -69,10 +72,20 @@ def _paths(obj, prefix=""):
     return out
 
 
+def _current_corpus() -> dict:
+    """Every genuine fixture of the current schema, merged (case names are unique across them)."""
+    data: dict = {}
+    for rel, sha in SCHEMA_FIXTURES[tr.TYPED_SCHEMA]:
+        part = _read(rel, sha)
+        assert not set(part) & set(data), f"duplicate case names in {rel}"
+        data.update(part)
+    return data
+
+
 def layout_fingerprints() -> dict[str, str]:
     """case -> SHA-256 of the sorted key paths of the FRESH record of that genuine result of the current schema's
-    fixture (per kind, not a union)."""
-    data = _read(*SCHEMA_FIXTURES[tr.TYPED_SCHEMA][0])
+    fixtures (per kind, not a union)."""
+    data = _current_corpus()
     return {case: hashlib.sha256("\n".join(sorted(_paths(typed_record(AnalysisResult.from_dict(d["result"]),
                                                                        origin="migrated")))).encode()).hexdigest()
             for case, d in data.items()}
@@ -81,7 +94,7 @@ def layout_fingerprints() -> dict[str, str]:
 # ------------------------------------------------------------------------------------------------ AUD18-01
 
 def test_aud18_01_corpus_covers_every_typed_kind():
-    data = _read(*SCHEMA_FIXTURES[tr.TYPED_SCHEMA][0])
+    data = _current_corpus()
     kinds = {d["kind"] for d in data.values()}
     assert set(ADAPTERS) | set(tr._TEST_TABLE) <= kinds, sorted(set(ADAPTERS) | set(tr._TEST_TABLE) - kinds)
     assert all(d["typed"]["schema"] == tr.TYPED_SCHEMA for d in data.values())

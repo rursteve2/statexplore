@@ -145,7 +145,10 @@ def explain_design(ds: Dataset, d: SurveyDesign) -> list[str]:
                      f"{LONELY_PSU[d.lonely_psu]}.")
     else:
         lines.append("No strata variable: stratification (which usually reduces variance) cannot be modelled.")
-    if d.fpc:
+    if d.fpc and d.replicate_weights:      # BETA2-AUD-02: never described as applied (check_design refuses the run)
+        lines.append(f"Finite population correction from {ds.var(d.fpc).display_name}: NOT applied - a finite "
+                     "population correction cannot be combined with replicate weights here, so this design is refused.")
+    elif d.fpc:
         lines.append(f"Finite population correction from {ds.var(d.fpc).display_name}.")
     sugg = suggest_design(ds)
     if not any(sugg.values()) and not d.weight:
@@ -191,6 +194,14 @@ def check_design(ds: Dataset, d: SurveyDesign) -> list[str]:
                                "take yet. Use the design variables (PSU, strata, weights) or another replication method.",
                                capability="survey.design.replicate_jkn" if d.replicate_type == "JKn"
                                else "survey.design.replicate_fay")
+    if d.replicate_weights and d.fpc:
+        # BETA2-AUD-02: survey::svrepdesign takes the variance from the replicates and is never given the FPC, so a
+        # declared FPC would be reported as applied but silently ignored. Refused (no new FPC-with-replicates estimation).
+        raise SurveyInputError(f"A finite population correction ({ds.var(d.fpc).display_name}) cannot be combined with "
+                               "replicate weights: the variance comes from the replicates and StatExplore does not apply "
+                               "an FPC to them, so it would be silently ignored. Remove the FPC, or declare the design "
+                               "variables (PSU, strata, weights) with the FPC instead of replicate weights.",
+                               capability="survey.design.fpc_replicate")
     # longitudinal data: a cross-sectional weight is not automatically valid for pooled waves
     ids = [v.name for v in ds.variables.values() if v.role is Role.ID]
     if ids and d.psu != ids[0]:
@@ -215,17 +226,26 @@ def check_design(ds: Dataset, d: SurveyDesign) -> list[str]:
     return warnings
 
 
+# BETA2-AUD-09: two FPC values of one stratum are the same value when they agree to a relative 1e-12. Rationale: the
+# smallest genuine difference survey supports is one population unit, i.e. a relative 1/N >= 1e-10 (survey warns above
+# a population of ten billion), for counts and for fractions n/N alike; the noise between two renderings of one value
+# (binary rounding of a decimal fraction, a quotient computed differently, text written with 15 significant digits) is
+# below 1e-14. 1e-12 lies two orders of magnitude from each, so a genuinely different FPC is always refused and
+# representation noise never is.
+FPC_REL_TOL = 1e-12
+
+
 def _check_fpc(ds: Dataset, d: SurveyDesign) -> None:
     """B2-STAT-D04: a finite population correction must be one number per stratum (the whole sample without strata),
     either population counts (all >= 1) or sampling fractions (all <= 1), as survey::svydesign defines it. An
     inconsistent declaration is refused before R runs; survey would otherwise only warn ('fpc varies within strata')
-    and silently use one of the values."""
+    and silently use one of the values. BETA2-AUD-09: checked on exactly the rows the design uses (complete on every
+    design variable, as the generated R code selects them), with FPC_REL_TOL for equal values."""
     v = ds.var(d.fpc)
     if v.storage is not Storage.NUMERIC:
         raise SurveyInputError(f"{v.display_name} is not numeric; a finite population correction must be population "
                                "counts or sampling fractions.", capability="survey.design.fpc_invalid")
-    cols = [c for c in (d.fpc, d.strata) if c]
-    f = ds.analysis_frame(cols).dropna(subset=[d.fpc])
+    f = ds.analysis_frame(d.variables()).dropna()          # the design rows (R: complete.cases of sx_dv)
     x = f[d.fpc].astype(float)
     if len(x) == 0:
         return
@@ -236,8 +256,12 @@ def _check_fpc(ds: Dataset, d: SurveyDesign) -> None:
     if bool((x > 1).any()) and bool((x < 1).any()):
         raise SurveyInputError(f"{v.display_name} mixes sampling fractions (< 1) and population counts (> 1); use one "
                                "convention for every row.", capability="survey.design.fpc_invalid")
-    per = f.dropna().groupby(d.strata)[d.fpc].nunique().to_dict() if d.strata else {"all": int(x.nunique())}
-    bad = [f"{k:g}" if isinstance(k, float) else str(k) for k, n in per.items() if n > 1]
+
+    def varies(s) -> bool:
+        lo, hi = float(s.min()), float(s.max())
+        return hi - lo > FPC_REL_TOL * max(abs(lo), abs(hi))
+    per = {k: varies(g) for k, g in x.groupby(f[d.strata])} if d.strata else {"all": varies(x)}
+    bad = [f"{k:g}" if isinstance(k, float) else str(k) for k, n in per.items() if n]
     if bad:
         where = f"stratum {', '.join(bad[:5])}" if d.strata else "the sample (no strata declared)"
         raise SurveyInputError(f"{v.display_name} varies within {where}: the finite population correction must be one "
@@ -245,7 +269,7 @@ def _check_fpc(ds: Dataset, d: SurveyDesign) -> None:
                                capability="survey.design.fpc_invalid")
 
 
-def _numeric_codes(ds: Dataset, name: str, col: str) -> list[str]:
+def _numeric_codes(ds: Dataset, name: str, col: str, frame: str = "sx_dd") -> list[str]:
     """B2-STAT-D04: a numeric design column (weight, FPC, replicate weight) that is declared categorical arrives in R
     as a factor of its labels; restore its numeric values from the explicit code <-> label map (never factor
     indexes)."""
@@ -255,32 +279,44 @@ def _numeric_codes(ds: Dataset, name: str, col: str) -> list[str]:
     from .eda import category_codes
 
     codes, labels = category_codes(ds, name)
-    return [f"sx_dd${col} <- {r_vec([float(c) for c in codes])}[match(as.character(sx_dd${col}), {r_vec(labels)})]"
+    return [f"{frame}${col} <- {r_vec([float(c) for c in codes])}[match(as.character({frame}${col}), {r_vec(labels)})]"
             f"  # numeric design values of a categorical column"]
 
 
 # ---- R code ----------------------------------------------------------------------------------------
 
-def _design_lines(ds: Dataset, d: SurveyDesign, used: list[str]) -> list[str]:
+def design_r_lines(ds: Dataset, d: SurveyDesign, frame: str = "sx_dd", design: str = "sx_des", dv: str = "sx_dv",
+                   prepare: list[str] | tuple[str, ...] = ()) -> list[str]:
+    """The R lines that build the declared design object `design` from `dat`: the explicit single-PSU policy, the rows
+    with complete design information (`frame`), the numeric values of categorical-coded weight / FPC / replicate-weight
+    columns (B2-STAT-D04, `_numeric_codes`), the negative-weight stop, the caller's `prepare` lines, then svydesign /
+    svrepdesign. BETA2-AUD-01: the one producer for every route (Survey workspace and survey Screening), so a design
+    means the same thing everywhere."""
     a = lambda n: alias(ds.var(n).alias)  # noqa: E731
-    dv = [a(n) for n in d.variables()]
     L = [
         f"options(survey.lonely.psu = {r_str(d.lonely_psu)})  # explicit policy for strata with a single PSU",
-        f"sx_dv <- {r_vec(dv)}",
-        "sx_dd <- dat[stats::complete.cases(dat[, sx_dv, drop = FALSE]), , drop = FALSE]  # rows with design information",
+        f"{dv} <- {r_vec([a(n) for n in d.variables()])}",
+        f"{frame} <- dat[stats::complete.cases(dat[, {dv}, drop = FALSE]), , drop = FALSE]  # rows with design information",
     ]
     for n in [x for x in (d.weight, d.fpc) if x] + list(d.replicate_weights):
-        L += _numeric_codes(ds, n, a(n))
+        L += _numeric_codes(ds, n, a(n), frame)
     if d.weight:
-        L.append(f"if (any(sx_dd${a(d.weight)} < 0)) stop(\"Negative sampling weights.\")")
-    L.append(f"for (v in {r_vec([a(n) for n in used])}) if (is.factor(sx_dd[[v]])) sx_dd[[v]] <- droplevels(sx_dd[[v]])")
+        L.append(f"if (any({frame}${a(d.weight)} < 0)) stop(\"Negative sampling weights.\")")
+    L += list(prepare)
     if d.replicate_weights:
-        L.append(f"sx_des <- survey::svrepdesign(data = sx_dd, repweights = sx_dd[, {r_vec([a(r) for r in d.replicate_weights])}],"
+        L.append(f"{design} <- survey::svrepdesign(data = {frame}, repweights = {frame}[, {r_vec([a(r) for r in d.replicate_weights])}],"
                  f" weights = {('~' + a(d.weight)) if d.weight else 'NULL'}, type = {r_str(d.replicate_type)}, combined.weights = TRUE)")
     else:
-        L.append(f"sx_des <- survey::svydesign(ids = ~{a(d.psu) if d.psu else '1'}, strata = "
+        L.append(f"{design} <- survey::svydesign(ids = ~{a(d.psu) if d.psu else '1'}, strata = "
                  f"{('~' + a(d.strata)) if d.strata else 'NULL'}, weights = {('~' + a(d.weight)) if d.weight else 'NULL'}, "
-                 f"fpc = {('~' + a(d.fpc)) if d.fpc else 'NULL'}, nest = {'TRUE' if d.nest else 'FALSE'}, data = sx_dd)")
+                 f"fpc = {('~' + a(d.fpc)) if d.fpc else 'NULL'}, nest = {'TRUE' if d.nest else 'FALSE'}, data = {frame})")
+    return L
+
+
+def _design_lines(ds: Dataset, d: SurveyDesign, used: list[str]) -> list[str]:
+    a = lambda n: alias(ds.var(n).alias)  # noqa: E731
+    L = design_r_lines(ds, d, prepare=[
+        f"for (v in {r_vec([a(n) for n in used])}) if (is.factor(sx_dd[[v]])) sx_dd[[v]] <- droplevels(sx_dd[[v]])"])
     L += [
         f"sx_used <- {r_vec([a(n) for n in used])}",
         "sx_keep <- stats::complete.cases(sx_dd[, sx_used, drop = FALSE])",

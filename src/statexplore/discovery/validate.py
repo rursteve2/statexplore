@@ -220,6 +220,9 @@ def deferral_notes(v: dict[str, Any], run: Any) -> list[str]:
 # <= 2 are never rewritten: estimand_availability() derives an honest, labelled reading of them.
 RECORD_SCHEMA = 3
 COEF_STATUS_SCHEMA = 1
+# BETA2-AUD-08: the record schemas any version wrote (absent: the first v1.3 records; 2: v1.3.x to beta.1; 3: beta.2),
+# and what schema 3 introduced - a record labelled older but carrying these is not what that schema wrote
+KNOWN_RECORD_SCHEMAS = (2, RECORD_SCHEMA)
 # per-draw bootstrap coef_status (record schema 3)
 COEF_DRAW_STATUS = {"estimated": "a fitted draw with one or more coefficient records of the primary test",
                     "none": "a fitted draw whose selected candidate has no coefficient record of the primary test "
@@ -262,7 +265,20 @@ def estimand_availability(v: dict[str, Any]) -> dict[str, Any]:
     want = _REG.AMD_VALIDATION_COEF_UNAVAILABLE.get(kind, "")      # categorical metric kinds equal the search family
     out: dict[str, Any] = {"bootstrap": "bootstrap" in modes, "record_schema": schema}
     blk = v.get("coefficient_estimands")
+    raw = v.get("schema")
+    if raw is not None and (isinstance(raw, bool) or raw not in KNOWN_RECORD_SCHEMAS):     # BETA2-AUD-08 (b)
+        return {**out, "status": "invalid", "capability": want, "origin": "recorded",
+                "reason": f"unknown validation record schema {raw!r} (this version reads records without a schema "
+                          f"number and of schema {', '.join(map(str, KNOWN_RECORD_SCHEMAS))})"}
     if blk is None and schema < RECORD_SCHEMA:
+        newer = (["evidence_schema"] if "evidence_schema" in v else []) \
+            + (["bootstrap coef_status"] if any("coef_status" in b for b in v.get("bootstrap") or []) else []) \
+            + (["stability estimate_status"] if any("estimate_status" in r for r in v.get("stability") or []) else [])
+        if newer:       # BETA2-AUD-08 (b): a schema-3 record relabelled as historical (declaration removed)
+            return {**out, "status": "invalid", "capability": want, "origin": "recorded",
+                    "reason": f"a record labelled schema {schema} carries fields introduced in schema {RECORD_SCHEMA} "
+                              f"({', '.join(newer)}) but no coefficient-estimand declaration: its schema or "
+                              "declaration was altered"}
         if want:
             return {**out, "status": "unavailable", "capability": want, "origin": "historical",
                     "reason": VALIDATION_CAPABILITIES[want]}
@@ -278,6 +294,9 @@ def estimand_availability(v: dict[str, Any]) -> dict[str, Any]:
                             f"{RECORD_SCHEMA})")
         if blk.get("schema") != COEF_STATUS_SCHEMA:
             problems.append(f"unknown declaration schema {blk.get('schema')!r}")
+        if schema >= RECORD_SCHEMA and v.get("evidence_schema") != EVIDENCE_SCHEMA_VERSION:     # BETA2-AUD-08 (c)
+            problems.append(f"typed-evidence schema {v.get('evidence_schema')!r} (a record of schema {RECORD_SCHEMA} "
+                            f"declares evidence schema {EVIDENCE_SCHEMA_VERSION})")
         exp = ("unavailable", want) if want else ("supported", "")
         if (blk.get("status"), blk.get("capability") or "") != exp:
             problems.append(f"declared {blk.get('status')!r} [{blk.get('capability') or ''}] but a {kind or '?'} "
@@ -2586,6 +2605,13 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
 
     from ..export.bundle import export_transaction
 
+    if _int0(v.get("schema")) >= RECORD_SCHEMA and v.get("evidence_schema") != EVIDENCE_SCHEMA_VERSION:
+        # BETA2-AUD-08 (c): fail closed BEFORE anything is written, with the reason (not a later column mismatch)
+        raise EvidenceError(f"This validation record (schema {v.get('schema')}) does not declare the typed-evidence "
+                            f"schema its files are written in (evidence_schema = {v.get('evidence_schema')!r}; records "
+                            f"of schema {RECORD_SCHEMA} declare {EVIDENCE_SCHEMA_VERSION}). The record was altered or "
+                            "damaged, so its evidence cannot be exported; nothing was written. Run the validation again "
+                            "to export fresh evidence (the stored record is not changed).")
     # Identifiers (v1.4.0-alpha.1, AUD136-02 privacy): with data consent the evidence carries the RECORDED participant /
     # cluster keys (exact identity is verified against the analysed data); without consent every identifier field and
     # the script's unit map carry stable pseudonyms instead - no original label leaves without consent.
@@ -3057,7 +3083,12 @@ sx_exact_detail <- function(row_id, fields) {
 # ---- required files (declared by the app from the validation's modes, embedded above) ----
 for (i in seq_len(nrow(sx_expect))) {
   f <- sx_expect$file[i]
-  if (!sx_expect$required[i]) { sx_add_chk(paste0("file ", f), TRUE, "not applicable to this validation", applicable = FALSE); next }
+  if (!sx_expect$required[i]) {
+    # BETA2-AUD-08 (a): the app never writes a file that does not apply; one present here was added to the bundle
+    if (file.exists(f)) sx_add_chk(paste0("file ", f), FALSE, "present although not applicable to this validation (not written by the app)")
+    else sx_add_chk(paste0("file ", f), TRUE, "not applicable to this validation", applicable = FALSE)
+    next
+  }
   ok <- file.exists(f)
   sx_add_chk(paste0("file ", f), ok, if (ok) "present" else "REQUIRED reference file missing")
   if (ok) { n <- nrow(sx_read(f)); sx_add_chk(paste0("file ", f, ": rows"), n == sx_expect$rows[i],

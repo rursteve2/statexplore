@@ -415,11 +415,10 @@ class MainWindow(QMainWindow):
             self.import_path(path)
 
     def import_path(self, path: str) -> None:
-        self._deferred_discard = None
-        if not self._confirm_discard(defer_clear=True):
-            return
         # beta.2 AUD-04: a Discard answer removes the recovery copy only when the import really replaces the project
-        discard = self._deferred_discard
+        ok, discard = self._discard_answer()
+        if not ok:
+            return
         # beta.2 AUD-04: the answer just given covers exactly the project state of this moment (identity AND revision of
         # its complete content); anything that changes later - also while the options below are open - needs a new
         # answer before the import may replace the project
@@ -551,26 +550,42 @@ class MainWindow(QMainWindow):
         """Beta.2 AUD-04 / systemic audit: the exact project state an answer is given for (identity + revision)."""
         return self.state.context(), self.state.revision
 
+    def _discard_answer(self) -> tuple[bool, tuple | None]:
+        """_confirm_discard with the deferred clear (beta.2 AUD-04 / BETA2-AUD-10): (go on?, the recovery copy to clear
+        once the project has really been replaced - None when nothing was discarded)."""
+        self._deferred_discard = None
+        ok = self._confirm_discard(defer_clear=True)
+        discard, self._deferred_discard = self._deferred_discard, None
+        return ok, discard if ok else None
+
     def open_dialog(self) -> None:
-        if not self._confirm_discard():
+        ok, discard = self._discard_answer()
+        if not ok:
             return
         mark = self._mark()
         path, _ = QFileDialog.getOpenFileName(self, "Open project", "", PROJECT_FILTER)
+        if not path:        # BETA2-AUD-10: cancelled - the unsaved project and its recovery copy are both kept
+            return
         # the discard answer covers the state it was given for; a change inside the file dialog is asked about again
-        if path and (self._mark() == mark or self._confirm_discard()):
-            self.open_project(path)
+        if self._mark() != mark:
+            ok, discard = self._discard_answer()
+            if not ok:
+                return
+        if self.open_project(path) and discard is not None:
+            self._clear_autosave(discard[0])      # only now: the discarded project has really been replaced
 
-    def open_project(self, path: str) -> None:
+    def open_project(self, path: str) -> bool:
         try:
             self.state.set_project(Project.open(path))
         except ProjectError as e:
             QMessageBox.warning(self, "Open project", str(e))
-            return
+            return False
         self._restore_forms()
         self._update_title()
         if self.state.project.loaded_version < 2:
             self.statusBar().showMessage("This project was saved by StatExplore 1.0. It opens unchanged; the first save "
                                          "in the 1.1 format keeps a backup copy of the original file.", 15000)
+        return True
 
     def save_project(self) -> bool:
         p = self.state.project
@@ -699,7 +714,8 @@ class MainWindow(QMainWindow):
                 if not live:
                     persistence.discard(e)
                 continue
-            if not self._confirm_discard():
+            ok, discard = self._discard_answer()      # BETA2-AUD-10: cleared only once the copy really opened
+            if not ok:
                 return
             try:
                 proj = Project.open(e["file"])
@@ -716,6 +732,8 @@ class MainWindow(QMainWindow):
             if isinstance(lv, int) and 0 < lv <= proj.loaded_version:
                 proj.loaded_version = lv
             self.state.set_project(proj)
+            if discard is not None:
+                self._clear_autosave(discard[0])
             # kept until this work is saved or autosaved again (AUD4B-12); AUD8-01: another live window's copy is
             # only read here, never adopted, so saving / autosaving this window cannot delete it
             self._recovered_entry = None if live else e
@@ -770,11 +788,14 @@ class MainWindow(QMainWindow):
         return False
 
     def closeEvent(self, e) -> None:
-        if not self._confirm_discard():
+        ok, discard = self._discard_answer()
+        if not ok:
             e.ignore()
             return
         self._closing = True            # AUD-04: an import finishing after the window closed never opens
         self.pages["R Console"].shutdown()
         self.state.wait_idle(5000)
         self.state.cleanup()
+        if discard is not None:         # BETA2-AUD-10: the discarded work's copy goes only as the window really closes
+            self._clear_autosave(discard[0])
         e.accept()
