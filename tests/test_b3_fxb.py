@@ -341,3 +341,49 @@ def test_beta3_aud_11_runner_hygiene_and_documented_options():
     assert 'set "PYTHONPATH=%OUT%\\_plugin"' in bat and 'set "PYTHONPATH=%HERE:~0,-1%"' not in bat
     doc = (ROOT / "tools" / "run_aud23_03.py").read_text(encoding="utf-8").split('"""')[1]
     assert "--probe" not in doc and "--self-check" not in doc
+
+
+# ======================================================================= BETA3-AUD-10: validation verifier gaps
+def _val():
+    sys.path.insert(0, str(HERE / "tests"))
+    import test_b3_val as T  # noqa: E402  (the B2-VAL-O01 fakes: a budget stop inside draw 3)
+    from statexplore.discovery import partition as PV
+    return T, PV
+
+
+def test_beta3_aud_10_refused_fit_requires_the_cap_used_up():
+    """A genuine mid-draw budget stop verifies; the same record with the cap raised (denied 1 with used < cap), or one
+    chunk's refused fit with budget left in that chunk, or the fit-budget block removed while a part is budget-stopped,
+    is refused (red on the audited tree: verified)."""
+    import copy
+    T, PV = _val()
+    rec = T._boot_runner(T._MidDrawSession(), chunk=1, cap=5).execute()
+    assert rec["status"] == "partial" and rec["fit_budget"]["denied"] == 1
+    assert PV.verify_record(rec)["verified"], PV.verify_record(rec)
+    v = copy.deepcopy(rec)
+    v["fit_budget"]["cap"] = 50
+    r = PV.verify_record(v)
+    assert not r["verified"] and any("only 5 of 50 allowed fits were used" in str(f) for f in r["findings"]), r
+    v = copy.deepcopy(rec)
+    a = next(a for a in v["execution"]["attempts"] if a.get("denied"))
+    a["remaining_before"] += 3
+    r = PV.verify_record(v)
+    assert not r["verified"] and any("refused in a chunk that used" in str(f) for f in r["findings"]), r
+    v = copy.deepcopy(rec)
+    v.pop("fit_budget")
+    r = PV.verify_record(v)
+    assert not r["verified"] and any("no fit-budget counters" in str(f) for f in r["findings"]), r
+
+
+@pytest.mark.parametrize("denied", [float("nan"), -1, 0.5, None, 0])
+def test_beta3_aud_10_roster_verifier_needs_an_exact_refused_fit_count(denied):
+    """verify_boot_roster: a budget draw is accepted only with an exact positive refused-fit counter; NaN, -1, 0.5,
+    None or 0 is a finding (red on the audited tree: NaN and -1 gave none). Positive control: denied = 1 (and 1.0, as R
+    returns numbers) gives none."""
+    T, PV = _val()
+    d = T._draws()
+    ro = [T._ro(1, True, True), T._ro(2, False, False)]
+    f = PV.verify_boot_roster(d, ro, [1, 2], {1: "fitted", 2: "budget"}, denied)
+    assert any(x.check == "roster.selection" for x in f), (denied, f)
+    for ok in (1, 1.0):
+        assert PV.verify_boot_roster(d, ro, [1, 2], {1: "fitted", 2: "budget"}, ok) == []
