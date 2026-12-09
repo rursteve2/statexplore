@@ -76,7 +76,9 @@ def brief(result: AnalysisResult, alpha: float = 0.05) -> str:
     elif "RRR" in cols:
         cmp = best[cols.index("comparison_category")] if "comparison_category" in cols else None
         ref = best[cols.index("reference_category")] if "reference_category" in cols else None
-        effect = (f"relative risk ratio {_num(best[cols.index('RRR')]):.2f} for outcome category "
+        rrr = _num(best[cols.index("RRR")])          # B2-STAT-D03: exp(B) overflows for per-unit B of tiny-scale predictors
+        effect = (("relative risk ratio " + (f"{rrr:.2f}" if rrr is not None else f"exp({est:.3g}) (not representable)"))
+                  + " for outcome category "
                   + (f"'{cmp}' vs the reference category '{ref}'" if cmp is not None and ref is not None
                      else "one category vs the reference"))
     else:

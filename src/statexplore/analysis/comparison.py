@@ -62,7 +62,7 @@ def _fit_call(family: str, rhs: str) -> str:
         return f"stats::glm({y} ~ {rhs}, data = sx_dk, family = stats::binomial())"
     if family == "ordinal":
         return f"ordinal::clm(sx_yname ~ {rhs}, data = sx_dk, link = \"logit\")"
-    return f"nnet::multinom(sx_yname ~ {rhs}, data = sx_dk, trace = FALSE, maxit = 1000)"
+    return f"sx_multinom(sx_yname ~ {rhs}, data = sx_dk)"   # B2-STAT-D03: multinomial rule 2 (analysis.multinom_rule)
 
 
 def nested_pairs(models: list[ModelSpec]) -> list[tuple[int, int]]:
@@ -132,6 +132,10 @@ def build(ds: Dataset, models: list[ModelSpec], common_sample: bool, plot_path: 
             if a(v) not in all_vars:
                 all_vars.append(a(v))
     L = [f"sx_all <- {r_vec(all_vars)}"]
+    if family == "multinomial":
+        from .multinom_rule import MULTINOM_R_HELPERS
+
+        L.insert(0, MULTINOM_R_HELPERS.rstrip("\n"))
     if common_sample:
         L.append("sx_common <- sx_complete(dat, sx_all)")
     L += _outcome_coding(ds, models[0], y)
@@ -171,7 +175,7 @@ def build(ds: Dataset, models: list[ModelSpec], common_sample: bool, plot_path: 
             "sx_fit_tab$converged <- vapply(sx_fits, function(f) identical(as.integer(f$convergence$code), 0L), TRUE)",
         ]
     else:
-        L += ["sx_fit_tab$converged <- vapply(sx_fits, function(f) f$convergence == 0, TRUE)"]
+        L += ["sx_fit_tab$converged <- vapply(sx_fits, function(f) f$convergence == 0, TRUE)  # rule 2: at the maximum"]
     L += [
         "sx_same <- all(vapply(sx_rows, function(r) identical(r, sx_rows[[1]]), TRUE))",
         "# B-03: information-criterion differences only between fits to the SAME rows (otherwise NA, with the reason)",
@@ -181,6 +185,8 @@ def build(ds: Dataset, models: list[ModelSpec], common_sample: bool, plot_path: 
         "  \"for models fitted to the same observations. Lower is better; differences under about 2 are small. \",",
         "  " + r_str(FIT_NOTES[family]) + ")))",
         "sx_checks <- character()",
+        *(["for (sx_k in seq_along(sx_fits)) if (nzchar(sx_mn_flag(sx_fits[[sx_k]]))) sx_checks <- c(sx_checks,",
+           "  paste0(sx_labels[sx_k], \": \", sx_mn_flag(sx_fits[[sx_k]]), \".\"))"] if family == "multinomial" else []),
         "if (!sx_same) sx_checks <- c(sx_checks, paste0(\"The models use different observations (n = \",",
         "  paste(sx_n, collapse = \", \"), if (length(unique(sx_n)) == 1) \"; the same n but different rows\" else \"\",",
         "  \"): AIC, BIC and R-squared are not comparable, their differences are not computed and nested tests are skipped.\"))",

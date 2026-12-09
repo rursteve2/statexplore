@@ -680,7 +680,7 @@ _T.update({
         **_LOGIT_COMMON),
     "multinom_reg": Capability(
         "C42", "multinom_reg", _UNVERIFIED, "Regression", roles={"dependent": "categorical (3+)", "predictors": "any"},
-        estimator="maximum likelihood baseline-category logit", engine="R nnet::multinom(maxit = 1000, Hess = TRUE)",
+        estimator="maximum likelihood baseline-category logit", engine="R nnet::multinom, then Newton-Raphson to the maximum likelihood (fitting rule 2, B2-STAT-D03)",
         inference="Wald z per category coefficient (Hessian); Type II likelihood-ratio term tests (car)",
         interval="Wald intervals on the log scale, exponentiated (RRR)",
         estimand="log odds of each category vs the explicit reference category",
@@ -688,7 +688,9 @@ _T.update({
         effects=(_E["ratio.rrr.multinomial"], _E["pseudo_r2.mcfadden"]), packages=("nnet", "car"),
         contract_id="CON-C42", reference_candidates=("PF024:multi",),
         limitations=("a singular information matrix (sparse categories / separation) is refused: not estimable",
-                     "non-convergence is flagged, never presented as a converged fit"),
+                     "non-convergence is flagged, never presented as a converged fit",
+                     "converged = stationary at the maximum (Newton decrement <= 1e-6 SE); otherwise flagged "
+                     "[multinom.fit.not_at_mle]"),
         **_LOGIT_COMMON),
 })
 _T.update({
