@@ -177,11 +177,13 @@ _GLM_COMMON = dict(design="independent observations, unweighted, fixed effects",
                    alternatives=("two.sided",), sample_policy="complete cases of outcome and predictors; missing exposure "
                    "on an otherwise complete row refused", operations=_ops(ordinary=True, code=True, prediction=True),
                    reference_candidates=("PF009", "PF028"))
+# the separation pre-check (analysis.glm._preflight) runs for every count family, not only Poisson (B2-HIST-D02)
+_ZERO_COUNT_REFUSAL = "an all-zero count level / cell is refused (infinite estimate)"
 _T.update({
     "glm_poisson": Capability(
         "C43", "glm_poisson", _UNVERIFIED, "Regression", estimator="maximum likelihood (IRLS)",
         limitations=("log link only; no zero-inflation / hurdle / mixed counts; Pearson dispersion is a diagnostic, "
-                     "never an automatic correction", "an all-zero count level / cell is refused (infinite estimate)"), roles={"dependent": "count (integer >= 0)",
+                     "never an automatic correction", _ZERO_COUNT_REFUSAL), roles={"dependent": "count (integer >= 0)",
                                                                   "predictors": "any", "exposure": "positive (optional)"},
         engine="R stats::glm(family = poisson(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald z, dispersion 1", estimand="log expected count (rate with exposure); exp(B) = rate / count ratio",
@@ -190,7 +192,7 @@ _T.update({
         "C44", "glm_nb2", _UNVERIFIED, "Regression", estimator="maximum likelihood, theta estimated (MASS::glm.nb)",
         limitations=("theta at the Poisson boundary is refused: no finite SE of theta, or an NB2 log-likelihood not above "
                      "the Poisson one by more than 1e-6; no Poisson-vs-NB2 boundary test",
-                     "log link only"), roles={"dependent": "count (integer >= 0)", "predictors": "any",
+                     "log link only", _ZERO_COUNT_REFUSAL), roles={"dependent": "count (integer >= 0)", "predictors": "any",
                                                               "exposure": "positive (optional)"},
         engine="R MASS::glm.nb(link = log, MASS default control; Poisson boundary refused)",
         inference="Wald z, covariance conditional on estimated theta; nested LRT refits theta",
@@ -202,7 +204,8 @@ _T.update({
         engine="R stats::glm(family = quasipoisson(link = \"log\"), control epsilon 1e-11, maxit 200)",
         inference="Wald t on residual df, Pearson scale; nested deviance F", estimand="log expected count; exp(B) ratio",
         orientation="per unit / vs reference level", effects=(_E["ratio.rate_ratio.glm"],), contract_id="CON-C45",
-        limitations=("no likelihood: logLik / AIC / BIC / LRT unavailable (typed, not 0)",), **_GLM_COMMON),
+        limitations=("no likelihood: logLik / AIC / BIC / LRT unavailable (typed, not 0)", "log link only",
+                     _ZERO_COUNT_REFUSAL), **_GLM_COMMON),
     "glm_gamma": Capability(
         "C46", "glm_gamma", _UNVERIFIED, "Regression", estimator="maximum quasi-likelihood (IRLS), Pearson scale", roles={"dependent": "positive continuous", "predictors": "any"},
         engine="R stats::glm(family = Gamma(link = \"log\"), control epsilon 1e-11, maxit 200)",
@@ -712,6 +715,17 @@ NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma",
                       "kruskal_wallis", "friedman", "ks_two_sample", "dunn", "pairwise_wilcoxon"})
 
 
+# The production analyses whose ordinary result carries a model-prediction table (predicted means / probabilities /
+# fitted means with intervals at a grid or at user-declared points). The `prediction` operation is derived from this
+# builder fact, like `plot` from n_plots: before beta.2 `_surfaces` never set it, so the AUD2-09 correction (GLM
+# prediction = True) was overwritten by False for every analysis (B2-HIST-D03).
+PREDICTION_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma",   # "Predicted means"
+                             "lm",                                                          # "Predictions: ..." (predict_at)
+                             "logistic",                                                    # "Predicted probabilities"
+                             "ordinal_reg", "multinom_reg",                                 # "Predicted category probabilities"
+                             "likert_sensitivity"})                                         # "Predictions"
+
+
 # Alpha.4 C-04: the production analyses whose one-predictor test the Statistical Screening workspace runs
 # (analysis.screening.METHOD_KEYS maps each screening method to one of these; the page refuses any other).
 SCREENING_KEYS = frozenset({"cor_pair", "t_welch", "t_independent", "mann_whitney", "anova_oneway", "anova_welch",
@@ -731,7 +745,8 @@ def _surfaces(spec: Any) -> Mapping[str, bool]:
 
     members = {a.key for g in GROUPS for a in g.members}
     return _ops(ordinary=True, code=True, plot=spec.n_plots > 0, amd=spec.key in AMD_DESTINATIONS.values(),
-                comparison=spec.key in members, screening=spec.key in SCREENING_KEYS)
+                comparison=spec.key in members, screening=spec.key in SCREENING_KEYS,
+                prediction=spec.key in PREDICTION_KEYS)
 
 
 def _build() -> Mapping[str, Capability]:
@@ -748,6 +763,9 @@ def _build() -> Mapping[str, Capability]:
             for k, table in typed.variants.items():
                 if k not in opts or sorted(map(str, table)) != sorted(str(c[0]) for c in opts[k].choices or []):
                     raise RegistryError(f"{spec.key}: variant option {k!r} does not match the analysis's choices")
+        if typed is not None and typed.operations.get("prediction") and spec.key not in PREDICTION_KEYS:
+            # a declared operation is never silently overwritten by the derived surfaces (B2-HIST-D03)
+            raise RegistryError(f"{spec.key}: declares a prediction operation the builder does not have")
         if typed is not None and not typed.capability_id:   # a typed legacy analysis keeps its legacy capability ID
             typed = replace(typed, capability_id=f"L{i + 1:03d}")
         out[spec.key] = replace(typed, operations=_surfaces(spec)) if typed else Capability(

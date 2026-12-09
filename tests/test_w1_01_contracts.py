@@ -175,7 +175,9 @@ def test_plot_and_code_operations_match_the_builders():
         ops = reg.capability(spec.key).operations
         assert ops["plot"] is (spec.n_plots > 0), spec.key
         assert ops["ordinary"] is True and ops["code"] is True, spec.key
-        assert not any(ops[k] for k in ("diagnostics", "prediction")), spec.key
+        assert not ops["diagnostics"], spec.key
+        # B2-HIST-D03: prediction exactly where the builder emits a prediction table (AUD2-09; was always False)
+        assert ops["prediction"] is (spec.key in reg.PREDICTION_KEYS), spec.key
         assert ops["screening"] is (spec.key in reg.SCREENING_KEYS), spec.key     # Alpha.4 C-04
         from statexplore.analysis.approaches import GROUPS     # B-03: comparison iff a registered approach member
         assert ops["comparison"] is (spec.key in {a.key for g in GROUPS for a in g.members}), spec.key
