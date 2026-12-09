@@ -9,21 +9,40 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**Current version: 1.4.0, candidate beta.2** (December 2026). This is a pre-release **candidate for independent
+**Current version: 1.4.0, candidate beta.3** (December 2026). This is a pre-release **candidate for independent
 qualification**. It is not accepted and not a stable release. **1.3.6 remains the latest stable release**: the
 "latest" download link on the [releases page](https://github.com/rursteve2/statexplore/releases) still points to
 [1.3.6](https://github.com/rursteve2/statexplore/releases/tag/v1.3.6).
 
-- [Release notes](docs/RELEASE_NOTES_v1.4.0-beta.2.md).
-- [Workstream notes, audit inventory, coverage, historical dispositions, Rev4 extracts and the manual acceptance
-  plan](docs/v1.4.0-beta.2/).
+- [Release notes](docs/v1.4.0-beta.3/RELEASE_NOTES_v1.4.0-beta.3.md).
+- [Workstream notes, registers, crosswalks, audit addendum and the manual acceptance plan](docs/v1.4.0-beta.3/).
 
-The program reports version **1.4.0**: the window title is `StatExplore 1.4.0`. The candidate label "beta.2" is recorded
-only in the build metadata (`_build.json`, `"candidate": "beta.2"`). If the candidate passes two independent
+The program reports version **1.4.0**: the window title is `StatExplore 1.4.0`. The candidate label "beta.3" is recorded
+only in the build metadata (`_build.json`, `"candidate": "beta.3"`). If the candidate passes two independent
 qualification rounds **and** the owner separately authorizes it, these exact bytes can become 1.4.0 stable without a
 rebuild. The version number is not a release authorization. Zero unresolved P0–P2 defects is mandatory before a stable
 release. Supported platform for v1.4: Windows x64. A stable 1.4 is distributed **portable-only**, and the installer is
 not published.
+
+**New in 1.4.0-beta.3.** The final corrective candidate after the beta.2 HOLD; it adds no new features.
+
+- **Multinomial regression is at the maximum likelihood.** Every multinomial fit (Analysis Builder, Model Comparison,
+  Discovery, validation, reproduction scripts) is now polished to the maximum-likelihood estimate to within 1e-6
+  standard errors, or it is flagged `multinom.fit.not_at_mle` and never shown as converged. Predictors on very different
+  scales no longer give wrong "converged" estimates (B2-STAT-D03). Multinomial Discovery searches of earlier versions
+  are kept as history and replay under their original rule.
+- **Chi-square tables show adjusted standardized residuals.** A new table "Adjusted standardized residuals (Pearson)"
+  follows the existing four. It is labelled as distinct from the ordinary Pearson residuals, which are not shown, and is
+  checked against R's `chisq.test()$stdres` (C23). Typed records are now schema 0.11; older records read as "not
+  recorded".
+- **Fit budget inside a bootstrap draw.** A validation whose fit budget runs out during a bootstrap draw is now PARTIAL
+  with exact counters and replay checks, not FAILED (B2-VAL-O01).
+- **View Code window.** It no longer saves the previous project's script or data after another project was opened
+  while it was open (B3-ISO-01). The four context fixes of beta.2 that were checked only by code review now have
+  deterministic tests.
+- **Evidence:** per-parent subtest accounting in the configured ATA suite (historical non-verbose counts recorded as
+  unverifiable, P4); sanitized beta.2 JUnit published; the reviewer's original AUD23-03 probe rerun on the source.
+- **Testing:** acceptance kit `SX-ACC-1.4.0b3-1` (330 checks, new case B3); testing adapter 0.9.0 unchanged.
 
 **New in 1.4.0-beta.2.** This is the consolidated corrective candidate after the beta.1 HOLD; it adds no new features.
 
@@ -57,7 +76,7 @@ not published.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
 
-**Download:** [1.4.0 candidate beta.2 pre-release](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-beta.2).
+**Download:** [1.4.0 candidate beta.3 pre-release](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-beta.3).
 The assets are:
 
 - `StatExplore-1.4.0-portable.zip`;
@@ -69,7 +88,10 @@ The assets are:
 
 The installer is kept privately and is not published (owner decision 45A-07).
 
-Previous pre-release: **1.4.0-beta.1** ([release notes](docs/RELEASE_NOTES_v1.4.0-beta.1.md) ·
+Previous pre-release: **1.4.0-beta.2** ([release notes](docs/RELEASE_NOTES_v1.4.0-beta.2.md) ·
+[registers](docs/v1.4.0-beta.2/)). It was not accepted: it was put on HOLD and corrected by beta.3.
+
+Earlier pre-release: **1.4.0-beta.1** ([release notes](docs/RELEASE_NOTES_v1.4.0-beta.1.md) ·
 [registers](docs/v1.4.0-beta.1/)). It was not accepted: it was put on HOLD and corrected by beta.2.
 
 *Beta.1 added:* pages no longer show or reuse another project's output — after opening, creating or
@@ -254,7 +276,7 @@ yourself (see 2B).
 
 ### Download it (for most people)
 1. Go to the **[Releases page](https://github.com/rursteve2/statexplore/releases)**. The stable release is
-   **1.3.6** ("Latest"). **1.4.0 (candidate beta.2)** is a pre-release candidate for independent qualification. It
+   **1.3.6** ("Latest"). **1.4.0 (candidate beta.3)** is a pre-release candidate for independent qualification. It
    offers only the portable zip; its installer is not published.
 2. Under **Assets**, download **one** of:
    - **`StatExplore-<version>-portable.zip`**: no installation (the primary way to use StatExplore). Right-click ▸
@@ -678,9 +700,6 @@ undoable setting.
 - Since 1.4.0-beta.2:
   - **Power** in Research Design is analytic only: P01–P12, with clustered designs approximated with whole clusters and
     1 + (m − 1)ICC. There is no full model-refitting or simulation-based power.
-  - **Multinomial regression** with predictors on very different scales (ratio about 10⁴ or more) can be reported as
-    converged while not exactly at the maximum-likelihood estimate. Rescale such predictors. This is an open owner
-    decision (B2-STAT-D03).
   - An import that finishes after the open project changed asks again before it replaces the project.
   - A Discovery search or validation started in the previous project still finishes for that project's in-memory
     record, and Cancel in the new project stops it.
@@ -688,7 +707,17 @@ undoable setting.
   - **Deferred to v1.8 by the owner** (not passed): display scaling 100 / 125 / 150 % and 1536 × 864, accessibility /
     screen reader, installer upgrade, rollback and uninstall. Clean-machine testing is also deferred.
 
-  See the [beta.2 release notes](docs/RELEASE_NOTES_v1.4.0-beta.2.md).
+- Since 1.4.0-beta.3:
+  - Multinomial fits are at the maximum likelihood or flagged `multinom.fit.not_at_mle`. Multinomial Discovery searches
+    of earlier versions are history (not continued or reused) and replay under their original rule.
+  - The "possible separation" warning (standard error above 50) can also appear for predictors with a very small SD.
+  - The chi-square analysis shows only the adjusted standardized residuals; results from before beta.3 say "not
+    recorded".
+  - A genuine error inside a bootstrap draw still fails the whole validation (a split part fails only that part).
+  - The validation page refuses a fit budget below its conservative bound, so a budget stop is reached in practice only
+    through the testing interfaces.
+
+  See the [beta.3 release notes](docs/v1.4.0-beta.3/RELEASE_NOTES_v1.4.0-beta.3.md) and the [beta.2 release notes](docs/RELEASE_NOTES_v1.4.0-beta.2.md).
 
 **New in 1.4.0-alpha.2:** corrective checkpoint (`docs/RELEASE_NOTES_v1.4.0-alpha.2.md`, evidence in
 `docs/v1.4.0-alpha.2/`).
@@ -793,7 +822,10 @@ traceability, test evidence, limitations): **[docs/spec-compliance-v1.3.md](docs
 [1.4.0-alpha.1](docs/v1.4.0-alpha.1/evidence_report_v1.4.0-alpha.1.md),
 [1.4.0-alpha.2](docs/v1.4.0-alpha.2/evidence_report_v1.4.0-alpha.2.md) (defect register,
 traceability with exact test ids, benchmark, acceptance guide in the same folder).
-Beta.2 candidate: [release notes](docs/RELEASE_NOTES_v1.4.0-beta.2.md), [notes, audit inventory, coverage,
+Beta.3 candidate: [release notes](docs/v1.4.0-beta.3/RELEASE_NOTES_v1.4.0-beta.3.md), [notes, registers, crosswalks and the manual acceptance
+plan](docs/v1.4.0-beta.3/) (the manual plan is
+[manual_acceptance_v1.4.0.md](docs/v1.4.0-beta.3/manual_acceptance_v1.4.0.md)); beta.2 candidate:
+[release notes](docs/RELEASE_NOTES_v1.4.0-beta.2.md), [notes, audit inventory, coverage,
 historical dispositions, Rev4 extracts and the manual acceptance plan](docs/v1.4.0-beta.2/) (the manual plan is
 [manual_acceptance_v1.4.0.md](docs/v1.4.0-beta.2/manual_acceptance_v1.4.0.md)); beta.1:
 [release notes](docs/RELEASE_NOTES_v1.4.0-beta.1.md), [evidence](docs/v1.4.0-beta.1/).
