@@ -174,7 +174,9 @@ class TeachingPage(QWidget):
             # the same variable choices may carry over (no fit), but never the previous project's origin (search
             # sample, candidate count, source)
             keep = ModelSpec(outcome=keep.outcome, terms=keep.terms, family=keep.family, label=keep.label)
-        self.editor.set_dataset(self.state.dataset)
+        # beta.2 AUD-06: a project switch clears the editor's remembered coding / origin also when no valid model could
+        # be read above (an outcome not chosen yet); the same project keeps a still-valid coding
+        self.editor.set_dataset(self.state.dataset, keep_coding=same_project)
         if keep is not None and self.state.dataset is not None and all(
                 v in self.state.dataset.variables for v in [keep.outcome] + keep.variables):
             self.editor.set_model(keep)
