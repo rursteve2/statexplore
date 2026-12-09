@@ -21,6 +21,11 @@ set "PY=%~f5"
 set PYTHONPATH=
 set PYTHONIOENCODING=utf-8
 set OPENBLAS_NUM_THREADS=1
+rem neutral TEMP: the frozen GUI worker writes generated R code that embeds %TEMP% (keep profile paths out of evidence)
+set "TEMP=E:\sx_tmp\ata_frozen"
+set "TMP=E:\sx_tmp\ata_frozen"
+if not exist "%TEMP%" mkdir "%TEMP%"
+set PYTHONDONTWRITEBYTECODE=1
 for /f "usebackq tokens=1" %%H in ("%KIT%\QA_EXE_SHA256.txt") do set "QASHA=%%H"
 if not exist "%OUT%" mkdir "%OUT%"
 cd /d "%TREE%\qa\ata_adapter"
