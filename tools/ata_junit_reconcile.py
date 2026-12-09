@@ -2,7 +2,7 @@
 
     python tools/ata_junit_reconcile.py --xml run.xml --console run.txt [--collect collect.txt] [--skips skips.csv]
         [--subtests subtests.csv] [--prefix qa/ata_adapter/tests/] [--nodes-csv nodes.csv] [--json recon.json]
-        [--require-pass]
+        [--require-pass] [--require-verbose] [--mode source-only|qualification]
 
 Exit 0 = every count reconciled (ACCOUNTED; failures are reported, not hidden: --require-pass makes them a rejection);
 exit 1 = REJECTED, with every named reason; exit 64 = usage. Standard library only; reads, never rewrites, the raw files.
@@ -29,6 +29,21 @@ reconciling it. This validator requires every difference to be accounted for:
   console     "collected N items" = testcases; skipped / errors equal per node; passed + failed exceed the elements
               only by failed subtests, each shown by a SUBFAILED line; EXIT= agrees
   skips       every skipped node has a non-empty individual justification; no justification for a node that did not skip
+
+BETA2-AUD-05 (beta.2 internal audit) strictness:
+  integrity   a <testsuites> root holds only <testsuite> elements (a <testcase> placed directly under the root is not
+              counted by anything else); a testsuite holds only testcase / properties / system-out / system-err; a
+              testcase holds only failure / error / skipped / system-out / system-err / properties (an unknown outcome
+              tag such as <Failure> is never counted as a pass)
+  console     exactly one pytest summary line and one "collected N items" line (two concatenated logs are rejected);
+              per-node verbose lines (pytest -v "<node> PASSED") must agree with each testcase's outcome - required for
+              every node with --require-verbose, compared wherever present otherwise
+  declared subtests (archived non-verbose runs) stay an explicit declaration with stated evidence: the header is
+              reconciled with them, their counts cannot be checked against a console that does not print them
+
+BETA2-AUD-04 evidence mode (--mode): "source-only" labels the result SOURCE-ONLY (NON-QUALIFYING) and accepts the skip of
+the qualification-evidence control; "qualification" requires that control to have PASSED (frozen controller and frozen
+archives present, asserted by test_xver.QualificationEvidence).
 """
 from __future__ import annotations
 
@@ -43,6 +58,12 @@ from pathlib import Path
 
 OUTCOME_TAGS = ('failure', 'error', 'skipped')
 RERUN_TAGS = ('rerun', 'rerunFailure', 'rerunError', 'flakyFailure', 'flakyError')
+CASE_CHILDREN = OUTCOME_TAGS + RERUN_TAGS + ('system-out', 'system-err', 'properties')   # reruns: rejected by name below
+SUITE_CHILDREN = ('testcase', 'properties', 'system-out', 'system-err', 'testsuite')    # nested suites: rejected below
+VERBOSE = re.compile(r'^(\S+?\.py::.+?) (PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)(?: |$)')
+SUBFAILED_LINE = re.compile(r'^(\S+?\.py::\S+) SUBFAILED')
+QUALIFICATION_NODE = 'test_xver.py::QualificationEvidence::test_qualification_run_has_frozen_evidence'
+MODES = ('source-only', 'qualification')
 SUMMARY = re.compile(r'^=+ (.+) in [0-9.]+s(?: \([0-9:]+\))? =+\s*$')
 WORDS = ('failed', 'passed', 'skipped', 'error', 'errors', 'xfailed', 'xpassed', 'deselected', 'warning', 'warnings',
          'rerun', 'subtests passed', 'subtests failed', 'subtests skipped')
@@ -56,15 +77,31 @@ def node_id(tc: ET.Element, prefix: str) -> str:
     return f'{prefix}{mod}.py::' + (klass + '::' if klass else '') + (tc.get('name') or '')
 
 
+def node_key(nid: str) -> str:
+    """'<file name>::<rest>' of a node id, whatever folder prefix or separator the log used."""
+    path, _, rest = nid.replace('\\', '/').partition('::')
+    return path.rsplit('/', 1)[-1] + '::' + rest
+
+
 def parse_console(text: str) -> dict:
-    out = {'collected': None, 'summary': None, 'counts': {}, 'exit': None}
-    m = re.search(r'collected (\d+) items?(?: / (\d+) deselected)?', text)
-    if m:
-        out['collected'] = int(m.group(1))
+    out = {'collected': None, 'summary': None, 'counts': {}, 'exit': None, 'summaries': 0, 'collected_lines': 0,
+           'verbose': {}, 'subfailed': set()}
+    found = re.findall(r'collected (\d+) items?(?: / (\d+) deselected)?', text)
+    out['collected_lines'] = len(found)
+    if found:
+        out['collected'] = int(found[0][0])
     for line in text.splitlines():
         s = SUMMARY.match(line.strip())
         if s and any(w in s.group(1) for w in ('passed', 'failed', 'skipped', 'error', 'no tests ran')):
             out['summary'] = s.group(1)
+            out['summaries'] += 1
+        v = VERBOSE.match(line.strip())
+        if v:
+            out['verbose'].setdefault(node_key(v.group(1)), []).append(v.group(2))
+        v = SUBFAILED_LINE.match(line.strip())
+        if v:
+            out['subfailed'].add(node_key(v.group(1)))
+    out['subfailed'] = sorted(out['subfailed'])
     if out['summary']:
         for part in out['summary'].split(', '):
             m = re.match(r'(\d+) (.+)$', part.strip())
@@ -85,8 +122,11 @@ def read_csv(path: str | None) -> list[dict]:
 
 
 def reconcile(xml_path: str, console_path: str, collect_path: str | None = None, skips_path: str | None = None,
-              subtests_path: str | None = None, prefix: str = 'qa/ata_adapter/tests/', require_pass: bool = False) -> dict:
+              subtests_path: str | None = None, prefix: str = 'qa/ata_adapter/tests/', require_pass: bool = False,
+              require_verbose: bool = False, mode: str | None = None) -> dict:
     reasons: list[str] = []
+    if mode is not None and mode not in MODES:
+        reasons.append(f'mode: unknown evidence mode {mode!r} (one of {MODES})')
     raw = Path(xml_path).read_bytes()
     text = Path(console_path).read_text(encoding='utf-8', errors='replace')
     if not raw.rstrip().endswith(b'</testsuites>'):
@@ -98,6 +138,14 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
     suites = [root] if root.tag == 'testsuite' else root.findall('testsuite')
     if root.tag not in ('testsuites', 'testsuite') or not suites:
         reasons.append('integrity: no <testsuite>')
+    if root.tag == 'testsuites':
+        stray = sorted({c.tag for c in root if c.tag != 'testsuite'})
+        if stray:
+            reasons.append(f'integrity: <testsuites> holds elements other than <testsuite>: {stray} (not counted)')
+    for s in suites:
+        odd = sorted({c.tag for c in s if c.tag not in SUITE_CHILDREN})
+        if odd:
+            reasons.append(f'integrity: suite {s.get("name")!r} holds unknown elements {odd}')
     # ---- nested totals
     keys = ('tests', 'failures', 'errors', 'skipped')
     head = Counter()
@@ -124,11 +172,16 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
             seen[nid] += 1
             tags = [c.tag for c in tc]
             outs = [t for t in tags if t in OUTCOME_TAGS]
+            unknown = sorted({t for t in tags if t not in CASE_CHILDREN})
+            if unknown:     # e.g. <Failure>: never read as "no outcome record" = passed
+                reasons.append(f'outcomes: {nid} has unknown child elements {unknown}')
             for t in tags:
                 if t in RERUN_TAGS:
                     reruns.append(nid)
             if len(outs) > 1:   # e.g. failure + error (teardown error after a failed call): not modelled, named
                 reasons.append(f'outcomes: {nid} has several outcome records {outs}'); outcome = 'invalid'
+            elif unknown:
+                outcome = 'invalid'
             else:
                 outcome = {'failure': 'failed', 'error': 'error', 'skipped': 'skipped'}.get(outs[0] if outs else '', 'passed')
             msg = ''
@@ -181,6 +234,35 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
                            f' (failed subtests implied {failed_sub}, SUBFAILED lines {shown})')
         if con['counts'].get('rerun'):
             reasons.append(f'console: {con["counts"]["rerun"]} reruns')
+    if con['summaries'] > 1:
+        reasons.append(f'console: {con["summaries"]} pytest summary lines (one run, one summary)')
+    if con['collected_lines'] > 1:
+        reasons.append(f'console: {con["collected_lines"]} "collected N items" lines (one run, one collection)')
+    # per-node verbose lines (pytest -v) against each testcase's outcome
+    if con['verbose'] or require_verbose:
+        by_key = {node_key(x['node_id']): x for x in nodes}
+        missing_v = sorted(k for k in by_key if k not in con['verbose'])
+        if missing_v:
+            reasons.append(f'console: no verbose line for {len(missing_v)} testcase(s) {missing_v[:5]}')
+        extra_v = sorted(k for k in con['verbose'] if k not in by_key)
+        if extra_v:
+            reasons.append(f'console: verbose lines for nodes that are not testcases {extra_v[:5]}')
+        word = {'passed': 'PASSED', 'failed': 'FAILED', 'skipped': 'SKIPPED', 'error': 'ERROR'}
+        bad = []
+        for k, x in by_key.items():
+            words = con['verbose'].get(k)
+            if not words:
+                continue
+            if x['outcome'] == 'error':         # a teardown error follows the call's own line
+                ok = words[-1] == 'ERROR' and len(words) <= 2
+            elif x['outcome'] == 'failed' and words == ['PASSED']:      # the call passed, a subtest failed
+                ok = k in con['subfailed']
+            else:
+                ok = words == [word.get(x['outcome'])]
+            if not ok:
+                bad.append(f'{k} XML {x["outcome"]} / console {words}')
+        if bad:
+            reasons.append(f'console: per-node outcomes differ between the XML and the verbose lines: {bad[:5]}')
     if con['collected'] is None:
         reasons.append('console: no "collected N items" line')
     elif con['collected'] - con['counts'].get('deselected', 0) != len(nodes):
@@ -198,6 +280,13 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
             reasons.append(f'roster: collection and XML differ (collected not in XML {miss[:5]}, XML not collected {extra[:5]})')
     # ---- skips
     just = {r['node_id']: (r.get('justification') or '').strip() for r in read_csv(skips_path)}
+    qnode = next((x for x in nodes if node_key(x['node_id']) == QUALIFICATION_NODE), None)
+    if mode == 'source-only' and qnode is not None and qnode['outcome'] == 'skipped':
+        just.setdefault(qnode['node_id'], 'SOURCE-ONLY run (ATA_REQUIRE_FROZEN not 1): frozen evidence not required; '
+                                          'this run is not qualification evidence')
+    if mode == 'qualification' and (qnode is None or qnode['outcome'] != 'passed'):
+        reasons.append(f'mode: a qualification run requires {QUALIFICATION_NODE} PASSED, found '
+                       f'{qnode["outcome"] if qnode else "no such testcase"}')
     for x in nodes:
         if x['outcome'] == 'skipped':
             x['skip_justification'] = just.get(x['node_id'], '')
@@ -208,7 +297,8 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
             reasons.append(f'skips: justification for {nid}, which did not skip')
     if require_pass and (n['failed'] or n['error'] or n['invalid']):
         reasons.append(f'outcomes: {n["failed"]} failed / {n["error"]} errors (--require-pass)')
-    return {'status': 'REJECTED' if reasons else 'ACCOUNTED', 'reasons': reasons,
+    return {'status': 'REJECTED' if reasons else 'ACCOUNTED', 'reasons': reasons, 'evidence_mode': mode,
+            'qualifying': mode == 'qualification' and not reasons,
             'header': dict(head), 'expected_header': want, 'testcases': len(nodes), 'outcomes': dict(n),
             'subtests': sub, 'failed_subtests': failed_sub, 'subtest_source': 'declaration' if declared else 'console',
             'console': con, 'nodes': nodes}
@@ -219,11 +309,13 @@ def main(argv=None) -> int:
     a.add_argument('--xml', required=True); a.add_argument('--console', required=True); a.add_argument('--collect')
     a.add_argument('--skips'); a.add_argument('--subtests'); a.add_argument('--prefix', default='qa/ata_adapter/tests/')
     a.add_argument('--nodes-csv'); a.add_argument('--json'); a.add_argument('--require-pass', action='store_true')
+    a.add_argument('--require-verbose', action='store_true'); a.add_argument('--mode', choices=MODES)
     try:
         args = a.parse_args(argv)
     except SystemExit as e:
         return 0 if e.code == 0 else 64
-    r = reconcile(args.xml, args.console, args.collect, args.skips, args.subtests, args.prefix, args.require_pass)
+    r = reconcile(args.xml, args.console, args.collect, args.skips, args.subtests, args.prefix, args.require_pass,
+                  args.require_verbose, args.mode)
     if args.nodes_csv:
         with open(args.nodes_csv, 'w', newline='', encoding='utf-8') as fh:
             w = csv.DictWriter(fh, ['node_id', 'file', 'outcome', 'seconds', 'message', 'skip_justification'], extrasaction='ignore')
@@ -232,7 +324,8 @@ def main(argv=None) -> int:
                 w.writerow(x)
     if args.json:
         Path(args.json).write_text(json.dumps({k: v for k, v in r.items() if k != 'nodes'}, indent=2), encoding='utf-8')
-    print(f"{r['status']}: {r.get('testcases')} testcases {r.get('outcomes')}, header {r.get('header')}, subtests {r.get('subtests')} ({r.get('subtest_source')})")
+    label = {'source-only': ' (SOURCE-ONLY, NON-QUALIFYING)', 'qualification': ' (QUALIFICATION RUN)'}.get(args.mode, '')
+    print(f"{r['status']}{label}: {r.get('testcases')} testcases {r.get('outcomes')}, header {r.get('header')}, subtests {r.get('subtests')} ({r.get('subtest_source')})")
     for x in r['reasons']:
         print('  -', x)
     return 0 if r['status'] == 'ACCOUNTED' else 1

@@ -6,8 +6,9 @@ treated a JSON null record like an absent legacy record: both null mutations of 
 
 Schema tests need no archive. Archive tests mutate TEST COPIES (manifest regenerated, so the review exercises semantic
 validation; checksum failure is tested separately) of:
-  ATA_CURRENT_ARCHIVE    fresh FROZEN QA pilot archive of THIS adapter (A1 + A3), unmodified original
-  ATA_CURRENT_KILLED     fresh FROZEN archive of THIS adapter in which real workers were killed (SR04)
+  ATA_CURRENT_ARCHIVE    fresh QA pilot archive of THIS adapter (A1 + A3), unmodified original: FROZEN in a qualification
+                         run (ATA_REQUIRE_FROZEN=1, enforced by test_xver); a candidate-source archive otherwise
+  ATA_CURRENT_KILLED     fresh archive of THIS adapter in which real workers were killed (SR04): frozen likewise
   ATA_QA4_ARCHIVE        the original (unredacted) QA-ATA.4 final dry-run archive ATA_Pilot_20261130_155143_340ded39.zip
   ATA_QA4_KILLED         the original QA-ATA.4 forced-termination archive ATA_Pilot_20261130_155258_23c05f7d.zip
   ATA_QA3_ARCHIVE        the original QA-ATA.3 archive (adapter 0.3.1, no process records)

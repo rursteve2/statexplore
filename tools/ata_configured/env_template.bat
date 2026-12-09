@@ -1,6 +1,9 @@
 @echo off
 rem Inputs of the COMPLETE configured ATA adapter suite (adapter 0.9.0, Beta.2). Copy, fill in, keep the copy private
 rem (it names local paths). <...> = to fill in. Every archive is identified by SHA-256 in archives_sha256.txt.
+rem BETA2-AUD-04: 1 = QUALIFICATION run (the frozen controller and frozen current / killed archives are required;
+rem run_configured_suite.bat exits 65 without them). Leave it unset only for a SOURCE-ONLY (non-qualifying) run.
+set ATA_REQUIRE_FROZEN=1
 rem ---- interpreters ---------------------------------------------------------------------------------------------------
 set "ATA_SUITE_PYTHON=<repo>\.venv\Scripts\python.exe"
 rem reviewer runtimes: CPython 3.11 and 3.13 (os.pathsep = ;); the second one also runs the stdlib-only modules directly

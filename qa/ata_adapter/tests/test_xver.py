@@ -10,7 +10,11 @@ the developer runs CPython 3.11 and 3.13). Archives:
                          is SOURCE_CANDIDATE_UNACCEPTED, which the reviewer checks against the absence of pins)
   ATA_CURRENT_KILLED     an archive written by THIS adapter (frozen, or candidate-source as above) in which real
                          workers were killed by the controller (SR04 / short --timeout)
-  ATA_FROZEN_CONTROLLER  optional: ATA_Controller.exe of the kit, reviewed as a further runtime
+  ATA_FROZEN_CONTROLLER  ATA_Controller.exe of the kit, reviewed as a further runtime (optional in a source-only run)
+  ATA_REQUIRE_FROZEN     1 = QUALIFICATION run (BETA2-AUD-04): the frozen controller, the frozen ATA_CURRENT_ARCHIVE /
+                         ATA_CURRENT_KILLED with their QA pins and a second interpreter are REQUIRED - a missing or
+                         source-mode one fails (QualificationEvidence; the archive-dependent tests then run and fail
+                         instead of skipping). Otherwise the run is SOURCE-ONLY and is not qualification evidence.
   ATA_CURRENT_QA_SHA256 / ATA_CURRENT_TREE_SHA256  the trust anchors of the QA program the CURRENT archives ran (published
                          outside the archive, e.g. the kit's RELEASE_HASHES.txt); required with ATA_CURRENT_ARCHIVE /
                          ATA_CURRENT_KILLED (adapter 0.4.4: the W0 QA-ATA3 pins below apply only to the historical archives)
@@ -35,6 +39,37 @@ TREE_SHA = '48ff6601e84020537c182f56919de704feeb4a4b46a9633ab1f34cd789c1d8a0'
 FROZEN_ARGS = ['--worker-sha', QA_SHA, '--worker-tree-sha', TREE_SHA]
 CURRENT_QA_SHA = os.environ.get('ATA_CURRENT_QA_SHA256')
 CURRENT_TREE_SHA = os.environ.get('ATA_CURRENT_TREE_SHA256')
+REQUIRE_FROZEN = os.environ.get('ATA_REQUIRE_FROZEN') == '1'
+FROZEN_MODE = 'FROZEN_QA_PILOT_UNACCEPTED_HOST'
+
+
+def qualification_problems():
+    """BETA2-AUD-04: every reason this environment is NOT a qualification run of the frozen candidate ([] = it is)."""
+    out = []
+    if not FIXT:
+        out.append('ATA_FIXTURES_ZIP not set')
+    if not (FROZEN and os.path.isfile(FROZEN)):
+        out.append('ATA_FROZEN_CONTROLLER (the frozen ATA_Controller.exe of this kit) not set or not found')
+    for name, path in (('ATA_CURRENT_ARCHIVE', CURRENT), ('ATA_CURRENT_KILLED', CURRENT_KILLED)):
+        if not (path and os.path.isfile(path)):
+            out.append(f'{name} not set or not found')
+            continue
+        with zipfile.ZipFile(path) as z:
+            m = json.loads(z.read('run_manifest.json'))
+        from controller.adapter import ADAPTER_VERSION
+        if m.get('adapter') != ADAPTER_VERSION or m.get('mode') != FROZEN_MODE:
+            out.append(f'{name} is adapter {m.get("adapter")} / mode {m.get("mode")}, not a frozen archive of adapter '
+                       f'{ADAPTER_VERSION} ({FROZEN_MODE})')
+    if not (CURRENT_QA_SHA and CURRENT_TREE_SHA):
+        out.append('ATA_CURRENT_QA_SHA256 / ATA_CURRENT_TREE_SHA256 (the frozen QA program pins) not set')
+    if len(PYTHONS) < 2:
+        out.append('ATA_XVER_PYTHONS names fewer than two interpreters')
+    return out
+
+
+def _require_frozen(what):
+    if REQUIRE_FROZEN:
+        raise RuntimeError(f'ATA_REQUIRE_FROZEN=1 (qualification run): {what}')
 
 
 def written_by_this_adapter(archive):
@@ -58,6 +93,7 @@ def qa_sha_for(adapter_version):
     if adapter_version != ADAPTER_VERSION:
         return QA_SHA
     if CURRENT and source_mode(CURRENT):
+        _require_frozen(f'ATA_CURRENT_ARCHIVE {CURRENT} is a source-mode archive')
         return None
     if not CURRENT_QA_SHA:
         raise RuntimeError('ATA_CURRENT_QA_SHA256 must be set to review an archive of this adapter')
@@ -66,6 +102,8 @@ def qa_sha_for(adapter_version):
 
 def frozen_args(archive):
     if source_mode(archive):       # a source-mode archive (of any adapter label) has no QA program pins
+        if written_by_this_adapter(archive):    # historical source archives keep their own (pinned) contracts
+            _require_frozen(f'{archive} is a source-mode archive of this adapter')
         return []
     if not written_by_this_adapter(archive):
         return FROZEN_ARGS
@@ -95,6 +133,10 @@ def review(archive, *extra, python=None, frozen_exe=None, pins=None):
 
 
 def runtimes():
+    if not FROZEN:
+        _require_frozen('ATA_FROZEN_CONTROLLER is not set: the frozen controller is a required runtime')
+    if len(PYTHONS) < 2:
+        _require_frozen('ATA_XVER_PYTHONS names fewer than two interpreters')
     return [dict(python=py) for py in PYTHONS] + ([dict(frozen_exe=FROZEN)] if FROZEN else [])
 
 
@@ -231,7 +273,19 @@ class PF034CProduction(unittest.TestCase):
 
 need_qa3 = unittest.skipUnless(FIXT and QA3, 'ATA_FIXTURES_ZIP / ATA_QA3_ARCHIVE not set')
 need_killed = unittest.skipUnless(FIXT and KILLED, 'ATA_FIXTURES_ZIP / ATA_KILLED_ARCHIVE not set')
-need_current = unittest.skipUnless(FIXT and CURRENT, 'ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set')
+# a qualification run never skips the current-evidence controls: a missing archive fails them
+need_current = unittest.skipUnless((FIXT and CURRENT) or REQUIRE_FROZEN, 'ATA_FIXTURES_ZIP / ATA_CURRENT_ARCHIVE not set')
+
+
+class QualificationEvidence(unittest.TestCase):
+    """BETA2-AUD-04: a qualification run (ATA_REQUIRE_FROZEN=1) has the frozen controller, frozen current and killed
+    archives of this adapter with their QA pins, and two interpreters; a source-only run skips this control (and the
+    configured runner labels it SOURCE-ONLY, NON-QUALIFYING)."""
+
+    def test_qualification_run_has_frozen_evidence(self):
+        if not REQUIRE_FROZEN:
+            self.skipTest('ATA_REQUIRE_FROZEN is not 1: SOURCE-ONLY run (non-qualifying)')
+        self.assertEqual(qualification_problems(), [])
 
 
 @need_qa3
@@ -538,7 +592,7 @@ class KilledLegacy(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-@unittest.skipUnless(FIXT and CURRENT_KILLED, 'ATA_FIXTURES_ZIP / ATA_CURRENT_KILLED not set')
+@unittest.skipUnless((FIXT and CURRENT_KILLED) or REQUIRE_FROZEN, 'ATA_FIXTURES_ZIP / ATA_CURRENT_KILLED not set')
 class KilledCurrent(unittest.TestCase):
     """XVER-07 on fresh evidence: real workers killed by THIS controller (SR04), strict replay on every runtime."""
 
