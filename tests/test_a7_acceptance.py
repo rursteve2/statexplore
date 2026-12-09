@@ -26,14 +26,15 @@ def test_acceptance_kit_a7_identity_with_unchanged_a6_inventory():
     # pre-beta (WS-KIT, intended): the kit is now SX-ACC-1.4.0b1-1 = this a7-1 contract unchanged + case B1
     # (tests/test_pb_acceptance.py, which also pins the a7-1 digest); B1 is left out here
     # beta.2 (WS-KIT, intended): SX-ACC-1.4.0b2-1 = b1-1 unchanged + case B2 (tests/test_b2_kit.py); B2 is left out too
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a7-1", "SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1")
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("B1", "B2")) == 255
+    # beta.3 (WS-KIT, intended): SX-ACC-1.4.0b3-1 = b2-1 unchanged + case B3 (tests/test_b3_kit.py); B3 is left out too
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a7-1", "SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1")
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("B1", "B2", "B3")) == 255
     assert len(contract.INVENTORY["A7"]) == 23
     # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (the digest pinned by test_a6_ata.py)
-    a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7", "B1", "B2")}              # noqa: E731
-    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_", "b2_"))}
+    a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7", "B1", "B2", "B3")}        # noqa: E731
+    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_", "b2_", "b3_"))}
     digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), a5(contract.MEASUREMENTS),
-                                        [c for c in contract.CASE_ORDER if c not in ("A6", "A7", "B1", "B2")],
+                                        [c for c in contract.CASE_ORDER if c not in ("A6", "A7", "B1", "B2", "B3")],
                                         a5(contract.CASE_FIXTURES), contract.PINNED_FIXTURES, gen],
                                        sort_keys=True).encode()).hexdigest()
     assert digest == "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
@@ -52,7 +53,7 @@ def test_acceptance_kit_a7_identity_with_unchanged_a6_inventory():
         "a6_survey.csv": "24bff72bf2f3bbedfa5bb8daad28f47e8e85aa18843b1bc1dad62ea7d34eaadf",
         "a6_expo.csv": "8e80f487d32cc09e3e61dfc120811c25cf56e6076be1be710335b57cec21d7bb",
         "a6_calendar.csv": "fdc8e79a3deef53098e0412a7b80a462dd4ad0ec5ca53897516db58ed9172428"}
-    assert [c for c in contract.CASE_ORDER if c not in ("B1", "B2")][-2:] == ["A6", "A7"]
+    assert [c for c in contract.CASE_ORDER if c not in ("B1", "B2", "B3")][-2:] == ["A6", "A7"]
     assert "A7" not in contract.MEASUREMENTS
 
 
@@ -86,7 +87,7 @@ def test_acceptance_kit_texts_name_alpha7():
     kit = ROOT / "packaging/acceptance_kit"
     for f in ("README.md", "Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         t = (kit / f).read_text(encoding="utf-8")
-        assert ("alpha.7" in t or "beta.1" in t or "beta.2" in t) and "alpha.6-portable" not in t \
+        assert ("alpha.7" in t or "beta.1" in t or "beta.2" in t or "beta.3" in t) and "alpha.6-portable" not in t \
             and "v1.4.0-alpha.6 contract" not in t, f
     readme = (kit / "README.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.4.0a7-1" in readme and "255 checks" in readme

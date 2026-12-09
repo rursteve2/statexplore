@@ -259,7 +259,8 @@ def _typed(ctx, ds, lm, art, a6_data) -> None:
     back, how = Project.open(f).typed_record(lm)
     pis = lambda r: [(x["prediction_interval"].get("status"), x["prediction_interval"].get("review") not in (None, ""))  # noqa: E731
                      for x in ((r or {}).get("predictions") or {}).get("rows") or []]
-    ctx.check("A6.typed.round_trip", "EXT-A5-03: a new typed record has schema 0.10 with interval status / review and reads "
+    ctx.check("A6.typed.round_trip", "EXT-A5-03: a new typed record has the current typed schema (0.10 at alpha.6; "
+              "0.11 since beta.3, C23) with interval status / review and reads "
               "back as stored after save / reopen (the extrapolated x = 8 needs review)",
               (tr.TYPED_SCHEMA, "stored", True, 2, ("review_recommended", True)),
               ((rec or {}).get("schema"), how, back == rec, len(pis(rec)), (pis(rec) or [None])[-1]), kind="app+R",
