@@ -110,6 +110,20 @@ class RHighlighter:
         return _H(document)
 
 
+WITHDRAWN_CODE_NOTE = ("Nothing was saved: another project was opened while this code window was open (for example a "
+                       "background import finished). Open the code again from the result in its own project.")
+
+
+def _owner_state(w) -> AppState | None:
+    """The AppState of the page that opened a code window (walks up the parents; None for a standalone dialog)."""
+    while w is not None:
+        st = getattr(w, "state", None)
+        if st is not None and callable(getattr(st, "context", None)) and callable(getattr(st, "is_current", None)):
+            return st
+        w = w.parent() if callable(getattr(w, "parent", None)) else None
+    return None
+
+
 class CodeDialog(QDialog):
     """Shows the exact script the R worker executed for a result (§18)."""
 
@@ -119,6 +133,9 @@ class CodeDialog(QDialog):
                  packages: list[str] | None = None, extra: dict | None = None, educational: str | None = None,
                  single_view: str | None = None, views: dict | None = None, project=None):
         super().__init__(parent)
+        # beta.3 (B3-ISO-01): the project this code window belongs to; Save .R / Save bundle refuse after a switch
+        self._state = _owner_state(parent)
+        self._ctx = capture(self._state) if self._state is not None else None
         if result is not None:
             title, script = result.title, result.script
             pk = ", ".join(f"{k} {v}" for k, v in result.engine.packages.items())
@@ -244,9 +261,11 @@ class CodeDialog(QDialog):
         if self.mode.currentData() not in self.scripts:      # an unavailable view writes nothing
             self.copy_note.setText("Not saved: " + self.view_note.text())
             return
+        if self._withdrawn():
+            return
         if path is None:
             path, _ = QFileDialog.getSaveFileName(self, "Save R code", "analysis.R", "R script (*.R)")
-            if not path:
+            if not path or self._withdrawn():
                 return
         if not str(path).lower().endswith(".r"):
             path = f"{path}.R"
@@ -256,6 +275,18 @@ class CodeDialog(QDialog):
             self.copy_note.setText(f"Not saved: {e}")
             return
         self.copy_note.setText(f"Saved {Path(path).name}.")
+
+    def _withdrawn(self) -> bool:
+        """beta.3 (B3-ISO-01): True (with a visible note, nothing written) when another project was opened while this
+        modal code window or one of its save dialogs was open - e.g. a background import finished. Same rule as the
+        withdrawn result windows (ISO-33): the previous project's script / data are not saved after a switch."""
+        if self._state is None or live(self._state, self._ctx):
+            return False
+        self.copy_note.setText(WITHDRAWN_CODE_NOTE)
+        from PySide6.QtWidgets import QMessageBox
+
+        QMessageBox.information(self, "Save", WITHDRAWN_CODE_NOTE)
+        return True
 
     def _copy(self) -> None:
         """Copy the whole script and say so (UI-41: reliable copy feedback)."""
@@ -277,6 +308,8 @@ class CodeDialog(QDialog):
 
         from ...export.exporters import write_portable
 
+        if self._withdrawn():
+            return
         data = self.dataset
         if self.result is not None:
             # AUD135-07: a stored result is reproduced only on the exact data it analysed (proven by the SHA-256 of
@@ -298,14 +331,14 @@ class CodeDialog(QDialog):
 
                 shutil.rmtree(scratch, ignore_errors=True)
         folder = QFileDialog.getExistingDirectory(self, "Folder for the reproducibility bundle")
-        if not folder:
+        if not folder or self._withdrawn():
             return
         ans = QMessageBox.question(self, "Include the data?",
                           "Include the analysis data in the bundle (only the columns this script uses)?\n\n"
                           "Yes: the bundle runs on its own. No (default): only the script, manifest and README are "
                           "written; the data file must be placed in the folder later and is checked by its SHA-256.",
                           QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel, QMessageBox.No)
-        if ans == QMessageBox.Cancel:
+        if ans == QMessageBox.Cancel or self._withdrawn():
             return
         try:
             key = self.mode.currentData() if self.mode.currentData() in ("complete", "visualization") else "complete"
