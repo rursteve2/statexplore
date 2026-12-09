@@ -13,8 +13,10 @@ label does not authorize publication.**
   authorization (directive §11). No rebuild is planned to remove a label.
 - **Latest stable.** 1.3.6 remains the latest stable download.
 
-Build commit: `8f8621a4db7aad4091d1f35e258663d3a82660b5` (8f8621a). Tag: `<<FINAL: tag>>`. Change inventory against c311f9b: `<<FINAL: path of the
-change inventory>>`.
+Build commit: `8f8621a4db7aad4091d1f35e258663d3a82660b5` (8f8621a). Tag: `v1.4.0-beta.2` (on the build commit; later commits on `dev/beta2` are documentation / tools only). Change
+inventory against c311f9b (203 paths: 34 application source, 36 tests, 19 QA adapter, 12 tools / packaging, 1 build
+metadata, 101 documentation):
+[`final_evidence/change_inventory_c311f9b_8f8621a.csv`](v1.4.0-beta.2/final_evidence/change_inventory_c311f9b_8f8621a.csv).
 
 Status of the corrections. Every correction below is **fixed pending verification**. Nothing is closed by developer
 pass counts. Red results on beta.1 come from running the identical new tests against the beta.1 build tree (c311f9b).
@@ -213,11 +215,28 @@ run-manifest fields preserved). Details: [`WS_ATA_NOTES.md`](v1.4.0-beta.2/WS_AT
 - **Interruption archives.** Both contracts are now genuine runs, never relabelled:
   - historical 0.6.0 source-pilot contract (`ATA_KILLED_SOURCE_ZIP`): a real run of the pinned 0.6.0 controller,
     SHA-256 `447a4cc0…`, pinned in `review.LEGACY_ARCHIVES`;
-  - current 0.9.0 contract (`ATA_CURRENT_KILLED`): a real source-candidate run, SHA-256 `c9cb2aab…`; the frozen SR04
-    killed run of the final build: `<<ATA: frozen killed archive SHA-256>>`.
+  - current 0.9.0 contract (`ATA_CURRENT_KILLED`): the frozen SR04 killed run of the final build (`--timeout 3`),
+    `ATA_Pilot_20261209_075556_cc4effdc.zip`, SHA-256
+    `2ccba557be90e959a767c991abb559060b4c49d6b0d317b30e0d919b83a95496`; every non-pass is a controller kill, never
+    all-pass. (An earlier source-candidate killed run, `c9cb2aab…`, was used during development.)
+- **Frozen pilots of the final build** (real display, mode `FROZEN_QA_PILOT_UNACCEPTED_HOST`, runtime
+  `CANDIDATE_INVENTORY_1.4.0-alpha.7`, 8,844 files verified):
+  - normal pilot `ATA_Pilot_20261209_075123_ef56ccd9.zip`, SHA-256
+    `cd978c6e9dd67dbf073d0cc18faff05e912bae87b211031925be52ba7ac8177c`: 37 CONTRACT_PASS + 2 REFUSAL_PASS, neutral
+    TEMP, privacy clean;
+  - candidate-source pilot `ATA_Pilot_20261209_062900_942ceae9.zip`, SHA-256
+    `1ed1f4b2667264af0e67f00df79ea45e1c133cf1cf17ee833295b30dc7291a1c`: 37 + 2, 32 GUI_PASS.
+  - A first frozen round (normal archive `1c6bd9c0`, same results) is **kept private**: its GUI results embed the
+    user's `%TEMP%` path, because the pilot helper did not yet set a neutral TEMP. The published round is the second
+    one above; the helper was corrected (commit 146cca9, tools only).
 - **Configured suite.** Developer run on the source candidate (non-qualifying, source-only): 394 collected, 394
   passed, 0 failed, 0 skipped, 15 subtests; all 378 beta.1 nodes retained. The qualification run against the frozen
-  candidate (`ATA_REQUIRE_FROZEN=1`, 395 nodes, 3.11 + 3.13): `<<ATA: configured suite counts>>`.
+  candidate (`ATA_REQUIRE_FROZEN=1`): **395 testcases, 395 passed, 0 failed, 0 errors, 0 skipped, 15 subtests passed**;
+  JUnit header 410 = 395 + 15; reconciliation **ACCOUNTED (QUALIFICATION RUN)**; runner exit 0. Reviewer runtimes:
+  CPython 3.11.1, CPython 3.13.9 (direct unittest: 115 OK) and the frozen `ATA_Controller.exe` (controller digest
+  `bba787b8…`). All 378 beta.1 nodes retained; 62 / 62 `test_nc*` nodes passed. Publishable outputs:
+  [`final_evidence/ata/`](v1.4.0-beta.2/final_evidence/ata/) (the JUnit XML, console and environment listing hold
+  the host name / profile path and stay private).
 - **JUnit 393 vs 378.** pytest counts every passing `subTest` in the suite header but writes one `<testcase>` per
   node. The beta.1 run executed two subTest nodes (11 + 4 subtests) = 15 = 393 − 378. This was shown by inspection,
   a synthetic reproduction and a controlled re-run of the two beta.1 nodes. The original XML is preserved unchanged.
@@ -243,14 +262,29 @@ run-manifest fields preserved). Details: [`WS_ATA_NOTES.md`](v1.4.0-beta.2/WS_AT
   - Frozen harness `tools/sx_bench_frozen.py` (SX-BENCH-FROZEN 1.0.0), described in
     [`PERF_PLAN.md`](v1.4.0-beta.2/PERF_PLAN.md) and [`WS_PERF_NOTES.md`](v1.4.0-beta.2/WS_PERF_NOTES.md). It has three
     labelled tiers: frozen exe, frozen-exe kit, and frozen bytecode.
-  - Matched beta.1 vs beta.2 results: `<<FINAL: benchmark results (median / range, absolute and relative differences,
-    flags >20 %)>>`.
-  - The alpha.3 unpinned timing (AUD23-05) is context only.
-- **Runtime inventory.** `<<FINAL: 8,844 files / 157 packages / pin 622b2490… confirmed, or the documented change>>`.
+  - Matched beta.1 vs beta.2 sessions on the same machine: `matched_20261209_071456` (3 repetitions, tiers E + B + K,
+    100,000-row A4 workloads) and `matched_20261209_074337` (10 interleaved repetitions, tier K case 60).
+    **Every run is labelled LOADED** (other processes were running on the shared machine), so these are **not
+    idle-machine acceptance evidence**.
+  - All numerical and identity results are **IDENTICAL** between beta.1 and beta.2, including the base-R oracle
+    (Pearson, Welch t, one-way and Welch ANOVA), the packaged replays and the project reopen.
+  - One flag: `K.60.cancel_latency_s` (3 repetitions: median 0.75 s beta.1 vs 1.15 s beta.2). Investigation with 10
+    interleaved repetitions: both artifacts show the same two modes (about 0.76 s and about 1.13 s, depending on
+    whether the cancel lands during a fit); beta.1 was in the slow mode 3 / 10 times, beta.2 6 / 10 (Fisher exact
+    p ≈ 0.37). The discovery engine and the R worker code are unchanged between c311f9b and 8f8621a. Disposition:
+    investigated, no code regression found; **not an approved exception** (42A-05); the reviewer should remeasure on
+    an idle machine.
+  - Comparison reports: [`final_evidence/perf/`](v1.4.0-beta.2/final_evidence/perf/).
+  - The alpha.3 unpinned timing (AUD23-05) is context only. AUD23-05 stays **open** until an idle-machine pinned
+    measurement exists.
+- **Build and runtime.** `_build.json`: version 1.4.0, candidate beta.2, clean, source digest
+  `35799f08a66c883f68e6bde6d7d2e4fe9a98f19ac22eef46c2e40555102720d0`. Runtime inventory equals the pin `622b2490…`
+  (8,844 files, 157 packages; rule `CANDIDATE_INVENTORY_1.4.0-alpha.7` unchanged).
 - **Final-commit suites.** Full source suite at 8f8621a: **3,889 unique nodes: 3,646 passed, 242 declared skips,
   1 xfailed (the strict B2-STAT-D03 pin), 0 failed** (per-node outcomes: `evidence_inputs/suite_nodes_8f8621a.csv`). Configured ATA:
-  `<<ATA: counts>>`. Frozen self-test and provenance: `<<FINAL: results>>`. Privacy scan of public artifacts:
-  `<<FINAL: result>>`.
+  395 / 395 (above). Frozen `StatExplore.exe --selftest --full`: **OK** (133 export files, longest path 191, limit 259).
+  Build-time privacy check: 10,555 files and their compressed contents, no builder identity; the published evidence
+  derivatives were scanned again (see [`EVIDENCE.md`](v1.4.0-beta.2/EVIDENCE.md)).
 
 ## 7. Open owner decisions (each needs an explicit answer; none is assumed)
 
@@ -287,6 +321,10 @@ run-manifest fields preserved). Details: [`WS_ATA_NOTES.md`](v1.4.0-beta.2/WS_AT
 6. **AUD23-03 reviewer controls.** The reviewer's 11 controls (`AUD23_03_controls.json`, `Verify_AUD23_03.py`) were not
    supplied to the developer. Equivalent controls were re-created, and the docstring now states the true red set. The
    reviewer should re-run its own controls on this candidate.
+7. **BETA2-AUD-05 residual (P4).** Declared subtest counts of an archived non-verbose run cannot be checked against a
+   console that does not print subtests; they remain an explicit declaration with stated evidence.
+8. **Idle-machine A4 remeasurement.** All matched benchmark runs were LOADED (§6). Remeasure on an idle machine; the
+   cancel-latency flag is not an approved exception.
 
 ## 8. Known limitations
 
@@ -329,38 +367,41 @@ run-manifest fields preserved). Details: [`WS_ATA_NOTES.md`](v1.4.0-beta.2/WS_AT
 | Statistical coverage | `STAT_COVERAGE.csv` (generator `make_stat_coverage.py`) |
 | Historical dispositions | `historical_dispositions.csv`, `hist_materials/` |
 | Rev4 governing extracts (C-08 / ATA-W02, C23 / C27, G21, G0–G6 / ATA-G0–G6, G15 / G18, deferrals) | `REV4_GOVERNING_EXTRACTS.md` |
-| Performance plan and results | `PERF_PLAN.md`, `<<FINAL: benchmark comparison files>>` |
+| Performance plan and results | `PERF_PLAN.md`, `final_evidence/perf/` (comparison reports of both matched sessions) |
 | Internal audit and re-audit (BETA2-AUD-01..11, BETA2-RA-01..04) | `audit/BETA2_INTERNAL_AUDIT_REPORT.md`, `audit/BETA2_REAUDIT_REPORT.md` |
 | Registers (generator `make_registers.py`) | `defect_register_v1.4.0-beta.2.csv` (310 rows), `capability_register_v1.4.0-beta.2.csv` (49), `requirements_traceability_v1.4.0-beta.2.csv` (32) |
 | Rev4 crosswalks (82 C/P/X, 40 groups, 40 decisions, 27 gaps, 29 NC/ATA-W) | `rev4/*.csv` |
 | Final-commit suite and frozen kit outcomes | `evidence_inputs/suite_nodes_8f8621a.csv`, `evidence_inputs/kit_results_8f8621a.csv` |
-| Privacy scan, build evidence | `<<FINAL: EVIDENCE file name>>` |
+| Build, privacy scan and evidence index | `EVIDENCE.md`, `final_evidence/` (derivatives only, with `SHA256SUMS.txt`) |
 | Predecessor evidence (unchanged) | `docs/v1.4.0-beta.1/`, including `final_evidence/` |
 
 ## 10. Release assets (pre-release only)
 
 | Asset | SHA-256 |
 |---|---|
-| `StatExplore-1.4.0-portable.zip` (the artifact under qualification) | `<<FINAL: SHA-256>>` |
-| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0b2-1`) | `<<FINAL: SHA-256>>` |
-| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` (ATA pilot kit / controller) | `<<FINAL: SHA-256>>` |
-| `<<FINAL: evidence ZIP file name>>` (developer evidence, sanitized) | `<<FINAL: SHA-256>>` |
-| `<<FINAL: source ZIP file name>>` (source of the build commit) | `<<FINAL: SHA-256>>` |
-| `SHA256SUMS.txt` | |
+| `StatExplore-1.4.0-portable.zip` (the artifact under qualification) | `7d5ee9c00243483e853217a17828e4d00a6e2a3da632d6de7550d707ff4b738d` |
+| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0b2-1`) | `<<HASH: StatExplore-1.4.0-Acceptance-Kit.zip>>` |
+| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` (ATA pilot kit / controller) | `<<HASH: StatExplore-1.4.0-ATA-Pilot-Kit.zip>>` |
+| `StatExplore-1.4.0-Evidence.zip` (developer evidence, sanitized) | `<<HASH: StatExplore-1.4.0-Evidence.zip>>` |
+| `statexplore-1.4.0-source.zip` (source of the build commit) | `<<HASH: statexplore-1.4.0-source.zip>>` |
+| `SHA256SUMS.txt` | `<<HASH: SHA256SUMS.txt>>` |
 
-The **installer is retained privately and is NOT published**. It is not authorized for stable use and not qualified
-(45A-07). Beta.1 release files and the predecessor evidence are unchanged.
+`StatExplore.exe` inside the portable: `dd8f909eccbc28af4232c6c709604a7ecd15e5d2e7f1881064700512744e52bd`.
+
+The **installer is retained privately and is NOT published** (`StatExplore-1.4.0-Setup.exe`, SHA-256
+`afe86d67e5e12c271baf84fe1b390104e21c7a1679d7ee1f37dfb92fcc644604`). It is not authorized for stable use and not
+qualified (45A-07). Beta.1 release files and the predecessor evidence are unchanged.
 
 ## 11. Recommendation
 
-`<<FINAL: GO / HOLD for submission to independent qualification, with the remaining mandatory gaps>>`.
+**Developer recommendation: GO for independent qualification.** There is no known open P0–P2: the P2 findings of the
+internal audit and the re-audit are all corrected with red / green tests. This recommendation carries the open owner
+decisions of §7 and the LOADED benchmark caveat (§6). It is not an acceptance and not a publication authorization.
 
-Known remaining items before an independent GO:
+Still required before stable publication:
 
 - the owner decisions in §7;
-- the ATA results in §5;
-- the matched A4 benchmark;
-- the frozen kit run and the final-commit suites;
+- an idle-machine A4 remeasurement (§6; AUD23-05 open);
 - two complementary independent rounds (Q1, Q2) on these exact bytes;
 - the physical steps of the manual plan;
 - separate explicit owner authorization.

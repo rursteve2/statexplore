@@ -15,7 +15,7 @@ The program reports the version it would be promoted as. The candidate label is 
 | `StatExplore\_internal\statexplore\_build.json` | `"version": "1.4.0"`, `"candidate": "beta.2"`, `"clean": true`, `"commit": "8f8621a4db7aad4091d1f35e258663d3a82660b5"` |
 | Status bar after start | `R ready: R version 4.6.2` |
 | `StatExplore.exe` SHA-256 | `dd8f909eccbc28af4232c6c709604a7ecd15e5d2e7f1881064700512744e52bd` (also in the kit's `expected_build.json`) |
-| Portable ZIP | `StatExplore-1.4.0-portable.zip`, SHA-256 `<<FINAL: portable ZIP SHA-256>>` (`SHA256SUMS.txt` of the release) |
+| Portable ZIP | `StatExplore-1.4.0-portable.zip`, SHA-256 `7d5ee9c00243483e853217a17828e4d00a6e2a3da632d6de7550d707ff4b738d` (`SHA256SUMS.txt` of the release) |
 
 If the title, `_build.json` or the SHA-256 differ, stop: this is not the candidate under qualification.
 
@@ -34,8 +34,9 @@ If the title, `_build.json` or the SHA-256 differ, stop: this is not the candida
 2. **ATA adapter.** The adapter 0.9.0 (contract `ATA-CONTRACT-1.8.0`, unchanged: 39
    cases) runs from the source archive of this release against the portable program, with the candidate
    runtime rule. It is configured with both killed-worker archive contracts (`ATA_CURRENT_KILLED`:
-   the frozen SR04 killed run of this build, `<<ATA: frozen killed archive SHA-256>>`; `ATA_KILLED_SOURCE_ZIP`: the
-   genuine 0.6.0 interruption archive, SHA-256 `447a4cc0…`). Configured suite: `<<ATA: configured suite counts (passed / failed / skipped, unique nodes)>>`.
+   the frozen SR04 killed run of this build, `ATA_Pilot_20261209_075556_cc4effdc.zip`, SHA-256 `2ccba557…`; `ATA_KILLED_SOURCE_ZIP`: the
+   genuine 0.6.0 interruption archive, SHA-256 `447a4cc0…`). Developer qualification-mode configured suite on this build: 395 / 395 passed, 0 failed, 0 skipped (15
+   subtests), ACCOUNTED (`docs/v1.4.0-beta.2/final_evidence/ata/`).
    See `qa/ata_adapter/README.md` and `docs/v1.4.0-beta.2/WS_ATA_NOTES.md`.
 
 What remains below is what only a person at the real display can see.
