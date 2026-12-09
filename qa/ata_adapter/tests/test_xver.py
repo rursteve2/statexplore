@@ -5,8 +5,11 @@ the developer runs CPython 3.11 and 3.13). Archives:
   ATA_FIXTURES_ZIP       StatExplore_Permanent_Fixtures_v0.16.0.zip
   ATA_QA3_ARCHIVE        the pinned QA-ATA.3 owner-kit archive ATA_Pilot_20261130_122223_a30a5377.zip (adapter 0.3.1)
   ATA_KILLED_ARCHIVE     the QA-ATA.3 SR04 archive with killed workers (adapter 0.3.1)
-  ATA_CURRENT_ARCHIVE    a FROZEN QA pilot archive written by THIS adapter (fresh evidence, A1 + A3)
-  ATA_CURRENT_KILLED     a FROZEN QA pilot archive written by THIS adapter in which real workers were killed (SR04)
+  ATA_CURRENT_ARCHIVE    a FROZEN QA pilot archive written by THIS adapter (fresh evidence, A1 + A3); before the frozen
+                         candidate exists, a candidate-source pilot of THIS adapter (reviewed without QA pins: its mode
+                         is SOURCE_CANDIDATE_UNACCEPTED, which the reviewer checks against the absence of pins)
+  ATA_CURRENT_KILLED     an archive written by THIS adapter (frozen, or candidate-source as above) in which real
+                         workers were killed by the controller (SR04 / short --timeout)
   ATA_FROZEN_CONTROLLER  optional: ATA_Controller.exe of the kit, reviewed as a further runtime
   ATA_CURRENT_QA_SHA256 / ATA_CURRENT_TREE_SHA256  the trust anchors of the QA program the CURRENT archives ran (published
                          outside the archive, e.g. the kit's RELEASE_HASHES.txt); required with ATA_CURRENT_ARCHIVE /
@@ -40,6 +43,13 @@ def written_by_this_adapter(archive):
         return json.loads(z.read('run_manifest.json')).get('adapter') == ADAPTER_VERSION
 
 
+def source_mode(archive):
+    """A candidate-source / baseline-source archive (no QA program pins exist for it); decided by the manifest's mode.
+    Choosing no pins never weakens the review: the reviewer requires mode SOURCE_* exactly when no pins are given."""
+    with zipfile.ZipFile(archive) as z:
+        return str(json.loads(z.read('run_manifest.json')).get('mode', '')).startswith('SOURCE_')
+
+
 def qa_sha_for(adapter_version):
     """The QA program pin to review an archive of this adapter version with: the current QA program (outside trust anchor
     from the environment) for archives of THIS adapter, the W0 QA-ATA3 program otherwise. Choosing by the archive's
@@ -47,6 +57,8 @@ def qa_sha_for(adapter_version):
     from controller.adapter import ADAPTER_VERSION
     if adapter_version != ADAPTER_VERSION:
         return QA_SHA
+    if CURRENT and source_mode(CURRENT):
+        return None
     if not CURRENT_QA_SHA:
         raise RuntimeError('ATA_CURRENT_QA_SHA256 must be set to review an archive of this adapter')
     return CURRENT_QA_SHA
@@ -55,6 +67,8 @@ def qa_sha_for(adapter_version):
 def frozen_args(archive):
     if not written_by_this_adapter(archive):
         return FROZEN_ARGS
+    if source_mode(archive):
+        return []
     if not (CURRENT_QA_SHA and CURRENT_TREE_SHA):
         raise RuntimeError('ATA_CURRENT_QA_SHA256 / ATA_CURRENT_TREE_SHA256 must be set to review an archive of this adapter')
     return ['--worker-sha', CURRENT_QA_SHA, '--worker-tree-sha', CURRENT_TREE_SHA]
@@ -258,17 +272,40 @@ class LegacyReplay(unittest.TestCase):
         try:
             with zipfile.ZipFile(QA3) as z:
                 z.extractall(tmp / 'run')
+            # BETA1-ATA-02: every relabelling step is refused by the safeguard it targets (named reason, current labels
+            # taken from the reviewer, never a hard-coded older contract)
+            from controller import review as R
+            from controller.adapter import controller_digest
+            # (1) only the adapter label: the contract-identity check (the archive still says ATA-CONTRACT-1.3)
             jedit(tmp / 'run/run_manifest.json', lambda d: d.__setitem__('adapter', ADAPTER_VERSION))
             rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r.zip'), python=PYTHONS[0], pins=FROZEN_ARGS)   # the original archive's pins
             self.assertEqual(rc, 1, text[-400:])
-            # adapter >= 0.4.0 also checks the contract revision label before the controller digest
-            from controller import x16   # adapter 0.6.0: the current contract label is ATA-CONTRACT-1.6.0
-            self.assertTrue('other controller code' in text or 'run manifest fields differ' in text or f'ATA-CONTRACT-1.3, not {ADAPTER_VERSION} / {x16.VERSION}' in text, text[-400:])
-            jedit(tmp / 'run/run_manifest.json', lambda d: d.__setitem__('controller_digest', __import__('controller.adapter', fromlist=['x']).controller_digest()))
+            self.assertIn(f'archive written by adapter {ADAPTER_VERSION} / ATA-CONTRACT-1.3, not {ADAPTER_VERSION} / {R.CONTRACT_VERSION}', text, text[-400:])
+            # (2) + the current contract label and every current contract-file digest: the manifest-shape check (a 0.3.1
+            #     manifest lacks the runtime-rule fields and has controller_tree_sha256)
+            from controller import contract as C, x14, x15, x16, x17, x18
+            cur = {'contract': R.CONTRACT_VERSION, 'contract_sha256': R.sha(C.CONTRACT), 'sup1_sha256': R.sha(C.SUP1),
+                   **{k: R.sha(f) for k, f in {**x14.FILES, **x15.FILES, **x16.FILES, **x17.FILES, **x18.FILES}.items()}}
+            jedit(tmp / 'run/run_manifest.json', lambda d: d.update(cur))
+            rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r1.zip'), python=PYTHONS[0], pins=FROZEN_ARGS)
+            self.assertEqual(rc, 1, text[-400:])
+            self.assertIn(f'run manifest fields differ from what adapter {ADAPTER_VERSION} writes', text, text[-400:])
+            # (3) + exactly the current manifest fields (a plausible runtime rule, the current controller digest): the
+            #     plan check (nine 1.3 cases are not the 39-case plan)
+            def current_shape(d):
+                d.pop('controller_tree_sha256', None)
+                d.update(controller_digest=controller_digest(), runtime_rule='ACCEPTED_ALPHA2_PORTABLE', runtime_inventory_sha256=None,
+                         approved_additions_sha256=None, runtime_files_verified=1)
+                for k in set(R._M090) - set(d):
+                    d[k] = None
+                for k in set(d) - set(R._M090):
+                    d.pop(k)
+            jedit(tmp / 'run/run_manifest.json', current_shape)
             rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r2.zip'), python=PYTHONS[0], pins=FROZEN_ARGS)   # the original archive's pins
             self.assertNotEqual((rc, out and out.get('all_cases_pass')), (2, True), text[-400:])
-            # >= 0.4.0 plans 24 cases: a nine-case 0.3.1 archive is refused by the contract / plan checks first
-            self.assertTrue('missing process record' in text or 'ATA-CONTRACT-1.4' in text or 'ATA-CONTRACT-1.5.0' in text or 'ATA-CONTRACT-1.6.0' in text or 'run contract mismatch' in text, text[-400:])
+            self.assertEqual(rc, 1, text[-400:])
+            self.assertIn('run contract mismatch', text, text[-400:])
+            self.assertNotIn('run manifest fields differ', text); self.assertNotIn('other controller code', text)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

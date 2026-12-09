@@ -396,15 +396,35 @@ class CurrentMutations(Mutations, unittest.TestCase):
         rc, out, text = self.replay('--legacy')                         # AUD-W0D-08: not a pinned historical archive
         self.assertEqual(rc, 1, text[-400:]); self.assertIn('only the pinned historical archives', text)
         # the manifest-shape checks behind the pin, exercised with the copy pinned in-process
-        jedit(m, lambda d: [d.__setitem__('adapter', '0.3.1'), as13(d), None][2])
+        # BETA1-ATA-02: each relabelling must reach the safeguard it targets. as13 alone leaves the 1.5.0 ... 1.8.0
+        # digests and the runtime-rule fields of a >= 0.5.0 archive, so the process-record check was never reached (the
+        # replay stopped at the manifest-shape check). shaped() writes EXACTLY the fields the older adapter wrote.
+        def shaped(d, keys):
+            d['adapter'] = '0.3.1'; d['contract'] = 'ATA-CONTRACT-1.3'
+            if 'controller_tree_sha256' in keys:
+                d['controller_tree_sha256'] = d.pop('controller_digest')
+            for k in set(d) - set(keys):
+                d.pop(k)
+            assert set(d) == set(keys), sorted(set(keys) - set(d))
+        # (a) the 0.3.2 field set labelled 0.3.1 (controller_digest instead of controller_tree_sha256): only the
+        #     manifest-shape safeguard (AUD-W0D-01) can refuse it
+        jedit(m, lambda d: [shaped(d, R._M032), None][1])
         rc, out, text = review_pinned(rezip(self.tmp / 'run', self.tmp / 'p1.zip'), ['--legacy']); self.reset()
-        self.assertEqual(rc, 1, text[-400:]); self.assertIn('other run-manifest fields', text)
-        def as031(d):
-            d['adapter'] = '0.3.1'; d['controller_tree_sha256'] = d.pop('controller_digest'); as13(d)
-        jedit(m, as031)
+        self.assertEqual(rc, 1, text[-400:]); self.assertIn('adapter 0.3.1 archives have other run-manifest fields', text)
+        # (b) exactly the 0.3.1 field set: the manifest-shape check passes and the process-record safeguard refuses it
+        jedit(m, lambda d: [shaped(d, R._M031), None][1])
         jedit(self.pj(), lambda d: [d.pop('worker'), None][1])
         rc, out, text = review_pinned(rezip(self.tmp / 'run', self.tmp / 'p2.zip'), ['--legacy']); self.reset()
-        self.assertEqual(rc, 1, text[-400:]); self.assertIn('have no process records', text)
+        self.assertEqual(rc, 1, text[-400:]); self.assertIn('adapter 0.3.1 archives have no process records', text)
+        self.assertNotIn('other run-manifest fields', text)
+        # (c) positive control of (b): the same 0.3.1 shape WITHOUT any process record file passes both checks and
+        #     is refused only later (its 39 cases are not the 1.3 plan), so (b) was refused for its process records
+        jedit(m, lambda d: [shaped(d, R._M031), None][1])
+        for f in (self.tmp / 'run' / 'cases').glob('*/process.json'):
+            f.unlink()
+        rc, out, text = review_pinned(rezip(self.tmp / 'run', self.tmp / 'p3.zip'), ['--legacy']); self.reset()
+        self.assertEqual(rc, 1, text[-400:]); self.assertIn('run contract mismatch', text)
+        self.assertNotIn('process records', text); self.assertNotIn('other run-manifest fields', text)
         jedit(m, lambda d: [d.__setitem__('adapter', '0.3.0'), None][1])
         jedit(self.pj(), lambda d: [d.pop('worker'), None][1])
         planned = json.loads(m.read_text(encoding='utf-8'))['planned']
