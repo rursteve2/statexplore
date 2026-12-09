@@ -41,7 +41,9 @@ not published.
   while it was open (B3-ISO-01). The four context fixes of beta.2 that were checked only by code review now have
   deterministic tests.
 - **Evidence:** per-parent subtest accounting in the configured ATA suite (historical non-verbose counts recorded as
-  unverifiable, P4); sanitized beta.2 JUnit published; the reviewer's original AUD23-03 probe rerun on the source.
+  unverifiable, P4); sanitized beta.2 JUnit published; the reviewer's original AUD23-03 probe kept unmodified with a
+  runner that reproduces its beta.2 rerun (11/11 PASS on the beta.2 source); the rerun on the final beta.3 source is
+  part of the release evidence.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b3-1` (330 checks, new case B3); testing adapter 0.9.0 unchanged.
 
 **New in 1.4.0-beta.2.** This is the consolidated corrective candidate after the beta.1 HOLD; it adds no new features.

@@ -1,7 +1,8 @@
 # StatExplore Application Testing Adapter v0.9.0 (ATA-CONTRACT-1.8.0)
 
-**v0.9.0 (2026-12-09, Beta.2 corrections BETA1-ATA-01 / -02).** Candidate: the Beta.2 candidate, which reports `1.4.0`
-(`adapter.CANDIDATE_APP_VERSION`; `__candidate__ = "beta.2"` is recorded only in the build metadata). 0.8.0 archives keep
+**v0.9.0 (2026-12-09, Beta.2 corrections BETA1-ATA-01 / -02; unchanged for Beta.3).** Candidate: the current 1.4.0
+candidate (Beta.3; Beta.2 before it), which reports `1.4.0` (`adapter.CANDIDATE_APP_VERSION`; `__candidate__ = "beta.3"`
+is recorded only in the build metadata). 0.8.0 archives keep
 `1.4.0-beta.1`, 0.7.0 `1.4.0-alpha.7`, and so on (`adapter.CANDIDATE_RULE`).
 
 **Contract.** ATA-CONTRACT-1.8.0 is unchanged: every contract file, row, tolerance and case map of 1.3 ... 1.8.0 is
@@ -58,7 +59,12 @@ runner loads the pytest plugin `tools/ata_configured/sx_subtest_record.py` (`sub
 the reconciler requires every current run's subtests to reconcile per parent (records = console summary = header excess;
 unique ids; a declaration file must match exactly) and REJECTS a run that has subtests but no per-parent record. Only the
 registered historical archives (`HISTORICAL_ARCHIVES`, identified by content digest, never by a label) keep their
-subtest counts as `UNVERIFIABLE` (Beta.1, non-verbose) or "total verified, per-parent unverifiable" (Beta.2).
+subtest counts as `UNVERIFIABLE`: the count for Beta.1 (non-verbose), the per-parent split for Beta.2 (whose console
+summary still verifies the total; `subtest_unverifiable_scope`). Beta.3 internal audit (BETA3-AUD-03 / -11): the runner
+derives the EXPECTED per-parent split from the tested tree's source (`tools/ata_configured/subtest_declaration.py`,
+`subtests_expected.csv`; currently nc18 = 11, x14 = 4) and the reconciler requires the record to match it parent by
+parent (`--require-subtest-declaration`); parents are matched by full node path, an expected failure (xfail) is its own
+outcome, and a run without any testcase is rejected.
 
 ---
 

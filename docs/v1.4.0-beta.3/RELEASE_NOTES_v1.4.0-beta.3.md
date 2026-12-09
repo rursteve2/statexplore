@@ -36,7 +36,7 @@ read-only); the raw outputs are named in the workstream notes in this folder (`W
 | Decision 6 | **S-08 / S-11 / S-12 / S-13** | fixed pending verification (controls added) | The four beta.2 context fixes that were code-review only now have deterministic GUI regression tests; no code change (§5). | `tests/test_b3_iso.py` (red on beta.1, green on beta.2 and beta.3) |
 | Decision 6 (re-scan) | **B3-ISO-01** (new) | fixed pending verification | The View Code window no longer saves the previous project's script or data after another project was opened (§5). | `tests/test_b3_iso.py::test_b3_iso_01_*` (3; red on beta.2 and beta.1); kit `B3.iso01.*` (2) |
 | Found by the D03 tests | **B3-D03-RRR** (new) | fixed pending verification | A multinomial result was lost when its relative risk ratio overflowed (tiny-scale predictor); now "exp(B) (not representable)". | ratio 1e6 rows of `tests/test_b3_d03.py` (crash on beta.2) |
-| Evidence | Beta.2 raw JUnit, AUD23-03, placeholders | done / integrator | Sanitized beta.2 per-group JUnit and logs published; the reviewer's original AUD23-03 probe kept and rerun; stale placeholders reviewed with errata (§6). | `tests/test_b3_evid.py`; `evidence_inputs/` |
+| Evidence | Beta.2 raw JUnit, AUD23-03, placeholders | done / integrator | Sanitized beta.2 per-group JUnit and logs published; the reviewer's original AUD23-03 probe kept unmodified (beta.2 source 11/11 PASS; final-source rerun: integrator); stale placeholders reviewed with errata (§6). | `tests/test_b3_evid.py`; `evidence_inputs/` |
 | Evidence | Idle-machine A4 / cancellation benchmark | `{{PENDING:IDLE_BENCH_OUTCOME}}` | Matched idle-machine runs of the pinned baseline and the final candidate (§7). | `{{PENDING:benchmark evidence path}}` |
 
 ## 2. B2-STAT-D03: multinomial fitting rule 2
@@ -147,7 +147,13 @@ is now a normal passing test. The only pre-existing oracle that changed is the m
   - a current run must carry a per-parent subtest record (new pytest plugin
     `tools/ata_configured/sx_subtest_record.py`, `subtests.json`) and is REJECTED with a named reason on any mismatch
     (count, missing / duplicated subtest, parent not a testcase, failed subtest under a passed testcase, truncated or
-    malformed record, summary-only evidence, a current run labelled historical).
+    malformed record, summary-only evidence, a current run labelled historical);
+  - beta.3 internal audit (BETA3-AUD-03 / -11): the configured runner derives the expected per-parent split from the
+    tested tree's source (`tools/ata_configured/subtest_declaration.py`; nc18 = 11, x14 = 4) and the reconciler rejects
+    a record whose split differs parent by parent (all subtests under one parent, a swapped split); parents are matched
+    by full node path; a run without testcases is rejected; valid runs with an xfail, repeated subTest descriptions or
+    a ')' in a failed description are accounted; a registered beta.2 verbose archive reports `UNVERIFIABLE` for its
+    per-parent split (its total is verified by the console summary).
   - The adapter is unchanged: 0.9.0, `ATA-CONTRACT-1.8.0`.
 - **Sanitized beta.2 raw JUnit.** `evidence_inputs/beta2_junit/`: the XML and console of the eight final groups
   (f2_g1–g5, f3_g6, f2_g7, f2_g8; 3,889 testcases), host and profile replaced, node ids and outcomes identical to
@@ -169,8 +175,12 @@ is now a normal passing test. The only pre-existing oracle that changed is the m
   - the beta.2 register text "matched run pending" (45C-D06): the matched LOADED runs were done; the idle-machine run is
     the open part.
 - **Registers and crosswalks.** `make_registers.py` carries every beta.2 row and appends beta.3 columns. The Rev4 rows
-  that were PARTIAL at beta.2 because of C23 and C42 (C23, C42, A-02) are COVERED by named beta.3 evidence (exact test
-  ids and kit check ids); a row stays COVERED only if that evidence ran and passed at the final commit. G25 and G27:
+  that were PARTIAL at beta.2 because of C23 and C42 (C23, C42, A-02) now name beta.3 evidence (exact test ids and kit
+  check ids). Until the final-commit suite, kit and ATA results are imported every row that would be COVERED is
+  `PENDING_FINAL_EVIDENCE` (beta.3 internal audit BETA3-AUD-04); it becomes COVERED only if its named evidence ran and
+  passed at the final commit. Every cited test node, kit id and path of the eight CSVs exists (BETA3-AUD-08), and the
+  request's gate "no material open P0–P2, no unapproved P3, no mandatory coverage gaps" is the derived row `B3-REQ-G1`
+  (BETA3-AUD-05). G25 and G27:
   `{{PENDING:G25 / G27 disposition}}`.
 
 ## 7. Acceptance kit, performance and build evidence
