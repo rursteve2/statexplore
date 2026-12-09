@@ -57,6 +57,11 @@ def main(app: Path, fixtures: Path, out: Path) -> Path:
     # the guide of THIS version: docs/v<version>/ (releases) or another docs folder (beta.1: docs/v1.4.0-beta.1/);
     # exactly one file of that name may exist
     found = sorted({p.resolve() for p in (ROOT / "docs").glob(f"*/manual_acceptance_v{__version__}.md")})
+    # a qualification candidate (beta.2 onwards report the stable version) ships the guide of its own candidate folder
+    # docs/v<version>-<candidate>/; earlier candidates' guides of the same name stay in place as history
+    from statexplore import __candidate__
+    if __candidate__:
+        found = [p for p in found if p.parent.name == f"v{__version__}-{__candidate__}"]
     if len(found) != 1:
         raise SystemExit(f"manual_acceptance_v{__version__}.md: the manual acceptance guide of this version must exist "
                          f"exactly once under docs/ (found {[str(p) for p in found]})")
