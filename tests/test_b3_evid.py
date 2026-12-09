@@ -231,7 +231,8 @@ def test_beta2_aud_05_b3_beta2_verbose_runs_total_verified_per_parent_unverifiab
                           str(B2_RUN2 / "collect.txt"), str(HERE / "tools" / "ata_configured" / "skips.csv"),
                           require_pass=True, require_verbose=True, mode="source-only")
     assert r["status"] == "ACCOUNTED" and r["subtests"]["passed"] == 15, r["reasons"]
-    assert r["subtest_status"] == "TOTAL VERIFIED, PER-PARENT UNVERIFIABLE" and "run2" in r["historical_archive"]
+    assert r["subtest_status"] == "UNVERIFIABLE" and "run2" in r["historical_archive"]      # BETA3-AUD-11: the
+    assert r["subtest_unverifiable_scope"].startswith("per-parent split")                  # request's term, scoped
 
 
 UNITTEST_LOOPS = '''import unittest
@@ -312,6 +313,10 @@ def test_beta2_aud_05_b3_configured_runner_records_and_reconciles_subtests(tmp_p
     assert recon["status"] == "ACCOUNTED" and recon["subtest_status"] == "RECONCILED", (recon["reasons"], p.stdout[-3000:])
     assert recon["subtests_per_parent"] == {"test_adapter.py::T::test_loop": {"passed": 3},
                                             "test_adapter.py::T::test_loop_one_fails": {"passed": 2}}
+    # BETA3-AUD-03: the split is compared with the declaration derived from the tested tree's source
+    assert recon["expected_subtests_per_parent"] == {"test_adapter.py::T::test_loop": 3,
+                                                     "test_adapter.py::T::test_loop_one_fails": 2}
+    assert (out / "subtests_expected.csv").is_file() and not (out / "_plugin").exists()
 
 
 # ======================================================================= Sanitized Beta.2 raw JUnit (evidence inputs)
@@ -427,7 +432,9 @@ def test_aud23_03_inputs_are_the_reviewer_bytes_and_beta2_rerun_is_11_of_11():
     assert sums == {"original/AUD23_03_controls.json": "187980a3d5f97cf67cd8997dd67a5acaa14ee8fc777797a3659d864a76325f91",
                     "original/Verify_AUD23_03.py": "4c467cf324384265740a641080ea87139ddc489f0754634b6053d200737bb5a3",
                     "beta2/AUD23_03_Beta2_results.json": "187980a3d5f97cf67cd8997dd67a5acaa14ee8fc777797a3659d864a76325f91",
-                    "beta2/Verify_AUD23_03_Beta2.py": "e5182055bf6059d46029204ca911ac94468194204c30539cc5fc7b6b67db08d8"}
+                    "beta2/Verify_AUD23_03_Beta2.py": "e5182055bf6059d46029204ca911ac94468194204c30539cc5fc7b6b67db08d8",
+                    "beta2_source_rerun_results.json":       # BETA3-AUD-11: was missing from SHA256SUMS.txt
+                        "d0476df8f62e0684da2942a4aca72c189a6a03f3df6d84bbf7cf8eed17c5edaf"}
     assert all(hashlib.sha256((AUD / f).read_bytes()).hexdigest() == h for f, h in sums.items())
     assert _aud().self_check()
     r = json.loads((AUD / "beta2_source_rerun_results.json").read_text(encoding="utf-8"))

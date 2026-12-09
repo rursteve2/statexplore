@@ -16,6 +16,13 @@ Rules (unchanged from beta.2):
 - A crosswalk row is COVERED only with NAMED evidence: exact test function ids of tests/ and exact check ids of the kit
   contract. Once the final-commit suite / kit results are imported, a COVERED row whose named evidence is missing or
   did not pass becomes PARTIAL with the reason; until then its verification column says PENDING.
+- BETA3-AUD-04 (beta.3 internal audit): while the final-commit evidence a row depends on is not imported (FINAL_COMMIT
+  and the suite / kit / ATA node files PENDING) a row that would be COVERED is PENDING_FINAL_EVIDENCE, never COVERED;
+  adapter node ids (qa/ata_adapter/...) are checked against the configured ATA run's node list; a row with nothing
+  checkable is PENDING ("no checkable named evidence"), never "executed and passed".
+- BETA3-AUD-05: registers state what the repository shows (README state derived from README.md; candidate / final
+  evidence rows OPEN until they exist); the request's gate "no material open P0-P2, no unapproved P3, no mandatory
+  coverage gaps" is a derived traceability row (B3-REQ-G1) computed from the defect register and the crosswalks.
 - Favourable developer evidence closes nothing formally: corrected records stay CORRECTED_PENDING_VERIFICATION until
   independent qualification (Q1 / Q2) and owner authorization.
 - Every output field is quoted (csv.QUOTE_ALL); ids are joined with ' ; ' only.
@@ -59,6 +66,7 @@ KIT = HERE / "evidence_inputs" / f"kit_results_{C7}.csv"
 ATA_NODES = HERE / "final_evidence" / "ata" / "nodes.csv"
 DIR = "Beta.3 final consolidated correction request (Beta.2 -> next candidate, 2026-12-09)"
 FIX, OPEN, CLOSED, DECIDED = "CORRECTED_PENDING_VERIFICATION", "OPEN", "CLOSED", "ACCEPTED_DECISION"
+PFE = "PENDING_FINAL_EVIDENCE"      # BETA3-AUD-04: would be COVERED; the final-commit evidence is not imported yet
 FPV, KOPEN, GAP, NOCHG, OWNER = ("fixed pending verification", "known open", "coverage gap", "verified no change needed",
                                  "needs owner decision")
 N = "docs/v1.4.0-beta.3/WS_{}_NOTES.md"
@@ -112,6 +120,13 @@ class Evidence(B2.Evidence):
     def problems(self, tests, kit_ids) -> list[str]:
         """Named evidence that is missing or did not pass at the final commit (empty while not imported)."""
         out = []
+        ata = [p.strip() for p in tests if p.strip().startswith("qa/")]
+        if self.ata_ok_ and ata:      # BETA3-AUD-04: adapter node ids against the configured ATA run
+            miss = [p for p in ata if not any(n == p or n.startswith(p.rstrip("*")) for n in self.ata)]
+            bad = [n for n, o in self.ata.items() if any(n == p or n.startswith(p.rstrip("*")) for p in ata)
+                   and o not in ("passed", "skipped")]
+            if miss or bad:
+                out.append("ATA nodes not found / not passed: " + " ; ".join(miss + bad))
         if self.suite_ok and tests:
             c, missing, _ = self.source(tests)
             if missing:
@@ -125,9 +140,21 @@ class Evidence(B2.Evidence):
                 out.append("kit not PASS: " + " ; ".join(f"{k} [{self.kit.get(k, 'NOT FOUND')}]" for k in bad))
         return out
 
+    def pending(self, tests, kit_ids) -> bool:
+        """True while the evidence these ids need is not imported, or nothing is checkable (BETA3-AUD-04)."""
+        src = [p for p in tests if p.strip().startswith("tests/")]
+        ata = [p for p in tests if p.strip().startswith("qa/")]
+        return FINAL_COMMIT == PENDING or not (src or ata or kit_ids) or (src and not self.suite_ok) \
+            or (kit_ids and not self.kit_ok_) or (ata and not self.ata_ok_)
+
     def verification(self, tests, kit_ids) -> str:
-        if (tests and not self.suite_ok) or (kit_ids and not self.kit_ok_):
-            return f"PENDING: final-commit evidence not imported (suite: {SUITE_COUNTS}; kit: {KIT_RESULT})"
+        src = [p for p in tests if p.strip().startswith("tests/")]
+        ata = [p for p in tests if p.strip().startswith("qa/")]
+        if not (src or ata or kit_ids):
+            return "PENDING: no checkable named evidence (no tests/ node, adapter node or kit check is cited)"
+        if self.pending(tests, kit_ids):
+            return (f"PENDING: final-commit evidence not imported (commit: {FINAL_COMMIT}; suite: {SUITE_COUNTS}; "
+                    f"kit: {KIT_RESULT}; ATA: {ATA_RESULT})")
         p = self.problems(tests, kit_ids)
         return ("NOT VERIFIED: " + " | ".join(p)) if p else f"executed and passed at {C7}"
 
@@ -297,6 +324,91 @@ NEW_DEFECTS = [
 ]
 
 
+README_MARKERS = ("Current version: 1.4.0, candidate beta.3", "New in 1.4.0-beta.3", "subtest accounting",
+                  "sanitized beta.2 JUnit", "AUD23-03")
+SCAN_COMMIT = "c87f3f9"     # STALE_PLACEHOLDER_REVIEW.csv line numbers refer to this tree (beta.3 base)
+
+
+def readme_state() -> str:
+    """BETA3-AUD-05: "done" when the integrator says so, else derived from README.md itself (the register must not say
+    README names beta.2 when it does not)."""
+    if README_STATUS == "done":
+        return "done"
+    text = (DOCS.parent / "README.md").read_text(encoding="utf-8")
+    lacks = [m for m in README_MARKERS if m not in text]
+    if "Current version: 1.4.0, candidate beta.2" in text:
+        lacks.append("(still names candidate beta.2)")
+    return "done (derived from README.md)" if not lacks else "PENDING (README.md lacks: " + "; ".join(lacks) + ")"
+
+
+ERRATA = {   # carried rows whose historical fields cite something that does not exist (fields stay byte for byte)
+    "W1-AUD-11": "Erratum (beta.3 internal audit BETA3-AUD-08): disposition_source cites "
+                 "docs/v1.4.0-alpha.3/evidence/full_suite_fc01c93_summary.txt; the file is "
+                 "docs/v1.4.0-alpha.3/evidence/superseded_fc01c93/full_suite_fc01c93_summary.txt.",
+    "A7-D02": "Erratum (beta.3 internal audit BETA3-AUD-08): regression_tests cites "
+              "tests/test_a7_teach.py::test_ext_a3_07_null_effect_stays_computable_through_power; the test is "
+              "tests/test_a7_teach.py::test_ext_a3_07_null_effect_stays_computable_through_power_only.",
+}
+AUD_REPORT = "beta.3 internal audit (E:\\sx_b3_work\\aud\\BETA3_INTERNAL_AUDIT_REPORT.md, commit ad0010f)"
+T_FXB = "tests/test_b3_fxb.py"
+T_FXB_ISO = "tests/test_b3_iso.py"
+FXA = ("Owned by workstream FXA (b3/fxa); OPEN in this register until the integrator merges the correction and sets "
+       "its status.")
+# (id, severity, summary, correction, tests, category, rationale, status)
+B3_AUDIT = [
+    ("BETA3-AUD-01", "P3", "Model Comparison with two observed outcome categories: every multinomial fit flagged "
+     "'not converged' with a misleading reason (multinom_rule.py sx_mn_polish K = 2).", "", "", KOPEN, FXA, OPEN),
+    ("BETA3-AUD-02", "P3", "Complete / quasi separation reported converged = TRUE; the module docstring and the "
+     "release-notes summary say such fits are flagged.", "", "", OWNER, FXA + " Needs the owner's disposition.", OPEN),
+    ("BETA3-AUD-03", "P3", "A current configured ATA run's per-parent subtest split was not verified (the runner passed "
+     "no declaration): all 15 subtests under one parent, or 11 / 4 swapped, reconciled.",
+     "tools/ata_configured/subtest_declaration.py derives the expected split from the tested tree's source; "
+     "run_configured_suite.bat passes --subtests ... --require-subtest-declaration; the reconciler matches parents by "
+     "full path and compares the split per parent (named reason).",
+     f"{T_FXB}::test_beta3_aud_03_*", FPV, "See WS_FXB_NOTES.md.", FIX),
+    ("BETA3-AUD-04", "P3", "Crosswalk rows read 'executed and passed at PENDING' and all 211 rows were COVERED while "
+     "the final commit, suite and kit were PENDING.", "make_registers.py: PENDING_FINAL_EVIDENCE until the evidence is "
+     "imported; adapter ids checked against the ATA node list; nothing checkable = PENDING.",
+     "tests/test_b3_docs.py::test_b3_docs_no_row_is_covered_before_its_final_evidence", FPV, "See WS_FXB_NOTES.md.",
+     FIX),
+    ("BETA3-AUD-05", "P3", "Register rows stale or ahead of the evidence (B3-DOC-README, B3-REQ-E2 / E4 / E5); no row for "
+     "'no material open P0-P2, no unapproved P3, no mandatory coverage gaps'.", "README state derived from README.md; "
+     "E2 / E5 OPEN until the final evidence / candidate exist; derived gate row B3-REQ-G1; scan commit recorded.",
+     "tests/test_b3_docs.py::test_b3_docs_gate_row_is_derived_from_the_registers", FPV, "See WS_FXB_NOTES.md.", FIX),
+    ("BETA3-AUD-06", "P3", "Wald p, CI and the new Type II p not checked by the kit; Type II p asserted by no source "
+     "test.", "", "", KOPEN, FXA, OPEN),
+    ("BETA3-AUD-07", "P3", "Two of the five B3-ISO-01 guards (eda.py: before the .R file dialog, after the include-data "
+     "question) never fired in any test or kit route.", "Two GUI routes that reach exactly those guards (real widgets, "
+     "real background import); mutation evidence.", f"{T_FXB_ISO}::test_beta3_aud_07_*", FPV, "See WS_FXB_NOTES.md.",
+     FIX),
+    ("BETA3-AUD-08", "P3", "test_b3_docs.py enforced 'COVERED only with named evidence' for 4 rows only.", "The guard "
+     "checks every cited test node, adapter node, kit id and path of all eight CSVs; erratum for the carried alpha.3 "
+     "path (W1-AUD-11).", "tests/test_b3_docs.py::test_b3_docs_every_cited_id_exists", FPV, "See WS_FXB_NOTES.md.",
+     FIX),
+    ("BETA3-AUD-09", "P4", "The S-13 tests passed with the is_current(ctx) half of the studio.py guard removed.",
+     "A variant holds the page generation fixed across a real switch; mutation evidence.",
+     f"{T_FXB_ISO}::test_beta3_aud_09_*", FPV, "See WS_FXB_NOTES.md.", FIX),
+    ("BETA3-AUD-10", "P4", "verify_record accepted denied > 0 with used < cap; verify_boot_roster accepted NaN / "
+     "negative denied.", "partition.py: a refused fit requires the cap (and the chunk's remaining budget) used up; a "
+     "budget-stopped part needs the counters; denied must be an exact positive count.",
+     f"{T_FXB}::test_beta3_aud_10_*", FPV, "A fully consistent relabelling stays the replay's to detect (disclosed).",
+     FIX),
+    ("BETA3-AUD-11", "P4", "Reconciler / plugin / sanitizer / runner gaps (status name for verbose archives, zero-test "
+     "XML accounted, valid runs refused, bare user name left, SHA256SUMS incomplete, runner hygiene).", "See "
+     "WS_FXB_NOTES.md.", f"{T_FXB}::test_beta3_aud_11_*", FPV, "See WS_FXB_NOTES.md.", FIX),
+    ("BETA3-AUD-12", "P4", "Minor kit oracle weaknesses (family list, forged-claim fact, all-not-applicable replay).",
+     "", "", KOPEN, FXA, OPEN),
+    ("BETA3-AUD-13", "P4", "Stale statements (README AUD23-03 rerun, adapter README / launcher README name beta.2, "
+     "kit README oracle-R kind, register severity of BETA2-AUD-05, registry car package).", "See WS_FXB_NOTES.md "
+     "(items outside this workstream's files are listed there).", "", NOCHG, "See WS_FXB_NOTES.md.", FIX),
+]
+
+
+def audit_rows() -> list[dict]:
+    return [B2.D(i, sev, summ, corr, tests, cat, why, status=st, origin=AUD_REPORT, source=DIR,
+                 notes=N.format("FXB")) for i, sev, summ, corr, tests, cat, why, st in B3_AUDIT]
+
+
 def placeholder_rows() -> list[dict]:
     """One row per stale / superseded / inconsistent placeholder of STALE_PLACEHOLDER_REVIEW.csv (historical documents
     are never edited: the erratum is this record), plus one row for the integrator-owned README references."""
@@ -311,18 +423,21 @@ def placeholder_rows() -> list[dict]:
             continue
         fixed = "FIXED" in v
         info = v.startswith("unresolved")
-        out.append(B2.D(f"B3-DOC-{len(out) + 1:02d}", "P4 (docs)", f"{r['file']}:{r['line']}: {r['text'][:200]}",
+        out.append(B2.D(f"B3-DOC-{len(out) + 1:02d}", "P4 (docs)",
+                        f"{r['file']}:{r['line']} (line at {SCAN_COMMIT}): {r['text'][:200]}",
                         r["action"], "", NOCHG if info else FPV,
                         f"{v}; " + ("live file corrected in beta.3" if fixed else "information only (frozen folder)"
                                     if info else "erratum recorded here; the historical document stays unchanged"),
                         status=CLOSED if info else FIX, origin="beta.3 workstream EVID (STALE_PLACEHOLDER_REVIEW.csv)",
                         source=DIR, notes=N.format("EVID")))
-    out.append(B2.D("B3-DOC-README", "P4 (docs)", "README.md still names candidate beta.2 (" + ", ".join(readme) + ") "
-                    "and lacks the beta.3 items (per-parent subtest accounting, sanitized beta.2 JUnit, AUD23-03 rerun); its "
-                    "'Since 1.4.0-beta.2' limitation still calls B2-STAT-D03 an open owner decision.",
-                    "README.md is integrator-owned: candidate label, links and 'New in beta.3' (status: "
-                    + README_STATUS + ").", "", FPV if README_STATUS == "done" else KOPEN, "",
-                    status=FIX if README_STATUS == "done" else OPEN, origin="beta.3 workstream EVID "
+    done = readme_state().startswith("done")
+    out.append(B2.D("B3-DOC-README", "P4 (docs)", f"At {SCAN_COMMIT} README.md named candidate beta.2 ("
+                    + ", ".join(readme) + ") and lacked the beta.3 items (per-parent subtest accounting, sanitized "
+                    "beta.2 JUnit, AUD23-03 rerun); its 'Since 1.4.0-beta.2' limitation called B2-STAT-D03 an open "
+                    "owner decision.",
+                    "README.md is integrator-owned: candidate label, links and 'New in beta.3' (state: "
+                    + readme_state() + ").", "", FPV if done else KOPEN, "",
+                    status=FIX if done else OPEN, origin="beta.3 workstream EVID "
                     "(STALE_PLACEHOLDER_REVIEW.csv INTEGRATOR rows)", source=DIR, notes=N.format("EVID")))
     return out
 
@@ -339,12 +454,16 @@ def build_defects(ev: Evidence) -> tuple[list[dict], list[str], int]:
             r.update(beta3_category=cat, beta3_rationale="Updated in beta.3. " + why, beta3_red_evidence=red,
                      beta3_green_evidence=green, beta3_final_suite_outcomes=ev.describe(tests),
                      beta3_kit_checks=ev.kit_status(kit))
+        elif r["id"] in ERRATA:
+            r.update(beta3_category=r["beta2_category"], beta3_rationale="Carried from beta.2 unchanged. "
+                     + ERRATA[r["id"]], beta3_red_evidence="", beta3_green_evidence="", beta3_final_suite_outcomes="",
+                     beta3_kit_checks="")
         else:
             r.update(beta3_category=r["beta2_category"], beta3_rationale="Carried from beta.2 unchanged.",
                      beta3_red_evidence="", beta3_green_evidence="", beta3_final_suite_outcomes="", beta3_kit_checks="")
     have = {r["id"] for r in rows}
     kit_of = {"B3-ISO-01": K_ISO01}
-    for t in NEW_DEFECTS + placeholder_rows():
+    for t in NEW_DEFECTS + placeholder_rows() + audit_rows():
         assert t["id"] not in have, t["id"]
         have.add(t["id"])
         cat, why = t.pop("beta2_category"), t.pop("beta2_rationale")
@@ -442,6 +561,10 @@ TRACE_UPDATE = {  # id: (new status or None, beta.3 disposition, note, evidence 
                 "request (decisions 2 and 3) and implemented", "", T_D03 + T_C23),
     "45C-D03": (None, "Corrected; scope confirmed (OD-B2-01)", "", []),
 }
+_E2_MISSING = [x for x, ok in (("final_evidence/ folder", (HERE / "final_evidence").is_dir()),
+                               ("audit/ folder (internal audit and re-audit closure)", (HERE / "audit").is_dir()),
+                               ("final-commit suite counts", SUITE_COUNTS != PENDING),
+                               ("configured ATA qualification run", ATA_RESULT != PENDING)) if not ok]
 TRACE_NEW = [  # (id, source, requirement, disposition, implementation, positive, negative, evidence, status, gaps)
     ("B3-REQ-D1", DIR + " decision 1", "OD-B2-01: confirm the multinomial bootstrap coefficient scope", "Confirmed by "
      "the owner; no change", "", "tests/test_b2_val.py",
@@ -478,26 +601,58 @@ TRACE_NEW = [  # (id, source, requirement, disposition, implementation, positive
      "crosswalks / registers, internal audit and re-audit closure; missing beta.2 raw sanitized JUnit",
      "Beta.2 JUnit supplied sanitized; beta.3 final evidence: integrator", "tools/sanitize_junit.py; this generator",
      J(T_JUNIT[:1]), J(T_JUNIT[1:]), "evidence_inputs/beta2_junit/; final suite " + SUITE_COUNTS + "; ATA "
-     + ATA_RESULT, FIX, "Strict xfail resolved as a genuine pass (B2-STAT-D03)."),
+     + ATA_RESULT, FIX if not _E2_MISSING else OPEN, "Strict xfail resolved as a genuine pass (B2-STAT-D03)."
+     + (" Missing until the integrator imports it: " + "; ".join(_E2_MISSING) + "." if _E2_MISSING else "")),
     ("B3-REQ-E3", DIR + " evidence", "Retain the original AUD23-03 controls and rerun them on the final source",
      "Controls kept unmodified; beta.2 11/11 PASS; final rerun: " + AUD23_03_RERUN, "tools/run_aud23_03.py",
      J(T_AUD2303[:1]), J(T_AUD2303[1:]), "evidence_inputs/aud23_03/", FIX, ""),
     ("B3-REQ-E4", DIR + " evidence", "Correct stale documentation placeholders; explain and map outstanding "
-     "requirements", "Reviewed (STALE_PLACEHOLDER_REVIEW.csv, 350 rows); errata B3-DOC-*; README: " + README_STATUS,
+     "requirements", "Reviewed (STALE_PLACEHOLDER_REVIEW.csv, 350 rows, lines at " + SCAN_COMMIT + "); errata "
+     "B3-DOC-*; README: " + readme_state(),
      "", "", "", "STALE_PLACEHOLDER_REVIEW.csv; defect register B3-DOC-*", FIX, ""),
     ("B3-REQ-E5", DIR + " evidence", "One immutable corrected candidate with source / portable / evidence / "
      "acceptance / ATA kit assets and SHA256SUMS; earlier scope preserved (45A-03, 45A-07, 44C-44F to v1.8, "
      "clean-machine deferral, portable-only Windows x64); no discretionary features, precision changes or "
      "dependency upgrades", "Candidate commit: " + FINAL_COMMIT, "", J(T_KIT + T_DOCS), "",
-     "manual_acceptance_v1.4.0.md §6; release notes", "PRESERVED", "44C-44F and clean machine: DEFERRED - OWNER "
-     "APPROVED (not PASS)."),
+     "manual_acceptance_v1.4.0.md §6; release notes", "PRESERVED" if FINAL_COMMIT != PENDING else OPEN,
+     ("" if FINAL_COMMIT != PENDING else "No candidate yet (FINAL_COMMIT PENDING): the immutable candidate, its assets "
+      "and SHA256SUMS do not exist; earlier scope preserved in source. ") + "44C-44F and clean machine: DEFERRED - "
+     "OWNER APPROVED (not PASS)."),
     ("B3-REQ-E6", DIR + " evidence", "Two complementary independent Windows qualification rounds on the exact bytes; "
      "explicit owner GO before stable promotion; no rebuild for label removal", "Pending by definition", "", "", "",
      "manual_acceptance_v1.4.0.md", OPEN, "Q1 / Q2 and owner GO."),
 ]
 
 
-def build_trace(ev: Evidence) -> tuple[list[dict], list[str], int]:
+def _sev(x: str) -> int | None:
+    m = re.match(r"\s*P([0-4])\b", x or "")
+    return int(m.group(1)) if m else None
+
+
+def gate_row(defects: list[dict], xw: dict[str, list[dict]]) -> tuple:
+    """BETA3-AUD-05: "No material open P0-P2, no unapproved P3, no mandatory coverage gaps" (request, Evidence and
+    performance), derived from the registers - OPEN defects by severity (ACCEPTED_DECISION = owner-approved;
+    CORRECTED_PENDING_VERIFICATION = corrected, verified by Q1 / Q2) and crosswalk rows not COVERED (excluding
+    NOT_IN_V1_4_SCOPE and the integrator-parameter rows)."""
+    open_p02 = sorted(r["id"] for r in defects if r["status"] == OPEN and _sev(r["severity"]) in (0, 1, 2))
+    open_p3 = sorted(r["id"] for r in defects if r["status"] == OPEN and _sev(r["severity"]) == 3)
+    pend = sum(1 for r in defects if r["status"] == FIX and _sev(r["severity"]) in (0, 1, 2, 3))
+    gaps = sorted(f"{r['rev4_id']} ({r['b3_disposition']})" for rows in xw.values() for r in rows
+                  if r["b3_disposition"] not in ("COVERED", PFE, "NOT_IN_V1_4_SCOPE") and r["rev4_id"] not in PARAM)
+    pfe = sum(1 for rows in xw.values() for r in rows if r["b3_disposition"] == PFE)
+    ok = not (open_p02 or open_p3 or gaps or pfe)
+    state = (f"open P0-P2: {len(open_p02)} {open_p02}; open (unapproved) P3: {len(open_p3)} {open_p3}; "
+             f"P0-P3 corrected pending verification: {pend}; crosswalk rows not COVERED: {len(gaps)} {gaps[:10]}; "
+             f"rows PENDING_FINAL_EVIDENCE: {pfe}")
+    return ("B3-REQ-G1", DIR + " evidence", "No material open P0-P2, no unapproved P3, no mandatory coverage gaps",
+            "Derived from the defect register and the Rev4 crosswalks by make_registers.py: " + state,
+            "docs/v1.4.0-beta.3/make_registers.py gate_row", "tests/test_b3_docs.py::"
+            "test_b3_docs_gate_row_is_derived_from_the_registers", "", "defect_register_v1.4.0-beta.3.csv; rev4/*.csv",
+            FIX if ok else OPEN, "" if ok else "Gate not met yet: see the derived counts.")
+
+
+def build_trace(ev: Evidence, defects: list[dict] | None = None,
+                xw: dict[str, list[dict]] | None = None) -> tuple[list[dict], list[str], int]:
     rows = read(B2DIR / "requirements_traceability_v1.4.0-beta.2.csv")
     fields = list(rows[0].keys()) + TRACE_B3
     n_old = len(rows)
@@ -509,7 +664,7 @@ def build_trace(ev: Evidence) -> tuple[list[dict], list[str], int]:
             r.update(beta3_disposition=disp, beta3_status_note=note, beta3_final_suite_outcomes=ev.describe(tests))
         else:
             r.update(beta3_disposition="carried from beta.2", beta3_status_note="", beta3_final_suite_outcomes="")
-    for t in TRACE_NEW:
+    for t in TRACE_NEW + ([gate_row(defects, xw)] if defects is not None else []):
         d = dict(zip(fields[:10], t))
         d["final_suite_outcomes"] = ""
         d["beta2_note"] = ""
@@ -547,7 +702,7 @@ def build_crosswalks(ev: Evidence) -> dict[str, list[dict]]:
         fields = list(rows[0].keys()) + XW_NEW
         for r in rows:
             rid, b2d = r["rev4_id"], r["b2_disposition"]
-            old = [p for p in split(r["exact_tests"]) + split(r["b2_new_tests"]) if p.startswith("tests/")]
+            old = [p for p in split(r["exact_tests"]) + split(r["b2_new_tests"]) if p.startswith(("tests/", "qa/"))]
             tests, kit, reason = B3_COVER.get(rid, B3_EXTRA.get(rid, ([], [])) + ("",))
             r["b3_new_tests"] = J(tests)
             r["b3_kit_checks"] = ev.kit_status(kit)
@@ -568,6 +723,10 @@ def build_crosswalks(ev: Evidence) -> dict[str, list[dict]]:
             else:
                 r["b3_disposition"], r["b3_missing"] = b2d, r["b2_missing"]
                 r["b3_reason"] = "carried from beta.2" + (" with added beta.3 evidence" if tests else "")
+            if r["b3_disposition"] == "COVERED" and ev.pending(tests + old, kit):     # BETA3-AUD-04
+                r["b3_disposition"] = PFE
+                r["b3_reason"] = ("COVERED only once the named evidence is executed and passes at the final commit ("
+                                  + r["b3_verification"] + "); " + r["b3_reason"])
         write(OUTDIR / "rev4" / name, fields, rows)
         out[name] = rows
     return out
@@ -601,9 +760,9 @@ def main() -> None:
     write(OUTDIR / "defect_register_v1.4.0-beta.3.csv", df, defects)
     cap, cf, nc = build_capabilities()
     write(OUTDIR / "capability_register_v1.4.0-beta.3.csv", cf, cap)
-    trace, tf, nt = build_trace(ev)
-    write(OUTDIR / "requirements_traceability_v1.4.0-beta.3.csv", tf, trace)
     xw = build_crosswalks(ev)
+    trace, tf, nt = build_trace(ev, defects, xw)
+    write(OUTDIR / "requirements_traceability_v1.4.0-beta.3.csv", tf, trace)
     print(f"evidence: suite {'imported' if ev.suite_ok else 'PENDING'}, kit {'imported' if ev.kit_ok_ else 'PENDING'}, "
           f"ATA {'imported' if ev.ata_ok_ else 'PENDING'} (FINAL_COMMIT {FINAL_COMMIT})")
     print(f"defects: {nd} carried + {len(defects) - nd} new = {len(defects)}")

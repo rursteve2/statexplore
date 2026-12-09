@@ -6,7 +6,8 @@ rem   <out folder>    receives: run_mode.txt, ata_env.txt (the ATA_* variables o
 rem                   adapter_configured.xml / .txt (pytest -v, EXIT=), py313_unittest.txt (the stdlib-only
 rem                   reviewer modules run directly under the second interpreter of ATA_XVER_PYTHONS),
 rem                   nodes.csv / recon.json / recon.txt (tools\ata_junit_reconcile.py against skips.csv),
-rem                   subtests.json (per-parent subtest record, beta.3)
+rem                   subtests.json (per-parent subtest record, beta.3), subtests_expected.csv (the expected
+rem                   per-parent split derived from the tested tree's source by subtest_declaration.py, BETA3-AUD-03)
 rem   <adapter tree>  the PINNED checkout whose qa\ata_adapter is tested (default: this script's checkout)
 rem ATA_SUITE_PYTHON (set in <env.bat>) is the project venv's python.exe. Run nothing else that starts R or
 rem StatExplore meanwhile (SR08 orphan rule, memory: the run needs about 2 GB of free commit).
@@ -72,10 +73,20 @@ cd /d "%TREE%\qa\ata_adapter"
 set COLRC=%ERRORLEVEL%
 rem beta.3 (BETA2-AUD-05 decision 5): the sx_subtest_record plugin (this folder) writes subtests.json, one record per
 rem subtest, so the reconciliation can account every parent's subtests (a current run without it is REJECTED)
-set "PYTHONPATH=%HERE:~0,-1%"
+rem BETA3-AUD-11: outputs of an earlier run in the same folder are removed first (a stale record is never reconciled),
+rem and only the plugin module is put on PYTHONPATH (a private copy in %OUT%\_plugin), not this whole tools folder
+del "%OUT%\subtests.json" "%OUT%\subtests_expected.csv" "%OUT%\adapter_configured.xml" "%OUT%\recon.json" 2>nul
+if exist "%OUT%\_plugin" rmdir /s /q "%OUT%\_plugin"
+mkdir "%OUT%\_plugin"
+copy /y "%HERE%sx_subtest_record.py" "%OUT%\_plugin\sx_subtest_record.py" >nul
+rem BETA3-AUD-03: the expected per-parent subtest split, derived from the tested tree's source (never from the record)
+"%ATA_SUITE_PYTHON%" -X utf8 "%HERE%subtest_declaration.py" "%TREE%\qa\ata_adapter\tests" "%OUT%\subtests_expected.csv" > "%OUT%\subtests_expected.txt" 2>&1
+set DECLRC=%ERRORLEVEL%
+set "PYTHONPATH=%OUT%\_plugin"
 "%ATA_SUITE_PYTHON%" -X utf8 -m pytest tests -p no:cacheprovider -p sx_subtest_record --sx-subtest-record "%OUT%\subtests.json" -v -rfEs --junitxml="%OUT%\adapter_configured.xml" --basetemp=%TEMP%\ata_configured > "%OUT%\adapter_configured.txt" 2>&1
 >> "%OUT%\adapter_configured.txt" echo EXIT=%ERRORLEVEL%
 set PYTHONPATH=
+rmdir /s /q "%OUT%\_plugin" 2>nul
 rem the reviewer-side modules are standard library only: run them directly under the second interpreter (3.13)
 set PYRC=0
 if not "%PY2%"=="" (
@@ -87,8 +98,12 @@ if not "%PY2%"=="" (
 ) else (
   > "%OUT%\py313_unittest.txt" echo NOT RUN: ATA_XVER_PYTHONS names no second interpreter ^(source-only run; a qualification run refuses this^)
 )
-"%ATA_SUITE_PYTHON%" -X utf8 "%TREE%\tools\ata_junit_reconcile.py" --xml "%OUT%\adapter_configured.xml" --console "%OUT%\adapter_configured.txt" --collect "%OUT%\collect.txt" --skips "%HERE%skips.csv" --nodes-csv "%OUT%\nodes.csv" --json "%OUT%\recon.json" --require-pass --require-verbose --mode %MODE% --subtest-record "%OUT%\subtests.json" --current > "%OUT%\recon.txt" 2>&1
+"%ATA_SUITE_PYTHON%" -X utf8 "%TREE%\tools\ata_junit_reconcile.py" --xml "%OUT%\adapter_configured.xml" --console "%OUT%\adapter_configured.txt" --collect "%OUT%\collect.txt" --skips "%HERE%skips.csv" --nodes-csv "%OUT%\nodes.csv" --json "%OUT%\recon.json" --require-pass --require-verbose --mode %MODE% --subtest-record "%OUT%\subtests.json" --subtests "%OUT%\subtests_expected.csv" --require-subtest-declaration --current > "%OUT%\recon.txt" 2>&1
 set RC=%ERRORLEVEL%
+if not "%DECLRC%"=="0" (
+  >> "%OUT%\recon.txt" echo REJECTED: the expected subtest declaration could not be derived from the tested source ^(subtests_expected.txt^)
+  if "%RC%"=="0" set RC=1
+)
 if not "%COLRC%"=="0" (
   >> "%OUT%\recon.txt" echo REJECTED: pytest --collect-only exited %COLRC%
   if "%RC%"=="0" set RC=1

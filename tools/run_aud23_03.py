@@ -2,7 +2,7 @@
 hash and the archive root prefix - exactly as the reviewer re-ran it on the Beta.2 source (beta.3 correction request,
 "Evidence and performance").
 
-    python tools/run_aud23_03.py <source.zip> <expected_sha256> <root_prefix> [--out results.json] [--probe PATH]
+    python tools/run_aud23_03.py <source.zip> <expected_sha256> <root_prefix> [--out results.json]
 
 The probe is docs/v1.4.0-beta.3/evidence_inputs/aud23_03/original/Verify_AUD23_03.py (the reviewer's bytes, SHA-256
 pinned below; never edited). The runner checks the probe's digest, replaces the two literals - the Beta.1 archive
@@ -11,8 +11,9 @@ probe to a temporary folder and runs it in a fresh interpreter (`-I`, isolated) 
 result records the probe / substituted-probe / archive digests, the exit code and the probe's own JSON output
 (11 checks). Exit 0 only when the probe exited 0 and every check is PASS. Standard library only.
 
-Control: substituting the Beta.2 values reproduces the reviewer's Verify_AUD23_03_Beta2.py byte for byte
-(--self-check), so the runner provably changes nothing else.
+Control: substituting the Beta.2 values reproduces the reviewer's Verify_AUD23_03_Beta2.py byte for byte (checked
+on every run before the probe starts, self_check(); exit 2 when it fails), so the runner provably changes nothing else.
+The probe path is fixed (no option): only the pinned reviewer bytes are ever run.
 """
 from __future__ import annotations
 

@@ -13,6 +13,8 @@ Each FILE (a group's `.xml` JUnit or `.txt` console log; the group is the file s
                     (Probeuser, <you>, <user>) and the system folders Public / Default -> Users\\<user>\\
   host attribute    the JUnit `hostname="..."` attribute of a testsuite                -> removed
   temp roots        TEMP / TMP of this run (when outside the profile)                 -> <TEMP>
+  user name         BETA3-AUD-11: USERNAME anywhere else as a whole word (any case: pytest-of-<name>,
+                    /home/<name>, <name>@..., a bare name) and its 8.3 short form (NAME~1) -> <user>
 
 and nothing else: node ids, outcomes, durations, skip / xfail reasons and messages are kept byte for byte (verified:
 the per-testcase (node id, outcome, type, time) list of the copy equals the original's, every testsuite attribute
@@ -24,7 +26,7 @@ Verification, all required for exit 0:
                     both scanners and is clean after sanitizing;
   scanners          the build privacy scanner (packaging/build.py identity_patterns / _scan: escaped and UTF-16 forms)
                     and the beta.2 final-evidence scanner (docs/v1.4.0-beta.2/final_evidence/make_final_evidence.py
-                    BAD) find nothing in OUT_DIR;
+                    BAD) find nothing in OUT_DIR, and USERNAME / COMPUTERNAME occur nowhere as a whole word;
   originals         the SHA-256 of every original is the same before and after the run (read-only use);
   counts            with --groups-csv, each XML's testcases / passed / skipped / xfailed / failed / errors equal that
                     group's row (the outcome rules of make_final_evidence.py).
@@ -51,6 +53,19 @@ FINAL_EVIDENCE = ROOT / "docs" / "v1.4.0-beta.2" / "final_evidence" / "make_fina
 SYNTHETIC_USERS = ("probeuser", "<you>", "<user>", "public", "default", "all users", "default user")
 USERS = re.compile(rb"(?i)(Users)(\\\\|\\|/)([A-Za-z0-9._ -]{1,40}?)(?=\\|/)")
 HOSTNAME = re.compile(rb' hostname="[^"]*"')
+
+
+def _word(value: str) -> re.Pattern:
+    """`value` as a whole word, any case: not preceded or followed by a letter or digit (BETA3-AUD-11)."""
+    return re.compile(rb"(?i)(?<![A-Za-z0-9])" + re.escape(value.encode("utf-8")) + rb"(?![A-Za-z0-9])")
+
+
+def _short83(user: str) -> re.Pattern | None:
+    """Windows 8.3 short form of a long profile folder name (ZEDPER~1)."""
+    base = re.sub(r"[^A-Za-z0-9]", "", user).upper()
+    if len(user) <= 8 and base == user.upper():
+        return None
+    return re.compile(rb"(?i)(?<![A-Za-z0-9])" + re.escape(base[:6].encode()) + rb"~\d(?![0-9])")
 
 
 def _load(path: Path, name: str):
@@ -101,6 +116,13 @@ class Sanitizer:
             return m.group(1) + m.group(2) + ph("user")
         data = USERS.sub(users, data)
         data = self._sub_ci(data, self.host, ph("host"), c, "computer name")
+        # BETA3-AUD-11: the user name outside profile paths (pytest-of-<name>, /home/<name>, an e-mail, a bare name)
+        data, k = _word(self.user).subn(lambda _m: ph("user"), data)
+        c["user name"] += k
+        short = _short83(self.user)
+        if short is not None:
+            data, k = short.subn(lambda _m: ph("user"), data)
+            c["user name (8.3)"] += k
         for t in self.temps:
             for form in (t, t.replace("\\", "/")):
                 data = self._sub_ci(data, form, ph("TEMP"), c, "temp root")
@@ -117,6 +139,13 @@ class Sanitizer:
         for m in USERS.finditer(data):
             if m.group(3).lower().decode("utf-8", "replace") not in SYNTHETIC_USERS:
                 hits.append(f"{where}: a Users folder name")
+        # BETA3-AUD-11: the identity itself, read from the environment (never hard-coded), anywhere as a whole word
+        for what, value in (("user name", self.user), ("computer name (word)", self.host)):
+            if _word(value).search(data):
+                hits.append(f"{where}: the {what}")
+        short = _short83(self.user)
+        if short is not None and short.search(data):
+            hits.append(f"{where}: the user name (8.3 short form)")
         return hits
 
     def positive_control(self) -> None:
