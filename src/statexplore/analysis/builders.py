@@ -1286,7 +1286,7 @@ def _multinom_reg(ctx: Ctx) -> str:
         "  \"dropped (no parameters estimated for them): \", paste(sx_absent, collapse = \", \"), \". Observed: \",",
         f"  paste(levels(sx_d${y}), collapse = \", \"), \".\"))",
         "sx_mn_msg <- function(m, what) if (m$convergence == 0) character() else paste0(\"The \", what, \" did not \",",
-        "  \"converge to the maximum likelihood [\", sx_mn_id, \"]: \", m$sx_mn$reason, \". Its estimates are not \",",
+        "  \"converge to the maximum likelihood [\", m$sx_mn$id, \"]: \", m$sx_mn$reason, \". Its estimates are not \",",
         "  \"maximum-likelihood estimates.\")",
         "sx_checks <- c(sx_checks, sx_mn_msg(sx_fit, \"model\"), sx_mn_msg(sx_null, \"intercept-only (null) model\"))",
         "sx_cf <- stats::coef(sx_fit); if (is.null(dim(sx_cf))) sx_cf <- matrix(sx_cf, nrow = 1, dimnames = list(levels(sx_d$" + y + ")[2], names(sx_cf)))",
