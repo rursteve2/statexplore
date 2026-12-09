@@ -1476,11 +1476,19 @@ class DiscoveryPage(QWidget):
             self.progress_label.setText("Not started: the settings are not valid (see the message above). "
                                         "Earlier results stay listed under Searches.")
             return
-        if info["total"] >= 1_000_000 and QMessageBox.question(
+        # beta.2 AUD-02: settings, candidate universe, data and project are bound before the confirmation; a project /
+        # data change inside its event loop (a background import, a data edit) makes the request stale: nothing is
+        # created, appended, marked or launched
+        ctx, settings = self.state.context(), self._settings()
+        from ...discovery import space as _space
+
+        if info["total"] >= _space.LARGE_SEARCH and QMessageBox.question(
                 self, "Large search", f"This search space has {info['total']:,} candidate models. Start anyway?"
         ) != QMessageBox.Yes:
             return
-        run = engine.create_run(ds, self._settings())
+        if not self._request_current(ctx, ds):
+            return
+        run = engine.create_run(ds, settings)
         if self.state.project is not None:
             self.state.project.searches.append(run)
             self.state.dirty = True
@@ -1515,12 +1523,15 @@ class DiscoveryPage(QWidget):
         if run is None or ds is None:
             return
         why = run.compatibility(ds) or run.resume_reason(ds)
+        ctx = self.state.context()      # beta.2 AUD-02: the parent run, data and project of this request
         if QMessageBox.question(
                 self, "New search from this one",
                 f"Search {run.id} cannot be continued in place: {why}.\n\nStart a NEW search with the same declared "
                 "settings under the current grammar and fit rules? Every candidate is fitted again (including the "
                 f"{len(run.rows):,} already in the old search); the old search stays unchanged and viewable, and the new "
                 "one records it as its parent.") != QMessageBox.Yes:
+            return
+        if not self._request_current(ctx, ds, run):
             return
         try:
             new = engine.restart_from(run, ds)
@@ -1533,6 +1544,20 @@ class DiscoveryPage(QWidget):
         self.run = new
         self._refresh_history()
         self._launch(new)
+
+    STALE_REQUEST = ("Not started: the project or its data changed while the confirmation was open, so the search "
+                     "it was asked for no longer matches the open project. Nothing was added or fitted; check the "
+                     "settings and start again if you still want it.")
+
+    def _request_current(self, ctx, ds, parent=None) -> bool:
+        """Beta.2 AUD-02: True while the request bound in `ctx` (project, data / metadata revision, dataset object and,
+        for a restart, the selected parent search of that project) is still exactly what is open."""
+        p = self.state.project
+        ok = (self.state.is_current(ctx, data=True) and p is not None and p.dataset is ds
+              and (parent is None or (parent is self.run and any(r is parent for r in p.searches))))
+        if not ok:
+            self.progress_label.setText(self.STALE_REQUEST)
+        return ok
 
     def _launch(self, run: engine.DiscoveryRun) -> None:
         ds = self.state.dataset
