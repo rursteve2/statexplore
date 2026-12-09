@@ -3,7 +3,7 @@
     python tools/ata_junit_reconcile.py --xml run.xml --console run.txt [--collect collect.txt] [--skips skips.csv]
         [--subtests subtests.csv] [--prefix qa/ata_adapter/tests/] [--nodes-csv nodes.csv] [--json recon.json]
         [--require-pass] [--require-verbose] [--mode source-only|qualification] [--subtest-record subtests.json]
-        [--historical | --current]
+        [--historical | --current] [--require-subtest-declaration]
 
 Exit 0 = every count reconciled (ACCOUNTED; failures are reported, not hidden: --require-pass makes them a rejection);
 exit 1 = REJECTED, with every named reason; exit 64 = usage. Standard library only; reads, never rewrites, the raw files.
@@ -58,6 +58,21 @@ BETA2-AUD-05 decision (beta.3 correction request, decision 5): parent / subtest 
               excess over the testcases, a parent with a failed subtest is a failed testcase, and a declaration file
               (node_id,count,evidence) then states the EXPECTED subtests per parent and must equal the records exactly.
               A subtest summary without per-parent records, or a historical-only declaration, is REJECTED.
+
+BETA3-AUD-03 / AUD-11 (beta.3 internal audit):
+  split       the configured runner derives the expected per-parent split from the TESTED tree's source
+              (tools/ata_configured/subtest_declaration.py) and passes --subtests ... --require-subtest-declaration: a
+              record that re-attributes subtests (all under one parent, a swapped split) is REJECTED per parent. A
+              passed parent must match exactly, a failed / error parent may have fewer (a failure may stop the loop), a
+              skipped / xfailed parent none.
+  roster      log, record and declaration node ids are matched to testcases by FULL path ('/'-bounded suffix), never by
+              file name; folders below the prefix are kept in node ids (equal file names in two folders are two nodes);
+              an XML without any testcase is REJECTED; a record with duplicate JSON keys is REJECTED.
+  outcomes    an expected failure (<skipped type="pytest.xfail">, console "xfailed" / XFAIL) is its own outcome, justified
+              by its reason or a skips.csv row; XPASS is a passed testcase; SUBFAILED descriptions may hold '[msg]', ')'
+              or spaces; the plugin numbers repeated subTest descriptions ("#2") so a valid loop is not a duplicate.
+  historical  a registered verbose archive reports subtest_status UNVERIFIABLE (the request's term) with
+              subtest_unverifiable_scope = per-parent split; its total stays verified by the console summary.
 
 BETA2-AUD-04 evidence mode (--mode): "source-only" labels the result SOURCE-ONLY (NON-QUALIFYING) and accepts the skip of
 the qualification-evidence control; "qualification" requires that control to have PASSED (frozen controller and frozen
