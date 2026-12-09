@@ -29,7 +29,7 @@ read-only); the raw outputs are named in the workstream notes in this folder (`W
 | Request item | ID | Status | Change in one line | Evidence |
 |---|---|---|---|---|
 | Decision 1 | **OD-B2-01** | owner-confirmed scope, no change | Multinomial category-specific bootstrap coefficient summaries stay explicitly UNAVAILABLE (`amd.validation.estimand.multinomial_coefficients`); no new estimand; G21 outside v1.4. | `tests/test_b2_val.py` (27, unchanged); multinomial budget variant in `tests/test_b3_val.py`; kit `B3.val.multinomial_partial` |
-| Decision 2 | **B2-STAT-D03** | fixed pending verification | Multinomial fitting rule 2: every multinomial fit is at the maximum likelihood to within 1e-6 SE, or it is flagged `multinom.fit.not_at_mle` and never shown as converged (§2). | `tests/test_b3_d03.py` (22 nodes) + the former strict xfail, now a genuine pass; 22 red on beta.2; kit `B3.d03.*` (8) |
+| Decision 2 | **B2-STAT-D03** | fixed pending verification | Multinomial fitting rule 2: every multinomial fit is at the maximum likelihood to within 1e-6 SE, or it is flagged `multinom.fit.not_at_mle` and never shown as converged; when no maximum exists (complete / quasi-complete separation) an exact linear-programming check flags it `multinom.fit.separation`, never converged (BETA3-AUD-02); fits with two observed categories are polished like any other (BETA3-AUD-01) (§2). | `tests/test_b3_d03.py` (22 nodes) + the former strict xfail, now a genuine pass; 22 red on beta.2; kit `B3.d03.*` (8) |
 | Decision 3 | **C23-SR** | fixed pending verification | New table "Adjusted standardized residuals (Pearson)", explicitly distinguished from ordinary Pearson residuals; typed record schema 0.11 (§3). | `tests/test_b3_c23.py` (30 nodes; 30 red on beta.2); kit `B3.c23.*` (7) |
 | Decision 4 | **B2-VAL-O01** | fixed pending verification | A fit-budget stop inside a bootstrap draw is PARTIAL with exact counters, not FAILED (§4). | `tests/test_b3_val.py` (27 nodes; 18 of 23 new red on beta.2, the 5 others are preservation controls); kit `B3.val.*` (5) |
 | Decision 5 | **BETA2-AUD-05** | fixed pending verification | Historical non-verbose subtest counts recorded UNVERIFIABLE (P4); current runs reconcile every subtest per parent or are rejected (§6). | `tests/test_b3_evid.py` (18 AUD-05 nodes red on beta.2) |
@@ -58,6 +58,19 @@ contradicted CON-C42 ("non-convergence never presented as converged").
 4. The returned object is a genuine `nnet::multinom` fit of the original formula at the final coefficients, so
    predictions, deviance, AIC and the probability table are nnet's own.
 5. Covariance = inverse of the equilibrated Hessian; a genuinely singular Hessian is still refused.
+5a. **Separation (BETA3-AUD-02, internal audit).** Under complete or quasi-complete separation there is no maximum:
+   the log-likelihood rises to a supremum and the Newton decrement also tends to 0 while coefficients diverge, so
+   step 3 alone reported such fits as converged. An exact linear program (Konis 2007, the program `detectseparation`
+   solves for binary outcomes, applied to the multinomial's augmented rows) now decides whenever the fit is not
+   stationary, the information has collapsed in some direction (relative to equal category probabilities, ≤ 1e-8)
+   or the last Newton step dropped a direction. A separated fit keeps nnet's estimate (what beta.2 showed), is
+   flagged `[multinom.fit.separation]` with the reason, converged FALSE, status warning; the inherited "possible
+   separation" warning stays. Evidence: `WS_FXA_NOTES.md` (agreement with an independent LP on 120 + 300 data sets,
+   zero false flags on the 200-fit D03 sweep and PF024).
+5b. **Two observed categories (BETA3-AUD-01, internal audit).** nnet stores one row of weights for a two-category
+   outcome; rule 2 now polishes it (it flagged every such fit "not converged … the design could not be rebuilt").
+   Reachable through Model Comparison (common sample with two categories) and AMD validation refits; the ordinary
+   analysis and Discovery still refuse fewer than three categories. The fit equals the binary logistic MLE.
 6. Type II term tests use car::Anova's definition, with every reduced model fitted by rule 2.
 
 **Paths.** The ordinary fit, Model Comparison, Discovery rows and their reduced models, AMD validation training and
@@ -225,9 +238,9 @@ is now a normal passing test. The only pre-existing oracle that changed is the m
    scale: a legitimate fit whose predictor has a tiny SD (ratio ≥ 1e6) gets the "possible separation" warning. Making
    it per-SD would change inherited warnings, so it was not changed. Options: keep (documented limitation) or approve
    a scale-free rule in a later release.
-2. **"Converged" under complete separation (D03 observation).** Newton reaches the likelihood's supremum, so the fit
-   is converged (λ ≤ 1e-6) together with the separation warning, as glm reports converged with fitted 0 / 1. A
-   dedicated multinomial separation detector would be an addition. Options: keep, or schedule the detector.
+2. **"Converged" under complete separation (D03 observation; BETA3-AUD-02).** Changed for the internal audit: an
+   exact linear-programming check now flags separated fits `multinom.fit.separation`, never converged (§2, 5a).
+   Owner confirmation requested that this addition (inside rule 2, before freeze) is accepted rather than deferred.
 3. **Split-part vs bootstrap-draw asymmetry (VAL observation).** A genuine error inside a split part's selection gives
    a failed part and a PARTIAL run; inside a bootstrap draw it still fails the whole run (kept fail-closed, as the
    request requires). Options: keep, or align in a later release.

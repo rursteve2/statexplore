@@ -690,7 +690,9 @@ _T.update({
         limitations=("a singular information matrix (sparse categories / separation) is refused: not estimable",
                      "non-convergence is flagged, never presented as a converged fit",
                      "converged = stationary at the maximum (Newton decrement <= 1e-6 SE); otherwise flagged "
-                     "[multinom.fit.not_at_mle]"),
+                     "[multinom.fit.not_at_mle]",
+                     "complete / quasi-complete separation (no finite maximum; exact linear-programming check) is "
+                     "flagged [multinom.fit.separation], never presented as converged"),
         **_LOGIT_COMMON),
 })
 _T.update({
