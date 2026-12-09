@@ -151,6 +151,8 @@ def audit_record(run: Any, ds: Any, include_current: bool = True) -> dict[str, A
             rec["log_p_unknown_magnitude"] = bool(lp is not None and lp == -math.inf)
             hyps.append(rec)
     vals = []
+    from ..discovery import validate as _V
+
     for v in run.validation_runs or []:
         vals.append({k: v.get(k) for k in ("validation_id", "schema", "grammar", "status", "problems", "config",
                                            "search_id", "search_identity", "search_grammar", "search_signature",
@@ -158,6 +160,10 @@ def audit_record(run: Any, ds: Any, include_current: bool = True) -> dict[str, A
                                            "target_label", "pipeline_label", "rule_label", "rng", "realized",
                                            "performance", "stability", "estimands", "candidate_keys", "provenance",
                                            "fit_budget")})
+        # BETA1-AUD-05: the coefficient-estimand availability as read from the record (recorded for validation record
+        # schema >= 3, derived and labelled "historical" for older records; the record itself is unchanged)
+        av = _V.estimand_availability(v)
+        vals[-1]["coefficient_estimands"] = {**av, "notes": _V.estimand_notes(v, av)}
     rec = {
         "schema": SCHEMA, "schema_version": SCHEMA_VERSION,
         "generated_utc": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
@@ -249,6 +255,8 @@ def report_md(rec: dict[str, Any]) -> str:
         for v in rec["validation"]:
             L.append(f"- {v.get('validation_id')}: {v.get('status')} — {v.get('pipeline_label')}; pool: "
                      f"{v.get('pool_label')}; search identity `{v.get('search_identity')}`")
+            ce = v.get("coefficient_estimands") or {}      # absent in audit records written before beta.2
+            L += [f"  - {n}" for n in ce.get("notes") or []]
     L += ["", "## Limitations"] + [f"- {x}" for x in rec["limitations"]]
     return "\n".join(L) + "\n"
 

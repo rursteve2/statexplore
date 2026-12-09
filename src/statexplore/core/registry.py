@@ -66,6 +66,33 @@ def amd_validation_deferred_text(capability_id: str) -> str:
             "fitted, and no other model or target is validated in its place.")
 
 
+# BETA1-AUD-05 (beta.2): estimands an otherwise ELIGIBLE AMD validation does not produce. The validation itself runs
+# (class-probability metrics, selection frequency / stability over bootstrap draws, partitions, replay); only the named
+# estimand is unavailable - explicitly, with this stable id, never as an empty table, a zero or a vacuous replay pass.
+# Not a deferral of a configuration (refusals() never returns it) and not a verified or failed result.
+AMD_VALIDATION_UNAVAILABLE_ESTIMANDS: Mapping[str, str] = MappingProxyType({
+    "amd.validation.estimand.multinomial_coefficients":
+        "category-specific bootstrap coefficient summaries of multinomial searches (nnet::multinom estimates one "
+        "coefficient per non-reference outcome category and design column)",
+})
+# AMD search family -> its unavailable bootstrap coefficient-estimand capability (absent = per-coefficient summaries
+# of the primary test are produced)
+AMD_VALIDATION_COEF_UNAVAILABLE: Mapping[str, str] = MappingProxyType(
+    {"multinomial": "amd.validation.estimand.multinomial_coefficients"})
+
+
+def amd_validation_unavailable_text(capability_id: str) -> str:
+    """The stable user-facing statement of an unavailable AMD validation estimand (BETA1-AUD-05; fail closed)."""
+    what = AMD_VALIDATION_UNAVAILABLE_ESTIMANDS.get(capability_id)
+    if what is None:
+        raise RegistryError(f"{capability_id!r} is not an unavailable AMD validation estimand")
+    return (f"Bootstrap coefficient estimands are UNAVAILABLE in this release for {what}: no coefficient is recorded "
+            "for any bootstrap draw, so there is no per-coefficient row, sign stability or percentile, and nothing of "
+            "it is replayed. Selection frequency and stability over the draws, the class-probability metrics and the "
+            "reproduction of everything else are unaffected. An unavailable estimand is not a failed draw, not an "
+            "empty valid draw, not missing data and never an estimate of zero.")
+
+
 OPERATIONS = ("ordinary", "amd", "screening", "diagnostics", "comparison", "code", "plot", "prediction")
 
 

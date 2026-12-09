@@ -798,7 +798,10 @@ def test_owner_decision_1_categorical_forecast_and_bootstrap(tmp_path, r_session
     assert vb["status"] == "complete", vb["problems"]
     assert sum(s["selected"] for s in vb["stability"]) == 3
     if family == "multinomial":
-        assert all(b["n_coef"] == 0 for b in vb["bootstrap"])          # estimand summaries unavailable (documented)
+        # BETA1-AUD-05 (beta.2): explicitly UNAVAILABLE (stable id; n_coef not recorded, never zero) instead of the
+        # beta.1 silent n_coef = 0 this assertion used to pin
+        assert all(b["coef_status"] == "unavailable" and V._missing(b.get("n_coef")) for b in vb["bootstrap"])
+        assert V.estimand_availability(vb)["status"] == "unavailable" and vb["estimands"] == []
     else:
         assert all(b["n_coef"] >= 1 for b in vb["bootstrap"])
     r, chk = _export_and_replay(vb, ds, run, tmp_path / "b")

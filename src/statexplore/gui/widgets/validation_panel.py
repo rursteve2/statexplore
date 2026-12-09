@@ -38,7 +38,10 @@ class ValidationPanel(QWidget):
         self.deferred_note = QLabel(
             "Not available in this release (" + _REG.AMD_VALIDATION_DEFERRAL + "; a scope deferral, not a verified "
             "result): AMD validation of " + "; ".join(f"{what} [{cap}]" for cap, what in
-                                                      _REG.AMD_VALIDATION_DEFERRED.items()) + ".")
+                                                      _REG.AMD_VALIDATION_DEFERRED.items()) + ". Unavailable "
+            "estimands of otherwise eligible validations (BETA1-AUD-05; the validation runs, the estimand is not "
+            "produced): " + "; ".join(f"bootstrap coefficient estimands - {what} [{cap}]" for cap, what in
+                                      _REG.AMD_VALIDATION_UNAVAILABLE_ESTIMANDS.items()) + ".")
         self.deferred_note.setWordWrap(True)
         self.deferred_note.setObjectName("hint")
         lay.addWidget(self.deferred_note)
@@ -453,6 +456,8 @@ class ValidationPanel(QWidget):
         run = self.get_run()
         if run is not None:      # 42A-02: a record of a now-deferred configuration is shown as recorded, with a note
             parts += [f"<p style='color:#8d6e00'>⚠ {html.escape(n)}</p>" for n in V.deferral_notes(v, run)]
+        # BETA1-AUD-05: an unavailable / invalidly declared coefficient estimand is stated with the results
+        parts += [f"<p style='color:#8d6e00'>⚠ {html.escape(n)}</p>" for n in V.estimand_notes(v)]
         for name, cols, rows, notes in V.tables(v):
             parts.append(f"<h4>{html.escape(name)}</h4>" + table_html(Table(name=name, columns=cols, rows=rows,
                                                                              notes=notes)))

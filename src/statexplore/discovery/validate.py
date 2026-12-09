@@ -127,6 +127,9 @@ VALIDATION_CAPABILITIES = {
         "amd.validation.survey": "AMD searches take no verified survey design, so there is no design-aware sampling, "
                                  "weighting or design-based held-out metric (C-08: no survey validation without them)",
     }.items()},
+    # BETA1-AUD-05 (beta.2): an UNAVAILABLE estimand of an eligible configuration (never returned by refusals(): the
+    # validation runs; only this estimand is not produced - see coefficient_estimand_status / estimand_availability)
+    **{cap: _REG.amd_validation_unavailable_text(cap) for cap in _REG.AMD_VALIDATION_UNAVAILABLE_ESTIMANDS},
     "amd.validation.rule.aic_quasi": "AIC selection rule for quasi-Poisson / Gamma (no likelihood comparison)",
     "amd.validation.rule.aic_gee": "AIC selection rule for GEE (no likelihood; QIC selection not implemented)",
     "amd.validation.rule.aic_per_model": "AIC selection rule with per-model complete cases (different training rows)",
@@ -209,6 +212,132 @@ def deferral_notes(v: dict[str, Any], run: Any) -> list[str]:
             "not refused. It is shown exactly as recorded (same identities, partitions and numbers; nothing is refitted). "
             "AMD validation of this configuration is deferred from v1.4 and not qualified: this record is not "
             "evidence that it is supported." for cap in caps]
+
+
+# ---- BETA1-AUD-05 (beta.2): availability of the bootstrap coefficient estimands ----------------------------------------
+# Record schema 3 (beta.2) carries an explicit `coefficient_estimands` block, every bootstrap draw a `coef_status` and
+# every stability row an `estimate_status`; the typed evidence is schema 2 (EVIDENCE_SCHEMA_VERSION). Records of schema
+# <= 2 are never rewritten: estimand_availability() derives an honest, labelled reading of them.
+RECORD_SCHEMA = 3
+COEF_STATUS_SCHEMA = 1
+# per-draw bootstrap coef_status (record schema 3)
+COEF_DRAW_STATUS = {"estimated": "a fitted draw with one or more coefficient records of the primary test",
+                    "none": "a fitted draw whose selected candidate has no coefficient record of the primary test "
+                            "(an empty valid draw)",
+                    "unavailable": "a fitted draw of a search whose coefficient estimands are unavailable (nothing "
+                                   "recorded; not zero)",
+                    "not_fitted": "a failed or budget-stopped draw (no fit, no coefficient)"}
+# per-candidate stability estimate_status (record schema 3)
+STABILITY_ESTIMATE_STATUS = ("estimated", "no estimate", "not selected", "unavailable")
+
+
+def coefficient_estimand_status(run: Any) -> dict[str, Any]:
+    """The declared availability of this search's bootstrap coefficient estimands (stored in new records)."""
+    cap = _REG.AMD_VALIDATION_COEF_UNAVAILABLE.get(getattr(run, "family", "") or "")
+    if cap:
+        return {"schema": COEF_STATUS_SCHEMA, "status": "unavailable", "capability": cap,
+                "reason": VALIDATION_CAPABILITIES[cap]}
+    return {"schema": COEF_STATUS_SCHEMA, "status": "supported", "capability": "", "reason": ""}
+
+
+def _int0(x: Any) -> int:
+    try:
+        return int(x)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _missing(x: Any) -> bool:
+    return x is None or (isinstance(x, float) and math.isnan(x))
+
+
+def estimand_availability(v: dict[str, Any]) -> dict[str, Any]:
+    """Read-only reading of a validation record's bootstrap coefficient-estimand availability: status "supported",
+    "unavailable" or "invalid" (a record of schema >= 3 whose declaration is missing, altered or inconsistent with its
+    own draws), with the capability id, the reason and whether it was RECORDED or derived for a HISTORICAL record
+    (schema <= 2, before beta.2). Never modifies the record."""
+    modes = set((v.get("config") or {}).get("modes") or [])
+    schema = _int0(v.get("schema"))
+    kind = str(v.get("metric_kind") or "")
+    want = _REG.AMD_VALIDATION_COEF_UNAVAILABLE.get(kind, "")      # categorical metric kinds equal the search family
+    out: dict[str, Any] = {"bootstrap": "bootstrap" in modes, "record_schema": schema}
+    blk = v.get("coefficient_estimands")
+    if blk is None and schema < RECORD_SCHEMA:
+        if want:
+            return {**out, "status": "unavailable", "capability": want, "origin": "historical",
+                    "reason": VALIDATION_CAPABILITIES[want]}
+        return {**out, "status": "supported", "capability": "", "origin": "historical", "reason": ""}
+    problems = []
+    if not isinstance(blk, dict):
+        problems.append("the record has no coefficient-estimand declaration (required since validation record "
+                        f"schema {RECORD_SCHEMA})")
+        blk = {}
+    else:
+        if schema < RECORD_SCHEMA:
+            problems.append(f"a coefficient-estimand declaration in a record of schema {schema} (introduced in schema "
+                            f"{RECORD_SCHEMA})")
+        if blk.get("schema") != COEF_STATUS_SCHEMA:
+            problems.append(f"unknown declaration schema {blk.get('schema')!r}")
+        exp = ("unavailable", want) if want else ("supported", "")
+        if (blk.get("status"), blk.get("capability") or "") != exp:
+            problems.append(f"declared {blk.get('status')!r} [{blk.get('capability') or ''}] but a {kind or '?'} "
+                            f"validation is {exp[0]}" + (f" [{exp[1]}]" if exp[1] else ""))
+    if "bootstrap" in modes:
+        bad = 0
+        for b in v.get("bootstrap") or []:
+            n = b.get("n_coef")
+            if b.get("status") != "fitted":
+                ok = b.get("coef_status") == "not_fitted"
+            elif want:
+                ok = b.get("coef_status") == "unavailable" and _missing(n)
+            else:
+                try:
+                    ok = not _missing(n) and b.get("coef_status") == ("estimated" if float(n) > 0 else "none")
+                except (TypeError, ValueError):
+                    ok = False
+            bad += not ok
+        if bad:
+            problems.append(f"{bad} bootstrap draw(s) with a coef_status that is missing or does not match the draw")
+        if want and (v.get("estimands") or v.get("coefs")):
+            problems.append("coefficient summaries are present although the estimand is unavailable")
+        es = [r.get("estimate_status") for r in v.get("stability") or []]
+        if any((x != "unavailable") if want else (x not in STABILITY_ESTIMATE_STATUS[:3]) for x in es):
+            problems.append("a stability row's estimate_status is missing or does not match the declaration")
+    if problems:
+        return {**out, "status": "invalid", "capability": want, "origin": "recorded",
+                "reason": "; ".join(problems)}
+    return {**out, "status": blk["status"], "capability": blk.get("capability") or "", "origin": "recorded",
+            "reason": blk.get("reason") or ""}
+
+
+def estimand_notes(v: dict[str, Any], av: dict[str, Any] | None = None) -> list[str]:
+    """User-facing statements of the record's coefficient-estimand availability ([] = supported, or no bootstrap)."""
+    av = av or estimand_availability(v)
+    if av["status"] == "invalid":
+        return ["Bootstrap coefficient estimands: INVALID STATUS - " + av["reason"] + ". The record's coefficient "
+                "summaries are not shown as estimates; this record is not evidence of a coefficient estimand."]
+    if av["status"] != "unavailable" or not av["bootstrap"]:
+        return []
+    cap = av["capability"]
+    if av["origin"] == "historical":
+        return [f"Historical record [{cap}]: recorded by an earlier version (validation record schema "
+                f"{av['record_schema']}) before this unavailability was disclosed. Its bootstrap draws carry no "
+                "coefficient (n_coef = 0 there means 'not recorded', not zero coefficients and not an estimate), its "
+                "estimand table is empty and its stored reproduction script's coefficient-identity check passed over "
+                "zero records - none of this is evidence of a coefficient estimate. The record is shown exactly as "
+                "recorded; nothing is refitted. " + VALIDATION_CAPABILITIES[cap]]
+    return [f"[{cap}] " + (av["reason"] or VALIDATION_CAPABILITIES[cap])]
+
+
+def estimand_status_records(v: dict[str, Any]) -> list[dict[str, Any]]:
+    """Evidence schema 2: the one-row typed status of the bootstrap coefficient estimands (bootstrap_estimand_status.csv),
+    recomputed independently by the reproduction script."""
+    av = estimand_availability(v)
+    fitted = [b for b in v.get("bootstrap") or [] if b.get("status") == "fitted"]
+    return [{"estimand": "bootstrap coefficient estimands", "status": av["status"], "capability": av["capability"],
+             "fitted_draws": len(fitted),
+             "draws_with_coefficients": sum(1 for b in fitted if b.get("coef_status") == "estimated"),
+             "coefficient_records": len(v.get("coefs") or [])}]
 
 
 def metric_kind(run: Any) -> str:
@@ -415,7 +544,12 @@ def feasibility(ds: Dataset, run: Any, cfg: ValidationConfig) -> dict[str, Any]:
         problems.append("The holdout fraction must be between 5% and 50%.")
     if cfg.k < 2 or cfg.repeats < 1 or cfg.B < 1:
         problems.append("K must be at least 2; repeats and bootstrap draws at least 1.")
-    info: dict[str, Any] = {"problems": problems, "warnings": warnings, "refusals": refusals(run, cfg)}
+    # BETA1-AUD-05: an unavailable estimand of an eligible configuration is stated BEFORE the run (not a refusal)
+    est = coefficient_estimand_status(run)
+    if est["status"] == "unavailable" and "bootstrap" in (cfg.modes or []):
+        warnings.append(f"[{est['capability']}] {est['reason']}")
+    info: dict[str, Any] = {"problems": problems, "warnings": warnings, "refusals": refusals(run, cfg),
+                            "coefficient_estimands": est}
     if why:
         return info
     u = unit_frame(ds, run)
@@ -1066,7 +1200,14 @@ sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
 sx_val_boot_budget <- function(b, reason) list(b = b, status = "budget", reason = reason, selected = "",
   selected_index = NA_integer_, selected_key = "", train_score = NA_real_, visited = NA_integer_, scored = NA_integer_,
   n_sig_train = NA_integer_, coefficient = "", estimate = NA_real_, n_coef = 0L, diagnostics = "budget", flags = "",
-  n = NA_real_, groups = NA_real_)
+  n = NA_real_, groups = NA_real_, coef_status = "not_fitted")
+# BETA1-AUD-05 (beta.2): coef(multinom) is a (K - 1) x term MATRIX (one coefficient per non-reference class), not the
+# named vector sx_val_coef() reads. Category-specific bootstrap coefficient summaries are UNAVAILABLE: a fitted draw of
+# such a search records no coefficient, n_coef = NA (not recorded - never "zero coefficients") and coef_status
+# "unavailable". Other draws: "estimated" (>= 1 coefficient record), "none" (a valid fit without a coefficient record
+# of the primary test: an empty valid draw), "not_fitted" (failed / budget draw).
+sx_val_coef_unavailable_cap <- c(multinomial = "amd.validation.estimand.multinomial_coefficients")
+sx_val_coef_unavailable <- function() sx_disc_family %in% names(sx_val_coef_unavailable_cap)
 sx_val_boot <- function(draws) {
   out <- list(); coefs <- list(); sx_val_trace <<- list(); roster <- list()
   for (b in sort(unique(draws$b))) {
@@ -1095,21 +1236,25 @@ sx_val_boot <- function(draws) {
       m <- sx_val_fit(a, d)
       sx_val_check_terms(m, a)
       sx_val_lastd <<- sx_complete(d, sx_val_need(a))
-      cf <- sx_val_coef(m, a)
+      unav <- sx_val_coef_unavailable()
+      cf <- if (unav) data.frame(term = character(), coefficient = character(), estimate = numeric(),
+                                 stringsAsFactors = FALSE) else sx_val_coef(m, a)
       if (nrow(cf)) cfb <- data.frame(b = b, selected_index = sx_val_index[sel$j], selected_key = sx_val_keys[sel$j],
                                       cf, stringsAsFactors = FALSE)
       dg <- tryCatch(sx_diag(m, sx_last_run), error = function(e) list(status = "unknown", flags = character()))
       list(b = b, status = "fitted", reason = "", selected = sx_val_labels[sel$j], selected_index = sx_val_index[sel$j],
            selected_key = sx_val_keys[sel$j], train_score = sel$score, visited = sel$visited, scored = sel$scored, n_sig_train = sel$n_sig,
            coefficient = if (nrow(cf)) cf$coefficient[nrow(cf)] else "", estimate = if (nrow(cf)) cf$estimate[nrow(cf)] else NA_real_,
-           n_coef = nrow(cf), diagnostics = paste(dg$status, collapse = ""),
+           n_coef = if (unav) NA_integer_ else nrow(cf), diagnostics = paste(dg$status, collapse = ""),
            flags = paste(dg$flags, collapse = "; "), n = nrow(sx_val_lastd),
-           groups = if (sx_long()) nlevels(droplevels(sx_val_lastd$sx_gid)) else nrow(sx_val_lastd))
+           groups = if (sx_long()) nlevels(droplevels(sx_val_lastd$sx_gid)) else nrow(sx_val_lastd),
+           coef_status = if (unav) "unavailable" else if (nrow(cf)) "estimated" else "none")
     }, error = function(e) list(b = b, status = if (inherits(e, "sx_budget")) "budget" else "failed",
                                  reason = conditionMessage(e), selected = "", selected_index = NA_integer_,
                                  selected_key = "", train_score = NA_real_, visited = NA_integer_,
                                  scored = NA_integer_, n_sig_train = NA_integer_, coefficient = "", estimate = NA_real_,
-                                 n_coef = 0L, diagnostics = "failed", flags = "", n = NA_real_, groups = NA_real_))
+                                 n_coef = 0L, diagnostics = "failed", flags = "", n = NA_real_, groups = NA_real_,
+                                 coef_status = "not_fitted"))
     if (d0 == 0 && sx_val_denied_since(d0) && res$status != "budget") { res <- sx_val_boot_budget(b, sx_val_budget_reason); cfb <- NULL }
     if (!is.null(cfb) && identical(res$status, "fitted")) coefs[[length(coefs) + 1]] <- cfb
     out[[length(out) + 1]] <- as.data.frame(res, stringsAsFactors = FALSE)
@@ -1453,7 +1598,9 @@ class ValidationRunner:
                                                         "binary": self.run.family == "binomial"
                                                         or getattr(self.run.settings, "family", "") == "binomial",
                                                         "metric_kind": metric_kind(self.run),
-                                                        "classes": out.get("classes")},
+                                                        "classes": out.get("classes"),
+                                                        "evidence_schema": out.get("evidence_schema"),
+                                                        "coefficient_estimands": out.get("coefficient_estimands")},
                                                        replay=self.replay_spec(out))
         except Exception as e:  # noqa: BLE001 - never lose a finished validation over its export text
             out["reproduce_script"] = f"# reproduction script unavailable: {e}\n"
@@ -1635,8 +1782,12 @@ class ValidationRunner:
         if len(Bt) and "coefficient" in Bt:
             Bt["coefficient_label"] = [coef_display(self.v, x) if isinstance(x, str) and x else "" for x in Bt["coefficient"]]
         index_of = [int(c.index) for c in self.cands]
-        stability = stability_table(Bt, self.labels, index_of, self.keys) if len(Bt) else []
-        estimands = estimand_table(Bt, C, dict(zip(index_of, self.labels))) if len(Bt) else []
+        coef_est = coefficient_estimand_status(self.run)       # BETA1-AUD-05: declared, stored, replayed
+        unavailable = coef_est["status"] == "unavailable"
+        if unavailable and len(C):       # never expected (R records none); kept visible, shown as INVALID status
+            problems = list(problems) + ["internal: coefficient records were returned for an unavailable estimand"]
+        stability = stability_table(Bt, self.labels, index_of, self.keys, unavailable=unavailable) if len(Bt) else []
+        estimands = estimand_table(Bt, C, dict(zip(index_of, self.labels))) if len(Bt) and not unavailable else []
         manifest = manifest_records(self.units, self.splits)
         # AUD135-02: an explicit draw-position key (a source row drawn twice appears twice in a draw)
         draws = draw_records(self.draws)
@@ -1659,7 +1810,9 @@ class ValidationRunner:
         return {
             "grammar": GRAMMAR, "config": cfg.to_dict(), "status": status, "problems": problems, "binary": bool(binary),
             "metric_kind": kind, "failure_accounting": failure_accounting(F, Bt, cfg),
-            "validation_id": uuid.uuid4().hex[:12], "schema": 2,
+            "validation_id": uuid.uuid4().hex[:12], "schema": RECORD_SCHEMA,
+            # BETA1-AUD-05 (record schema 3 / evidence schema 2): explicit coefficient-estimand availability
+            "coefficient_estimands": coef_est, "evidence_schema": EVIDENCE_SCHEMA_VERSION,
             # V134-008: the real identities of the search this validation repeats (never blank / arbitrary)
             "search_id": self.run.id, "search_identity": self.run.fit_id or "",
             "search_grammar": GRAMMAR_VERSION, "search_signature": self.run.signature,
@@ -1847,11 +2000,13 @@ def coef_display(ds: Dataset, name: str) -> str:
 
 
 def stability_table(Bt: pd.DataFrame, labels: list[str], index_of: list[int] | None = None,
-                    keys: list[str] | None = None) -> list[dict[str, Any]]:
+                    keys: list[str] | None = None, unavailable: bool = False) -> list[dict[str, Any]]:
     """Selection frequency with BOTH denominators (all attempted draws, successful draws), sign stability conditional
     on selection, percentiles of the estimate among draws that selected the candidate. Failed draws are never zeros.
     V134-003: draws are counted by the candidate INDEX (identity), never by the display label; under the single-winner
-    rule the selected counts sum to the successful draws."""
+    rule the selected counts sum to the successful draws. BETA1-AUD-05: `estimate_status` says why the sign /
+    percentile columns are empty - "unavailable" (the search's coefficient estimands are unavailable), "not selected",
+    "no estimate" (selected, no finite estimate) - or "estimated"."""
     att = int(len(Bt))
     ok = Bt[Bt["status"] == "fitted"]
     nok = int(len(ok))
@@ -1871,7 +2026,9 @@ def stability_table(Bt: pd.DataFrame, labels: list[str], index_of: list[int] | N
                "positive_sign": float((est > 0).mean()) if len(est) else float("nan"),
                "estimate_p2.5": float(est.quantile(0.025)) if len(est) else float("nan"),
                "estimate_median": float(est.median()) if len(est) else float("nan"),
-               "estimate_p97.5": float(est.quantile(0.975)) if len(est) else float("nan")}
+               "estimate_p97.5": float(est.quantile(0.975)) if len(est) else float("nan"),
+               "estimate_status": "unavailable" if unavailable else "not selected" if not len(sel) else
+               "no estimate" if not len(est) else "estimated"}
         out.append(rec)
     return out
 
@@ -1987,12 +2144,25 @@ def summary_text(v: dict[str, Any]) -> str:
              f"repeats = {c['repeats']}, B = {c['B']}, seed = {c['seed']}.",
              *([_coverage_text(v["execution"])] if v.get("execution") else []),
              *([_partition_text(v)] if v.get("partition") is not None or v.get("validation_id") else []),
+             *(_estimand_line(v) if "bootstrap" in c["modes"] else []),
              "This is a predictive check of the stated target, separate from the discovery p-values; it is not a "
              "confirmatory test, and bootstrap selection frequencies are not probabilities that a hypothesis is true."]
     if c["pipeline"] == "fixed":
         parts.append("Fixed candidate: the model was chosen on ALL the data, so these scores are a conditional "
                      "(post-selection) assessment, not an independent validation of the search.")
     return "\n".join(parts)
+
+
+def _estimand_line(v: dict[str, Any]) -> list[str]:
+    """BETA1-AUD-05: one summary line on the bootstrap coefficient estimands (details in estimand_notes)."""
+    av = estimand_availability(v)
+    if av["status"] == "unavailable":
+        return [f"Bootstrap coefficient estimands: UNAVAILABLE [{av['capability']}]"
+                + (" (historical record: not disclosed when it was recorded)" if av["origin"] == "historical" else "")
+                + " - selection frequency and stability over the draws are reported; no coefficient is estimated."]
+    if av["status"] == "invalid":
+        return ["Bootstrap coefficient estimands: INVALID STATUS (" + av["reason"] + ")."]
+    return []
 
 
 def _partition_text(v: dict[str, Any]) -> str:
@@ -2058,19 +2228,42 @@ def tables(v: dict[str, Any]) -> list[tuple[str, list[str], list[list[Any]], str
             "cancellation). Failures are never imputed or scored; metrics use scored parts only.")
     tab("Folds", v["folds"], "Every fold is listed, including failed ones (with the reason); a failed fold is never scored "
         "as zero. Excluded test rows are counted (incomplete, unseen category levels, not predicted).")
-    tab("Bootstrap stability", v["stability"],
+    # BETA1-AUD-05: an unavailable (or invalidly declared) coefficient estimand is shown as such - never as an empty
+    # per-coefficient table, NaN signs / percentiles or zero coefficient counts. The record itself is not changed.
+    av = estimand_availability(v)
+    shown = av["bootstrap"] and av["status"] in ("unavailable", "invalid")
+    est_note = " ".join(estimand_notes(v, av))
+    hide = {"coefficient", "coefficient_label", "positive_sign", "estimate_p2.5", "estimate_median", "estimate_p97.5",
+            "estimate", "n_coef"}
+
+    def strip(recs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [{k: x for k, x in r.items() if k not in hide} for r in recs] if shown else recs
+    tab("Bootstrap stability", strip(v["stability"]),
         "Selection frequency over all attempted draws and over successful draws; sign stability and percentiles only "
         "among draws that selected the candidate (an unselected coefficient is not replaced by 0). Naive percentile "
-        "intervals after selection are not valid confirmatory intervals.")
-    tab("Bootstrap estimands", v.get("estimands") or [],
-        "One row per coefficient of the selected candidate's primary test (a multi-df test has several): sign and "
-        "percentiles among the draws that selected that candidate. Separate from selection frequency; not a "
-        "probability that the effect is real and not a post-selection confidence interval.")
+        "intervals after selection are not valid confirmatory intervals."
+        + (" Coefficient, sign and percentile columns are not shown: " + est_note if shown else ""))
+    if shown:
+        fitted = [b for b in v.get("bootstrap") or [] if b.get("status") == "fitted"]
+        tab("Bootstrap coefficient estimands", [{
+            "status": "UNAVAILABLE" if av["status"] == "unavailable" else "INVALID STATUS",
+            "capability": av["capability"], "record": ("historical (validation record schema "
+                                                       f"{av['record_schema']})" if av["origin"] == "historical"
+                                                       else "recorded status"),
+            "draws attempted": len(v.get("bootstrap") or []), "draws fitted": len(fitted)}], est_note)
+    else:
+        tab("Bootstrap estimands", v.get("estimands") or [],
+            "One row per coefficient of the selected candidate's primary test (a multi-df test has several): sign and "
+            "percentiles among the draws that selected that candidate. Separate from selection frequency; not a "
+            "probability that the effect is real and not a post-selection confidence interval.")
     tab("Requested vs realized test sizes", v.get("realized") or [],
         "Units of the prediction target and rows held out per split and fold. The rule is ceil(fraction x units); rows "
         "follow the units' sizes, so the row share can differ from the unit share.")
     if v["bootstrap"]:
-        tab("Bootstrap draws", v["bootstrap"], "One row per draw (failed draws keep their reason).")
+        tab("Bootstrap draws", strip(v["bootstrap"]), "One row per draw (failed draws keep their reason)."
+            + (" coef_status: " + "; ".join(f"{k} = {t}" for k, t in COEF_DRAW_STATUS.items()) + "."
+               if any("coef_status" in b for b in v["bootstrap"]) else "")
+            + (" Coefficient columns are not shown (see Bootstrap coefficient estimands)." if shown else ""))
     return out
 
 
@@ -2115,6 +2308,11 @@ def expected_files(v: dict[str, Any]) -> list[dict[str, Any]]:
     script, so removing or truncating a file cannot hide a check). Mode-specific files are required only when the mode
     ran and produced rows."""
     modes = set((v.get("config") or {}).get("modes") or [])
+    # BETA1-AUD-05: a record that DECLARES its coefficient estimands unavailable (record schema 3) has no coefficient /
+    # estimand files at all (not header-only tables that promise per-coefficient rows); older records keep the file
+    # list their stored reproduction scripts declare
+    blk = v.get("coefficient_estimands")
+    unavailable = isinstance(blk, dict) and blk.get("status") == "unavailable"
     out = []
     for key, name in EVIDENCE_FILES:
         n = len(v.get(key) or [])
@@ -2122,8 +2320,11 @@ def expected_files(v: dict[str, Any]) -> list[dict[str, Any]]:
         # always written (header-only when it has no rows) and always required
         applicable = (key in ("manifest", "folds", "predictions", "performance", "realized") and bool(modes & {"holdout", "cv"})
                       or key in ("draws", "bootstrap", "stability", "coefs", "estimands") and "bootstrap" in modes
+                      and not (unavailable and key in ("coefs", "estimands"))
                       or key == "trace")
         out.append({"file": name, "required": bool(applicable), "rows": n, "applicable": bool(applicable)})
+    if evidence_schema_of(v) >= 2 and "bootstrap" in modes:
+        out.append({"file": ESTIMAND_STATUS_FILE, "required": True, "rows": 1, "applicable": True})
     if v.get("metric_kind") in CATEGORICAL_KINDS:      # alpha.7: only for class-probability validations
         for key, name in CATEGORICAL_FILES:
             applicable = bool(modes & {"holdout", "cv"})
@@ -2139,6 +2340,7 @@ EVIDENCE_FILES = (("manifest", "split_manifest.csv"), ("draws", "bootstrap_draws
                   ("estimands", "bootstrap_estimands.csv"), ("coefs", "bootstrap_coefficients.csv"),
                   ("trace", "candidate_trace.csv"), ("realized", "realized_sizes.csv"))
 CATEGORICAL_FILES = (("class_probs", "class_probabilities.csv"), ("class_performance", "class_performance.csv"))
+ESTIMAND_STATUS_FILE = "bootstrap_estimand_status.csv"     # evidence schema 2 (BETA1-AUD-05)
 
 # ---- typed evidence (AUD135-01) ----------------------------------------------------------------------------------------
 # Every evidence CSV is written from this declared schema (fixed columns, header even when empty) and the generated R
@@ -2148,7 +2350,9 @@ CATEGORICAL_FILES = (("class_probs", "class_probabilities.csv"), ("class_perform
 #        need=<status> = must be present when the REPRODUCED row has that status; tol=<class> numeric tolerance class
 #        (tol: abs 1e-6 + rel 1e-6; fit: same, rel 1e-5 for optimizer-sensitive mixed models; tight: abs 1e-12 + rel
 #        1e-12 for exactly computed fractions / percentiles of exported values).
-EVIDENCE_SCHEMA_VERSION = 1
+EVIDENCE_SCHEMA_VERSION = 2   # 2 = beta.2 (BETA1-AUD-05): bootstrap coef_status (n_coef may be missing = not recorded),
+# stability estimate_status and bootstrap_estimand_status.csv; schema 1 (v1.3.6 - beta.1) records are exported with the
+# schema-1 columns their stored reproduction scripts declare (evidence_columns(..., schema=1))
 _I, _N, _T, _B = "int", "num", "text", "bool"
 _PERF_G = [("RMSE", _N, "na"), ("MAE", _N, "na"), ("R2_out_of_sample", _N, "na")]
 _PERF_B = [("log_loss", _N, "na"), ("Brier", _N, "na"), ("AUC", _N, "na")]
@@ -2219,12 +2423,31 @@ EVIDENCE: dict[str, dict[str, Any]] = {
     "ledger": {"keys": ["part"], "cols": [
         ("part", _T, ""), ("mode", _T, ""), ("split", _T, ""), ("fold", _I, "na"), ("b", _I, "na"), ("chunk", _I, ""),
         ("status", _T, ""), ("committed", _B, "")]},
+    # evidence schema 2 (BETA1-AUD-05): one row, recomputed by the reproduction from the replayed draws
+    "estimand_status": {"keys": ["estimand"], "since": 2, "cols": [
+        ("estimand", _T, ""), ("status", _T, ""), ("capability", _T, ""), ("fitted_draws", _I, ""),
+        ("draws_with_coefficients", _I, ""), ("coefficient_records", _I, "")]},
 }
+# evidence schema 2 changes of schema-1 tables: appended columns, and n_coef may be missing (an unavailable estimand
+# records no coefficient count - never a zero)
+_EVIDENCE_V2_APPEND = {"bootstrap": [("coef_status", _T, "")], "stability": [("estimate_status", _T, "")]}
+_EVIDENCE_V2_FLAGS = {("bootstrap", "n_coef"): "na"}
+
+
+def evidence_schema_of(v: dict[str, Any]) -> int:
+    """The typed-evidence schema a record was produced under (absent = 1: v1.3.6 to beta.1)."""
+    return _int0(v.get("evidence_schema")) or 1
 
 
 def evidence_columns(key: str, recs: list[dict[str, Any]] | None = None, binary: bool | None = None,
-                     kind: str | None = None) -> list[tuple]:
+                     kind: str | None = None, schema: int = EVIDENCE_SCHEMA_VERSION) -> list[tuple]:
+    if schema not in (1, 2):
+        raise EvidenceError(f"unknown evidence schema {schema!r}")
+    if schema < int(EVIDENCE[key].get("since", 1)):
+        raise EvidenceError(f"{key}: not part of evidence schema {schema}")
     cols = list(EVIDENCE[key]["cols"])
+    if schema >= 2:
+        cols = [(n, t, _EVIDENCE_V2_FLAGS.get((key, n), f)) for n, t, f in cols] + _EVIDENCE_V2_APPEND.get(key, [])
     if key == "performance":
         if kind is None and any("accuracy" in r for r in (recs or [])):          # alpha.7 class-probability kinds
             kind = "ordinal" if any("ranked_probability_score" in r for r in (recs or [])) else "multinomial"
@@ -2274,9 +2497,24 @@ def _cell(v: Any, typ: str, flags: str, where: str) -> str:
     return repr(f)
 
 
-def evidence_csv(key: str, recs: list[dict[str, Any]], binary: bool | None = None, kind: str | None = None) -> str:
+def _legacy_coef_status(r: dict[str, Any]) -> str:
+    """coef_status of a bootstrap row from a producer that predates it (supported estimands only)."""
+    if r.get("status") != "fitted":
+        return "not_fitted"
+    try:
+        return "estimated" if float(r.get("n_coef")) > 0 else "none"
+    except (TypeError, ValueError):
+        return "none"
+
+
+def evidence_csv(key: str, recs: list[dict[str, Any]], binary: bool | None = None, kind: str | None = None,
+                 schema: int = EVIDENCE_SCHEMA_VERSION) -> str:
     """Typed, canonical CSV of an evidence table (header even when empty; unknown columns are refused)."""
-    cols = evidence_columns(key, recs, binary, kind if kind in CATEGORICAL_KINDS else None)
+    cols = evidence_columns(key, recs, binary, kind if kind in CATEGORICAL_KINDS else None, schema=schema)
+    if key == "bootstrap" and schema >= 2 and any("coef_status" not in r for r in recs):
+        # rows built without the per-draw status (e.g. acceptance-kit summaries): derived for SUPPORTED estimands only;
+        # the reproduction derives it by the same rule only when the app declares the estimand supported
+        recs = [r if "coef_status" in r else dict(r, coef_status=_legacy_coef_status(r)) for r in recs]
     names = [c[0] for c in cols]
     extra = sorted({k for r in recs for k in r} - set(names))
     if extra:
@@ -2389,7 +2627,11 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
             "data consent): the original labels are not in this export; the reproduction maps the identifiers of the "
             "data you supply to the same pseudonyms by row and verifies them exactly")}
         meta["evidence_files"] = expected_files(v)
-        meta["evidence_schema"] = EVIDENCE_SCHEMA_VERSION
+        ev_schema = evidence_schema_of(v)          # the record's own schema: its stored script declares those columns
+        meta["evidence_schema"] = ev_schema
+        # BETA1-AUD-05: the coefficient-estimand availability as read from the record (recorded / historical / invalid)
+        av = estimand_availability(v)
+        meta["coefficient_estimands"] = {**av, "notes": estimand_notes(v, av)}
         meta["reproduction"] = ({"runnable": True, "data": "verified against the search's data signature (identity "
                                  f"schema {IDENTITY_SCHEMA})", "data_included": bool(include_data),
                                  "bundle_kind": "runnable" if include_data else "code-only"}
@@ -2400,11 +2642,15 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
         typed = bool(v.get("execution"))      # v1.3.6 records; older records are exported as recorded (results only)
         for key, name in EVIDENCE_FILES + (CATEGORICAL_FILES if v.get("metric_kind") in CATEGORICAL_KINDS else ()):
             if typed and _evidence_applicable(v, key):
-                w(name, evidence_csv(key, v.get(key) or [], binary=bool(v.get("binary")), kind=v.get("metric_kind")))
+                w(name, evidence_csv(key, v.get(key) or [], binary=bool(v.get("binary")), kind=v.get("metric_kind"),
+                                     schema=ev_schema))
             elif not typed and v.get(key):
                 w(name, _csv(v[key]))
         if typed:
-            w("execution_ledger.csv", evidence_csv("ledger", (v.get("execution") or {}).get("parts") or []))
+            w("execution_ledger.csv", evidence_csv("ledger", (v.get("execution") or {}).get("parts") or [],
+                                                   schema=ev_schema))
+        if typed and any(e["file"] == ESTIMAND_STATUS_FILE for e in meta["evidence_files"]):
+            w(ESTIMAND_STATUS_FILE, evidence_csv("estimand_status", estimand_status_records(v), schema=ev_schema))
         w("validation_expected.csv", _csv(meta["evidence_files"]), "metadata")
         w("validation_code.R", "# R code executed for each committed chunk (after the project's data-load script and "
           "the search setup).\n# Historical record; for a complete, runnable reproduction use validation_reproduce.R "
@@ -2427,9 +2673,15 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
               "(validation_code.R) are historical records of the analysed data; reopen the project with the original "
               "data (same imported content, filters and coding) to export a runnable reproduction.\n", "metadata")
             tx.bundle_kind = "results-only"
-        w("README.txt", summary_text(v) + "\n\nFiles: validation_reproduce.R (complete reproduction with self-checks, "
+        w("README.txt", summary_text(v) + "".join("\n\n" + n for n in meta["coefficient_estimands"]["notes"])
+          + "\n\nFiles: validation_reproduce.R (complete reproduction with self-checks, "
           "only with verified data), execution_ledger.csv (planned / committed / not run parts), candidate_trace.csv "
-          "(every candidate in every training part / draw), bootstrap_estimands.csv, realized_sizes.csv, "
+          "(every candidate in every training part / draw), "
+          + ("bootstrap_estimands.csv, " if any(e["file"] == "bootstrap_estimands.csv" and e["applicable"]
+                                                for e in meta["evidence_files"]) else "")
+          + (f"{ESTIMAND_STATUS_FILE} (availability of the bootstrap coefficient estimands), "
+             if any(e["file"] == ESTIMAND_STATUS_FILE for e in meta["evidence_files"]) else "")
+          + "realized_sizes.csv, "
           "split_manifest.csv (the PLANNED fold of every analysed row per split; fold 0 = training only), "
           "bootstrap_draws.csv (planned draws: draw IDs and original IDs), predictions.csv (held-out rows), folds.csv, "
           "performance.csv, stability.csv, validation_code.R, bundle_inventory.json.\n", "readme")
@@ -2705,8 +2957,30 @@ sx_stability <- function(B) {
                coefficient = if (nrow(sel)) sx_coef_display(sel$coefficient[1]) else "",
                positive_sign = if (length(est)) mean(est > 0) else NA_real_, `estimate_p2.5` = sx_q(est, 0.025),
                estimate_median = if (length(est)) stats::median(est) else NA_real_, `estimate_p97.5` = sx_q(est, 0.975),
+               # BETA1-AUD-05 (evidence schema 2): why the sign / percentile columns are empty, if they are
+               estimate_status = if (identical(sx_coef_rep_status, "unavailable")) "unavailable" else
+                 if (!nrow(sel)) "not selected" else if (!length(est)) "no estimate" else "estimated",
                check.names = FALSE, stringsAsFactors = FALSE)
   }))
+}
+# BETA1-AUD-05: availability of the bootstrap coefficient estimands, recomputed from the REPLAYED draws and coefficient
+# records: "unavailable" only when the replayed search family has no such estimand AND every fitted draw recorded none
+# (coef_status "unavailable", n_coef missing, no coefficient record); "supported" only when no draw says unavailable;
+# anything else is "inconsistent" (never a pass)
+sx_estimand_status <- function(B, C) {
+  ok <- if (is.null(B) || !nrow(B)) NULL else B[as.character(B$status) == "fitted", , drop = FALSE]
+  n_ok <- NROW(ok)
+  st <- if (!n_ok || is.null(ok$coef_status)) character() else as.character(ok$coef_status)
+  nc <- if (!n_ok) numeric() else suppressWarnings(as.numeric(ok$n_coef))
+  n_rec <- if (is.null(C)) 0L else NROW(C)
+  status <- if (identical(sx_coef_rep_status, "unavailable")) {
+    if (length(st) == n_ok && isTRUE(all(st == "unavailable")) && all(is.na(nc)) && n_rec == 0L) "unavailable" else
+      "inconsistent"
+  } else if (length(st) == n_ok && !isTRUE(any(st == "unavailable")) && !anyNA(st)) "supported" else "inconsistent"
+  data.frame(estimand = "bootstrap coefficient estimands", status = status,
+             capability = if (status == "unavailable") sx_coef_rep_cap else "", fitted_draws = n_ok,
+             draws_with_coefficients = sum(st == "estimated", na.rm = TRUE), coefficient_records = n_rec,
+             stringsAsFactors = FALSE)
 }
 sx_estimands <- function(B, C) {
   if (is.null(C) || !nrow(C)) return(NULL)
@@ -2885,6 +3159,10 @@ if (sx_kind %in% c("ordinal", "multinomial")) {
 if (sx_has("realized_sizes.csv"))
   sx_compare("realized sizes (recomputed from the verified plan and the analysed units)", "realized_sizes.csv",
              sx_realized(sx_M_all), sx_schema$realized)
+if (!is.null(sx_B) && nrow(sx_B) && is.null(sx_B$coef_status) && "coef_status" %in% sx_schema$bootstrap$cols$name &&
+    identical(sx_coef_declared$status, "supported"))   # a producer without per-draw status: SUPPORTED estimands only
+  sx_B$coef_status <- ifelse(as.character(sx_B$status) != "fitted", "not_fitted",
+                             ifelse(suppressWarnings(as.numeric(sx_B$n_coef)) > 0, "estimated", "none"))
 if (sx_has("bootstrap_results.csv")) {
   Br <- sx_B
   if (!is.null(Br) && nrow(Br)) Br$coefficient_label <- sx_coef_display(Br$coefficient)
@@ -2901,6 +3179,21 @@ if (sx_has("stability.csv"))
 if (sx_has("bootstrap_estimands.csv"))
   sx_compare("bootstrap estimands (recomputed from the reproduced coefficients)", "bootstrap_estimands.csv",
              sx_estimands(sx_B, sx_C), sx_schema$estimands)
+# ---- BETA1-AUD-05: coefficient-estimand availability (evidence schema 2) ----
+if (sx_has("bootstrap_estimand_status.csv")) {
+  sx_ES <- sx_estimand_status(sx_B, sx_C)
+  sx_compare("bootstrap coefficient-estimand status (recomputed from the replayed draws)",
+             "bootstrap_estimand_status.csv", sx_ES, sx_schema$estimand_status)
+  sx_add_chk("bootstrap coefficient-estimand status: the app's declaration equals the replayed status",
+             identical(as.character(sx_coef_declared$status), as.character(sx_ES$status)) &&
+               identical(as.character(sx_coef_declared$capability), as.character(sx_ES$capability)),
+             sprintf("declared %s [%s], replayed %s [%s]", sx_coef_declared$status, sx_coef_declared$capability,
+                     sx_ES$status, sx_ES$capability))
+  if (identical(sx_ES$status, "unavailable"))     # reported as such - never a pass over zero coefficient records
+    sx_add_chk(paste0("bootstrap coefficient estimands: UNAVAILABLE [", sx_ES$capability, "]"), FALSE,
+               paste("no coefficient is estimated for this search family, so no coefficient record exists and none is",
+                     "replayed (selection frequency and stability are verified above)"), applicable = FALSE)
+}
 if (sx_has("candidate_trace.csv")) sx_compare("candidate trace", "candidate_trace.csv", sx_T, sx_schema$trace)
 utils::write.csv(sx_chk, "validation_check_results.csv", row.names = FALSE)
 sx_fail <- sx_chk$status == "FAIL"
@@ -2915,6 +3208,8 @@ if (any(sx_fail)) {
 }
 if (!is.null(sx_P)) cat("Predictions reproduced:", nrow(sx_P), "held-out rows.\n")
 if (!is.null(sx_B)) cat("Bootstrap selections reproduced:", nrow(sx_B), "draws.\n")
+if (exists("sx_ES") && identical(sx_ES$status, "unavailable"))
+  cat(sprintf("Bootstrap coefficient estimands: UNAVAILABLE [%s] - not estimated and not reproduced.\n", sx_ES$capability))
 cat(sprintf("All %d checks passed (%d not applicable).\n", sum(sx_chk$status == "PASS"), sum(sx_chk$status == "NOT APPLICABLE")))
 cat(if (identical(sx_app_status, "complete") && sx_n_com == sx_n_plan) "The complete validation was reproduced.\n" else
     paste0("The export is ", toupper(sx_app_status), ": only its ", sx_n_com, " committed part(s) of ", sx_n_plan,
@@ -2994,10 +3289,13 @@ def _r_unit_map_body(units: list[dict[str, Any]] | None) -> str:
             f"             cluster = cl[{ci}], stringsAsFactors = FALSE)\n}})")
 
 
-def _r_schema() -> str:
+def _r_schema(schema: int = EVIDENCE_SCHEMA_VERSION) -> str:
     out = []
     for key, spec in EVIDENCE.items():
-        cols = spec["cols"]
+        if schema < int(spec.get("since", 1)):
+            continue
+        # performance: the base columns (the metric columns of the kind are added in R below)
+        cols = spec["cols"] if key == "performance" else evidence_columns(key, schema=schema)
         out.append(f"  {key} = list(keys = {r_vec(spec['keys'])}, status_ok = "
                    + (r_str(spec["status_ok"]) if spec.get("status_ok") else "NULL")
                    + f", cols = data.frame(name = {r_vec([c[0] for c in cols])}, type = {r_vec([c[1] for c in cols])}, "
@@ -3016,6 +3314,8 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
     fails a named check."""
     meta = meta or {}
     cat = meta.get("metric_kind") in CATEGORICAL_KINDS
+    ev_schema = int(meta.get("evidence_schema") or EVIDENCE_SCHEMA_VERSION)
+    coef_decl = meta.get("coefficient_estimands") or {"status": "supported", "capability": ""}
     exp = expected or []
     rp = replay or {"ledger": [], "pending_manifest": [], "pending_draws": [], "splits": [],
                     "config": {"holdout_fraction": 0.2, "k": 5}, "alias_map": {}, "rules": {}}
@@ -3054,7 +3354,14 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
           'if (!is.null(sx_C)) utils::write.csv(sx_C, "reproduced_coefficients.csv", row.names = FALSE)',
           'if (!is.null(sx_T)) utils::write.csv(sx_T, "reproduced_trace.csv", row.names = FALSE)',
           "# ---- declarations embedded by StatExplore (independent of the exported files under test) ----",
-          _r_schema(),
+          _r_schema(ev_schema),
+          "# BETA1-AUD-05: the app's declared availability of the bootstrap coefficient estimands, and the availability",
+          "# the replayed setup itself implies (sx_val_coef_unavailable() of the search family; supported when absent)",
+          f"sx_coef_declared <- list(status = {r_str(str(coef_decl.get('status') or 'supported'))}, "
+          f"capability = {r_str(str(coef_decl.get('capability') or ''))})",
+          "sx_coef_rep_status <- if (exists(\"sx_val_coef_unavailable\", mode = \"function\") && "
+          "isTRUE(sx_val_coef_unavailable())) \"unavailable\" else \"supported\"",
+          "sx_coef_rep_cap <- if (sx_coef_rep_status == \"unavailable\") unname(sx_val_coef_unavailable_cap[sx_disc_family]) else \"\"",
           "sx_expect <- data.frame(file = " + r_vec([e["file"] for e in exp]) + ", required = c("
           + ", ".join("TRUE" if e["required"] else "FALSE" for e in exp) + "), rows = c("
           + ", ".join(str(int(e["rows"])) for e in exp) + "), applicable = c("
