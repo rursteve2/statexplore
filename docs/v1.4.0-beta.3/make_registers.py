@@ -352,14 +352,15 @@ ERRATA = {   # carried rows whose historical fields cite something that does not
 AUD_REPORT = "beta.3 internal audit (E:\\sx_b3_work\\aud\\BETA3_INTERNAL_AUDIT_REPORT.md, commit ad0010f)"
 T_FXB = "tests/test_b3_fxb.py"
 T_FXB_ISO = "tests/test_b3_iso.py"
+T = "tests/test_b3_fxa.py"
 FXA = ("Owned by workstream FXA (b3/fxa); OPEN in this register until the integrator merges the correction and sets "
        "its status.")
 # (id, severity, summary, correction, tests, category, rationale, status)
 B3_AUDIT = [
     ("BETA3-AUD-01", "P3", "Model Comparison with two observed outcome categories: every multinomial fit flagged "
-     "'not converged' with a misleading reason (multinom_rule.py sx_mn_polish K = 2).", "", "", KOPEN, FXA, OPEN),
+     "'not converged' with a misleading reason (multinom_rule.py sx_mn_polish K = 2).", "multinom_rule.py: sx_mn_polish handles K = 2 (nnet's single weight row); checked against glm(binomial), statsmodels Logit and the numpy reference.", f"{T}::test_beta3_aud_01_*", FPV, "See WS_FXA_NOTES.md.", FIX),
     ("BETA3-AUD-02", "P3", "Complete / quasi separation reported converged = TRUE; the module docstring and the "
-     "release-notes summary say such fits are flagged.", "", "", OWNER, FXA + " Needs the owner's disposition.", OPEN),
+     "release-notes summary say such fits are flagged.", "multinom_rule.py: exact Konis LP separation check (lpSolveAPI, already shipped) when the fit is not stationary or the information collapses; separated fits get converged = FALSE and multinom.fit.separation; docstring, C42 limitation and release notes corrected.", f"{T}::test_beta3_aud_02_*", FPV, "See WS_FXA_NOTES.md. The detector is part of rule 2; owner confirmation requested in the release notes (not a waiver).", FIX),
     ("BETA3-AUD-03", "P3", "A current configured ATA run's per-parent subtest split was not verified (the runner passed "
      "no declaration): all 15 subtests under one parent, or 11 / 4 swapped, reconciled.",
      "tools/ata_configured/subtest_declaration.py derives the expected split from the tested tree's source; "
@@ -376,7 +377,7 @@ B3_AUDIT = [
      "E2 / E5 OPEN until the final evidence / candidate exist; derived gate row B3-REQ-G1; scan commit recorded.",
      "tests/test_b3_docs.py::test_b3_docs_gate_row_is_derived_from_the_registers", FPV, "See WS_FXB_NOTES.md.", FIX),
     ("BETA3-AUD-06", "P3", "Wald p, CI and the new Type II p not checked by the kit; Type II p asserted by no source "
-     "test.", "", "", KOPEN, FXA, OPEN),
+     "test.", "cases_b3.py: Wald z / p / CI, model LR and Type II LR / df / p against scipy; tests/test_b3_d03.py asserts them; mutation evidence.", "tests/test_b3_d03.py; tests/test_b3_kit.py", FPV, "See WS_FXA_NOTES.md.", FIX),
     ("BETA3-AUD-07", "P3", "Two of the five B3-ISO-01 guards (eda.py: before the .R file dialog, after the include-data "
      "question) never fired in any test or kit route.", "Two GUI routes that reach exactly those guards (real widgets, "
      "real background import); mutation evidence.", f"{T_FXB_ISO}::test_beta3_aud_07_*", FPV, "See WS_FXB_NOTES.md.",
@@ -397,7 +398,7 @@ B3_AUDIT = [
      "XML accounted, valid runs refused, bare user name left, SHA256SUMS incomplete, runner hygiene).", "See "
      "WS_FXB_NOTES.md.", f"{T_FXB}::test_beta3_aud_11_*", FPV, "See WS_FXB_NOTES.md.", FIX),
     ("BETA3-AUD-12", "P4", "Minor kit oracle weaknesses (family list, forged-claim fact, all-not-applicable replay).",
-     "", "", KOPEN, FXA, OPEN),
+     "cases_b3.py: all engine families named; forged-claim fact needs the exact error; replay checks need every check PASS with stated exceptions and a minimum PASS count.", "tests/test_b3_kit.py", FPV, "See WS_FXA_NOTES.md.", FIX),
     ("BETA3-AUD-13", "P4", "Stale statements (README AUD23-03 rerun, adapter README / launcher README name beta.2, "
      "kit README oracle-R kind, register severity of BETA2-AUD-05, registry car package).", "See WS_FXB_NOTES.md "
      "(items outside this workstream's files are listed there).", "", NOCHG, "See WS_FXB_NOTES.md.", FIX),
@@ -514,6 +515,12 @@ CAP_NEW = [
      "WARNING (capability identifier; never converged)", "analysis/multinom_rule.py; core/registry.py C42 limitations",
      "tests/test_b3_d03.py::test_b2_stat_d03_not_at_the_maximum_is_flagged_never_converged",
      "Status warning, converged FALSE in the table, stored diagnostics and typed record. Kit B3.d03.not_at_mle_flagged."),
+    ("multinom.fit.separation", "Flag: complete or quasi-complete separation in a multinomial fit (exact Konis LP on "
+     "the expanded rows; the maximum likelihood does not exist)", "WARNING (capability identifier; never converged)",
+     "analysis/multinom_rule.py; analysis/builders.py; core/registry.py C42 limitations",
+     "tests/test_b3_fxa.py::test_beta3_aud_02_separation_is_flagged_and_agrees_with_an_independent_lp",
+     "Status warning, converged FALSE; zero false flags on the D03 sweep and PF024 "
+     "(tests/test_b3_fxa.py::test_beta3_aud_02_no_false_flags_on_the_d03_sweep_and_pf024). Kit B3.d03.not_at_mle_flagged."),
     ("ATA-SUBTEST-RECORD", "Per-parent subtest accounting of the configured ATA suite (sx-subtest-record/1)",
      "IMPLEMENTED", "tools/ata_configured/sx_subtest_record.py; tools/ata_configured/run_configured_suite.bat; "
      "tools/ata_junit_reconcile.py (HISTORICAL_ARCHIVES, --subtest-record, --current)", J(T_AUD05),
