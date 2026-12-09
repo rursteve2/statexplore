@@ -4,15 +4,15 @@
 
 The QA build is only hashed: QA_EXE_SHA256.txt (the exe) and QA_BUILD_SHA256SUMS.txt (every file of the QA build
 except R/ and rlib/, which the controller verifies against the pinned candidate runtime inventory and the accepted
-Alpha.2 portable, adapter 0.6.0 - 0.8.0). It ships in the separate QA
-portable zip, never inside the kit. Output: <out>/StatExplore-1.4.0-beta.1-ATA-Pilot-Kit(.zip). As since Alpha.3:
+Alpha.2 portable, adapter 0.6.0 - 0.9.0). It ships in the separate QA
+portable zip, never inside the kit. Output: <out>/StatExplore-1.4.0-ATA-Pilot-Kit(.zip). As since Alpha.3:
 the QA build IS the candidate portable (the --ata-pilot / --ata-gui seams are part of the application since W0).
 """
 import argparse, hashlib, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = 'StatExplore-1.4.0-beta.1-ATA-Pilot-Kit'   # Beta.1 kit (controller 0.8.0, ATA-CONTRACT-1.8.0); Alpha.7: (0.7.0); Alpha.6: (0.6.0); Alpha.3: ...-alpha.3-ATA-Pilot-Kit (0.4.5)
+KIT = 'StatExplore-1.4.0-ATA-Pilot-Kit'   # Beta.2 kit (controller 0.9.0, ATA-CONTRACT-1.8.0); Beta.1: ...-1.4.0-beta.1-ATA-Pilot-Kit (0.8.0); Alpha.7: (0.7.0); Alpha.6: (0.6.0); Alpha.3: ...-alpha.3-ATA-Pilot-Kit (0.4.5)
 
 
 def sha(p):

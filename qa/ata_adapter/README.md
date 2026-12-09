@@ -1,3 +1,53 @@
+# StatExplore Application Testing Adapter v0.9.0 (ATA-CONTRACT-1.8.0)
+
+**v0.9.0 (2026-12-09, Beta.2 corrections BETA1-ATA-01 / -02).** Candidate: the Beta.2 candidate, which reports `1.4.0`
+(`adapter.CANDIDATE_APP_VERSION`; `__candidate__ = "beta.2"` is recorded only in the build metadata). 0.8.0 archives keep
+`1.4.0-beta.1`, 0.7.0 `1.4.0-alpha.7`, and so on (`adapter.CANDIDATE_RULE`).
+
+**Contract.** ATA-CONTRACT-1.8.0 is unchanged: every contract file, row, tolerance and case map of 1.3 ... 1.8.0 is
+byte-identical (pinned in `tests/test_v090.py`); the 39 contract / refusal cases, the 32 A3 routes and the 55 anchors
+are preserved, and so are the run-manifest fields (`review._M090 = _M080`).
+
+**BETA1-ATA-01 (ATA-ARITH-1).** The ATA-214 contrast-SE recomputation (`controller/x18.py`, `_contrast_se`) summed the
+delta-method quadratic form J'VJ with the built-in `sum()`. CPython >= 3.12 sums floats with compensation, so the same
+0.8.0 archive replayed `STRICT_REPLAY CONSISTENT` under 3.11 and `INCONSISTENT` (last digit of two SEs) under 3.13. The
+form is now summed with `pf034c._seqsum` (explicit left-to-right double summation, the order i, j of the former
+generator), which is exactly what CPython 3.11 computed: every 0.8.0 claim is reproduced bit for bit under 3.11 and
+3.13. Independent check on the Beta.1 archives: the left-to-right form is within 2.5e-16 (relative) of the exact
+rational quadratic form of the same J and V, and the application's SEs are within 1.6e-9 of it; the contract tolerance
+(rel 2e-3) is unchanged. `tests/test_v090.py` also reviews every built-in `sum()` in the controller (integer counts or
+exact rationals only) and spawns every interpreter of `ATA_XVER_PYTHONS`.
+
+**BETA1-ATA-02.** Four tests were stale for 0.8.0 and are updated so that each adverse mutation reaches the safeguard it
+targets (named reason): the negative-control case inventory covers every case map (ATA-210 ... ATA-215); the A3 positive
+control scores every route through the adapter's dispatcher (`adapter.evaluate_gui`); the relabelled 0.3.1 archive is
+refused step by step by the contract-identity, manifest-shape and plan checks (current labels read from the reviewer,
+`review.CONTRACT_VERSION`); the relabelled-as-older test writes exactly the 0.3.1 / 0.3.2 run-manifest fields, so the
+manifest-shape and process-record safeguards are each reached.
+
+**Interruption archives.** `ATA_CURRENT_KILLED`: an archive of THIS adapter in which the controller killed real workers
+(candidate-source run with a short `--timeout` until the frozen candidate exists; the frozen SR04 run of the final
+candidate is made with `tools/ata_b2_configured_suite.bat`'s companion steps). `ATA_KILLED_SOURCE_ZIP`: the historical
+0.6.0 source-pilot interruption contract, a GENUINE run of the 0.6.0 controller at db03617 (digest `875d93c6…`) whose
+workers it killed at `--timeout 4`, pinned in `review.LEGACY_ARCHIVES` and replayed with `--legacy`
+(`tests/test_x16.py::InterruptedRun16`). The tests that need a frozen archive accept a candidate-source archive of this
+adapter (reviewed without QA pins: the reviewer requires the SOURCE mode exactly when no pins are given).
+
+**Runtime rule.** Unchanged: `CANDIDATE_INVENTORY_1.4.0-alpha.7` (pin `622b2490…`, 8844 files, 157 packages);
+`r/packages.lock.json` is byte-identical to beta.1 / alpha.7. Integrator, at build time: `python
+reference\runtime\build_inventory.py <dist>\StatExplore` must print the pin (do not relabel or overwrite the pinned JSON).
+
+**Review.** STRICT replay for 0.9.0 archives. Adapter **0.8.0** archives replay with `--legacy` (controller digest
+`15df60b2…`): the Beta.1 candidate-source pilot `62e3453d` (SHA-256 `af64af26…`) and the Beta.1 frozen pilot `f7421e21`
+(SHA-256 `733162f5…`, needs `--worker-sha` / `--worker-tree-sha`). Tests: `tests/test_v090.py` (pure: versions, contract
+files, legacy 0.8.0, version table, A3 plan, kit texts, runtime rule, ATA-ARITH-1; `ATA_LEGACY80_ZIPS` + `ATA_FIXTURES_ZIP`:
+legacy replay on every interpreter, the BETA1-ATA-01 symptom reproduced by a compensated summation (red) and absent with
+ATA-ARITH-1 (green), mutated claimed / application SE, identity and manifest controls).
+
+Kit build (`launcher/build_kit.py`): `StatExplore-1.4.0-ATA-Pilot-Kit`; the QA program is `StatExplore-1.4.0-portable.zip`.
+
+---
+
 # StatExplore Application Testing Adapter v0.8.0 (ATA-CONTRACT-1.8.0)
 
 **v0.8.0 (2026-12-08, pre-beta WS-KIT).** Candidate: `1.4.0-beta.1` (`adapter.CANDIDATE_APP_VERSION`; 0.7.0 archives keep

@@ -1,8 +1,9 @@
-StatExplore 1.4.0-beta.1 ATA Pilot Kit  (Application Testing Adapter v0.8.0, ATA-CONTRACT-1.8.0)
-=================================================================================================
+StatExplore 1.4.0 (Beta.2 candidate) ATA Pilot Kit  (Application Testing Adapter v0.9.0, ATA-CONTRACT-1.8.0)
+============================================================================================================
 
-This kit runs the Application Testing Adapter against the Beta.1 candidate program itself: the program under test is
-StatExplore.exe of StatExplore-1.4.0-beta.1-portable.zip (its --ata-pilot / --ata-gui test seams are part of the
+This kit runs the Application Testing Adapter against the Beta.2 candidate program itself (it reports version 1.4.0;
+its build metadata names the candidate beta.2): the program under test is StatExplore.exe of
+StatExplore-1.4.0-portable.zip (its --ata-pilot / --ata-gui test seams are part of the
 application; normal launch, --selftest and --acceptance are unaffected). It runs 39 cases: the eight accepted W0 pilots
 ATA-001 ... ATA-008 and refusal ATA-R01 (ATA-CONTRACT-1.3), the fourteen Alpha.3 method cases ATA-101 ... ATA-114 and
 refusal ATA-R02 (ATA-CONTRACT-1.4.x), the six Alpha.5 C + D cases ATA-201 ... ATA-206 (ATA-CONTRACT-1.5.0) - all
@@ -15,17 +16,19 @@ robust HC3 band against exact arithmetic), unchanged - and the pre-beta cases of
 (standardized class probabilities, class contrasts and slopes of an ordinal fit, verified against the maximum-likelihood
 fit of the input) and ATA-215 (Teaching Studio: project A / project B with the outcome + 100, input refusals, example
 finder classification; through the real Teaching Studio page: nothing of A visible or usable after the switch to B, a
-late A drawing dropped, B drawn with its exact numbers).
+late A drawing dropped, B drawn with its exact numbers), unchanged. Adapter 0.9.0 changes no case, check or tolerance:
+its review sums the ATA-214 contrast-SE quadratic form strictly left to right (ATA-ARITH-1), so a replay gives the
+same verdict and the same numbers under every Python version.
 It is internal qualification evidence, NOT a release acceptance certificate.
 
 Step 0 - BEFORE extracting: check the downloaded ZIPs against the SHA-256 values in the release notes, e.g.
-    certutil -hashfile StatExplore-1.4.0-beta.1-ATA-Pilot-Kit.zip SHA256
-    certutil -hashfile StatExplore-1.4.0-beta.1-portable.zip SHA256
+    certutil -hashfile StatExplore-1.4.0-ATA-Pilot-Kit.zip SHA256
+    certutil -hashfile StatExplore-1.4.0-portable.zip SHA256
   The kit contains the controller and the expected program hashes, so only this outside check makes them trustworthy.
 
 You need (nothing is installed or downloaded):
   1. This kit, extracted.
-  2. The Beta.1 portable "StatExplore-1.4.0-beta.1-portable.zip", extracted into the same folder as this kit (the
+  2. The Beta.2 candidate portable "StatExplore-1.4.0-portable.zip", extracted into the same folder as this kit (the
      folder StatExplore\ next to the kit folder; also found when Windows "Extract All" added an extra folder level) -
      otherwise you are asked to pick StatExplore.exe. Only a StatExplore.exe with the expected SHA-256 is used.
   3. The accepted baseline archives, in this folder, its parent folder or your Downloads folder (found by SHA-256;
@@ -35,7 +38,7 @@ You need (nothing is installed or downloaded):
        StatExplore-1.4.0-alpha.2-portable.zip    b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b
        StatExplore_Permanent_Fixtures_v0.16.0.zip 959c42ccf0aa6f5a837a18189d80f79391d6a2a86873e6d073dfdd9659db60f7
 
-R runtime check (adapter 0.8.0, EXT-A5-07). The Beta.1 program bundles 157 R packages (none added since Alpha.6; the runtime is the Alpha.7 inventory): the 144 packages of the accepted
+R runtime check (adapter 0.9.0, EXT-A5-07). The Beta.2 program bundles 157 R packages (none added since Alpha.6; the runtime is the Alpha.7 inventory, unchanged in Beta.1 and Beta.2): the 144 packages of the accepted
 Alpha.2 runtime, byte-identical, plus 13 approved additions (flexplot 0.27.0 and its dependencies). The controller checks
 every R and rlib file against the pinned candidate inventory (controller/runtime.py, reference/runtime/), every R and
 baseline package file against the Alpha.2 portable above, every package version read from its DESCRIPTION file, and the

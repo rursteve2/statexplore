@@ -1,4 +1,6 @@
 """Adapter 0.8.0 / ATA-CONTRACT-1.8.0 (pre-beta WS-KIT): ATA-214, ATA-215, the unchanged runtime rule, 0.7.0 as legacy.
+Beta.2: adapter 0.9.0 keeps ATA-CONTRACT-1.8.0 unchanged; its own pins (versions, candidate 1.4.0, 0.8.0 legacy, kit
+texts, ATA-ARITH-1 in x18) are in test_v090.py. This file keeps asserting every 1.8.0 part.
 
 Pure part (always): versions and the application-version table, contract / case-map reproducibility, pins and inventory,
 the inputs (byte copies of the acceptance kit's generated fixtures), the worker / GUI-worker declarations, the A3 plan,
@@ -40,11 +42,13 @@ def setUpModule():
 
 class Pure18(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((A.ADAPTER_VERSION, x18.VERSION, x17.VERSION), ('0.8.0', 'ATA-CONTRACT-1.8.0', 'ATA-CONTRACT-1.7.0'))
-        self.assertEqual(A.CANDIDATE_APP_VERSION, '1.4.0-beta.1')
-        self.assertEqual(A.CANDIDATE_RULE, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
-                                            '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1'})
-        self.assertEqual(A.IDS, A.IDS_17 + x18.IDS)
+        # Beta.2: adapter 0.9.0 (test_v090) keeps ATA-CONTRACT-1.8.0; 0.8.0 archives keep 1.4.0-beta.1 and replay with --legacy
+        self.assertEqual((x18.VERSION, x17.VERSION), ('ATA-CONTRACT-1.8.0', 'ATA-CONTRACT-1.7.0'))
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION},
+                         {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
+                          '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1'})
+        self.assertEqual(A.IDS_18, A.IDS_17 + x18.IDS)
+        self.assertEqual(A.IDS, A.IDS_18)
         self.assertEqual((len(A.IDS_17), len(A.IDS)), (37, 39))          # the 37 cases of 1.7.0 preserved, 2 added
         self.assertEqual(x18.IDS, ['ATA-214', 'ATA-215'])
 
@@ -56,7 +60,7 @@ class Pure18(unittest.TestCase):
                 run = Path(tmp) / ver / mode; d = run / 'cases' / 'ATA-214'; d.mkdir(parents=True)
                 (run / 'run_manifest.json').write_text(json.dumps({'adapter': ver, 'mode': mode}), encoding='utf-8')
                 self.assertEqual(A.expected_app_version(d), want, (ver, mode))
-                for wrong in {'1.4.0-alpha.2', '1.4.0-alpha.7', '1.4.0-beta.1'} - {want}:
+                for wrong in {'1.4.0-alpha.2', '1.4.0-alpha.7', '1.4.0-beta.1', '1.4.0'} - {want}:
                     with self.assertRaisesRegex(ValueError, 'application version mismatch'):
                         x14._env_checks(A, d, {'app_version': wrong, 'frozen': False}, None, None)
 
@@ -121,8 +125,10 @@ class Pure18(unittest.TestCase):
         self.assertNotEqual(A.controller_digest(), L['controller_digest'])
 
     def test_gui_plan(self):
-        self.assertEqual(A.GUI_2XX, A.GUI_2XX_17 + ('ATA-215',))           # ATA-214: A1 only (an API-level correction)
+        self.assertEqual(A.GUI_2XX_18, A.GUI_2XX_17 + ('ATA-215',))        # ATA-214: A1 only (an API-level correction)
+        self.assertEqual(A.GUI_2XX, A.GUI_2XX_18)                          # adapter 0.9.0: unchanged
         self.assertTrue(A.gui_planned('ATA-215')); self.assertFalse(A.gui_planned('ATA-214'))
+        self.assertTrue(A.gui_planned('ATA-215', '0.8.0')); self.assertFalse(A.gui_planned('ATA-214', '0.8.0'))
         self.assertFalse(A.gui_planned('ATA-215', '0.7.0')); self.assertTrue(A.gui_planned('ATA-210', '0.7.0'))
 
     def test_frozen_controller_bundle_and_kit_texts(self):
@@ -132,11 +138,10 @@ class Pure18(unittest.TestCase):
             self.assertIn('"%s"' % f.name, spec, f.name)
         self.assertIn('"controller.x18"', spec); self.assertIn('"controller.x18gui"', spec)
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
-        self.assertIn("'--candidate-runtime'", ps1); self.assertIn('StatExplore-1.4.0-beta.1-portable', ps1)
+        self.assertIn("'--candidate-runtime'", ps1)
         kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('Application Testing Adapter v0.8.0, ATA-CONTRACT-1.8.0', kit); self.assertIn('39 cases', kit)
-        self.assertIn("'StatExplore-1.4.0-beta.1-ATA-Pilot-Kit'", (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))
-        self.assertIn('v0.8.0', (ROOT / 'README.md').read_text(encoding='utf-8').splitlines()[0])
+        self.assertIn('ATA-CONTRACT-1.8.0', kit); self.assertIn('39 cases', kit)
+        # Beta.2: the kit texts / names are those of adapter 0.9.0 (pinned in test_v090)
 
     def test_worker_copy_in_the_application(self):
         self.assertEqual((ROOT.parents[1] / 'src/statexplore/ata_pilot.py').read_bytes(), (ROOT / 'worker/pilot_worker.py').read_bytes())
@@ -320,5 +325,5 @@ class Legacy070(unittest.TestCase):
                 ws, wt = m['worker_sha256'], m['worker_tree_sha256']
             out = review.audit(Path(z), Path(FIXT), ws, wt, legacy=True)
             self.assertEqual((out['mode'], out['consistent_with_claimed_summary'], out['all_cases_pass']), ('LEGACY_STRICT_REPLAY', True, True), z)
-            with self.assertRaisesRegex(ValueError, r'not 0\.8\.0'):
+            with self.assertRaisesRegex(ValueError, 'not ' + A.ADAPTER_VERSION.replace('.', r'\.')):
                 review.audit(Path(z), Path(FIXT), ws, wt)                   # never current evidence

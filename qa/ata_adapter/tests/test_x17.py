@@ -46,7 +46,7 @@ class Pure17(unittest.TestCase):
         # 0.7.0 archives keep their own candidate version (1.4.0-alpha.7) and replay with --legacy
         self.assertEqual((x17.VERSION, x16.VERSION, x15.VERSION, x14.VERSION),
                          ('ATA-CONTRACT-1.7.0', 'ATA-CONTRACT-1.6.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION},
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.8.0')},   # 0.8.0 / 0.9.0: test_x18 / test_v090
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                           '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7'})
         self.assertEqual(A.IDS_17, A.IDS_16 + x17.IDS)
@@ -125,7 +125,9 @@ class Pure17(unittest.TestCase):
         self.assertEqual(set(review._M070) - set(review._M060), set(x17.FILES))
         self.assertEqual(sorted(v for v in review.LEGACY_ARCHIVES.values() if v.endswith('(0.6.0)')),
                          ['Alpha.6 a6/ata db03617 candidate-source pilot ATA_Pilot_20261207_071816_64c6782c (0.6.0)',
-                          'Alpha.6 release 80ff1bf frozen pilot, real display ATA_Pilot_20261207_100405_aab0aa7b (0.6.0)'])
+                          'Alpha.6 release 80ff1bf frozen pilot, real display ATA_Pilot_20261207_100405_aab0aa7b (0.6.0)',
+                          # Beta.2: the genuine 0.6.0 interruption archive (ATA_KILLED_SOURCE_ZIP, test_x16.InterruptedRun16)
+                          'Beta.2 b2/ata interruption run of the 0.6.0 controller at db03617, candidate-source pilot, workers killed at --timeout 4 ATA_Pilot_20261209_021920_c7d24f2a (0.6.0)'])
         self.assertNotEqual(A.controller_digest(), L['controller_digest'])   # 0.7.0 / 0.8.0 are other scoring code
 
     def test_gui_plan(self):

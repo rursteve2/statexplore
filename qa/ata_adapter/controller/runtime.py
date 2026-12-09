@@ -36,12 +36,14 @@ content with candidate "1.4.0-alpha.7".
 Adapter 0.8.0 (ATA-CONTRACT-1.8.0, candidate 1.4.0-beta.1) keeps this rule unchanged: no workstream changed the R
 library (r/packages.lock.json is byte-identical to v1.4.0-alpha.7), so the beta.1 runtime IS the alpha.7 inventory (rule
 name, file and pin 622b2490 unchanged; the inventory's "candidate" field names the release that first carried it).
-    INTEGRATOR TODO (build time): after building the beta.1 portable, run
+Adapter 0.9.0 (ATA-CONTRACT-1.8.0, Beta.2 candidate reporting 1.4.0) keeps it unchanged as well: r/packages.lock.json is
+byte-identical to beta.1 / alpha.7 (no workstream changed the R library), so the Beta.2 runtime is the alpha.7 inventory.
+    INTEGRATOR TODO (build time): after building the Beta.2 (1.4.0) portable, run
         python reference/runtime/build_inventory.py <dist>/StatExplore
     It writes reference/runtime/Candidate_Runtime_Inventory_1.4.0-alpha.7.json from the BUILD and prints its SHA-256.
     If that equals INVENTORY_PIN below, nothing changes (expected). Otherwise review the difference: a changed runtime
-    needs a NEW rule / file for beta.1 (do not overwrite the alpha.7 file: 0.7.0 archives replay against it); then
-    rerun qa/ata_adapter/tests/test_x17.py and test_x18.py.
+    needs a NEW rule / file for the new candidate (do not overwrite the alpha.7 file: 0.7.0 / 0.8.0 archives replay
+    against it); then rerun qa/ata_adapter/tests/test_x17.py, test_x18.py and test_v090.py.
 Standard library only.
 """
 import csv
@@ -52,7 +54,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / 'reference/runtime'
-CANDIDATE = '1.4.0-alpha.7'              # adapter 0.7.0 / 0.8.0: the current candidate runtime (beta.1 = alpha.7 runtime)
+CANDIDATE = '1.4.0-alpha.7'              # adapter 0.7.0 - 0.9.0: the current candidate runtime (beta.1 = beta.2 = alpha.7 runtime)
 CANDIDATE_A6 = '1.4.0-alpha.6'           # adapter 0.6.0 archives (legacy replay)
 SCHEMA = 'sx-ata-runtime-inventory/1'
 INVENTORY = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.7.json'
