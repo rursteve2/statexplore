@@ -144,11 +144,42 @@ by the integrator, §8). Archives, SHA-256 and how each was produced: `killed\RE
 
 ## 6. Complete configured adapter suite (developer run against the current SOURCE candidate)
 
-(see §7 for the results)
+**Status: verified on the source candidate; frozen re-run pending (integrator, §8).**
 
-## 7. Results
+Run `configured\run2\` = `tools\ata_configured\run_configured_suite.bat env_b2_source.bat configured\run2 wt090d`
+(pinned tree 455302c, controller digest `bba787b8…`, candidate source dee7c24 `src` reporting 1.4.0, candidate R runtime =
+Beta.1 portable runtime, every ATA_* variable set incl. both killed contracts and `ATA_LEGACY80_ZIPS`; inputs and their
+SHA-256 in `archives_sha256.txt`):
 
-(filled in at the end)
+- pytest (CPython 3.11.1 venv, `-v`): **394 collected, 394 passed, 0 failed, 0 skipped, 15 subtests passed**, EXIT=0,
+  29 min. Reviewer subprocesses on CPython 3.11.1 and 3.13.9 (`ATA_XVER_PYTHONS`). All 378 Beta.1 nodes retained (none
+  missing; + 16 `test_v090.py` nodes); 62 / 62 `test_nc*` nodes passed. JUnit header `tests=409` = 394 + 15 subtests:
+  **ACCOUNTED** by `tools/ata_junit_reconcile.py --require-pass` with the collection list (no skip to justify;
+  `tools/ata_configured/skips.csv` is empty). Per-node outcomes: `configured\run2\nodes.csv`; `recon.json`.
+- CPython 3.13.9 directly (stdlib-only reviewer modules `test_adapter`, `test_xver`, `test_process_records`,
+  `test_v090` under `unittest`): **114 run, 114 OK, 0 skipped** (`py313_unittest.txt`). The other modules need
+  numpy / PySide6 / the worker modules, which the embeddable 3.13 runtime does not have (no dependency was installed);
+  their reviewer arithmetic is exercised on 3.13 through the spawned reviewer.
+- Not covered by this developer run (the inputs do not exist yet): the frozen controller as a further runtime
+  (`ATA_FROZEN_CONTROLLER` unset: the 0.8.0 kit controller cannot review 0.9.0 archives), a FROZEN current archive and
+  frozen SR04 archive (`ATA_CURRENT_ARCHIVE` / `ATA_CURRENT_KILLED` are source-mode archives here). These are not
+  skips (the tests ran on the source archives); they are the frozen re-run of §8.
+- First attempt `configured\py311_run1\` (pinned a327524): 391 passed, 3 failed — all three test defects of my own new
+  code (pin choice for source-mode archives in `test_xver.review` / `frozen_args`; the tampered-manifest control hit the
+  archive pin first; the relabelled-0.8.0 control expected a return instead of the checks.json refusal); corrected in
+  455302c, re-run above. Its 3.13 step failed to import (embeddable `._pth` ignores the cwd) — runner fixed.
+- NC14 dedicated workflow tests (`tests/test_v136.py::test_partial_bootstrap_chunks_and_budget_inside_a_chunk`,
+  `::test_cancelled_validation_replays_committed_scope…`) are in the source suite and untouched by this workstream.
+
+## 7. Other runs
+
+- `tests/test_b2_ata.py` + `test_a6_ata.py` + `test_a7_acceptance.py` + `test_ata_pilot.py` +
+  `test_alpha3_ata_x14_fixes.py`: 117 passed, 1 skipped (`test_a6_ata.py:72` needs ATA_CANDIDATE_PORTABLE_DIR /
+  ATA_PORTABLE_ZIP; its content is covered by the configured run) (`main1.txt`); `test_pb_acceptance.py -k ata`: 1 passed.
+- Red on beta.1 (`red\red_beta1.txt`, beta.1 adapter via `ATA_ADAPTER_ROOT=E:\sx_pb_bld\qa\ata_adapter`): 4 failed
+  (the three BETA1-ATA-01 tests that can fail on beta.1 + the ATA-02 inventory/dispatch test), 17 passed, 1 skipped.
+- JUnit controlled re-execution of the two Beta.1 subTest nodes from c311f9b (`junit\beta1_subtest_rerun.*`): 2 passed,
+  15 subtests passed (11 + 4 SUBPASSED lines), header `tests=17`; ACCOUNTED by the validator.
 
 ## 8. Integrator: rebuild and rerun against the final frozen candidate
 
