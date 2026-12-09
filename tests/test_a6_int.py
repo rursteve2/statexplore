@@ -450,7 +450,11 @@ def test_ext_a5_03_new_schema_version_with_pinned_layout_fingerprint():
     fp = json.loads((A3 / "layout_fingerprints.json").read_text(encoding="utf-8"))
     old, new = fp[tr.SCHEMA_09], fp[tr.TYPED_SCHEMA]
     assert sorted(k for k in old if new.get(k) != old[k]) == ["lm"]          # only the lm layout changed
-    assert set(new) - set(old) == {"lm_pi_extrapolated"}
+    # Beta.2 (B2-INT-01): the five C23/C24/C27 typed kinds added by the read-only legacy adapters had no earlier layout;
+    # they are new kinds, not changes of an existing layout (every 0.9 layout except lm is still identical, above).
+    b2_new_kinds = {"assoc_2x2", "assoc_table_chisq_rxc", "assoc_table_chisq_yates_2x2", "assoc_table_fisher_2x2",
+                    "assoc_table_fisher_mc_rxc"}
+    assert set(new) - set(old) == {"lm_pi_extrapolated"} | b2_new_kinds
     assert len(tr.schema_projections(tr.SCHEMA_09)) == 1                     # an explicit 0.9 reader
 
 
