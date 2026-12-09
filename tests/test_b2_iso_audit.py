@@ -16,7 +16,7 @@ import pytest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox, QPushButton  # noqa: E402
 
 from b2_iso_util import (  # noqa: E402
-    ImportGate, Recorder, Script, accept_file_dialog, box_open, click_box, close_window, dialog_open, frame,
+    ImportGate, Recorder, Script, accept_file_dialog, accept_save_dialog, box_open, click_box, close_window, dialog_open, frame,
     make_window, track_imports, wait_until, write_data,
 )
 from statexplore.core.importers import import_file  # noqa: E402
@@ -34,7 +34,9 @@ def win(qtbot, tmp_path, monkeypatch):
     yield w, st, gate, infos
     for p in list(gate.started):
         gate.release(p)
+    unexpected = list(w._b2_watchdog.unexpected)
     close_window(w)
+    assert not unexpected, f"unexpected prompts (the route asked a question after the change): {unexpected}"
 
 
 def _res(title="A analysis") -> AnalysisResult:
@@ -96,17 +98,13 @@ def test_systemic_save_as_refused_after_switch(win, tmp_path):
     a, _f = _open_a(w, st, tmp_path)
     b_file, seen = _pending_import(w, st, gate, tmp_path)
     target = tmp_path / "chosen_for_A.sxp"
-
-    def choose_name():
-        dlg = QApplication.activeModalWidget()
-        dlg.setDirectory(str(tmp_path))
-        dlg.selectFile(target.name)
-        dlg.accept()
+    choose_name = accept_save_dialog(target)
     s = Script([(dialog_open(QFileDialog), lambda: gate.release(b_file), "release the import in the save dialog"),
                 (_switched(seen, a, st), choose_name, "name chosen after the switch")]).start()
     assert w.save_project_as() is False
     s.check()
     assert not target.exists(), "the project opened inside the dialog was saved under the name chosen for A"
+    assert any("Not saved" in t for t in infos), infos
     assert st.project is not a and st.project.path is None and st.dirty
 
 
@@ -195,6 +193,7 @@ def test_systemic_discovery_candidate_actions_refused_after_switch(win, tmp_path
         page.viz_btn.click()
     s.check()
     assert rec.jobs == [], "a candidate of A's search was fitted after the project changed"
+    assert any("Nothing was done" in t for t in infos), infos
     assert st.project is not a and st.project.results == [] and a.results == []
 
 
@@ -213,12 +212,7 @@ def test_systemic_result_table_csv_not_written_after_refill(win, tmp_path, searc
     a, page = _open_search(w, st, searched, monkeypatch)
     b_file, seen = _pending_import(w, st, gate, tmp_path)
     target = tmp_path / "ranking_of_A.csv"
-
-    def choose_name():
-        dlg = QApplication.activeModalWidget()
-        dlg.setDirectory(str(tmp_path))
-        dlg.selectFile(target.name)
-        dlg.accept()
+    choose_name = accept_save_dialog(target)
     s = Script([(dialog_open(QFileDialog), lambda: gate.release(b_file), "release inside the save dialog"),
                 (_switched(seen, a, st), choose_name, "name chosen after the switch")]).start()
     out = page.all_table.save_csv()
@@ -243,6 +237,10 @@ def test_systemic_audit_export_refused_after_switch(win, tmp_path, searched, mon
     out = page._export_audit()
     s.check()
     assert out is None and list(dest.iterdir()) == []
+    # controlled refusal (beta.1 wrote nothing either here, but only because the newly imported project has no search:
+    # it failed with "'NoneType' object has no attribute 'id'" instead of refusing; with a selected search in the new
+    # project it would have written that search's audit)
+    assert any("Nothing was written" in t for t in infos), infos
 
 
 # ---- dataset / metadata changes made in a dialog ------------------------------------------------------------------------
@@ -312,7 +310,8 @@ def test_systemic_reshape_refused_after_switch(win, tmp_path):
     def define_ok():
         marks["snap"] = _snapshot(st)
         dlg = QApplication.activeModalWidget()
-        dlg.measures = {"m": ["x", "y"]}
+        dlg.measures = {"m": ["x", "y"]}            # numbered rows, two occasions
+        dlg.time_values.setText("1, 2")
         dlg._ok()
     from statexplore.gui.pages.mixed import ReshapeDialog
 
@@ -324,6 +323,7 @@ def test_systemic_reshape_refused_after_switch(win, tmp_path):
     w.pages["Mixed & Longitudinal Models"]._reshape()
     s.check()
     assert _snapshot(st) == marks["snap"], "the project opened inside the dialog was replaced by a reshape"
+    assert any("Nothing was changed" in t for t in infos), infos
 
 
 # ---- model / treatment dialogs -----------------------------------------------------------------------------------------
@@ -396,14 +396,9 @@ def test_systemic_withdrawn_window_export_refused(win, tmp_path):
     actions = dlg.findChild(ResultActions) or dlg
     b_file, seen = _pending_import(w, st, gate, tmp_path)
     target = tmp_path / "table_of_A.csv"
-
-    def choose_name():
-        fd = QApplication.activeModalWidget()
-        fd.setDirectory(str(tmp_path))
-        fd.selectFile(target.name)
-        fd.accept()
+    choose_name = accept_save_dialog(target)
     s = Script([(dialog_open(QFileDialog), lambda: gate.release(b_file), "release inside the save dialog"),
                 (_switched(seen, a, st), choose_name, "name chosen after the switch")]).start()
     actions.export()
     s.check()
-    assert not dlg.isVisible() and not target.exists()
+    assert not dlg.isVisible() and not target.exists() and not list(tmp_path.glob("*.csv"))

@@ -156,8 +156,14 @@ def test_beta1_aud_06_explicit_valid_coding_is_preserved_in_the_same_project(win
     rec = Recorder(st)
     a, _f, page = _a_with_explicit_event(w, st, tmp_path)
     a_df = frame(n=80)
+    # no value of an earlier draw may survive in the persistent R session (beta.1 labelled the axis with a leftover
+    # sx_lv and failed without one: "object 'sx_lv' not found")
+    r_session.worker.run("if (exists('sx_lv', envir = globalenv())) "
+                         "rm('sx_lv', envir = globalenv()); sx_result <- TRUE")
     res = _draw(page, rec, r_session)
+    assert res.status.value in ("ok", "warning"), res.messages
     assert res.inputs["model"]["event"] == "No" and '== "No"' in res.script
+    assert "sx_lv" not in res.script and '" = ", "No", ")"' in res.script     # the y label names the modelled event
     yes = _logit_oracle(a_df, "Yes")
     no = _logit_oracle(a_df, "No")
     assert abs(_interaction(res) - no[3]) < 1e-5 and abs(no[3] + yes[3]) < 1e-8

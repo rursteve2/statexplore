@@ -137,6 +137,21 @@ def accept_file_dialog(path) -> Callable[[], None]:
     return act
 
 
+def accept_save_dialog(path) -> Callable[[], None]:
+    """Action: type the file name into the open Save dialog and accept it (selectFile alone does not set the name of a
+    widget-based save dialog)."""
+    def act():
+        from PySide6.QtWidgets import QLineEdit
+
+        dlg = modal(QFileDialog)
+        assert dlg is not None, "no file dialog open"
+        dlg.setDirectory(str(Path(path).parent))
+        edit = dlg.findChild(QLineEdit, "fileNameEdit") or dlg.findChild(QLineEdit)
+        edit.setText(Path(path).name)
+        dlg.accept()
+    return act
+
+
 class Script:
     """Scripted steps (condition, action, label) executed inside whatever modal loop is running."""
 

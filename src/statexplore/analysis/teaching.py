@@ -337,7 +337,16 @@ def _plot_code(ds: Dataset, m: ModelSpec, p: PlotSpec, path: str, x: str, g: str
     xcat = ds.var(p.x).is_categorical
     xl = r_str(p.xlab) if p.xlab else f"sx_names[[\"{x}\"]]"
     default_y = f"sx_names[[\"{alias(ds.var(m.outcome).alias)}\"]]"
-    yl = r_str(p.ylab) if p.ylab else (default_y if gauss else f"paste0(\"P(\", {default_y}, \" = \", sx_lv[2], \")\")")
+    # beta.2 AUD-06: the default y label names the MODELLED event: the explicit event category of the model when it has
+    # one (sx_lv exists only for the default second-category event; a value left in the persistent R session by an
+    # earlier draw must never label this one)
+    if m.event is None:
+        ev = "sx_lv[2]"
+    elif ds.var(m.outcome).is_categorical:
+        ev = r_str(factor_label(ds, m.outcome, m.event))
+    else:
+        ev = r_num(m.event)
+    yl = r_str(p.ylab) if p.ylab else (default_y if gauss else f"paste0(\"P(\", {default_y}, \" = \", {ev}, \")\")")
     title = r_str(p.title) if p.title else "\"Model-predicted values\""
     sub = "if (length(sx_held)) paste0(\"Other predictors held at: \", sx_held_txt) else NULL"
     dev = {"png": "", "svg": ", device = grDevices::svg", "pdf": ", device = grDevices::cairo_pdf"}[p.fmt]
