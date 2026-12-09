@@ -351,7 +351,7 @@ ERRATA = {   # carried rows whose historical fields cite something that does not
 }
 AUD_REPORT = "beta.3 internal audit (E:\\sx_b3_work\\aud\\BETA3_INTERNAL_AUDIT_REPORT.md, commit ad0010f)"
 T_FXB = "tests/test_b3_fxb.py"
-T_FXB_ISO = "tests/test_b3_fxb_iso.py"
+T_FXB_ISO = "tests/test_b3_iso.py"
 FXA = ("Owned by workstream FXA (b3/fxa); OPEN in this register until the integrator merges the correction and sets "
        "its status.")
 # (id, severity, summary, correction, tests, category, rationale, status)
