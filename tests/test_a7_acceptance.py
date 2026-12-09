@@ -231,13 +231,15 @@ def _ata():
 
 def test_ata_080_identity_preserves_070():
     """pre-beta (WS-KIT): adapter 0.8.0 / ATA-CONTRACT-1.8.0 = the 37 cases of 1.7.0 unchanged + ATA-214, ATA-215; the
-    candidate runtime rule unchanged (beta.1 runtime = the alpha.7 inventory, pin 622b2490); 0.7.0 archives are legacy."""
+    candidate runtime rule unchanged (beta.1 runtime = the alpha.7 inventory, pin 622b2490); 0.7.0 archives are legacy.
+    Beta.2 (intended): the current adapter is 0.9.0 (same contract and cases; test_v090.py); 0.8.0 is legacy (1.4.0-beta.1)."""
     A, review, runtime, x16, x17 = _ata()
     from controller import x18
 
-    assert (A.ADAPTER_VERSION, x18.VERSION, A.CANDIDATE_APP_VERSION) == ("0.8.0", "ATA-CONTRACT-1.8.0", "1.4.0-beta.1")
-    assert A.IDS == A.IDS_17 + x18.IDS and len(A.IDS_17) == 37 and len(A.IDS) == 39
-    assert A.GUI_2XX == A.GUI_2XX_17 + ("ATA-215",) and "ATA-210" in A.GUI_2XX_17
+    assert (x18.VERSION, A.CANDIDATE_RULE["0.8.0"]) == ("ATA-CONTRACT-1.8.0", "1.4.0-beta.1")
+    assert review.LEGACY["0.8.0"]["contract"] == x18.VERSION
+    assert A.IDS == A.IDS_18 == A.IDS_17 + x18.IDS and len(A.IDS_17) == 37 and len(A.IDS) == 39
+    assert A.GUI_2XX == A.GUI_2XX_18 == A.GUI_2XX_17 + ("ATA-215",) and "ATA-210" in A.GUI_2XX_17
     assert runtime.RULE_CANDIDATE == "CANDIDATE_INVENTORY_1.4.0-alpha.7"
     assert runtime.INVENTORY_PIN == "622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720"
     assert review.LEGACY["0.7.0"]["contract"] == x17.VERSION and A.CANDIDATE_RULE["0.7.0"] == "1.4.0-alpha.7"

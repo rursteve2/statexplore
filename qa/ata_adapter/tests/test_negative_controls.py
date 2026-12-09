@@ -17,11 +17,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from controller.adapter import evaluate, readcsv, IDS  # noqa: E402
-from controller import review, contract, x14, x15, x16  # noqa: E402
+from controller import review, contract, x14, x15, x16, x17, x18  # noqa: E402
 
 EVID = os.environ.get('ATA_EVIDENCE_ZIP')
 FIXT = os.environ.get('ATA_FIXTURES_ZIP')
-CASES = {c['case_id']: c for c in readcsv(ROOT / 'reference/Pilot_Case_Map.csv') + readcsv(ROOT / 'reference/Refusal_Case_Map.csv') + x14.case_map() + x15.case_map() + x16.case_map()}
+# every case map of the current contract (BETA1-ATA-02: the inventory stopped at 1.6.0, so ATA-210..215 raised KeyError)
+CASES = {c['case_id']: c for c in readcsv(ROOT / 'reference/Pilot_Case_Map.csv') + readcsv(ROOT / 'reference/Refusal_Case_Map.csv') + x14.case_map() + x15.case_map() + x16.case_map() + x17.case_map() + x18.case_map()}
 KEYS = readcsv(ROOT / 'reference/Pilot_Reference_Keys.csv')
 ROSTERS = readcsv(ROOT / 'reference/Pilot_Expected_Input_Rosters.csv') + x14.rosters()   # + ATA-CONTRACT-1.4
 need_evidence = unittest.skipUnless(EVID and FIXT, 'ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set')
@@ -129,6 +130,8 @@ class EvidenceControls(unittest.TestCase):
     # --- baseline: the unmodified real evidence must evaluate exactly as claimed
     def test_baseline_unmodified(self):
         claimed = json.loads((self.root / 'summary.json').read_text())
+        self.assertEqual(sorted(CASES), sorted(IDS))                                   # the inventory is the whole plan
+        self.assertEqual([x['case_id'] for x in claimed], IDS)
         for c in IDS:
             s, _ = ev(self.case(c), c)
             want = {k: v for k, v in next(x for x in claimed if x['case_id'] == c).items() if k != 'gui'}   # A3 checked separately

@@ -40,7 +40,7 @@ class Pure16(unittest.TestCase):
         # adapters 0.7.0 / 0.8.0 (test_x18 pins the current versions) keep ATA-CONTRACT-1.6.0 unchanged; 0.6.0 archives
         # keep their own candidate version (1.4.0-alpha.6) and replay with --legacy
         self.assertEqual((x16.VERSION, x15.VERSION, x14.VERSION), ('ATA-CONTRACT-1.6.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.7.0')},
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.7.0', '0.8.0')},
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5', '0.6.0': '1.4.0-alpha.6'})
         self.assertEqual(A.IDS_16, A.IDS_15 + x16.IDS)
         self.assertEqual(len(A.IDS_16), 33)
@@ -559,7 +559,7 @@ class CurrentArchive16(unittest.TestCase):
         (d / 'gui_checks.json').unlink(missing_ok=True)
         if mutate:
             mutate(d / 'gui')
-        s = x16gui.evaluate_gui(c, d, self.refs, None, None)
+        s = A.evaluate_gui(c, d, self.refs, None, None)   # the adapter's dispatcher: x16gui, x17gui (ATA-210), x18gui (ATA-215)
         return s, {r['check_id']: r['verdict'] for r in json.loads((d / 'gui_checks.json').read_text(encoding='utf-8'))}
 
     def red(self, c, mutate, *checks):
@@ -610,41 +610,63 @@ class CurrentArchive16(unittest.TestCase):
                 self.gui(c, mutate)
 
     def test_gui_cases_pass(self):
+        # BETA1-ATA-02: every A3 route of the current plan (adapter.GUI_2XX: the 1.6.0 routes, ATA-210 (x17gui), ATA-215
+        # (x18gui)) is scored by its own evaluator through the adapter's dispatcher (x16gui.EVALUATORS ends at ATA-209)
+        self.assertEqual(set(A.GUI_2XX) - set(x16gui.IDS), {'ATA-210', 'ATA-215'})
         for c in A.GUI_2XX:
-            if c == 'ATA-209':
-                continue   # needs the corrected core.binding (workstream A): test_01_strict_binding_passes
             s, v = self.gui(c)
             self.assertEqual(s['status'], 'GUI_PASS', (c, {k: x for k, x in v.items() if x != 'PASS'}))
+            self.assertEqual(s['contract']['checks'], len(v), c)
+            self.assertTrue(v and all(x == 'PASS' for x in v.values()), c)
 
 
 KILLED = os.environ.get('ATA_KILLED_SOURCE_ZIP')
 
 
-@unittest.skipUnless(KILLED and FIXT and _current(KILLED), 'ATA_KILLED_SOURCE_ZIP (a 0.6.0 source pilot run with a short --timeout) / ATA_FIXTURES_ZIP not set')
+def _adapter_of(z):
+    try:
+        return json.loads(zipfile.ZipFile(z).read('run_manifest.json')).get('adapter')
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+        return None
+
+
+@unittest.skipUnless(KILLED and FIXT, 'ATA_KILLED_SOURCE_ZIP (a genuine adapter-0.6.0 candidate-source pilot with killed workers, pinned in review.LEGACY_ARCHIVES) / ATA_FIXTURES_ZIP not set')
 class InterruptedRun16(unittest.TestCase):
-    """An interrupted 0.6.0 run (workers killed by the controller at a short time limit): the replay is CONSISTENT and
-    never all-pass; every killed case is FAIL / BLOCKED with 'worker timeout' and its GUI never started; erasing the kill
-    from the evidence cannot make a pass."""
+    """The historical 0.6.0 source-pilot interruption contract (Beta.2, directive section 5): a GENUINE adapter-0.6.0
+    candidate-source run whose workers the 0.6.0 controller (pinned commit, controller digest 875d93c6) killed at a short
+    --timeout, pinned by SHA-256 in review.LEGACY_ARCHIVES. Its --legacy replay is CONSISTENT and never all-pass; every
+    killed case is FAIL / BLOCKED with 'worker timeout' and its GUI never started; erasing the kill from the evidence
+    cannot make a pass (checked behind the pin, so the semantic safeguard is reached, not the pin check). The current
+    adapter's interruption contract is test_process_records.CurrentInterrupted / test_xver.KilledCurrent."""
     def test_killed_run_replays_and_never_passes(self):
-        out = review.audit(Path(KILLED), Path(FIXT))
+        self.assertEqual(_adapter_of(KILLED), '0.6.0')
+        self.assertIn(A.sha(Path(KILLED)), review.LEGACY_ARCHIVES)
+        out = review.audit(Path(KILLED), Path(FIXT), legacy=True)
+        self.assertEqual((out['mode'], out['archive_adapter'], out['archive_contract']), ('LEGACY_STRICT_REPLAY', '0.6.0', x16.VERSION))
         self.assertEqual((out['consistent_with_claimed_summary'], out['all_cases_pass']), (True, False))
         killed = 0
         with zipfile.ZipFile(KILLED) as z:
+            self.assertLessEqual(json.loads(z.read('run_manifest.json'))['timeout_seconds'], 30)
             for x in out['cases']:
                 pr = json.loads(z.read(f"cases/{x['case_id']}/process.json"))
                 if pr['worker']['killed']:
                     killed += 1
                     self.assertIn(x['status'], ('FAIL', 'BLOCKED'), x)
                     self.assertEqual(x['detail'], 'worker timeout')
+                    self.assertEqual(json.loads(z.read(f"cases/{x['case_id']}/raw/worker_status.json"))['status'], 'KILLED_BY_CONTROLLER')
                     self.assertNotIn('gui', pr); self.assertNotIn('gui', x)
         self.assertGreaterEqual(killed, len(x16.IDS))
+        with self.assertRaisesRegex(ValueError, 'use --legacy'):       # never current evidence
+            review.audit(Path(KILLED), Path(FIXT))
 
     def test_erasing_the_kill_is_not_a_pass(self):
+        from unittest import mock
         tmp = Path(tempfile.mkdtemp(prefix='ata_x16k_'))
         try:
             with zipfile.ZipFile(KILLED) as z:
                 z.extractall(tmp / 'run')
-            for c in x16.IDS:
+            erased = []
+            for c in json.loads((tmp / 'run/run_manifest.json').read_text(encoding='utf-8'))['planned']:
                 d = tmp / 'run/cases' / c
                 pr = json.loads((d / 'process.json').read_text(encoding='utf-8'))
                 if pr['worker']['killed']:
@@ -652,9 +674,18 @@ class InterruptedRun16(unittest.TestCase):
                     (d / 'process.json').write_text(json.dumps(pr), encoding='utf-8')
                     st = json.loads((d / 'raw/worker_status.json').read_text(encoding='utf-8'))
                     (d / 'raw/worker_status.json').write_text(json.dumps(st['worker_reported'] or {'status': 'COMPLETED'}), encoding='utf-8')
-            out = review.audit(_rezip(tmp / 'run', tmp / 'e.zip'), Path(FIXT))
-            self.assertFalse(out['all_cases_pass'])
-            self.assertTrue(all(x['status'] not in ('CONTRACT_PASS',) for x in out['cases'] if x['case_id'] in x16.IDS))
+                    erased.append(c)
+            self.assertTrue(erased)
+            z = _rezip(tmp / 'run', tmp / 'e.zip')
+            with self.assertRaisesRegex(ValueError, 'only the pinned historical archives'):   # the pin refuses the copy first
+                review.audit(z, Path(FIXT), legacy=True)
+            with mock.patch.dict(review.LEGACY_ARCHIVES, {A.sha(z): 'test copy'}):           # behind the pin: the semantic safeguard
+                out = review.audit(z, Path(FIXT), legacy=True)
+            self.assertIs(out['all_cases_pass'], False)
+            self.assertIs(out['consistent_with_claimed_summary'], False)
+            for x in out['cases']:
+                if x['case_id'] in erased:   # the recomputed outcome is kept and flagged; the claim never verifies
+                    self.assertIn('claimed result not verified', x.get('detail', ''), x)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
