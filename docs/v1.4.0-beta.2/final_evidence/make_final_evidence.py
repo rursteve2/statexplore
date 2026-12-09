@@ -27,7 +27,7 @@ from collections import Counter
 HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parents[2]
 GROUPS = ["f2_g1", "f2_g2", "f2_g3", "f2_g4", "f2_g5", "f3_g6", "f2_g7", "f2_g8"]
-KIT_ZIP = "kitx/StatExplore-1.4.0-Acceptance-Kit/results/StatExplore_v1.4.0_Acceptance_Results_20261209_061127_156.zip"
+KIT_ZIP = "kitx2/StatExplore-1.4.0-Acceptance-Kit/results/StatExplore_v1.4.0_Acceptance_Results_20261209_084430_430.zip"
 ATA_FILES = ["nodes.csv", "recon.txt", "recon.json", "run_mode.txt", "collect.txt", "py313_unittest.txt",
              "archives_sha256.txt"]
 PERF = ["matched_20261209_071456", "matched_20261209_074337"]

@@ -69,8 +69,8 @@ Contract `SX-ACC-1.4.0b2-1`: the 276 checks and 12 measurements of b1-1, unchang
 
 - **Overall PASS: 307 / 307 mandatory checks**, B2 31 / 31, 12 measurements. Cases: D, I, 55–61, A3, A5, A6, A7, B1
   and B2.
-- Results ZIP `StatExplore_v1.4.0_Acceptance_Results_20261209_061127_156.zip`, SHA-256
-  `9b0d978101dfdfe8179cf76ee7f82438f8abad1e3925ad9f7e416948b93fe85a`.
+- Results ZIP `StatExplore_v1.4.0_Acceptance_Results_20261209_084430_430.zip`, SHA-256
+  `2150edd78da2f0f6258b4f08c4bf69ba40574bfa5122cced63d861bd7dbe5b1f`.
 - Its `results.csv`, `measurements.csv`, `summary.md`, `coverage.json` and `environment.json` are in
   `final_evidence/kit/`. The per-check status is also in `evidence_inputs/kit_results_8f8621a.csv`.
 - The kit is rebuilt from the final documentation and re-run before publication. The final results ZIP replaces this

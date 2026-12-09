@@ -254,7 +254,7 @@ run-manifest fields preserved). Details: [`WS_ATA_NOTES.md`](v1.4.0-beta.2/WS_AT
   - From source, B2 passes 31 / 31. On the beta.1 tree it fails 24 / 31: the 7 that pass are positive controls (see
     [`WS_KIT_NOTES.md`](v1.4.0-beta.2/WS_KIT_NOTES.md)).
   - Frozen portable run (8f8621a, exe SHA-256 `dd8f909e…`): **Overall PASS, 307 / 307** (B2 31 / 31), 12
-    measurements; results ZIP SHA-256 `9b0d978101dfdfe8179cf76ee7f82438f8abad1e3925ad9f7e416948b93fe85a`.
+    measurements; results ZIP SHA-256 `2150edd78da2f0f6258b4f08c4bf69ba40574bfa5122cced63d861bd7dbe5b1f`.
 - **Manual acceptance plan.**
   [`manual_acceptance_v1.4.0.md`](v1.4.0-beta.2/manual_acceptance_v1.4.0.md) lists only the physical portable steps
   still needed. Predecessor evidence, automated GUI evidence and physical steps are kept apart.
