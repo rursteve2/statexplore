@@ -1,0 +1,242 @@
+"""Reconcile a pytest JUnit XML with its console log, collection list and skip justifications (evidence accounting).
+
+    python tools/ata_junit_reconcile.py --xml run.xml --console run.txt [--collect collect.txt] [--skips skips.csv]
+        [--subtests subtests.csv] [--prefix qa/ata_adapter/tests/] [--nodes-csv nodes.csv] [--json recon.json]
+        [--require-pass]
+
+Exit 0 = every count reconciled (ACCOUNTED; failures are reported, not hidden: --require-pass makes them a rejection);
+exit 1 = REJECTED, with every named reason; exit 64 = usage. Standard library only; reads, never rewrites, the raw files.
+
+Why (Beta.1 finding, directive 45C.2 section 5): the configured adapter XML said tests=393 over 378 <testcase> elements
+(366 passed / 6 failed / 6 skipped on the console). Cause, established by inspection and a controlled re-execution: pytest
+9 runs unittest subTest blocks as subtests; junitxml counts every passing subtest report as one more "passed" in the
+suite header (LogXML.add_stats) but writes no element for it (one testcase per node id), and the non-verbose console
+does not print them. The two nodes with subTest loops that ran in the configured run (test_negative_controls
+EvidenceControls::test_nc18_unsafe_archive_entries, 11 subtests; test_x14 ArchiveControls::
+test_claimed_check_files_are_compared, 4) account for exactly 15. The Beta.1 generator copied the header without
+reconciling it. This validator requires every difference to be accounted for:
+
+  integrity   well-formed XML ending in </testsuites>; every testcase has classname and name; console ends with the
+              pytest summary line (no truncation); numeric header attributes
+  nested      per-suite header totals; the sum over suites equals the <testsuites> totals when the root states them
+  roster      unique node ids (no duplicate testcase); equal to the collection list when one is given
+  outcomes    exactly one outcome per testcase (passed / failed / error / skipped); several outcome records on one
+              testcase (e.g. a teardown error after a failed call) and rerun records (rerun / flaky elements) rejected
+  header      tests = console passed + failed + skipped + errors + passing / skipped subtests; failures = console failed
+              (a failing subtest counts there); skipped, errors likewise; passing subtests from the console ("N subtests
+              passed", pytest -v) or, for an archived non-verbose run, from a declaration file (node_id,count,evidence)
+              whose nodes must be passed testcases
+  console     "collected N items" = testcases; skipped / errors equal per node; passed + failed exceed the elements
+              only by failed subtests, each shown by a SUBFAILED line; EXIT= agrees
+  skips       every skipped node has a non-empty individual justification; no justification for a node that did not skip
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from collections import Counter
+from pathlib import Path
+
+OUTCOME_TAGS = ('failure', 'error', 'skipped')
+RERUN_TAGS = ('rerun', 'rerunFailure', 'rerunError', 'flakyFailure', 'flakyError')
+SUMMARY = re.compile(r'^=+ (.+) in [0-9.]+s(?: \([0-9:]+\))? =+\s*$')
+WORDS = ('failed', 'passed', 'skipped', 'error', 'errors', 'xfailed', 'xpassed', 'deselected', 'warning', 'warnings',
+         'rerun', 'subtests passed', 'subtests failed', 'subtests skipped')
+
+
+def node_id(tc: ET.Element, prefix: str) -> str:
+    """pytest node id from classname + name (classname 'pkg.tests.test_x.Class' -> '<prefix>test_x.py::Class::name')."""
+    parts = (tc.get('classname') or '').split('.')
+    mod = next((p for p in parts if p.startswith('test_')), parts[-1] if parts else '')
+    klass = '::'.join(parts[parts.index(mod) + 1:]) if mod in parts else ''
+    return f'{prefix}{mod}.py::' + (klass + '::' if klass else '') + (tc.get('name') or '')
+
+
+def parse_console(text: str) -> dict:
+    out = {'collected': None, 'summary': None, 'counts': {}, 'exit': None}
+    m = re.search(r'collected (\d+) items?(?: / (\d+) deselected)?', text)
+    if m:
+        out['collected'] = int(m.group(1))
+    for line in text.splitlines():
+        s = SUMMARY.match(line.strip())
+        if s and any(w in s.group(1) for w in ('passed', 'failed', 'skipped', 'error', 'no tests ran')):
+            out['summary'] = s.group(1)
+    if out['summary']:
+        for part in out['summary'].split(', '):
+            m = re.match(r'(\d+) (.+)$', part.strip())
+            if m and m.group(2) in WORDS:
+                key = {'errors': 'error', 'warnings': 'warning'}.get(m.group(2), m.group(2))
+                out['counts'][key] = int(m.group(1))
+    m = re.findall(r'^EXIT=(-?\d+)', text, re.M)
+    if m:
+        out['exit'] = int(m[-1])
+    return out
+
+
+def read_csv(path: str | None) -> list[dict]:
+    if not path:
+        return []
+    with open(path, newline='', encoding='utf-8') as fh:
+        return list(csv.DictReader(fh))
+
+
+def reconcile(xml_path: str, console_path: str, collect_path: str | None = None, skips_path: str | None = None,
+              subtests_path: str | None = None, prefix: str = 'qa/ata_adapter/tests/', require_pass: bool = False) -> dict:
+    reasons: list[str] = []
+    raw = Path(xml_path).read_bytes()
+    text = Path(console_path).read_text(encoding='utf-8', errors='replace')
+    if not raw.rstrip().endswith(b'</testsuites>'):
+        reasons.append('integrity: XML truncated (does not end with </testsuites>)')
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as e:
+        return {'status': 'REJECTED', 'reasons': reasons + [f'integrity: XML not well-formed ({e})'], 'nodes': []}
+    suites = [root] if root.tag == 'testsuite' else root.findall('testsuite')
+    if root.tag not in ('testsuites', 'testsuite') or not suites:
+        reasons.append('integrity: no <testsuite>')
+    # ---- nested totals
+    keys = ('tests', 'failures', 'errors', 'skipped')
+    head = Counter()
+    for s in suites:
+        for k in keys:
+            v = s.get(k)
+            if v is None or not v.isdigit():
+                reasons.append(f'integrity: suite {s.get("name")!r} attribute {k}={v!r} is not a count')
+            else:
+                head[k] += int(v)
+        if s.findall('testsuite'):
+            reasons.append('nested: suites inside suites are not supported by this run layout')
+    if root.tag == 'testsuites':
+        for k in keys:
+            if root.get(k) is not None and (not root.get(k).isdigit() or int(root.get(k)) != head[k]):
+                reasons.append(f'nested: <testsuites> {k}={root.get(k)} differs from the sum over suites {head[k]}')
+    # ---- roster and outcomes
+    nodes, seen, reruns = [], Counter(), []
+    for s in suites:
+        for tc in s.findall('testcase'):
+            if not tc.get('classname') or not tc.get('name'):
+                reasons.append('integrity: a testcase without classname / name')
+            nid = node_id(tc, prefix)
+            seen[nid] += 1
+            tags = [c.tag for c in tc]
+            outs = [t for t in tags if t in OUTCOME_TAGS]
+            for t in tags:
+                if t in RERUN_TAGS:
+                    reruns.append(nid)
+            if len(outs) > 1:   # e.g. failure + error (teardown error after a failed call): not modelled, named
+                reasons.append(f'outcomes: {nid} has several outcome records {outs}'); outcome = 'invalid'
+            else:
+                outcome = {'failure': 'failed', 'error': 'error', 'skipped': 'skipped'}.get(outs[0] if outs else '', 'passed')
+            msg = ''
+            if outs:
+                e = tc.find(outs[0])
+                msg = ' '.join((e.get('message') or '').split())[:300]
+            nodes.append({'node_id': nid, 'file': nid.split('::')[0], 'outcome': outcome, 'seconds': tc.get('time', ''), 'message': msg})
+    dups = sorted(n for n, k in seen.items() if k > 1)
+    if dups:
+        reasons.append(f'roster: duplicate testcase {dups[:5]} ({len(dups)} node ids)')
+    if reruns:
+        reasons.append(f'outcomes: rerun records present for {sorted(set(reruns))[:5]} (a rerun hides the first outcome)')
+    n = Counter(x['outcome'] for x in nodes)
+    con = parse_console(text)
+    # ---- subtests and the header. pytest 9 runs unittest subTest blocks as subtests: junitxml counts every subtest
+    # report in the suite header but writes no element for it; the console counts a failing subtest as "failed" and the
+    # passing ones as "N subtests passed" (verbose runs only); a node whose call passed but whose subtest failed is a
+    # "passed" node report AND a <failure> element. An archived non-verbose run states its passing subtests in a
+    # declaration file (node_id,count,evidence) instead.
+    c = {k: con['counts'].get(k, 0) for k in ('passed', 'failed', 'skipped', 'error')}
+    sub = {k: con['counts'].get(f'subtests {k}', 0) for k in ('passed', 'failed', 'skipped')}
+    declared = read_csv(subtests_path)
+    if declared:
+        if any(sub.values()):
+            reasons.append('header: subtests both in the console and in a declaration file')
+        by = {x['node_id']: x for x in nodes}
+        for d in declared:
+            if by.get(d['node_id'], {}).get('outcome') != 'passed':
+                reasons.append(f'header: declared subtests of {d["node_id"]} but that node is not a passed testcase')
+            if not (d.get('count', '').isdigit() and d.get('evidence', '').strip()):
+                reasons.append(f'header: subtest declaration of {d["node_id"]} lacks a count or its evidence')
+        sub['passed'] = sum(int(d['count']) for d in declared if d.get('count', '').isdigit())
+    want, failed_sub = None, None
+    if con['summary'] is None:
+        reasons.append('console: no pytest summary line (truncated or not a pytest log)')
+    else:
+        want = {'tests': c['passed'] + c['failed'] + c['skipped'] + c['error'] + sum(sub.values()),
+                'failures': c['failed'] + sub['failed'], 'errors': c['error'], 'skipped': c['skipped'] + sub['skipped']}
+        for k in keys:
+            if head[k] != want[k]:
+                reasons.append(f'header: {k}={head[k]} but the console outcomes and the accounted subtests give {want[k]}'
+                               + (f' (unaccounted difference {head[k] - want[k]})' if k == 'tests' else ''))
+        # elements vs console: failed subtests = node reports beyond the elements; each needs a SUBFAILED line
+        failed_sub = c['passed'] + c['failed'] + c['skipped'] + c['error'] - len(nodes)
+        shown = len(set(re.findall(r'SUBFAILED\([^)]*\) \S+', text)))
+        k_sub = c['passed'] - n['passed']      # nodes whose call passed but a subtest failed (<failure> element)
+        if (c['skipped'], c['error']) != (n['skipped'], n['error']) or failed_sub < 0 or failed_sub > shown \
+                or not (0 <= k_sub <= min(failed_sub, n['failed'])):
+            reasons.append(f'console: summary {c} differs from the per-node outcomes {dict(n)}'
+                           f' (failed subtests implied {failed_sub}, SUBFAILED lines {shown})')
+        if con['counts'].get('rerun'):
+            reasons.append(f'console: {con["counts"]["rerun"]} reruns')
+    if con['collected'] is None:
+        reasons.append('console: no "collected N items" line')
+    elif con['collected'] - con['counts'].get('deselected', 0) != len(nodes):
+        reasons.append(f'console: collected {con["collected"]} items but the XML has {len(nodes)} testcases')
+    if con['exit'] is not None and (con['exit'] == 0) != (n['failed'] + n['error'] + n['invalid'] == 0):
+        reasons.append(f'console: EXIT={con["exit"]} contradicts {n["failed"]} failed / {n["error"]} errors')
+    # ---- collection list (pytest --collect-only -q)
+    if collect_path:
+        col = [ln.strip().replace('\\', '/') for ln in Path(collect_path).read_text(encoding='utf-8', errors='replace').splitlines() if '::' in ln]
+        col = [c[c.index(prefix):] if prefix and prefix in c else c for c in col]
+        if len(col) != len(set(col)):
+            reasons.append('roster: the collection list has duplicate node ids')
+        miss, extra = sorted(set(col) - set(seen)), sorted(set(seen) - set(col))
+        if miss or extra:
+            reasons.append(f'roster: collection and XML differ (collected not in XML {miss[:5]}, XML not collected {extra[:5]})')
+    # ---- skips
+    just = {r['node_id']: (r.get('justification') or '').strip() for r in read_csv(skips_path)}
+    for x in nodes:
+        if x['outcome'] == 'skipped':
+            x['skip_justification'] = just.get(x['node_id'], '')
+            if not x['skip_justification']:
+                reasons.append(f'skips: {x["node_id"]} skipped without an individual justification')
+    for nid in just:
+        if not any(x['node_id'] == nid and x['outcome'] == 'skipped' for x in nodes):
+            reasons.append(f'skips: justification for {nid}, which did not skip')
+    if require_pass and (n['failed'] or n['error'] or n['invalid']):
+        reasons.append(f'outcomes: {n["failed"]} failed / {n["error"]} errors (--require-pass)')
+    return {'status': 'REJECTED' if reasons else 'ACCOUNTED', 'reasons': reasons,
+            'header': dict(head), 'expected_header': want, 'testcases': len(nodes), 'outcomes': dict(n),
+            'subtests': sub, 'failed_subtests': failed_sub, 'subtest_source': 'declaration' if declared else 'console',
+            'console': con, 'nodes': nodes}
+
+
+def main(argv=None) -> int:
+    a = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    a.add_argument('--xml', required=True); a.add_argument('--console', required=True); a.add_argument('--collect')
+    a.add_argument('--skips'); a.add_argument('--subtests'); a.add_argument('--prefix', default='qa/ata_adapter/tests/')
+    a.add_argument('--nodes-csv'); a.add_argument('--json'); a.add_argument('--require-pass', action='store_true')
+    try:
+        args = a.parse_args(argv)
+    except SystemExit as e:
+        return 0 if e.code == 0 else 64
+    r = reconcile(args.xml, args.console, args.collect, args.skips, args.subtests, args.prefix, args.require_pass)
+    if args.nodes_csv:
+        with open(args.nodes_csv, 'w', newline='', encoding='utf-8') as fh:
+            w = csv.DictWriter(fh, ['node_id', 'file', 'outcome', 'seconds', 'message', 'skip_justification'], extrasaction='ignore')
+            w.writeheader()
+            for x in sorted(r['nodes'], key=lambda x: x['node_id']):
+                w.writerow(x)
+    if args.json:
+        Path(args.json).write_text(json.dumps({k: v for k, v in r.items() if k != 'nodes'}, indent=2), encoding='utf-8')
+    print(f"{r['status']}: {r.get('testcases')} testcases {r.get('outcomes')}, header {r.get('header')}, subtests {r.get('subtests')} ({r.get('subtest_source')})")
+    for x in r['reasons']:
+        print('  -', x)
+    return 0 if r['status'] == 'ACCOUNTED' else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

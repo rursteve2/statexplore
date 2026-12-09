@@ -26,8 +26,8 @@ refused step by step by the contract-identity, manifest-shape and plan checks (c
 manifest-shape and process-record safeguards are each reached.
 
 **Interruption archives.** `ATA_CURRENT_KILLED`: an archive of THIS adapter in which the controller killed real workers
-(candidate-source run with a short `--timeout` until the frozen candidate exists; the frozen SR04 run of the final
-candidate is made with `tools/ata_b2_configured_suite.bat`'s companion steps). `ATA_KILLED_SOURCE_ZIP`: the historical
+(candidate-source run with a short `--timeout` until the frozen candidate exists; for the final candidate, the frozen
+SR04 run: the kit controller with `--timeout 3`). `ATA_KILLED_SOURCE_ZIP`: the historical
 0.6.0 source-pilot interruption contract, a GENUINE run of the 0.6.0 controller at db03617 (digest `875d93c6…`) whose
 workers it killed at `--timeout 4`, pinned in `review.LEGACY_ARCHIVES` and replayed with `--legacy`
 (`tests/test_x16.py::InterruptedRun16`). The tests that need a frozen archive accept a candidate-source archive of this
@@ -45,6 +45,14 @@ legacy replay on every interpreter, the BETA1-ATA-01 symptom reproduced by a com
 ATA-ARITH-1 (green), mutated claimed / application SE, identity and manifest controls).
 
 Kit build (`launcher/build_kit.py`): `StatExplore-1.4.0-ATA-Pilot-Kit`; the QA program is `StatExplore-1.4.0-portable.zip`.
+
+**Configured suite and evidence accounting.** `tools/ata_configured/run_configured_suite.bat <env.bat> <out> [<tree>]`
+(inputs: a copy of `tools/ata_configured/env_template.bat`) runs the complete suite with `pytest -v`, its collection list,
+the stdlib-only reviewer modules directly under the second interpreter, and `tools/ata_junit_reconcile.py`, which
+reconciles the JUnit header and nested totals, the unique per-node roster, outcomes, collection, console summary, EXIT,
+subtests, reruns and truncation, and requires an individual justification for every skip (`tools/ata_configured/skips.csv`).
+The Beta.1 header `tests=393` over 378 testcases is the 15 passing unittest subtests of two nodes, which pytest 9 counts in
+the header without writing elements.
 
 ---
 
