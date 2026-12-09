@@ -14,9 +14,8 @@ Inputs (all in this repository):
 Rules:
 - Every beta.1 record is carried forward unchanged (no row merged or deleted); beta.2 columns are appended.
 - A crosswalk row is COVERED only when named evidence was executed and passed at the final commit (source nodes in
-  suite_nodes, kit checks in kit_results). Adapter (ATA) evidence needs the configured qualification run, which has not
-  been run on the frozen candidate yet: those cells read <<ATA-FINAL>>; a row whose only evidence is adapter evidence
-  has disposition <<ATA-FINAL>>.
+  suite_nodes, kit checks in kit_results, adapter nodes in final_evidence/ata/nodes.csv = the qualification-mode
+  configured adapter run against the frozen 8f8621a candidate).
 - Favourable developer evidence closes nothing formally: corrected records stay CORRECTED_PENDING_VERIFICATION until
   independent qualification (Q1 / Q2) and owner authorization.
 - Every output field is quoted (csv.QUOTE_ALL); node ids are joined with ' ; ' only, never inside a field of their own.
@@ -50,7 +49,8 @@ FIX, OPEN, CLOSED, DECIDED = "CORRECTED_PENDING_VERIFICATION", "OPEN", "CLOSED",
 FPV, KOPEN, GAP, NOCHG, OWNER, UNSUP = ("fixed pending verification", "known open", "coverage gap",
                                         "verified no change needed", "needs owner decision",
                                         "unsupported by approved contract")
-ATA = "<<ATA-FINAL>>"
+ATA_RUN = "configured adapter qualification run (frozen controller + CPython 3.11.1 / 3.13.9, frozen 8f8621a archives)"
+ATA_NODES = HERE / "final_evidence" / "ata" / "nodes.csv"
 N = "docs/v1.4.0-beta.2/WS_{}_NOTES.md"
 SCR = "E:\\sx_b2_work\\{}\\"            # private scratch folders of the workstreams (raw outputs; not published)
 
@@ -101,6 +101,20 @@ class Evidence:
     def __init__(self):
         self.nodes = {r["node_id"]: r["outcome"] for r in read(SUITE)}
         self.kit = {r["check_id"]: r["status"] for r in read(KIT)}
+        self.ata = {r["node_id"]: r["outcome"] for r in read(ATA_NODES)}
+
+    def ata_match(self, pattern: str) -> list[str]:
+        """Adapter references as written in beta.1 (node, Class, file, folder, 'file, other_file (remark)')."""
+        pattern = re.sub(r"\s+\([^\[\]]*\)$", "", pattern.strip())
+        heads = [x.strip() for x in pattern.split(",") if x.strip()]
+        base = heads[0].rsplit("/", 1)[0] if "/" in heads[0] else ""
+        out = []
+        for h in heads:
+            h = h if "/" in h or not base else f"{base}/{h}"
+            rx = self._rx(h) if "*" in h else None
+            out += [n for n in self.ata if (rx.match(n) if rx else (n == h or n.startswith(h + "::")
+                    or n.startswith(h + "[") or n.startswith(h.rstrip("/") + "/")))]
+        return list(dict.fromkeys(out))
 
     @staticmethod
     def _rx(pattern: str):
@@ -164,8 +178,25 @@ class Evidence:
         if missing:
             parts.append("NOT FOUND at " + BUILD + ": " + " ; ".join(missing))
         if ata:
-            parts.append(f"adapter nodes ({len(ata)}): {ATA}")
+            parts.append(self.ata_describe(ata))
         return " | ".join(parts)
+
+    def ata_describe(self, patterns) -> str:
+        got, missing = [], []
+        for p in patterns:
+            m = self.ata_match(p)
+            if not m:
+                missing.append(p)
+            got += [n for n in m if n not in got]
+        c = Counter(self.ata[n] for n in got)
+        txt = (f"{ATA_RUN}: {len(got)} nodes: " + ", ".join(f"{v} {k}" for k, v in sorted(c.items()))) if got else ""
+        if missing:
+            txt += (" | " if txt else "") + "ADAPTER NODE NOT FOUND: " + " ; ".join(missing)
+        return txt
+
+    def ata_ok(self, patterns) -> bool:
+        got = [n for p in patterns for n in self.ata_match(p)]
+        return bool(got) and all(self.ata[n] == "passed" for n in got) and all(self.ata_match(p) for p in patterns)
 
     def kit_describe(self, cell: str) -> str:
         """Re-evaluates the beta.1 kit cell ('A3.cancel.* (3/3 PASS); D.* (39/39 PASS) [...]') on the frozen b2 kit run."""
@@ -318,7 +349,7 @@ NEW_DEFECTS = [
       "Independent exact-rational recomputation; mutated-SE, identity and manifest controls; both beta.1 archives "
       "CONSISTENT under 3.11 and 3.13.",
       red=SCR.format("ata") + "red\\red_beta1.txt; ata01\\red_*_py313.json", green=f"source configured run2 (394/394, "
-      f"non-qualifying source-only); frozen configured run {ATA}", origin="beta.1 configured adapter run",
+      "non-qualifying source-only); qualification-mode configured run: 395/395 passed, 15 subtests, ACCOUNTED (final_evidence/ata/)", origin="beta.1 configured adapter run",
       notes=N.format("ATA")),
     D("BETA1-ATA-02", "P3 (QA tests)", "Four adapter tests not updated for 0.8.0 (test_baseline_unmodified, "
       "test_gui_cases_pass: KeyError ATA-210; test_xver01_relabelled_legacy_archive_is_not_current_evidence, "
@@ -328,7 +359,7 @@ NEW_DEFECTS = [
       "tests/test_b2_ata.py::test_beta1_ata_02_* ; qa/ata_adapter/tests/test_negative_controls.py ; "
       "qa/ata_adapter/tests/test_x16.py ; qa/ata_adapter/tests/test_xver.py ; "
       "qa/ata_adapter/tests/test_process_records.py", FPV, "", red=SCR.format("ata") + "red\\red_beta1.txt",
-      green=f"source configured run2 394/394; frozen configured run {ATA}", origin="beta.1 configured adapter run",
+      green="qualification-mode configured run: 395/395 passed, 15 subtests, ACCOUNTED (final_evidence/ata/)", origin="beta.1 configured adapter run",
       notes=N.format("ATA") + "; JUnit 393 vs 378 explained (15 passing subtests of two subTest nodes), validator "
       "tools/ata_junit_reconcile.py"),
     # -- statistical coverage (directive §6) ------------------------------------------------------------------------------
@@ -540,10 +571,10 @@ CARRIED_UPDATES = {  # id: (status or None, category, rationale)
                "2.495 s vs source() 2.425 s."),
     "QUAL-03": (None, FPV, f"Beta.1 crosswalk RESOLVED_WITH_FAILURE (BETA1-ATA-01 / -02; 4 killed-archive skips). "
                 f"Beta.2: failures corrected, genuine 0.9.0 killed archive; source configured run2 394/394 "
-                f"(non-qualifying); frozen configured run {ATA}."),
+                "(non-qualifying); qualification-mode configured run: 395/395 passed, 15 subtests, ACCOUNTED (final_evidence/ata/)."),
     "EXT-A5-07": (None, FPV, f"The six beta.1 failures were adapter defects (BETA1-ATA-01 / -02), not runtime-rule "
                   f"defects; runtime rule verified unchanged (8,844 files / 157 packages, pin 622b2490...); "
-                  f"tests/test_a6_ata.py::test_ext_a5_07_* updated for 0.9.0; frozen configured run {ATA}."),
+                  "tests/test_a6_ata.py::test_ext_a5_07_* updated for 0.9.0; qualification-mode configured run: 395/395 passed, 15 subtests, ACCOUNTED (final_evidence/ata/)."),
     "A4-L01": (None, FPV, "Adapter 0.9.0 expects candidate 1.4.0 (CANDIDATE_RULE['0.8.0'] keeps 1.4.0-beta.1)."),
 }
 
@@ -616,8 +647,8 @@ CAP_NEW = [
     ("ATA-0.9.0", "Testing adapter for beta.2 (ATA-CONTRACT-1.8.0 unchanged, candidate 1.4.0, ATA-ARITH-1 in x18)",
      "IMPLEMENTED", "qa/ata_adapter (controller digest bba787b8...), tools/ata_junit_reconcile.py, "
      "tools/ata_configured/", "qa/ata_adapter/tests; tests/test_b2_ata.py; tests/test_b2_fix.py::test_beta2_aud_04_*",
-     f"BETA1-ATA-01 / -02 corrected; both killed-worker contracts; qualification mode ATA_REQUIRE_FROZEN=1; "
-     f"configured frozen run {ATA}. See WS_ATA_NOTES.md."),
+     "BETA1-ATA-01 / -02 corrected; both killed-worker contracts (frozen SR04 2ccba557..., historical 0.6.0 "
+     "447a4cc0...); qualification mode ATA_REQUIRE_FROZEN=1; qualification-mode configured run: 395/395 passed, 15 subtests, ACCOUNTED (final_evidence/ata/). See WS_ATA_NOTES.md."),
     ("KIT-B2", "Acceptance kit SX-ACC-1.4.0b2-1 (b1-1 checks unchanged + case B2, 31 checks)", "IMPLEMENTED",
      "src/statexplore/acceptance/cases_b2.py", "tests/test_b2_kit.py",
      f"Frozen portable {BUILD}: Overall PASS 307/307 (B2 31/31), 12 measurements. See WS_KIT_NOTES.md."),
@@ -680,7 +711,7 @@ TRACE_NEW = [
      "detected", "WS_VAL_NOTES.md; REV4_GOVERNING_EXTRACTS.md §1", FIX, "Owner confirmation OD-B2-01."),
     ("45C-D04", DIR + " §2 / §5", "ATA-01 / 02, six failures, both interruption archive contracts, cross-runtime "
      "replay", "Corrected", "see BETA1-ATA-01 / -02; ATA-0.9.0", "tests/test_b2_ata.py",
-     "tests/test_b2_ata.py::test_beta1_junit_01_*", "WS_ATA_NOTES.md", FIX, f"Frozen configured run {ATA}."),
+     "tests/test_b2_ata.py::test_beta1_junit_01_*", "WS_ATA_NOTES.md; final_evidence/ata/", FIX, "qualification-mode configured run: 395/395 passed, 15 subtests, ACCOUNTED (final_evidence/ata/)."),
     ("45C-D05", DIR + " §2 / §6 / §7", "Close mandatory statistical and historical qualification gaps",
      "Implemented (see crosswalks)", "", "tests/test_b2_stat*.py; tests/test_b2_hist*.py", "",
      "STAT_COVERAGE.csv; historical_dispositions.csv; rev4/*.csv", FIX,
@@ -786,8 +817,8 @@ OVERRIDE = {  # rev4 id -> (disposition, reason, missing)
             "(owner decision C23-SR: approve addition or record deferred limitation)."),
     "C27": ("COVERED", "beta.2: RD / OR / RR / conditional OR with orientation reversals and zero cells; typed record "
             "via read-only adapter.", ""),
-    "X14": (ATA, "Correction BETA1-ATA-01 (ATA-ARITH-1 via pf034c._seqsum); source configured run2 394/394 under 3.11 "
-            "and 3.13 (non-qualifying source-only).", f"Frozen configured qualification run {ATA}."),
+    "X14": ("COVERED", "Correction BETA1-ATA-01 (ATA-ARITH-1 via pf034c._seqsum); qualification-mode configured run: 395/395 passed, 15 subtests, ACCOUNTED (final_evidence/ata/); strict replay identical "
+            "under CPython 3.11.1, 3.13.9 and the frozen controller.", ""),
     "A-02": ("PARTIAL", "beta.2: C24 Fisher MC executed, r x c exact p referenced, C23 / C27 typed records.",
              "C23 standardized residuals (owner decision C23-SR)."),
     "C-06": ("COVERED", "beta.2: wrong / omitted PSU and strata adverse controls, FPC designs executed (PF019), "
@@ -795,8 +826,9 @@ OVERRIDE = {  # rev4 id -> (disposition, reason, missing)
     "G08": ("COVERED", "beta.2: fisher_mc executed with seeded replay; r x c exact p vs enumeration.", ""),
     "G19": ("COVERED", "beta.2: PF019 fpc.mean.1 / .2 executed (counts, fractions, coded); domain, proportion, lonely "
             "PSU + FPC vs native; invalid FPC refused.", ""),
-    "G25": (ATA, "BETA1-ATA-01 / -02 corrected; both killed-worker contracts supplied; source configured run2 394/394 "
-            "(non-qualifying).", f"Frozen configured run {ATA}; A4 offline / performance matched run pending."),
+    "G25": ("PARTIAL", "BETA1-ATA-01 / -02 corrected; both killed-worker contracts supplied; qualification-mode configured run: 395/395 passed, 15 subtests, ACCOUNTED (final_evidence/ata/).",
+            "A4 performance: matched frozen runs (SX-BENCH-FROZEN 1.0.0) were all LOADED (shared machine); idle-machine "
+            "remeasurement by the reviewer pending (AUD23-05)."),
     "G27": ("PARTIAL", "Independent Windows acceptance (Q1 / Q2) of the beta.2 bytes pending by definition.",
             "Q1 / Q2 on the exact beta.2 artifact; physical portable steps (manual_acceptance_v1.4.0.md); 44C-44F and "
             "clean machine DEFERRED - OWNER APPROVED (not PASS)."),
@@ -830,10 +862,9 @@ def build_crosswalks(ev: Evidence) -> dict[str, Counter]:
             kit_new = " ; ".join(ev.kit_ids(p) for p in kitp)
             r["b2_kit_checks"] = " ; ".join(x for x in (kit, kit_new) if x)
             _c, _m, ata = ev.source(old + new)
-            r["b2_adapter_outcome"] = ATA if (ata or r.get("adapter_env_outcome") or r.get("ata_cases")) else ""
+            r["b2_adapter_outcome"] = ev.ata_describe(ata) if ata else ""
             src_ok = (not old or ev.all_pass([p for p in old if p.startswith("tests/")]) or
                       not [p for p in old if p.startswith("tests/")]) and (not new or ev.all_pass(new))
-            has_src = any(p.startswith("tests/") for p in old + new)
             kit_ok = "NOT FOUND" not in r["b2_kit_checks"] and all(
                 a == b and a != "0" for a, b in re.findall(r"\((\d+)/(\d+) PASS\)", r["b2_kit_checks"]))
             missing = []
@@ -842,6 +873,8 @@ def build_crosswalks(ev: Evidence) -> dict[str, Counter]:
                     missing.append(f"{col}: {r[col]}")
             if not kit_ok:
                 missing.append("kit: " + r["b2_kit_checks"])
+            if ata and not ev.ata_ok(ata):
+                missing.append("adapter: " + r["b2_adapter_outcome"])
             if rid in OVERRIDE:
                 disp, reason, miss = OVERRIDE[rid]
                 if disp == "COVERED" and (missing or not src_ok):
@@ -851,16 +884,12 @@ def build_crosswalks(ev: Evidence) -> dict[str, Counter]:
                 if missing or not src_ok:
                     r["b2_disposition"], r["b2_reason"] = "PARTIAL", "beta.1 evidence not reproduced at the final commit"
                     r["b2_missing"] = " ; ".join(missing)
-                elif has_src and any(p.startswith("tests/") for p in old) or (kit and not ata):
-                    r["b2_disposition"] = "COVERED"
-                    r["b2_reason"] = ("beta.1 named evidence re-executed and passed at the final commit / frozen kit"
-                                      + (f"; adapter part {ATA}" if r["b2_adapter_outcome"] else ""))
-                    r["b2_missing"] = ""
                 else:
-                    r["b2_disposition"] = ATA
-                    r["b2_reason"] = ("adapter-only evidence: source configured run2 passed all 394 nodes "
-                                      "(non-qualifying source-only); the frozen configured run decides")
-                    r["b2_missing"] = f"configured qualification run {ATA}"
+                    r["b2_disposition"] = "COVERED"
+                    r["b2_reason"] = ("beta.1 named evidence re-executed and passed at the final commit (source suite"
+                                      + (", frozen kit" if r["b2_kit_checks"] else "")
+                                      + (", qualification-mode adapter run" if ata else "") + ")")
+                    r["b2_missing"] = ""
             else:
                 r["b2_disposition"], r["b2_reason"], r["b2_missing"] = r["disposition"], r["decision_or_reason"], \
                     r["missing"]
