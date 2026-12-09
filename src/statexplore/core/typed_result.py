@@ -25,7 +25,10 @@ from statexplore.core.schema import AnalysisResult, Status
 # 0.10 (alpha.6, EXT-A5-03): every lm prediction interval carries `status` and `review` (the per-point screens of
 # its own fit, AUD10-07; None for results computed before those screens existed), and the values a record derives in
 # Python (log10 p, log / Fisher-z interval scales, squared GVIF) are computed platform-independently (core.typed_math)
-TYPED_SCHEMA = "sx-typed-result/0.10-provisional"
+# 0.11 (beta.3, C23): assoc_table records carry descriptives.adjusted_residuals (the adjusted standardized Pearson
+# residuals of the stored table, or an explicit "not recorded" for a result computed before they existed)
+TYPED_SCHEMA = "sx-typed-result/0.11-provisional"
+SCHEMA_010 = "sx-typed-result/0.10-provisional"    # 0.10: lm PI status / review; + C23 / C24 / C27 kinds (beta.2)
 SCHEMA_09 = "sx-typed-result/0.9-provisional"      # 0.9: + typed kinds lm_robust, boot_* (C13, C14); others unchanged
 SCHEMA_08 = "sx-typed-result/0.8-provisional"      # 0.8: RM records state the Mauchly p method (AUD16-02)
 SCHEMA_07 = "sx-typed-result/0.7-provisional"      # 0.7: assessment n / package / source, AUD13 fields
@@ -35,7 +38,7 @@ SCHEMA_04 = "sx-typed-result/0.4-provisional"      # 0.4: C01-C04 only; effects 
 # Stored records this version can read. 0.1 - 0.3 existed only inside provisional test runs (never in a released
 # project); a 0.4 record is verified against the 0.4 projection of a fresh derivation (versioned reader). A record with
 # any other schema (older, newer, unknown) is preserved verbatim by the project and refused here, never re-derived over.
-READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_09, SCHEMA_08, SCHEMA_07, SCHEMA_06, SCHEMA_05, SCHEMA_04)
+READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_010, SCHEMA_09, SCHEMA_08, SCHEMA_07, SCHEMA_06, SCHEMA_05, SCHEMA_04)
 ORIGINS = ("at_fit", "migrated", "derived")
 
 # execution status (Architecture section 3), distinct from the capability's feature status
@@ -426,16 +429,21 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
         raise TypedResultError("stored typed record belongs to another result")
     if result.kind in _KINDS_09 and schema in (SCHEMA_04, SCHEMA_05, SCHEMA_06, SCHEMA_07, SCHEMA_08):
         raise TypedResultError(f"a {schema} record cannot belong to {result.kind}: that version had no adapter for it")
+    if result.kind in _KINDS_010 and schema not in (TYPED_SCHEMA, SCHEMA_010):
+        raise TypedResultError(f"a {schema} record cannot belong to {result.kind}: that version had no adapter for it")
+    if schema != TYPED_SCHEMA and _has_adjusted_residuals(result):
+        raise TypedResultError(f"a {schema} record cannot belong to a result with adjusted standardized residuals: that "
+                               "version had no reader for them (C23)")
     if record.get("origin") not in ("at_fit", "migrated"):
         raise TypedResultError(f"stored typed record has origin {record.get('origin')!r}")
     if record.get("test_id") is not None and record["test_id"] != test_identity(result, str(record.get("config_id"))):
         raise TypedResultError("stored typed record does not match its result's request and data identity (stale)")
-    if schema == TYPED_SCHEMA:
+    if schema in (TYPED_SCHEMA, SCHEMA_010):
         fresh = typed_record(result, origin=record["origin"])
     else:   # records of 0.9 and older derived their log10 p / interval scales with the C library (core.typed_math)
         with tm.libm():
             fresh = typed_record(result, origin=record["origin"])
-    if schema not in (TYPED_SCHEMA, SCHEMA_09) and _pi_screens(fresh, True) != _pi_screens(fresh, False):
+    if schema not in (TYPED_SCHEMA, SCHEMA_010, SCHEMA_09) and _pi_screens(fresh, True) != _pi_screens(fresh, False):
         raise TypedResultError(f"a {schema} record cannot belong to a result with prediction-interval screens: that "
                                "version had no reader for them (EXT-A5-03)")
     if record.get("config_id") != fresh.get("config_id"):
@@ -485,13 +493,34 @@ def schema_projections(schema: str) -> tuple[Any, ...]:
         return (lambda r: r,)
     table = {SCHEMA_04: (_as_schema_04,), SCHEMA_05: (_as_schema_05,),
              SCHEMA_06: (_as_schema_06, _as_schema_06_577908e), SCHEMA_07: (_as_schema_07,), SCHEMA_08: (_as_schema_08,),
-             SCHEMA_09: (_as_schema_09,)}
+             SCHEMA_09: (_as_schema_09,), SCHEMA_010: (_as_schema_010,)}
     if schema not in table:
         raise TypedResultError(f"stored typed record schema {schema!r} has no reader in this version")
     return table[schema]
 
 
 _KINDS_09 = ("lm_robust", "boot_mean", "boot_paired", "boot_two_group")   # first typed in 0.9
+_KINDS_010 = ("assoc_table", "assoc_2x2")                                   # first typed in 0.10 (beta.2, B2-INT-01)
+
+
+def _has_adjusted_residuals(result: AnalysisResult) -> bool:
+    from statexplore.core.typed_adapters import ADJ_RESID_TABLE
+
+    return result.kind == "assoc_table" and any(t.name == ADJ_RESID_TABLE for t in result.tables)
+
+
+def _as_schema_010(rec: dict[str, Any]) -> dict[str, Any]:
+    """The 0.10 projection (fde7ec8 ... beta.2 8f8621a): 0.11 only added `descriptives.adjusted_residuals` to assoc_table
+    records; verify_stored refuses a 0.10 record of a result that has the residual table (0.10 never wrote one), so the
+    0.10 record of a historical result is the 0.11 record without that key. Every other kind is unchanged."""
+    import copy
+
+    out = copy.deepcopy(rec)
+    out["schema"] = SCHEMA_010
+    d = out.get("descriptives")
+    if out.get("production_key") == "assoc_table" and isinstance(d, dict):
+        d.pop("adjusted_residuals", None)
+    return out
 
 
 def _pi_screens(rec: dict[str, Any], keep_recorded: bool) -> dict[str, Any]:
@@ -608,7 +637,11 @@ _METADATA = {"": ("registry_version", "feature_status", "limitations"), "engine"
              "hypotheses.family": ("scope",), "families": ("scope",), "hypotheses.corrections.huynh_feldt": ("note",),
              "hypotheses.log10_p": ("reason", "source"),
              "assessment": ("check", "algorithm", "rule", "reason", "limitations"),
-             "predictions.rows.mean_ci": ("type",), "predictions.rows.prediction_interval": ("type",)}
+             "predictions.rows.mean_ci": ("type",), "predictions.rows.prediction_interval": ("type",),
+             # C23 (0.11): the texts describe the quantity; status, values, orientation and undefined cells are facts
+             "descriptives.adjusted_residuals": ("quantity", "formula", "native_call", "distinct_from",
+                                                 "continuity_correction", "reason"),
+             "descriptives.adjusted_residuals.unavailable": ("reason",)}
 
 
 def _facts(rec: Any) -> Any:

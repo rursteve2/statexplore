@@ -1603,6 +1603,31 @@ sx_2x2 <- function(tab, conf, haldane) {
 sx_cramers_v <- function(chi2, n, tab) { k <- min(dim(tab)); if (k < 2 || n == 0) NA_real_ else sqrt(chi2 / (n * (k - 1))) }
 """
 
+# C23 (Beta.3, Rev4 Milestone A L77 "standardized residuals"): the ADJUSTED standardized Pearson residual of every cell,
+# (O - E) / sqrt(E (1 - row_i / n) (1 - col_j / n)) = stats::chisq.test(correct = FALSE)$stdres (Haberman), on the same
+# table as the test. Not the ordinary Pearson residual (O - E) / sqrt(E) ($residuals). The continuity correction never
+# enters ($stdres is computed from the expected counts only). Every run checks R's value against the closed form; a
+# non-finite cell (only possible with an empty margin, which the table never keeps) is NA with a stated reason.
+ADJ_RESID_TABLE = "Adjusted standardized residuals (Pearson)"
+ADJ_RESID_R = [
+    "sx_sr <- unclass(suppressWarnings(stats::chisq.test(sx_tab, correct = FALSE))$stdres)",
+    "sx_sr_n <- sum(sx_tab); sx_sr_rp <- rowSums(sx_tab) / sx_sr_n; sx_sr_cp <- colSums(sx_tab) / sx_sr_n",
+    "sx_sr_e <- outer(rowSums(sx_tab), colSums(sx_tab)) / sx_sr_n",
+    "sx_sr_f <- (unclass(sx_tab) - sx_sr_e) / sqrt(sx_sr_e * outer(1 - sx_sr_rp, 1 - sx_sr_cp))",
+    "sx_sr_ok <- is.finite(sx_sr)",
+    "if (!identical(sx_sr_ok, is.finite(sx_sr_f)) || any(abs(sx_sr[sx_sr_ok] - sx_sr_f[sx_sr_ok]) > "
+    "1e-10 * pmax(1, abs(sx_sr_f[sx_sr_ok])))) stop(\"Adjusted standardized residuals: chisq.test()$stdres differs \",",
+    "  \"from the closed form (O - E) / sqrt(E (1 - row / n) (1 - column / n)).\")",
+    "sx_sr[!sx_sr_ok] <- NA_real_",
+    "sx_adjres <- as.data.frame.matrix(sx_sr); dimnames(sx_adjres) <- dimnames(as.data.frame.matrix(sx_tab))",
+    "sx_adjres_note <- paste0(\"Adjusted standardized Pearson residual of each cell: (O - E) / sqrt(E (1 - row total / n) \",",
+    "  \"(1 - column total / n)) (R: chisq.test(correct = FALSE)$stdres). Under independence each is approximately \",",
+    "  \"standard normal; cell-wise values are not adjusted for multiplicity. These are NOT the ordinary Pearson \",",
+    "  \"residuals (O - E) / sqrt(E), which are not shown. The continuity correction does not change them. Rows and \",",
+    "  \"columns as in the contingency table.\", if (any(!sx_sr_ok)) paste0(\" \", sum(!sx_sr_ok), \" cell(s) undefined \",",
+    "  \"(zero expected count or a margin equal to n): shown as missing, not 0.\") else \"\")",
+]
+
 
 def _assoc_levels(ctx: Ctx, slot: str, *keys: str) -> list[str]:
     from .eda import category_codes
@@ -1632,6 +1657,7 @@ def _assoc_table(ctx: Ctx) -> str:
         "sx_chi <- suppressWarnings(stats::chisq.test(sx_tab, correct = sx_yates))",
         "sx_exp <- as.data.frame.matrix(sx_chi$expected)",
         "sx_v <- sx_cramers_v(unname(suppressWarnings(stats::chisq.test(sx_tab, correct = FALSE))$statistic), sum(sx_tab), sx_tab)",
+        *ADJ_RESID_R,
         "sx_tests <- data.frame(test = if (sx_yates) \"Chi-square with Yates continuity correction (user-selected)\" else \"Pearson chi-square (no continuity correction)\",",
         "  statistic = unname(sx_chi$statistic), df = unname(sx_chi$parameter), p = sx_chi$p.value)",
     ]
@@ -1666,7 +1692,8 @@ def _assoc_table(ctx: Ctx) -> str:
         f"    notes = paste0(\"Rows: \", sx_names[[{r_str(r)}]], \"; columns: \", sx_names[[{r_str(c)}]], \". Categories with no observations are omitted.\")),",
         "  sx_table(\"Expected counts (under independence)\", sx_exp, row_names = rownames(sx_exp)),",
         "  sx_table(\"Test of independence\", sx_tests, notes = if (sx_yates) \"The continuity correction was selected by the user.\" else \"No continuity correction applied.\"),",
-        "  sx_table(\"Association measures\", sx_measures)),",
+        "  sx_table(\"Association measures\", sx_measures),",
+        f"  sx_table({r_str(ADJ_RESID_TABLE)}, sx_adjres, row_names = rownames(sx_adjres), notes = sx_adjres_note)),",
         f"  checks = sx_checks, {COMMON_TAIL})",
     ]
     return "\n".join(x for x in L if x) + "\n"
