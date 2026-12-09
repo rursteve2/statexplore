@@ -86,6 +86,7 @@ class AppState(QObject):
         self._plot_meta_dirty = False   # owner decision 8: ONLY the Studio's plot list (recent / favourite / saved)
         self._project_epoch = 0         # EXT-A7-03: bumped on every project switch / new / open / replacement
         self._data_epoch = 0            # EXT-A7-03: also bumped on every data / metadata change
+        self._revision = 0              # beta.2 AUD-04: bumped on EVERY change of the open project's state (see revision)
         self._worker: RWorker | None = None
         self._session: RSession | None = None
         self._workdir = Path(tempfile.mkdtemp(prefix="statexplore_"))
@@ -108,13 +109,25 @@ class AppState(QObject):
     @dirty.setter
     def dirty(self, value: bool) -> None:
         self._dirty = bool(value)
-        if not value:                   # saved / discarded / a new project: nothing is pending
+        if value:                       # every change of the project's content marks it dirty (AUD-04 revision)
+            self._revision += 1
+        else:                           # saved / discarded / a new project: nothing is pending
             self._plot_meta_dirty = False
 
     def mark_plot_metadata_changed(self) -> None:
         """Owner decision 8: the Studio's per-project recent / favourite / saved-plot list changed. It is kept with the
         project like any change, but the unsaved-changes prompt says that nothing else changed."""
         self._plot_meta_dirty = True
+        self._revision += 1
+
+    @property
+    def revision(self) -> int:
+        """Beta.2 AUD-04: a counter of the COMPLETE project state. It changes on every project switch / new / open /
+        replacement and on every change of the open project's data, metadata, analyses, results, models, searches,
+        validation records, settings or Studio plot list (each of them marks the project dirty), but not on a save.
+        An authorization given for one revision (e.g. "discard the unsaved changes and import") does not cover a
+        later one."""
+        return self._revision
 
     @property
     def plot_metadata_only(self) -> bool:
@@ -139,6 +152,7 @@ class AppState(QObject):
     def set_project(self, project: Project | None) -> None:
         self._project_epoch += 1        # before the signal: every handler already sees the new identity
         self._data_epoch += 1
+        self._revision += 1
         self.project = project
         self.dirty = False
         if self._session:

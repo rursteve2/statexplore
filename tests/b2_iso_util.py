@@ -140,7 +140,11 @@ def accept_file_dialog(path) -> Callable[[], None]:
 class Script:
     """Scripted steps (condition, action, label) executed inside whatever modal loop is running."""
 
-    def __init__(self, steps: list[tuple[Callable[[], bool], Callable[[], Any], str]], timeout: float = 45):
+    def __init__(self, steps: list[tuple[Callable[[], bool], Callable[[], Any], str]], timeout: float | None = None):
+        import os
+
+        if timeout is None:     # the red runs on the predecessor shorten it (steps that never come)
+            timeout = float(os.environ.get("B2ISO_STEP_TIMEOUT", "45"))
         self.steps = list(steps)
         self.log: list[str] = []
         self.errors: list[str] = []
@@ -216,6 +220,35 @@ def wait_until(cond: Callable[[], bool], timeout: float = 30) -> None:
         time.sleep(0.005)
 
 
+class Watchdog:
+    """Rejects a modal dialog that no scripted step handles within `limit` seconds (it records its title), so a route
+    that asks an unexpected question fails the test instead of hanging it (e.g. the predecessor in a red run)."""
+
+    def __init__(self, limit: float | None = None):
+        import os
+
+        self.limit = limit if limit is not None else float(os.environ.get("B2ISO_STEP_TIMEOUT", "45")) + 5
+        self.unexpected: list[str] = []
+        self._seen: tuple[int, float] | None = None
+        self.timer = QTimer()
+        self.timer.setInterval(100)
+        self.timer.timeout.connect(self._tick)
+        self.timer.start()
+
+    def _tick(self) -> None:
+        m = QApplication.activeModalWidget()
+        if m is None:
+            self._seen = None
+            return
+        if self._seen is None or self._seen[0] != id(m):
+            self._seen = (id(m), time.monotonic())
+            return
+        if time.monotonic() - self._seen[1] > self.limit:
+            self.unexpected.append(m.windowTitle() + ": " + (m.text() if isinstance(m, QMessageBox) else ""))
+            self._seen = None
+            m.reject() if isinstance(m, QDialog) else m.close()
+
+
 def make_window(monkeypatch, tmp_path):
     """A real MainWindow with its real pages and real AppState (run_io = real thread pool). The R warm-up is switched
     off (no R needed for routing; R-backed checks use the r_session fixture explicitly)."""
@@ -230,6 +263,7 @@ def make_window(monkeypatch, tmp_path):
     monkeypatch.setattr(MainWindow, "_announce_recovery", lambda self: None)
     st = AppState()
     w = MainWindow(st)
+    w._b2_watchdog = Watchdog()
     return w, st
 
 
@@ -245,6 +279,7 @@ class Recorder:
 
 
 def close_window(w) -> None:
+    w._b2_watchdog.timer.stop()
     w.state.dirty = False
     w.close()
     w.state.wait_idle(5000)
