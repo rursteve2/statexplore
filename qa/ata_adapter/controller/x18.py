@@ -1,4 +1,4 @@
-"""ATA-CONTRACT-1.8.0 (adapter 0.8.0): the pre-beta additions (candidate 1.4.0-beta.1).
+"""ATA-CONTRACT-1.8.0 (adapter 0.8.0; unchanged in 0.9.0): the pre-beta additions (candidate 1.4.0-beta.1).
 
 Additive: ATA-CONTRACT-1.7.0 (every 1.3 / 1.4.x / 1.5.0 / 1.6.0 / 1.7.0 case and file) is unchanged and scored as before.
 This module adds two cases on pinned synthetic inputs (SHA-256 pinned in reference/x18/X18_Case_Map.csv and in the worker;
@@ -31,6 +31,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from controller import contract, x15, x17
+from controller.pf034c import _seqsum   # ATA-ARITH-1 (adapter 0.9.0, BETA1-ATA-01)
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = 'ATA-CONTRACT-1.8.0'
@@ -249,7 +250,10 @@ def _contrast_se(par, rows, V, a, b, h=1e-6):
     for j in range(5):
         up = list(par); dn = list(par); up[j] += h; dn[j] -= h
         J.append([(u - d) / (2 * h) for u, d in zip(con(up), con(dn))])
-    return [math.sqrt(max(0.0, sum(J[i][k] * V[i][j] * J[j][k] for i in range(5) for j in range(5)))) for k in range(3)]
+    # ATA-ARITH-1 (adapter 0.9.0, BETA1-ATA-01): the quadratic form J' V J is an explicit left-to-right double summation in
+    # the order i, j (= CPython <= 3.11 sum(), which wrote every 0.8.0 archive); the built-in sum() is compensated on
+    # CPython >= 3.12 and made the replay of the same archive INCONSISTENT there.
+    return [math.sqrt(max(0.0, _seqsum(J[i][k] * V[i][j] * J[j][k] for i in range(5) for j in range(5)))) for k in range(3)]
 
 
 def _clm_par(basis):
