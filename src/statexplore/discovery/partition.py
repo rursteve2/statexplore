@@ -684,9 +684,10 @@ def verify_boot_roster(draws: list[dict[str, Any]], roster: list[dict[str, Any]]
                                                                    f"{dropped} declared row(s) not found"))
         st = (statuses or {}).get(b)
         if r.get("selected") is False and st == "budget":
-            if not denied:
+            if not _count(denied):      # BETA3-AUD-10: NaN, negative, fractional or missing is not a refused fit
                 out.append(Finding("roster.selection", f"boot{b}", "a draw reported as stopped by the fit budget, but "
-                                                                   "the hard cap refused no fit"))
+                                                                   "the hard cap refused no fit (refused-fit counter "
+                                                                   f"{denied!r})"))
             continue          # interrupted by the fit budget: no selection, no fit, no estimate is claimed
         if r.get("selected") is False and st == "fitted":
             out.append(Finding("roster.selection", f"boot{b}", "a fitted draw whose selection did not complete"))
@@ -805,6 +806,9 @@ def _verify_ledger_and_budget(v: dict[str, Any], folds: list[dict[str, Any]], bo
                                                     "reported COMPLETE"))
     fb = v.get("fit_budget")
     if not isinstance(fb, dict):
+        if stopped:     # BETA3-AUD-10: a budget-stopped part without the budget counters cannot be accounted
+            out.append(Finding("accounting.totals", "fit_budget", f"part(s) {', '.join(stopped[:5])} stopped by the fit "
+                                                                  "budget, but the record has no fit-budget counters"))
         return out
     used, cap, denied = _count(fb.get("used")), _count(fb.get("cap")), _count(fb.get("denied"))
     if used is None or cap is None or denied is None:
@@ -813,6 +817,10 @@ def _verify_ledger_and_budget(v: dict[str, Any], folds: list[dict[str, Any]], bo
         return out
     if used > cap:
         out.append(Finding("accounting.totals", "fit_budget", f"{used} fits used, above the cap of {cap}"))
+    elif denied and used != cap:
+        # BETA3-AUD-10: the hard cap refuses a fit only when it is used up (each chunk runs with the remaining budget)
+        out.append(Finding("accounting.totals", "fit_budget", f"{denied} fit(s) refused by the cap, but only {used} of "
+                                                              f"{cap} allowed fits were used"))
     if denied and not stopped:
         out.append(Finding("accounting.totals", "fit_budget", f"{denied} fit(s) refused by the cap, but no committed "
                                                               "part was stopped by the budget"))
@@ -820,6 +828,11 @@ def _verify_ledger_and_budget(v: dict[str, Any], folds: list[dict[str, Any]], bo
         out.append(Finding("accounting.totals", "fit_budget", f"part(s) {', '.join(stopped[:5])} stopped by the fit "
                                                               "budget, but the cap refused no fit"))
     att = [a for a in ex.get("attempts") or [] if isinstance(a, dict) and a.get("outcome") == "committed"]
+    for a in att:       # BETA3-AUD-10: per chunk, a refused fit means the chunk used its whole remaining budget
+        rem, au, ad = _count(a.get("remaining_before")), _count(a.get("used")), _count(a.get("denied"))
+        if None not in (rem, au, ad) and ad and au != rem:
+            out.append(Finding("accounting.totals", f"chunk{a.get('chunk')}", f"{ad} fit(s) refused in a chunk that "
+                                                                             f"used {au} of its {rem} remaining fits"))
     for k in ("used", "denied"):        # per committed chunk ("denied" recorded since beta.3)
         xs = [_count(a.get(k)) for a in att]
         if att and all(a.get(k) is not None for a in att):
