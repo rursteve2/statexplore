@@ -368,8 +368,13 @@ class PlotsDialog(QDialog):
         from PySide6.QtWidgets import QFileDialog
 
         if path is None:
+            was_shown = self.window().isVisible()
             path, _ = QFileDialog.getSaveFileName(self, "Export plot", "plot.png", "PNG (*.png)")
             if not path:
+                return
+            if was_shown and not self.window().isVisible():     # beta.2: withdrawn (project switch) inside the dialog
+                self.status.setText("Not exported: this window was closed (another project was opened) while the "
+                                    "save dialog was open.")
                 return
         ok = self.canvas.grab().save(path, "PNG")
         self.status.setText("Exported." if ok else "Not exported.")
@@ -380,8 +385,13 @@ class PlotsDialog(QDialog):
         from PySide6.QtWidgets import QFileDialog
 
         if path is None:
+            was_shown = self.window().isVisible()
             path, _ = QFileDialog.getSaveFileName(self, "Export plot data", "plot_data.csv", "CSV (*.csv)")
             if not path:
+                return
+            if was_shown and not self.window().isVisible():     # beta.2: withdrawn (project switch) inside the dialog
+                self.status.setText("Not exported: this window was closed (another project was opened) while the "
+                                    "save dialog was open.")
                 return
         try:
             Path(path).write_text(self.panel_csv(), encoding="utf-8", newline="")

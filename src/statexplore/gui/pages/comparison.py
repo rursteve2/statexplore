@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
 
 from ...analysis import comparison
 from ..isolation import STALE_NOTE, bound, capture, live
-from ..model_editor import ModelDialog
+from ..model_editor import ModelDialog, model_dialog_current
 from ..result_view import render
 from ..state import AppState
 from .eda import CodeDialog
@@ -106,16 +106,18 @@ class ComparisonPage(QWidget):
     def _new(self) -> None:
         if self.state.dataset is None:
             return
-        dlg = ModelDialog(self.state.dataset, None, self)
-        if dlg.exec() == QDialog.Accepted and dlg.result_model:
+        ctx, ds = self.state.context(), self.state.dataset      # beta.2 O-3: the model is built on THIS data
+        dlg = ModelDialog(ds, None, self)
+        if dlg.exec() == QDialog.Accepted and dlg.result_model and model_dialog_current(self, self.state, ctx, ds):
             self.state.add_model(dlg.result_model)
 
     def _edit_copy(self) -> None:
         m = self._selected_model()
         if m is None:
             return
-        dlg = ModelDialog(self.state.dataset, m, self)
-        if dlg.exec() == QDialog.Accepted and dlg.result_model:
+        ctx, ds = self.state.context(), self.state.dataset      # beta.2 O-3: the copy is built on THIS data
+        dlg = ModelDialog(ds, m, self)
+        if dlg.exec() == QDialog.Accepted and dlg.result_model and model_dialog_current(self, self.state, ctx, ds):
             self.state.add_model(dlg.result_model)
 
     def _remove(self) -> None:

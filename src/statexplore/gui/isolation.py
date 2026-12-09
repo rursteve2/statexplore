@@ -53,3 +53,29 @@ def close_dialogs(*dialogs: Any) -> None:
             d.close()
         except RuntimeError:          # already deleted by Qt
             pass
+
+
+# ---- beta.2 (BETA1-AUD-01..04 / systemic audit): requests bound across modal dialogs ------------------------------------
+
+STALE_DIALOG_NOTE = ("Nothing was changed: the project or its data changed while the dialog was open (for example a "
+                     "background import finished), so the choice made in it belongs to the previous state. Open the "
+                     "dialog again.")
+
+
+def still(state: Any, ctx, ds: Any = None) -> bool:
+    """True while ``ctx`` (captured BEFORE a modal dialog / question) still describes exactly the open project AND its
+    data / metadata revision, and - when given - ``ds`` is still the open dataset object. A modal ``exec()`` runs a
+    nested event loop in which queued completions (a background import, a worker result) can change both."""
+    if ctx is None:
+        return not callable(getattr(state, "context", None))
+    return bool(state.is_current(ctx, data=True)) and (ds is None or getattr(state, "dataset", None) is ds)
+
+
+def confirm_still(parent: Any, title: str, state: Any, ctx, ds: Any = None, note: str = STALE_DIALOG_NOTE) -> bool:
+    """``still`` with a controlled, visible refusal (never a silent drop and never an action on the new state)."""
+    if still(state, ctx, ds):
+        return True
+    from PySide6.QtWidgets import QMessageBox
+
+    QMessageBox.information(parent, title, note)
+    return False

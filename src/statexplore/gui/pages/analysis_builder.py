@@ -619,24 +619,38 @@ class AnalysisBuilderPage(QWidget):
             self.tables_dialog = ResultTablesDialog(self.current[0], self)
             self.tables_dialog.show()
 
+    STALE_COMPARE = ("Compare approaches was not started: the project or its data changed while the dialog was open "
+                     "(the result it was opened for is not the open project's current state). Nothing was fitted or "
+                     "added; open the result again and choose Compare approaches if you still want the comparison.")
+
     def _compare(self) -> None:
         """B-03: plan the explicit refits (pure Python, refused before R when impossible), then fit them in R."""
         if not (self.current and self.compare_btn.isEnabled()) or self._pending is not None:
             return
-        from ...analysis import compare_approaches as ca
         from ..widgets.compare_view import CompareDialog
 
         src = self.current[0]
+        # beta.2 AUD-01: the request (source result, project, data / metadata revision) is bound BEFORE the modal
+        # dialog; a background completion inside its event loop (an import replacing the project, a data change) makes
+        # it stale, and a stale request is refused - never planned or fitted on the data now open
+        ctx = self.state.context()
         dlg = CompareDialog(src, self)
         self.compare_dialog = dlg
         if dlg.exec() != CompareDialog.Accepted:
             return
-        self.start_comparison(src, dlg.keys(), dlg.mode())
+        self.start_comparison(src, dlg.keys(), dlg.mode(), ctx=ctx)
 
-    def start_comparison(self, src: AnalysisResult, keys, mode: str) -> bool:
+    def start_comparison(self, src: AnalysisResult, keys, mode: str, ctx=None) -> bool:
+        """Plan and submit the comparison of `src`. `ctx` (beta.2 AUD-01) is the project context the request was made
+        in: the comparison runs only while that exact project and data / metadata revision are open and `src` is still
+        the shown result; otherwise nothing is planned, submitted or added."""
         from ...analysis import compare_approaches as ca
 
         if self._pending is not None:        # B-09: one submission at a time
+            return False
+        if ctx is not None and (not self.state.is_current(ctx, data=True) or self.current is None
+                                or self.current[0] is not src):
+            self.status_note.setText(self.STALE_COMPARE)
             return False
         try:
             plan = ca.plan(src, self.state.dataset, keys, mode)
@@ -646,13 +660,16 @@ class AnalysisBuilderPage(QWidget):
         self.output.setHtml("<p>Fitting the approaches in R…</p>")
         token = self._pending = object()
         project = self.state.project
+        run_ctx = self.state.context()
         self.cancel_btn.setEnabled(True)
-        self.state.run_r(lambda s: ca.run(s, plan), lambda out: self._compared(out, token, project),
+        self.state.run_r(lambda s: ca.run(s, plan), lambda out: self._compared(out, token, project, run_ctx),
                          lambda msg: self._error(msg, token))
         return True
 
-    def _compared(self, out, token: object, project) -> None:
-        if not self._finish(token) or project is not self.state.project:
+    def _compared(self, out, token: object, project, ctx=None) -> None:
+        from ..isolation import live
+
+        if not self._finish(token) or project is not self.state.project or (ctx is not None and not live(self.state, ctx)):
             self.status_note.setText("A comparison arrived after its project was closed; it was not added.")
             return
         for res, art in out:          # every fit is its own result; the comparison comes last

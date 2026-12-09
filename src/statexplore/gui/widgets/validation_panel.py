@@ -463,32 +463,62 @@ class ValidationPanel(QWidget):
                                                                              notes=notes)))
         self.view.setHtml("".join(parts))
 
+    STALE_EXPORT = ("Nothing was exported: the project, its data, the selected search or the validation record changed "
+                    "while the export dialogs were open. Select the validation again and export it.")
+
+    def _export_current(self, ctx, rec, run, ds) -> bool:
+        """Beta.2 AUD-03: the record, search, data and project chosen when Export was clicked are still exactly the open
+        ones (no implicit retarget to another record or project, no data the user did not see)."""
+        if ctx is None:
+            return True
+        p = getattr(self.state, "project", None)
+        return bool(self.state.is_current(ctx, data=True) and p is not None and self.get_run() is run
+                    and any(r is run for r in getattr(p, "searches", None) or [])
+                    and self.get_dataset() is ds
+                    and any(v is rec for v in getattr(run, "validation_runs", None) or []))
+
     def export(self) -> None:
         run_now = self.get_run()
         # EXT-A7-03: only a validation record of the search selected in the open project is exported
         if self.current is None or not any(v is self.current for v in getattr(run_now, "validation_runs", None) or []):
             QMessageBox.information(self, "Validation", "Run or select a validation first.")
             return
-        d = QFileDialog.getExistingDirectory(self, "Export validation to folder")
-        if d:
-            ans = QMessageBox.question(
-                self, "Include the data?", "Include the analysis data (only the columns the validation uses) so that "
-                "validation_reproduce.R runs on its own?\n\nNo: the script, manifests and results are written; the "
-                "data file must be placed in the folder later and is checked by its SHA-256.",
-                QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel, QMessageBox.No)
-            if ans == QMessageBox.Cancel:
-                return
-            run = self.get_run()
-            ds = self.get_dataset()
-            # AUD134-07: the export verifies that the project's data are the analysed data (or rebuilds them from the
-            # search's snapshot); otherwise it writes results and metadata only
-            files = V.export(self.current, d, ds=ds, include_data=ans == QMessageBox.Yes, run=run)
-            from pathlib import Path
+        # beta.2 AUD-03: bind the intended record, its search, the data and the project BEFORE the dialogs and verify
+        # them again after each dialog, immediately before writing
+        from ..isolation import capture
 
-            note = ""
-            if any(Path(f).name == "REPRODUCTION_UNAVAILABLE.txt" for f in files):
-                note = ("\n\nNo runnable reproduction was written: the project's data are not the data this validation "
-                        "analysed (see REPRODUCTION_UNAVAILABLE.txt). The historical results and code were exported.")
-            self.last_export = Path(files[-1]).parent if files else Path(d)
-            QMessageBox.information(self, "Validation", f"{len(files)} files written to the new folder "
-                                    f"{self.last_export}.{note}")
+        rec, ds_now, ctx = self.current, self.get_dataset(), capture(self.state)
+        d = QFileDialog.getExistingDirectory(self, "Export validation to folder")
+        if not d:
+            return
+        if not self._export_current(ctx, rec, run_now, ds_now):
+            QMessageBox.information(self, "Validation", self.STALE_EXPORT)
+            return
+        ans = QMessageBox.question(
+            self, "Include the data?", "Include the analysis data (only the columns the validation uses) so that "
+            "validation_reproduce.R runs on its own?\n\nNo: the script, manifests and results are written; the "
+            "data file must be placed in the folder later and is checked by its SHA-256.",
+            QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel, QMessageBox.No)
+        if ans == QMessageBox.Cancel:
+            return
+        if not self._export_current(ctx, rec, run_now, ds_now):
+            QMessageBox.information(self, "Validation", self.STALE_EXPORT)
+            return
+        from pathlib import Path
+
+        from ...export.bundle import ExportError
+
+        # AUD134-07: the export verifies that the project's data are the analysed data (or rebuilds them from the
+        # search's snapshot); otherwise it writes results and metadata only
+        try:
+            files = V.export(rec, d, ds=ds_now, include_data=ans == QMessageBox.Yes, run=run_now)
+        except (OSError, ExportError, ValueError) as e:      # an unusable destination: controlled, nothing left behind
+            QMessageBox.warning(self, "Validation export failed", f"Nothing was exported: {e}")
+            return
+        note = ""
+        if any(Path(f).name == "REPRODUCTION_UNAVAILABLE.txt" for f in files):
+            note = ("\n\nNo runnable reproduction was written: the project's data are not the data this validation "
+                    "analysed (see REPRODUCTION_UNAVAILABLE.txt). The historical results and code were exported.")
+        self.last_export = Path(files[-1]).parent if files else Path(d)
+        QMessageBox.information(self, "Validation", f"{len(files)} files written to the new folder "
+                                f"{self.last_export}.{note}")

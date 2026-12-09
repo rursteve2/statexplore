@@ -217,9 +217,16 @@ class AssistantPage(QWidget):
     def open_target(self, target: A.Target) -> bool:
         """Confirm, record, then ask the main window to show the target page with the analysis preselected."""
         A.validate_target(target)
+        ctx = self.state.context()      # beta.2 systemic audit: the record goes to the project the advice was given in
         if not self._confirm("Open recommended analysis",
                              f"Open '{A.title_of(target)}' in {target.page} with it preselected?\n\nNothing is fitted: "
                              "you assign the variables, check the options and run it yourself."):
+            return False
+        from ..isolation import live
+
+        if self.state.project is not None and not live(self.state, ctx):
+            QMessageBox.information(self, "Guided Assistant", "Nothing was opened or recorded: another project was opened "
+                                    "while the question was open.")
             return False
         self._log(target)
         self.state.open_preconfigured.emit(target.page, target.as_dict())

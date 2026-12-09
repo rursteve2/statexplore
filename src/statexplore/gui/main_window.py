@@ -415,8 +415,15 @@ class MainWindow(QMainWindow):
             self.import_path(path)
 
     def import_path(self, path: str) -> None:
-        if not self._confirm_discard():
+        self._deferred_discard = None
+        if not self._confirm_discard(defer_clear=True):
             return
+        # beta.2 AUD-04: a Discard answer removes the recovery copy only when the import really replaces the project
+        discard = self._deferred_discard
+        # beta.2 AUD-04: the answer just given covers exactly the project state of this moment (identity AND revision of
+        # its complete content); anything that changes later - also while the options below are open - needs a new
+        # answer before the import may replace the project
+        auth = (self.state.context(), self.state.revision)
         try:
             fmt = detect_format(path)
         except ImportError_ as e:
@@ -438,19 +445,94 @@ class MainWindow(QMainWindow):
                 sheet, ok = QInputDialog.getItem(self, "Select worksheet", "Worksheet:", sheets, 0, False)
                 if not ok:
                     return
-        ctx = self.state.context()
+        # AUD-04: only the most recently requested import may open; an earlier one still running is superseded
+        self._import_seq = seq = getattr(self, "_import_seq", 0) + 1
+        name = Path(path).name
         self.state.run_io(
             lambda: Project(import_file(path, csv_options=csv_opts, sheet=sheet)),
-            lambda project: self._imported(project, ctx), lambda msg: QMessageBox.warning(self, "Import failed", msg),
+            lambda project: self._imported(project, auth, seq, name, discard),
+            lambda msg: self._import_failed(msg, seq, name),
         )
 
-    def _imported(self, project: Project, ctx=None) -> None:
-        # EXT-A7-03: another project was opened (or changed identity) while this import ran in the background: the
-        # unsaved-changes check made when the import started no longer covers it, so it is asked again
-        if ctx is not None and not self.state.context().same_project(ctx) and not self._confirm_discard():
-            self.statusBar().showMessage("The import finished after another project was opened; it was not opened.",
-                                         8000)
+    IMPORT_SUPERSEDED = ("The import of {name} finished after a newer import was started (or the window was closed); "
+                         "it was not opened.")
+    IMPORT_KEPT = ("The import of {name} finished, but the open project was not replaced (you kept it); "
+                   "nothing was changed.")
+
+    def _import_current(self, seq) -> bool:
+        return seq is None or (seq == getattr(self, "_import_seq", 0) and not getattr(self, "_closing", False))
+
+    def _import_failed(self, msg: str, seq=None, name: str = "") -> None:
+        if not self._import_current(seq):
+            self.statusBar().showMessage(f"An earlier import of {name} failed after it was superseded: {msg}", 8000)
             return
+        QMessageBox.warning(self, "Import failed", msg)
+
+    def _imported(self, project: Project, auth=None, seq=None, name: str = "the file", discard=None) -> None:
+        """Open a finished background import - only while the authorization given when it was requested still covers
+        the open project (beta.2 AUD-04), otherwise after a renewed explicit answer.
+
+        - A newer import (or closing the window) supersedes this one: it is dropped and nothing changes.
+        - Unchanged project state since the request (same identity, same revision): it opens (the request's answer).
+        - Changed since (edits, results, searches, validation records, metadata, plot list, another project opened /
+          recovered / imported): with unsaved changes the user is asked again (Save / Discard / Cancel); a project
+          opened meanwhile without unsaved changes is replaced only after an explicit Yes; the same project with every
+          later change saved loses nothing and opens. Cancel / No keeps the project and its contents unchanged.
+        - The answer is re-validated (a further completion inside the question can change the project again)."""
+        if not self._import_current(seq):
+            self.statusBar().showMessage(self.IMPORT_SUPERSEDED.format(name=name), 8000)
+            return
+        if auth is not None and not isinstance(auth, tuple):        # pre-beta.2 callers passed a context only
+            auth = (auth, None)
+        for _attempt in range(5):
+            st = self.state
+            now = (st.context(), st.revision)
+            if auth is None or st.project is None or (now[0] == auth[0] and (auth[1] is None or now[1] == auth[1])):
+                break                                         # the request's answer still covers this exact state
+            same_identity = now[0].same_project(auth[0])
+            if st.dirty:
+                r = QMessageBox.question(
+                    self, "Import finished — unsaved changes",
+                    f"The import of {name} finished, but the open project "
+                    + ("has changed since the import was started" if same_identity else
+                       "was opened or replaced after the import was started")
+                    + " and has unsaved changes.\n\nSave the current project first?\n\nSave: save it, then open the "
+                    "import. Discard: open the import without saving. Cancel: keep the current project; the import "
+                    "is not opened.",
+                    QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Cancel)
+                if r == QMessageBox.Save:
+                    ok = self.save_project()
+                elif r == QMessageBox.Discard:
+                    ok = True
+                    discard_path = st.project.path if st.project is not None else None
+                else:
+                    ok = False
+            elif same_identity:
+                ok, r = True, None                            # every later change is saved: nothing can be lost
+            else:
+                r = QMessageBox.question(
+                    self, "Import finished",
+                    f"The import of {name} finished after another project was opened.\n\nReplace the open project "
+                    "with the imported data? No: keep the open project; the import is not opened.",
+                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+                ok = r == QMessageBox.Yes
+            if not self._import_current(seq):
+                self.statusBar().showMessage(self.IMPORT_SUPERSEDED.format(name=name), 8000)
+                return
+            if not ok:
+                self.statusBar().showMessage(self.IMPORT_KEPT.format(name=name), 8000)
+                return
+            after = (st.context(), st.revision)
+            if after != now:                                  # changed while the question was open: ask again
+                continue
+            if r == QMessageBox.Discard:
+                self._clear_autosave(discard_path)
+            break
+        else:
+            self.statusBar().showMessage(self.IMPORT_KEPT.format(name=name), 8000)
+            return
+        if discard is not None:
+            self._clear_autosave(discard[0])
         self.state.set_project(project)
         self.state.dirty = True
         self._update_title()
@@ -465,11 +547,17 @@ class MainWindow(QMainWindow):
         self.import_path(e.mimeData().urls()[0].toLocalFile())
 
     # ---- projects ---------------------------------------------------
+    def _mark(self):
+        """Beta.2 AUD-04 / systemic audit: the exact project state an answer is given for (identity + revision)."""
+        return self.state.context(), self.state.revision
+
     def open_dialog(self) -> None:
         if not self._confirm_discard():
             return
+        mark = self._mark()
         path, _ = QFileDialog.getOpenFileName(self, "Open project", "", PROJECT_FILTER)
-        if path:
+        # the discard answer covers the state it was given for; a change inside the file dialog is asked about again
+        if path and (self._mark() == mark or self._confirm_discard()):
             self.open_project(path)
 
     def open_project(self, path: str) -> None:
@@ -495,8 +583,13 @@ class MainWindow(QMainWindow):
     def save_project_as(self) -> bool:
         if self.state.project is None:
             return False
+        ctx = self.state.context()          # beta.2 systemic audit: the file name is chosen for THIS project
         path, _ = QFileDialog.getSaveFileName(self, "Save project", "", PROJECT_FILTER)
         if not path:
+            return False
+        if not self.state.is_current(ctx, data=False):
+            QMessageBox.information(self, "Save project", "Not saved: another project was opened while the save dialog "
+                                    "was open. Save it again under the name you want.")
             return False
         if not path.lower().endswith(".sxp"):
             path += ".sxp"
@@ -649,9 +742,12 @@ class MainWindow(QMainWindow):
                                      8000)
         return True
 
-    def _confirm_discard(self) -> bool:
+    def _confirm_discard(self, defer_clear: bool = False) -> bool:
+        """`defer_clear` (import): a Discard answer does not delete the recovery copy now; its path is left in
+        `_deferred_discard` (a 1-tuple) for the caller to clear when the project is really replaced."""
         if not (self.state.project and self.state.dirty):
             return True
+        mark = self._mark()
         if self.state.plot_metadata_only:           # owner decision 8: say exactly what is unsaved
             r = QMessageBox.question(
                 self, "Unsaved plot list", PLOT_METADATA_ONLY_PROMPT,
@@ -659,10 +755,17 @@ class MainWindow(QMainWindow):
         else:
             r = QMessageBox.question(self, "Unsaved changes", "Save the current project first?",
                                      QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
+        if self._mark() != mark:            # beta.2: the project changed inside the question: the answer is void
+            self.statusBar().showMessage("The project changed while the question was open; nothing was done. "
+                                         "Try again.", 8000)
+            return False
         if r == QMessageBox.Save:
             return self.save_project()
         if r == QMessageBox.Discard:
-            self._clear_autosave(self.state.project.path)
+            if defer_clear:
+                self._deferred_discard = (self.state.project.path,)
+            else:
+                self._clear_autosave(self.state.project.path)
             return True
         return False
 
@@ -670,6 +773,7 @@ class MainWindow(QMainWindow):
         if not self._confirm_discard():
             e.ignore()
             return
+        self._closing = True            # AUD-04: an import finishing after the window closed never opens
         self.pages["R Console"].shutdown()
         self.state.wait_idle(5000)
         self.state.cleanup()

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 from ...analysis import validation
 from ...core.dataset import DatasetError, HoldoutSpec
 from ...core.variables import Role
-from ..model_editor import ModelDialog
+from ..model_editor import ModelDialog, model_dialog_current
 from ..isolation import STALE_NOTE, bound, capture, live
 from ..result_view import render
 from ..widgets.layout import section_scroll
@@ -204,9 +204,14 @@ class ValidationPage(QWidget):
         if ds is None:
             return
         if self.state.project and (self.state.project.searches or self.state.project.results):
+            from ..isolation import confirm_still
+
+            ctx = self.state.context()          # beta.2 systemic audit: the answer is for THIS project's rows
             if QMessageBox.question(self, "Holdout", "Analyses have already been run on these rows. A holdout is "
                                     "only independent if it was reserved before exploring. Reserve anyway?") \
                     != QMessageBox.Yes:
+                return
+            if not confirm_still(self, "Holdout", self.state, ctx, ds):
                 return
         try:
             ds.set_holdout(HoldoutSpec(fraction=self.h_frac.value(), seed=self.h_seed.value(),
@@ -225,8 +230,9 @@ class ValidationPage(QWidget):
     def _new_model(self) -> None:
         if self.state.dataset is None:
             return
-        dlg = ModelDialog(self.state.dataset, None, self)
-        if dlg.exec() == QDialog.Accepted and dlg.result_model:
+        ctx, ds = self.state.context(), self.state.dataset      # beta.2 O-3: the model is built on THIS data
+        dlg = ModelDialog(ds, None, self)
+        if dlg.exec() == QDialog.Accepted and dlg.result_model and model_dialog_current(self, self.state, ctx, ds):
             self.state.add_model(dlg.result_model)
             self.model.setCurrentIndex(self.model.count() - 1)
 

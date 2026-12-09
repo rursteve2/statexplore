@@ -62,7 +62,18 @@ class ModelEditor(QWidget):
         self._coding: tuple[str, object, object] | None = None
         self.set_dataset(ds)
 
-    def set_dataset(self, ds: Dataset | None) -> None:
+    def set_dataset(self, ds: Dataset | None, keep_coding: bool | None = None) -> None:
+        """Show the variables of `ds`. Beta.2 AUD-06: the remembered outcome coding (event / reference category) and the
+        model's origin (source, search sample, selected-from) belong to the dataset they were set for: they are cleared
+        when another dataset is shown (a project switch / replacement, also with the same variable names), and kept for
+        the same data (`keep_coding`, default: the same dataset object) only while the coded category still exists."""
+        if keep_coding is None:
+            keep_coding = ds is self.ds
+        if not keep_coding or ds is None:
+            self._coding = None
+            self._source, self._selected_from, self._sample_vars = "manual", None, []
+        elif self._coding is not None and not self._coding_valid(ds, self._coding):
+            self._coding = None
         self.ds = ds
         self.outcome.blockSignals(True)
         self.outcome.clear()
@@ -90,6 +101,17 @@ class ModelEditor(QWidget):
         self.outcome.blockSignals(False)
         self.vars.blockSignals(False)
         self._rebuild_inters([])
+
+    @staticmethod
+    def _coding_valid(ds: Dataset, coding: tuple) -> bool:
+        out, event, reference = coding
+        if out not in ds.variables:
+            return False
+        try:
+            levels = list(ds.levels(out))
+        except Exception:  # noqa: BLE001 - a variable without levels cannot keep a category coding
+            return event is None and reference is None
+        return all(c is None or any(c == lv or repr(c) == repr(lv) for lv in levels) for c in (event, reference))
 
     def _outcome_changed(self) -> None:
         out = self.outcome.currentData()
@@ -172,6 +194,20 @@ class ModelEditor(QWidget):
         self._selected_from = m.selected_from
         self._coding = (m.outcome, m.event, m.reference)
         self.changed.emit()
+
+
+STALE_MODEL_NOTE = ("The model was not added: the project or its data changed while the model dialog was open, so the "
+                    "model (built on the previous data) does not belong to the open project. Create it again.")
+
+
+def model_dialog_current(parent: QWidget, state, ctx, ds: Dataset) -> bool:
+    """Beta.2 O-3: a model accepted in a ModelDialog is added only to the project and data it was built on."""
+    from PySide6.QtWidgets import QMessageBox
+
+    if state.is_current(ctx, data=True) and state.dataset is ds:
+        return True
+    QMessageBox.information(parent, "Model", STALE_MODEL_NOTE)
+    return False
 
 
 class ModelDialog(QDialog):
