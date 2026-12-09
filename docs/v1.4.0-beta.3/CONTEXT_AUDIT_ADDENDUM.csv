@@ -1,0 +1,29 @@
+id,path,trigger,verdict,evidence
+ADD-01,gui/pages/studio.py:copy_rows (ISO-30 / S-08),Copy selected rows with individual values; QMessageBox.question,"GUARDED - now under test (was reasoning only)","tests/test_b3_iso.py::test_s08_studio_copy_rows_nothing_copied_after_drawing_withdrawn_inside_question[project_switch|same_project_data_change] (R; red on beta.1 2/2, green beta.2 + b3/iso)"
+ADD-02,gui/pages/mixed.py:_preset_changed (ISO-29 / S-11),fixed-term preset combo; QMessageBox.question,"GUARDED - now under test","tests/test_b3_iso.py::test_s11_mixed_preset_not_applied_to_form_reloaded_for_another_project (red on beta.1: A's terms GROUP/TIME/Z applied to B's form; green beta.2 + b3/iso)"
+ADD-03,gui/pages/assistant.py:open_target (ISO-32 / S-12),Open in <page>... button; QMessageBox.question,"GUARDED - now under test","tests/test_b3_iso.py::test_s12_assistant_open_target_no_log_or_navigation_for_another_project (red on beta.1: logged into B; green beta.2 + b3/iso)"
+ADD-04,gui/pages/studio.py:generate/_got_versions (ISO-31 / S-13),first Generate (renderer versions); run_r completion,"GUARDED - now under test","tests/test_b3_iso.py::test_s13_studio_versions_completion_after_switch_draws_nothing[A_to_B|A_to_B_to_A_reimport] (red on beta.1 2/2) + ::test_s13_studio_versions_completion_positive_control_draws_once"
+ADD-05,"gui/pages/eda.py:CodeDialog._save / _save_r (opened by every page's View Code: analysis_builder, comparison, eda, mixed, screening, survey, teaching, validation, discovery)","Save reproducibility bundle / Save as .R in a modal code window; QFileDialog + include-data QMessageBox.question; window itself open across a background import","FINDING (LOW-MEDIUM, privacy-adjacent) - FIXED B3-ISO-01: the previous project's script and, with consent asked AFTER the switch, its data columns were written; same class as ISO-33 (withdrawn result windows). Now refused with a visible note when another project was opened while the window or its dialogs were open","tests/test_b3_iso.py::test_b3_iso_01_code_window_saves_nothing_after_project_switch[bundle_switch_while_window_open|bundle_switch_inside_folder_dialog|save_r_switch_inside_file_dialog] (R; red on beta.2 3/3 and beta.1 3/3; green b3/iso)"
+ADD-06,gui/pages/eda.py:CodeDialog._copy,Copy in a code window,SAFE - no boundary (synchronous); copies the text the window shows (no data),code reading
+ADD-07,gui/main_window.py:_warm_up_r,startup timer + run_r completion,SAFE - sets the R status label only,code reading
+ADD-08,gui/main_window.py:_announce_recovery,startup singleShot,SAFE - status-bar message only,code reading
+ADD-09,gui/main_window.py:import_dialog,File > Import; QFileDialog.getOpenFileName,SAFE - nothing captured before the dialog; import_path takes its own authorization after it (ISO-07),code reading
+ADD-10,gui/pages/analysis_builder.py:_view_code,View Code; CodeDialog.exec(),"SAFE after ADD-05 (the window's saves are bound to its project)",ADD-05 tests drive this exact route
+ADD-11,gui/pages/analysis_builder.py:_show_keys,keyboard help; non-modal QMessageBox.open(),SAFE - informational,code reading
+ADD-12,gui/pages/research_design.py:_show_code,View code of a design calculation; CodeDialog.exec(),SAFE - design script is not project data; no dataset so no bundle; Save .R now also bound by ADD-05,code reading
+ADD-13,gui/pages/discovery.py:ResultTable._column_menu,header right-click; QMenu.exec,SAFE - view preferences only,code reading
+ADD-14,gui/pages/discovery.py:_submit,refit / code requests; run_r completion,"SAFE - done and fail wrapped in bound(state, ctx, ...)",code reading (discovery.py _submit)
+ADD-15,gui/pages/discovery.py:_detail_done nested CodeDialog,View Code inside a candidate detail window,"SAFE - detail windows closed on switch (close_dialogs); no dataset so no bundle; Save .R bound by ADD-05",code reading
+ADD-16,gui/pages/mixed.py:_compare_approaches,Compare approaches (mixed); run_r completion,"SAFE - bound(state, ctx, accept/failed, stale) + token reset on switch; same-project data change allowed by documented policy (results carry provenance)",code reading
+ADD-17,gui/pages/teaching.py:_backend_changed,flexplot backend; run_r completion,SAFE - R library availability / combo item only,code reading
+ADD-18,"gui/pages/r_console.py:PackageManagerDialog._install/install_path/_remove, package_manager",package manager dialogs,SAFE - R user library only; on_change closes the persistent R session (no project write),code reading (same reasoning as ISO-39)
+ADD-19,gui/pages/r_console.py:open_file/save_file,open / save script; QFileDialog,SAFE - editor text read after the dialog; not project state,code reading
+ADD-20,gui/pages/simple.py:_test,Settings > Test R; run_r completion,SAFE - status label only,code reading
+ADD-21,gui/pages/studio.py:_start_render/_rendered,Generate; run_r completion,SAFE - gen != self.generation check; _invalidate bumps the generation on project_changed / metadata_changed,code reading; test_pb_iso studio test
+ADD-22,gui/pages/studio.py:_generate_grid,Generate (prediction grid); run_r completion,SAFE - gen != self.generation check in done,code reading
+ADD-23,gui/pages/studio.py:_style_changed_redraw,restyle QTimer,SAFE - reads current state when it fires; last emptied by _invalidate,code reading
+ADD-24,"gui/pages/screening.py:_send, comparison.py:_to_teaching, survey/validation studio lambdas",send / show buttons,SAFE - synchronous emit (no boundary); _shown() guards where present,code reading
+ADD-25,gui/widgets/variable_selector.py:_pin_menu/_dropped/_regroup_timer,pin menu / drag reorder,SAFE - global preference / form order read fresh,code reading
+ADD-26,gui/widgets/layout.py:eventFilter,resize singleShot,SAFE - layout only,code reading
+ADD-27,"gui/model_editor.py (information), gui/isolation.py:confirm_still",informational QMessageBox,SAFE - nothing done afterwards,code reading
+ADD-28,"gui/ (all)","QThread, QColorDialog, QFontDialog",none present,grep
