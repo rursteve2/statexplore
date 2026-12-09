@@ -269,6 +269,21 @@ def _check_fpc(ds: Dataset, d: SurveyDesign) -> None:
                                capability="survey.design.fpc_invalid")
 
 
+def _fpc_noise_only(ds: Dataset, d: SurveyDesign) -> bool:
+    """BETA2-RA-02: True when the declared FPC is not exactly constant within a stratum of the design rows (those
+    differences are representation noise: anything larger is refused by _check_fpc). False for ordinary designs and
+    for anything _check_fpc would refuse or cannot read."""
+    if not d.fpc or d.replicate_weights or d.fpc not in ds.variables or ds.var(d.fpc).storage is not Storage.NUMERIC:
+        return False
+    try:
+        f = ds.analysis_frame(d.variables()).dropna()
+        x = f[d.fpc].astype(float)
+        n = x.groupby(f[d.strata]).nunique() if d.strata else [x.nunique()]
+        return bool(len(x)) and any(int(k) > 1 for k in n)
+    except Exception:       # noqa: BLE001 - the R code is then the ordinary one; check_design reports the problem
+        return False
+
+
 def _numeric_codes(ds: Dataset, name: str, col: str, frame: str = "sx_dd") -> list[str]:
     """B2-STAT-D04: a numeric design column (weight, FPC, replicate weight) that is declared categorical arrives in R
     as a factor of its labels; restore its numeric values from the explicit code <-> label map (never factor
@@ -300,6 +315,14 @@ def design_r_lines(ds: Dataset, d: SurveyDesign, frame: str = "sx_dd", design: s
     ]
     for n in [x for x in (d.weight, d.fpc) if x] + list(d.replicate_weights):
         L += _numeric_codes(ds, n, a(n), frame)
+    if _fpc_noise_only(ds, d):
+        # BETA2-RA-02: the FPC passed _check_fpc (one value per stratum within FPC_REL_TOL) but its stored values differ
+        # by representation noise; survey would warn "fpc varies within strata". The stratum's first design row's value
+        # is used for every row of the stratum (written only for such data: ordinary designs keep their exact code).
+        f = f"{frame}${a(d.fpc)}"
+        L.append(f"{f} <- stats::ave({f}, {frame}${a(d.strata)}, FUN = function(v) rep(v[1], length(v)))"
+                 if d.strata else f"{f} <- rep({f}[1], length({f}))")
+        L[-1] += "  # one FPC per stratum (values equal within the documented tolerance)"
     if d.weight:
         L.append(f"if (any({frame}${a(d.weight)} < 0)) stop(\"Negative sampling weights.\")")
     L += list(prepare)
