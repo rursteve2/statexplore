@@ -1195,7 +1195,28 @@ def _boot(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) ->
 # The exact Fisher test-row labels of assoc_table (analysis/builders.py). BETA2-AUD-03: identified by the whole label,
 # never by a substring - the beta.2 2 x 2 label itself contains "Monte Carlo" ("... the Monte Carlo option does not
 # apply"), so a substring test gave every fresh record a false "earlier version" note.
-_FISHER_MC_LABEL = re.compile(r"Fisher's exact test \(Monte Carlo p, 100,000 tables, seed [0-9]+\)")   # v1.1 to beta.2
+# The seed is pasted by R as a double (builders: paste0(..., <seed>, ...)): R prints it fixed or in scientific notation,
+# whichever is shorter (ties fixed), e.g. 7, 10000, 1e+05, 1234567, 1.5e+07, 1e+09. BETA2-RA-01: exactly that rendering.
+_FISHER_MC_LABEL = re.compile(r"Fisher's exact test \(Monte Carlo p, 100,000 tables, seed "
+                              r"([0-9]+|[1-9](?:\.[0-9]*[1-9])?e\+[0-9]{2,})\)")                     # v1.1 to beta.2
+
+
+def _r_seed_text(n: int) -> str:
+    """R's paste0() of the double n (an integer seed 1..1e9; default scipen = 0, 15 significant digits)."""
+    fixed = str(n)
+    mant, exp = f"{n:.14e}".split("e")
+    mant = mant.rstrip("0").rstrip(".")
+    sci = f"{mant}e{exp[0]}{int(exp[1:]):02d}"
+    return fixed if len(fixed) <= len(sci) else sci
+
+
+def _fisher_mc_label(label: str) -> bool:
+    """The historical / r x c Monte Carlo label, with the seed exactly as R renders an integer seed."""
+    m = _FISHER_MC_LABEL.fullmatch(label)
+    if not m:
+        return False
+    v = float(m.group(1))
+    return v == int(v) and 1 <= v <= 1e9 and _r_seed_text(int(v)) == m.group(1)
 _FISHER_MC_2X2_EXACT = ("Fisher's exact test (exact p: a 2 x 2 table is never simulated; the Monte Carlo option "
                         "does not apply)")          # beta.2 (B2-STAT-D01): fisher_mc on a 2 x 2 table
 _FISHER_EXACT = "Fisher's exact test"
@@ -1228,7 +1249,7 @@ def _assoc_table(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: d
             simulated = test == "fisher_mc" and not is2
             mc2 = test == "fisher_mc" and is2
             note = ""
-            if _FISHER_MC_LABEL.fullmatch(label):
+            if _fisher_mc_label(label):
                 ok = simulated or mc2
                 if mc2:         # beta.1 and earlier (B2-STAT-D01): the exact 2 x 2 p labelled Monte Carlo
                     note = ("computed by an earlier version that labelled this exact 2 x 2 p 'Monte Carlo': R does not "

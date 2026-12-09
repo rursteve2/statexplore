@@ -305,9 +305,11 @@ def test_beta2_aud_04_xver_qualification_mode_never_accepts_source_or_missing_fr
     frozen = _manifest_zip(tmp_path / "frozen.zip", "FROZEN_QA_PILOT_UNACCEPTED_HOST")
     exe = tmp_path / "ATA_Controller.exe"
     exe.write_bytes(b"MZ")
+    if not PY313.is_file():
+        pytest.skip("the Python 3.13 runtime is not available for the positive control")
     ok = _xver({"ATA_CURRENT_ARCHIVE": str(frozen), "ATA_CURRENT_KILLED": str(frozen), "ATA_FIXTURES_ZIP": str(frozen),
                 "ATA_FROZEN_CONTROLLER": str(exe), "ATA_CURRENT_QA_SHA256": "a" * 64, "ATA_CURRENT_TREE_SHA256": "b" * 64,
-                "ATA_XVER_PYTHONS": os.pathsep.join([sys.executable, sys.executable]), "ATA_REQUIRE_FROZEN": "1"})
+                "ATA_XVER_PYTHONS": os.pathsep.join([sys.executable, str(PY313)]), "ATA_REQUIRE_FROZEN": "1"})
     assert ok["problems"] == ["ok", "[]"] and ok["qualification_test"] == "passed", ok
 
 
@@ -688,6 +690,7 @@ def aud10(qtbot, tmp_path, monkeypatch):
     from statexplore.core.project import Project
     from statexplore.core.schema import AnalysisResult, EngineInfo, Status, Table
 
+    monkeypatch.setenv("STATEXPLORE_RECOVERY_DIR", str(tmp_path / "recovery"))
     w, st = make_window(monkeypatch, tmp_path)
     warnings: list = []
     monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *a, **k: warnings.append(a[1:3])))
@@ -771,3 +774,194 @@ def test_beta2_aud_10_close_with_discard_still_removes_the_copy(aud10):
     assert w.close() is True
     s.check()
     assert not copy.exists()
+
+
+# ================================================================ re-audit BETA2-RA-01..04 (audit2/BETA2_REAUDIT_REPORT.md)
+
+RA01_SEEDS = [7, 100000, 1_000_000_000]
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("seed", RA01_SEEDS)
+def test_beta2_ra_01_fisher_mc_rxc_typed_for_every_seed_rendering(r_session, tmp_path, seed):
+    """Red on b1898e1 (the AUD-03 fix): R pastes the seed as a double ('1e+05', '1e+09'), the label did not match the
+    digits-only pattern and the r x c Monte Carlo result lost its typed record with a false 'contradicts the request'."""
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.analysis.framework import run_analysis
+    from statexplore.core.project import Project
+    from statexplore.core.typed_result import typed_record
+
+    p = tmp_path / "t.csv"
+    _rxc([[3, 1, 2], [1, 4, 0], [2, 0, 5]]).to_csv(p, index=False)
+    ds = import_file(p)
+    res = run_analysis(r_session, ds, BY_KEY["assoc_table"], {"row": ["r"], "col": ["c"]},
+                       {"test": "fisher_mc", "seed": seed})[0]
+    t = next(t for t in res.tables if t.name == "Test of independence")
+    label = next(r[t.columns.index("test")] for r in t.rows if str(r[t.columns.index("test")]).startswith("Fisher"))
+    assert label.endswith({7: "seed 7)", 100000: "seed 1e+05)", 1_000_000_000: "seed 1e+09)"}[seed]), label
+    h = next(x for x in typed_record(res)["hypotheses"] if x["key"] == "fisher")
+    assert h["method"] == "monte_carlo" and h["seed"] == seed and not h.get("notes"), h
+    pr = Project(ds)
+    pr.add_result(res)
+    assert res.id in pr.typed
+
+
+@pytest.mark.r
+def test_beta2_ra_01_historical_2x2_label_with_scientific_seed_and_exact_rendering(r_session, tmp_path):
+    """The historical 2 x 2 label with seed 1e+05 keeps its provenance note; renderings R never produces for an integer
+    seed (100000.0, 1e5, 1.0e+05, 01, 1e+10 = out of range) are refused, never matched loosely."""
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.analysis.framework import run_analysis
+    from statexplore.core.typed_result import TypedResultError, typed_record
+
+    p = tmp_path / "t.csv"
+    _rxc([[2, 1], [0, 3]]).to_csv(p, index=False)
+    res = run_analysis(r_session, import_file(p), BY_KEY["assoc_table"], {"row": ["r"], "col": ["c"]},
+                       {"test": "fisher_mc", "seed": 100000})[0]
+    t = next(t for t in res.tables if t.name == "Test of independence")
+    i = t.columns.index("test")
+
+    def relabel(seed_text):
+        for r in t.rows:
+            if str(r[i]).startswith("Fisher"):
+                r[i] = f"Fisher's exact test (Monte Carlo p, 100,000 tables, seed {seed_text})"
+    relabel("1e+05")
+    h = next(x for x in typed_record(res)["hypotheses"] if x["key"] == "fisher")
+    assert h["method"] == "exact" and h["notes"] and "earlier version" in h["notes"][0]
+    for bad in ("100000.0", "1e5", "1.0e+05", "01", "1e+10"):
+        relabel(bad)
+        with pytest.raises(TypedResultError, match="contradicts the request"):
+            typed_record(res)
+
+
+def test_beta2_ra_01_seed_rendering_equals_r(tmp_path):
+    """The seed text the adapter accepts is exactly R's paste0() of the double seed, over the whole option range."""
+    from statexplore.core import typed_adapters as TA
+    from statexplore.rbridge.locate import find_rscript
+
+    if not hasattr(TA, "_r_seed_text"):
+        pytest.fail("no R-exact seed rendering in the typed adapter (b1898e1 matches digits only)")
+    rng = np.random.default_rng(5)
+    seeds = sorted({1, 7, 10, 100, 10000, 99999, 100000, 123456, 1_000_000, 1_200_000, 1_500_000, 15_000_000,
+                    100_000_000, 120_000_000, 999_999_999, 1_000_000_000}
+                   | {int(10 ** e) * k for e in range(0, 9) for k in (1, 2, 5, 25) if int(10 ** e) * k <= 10 ** 9}
+                   | set(int(x) for x in rng.integers(1, 10 ** 9, 200)))
+    rscript = find_rscript()
+    if rscript is None:
+        pytest.skip("R is not installed")
+    (tmp_path / "s.txt").write_text("\n".join(map(str, seeds)), encoding="ascii")
+    code = "x <- as.numeric(readLines('s.txt')); writeLines(paste0(x), 'r.txt')"
+    subprocess.run([str(rscript), "--vanilla", "-e", code], cwd=tmp_path, check=True, capture_output=True, timeout=120)
+    r_text = (tmp_path / "r.txt").read_text(encoding="ascii").split()
+    assert [TA._r_seed_text(s) for s in seeds] == r_text
+    for s, txt in zip(seeds, r_text):
+        assert TA._fisher_mc_label(f"Fisher's exact test (Monte Carlo p, 100,000 tables, seed {txt})"), txt
+
+
+@pytest.mark.r
+def test_beta2_ra_02_noise_level_fpc_runs_without_survey_warning(r_session, tmp_path):
+    """Red on b1898e1: the accepted noise-level FPC (0.3 / 0.1*3) reached survey unchanged: status WARNING with
+    "fpc varies within strata". Corrected: one FPC per stratum in the generated code (status OK, same mean / SE as the
+    exact FPC); ordinary designs keep their exact generated code (no such line)."""
+    from statexplore.analysis import screening as SC
+    from statexplore.analysis import survey as S
+
+    out = {}
+    x = lambda d: np.sin(np.arange(len(d)) * 1.7)  # noqa: E731 - a screening predictor
+    for name, f in (("exact", lambda d: 0.3), ("noise", lambda d: np.where(d.index % 2 == 0, 0.3, 0.1 * 3))):
+        ds = _load(tmp_path, _fpc_rows(f=f, x=x), f"{name}.csv", continuous=("y", "w", "N", "f", "x"))
+        res, _ = S.run(r_session, ds, _design("f"), "mean", ["y"])
+        assert res.status.value == "ok" and not any("fpc" in m.lower() for m in res.messages), res.messages
+        assert ("one FPC per stratum" in S.build(ds, _design("f"), "mean", ["y"])) == (name == "noise")
+        t = next(t for t in res.tables if t.name == "Weighted means")
+        out[name] = dict(zip(t.columns, t.rows[0]))
+        spec = SC.ScreeningSpec("y", ["x"], design="survey", survey=_design("f").to_dict())
+        sres, _ = SC.run(r_session, ds, spec)                                   # the Screening route: same producer
+        diag = " ".join(str(r) for t in sres.tables for r in t.rows) + " ".join(sres.messages)
+        assert "fpc' varies" not in diag, diag
+    for k in ("mean", "se"):
+        assert out["noise"][k] == pytest.approx(out["exact"][k], rel=1e-12, abs=0)
+    ds = _load(tmp_path, _fpc_rows(), "plain.csv", continuous=("y", "w", "N", "f"))
+    assert "one FPC per stratum" not in S.build(ds, _design("N"), "mean", ["y"])
+
+
+def test_beta2_ra_03_recover_success_clears_the_discarded_copy(aud10, tmp_path):
+    """Mutation guard (re-audit M1): Discard A, then a GOOD recovery copy of another session opens: A's own copy is
+    removed only then. Deleting the clear in recover_dialog fails this test."""
+    from b2_iso_util import Script, box_open, click_box
+    from PySide6.QtWidgets import QMessageBox
+
+    from statexplore.core import persistence
+    from statexplore.core.project import Project
+
+    w, st, a, copy, warnings = aud10
+    good = Project.open(tmp_path / "B.sxp")
+    other = persistence.autosave(good, tmp_path / "elsewhere_good.sxp", "another-session")
+    s = Script([(box_open("Recover unsaved work"), click_box(QMessageBox.Yes), "open the good copy"),
+                (box_open("Unsaved changes"), click_box(QMessageBox.Discard), "Discard A")]).start()
+    try:
+        w.recover_dialog()
+        s.check()
+    finally:
+        persistence.clear_autosave(tmp_path / "elsewhere_good.sxp", "another-session")
+    assert not warnings, warnings
+    assert st.project is not a and st.dirty and other.parent.exists()
+    assert not copy.exists(), "A's discarded recovery copy was not cleared after the recovery opened"
+
+
+def test_beta2_ra_03_open_dialog_failing_open_keeps_the_copy(aud10, tmp_path):
+    """Discard A, then the chosen .sxp cannot be opened (damaged): A stays open and unsaved WITH its recovery copy."""
+    from b2_iso_util import Script, accept_save_dialog, box_open, click_box, dialog_open
+    from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+    w, st, a, copy, warnings = aud10
+    bad = tmp_path / "damaged.sxp"
+    bad.write_bytes(b"not a project")
+    s = Script([(box_open("Unsaved changes"), click_box(QMessageBox.Discard), "Discard"),
+                (dialog_open(QFileDialog), accept_save_dialog(bad), "open the damaged file")]).start()
+    w.open_dialog()
+    s.check()
+    assert warnings and warnings[-1][0] == "Open project"
+    assert st.project is a and st.dirty and copy.exists(), "A's recovery copy was deleted although the open failed"
+
+
+def test_beta2_ra_04_xver_qualification_requires_two_different_interpreters(tmp_path):
+    """Red on b1898e1: one interpreter listed twice satisfied 'two interpreters'. Corrected: distinct resolved paths
+    and distinct major.minor versions are required; positive control 3.11 + 3.13."""
+    frozen = _manifest_zip(tmp_path / "frozen.zip", "FROZEN_QA_PILOT_UNACCEPTED_HOST")
+    exe = tmp_path / "ATA_Controller.exe"
+    exe.write_bytes(b"MZ")
+    base = {"ATA_CURRENT_ARCHIVE": str(frozen), "ATA_CURRENT_KILLED": str(frozen), "ATA_FIXTURES_ZIP": str(frozen),
+            "ATA_FROZEN_CONTROLLER": str(exe), "ATA_CURRENT_QA_SHA256": "a" * 64, "ATA_CURRENT_TREE_SHA256": "b" * 64,
+            "ATA_REQUIRE_FROZEN": "1"}
+    twice = _xver({**base, "ATA_XVER_PYTHONS": os.pathsep.join([sys.executable, sys.executable])})
+    assert twice["qualification_test"] == "failed" and "different" in twice["problems"][1], twice
+    alias = Path(sys.base_prefix) / ("python.exe" if sys.platform == "win32" else "bin/python3")
+    if alias.is_file() and os.path.realpath(alias) != os.path.realpath(sys.executable):
+        # the venv's base interpreter: a different path, the same major.minor
+        same = _xver({**base, "ATA_XVER_PYTHONS": os.pathsep.join([sys.executable, str(alias)])})
+        assert same["qualification_test"] == "failed" and "major.minor" in same["problems"][1], same
+    if not PY313.is_file():
+        pytest.skip("the Python 3.13 runtime is not available for the positive control")
+    ok = _xver({**base, "ATA_XVER_PYTHONS": os.pathsep.join([sys.executable, str(PY313)])})
+    assert ok["problems"] == ["ok", "[]"] and ok["qualification_test"] == "passed", ok
+
+
+@win_only
+def test_beta2_ra_04_runner_refuses_one_interpreter_listed_twice(tmp_path):
+    """Red on b1898e1: run_configured_suite.bat accepted ATA_XVER_PYTHONS=<py>;<py> in a qualification run. Corrected:
+    exit 65 before anything runs, the reason named in run_mode.txt."""
+    tree = _fake_tree(tmp_path)
+    frozen = _manifest_zip(tmp_path / "frozen.zip", "FROZEN_QA_PILOT_UNACCEPTED_HOST")
+    exe = tmp_path / "ATA_Controller.exe"
+    exe.write_bytes(b"MZ")
+    inputs = ["ATA_REQUIRE_FROZEN=1", f"ATA_FROZEN_CONTROLLER={exe}", f"ATA_CURRENT_ARCHIVE={frozen}",
+              f"ATA_CURRENT_KILLED={frozen}", "ATA_CURRENT_QA_SHA256=" + "a" * 64, "ATA_CURRENT_TREE_SHA256=" + "b" * 64]
+    p, out = _run_suite(tmp_path, tree, "twice", inputs + [f"ATA_XVER_PYTHONS={sys.executable};{sys.executable}"])
+    assert p.returncode == 65, (p.returncode, p.stdout[-2000:])
+    mode = (out / "run_mode.txt").read_text(encoding="utf-8")
+    assert "the same path twice" in mode and "major.minor" in mode, mode
+    assert not (out / "adapter_configured.xml").exists()
+    if PY313.is_file():          # positive control: 3.11 + 3.13 pass the pre-check (the fake tree then runs)
+        p, out = _run_suite(tmp_path, tree, "two", inputs + [f"ATA_XVER_PYTHONS={sys.executable};{PY313}"])
+        assert "QUALIFICATION:" in (out / "run_mode.txt").read_text(encoding="utf-8"), p.stdout[-2000:]

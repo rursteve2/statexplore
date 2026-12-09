@@ -25,6 +25,21 @@ call "%~f1"
 if "%ATA_SUITE_PYTHON%"=="" (echo ATA_SUITE_PYTHON not set in %~1 & exit /b 64)
 set "PY2="
 for /f "tokens=2 delims=;" %%P in ("%ATA_XVER_PYTHONS%") do set "PY2=%%P"
+rem BETA2-RA-04: the two interpreters must really differ (resolved path and major.minor version)
+set "PY1="
+set "PY1F="
+set "PY2F="
+set "V1="
+set "V2="
+for /f "tokens=1 delims=;" %%P in ("%ATA_XVER_PYTHONS%") do (set "PY1=%%P" & set "PY1F=%%~fP")
+if not "%PY2%"=="" for %%P in ("%PY2%") do set "PY2F=%%~fP"
+if not "%PY2%"=="" (
+  "%PY1%" -c "import sys;print(sys.version_info[0]*100+sys.version_info[1])" > "%OUT%\py_versions.txt" 2>nul
+  set /p V1=<"%OUT%\py_versions.txt"
+  "%PY2%" -c "import sys;print(sys.version_info[0]*100+sys.version_info[1])" > "%OUT%\py_versions.txt" 2>nul
+  set /p V2=<"%OUT%\py_versions.txt"
+  del "%OUT%\py_versions.txt" 2>nul
+)
 if "%ATA_REQUIRE_FROZEN%"=="1" (
   set "MODE=qualification"
   set "MISSING="
@@ -34,6 +49,9 @@ if "%ATA_REQUIRE_FROZEN%"=="1" (
   if "%ATA_CURRENT_QA_SHA256%"=="" set "MISSING=!MISSING! ATA_CURRENT_QA_SHA256"
   if "%ATA_CURRENT_TREE_SHA256%"=="" set "MISSING=!MISSING! ATA_CURRENT_TREE_SHA256"
   if not exist "!PY2!" set "MISSING=!MISSING! ATA_XVER_PYTHONS(second interpreter)"
+  if /i "!PY1F!"=="!PY2F!" set "MISSING=!MISSING! ATA_XVER_PYTHONS(two different interpreters: the same path twice)"
+  if "!V1!"=="" set "MISSING=!MISSING! ATA_XVER_PYTHONS(first interpreter does not run)"
+  if "!V1!"=="!V2!" set "MISSING=!MISSING! ATA_XVER_PYTHONS(two different major.minor versions: both !V1!)"
   if not "!MISSING!"=="" goto :refused
   > "%OUT%\run_mode.txt" echo MODE=QUALIFICATION: frozen controller, frozen current / killed archives and two interpreters required
 ) else (

@@ -229,21 +229,91 @@ ATA adapter tests (no ATA_* archives set, so archive-dependent tests skip as des
 - `test_xver` + `test_process_records` under Python 3.13 unittest: 84 run, OK (61 skipped).
 - The complete configured suite (about 30 min, needs the frozen kit) was not run.
 
+## Re-audit corrections (BETA2-RA-01..04, `audit2/BETA2_REAUDIT_REPORT.md`, subject b1898e1)
+
+Branch fast-forwarded to dev/beta2 b1898e1 first. Tests `test_beta2_ra_NN_*` in `tests/test_b2_fix.py` (now 39 nodes,
+all passed: `ra_reg_test_b2_fix.out`). Red on b1898e1 (pinned `E:\sx_b2_aud2`, run with the shared R library
+`STATEXPLORE_R_LIB` because that checkout has no `r\library` junction): `red_ra_b1898e1.out` (7 failed / 3 passed - the
+three passing are the RA-03 controls, see below) and `red_ra02_b1898e1.out` (the behavioural RA-02 red).
+
+### BETA2-RA-01 (P2, regression of the AUD-03 fix): Fisher MC labels with scientific seeds refused
+- **Status:** fixed pending verification.
+- **Change:** `core/typed_adapters.py`: R pastes the seed as a double, so the label carries R's rendering (`7`, `10000`,
+  `1e+05`, `1.5e+07`, `1e+09`). The label pattern accepts fixed or scientific notation and `_fisher_mc_label` requires the
+  captured text to be EXACTLY R's `paste0()` of an integer seed 1..1e9 (`_r_seed_text`: fixed unless scientific is
+  shorter, ties fixed, two-digit exponent). Labels were not changed (no owner decision needed).
+- **Tests:** `test_beta2_ra_01_fisher_mc_rxc_typed_for_every_seed_rendering[7|100000|1000000000]` (R: typed, method
+  monte_carlo, seed recorded, typed in the project); `test_beta2_ra_01_historical_2x2_label_with_scientific_seed_and_exact_rendering`
+  (historical `seed 1e+05` label keeps its note; `100000.0`, `1e5`, `1.0e+05`, `01`, `1e+10` refused);
+  `test_beta2_ra_01_seed_rendering_equals_r` (oracle: R `paste0` of a fixed spread plus 200 random seeds over 1..1e9 equals `_r_seed_text`, and each rendering is accepted).
+- **Red:** b1898e1 (`seed 1e+05` / `1e+09`: "contradicts the request").
+
+### BETA2-RA-02 (P3): noise-level FPC still produced survey's "fpc varies within strata" warning
+- **Status:** fixed pending verification.
+- **Change:** `analysis/survey.py`: `_fpc_noise_only()` detects an FPC that passed `_check_fpc` but is not exactly
+  constant within a stratum of the design rows; only then `design_r_lines` adds one line after the numeric codes that
+  gives every row of the stratum its first design row's value (`stats::ave(..., FUN = function(v) rep(v[1], length(v)))`,
+  or the whole sample without strata). Ordinary designs keep byte-identical generated code (re-checked:
+  `design_code_ra02.txt` equals `design_code_after.txt` for FPC counts, coded weight, plain and replicate designs).
+  Screening uses the same producer.
+- **Test:** `test_beta2_ra_02_noise_level_fpc_runs_without_survey_warning` (R: Survey status OK without any fpc message,
+  mean / SE equal the exact FPC rel 1e-12, Screening diagnostics without the warning, the line present only for the
+  noise case).
+- **Red:** b1898e1 (status WARNING, "R warning: `fpc' varies within strata: stratum A at stage 1").
+
+### BETA2-RA-03 (P3): test gap for the recovery-copy clear after a successful recover
+- **Status:** coverage gap closed (the code was correct, as the re-audit found).
+- **Tests:** `test_beta2_ra_03_recover_success_clears_the_discarded_copy` (Discard A, a good recovery copy of another
+  session opens: A's copy is gone) and `test_beta2_ra_03_open_dialog_failing_open_keeps_the_copy` (Discard A, the chosen
+  .sxp is damaged: A stays open, unsaved, with its copy). The AUD-10 fixture now uses a per-test recovery folder.
+- **Red:** both pass on b1898e1 (correct code). Mutation M1 (the clear in `recover_dialog` deleted, scratch copy of
+  the source) fails the first test: `red_ra03_mutation_m1.out` (1 failed / 4 passed).
+
+### BETA2-RA-04 (P3): "two interpreters" satisfied by one interpreter listed twice
+- **Status:** fixed pending verification.
+- **Change:** `test_xver.interpreter_problem()` requires distinct resolved paths and distinct major.minor versions
+  (each interpreter is run once); `qualification_problems()` and `runtimes()` (qualification mode) use it.
+  `run_configured_suite.bat` resolves both paths (`%~f`, case-insensitive compare) and runs each interpreter for its
+  version before the qualification pre-check; same path or same major.minor -> exit 65 with the reason.
+- **Tests:** `test_beta2_ra_04_xver_qualification_requires_two_different_interpreters` (same interpreter twice; the
+  venv's base 3.11 under another path = same major.minor; positive control 3.11 + 3.13) and
+  `test_beta2_ra_04_runner_refuses_one_interpreter_listed_twice` (real .bat, exit 65; positive control passes the
+  pre-check). The AUD-04 positive control now uses 3.11 + 3.13.
+- **Red:** b1898e1 (QualificationEvidence passed with one interpreter twice; the .bat ran the suite).
+
+### Regression runs after RA-01..04 (one file at a time)
+| File | Result |
+|---|---|
+| test_b2_fix | 39 passed |
+| test_survey | 6 passed |
+| test_b2_stat_survey | 12 passed |
+| test_a5_screen | 57 passed |
+| test_a4_screening | 28 passed |
+| test_b2_stat | 31 passed |
+| test_w1_03_typed | 9 passed |
+| test_association | 8 passed |
+| test_alpha3_audit18 | 10 passed |
+| test_b2_ata | 23 passed |
+| test_b2_kit | 9 passed |
+
+ATA adapter tests without archives: `test_xver` + `test_process_records` + `test_v090` (venv 3.11) 35 passed, 65 skipped;
+`test_xver` + `test_process_records` under 3.13 unittest OK (61 skipped). Raw: `E:\sx_b2_work\fix\ra_reg_*.out`.
+
 ## Functions touched outside the obvious area (merge risk)
 
-- `analysis/survey.py`:
+- `analysis/survey.py` (RA-02: also `_fpc_noise_only`, a conditional line in `design_r_lines`):
   - `_design_lines`: refactored onto `design_r_lines`; output byte-identical.
   - `_numeric_codes`: new `frame` parameter.
   - `check_design`, `explain_design`, `_check_fpc`.
 - `analysis/screening.py` `_survey_lines`.
 - `analysis/reporting.py` `_methods`: the survey design line.
-- `core/typed_adapters.py` `_assoc_table`.
+- `core/typed_adapters.py` `_assoc_table` (RA-01: `_r_seed_text`, `_fisher_mc_label`).
 - `gui/main_window.py`: `import_path` (now via `_discard_answer`; same behaviour), `open_dialog`, `open_project` (returns bool), `recover_dialog`, `closeEvent`.
 - `discovery/validate.py`: `estimand_availability`, `export` (pre-check), `R_REPRO_CHECKS` (the replay script of new records).
 - `acceptance/cases_b2.py` `_with_window`.
 - `tools/ata_junit_reconcile.py`: new CLI flags `--require-verbose` and `--mode`.
 - `tools/ata_configured/run_configured_suite.bat` and `env_template.bat`.
-- `qa/ata_adapter/tests/test_xver.py`: one new node; the controller digest is unaffected because tests are not in it.
+- `qa/ata_adapter/tests/test_xver.py`: one new node (RA-04: `interpreter_problem`, used by `qualification_problems` / `runtimes`); the controller digest is unaffected because tests are not in it.
 
 ## Open items for the integrator / owner
 
