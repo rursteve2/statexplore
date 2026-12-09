@@ -134,7 +134,9 @@ class CodeDialog(QDialog):
                  single_view: str | None = None, views: dict | None = None, project=None):
         super().__init__(parent)
         # beta.3 (B3-ISO-01): the project this code window belongs to; Save .R / Save bundle refuse after a switch
-        self._state = _owner_state(parent)
+        # (a window opened while no project is open - e.g. a result shown on its own - is not bound to one)
+        st = _owner_state(parent)
+        self._state = st if st is not None and getattr(st, "project", None) is not None else None
         self._ctx = capture(self._state) if self._state is not None else None
         if result is not None:
             title, script = result.title, result.script
