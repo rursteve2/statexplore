@@ -43,6 +43,31 @@ REQUIRE_FROZEN = os.environ.get('ATA_REQUIRE_FROZEN') == '1'
 FROZEN_MODE = 'FROZEN_QA_PILOT_UNACCEPTED_HOST'
 
 
+_VERSIONS = {}
+
+
+def interpreter_problem():
+    """BETA2-RA-04: '' when ATA_XVER_PYTHONS names at least two DIFFERENT interpreters - distinct resolved paths and
+    distinct major.minor versions (the cross-version claim is 3.11 + 3.13); otherwise the reason."""
+    paths = {os.path.normcase(os.path.realpath(p)) for p in PYTHONS}
+    if len(paths) < len(PYTHONS) or len(paths) < 2:
+        return f'ATA_XVER_PYTHONS must name at least two different interpreters (distinct resolved paths): {PYTHONS}'
+    for p in PYTHONS:
+        if p not in _VERSIONS:
+            try:
+                r = subprocess.run([p, '-c', 'import sys;print("%d.%d" % sys.version_info[:2])'], capture_output=True,
+                                   text=True, timeout=120)
+                _VERSIONS[p] = r.stdout.strip() if r.returncode == 0 else None
+            except OSError:
+                _VERSIONS[p] = None
+    vers = [_VERSIONS[p] for p in PYTHONS]
+    if None in vers:
+        return f'an interpreter of ATA_XVER_PYTHONS does not run: {dict(zip(PYTHONS, vers))}'
+    if len(set(vers)) < 2:
+        return f'ATA_XVER_PYTHONS interpreters must differ in major.minor version: {dict(zip(PYTHONS, vers))}'
+    return ''
+
+
 def qualification_problems():
     """BETA2-AUD-04: every reason this environment is NOT a qualification run of the frozen candidate ([] = it is)."""
     out = []
@@ -62,8 +87,9 @@ def qualification_problems():
                        f'{ADAPTER_VERSION} ({FROZEN_MODE})')
     if not (CURRENT_QA_SHA and CURRENT_TREE_SHA):
         out.append('ATA_CURRENT_QA_SHA256 / ATA_CURRENT_TREE_SHA256 (the frozen QA program pins) not set')
-    if len(PYTHONS) < 2:
-        out.append('ATA_XVER_PYTHONS names fewer than two interpreters')
+    why = interpreter_problem()
+    if why:
+        out.append(why)
     return out
 
 
@@ -135,8 +161,10 @@ def review(archive, *extra, python=None, frozen_exe=None, pins=None):
 def runtimes():
     if not FROZEN:
         _require_frozen('ATA_FROZEN_CONTROLLER is not set: the frozen controller is a required runtime')
-    if len(PYTHONS) < 2:
-        _require_frozen('ATA_XVER_PYTHONS names fewer than two interpreters')
+    if REQUIRE_FROZEN:
+        why = interpreter_problem()
+        if why:
+            _require_frozen(why)
     return [dict(python=py) for py in PYTHONS] + ([dict(frozen_exe=FROZEN)] if FROZEN else [])
 
 
