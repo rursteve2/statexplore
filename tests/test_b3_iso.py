@@ -19,7 +19,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import pytest  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
-from PySide6.QtWidgets import QMessageBox, QPushButton  # noqa: E402
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButton  # noqa: E402
 
 from b2_iso_util import (  # noqa: E402
     ImportGate, Recorder, Script, box_open, click_box, close_window, frame, make_window, track_imports, wait_until,
@@ -374,6 +374,14 @@ def _press(text):
     return lambda: _button(QApplication.activeModalWidget(), text).click()
 
 
+def _closable(responder, *done):
+    """The code window may be closed once the responder has answered every expected dialog: between the folder dialog
+    and the include-data question the code window is briefly the active modal widget again, and closing it there let the
+    question return without the scripted answer (flaky positive control, beta.3 internal audit re-run)."""
+    win = _code_window()
+    return lambda: win() and all(d in responder.log for d in done)
+
+
 def _close_code_window():
     from PySide6.QtWidgets import QApplication
 
@@ -399,7 +407,7 @@ def test_b3_iso_01_code_window_saves_nothing_after_project_switch(win, tmp_path,
     good.mkdir()
     accept = accept_save_dialog(good / "analysis.R") if save_r else accept_file_dialog(good)
     r = _SaveResponder(accept)
-    s = Script([(_code_window(), _press(label), "press save"), (_code_window(), _close_code_window, "close")]).start()
+    s = Script([(_code_window(), _press(label), "press save"), (_closable(r, "folder/file accepted", *([] if save_r else ["data: Yes"])), _close_code_window, "close")]).start()
     page.code_btn.click()
     s.check()
     r.timer.stop()
@@ -424,10 +432,117 @@ def test_b3_iso_01_code_window_saves_nothing_after_project_switch(win, tmp_path,
                 released.append(gate.release(b_file))
             return switched()
         r = _SaveResponder(accept, before_accept)
-        s = Script([(_code_window(), _press(label), "press save"), (_code_window(), _close_code_window, "close")]).start()
+        s = Script([(_code_window(), _press(label), "press save"), (_closable(r, "folder/file accepted"), _close_code_window, "close")]).start()
     page.code_btn.click()
     s.check()
     r.timer.stop()
     assert st.project is seen[0] and st.project is not a
     assert _files(out) == [], "the previous project's code window saved its script / data after the switch"
     assert any("Nothing was saved: another project was opened" in t for t in infos), infos
+
+
+# ---- beta.3 internal audit (workstream FXB, docs/v1.4.0-beta.3/WS_FXB_NOTES.md) ------------------------------------------
+# BETA3-AUD-07: two of the five B3-ISO-01 guards (gui/pages/eda.py CodeDialog: before the .R file dialog; after the
+# include-data question) were never the guard that fired; the two routes below reach exactly those guards.
+# BETA3-AUD-09: S-13 guard `gen != self.generation or not is_current(ctx)`: a real switch also bumps `generation`, so the
+# S-13 tests could not tell whether the context half exists; the variant below holds `generation` fixed.
+# (Kept in this module: the same tests imported into another module did not get the include-data question answered.)
+
+class _QuestionSwitch(_SaveResponder):
+    """Accepts the folder dialog at once; at the "Include the data?" question it first releases the held import and
+    answers Yes only after the project has switched - the switch happens INSIDE the question's modal loop."""
+
+    def __init__(self, accept, release, switched):
+        super().__init__(accept)
+        self.release, self.switched, self.released = release, switched, False
+
+    def _tick(self):
+        m = QApplication.activeModalWidget()
+        if isinstance(m, QMessageBox) and "Include the analysis data" in (m.windowTitle() + " " + m.text()):
+            if not self.released:
+                self.released = True
+                self.log.append("import released inside the question")
+                self.release()
+            elif self.switched():
+                self.log.append("data: Yes (after the switch)")
+                m.button(QMessageBox.Yes).click()
+            return
+        if isinstance(m, QFileDialog):
+            self.log.append("folder/file accepted")
+            self.accept()
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("route", ["save_r_switch_while_window_open", "bundle_switch_inside_data_question"])
+def test_beta3_aud_07_code_window_guards_before_dialog_and_after_question(win, tmp_path, r_session, route):
+    """save_r_switch_while_window_open: the project switches while the code window is open; pressing "Save as .R" then
+    shows the withdrawn note WITHOUT opening the file dialog (the guard before the dialog; without it the dialog opens).
+    bundle_switch_inside_data_question: the folder is chosen, the switch happens inside "Include the data?", Yes is
+    answered after it: nothing is written (the guard after the question; without it the previous project's script and
+    data are written). Positive control first: the same route without a switch writes the files."""
+    from b2_iso_util import accept_file_dialog, accept_save_dialog
+
+    w, st, gate, infos = win
+    a, page = _real_welch_in_builder(w, st, tmp_path, r_session)
+    save_r = route.startswith("save_r")
+    label = "Save as .R" if save_r else "Save reproducibility bundle"
+    good = tmp_path / "out_ok"
+    good.mkdir()
+    r = _SaveResponder(accept_save_dialog(good / "analysis.R") if save_r else accept_file_dialog(good))
+    s = Script([(_code_window(), _press(label), "press save"), (_closable(r, "folder/file accepted", *([] if save_r else ["data: Yes"])), _close_code_window, "close")]).start()
+    page.code_btn.click()
+    s.check()
+    r.timer.stop()
+    got = _files(good)
+    assert "analysis.R" in got and (save_r or "analysis_data.csv" in got), f"positive control wrote {got} {r.log} {infos}"
+    out = tmp_path / "out_switch"
+    out.mkdir()
+    b_file, seen = _pending_import(w, gate, tmp_path, frame(shift=100.0, seed=99))
+    switched = _switched(seen, a, st)
+    if save_r:
+        r = _SaveResponder(accept_save_dialog(out / "analysis.R"))
+        s = Script([(_code_window(), lambda: gate.release(b_file), "release while the code window is open"),
+                    (lambda: switched() and _code_window()(), _press(label), "press Save as .R after the switch"),
+                    (_code_window(), _close_code_window, "close")]).start()
+    else:
+        r = _QuestionSwitch(accept_file_dialog(out), lambda: gate.release(b_file), switched)
+        s = Script([(_code_window(), _press(label), "press save"), (_closable(r, "data: Yes (after the switch)"), _close_code_window, "close")]).start()
+    page.code_btn.click()
+    s.check()
+    r.timer.stop()
+    assert st.project is seen[0] and st.project is not a
+    assert _files(out) == [], "the previous project's code window saved its script / data after the switch"
+    assert any("Nothing was saved: another project was opened" in t for t in infos), infos
+    if save_r:
+        assert "folder/file accepted" not in r.log, "the file dialog was opened for a withdrawn code window"
+    else:
+        assert r.log == ["folder/file accepted", "import released inside the question", "data: Yes (after the switch)"]
+
+
+def test_beta3_aud_09_s13_context_half_stops_the_drawing_with_generation_unchanged(win, tmp_path):
+    """Generate in project A asks R for the renderer versions; project B is opened by the real background import; the
+    page's generation is then held at the value captured by the request (only the context identifies the old request).
+    The late completion keeps the installation facts but draws nothing. Positive control: with the same generation and
+    NO switch, the completion draws once (tests/test_b3_iso.py positive control)."""
+    w, st, gate, infos = win
+    a, _a_file = _open(w, st, tmp_path, frame())
+    page = w.pages["Visualization Studio"]
+    rec = Recorder(st)
+    _studio_form(page)
+    page.gen_btn.click()
+    assert len(rec.jobs) == 1
+    gen_at_request = page.generation
+    versions_done = rec.jobs[0][1]
+    b_file = write_data(tmp_path, "B", frame(shift=100.0, seed=99))
+    seen = track_imports(w)
+    w.import_path(str(b_file))
+    gate.wait_started(b_file)
+    gate.release(b_file)
+    wait_until(lambda: len(seen) == 1 and st.project is seen[0])
+    assert st.project is not a and page.generation != gen_at_request      # the real switch bumped it ...
+    page.generation = gen_at_request                                       # ... held fixed: only the context differs
+    assert page.role_combo["x"].currentData() == "x" and page.role_combo["y"].currentData() == "y"
+    calls, n_jobs = page.render_calls, len(rec.jobs)
+    versions_done(_versions())
+    assert page.available is not None
+    assert len(rec.jobs) == n_jobs and page.render_calls == calls, "a drawing was submitted for the previous project"
