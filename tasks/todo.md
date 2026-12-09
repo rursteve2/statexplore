@@ -1022,3 +1022,28 @@ Output folder: `docs/v1.4.0-beta.1/final_evidence/`. Candidate bytes, tag and re
 - Independent audit BETA1-AUD: HOLD (P2: -01, -02, -04 mid-dialog project switch; -05 multinomial estimands undisclosed).
   Adapter: BETA1-ATA-01 (x18 float sum(), 3.13 replay INCONSISTENT), -02 (stale 0.8.0 tests). None fixed: the request
   excludes rebuilds and code changes; reported for the owner's disposition.
+
+---
+
+## v1.4.0 Beta.2 — consolidated corrective candidate (directive Priority 45C.2 FINAL Rev1, 2026-12-09)
+
+Input: `E:\Downloads\StatExplore_Beta2_Consolidated_Correction_Directive_FINAL_rev1.md` + developer message (copies in
+`E:\sx_b2_work\in`). Base `dev/beta2` = e0e96b7 (beta.1 evidence) + dee7c24 (version 1.4.0, candidate label beta.2 —
+owner decision 2026-12-09: the exe reports the version it will be promoted as). Beta.1 artifacts archived read-only in
+`E:\sx_b2_work\beta1_archive` (SHA256SUMS verified). Workstreams `E:\sx_b2_<ws>` (branches `b2/<ws>`), helpers
+`E:\sx_b2_work` (t_/py_/g_<ws>, mkwt.bat, BRIEF_COMMON.md).
+
+- [ ] iso: AUD-01/02/03/04/06 + systemic modal/async identity audit inventory (§3)
+- [ ] val: AUD-05 multinomial bootstrap coefficient summaries explicitly unavailable + disclosure + honest replay (§4)
+- [ ] ata: ATA-01 (x18 sum), ATA-02 (4 stale tests), adapter for candidate 1.4.0, genuine killed archives (both
+      contracts), JUnit 393/378 reconciliation + validator, configured suite py3.11/3.13 (§5)
+- [ ] stat: §6 coverage rows (C01, C24, C42, C47, C55, G19, A-02/C23/C27), statsmodels warnings, STAT_COVERAGE.csv
+- [ ] hist: §7 historical controls, 16 untested rows, REQ-01..12 trace, historical_dispositions.csv
+- [ ] perf: frozen A4 harness; matched beta.1 vs beta.2 measurements on an idle machine (§8)
+- [ ] scope: Rev4 governing extracts (C-08/ATA-W02, C23/C27, G21, G0–G6, ATA-G0–G6) + owner decisions
+- [ ] integrate: merge workstreams, kit B2 checks (frozen replays of the identity fixes), contract SX-ACC-1.4.0b2-1
+- [ ] full pinned final-commit suite + configured ATA suite + kit on portable + frozen pilot
+- [ ] fresh-context final-commit internal audit; fix; re-run affected
+- [ ] build (portable, private installer, kits, evidence, source, SHA256SUMS), privacy scan, provenance
+- [ ] matched A4 benchmark beta.1 vs beta.2 frozen; offline/long-path/runtime inventory
+- [ ] registers (321-row), crosswalks, release notes, README, handoff; pre-release v1.4.0-beta.2 (installer NOT public)
