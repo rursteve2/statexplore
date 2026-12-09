@@ -193,7 +193,7 @@ def build_manifest(sha: str, dirty: str) -> dict:
 
     sys.path.insert(0, str(ROOT / "tools"))
     from sx_provenance import tree_digest, working_tree_files
-    from statexplore import __version__
+    from statexplore import __candidate__, __version__
 
     digest, n = tree_digest(working_tree_files(ROOT))
     pkgs = {}
@@ -203,7 +203,7 @@ def build_manifest(sha: str, dirty: str) -> dict:
             pkgs[name] = md.version(name)
         except md.PackageNotFoundError:
             pkgs[name] = None
-    return {"schema": 1, "version": __version__, "commit": sha, "clean": not dirty,
+    return {"schema": 1, "version": __version__, "candidate": __candidate__, "commit": sha, "clean": not dirty,
             "dirty_paths": dirty.splitlines(), "src_digest": digest, "src_files": n,
             "src_digest_rule": "tools/sx_provenance.py tree_digest: src/statexplore/** sorted, SHA-256 per file "
                                "(CRLF->LF), caches and _build.* excluded",
