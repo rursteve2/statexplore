@@ -596,23 +596,63 @@ class _Win:
                 os.environ[profile.PROFILE_ENV] = self.old_profile
 
 
+class _WindowChecks:
+    """BETA2-AUD-07: the checks of one window are held until the window has closed, then recorded: PASS / FAIL as
+    checked when the window saw no unexpected dialog and no unhandled application error, otherwise every one of them is
+    a FAIL that names those problems (same check ids, each recorded once). Everything else is the case's own ctx."""
+
+    def __init__(self, ctx):
+        self._ctx, self.pending = ctx, []
+
+    def __getattr__(self, k):
+        return getattr(self._ctx, k)
+
+    def check(self, check_id, name, expected, actual, *, ok=None, **kw) -> bool:
+        import numpy as np
+
+        if ok is None:
+            ok = expected == actual
+        ok = isinstance(ok, (bool, np.bool_)) and bool(ok)      # as Ctx.check: only a real True passes
+        self.pending.append((check_id, name, expected, actual, ok, kw))
+        return ok
+
+    def flush(self, problems: list[str]) -> None:
+        for check_id, name, expected, actual, ok, kw in self.pending:
+            if problems:
+                actual = {"checked": actual, "checked status": "PASS" if ok else "FAIL",
+                          "but this window had": problems}
+            self._ctx.check(check_id, name, expected, actual, ok=ok and not problems, **kw)
+        self.pending = []
+
+
 def _with_window(ctx, name: str, declared: list[tuple[str, str]], fn) -> None:
-    """Run fn(win, check) on a fresh window; every declared check that was not recorded fails with the reason."""
+    """Run fn(win, check) on a fresh window; every declared check that was not recorded fails with the reason. BETA2-
+    AUD-07: a dialog nobody expected (rejected by the watch) or an exception raised in the application's slots fails
+    every check of the window, not only the log."""
     holder: dict[str, Any] = {}
+    held = _WindowChecks(ctx)
 
     def body(check):
         holder["w"] = _Win(ctx, name)
         fn(holder["w"], check)
+    problems: list[str] = []
     try:
-        _guarded(ctx, declared, body)
+        _guarded(held, declared, body)
     finally:
-        if "w" in holder:
-            unexpected, errors = list(holder["w"].watch.unexpected), list(holder["w"].errors)
-            holder["w"].close()
-            if unexpected:
-                ctx.log(f"{name}: dialogs nobody expected were rejected: {unexpected}")
-            if errors:
-                ctx.log(f"{name}: unhandled errors in the application's slots: {errors}")
+        try:
+            if "w" in holder:
+                try:
+                    holder["w"].close()
+                finally:
+                    unexpected, errors = list(holder["w"].watch.unexpected), list(holder["w"].errors)
+                    if unexpected:
+                        ctx.log(f"{name}: dialogs nobody expected were rejected: {unexpected}")
+                        problems.append(f"dialogs nobody expected (rejected): {unexpected}")
+                    if errors:
+                        ctx.log(f"{name}: unhandled errors in the application's slots: {errors}")
+                        problems.append(f"unhandled errors in the application's slots: {errors}")
+        finally:
+            held.flush(problems)
 
 
 def _fit(ses, key, roles, opts=None, d=None):
