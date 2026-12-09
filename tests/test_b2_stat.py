@@ -649,3 +649,31 @@ def test_c47_invalid_roles_refused(r_session, tmp_path, request):
         with pytest.raises(AnalysisInputError, match=msg) as e:
             fit(r_session, ds, "mediation", opts, **vars_)
         control("C47", f"refused {vars_} {opts}", True, expected=msg, observed=str(e.value), options=str(opts), **common)
+
+
+def test_c27_c24_2x2_vs_archived_pf022(r_session, tmp_path, request):
+    """Archived PF022 2x2 table [[18, 42], [9, 51]] (Permanent Fixtures v0.16.0, PF019_031/expected.csv): Katz RR and
+    interval, Fisher exact p, conditional MLE odds ratio and its exact interval (independent noncentral-hypergeometric
+    inversion). Per-key archived tolerance atol 2e-9 / rtol 2e-6, except the conditional OR / CI which the app takes
+    from stats::fisher.test (uniroot): rel 1e-4 / 2e-4 (tests/test_association.py root-finder tolerance)."""
+    from w103_util import pf_keys
+
+    keys = pf_keys("PF019_031/expected.csv", "PF022")
+    ds, path = load(tmp_path, _two(18, 42, 9, 51), measures={"y": "nominal", "g": "nominal"})
+    opts = {"event": "e", "outcome_ref": "r", "exposed": "x", "comparison": "y", "test": "fisher"}
+    res = fit(r_session, ds, "assoc_2x2", opts, outcome="y", group="g")
+    m = table(res, "Effect measures (unadjusted)").set_index("measure")
+    common = dict(fixture="PF022 2x2 [[18, 42], [9, 51]] (synthetic rows)", fixture_sha256=sha256(path),
+                  options=str(opts), rt=runtime(res), node=_node(request), oracle="archived PF022 (calculate_R.R)")
+    src = "PF022 expected.csv per-key atol 2e-9 / rtol 2e-6"
+    for col, key in (("estimate", "rr.1"), ("ci_low", "rr.2"), ("ci_high", "rr.3")):
+        v, atol, rtol = keys[key]
+        check("C27", f"RR {col} (PF022 {key})", m.loc["Risk ratio", col], v, atol=atol, rtol=rtol, tol_source=src,
+              **common)
+    v, atol, rtol = keys["fisher.1"]
+    check("C24", "Fisher p (PF022 fisher.1)", table(res, "Test").iloc[0]["p"], v, atol=atol, rtol=rtol, tol_source=src,
+          **common)
+    for col, key, rt_ in (("estimate", "fisher.2", 1e-4), ("ci_low", "fisher.3", 2e-4), ("ci_high", "fisher.4", 2e-4)):
+        check("C27", f"conditional OR {col} (PF022 {key})", m.loc["Odds ratio (conditional MLE)", col], keys[key][0],
+              rtol=rt_, tol_source=AS_SRC + f" rel {rt_:g} (stats::fisher.test uniroot; archived key tolerance is "
+              "for the reference's own inversion)", **common)
