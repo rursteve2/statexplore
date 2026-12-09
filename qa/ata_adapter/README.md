@@ -53,6 +53,12 @@ reconciles the JUnit header and nested totals, the unique per-node roster, outco
 subtests, reruns and truncation, and requires an individual justification for every skip (`tools/ata_configured/skips.csv`).
 The Beta.1 header `tests=393` over 378 testcases is the 15 passing unittest subtests of two nodes, which pytest 9 counts in
 the header without writing elements.
+**Beta.3 (BETA2-AUD-05, correction request decision 5; tools only, adapter 0.9.0 / ATA-CONTRACT-1.8.0 unchanged).** The
+runner loads the pytest plugin `tools/ata_configured/sx_subtest_record.py` (`subtests.json`, one record per subtest) and
+the reconciler requires every current run's subtests to reconcile per parent (records = console summary = header excess;
+unique ids; a declaration file must match exactly) and REJECTS a run that has subtests but no per-parent record. Only the
+registered historical archives (`HISTORICAL_ARCHIVES`, identified by content digest, never by a label) keep their
+subtest counts as `UNVERIFIABLE` (Beta.1, non-verbose) or "total verified, per-parent unverifiable" (Beta.2).
 
 ---
 

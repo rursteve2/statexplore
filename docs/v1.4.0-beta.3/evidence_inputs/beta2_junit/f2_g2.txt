@@ -1,0 +1,31 @@
+........................................................................ [ 13%]
+........................................................................ [ 27%]
+........................................................................ [ 40%]
+........................................................................ [ 54%]
+........................................................................ [ 68%]
+........................................................................ [ 81%]
+........................................................................ [ 95%]
+.........................                                                [100%]
+============================== warnings summary ===============================
+tests/test_a7_valid.py::test_owner_decision_1_ordinal_validation_metrics_match_independent_refits
+tests/test_a7_valid.py::test_owner_decision_1_ordinal_validation_metrics_match_independent_refits
+tests/test_a7_valid.py::test_owner_decision_1_ordinal_validation_metrics_match_independent_refits
+  C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\statsmodels\base\model.py:1189: ConvergenceWarning: Maximum Likelihood optimization failed to converge. Check mle_retvals
+    mlefit = fit_method(
+
+tests/test_alpha3_audit2_3.py::test_aud2_01_nb2_ordinary_theta_runs_cleanly
+  C:\Users\<user>\Desktop\My stuff\statexplore\.venv\Lib\site-packages\statsmodels\base\optimizer.py:634: FutureWarning: Keyword arguments have been passed to the optimizer that have no effect. The list of allowed keyword arguments for method bfgs is: gtol, norm, epsilon. The list of unsupported keyword arguments passed include: tol. After release 0.14, this will raise.
+    check_kwargs(kwargs, ("gtol", "norm", "epsilon"), "bfgs")
+
+tests/test_v136.py::test_each_field_family_tamper_fails_with_a_named_check[universe]
+  E:\sx_b2_final2\tests\test_v136.py:1016: Pandas4Warning: The inplace keyword in DataFrame.drop is deprecated and will be removed in a future version (PDEP-8).
+  See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
+    ("universe", "stability.csv", lambda df: df.drop(index=len(df) - 1, inplace=True),
+
+tests/test_v136.py::test_each_field_family_tamper_fails_with_a_named_check[column]
+  E:\sx_b2_final2\tests\test_v136.py:1040: Pandas4Warning: The inplace keyword in DataFrame.drop is deprecated and will be removed in a future version (PDEP-8).
+  See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
+    ("column", "candidate_trace.csv", lambda df: df.drop(columns="rows_sig", inplace=True), "candidate trace: columns"),
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+529 passed, 6 warnings in 408.78s (0:06:48)

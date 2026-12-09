@@ -2,7 +2,8 @@
 
     python tools/ata_junit_reconcile.py --xml run.xml --console run.txt [--collect collect.txt] [--skips skips.csv]
         [--subtests subtests.csv] [--prefix qa/ata_adapter/tests/] [--nodes-csv nodes.csv] [--json recon.json]
-        [--require-pass] [--require-verbose] [--mode source-only|qualification]
+        [--require-pass] [--require-verbose] [--mode source-only|qualification] [--subtest-record subtests.json]
+        [--historical | --current]
 
 Exit 0 = every count reconciled (ACCOUNTED; failures are reported, not hidden: --require-pass makes them a rejection);
 exit 1 = REJECTED, with every named reason; exit 64 = usage. Standard library only; reads, never rewrites, the raw files.
@@ -41,6 +42,23 @@ BETA2-AUD-05 (beta.2 internal audit) strictness:
   declared subtests (archived non-verbose runs) stay an explicit declaration with stated evidence: the header is
               reconciled with them, their counts cannot be checked against a console that does not print them
 
+BETA2-AUD-05 decision (beta.3 correction request, decision 5): parent / subtest accounting
+  historical  an archive is HISTORICAL only when the content digests of its XML and console (sha256, CRLF read as LF)
+              are in HISTORICAL_ARCHIVES below - never because of a flag, a label or the archive's self-description (a
+              current run relabelled historical is rejected: lessons "process evidence must be validated"). For a
+              registered NON-VERBOSE archive the subtest count is UNVERIFIABLE (subtest_status, P4): the header
+              difference is reported as an unverifiable residual attributed to the declared subTest parents (count may
+              be the word UNVERIFIABLE; a stated number must agree with the residual), never as a verified count; for a
+              registered VERBOSE archive whose console printed only the subtest total, the total is verified by the
+              summary and the per-parent split is UNVERIFIABLE. The raw files are never rewritten.
+  current     every other run with subtests must carry a per-parent record: --subtest-record (JSON written by the pytest
+              plugin tools/ata_configured/sx_subtest_record.py) or per-subtest console lines ("<node> SUBPASSED(...)").
+              Every record names an existing testcase, (parent, subtest id) is unique, the recorded passed / failed
+              subtests equal the console summary and the failed subtests implied by it, their sum equals the header
+              excess over the testcases, a parent with a failed subtest is a failed testcase, and a declaration file
+              (node_id,count,evidence) then states the EXPECTED subtests per parent and must equal the records exactly.
+              A subtest summary without per-parent records, or a historical-only declaration, is REJECTED.
+
 BETA2-AUD-04 evidence mode (--mode): "source-only" labels the result SOURCE-ONLY (NON-QUALIFYING) and accepts the skip of
 the qualification-evidence control; "qualification" requires that control to have PASSED (frozen controller and frozen
 archives present, asserted by test_xver.QualificationEvidence).
@@ -49,6 +67,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sys
@@ -62,8 +81,33 @@ CASE_CHILDREN = OUTCOME_TAGS + RERUN_TAGS + ('system-out', 'system-err', 'proper
 SUITE_CHILDREN = ('testcase', 'properties', 'system-out', 'system-err', 'testsuite')    # nested suites: rejected below
 VERBOSE = re.compile(r'^(\S+?\.py::.+?) (PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)(?: |$)')
 SUBFAILED_LINE = re.compile(r'^(\S+?\.py::\S+) SUBFAILED')
+# beta.3: pytest 9 with captured output shows a failed unittest subTest only in the -r short summary
+# ("SUBFAILED(n='b') <node> - message"); the inline form above appears when output is not captured
+SUBFAILED_SUMMARY = re.compile(r'^SUBFAILED(?:\(.*?\))? (\S+?\.py::\S+?)(?: - |$)')
 QUALIFICATION_NODE = 'test_xver.py::QualificationEvidence::test_qualification_run_has_frozen_evidence'
 MODES = ('source-only', 'qualification')
+SUB_LINE = re.compile(r'^(\S+?\.py::\S+) (SUBPASSED|SUBFAILED|SUBSKIPPED)(\(.*?\))?(?: |$)')
+RECORD_SCHEMA = 'sx-subtest-record/1'
+UNVERIFIABLE = 'UNVERIFIABLE'
+# Registered historical archives (BETA2-AUD-05, beta.3): content digests = sha256 of the file with CRLF read as LF.
+# kind "non-verbose": the console prints no subtest at all (count UNVERIFIABLE); kind "verbose summary-only": the
+# console prints the subtest total but no per-subtest line (per-parent split UNVERIFIABLE). Closed list: new evidence
+# is never added here (current runs carry a subtest record).
+HISTORICAL_ARCHIVES = {
+    ('da93ba7b2129387cd6905efcf93d8633f4d6d91c093007b6490b1c7fc843a52b',
+     'c324e83a6b9ae3a5a4dc56cae7efe1ff20233a32d11c9b5ae197572b9eca3142'):
+        ('beta.1 configured adapter run (docs/v1.4.0-beta.1/final_evidence/adapter/adapter_env.*)', 'non-verbose'),
+    ('067ceeb6f4b1e624fc6b2b22c3c1fdbf681cf9cbaaae04df8be121666ff9d1cc',
+     'd3bb197f88504b7b38ea871be0456029a5ccfb73ae5c3b99114c7c4c14446b56'):
+        ('beta.2 configured adapter run2 (source-only, private raw files)', 'verbose summary-only'),
+    ('09ae4cb58cdfaa8e02b3a8e55e022d6c4c760f6ba7874b4963946807ae4e3302',
+     '87b946b325a7b9b4cf933724c9a2719152e63f8c9821f9f52a2c1217304f6a45'):
+        ('beta.2 final configured adapter run, qualification mode (final_evidence/ata; private raw files)',
+         'verbose summary-only'),
+    ('cbf251fcc5de5016cfa0f1a7ed445cc7550e546e98843ac450a67a5f2724950a',
+     '980893149d992d5d82f2a8b1f2f8895878d3f7ffd7b53d4115e7f42f3e2cfcda'):
+        ('beta.2 final configured adapter run, qualification repeat (private raw files)', 'verbose summary-only'),
+}
 SUMMARY = re.compile(r'^=+ (.+) in [0-9.]+s(?: \([0-9:]+\))? =+\s*$')
 WORDS = ('failed', 'passed', 'skipped', 'error', 'errors', 'xfailed', 'xpassed', 'deselected', 'warning', 'warnings',
          'rerun', 'subtests passed', 'subtests failed', 'subtests skipped')
@@ -85,7 +129,7 @@ def node_key(nid: str) -> str:
 
 def parse_console(text: str) -> dict:
     out = {'collected': None, 'summary': None, 'counts': {}, 'exit': None, 'summaries': 0, 'collected_lines': 0,
-           'verbose': {}, 'subfailed': set()}
+           'verbose': {}, 'subfailed': set(), 'sublines': []}
     found = re.findall(r'collected (\d+) items?(?: / (\d+) deselected)?', text)
     out['collected_lines'] = len(found)
     if found:
@@ -98,7 +142,11 @@ def parse_console(text: str) -> dict:
         v = VERBOSE.match(line.strip())
         if v:
             out['verbose'].setdefault(node_key(v.group(1)), []).append(v.group(2))
-        v = SUBFAILED_LINE.match(line.strip())
+        v = SUB_LINE.match(line.strip())
+        if v:
+            out['sublines'].append((node_key(v.group(1)), (v.group(3) or '')[1:-1],
+                                    {'SUBPASSED': 'passed', 'SUBFAILED': 'failed', 'SUBSKIPPED': 'skipped'}[v.group(2)]))
+        v = SUBFAILED_LINE.match(line.strip()) or SUBFAILED_SUMMARY.match(line.strip())
         if v:
             out['subfailed'].add(node_key(v.group(1)))
     out['subfailed'] = sorted(out['subfailed'])
@@ -121,14 +169,64 @@ def read_csv(path: str | None) -> list[dict]:
         return list(csv.DictReader(fh))
 
 
+def content_digest(data: bytes) -> str:
+    """sha256 of a text evidence file with CRLF read as LF (a git checkout may convert line ends)."""
+    return hashlib.sha256(data.replace(b'\r\n', b'\n')).hexdigest()
+
+
+def historical_entry(xml_bytes: bytes, console_bytes: bytes):
+    """(label, kind) of a registered historical archive, or None: identified by content only (lessons: a mode keyed on
+    a self-declared label is a bypass)."""
+    return HISTORICAL_ARCHIVES.get((content_digest(xml_bytes), content_digest(console_bytes)))
+
+
+def read_subtest_record(path: str, reasons: list[str]) -> list[tuple[str, str, str]]:
+    """Per-subtest records [(parent node key, subtest id, outcome)] from the plugin's JSON; malformed = named reason."""
+    try:
+        doc = json.loads(Path(path).read_text(encoding='utf-8'))
+    except (OSError, ValueError) as e:
+        reasons.append(f'subtests: the subtest record is unreadable or not JSON ({type(e).__name__})')
+        return []
+    if not isinstance(doc, dict) or doc.get('schema') != RECORD_SCHEMA or not isinstance(doc.get('subtests'), list) \
+            or set(doc) != {'schema', 'pytest', 'count', 'subtests'}:
+        reasons.append(f'subtests: the subtest record is not a {RECORD_SCHEMA} document (exact fields schema, pytest, '
+                       'count, subtests)')
+        return []
+    out = []
+    for i, x in enumerate(doc['subtests']):
+        if not (isinstance(x, dict) and set(x) == {'parent', 'subtest', 'outcome'}
+                and all(isinstance(x[k], str) for k in x) and x['parent']):
+            reasons.append(f'subtests: subtest record entry {i} is malformed')
+            continue
+        out.append((node_key(x['parent']), x['subtest'], x['outcome']))
+    if not isinstance(doc.get('count'), int) or isinstance(doc.get('count'), bool) or doc['count'] != len(doc['subtests']):
+        reasons.append(f'subtests: the subtest record states count={doc.get("count")!r} but lists '
+                       f'{len(doc["subtests"])} subtests (truncated or edited)')
+    return out
+
+
 def reconcile(xml_path: str, console_path: str, collect_path: str | None = None, skips_path: str | None = None,
               subtests_path: str | None = None, prefix: str = 'qa/ata_adapter/tests/', require_pass: bool = False,
-              require_verbose: bool = False, mode: str | None = None) -> dict:
+              require_verbose: bool = False, mode: str | None = None, subtest_record: str | None = None,
+              historical: bool | None = None) -> dict:
+    """historical: None = decided by the registry (content digests); True = the caller asserts a historical archive
+    (rejected unless registered); False = treat as a current run even if registered (strictest)."""
     reasons: list[str] = []
     if mode is not None and mode not in MODES:
         reasons.append(f'mode: unknown evidence mode {mode!r} (one of {MODES})')
     raw = Path(xml_path).read_bytes()
-    text = Path(console_path).read_text(encoding='utf-8', errors='replace')
+    raw_console = Path(console_path).read_bytes()
+    text = raw_console.decode('utf-8', errors='replace')
+    entry = historical_entry(raw, raw_console)
+    if historical is True and entry is None:
+        reasons.append('historical: not a registered historical archive (content digests of the XML and console are '
+                       'not in HISTORICAL_ARCHIVES); a current run cannot be relabelled historical to avoid the '
+                       'parent / subtest accounting')
+    is_hist = entry is not None and historical is not False
+    if is_hist and (mode == 'qualification' and entry[1] == 'non-verbose'):
+        reasons.append('historical: a non-verbose historical archive cannot be a qualification run')
+    if is_hist and subtest_record:
+        reasons.append('historical: a subtest record given for a registered historical archive (it had none)')
     if not raw.rstrip().endswith(b'</testsuites>'):
         reasons.append('integrity: XML truncated (does not end with </testsuites>)')
     try:
@@ -204,16 +302,94 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
     c = {k: con['counts'].get(k, 0) for k in ('passed', 'failed', 'skipped', 'error')}
     sub = {k: con['counts'].get(f'subtests {k}', 0) for k in ('passed', 'failed', 'skipped')}
     declared = read_csv(subtests_path)
-    if declared:
-        if any(sub.values()):
-            reasons.append('header: subtests both in the console and in a declaration file')
-        by = {x['node_id']: x for x in nodes}
+    by = {x['node_id']: x for x in nodes}
+    by_key = {node_key(x['node_id']): x for x in nodes}
+    status, residual, records, per_parent = 'NONE', None, [], {}
+    node_reports = c['passed'] + c['failed'] + c['skipped'] + c['error']
+    if is_hist:
+        label, kind = entry
         for d in declared:
             if by.get(d['node_id'], {}).get('outcome') != 'passed':
                 reasons.append(f'header: declared subtests of {d["node_id"]} but that node is not a passed testcase')
-            if not (d.get('count', '').isdigit() and d.get('evidence', '').strip()):
-                reasons.append(f'header: subtest declaration of {d["node_id"]} lacks a count or its evidence')
-        sub['passed'] = sum(int(d['count']) for d in declared if d.get('count', '').isdigit())
+            cnt = (d.get('count') or '').strip()
+            if not ((cnt.isdigit() or cnt == UNVERIFIABLE) and (d.get('evidence') or '').strip()):
+                reasons.append(f'header: subtest declaration of {d["node_id"]} lacks a count (a number or '
+                               f'{UNVERIFIABLE}) or its evidence')
+        if kind == 'non-verbose':
+            if any(sub.values()) or con['sublines']:
+                reasons.append('historical: archive registered as non-verbose but its console reports subtests')
+            residual = head['tests'] - node_reports if con['summary'] is not None else None
+            if declared and residual is not None:
+                stated = [(d.get('count') or '').strip() for d in declared]
+                if all(x.isdigit() for x in stated) and sum(map(int, stated)) != residual:
+                    reasons.append(f'header: declared subtests total {sum(map(int, stated))} but the header residual '
+                                   f'of this historical archive is {residual}')
+                if residual < 0:
+                    reasons.append(f'header: negative header residual {residual}')
+                sub['passed'] = max(residual, 0)    # only to close the header equation; reported as UNVERIFIABLE
+            if residual and not declared:
+                reasons.append(f'historical: {residual} unaccounted header entries; a historical archive needs a '
+                               'declaration naming its subTest parents (count UNVERIFIABLE or the stated number)')
+            status = 'UNVERIFIABLE' if residual else 'NONE'
+        else:                                       # verbose summary-only: total verified, per-parent unverifiable
+            if declared and any(sub.values()):
+                reasons.append('header: subtests both in the console and in a declaration file')
+            status = 'TOTAL VERIFIED, PER-PARENT UNVERIFIABLE' if any(sub.values()) else 'NONE'
+    else:
+        records = read_subtest_record(subtest_record, reasons) if subtest_record else list(con['sublines'])
+        source = 'record' if subtest_record else 'console lines'
+        excess = head['tests'] - len(nodes)
+        failed_impl = node_reports - len(nodes)
+        has_sub = bool(records) or any(sub.values()) or excess > 0 or failed_impl > 0 or bool(declared)
+        if has_sub:
+            status = 'RECONCILED'
+            if not records:
+                status = 'REJECTED'
+                reasons.append(f'subtests: the run reports subtests (header excess {excess} over {len(nodes)} '
+                               f'testcases, console {sub}) but has no per-parent subtest record; a current run must '
+                               'record each subtest (--subtest-record from tools/ata_configured/sx_subtest_record.py)')
+            ids = Counter((p, i) for p, i, _ in records)
+            dup = sorted(f'{p} [{i}]' for (p, i), k in ids.items() if k > 1)
+            if dup:
+                reasons.append(f'subtests: duplicate subtest ids {dup[:5]} ({len(dup)})')
+            for p, i, o in records:
+                per_parent.setdefault(p, Counter())[o] += 1
+                if o not in ('passed', 'failed', 'skipped'):
+                    reasons.append(f'subtests: {p} [{i}] has unknown outcome {o!r}')
+                if p not in by_key:
+                    reasons.append(f'subtests: {p} [{i}] names a parent that is not a testcase')
+            for p, k in per_parent.items():
+                po = by_key.get(p, {}).get('outcome')
+                if po is not None and po not in ('passed', 'failed'):
+                    reasons.append(f'subtests: parent {p} is a {po} testcase but has subtest records')
+                if k['failed'] and po not in (None, 'failed'):
+                    reasons.append(f'subtests: parent {p} has {k["failed"]} failed subtest(s) but its testcase is {po}')
+            rec = Counter(o for _, _, o in records)
+            if records and (rec['passed'] != sub['passed'] or rec['failed'] != max(failed_impl, 0)
+                            or rec['skipped'] != sub['skipped']):
+                reasons.append(f'subtests: per-parent {source} give {dict(rec)} but the console summary gives '
+                               f'{sub["passed"]} passed / {max(failed_impl, 0)} failed (implied) / {sub["skipped"]} '
+                               'skipped subtests')
+            if records and len(records) != excess:
+                reasons.append(f'subtests: {len(records)} recorded subtests but the JUnit header counts {excess} '
+                               f'beyond its {len(nodes)} testcases')
+            if subtest_record and con['subfailed'] and set(con['subfailed']) != {p for p, k in per_parent.items() if k['failed']}:
+                reasons.append('subtests: SUBFAILED console lines and the record name different parents')
+            if declared:
+                want_p = {}
+                for d in declared:
+                    cnt = (d.get('count') or '').strip()
+                    if not cnt.isdigit():
+                        reasons.append(f'subtests: declaration of {d["node_id"]} has count {cnt!r}; a current run '
+                                       f'needs an exact expected count ({UNVERIFIABLE} only for registered historical '
+                                       'archives)')
+                        continue
+                    want_p[node_key(d['node_id'])] = want_p.get(node_key(d['node_id']), 0) + int(cnt)
+                got_p = {p: sum(k.values()) for p, k in per_parent.items()}
+                for p in sorted(set(want_p) | set(got_p)):
+                    if want_p.get(p) != got_p.get(p):
+                        reasons.append(f'subtests: parent {p} declares {want_p.get(p, 0)} subtests but '
+                                       f'{got_p.get(p, 0)} are recorded')
     want, failed_sub = None, None
     if con['summary'] is None:
         reasons.append('console: no pytest summary line (truncated or not a pytest log)')
@@ -300,7 +476,14 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
     return {'status': 'REJECTED' if reasons else 'ACCOUNTED', 'reasons': reasons, 'evidence_mode': mode,
             'qualifying': mode == 'qualification' and not reasons,
             'header': dict(head), 'expected_header': want, 'testcases': len(nodes), 'outcomes': dict(n),
-            'subtests': sub, 'failed_subtests': failed_sub, 'subtest_source': 'declaration' if declared else 'console',
+            'subtests': None if status == 'UNVERIFIABLE' else sub, 'failed_subtests': failed_sub,
+            'subtest_source': ('historical declaration (unverifiable)' if is_hist and declared else
+                               'historical console summary' if is_hist else
+                               'record' if subtest_record else 'console'),
+            'subtest_status': status, 'historical_archive': entry[0] if is_hist else None,
+            'unverifiable_subtest_residual': residual if status == 'UNVERIFIABLE' else None,
+            'declared_subtests': declared if is_hist else None,
+            'subtests_per_parent': {p: dict(k) for p, k in sorted(per_parent.items())},
             'console': con, 'nodes': nodes}
 
 
@@ -310,12 +493,18 @@ def main(argv=None) -> int:
     a.add_argument('--skips'); a.add_argument('--subtests'); a.add_argument('--prefix', default='qa/ata_adapter/tests/')
     a.add_argument('--nodes-csv'); a.add_argument('--json'); a.add_argument('--require-pass', action='store_true')
     a.add_argument('--require-verbose', action='store_true'); a.add_argument('--mode', choices=MODES)
+    a.add_argument('--subtest-record', help='per-parent subtest record (JSON, tools/ata_configured/sx_subtest_record.py)')
+    h = a.add_mutually_exclusive_group()
+    h.add_argument('--historical', dest='historical', action='store_const', const=True,
+                   help='assert a registered historical archive (rejected otherwise)')
+    h.add_argument('--current', dest='historical', action='store_const', const=False,
+                   help='treat as a current run even when registered (strictest)')
     try:
         args = a.parse_args(argv)
     except SystemExit as e:
         return 0 if e.code == 0 else 64
     r = reconcile(args.xml, args.console, args.collect, args.skips, args.subtests, args.prefix, args.require_pass,
-                  args.require_verbose, args.mode)
+                  args.require_verbose, args.mode, args.subtest_record, args.historical)
     if args.nodes_csv:
         with open(args.nodes_csv, 'w', newline='', encoding='utf-8') as fh:
             w = csv.DictWriter(fh, ['node_id', 'file', 'outcome', 'seconds', 'message', 'skip_justification'], extrasaction='ignore')
@@ -325,7 +514,9 @@ def main(argv=None) -> int:
     if args.json:
         Path(args.json).write_text(json.dumps({k: v for k, v in r.items() if k != 'nodes'}, indent=2), encoding='utf-8')
     label = {'source-only': ' (SOURCE-ONLY, NON-QUALIFYING)', 'qualification': ' (QUALIFICATION RUN)'}.get(args.mode, '')
-    print(f"{r['status']}{label}: {r.get('testcases')} testcases {r.get('outcomes')}, header {r.get('header')}, subtests {r.get('subtests')} ({r.get('subtest_source')})")
+    print(f"{r['status']}{label}: {r.get('testcases')} testcases {r.get('outcomes')}, header {r.get('header')}, subtests {r.get('subtests')} ({r.get('subtest_source')}; {r.get('subtest_status')})"
+          + (f", unverifiable residual {r['unverifiable_subtest_residual']} [{r['historical_archive']}]"
+             if r.get('unverifiable_subtest_residual') is not None else ''))
     for x in r['reasons']:
         print('  -', x)
     return 0 if r['status'] == 'ACCOUNTED' else 1

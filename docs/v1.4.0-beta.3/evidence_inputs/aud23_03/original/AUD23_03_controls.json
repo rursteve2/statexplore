@@ -1,0 +1,75 @@
+[
+  {
+    "case": "unavailable retains ci_low",
+    "status": "PASS",
+    "detail": "boot_paired: interval 'BCa' has status 'unavailable'"
+  },
+  {
+    "case": "unavailable retains ci_high",
+    "status": "PASS",
+    "detail": "boot_paired: interval 'BCa' has status 'unavailable'"
+  },
+  {
+    "case": "invalid threshold 1.0",
+    "status": "PASS",
+    "detail": [
+      "the stored band-withholding threshold 1.0 is not one this program uses (1e8, 1e+10)"
+    ]
+  },
+  {
+    "case": "invalid threshold 1e-300",
+    "status": "PASS",
+    "detail": [
+      "the stored band-withholding threshold 1e-300 is not one this program uses (1e8, 1e+10)"
+    ]
+  },
+  {
+    "case": "invalid threshold 0",
+    "status": "PASS",
+    "detail": [
+      "the stored band-withholding threshold 0 is not one this program uses (1e8, 1e+10)"
+    ]
+  },
+  {
+    "case": "invalid threshold 1000000000.0",
+    "status": "PASS",
+    "detail": [
+      "the stored band-withholding threshold 1000000000.0 is not one this program uses (1e8, 1e+10)"
+    ]
+  },
+  {
+    "case": "invalid threshold 1000000000000.0",
+    "status": "PASS",
+    "detail": [
+      "the stored band-withholding threshold 1000000000000.0 is not one this program uses (1e8, 1e+10)"
+    ]
+  },
+  {
+    "case": "invalid threshold inf",
+    "status": "PASS",
+    "detail": [
+      "the stored band-withholding threshold inf is not one this program uses (1e8, 1e+10)"
+    ]
+  },
+  {
+    "case": "invalid threshold '1e10'",
+    "status": "PASS",
+    "detail": [
+      "the stored band-withholding threshold '1e10' is not one this program uses (1e8, 1e+10)"
+    ]
+  },
+  {
+    "case": "invalid threshold True",
+    "status": "PASS",
+    "detail": [
+      "the stored band-withholding threshold True is not one this program uses (1e8, 1e+10)"
+    ]
+  },
+  {
+    "case": "invalid threshold -10000000000.0",
+    "status": "PASS",
+    "detail": [
+      "the stored band-withholding threshold -10000000000.0 is not one this program uses (1e8, 1e+10)"
+    ]
+  }
+]
