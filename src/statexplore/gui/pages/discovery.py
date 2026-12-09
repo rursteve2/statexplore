@@ -2379,8 +2379,10 @@ class DiscoveryPage(QWidget):
         def build(session):
             v = search_view(ds, run.settings)
             session.ensure_data(v)
+            fr = (run.engine or {}).get("fit_rules")      # B2-STAT-D03: the row's own fitting rule
             return candidate_script(session.load_script, v, run.settings, run.family, cand, comparisons,
-                                    expected=row, adjusted=adjusted, provenance=prov)
+                                    expected=row, adjusted=adjusted, provenance=prov,
+                                    fit_rules=fr if isinstance(fr, int) and not isinstance(fr, bool) else None)
 
         from ...discovery.rcode import educational_script
 

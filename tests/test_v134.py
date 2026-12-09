@@ -726,7 +726,11 @@ def test_legacy_runs_without_identity_or_old_rules_are_never_reused():
     assert list(engine.cache_from(cur, [legacy, old_rules, good])) == ["main|A"]
     from statexplore.discovery.rcode import FIT_RULES_R
 
-    assert FIT_RULES_R == engine.FIT_RULES == 4
+    # v1.4.0-beta.3 (B2-STAT-D03): rules 5 changed only the multinomial fitter; a gaussian rules-4 row is still reused
+    assert FIT_RULES_R == engine.FIT_RULES == 5
+    rules4 = DiscoveryRun(settings=s, family="gaussian", total=1, signature="sig", fit_id="F", rows=[row],
+                          engine={"fit_rules": 4}, identity_schema=IDENTITY_SCHEMA)
+    assert list(engine.cache_from(cur, [rules4])) == ["main|A"]
 
 
 # ---- V134-015: audit trail ------------------------------------------------------------------------------------------

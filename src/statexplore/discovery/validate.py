@@ -1341,13 +1341,14 @@ class ValidationRunner:
             # AUD134-05 / 08: the saved specification, verified by its key; no enumeration of the space
             cands = [fixed_candidate(run, cfg.candidate)]
             row = next(r for r in run.rows if int(r.get("idx", -1)) == int(cfg.candidate))
-            from .engine import FIT_RULES
+            from .engine import FIT_RULES, family_rules
 
             fr = (run.engine or {}).get("fit_rules")
+            same = family_rules(fr, run.family) == family_rules(FIT_RULES, run.family)   # B2-STAT-D03: per family
             self.provenance.update({"candidate_key": row["key"], "model_id": row.get("model_id"),
                                     "resolved_from": "saved candidate specification (verified key)",
                                     "original_fit_rules": fr, "refit_rules": FIT_RULES,
-                                    "refit_note": "" if fr == FIT_RULES else (
+                                    "refit_note": "" if same else (
                                         f"the original candidate was fitted under fit rules {fr}; validation refits the "
                                         f"exact same specification under fit rules {FIT_RULES} (not a reproduction of "
                                         "the original fit)")})
