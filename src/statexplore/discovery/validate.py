@@ -1235,6 +1235,9 @@ sx_val_boot <- function(draws) {
     # EXT-A4-21: the rows actually fitted (source row, drawn unit), in fitted order; rows R could not find are counted
     keep0 <- !is.na(match(sx_rid(dr$row_id), rownames(sx_val_full)))
     ro_rows <- as.integer(sx_rid(dr$row_id[keep0])); ro_gid <- as.character(dr$draw_gid[keep0]); ro_sel <- FALSE
+    # B2-VAL-O01 (beta.3): `selected` = the draw's selection COMPLETED (as for split parts); a selection interrupted
+    # by the fit budget makes no selection claim (budget draw, never fitted); any other interruption stays fail-closed
+    ro_selected <- FALSE
     res <- if (d0 > 0) sx_val_boot_budget(b, "fit budget used up before this draw started (not run)") else tryCatch({
       d <- sx_val_full[match(sx_rid(dr$row_id), rownames(sx_val_full)), , drop = FALSE]
       keep <- !is.na(match(sx_rid(dr$row_id), rownames(sx_val_full)))
@@ -1249,7 +1252,7 @@ sx_val_boot <- function(draws) {
         o <- order(d$sx_gid, d$sx_time); d <- d[o, , drop = FALSE]; ro_rows <- ro_rows[o]; ro_gid <- ro_gid[o]
       }
       sel <- sx_val_select(d, paste0("boot", b))
-      ro_sel <- identical(rownames(sx_dd), rownames(d))
+      ro_selected <- TRUE; ro_sel <- identical(rownames(sx_dd), rownames(d))
       if (is.na(sel$j)) stop("no candidate could be fitted on this resample")
       a <- sx_val_cands[[sel$j]]
       m <- sx_val_fit(a, d)
@@ -1278,7 +1281,7 @@ sx_val_boot <- function(draws) {
     if (!is.null(cfb) && identical(res$status, "fitted")) coefs[[length(coefs) + 1]] <- cfb
     out[[length(out) + 1]] <- as.data.frame(res, stringsAsFactors = FALSE)
     roster[[length(roster) + 1]] <- list(b = b, rows = I(ro_rows), gid = I(ro_gid), dropped = sum(!keep0),
-                                         selection_ok = ro_sel)
+                                         selected = ro_selected, selection_ok = ro_sel)
   }
   sx_dd <<- sx_val_full
   sx_cache_reset("search")
@@ -1503,6 +1506,7 @@ class ValidationRunner:
             self.budget["exhausted"] = True
         att["outcome"] = "committed"
         att["used"] = int(counts["used"])
+        att["denied"] = int(counts["denied"])      # B2-VAL-O01: per-chunk refused fits (replayed and verified)
         self.committed[chunk] = got
         self.chunks.append(guard + body)
         return raw
@@ -1711,7 +1715,14 @@ class ValidationRunner:
         def check(raw: dict[str, Any]) -> list[Any]:
             bt = raw.get("boot") or {}
             ro = _records(bt.get("roster") if isinstance(bt, dict) else None)
-            out = PV.verify_boot_roster([r for r in self.draw_records if int(r["b"]) in set(bs)], ro, bs)
+            # B2-VAL-O01: each draw's returned status and the chunk's refused fits (budget-interrupted selections)
+            D = _frame(bt.get("draws") if isinstance(bt, dict) and "draws" in bt else bt)
+            st = {PV.strict_int(r.get("b")): str(r.get("status")) for r in D.to_dict("records")} if len(D) else {}
+            den = (raw.get("budget") or {}).get("denied")
+            den = den[0] if isinstance(den, list) and den else den
+            out = PV.verify_boot_roster([r for r in self.draw_records if int(r["b"]) in set(bs)], ro, bs,
+                                        statuses=st, denied=den if isinstance(den, (int, float)) and
+                                        not isinstance(den, bool) else None)
             if not out:
                 self.roster_checked += [f"boot{b}" for b in bs]
             return out
@@ -1757,7 +1768,11 @@ class ValidationRunner:
                        if self.plan["parts"][p]["mode"] == "bootstrap"}
         pend_m = [r for r in out["manifest"] if r["split"] not in committed_splits]
         pend_d = [r for r in out["draws"] if r["b"] not in committed_b]
+        # B2-VAL-O01: the recorded fit counters of each committed chunk, in commit order (= the replayed chunk order)
+        budget = [{"chunk": int(a["chunk"]), "remaining": int(a["remaining_before"]), "used": int(a["used"]),
+                   "denied": int(a["denied"])} for a in self.attempts if a.get("outcome") == "committed"]
         return {"ledger": out["execution"]["parts"], "pending_manifest": pend_m, "pending_draws": pend_d,
+                "budget": budget,
                 "splits": [{"split": sp["id"], "mode": sp["mode"], "repeat": sp["repeat"]} for sp in self.splits],
                 "config": {"holdout_fraction": self.cfg.holdout_fraction, "k": self.cfg.k, "target": self.cfg.target},
                 "alias_map": {v.alias: v.display_name for v in self.v.variables.values() if getattr(v, "alias", None)},
@@ -3115,6 +3130,23 @@ sx_add_chk("replay scope: the replayed parts are exactly the committed parts", s
 sx_add_chk("replay scope: replayed statuses equal the committed statuses",
            identical(unname(sx_rep_status[match(sx_com$part, sx_rep_parts)]), as.character(sx_com$status)),
            "status of every committed part")
+# B2-VAL-O01 (beta.3): the hard fit budget of every committed chunk, replayed under the same cap. A chunk the cap
+# stopped (a fit refused: a part / draw interrupted, e.g. mid-selection) must stop again, using exactly its allowance;
+# no other replayed chunk may be refused a fit or exceed its allowance
+if (exists("sx_rec_budget")) {
+  sx_rb_ok <- length(sx_rep_budget) == nrow(sx_rec_budget)
+  sx_rb_u <- if (sx_rb_ok) vapply(sx_rep_budget, function(x) as.numeric(x$used)[1], 0) else numeric()
+  sx_rb_d <- if (sx_rb_ok) vapply(sx_rep_budget, function(x) as.numeric(x$denied)[1], 0) else numeric()
+  sx_add_chk("fit budget: the replayed chunks stopped by the hard cap are exactly the recorded ones",
+             sx_rb_ok && identical(sx_rb_d > 0, sx_rec_budget$denied > 0),
+             sprintf("recorded stopped chunk(s): %s; replayed: %s", paste(which(sx_rec_budget$denied > 0), collapse = " "),
+                     paste(which(sx_rb_d > 0), collapse = " ")))
+  sx_add_chk("fit budget: replayed fits within each chunk's recorded allowance (all of it where the cap stopped the chunk)",
+             sx_rb_ok && all(sx_rb_u <= sx_rec_budget$remaining) &&
+               all(sx_rb_u[sx_rec_budget$denied > 0] == sx_rec_budget$used[sx_rec_budget$denied > 0]),
+             sprintf("recorded used %s of allowance %s; replayed %s", paste(sx_rec_budget$used, collapse = " "),
+                     paste(sx_rec_budget$remaining, collapse = " "), paste(sx_rb_u, collapse = " ")))
+}
 # ---- planned manifests: committed parts from the replayed chunk code, pending parts from the embedded plan ----
 if (sx_has("split_manifest.csv")) {
   M <- rbind(if (!is.null(sx_M)) sx_M[, c("split", "row_id", "fold")], sx_pend_M)
@@ -3355,10 +3387,12 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
          "# section and verifies its results against the CSV files StatExplore exported (same folder).",
          load, setup,
          "sx_rep_pred <- list(); sx_rep_folds <- list(); sx_rep_boot <- list(); sx_rep_coef <- list()",
-         "sx_rep_trace <- list(); sx_rep_man <- list(); sx_rep_draws <- list()",
+         "sx_rep_trace <- list(); sx_rep_man <- list(); sx_rep_draws <- list(); sx_rep_budget <- list()",
          *(["sx_rep_prob <- list()  # class probabilities (ordinal / multinomial)"] if cat else [])]
     for k, body in enumerate(chunks, start=1):
         L += [f"# ---- committed chunk {k} ----", "sx_vfold <- NULL; sx_vdraws <- NULL; sx_vr <- NULL", body,
+              "if (exists(\"sx_val_budget\", mode = \"function\")) sx_rep_budget[[length(sx_rep_budget) + 1]] <- "
+              "sx_val_budget()  # the chunk's fit counters (B2-VAL-O01)",
               "if (!is.null(sx_vfold)) sx_rep_man[[length(sx_rep_man) + 1]] <- data.frame(split = sx_vr$folds$split[1],",
               "  row_id = as.integer(names(sx_vfold)), fold = unname(sx_vfold), stringsAsFactors = FALSE)",
               "if (!is.null(sx_vdraws)) sx_rep_draws[[length(sx_rep_draws) + 1]] <- data.frame(b = sx_vdraws$b,",
@@ -3418,6 +3452,9 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
           "sx_alias <- " + ("c(" + ", ".join(f"{a} = {r_str(n)}" for a, n in sorted((rp.get("alias_map") or {}).items()))
                             + ")" if rp.get("alias_map") else "character()"),
           _r_unit_map(rp.get("units"), "recorded"),
+          *(["sx_rec_budget <- " + _r_frame([("chunk", "int"), ("remaining", "int"), ("used", "int"), ("denied", "int")],
+                                             rp["budget"]) + "   # recorded fit counters of each committed chunk"]
+            if rp.get("budget") else []),
           f"sx_app_status <- {r_str(str(meta.get('status', 'complete')))}",
           f"sx_binary <- {'TRUE' if meta.get('binary') else 'FALSE'}",
           f"sx_kind <- {r_str(str(meta.get('metric_kind') or ('binary' if meta.get('binary') else 'gaussian')))}",
