@@ -131,8 +131,8 @@ def accept_file_dialog(path) -> Callable[[], None]:
     def act():
         dlg = modal(QFileDialog)
         assert dlg is not None, "no file dialog open"
-        dlg.setDirectory(str(path))
-        dlg.selectFile(str(path))
+        dlg.setDirectory(str(path))          # directory mode: the shown directory is the chosen folder
+        dlg.selectFile("")
         dlg.accept()
     return act
 
@@ -198,6 +198,10 @@ class Script:
         QTimer.singleShot(0, run)
 
     def check(self) -> None:
+        end = time.monotonic() + 3          # steps whose condition becomes true when the dialog route has returned
+        while self.steps and not self.errors and time.monotonic() < end:
+            QApplication.processEvents()
+            time.sleep(0.005)
         self.timer.stop()
         assert not self.errors, self.errors
         assert not self.steps, f"steps not reached: {[s[2] for s in self.steps]}; done: {self.log}"
