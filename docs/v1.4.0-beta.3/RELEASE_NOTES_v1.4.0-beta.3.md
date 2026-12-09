@@ -1,0 +1,324 @@
+# StatExplore 1.4.0 (candidate beta.3): release notes (pre-release candidate) — DRAFT
+
+> **Draft for the integrator.** Every value marked `{{PENDING:…}}` is filled in by the integrator from the final build
+> and its evidence. Links are relative to `docs/v1.4.0-beta.3/`.
+
+**This is a candidate for independent qualification. It is NOT a stable release, it is NOT accepted, and the version
+label does not authorize publication.**
+
+- **Inputs:** the owner's *final consolidated correction request (Beta.2 → next candidate)*, which keeps every binding
+  requirement of the *Beta.2 consolidated correction directive FINAL Rev1* (45C.2) and the 45A Rev3 record. Beta.2
+  (8f8621a) remains on **HOLD** and unaccepted; beta.1 (c311f9b) remains on HOLD.
+- **One consolidated candidate.** Every correction of this cycle is in this one candidate. There are no separate public
+  releases per issue.
+- **Version label.** The executable reports **`1.4.0`**: window title `StatExplore 1.4.0`, `__version__ = "1.4.0"`.
+  The candidate label exists only in the build metadata: `_build.json` `"candidate": "beta.3"`. The exact bytes can
+  therefore be promoted unchanged after two successful independent qualification rounds **and** separate explicit owner
+  GO. No rebuild is planned to remove a label.
+- **Latest stable.** 1.3.6 remains the latest stable download.
+
+Build commit: `{{PENDING:FINAL_COMMIT (40 hex)}}`. Tag: `v1.4.0-beta.3` (on the build commit). Change inventory against
+8f8621a: `{{PENDING:change inventory path and counts}}`.
+
+Status of the corrections. Every correction below is **fixed pending verification**. Nothing is closed by developer
+pass counts. Red results on beta.2 come from running the identical new tests against the beta.2 build tree (8f8621a,
+read-only); the raw outputs are named in the workstream notes in this folder (`WS_*_NOTES.md`).
+
+## 1. Summary of the request items
+
+| Request item | ID | Status | Change in one line | Evidence |
+|---|---|---|---|---|
+| Decision 1 | **OD-B2-01** | owner-confirmed scope, no change | Multinomial category-specific bootstrap coefficient summaries stay explicitly UNAVAILABLE (`amd.validation.estimand.multinomial_coefficients`); no new estimand; G21 outside v1.4. | `tests/test_b2_val.py` (27, unchanged); multinomial budget variant in `tests/test_b3_val.py`; kit `B3.val.multinomial_partial` |
+| Decision 2 | **B2-STAT-D03** | fixed pending verification | Multinomial fitting rule 2: every multinomial fit is at the maximum likelihood to within 1e-6 SE, or it is flagged `multinom.fit.not_at_mle` and never shown as converged (§2). | `tests/test_b3_d03.py` (22 nodes) + the former strict xfail, now a genuine pass; 22 red on beta.2; kit `B3.d03.*` (8) |
+| Decision 3 | **C23-SR** | fixed pending verification | New table "Adjusted standardized residuals (Pearson)", explicitly distinguished from ordinary Pearson residuals; typed record schema 0.11 (§3). | `tests/test_b3_c23.py` (30 nodes; 30 red on beta.2); kit `B3.c23.*` (7) |
+| Decision 4 | **B2-VAL-O01** | fixed pending verification | A fit-budget stop inside a bootstrap draw is PARTIAL with exact counters, not FAILED (§4). | `tests/test_b3_val.py` (27 nodes; 18 of 23 new red on beta.2, the 5 others are preservation controls); kit `B3.val.*` (5) |
+| Decision 5 | **BETA2-AUD-05** | fixed pending verification | Historical non-verbose subtest counts recorded UNVERIFIABLE (P4); current runs reconcile every subtest per parent or are rejected (§6). | `tests/test_b3_evid.py` (18 AUD-05 nodes red on beta.2) |
+| Decision 6 | **S-08 / S-11 / S-12 / S-13** | fixed pending verification (controls added) | The four beta.2 context fixes that were code-review only now have deterministic GUI regression tests; no code change (§5). | `tests/test_b3_iso.py` (red on beta.1, green on beta.2 and beta.3) |
+| Decision 6 (re-scan) | **B3-ISO-01** (new) | fixed pending verification | The View Code window no longer saves the previous project's script or data after another project was opened (§5). | `tests/test_b3_iso.py::test_b3_iso_01_*` (3; red on beta.2 and beta.1); kit `B3.iso01.*` (2) |
+| Found by the D03 tests | **B3-D03-RRR** (new) | fixed pending verification | A multinomial result was lost when its relative risk ratio overflowed (tiny-scale predictor); now "exp(B) (not representable)". | ratio 1e6 rows of `tests/test_b3_d03.py` (crash on beta.2) |
+| Evidence | Beta.2 raw JUnit, AUD23-03, placeholders | done / integrator | Sanitized beta.2 per-group JUnit and logs published; the reviewer's original AUD23-03 probe kept and rerun; stale placeholders reviewed with errata (§6). | `tests/test_b3_evid.py`; `evidence_inputs/` |
+| Evidence | Idle-machine A4 / cancellation benchmark | `{{PENDING:IDLE_BENCH_OUTCOME}}` | Matched idle-machine runs of the pinned baseline and the final candidate (§7). | `{{PENDING:benchmark evidence path}}` |
+
+## 2. B2-STAT-D03: multinomial fitting rule 2
+
+**The defect (beta.2, provisional P2).** `nnet::multinom` stops on a relative-improvement rule (reltol 1e-8). When
+predictors had very different scales, or one predictor sat far from zero (a year, a blood pressure), the program
+reported a converged fit that was not the maximum-likelihood estimate: up to several standard errors away. This
+contradicted CON-C42 ("non-convergence never presented as converged").
+
+**The correction** (`analysis/multinom_rule.py`, the single source of the R text):
+
+1. nnet's estimate is only the starting point.
+2. Newton-Raphson runs on the exact baseline-category-logit log-likelihood. Each step is solved on the equilibrated
+   information matrix; step halving never accepts a downhill step; at most 50 steps.
+3. The fit counts as converged only when the Newton decrement λ = √(gᵀI⁻¹g) ≤ 1e-6. This bounds every reported
+   coefficient, contrast and linear predictor to within 1e-6 standard errors of the maximum. Otherwise nnet's estimate
+   is kept, `convergence` is 1, and a check message carries `[multinom.fit.not_at_mle]` with the reason (status
+   warning, converged FALSE in the table, the stored diagnostics and the typed record).
+4. The returned object is a genuine `nnet::multinom` fit of the original formula at the final coefficients, so
+   predictions, deviance, AIC and the probability table are nnet's own.
+5. Covariance = inverse of the equilibrated Hessian; a genuinely singular Hessian is still refused.
+6. Type II term tests use car::Anova's definition, with every reduced model fitted by rule 2.
+
+**Paths.** The ordinary fit, Model Comparison, Discovery rows and their reduced models, AMD validation training and
+bootstrap refits, and the generated reproduction scripts. The displayed Discovery example (formerly `rcode.py:872`)
+now states that it is didactic, relevels to the search's reference category and says that exact estimates come from
+the complete script.
+
+**Evidence** (`WS_D03_NOTES.md`). Against an independent reference (NumPy Newton-Raphson on centred and scaled
+columns, decrement below 1e-13, back-transformed; not nnet, not the program), n = 300, three categories, 20 seeds per
+cell, worst |ΔB| / SE:
+
+| Rule | ratio 1 | 1e2 | 1e4 | 1e6 | 1e8 |
+|---|---|---|---|---|---|
+| Rule 1 (beta.2), centred | 3.2e-4 | 2.2e-3 | 0.47 | 0.49 | 5.9 (refused: "singular") |
+| Rule 1, offset 50 SD | 0.42 | 0.54 | 0.34 | 4.7 | 6.2 |
+| nnet reltol 1e-12, maxit 10000 (option B of the request), offset | 3.3e-3 | 3.5e-2 | 1.8e-2 | 0.69 | 3.9 |
+| **Rule 2** | **6.6e-10** | **1.1e-10** | **1.5e-10** | **7.8e-11** | **1.8e-10** |
+
+Tighter reltol (the first option the request asked to evaluate) still failed the PF024 tolerance in 17 to 20 of 20
+fits from ratio 1e4 and was up to 13× slower; centring and scaling with back-transformation left about 7e-6 SE and
+would need a design-level back-transform on every path. Rule 2 takes the same time as rule 1. PF024 tolerances and
+expected values are unchanged. The former strict xfail
+`tests/test_b2_stat_multinom.py::test_b2_stat_d03_ill_scaled_predictors_estimate_is_not_the_mle` keeps its node id and
+is now a normal passing test. The only pre-existing oracle that changed is the multinomial oracle of
+`tests/test_pb_d10.py`, which was itself a rule-1 fit and is now an MLE-grade fit (tolerances unchanged).
+
+## 3. C23: adjusted standardized residuals
+
+- `assoc_table` (Chi-square / Fisher's exact test, r × c) appends **one** table, **"Adjusted standardized residuals
+  (Pearson)"**, after its four existing tables. Their names, order, columns and values are unchanged (proven against
+  genuine beta.2 records, including the seeded Monte Carlo p).
+- Values: `chisq.test(correct = FALSE)$stdres` on the same observed table as the test, checked at every run against the
+  closed form (O − E) / sqrt(E (1 − row / n)(1 − column / n)) (relative 1e-10, otherwise the analysis stops).
+- The label, the table note, the typed record (`distinct_from`) and the Results line state that these are **not** the
+  ordinary Pearson residuals (O − E) / sqrt(E), which are **not shown**; that the continuity correction does not change
+  them; and that cell-wise values are not adjusted for multiplicity.
+- Every request (Pearson, Yates, Fisher, Fisher Monte Carlo) reports the same residuals: they describe the table.
+- An undefined cell (zero expected count or a margin equal to n) is shown as missing with a counted note, never 0 and
+  never a silent NaN. With the existing complete-case rule, categories without complete rows are omitted, so every
+  shown residual is defined.
+- Verified against fresh native R and the closed form on 2 × 2 and r × c tables, renamed and reordered categories
+  (permuted matrix), swapped roles (transposed matrix), sparse and zero cells, zero margins and missing values; the
+  exported bundle replays the residuals in fresh R (relative 1e-12).
+
+## 4. B2-VAL-O01: fit budget inside a bootstrap draw
+
+- **Before (beta.2, and beta.1):** when the hard fit budget ran out during a bootstrap draw's selection, the roster
+  claimed "the selection did not run on exactly the drawn rows", the chunk was not committed, the counters became a
+  lower bound and the whole validation was FAILED.
+- **Now:** the interrupted draw is a committed `budget` draw (ledger `budget`, counted as attempted, never as successful,
+  selected or estimated), the run is **PARTIAL**, the counters are exact (`used` = cap, `denied` ≥ 1), the partition
+  identity is verified, and the candidates the interrupted selection fully evaluated stay in the audit trace.
+- **Fail-closed otherwise:** an interrupted selection is accepted only for a budget draw whose chunk really refused a
+  fit. A genuine error inside a draw still makes the run FAILED; a cancel during a draw is still CANCELLED.
+- **Replay:** every new validation replay embeds the recorded counters of every committed chunk and adds two checks,
+  `fit budget: the replayed chunks stopped by the hard cap are exactly the recorded ones` and `fit budget: replayed fits
+  within each chunk's recorded allowance …`. A tampered archive that relabels the budget draw as fitted fails the
+  replay at `bootstrap draws: status` / `execution ledger: status`.
+- **Where it can occur:** the Validation tab refuses a budget below the conservative bound before the run, and that
+  bound is never below the fits actually used, so this path is reached only by a cap set inside the program (as the
+  kit and the tests do). The correction makes the accounting right wherever it happens.
+
+## 5. Isolation: S-controls and B3-ISO-01 (decision 6)
+
+- **S-08** (Studio Copy rows), **S-11** (Mixed preset), **S-12** (Guided Assistant "Open in …"), **S-13** (Studio
+  renderer-versions completion): each now has a deterministic GUI test on a real `MainWindow` with a real modal
+  `exec()` and a real background import held and released inside the question, with a positive control. Each is red on
+  beta.1 and green on beta.2 and beta.3. None needs a waiver. They are not frozen kit checks (they would add several
+  minutes of unchanged code to the kit; `WS_KIT_NOTES.md`).
+- **B3-ISO-01 (new finding of the re-scan, LOW-MEDIUM).** The shared modal code window (every page's View Code) was
+  not closed on a project switch. After a background import opened another project while the window, its folder / file
+  dialog or its include-data question was open, it still wrote the previous project's script, manifest and README, and
+  after the data question also its data columns. It now binds the opening project and refuses: "Nothing was saved:
+  another project was opened while this code window was open …". Copy is unchanged; a same-project data change is not
+  refused (a stored result's bundle is resolved against its own data by SHA-256).
+- **Re-scan inventory:** `CONTEXT_AUDIT_ADDENDUM.csv` (28 rows: the four tested sites, the new finding and every other
+  modal or asynchronous boundary in `gui/` not already in the beta.2 inventory). No other material finding.
+- Cumulative isolation, privacy, FPC, Fisher, mediation and historical controls are unchanged and still run.
+
+## 6. Evidence accounting (decision 5 and the evidence items)
+
+- **BETA2-AUD-05.** `tools/ata_junit_reconcile.py`:
+  - an archive is historical only when its content digests are in the closed list `HISTORICAL_ARCHIVES` (never by a
+    flag or label);
+  - a historical non-verbose archive gives `subtest_status = UNVERIFIABLE` (**P4**) with its header residual (15 for
+    beta.1) reported, never counted; no log is rewritten;
+  - a current run must carry a per-parent subtest record (new pytest plugin
+    `tools/ata_configured/sx_subtest_record.py`, `subtests.json`) and is REJECTED with a named reason on any mismatch
+    (count, missing / duplicated subtest, parent not a testcase, failed subtest under a passed testcase, truncated or
+    malformed record, summary-only evidence, a current run labelled historical).
+  - The adapter is unchanged: 0.9.0, `ATA-CONTRACT-1.8.0`.
+- **Sanitized beta.2 raw JUnit.** `evidence_inputs/beta2_junit/`: the XML and console of the eight final groups
+  (f2_g1–g5, f3_g6, f2_g7, f2_g8; 3,889 testcases), host and profile replaced, node ids and outcomes identical to
+  `../v1.4.0-beta.2/evidence_inputs/suite_nodes_8f8621a.csv`, originals unchanged (`MANIFEST_beta2_junit.csv`,
+  `tools/sanitize_junit.py`).
+- **AUD23-03.** The reviewer's original probe and results are kept unmodified in `evidence_inputs/aud23_03/`.
+  `tools/run_aud23_03.py` substitutes only the archive hash and root prefix (its self-check reproduces the reviewer's
+  beta.2 probe byte for byte). Beta.2 source zip: **11 / 11 PASS**. Final beta.3 source zip:
+  `{{PENDING:AUD23_03_RERUN}}`.
+- **Stale placeholders.** `STALE_PLACEHOLDER_REVIEW.csv` (350 rows). Live files corrected (`qa/ata_adapter/README.md`,
+  `tools/ata_configured/env_template.bat`). Historical documents are not edited; their errata are register rows
+  `B3-DOC-01` … `B3-DOC-17`:
+  - the beta.2 release notes left the impact of BETA1-AUD-03 / -06 "to be determined": both are **P3** in the register;
+  - "pending" states that were done (WS_ATA frozen re-run, WS_PERF beta.2 inventory, WS_KIT pyproject version, WS_VAL
+    C-08 crosswalk);
+  - WS_FIX_NOTES cites `audit2/BETA2_REAUDIT_REPORT.md`; the published path is `audit/BETA2_REAUDIT_REPORT.md`;
+  - EVIDENCE.md "No JUnit XML is published" and "AUD23-03 controls not supplied" are superseded by this cycle;
+  - the BETA2-AUD-05 residual was P3 in the register and P4 elsewhere: it is **P4** (decision 5);
+  - the beta.2 register text "matched run pending" (45C-D06): the matched LOADED runs were done; the idle-machine run is
+    the open part.
+- **Registers and crosswalks.** `make_registers.py` carries every beta.2 row and appends beta.3 columns. The Rev4 rows
+  that were PARTIAL at beta.2 because of C23 and C42 (C23, C42, A-02) are COVERED by named beta.3 evidence (exact test
+  ids and kit check ids); a row stays COVERED only if that evidence ran and passed at the final commit. G25 and G27:
+  `{{PENDING:G25 / G27 disposition}}`.
+
+## 7. Acceptance kit, performance and build evidence
+
+- **Acceptance kit `SX-ACC-1.4.0b3-1`: 330 checks and 12 measurements** = the 307 checks and 12 measurements of
+  `SX-ACC-1.4.0b2-1`, unchanged (the earlier contract digests are asserted), plus the new case **B3** (23 checks:
+  C23 7, D03 8, VAL-O01 5, B3-ISO-01 2, fixtures 1). B3 uses two genuine beta.2 records embedded in the program and
+  SHA-256-verified at use. From source B3 passes 23 / 23; on the beta.2 tree it fails 19 / 23 (the 4 that pass are the
+  fixture pin, the history replay guard, the AUD135-05 guard and a positive control). The only inherited-code change is
+  the display name of `A6.typed.round_trip` (now "the current typed schema"). Frozen portable run:
+  `{{PENDING:KIT_RESULT, results ZIP SHA-256}}`.
+- **Manual acceptance plan.** [`manual_acceptance_v1.4.0.md`](manual_acceptance_v1.4.0.md) (shipped in the kit) lists
+  only the physical portable steps still needed, with new short steps for C23, D03, the fit budget and B3-ISO-01.
+- **Pinned A4 performance and cancellation (42A-05, no automatic exception).** Matched idle-machine runs of the pinned
+  baseline and the final candidate, including the beta.2 cancellation-median flag (+40.8 %, LOADED runs):
+  `{{PENDING:IDLE_BENCH_OUTCOME}}`. Loaded runs are not acceptance evidence. AUD23-05: `{{PENDING:AUD23_05_STATUS}}`.
+- **Build and runtime.** `_build.json`: version 1.4.0, candidate beta.3, clean, source digest
+  `{{PENDING:source digest}}`. Runtime inventory `{{PENDING:equals pin 622b2490… (8,844 files, 157 packages)}}`.
+- **Final-commit suites.** Full source suite: `{{PENDING:SUITE_COUNTS}}` (per-node outcomes
+  `evidence_inputs/suite_nodes_{{PENDING:commit7}}.csv`; no strict xfail remains). Configured ATA qualification run
+  (adapter 0.9.0, frozen controller and two distinct supported interpreters, per-parent subtests):
+  `{{PENDING:ATA_RESULT}}`. Frozen `StatExplore.exe --selftest --full`: `{{PENDING}}`. Build-time privacy check:
+  `{{PENDING}}`.
+
+## 8. Compatibility and history
+
+- **Multinomial fitting rule 2 is a new fitting rule, not an edit of the old one.** Discovery fit rules are now
+  **5**, scoped by family: only multinomial changed between rules 4 and 5.
+  - Gaussian, binomial and the other families' rows of fit rules 4 stay continuable and reusable.
+  - A multinomial search recorded under fit rules 4 is **history**: it is not continued (the reason names the
+    multinomial fitting rule), its rows never enter a new search's cache, and the audit record marks it
+    `historical_old_rules`. Its regenerated complete reproducible script uses rule 1 (`sx_disc_mn_rule <- 1L`,
+    `fit-rules-4`) and reproduces the stored row in fresh R.
+  - Ordinary and Model Comparison results store the script they ran and keep reproducing under rule 1; their typed
+    records verify from the stored tables. Only registry metadata text (C42 engine, one limitation) changed.
+  - Validation records store their scripts; a beta.2 record exports and replays with its stored rule-1 script, unchanged.
+  - A Model Comparison refit of a historical rules-4 ill-scaled Discovery candidate can differ from the stored logLik
+    by more than 0.01 and is then reported as "numerical results differ … different optimum", which is truthful.
+- **Typed record schema 0.11-provisional.** Adds `descriptives.adjusted_residuals` to `assoc_table` records only
+  (layout fingerprints: exactly the assoc_table cases changed). Schema 0.10 records are read by an explicit reader and
+  are not rewritten; a C23 result computed before beta.3 reads as "not recorded in this historical result (computed
+  before StatExplore 1.4.0-beta.3); not recomputed". A 0.10 record that claims residuals, or an older record that claims
+  an association kind, is refused.
+- **Historical records are unchanged.** No stored project, record, archive or log was rewritten. Validation records
+  without the new budget block replay as before; new validation replays carry the two `fit budget:` checks.
+- **Configured ATA runner.** The beta.3 configured run writes `subtests.json` next to the JUnit; historical archives
+  are judged by their registered digests only.
+
+## 9. Open owner decisions (each needs an explicit answer; none is assumed)
+
+1. **Multinomial separation heuristic (D03 observation).** The inherited check `any(SE > 50)` depends on predictor
+   scale: a legitimate fit whose predictor has a tiny SD (ratio ≥ 1e6) gets the "possible separation" warning. Making
+   it per-SD would change inherited warnings, so it was not changed. Options: keep (documented limitation) or approve
+   a scale-free rule in a later release.
+2. **"Converged" under complete separation (D03 observation).** Newton reaches the likelihood's supremum, so the fit
+   is converged (λ ≤ 1e-6) together with the separation warning, as glm reports converged with fitted 0 / 1. A
+   dedicated multinomial separation detector would be an addition. Options: keep, or schedule the detector.
+3. **Split-part vs bootstrap-draw asymmetry (VAL observation).** A genuine error inside a split part's selection gives
+   a failed part and a PARTIAL run; inside a bootstrap draw it still fails the whole run (kept fail-closed, as the
+   request requires). Options: keep, or align in a later release.
+4. **Severity of the new findings (provisional):** B3-ISO-01 P3 (LOW-MEDIUM, privacy-adjacent) and B3-D03-RRR P3
+   (a lost result at extreme scales). Please confirm or reclassify.
+5. **C23 presentation.** Only the adjusted standardized residuals are shown; the ordinary Pearson residuals are named
+   as different and not shown (showing both was judged a discretionary addition). Please confirm.
+6. `{{PENDING:idle benchmark — owner Windows measurement needed? If so: the one-run pinned script and exact inputs}}`
+
+## 10. Known limitations
+
+- **Multinomial separation warning is scale-dependent** (owner decision 1): predictors with a very small SD can show
+  "possible separation" on a legitimate fit. Rescaling such a predictor removes the false warning; the estimates are
+  the maximum likelihood either way.
+- **Only adjusted standardized residuals are shown** for C23; ordinary Pearson residuals are not reported. Results
+  computed before beta.3 show no residuals ("not recorded").
+- **Failure asymmetry in AMD validation** (owner decision 3): a genuine selection error inside a bootstrap draw fails the
+  run; inside a split part it fails only that part.
+- **A budget stop inside a bootstrap draw cannot be provoked from the Validation tab** (the tab refuses a budget below
+  the conservative bound); the correction concerns the accounting when it happens.
+- **ISO-41 and ISO-43 unchanged** (as in beta.2): the Studio project token is id-based (ISO-41), and the Discovery
+  Cancel button in a new project cancels the previous project's running search (ISO-43, disclosed 45A-04 design).
+- **Multinomial AMD validation.** Held-out class-probability metrics and bootstrap selection frequency / stability are
+  reported; category-specific bootstrap coefficient summaries are **unavailable**
+  (`amd.validation.estimand.multinomial_coefficients`, confirmed scope OD-B2-01).
+- **Power.** Analytic only: P01–P12, clustered designs with whole clusters and 1 + (m − 1)ICC; no full
+  model-refitting or simulation-based power.
+- **Installer.** **Not qualified and not published**; kept privately (45A-07). Stable distribution is Windows x64
+  portable-only; installed operation is not claimed.
+- **Developer GUI evidence** is offscreen Qt with real widgets, signals and modal loops. Physical-display evidence comes
+  from the manual plan and the independent rounds. There is no independent network monitor; offline use is the owner's
+  attestation.
+- **Still in force from beta.2 and beta.1:** the "Import finished" prompts; a Discovery search or validation started in
+  the previous project runs to its end for that project's in-memory record (45A-04); the prediction refusals
+  (`PRED-NO-ROWS` above 20,000 analysed rows, `PRED-BUDGET`, `PRED-MIXED-MARGINAL` and the others); results fitted
+  before 1.4.0-alpha.7 have no stored basis; the 42A-02 AMD validation deferral (GLMM, CLMM, mmrm, survey designs);
+  bundles exported by alpha.7 or earlier are slow when run directly with `Rscript`; typed records of schema 0.9 and
+  older verify only on Windows x64; Save Project As has no keyboard shortcut while the Studio is shown.
+- **Removed from the list:** "multinomial fits with predictors on very different scales can be reported as converged
+  while not at the MLE" (beta.2) — corrected by B2-STAT-D03.
+
+## 11. Deferred (owner approved, never reported as PASS)
+
+| Item | Status |
+|---|---|
+| 44C display scaling 100 / 125 / 150 % and 1536 × 864 | DEFERRED — OWNER APPROVED (to v1.8) |
+| 44D accessibility / screen reader | DEFERRED — OWNER APPROVED (to v1.8) |
+| 44E offline installer / upgrade | DEFERRED — OWNER APPROVED (to v1.8) |
+| 44F rollback / uninstall | DEFERRED — OWNER APPROVED (to v1.8) |
+| Clean-machine / VM qualification | DEFERRED — OWNER APPROVED |
+| Installer | kept privately, not qualified, not published (45A-07: portable-only Windows x64) |
+
+Earlier accepted scope is preserved, including 45A-03 and 45A-07. These deferrals do not waive any actual defect.
+
+## 12. Evidence locations
+
+| What | Where (`docs/v1.4.0-beta.3/`) |
+|---|---|
+| Workstream notes (per-ID changes, tests, red / green raw-output names) | `WS_D03_NOTES.md`, `WS_C23_NOTES.md`, `WS_VAL_NOTES.md`, `WS_ISO_NOTES.md`, `WS_EVID_NOTES.md`, `WS_KIT_NOTES.md` |
+| Context re-scan | `CONTEXT_AUDIT_ADDENDUM.csv` |
+| Stale placeholder review | `STALE_PLACEHOLDER_REVIEW.csv` |
+| Registers (generator `make_registers.py`) | `defect_register_v1.4.0-beta.3.csv` ({{PENDING:rows}}), `capability_register_v1.4.0-beta.3.csv` ({{PENDING:rows}}), `requirements_traceability_v1.4.0-beta.3.csv` ({{PENDING:rows}}) |
+| Rev4 crosswalks | `rev4/*.csv` (82 C/P/X, 40 groups, 40 decisions, 27 gaps, 29 NC/ATA-W) |
+| Sanitized beta.2 JUnit, AUD23-03 controls | `evidence_inputs/beta2_junit/`, `evidence_inputs/aud23_03/` |
+| Final-commit suite, kit and ATA outcomes | `{{PENDING:evidence_inputs/suite_nodes_<commit7>.csv, kit_results_<commit7>.csv, final_evidence/}}` |
+| Internal audit and re-audit of this cycle | `{{PENDING:audit report paths}}` |
+| Manual acceptance plan | `manual_acceptance_v1.4.0.md` |
+| Predecessor evidence (unchanged) | `docs/v1.4.0-beta.2/`, `docs/v1.4.0-beta.1/` |
+
+## 13. Release assets (pre-release only)
+
+| Asset | SHA-256 |
+|---|---|
+| `StatExplore-1.4.0-portable.zip` (the artifact under qualification) | `{{PENDING}}` |
+| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0b3-1`) | `{{PENDING}}` |
+| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` | `{{PENDING}}` |
+| `StatExplore-1.4.0-Evidence.zip` (developer evidence, sanitized) | `{{PENDING}}` |
+| `statexplore-1.4.0-source.zip` (source of the build commit) | `{{PENDING}}` |
+| `SHA256SUMS.txt` | `{{PENDING}}` |
+
+`StatExplore.exe` inside the portable: `{{PENDING}}`. The installer is retained privately and is NOT published
+(`{{PENDING:installer SHA-256}}`). Beta.2 and beta.1 release files and their evidence are unchanged.
+
+## 14. Recommendation
+
+`{{PENDING:integrator recommendation after the final suite, kit, ATA, idle benchmark and the internal audit}}`
+
+Still required before stable publication, in any case:
+
+- answers to the open owner decisions of §9;
+- the idle-machine A4 and cancellation result (§7);
+- two complementary independent Windows qualification rounds (Q1, Q2) on these exact bytes;
+- the physical steps of the manual plan;
+- explicit owner GO.
