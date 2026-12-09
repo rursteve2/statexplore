@@ -700,6 +700,9 @@ def _methods(fx: Facts, style: str) -> str:
     design = r.inputs.get("design")
     if r.kind == "survey" and isinstance(design, dict):     # EXT-A4-08: the declared survey design, as recorded
         parts = [f"{k} = {design[k]}" for k in ("weight", "psu", "strata", "fpc", "lonely_psu") if design.get(k)]
+        if design.get("fpc") and design.get("replicate_weights"):    # BETA2-AUD-02: an earlier version ignored it
+            parts = [x + (" (recorded, but NOT applied: replicate-weight design)" if x.startswith("fpc = ") else "")
+                     for x in parts]
         if design.get("replicate_weights"):
             parts.append(f"replicate weights ({design.get('replicate_type', 'type not recorded')}): "
                          f"{len(_as_items(design['replicate_weights']))} columns")

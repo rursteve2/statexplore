@@ -869,25 +869,13 @@ sx_sc_one <- function(i) {
 
 def _survey_lines(ds: Dataset, spec: ScreeningSpec) -> list[str]:
     """The full design on every row with complete design information (analysis.survey conventions); each test then
-    analyses its domain with subset() of this design, so domain standard errors keep the design's PSUs and strata."""
-    from .survey import SurveyDesign
+    analyses its domain with subset() of this design, so domain standard errors keep the design's PSUs and strata.
+    BETA2-AUD-01: built by the Survey workspace's own producer (survey.design_r_lines), including the numeric values of
+    categorical-coded weight / FPC / replicate-weight columns (B2-STAT-D04)."""
+    from .survey import SurveyDesign, design_r_lines
 
     d = SurveyDesign.from_dict(spec.survey or {})
-    a = lambda n: alias(ds.var(n).alias)  # noqa: E731
-    L = [f"options(survey.lonely.psu = {r_str(d.lonely_psu)})  # explicit policy for strata with a single PSU",
-         f"sx_sv_dv <- {r_vec([a(n) for n in d.variables()])}",
-         "sx_sc_base <- dat[stats::complete.cases(dat[, sx_sv_dv, drop = FALSE]), , drop = FALSE]  # rows with design information"]
-    if d.weight:
-        L.append(f"if (any(sx_sc_base${a(d.weight)} < 0)) stop(\"Negative sampling weights.\")")
-    if d.replicate_weights:
-        L.append(f"sx_sv_des <- survey::svrepdesign(data = sx_sc_base, repweights = sx_sc_base[, "
-                 f"{r_vec([a(r) for r in d.replicate_weights])}], weights = "
-                 f"{('~' + a(d.weight)) if d.weight else 'NULL'}, type = {r_str(d.replicate_type)}, combined.weights = TRUE)")
-    else:
-        L.append(f"sx_sv_des <- survey::svydesign(ids = ~{a(d.psu) if d.psu else '1'}, strata = "
-                 f"{('~' + a(d.strata)) if d.strata else 'NULL'}, weights = {('~' + a(d.weight)) if d.weight else 'NULL'}, "
-                 f"fpc = {('~' + a(d.fpc)) if d.fpc else 'NULL'}, nest = {'TRUE' if d.nest else 'FALSE'}, data = sx_sc_base)")
-    return L
+    return design_r_lines(ds, d, frame="sx_sc_base", design="sx_sv_des", dv="sx_sv_dv")
 
 
 def build(ds: Dataset, spec: ScreeningSpec, tests: list[PlannedTest]) -> str:
