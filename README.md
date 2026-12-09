@@ -9,16 +9,70 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**Current version: 1.4.0-beta.1** (December 2026, pre-release **candidate for independent beta-readiness
-qualification** — not an accepted beta and not a stable release) — [release notes](docs/RELEASE_NOTES_v1.4.0-beta.1.md) ·
-[registers, traceability, evidence, testing interfaces and upgrade guide](docs/v1.4.0-beta.1/).
-The independent review of Alpha.7 held acceptance and authorized one corrected candidate (owner decision 42A-06); beta
-and stable publication need independent qualification and the owner's explicit approval, and zero unresolved P0–P2
-defects remains mandatory before a stable release. Supported platform for v1.4: Windows x64. The last stable public
-release is [1.3.6](https://github.com/rursteve2/statexplore/releases/tag/v1.3.6) (the "latest" download link still
-points to it).
+**Current version: 1.4.0, candidate beta.2** (December 2026). This is a pre-release **candidate for independent
+qualification**. It is not accepted and not a stable release. **1.3.6 remains the latest stable release**: the
+"latest" download link on the [releases page](https://github.com/rursteve2/statexplore/releases) still points to
+[1.3.6](https://github.com/rursteve2/statexplore/releases/tag/v1.3.6).
 
-**New in 1.4.0-beta.1:** pages no longer show or reuse another project's output — after opening, creating or
+- [Release notes](docs/RELEASE_NOTES_v1.4.0-beta.2.md).
+- [Workstream notes, audit inventory, coverage, historical dispositions, Rev4 extracts and the manual acceptance
+  plan](docs/v1.4.0-beta.2/).
+
+The program reports version **1.4.0**: the window title is `StatExplore 1.4.0`. The candidate label "beta.2" is recorded
+only in the build metadata (`_build.json`, `"candidate": "beta.2"`). If the candidate passes two independent
+qualification rounds **and** the owner separately authorizes it, these exact bytes can become 1.4.0 stable without a
+rebuild. The version number is not a release authorization. Zero unresolved P0–P2 defects is mandatory before a stable
+release. Supported platform for v1.4: Windows x64. A stable 1.4 is distributed **portable-only**, and the installer is
+not published.
+
+**New in 1.4.0-beta.2.** This is the consolidated corrective candidate after the beta.1 HOLD; it adds no new features.
+
+- **No silent use of the wrong project.** A dialog answered after another project was opened, or after the data
+  changed, no longer acts on the new state. Instead it says that nothing was done. This covers:
+  - Compare approaches;
+  - Large search and New search from this one;
+  - the validation export;
+  - R Console import;
+  - Discovery candidate actions;
+  - filters and derived variables;
+  - measurement levels;
+  - reshape;
+  - Save As and Open.
+
+  The corrected findings are BETA1-AUD-01, -02, -03 and the systemic audit.
+- **No lost edits during an import.** If you change the project while an import is still running, the program asks
+  again when the import finishes ("Import finished — unsaved changes": Save / Discard / Cancel). Only the newest
+  import opens (BETA1-AUD-04).
+- **Outcome coding is not carried between projects.** An event or reference category chosen in one project is no
+  longer carried into another project (BETA1-AUD-06).
+- **Multinomial validation states what it cannot estimate.** Category-specific bootstrap coefficient summaries are
+  shown as **UNAVAILABLE**, never as empty tables, zeros or a replay "pass" (BETA1-AUD-05).
+- **Statistical corrections:**
+  - a 2 × 2 Fisher test with the Monte Carlo option is labelled exact;
+  - mediation reports failed bootstrap draws;
+  - survey designs with a finite population correction or a categorical-coded weight now run, and an invalid FPC is
+    refused.
+- **Other corrections:** the stale-temp cleaning no longer stops at the first file it cannot remove, and the capability
+  registry metadata is corrected.
+- **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
+  deterministically inside the program, and testing adapter `<<ATA: adapter version>>`.
+
+**Download:** [1.4.0 candidate beta.2 pre-release](https://github.com/rursteve2/statexplore/releases/tag/<<FINAL: tag>>).
+The assets are:
+
+- `StatExplore-1.4.0-portable.zip`;
+- `StatExplore-1.4.0-Acceptance-Kit.zip`;
+- the ATA pilot kit;
+- the developer evidence;
+- the source zip;
+- `SHA256SUMS.txt`.
+
+The installer is kept privately and is not published (owner decision 45A-07).
+
+Previous pre-release: **1.4.0-beta.1** ([release notes](docs/RELEASE_NOTES_v1.4.0-beta.1.md) ·
+[registers](docs/v1.4.0-beta.1/)). It was not accepted: it was put on HOLD and corrected by beta.2.
+
+*Beta.1 added:* pages no longer show or reuse another project's output — after opening, creating or
 replacing a project, the Teaching Studio and every analysis, comparison, discovery, validation, reporting and console
 page clear their results and disable their actions, and a computation that finishes after the switch is discarded
 instead of being shown or **saved into the new project** (EXT-A7-03); the Teaching Studio refuses invalid held values,
@@ -32,12 +86,12 @@ minutes for large bundles (A7-P01). Testing adapter 0.8.0 and acceptance kit `SX
 Download: [1.4.0-beta.1 pre-release](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-beta.1) (portable
 zip, installer, acceptance kit, ATA pilot kit, developer evidence, source zip, SHA256SUMS).
 
-**Qualification status (2026-12-09):** the independent reviewer reports two favorable Windows qualification rounds (Q1,
+*Beta.1 qualification status (2026-12-09):* the independent reviewer reports two favorable Windows qualification rounds (Q1,
 Q2) on the unchanged beta.1 candidate; installer, upgrade, rollback, uninstall, display-scaling and accessibility
 qualification are deferred to v1.8, so a stable 1.4 would be distributed **portable-only**. The final evidence
 reconciliation (full-suite JUnit of the build commit, requirements crosswalks, an independent internal audit of the
 candidate with its open findings) is in [docs/v1.4.0-beta.1/final_evidence/](docs/v1.4.0-beta.1/final_evidence/BETA1_FINAL_EVIDENCE_RECONCILIATION.md).
-No new build was made; acceptance is not yet granted.
+The owner then kept beta.1 on HOLD and authorized the consolidated beta.2 correction cycle.
 
 Previous pre-release: **1.4.0-alpha.7** — [release notes](docs/RELEASE_NOTES_v1.4.0-alpha.7.md) ·
 [registers](docs/v1.4.0-alpha.7/) (not accepted, see the beta.1 correction).
@@ -200,13 +254,14 @@ yourself (see 2B).
 
 ### Download it (for most people)
 1. Go to the **[Releases page](https://github.com/rursteve2/statexplore/releases)**. The stable release is
-   **1.3.6** ("Latest"); **1.4.0-alpha.2** is a pre-release checkpoint for acceptance testing.
+   **1.3.6** ("Latest"). **1.4.0 (candidate beta.2)** is a pre-release candidate for independent qualification. It
+   offers only the portable zip; its installer is not published.
 2. Under **Assets**, download **one** of:
    - **`StatExplore-<version>-portable.zip`**: no installation (the primary way to use StatExplore). Right-click ▸
      *Extract All…* into, for example, your Documents folder, open the extracted `StatExplore` folder and
      double-click **`StatExplore.exe`**.
-   - **`StatExplore-<version>-Setup.exe`**: the installer. Double-click it and click through; then start
-     **StatExplore** from the Start menu or the desktop shortcut.
+   - **`StatExplore-<version>-Setup.exe`**: the installer (1.3.6 and earlier). Double-click it and click through,
+     then start **StatExplore** from the Start menu or the desktop shortcut.
 3. **If Windows says "Windows protected your PC":** click **More info**, then **Run anyway**. This
    appears for any program downloaded from the internet that isn't signed with a paid certificate.
 
@@ -385,7 +440,7 @@ In **Validation & Uncertainty**:
 | **Statistical Screening** | One-predictor association tests for one outcome (Pearson / Spearman / Kendall, Welch / Student t, Mann–Whitney, one-way / Welch ANOVA, Kruskal–Wallis, chi-square / Fisher, unadjusted logistic). You preview and confirm the plan; each test shows n, missing, effect, interval, statistic, df, p and log p, with Benjamini–Hochberg (default), BY, Holm, Bonferroni or no adjustment in the log domain. Exploratory: unadjusted associations, not independent effects. Chosen predictors can be sent to Automated Model Discovery. Since 1.4.0-alpha.5: declared count outcomes (Poisson / NB2 / quasi-Poisson) and design-adjusted survey screening; each hypothesis and family has an exact identity and incomplete or duplicate results are refused before adjustment. |
 | **Automated Model Discovery** | Systematic search over main effects and interactions (see Step 6). You must confirm the **outcome model family** (Gaussian, binary logistic, ordinal logistic or multinomial logistic; a suggestion is shown); every hypothesis is tested with the family's own nested-model test. Longitudinal searches lock one random-effect / covariance structure (workflow A) or compare structures with the fixed part locked (workflow B, REML). Modes: *Exhaustive* tests everything in the defined space; *First significant* / *Target number* stop early (labelled incomplete); *Budget-limited* stops after a set number of models or minutes. Profiles Fast / Balanced / Thorough set sensible budgets. You can **Cancel** and later **Resume**. Since 1.4.0-alpha.5 the families also include Poisson, negative binomial (NB2), quasi-Poisson and Gamma (single-level; quasi families are never ranked by AIC/BIC), and the multiplicity correction can be BH, Holm, BY or Bonferroni. Since 1.4.0-alpha.6 count searches accept an exposure (offset) that is carried to the full analysis, and validation splits are verified against the rows R actually used. |
 | **Model Comparison** | Put models side by side (AIC, BIC, R²). Models that contain one another get a formal test. **Edit a copy** changes a model without losing the original. |
-| **Validation & Uncertainty** | Holdout, cross-validation, stability, full-procedure CV, prediction intervals (see Step 8). Since 1.4.0-alpha.5: count and Gamma deviance metrics, a failure-accounting table, and **time-ordered forecast** validation (fit on earlier occasions, score later ones). Since 1.4.0-alpha.7: ordinal and multinomial outcomes (log loss, Brier, ranked probability score, per-class tables). Since 1.4.0-beta.1: validation of GLMM, CLMM, mmrm and survey-design searches is deferred from v1.4 (refused with a reason). |
+| **Validation & Uncertainty** | Holdout, cross-validation, stability, full-procedure CV, prediction intervals (see Step 8). Since 1.4.0-alpha.5: count and Gamma deviance metrics, a failure-accounting table, and **time-ordered forecast** validation (fit on earlier occasions, score later ones). Since 1.4.0-alpha.7: ordinal and multinomial outcomes (log loss, Brier, ranked probability score, per-class tables). Since 1.4.0-beta.1: validation of GLMM, CLMM, mmrm and survey-design searches is deferred from v1.4 (refused with a reason). Since 1.4.0-beta.2: multinomial validation states that category-specific bootstrap coefficient summaries are unavailable (`amd.validation.estimand.multinomial_coefficients`). |
 | **Mixed & Longitudinal Models** | For repeated measurements. **Detect structure** suggests the ID and time variables; **Wide → long** converts one-row-per-person data. The **preflight** panel shows, before fitting, how many records, participants and observed values each time point has (e.g. `R_LTACTX` is not asked in HRS waves 1–6, so the analysis range is waves 7–16). Outcome families: **Gaussian** (random intercepts or slopes, AR(1), unstructured; inference by Satterthwaite, Kenward–Roger or likelihood-ratio tests), **binary logistic** (glmer: odds ratios, conditional *and* population-average predicted probabilities), **ordinal** (clmm) and **multinomial** (mblogit, an approximate PQL method — limitations are shown). **GEE** fits population-average models with robust standard errors. |
 | **Survey Analysis** | Declare the sampling weight, PSUs, strata (and optionally a finite population correction or replicate weights); then weighted means, proportions and frequency tables, survey-adjusted cross-tabs (Rao–Scott), and survey-weighted linear / logistic regression. StatExplore never guesses design variables (in HRS extracts, `R_WEIGHT` is body weight, not a survey weight). Since 1.4.0-alpha.5: a design-based rank test (Wilcoxon, van der Waerden or median scores; paired, calibrated / PPS and JKn/Fay designs are refused). |
 | **Teaching Studio** | Interaction graphs with interpretations (see Step 7). **Find teaching examples** lists analyses already run that illustrate a point (significant after adjustment, significant only before adjustment, unstable estimates, assumption problems, Gaussian vs ordinal disagreement, GLMM vs GEE). |
@@ -615,8 +670,25 @@ undoable setting.
   withheld; typed records from 1.4.0-alpha.5 and earlier verify only on Windows x64; while the Studio page is shown,
   Save Project As has no keyboard shortcut. See the [beta.1 release notes](docs/RELEASE_NOTES_v1.4.0-beta.1.md).
 - AMD validation of **multinomial** searches reports held-out class-probability metrics and bootstrap selection
-  frequency / stability only: per-coefficient bootstrap estimands are not produced for multinomial models (the
-  "Bootstrap estimands" table does not appear). Multinomial searches could not be validated at all before 1.4.0-alpha.7.
+  frequency / stability. Category-specific bootstrap coefficient summaries are **unavailable**. This is stated in the
+  Validation tab before the run, in the results, the report, the export manifest and the replay as
+  `amd.validation.estimand.multinomial_coefficients`, and no zero or empty table stands for them (since 1.4.0-beta.2,
+  BETA1-AUD-05). Validation records of 1.4.0-beta.1 and earlier are labelled historical, and their stored scripts are
+  kept. Multinomial searches could not be validated at all before 1.4.0-alpha.7.
+- Since 1.4.0-beta.2:
+  - **Power** in Research Design is analytic only: P01–P12, with clustered designs approximated with whole clusters and
+    1 + (m − 1)ICC. There is no full model-refitting or simulation-based power.
+  - **Multinomial regression** with predictors on very different scales (ratio about 10⁴ or more) can be reported as
+    converged while not exactly at the maximum-likelihood estimate. Rescale such predictors. This is an open owner
+    decision (B2-STAT-D03).
+  - An import that finishes after the open project changed asks again before it replaces the project.
+  - A Discovery search or validation started in the previous project still finishes for that project's in-memory
+    record, and Cancel in the new project stops it.
+  - **Installer:** a stable 1.4 is portable-only. The installer is not qualified or published.
+  - **Deferred to v1.8 by the owner** (not passed): display scaling 100 / 125 / 150 % and 1536 × 864, accessibility /
+    screen reader, installer upgrade, rollback and uninstall. Clean-machine testing is also deferred.
+
+  See the [beta.2 release notes](docs/RELEASE_NOTES_v1.4.0-beta.2.md).
 
 **New in 1.4.0-alpha.2:** corrective checkpoint (`docs/RELEASE_NOTES_v1.4.0-alpha.2.md`, evidence in
 `docs/v1.4.0-alpha.2/`).
@@ -721,6 +793,10 @@ traceability, test evidence, limitations): **[docs/spec-compliance-v1.3.md](docs
 [1.4.0-alpha.1](docs/v1.4.0-alpha.1/evidence_report_v1.4.0-alpha.1.md),
 [1.4.0-alpha.2](docs/v1.4.0-alpha.2/evidence_report_v1.4.0-alpha.2.md) (defect register,
 traceability with exact test ids, benchmark, acceptance guide in the same folder).
+Beta.2 candidate: [release notes](docs/RELEASE_NOTES_v1.4.0-beta.2.md), [notes, audit inventory, coverage,
+historical dispositions, Rev4 extracts and the manual acceptance plan](docs/v1.4.0-beta.2/) (the manual plan is
+[manual_acceptance_v1.4.0.md](docs/v1.4.0-beta.2/manual_acceptance_v1.4.0.md)); beta.1:
+[release notes](docs/RELEASE_NOTES_v1.4.0-beta.1.md), [evidence](docs/v1.4.0-beta.1/).
 Release notes: [docs/RELEASE_NOTES_v1.4.0-alpha.2.md](docs/RELEASE_NOTES_v1.4.0-alpha.2.md),
 [1.4.0-alpha.1](docs/RELEASE_NOTES_v1.4.0-alpha.1.md),
 [1.3.6](docs/RELEASE_NOTES_v1.3.6.md), [1.3.5](docs/RELEASE_NOTES_v1.3.5.md),
