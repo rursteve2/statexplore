@@ -231,7 +231,58 @@ passed.
 - The historical validation replay failed in the red copy only for an environment reason: there was no `r/library`
   next to the copied tests. That test is green on this branch.
 
-**Regression runs** of existing files: see the section appended below, from `reg/summary.txt`.
+**Regression runs** of existing files: see the section below.
+
+## Regression runs (existing files covering the touched modules)
+
+Command: `cmd.exe /c 'E:\sx_b3_work\t_d03.bat r_<file> tests\<file>.py'`, one file at a time. Raw output is in
+`reg/*.out`.
+
+```
+test_v134: 35 passed, 10 warnings in 188.75s (0:03:08)
+test_v131: 28 passed in 109.92s (0:01:49)
+test_w1_02_stats: 50 passed in 15.88s
+test_w1_01_contracts: 53 passed, 6 skipped in 4.22s
+test_w1_08_compare: 8 passed in 8.13s
+test_discovery_families: 8 passed in 19.06s
+test_b2_val: 27 passed in 76.31s (0:01:16)
+test_a7_valid: 50 passed, 3 warnings in 47.12s
+test_v135: 210 passed in 112.09s (0:01:52)
+test_v136: 64 passed, 2 warnings in 164.67s (0:02:44)
+test_v140a1: 60 passed, 1 warning in 107.42s (0:01:47)
+test_a4_predictor_order: 12 passed in 1.02s
+test_a7_pred: 10 passed in 24.87s
+test_pb_val: 23 passed, 5 warnings in 56.75s
+test_b2_fix: 39 passed in 32.14s
+test_b2_hist: 80 passed in 9.64s
+test_alpha3_audit11: 15 passed in 24.19s
+test_alpha3_audit14: 19 passed in 12.03s
+test_alpha3_audit10: 19 passed in 4.82s
+test_discovery: 27 passed in 22.69s
+test_v12_discovery: 28 passed in 14.55s
+test_v13: 30 passed, 5 warnings in 42.41s
+test_w1_registry: 10 passed in 1.97s
+test_w1_02_typed_more: 8 passed in 4.96s
+test_a6_val: 62 passed in 25.77s
+test_pb_d10: 1 failed, 8 passed in 29.53s
+test_b2_iso_coding: 13 passed in 10.86s
+test_mixed_families: 12 passed in 20.03s
+test_v134_gui: 10 passed in 25.73s
+test_a5_teach: 82 passed in 26.25s
+test_pb_d10 (after its oracle fix): 9 passed
+test_a7_acceptance: 9 passed (includes the A7 case run on this tree, A7.amd.multinomial_metrics)
+test_b2_stat_multinom + test_b3_d03: 26 passed
+```
+
+`test_pb_d10::test_req_10_class_probabilities_standardized_contrasts_and_slopes_match_refits_with_joint_covariance`
+failed once: one probability was 1.7e-6 from its oracle, against abs 1e-7 + rel 1e-5. That oracle was itself a
+rule-1 fit (`nnet::multinom(maxit = 1000)` with the default reltol), which is not the MLE.
+
+The oracle was changed to an MLE-grade fit (`maxit = 5000, reltol = 1e-14`), the same control as the Beta.2 tight
+reference. The tolerances are unchanged, and the test passes. The app's value moved toward the maximum, not away from
+the oracle's intent.
+
+This is the only pre-existing test whose oracle changed. It is listed here as required: nothing was silently repinned.
 
 ## Functions touched outside the obvious area (merge risk)
 
@@ -245,6 +296,7 @@ passed.
 - `analysis/interpret.py`: the RRR branch of `brief`.
 - `core/registry.py`: C42 engine and limitations text (metadata).
 - `tests/test_v134.py`: the FIT_RULES pin.
+- `tests/test_pb_d10.py`: its multinomial oracle control, now an MLE-grade fit (see Regression runs).
 
 Typed-record layout: unchanged. There is no `TYPED_SCHEMA` bump and no adapter change. The new values live in
 `values["supplement"]`.

@@ -364,8 +364,10 @@ def test_req_10_class_probabilities_standardized_contrasts_and_slopes_match_refi
     for res, kind, fit in (
             (clm, "clm", "d$o <- factor(d$o, ordered = TRUE); m <- ordinal::clm(o ~ x + g, data = d); "
                          "th0 <- c(m$alpha, m$beta); V <- stats::vcov(m)[names(th0), names(th0)]"),
+            # B2-STAT-D03 (beta.3): the oracle is the maximum-likelihood fit (nnet's default reltol 1e-8 stop, which this
+            # oracle used, is ~1e-6 off in a probability; the app now fits to the maximum); tolerances unchanged
             (mn, "multinom", "d$o <- factor(d$o); m <- nnet::multinom(o ~ x + g, data = d, trace = FALSE, Hess = TRUE, "
-                             "maxit = 1000); th0 <- as.vector(t(stats::coef(m))); V <- stats::vcov(m)")):
+                             "maxit = 5000, reltol = 1e-14); th0 <- as.vector(t(stats::coef(m))); V <- stats::vcov(m)")):
         avg = PR.build(r_worker, res, PR.GridSpec(values=[-1.0, 0.5], focal=x, target="average", contrast=(-1.0, 0.5)))
         con = PR.build(r_worker, res, PR.GridSpec(values=[-1.0, 0.5], focal=x, settings={g: "b"},
                                                   contrast=(-1.0, 0.5)))
