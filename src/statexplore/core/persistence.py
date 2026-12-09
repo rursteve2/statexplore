@@ -145,15 +145,21 @@ def rotate_backups(path: Path, keep: int) -> Path | None:
 
 
 def clean_stale_temps(folder: Path, hours: float = 24.0) -> None:
-    """Remove our own '*.sxp.tmp' files left by a crash during a save, once they are a day old (AUD4B-12)."""
+    """Remove our own '*.sxp.tmp' files left by a crash during a save, once they are a day old (AUD4B-12). Each entry
+    is judged on its own (B2-HIST-D01): a folder with that name, or a stale file that cannot be removed (read-only,
+    locked), is skipped and never stops the cleaning of the others."""
     import time
 
     try:
-        for t in Path(folder).glob("tmp*.sxp.tmp"):
-            if time.time() - t.stat().st_mtime > hours * 3600:
-                t.unlink(missing_ok=True)
+        found = list(Path(folder).glob("tmp*.sxp.tmp"))
     except OSError:
-        pass
+        return
+    for t in found:
+        try:
+            if t.is_file() and time.time() - t.stat().st_mtime > hours * 3600:
+                t.unlink(missing_ok=True)
+        except OSError:
+            continue
 
 
 # ---- autosave / recovery ---------------------------------------------------------------------------------------
