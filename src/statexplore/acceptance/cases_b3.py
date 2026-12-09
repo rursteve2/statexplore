@@ -87,6 +87,7 @@ SE_UNITS = 1e-6                        # rule 2's claim: every coefficient withi
 COEF = "Coefficients (baseline-category logits)"
 TERM_TESTS = "Term tests (likelihood-ratio, Type II)"
 NOT_AT_MLE = "multinom.fit.not_at_mle"
+SEPARATION = "multinom.fit.separation"
 
 
 # ==== deterministic synthetic data (random.Random with a string seed: stable across Python versions) -----------------------
@@ -401,7 +402,8 @@ def _c23(ctx, ses, files, check) -> None:   # noqa: C901 - one linear scenario
                                                  if k != "adjusted_residuals"} == d["typed"]["descriptives"],
           "report says not recorded": f"Cell residuals: {NOT_RECORDED}." in rep._results(rep.gather(hres, hback),
                                                                                          "apa", None),
-          "a forged 0.10 residual claim is refused": _err(lambda: tr.verify_stored(forged, hres)) != ""}
+          "a forged 0.10 residual claim is refused as an edited record": _err(lambda: tr.verify_stored(forged, hres))
+              == "TypedResultError: stored typed record differs from its result (edited or stale record)"}
     check("B3.c23.historical_not_recorded", "C23 history: the GENUINE beta.2 assoc_table record (schema 0.10, embedded, "
           "SHA-256 verified) reads as stored with an explicit adjusted_residuals = not_recorded (values None, reason "
           "stated, nothing recomputed); a 0.10 record claiming residuals is refused", {k: True for k in ok}, ok,
@@ -528,12 +530,31 @@ def _table_rows(res, name: str) -> list[dict]:
     return [dict(zip(t.columns, r), _row=(t.row_names or [None] * len(t.rows))[i]) for i, r in enumerate(t.rows)]
 
 
+def _wald_ok(got: dict, b: float, se: float) -> bool:
+    """BETA3-AUD-06: the row's Wald z, two-sided p and 95% CI (RRR scale) against the reference (scipy, not R): z and p
+    abs 1e-5 (the coefficient is within 1e-6 SE, the SE rel 1e-6); each CI bound within 4e-6 SE on the log scale (a
+    bound beyond exp()'s range must be shown as no value / 0 / inf, never a wrong finite number)."""
+    from scipy import stats as sst
+
+    z = b / se
+    ok = abs(float(got["z"]) - z) <= 1e-5 and abs(float(got["p"]) - 2 * sst.norm.sf(abs(z))) <= 1e-5
+    q = sst.norm.ppf(0.975)
+    for col, lb in (("ci_low", b - q * se), ("ci_high", b + q * se)):
+        v = got.get(col)
+        if -700 < lb < 700:
+            ok &= v is not None and float(v) > 0 and abs(math.log(float(v)) - lb) <= 4e-6 * se
+        else:
+            ok &= v is None or (isinstance(v, (int, float)) and (math.isinf(v) or v == 0 or math.isnan(v)))
+    return bool(ok)
+
+
 def _vs_reference(res, ref, order: list[str], names: list[str]) -> dict:
-    """Every coefficient row of the app against the reference: PF024 tolerance, |dB| <= 1e-6 SE, SE rel 1e-6."""
+    """Every coefficient row of the app against the reference: PF024 tolerance, |dB| <= 1e-6 SE, SE rel 1e-6, and
+    (BETA3-AUD-06) Wald z / p and the 95% CI."""
     co = _table_rows(res, COEF)
     out = {"rows": len(co) == (len(order) - 1) * len(names), "reference category": {r.get("reference_category")
                                                                                     for r in co} == {order[0]},
-           "PF024": True, "1e-6 SE": True, "SE rel 1e-6": True, "worst |dB|/SE": 0.0}
+           "PF024": True, "1e-6 SE": True, "SE rel 1e-6": True, "Wald z, p, CI": True, "worst |dB|/SE": 0.0}
     for k, cat in enumerate(order[1:]):
         for j, nm in enumerate(names):
             hit = [r for r in co if r.get("comparison_category") == cat and r.get("term") == nm]
@@ -546,7 +567,18 @@ def _vs_reference(res, ref, order: list[str], names: list[str]) -> dict:
             out["PF024"] &= abs(float(got["B"]) - b) <= PF_ATOL + PF_RTOL * abs(b)
             out["1e-6 SE"] &= z <= SE_UNITS
             out["SE rel 1e-6"] &= abs(float(got["se"]) - se) <= 1e-6 * se
+            out["Wald z, p, CI"] &= _wald_ok(got, b, se)
     return out
+
+
+def _lr_ok(row: dict, lr: float, df: int) -> bool:
+    """BETA3-AUD-06: a likelihood-ratio row (LR_chi2, df, p) against the oracle LR; p = scipy's upper chi-square tail of
+    the oracle LR (abs 1e-6) AND of the row's own statistic (abs 1e-12: the right tail of the right distribution)."""
+    from scipy import stats as sst
+
+    got = float(row["LR_chi2"])
+    return (abs(got - lr) <= 1e-6 and int(row["df"]) == df and abs(float(row["p"]) - sst.chi2.sf(lr, df)) <= 1e-6
+            and abs(float(row["p"]) - sst.chi2.sf(got, df)) <= 1e-12)
 
 
 def _mn_fit(ses, path: Path, measures: dict, roles: dict, opts=None):
@@ -565,7 +597,9 @@ def _mle_check(ctx, ses, files, check, cid: str, fname: str, cols: tuple[str, st
                      {"dependent": ["y"], "predictors": list(cols)})
     order = ["a", "b", "c"]
     X, names, _ = _design(rows, [(cols[0],), (cols[1],)], {})
-    ref = _mle(X, np.array([order.index(r["y"]) for r in rows]), 3)
+    yc = np.array([order.index(r["y"]) for r in rows])
+    ref = _mle(X, yc, 3)
+    ref0 = _mle(X[:, :1], yc, 3)                           # the intercept-only (null) model
     if res.status.value not in ("ok", "warning"):
         check(cid, what, "a fit", {"status": res.status.value, "messages": res.messages[:3]}, ok=False, kind="app+R")
         return
@@ -577,13 +611,16 @@ def _mle_check(ctx, ses, files, check, cid: str, fname: str, cols: tuple[str, st
           "every coefficient within PF024 atol 2e-6 + rtol 2e-4": cmp_["PF024"],
           "every coefficient within 1e-6 SE of the reference": cmp_["1e-6 SE"],
           "every SE rel 1e-6": cmp_["SE rel 1e-6"],
+          "every Wald z / two-sided p (abs 1e-5) and 95% CI bound (4e-6 SE, log scale) = reference": cmp_["Wald z, p, CI"],
+          "model LR test: chi2 = null - model deviance (abs 1e-6), df 4, p = upper chi-square tail (abs 1e-6)":
+              _lr_ok(fit, ref0["deviance"] - ref["deviance"], 4),
           "converged (table), rule 2, decrement <= 1e-6": (bool(fit.get("converged")), sup.get("rule"),
                                                           sup.get("converged"), (sup.get("decrement") or 1) <= 1e-6)
               == (True, 2, True, True),
           "deviance = reference (abs 1e-7)": abs(float(fit["deviance"]) - ref["deviance"]) <= 1e-7,
           "not flagged": not any(NOT_AT_MLE in m for m in res.messages)}
     check(cid, what, {k: True for k in ok}, ok, tol="PF024 atol 2e-6 + rtol 2e-4 and |dB| <= 1e-6 SE; SE rel 1e-6; "
-          "deviance abs 1e-7", kind="app+R",
+          "Wald z / p abs 1e-5, CI 4e-6 SE (log); LR abs 1e-6, p abs 1e-6; deviance abs 1e-7", kind="app+R",
           evidence=json.dumps({"status": res.status.value, "worst |dB|/SE": cmp_["worst |dB|/SE"],
                                "decrement": sup.get("decrement"), "ref decrement": ref["decrement"],
                                "messages": [m[:80] for m in res.messages]})[:400])
@@ -631,13 +668,17 @@ def _d03_k4(ctx, ses, files, check) -> None:
           "reference d": cmp_["reference category"], "categories a, b, c in order":
               list(dict.fromkeys(r["comparison_category"] for r in _table_rows(res, COEF))) == ["a", "b", "c"],
           "coefficients within 1e-6 SE and PF024": cmp_["1e-6 SE"] and cmp_["PF024"], "SE rel 1e-6": cmp_["SE rel 1e-6"],
+          "Wald z, p and 95% CI of every row = reference": cmp_["Wald z, p, CI"],
           "Type II LR = oracle deviance differences (abs 1e-6)":
               all(t in tt and abs(float(tt[t]["LR_chi2"]) - v) <= 1e-6 for t, v in want.items()),
-          "Type II df 3 / 6 / 6": [int(tt[t]["df"]) for t in ("x", "g", "x:g") if t in tt] == [3, 6, 6]}
+          "Type II df 3 / 6 / 6": [int(tt[t]["df"]) for t in ("x", "g", "x:g") if t in tt] == [3, 6, 6],
+          "Type II p = upper chi-square tail of the oracle LR (abs 1e-6)":
+              all(t in tt and _lr_ok(tt[t], v, d) for (t, v), d in zip(want.items(), (3, 6, 6)))}
     check("B3.d03.type2_k4", "B2-STAT-D03: K = 4 (reference = the last category d), an ill-scaled x (mean 5e4, SD 1e3) "
           "crossed with a 3-level factor: every (category vs d, term) coefficient equals the independent reference, and "
           "the Type II LR of x, g and x:g equal the oracle deviance differences with relatives excluded (car::Anova's "
-          "definition; reduced models fitted here)", {k: True for k in ok}, ok, tol="1e-6 SE; LR abs 1e-6",
+          "definition; reduced models fitted here) with their p-values; Wald p and CI of every row",
+          {k: True for k in ok}, ok, tol="1e-6 SE; Wald z / p abs 1e-5, CI 4e-6 SE (log); LR abs 1e-6, p abs 1e-6",
           kind="app+R", evidence=json.dumps({"worst |dB|/SE": cmp_["worst |dB|/SE"], "LR": want}))
 
 
@@ -653,7 +694,10 @@ def _d03_flag(ctx, ses, files, check) -> None:
               and "sx_mn_tol <- 1e-6" in MR.MULTINOM_R_HELPERS,
               "C42 registry limitation names the identifier": any(f"[{NOT_AT_MLE}]" in x
                                                                    for x in capability("multinom_reg").limitations),
-              "fault-injection point present once": MR.MULTINOM_R_HELPERS.count(old) == 1}
+              "fault-injection point present once": MR.MULTINOM_R_HELPERS.count(old) == 1,
+              "R text and registry: separation identifier (BETA3-AUD-02)":
+                  f'sx_mn_sep_id <- "{SEPARATION}"' in MR.MULTINOM_R_HELPERS and MR.SEPARATION == SEPARATION
+                  and any(f"[{SEPARATION}]" in x for x in capability("multinom_reg").limitations)}
     saved = MR.MULTINOM_R_HELPERS
     try:      # the Newton stage disabled (maxit 0): the check runs on nnet's own stop of the ill-scaled fit
         MR.MULTINOM_R_HELPERS = saved.replace(old, old[:-1] + ", maxit = 0L)")
@@ -665,7 +709,18 @@ def _d03_flag(ctx, ses, files, check) -> None:
     flagged = [m for m in bad.messages if f"[{NOT_AT_MLE}]" in m]
     from ..core.typed_result import typed_record
 
-    ok = {**static, "status warning": bad.status.value == "warning",
+    # BETA3-AUD-02: complete separation (x < -2: a, -2..2: b, > 2: c; no finite maximum) is flagged, never converged
+    sep_csv = ctx.dir("d03_sep") / "b3_d03_sep.csv"
+    sep_csv.write_text("x,y\n" + "".join(f"{x / 2:g},{'a' if x < -4 else 'b' if x <= 4 else 'c'}\n"
+                                         for x in range(-15, 16) if abs(x) not in (4, 5)), encoding="utf-8")
+    sres, _ = _mn_fit(ses, sep_csv, {"y": "nominal", "x": "continuous"}, {"dependent": ["y"], "predictors": ["x"]})
+    ssup = (sres.values.get("supplement") or {}).get("multinom_fit") or {}
+    ok_sep = {"separated fit: flagged [multinom.fit.separation], converged FALSE (table, diagnostics), warning":
+              (sres.status.value, any(m.startswith(f"Check: The model did not converge to the maximum likelihood "
+                                                   f"[{SEPARATION}]") for m in sres.messages),
+               bool(_table_rows(sres, "Model fit")[0].get("converged")), ssup.get("converged"), ssup.get("separation"))
+              == ("warning", True, False, False, True)}
+    ok = {**static, **ok_sep, "status warning": bad.status.value == "warning",
           "message: did not converge to the maximum likelihood (Newton decrement)": any(
               m.startswith("Check: The model did not converge to the maximum likelihood") and "Newton decrement" in m
               for m in flagged),
@@ -676,7 +731,8 @@ def _d03_flag(ctx, ses, files, check) -> None:
     check("B3.d03.not_at_mle_flagged", "B2-STAT-D03 flag control: the build's R text and the C42 registry carry the "
           f"stable identifier {NOT_AT_MLE} and the 1e-6 tolerance; a fault-injected fit with the Newton stage disabled "
           "(nnet's own stop, beta.2's estimate; restored afterwards) is flagged with the identifier, converged = FALSE "
-          "everywhere, status warning - never presented as converged", {k: True for k in ok}, ok, kind="app+R",
+          "everywhere, status warning - never presented as converged; a completely separated fit (no finite maximum) "
+          f"is flagged {SEPARATION} (BETA3-AUD-02)", {k: True for k in ok}, ok, kind="app+R",
           evidence=json.dumps({"decrement": sup.get("decrement"), "flagged": flagged[:2]})[:400])
 
 
@@ -684,6 +740,7 @@ def _d03_flag(ctx, ses, files, check) -> None:
 def _d03_family(ctx, files, check) -> None:
     from ..discovery import engine as E
     from ..discovery.rcode import FIT_RULES_R
+    from ..discovery.space import FAMILIES
 
     ds = _imp(files["b3_val_g.csv"], {"y": "continuous", "x": "continuous", "g": "nominal", "z": "continuous"})
     g = _search(ctx, ds, "d03_gauss", outcome="y", family="gaussian")
@@ -692,9 +749,10 @@ def _d03_family(ctx, files, check) -> None:
     ok = {"current fit rules 5 (engine and R text)": E.FIT_RULES == FIT_RULES_R == 5,
           "multinomial rules 4 / 5 distinct": (E.family_rules(4, "multinomial"), E.family_rules(5, "multinomial"))
               == (4, 5),
-          "every other family: rules 4 = rules 5": all(E.family_rules(4, f) == E.family_rules(5, f) == 4
-                                                      for f in ("gaussian", "binomial", "ordinal", "poisson", "lmm",
-                                                                "gee", "nb2")),
+          "every other family (all engine families + lmm / gee): rules 4 = rules 5": all(
+              E.family_rules(4, f) == E.family_rules(5, f) == 4
+              for f in sorted((set(FAMILIES) | {"lmm", "gee"}) - {"multinomial"})),
+          "the engine families include gamma and quasipoisson": {"gamma", "quasipoisson"} <= set(FAMILIES),
           "engine identity: gaussian equal, multinomial different":
               (E._engine_id(eng, "gaussian") == E._engine_id({**eng, "fit_rules": 5}, "gaussian"),
                E._engine_id(eng, "multinomial") != E._engine_id({**eng, "fit_rules": 5}, "multinomial")) == (True, True),
@@ -800,9 +858,7 @@ def _d03_hist_validation(ctx, check, hist: dict) -> None:
     rs = (bundle / "validation_reproduce.R").read_text(encoding="utf-8")
     r, by = _replay(ctx, bundle, "d03_history")
     ok = {"stored script: rule 1 refits (as fitted)": "maxit = 1000, model = FALSE)," in rs and "sx_multinom" not in rs,
-          "fresh Rscript exit 0": r.returncode == 0, "checks recorded": len(by) > 0,
-          "zero FAIL": [k for k, st in by.items() if st == "FAIL"] == [],
-          "record not rewritten": run.validation_runs == keep}
+          **_replay_facts(r, by, 200), "record not rewritten": run.validation_runs == keep}
     check("B3.d03.history_validation_replay", "B2-STAT-D03 history: the beta.2 AMD validation record of that search "
           "(fixed candidate cost + rate, holdout + bootstrap, rule-1 refits) is exported and replayed in a fresh "
           "Rscript by its STORED script: every check passes, the record is unchanged", {k: True for k in ok}, ok,
@@ -838,6 +894,19 @@ def _replay(ctx, bundle: Path, label: str, tamper=None):
         k = x.get("check", "")
         by[k] = "FAIL" if "FAIL" in (by.get(k), x.get("status")) else x.get("status", "")
     return r, by
+
+
+# The only checks of these replays that may be NOT APPLICABLE: optional archive files this validation does not write,
+# and the multinomial coefficient estimands (explicitly UNAVAILABLE, OD-B2-01). Everything else must PASS.
+NA_ALLOWED = ("file ", "bootstrap coefficient estimands: UNAVAILABLE [amd.validation.estimand.multinomial_coefficients]")
+
+
+def _replay_facts(r, by: dict, min_pass: int) -> dict:
+    """BETA3-AUD-12: 'zero FAIL' alone accepts a replay whose checks are all not applicable."""
+    other = sorted(k for k, st in by.items() if st != "PASS" and not (st == "NOT APPLICABLE" and k.startswith(NA_ALLOWED)))
+    return {"fresh Rscript exit 0": r.returncode == 0, "zero FAIL": [k for k, st in by.items() if st == "FAIL"] == [],
+            "every check PASS except NOT APPLICABLE optional files / the unavailable multinomial estimand": other == [],
+            f"at least {min_pass} checks PASS": sum(st == "PASS" for st in by.values()) >= min_pass}
 
 
 def _relabel(fname: str):
@@ -912,7 +981,7 @@ def _val(ctx, ses, files, check) -> None:   # noqa: C901 - one linear scenario
     files_v = V.export(v, str(ctx.dir("val_export")), ds=view(ds, run.settings), include_data=True)
     bundle = Path(files_v[-1]).parent
     r, by = _replay(ctx, bundle, "val_partial")
-    ok = {"fresh Rscript exit 0": r.returncode == 0, "zero FAIL": [k for k, s in by.items() if s == "FAIL"] == [],
+    ok = {**_replay_facts(r, by, 120),
           "only the committed parts reproduced": "only its 2 committed part(s) of 4 planned were reproduced" in r.stdout,
           "budget / scope / draw-status checks PASS": {c: by.get(c) for c in BUDGET_CHECKS}
               == {c: "PASS" for c in BUDGET_CHECKS}}
@@ -940,8 +1009,7 @@ def _val(ctx, ses, files, check) -> None:   # noqa: C901 - one linear scenario
     facts |= {"fitted draw: coefficient estimands unavailable": (vm.get("bootstrap") or [{}])[0].get("coef_status")
               == "unavailable",
               "estimand availability unavailable": V.estimand_availability(vm).get("status") == "unavailable",
-              "replay exit 0, zero FAIL": rr.returncode == 0 and bool(bym)
-              and [k for k, s in bym.items() if s == "FAIL"] == []}
+              **{f"replay: {k}": v for k, v in _replay_facts(rr, bym, 100).items()}}
     check("B3.val.multinomial_partial", "B2-VAL-O01 with OD-B2-01: a multinomial validation (B = 3) stopped by the cap "
           "inside draw 2 (cap = draw 1's cost + 1) is PARTIAL with exact counters, its coefficient estimands stay "
           "explicitly UNAVAILABLE, and the committed scope replays in a fresh Rscript", {k: True for k in facts}, facts,

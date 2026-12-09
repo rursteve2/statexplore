@@ -76,6 +76,9 @@ def _compare_coefs(res, ref, order, names, *, rename=lambda t: t):
             assert abs(r["B"] - b) <= PF_ATOL + PF_RTOL * abs(b), (cat, nm, r["B"], b)
             assert z <= SE_UNITS, (cat, nm, z)
             assert abs(r["se"] - se) <= 1e-6 * se, (cat, nm, r["se"], se)
+            # BETA3-AUD-06: Wald z and the TWO-sided p against the reference (scipy, not R)
+            assert abs(r["z"] - b / se) <= 1e-5 and abs(r["p"] - 2 * st.norm.sf(abs(b / se))) <= 1e-5, \
+                (cat, nm, r["z"], r["p"], b / se)
             zq = st.norm.ppf(0.975)
             for col, lb in (("ci_low", b - zq * se), ("ci_high", b + zq * se)):     # Wald bounds, RRR scale
                 v = r[col]
@@ -128,7 +131,8 @@ def test_b2_stat_d03_ordinary_fit_is_the_mle_across_scale_ratios(r_session, tmp_
     assert abs(f["deviance"] - ref["deviance"]) <= 1e-7 and abs(f["logLik"] - ref["loglik"]) <= 1e-7
     assert abs(f["AIC"] - (ref["deviance"] + 2 * 6)) <= 1e-7
     null = mle(np.ones((len(df), 1)), codes(df["y"], order), 3)
-    assert abs(f["LR_chi2"] - (null["deviance"] - ref["deviance"])) <= 1e-6
+    assert abs(f["LR_chi2"] - (null["deviance"] - ref["deviance"])) <= 1e-6 and int(f["df"]) == 4
+    assert abs(f["p"] - st.chi2.sf(null["deviance"] - ref["deviance"], 4)) <= 1e-6       # BETA3-AUD-06: upper tail
     assert abs(f["McFadden_R2"] - (1 - ref["deviance"] / null["deviance"])) <= 1e-9
     # Type II term tests: each main effect against the model without it (no relatives here)
     tt = table(res, "Term tests (likelihood-ratio, Type II)")
@@ -136,6 +140,8 @@ def test_b2_stat_d03_ordinary_fit_is_the_mle_across_scale_ratios(r_session, tmp_
         red = mle(np.delete(X, j + 1, axis=1), codes(df["y"], order), 3)
         row = tt[tt["term"] == v].iloc[0]
         assert abs(row["LR_chi2"] - (red["deviance"] - ref["deviance"])) <= 1e-6 and int(row["df"]) == 2
+        # BETA3-AUD-06: the Type II p (new code in rule 2) is the UPPER chi-square tail of the oracle LR
+        assert abs(row["p"] - st.chi2.sf(red["deviance"] - ref["deviance"], 2)) <= 1e-6, (v, row["p"])
     _probabilities(res, ref, df, "u", ["w"], order, terms)
     sup = res.values["supplement"]["multinom_fit"]
     assert sup["rule"] == 2 and sup["converged"] is True and sup["decrement"] <= 1e-6
@@ -178,6 +184,8 @@ def test_b2_stat_d03_orientation_reference_factor_interaction_k4(r_session, tmp_
     for t, lr in expect.items():
         assert abs(tt.loc[t, "LR_chi2"] - lr) <= 1e-6, (t, tt.loc[t, "LR_chi2"], lr)
     assert [int(tt.loc[t, "df"]) for t in ("x", "g", "x:g")] == [3, 6, 6]
+    for t, d in (("x", 3), ("g", 6), ("x:g", 6)):          # BETA3-AUD-06: Type II p, upper tail of the oracle LR
+        assert abs(tt.loc[t, "p"] - st.chi2.sf(expect[t], d)) <= 1e-6, (t, tt.loc[t, "p"], st.chi2.sf(expect[t], d))
     co = table(res, COEF)
     assert list(dict.fromkeys(co["comparison_category"])) == ["a", "b", "c"]
 
