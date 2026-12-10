@@ -156,6 +156,8 @@ def _test_files() -> set[str]:
     import ast
     out = set()
     for f in sorted((ROOT / "tests").glob("test_*.py")):
+        if f.name.startswith("test_f140"):
+            continue   # successor (v1.4.0 final) files: covered by docs/v1.4.0 registers, not by this beta.3 history
         tree = ast.parse(f.read_bytes())
         if any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")
                or isinstance(n, ast.ClassDef) and n.name.startswith("Test") for n in ast.walk(tree)):
