@@ -1079,5 +1079,5 @@ Candidate label beta.3; exe still reports 1.4.0 (promotion without rebuild).
 - [ ] full pinned suite + per-node JUnit; configured ATA under py3.11 + py3.13 + frozen controller
 - [ ] build portable (+private installer), frozen selftest, kit run, provenance, privacy scan
 - [ ] matched idle A4 + cancellation benchmarks beta.2 vs beta.3 (+40.8% cancel flag), owner one-run script
-- [ ] fresh-context internal audit on a Fable model (owner request 2026-12-09), pinned final commit; fix; re-audit closure — before any release
+- [x] Fable internal audit (owner request for this release): audit ad0010f + re-audit f5d1337 + closure fef4274; RB-01..09 fixes verified by me with the auditor repros (Fable audits only on owner request)
 - [ ] registers/crosswalks/release notes/README/EVIDENCE; pre-release v1.4.0-beta.3 (installer private; no stable)
