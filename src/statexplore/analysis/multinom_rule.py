@@ -17,13 +17,18 @@ Rule 2 (this version): `sx_multinom()` below.
      lambda <= MN_TOL (1e-6 standard errors); otherwise the estimate is flagged (never presented as converged) with
      the stable identifier NOT_AT_MLE, and the nnet estimate is kept;
   4. separation check (BETA3-AUD-02): under complete or quasi-complete separation no MLE exists, the log-likelihood
-     rises to a supremum and lambda ALSO tends to 0 while coefficients diverge, so step 3 alone cannot see it. An
-     exact linear program (Konis 2007, the program detectseparation solves for binary outcomes, here on the
-     multinomial's augmented rows) decides whenever the fit is not stationary, the information has collapsed in some
-     direction relative to the information at B = 0 (flatness <= 1e-8; a separated fit with lambda <= 1e-6 has
+     rises to a supremum and lambda ALSO tends to 0 while coefficients diverge, so step 3 alone cannot see it. A
+     linear program (Konis 2007, the program detectseparation solves for binary outcomes, here on the multinomial's
+     augmented rows) decides whenever the fit is not stationary, the information has collapsed in some direction
+     relative to the information at B = 0 (flatness <= 1e-8; a separated fit with lambda <= 1e-6 has
      flatness <= 2e-12 K) or the last Newton step dropped a direction. A separated fit is flagged with SEPARATION,
-     never converged, and the nnet estimate is kept (what beta.2 showed, now flagged). If the check cannot be
-     completed the fit is not presented as converged either.
+     never converged, and the nnet estimate is kept (what beta.2 showed, now flagged). BETA3-RA-01 / RA-02: the
+     solver's answer is re-verified - "separated" only for a returned point on the box whose certificate holds when
+     re-checked in double precision, "not separated" only for an optimum at the origin; anything else (solver noise,
+     a failed solve) is re-solved with other solver settings. If it stays inconclusive, a stationary full-rank fit is
+     still converged when the information bound (flatness > 2 K lambda^2, with margins; exact for every separated
+     design) proves that the maximum exists; otherwise the fit is not presented as converged (NOT_AT_MLE, with the
+     reason).
   Two observed categories (BETA3-AUD-01): nnet then fits one logistic output and stores only that row of weights;
   the rule handles it (the K = 2 multinomial MLE equals the binary logistic MLE).
   The fitted object is a genuine nnet::multinom fit of the original formula at the final coefficients
@@ -40,14 +45,15 @@ MN_RULE = 2                    # current multinomial fitting rule (rule 1 = beta
 MN_TOL = 1e-6                  # Newton decrement bound (standard-error units) for "converged to the MLE"
 NOT_AT_MLE = "multinom.fit.not_at_mle"   # stable identifier of the flag
 SEPARATION = "multinom.fit.separation"   # stable identifier: no finite MLE (complete / quasi-complete separation)
-MN_FLAT_TOL = 1e-8             # flatness screen for the exact separation check (see step 4)
+MN_FLAT_TOL = 1e-8             # flatness screen for the separation check (see step 4)
 
 # R helper text, defined once; injected by the ordinary builder, Model Comparison and Discovery setup scripts.
 MULTINOM_R_HELPERS = r"""# ---- StatExplore: multinomial fitting rule 2 (v1.4.0-beta.3, B2-STAT-D03) ----
 # nnet::multinom (start), then Newton-Raphson on the exact log-likelihood (affine invariant, so predictor scales do not
 # matter), then a stationarity check: Newton decrement lambda = sqrt(g' I^-1 g) <= 1e-6 (standard-error units; bounds
 # the distance of every coefficient and linear combination from the maximum). Otherwise flagged, never "converged".
-# Separation (no finite maximum; the decrement tends to 0 there too) is decided by an exact linear program and flagged.
+# Separation (no finite maximum; the decrement tends to 0 there too) is decided by a linear program whose answer is
+# re-verified (BETA3-RA-01 / RA-02), and flagged.
 sx_mn_tol <- 1e-6
 sx_mn_id <- "multinom.fit.not_at_mle"
 sx_mn_sep_id <- "multinom.fit.separation"
@@ -107,14 +113,29 @@ sx_mn_flatness <- function(U, P) {
   G <- L %*% (sx_mn_info(U, P) / nrow(U)) %*% L
   min(eigen((G + t(G)) / 2, symmetric = TRUE, only.values = TRUE)$values)
 }
-# Exact existence of the MLE (Albert & Anderson 1984): no finite maximum iff a direction D (reference block 0) has
+# Existence of the MLE (Albert & Anderson 1984): no finite maximum iff a direction D (reference block 0) has
 # x_i'(D_{y_i} - D_k) >= 0 for every row i and category k != y_i, strictly for one (complete or quasi-complete
 # separation). Decided by the separation linear program of Konis (2007) - the program detectseparation solves for
 # binary outcomes - on the augmented rows z_ik = (e_{y_i} - e_k) (x) U[i, ] in the orthonormal basis: maximise
-# sum(Z c) subject to Z c >= 0, -1 <= c <= 1. c = 0 is optimal iff the MLE exists; otherwise the optimum is a nonzero
-# vertex, and since U is orthonormal (x sqrt(n)) it moves some linear predictor by O(1): separated iff
-# max(Z c) > 1e-7. Solved with lpSolveAPI directly (detectseparation's ROI route builds the same program but is ~50x
-# slower on n (K - 1) rows). Returns TRUE / FALSE, or the reason the check could not be completed.
+# sum(Z c) subject to Z c >= 0, -1 <= c <= 1. c = 0 is optimal iff the MLE exists; otherwise every optimum is a
+# non-zero point ON THE BOX (max|c| = 1: scaling a feasible c up raises the objective). Solved with lpSolveAPI directly
+# (detectseparation's ROI route builds the same program but is ~50x slower on n (K - 1) rows).
+# BETA3-RA-01 / RA-02: the solver's answer is never taken at face value.
+#  - "separated" only with a VERIFIED certificate: the returned c lies on the box (max|c| >= 1 - 1e-6) and, re-checked
+#    here in double precision at c / max|c|, every row has z_ik.c >= -1e-9 * sum|z_ik| (rounding allowance: 1e-9 of
+#    the largest value the row can take) and some row z_ik.c >= 0.5 / K. A genuine certificate always passes the last
+#    test: U'U = n I and, for every category a, sum_k (e_a - e_k)(e_a - e_k)' with the reference coordinate removed
+#    has smallest eigenvalue >= lambda_K (1, 0.382, 0.268, 0.209, 0.172 for K = 2..6; about 1/K), so
+#    Z'Z >= n lambda_K I and, for max|c| = 1, max_i |z_i.c| >= ||Z c|| / sqrt(n (K - 1)) >= sqrt(lambda_K / (K - 1)),
+#    which is >= 1 / K (computed for K = 2..100); with every z_i.c >= -1e-9 sum|z_i| that maximum is a positive row.
+#    Solver noise (lpSolve returned max|c| ~ 5e-8, max(Zc) ~ 2e-7 on a fit with a finite MLE) is not on the box.
+#  - "not separated" when the solver reports an optimum at the origin (max|c| <= 1e-3: never a separated optimum).
+#  - anything else (status != 0, e.g. "infeasible" although c = 0 is feasible; a point between the origin and the box;
+#    a vertex that fails the re-check) is inconclusive: the program is re-solved without scaling by primal simplex,
+#    then with steepest-edge pricing, then by primal simplex (each fixed a status-2 / status-3 failure on audit data
+#    that the others did not). If every attempt is inconclusive the reason is returned (the caller decides; see
+#    sx_mn_polish).
+# Returns TRUE / FALSE, or the reason the check could not be completed.
 sx_mn_separated <- function(U, yi, K) {
   r <- ncol(U)
   if (!r) return(FALSE)
@@ -127,18 +148,39 @@ sx_mn_separated <- function(U, yi, K) {
     if (k > 1L) z[, (k - 2L) * r + seq_len(r)] <- -U[i, , drop = FALSE]
     Z <- rbind(Z, z)
   }
-  tryCatch({
-    lp <- lpSolveAPI::make.lp(nrow(Z), ncol(Z))
-    for (j in seq_len(ncol(Z))) lpSolveAPI::set.column(lp, j, Z[, j])
-    lpSolveAPI::set.objfn(lp, colSums(Z)); lpSolveAPI::set.constr.type(lp, rep(">=", nrow(Z)))
-    lpSolveAPI::set.rhs(lp, numeric(nrow(Z)))
-    lpSolveAPI::set.bounds(lp, lower = rep(-1, ncol(Z)), upper = rep(1, ncol(Z)))
-    lpSolveAPI::lp.control(lp, sense = "max")
-    code <- solve(lp)
-    if (code != 0L) stop("linear program status ", code)
-    max(Z %*% lpSolveAPI::get.variables(lp)) > 1e-7
-  }, error = function(e) paste("the separation check failed:", conditionMessage(e)))
+  tol <- 1e-9 * rowSums(abs(Z))
+  why <- character()
+  for (ctl in list(list(), list(scaling = "none", simplextype = c("primal", "primal")), list(pivoting = "steepestedge"),
+                   list(simplextype = c("primal", "primal")))) {
+    v <- tryCatch({
+      lp <- lpSolveAPI::make.lp(nrow(Z), ncol(Z))
+      for (j in seq_len(ncol(Z))) lpSolveAPI::set.column(lp, j, Z[, j])
+      lpSolveAPI::set.objfn(lp, colSums(Z)); lpSolveAPI::set.constr.type(lp, rep(">=", nrow(Z)))
+      lpSolveAPI::set.rhs(lp, numeric(nrow(Z)))
+      lpSolveAPI::set.bounds(lp, lower = rep(-1, ncol(Z)), upper = rep(1, ncol(Z)))
+      do.call(lpSolveAPI::lp.control, c(list(lp, sense = "max"), ctl))
+      code <- solve(lp)
+      if (code != 0L) stop("linear program status ", code)
+      cc <- lpSolveAPI::get.variables(lp); m <- max(abs(cc))
+      if (!is.finite(m)) stop("non-finite solution")
+      if (m <= 1e-3) FALSE else if (m < 1 - 1e-6) stop(sprintf("optimum neither at the origin nor on the box (max|c| = %.3g)", m)) else {
+        zc <- as.vector(Z %*% (cc / m))
+        if (all(zc >= -tol) && max(zc) >= 0.5 / K) TRUE else stop("the returned vertex is not a separating direction")
+      }
+    }, error = function(e) conditionMessage(e))
+    if (is.logical(v)) return(v)
+    why <- c(why, v)
+  }
+  paste("the separation check failed:", paste(unique(why), collapse = "; "))
 }
+# BETA3-RA-01 / RA-02: when the linear program stays inconclusive, separation can still be EXCLUDED analytically at a
+# stationary fit. Along any separating direction v (delta_ik = z_ik.v >= 0): v'g = sum_i E_p[delta] >= 0,
+# v'I v = sum_i Var_p(delta) <= max(delta) v'g, and Cauchy-Schwarz in the I metric gives v'g <= lambda sqrt(v'I v),
+# so v'I v <= max(delta)^2 lambda^2; v'I0 v >= max(delta)^2 / (2K). Hence a separated design has
+# flatness <= 2 K lambda^2 at EVERY estimate with full-rank information (exact, not first-order). A flatness above
+# that bound (with a factor 100, lambda at least 1e-8 for the rounding of the score, and at least 1e-12 for the
+# rounding of the eigenvalue) proves that the MLE exists, so a stationary fit is at it.
+sx_mn_sep_excluded <- function(flat, dec, K) is.finite(flat) && is.finite(dec) && flat > max(1e-12, 200 * K * max(dec, 1e-8)^2)
 sx_mn_polish <- function(m, formula, data, maxit = 50L) {
   out <- list(rule = 2L, nnet_code = as.integer(m$convergence), newton_iter = 0L, decrement = NA_real_,
               max_step_se = NA_real_, flatness = NA_real_, separation = NA, converged = FALSE, wts = NULL,
@@ -176,18 +218,23 @@ sx_mn_polish <- function(m, formula, data, maxit = 50L) {
   out$max_step_se <- suppressWarnings(max(abs(nt$step) / nt$se, na.rm = TRUE))
   out$converged <- is.finite(nt$dec) && nt$dec <= sx_mn_tol
   # BETA3-AUD-02: along a separating direction the likelihood rises to a supremum, so the decrement also tends to 0
-  # while coefficients diverge. The exact linear-programming check decides whenever the fit is not stationary, the
-  # information has collapsed in some direction (flatness <= 1e-8) or the last Newton step dropped a direction.
+  # while coefficients diverge. The linear-programming check (sx_mn_separated: re-verified answer) decides whenever the
+  # fit is not stationary, the information has collapsed in some direction (flatness <= 1e-8) or the last Newton step
+  # dropped a direction.
   U <- tryCatch(sx_mn_basis(X), error = function(e) NULL)
   out$flatness <- if (is.null(U)) NA_real_ else tryCatch(sx_mn_flatness(U, st$P), error = function(e) NA_real_)
   if (is.null(U) || !out$converged || !is.finite(out$flatness) || out$flatness <= sx_mn_flat_tol ||
       nt$rank < (K - 1L) * ncol(U)) {
     out$separation <- if (is.null(U)) "the separation check failed: no basis of the design" else
       sx_mn_separated(U, as.integer(y), K)
+    # BETA3-RA-02: an inconclusive program does not undo a stationary fit when the information bound excludes
+    # separation (full rank only: the decrement must cover every direction)
+    if (!is.logical(out$separation) && out$converged && nt$rank == (K - 1L) * ncol(U) &&
+        sx_mn_sep_excluded(out$flatness, nt$dec, K)) out$separation <- FALSE
     if (isTRUE(out$separation)) {
       out$converged <- FALSE; out$id <- sx_mn_sep_id
       out$reason <- paste0("no finite maximum likelihood estimate exists: the predictors completely or ",
-                           "quasi-completely separate the outcome categories (exact linear-programming check), so the ",
+                           "quasi-completely separate the outcome categories (verified linear-programming certificate), so the ",
                            "likelihood keeps rising as coefficients grow without bound")
     } else if (!isFALSE(out$separation)) {         # the check itself failed: never presented as converged
       if (out$converged) out$reason <- "a separation check was required (the information collapsed or a direction was dropped)"
