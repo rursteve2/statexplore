@@ -168,7 +168,9 @@ def test_beta1_aud_05_registry_is_the_single_source_of_the_unavailable_estimand(
 def test_beta1_aud_05_versioned_schemas_and_historical_columns():
     """Record schema 3 / evidence schema 2 are new versions; schema-1 columns (what every stored beta.1 script
     declares) are still produced for historical records, and the new table does not exist in schema 1."""
-    assert V.RECORD_SCHEMA == 3 and V.EVIDENCE_SCHEMA_VERSION == 2 and V.ESTIMAND_STATUS_FILE == STATUS_FILE
+    # v1.4.0 (B3-MAN-04) adds record schema 4 / evidence schema 3; schema 3 records still declare evidence schema 2
+    assert V.EVIDENCE_OF_RECORD[3] == 2 and V.ESTIMAND_STATUS_FILE == STATUS_FILE
+    assert V.RECORD_SCHEMA == 4 and V.EVIDENCE_SCHEMA_VERSION == 3
     b1 = [c[0] for c in V.evidence_columns("bootstrap", schema=1)]
     b2 = V.evidence_columns("bootstrap", schema=2)
     assert b1 == [c[0] for c in V.EVIDENCE["bootstrap"]["cols"]] and "coef_status" not in b1
@@ -179,7 +181,7 @@ def test_beta1_aud_05_versioned_schemas_and_historical_columns():
     with pytest.raises(V.EvidenceError):
         V.evidence_columns("estimand_status", schema=1)
     with pytest.raises(V.EvidenceError):
-        V.evidence_columns("bootstrap", schema=3)
+        V.evidence_columns("bootstrap", schema=4)
     assert "estimand_status" not in V._r_schema(1) and "coef_status" not in V._r_schema(1)
     assert "estimand_status" in V._r_schema(2) and "coef_status" in V._r_schema(2)
     assert V.evidence_schema_of({}) == 1 and V.evidence_schema_of({"evidence_schema": 2}) == 2
@@ -227,7 +229,7 @@ def test_beta1_aud_05_multinomial_bootstrap_states_unavailable_not_empty_or_zero
     assert not {"n_coef", "estimate"} & set(tabs["Bootstrap draws"][0])
     assert f"UNAVAILABLE [{CAP}]" in V.summary_text(v)
     # the explicit, versioned declaration and its reader
-    assert v["schema"] == 3 and v["evidence_schema"] == 2
+    assert v["schema"] == V.RECORD_SCHEMA and v["evidence_schema"] == V.EVIDENCE_SCHEMA_VERSION
     assert v["coefficient_estimands"] == V.coefficient_estimand_status(mn["run"])
     av = V.estimand_availability(v)
     assert (av["status"], av["capability"], av["origin"]) == ("unavailable", CAP, "recorded")
@@ -336,7 +338,7 @@ def test_beta1_aud_05_export_manifest_and_replay_report_unavailable_not_a_pass_o
     assert "bootstrap_estimands.csv" not in names and "bootstrap_coefficients.csv" not in names
     assert STATUS_FILE in names
     man = json.loads((out / "validation_manifest.json").read_text(encoding="utf-8"))
-    assert man["evidence_schema"] == 2
+    assert man["evidence_schema"] == V.EVIDENCE_SCHEMA_VERSION
     ce = man["coefficient_estimands"]
     assert (ce["status"], ce["capability"], ce["origin"]) == ("unavailable", CAP, "recorded") and ce["notes"]
     ef = {e["file"]: e for e in man["evidence_files"]}

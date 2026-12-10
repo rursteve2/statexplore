@@ -1,0 +1,12 @@
+f140_val fixtures (B3-MAN-04), synthetic data only.
+
+validation_72ef9617a657_20261210-145616.zip
+  The owner's exact Beta.3 export (b1_replay.csv: 16,000 synthetic rows, Gaussian, candidate main|x1, B = 1, with data),
+  copied unchanged from the handoff evidence (Evidence/). Its own script FAILs "bootstrap draws: coefficient".
+
+f140_beta3_validation.sxp, f140_hist.csv
+  Built with the EXACT beta.3 code (commit 0eaad5b; a copy of its src on PYTHONPATH) by build_beta3_fixture.py:
+  factorial x / g Gaussian search, bootstrap validation B = 4 (seed 11) completed through beta.3's own
+  ValidationPanel._done (which relabels the stored draw coefficient to "x:v0033"), saved as a project. The beta.3 export
+  of the same record failed its own replay (direct and source(): 133 PASS, 5 NOT APPLICABLE, 1 FAIL
+  "bootstrap draws: coefficient"). The project embeds the scratch path of its data file (no user path).

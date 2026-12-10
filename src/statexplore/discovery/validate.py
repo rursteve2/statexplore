@@ -1130,7 +1130,7 @@ sx_val_coef_parts <- function(cn, term, d) {
 }
 sx_val_disp <- function(v) {
   if (v %in% c("sx_time", "sx_timef")) return("Time")
-  if (!exists("sx_val_alias") || !(v %in% names(sx_val_alias)))
+  if (!exists("sx_val_alias") || is.null(sx_val_alias) || !(v %in% names(sx_val_alias)))
     stop("coefficient identity: no display name is recorded for ", v)
   unname(sx_val_alias[[v]])
 }
@@ -2147,7 +2147,14 @@ def coefficient_identity_problems(boot: list[dict[str, Any]], coefs: list[dict[s
                 out.append(f"draw {b}: coefficient records for a draw that records none")
             continue
         n = r.get("n_coef")
-        if _missing(n) or int(float(n)) != len(cs):
+        if _missing(n):
+            # a draw that records no coefficient count (no fit result returned, e.g. a producer without per-draw
+            # counts) is consistent only when it claims nothing: no record and no named coefficient
+            if cs or (r.get("coefficient") or "") or (r.get("coefficient_label") or ""):
+                out.append(f"draw {b}: no coefficient count recorded but {len(cs)} coefficient record(s) / named "
+                           f"coefficient {r.get('coefficient')!r}")
+            continue
+        if int(float(n)) != len(cs):
             out.append(f"draw {b}: n_coef {n!r} but {len(cs)} coefficient record(s)")
         last = cs[-1] if cs else {"coefficient": "", "coefficient_label": "", "estimate": None}
         if (r.get("coefficient") or "") != last["coefficient"] or (r.get("coefficient_label") or "") != \
@@ -3446,7 +3453,7 @@ sx_add_chk("replay scope: replayed statuses equal the committed statuses",
 # B2-VAL-O01 (beta.3): the hard fit budget of every committed chunk, replayed under the same cap. A chunk the cap
 # stopped (a fit refused: a part / draw interrupted, e.g. mid-selection) must stop again, using exactly its allowance;
 # no other replayed chunk may be refused a fit or exceed its allowance
-if (exists("sx_rec_budget")) {
+if (exists("sx_rec_budget") && !is.null(sx_rec_budget)) {
   sx_rb_ok <- length(sx_rep_budget) == nrow(sx_rec_budget)
   sx_rb_u <- if (sx_rb_ok) vapply(sx_rep_budget, function(x) as.numeric(x$used)[1], 0) else numeric()
   sx_rb_d <- if (sx_rb_ok) vapply(sx_rep_budget, function(x) as.numeric(x$denied)[1], 0) else numeric()
@@ -3543,8 +3550,8 @@ if (!is.null(sx_B) && nrow(sx_B) && is.null(sx_B$coef_status) && "coef_status" %
 # display label - the image of its replayed design identity under the recorded alias map (setup: sx_val_alias). A
 # replayed setup that returns no labels (a synthetic verifier stub) is accepted only when it records no display names
 # at all: its labels are then the canonical names themselves (never a guessed or normalized mapping).
-sx_rec_names <- if (exists("sx_val_alias")) sx_val_alias else character()
-if (exists("sx_val_alias"))
+sx_rec_names <- if (exists("sx_val_alias") && !is.null(sx_val_alias)) sx_val_alias else character()
+if (exists("sx_val_alias") && !is.null(sx_val_alias))
   sx_add_chk("coefficient display names: the replayed setup's recorded map equals the embedded declaration",
              identical(sx_alias[order(names(sx_alias))], sx_val_alias[order(names(sx_val_alias))]),
              sprintf("%d recorded display name(s)", length(sx_val_alias)))
@@ -3626,7 +3633,7 @@ if (any(sx_fail)) {
 }
 if (!is.null(sx_P)) cat("Predictions reproduced:", nrow(sx_P), "held-out rows.\n")
 if (!is.null(sx_B)) cat("Bootstrap selections reproduced:", nrow(sx_B), "draws.\n")
-if (exists("sx_ES") && identical(sx_ES$status, "unavailable"))
+if (exists("sx_ES") && !is.null(sx_ES) && identical(sx_ES$status, "unavailable"))
   cat(sprintf("Bootstrap coefficient estimands: UNAVAILABLE [%s] - not estimated and not reproduced.\n", sx_ES$capability))
 cat(sprintf("All %d checks passed (%d not applicable).\n", sum(sx_chk$status == "PASS"), sum(sx_chk$status == "NOT APPLICABLE")))
 cat(if (identical(sx_app_status, "complete") && sx_n_com == sx_n_plan) "The complete validation was reproduced.\n" else
@@ -3740,6 +3747,9 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
     L = ["# ==== StatExplore AMD validation: complete reproduction ====",
          "# Run from the exported folder (Rscript validation_reproduce.R). It needs the data file named in the data-load",
          "# section and verifies its results against the CSV files StatExplore exported (same folder).",
+         "# Optional objects this script tests for are reset first, so source() into a session that already holds",
+         "# objects of an earlier run (or of another bundle) cannot leak them into this verification.",
+         "sx_rec_budget <- NULL; sx_PR <- NULL; sx_ES <- NULL; sx_val_alias <- NULL; sx_result <- NULL",
          load, setup,
          "sx_rep_pred <- list(); sx_rep_folds <- list(); sx_rep_boot <- list(); sx_rep_coef <- list()",
          "sx_rep_trace <- list(); sx_rep_man <- list(); sx_rep_draws <- list(); sx_rep_budget <- list()",
