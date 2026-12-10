@@ -68,6 +68,8 @@ class StudioPage(QWidget):
         self.last: dict[str, Any] = {}           # the current SNAPSHOT: payload, style, choices, results, problems
         self.render_calls = 0                    # instrumentation: R drawing calls (no fit is ever called)
         self.grid_out: dict[str, Any] | None = None     # REQ-10: last computed prediction grid (payload + effects)
+        # B3 §3: the exact observed range behind the displayed default grid ends (result, focal, shown, exact)
+        self._grid_default: tuple[Any, ...] | None = None
         base = getattr(state, "_workdir", None)
         self._workdir = Path(tempfile.mkdtemp(prefix="sx_studio_", dir=str(base) if base and Path(base).is_dir()
                                               else None))
@@ -150,6 +152,15 @@ class StudioPage(QWidget):
         self.res_note.setWordWrap(True)
         self.res_note.setObjectName("hint")
         sf.addRow(self.res_note)
+        # B3-MAN-03: the editable-prediction refusal of the selected result (stable ID + reason), at result level: the
+        # grid box (and its note) is only shown for an eligible result, so the reason must not live there alone
+        self.pred_note = QLabel("")
+        self.pred_note.setWordWrap(True)
+        self.pred_note.setObjectName("hint")
+        self.pred_note.setAccessibleName("Prediction grid availability")
+        self.pred_note.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.pred_note.setVisible(False)
+        sf.addRow(self.pred_note)
         ll.addWidget(self.res_box)
 
         self.grid_box = QGroupBox("Prediction grid and marginal effects (editable)")
@@ -705,21 +716,32 @@ class StudioPage(QWidget):
         r = self._result(self.result_combo.currentData())
         self.res_note.setText("Results with stored plot data (verified against the result before drawing) and survey "
                               "/ validation results (drawn from their stored tables) are listed; nothing is refitted.")
+        # B3-MAN-03: no reason of an earlier selection / project survives a change (set again below for THIS result)
+        self.pred_note.clear()
+        self.pred_note.setVisible(False)
+        self.grid_note.clear()
+        self._grid_default = None
         if r is not None:
             from ...analysis import plots as std
             from ...viz import tables as TB
 
+            el = PR.assess(r)
+            ok, why = el.ok, el.reason if el.ok else f"{el.reason} [{el.capability}]"
             if std.has_panels(r) or TB.has_table_panels(r):
                 try:
                     for i, p in enumerate(self._source_payloads(r)):
                         self.panel_combo.addItem(p.title or p.plot_type, i)
                 except P.PayloadError as e:
                     self.res_note.setText(f"Not drawn: {e}")
-            else:                                   # alpha.7: listed for its stored prediction basis only
+            elif ok:                                # alpha.7: listed for its stored prediction basis only
                 self.res_note.setText("This result has no stored plot panels; its prediction grid is computed from "
                                       "the prediction basis stored with the fit (nothing is refitted).")
-            el = PR.assess(r)
-            ok, why = el.ok, el.reason if el.ok else f"{el.reason} [{el.capability}]"
+            else:
+                self.res_note.setText("This result has no stored plot panels, and its editable prediction grid is not "
+                                      "available (reason below); nothing is refitted.")
+            if not ok:
+                self.pred_note.setText(f"Editable prediction grid not available for this result: {why}")
+                self.pred_note.setVisible(True)
             if ok:
                 self.panel_combo.addItem("Prediction grid and marginal effects (editable)", GRID)
                 from ...analysis.plots import _names
@@ -756,10 +778,14 @@ class StudioPage(QWidget):
         numeric = el.design.types[focal] == "numeric"
         for w in (self.grid_from, self.grid_to, self.grid_n):
             w.setEnabled(numeric)
+        self._grid_default = None
         if numeric and isinstance(obs, list) and obs:
             self._loading = True
-            self.grid_from.setValue(float(min(obs)))
-            self.grid_to.setValue(float(max(obs)))
+            lo, hi = float(min(obs)), float(max(obs))
+            self.grid_from.setValue(lo)
+            self.grid_to.setValue(hi)
+            # B3 §3: the spin boxes show 6 decimals; an unedited default requests the EXACT observed end points
+            self._grid_default = (r.id, focal, self.grid_from.value(), lo, self.grid_to.value(), hi)
             self._loading = False
         names = {**_names(r), **getattr(el.design, "labels", {})}
         d = PR.default_settings(r, focal)
@@ -779,8 +805,8 @@ class StudioPage(QWidget):
         if i < 0:
             from ...viz import tables as TB
 
-            self.status.setText("This result has no stored plot data or Studio route ("
-                                + TB.unavailable_reason(result) + "); it is not refitted to make one.")
+            self._refusal("This result has no stored plot data or Studio route ("
+                          + TB.unavailable_reason(result) + "); it is not refitted to make one.")
             return
         self.mode.setCurrentIndex(self.mode.findData("result"))
         self.result_combo.setCurrentIndex(i)
@@ -833,9 +859,16 @@ class StudioPage(QWidget):
             vals = [num(x, "grid values") for x in text.replace(";", ",").split(",") if x.strip()]
         else:
             a, b, n = self.grid_from.value(), self.grid_to.value(), self.grid_n.value()
+            dflt = self._grid_default
+            if dflt is not None and r is not None and dflt[:2] == (r.id, focal):
+                # B3 §3: an end the user has not edited is the exact observed minimum / maximum (not its rounded
+                # display), so the default grid never lies outside the observed range; an edited end is used as typed
+                a = dflt[3] if a == dflt[2] else a
+                b = dflt[5] if b == dflt[4] else b
             if not a < b:
                 raise P.PayloadError("the grid's 'from' must be below 'to'")
             vals = [a + (b - a) * i / (n - 1) for i in range(n)]
+            vals[-1] = b                    # B3 §3: exactly the requested end (a + (b - a) can round past it)
         c = None
         if self.grid_c1.text().strip() or self.grid_c2.text().strip():
             ends = (self.grid_c1.text().strip(), self.grid_c2.text().strip())
@@ -1186,13 +1219,19 @@ class StudioPage(QWidget):
             return
         self._show_error(msg)
 
+    def _refusal(self, msg: str) -> None:
+        """A refusal / failure line: shown in the status of the Preview tab, which is brought forward (B3-MAN-03 audit:
+        a reason written while another output tab is selected was never seen)."""
+        self.status.setText(msg)
+        self.tabs.setCurrentIndex(self.tabs.indexOf(self.status.parentWidget()))
+
     def _show_error(self, msg: str) -> None:
         self.view_a.clear(); self.view_b.clear()
         self.last = {}
         self._clean_previews(keep=None)
         self.export_btn.setEnabled(False)
         self.save_btn.setEnabled(False)
-        self.status.setText("Not drawn: " + msg)
+        self._refusal("Not drawn: " + msg)
 
     def _style_changed_redraw(self) -> None:
         self._update_actions()
@@ -1304,7 +1343,7 @@ class StudioPage(QWidget):
         if hit and not self.confirm_copy(hit):
             return
         if hit and (self.table.model() is not model or self.last is not last or not self.state.is_current(ctx)):
-            self.status.setText("Nothing was copied: the drawing or the project changed while the question was open.")
+            self._refusal("Nothing was copied: the drawing or the project changed while the question was open.")
             return
         lines = ["\t".join(_clip_cell(model.horizontalHeaderItem(j).text()) for j in range(model.columnCount()))]
         for r in rows:
@@ -1378,7 +1417,7 @@ class StudioPage(QWidget):
 
         why = self.snapshot_problem()
         if why:
-            self.status.setText(f"Export refused: the plot on screen is out of date ({why}).")
+            self._refusal(f"Export refused: the plot on screen is out of date ({why}).")
             return False
         p, s = self.last["payload"], self.last["style"]
         c = self.last["choices"][0]
@@ -1395,7 +1434,7 @@ class StudioPage(QWidget):
         self._export_cancel = True
 
     def _export_failed(self, msg: str) -> None:
-        self.status.setText("Export not completed (nothing was left in the destination): " + msg)
+        self._refusal("Export not completed (nothing was left in the destination): " + msg)
         if "cancel" not in msg.lower():
             QMessageBox.warning(self, "Export failed", msg)
 
@@ -1476,7 +1515,7 @@ class StudioPage(QWidget):
         if name is not None and not isinstance(name, str):
             raise TypeError(f"save_plot(name) takes a str or None, not {type(name).__name__}")
         if not self.last or self.state.project is None:
-            self.status.setText("Nothing to save: draw a plot first (Generate).")
+            self._refusal("Nothing to save: draw a plot first (Generate).")
             QMessageBox.information(self, "Save plot", "There is no drawn plot to save: press Generate first.")
             return False
         why = self.snapshot_problem()
@@ -1491,14 +1530,14 @@ class StudioPage(QWidget):
                 return False
         name = (name or "").strip()[:120]
         if not name:
-            self.status.setText("Not saved: a saved plot needs a name.")
+            self._refusal("Not saved: a saved plot needs a name.")
             QMessageBox.warning(self, "Save plot", "A saved plot needs a name: nothing was saved.")
             return False
         try:
             rec = self._record(name)
             self._viz_settings().setdefault("saved", []).append(rec)
         except Exception as e:  # noqa: BLE001 - a failed save is reported, never silent
-            self.status.setText(f"The plot was NOT saved: {e}")
+            self._refusal(f"The plot was NOT saved: {e}")
             QMessageBox.warning(self, "Save plot", f"The plot could not be saved: {e}")
             return False
         self._mark_plot_metadata()
