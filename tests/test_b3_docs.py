@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 B3 = ROOT / "docs" / "v1.4.0-beta.3"
 B2 = ROOT / "docs" / "v1.4.0-beta.2"
 GUIDE = B3 / "manual_acceptance_v1.4.0.md"
+SUCCESSOR_CASES = ("F1",)   # kit cases of SX-ACC-1.4.0-1 (v1.4.0 final): not part of the beta.3 (b3-1) evidence
 
 
 def _kit_tool():
@@ -163,7 +164,9 @@ def _defs(rel: str) -> set[str] | None:
 def _kit_ids() -> set[str]:
     from statexplore.acceptance import contract
 
-    return {c for v in contract.INVENTORY.values() for c in v} | {m for v in contract.MEASUREMENTS.values() for m in v}
+    old = lambda d: {k: v for k, v in d.items() if k not in SUCCESSOR_CASES}           # noqa: E731
+    return {c for v in old(contract.INVENTORY).values() for c in v} | \
+        {m for v in old(contract.MEASUREMENTS).values() for m in v}
 
 
 def _kit_cited(cell: str, prefixes: list[str]) -> list[str]:
@@ -288,7 +291,8 @@ def _evidence_passes() -> bool:
     recon = json.loads((B3 / "final_evidence" / "ata" / "recon.json").read_text(encoding="utf-8"))
     return (all(o == "passed" or o == "skipped" and any(rx.fullmatch(n) and w == why for rx, why in g.DECLARED_SKIPS)
                 for n, (o, w) in nodes.items())
-            and set(kit) == {c for v in contract.INVENTORY.values() for c in v} and set(kit.values()) == {"PASS"}
+            and set(kit) == {c for k, v in contract.INVENTORY.items() if k not in SUCCESSOR_CASES for c in v}
+            and set(kit.values()) == {"PASS"}
             and man["kit"].get("overall") == "PASS"
             and recon.get("status") == "ACCOUNTED" and recon.get("qualifying") is True and not recon.get("reasons")
             and all(o in ("passed", "skipped") for o in ata.values()))

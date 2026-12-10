@@ -142,6 +142,9 @@ def _sha(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+SUCCESSOR_CASES = ("F1",)   # kit cases added after beta.3 (SX-ACC-1.4.0-1): not part of the beta.3 (b3-1) evidence
+
+
 def _contract():
     """The kit contract module (src/statexplore/acceptance/contract.py, loaded by path: standard library only)."""
     spec = importlib.util.spec_from_file_location("sx_acc_contract_b3reg", ROOT / "src" / "statexplore" / "acceptance"
@@ -217,7 +220,7 @@ class Evidence(B2.Evidence):
                                 f"{got[2]} declared skips, {got[3]} xfailed, {got[4]} failed)")
         if self.kit_ok_:
             self.kit = {r["check_id"]: r["status"] for r in read(KIT)}
-            want = {c for v in _contract().INVENTORY.values() for c in v}
+            want = {c for k, v in _contract().INVENTORY.items() if k not in SUCCESSOR_CASES for c in v}
             if set(self.kit) != want:
                 self.why.append(f"kit results incomplete: {len(want - set(self.kit))} contract checks missing, "
                                 f"{len(set(self.kit) - want)} unknown")
