@@ -286,14 +286,17 @@ class _PooledSession:
     def ensure(self, ds: Dataset) -> None:
         self.session.ensure_data(ds)
         if self.setup_gen != self.session.worker.generation:
-            out = self.session.worker.run(self.setup, timeout=600).result
+            # persistent by design (B3-MAN-01 audit): the setup defines the fit cache, budget and helpers that every
+            # batch of THIS search uses; the pool worker is dedicated to one execution and stopped when it ends
+            out = self.session.worker.run(self.setup, timeout=600, isolate=False).result
             self.n_sample = int(out["n"])
             self.setup_gen = self.session.worker.generation
 
     def run_batch(self, ds: Dataset, script: str, n: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         self.ensure(ds)
+        # not isolated: a batch updates the setup's per-search state (cache, sample context) of this dedicated worker
         resp = self.session.worker.run(script, packages=ENGINE_PACKAGES,
-                                       timeout=120 + 20 * n)
+                                       timeout=120 + 20 * n, isolate=False)
         out = resp.result if isinstance(resp.result, list) else [resp.result]
         return out, resp.versions
 

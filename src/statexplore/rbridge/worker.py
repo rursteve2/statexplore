@@ -77,6 +77,25 @@ class RScriptError(Exception):
         self.script = script
 
 
+def isolated_script(script: str) -> str:
+    """B3-MAN-01: `script` evaluated as one request in its own fresh environment (a child of the worker's persistent
+    `.sx_env`, so the synchronized data state - `dat`, `sx_names`, helper functions - stays visible and is never
+    copied). Every object the script creates (fits, optional outputs such as a Johnson-Neyman interval, tables, budget
+    hooks) lives in that environment and is discarded with it, also when the script fails; only `sx_result` is handed
+    to the worker. Graphics devices the script opened and left open (e.g. after an error between png() and dev.off())
+    are closed, so a later request never draws into them. This is what a fresh R session running the recorded script
+    sees: the recorded/exported script stays the plain `script` (worker.R is unchanged)."""
+    return ("sx_result <- local({\n"
+            ".sx_devices <- grDevices::dev.list()\n"
+            "tryCatch({\n"
+            f"{script}\n"
+            "}, finally = for (.sx_dev in setdiff(grDevices::dev.list(), .sx_devices)) grDevices::dev.off(.sx_dev))\n"
+            "if (!exists(\"sx_result\", envir = environment(), inherits = FALSE)) "
+            "stop(\"Script did not assign `sx_result`.\")\n"
+            "sx_result\n"
+            "})\n")
+
+
 @dataclass
 class RResponse:
     result: Any
@@ -278,8 +297,20 @@ class RWorker:
             versions=msg.get("versions") or {}, elapsed=float(msg.get("elapsed") or 0.0),
         )
 
-    def run(self, script: str, packages: list[str] | None = None, timeout: float = 120.0) -> RResponse:
-        return self.request("run", {"script": script, "packages": packages or []}, timeout)
+    def run(self, script: str, packages: list[str] | None = None, timeout: float = 120.0, *,
+            isolate: bool = False) -> RResponse:
+        """Evaluate `script` in the worker. `isolate=True` (B3-MAN-01; every per-request application script) evaluates
+        it in a fresh child environment of the persistent session (`isolated_script`): it still sees the synchronized
+        data state (`dat`, helpers), but nothing it creates outlives the request, so no later request can read it.
+        `isolate=False` is only for scripts whose purpose is to set persistent state (the data load, the discovery
+        setup of a dedicated pool worker). Application call sites state their choice explicitly (guarded by
+        tests/test_f140_iso.py). The script recorded with a result, and any RScriptError, carry the plain script."""
+        sent = isolated_script(script) if isolate else script
+        try:
+            return self.request("run", {"script": sent, "packages": packages or []}, timeout)
+        except RScriptError as e:
+            e.script = script
+            raise
 
     def ping(self) -> bool:
         return self.request("ping", timeout=10).result == "pong"

@@ -527,7 +527,7 @@ def render(worker, p: Payload, s: dict[str, Any], engine: str, folder: Path, fmt
                       flex_path=data_path.as_posix())
     else:
         code = script(p, s, engine, data_path.as_posix(), out.as_posix(), fmt, dpi, viewports=viewports)
-    resp = worker.run(code, packages=engines.PACKAGES[engine], timeout=timeout)
+    resp = worker.run(code, packages=engines.PACKAGES[engine], timeout=timeout)  # self-isolated: sx_result <- local({..})
     res = resp.result if isinstance(resp.result, dict) else {}
     if res.get("engine") == "ggplot2" and isinstance(res.get("geoms"), list):
         # alpha.4 record shape: `layers` = the built data of each geom (the SAME objects as geoms[i]["data"])

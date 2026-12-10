@@ -149,6 +149,25 @@ def _label_r(v: str, how: str) -> str:
             f"paste0({tag}, \" (\", format(signif({_continuous_values_r(v, how)}, 3)), \")\")")
 
 
+def slopes_applicable(ds: Dataset, m: ModelSpec, p: PlotSpec) -> bool:
+    """Conditional slopes / simple effects are drawn for a two-way focal interaction of the x axis and the shown
+    moderator (lines or panels)."""
+    mod = p.group or p.panel
+    return bool(mod and m.focal and len(m.focal) == 2 and set(m.focal) == {p.x, mod})
+
+
+def jn_applicable(ds: Dataset, m: ModelSpec, p: PlotSpec) -> bool:
+    """B3-MAN-01: the Johnson-Neyman interval exists only for a linear (Gaussian) model whose two-way focal interaction
+    is a continuous x by a continuous moderator. Every other request has no Johnson-Neyman value, text or table.
+    `ds` is the model's view (`model_view`: analysis-specific treatments applied)."""
+    mod = p.group or p.panel
+    return (m.family == "gaussian" and slopes_applicable(ds, m, p) and not ds.var(p.x).is_categorical
+            and not ds.var(mod).is_categorical)
+
+
+JN_TABLE = "Johnson-Neyman interval"
+
+
 def build(ds: Dataset, m: ModelSpec, p: PlotSpec, plot_path: str) -> str:
     ds = model_view(ds, m)
     a = lambda n: alias(ds.var(n).alias)  # noqa: E731
@@ -187,6 +206,8 @@ def build(ds: Dataset, m: ModelSpec, p: PlotSpec, plot_path: str) -> str:
     L += [
         "if (any(is.na(stats::coef(sx_fit)))) stop(\"The model is not identifiable (aliased coefficients).\")",
         "sx_tabs <- list()",
+        # B3-MAN-01: every optional output starts empty in this script; only its own block may set it
+        "sx_jn <- NULL  # optional output: stays NULL unless this model computes its own interval below",
     ]
     if focal:
         test = "\"F\"" if gauss else "\"Chisq\""
@@ -264,7 +285,7 @@ def build(ds: Dataset, m: ModelSpec, p: PlotSpec, plot_path: str) -> str:
     ]
     # ---- conditional slopes / simple effects ----
     mod = g or pn
-    if mod and m.focal and len(m.focal) == 2 and set(m.focal) == {p.x, p.group or p.panel}:
+    if slopes_applicable(ds, m, p):
         at_others = ", ".join(f"{o} = sx_held${o}" for o in others)
         from .builders import EMM_NOTES_R
 
@@ -290,14 +311,14 @@ def build(ds: Dataset, m: ModelSpec, p: PlotSpec, plot_path: str) -> str:
                 f"  \"of \", sx_names[[\"{x}\"]], \" at each value of \", sx_names[[\"{mod}\"]], "
                 + ("\". Unadjusted p-values.\"" if gauss else "\" (log-odds per unit). Unadjusted p-values.\"") + ")))",
             ]
-            if not ds.var(p.group or p.panel).is_categorical and gauss:
+            if jn_applicable(ds, m, p):
                 L += _johnson_neyman(x, mod, focal, conf)
     else:
         L.append("sx_slopes <- NULL")
     # ---- plot ----
     L += _plot_code(ds, m, p, plot_path, x, g, pn, gauss, resp)
     L.append("sx_result <- list(tables = sx_tabs, n_used = nrow(sx_d), n_excluded = nrow(dat) - nrow(sx_d),")
-    L.append("  values = list(focal = sx_focal, held = sx_held_txt, jn = if (exists(\"sx_jn\")) sx_jn else NULL))")
+    L.append("  values = list(focal = sx_focal, held = sx_held_txt, jn = sx_jn))")
     return "\n".join(L) + "\n"
 
 
@@ -444,6 +465,11 @@ def run(session: RSession, ds: Dataset, m: ModelSpec, p: PlotSpec) -> tuple[Anal
     result.values["n_excluded"] = raw.get("n_excluded")
     vals = raw.get("values") or {}
     result.values["held"] = vals.get("held")
+    problem = jn_ownership_problem(ds, m, p, result.tables, vals)
+    if problem:                 # B3-MAN-01: fail closed - never shown, interpreted or drawn as this model's result
+        result.status = Status.FAILED
+        result.messages.append(problem)
+        return result, artifacts
     if path.is_file():
         key = f"plots/{path.name}"
         artifacts[key] = path.read_bytes()
@@ -459,6 +485,49 @@ def run(session: RSession, ds: Dataset, m: ModelSpec, p: PlotSpec) -> tuple[Anal
         result.messages.append("flexplot draws the raw data with its own fitted lines; it does not include "
                                "covariates held constant, so it can differ from the model above.")
     return result, artifacts
+
+
+def jn_ownership_problem(ds: Dataset, m: ModelSpec, p: PlotSpec, tables: list, vals: dict[str, Any]) -> str:
+    """B3-MAN-01: a Johnson-Neyman value, text or table is part of a result only when it applies to THIS model
+    (`jn_applicable`), and then all of it is present and consistent. '' when the R output satisfies that."""
+    jn = vals.get("jn")
+    tabs = [t for t in tables if t.name == JN_TABLE]
+    if not jn_applicable(ds, m, p):
+        if jn or tabs:
+            return ("Internal consistency check failed: the R output contains a Johnson-Neyman interval, which does "
+                    "not apply to this model (it needs a linear model with a continuous x and a continuous moderator). "
+                    "Nothing of this output is shown or interpreted. [teaching.jn.not_applicable]")
+        return ""
+    text = jn.get("text") if isinstance(jn, dict) else None
+    if not (isinstance(text, str) and text and len(tabs) == 1 and tabs[0].notes == text):
+        return ("Internal consistency check failed: the Johnson-Neyman interval of this model is missing or does not "
+                "match its own table. Nothing of this output is shown or interpreted. [teaching.jn.inconsistent]")
+    return ""
+
+
+JN_SENTENCES = ("The slope is significant when the moderator is ",
+                "The slope's confidence interval never excludes zero for any moderator value.")
+
+
+def stale_jn_disclosure(result: AnalysisResult) -> str:
+    """B3-MAN-01, read-time disclosure for STORED results (records stay unchanged): Teaching results made by
+    v1.4.0-beta.3 and earlier could carry, in their interpretation, the Johnson-Neyman sentence of an EARLIER Teaching
+    analysis of the same R session (also of another project). A result's own Johnson-Neyman sentence is always the note
+    of its own "Johnson-Neyman interval" table; a sentence without that table (or differing from it) is not this
+    result's. Returns the disclosure to show next to the interpretation ('' when the record is consistent)."""
+    if result.kind != "teaching_plot":
+        return ""
+    text = str(result.values.get("interpretation") or "")
+    if not any(s in text for s in JN_SENTENCES):
+        return ""
+    own = [t.notes for t in result.tables if t.name == JN_TABLE]
+    if own and own[0] and own[0] in text:
+        return ""
+    return ("Note on this stored result: its interpretation contains a Johnson-Neyman sentence that is not this "
+            "model's (it has no Johnson-Neyman table of its own). It was carried over from an earlier Teaching "
+            "analysis in the same R session by StatExplore 1.4.0-beta.3 or earlier (B3-MAN-01). Disregard that "
+            "sentence; the tables, the graph and the other sentences belong to this model. The record is kept "
+            "unchanged.")
 
 
 def _fmt_p(p: float) -> str:

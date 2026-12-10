@@ -884,11 +884,11 @@ def build(worker, result, spec: GridSpec, timeout: float = 120.0) -> dict[str, A
         from . import predict_basis as PB
 
         code = PB.r_code(result, e, gs)
-        resp = worker.run(code, packages=[], timeout=timeout)
+        resp = worker.run(code, packages=[], timeout=timeout)   # self-isolated: sx_result <- local({...})
         res = PB.verify_output(result, e, gs, resp.result if isinstance(resp.result, dict) else None)
         return _checked(PB.assemble(result, e, gs, res))
     code = r_code(result, e, gs)
-    resp = worker.run(code, packages=[], timeout=timeout)
+    resp = worker.run(code, packages=[], timeout=timeout)       # self-isolated: sx_result <- local({...})
     res = verify_output(result, e, gs, resp.result if isinstance(resp.result, dict) else None)
     out = _assemble(result, e, gs, res)
     out["code"] = code
