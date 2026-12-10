@@ -193,7 +193,7 @@ def test_beta3_rb_04_fixture_is_independent_of_the_live_constants(tmp_path):
             "G27_DISPOSITION": ("ACCEPTED_DECISION", "owner approval of 2026-12-09")}
     src = s.src
     for k, v in live.items():
-        src, n = re.subn(r'(?ms)^%s = \(".*?\)\n' % k if isinstance(v, tuple) else r'(?m)^%s = ".*\n' % k,
+        src, n = re.subn(r'(?ms)^%s = \(["\'].*?\)\n' % k if isinstance(v, tuple) else r'(?m)^%s = ["\'].*\n' % k,
                          f"{k} = {v!r}\n", src, count=1)
         assert n == 1, k
     s.src = src
