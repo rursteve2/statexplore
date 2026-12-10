@@ -7,7 +7,8 @@ rem                   adapter_configured.xml / .txt (pytest -v, EXIT=), py313_un
 rem                   reviewer modules run directly under the second interpreter of ATA_XVER_PYTHONS),
 rem                   nodes.csv / recon.json / recon.txt (tools\ata_junit_reconcile.py against skips.csv),
 rem                   subtests.json (per-parent subtest record, beta.3), subtests_expected.csv (the expected
-rem                   per-parent split derived from the tested tree's source by subtest_declaration.py, BETA3-AUD-03)
+rem                   per-parent split and subtest ids derived from the tested tree's source by subtest_declaration.py,
+rem                   BETA3-AUD-03 / RA-12)
 rem   <adapter tree>  the PINNED checkout whose qa\ata_adapter is tested (default: this script's checkout)
 rem ATA_SUITE_PYTHON (set in <env.bat>) is the project venv's python.exe. Run nothing else that starts R or
 rem StatExplore meanwhile (SR08 orphan rule, memory: the run needs about 2 GB of free commit).
@@ -23,6 +24,9 @@ set "TREE=%~3"
 if "%TREE%"=="" for %%I in ("%HERE%..\..") do set "TREE=%%~fI"
 set "OUT=%~f2"
 if not exist "%OUT%" mkdir "%OUT%"
+rem BETA3-AUD-11 / RA-11: every output of an earlier run in this folder is removed before anything else (also before a
+rem refused qualification run): a stale subtests.json, nodes.csv, recon.json / recon.txt is never taken for this run
+del "%OUT%\subtests.json" "%OUT%\subtests_expected.csv" "%OUT%\subtests_expected.txt" "%OUT%\adapter_configured.xml" "%OUT%\adapter_configured.txt" "%OUT%\recon.json" "%OUT%\recon.txt" "%OUT%\nodes.csv" "%OUT%\collect.txt" "%OUT%\py313_unittest.txt" "%OUT%\archives_sha256.txt" 2>nul
 call "%~f1"
 if "%ATA_SUITE_PYTHON%"=="" (echo ATA_SUITE_PYTHON not set in %~1 & exit /b 64)
 set "PY2="
@@ -73,9 +77,8 @@ cd /d "%TREE%\qa\ata_adapter"
 set COLRC=%ERRORLEVEL%
 rem beta.3 (BETA2-AUD-05 decision 5): the sx_subtest_record plugin (this folder) writes subtests.json, one record per
 rem subtest, so the reconciliation can account every parent's subtests (a current run without it is REJECTED)
-rem BETA3-AUD-11: outputs of an earlier run in the same folder are removed first (a stale record is never reconciled),
+rem BETA3-AUD-11: outputs of an earlier run were removed at the start (a stale record is never reconciled),
 rem and only the plugin module is put on PYTHONPATH (a private copy in %OUT%\_plugin), not this whole tools folder
-del "%OUT%\subtests.json" "%OUT%\subtests_expected.csv" "%OUT%\adapter_configured.xml" "%OUT%\recon.json" 2>nul
 if exist "%OUT%\_plugin" rmdir /s /q "%OUT%\_plugin"
 mkdir "%OUT%\_plugin"
 copy /y "%HERE%sx_subtest_record.py" "%OUT%\_plugin\sx_subtest_record.py" >nul

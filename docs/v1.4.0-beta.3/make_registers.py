@@ -6,9 +6,10 @@ Run from the repository root:
 Inputs (all in this repository):
 - the beta.2 registers and Rev4 crosswalks (docs/v1.4.0-beta.2/*_v1.4.0-beta.2.csv, docs/v1.4.0-beta.2/rev4/*.csv);
 - docs/v1.4.0-beta.3/STALE_PLACEHOLDER_REVIEW.csv (EVID: stale placeholders and errata of the beta.2 documents);
-- once the integrator has imported them (see IMPORT): evidence_inputs/suite_nodes_<commit7>.csv (per-node outcome of
-  the final-commit source suite), evidence_inputs/kit_results_<commit7>.csv (per-check status of the frozen-portable
-  kit run) and final_evidence/ata/nodes.csv (qualification-mode configured adapter run).
+- once the integrator has imported them (see IMPORT): evidence_inputs/suite_nodes_<commit7>.csv (per-node outcome and
+  skip / xfail reason of the final-commit source suite), evidence_inputs/kit_results_<commit7>.csv (per-check status of
+  the frozen-portable kit run), final_evidence/ata/ (configured qualification run: nodes.csv, recon.json, ...) and the
+  import record evidence_inputs/imports_<commit7>.json (commit, sha256 and counts of each import).
 
 Rules (unchanged from beta.2):
 - Every beta.2 record is carried forward: no row merged or deleted, every beta.2 field kept byte for byte except the
@@ -27,29 +28,45 @@ Rules (unchanged from beta.2):
   independent qualification (Q1 / Q2) and owner authorization.
 - Every output field is quoted (csv.QUOTE_ALL); ids are joined with ' ; ' only.
 
+BETA3 re-audit (RA-03 / -04 / -05 / -06 / -13): a row is COVERED only when the evidence is COMPLETE - FINAL_COMMIT a
+full 40-hex commit, all three imports present and exactly the bytes in the import record, the suite holding every
+tests/test_*.py file, the kit every contract check, SUITE_COUNTS / KIT_RESULT / ATA_RESULT stating the imported counts -
+and every cited item PASSED: each cited tests/ pattern has a passed node and no other outcome (a skip only as declared in
+DECLARED_SKIPS with its exact reason; xfailed never), each carried kit cell matches its cited count all PASS, each
+adapter pattern's nodes passed in the imported ATA run. Imported failures make a row PARTIAL even before the evidence is
+complete. The gate (gate_state) counts every defect and every crosswalk row fail-closed, G25 / G27 included.
+
 INTEGRATOR: set the constants in the block below (all default "PENDING"), import the evidence, re-run, commit the
-outputs. IMPORT (from the private raw files; the raw XML carries a host name and stays private):
+outputs (WS_FXD_NOTES.md lists the exact procedure). IMPORT (from the private raw files; nothing private is copied):
     python docs/v1.4.0-beta.3/make_registers.py --import-junit <logs dir> <group> [<group> ...]
     python docs/v1.4.0-beta.3/make_registers.py --import-kit <StatExplore_v1.4.0_Acceptance_Results_*.zip>
+    python docs/v1.4.0-beta.3/make_registers.py --import-ata <out folder of tools/ata_configured/run_configured_suite.bat>
 """
 import csv
+import hashlib
 import importlib.util
+import io
+import json
 import pathlib
 import re
+import shutil
 import sys
+import zipfile
 from collections import Counter
 
 # =====================================================================================================================
 # INTEGRATOR-SET VALUES. Every value is "PENDING" until the final candidate exists; re-run this script after setting them.
 # =====================================================================================================================
 FINAL_COMMIT = "PENDING"        # full 40-hex build commit of tag v1.4.0-beta.3 (selects the evidence_inputs files)
-SUITE_COUNTS = "PENDING"        # final-commit source suite, e.g. "N unique nodes: a passed, b declared skips, 0 xfailed, 0 failed"
-KIT_RESULT = "PENDING"          # frozen portable kit run, e.g. "Overall PASS 330/330 (B3 23/23), 12 measurements"
-ATA_RESULT = "PENDING"          # configured qualification run, e.g. "395/395 passed, 15 subtests (11 + 4) RECONCILED, ACCOUNTED"
+SUITE_COUNTS = "PENDING"        # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
+KIT_RESULT = "PENDING"          # starts "Overall PASS|FAIL <pass>/<total>", e.g. "Overall PASS 330/330 (B3 23/23), 12 measurements"
+ATA_RESULT = "PENDING"          # starts "<passed>/<total> passed", e.g. "395/395 passed, 15 subtests (11 + 4) RECONCILED, ACCOUNTED"
 IDLE_BENCH_OUTCOME = "PENDING"  # matched idle-machine A4 + cancellation benchmark, pinned beta.2 baseline vs final candidate
 AUD23_05_STATUS = "PENDING"     # register status of AUD23-05 after the idle run: OPEN / CLOSED / CORRECTED_PENDING_VERIFICATION
 AUD23_03_RERUN = "PENDING"      # tools/run_aud23_03.py on the final source zip, e.g. "11/11 PASS (results JSON <path>)"
 README_STATUS = "PENDING"       # "done" once README.md names candidate beta.3 (STALE_PLACEHOLDER_REVIEW INTEGRATOR rows)
+# G25 / G27: (disposition, missing). Only COVERED (its cited evidence still checked) or ACCEPTED_DECISION (owner-approved)
+# satisfies the gate B3-REQ-G1 (BETA3-RA-06).
 G25_DISPOSITION = ("PENDING", "A4 performance: matched idle-machine runs of the pinned baseline and the final candidate "
                    "(AUD23-05); configured ATA qualification run of the final build.")
 G27_DISPOSITION = ("PENDING", "Q1 / Q2 on the exact beta.3 artifact; physical portable steps (manual_acceptance_v1.4.0.md); "
@@ -58,12 +75,18 @@ G27_DISPOSITION = ("PENDING", "Q1 / Q2 on the exact beta.3 artifact; physical po
 
 HERE = pathlib.Path(__file__).resolve().parent
 DOCS = HERE.parent
+ROOT = DOCS.parent
 B2DIR = DOCS / "v1.4.0-beta.2"
 PENDING = "PENDING"
-C7 = FINAL_COMMIT[:7] if FINAL_COMMIT != PENDING else PENDING
-SUITE = HERE / "evidence_inputs" / f"suite_nodes_{C7}.csv"
-KIT = HERE / "evidence_inputs" / f"kit_results_{C7}.csv"
-ATA_NODES = HERE / "final_evidence" / "ata" / "nodes.csv"
+# BETA3-RA-13: anything but a full 40-hex commit is not a commit ('TBD', a short hash): main() refuses it
+COMMIT_OK = re.fullmatch(r"[0-9a-f]{40}", FINAL_COMMIT) is not None
+C7 = FINAL_COMMIT[:7] if COMMIT_OK else PENDING
+INPUTS = HERE / "evidence_inputs"
+SUITE = INPUTS / f"suite_nodes_{C7}.csv"
+KIT = INPUTS / f"kit_results_{C7}.csv"
+MANIFEST = INPUTS / f"imports_{C7}.json"   # import record: commit, file digests and counts of the three imports
+ATA_DIR = HERE / "final_evidence" / "ata"
+ATA_NODES = ATA_DIR / "nodes.csv"
 DIR = "Beta.3 final consolidated correction request (Beta.2 -> next candidate, 2026-12-09)"
 FIX, OPEN, CLOSED, DECIDED = "CORRECTED_PENDING_VERIFICATION", "OPEN", "CLOSED", "ACCEPTED_DECISION"
 PFE = "PENDING_FINAL_EVIDENCE"      # BETA3-AUD-04: would be COVERED; the final-commit evidence is not imported yet
@@ -87,14 +110,122 @@ read, write, split = B2.read, B2.write, B2.split
 
 
 # ---- evidence ----------------------------------------------------------------------------------------------------------
+# BETA3-RA-03: a source node counts only when it PASSED. A skip is accepted (never counted as a pass) only when it is
+# declared here with its exact reason: the parametrizations that skip by design inside a cited test function.
+DECLARED_SKIPS = [
+    (re.compile(r"tests/test_w1_01_contracts\.py::test_option_perturbation_refused_by_builder_and_registry_alike"
+                r"\[bad[67]-t_(?:independent|welch|paired)\]"), "mu exists only for the one-sample test"),
+]
+KIT_CELL = re.compile(r"([A-Za-z0-9_.\-*]+) \((\d+)/(\d+) PASS\)")     # carried kit cells: '55.L.partial.* (2/2 PASS)'
+ATA_FILES = ("nodes.csv", "recon.json", "recon.txt", "run_mode.txt", "collect.txt", "py313_unittest.txt",
+             "archives_sha256.txt", "subtests.json", "subtests_expected.csv")   # published; ata_env.txt and the XML not
+SUITE_RX = re.compile(r"^(\d+) unique nodes: (\d+) passed, (\d+) declared skips, (\d+) xfailed, (\d+) failed\b")
+KIT_RX = re.compile(r"^Overall (PASS|FAIL) (\d+)/(\d+)\b")
+ATA_RX = re.compile(r"^(\d+)/(\d+) passed\b")
+
+
+def _sha(path: pathlib.Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _contract():
+    """The kit contract module (src/statexplore/acceptance/contract.py, loaded by path: standard library only)."""
+    spec = importlib.util.spec_from_file_location("sx_acc_contract_b3reg", ROOT / "src" / "statexplore" / "acceptance"
+                                                  / "contract.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _test_files() -> set[str]:
+    """tests/test_*.py files that define a test function or Test class (each must have nodes in the imported suite)."""
+    import ast
+    out = set()
+    for f in sorted((ROOT / "tests").glob("test_*.py")):
+        tree = ast.parse(f.read_bytes())
+        if any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")
+               or isinstance(n, ast.ClassDef) and n.name.startswith("Test") for n in ast.walk(tree)):
+            out.add(f"tests/{f.name}")
+    return out
+
+
+def _declared_skip(node: str, reason: str) -> bool:
+    return any(rx.fullmatch(node) and reason == why for rx, why in DECLARED_SKIPS)
+
+
 class Evidence(B2.Evidence):
-    """Beta.2 pattern matching on the beta.3 final-commit evidence; every lookup says PENDING until it is imported."""
+    """The final-commit evidence: imported suite nodes, kit results and configured ATA nodes. A row can be COVERED only
+    when the evidence is COMPLETE (BETA3-RA-13: commit, all three imports bound to it by the import record, complete
+    against the tree / the kit contract / the qualification run, and the integrator's result lines agree with them) and
+    every cited item PASSED (BETA3-RA-03 source nodes, RA-04 carried kit cells, RA-05 adapter nodes). Data that is
+    imported is always checked: a failure makes a row PARTIAL even while another import is missing."""
 
     def __init__(self):
-        self.suite_ok, self.kit_ok_, self.ata_ok_ = SUITE.is_file(), KIT.is_file(), ATA_NODES.is_file()
-        self.nodes = {r["node_id"]: r["outcome"] for r in read(SUITE)} if self.suite_ok else {}
-        self.kit = {r["check_id"]: r["status"] for r in read(KIT)} if self.kit_ok_ else {}
-        self.ata = {r["node_id"]: r["outcome"] for r in read(ATA_NODES)} if self.ata_ok_ else {}
+        self.nodes, self.reason, self.kit, self.ata = {}, {}, {}, {}
+        self.why: list[str] = []            # why the final evidence is not complete (empty = complete)
+        man = {}
+        if not COMMIT_OK:
+            self.why.append(f"FINAL_COMMIT {FINAL_COMMIT}")
+        elif not MANIFEST.is_file():
+            self.why.append(f"no import record {MANIFEST.name}")
+        else:
+            man = json.loads(MANIFEST.read_text(encoding="utf-8"))
+            if man.get("commit") != FINAL_COMMIT:
+                self.why.append(f"import record is for commit {man.get('commit')}, not FINAL_COMMIT")
+                man = {}
+        self.suite_ok = self._bind("suite", SUITE, man)
+        self.kit_ok_ = self._bind("kit", KIT, man)
+        self.ata_ok_ = self._bind("ATA", ATA_NODES, man)
+        if self.suite_ok:
+            rows = read(SUITE)
+            self.nodes = {r["node_id"]: r["outcome"] for r in rows}
+            self.reason = {r["node_id"]: r.get("reason", "") for r in rows}
+            files = {n.split("::")[0] for n in self.nodes}
+            want = _test_files()
+            if files != want:
+                self.why.append(f"suite incomplete: test files without nodes {sorted(want - files)[:5]}, nodes of "
+                                f"unknown files {sorted(files - want)[:5]}")
+            c = Counter(self.nodes.values())
+            got = (len(self.nodes), c["passed"], c["skipped"], c["xfailed"], c["failed"] + c["error"])
+            m = SUITE_RX.match(SUITE_COUNTS)
+            if not m or tuple(map(int, m.groups())) != got:
+                self.why.append(f"SUITE_COUNTS does not state the imported suite ({got[0]} unique nodes: {got[1]} passed, "
+                                f"{got[2]} declared skips, {got[3]} xfailed, {got[4]} failed)")
+        if self.kit_ok_:
+            self.kit = {r["check_id"]: r["status"] for r in read(KIT)}
+            want = {c for v in _contract().INVENTORY.values() for c in v}
+            if set(self.kit) != want:
+                self.why.append(f"kit results incomplete: {len(want - set(self.kit))} contract checks missing, "
+                                f"{len(set(self.kit) - want)} unknown")
+            ok = sum(v == "PASS" for v in self.kit.values())
+            m = KIT_RX.match(KIT_RESULT)
+            if not m or (m.group(1) == "PASS") != (ok == len(self.kit)) or (int(m.group(2)), int(m.group(3))) != (
+                    ok, len(self.kit)):
+                self.why.append(f"KIT_RESULT does not state the imported kit run (Overall "
+                                f"{'PASS' if ok == len(self.kit) else 'FAIL'} {ok}/{len(self.kit)})")
+        if self.ata_ok_:
+            self.ata = {r["node_id"]: r["outcome"] for r in read(ATA_NODES)}
+            rec = man.get("ATA", {})
+            if (ATA_DIR / "recon.json").is_file() and rec.get("recon_sha256") != _sha(ATA_DIR / "recon.json"):
+                self.why.append("final_evidence/ata/recon.json does not match its import record")
+            ok = sum(v == "passed" for v in self.ata.values())
+            m = ATA_RX.match(ATA_RESULT)
+            if not m or (int(m.group(1)), int(m.group(2))) != (ok, len(self.ata)):
+                self.why.append(f"ATA_RESULT does not state the imported ATA run ({ok}/{len(self.ata)} passed)")
+
+    def _bind(self, kind: str, path: pathlib.Path, man: dict) -> bool:
+        """True when the file is there to be checked; complete only when the import record names its exact bytes."""
+        if not COMMIT_OK or not path.is_file():
+            self.why.append(f"{kind} not imported")
+            return False
+        e = man.get(kind)
+        if not e or e.get("sha256") != _sha(path):
+            self.why.append(f"{kind} file {path.name} is not the imported one (no import record or edited after import)")
+        return True
+
+    @property
+    def complete(self) -> bool:
+        return not self.why
 
     def describe(self, patterns) -> str:
         pats = [p for p in patterns if p.strip()]
@@ -117,46 +248,72 @@ class Evidence(B2.Evidence):
             return " ; ".join(f"{k} [PENDING]" for k in ids)
         return " ; ".join(f"{k} [{self.kit.get(k, 'NOT FOUND')}]" for k in ids)
 
-    def problems(self, tests, kit_ids) -> list[str]:
-        """Named evidence that is missing or did not pass at the final commit (empty while not imported)."""
+    @staticmethod
+    def kit_cells(*cells) -> list[tuple[str, int]]:
+        """(pattern, cited count) of carried kit cells ('55.L.partial.* (2/2 PASS); ...'), BETA3-RA-04."""
         out = []
-        ata = [p.strip() for p in tests if p.strip().startswith("qa/")]
-        if self.ata_ok_ and ata:      # BETA3-AUD-04: adapter node ids against the configured ATA run
-            miss = [p for p in ata if not any(n == p or n.startswith(p.rstrip("*")) for n in self.ata)]
-            bad = [n for n, o in self.ata.items() if any(n == p or n.startswith(p.rstrip("*")) for p in ata)
-                   and o not in ("passed", "skipped")]
-            if miss or bad:
-                out.append("ATA nodes not found / not passed: " + " ; ".join(miss + bad))
-        if self.suite_ok and tests:
-            c, missing, _ = self.source(tests)
-            if missing:
-                out.append("tests not found: " + " ; ".join(missing))
-            bad = {k: v for k, v in c.items() if k not in ("passed", "skipped", "xfailed")}
-            if bad or not c.get("passed"):
-                out.append("tests not passed: " + ", ".join(f"{v} {k}" for k, v in sorted(c.items())))
-        if self.kit_ok_:
-            bad = [k for k in kit_ids if self.kit.get(k) != "PASS"]
-            if bad:
-                out.append("kit not PASS: " + " ; ".join(f"{k} [{self.kit.get(k, 'NOT FOUND')}]" for k in bad))
+        for cell in cells:
+            for m in KIT_CELL.finditer(cell or ""):
+                if (m.group(1), int(m.group(3))) not in out:
+                    out.append((m.group(1), int(m.group(3))))
         return out
 
-    def pending(self, tests, kit_ids) -> bool:
-        """True while the evidence these ids need is not imported, or nothing is checkable (BETA3-AUD-04)."""
-        src = [p for p in tests if p.strip().startswith("tests/")]
-        ata = [p for p in tests if p.strip().startswith("qa/")]
-        return FINAL_COMMIT == PENDING or not (src or ata or kit_ids) or (src and not self.suite_ok) \
-            or (kit_ids and not self.kit_ok_) or (ata and not self.ata_ok_)
+    def problems(self, tests, kit_ids, kit_pats=()) -> list[str]:
+        """Named evidence that is missing or did not pass, checked on whatever is imported."""
+        out = []
+        src = [p.strip() for p in tests if p.strip().startswith("tests/")]
+        ata = [p.strip() for p in tests if p.strip().startswith("qa/")]
+        if self.suite_ok and src:       # BETA3-RA-03 / -05: only cited tests/ patterns; each needs a PASSED node
+            missing, bad, nopass = [], [], []
+            for p in src:
+                for q in self.expand(p):
+                    ms = self.match(q)
+                    if not ms:
+                        missing.append(q)
+                        continue
+                    bad += [f"{n} [{self.nodes[n]}]" for n in ms if self.nodes[n] != "passed"
+                            and not (self.nodes[n] == "skipped" and _declared_skip(n, self.reason.get(n, "")))]
+                    if not any(self.nodes[n] == "passed" for n in ms):
+                        nopass.append(q)
+            if missing:
+                out.append("tests not found: " + " ; ".join(missing))
+            if bad:
+                out.append("tests not passed: " + " ; ".join(dict.fromkeys(bad)))
+            if nopass:
+                out.append("no passed node: " + " ; ".join(nopass))
+        if self.ata_ok_ and ata:        # BETA3-RA-05: adapter nodes of the configured qualification run
+            miss = [p for p in ata if not self.ata_match(p)]
+            bad = [f"{n} [{self.ata[n]}]" for p in ata for n in self.ata_match(p) if self.ata[n] != "passed"]
+            if miss or bad:
+                out.append("ATA nodes not found / not passed: " + " ; ".join(miss + list(dict.fromkeys(bad))))
+        if self.kit_ok_:
+            bad = [f"{k} [{self.kit.get(k, 'NOT FOUND')}]" for k in kit_ids if self.kit.get(k) != "PASS"]
+            for pat, n in kit_pats:     # BETA3-RA-04: carried kit cells re-checked on the beta.3 kit run
+                rx = self._rx(pat)
+                got = [k for k in self.kit if rx.match(k)]
+                ok = sum(self.kit[k] == "PASS" for k in got)
+                if len(got) != n or ok != n:
+                    bad.append(f"{pat} ({ok}/{len(got)} PASS; cited {n})")
+            if bad:
+                out.append("kit not PASS: " + " ; ".join(bad))
+        return out
 
-    def verification(self, tests, kit_ids) -> str:
-        src = [p for p in tests if p.strip().startswith("tests/")]
-        ata = [p for p in tests if p.strip().startswith("qa/")]
-        if not (src or ata or kit_ids):
-            return "PENDING: no checkable named evidence (no tests/ node, adapter node or kit check is cited)"
-        if self.pending(tests, kit_ids):
-            return (f"PENDING: final-commit evidence not imported (commit: {FINAL_COMMIT}; suite: {SUITE_COUNTS}; "
-                    f"kit: {KIT_RESULT}; ATA: {ATA_RESULT})")
-        p = self.problems(tests, kit_ids)
-        return ("NOT VERIFIED: " + " | ".join(p)) if p else f"executed and passed at {C7}"
+    def check(self, tests, kit_ids, kit_pats=()) -> tuple[str, str, list[str]]:
+        """(state, verification text, problems): state NONE (nothing checkable), FAIL, PENDING (evidence not complete)
+        or PASS (complete and every cited item passed)."""
+        src = [p for p in tests if p.strip().startswith(("tests/", "qa/"))]
+        if not (src or kit_ids or kit_pats):
+            return "NONE", "PENDING: no checkable named evidence (no tests/ node, adapter node or kit check is cited)", []
+        p = self.problems(tests, kit_ids, kit_pats)
+        if p:
+            return "FAIL", "NOT VERIFIED: " + " | ".join(p), p
+        if not self.complete:
+            return "PENDING", ("PENDING: final-commit evidence not complete (" + "; ".join(self.why) + f"; commit: "
+                               f"{FINAL_COMMIT}; suite: {SUITE_COUNTS}; kit: {KIT_RESULT}; ATA: {ATA_RESULT})"), []
+        return "PASS", f"executed and passed at {C7} (suite, kit and configured ATA run)", []
+
+    def verification(self, tests, kit_ids, kit_pats=()) -> str:
+        return self.check(tests, kit_ids, kit_pats)[1]
 
 
 # ---- named beta.3 evidence (exact test function ids of tests/, exact kit check ids) ------------------------------------
@@ -252,8 +409,9 @@ CARRIED_UPDATES = {  # id: (new status or None, beta3 category, rationale, tests
                     "scale ratios 1..1e8 (worst 1.8e-10 SE vs 0.47..6.2 SE under rule 1); PF024 tolerances unchanged; "
                     "the strict xfail is now a genuine pass (same node id). Displayed Discovery example (rcode.py) "
                     "states it is didactic. Only oracle change: tests/test_pb_d10.py multinomial oracle now MLE-grade "
-                    "(listed in WS_D03_NOTES). Open observations: separation heuristic scale-dependent; converged under "
-                    "complete separation.", T_D03, K_D03,
+                    "(listed in WS_D03_NOTES). Separation: the beta.3 internal audit (BETA3-AUD-02, workstream FXA) "
+                    "replaced the earlier scale-dependent heuristic; a separated fit is flagged multinom.fit.separation "
+                    "and never shown as converged.", T_D03, K_D03,
                     SCR.format("d03") + "red_beta2.out (22 failed, 4 passed)",
                     "tests/test_b2_stat_multinom.py + tests/test_b3_d03.py: 26 passed; kit B3.d03.* 8/8 from source"),
     "B2-VAL-O01": (FIX, FPV, "Request decision 4: a fit-budget stop inside a bootstrap draw's selection is a committed "
@@ -330,15 +488,15 @@ SCAN_COMMIT = "c87f3f9"     # STALE_PLACEHOLDER_REVIEW.csv line numbers refer to
 
 
 def readme_state() -> str:
-    """BETA3-AUD-05: "done" when the integrator says so, else derived from README.md itself (the register must not say
-    README names beta.2 when it does not)."""
-    if README_STATUS == "done":
-        return "done"
-    text = (DOCS.parent / "README.md").read_text(encoding="utf-8")
+    """BETA3-AUD-05 / RA-13: derived from README.md itself, HTML comments removed (a marker inside a comment is not
+    shown); README_STATUS "done" is the integrator's confirmation and never overrides a missing marker."""
+    text = re.sub(r"<!--.*?-->", "", (DOCS.parent / "README.md").read_text(encoding="utf-8"), flags=re.S)
     lacks = [m for m in README_MARKERS if m not in text]
     if "Current version: 1.4.0, candidate beta.2" in text:
         lacks.append("(still names candidate beta.2)")
-    return "done (derived from README.md)" if not lacks else "PENDING (README.md lacks: " + "; ".join(lacks) + ")"
+    if lacks:
+        return "PENDING (README.md lacks: " + "; ".join(lacks) + ")"
+    return "done" if README_STATUS == "done" else "done (derived from README.md)"
 
 
 ERRATA = {   # carried rows whose historical fields cite something that does not exist (fields stay byte for byte)
@@ -405,9 +563,56 @@ B3_AUDIT = [
 ]
 
 
+REAUDIT_REPORT = "beta.3 re-audit (E:\\sx_b3_work\\aud2\\BETA3_REAUDIT_REPORT.md, commit f5d1337)"
+TD = "tests/test_b3_docs.py"
+TX = "tests/test_b3_fxd.py"
+# (id, severity, summary, correction, tests, workstream notes). Rows of the re-audit findings owned by other workstreams
+# (RA-01, -02, -07, -14 outside this generator, -15) are added by the integrator with their notes.
+B3_REAUDIT = [
+    ("BETA3-RA-03", "P3", "After an import, skipped or xfailed evidence read 'executed and passed' and the row became "
+     "COVERED (one pooled counter; one pass anywhere sufficed).", "make_registers.py Evidence.problems: every cited "
+     "tests/ pattern needs a PASSED node and every matched node PASSED (a skip only when declared with its exact reason, "
+     "DECLARED_SKIPS); xfailed never counts.", f"{TX}::test_beta3_ra_03_*", "FXD"),
+    ("BETA3-RA-04", "P3", "Carried kit checks (kit_checks / b2_kit_checks) were never re-checked against the beta.3 kit "
+     "run: with all 307 non-B3 checks failing 192 rows stayed COVERED.", "Every carried kit cell pattern is re-evaluated "
+     "on the imported kit results (count as cited, all PASS).", f"{TX}::test_beta3_ra_04_*", "FXD"),
+    ("BETA3-RA-05", "P3", "A fully passing import left the 21 ATA-only rows PARTIAL (no import path for the configured "
+     "ATA run).", "--import-ata <run folder>: recon.json ACCOUNTED / qualifying, nodes.csv equal to the reconciled run, "
+     "published files copied to final_evidence/ata/ and bound by the import record; the source check runs only for "
+     "cited tests/ patterns.", f"{TX}::test_beta3_ra_05_*", "FXD"),
+    ("BETA3-RA-06", "P3", "The gate row B3-REQ-G1 excluded G25 / G27 ('rows not COVERED: 0' while both PENDING).",
+     "gate_state counts every crosswalk row; G25 / G27 only COVERED or ACCEPTED_DECISION pass.",
+     f"{TX}::test_beta3_ra_06_*", "FXD"),
+    ("BETA3-RA-08", "P4", "The subtest declaration deriver guessed on control flow, inheritance, helpers, aliases and "
+     "parametrize (wrong counts at exit 0); BOM / syntax error gave a traceback.", "subtest_declaration.py refuses every "
+     "shape it cannot count exactly (named file:line); derives the subtest ids.", f"{TX}::test_beta3_ra_08_*", "FXD"),
+    ("BETA3-RA-09", "P4", "node_id() took the first test_ path part as the module (a test_ folder broke a valid run).",
+     "The module is resolved against the collection list.", f"{TX}::test_beta3_ra_09_*", "FXD"),
+    ("BETA3-RA-10", "P4", "sanitize_junit.py: silent leaks (escape sequences, glued text, %XX, 8.3 ~NN, non-ASCII case, "
+     "a space) and over-replacement of short user names; ParseError after writing.", "Bounded replacement (word "
+     "boundaries after escapes / %XX), names shorter than 5 refused, a fail-closed residual scan (case-insensitive, "
+     "escapes decoded, separators ignored); nothing is written unless every file passes.",
+     f"{TX}::test_beta3_ra_10_*", "FXD"),
+    ("BETA3-RA-11", "P4", "A stale nodes.csv survived a rejected rerun; a missing declaration file gave a traceback.",
+     "run_configured_suite.bat deletes nodes.csv / recon.txt first; the reconciler names a missing declaration.",
+     f"{TX}::test_beta3_ra_11_*", "FXD"),
+    ("BETA3-RA-12", "P4", "Subtest ids were not verified (invented or exchanged ids reconciled); expectedFailure / "
+     "skipTest-in-subtest shapes rejected with contradictory reasons.", "The declaration carries the derived ids; the "
+     "reconciler compares them per parent; the unmodelled shapes are refused by the deriver and named once by the "
+     "reconciler.", f"{TX}::test_beta3_ra_12_*", "FXD"),
+    ("BETA3-RA-13", "P4", "Register guards: exact-match gate parsing, a partial import gave 180 COVERED, FINAL_COMMIT "
+     "'TBD' gave E5 PRESERVED, test_b3_docs trusted hand-set COVERED rows and generator errata, README markers in an "
+     "HTML comment read done.", "Complete-evidence rule with an import record; fail-closed gate; 40-hex commit; README "
+     "comments stripped; test_b3_docs recomputes COVERED and the gate from the imported evidence and reads errata from "
+     "the CSV.", f"{TD} ; {TX}::test_beta3_ra_13_*", "FXD"),
+]
+
+
 def audit_rows() -> list[dict]:
     return [B2.D(i, sev, summ, corr, tests, cat, why, status=st, origin=AUD_REPORT, source=DIR,
-                 notes=N.format("FXB")) for i, sev, summ, corr, tests, cat, why, st in B3_AUDIT]
+                 notes=N.format("FXB")) for i, sev, summ, corr, tests, cat, why, st in B3_AUDIT] + [
+        B2.D(i, sev, summ, corr, tests, FPV, f"See WS_{ws}_NOTES.md.", status=FIX, origin=REAUDIT_REPORT, source=DIR,
+             notes=N.format(ws)) for i, sev, summ, corr, tests, ws in B3_REAUDIT]
 
 
 def placeholder_rows() -> list[dict]:
@@ -509,7 +714,8 @@ CAP_NEW = [
      "multinom.fit.not_at_mle); Discovery FIT_RULES 5 (family-scoped)", "IMPLEMENTED",
      "analysis/multinom_rule.py; analysis/builders.py; analysis/comparison.py; discovery/rcode.py; discovery/engine.py; "
      "discovery/validate.py; export/audit.py; core/registry.py (C42 engine / limitation)", J(T_D03),
-     "Converged = Newton decrement <= 1e-6; otherwise flagged and never converged; rule-1 history replayable "
+     "Converged = Newton decrement <= 1e-6 and no separation (multinom.fit.separation, BETA3-AUD-02); otherwise "
+     "flagged and never converged; rule-1 history replayable "
      "(sx_disc_mn_rule 1, fit-rules-4). Kit " + J(K_D03) + "."),
     ("multinom.fit.not_at_mle", "Flag: multinomial fit not at the maximum likelihood (Newton decrement > 1e-6)",
      "WARNING (capability identifier; never converged)", "analysis/multinom_rule.py; core/registry.py C42 limitations",
@@ -580,8 +786,9 @@ TRACE_NEW = [  # (id, source, requirement, disposition, implementation, positive
     ("B3-REQ-D2", DIR + " decision 2", "B2-STAT-D03: correct multinomial convergence on every path; independent MLE "
      "reference; no PF024 relaxation; resolve the strict xfail; preserve historical fit identity", "Corrected "
      "(multinomial fitting rule 2)", "see B2-STAT-D03, MULTINOM-FIT-RULE-2, B3-D03-RRR", J(T_D03[:7]),
-     J(T_D03[7:13]), "WS_D03_NOTES.md; kit B3.d03.*", FIX, "Open observations for the owner: separation heuristic is "
-     "scale-dependent; converged together with the separation warning under complete separation."),
+     J(T_D03[7:13]), "WS_D03_NOTES.md; kit B3.d03.*", FIX, "Separation is flagged multinom.fit.separation, never converged "
+     "(BETA3-AUD-02, WS_FXA_NOTES.md); the earlier open observations (scale-dependent heuristic; converged under "
+     "complete separation) are superseded."),
     ("B3-REQ-D3", DIR + " decision 3", "C23: adjusted standardized Pearson residuals, labelled and distinguished; "
      "native R and formula; 2x2 / r x c, orientation, sparse / zero cells, margins; history preserved",
      "Implemented", "see C23-SR, C23-ADJRES, TYPED-SCHEMA-0.11", J(T_C23[:5]), J(T_C23[5:]),
@@ -621,8 +828,8 @@ TRACE_NEW = [  # (id, source, requirement, disposition, implementation, positive
      "acceptance / ATA kit assets and SHA256SUMS; earlier scope preserved (45A-03, 45A-07, 44C-44F to v1.8, "
      "clean-machine deferral, portable-only Windows x64); no discretionary features, precision changes or "
      "dependency upgrades", "Candidate commit: " + FINAL_COMMIT, "", J(T_KIT + T_DOCS), "",
-     "manual_acceptance_v1.4.0.md §6; release notes", "PRESERVED" if FINAL_COMMIT != PENDING else OPEN,
-     ("" if FINAL_COMMIT != PENDING else "No candidate yet (FINAL_COMMIT PENDING): the immutable candidate, its assets "
+     "manual_acceptance_v1.4.0.md §6; release notes", "PRESERVED" if COMMIT_OK else OPEN,
+     ("" if COMMIT_OK else "No candidate yet (FINAL_COMMIT PENDING): the immutable candidate, its assets "
       "and SHA256SUMS do not exist; earlier scope preserved in source. ") + "44C-44F and clean machine: DEFERRED - "
      "OWNER APPROVED (not PASS)."),
     ("B3-REQ-E6", DIR + " evidence", "Two complementary independent Windows qualification rounds on the exact bytes; "
@@ -632,28 +839,47 @@ TRACE_NEW = [  # (id, source, requirement, disposition, implementation, positive
 
 
 def _sev(x: str) -> int | None:
-    m = re.match(r"\s*P([0-4])\b", x or "")
+    """P0..P4 named at the start of a severity cell ('P3', 'p3', 'P3 (docs)', 'P3 / owner ...'); None otherwise."""
+    m = re.match(r"\s*P([0-4])\b", x or "", re.I)
     return int(m.group(1)) if m else None
+
+
+NOT_OPEN = (CLOSED, DECIDED, FIX)       # exact statuses; anything else (blank, 'open', 'REOPENED', ...) is open
+GATE_OK = ("COVERED", "NOT_IN_V1_4_SCOPE")      # crosswalk dispositions that are not a gap
+PARAM_OK = ("COVERED", DECIDED)                 # G25 / G27: covered, or owner-approved (ACCEPTED_DECISION)
+
+
+def gate_state(defects: list[dict], xw: dict[str, list[dict]]) -> tuple[bool, str]:
+    """BETA3-AUD-05 / RA-06 / RA-13: the gate over EVERY defect and EVERY crosswalk row, fail-closed. A defect is open
+    unless its status is exactly CLOSED / ACCEPTED_DECISION / CORRECTED_PENDING_VERIFICATION; an open defect blocks when
+    it is P0-P3 or its severity is not a P0-P4 grade (e.g. 'HIGH (systemic audit class)', blank). A crosswalk row is a
+    gap unless COVERED or NOT_IN_V1_4_SCOPE; the integrator-parameter rows G25 / G27 count too, unless COVERED or
+    ACCEPTED_DECISION (owner-approved)."""
+    opened = [r for r in defects if r["status"] not in NOT_OPEN]
+    open_p02 = sorted(r["id"] for r in opened if _sev(r["severity"]) in (0, 1, 2))
+    open_p3 = sorted(r["id"] for r in opened if _sev(r["severity"]) == 3)
+    open_unk = sorted(r["id"] for r in opened if _sev(r["severity"]) is None)
+    pend = sum(1 for r in defects if r["status"] == FIX and _sev(r["severity"]) in (0, 1, 2, 3))
+    rows = [r for v in xw.values() for r in v]
+    gaps = sorted(f"{r['rev4_id']} ({r['b3_disposition']})" for r in rows if r["b3_disposition"] != PFE and (
+        r["b3_disposition"] not in (PARAM_OK if r["rev4_id"] in PARAM else GATE_OK)))
+    pfe = sum(1 for r in rows if r["b3_disposition"] == PFE)
+    ok = not (open_p02 or open_p3 or open_unk or gaps or pfe)
+    more = f" (+{len(gaps) - 10} more)" if len(gaps) > 10 else ""
+    return ok, (f"open P0-P2: {len(open_p02)} {open_p02}; open (unapproved) P3: {len(open_p3)} {open_p3}; "
+                f"open with an unrecognised severity: {len(open_unk)} {open_unk}; "
+                f"P0-P3 corrected pending verification: {pend}; crosswalk rows not COVERED (G25 / G27 included): "
+                f"{len(gaps)} {gaps[:10]}{more}; rows PENDING_FINAL_EVIDENCE: {pfe}")
 
 
 def gate_row(defects: list[dict], xw: dict[str, list[dict]]) -> tuple:
     """BETA3-AUD-05: "No material open P0-P2, no unapproved P3, no mandatory coverage gaps" (request, Evidence and
-    performance), derived from the registers - OPEN defects by severity (ACCEPTED_DECISION = owner-approved;
-    CORRECTED_PENDING_VERIFICATION = corrected, verified by Q1 / Q2) and crosswalk rows not COVERED (excluding
-    NOT_IN_V1_4_SCOPE and the integrator-parameter rows)."""
-    open_p02 = sorted(r["id"] for r in defects if r["status"] == OPEN and _sev(r["severity"]) in (0, 1, 2))
-    open_p3 = sorted(r["id"] for r in defects if r["status"] == OPEN and _sev(r["severity"]) == 3)
-    pend = sum(1 for r in defects if r["status"] == FIX and _sev(r["severity"]) in (0, 1, 2, 3))
-    gaps = sorted(f"{r['rev4_id']} ({r['b3_disposition']})" for rows in xw.values() for r in rows
-                  if r["b3_disposition"] not in ("COVERED", PFE, "NOT_IN_V1_4_SCOPE") and r["rev4_id"] not in PARAM)
-    pfe = sum(1 for rows in xw.values() for r in rows if r["b3_disposition"] == PFE)
-    ok = not (open_p02 or open_p3 or gaps or pfe)
-    state = (f"open P0-P2: {len(open_p02)} {open_p02}; open (unapproved) P3: {len(open_p3)} {open_p3}; "
-             f"P0-P3 corrected pending verification: {pend}; crosswalk rows not COVERED: {len(gaps)} {gaps[:10]}; "
-             f"rows PENDING_FINAL_EVIDENCE: {pfe}")
+    performance), derived from the registers by gate_state (CORRECTED_PENDING_VERIFICATION = corrected, verified by
+    Q1 / Q2)."""
+    ok, state = gate_state(defects, xw)
     return ("B3-REQ-G1", DIR + " evidence", "No material open P0-P2, no unapproved P3, no mandatory coverage gaps",
             "Derived from the defect register and the Rev4 crosswalks by make_registers.py: " + state,
-            "docs/v1.4.0-beta.3/make_registers.py gate_row", "tests/test_b3_docs.py::"
+            "docs/v1.4.0-beta.3/make_registers.py gate_state", "tests/test_b3_docs.py::"
             "test_b3_docs_gate_row_is_derived_from_the_registers", "", "defect_register_v1.4.0-beta.3.csv; rev4/*.csv",
             FIX if ok else OPEN, "" if ok else "Gate not met yet: see the derived counts.")
 
@@ -711,15 +937,17 @@ def build_crosswalks(ev: Evidence) -> dict[str, list[dict]]:
             rid, b2d = r["rev4_id"], r["b2_disposition"]
             old = [p for p in split(r["exact_tests"]) + split(r["b2_new_tests"]) if p.startswith(("tests/", "qa/"))]
             tests, kit, reason = B3_COVER.get(rid, B3_EXTRA.get(rid, ([], [])) + ("",))
+            cells = ev.kit_cells(r["kit_checks"], r["b2_kit_checks"])        # BETA3-RA-04: carried kit cells
+            state, text, probs = ev.check(tests + old, kit, cells)
             r["b3_new_tests"] = J(tests)
             r["b3_kit_checks"] = ev.kit_status(kit)
             r["b3_final_suite_outcomes"] = ev.describe(tests)
             r["b3_carried_tests_at_final"] = ev.describe(old)
-            r["b3_verification"] = ev.verification(tests + old, kit)
-            probs = ev.problems(tests + old, kit)
-            if rid in PARAM:
+            r["b3_verification"] = text
+            if rid in PARAM:                # integrator-set; its cited evidence is still checked
                 disp, miss = PARAM[rid]
-                r["b3_disposition"], r["b3_missing"] = disp, miss
+                r["b3_disposition"] = "PARTIAL" if disp == "COVERED" and probs else disp
+                r["b3_missing"] = " | ".join([miss] * bool(miss) + probs)
                 r["b3_reason"] = f"integrator parameter (beta.2: {b2d}; {r['b2_missing']})"
             elif rid in B3_COVER:
                 r["b3_disposition"] = "PARTIAL" if probs else "COVERED"
@@ -730,24 +958,148 @@ def build_crosswalks(ev: Evidence) -> dict[str, list[dict]]:
             else:
                 r["b3_disposition"], r["b3_missing"] = b2d, r["b2_missing"]
                 r["b3_reason"] = "carried from beta.2" + (" with added beta.3 evidence" if tests else "")
-            if r["b3_disposition"] == "COVERED" and ev.pending(tests + old, kit):     # BETA3-AUD-04
+            # BETA3-AUD-04 / RA-13: COVERED only when the complete final evidence was checked and passed
+            if r["b3_disposition"] == "COVERED" and state != "PASS":
                 r["b3_disposition"] = PFE
                 r["b3_reason"] = ("COVERED only once the named evidence is executed and passes at the final commit ("
-                                  + r["b3_verification"] + "); " + r["b3_reason"])
+                                  + text + "); " + r["b3_reason"])
         write(OUTDIR / "rev4" / name, fields, rows)
         out[name] = rows
     return out
 
 
 # ---- import of the private raw evidence (integrator) -------------------------------------------------------------------------
+def _privacy(data: bytes, where: str) -> None:
+    """The beta.2 final-evidence privacy patterns (user / computer names, profile paths, host attributes)."""
+    spec = importlib.util.spec_from_file_location("b2_final_evidence_b3reg", B2DIR / "final_evidence"
+                                                  / "make_final_evidence.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    hits = [i for i, rx in enumerate(mod.BAD) if re.search(rx, data)]
+    if hits:
+        raise SystemExit(f"import refused: {where} matches privacy pattern(s) {hits} (sanitize the input first)")
+
+
+def _record(kind: str, path: pathlib.Path, info: dict) -> None:
+    """Import record evidence_inputs/imports_<commit7>.json: binds each imported file (sha256) to FINAL_COMMIT."""
+    man = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.is_file() else {"commit": FINAL_COMMIT}
+    if man.get("commit") != FINAL_COMMIT:
+        raise SystemExit(f"import refused: {MANIFEST.name} records commit {man.get('commit')}, not FINAL_COMMIT")
+    man[kind] = dict(info, file=path.relative_to(HERE).as_posix(), sha256=_sha(path))
+    MANIFEST.write_text(json.dumps(man, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def import_junit(folder: str, groups: list[str]) -> None:
+    """Per-node outcome (passed / skipped / xfailed / failed / error) and the skip / xfail reason of every testcase of
+    the final-commit suite's group JUnit files (beta.2 node-id rule). Refused: a duplicate node, an empty group, a
+    reason that matches the privacy patterns."""
+    import xml.etree.ElementTree as ET
+    rows, seen, src = [], set(), {}
+    for g in groups:
+        f = pathlib.Path(folder) / f"{g}.xml"
+        src[g] = _sha(f)
+        n = 0
+        for tc in ET.parse(f).getroot().iter("testcase"):
+            parts = (tc.get("classname") or "").split(".")
+            if len(parts) < 2 or parts[0] != "tests":
+                raise SystemExit(f"import refused: {g}: testcase classname {tc.get('classname')!r} is not tests.<module>")
+            klass = "::".join(parts[2:])
+            nid = f"tests/{parts[1]}.py::" + (klass + "::" if klass else "") + (tc.get("name") or "")
+            out, why = "passed", ""
+            for c in tc:
+                if c.tag in ("failure", "error"):
+                    out = "failed" if c.tag == "failure" else "error"
+                elif c.tag == "skipped":
+                    out = "xfailed" if "xfail" in (c.get("type") or "") else "skipped"
+                    why = " ".join((c.get("message") or "").split())
+            if nid in seen:
+                raise SystemExit(f"import refused: duplicate node {nid}")
+            seen.add(nid)
+            n += 1
+            rows.append({"node_id": nid, "group": g, "outcome": out, "reason": why})
+        if not n:
+            raise SystemExit(f"import refused: group {g} has no testcase")
+    INPUTS.mkdir(parents=True, exist_ok=True)
+    write(SUITE, ["node_id", "group", "outcome", "reason"], rows)
+    _privacy(SUITE.read_bytes(), SUITE.name)
+    c = Counter(r["outcome"] for r in rows)
+    _record("suite", SUITE, {"groups": src, "nodes": len(rows), "outcomes": dict(sorted(c.items()))})
+    print(SUITE, len(rows), dict(c))
+
+
+def import_kit(zip_path: str) -> None:
+    """results.csv of the frozen portable kit run; its environment.json must name a frozen run of FINAL_COMMIT under
+    the beta.3 kit contract."""
+    with zipfile.ZipFile(zip_path) as z:
+        rows = list(csv.DictReader(io.TextIOWrapper(z.open("results.csv"), encoding="utf-8")))
+        env = json.loads(z.read("environment.json"))
+    m = re.search(r"commit ([0-9a-f]{7,40})\b", str(env.get("build", "")))
+    if not (m and FINAL_COMMIT.startswith(m.group(1)) and env.get("frozen") is True and env.get("contract") == KITV):
+        raise SystemExit(f"import refused: the kit run is not a frozen {KITV} run of {FINAL_COMMIT} (build "
+                         f"{env.get('build')!r}, frozen {env.get('frozen')!r}, contract {env.get('contract')!r})")
+    ids = [r["check_id"] for r in rows]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("import refused: a check id is recorded twice in results.csv")
+    INPUTS.mkdir(parents=True, exist_ok=True)
+    write(KIT, ["case", "check_id", "status"], [{k: r[k] for k in ("case", "check_id", "status")} for r in rows])
+    c = Counter(r["status"] for r in rows)
+    _record("kit", KIT, {"zip_sha256": _sha(pathlib.Path(zip_path)), "build": env.get("build"),
+                         "executable_sha256": env.get("executable_sha256"), "checks": len(rows),
+                         "status": dict(sorted(c.items()))})
+    print(KIT, len(rows), dict(c))
+
+
+def import_ata(run_dir: str) -> None:
+    """BETA3-RA-05: the configured qualification run of tools/ata_configured/run_configured_suite.bat (its <out folder>).
+    Accepted only when recon.json is a qualification-mode reconciliation whose only possible reason is the --require-pass
+    rejection of failed nodes (kept as facts), with a RECONCILED (or no) subtest record, the runner added no REJECTED
+    line of its own, and nodes.csv equals the reconciled testcases. The published files
+    (ATA_FILES; never the XML, console or ata_env.txt) are copied to final_evidence/ata/ after a privacy scan."""
+    d = pathlib.Path(run_dir)
+    missing = [f for f in ATA_FILES if not (d / f).is_file()]
+    if missing:
+        raise SystemExit(f"import refused: the ATA run folder lacks {missing}")
+    recon = json.loads((d / "recon.json").read_text(encoding="utf-8"))
+    nodes = read(d / "nodes.csv")
+    c = Counter(r["outcome"] for r in nodes)
+    why = []
+    # failed adapter nodes are facts (rows citing them become PARTIAL): the only reconciliation reason accepted is the
+    # runner's --require-pass rejection; every other reason means the run's accounting is not evidence
+    other = [x for x in recon.get("reasons", []) if not re.fullmatch(r"outcomes: \d+ failed / \d+ errors "
+                                                                      r"\(--require-pass\)", x)]
+    if recon.get("status") not in ("ACCOUNTED", "REJECTED") or other or (recon.get("status") == "REJECTED") != bool(
+            recon.get("reasons")):
+        why.append(f"recon.json status {recon.get('status')!r} {other[:3]}")
+    if recon.get("evidence_mode") != "qualification" or recon.get("qualifying") is not (not recon.get("reasons")):
+        why.append(f"not a qualification run (mode {recon.get('evidence_mode')!r}, qualifying {recon.get('qualifying')!r})")
+    if recon.get("subtest_status") not in ("RECONCILED", "NONE"):
+        why.append(f"subtest_status {recon.get('subtest_status')!r}")
+    if not (d / "run_mode.txt").read_text(encoding="utf-8").startswith("MODE=QUALIFICATION:"):
+        why.append("run_mode.txt is not MODE=QUALIFICATION")
+    if any(x.startswith("REJECTED:") for x in (d / "recon.txt").read_text(encoding="utf-8").splitlines()):
+        why.append("recon.txt has a runner REJECTED line (declaration, collection or second-interpreter run)")
+    ids = [r["node_id"] for r in nodes]
+    if len(ids) != len(set(ids)) or len(ids) != recon.get("testcases") or dict(c) != recon.get("outcomes"):
+        why.append(f"nodes.csv ({len(ids)} rows {dict(c)}) is not the reconciled run ({recon.get('testcases')} "
+                   f"{recon.get('outcomes')})")
+    if why:
+        raise SystemExit("import refused: " + "; ".join(why))
+    for f in ATA_FILES:
+        _privacy((d / f).read_bytes(), f"ATA {f}")
+    ATA_DIR.mkdir(parents=True, exist_ok=True)
+    for f in ATA_FILES:
+        shutil.copyfile(d / f, ATA_DIR / f)
+    _record("ATA", ATA_NODES, {"recon_sha256": _sha(ATA_DIR / "recon.json"), "testcases": len(ids),
+                               "outcomes": dict(sorted(c.items())), "subtests": recon.get("subtests"),
+                               "files": {f: _sha(ATA_DIR / f) for f in ATA_FILES}})
+    print(ATA_NODES, len(ids), dict(c))
+
+
 def _import(kind: str, args: list[str]) -> None:
-    if FINAL_COMMIT == PENDING:
-        raise SystemExit("set FINAL_COMMIT first: the imported files are named after the build commit")
-    B2.SUITE, B2.KIT = SUITE, KIT          # the beta.2 importers write to their module-level targets
-    if kind == "junit":
-        B2.import_junit(args[0], args[1:])
-    else:
-        B2.import_kit(args[0])
+    if not COMMIT_OK:
+        raise SystemExit("set FINAL_COMMIT (the full 40-hex build commit) first: the imports are bound to it")
+    {"junit": lambda: import_junit(args[0], args[1:]), "kit": lambda: import_kit(args[0]),
+     "ata": lambda: import_ata(args[0])}[kind]()
 
 
 OUTDIR = HERE
@@ -756,10 +1108,11 @@ OUTDIR = HERE
 def main() -> None:
     global OUTDIR
     a = sys.argv[1:]
-    if a[:1] == ["--import-junit"]:
-        return _import("junit", a[1:])
-    if a[:1] == ["--import-kit"]:
-        return _import("kit", a[1:])
+    if FINAL_COMMIT != PENDING and not COMMIT_OK:
+        raise SystemExit(f"FINAL_COMMIT {FINAL_COMMIT!r} is not a full 40-hex commit (or \"PENDING\")")
+    for flag, kind in (("--import-junit", "junit"), ("--import-kit", "kit"), ("--import-ata", "ata")):
+        if a[:1] == [flag]:
+            return _import(kind, a[1:])
     if a[:1] == ["--out"]:
         OUTDIR = pathlib.Path(a[1])
     ev = Evidence()
@@ -771,7 +1124,8 @@ def main() -> None:
     trace, tf, nt = build_trace(ev, defects, xw)
     write(OUTDIR / "requirements_traceability_v1.4.0-beta.3.csv", tf, trace)
     print(f"evidence: suite {'imported' if ev.suite_ok else 'PENDING'}, kit {'imported' if ev.kit_ok_ else 'PENDING'}, "
-          f"ATA {'imported' if ev.ata_ok_ else 'PENDING'} (FINAL_COMMIT {FINAL_COMMIT})")
+          f"ATA {'imported' if ev.ata_ok_ else 'PENDING'} (FINAL_COMMIT {FINAL_COMMIT}); "
+          + ("COMPLETE" if ev.complete else "not complete: " + "; ".join(ev.why)))
     print(f"defects: {nd} carried + {len(defects) - nd} new = {len(defects)}")
     print(f"capabilities: {nc} carried + {len(cap) - nc} new = {len(cap)}")
     print(f"requirements: {nt} carried + {len(trace) - nt} new = {len(trace)}")
