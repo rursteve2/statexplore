@@ -170,6 +170,29 @@ def _kit_cited(cell: str, prefixes: list[str]) -> list[str]:
     return [m.group(1).rstrip(".") for m in rx.finditer(cell)]
 
 
+ERRATUM = re.compile(r"Erratum \([^)]*\): (\w+) cites (\S+?); the (?:file|test) is (\S+?)\.(?:\s|$)")
+
+
+def _errata() -> dict[tuple[str, str], tuple[str, str]]:
+    """BETA3-RA-13: errata read from the defect register CSV itself (not the generator): (row id, historical column) ->
+    (the exact missing citation, its existing replacement). Only carried beta.2 rows whose named column is byte for byte
+    the beta.2 field can hold an erratum; it excuses exactly that citation in exactly that column."""
+    b2 = {r["id"]: r for r in _read(B2 / "defect_register_v1.4.0-beta.2.csv")}
+    out = {}
+    for r in _read(B3 / REGISTERS[0]):
+        for m in ERRATUM.finditer(r.get("beta3_rationale", "")):
+            col, cited, repl = m.groups()
+            if r["id"] in b2 and col in b2[r["id"]] and b2[r["id"]][col] == r[col] and cited in r[col]:
+                out[(r["id"], col)] = (cited, repl)
+    return out
+
+
+def _excused(errata: dict, rid: str, col: str, cited: str) -> bool:
+    """The erratum's own column, or the erratum sentence itself (beta3_rationale) naming the missing citation."""
+    return errata.get((rid, col), ("",))[0] == cited or col == "beta3_rationale" and any(
+        r == rid and c == cited for (r, _), (c, _) in errata.items())
+
+
 def test_b3_docs_every_cited_id_exists():
     """BETA3-AUD-08: every test node (tests/ and qa/ata_adapter/tests/), kit check / measurement id and repository
     path cited anywhere in the eight register / crosswalk CSVs exists (the audited guard checked 4 crosswalk rows). A
@@ -177,12 +200,10 @@ def test_b3_docs_every_cited_id_exists():
     replacement in the row's beta3_rationale (historical fields stay byte for byte)."""
     kit = _kit_ids()
     prefixes = sorted({k.split(".")[0] for k in kit}, key=len, reverse=True)
-    errata = getattr(_gen(), "ERRATA", {})      # (the audited generator had none)
-    for rid, text in errata.items():       # every erratum names a replacement that exists
-        m = re.search(r"; the (?:file|test) is (\S+?)\.?$", text)
-        assert m, rid
-        f, _, name = m.group(1).partition("::")
-        assert (ROOT / f).is_file() and (not name or name in _defs(f)), (rid, m.group(1))
+    errata = _errata()
+    for (rid, col), (cited, repl) in errata.items():      # every erratum names a replacement that exists
+        f, _, name = repl.partition("::")
+        assert (ROOT / f).is_file() and (not name or name in _defs(f)), (rid, repl)
     bad, n_nodes, n_kit, n_paths = [], 0, 0, 0
     for name, r in _eight():
         rid = r.get("id") or r.get("rev4_id")
@@ -198,7 +219,7 @@ def test_b3_docs_every_cited_id_exists():
                 for part in [x for x in m.group(2).split("::") if x]:
                     stem = part.split("[")[0]
                     ok = any(d.startswith(stem.rstrip("*")) for d in defs) if stem.endswith("*") else stem in defs
-                    if not ok and m.group(0) not in errata.get(rid, ""):
+                    if not ok and not _excused(errata, rid, col, m.group(0)):
                         bad.append((name, rid, col, m.group(0)))
             for k in _kit_cited(cell, prefixes):
                 n_kit += 1
@@ -213,23 +234,84 @@ def test_b3_docs_every_cited_id_exists():
                 if (ROOT / path).exists() or (ROOT / "qa" / "ata_adapter" / path).exists() \
                         or any((ROOT / path).parent.glob((ROOT / path).name + "*")):
                     continue
-                if path not in errata.get(rid, ""):
+                if not _excused(errata, rid, col, path):
                     bad.append((name, rid, col, path))
     assert n_nodes > 1500 and n_kit > 300 and n_paths > 200, (n_nodes, n_kit, n_paths)    # the scan is not vacuous
     assert not bad, bad[:20]
 
 
+def _imported():
+    """The imported final evidence read here directly (BETA3-RA-13): None unless FINAL_COMMIT is a full commit, the import
+    record names it and the suite / kit / ATA files are exactly the recorded bytes."""
+    import hashlib
+    import json
+
+    g = _gen()
+    fc = g.FINAL_COMMIT
+    if not re.fullmatch(r"[0-9a-f]{40}", fc):
+        return None
+    man_p = B3 / "evidence_inputs" / f"imports_{fc[:7]}.json"
+    files = {"suite": B3 / "evidence_inputs" / f"suite_nodes_{fc[:7]}.csv",
+             "kit": B3 / "evidence_inputs" / f"kit_results_{fc[:7]}.csv", "ATA": B3 / "final_evidence" / "ata" / "nodes.csv"}
+    if not man_p.is_file() or not all(f.is_file() for f in files.values()):
+        return None
+    man = json.loads(man_p.read_text(encoding="utf-8"))
+    if man.get("commit") != fc or any(man.get(k, {}).get("sha256") != hashlib.sha256(f.read_bytes()).hexdigest()
+                                      for k, f in files.items()):
+        return None
+    return ({r["node_id"]: (r["outcome"], r.get("reason", "")) for r in _read(files["suite"])},
+            {r["check_id"]: r["status"] for r in _read(files["kit"])},
+            {r["node_id"]: r["outcome"] for r in _read(files["ATA"])}, g)
+
+
 def test_b3_docs_no_row_is_covered_before_its_final_evidence():
-    """BETA3-AUD-04: while FINAL_COMMIT and the suite / kit / ATA results are PENDING no crosswalk row is COVERED and no
-    verification reads "executed and passed"; a row with nothing checkable says so. (Red at ad0010f: 211 COVERED rows,
-    21 "executed and passed at PENDING".)"""
+    """BETA3-AUD-04 / RA-13: a crosswalk row may say COVERED only when the final evidence is imported and bound to
+    FINAL_COMMIT, and - recomputed here from the imported files and the row's own citation cells, not from its
+    disposition - every cited source node PASSED (a skip only as declared), every cited kit check / carried kit cell
+    PASSED with its cited count, and every cited adapter node PASSED. Without imported evidence no row is COVERED and
+    no verification reads "executed and passed". (Red at ad0010f: 211 COVERED rows; at f5d1337 hand-set COVERED rows and
+    skipped / failed-kit states passed once FINAL_COMMIT was set.)"""
     g = _gen()
     rows = [r for p in sorted((B3 / "rev4").glob("*.csv")) for r in _read(p)]
     assert len(rows) == 218       # 82 + 40 + 40 + 27 + 29
-    if g.FINAL_COMMIT == g.PENDING:
-        assert not [r["rev4_id"] for r in rows if r["b3_disposition"] == "COVERED"]
+    ev = _imported()
+    covered = [r for r in rows if r["b3_disposition"] == "COVERED"]
+    if ev is None:
+        assert not [r["rev4_id"] for r in covered]
         assert not [r["rev4_id"] for r in rows if "executed and passed" in r["b3_verification"]]
         assert all(r["b3_verification"].startswith("PENDING") for r in rows if r["b3_disposition"] == g.PFE)
+    else:
+        nodes, kit, ata, g = ev
+        b2 = g.B2
+        m = b2.Evidence.__new__(b2.Evidence)          # the frozen beta.2 pattern matchers, on the imported ids
+        m.nodes, m.ata = nodes, ata
+        bad = []
+        for r in covered:
+            pats = b2.split(r["b3_new_tests"]) + [p for p in b2.split(r["exact_tests"]) + b2.split(r["b2_new_tests"])
+                                                  if p.startswith(("tests/", "qa/"))]
+            for p in (x for x in pats if x.startswith("tests/")):
+                for q in m.expand(p):
+                    hit = m.match(q)
+                    if not any(nodes[n][0] == "passed" for n in hit) or any(
+                            nodes[n][0] != "passed" and not (nodes[n][0] == "skipped" and any(
+                                rx.fullmatch(n) and nodes[n][1] == why for rx, why in g.DECLARED_SKIPS)) for n in hit):
+                        bad.append((r["rev4_id"], q))
+            for p in (x for x in pats if x.startswith("qa/")):
+                hit = m.ata_match(p)
+                if not hit or any(ata[n] != "passed" for n in hit):
+                    bad.append((r["rev4_id"], p))
+            for k in (x.split(" [")[0] for x in b2.split(r["b3_kit_checks"])):
+                if kit.get(k) != "PASS":
+                    bad.append((r["rev4_id"], k))
+            for cell in (r["kit_checks"], r["b2_kit_checks"]):
+                for c in re.finditer(r"([A-Za-z0-9_.\-*]+) \((\d+)/(\d+) PASS\)", cell):
+                    rx = re.compile("^" + ".*".join(map(re.escape, c.group(1).split("*"))) + "$")
+                    got = [kit[k] for k in kit if rx.match(k)]
+                    if len(got) != int(c.group(3)) or set(got) != {"PASS"}:
+                        bad.append((r["rev4_id"], c.group(1)))
+            if not r["b3_verification"].startswith("executed and passed"):
+                bad.append((r["rev4_id"], r["b3_verification"][:80]))
+        assert not bad, bad[:10]
     ev = g.Evidence()
     assert ev.verification([], []).startswith("PENDING: no checkable named evidence")
 
@@ -242,13 +324,23 @@ def test_b3_docs_gate_row_is_derived_from_the_registers():
     defects = _read(B3 / REGISTERS[0])
     trace = {r["id"]: r for r in _read(B3 / REGISTERS[2])}
     gate = trace["B3-REQ-G1"]
-    sev = {r["id"]: g._sev(r["severity"]) for r in defects}
-    open3 = sorted(r["id"] for r in defects if r["status"] == "OPEN" and sev[r["id"]] == 3)
-    open02 = sorted(r["id"] for r in defects if r["status"] == "OPEN" and sev[r["id"]] in (0, 1, 2))
-    assert f"open (unapproved) P3: {len(open3)} {open3}" in gate["disposition"]
+    # BETA3-RA-06 / -13: recomputed here, fail-closed - open = any status but exactly CLOSED / ACCEPTED_DECISION /
+    # CORRECTED_PENDING_VERIFICATION; a blocking severity = P0-P3 or no P grade; every crosswalk row incl. G25 / G27
+    opened = [r for r in defects if r["status"] not in ("CLOSED", "ACCEPTED_DECISION", "CORRECTED_PENDING_VERIFICATION")]
+    grade = {r["id"]: (re.match(r"\s*[Pp]([0-4])\b", r["severity"]) or [None, None])[1] for r in opened}
+    open02 = sorted(i for i, v in grade.items() if v in ("0", "1", "2"))
+    open3 = sorted(i for i, v in grade.items() if v == "3")
+    unk = sorted(i for i, v in grade.items() if v is None)
     assert f"open P0-P2: {len(open02)} {open02}" in gate["disposition"]
-    pfe = sum(1 for p in (B3 / "rev4").glob("*.csv") for r in _read(p) if r["b3_disposition"] == g.PFE)
-    assert gate["status"] == ("OPEN" if open3 or open02 or pfe else "CORRECTED_PENDING_VERIFICATION")
+    assert f"open (unapproved) P3: {len(open3)} {open3}" in gate["disposition"]
+    assert f"open with an unrecognised severity: {len(unk)} {unk}" in gate["disposition"]
+    xw = [r for p in (B3 / "rev4").glob("*.csv") for r in _read(p)]
+    pfe = sum(1 for r in xw if r["b3_disposition"] == g.PFE)
+    gaps = [r["rev4_id"] for r in xw if r["b3_disposition"] != g.PFE and r["b3_disposition"] not in (
+        ("COVERED", "ACCEPTED_DECISION") if r["rev4_id"] in ("G25", "G27") else ("COVERED", "NOT_IN_V1_4_SCOPE"))]
+    assert f"crosswalk rows not COVERED (G25 / G27 included): {len(gaps)} " in gate["disposition"]
+    assert f"rows PENDING_FINAL_EVIDENCE: {pfe}" in gate["disposition"]
+    assert gate["status"] == ("OPEN" if open3 or open02 or unk or gaps or pfe else "CORRECTED_PENDING_VERIFICATION")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     doc_readme = next(r for r in defects if r["id"] == "B3-DOC-README")
     names_b3 = "Current version: 1.4.0, candidate beta.3" in readme
