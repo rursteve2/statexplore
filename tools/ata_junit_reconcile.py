@@ -4,6 +4,7 @@
         [--subtests subtests.csv] [--prefix qa/ata_adapter/tests/] [--nodes-csv nodes.csv] [--json recon.json]
         [--require-pass] [--require-verbose] [--mode source-only|qualification] [--subtest-record subtests.json]
         [--historical | --current] [--require-subtest-declaration]
+    (declaration format: node_id,count,evidence[,ids])
 
 Exit 0 = every count reconciled (ACCOUNTED; failures are reported, not hidden: --require-pass makes them a rejection);
 exit 1 = REJECTED, with every named reason; exit 64 = usage. Standard library only; reads, never rewrites, the raw files.
@@ -74,6 +75,16 @@ BETA3-AUD-03 / AUD-11 (beta.3 internal audit):
   historical  a registered verbose archive reports subtest_status UNVERIFIABLE (the request's term) with
               subtest_unverifiable_scope = per-parent split; its total stays verified by the console summary.
 
+BETA3-RA-09 / RA-11 / RA-12 (beta.3 re-audit):
+  roster      the module part of a classname is resolved against the collection list ('tests.test_grp.test_b' is
+              test_grp/test_b.py when that is the collected node), so a folder named test_* no longer breaks a valid run;
+              a missing declaration / skips / collection file is a named reason, never a traceback
+  ids         a declaration row with an `ids` cell (JSON list, written by subtest_declaration.py) states the expected
+              subtest ids of its parent: a passed parent's recorded ids must equal them exactly, a failed parent's must be
+              among them; with --require-subtest-declaration every row with subtests must state its ids
+  shapes      an expected-failure or skipped parent that ran subtests, and a skipped / xfailed subtest, are reported
+              inconsistently by pytest's XML and console: one named reason (not evidence), no contradictory count claims
+
 BETA2-AUD-04 evidence mode (--mode): "source-only" labels the result SOURCE-ONLY (NON-QUALIFYING) and accepts the skip of
 the qualification-evidence control; "qualification" requires that control to have PASSED (frozen controller and frozen
 archives present, asserted by test_xver.QualificationEvidence).
@@ -131,18 +142,30 @@ WORDS = ('failed', 'passed', 'skipped', 'error', 'errors', 'xfailed', 'xpassed',
          'rerun', 'subtests passed', 'subtests failed', 'subtests skipped')
 
 
-def node_id(tc: ET.Element, prefix: str) -> str:
-    """pytest node id from classname + name (classname 'pkg.tests.test_x.Class' -> '<prefix>test_x.py::Class::name').
-    BETA3-AUD-11: folders between the prefix's package and the module are kept ('qa.ata_adapter.tests.a.test_x.C' ->
-    '<prefix>a/test_x.py::C::name'), so equal file names in two folders are two node ids."""
-    parts = (tc.get('classname') or '').split('.')
-    mod = next((p for p in parts if p.startswith('test_')), parts[-1] if parts else '')
-    klass = '::'.join(parts[parts.index(mod) + 1:]) if mod in parts else ''
-    dirs = parts[:parts.index(mod)] if mod in parts else []
+def _node_id_at(parts: list[str], i: int, name: str, prefix: str) -> str:
+    mod, klass, dirs = parts[i], '::'.join(parts[i + 1:]), parts[:i]
     pre = [x for x in prefix.replace('\\', '/').split('/') if x]
     k = max((k for k in range(min(len(dirs), len(pre)) + 1) if k == 0 or dirs[:k] == pre[-k:]), default=0)
     sub = ''.join(d + '/' for d in dirs[k:])
-    return f'{prefix}{sub}{mod}.py::' + (klass + '::' if klass else '') + (tc.get('name') or '')
+    return f'{prefix}{sub}{mod}.py::' + (klass + '::' if klass else '') + name
+
+
+def node_id(tc: ET.Element, prefix: str, collected: list[str] | None = None) -> str:
+    """pytest node id from classname + name (classname 'pkg.tests.test_x.Class' -> '<prefix>test_x.py::Class::name').
+    BETA3-AUD-11: folders between the prefix's package and the module are kept ('qa.ata_adapter.tests.a.test_x.C' ->
+    '<prefix>a/test_x.py::C::name'), so equal file names in two folders are two node ids.
+    BETA3-RA-09: the classname does not say where the module ends ('tests.test_grp.test_b' is test_grp/test_b.py or
+    test_grp.py::test_b): with the collection list the one split that is a collected node wins; without it (or when
+    none / several match) the first 'test_' part is the module."""
+    parts = (tc.get('classname') or '').split('.')
+    name = tc.get('name') or ''
+    if collected:
+        cands = {_node_id_at(parts, i, name, prefix) for i in range(len(parts))}
+        hit = [c for c in cands if any(c == x or c.endswith('/' + x) for x in collected)]
+        if len(hit) == 1:
+            return hit[0]
+    i = next((j for j, p in enumerate(parts) if p.startswith('test_')), len(parts) - 1)
+    return _node_id_at(parts, i, name, prefix) if parts and parts[0] else f'{prefix}.py::{name}'
 
 
 def node_key(nid: str) -> str:
@@ -223,11 +246,18 @@ def parse_console(text: str) -> dict:
     return out
 
 
-def read_csv(path: str | None) -> list[dict]:
+def read_csv(path: str | None, reasons: list[str] | None = None, what: str = 'file') -> list[dict]:
+    """Rows of a CSV; a missing / unreadable file is a named reason (BETA3-RA-11: no traceback) when reasons is given."""
     if not path:
         return []
-    with open(path, newline='', encoding='utf-8') as fh:
-        return list(csv.DictReader(fh))
+    try:
+        with open(path, newline='', encoding='utf-8') as fh:
+            return list(csv.DictReader(fh))
+    except (OSError, UnicodeDecodeError, csv.Error) as e:
+        if reasons is None:
+            raise
+        reasons.append(f'{what}: {Path(path).name} cannot be read ({type(e).__name__}); the run is not evidence without it')
+        return []
 
 
 def content_digest(data: bytes) -> str:
@@ -325,12 +355,20 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
             if root.get(k) is not None and (not root.get(k).isdigit() or int(root.get(k)) != head[k]):
                 reasons.append(f'nested: <testsuites> {k}={root.get(k)} differs from the sum over suites {head[k]}')
     # ---- roster and outcomes
+    collected = None
+    if collect_path:
+        try:
+            collected = [ln.strip().replace('\\', '/') for ln in Path(collect_path).read_text(
+                encoding='utf-8', errors='replace').splitlines() if '::' in ln]
+        except OSError as e:
+            reasons.append(f'roster: the collection list cannot be read ({type(e).__name__})')
+            collected, collect_path = [], None
     nodes, seen, reruns = [], Counter(), []
     for s in suites:
         for tc in s.findall('testcase'):
             if not tc.get('classname') or not tc.get('name'):
                 reasons.append('integrity: a testcase without classname / name')
-            nid = node_id(tc, prefix)
+            nid = node_id(tc, prefix, collected)
             seen[nid] += 1
             tags = [c.tag for c in tc]
             outs = [t for t in tags if t in OUTCOME_TAGS]
@@ -374,7 +412,7 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
     cp = c['passed'] + c['xpassed']             # a non-strict XPASS is a passed testcase in the XML
     sub = {k: con['counts'].get(f'subtests {k}', 0) for k in ('passed', 'failed', 'skipped')}
     sub_xfail = max(c['xfailed'] - n['xfailed'], 0)      # "xfailed" counts expected-failure testcases AND subtests
-    declared = read_csv(subtests_path)
+    declared = read_csv(subtests_path, reasons, 'subtests: the expected per-parent declaration')
     status, residual, records, per_parent = 'NONE', None, [], {}
     unverifiable_scope = None
     node_reports = cp + c['failed'] + c['skipped'] + c['error'] + c['xfailed']
@@ -417,7 +455,7 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
         failed_impl = node_reports - len(nodes) - sub_xfail
         # BETA3-AUD-03: the expected per-parent split (declaration: node_id,count,evidence; tools/ata_configured/
         # subtest_declaration.py derives it from the tested tree's source) - resolved to testcases by full path
-        want_p, decl_bad = {}, False
+        want_p, want_ids, decl_bad = {}, {}, False
         for d in declared:
             cnt = (d.get('count') or '').strip()
             if not cnt.isdigit():
@@ -432,6 +470,21 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
                 decl_bad = True
                 continue
             want_p[tgt] = want_p.get(tgt, 0) + int(cnt)
+            if (d.get('ids') or '').strip():        # BETA3-RA-12: the expected subtest ids (derived from the source)
+                try:
+                    got_ids = json.loads(d['ids'])
+                    assert isinstance(got_ids, list) and all(isinstance(x, str) for x in got_ids)
+                    assert len(got_ids) == int(cnt)
+                except (ValueError, AssertionError):
+                    reasons.append(f'subtests: declaration of {d["node_id"]} has an ids cell that is not a JSON list of '
+                                   f'{cnt} strings')
+                    decl_bad = True
+                    continue
+                want_ids.setdefault(tgt, Counter()).update(got_ids)
+            elif require_declaration and int(cnt):
+                reasons.append(f'subtests: declaration of {d["node_id"]} states no subtest ids; a current run is '
+                               'verified id by id (tools/ata_configured/subtest_declaration.py writes them)')
+                decl_bad = True
         expect_any = any(k and by[p]['outcome'] in ('passed', 'failed') for p, k in want_p.items())
         has_sub = bool(raw_records) or any(sub.values()) or excess > 0 or failed_impl > 0 or sub_xfail > 0 \
             or expect_any or decl_bad
@@ -458,10 +511,17 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
                 per_parent.setdefault(tgt or p, Counter())[o] += 1
                 if o not in SUB_OUTCOMES:
                     reasons.append(f'subtests: {p} [{i}] has unknown outcome {o!r}')
+            unmodelled = set()
             for p, k in per_parent.items():
                 po = by.get(p, {}).get('outcome')
-                if po is not None and po not in ('passed', 'failed'):
-                    reasons.append(f'subtests: parent {roster.label(p)} is a {po} testcase but has subtest records')
+                if po is not None and po not in ('passed', 'failed') or k['skipped'] or k['xfailed']:
+                    # BETA3-RA-12: an expected-failure / skipped parent that ran subtests, or a subtest that skipped or
+                    # xfailed, is reported inconsistently by pytest's XML and console: one named reason, no count claims
+                    unmodelled.add(p)
+                    reasons.append(f'subtests: parent {roster.label(p)} ({po} testcase, subtests {dict(k)}) is an '
+                                   'outcome shape this accounting does not model (expected-failure or skipped parent '
+                                   'with subtests, or a skipped / xfailed subtest): not evidence')
+                    continue
                 if k['failed'] and po not in (None, 'failed'):
                     reasons.append(f'subtests: parent {roster.label(p)} has {k["failed"]} failed subtest(s) but its '
                                    f'testcase is {po}')
@@ -479,7 +539,10 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
                 reasons.append('subtests: SUBFAILED console lines and the record name different parents')
             if declared:
                 got_p = {p: sum(k.values()) for p, k in per_parent.items()}
-                for p in sorted(set(want_p) | set(got_p)):
+                rec_ids: dict[str, Counter] = {}
+                for p, i, _ in records:
+                    rec_ids.setdefault(p, Counter())[i] += 1
+                for p in sorted((set(want_p) | set(got_p)) - unmodelled):
                     po = by.get(p, {}).get('outcome')
                     want, got = want_p.get(p, 0), got_p.get(p, 0)
                     if po in ('skipped', 'xfailed'):        # the parent did not run its loop
@@ -489,6 +552,13 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
                         reasons.append(f'subtests: parent {roster.label(p)} declares {want_p.get(p, 0)} subtests but '
                                        f'{got} are recorded ({po or "no such"} testcase; per-parent split does not '
                                        'match the declaration)')
+                    if p in want_ids and po not in ('skipped', 'xfailed'):  # BETA3-RA-12: ids, not only counts
+                        have = rec_ids.get(p, Counter())
+                        extra, miss = have - want_ids[p], want_ids[p] - have
+                        if extra or (miss and po not in ('failed', 'error')):
+                            reasons.append(f'subtests: parent {roster.label(p)}: recorded subtest ids differ from the '
+                                           f'source declaration (not declared {sorted(extra)[:3]}, not recorded '
+                                           f'{sorted(miss)[:3]})')
     want, failed_sub = None, None
     if con['summary'] is None:
         reasons.append('console: no pytest summary line (truncated or not a pytest log)')
@@ -554,15 +624,14 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
         reasons.append(f'console: EXIT={con["exit"]} contradicts {n["failed"]} failed / {n["error"]} errors')
     # ---- collection list (pytest --collect-only -q)
     if collect_path:
-        col = [ln.strip().replace('\\', '/') for ln in Path(collect_path).read_text(encoding='utf-8', errors='replace').splitlines() if '::' in ln]
-        col = [roster.resolve(c) or (c[c.index(prefix):] if prefix and prefix in c else c) for c in col]
+        col = [roster.resolve(c) or (c[c.index(prefix):] if prefix and prefix in c else c) for c in collected]
         if len(col) != len(set(col)):
             reasons.append('roster: the collection list has duplicate node ids')
         miss, extra = sorted(set(col) - set(seen)), sorted(set(seen) - set(col))
         if miss or extra:
             reasons.append(f'roster: collection and XML differ (collected not in XML {miss[:5]}, XML not collected {extra[:5]})')
     # ---- skips (an expected failure is justified by its xfail reason or by a skips.csv row)
-    just = {r['node_id']: (r.get('justification') or '').strip() for r in read_csv(skips_path)}
+    just = {r['node_id']: (r.get('justification') or '').strip() for r in read_csv(skips_path, reasons, 'skips')}
     qnode = next((x for x in nodes if node_key(x['node_id']) == QUALIFICATION_NODE), None)
     if mode == 'source-only' and qnode is not None and qnode['outcome'] == 'skipped':
         just.setdefault(qnode['node_id'], 'SOURCE-ONLY run (ATA_REQUIRE_FROZEN not 1): frozen evidence not required; '
