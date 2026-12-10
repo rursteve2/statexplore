@@ -229,7 +229,7 @@ def _by_kind(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]
         out.append(_independence("observations"))
     elif k in ("anova_rm", "anova_mixed"):
         tested = set()
-        from statexplore.core.typed_adapters import MAUCHLY_ALGORITHM, mauchly_method
+        from statexplore.core.typed_adapters import MAUCHLY_ALGORITHM, _effect_factors, mauchly_method
 
         sph_t = next((t for t in result.tables if t.name == "Sphericity (Mauchly) and corrections"), None)
         mauchly_alg = MAUCHLY_ALGORITHM[mauchly_method(sph_t.notes if sph_t else "")]
@@ -243,7 +243,8 @@ def _by_kind(result: AnalysisResult, rec: dict[str, Any]) -> list[dict[str, Any]
         within = [v["name"] for v in (result.inputs.get("variables") or {}).get("within", [])]
         for h in rec.get("hypotheses") or []:
             term = h["key"].removeprefix("term:")
-            if h["key"].startswith("term:") and term not in tested and any(w in term.split(":") for w in within):
+            if h["key"].startswith("term:") and term not in tested and any(w in _effect_factors(result, term)
+                                                                           for w in within):
                 if h.get("within_df", 2) > 1:   # AUD13-01: more than one within contrast: never "trivially"
                     out.append(item(f"Sphericity: {term}", "assumption", "not_assessable",
                                     reason="sphericity could not be computed for this term; its df and p are uncorrected"))

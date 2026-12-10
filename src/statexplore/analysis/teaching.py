@@ -218,7 +218,11 @@ def build(ds: Dataset, m: ModelSpec, p: PlotSpec, plot_path: str) -> str:
             + ", statistic = " + ("sx_cmp$F[2]" if gauss else "sx_cmp$Deviance[2]")
             + ", p = sx_cmp[[ncol(sx_cmp)]][2])",
             "sx_co <- stats::coef(summary(sx_fit))",
-            f"sx_fc <- grep(paste0(\"^\", gsub(\":\", \"[^:]*:\", {r_str(focal)}), \"[^:]*$\"), rownames(sx_co), value = TRUE)",
+            # B3-MAN-02 class: the focal term's coefficients by the model's own term structure (assign), never by a
+            # pattern over coefficient names (a level label such as '09:00' contains ':')
+            "sx_mm <- stats::model.matrix(sx_fit); sx_tl <- attr(stats::terms(sx_fit), \"term.labels\")",
+            f"sx_fk <- which(vapply(strsplit(sx_tl, \":\", fixed = TRUE), function(p) setequal(p, {r_vec(focal.split(':'))}), TRUE))",
+            "sx_fc <- colnames(sx_mm)[attr(sx_mm, \"assign\") %in% sx_fk]",
             # t-based CI for linear models; Wald CI for logistic (profile CIs are in the Analysis Builder)
             (f"sx_ci <- stats::confint(sx_fit, parm = sx_fc, level = {conf})" if gauss
              else f"sx_ci <- stats::confint.default(sx_fit, parm = sx_fc, level = {conf})"),
@@ -535,7 +539,9 @@ def _fmt_p(p: float) -> str:
 
 
 def _n(x: float, d: int = 2) -> str:
-    return f"{x:.{d}f}" if abs(x) >= 0.01 or x == 0 else f"{x:.2e}"
+    # v1.4.0 final (directive section 3): an extreme value (e.g. an odds ratio of 1e45) in scientific notation, never
+    # a long fixed-point number
+    return f"{x:.{d}f}" if 0.01 <= abs(x) < 1e6 or x == 0 else f"{x:.2e}"
 
 
 def interpret(ds: Dataset, m: ModelSpec, p: PlotSpec, result: AnalysisResult, vals: dict[str, Any]) -> str:

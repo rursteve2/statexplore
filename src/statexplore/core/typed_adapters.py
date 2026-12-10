@@ -277,12 +277,21 @@ def mauchly_method(note: str) -> str:
     return "stats_contrasts" if "stats::mauchly.test" in (note or "") else "car"
 
 
+def _effect_factors(result: AnalysisResult, effect: Any) -> list[str]:
+    """The factor names of an ANOVA effect label 'A:B' (B3-MAN-02 class: a display name may itself contain ':')."""
+    from statexplore.analysis.model_terms import effect_parts
+
+    v = result.inputs.get("variables") or {}
+    return effect_parts(str(effect), [x["name"] for k in ("within", "between") for x in v.get(k, [])
+                                      if isinstance(x, dict) and x.get("name")])
+
+
 def _within_df(result: AnalysisResult, term: str) -> int:
     """Number of within-subject contrasts of a term (product of (levels - 1) over its within factors): sphericity is
     trivial only when it is 1, whatever between factors the term also contains."""
     win = {v["name"] for v in (result.inputs.get("variables") or {}).get("within", [])}
     out = 1
-    for f in str(term).split(":"):
+    for f in _effect_factors(result, term):
         if f in win:
             rows = _maybe(result, f"Estimated marginal means: {f}") or []
             out *= max(len(rows) - 1, 1) if rows else 2   # unknown level count: never assume trivial
@@ -318,7 +327,7 @@ def _anova_rm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict
         if c and c != "not stored" and (pa is None or pg is None or abs(pa - pg) > 1e-9 * max(abs(pa), abs(pg))):
             raise TypedResultError(f"{result.kind}: ANOVA p of {r.get('effect')} is not the Greenhouse-Geisser p")
     win = {v["name"] for v in (result.inputs.get("variables") or {}).get("within", [])}
-    wterms = {r.get("effect") for r in rows if set(str(r.get("effect")).split(":")) & win}
+    wterms = {r.get("effect") for r in rows if set(_effect_factors(result, r.get("effect"))) & win}
     hyps, effs = _anova_terms(result, cap, rows, "Type III, within-subject error stratum for within terms", conf, corr,
                               wterms)
     ph, pe, fams = _pairwise(result, cap, conf, adjust)

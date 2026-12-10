@@ -520,12 +520,14 @@ def effective_terms(ds: Dataset, s: MixedSpec, labels: list[str]) -> set[frozens
     """Fixed-effect term labels of the FITTED object mapped back to variables (poly(time, 2) = time + time^2)."""
     import re
 
+    from .model_terms import split_interaction
+
     rev = {alias(ds.var(n).alias): n for n in ds.variables}
     out: set[frozenset[str]] = set()
     for lab in labels:
         if "|" in lab:                                   # mmrm covariance term, not a fixed effect
             continue
-        parts = re.split(r":(?![^()]*\))", lab)
+        parts = split_interaction(lab)        # B3-MAN-02 class: never splits '::' / ':::' or inside a call
         options: list[list[str]] = [[]]
         for p in parts:
             p = p.strip()
@@ -1511,7 +1513,9 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
     result.values["notes"] = list(result.values["notes"]) + pre.notes
     from .interpret import brief
 
-    result.values["interpretation"] = brief(result)
+    eff = raw.get("effective") if isinstance(raw.get("effective"), dict) else {}   # B3-MAN-02: the fitted terms
+    result.values["interpretation"] = brief(result, terms=[x for x in _as_list(eff["fixed"]) if isinstance(x, str)]
+                                           if "fixed" in eff else None)
     result.values["engine_choice"] = s.engine
     result.values["family"] = FAMILIES[s.family]
     result.values["estimator"] = ESTIMATORS[s.estimator]
