@@ -681,18 +681,22 @@ _T.update({
     "multinom_reg": Capability(
         "C42", "multinom_reg", _UNVERIFIED, "Regression", roles={"dependent": "categorical (3+)", "predictors": "any"},
         estimator="maximum likelihood baseline-category logit", engine="R nnet::multinom, then Newton-Raphson to the maximum likelihood (fitting rule 2, B2-STAT-D03)",
-        inference="Wald z per category coefficient (Hessian); Type II likelihood-ratio term tests (car)",
+        inference="Wald z per category coefficient (Hessian); Type II likelihood-ratio term tests (car::Anova's "
+                  "definition, every reduced model fitted by rule 2)",
         interval="Wald intervals on the log scale, exponentiated (RRR)",
         estimand="log odds of each category vs the explicit reference category",
         orientation="category vs reference category, per unit / level vs reference level",
-        effects=(_E["ratio.rrr.multinomial"], _E["pseudo_r2.mcfadden"]), packages=("nnet", "car"),
+        effects=(_E["ratio.rrr.multinomial"], _E["pseudo_r2.mcfadden"]), packages=("nnet", "lpSolveAPI"),
         contract_id="CON-C42", reference_candidates=("PF024:multi",),
-        limitations=("a singular information matrix (sparse categories / separation) is refused: not estimable",
+        limitations=("a singular information matrix is refused: not estimable (sparse categories; also a separated "
+                     "fit whose information is numerically singular, otherwise separation is flagged as below)",
                      "non-convergence is flagged, never presented as a converged fit",
                      "converged = stationary at the maximum (Newton decrement <= 1e-6 SE); otherwise flagged "
                      "[multinom.fit.not_at_mle]",
-                     "complete / quasi-complete separation (no finite maximum; exact linear-programming check) is "
-                     "flagged [multinom.fit.separation], never presented as converged"),
+                     "complete / quasi-complete separation (no finite maximum; linear-programming certificate "
+                     "re-verified before it is reported) is flagged [multinom.fit.separation], never presented as "
+                     "converged; a check that cannot be completed is flagged [multinom.fit.not_at_mle] unless the "
+                     "information bound proves the maximum exists"),
         **_LOGIT_COMMON),
 })
 _T.update({
