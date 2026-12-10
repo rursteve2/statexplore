@@ -422,18 +422,10 @@ class ValidationPanel(QWidget):
     def _done(self, run: Any, v: dict[str, Any]) -> None:
         self._running = False
         self.cancel_btn.setEnabled(False)
-        names = {}
-        ds = self.get_dataset()
-        if ds is not None:
-            from ...rbridge.codegen import alias
-
-            names = {alias(x.alias): x.display_name for x in ds.variables.values()}
-        for rec in v.get("stability", []) + v.get("bootstrap", []):
-            c = str(rec.get("coefficient") or "")
-            for a, n in sorted(names.items(), key=lambda x: -len(x[0])):
-                if c.startswith(a):
-                    rec["coefficient"] = n + c[len(a):]
-                    break
+        # B3-MAN-04: the record is stored exactly as the runner returned it. (Through beta.3 this callback rewrote the
+        # canonical `coefficient` of every draw / stability row into a display string by alias-prefix replacement, so
+        # the stored evidence no longer matched the replayed design names; display labels are separate fields now and
+        # the results tables show them via V.display_coefficients.)
         run.validation_runs.append(v)
         self.state.dirty = True
         self._fill_history(run)
