@@ -172,9 +172,15 @@ def test_beta3_aud_03_real_beta2_run_with_forged_splits(tmp_path):
     decl = tmp_path / "decl.csv"
     assert m.main([str(HERE / "qa" / "ata_adapter" / "tests"), str(decl)]) == 0
     splits = {"true": (11, 4), "one parent": (15, 0), "swapped": (4, 11)}
+    # BETA3-RA-12: the declaration also states the subtest ids; the records use exactly those ids, re-attributed
+    with open(decl, newline="", encoding="utf-8") as fh:
+        ids = [i for r in sorted(csv.DictReader(fh), key=lambda r: r["node_id"] != NC18)
+               for i in json.loads(r.get("ids") or "[]")]
+    if len(ids) != 15:
+        ids = [f"(n={i})" for i in range(15)]           # a declaration without ids (FXB_TREE red run)
     out = {}
     for name, (a, b) in splits.items():
-        rows = [(NC18, f"(n={i})", "passed") for i in range(a)] + [(X14, f"(c={i})", "passed") for i in range(b)]
+        rows = [(NC18, ids[i], "passed") for i in range(a)] + [(X14, ids[a + i], "passed") for i in range(b)]
         f = tmp_path / f"{name.replace(' ', '_')}.json"
         f.write_text(_record(rows), encoding="utf-8")
         out[name] = _reconcile(str(B2_RUN2 / "adapter_configured.xml"), str(B2_RUN2 / "adapter_configured.txt"),
