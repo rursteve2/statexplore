@@ -1044,9 +1044,53 @@ def _d10(ctx, w, fit, files) -> None:
 
 
 # ---- A7-P01 ---------------------------------------------------------------------------------------------------------------
+def _panel_validate_export(ctx, d, run, dest: Path) -> dict[str, Any]:
+    """B3-MAN-04: validate (bootstrap, rows, B = 1, seed 1) and export with data through the real Validation panel of a
+    real MainWindow (the kit's _Gui: QMessageBox.question answers Yes; the destination dialog returns `dest`)."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QFileDialog
+
+    from ..core.project import Project
+
+    g = _Gui(ctx)
+    fd = QFileDialog.__dict__.get("getExistingDirectory")
+    QFileDialog.getExistingDirectory = staticmethod(lambda *a, **k: str(dest))
+    try:
+        proj = Project(d)
+        proj.searches.append(run)
+        g.st.set_project(proj)
+        page = g.page("Automated Model Discovery")
+        panel = page.validation_panel
+        if page.run is not run:
+            raise RuntimeError("the Discovery page does not show the replay search")
+        panel.target.setCurrentIndex(panel.target.findData("rows"))
+        panel.pipeline.setCurrentIndex(panel.pipeline.findData("pipeline"))
+        for k, c in panel.mode_checks.items():
+            if c.isChecked() != (k == "bootstrap"):
+                c.click()
+        panel.B.setValue(1)
+        panel.seed.setValue(1)
+        n0 = len(run.validation_runs)
+        _wait(g.app, lambda: panel.run_btn.isEnabled(), 120, "the Run button")
+        QTest.mouseClick(panel.run_btn, Qt.LeftButton)
+        _wait(g.app, lambda: len(run.validation_runs) == n0 + 1, 3600, "the validation")
+        g.idle()
+        panel.export_btn.click()
+        g.app.processEvents()
+        return run.validation_runs[-1]
+    finally:
+        if fd is not None:
+            QFileDialog.getExistingDirectory = fd
+        else:
+            try:
+                delattr(QFileDialog, "getExistingDirectory")
+            except AttributeError:
+                pass
+        g.close()
+
+
 def _replay(ctx, w, files) -> None:
-    from ..analysis.session import RSession
-    from ..discovery import validate as V
     from ..discovery.engine import create_run, execute
     from ..discovery.space import SearchSettings
     from ..export.exporters import DIRECT_RUN_MARKER
@@ -1058,15 +1102,29 @@ def _replay(ctx, w, files) -> None:
                                            covariate_mode="focal", max_predictors=2, workers=1, max_models=None,
                                            max_minutes=None))
         execute(run, d, workdir=ctx.dir("replay_search"))
-        v = V.ValidationRunner(RSession(w, ctx.dir("replay_session")), d, run, V.ValidationConfig(
-            target="rows", modes=["bootstrap"], B=1, seed=1, max_fits=1000)).execute()
-        if v["status"] != "complete" or int(v["bootstrap"][0]["n"]) != REPLAY_ROWS:
-            raise RuntimeError(f"validation {v['status']}: {v.get('problems')}")
         exp = ctx.dir("replay_export")
         shutil.rmtree(exp, ignore_errors=True)
         exp.mkdir(parents=True)
-        out = V.export(v, str(exp), ds=d, include_data=True, run=run)
-        bundle = Path(next(p for p in out if Path(p).name == "bundle_inventory.json")).parent
+        # B3-MAN-04 (v1.4.0): the record is produced and exported through the REAL Validation panel (Run click, its
+        # completion callback, the Export button with the destination dialog and the consent question answered Yes),
+        # as the owner does. Through beta.3 this case called the runner and V.export directly and so never passed the
+        # panel's completion callback - the only place that rewrote the stored draw coefficient into a display
+        # string - and reported PASS while the owner's export failed `bootstrap draws: coefficient`.
+        v = _panel_validate_export(ctx, d, run, exp)
+        if v["status"] != "complete" or int(v["bootstrap"][0]["n"]) != REPLAY_ROWS:
+            raise RuntimeError(f"validation {v['status']}: {v.get('problems')}")
+        bundle = next(p.parent for p in exp.rglob("bundle_inventory.json"))
+        res_b = bundle / "bootstrap_results.csv"
+        res_c = bundle / "bootstrap_coefficients.csv"
+        with res_b.open(encoding="utf-8", newline="") as fb, res_c.open(encoding="utf-8", newline="") as fc:
+            import csv as _csv
+
+            rb, rc = list(_csv.DictReader(fb)), list(_csv.DictReader(fc))
+        # the draw summary names the canonical design name (and estimate) of its last coefficient record
+        identity = bool(rb) and bool(rc) and all(
+            (r["coefficient"], r["estimate"]) == (next(c for c in reversed(rc) if c["b"] == r["b"])["coefficient"],
+                                                  next(c for c in reversed(rc) if c["b"] == r["b"])["estimate"])
+            for r in rb if r["status"] == "fitted")
         script = bundle / "validation_reproduce.R"
         text = script.read_text(encoding="utf-8")
         first = text.splitlines()[0] if text else ""
@@ -1100,12 +1158,14 @@ def _replay(ctx, w, files) -> None:
         roster = [ln.split(",")[0] for ln in cs.decode("utf-8", "replace").splitlines()[1:]]
         status = cs.decode("utf-8", "replace")
         ctx.check("B1.replay.direct_vs_source", f"A7-P01: a moderate exported validation bundle (bootstrap draw manifest of "
-                  f"{REPLAY_ROWS:,} rows, script of {lines:,} lines) run directly (Rscript validation_reproduce.R) and "
+                  f"{REPLAY_ROWS:,} rows, script of {lines:,} lines), validated and exported through the real Validation "
+                  "panel (B3-MAN-04), run directly (Rscript validation_reproduce.R) and "
                   "through source(): both exit 0 with no FAIL, the check result file is byte-identical (same roster and "
-                  "values) and stdout is identical",
-                  (0, 0, True, True, True, True),
+                  "values), stdout is identical, and the draw summary names its last coefficient record's canonical "
+                  "design name and estimate",
+                  (0, 0, True, True, True, True, True),
                   (rd.returncode, rs.returncode, bool(cs) and cd == cs, len(roster) > 10, '"FAIL"' not in status,
-                   rd.stdout == rs.stdout), kind="script-R",
+                   rd.stdout == rs.stdout, identity), kind="script-R",
                   evidence=f"checks {len(roster)}; sha256 {hashlib.sha256(cd).hexdigest()}")
         bound = 3 * ts + 10
         ctx.check("B1.replay.time_bound", "A7-P01: the direct run completes within 3 x the source() time + 10 s (the "

@@ -590,8 +590,9 @@ def test_beta2_aud_08_record_schema_is_checked_strictly(mnv, tmp_path):
         v = copy.deepcopy(v0)
         fn(v)
         return V.estimand_availability(v)
-    a = mut(lambda v: v.__setitem__("schema", 4))
-    assert a["status"] == "invalid" and "unknown validation record schema 4" in a["reason"], a
+    # v1.4.0 (B3-MAN-04) defines record schema 4: the first schema no version wrote is RECORD_SCHEMA + 1
+    a = mut(lambda v: v.__setitem__("schema", V.RECORD_SCHEMA + 1))
+    assert a["status"] == "invalid" and f"unknown validation record schema {V.RECORD_SCHEMA + 1}" in a["reason"], a
     a = mut(lambda v: (v.pop("coefficient_estimands"), v.__setitem__("schema", 2)))
     assert a["status"] == "invalid" and "fields introduced in schema 3" in a["reason"], a
     a = mut(lambda v: v.pop("evidence_schema"))

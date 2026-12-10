@@ -218,11 +218,18 @@ def deferral_notes(v: dict[str, Any], run: Any) -> list[str]:
 # Record schema 3 (beta.2) carries an explicit `coefficient_estimands` block, every bootstrap draw a `coef_status` and
 # every stability row an `estimate_status`; the typed evidence is schema 2 (EVIDENCE_SCHEMA_VERSION). Records of schema
 # <= 2 are never rewritten: estimand_availability() derives an honest, labelled reading of them.
-RECORD_SCHEMA = 3
+# B3-MAN-04 (v1.4.0): record schema 4 = evidence schema 3 - canonical coefficient identities and SEPARATE display labels
+# in every bootstrap coefficient field (draws, coefficient records, stability, estimands) and the recorded alias map
+# (`coefficient_names`). Schema-3 records (beta.2 / beta.3) keep their layout and evidence schema 2.
+RECORD_SCHEMA = 4
+COEF_DECL_SCHEMA = 3            # the record schema that introduced the coefficient-estimand declaration (beta.2)
 COEF_STATUS_SCHEMA = 1
-# BETA2-AUD-08: the record schemas any version wrote (absent: the first v1.3 records; 2: v1.3.x to beta.1; 3: beta.2),
-# and what schema 3 introduced - a record labelled older but carrying these is not what that schema wrote
-KNOWN_RECORD_SCHEMAS = (2, RECORD_SCHEMA)
+# BETA2-AUD-08: the record schemas any version wrote (absent: the first v1.3 records; 2: v1.3.x to beta.1; 3: beta.2 /
+# beta.3; 4: v1.4.0), and what schema 3 introduced - a record labelled older but carrying these is not what that schema
+# wrote
+KNOWN_RECORD_SCHEMAS = (2, COEF_DECL_SCHEMA, RECORD_SCHEMA)
+# the typed-evidence schema each record schema declares (records of schema <= 2 have none: evidence schema 1)
+EVIDENCE_OF_RECORD = {COEF_DECL_SCHEMA: 2, RECORD_SCHEMA: 3}
 # per-draw bootstrap coef_status (record schema 3)
 COEF_DRAW_STATUS = {"estimated": "a fitted draw with one or more coefficient records of the primary test",
                     "none": "a fitted draw whose selected candidate has no coefficient record of the primary test "
@@ -270,13 +277,13 @@ def estimand_availability(v: dict[str, Any]) -> dict[str, Any]:
         return {**out, "status": "invalid", "capability": want, "origin": "recorded",
                 "reason": f"unknown validation record schema {raw!r} (this version reads records without a schema "
                           f"number and of schema {', '.join(map(str, KNOWN_RECORD_SCHEMAS))})"}
-    if blk is None and schema < RECORD_SCHEMA:
+    if blk is None and schema < COEF_DECL_SCHEMA:
         newer = (["evidence_schema"] if "evidence_schema" in v else []) \
             + (["bootstrap coef_status"] if any("coef_status" in b for b in v.get("bootstrap") or []) else []) \
             + (["stability estimate_status"] if any("estimate_status" in r for r in v.get("stability") or []) else [])
         if newer:       # BETA2-AUD-08 (b): a schema-3 record relabelled as historical (declaration removed)
             return {**out, "status": "invalid", "capability": want, "origin": "recorded",
-                    "reason": f"a record labelled schema {schema} carries fields introduced in schema {RECORD_SCHEMA} "
+                    "reason": f"a record labelled schema {schema} carries fields introduced in schema {COEF_DECL_SCHEMA} "
                               f"({', '.join(newer)}) but no coefficient-estimand declaration: its schema or "
                               "declaration was altered"}
         if want:
@@ -286,17 +293,18 @@ def estimand_availability(v: dict[str, Any]) -> dict[str, Any]:
     problems = []
     if not isinstance(blk, dict):
         problems.append("the record has no coefficient-estimand declaration (required since validation record "
-                        f"schema {RECORD_SCHEMA})")
+                        f"schema {COEF_DECL_SCHEMA})")
         blk = {}
     else:
-        if schema < RECORD_SCHEMA:
+        if schema < COEF_DECL_SCHEMA:
             problems.append(f"a coefficient-estimand declaration in a record of schema {schema} (introduced in schema "
-                            f"{RECORD_SCHEMA})")
+                            f"{COEF_DECL_SCHEMA})")
         if blk.get("schema") != COEF_STATUS_SCHEMA:
             problems.append(f"unknown declaration schema {blk.get('schema')!r}")
-        if schema >= RECORD_SCHEMA and v.get("evidence_schema") != EVIDENCE_SCHEMA_VERSION:     # BETA2-AUD-08 (c)
-            problems.append(f"typed-evidence schema {v.get('evidence_schema')!r} (a record of schema {RECORD_SCHEMA} "
-                            f"declares evidence schema {EVIDENCE_SCHEMA_VERSION})")
+        if schema in EVIDENCE_OF_RECORD and v.get("evidence_schema") != EVIDENCE_OF_RECORD[schema]:  # BETA2-AUD-08 (c)
+            problems.append(f"typed-evidence schema {v.get('evidence_schema')!r} (a record of schema {schema} "
+                            f"declares evidence schema {EVIDENCE_OF_RECORD[schema]})")
+        problems += coefficient_layout_problems(v, schema)
         exp = ("unavailable", want) if want else ("supported", "")
         if (blk.get("status"), blk.get("capability") or "") != exp:
             problems.append(f"declared {blk.get('status')!r} [{blk.get('capability') or ''}] but a {kind or '?'} "
@@ -327,6 +335,26 @@ def estimand_availability(v: dict[str, Any]) -> dict[str, Any]:
                 "reason": "; ".join(problems)}
     return {**out, "status": blk["status"], "capability": blk.get("capability") or "", "origin": "recorded",
             "reason": blk.get("reason") or ""}
+
+
+def coefficient_layout_problems(v: dict[str, Any], schema: int) -> list[str]:
+    """B3-MAN-04: a record's coefficient layout must be the one its schema wrote - schema 4 carries the recorded alias
+    map and a display label beside every canonical coefficient record; a record labelled schema 3 (or older) carrying
+    schema-4 fields was relabelled."""
+    newer = (["coefficient_names"] if "coefficient_names" in v else []) \
+        + (["coefficient records with coefficient_label"] if any("coefficient_label" in c for c in v.get("coefs") or [])
+           else []) \
+        + (["stability coefficient_label"] if any("coefficient_label" in r for r in v.get("stability") or []) else [])
+    if schema < RECORD_SCHEMA:
+        return [f"a record labelled schema {schema} carries fields introduced in schema {RECORD_SCHEMA} "
+                f"({', '.join(newer)})"] if newer else []
+    out = []
+    if not isinstance(v.get("coefficient_names"), dict):
+        out.append("the record has no recorded coefficient display-name map (required since validation record schema "
+                   f"{RECORD_SCHEMA})")
+    if any("coefficient_label" not in c for c in v.get("coefs") or []):
+        out.append("a coefficient record has no display label")
+    return out
 
 
 def estimand_notes(v: dict[str, Any], av: dict[str, Any] | None = None) -> list[str]:
@@ -1064,21 +1092,71 @@ sx_val_predict <- function(m, newd) {
                                  level = if (sx_val_target == "participant_in_cluster") 1 else 0)))
   as.numeric(stats::predict(m, newdata = newd, type = "response"))
 }
+# B3-MAN-04 (v1.4.0): a coefficient record carries its CANONICAL identity - the design column name R gives it (built
+# from internal aliases: unique within the model, identical in the replay) - and, separately, its DISPLAY label: the
+# deterministic image of its design identity (the variables of its model term in model order and, for a categorical
+# variable, the level of that column, matched EXACTLY against the levels R used - never a pattern over the name) under
+# the recorded alias map sx_val_alias. A column that does not parse into exactly one identity, duplicated design
+# columns or a variable without a recorded display name are refused (the draw fails with the reason), never guessed.
+sx_val_coef_parts <- function(cn, term, d) {
+  vars <- strsplit(term, ":", fixed = TRUE)[[1]]
+  lv <- lapply(vars, function(v) {
+    x <- d[[v]]
+    if (is.null(x)) stop("coefficient identity: variable ", v, " of term ", term, " is not in the analysed data")
+    if (is.factor(x)) levels(x) else if (is.character(x)) sort(unique(x[!is.na(x)])) else
+      if (is.logical(x)) c("FALSE", "TRUE") else NULL
+  })
+  hits <- list()
+  walk <- function(i, rest, acc) {
+    if (length(hits) > 1L) return(invisible(NULL))
+    v <- vars[i]
+    alts <- if (is.null(lv[[i]])) list(list(piece = v, level = NA_character_)) else
+      lapply(lv[[i]], function(l) list(piece = paste0(v, l), level = l))
+    for (k in alts) {
+      if (!startsWith(rest, k$piece)) next
+      tail <- substring(rest, nchar(k$piece) + 1L)
+      got <- c(acc, list(list(var = v, level = k$level)))
+      if (i == length(vars)) {
+        if (!nzchar(tail)) hits[[length(hits) + 1L]] <<- got
+      } else if (startsWith(tail, ":")) walk(i + 1L, substring(tail, 2L), got)
+    }
+    invisible(NULL)
+  }
+  walk(1L, cn, list())
+  if (length(hits) != 1L)
+    stop(sprintf("coefficient identity: the design column %s of term %s matches %s design identity", cn, term,
+                 if (length(hits)) "more than one" else "no"))
+  hits[[1L]]
+}
+sx_val_disp <- function(v) {
+  if (v %in% c("sx_time", "sx_timef")) return("Time")
+  if (!exists("sx_val_alias") || is.null(sx_val_alias) || !(v %in% names(sx_val_alias)))
+    stop("coefficient identity: no display name is recorded for ", v)
+  unname(sx_val_alias[[v]])
+}
+sx_val_coef_label <- function(parts) paste(vapply(parts, function(p) paste0(sx_val_disp(p$var),
+  if (!is.na(p$level)) paste0(" [", p$level, "]") else ""), ""), collapse = " \u00d7 ")
 sx_val_coef <- function(m, a) {
   # V134-011: EVERY coefficient of the candidate's primary tested term(s), one record each (never the first column only)
-  none <- data.frame(term = character(), coefficient = character(), estimate = numeric(), stringsAsFactors = FALSE)
+  none <- data.frame(term = character(), coefficient = character(), estimate = numeric(),
+                     coefficient_label = character(), stringsAsFactors = FALSE)
   b <- tryCatch(if (inherits(m, "merMod")) lme4::fixef(m) else if (inherits(m, "lme")) nlme::fixef(m) else stats::coef(m),
                 error = function(e) NULL)
   if (is.null(b) || !length(a$tests)) return(none)
   drop <- sx_canon_names(unlist(a$tests[[1]]$drop))
   f <- stats::reformulate(if (length(a$full)) a$full else "1", response = "sx_y")
-  lab <- sx_canon_names(attr(stats::terms(f), "term.labels"))
+  lab0 <- attr(stats::terms(f), "term.labels")
+  lab <- sx_canon_names(lab0)
   X <- tryCatch(stats::model.matrix(stats::delete.response(stats::terms(f)), sx_val_lastd), error = function(e) NULL)
   if (is.null(X)) return(none)
   asg <- attr(X, "assign")
   keep <- asg %in% which(lab %in% drop) & colnames(X) %in% names(b)
   if (!any(keep)) return(none)
-  data.frame(term = lab[asg[keep]], coefficient = colnames(X)[keep], estimate = unname(b[colnames(X)[keep]]),
+  if (anyDuplicated(colnames(X)) || anyDuplicated(names(b)))
+    stop("coefficient identity: the fitted design has duplicated column names")
+  cn <- colnames(X)[keep]; tl <- lab0[asg[keep]]
+  lb <- vapply(seq_along(cn), function(i) sx_val_coef_label(sx_val_coef_parts(cn[i], tl[i], sx_val_lastd)), "")
+  data.frame(term = lab[asg[keep]], coefficient = cn, estimate = unname(b[cn]), coefficient_label = lb,
              stringsAsFactors = FALSE)
 }
 # Training-only selection (V134-004): every outcome-dependent step - fitting, eligibility, ranking and the search's own
@@ -1219,7 +1297,7 @@ sx_val_split <- function(split_id, fold_of, ordered = FALSE, tvals = NULL) {
 sx_val_boot_budget <- function(b, reason) list(b = b, status = "budget", reason = reason, selected = "",
   selected_index = NA_integer_, selected_key = "", train_score = NA_real_, visited = NA_integer_, scored = NA_integer_,
   n_sig_train = NA_integer_, coefficient = "", estimate = NA_real_, n_coef = 0L, diagnostics = "budget", flags = "",
-  n = NA_real_, groups = NA_real_, coef_status = "not_fitted")
+  n = NA_real_, groups = NA_real_, coefficient_label = "", coef_status = "not_fitted")
 # BETA1-AUD-05 (beta.2): coef(multinom) is a (K - 1) x term MATRIX (one coefficient per non-reference class), not the
 # named vector sx_val_coef() reads. Category-specific bootstrap coefficient summaries are UNAVAILABLE: a fitted draw of
 # such a search records no coefficient, n_coef = NA (not recorded - never "zero coefficients") and coef_status
@@ -1260,7 +1338,7 @@ sx_val_boot <- function(draws) {
       sx_val_lastd <<- sx_complete(d, sx_val_need(a))
       unav <- sx_val_coef_unavailable()
       cf <- if (unav) data.frame(term = character(), coefficient = character(), estimate = numeric(),
-                                 stringsAsFactors = FALSE) else sx_val_coef(m, a)
+                                 coefficient_label = character(), stringsAsFactors = FALSE) else sx_val_coef(m, a)
       if (nrow(cf)) cfb <- data.frame(b = b, selected_index = sx_val_index[sel$j], selected_key = sx_val_keys[sel$j],
                                       cf, stringsAsFactors = FALSE)
       dg <- tryCatch(sx_diag(m, sx_last_run), error = function(e) list(status = "unknown", flags = character()))
@@ -1270,13 +1348,16 @@ sx_val_boot <- function(draws) {
            n_coef = if (unav) NA_integer_ else nrow(cf), diagnostics = paste(dg$status, collapse = ""),
            flags = paste(dg$flags, collapse = "; "), n = nrow(sx_val_lastd),
            groups = if (sx_long()) nlevels(droplevels(sx_val_lastd$sx_gid)) else nrow(sx_val_lastd),
+           # B3-MAN-04: the draw's coefficient is the CANONICAL design name of its last coefficient record; its
+           # display label travels separately (never written into the identity field)
+           coefficient_label = if (nrow(cf)) cf$coefficient_label[nrow(cf)] else "",
            coef_status = if (unav) "unavailable" else if (nrow(cf)) "estimated" else "none")
     }, error = function(e) list(b = b, status = if (inherits(e, "sx_budget")) "budget" else "failed",
                                  reason = conditionMessage(e), selected = "", selected_index = NA_integer_,
                                  selected_key = "", train_score = NA_real_, visited = NA_integer_,
                                  scored = NA_integer_, n_sig_train = NA_integer_, coefficient = "", estimate = NA_real_,
                                  n_coef = 0L, diagnostics = "failed", flags = "", n = NA_real_, groups = NA_real_,
-                                 coef_status = "not_fitted"))
+                                 coefficient_label = "", coef_status = "not_fitted"))
     if (d0 == 0 && sx_val_denied_since(d0) && res$status != "budget") { res <- sx_val_boot_budget(b, sx_val_budget_reason); cfb <- NULL }
     if (!is.null(cfb) && identical(res$status, "fitted")) coefs[[length(coefs) + 1]] <- cfb
     out[[length(out) + 1]] <- as.data.frame(res, stringsAsFactors = FALSE)
@@ -1420,6 +1501,9 @@ class ValidationRunner:
             f"sx_val_labels <- {r_vec(self.labels)}",
             f"sx_val_keys <- {r_vec(self.keys)}",
             f"sx_val_index <- {r_vec([int(c.index) for c in self.cands])}",
+            # B3-MAN-04: the recorded display name of every alias - display labels only, never an identity
+            "sx_val_alias <- " + (r_vec(list(self.alias_names().values()), list(self.alias_names()))
+                                  if self.alias_names() else "character()"),
             f"sx_val_rule <- {r_str(self.cfg.rule)}",
             f"sx_val_target <- {r_str(self.cfg.target)}",
             f"sx_val_alpha <- {float(s.alpha)!r}",
@@ -1429,6 +1513,11 @@ class ValidationRunner:
             "sx_val_full <- sx_dd; sx_val_lastd <- sx_dd",
             *self._class_lines(),
         ])
+
+    def alias_names(self) -> dict[str, str]:
+        """B3-MAN-04: alias -> display name of the analysed view's variables (sorted by alias): the recorded mapping
+        from canonical coefficient identities (alias-based design names) to display labels."""
+        return dict(sorted((v.alias, v.display_name) for v in self.v.variables.values() if getattr(v, "alias", None)))
 
     def _class_lines(self) -> list[str]:
         """alpha.7 (owner decision 1): the declared outcome categories (ordinal: lowest first; multinomial: the
@@ -1776,7 +1865,7 @@ class ValidationRunner:
                 "budget": budget,
                 "splits": [{"split": sp["id"], "mode": sp["mode"], "repeat": sp["repeat"]} for sp in self.splits],
                 "config": {"holdout_fraction": self.cfg.holdout_fraction, "k": self.cfg.k, "target": self.cfg.target},
-                "alias_map": {v.alias: v.display_name for v in self.v.variables.values() if getattr(v, "alias", None)},
+                "alias_map": self.alias_names(),
                 "rules": {sp["id"]: _size_rule(sp["mode"], self.cfg) for sp in self.splits},
                 # AUD136-02: the exact unit keys of every analysed row, from the verified view at fit time (the same
                 # object the manifests were built from), embedded in the script independently of the exported CSVs
@@ -1812,15 +1901,18 @@ class ValidationRunner:
             summary = performance(F, P, binary, cfg.target, kind) if len(P) else []
         C = pd.concat([c for c in (coefs or []) if len(c)], ignore_index=True) if any(len(c) for c in (coefs or [])) \
             else pd.DataFrame()
-        if len(C):
-            C["coefficient_label"] = [coef_display(self.v, x) for x in C["coefficient"]]
-        if len(Bt) and "coefficient" in Bt:
-            Bt["coefficient_label"] = [coef_display(self.v, x) if isinstance(x, str) and x else "" for x in Bt["coefficient"]]
         index_of = [int(c.index) for c in self.cands]
         coef_est = coefficient_estimand_status(self.run)       # BETA1-AUD-05: declared, stored, replayed
         unavailable = coef_est["status"] == "unavailable"
         if unavailable and len(C):       # never expected (R records none); kept visible, shown as INVALID status
             problems = list(problems) + ["internal: coefficient records were returned for an unavailable estimand"]
+        # B3-MAN-04: R returns the canonical identity (design name) and the display label of every coefficient as
+        # separate fields; they are stored as returned (never relabelled here) after an exact consistency check
+        bad_id = coefficient_identity_problems(Bt.to_dict("records") if len(Bt) else [],
+                                               C.to_dict("records") if len(C) else [])
+        if bad_id:
+            problems = list(problems) + ["coefficient identity: " + "; ".join(bad_id[:5])]
+            status = "failed"
         stability = stability_table(Bt, self.labels, index_of, self.keys, unavailable=unavailable) if len(Bt) else []
         estimands = estimand_table(Bt, C, dict(zip(index_of, self.labels))) if len(Bt) and not unavailable else []
         manifest = manifest_records(self.units, self.splits)
@@ -1868,7 +1960,9 @@ class ValidationRunner:
             "provenance": dict(self.provenance), "workload": dict(self.workload),
             "fit_budget": {**self.budget, "requested_bound": self.workload["bound"],
                            "estimate": self.workload["estimate"], "unit": self.workload["unit"]},
-            "coefs": C.drop(columns=[c for c in ("coefficient_label",) if c in C]).to_dict("records") if len(C) else [],
+            "coefs": C.to_dict("records") if len(C) else [],
+            # B3-MAN-04 (record schema 4): the recorded alias -> display-name map the labels were derived with
+            "coefficient_names": self.alias_names(),
             "feasibility": {k: v for k, v in self.info.items() if k not in ("problems",)},
             "rng": {"generator": "numpy PCG64([seed, stream])", "seed": cfg.seed, "numpy": np.__version__},
             "folds": F.to_dict("records"), "predictions": P.to_dict("records"), "bootstrap": Bt.to_dict("records"),
@@ -2014,24 +2108,62 @@ def categorical_performance(P: pd.DataFrame, Q: pd.DataFrame, classes: list[str]
     return perf, cls
 
 
-def coef_display(ds: Dataset, name: str) -> str:
-    """Design-column name with internal aliases (v005, sx_time) replaced by display names (V134-011)."""
-    import re
-
-    if not isinstance(name, str):
-        return ""
-    amap = {v.alias: v.display_name for v in ds.variables.values() if getattr(v, "alias", None)}
-    parts = []
-    for p in name.split(":"):
-        if p in ("sx_time", "sx_timef"):
-            parts.append("Time")
+def coefficient_identity_problems(boot: list[dict[str, Any]], coefs: list[dict[str, Any]]) -> list[str]:
+    """B3-MAN-04: exact identity consistency of the bootstrap coefficient records as R returned them (empty = consistent).
+    Every coefficient record has a canonical name (its design column, alias-based) and a non-empty display label, at
+    most one record per (draw, canonical name), one label per canonical name (the display mapping is a function); every
+    fitted draw has exactly n_coef records and its draw-summary coefficient / label / estimate are those of its LAST
+    record (canonical, never a display string); a draw without records names no coefficient."""
+    out: list[str] = []
+    by_b: dict[int, list[dict[str, Any]]] = {}
+    seen: set[tuple[int, str]] = set()
+    label_of: dict[str, str] = {}
+    for c in coefs:
+        try:
+            b = int(c.get("b"))
+        except (TypeError, ValueError):
+            out.append(f"a coefficient record without a draw number ({c.get('coefficient')!r})")
             continue
-        m = re.match(r"^(v\d{3,})(.*)$", p)
-        if m and m.group(1) in amap:
-            parts.append(amap[m.group(1)] + (f" [{m.group(2)}]" if m.group(2) else ""))
-        else:
-            parts.append(p)
-    return " × ".join(parts)
+        name, lab = c.get("coefficient"), c.get("coefficient_label")
+        if not isinstance(name, str) or not name:
+            out.append(f"draw {b}: a coefficient record without a canonical name")
+            continue
+        if not isinstance(lab, str) or not lab:
+            out.append(f"draw {b}: coefficient {name} has no display label")
+        if (b, name) in seen:
+            out.append(f"draw {b}: coefficient {name} recorded more than once")
+        seen.add((b, name))
+        if label_of.setdefault(name, lab) != lab:
+            out.append(f"coefficient {name} carries two display labels ({label_of[name]!r}, {lab!r})")
+        by_b.setdefault(b, []).append(c)
+    for r in boot:
+        try:
+            b = int(r.get("b"))
+        except (TypeError, ValueError):
+            continue
+        cs = by_b.get(b, [])
+        if r.get("status") != "fitted" or r.get("coef_status") == "unavailable":
+            if cs:
+                out.append(f"draw {b}: coefficient records for a draw that records none")
+            continue
+        n = r.get("n_coef")
+        if _missing(n):
+            # a draw that records no coefficient count (no fit result returned, e.g. a producer without per-draw
+            # counts) is consistent only when it claims nothing: no record and no named coefficient
+            if cs or (r.get("coefficient") or "") or (r.get("coefficient_label") or ""):
+                out.append(f"draw {b}: no coefficient count recorded but {len(cs)} coefficient record(s) / named "
+                           f"coefficient {r.get('coefficient')!r}")
+            continue
+        if int(float(n)) != len(cs):
+            out.append(f"draw {b}: n_coef {n!r} but {len(cs)} coefficient record(s)")
+        last = cs[-1] if cs else {"coefficient": "", "coefficient_label": "", "estimate": None}
+        if (r.get("coefficient") or "") != last["coefficient"] or (r.get("coefficient_label") or "") != \
+                (last.get("coefficient_label") or ""):
+            out.append(f"draw {b}: the draw names coefficient {r.get('coefficient')!r} ({r.get('coefficient_label')!r}), "
+                       f"its last coefficient record is {last['coefficient']!r} ({last.get('coefficient_label')!r})")
+        elif cs and not (r.get("estimate") == last.get("estimate")):
+            out.append(f"draw {b}: the draw's estimate differs from its last coefficient record")
+    return out
 
 
 def stability_table(Bt: pd.DataFrame, labels: list[str], index_of: list[int] | None = None,
@@ -2056,8 +2188,10 @@ def stability_table(Bt: pd.DataFrame, labels: list[str], index_of: list[int] | N
                "freq_of_attempted": len(sel) / att if att else float("nan"),
                "freq_of_successful": len(sel) / nok if nok else float("nan"),
                "flagged_fits": int((sel["diagnostics"].astype(str) != "clean").sum()) if len(sel) else 0,
-               "coefficient": (sel["coefficient_label"] if "coefficient_label" in sel else sel["coefficient"]).iloc[0]
-               if len(sel) else "",
+               # B3-MAN-04: the canonical identity of the first selecting draw's coefficient, its label separately
+               "coefficient": str(sel["coefficient"].iloc[0]) if len(sel) and "coefficient" in sel else "",
+               "coefficient_label": str(sel["coefficient_label"].iloc[0]) if len(sel) and "coefficient_label" in sel
+               else "",
                "positive_sign": float((est > 0).mean()) if len(est) else float("nan"),
                "estimate_p2.5": float(est.quantile(0.025)) if len(est) else float("nan"),
                "estimate_median": float(est.median()) if len(est) else float("nan"),
@@ -2273,7 +2407,7 @@ def tables(v: dict[str, Any]) -> list[tuple[str, list[str], list[list[Any]], str
 
     def strip(recs: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return [{k: x for k, x in r.items() if k not in hide} for r in recs] if shown else recs
-    tab("Bootstrap stability", strip(v["stability"]),
+    tab("Bootstrap stability", strip(display_coefficients(v, v["stability"])),
         "Selection frequency over all attempted draws and over successful draws; sign stability and percentiles only "
         "among draws that selected the candidate (an unselected coefficient is not replaced by 0). Naive percentile "
         "intervals after selection are not valid confirmatory intervals."
@@ -2287,7 +2421,7 @@ def tables(v: dict[str, Any]) -> list[tuple[str, list[str], list[list[Any]], str
                                                        else "recorded status"),
             "draws attempted": len(v.get("bootstrap") or []), "draws fitted": len(fitted)}], est_note)
     else:
-        tab("Bootstrap estimands", v.get("estimands") or [],
+        tab("Bootstrap estimands", display_coefficients(v, v.get("estimands") or []),
             "One row per coefficient of the selected candidate's primary test (a multi-df test has several): sign and "
             "percentiles among the draws that selected that candidate. Separate from selection frequency; not a "
             "probability that the effect is real and not a post-selection confidence interval.")
@@ -2295,11 +2429,173 @@ def tables(v: dict[str, Any]) -> list[tuple[str, list[str], list[list[Any]], str
         "Units of the prediction target and rows held out per split and fold. The rule is ceil(fraction x units); rows "
         "follow the units' sizes, so the row share can differ from the unit share.")
     if v["bootstrap"]:
-        tab("Bootstrap draws", strip(v["bootstrap"]), "One row per draw (failed draws keep their reason)."
+        tab("Bootstrap draws", strip(display_coefficients(v, v["bootstrap"])), "One row per draw (failed draws keep their reason)."
             + (" coef_status: " + "; ".join(f"{k} = {t}" for k, t in COEF_DRAW_STATUS.items()) + "."
                if any("coef_status" in b for b in v["bootstrap"]) else "")
             + (" Coefficient columns are not shown (see Bootstrap coefficient estimands)." if shown else ""))
     return out
+
+
+def _term_display(term: Any, names: dict[str, str]) -> str:
+    """A canonical (alias-based) model term in words: its variables' recorded display names joined by ' × ' (term
+    labels are built from internal aliases, which never contain ':')."""
+    if not isinstance(term, str) or not term:
+        return ""
+    return " × ".join("Time" if p in ("sx_time", "sx_timef") else names.get(p, p) for p in term.split(":"))
+
+
+def display_coefficients(v: dict[str, Any], recs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """B3-MAN-04 / §3: the rows as SHOWN to the user (results tables, reports). A record of schema >= 4 stores each
+    coefficient's canonical identity (internal design name) and its display label separately: the shown `coefficient`
+    is the label and `term` reads in variable names, so no internal alias reaches the user (the evidence files keep
+    both fields). Older records are shown exactly as recorded. The record itself is never modified."""
+    if _int0(v.get("schema")) < RECORD_SCHEMA:
+        return recs
+    names = v.get("coefficient_names") if isinstance(v.get("coefficient_names"), dict) else {}
+    out = []
+    for r in recs:
+        if "coefficient_label" in r:
+            r = {k: (r.get("coefficient_label") if k == "coefficient" else _term_display(x, names) if k == "term"
+                     else x) for k, x in r.items() if k != "coefficient_label"}
+        out.append(r)
+    return out
+
+
+_R_ESC = {"\\": "\\", '"': '"', "n": "\n", "r": "\r", "t": "\t"}
+
+
+def _r_unstr(lit: str) -> str | None:
+    """The text of an R string literal body written by codegen.r_str (backslash escapes of backslash, quote, n, r, t,
+    uXXXX and U{XXXXXXXX}); None for anything else."""
+    import re
+
+    out, i = [], 0
+    while i < len(lit):
+        ch = lit[i]
+        if ch != "\\":
+            out.append(ch)
+            i += 1
+            continue
+        nxt = lit[i + 1:i + 2]
+        if nxt in _R_ESC:
+            out.append(_R_ESC[nxt])
+            i += 2
+        elif nxt == "u" and re.fullmatch(r"[0-9a-fA-F]{4}", lit[i + 2:i + 6] or ""):
+            out.append(chr(int(lit[i + 2:i + 6], 16)))
+            i += 6
+        elif nxt == "U" and re.fullmatch(r"\{[0-9a-fA-F]{8}\}", lit[i + 2:i + 12] or ""):
+            out.append(chr(int(lit[i + 3:i + 11], 16)))
+            i += 12
+        else:
+            return None
+    return "".join(out)
+
+
+def recorded_alias_map(script: str) -> dict[str, str] | None:
+    """B3-MAN-04: the alias -> display-name map a stored reproduction script declares (its `sx_alias <- ...` line, as
+    written by reproduce_script since v1.3.6) - the mapping recorded with a historical validation. None when the script
+    has no such line or it does not parse exactly."""
+    import re
+
+    lines = [ln for ln in (script or "").splitlines() if ln.startswith("sx_alias <- ")]
+    if len(lines) != 1:
+        return None
+    body = lines[0][len("sx_alias <- "):]
+    if body == "character()":
+        return {}
+    if not (body.startswith("c(") and body.endswith(")")):
+        return None
+    body, out, pos = body[2:-1], {}, 0
+    pat = re.compile(r'(v\d{3,}) = "((?:[^"\\]|\\.)*)"')
+    while pos < len(body):
+        m = pat.match(body, pos)
+        if m is None or m.group(1) in out:
+            return None
+        txt = _r_unstr(m.group(2))
+        if txt is None:
+            return None
+        out[m.group(1)] = txt
+        pos = m.end()
+        if pos < len(body):
+            if not body.startswith(", ", pos):
+                return None
+            pos += 2
+    return out
+
+
+def beta3_relabel(name: str, names: dict[str, str]) -> str:
+    """The exact display relabelling the Validation tab applied to a draw / stability `coefficient` through beta.3
+    (validation_panel._done: the first alias, longest first, that prefixes the text is replaced by its display name).
+    Used only to RECOGNISE that relabelling in historical records - never to produce an identity."""
+    for a, n in sorted(names.items(), key=lambda x: -len(x[0])):
+        if name.startswith(a):
+            return n + name[len(a):]
+    return name
+
+
+def legacy_coefficient_identity(v: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """B3-MAN-04: (export copy, description) of a historical record (evidence schema <= 2, v1.3.6 to beta.3).
+
+    Through beta.3 the Validation tab rewrote each stored draw's and stability row's `coefficient` - by schema the
+    canonical design name the stored reproduction script replays - into a display string, so those exports failed
+    "bootstrap draws: coefficient" although the replay reproduced the identical fit. The canonical identity is
+    recoverable EXACTLY from the record itself: a fitted draw's coefficient is by construction the canonical name of its
+    last coefficient record (same estimate), and a stability row's coefficient is the recorded label of the first
+    fitted draw that selected the candidate. A row is restored only when its stored text is exactly the Validation tab's
+    relabelling (beta3_relabel) of that value under the alias map recorded in the stored script; a row already equal is
+    kept. Any other difference - a missing map, another text, a changed estimate - is an altered record: the export is
+    refused (EvidenceError, nothing written). The stored record is never modified; the export keeps the record's own
+    evidence schema and script."""
+    names = recorded_alias_map(v.get("reproduce_script") or "")
+    last: dict[int, dict[str, Any]] = {}
+    for c in v.get("coefs") or []:
+        last[int(c["b"])] = c
+    problems: list[str] = []
+    boot, n_boot = [], 0
+    first: dict[int, dict[str, Any]] = {}
+    for r in v.get("bootstrap") or []:
+        b = int(r["b"])
+        fitted = r.get("status") == "fitted"
+        if fitted and not _missing(r.get("selected_index")):
+            first.setdefault(int(r["selected_index"]), r)
+        want = last[b]["coefficient"] if fitted and b in last else ""
+        got = r.get("coefficient") or ""
+        if got == want:
+            boot.append(r)
+        elif names is not None and want and beta3_relabel(want, names) == got and \
+                r.get("estimate") == last[b].get("estimate"):
+            boot.append(dict(r, coefficient=want))
+            n_boot += 1
+        else:
+            problems.append(f"draw {b}: recorded coefficient {got!r} is neither the canonical name {want!r} of its last "
+                            "coefficient record nor its recorded display relabelling")
+    stab, n_stab = [], 0
+    for s_ in v.get("stability") or []:
+        ix = int(s_["candidate_index"])
+        want = str(first[ix].get("coefficient_label") or "") if ix in first else ""
+        got = s_.get("coefficient") or ""
+        if got == want:
+            stab.append(s_)
+        elif names is not None and beta3_relabel(want, names) == got:
+            stab.append(dict(s_, coefficient=want))
+            n_stab += 1
+        else:
+            problems.append(f"stability candidate {ix}: recorded coefficient {got!r} is neither {want!r} nor its "
+                            "recorded display relabelling")
+    if problems:
+        raise EvidenceError("This historical validation record's bootstrap coefficient identities cannot be verified ("
+                            + "; ".join(problems[:5]) + "). The record was altered or damaged, so its evidence cannot "
+                            "be exported; nothing was written (the stored record is not changed).")
+    info = {"layout": f"historical (evidence schema {evidence_schema_of(v)}): `coefficient` = canonical design name, "
+                      "`coefficient_label` = label of that time",
+            "restored_draws": n_boot, "restored_stability_rows": n_stab,
+            "rule": ("B3-MAN-04: rows the Validation tab had relabelled (through beta.3) are written with the canonical "
+                     "identity recovered exactly from the record's own coefficient records and verified against the "
+                     "alias map recorded in its reproduction script; the stored record is unchanged")
+            if n_boot or n_stab else "B3-MAN-04: no relabelled row (the record already carries canonical identities)"}
+    if not (n_boot or n_stab):
+        return v, info
+    return dict(v, bootstrap=boot, stability=stab), info
 
 
 def bundle_data(v: dict[str, Any], ds: Dataset | None, run: Any = None) -> tuple[Dataset | None, str]:
@@ -2385,9 +2681,11 @@ ESTIMAND_STATUS_FILE = "bootstrap_estimand_status.csv"     # evidence schema 2 (
 #        need=<status> = must be present when the REPRODUCED row has that status; tol=<class> numeric tolerance class
 #        (tol: abs 1e-6 + rel 1e-6; fit: same, rel 1e-5 for optimizer-sensitive mixed models; tight: abs 1e-12 + rel
 #        1e-12 for exactly computed fractions / percentiles of exported values).
-EVIDENCE_SCHEMA_VERSION = 2   # 2 = beta.2 (BETA1-AUD-05): bootstrap coef_status (n_coef may be missing = not recorded),
-# stability estimate_status and bootstrap_estimand_status.csv; schema 1 (v1.3.6 - beta.1) records are exported with the
-# schema-1 columns their stored reproduction scripts declare (evidence_columns(..., schema=1))
+EVIDENCE_SCHEMA_VERSION = 3   # 2 = beta.2 (BETA1-AUD-05): bootstrap coef_status (n_coef may be missing = not recorded),
+# stability estimate_status and bootstrap_estimand_status.csv; 3 = v1.4.0 (B3-MAN-04): `coefficient` is the CANONICAL
+# design name in every table (stability included) and the display label is the separate `coefficient_label` (appended to
+# bootstrap_coefficients.csv and stability.csv). Schema 1 (v1.3.6 - beta.1) / 2 (beta.2 / beta.3) records are exported
+# with the columns their stored reproduction scripts declare (evidence_columns(..., schema=1 / 2))
 _I, _N, _T, _B = "int", "num", "text", "bool"
 _PERF_G = [("RMSE", _N, "na"), ("MAE", _N, "na"), ("R2_out_of_sample", _N, "na")]
 _PERF_B = [("log_loss", _N, "na"), ("Brier", _N, "na"), ("AUC", _N, "na")]
@@ -2467,6 +2765,8 @@ EVIDENCE: dict[str, dict[str, Any]] = {
 # records no coefficient count - never a zero)
 _EVIDENCE_V2_APPEND = {"bootstrap": [("coef_status", _T, "")], "stability": [("estimate_status", _T, "")]}
 _EVIDENCE_V2_FLAGS = {("bootstrap", "n_coef"): "na"}
+# evidence schema 3 (B3-MAN-04): appended display-label columns (the canonical `coefficient` column is unchanged)
+_EVIDENCE_V3_APPEND = {"coefs": [("coefficient_label", _T, "")], "stability": [("coefficient_label", _T, "")]}
 
 
 def evidence_schema_of(v: dict[str, Any]) -> int:
@@ -2476,13 +2776,15 @@ def evidence_schema_of(v: dict[str, Any]) -> int:
 
 def evidence_columns(key: str, recs: list[dict[str, Any]] | None = None, binary: bool | None = None,
                      kind: str | None = None, schema: int = EVIDENCE_SCHEMA_VERSION) -> list[tuple]:
-    if schema not in (1, 2):
+    if schema not in (1, 2, 3):
         raise EvidenceError(f"unknown evidence schema {schema!r}")
     if schema < int(EVIDENCE[key].get("since", 1)):
         raise EvidenceError(f"{key}: not part of evidence schema {schema}")
     cols = list(EVIDENCE[key]["cols"])
     if schema >= 2:
         cols = [(n, t, _EVIDENCE_V2_FLAGS.get((key, n), f)) for n, t, f in cols] + _EVIDENCE_V2_APPEND.get(key, [])
+    if schema >= 3:
+        cols = cols + _EVIDENCE_V3_APPEND.get(key, [])
     if key == "performance":
         if kind is None and any("accuracy" in r for r in (recs or [])):          # alpha.7 class-probability kinds
             kind = "ordinal" if any("ranked_probability_score" in r for r in (recs or [])) else "multinomial"
@@ -2550,6 +2852,11 @@ def evidence_csv(key: str, recs: list[dict[str, Any]], binary: bool | None = Non
         # rows built without the per-draw status (e.g. acceptance-kit summaries): derived for SUPPORTED estimands only;
         # the reproduction derives it by the same rule only when the app declares the estimand supported
         recs = [r if "coef_status" in r else dict(r, coef_status=_legacy_coef_status(r)) for r in recs]
+    if key in ("coefs", "stability") and schema >= 3 and any("coefficient_label" not in r for r in recs):
+        # B3-MAN-04: rows built without a display label (acceptance-kit summaries; never an application record - a
+        # schema-4 record without labels is refused before export): the label is the canonical name itself, the same
+        # rule the reproduction applies to a replayed setup that records no display names
+        recs = [r if "coefficient_label" in r else dict(r, coefficient_label=r.get("coefficient") or "") for r in recs]
     names = [c[0] for c in cols]
     extra = sorted({k for r in recs for k in r} - set(names))
     if extra:
@@ -2621,13 +2928,22 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
 
     from ..export.bundle import export_transaction
 
-    if _int0(v.get("schema")) >= RECORD_SCHEMA and v.get("evidence_schema") != EVIDENCE_SCHEMA_VERSION:
+    rs = _int0(v.get("schema"))
+    if rs >= COEF_DECL_SCHEMA and v.get("evidence_schema") != EVIDENCE_OF_RECORD.get(rs):
         # BETA2-AUD-08 (c): fail closed BEFORE anything is written, with the reason (not a later column mismatch)
         raise EvidenceError(f"This validation record (schema {v.get('schema')}) does not declare the typed-evidence "
                             f"schema its files are written in (evidence_schema = {v.get('evidence_schema')!r}; records "
-                            f"of schema {RECORD_SCHEMA} declare {EVIDENCE_SCHEMA_VERSION}). The record was altered or "
+                            f"of schema {rs} declare {EVIDENCE_OF_RECORD.get(rs, 'none known')}). The record was altered or "
                             "damaged, so its evidence cannot be exported; nothing was written. Run the validation again "
                             "to export fresh evidence (the stored record is not changed).")
+    if rs >= RECORD_SCHEMA and "bootstrap" in set((v.get("config") or {}).get("modes") or []):
+        bad = coefficient_layout_problems(v, rs) + coefficient_identity_problems(v.get("bootstrap") or [],
+                                                                                 v.get("coefs") or [])
+        if bad:     # B3-MAN-04: an altered / ambiguous coefficient identity is never exported as evidence
+            raise EvidenceError("This validation record's bootstrap coefficient identities are inconsistent ("
+                                + "; ".join(bad[:5]) + "). The record was altered or damaged, so its evidence cannot "
+                                "be exported; nothing was written. Run the validation again to export fresh evidence "
+                                "(the stored record is not changed).")
     # Identifiers (v1.4.0-alpha.1, AUD136-02 privacy): with data consent the evidence carries the RECORDED participant /
     # cluster keys (exact identity is verified against the analysed data); without consent every identifier field and
     # the script's unit map carry stable pseudonyms instead - no original label leaves without consent.
@@ -2648,6 +2964,12 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
         data_view, why_not = None, ("this validation was recorded by StatExplore 1.3.5 or earlier: its reproduction "
                                     "script lacks the typed, complete verification of v1.3.6 (AUD135-01/02), so it is "
                                     "not exported as a runnable reproduction") + (f"; also: {why_not}" if why_not else "")
+    # B3-MAN-04: a historical record (evidence schema <= 2) whose draw-summary coefficients were relabelled by the
+    # Validation tab gets its canonical identities back in the exported files from its own coefficient records (exact,
+    # verified); an unexplained difference refuses the export before anything is written. The record is not changed.
+    legacy_id = None
+    if v.get("execution") and evidence_schema_of(v) < 3 and "bootstrap" in set((v.get("config") or {}).get("modes") or []):
+        v, legacy_id = legacy_coefficient_identity(v)
     with export_transaction(folder, f"validation_{v.get('validation_id') or 'export'}", include_data) as tx:
         files: list[str] = []
 
@@ -2669,6 +2991,10 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
             "data consent): the original labels are not in this export; the reproduction maps the identifiers of the "
             "data you supply to the same pseudonyms by row and verifies them exactly")}
         meta["evidence_files"] = expected_files(v)
+        meta["coefficient_identity"] = legacy_id or (
+            {"layout": "canonical design names in `coefficient`, display labels in `coefficient_label` (evidence "
+                       "schema 3)", "names": v.get("coefficient_names") or {}}
+            if evidence_schema_of(v) >= 3 else {"layout": "as recorded (no bootstrap draw summaries)"})
         ev_schema = evidence_schema_of(v)          # the record's own schema: its stored script declares those columns
         meta["evidence_schema"] = ev_schema
         # BETA1-AUD-05: the coefficient-estimand availability as read from the record (recorded / historical / invalid)
@@ -2898,15 +3224,6 @@ sx_unit_part <- function(row_id) { p <- sx_pos(row_id)
   if (sx_long()) as.character(sx_val_full$sx_gid)[p] else ifelse(is.na(p), NA_character_, sx_rid(row_id)) }
 sx_unit_clus <- function(row_id) { p <- sx_pos(row_id)
   if (sx_long() && sx_disc_has_cluster) as.character(sx_val_full$sx_cluster)[p] else ifelse(is.na(p), NA_character_, "") }
-sx_coef_display <- function(x) vapply(as.character(x), function(nm) {
-  if (is.na(nm) || !nzchar(nm)) return("")
-  out <- vapply(strsplit(nm, ":", fixed = TRUE)[[1]], function(p) {
-    if (p %in% c("sx_time", "sx_timef")) return("Time")
-    m <- regmatches(p, regexec("^(v[0-9]{3,})(.*)$", p))[[1]]
-    if (length(m) == 3 && m[2] %in% names(sx_alias)) return(paste0(sx_alias[[m[2]]], if (nzchar(m[3])) paste0(" [", m[3], "]") else ""))
-    p }, "", USE.NAMES = FALSE)
-  paste(out, collapse = " × ")
-}, "", USE.NAMES = FALSE)
 sx_auc2 <- function(y, p) { n1 <- sum(y == 1); n0 <- sum(y == 0); if (n1 == 0 || n0 == 0) return(NA_real_)
   r <- rank(p); (sum(r[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0) }
 sx_met <- function(y, p, b, binary) {
@@ -2996,12 +3313,14 @@ sx_stability <- function(B) {
                freq_of_attempted = if (att) nrow(sel) / att else NA_real_,
                freq_of_successful = if (nok) nrow(sel) / nok else NA_real_,
                flagged_fits = sum(as.character(sel$diagnostics) != "clean"),
-               coefficient = if (nrow(sel)) sx_coef_display(sel$coefficient[1]) else "",
+               # B3-MAN-04: the canonical design name of the first selecting draw's coefficient; its label separately
+               coefficient = if (nrow(sel)) as.character(sel$coefficient[1]) else "",
                positive_sign = if (length(est)) mean(est > 0) else NA_real_, `estimate_p2.5` = sx_q(est, 0.025),
                estimate_median = if (length(est)) stats::median(est) else NA_real_, `estimate_p97.5` = sx_q(est, 0.975),
                # BETA1-AUD-05 (evidence schema 2): why the sign / percentile columns are empty, if they are
                estimate_status = if (identical(sx_coef_rep_status, "unavailable")) "unavailable" else
                  if (!nrow(sel)) "not selected" else if (!length(est)) "no estimate" else "estimated",
+               coefficient_label = if (nrow(sel)) as.character(sel$coefficient_label[1]) else "",
                check.names = FALSE, stringsAsFactors = FALSE)
   }))
 }
@@ -3033,7 +3352,7 @@ sx_estimands <- function(B, C) {
     r <- C[as.numeric(C$selected_index) == ix & C$coefficient == cf, , drop = FALSE]
     est <- suppressWarnings(as.numeric(r$estimate)); est <- est[!is.na(est)]
     data.frame(candidate_index = ix, candidate = sx_pool$label[match(ix, sx_pool$index)], term = r$term[1],
-               coefficient = cf, coefficient_label = sx_coef_display(cf),
+               coefficient = cf, coefficient_label = as.character(r$coefficient_label[1]),
                draws_selected = sum(!is.na(ok$selected_index) & as.numeric(ok$selected_index) == ix),
                draws_with_estimate = length(est), positive_sign = if (length(est)) mean(est > 0) else NA_real_,
                `estimate_p2.5` = sx_q(est, 0.025), estimate_median = if (length(est)) stats::median(est) else NA_real_,
@@ -3134,7 +3453,7 @@ sx_add_chk("replay scope: replayed statuses equal the committed statuses",
 # B2-VAL-O01 (beta.3): the hard fit budget of every committed chunk, replayed under the same cap. A chunk the cap
 # stopped (a fit refused: a part / draw interrupted, e.g. mid-selection) must stop again, using exactly its allowance;
 # no other replayed chunk may be refused a fit or exceed its allowance
-if (exists("sx_rec_budget")) {
+if (exists("sx_rec_budget") && !is.null(sx_rec_budget)) {
   sx_rb_ok <- length(sx_rep_budget) == nrow(sx_rec_budget)
   sx_rb_u <- if (sx_rb_ok) vapply(sx_rep_budget, function(x) as.numeric(x$used)[1], 0) else numeric()
   sx_rb_d <- if (sx_rb_ok) vapply(sx_rep_budget, function(x) as.numeric(x$denied)[1], 0) else numeric()
@@ -3227,15 +3546,57 @@ if (!is.null(sx_B) && nrow(sx_B) && is.null(sx_B$coef_status) && "coef_status" %
     identical(sx_coef_declared$status, "supported"))   # a producer without per-draw status: SUPPORTED estimands only
   sx_B$coef_status <- ifelse(as.character(sx_B$status) != "fitted", "not_fitted",
                              ifelse(suppressWarnings(as.numeric(sx_B$n_coef)) > 0, "estimated", "none"))
-if (sx_has("bootstrap_results.csv")) {
-  Br <- sx_B
-  if (!is.null(Br) && nrow(Br)) Br$coefficient_label <- sx_coef_display(Br$coefficient)
-  sx_compare("bootstrap draws", "bootstrap_results.csv", Br, sx_schema$bootstrap)
+# B3-MAN-04: every replayed coefficient record carries its CANONICAL identity (design name) and, separately, its
+# display label - the image of its replayed design identity under the recorded alias map (setup: sx_val_alias). A
+# replayed setup that returns no labels (a synthetic verifier stub) is accepted only when it records no display names
+# at all: its labels are then the canonical names themselves (never a guessed or normalized mapping).
+sx_rec_names <- if (exists("sx_val_alias") && !is.null(sx_val_alias)) sx_val_alias else character()
+if (exists("sx_val_alias") && !is.null(sx_val_alias))
+  sx_add_chk("coefficient display names: the replayed setup's recorded map equals the embedded declaration",
+             identical(sx_alias[order(names(sx_alias))], sx_val_alias[order(names(sx_val_alias))]),
+             sprintf("%d recorded display name(s)", length(sx_val_alias)))
+for (sx_nm in c("sx_B", "sx_C")) {
+  sx_x <- get(sx_nm)
+  if (!is.null(sx_x) && nrow(sx_x) && is.null(sx_x$coefficient_label) && !length(sx_alias) && !length(sx_rec_names)) {
+    sx_x$coefficient_label <- as.character(sx_x$coefficient); assign(sx_nm, sx_x)
+  }
 }
+if (sx_has("bootstrap_results.csv"))
+  sx_compare("bootstrap draws", "bootstrap_results.csv", sx_B, sx_schema$bootstrap)
 if (sx_has("bootstrap_coefficients.csv")) {
   sx_compare("bootstrap coefficients", "bootstrap_coefficients.csv", sx_C, sx_schema$coefs)
   sx_add_chk("bootstrap coefficients: identity (draw, selected candidate, declared key, term, n_coef)",
              isTRUE(tryCatch(sx_coef_identity(sx_B, sx_C), error = function(e) FALSE)), "reproduced coefficients")
+}
+# B3-MAN-04: in the app's own files, a draw names the canonical design name, label and estimate (exact text) of its LAST
+# coefficient record (a draw without records names none), and every canonical coefficient has ONE display label across
+# the draws, coefficient records, estimands and stability (a display string in an identity field, or an altered or
+# ambiguous mapping, fails here as well as against the replay)
+sx_id_app <- function() {
+  aB <- sx_read("bootstrap_results.csv"); aC <- sx_read("bootstrap_coefficients.csv")
+  if (is.null(aB) || is.null(aC)) return("a draw or coefficient file is missing")
+  f <- aB[aB$status == "fitted", , drop = FALSE]
+  lastC <- aC[!duplicated(aC$b, fromLast = TRUE), , drop = FALSE]
+  i <- match(f$b, lastC$b)
+  has <- !is.na(i)
+  bad <- sum(has & (f$coefficient != lastC$coefficient[ifelse(has, i, 1L)] |
+                    f$coefficient_label != lastC$coefficient_label[ifelse(has, i, 1L)] |
+                    f$estimate != lastC$estimate[ifelse(has, i, 1L)]))
+  bad <- bad + sum(!has & (nzchar(f$coefficient) | nzchar(f$coefficient_label))) + sum(!(aC$b %in% f$b))
+  pr <- list(aB[, c("coefficient", "coefficient_label")], aC[, c("coefficient", "coefficient_label")])
+  for (g in c("bootstrap_estimands.csv", "stability.csv")) {
+    x <- if (sx_has(g)) sx_read(g) else NULL
+    if (!is.null(x) && all(c("coefficient", "coefficient_label") %in% names(x)))
+      pr[[length(pr) + 1L]] <- x[, c("coefficient", "coefficient_label")]
+  }
+  pr <- unique(do.call(rbind, pr)); pr <- pr[nzchar(pr$coefficient), , drop = FALSE]
+  amb <- sum(duplicated(pr$coefficient)) + sum(!nzchar(pr$coefficient_label))
+  if (bad || amb) sprintf("%d draw(s) whose coefficient / label / estimate are not those of their last coefficient record; %d canonical coefficient(s) without exactly one display label", bad, amb) else ""
+}
+if (sx_has("bootstrap_results.csv") && sx_has("bootstrap_coefficients.csv")) {
+  sx_idm <- tryCatch(sx_id_app(), error = function(e) paste("unreadable:", conditionMessage(e)))
+  sx_add_chk("coefficient identity (app files): draw summaries name their last coefficient record's canonical name, label and estimate; one label per canonical coefficient",
+             identical(sx_idm, ""), if (nzchar(sx_idm)) sx_idm else "canonical identities and labels consistent")
 }
 if (sx_has("stability.csv"))
   sx_compare("stability (recomputed from the reproduced draws and the declared pool)", "stability.csv",
@@ -3272,7 +3633,7 @@ if (any(sx_fail)) {
 }
 if (!is.null(sx_P)) cat("Predictions reproduced:", nrow(sx_P), "held-out rows.\n")
 if (!is.null(sx_B)) cat("Bootstrap selections reproduced:", nrow(sx_B), "draws.\n")
-if (exists("sx_ES") && identical(sx_ES$status, "unavailable"))
+if (exists("sx_ES") && !is.null(sx_ES) && identical(sx_ES$status, "unavailable"))
   cat(sprintf("Bootstrap coefficient estimands: UNAVAILABLE [%s] - not estimated and not reproduced.\n", sx_ES$capability))
 cat(sprintf("All %d checks passed (%d not applicable).\n", sum(sx_chk$status == "PASS"), sum(sx_chk$status == "NOT APPLICABLE")))
 cat(if (identical(sx_app_status, "complete") && sx_n_com == sx_n_plan) "The complete validation was reproduced.\n" else
@@ -3386,6 +3747,9 @@ def reproduce_script(load: str, setup: str, chunks: list[str], expected: list[di
     L = ["# ==== StatExplore AMD validation: complete reproduction ====",
          "# Run from the exported folder (Rscript validation_reproduce.R). It needs the data file named in the data-load",
          "# section and verifies its results against the CSV files StatExplore exported (same folder).",
+         "# Optional objects this script tests for are reset first, so source() into a session that already holds",
+         "# objects of an earlier run (or of another bundle) cannot leak them into this verification.",
+         "sx_rec_budget <- NULL; sx_PR <- NULL; sx_ES <- NULL; sx_val_alias <- NULL; sx_result <- NULL",
          load, setup,
          "sx_rep_pred <- list(); sx_rep_folds <- list(); sx_rep_boot <- list(); sx_rep_coef <- list()",
          "sx_rep_trace <- list(); sx_rep_man <- list(); sx_rep_draws <- list(); sx_rep_budget <- list()",
