@@ -32,3 +32,8 @@ No build, no kit run, no full suite, no release at this point. Private work in p
    kit SX-ACC-1.4.0-1 (+F1 checks, historical SXP in kit fixtures), docs/v1.4.0 manual + physical checklist.
 4. Full pinned suite, ATA configured suite, build, frozen kit, provenance, privacy scan, independent audit, registers,
    release notes, private draft GitHub release. No public stable without Q1/Q2 GO + owner authorization.
+
+## Regression on dev/final140 after the iso + studio merges (logs E:\sx_v140f_work\logs\reg_*.txt)
+test_teaching 15 passed; test_pb_teach 64 passed; test_a7_pred 10 passed; test_pb_d10 9 passed; test_a6_viz 18 passed
+(116/116, 0 failed). Still to run for these merges: test_a5_viz, test_a4_viz, test_a5_teach, test_b2_iso_coding,
+test_b2_iso_validation, test_v136, test_v140a1, test_pb_val, discovery engine and export tests.
