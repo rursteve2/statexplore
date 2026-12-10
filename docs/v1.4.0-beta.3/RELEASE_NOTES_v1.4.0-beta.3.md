@@ -18,7 +18,7 @@ label does not authorize publication.**
 
 Build commit: `0eaad5b1750abb05a8233f26363a86e6b41b451b`. Tag: `v1.4.0-beta.3` (on the build commit). Change inventory against
 8f8621a: `final_evidence/change_inventory_8f8621a_0eaad5b.csv`, 164 paths: 22 application source, 34 tests, 4 QA
-adapter, 12 tools / packaging, 1 build metadata, 91 documentation.
+adapter, 12 tools / packaging, 91 documentation, 1 other (`.gitattributes`).
 
 Status of the corrections. Every correction below is **fixed pending verification**. Nothing is closed by developer
 pass counts. Red results on beta.2 come from running the identical new tests against the beta.2 build tree (8f8621a,
@@ -37,7 +37,7 @@ read-only); the raw outputs are named in the workstream notes in this folder (`W
 | Decision 6 (re-scan) | **B3-ISO-01** (new) | fixed pending verification | The View Code window no longer saves the previous project's script or data after another project was opened (§5). | `tests/test_b3_iso.py::test_b3_iso_01_*` (3; red on beta.2 and beta.1); kit `B3.iso01.*` (2) |
 | Found by the D03 tests | **B3-D03-RRR** (new) | fixed pending verification | A multinomial result was lost when its relative risk ratio overflowed (tiny-scale predictor); now "exp(B) (not representable)". | ratio 1e6 rows of `tests/test_b3_d03.py` (crash on beta.2) |
 | Evidence | Beta.2 raw JUnit, AUD23-03, placeholders | done / integrator | Sanitized beta.2 per-group JUnit and logs published; the reviewer's original AUD23-03 probe kept unmodified (beta.2 source 11/11 PASS; final-source rerun: integrator); stale placeholders reviewed with errata (§6). | `tests/test_b3_evid.py`; `evidence_inputs/` |
-| Evidence | Idle-machine A4 / cancellation benchmark | `{{PENDING:IDLE_BENCH_OUTCOME}}` | Matched idle-machine runs of the pinned baseline and the final candidate (§7). | `{{PENDING:benchmark evidence path}}` |
+| Evidence | Idle-machine A4 / cancellation benchmark | **open** (developer run LOADED; no flag) | Matched runs of the pinned baseline and the final candidate (§7); the idle-machine run is the owner's (§9.6). | `final_evidence/perf/` |
 
 ## 2. B2-STAT-D03: multinomial fitting rule 2
 
@@ -226,7 +226,13 @@ is now a normal passing test. The only pre-existing oracle that changed is the m
   only the physical portable steps still needed, with new short steps for C23, D03, the fit budget and B3-ISO-01.
 - **Pinned A4 performance and cancellation (42A-05, no automatic exception).** Matched idle-machine runs of the pinned
   baseline and the final candidate, including the beta.2 cancellation-median flag (+40.8 %, LOADED runs):
-  `{{PENDING:IDLE_BENCH_OUTCOME}}`. Loaded runs are not acceptance evidence. AUD23-05: `{{PENDING:AUD23_05_STATUS}}`.
+  matched session `matched_20261209_233415` (beta.2 8f8621a vs beta.3 0eaad5b, 100,000 rows, tiers E / B / K, 10 repeats
+  + 1 warm-up each, interleaved A, B; `final_evidence/perf/`). **No flag in 264 metrics.** Cancellation: K.60 median
+  **1.525 s** [1.29–1.60] vs beta.2 1.62 s [1.05–1.74] (−5.9 %): the beta.2 +40.8 % flag is not reproduced, and beta.2's
+  own spread (1.05 to 1.74 s over identical runs) shows the bimodal latency that a median of few runs turns into a
+  flag; K.A3 0.565 s vs 0.53 s (+0.035 s, below the 0.05 s floor). **Every run was LOADED** (background CPU 18–24 %
+  from desktop applications), so this is not acceptance evidence. Loaded runs are not acceptance evidence.
+  AUD23-05: **OPEN** (owner idle run, §9.6).
 - **Build and runtime.** `_build.json`: version 1.4.0, candidate beta.3, clean, source digest
   `4951df24a21e16a2863f9ec0b20a3ba4a5c7edd55ee9a13ea975f78c8435bb47` (159 files). Runtime inventory equals the pin
   `622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720` (8,844 files, 157 packages); the shipped R package
