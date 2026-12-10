@@ -568,7 +568,27 @@ TD = "tests/test_b3_docs.py"
 TX = "tests/test_b3_fxd.py"
 # (id, severity, summary, correction, tests, workstream notes). Rows of the re-audit findings owned by other workstreams
 # (RA-01, -02, -07, -14 outside this generator, -15) are added by the integrator with their notes.
+TC = "tests/test_b3_fxc.py"
 B3_REAUDIT = [
+    ("BETA3-RA-01", "P3", "The separation LP accepted solver noise (max(Zc) 1.9e-7, |c| ~5e-8) as a direction: a "
+     "legitimate fit at the MLE was flagged multinom.fit.separation (2 of 75 extreme sets).", "multinom_rule.py: "
+     "'separated' needs a point on the box (max|c| >= 1 - 1e-6) whose certificate re-checks in double precision; "
+     "'not separated' needs the optimum at the origin; anything else is inconclusive. Re-auditor's 2,578 sets: 0 "
+     "disagreements with the independent oracle.", f"{TC}::test_beta3_ra_01_*", "FXC"),
+    ("BETA3-RA-02", "P4", "lpSolve 'infeasible' on legitimate near-separated sets showed a fit at the MLE as not "
+     "converged ('the separation check failed').", "Retries with other solver settings; if still inconclusive a "
+     "stationary full-rank fit converges only when an information bound proves the maximum exists, otherwise "
+     "not_at_mle with the reason.", f"{TC}::test_beta3_ra_02_*", "FXC"),
+    ("BETA3-RA-07", "P4", "lpSolveAPI (used by rule 2) was not in the recorded package list; car was recorded though "
+     "unused.", "Multinomial package lists nnet + lpSolveAPI (builders, comparison, registry C42); Discovery fit "
+     "identity depends on lpSolveAPI for the multinomial family only (FAMILY_PACKAGES). Historical records unchanged.",
+     f"{TC}::test_beta3_ra_07_*", "FXC"),
+    ("BETA3-RA-14", "P4", "Stale separation statements (registry C42 said 'refused' and 'flagged'; 'exact' check; "
+     "register texts).", "Registry C42 limitations, docstrings, release notes and register texts state the verified "
+     "certificate and the not_at_mle outcome.", f"{TC}::test_beta3_ra_14_*", "FXC"),
+    ("BETA3-RA-15", "P4", "The eda.py _save start guard and the generation half of the studio.py S-13 guard could be "
+     "removed with all test_b3_iso tests passing.", "Two real-widget tests; mutation evidence (each removal fails "
+     "exactly its test).", "tests/test_b3_iso.py::test_beta3_ra_15_*", "FXC"),
     ("BETA3-RA-03", "P3", "After an import, skipped or xfailed evidence read 'executed and passed' and the row became "
      "COVERED (one pooled counter; one pass anywhere sufficed).", "make_registers.py Evidence.problems: every cited "
      "tests/ pattern needs a PASSED node and every matched node PASSED (a skip only when declared with its exact reason, "
