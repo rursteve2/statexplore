@@ -3,9 +3,10 @@ results — what was tested, whether it was significant, what the estimate means
 limitation. Never an essay, never invented numbers."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterable
 
 from ..core.schema import AnalysisResult, Table
+from . import model_terms
 
 COEF_TABLES = ("Coefficients", "Fixed effects", "Survey-weighted coefficients", "Coefficients (population-average)")
 EST_COLS = ("estimate", "B", "log_odds", "gaussian_B")
@@ -36,7 +37,37 @@ def _limitation(result: AnalysisResult) -> str:
     return "This is an association in observed data, not evidence of cause and effect."
 
 
-def brief(result: AnalysisResult, alpha: float = 0.05) -> str:
+INTERACTION_NOTE = ("The model contains interactions, so main-effect coefficients are conditional effects at the "
+                    "reference level (or zero) of the interacting variables, not overall effects.")
+
+
+def _ratio(v: float) -> str:
+    """A ratio (exp of a coefficient) as the result tables show it (scientific notation for extreme values, never a
+    long fixed-point number: v1.4.0 final, directive section 3)."""
+    from .reporting import fmt_number
+
+    return fmt_number(v)
+
+
+def _residual_line(result: AnalysisResult) -> str:
+    """C23: the same 'Cell residuals: ...' line as the report's Results section (reporting.adjusted_residual_lines),
+    read from the stored residual table (full precision: the values the typed record is built from); "" for a result
+    without that table."""
+    from .builders import ADJ_RESID_TABLE
+    from .reporting import adjusted_residual_lines
+
+    t = next((t for t in result.tables if t.name == ADJ_RESID_TABLE), None)
+    if t is None or not t.rows or len(t.row_names) != len(t.rows):
+        return ""
+    vals = [[_num(v) for v in r] for r in t.rows]
+    rec = {"status": "recorded", "rows": list(t.row_names), "columns": list(t.columns), "values": vals,
+           "unavailable": [None for r in vals for v in r if v is None]}
+    return " ".join(adjusted_residual_lines({"descriptives": {"adjusted_residuals": rec}}))
+
+
+def brief(result: AnalysisResult, alpha: float = 0.05, terms: Iterable[str] | None = None) -> str:
+    """`terms`: the R term labels of the fitted object when the caller holds them (alias space); otherwise the term
+    structure stored with the result is used (analysis.model_terms; B3-MAN-02)."""
     if result.values.get("interpretation") or not result.tables:
         return result.values.get("interpretation", "")
     t = _table(result, ("Test of independence", "Chi-square test of independence"))
@@ -47,15 +78,20 @@ def brief(result: AnalysisResult, alpha: float = 0.05) -> str:
         v = _num(meas.rows[0][1]) if meas and meas.rows else _num(row.get("cramers_v"))
         if p is None:
             return ""
-        size = "" if v is None else (" Cramér's V = %.2f (%s association)." % (v, "negligible" if v < 0.1 else "small" if v < 0.3
-                                                                              else "moderate" if v < 0.5 else "strong"))
+        # final v1.4.0 (directive section 3): no universal small / medium / large label (Milestone A rev1 effect
+        # contract, A-06; core.effects): the magnitude is stated, not graded by fixed thresholds
+        size = "" if v is None else (" Cramér's V = %.2f (no universal small / medium / large label; judge its size in "
+                                     "context)." % v)
+        cells = _residual_line(result)
         return (f"Tested whether the two categorical variables are associated: {'statistically significant' if p < alpha else 'not statistically significant'} "
-                f"({_p(p)}).{size} {_limitation(result)}")
+                f"({_p(p)}).{size}{' ' + cells if cells else ''} {_limitation(result)}")
     t = _table(result, COEF_TABLES)
     if t is None:
         return ""
+    structure = model_terms.of_result(result, terms, [str(r[t.columns.index("term")]) for r in t.rows]
+                                      if "term" in t.columns else ())
     if result.kind in LINEAR_KINDS:
-        text = linear_summary(result, t)
+        text = linear_summary(result, t, structure)
         if text:
             return text
     cols = t.columns
@@ -72,12 +108,12 @@ def brief(result: AnalysisResult, alpha: float = 0.05) -> str:
     sig = "statistically significant" if p < alpha else "not statistically significant"
     if "odds_ratio" in cols:
         orv = _num(best[cols.index("odds_ratio")])
-        effect = f"odds ratio {orv:.2f}" + (" (conditional on the participant)" if "subject-specific" in t.notes else "")
+        effect = f"odds ratio {_ratio(orv)}" + (" (conditional on the participant)" if "subject-specific" in t.notes else "")
     elif "RRR" in cols:
         cmp = best[cols.index("comparison_category")] if "comparison_category" in cols else None
         ref = best[cols.index("reference_category")] if "reference_category" in cols else None
         rrr = _num(best[cols.index("RRR")])          # B2-STAT-D03: exp(B) overflows for per-unit B of tiny-scale predictors
-        effect = (("relative risk ratio " + (f"{rrr:.2f}" if rrr is not None else f"exp({est:.3g}) (not representable)"))
+        effect = (("relative risk ratio " + (_ratio(rrr) if rrr is not None else f"exp({est:.3g}) (not representable)"))
                   + " for outcome category "
                   + (f"'{cmp}' vs the reference category '{ref}'" if cmp is not None and ref is not None
                      else "one category vs the reference"))
@@ -87,10 +123,8 @@ def brief(result: AnalysisResult, alpha: float = 0.05) -> str:
     # P1-05: the smallest p-value is not "the strongest predictor"; with interactions, lower-order terms are
     # conditional effects at the reference level (or zero) of the interacting variables
     lead = "Term with the smallest p-value" if n_terms > 1 else "Tested term"
-    cond = ""
-    if any(":" in str(r[ti]) for r in rows):
-        cond = (" The model contains interactions, so main-effect coefficients are conditional effects at the "
-                "reference level (or zero) of the interacting variables, not overall effects.")
+    # B3-MAN-02: from the model's term structure, never from a ':' in a label (splines::ns, level '09:00')
+    cond = " " + INTERACTION_NOTE if structure.has_interaction else ""
     return f"{lead}: {term} — {sig} ({_p(p)}; {effect}).{cond} {_limitation(result)}"
 
 
@@ -98,7 +132,7 @@ LINEAR_KINDS = ("lm", "lm_robust")
 MAX_TERMS = 6
 
 
-def linear_summary(result: AnalysisResult, coef: Table) -> str:
+def linear_summary(result: AnalysisResult, coef: Table, structure: model_terms.Terms | None = None) -> str:
     """Linear regression (alpha.6 reporting refinement): the overall model (R^2, adjusted R^2, the overall F test and
     n), then EVERY predictor term in model order (no ranking by p) with its direction and interval, then the
     limitations. Numbers are the stored table values in the display format. "" when the tables lack the fields (older
@@ -128,6 +162,9 @@ def linear_summary(result: AnalysisResult, coef: Table) -> str:
         overall += f"; n = {fmt_number(m['n'])}"
     s = [overall + "."]
     rows = [dict(zip(c, r)) for r in coef.rows if str(r[c.index("term")]) != "(Intercept)"]
+    if structure is None:
+        structure = model_terms.of_result(result, None, [str(r["term"]) for r in rows])
+    basis = model_terms.transformed_labels(str(r["term"]) for r in rows) if structure.has_transformed else []
     parts = []
     for r in rows[:MAX_TERMS]:
         b, lo, hi = _num(r.get(est)), _num(r.get("ci_low")), _num(r.get("ci_high"))
@@ -139,17 +176,22 @@ def linear_summary(result: AnalysisResult, coef: Table) -> str:
             continue
         way = ("positive, the interval excludes 0" if lo > 0 else "negative, the interval excludes 0" if hi < 0
                else "direction not established, the interval includes 0")
+        if basis and model_terms.is_transformed_row(str(r["term"])):
+            way = "a basis / transformed-column coefficient, not an effect per unit of the predictor"   # B3-MAN-02
         parts.append(f"{r['term']}: {fmt_number(b)} ({lvl} CI {fmt_number(lo)} to {fmt_number(hi)}; {way})")
     if parts:
         s.append("Predictors, each adjusted for the others (in model order, not ranked by p-value): "
                  + "; ".join(parts) + ".")
     if len(rows) > MAX_TERMS:
         s.append(f"{len(rows) - MAX_TERMS} further term(s) are in the '{coef.name}' table.")
-    if any(":" in str(r["term"]) for r in rows):
-        s.append("The model contains interactions, so main-effect coefficients are conditional effects at the "
-                 "reference level (or zero) of the interacting variables, not overall effects.")
+    if structure.has_interaction:
+        s.append(INTERACTION_NOTE)
     s.append("Coefficients are in the outcome's units per unit of the predictor (a factor level: the difference from "
-             "the reference level). Limitations: associations in the analysed data, not causal effects; an interval "
+             "the reference level)" + (
+                 "; the exceptions are the coefficients of " + ", ".join(basis) + ": they belong to transformed or "
+                 "basis columns of a predictor (e.g. spline or polynomial terms) and are not effects per unit of that "
+                 "predictor, whose relationship with the outcome is described by predictions and slopes" if basis
+                 else "") + ". Limitations: associations in the analysed data, not causal effects; an interval "
              "that includes 0 is not evidence of no effect; check the diagnostics.")
     lim = _limitation(result)
     if not lim.startswith("This is an association"):

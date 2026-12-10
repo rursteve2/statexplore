@@ -1511,7 +1511,9 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
     result.values["notes"] = list(result.values["notes"]) + pre.notes
     from .interpret import brief
 
-    result.values["interpretation"] = brief(result)
+    eff = raw.get("effective") if isinstance(raw.get("effective"), dict) else {}   # B3-MAN-02: the fitted terms
+    result.values["interpretation"] = brief(result, terms=[x for x in _as_list(eff["fixed"]) if isinstance(x, str)]
+                                           if "fixed" in eff else None)
     result.values["engine_choice"] = s.engine
     result.values["family"] = FAMILIES[s.family]
     result.values["estimator"] = ESTIMATORS[s.estimator]

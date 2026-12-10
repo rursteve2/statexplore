@@ -227,8 +227,9 @@ def _from_results(project: Project) -> list[Example]:
         a, b = _first_or(glmm[key]), _first_or(gee[key])
         if a and b and a[0] == b[0]:
             out.append(Example("GLMM vs GEE interpretation", f"{glmm[key].title} vs {gee[key].title}",
-                               f"{a[0]}: conditional OR {a[1]:.2f} (subject-specific) vs population-average OR "
-                               f"{b[1]:.2f}. Different estimands: the GLMM odds ratio is usually further from 1.",
+                               f"{a[0]}: conditional OR {fmt_number(a[1])} (subject-specific) vs population-average "
+                               f"OR {fmt_number(b[1])}. Different estimands: the GLMM odds ratio is usually further "
+                               "from 1.",
                                f"results {glmm[key].id}, {gee[key].id}"))
     return out
 
