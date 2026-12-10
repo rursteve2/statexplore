@@ -546,3 +546,72 @@ def test_beta3_aud_09_s13_context_half_stops_the_drawing_with_generation_unchang
     versions_done(_versions())
     assert page.available is not None
     assert len(rec.jobs) == n_jobs and page.render_calls == calls, "a drawing was submitted for the previous project"
+
+
+# ---- beta.3 re-audit (workstream FXC, docs/v1.4.0-beta.3/WS_FXC_NOTES.md) ------------------------------------------------
+# BETA3-RA-15: two further guard parts could be removed with every test above still passing:
+#  (a) gui/pages/eda.py CodeDialog._save: the `_withdrawn()` check BEFORE the folder dialog (the later checks still
+#      stop the write, so only "no folder dialog for a withdrawn window" tells it apart);
+#  (b) gui/pages/studio.py _got_versions: the `gen != self.generation` half (every switch also changes the context, so
+#      only a newer request in the SAME project tells it apart).
+
+@pytest.mark.r
+def test_beta3_ra_15_bundle_save_after_switch_opens_no_folder_dialog(win, tmp_path, r_session):
+    """The project switches while the code window is open; "Save reproducibility bundle" then shows the withdrawn
+    note WITHOUT opening the folder dialog (and writes nothing). Positive control first: without a switch the same press
+    opens the folder dialog and writes the bundle."""
+    from b2_iso_util import accept_file_dialog
+
+    w, st, gate, infos = win
+    a, page = _real_welch_in_builder(w, st, tmp_path, r_session)
+    label = "Save reproducibility bundle"
+    good = tmp_path / "out_ok"
+    good.mkdir()
+    r = _SaveResponder(accept_file_dialog(good))
+    s = Script([(_code_window(), _press(label), "press save"),
+                (_closable(r, "folder/file accepted", "data: Yes"), _close_code_window, "close")]).start()
+    page.code_btn.click()
+    s.check()
+    r.timer.stop()
+    assert r.log == ["folder/file accepted", "data: Yes"], r.log
+    assert {"analysis.R", "analysis_data.csv"} <= set(_files(good)), _files(good)
+    out = tmp_path / "out_switch"
+    out.mkdir()
+    b_file, seen = _pending_import(w, gate, tmp_path, frame(shift=100.0, seed=99))
+    switched = _switched(seen, a, st)
+    r = _SaveResponder(accept_file_dialog(out))
+    n_infos = len(infos)
+    s = Script([(_code_window(), lambda: gate.release(b_file), "release while the code window is open"),
+                (lambda: switched() and _code_window()(), _press(label), "press save after the switch"),
+                (lambda: _code_window()() and len(infos) > n_infos, _close_code_window, "close")]).start()
+    page.code_btn.click()
+    s.check()
+    r.timer.stop()
+    assert st.project is seen[0] and st.project is not a
+    assert "folder/file accepted" not in r.log, "the folder dialog was opened for a withdrawn code window"
+    assert _files(out) == []
+    assert any("Nothing was saved: another project was opened" in t for t in infos[n_infos:]), infos
+
+
+def test_beta3_ra_15_s13_generation_half_stops_a_superseded_versions_completion(win, tmp_path):
+    """Same project throughout (the context never changes): Generate is pressed twice while the renderer versions are
+    being checked, so two versions requests carry the same generation. The first completion draws (and starts a newer
+    generation); the second, superseded completion must not submit another drawing - only the generation half of the
+    S-13 guard identifies it. Positive control: the first completion draws exactly once."""
+    w, st, gate, infos = win
+    a, _f = _open(w, st, tmp_path, frame())
+    page = w.pages["Visualization Studio"]
+    rec = Recorder(st)
+    _studio_form(page)
+    assert page.available is None
+    ctx = st.context()
+    page.gen_btn.click()
+    page.gen_btn.click()                             # a second press while the first check is still running
+    assert len(rec.jobs) == 2, "each press asks for the renderer versions"
+    first, second = rec.jobs[0][1], rec.jobs[1][1]
+    calls = page.render_calls
+    first(_versions())                               # positive control: the requested drawing is submitted once
+    assert len(rec.jobs) == 3 and page.render_calls == calls + 1, "the requested drawing was not submitted"
+    second(_versions())                              # the superseded completion: same project, same data
+    assert st.project is a and st.is_current(ctx)
+    assert len(rec.jobs) == 3 and page.render_calls == calls + 1, "a superseded versions completion drew again"

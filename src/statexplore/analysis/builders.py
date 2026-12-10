@@ -1917,7 +1917,9 @@ SPECS: list[AnalysisSpec] = [
                  [Slot("dependent", "Outcome (3+ categories)", "categorical"), Slot("predictors", "Predictors", "any", 1, 10)],
                  [Option("reference", "Reference (baseline) category", "level", None, slot="dependent", required=False,
                          help="Leave unset to use the first category."), INTERACTIONS, CONF],
-                 ["nnet", "car"], _multinom_reg),
+                 # BETA3-RA-07: the versions recorded with a result are those of the packages rule 2 runs (nnet, and
+                 # lpSolveAPI for the separation check); car is no longer called (Type II tests: sx_mn_type2)
+                 ["nnet", "lpSolveAPI"], _multinom_reg),
 ]
 SPECS.append(AnalysisSpec(
     "assoc_table", "Categorical Association", "Chi-square / Fisher's exact test (r × c)",

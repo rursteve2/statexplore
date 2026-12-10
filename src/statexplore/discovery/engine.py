@@ -391,7 +391,10 @@ def fit_identity(ds: Dataset, s: SearchSettings, family: str) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
 
 
-ENGINE_PACKAGES = ["detectseparation", "lme4", "ordinal", "nnet", "stats", "nlme", "mmrm", "geepack", "MASS"]
+ENGINE_PACKAGES = ["detectseparation", "lme4", "ordinal", "nnet", "stats", "nlme", "mmrm", "geepack", "MASS", "lpSolveAPI"]
+# BETA3-RA-07: packages recorded with every run but part of the fit identity only for the families that use them
+# (lpSolveAPI: the multinomial rule-2 separation check), so rows of every other family stay continuable / reusable
+FAMILY_PACKAGES: dict[str, frozenset[str]] = {"lpSolveAPI": frozenset({"multinomial"})}
 
 
 # Version of the rules that turn a fit into a row (bump when a stored statistic changes definition).
@@ -421,10 +424,12 @@ def family_rules(fit_rules: Any, family: str | None) -> int | None:
 
 
 def _engine_id(engine: dict[str, Any], family: str | None = None) -> tuple:
-    """R / package versions and the fit rules; with `family`, the rules that define that family's statistics."""
+    """R / package versions and the fit rules; with `family`, the rules that define that family's statistics and only the
+    packages that family uses (FAMILY_PACKAGES)."""
     pk = engine.get("packages") or {}
     fr = engine.get("fit_rules")
-    return (engine.get("r_version"), tuple((k, pk.get(k)) for k in ENGINE_PACKAGES),
+    names = [k for k in ENGINE_PACKAGES if family is None or k not in FAMILY_PACKAGES or family in FAMILY_PACKAGES[k]]
+    return (engine.get("r_version"), tuple((k, pk.get(k)) for k in names),
             family_rules(fr, family) if family is not None else fr)
 
 

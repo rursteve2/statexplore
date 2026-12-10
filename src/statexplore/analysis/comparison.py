@@ -272,7 +272,7 @@ def compare(session: RSession, ds: Dataset, models: list[ModelSpec],
     plot = session.new_plot_path()
     body = build(ds, models, common_sample, plot.as_posix())
     result, raw = session.run(ds, kind="model_comparison", title="Model comparison", body=body,
-                              packages=["stats", "ggplot2"] + {"ordinal": ["ordinal"], "multinomial": ["nnet"]}.get(
+                              packages=["stats", "ggplot2"] + {"ordinal": ["ordinal"], "multinomial": ["nnet", "lpSolveAPI"]}.get(
                                   models[0].family if models else "", []), inputs={"models": [m.to_dict() for m in models],
                                                           "common_sample": common_sample})
     from .measurement import record
