@@ -21,9 +21,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_inventory_and_contract_version():
     # pre-beta (WS-KIT, intended): beta.1 = a7-1 cases and ids unchanged + case B1 (tests/test_pb_acceptance.py)
     # beta.2 (WS-KIT, intended): beta.2 = b1-1 unchanged + case B2 (tests/test_b2_kit.py); B2 is left out here
-    # beta.3 (WS-KIT, intended): beta.3 = b2-1 unchanged + case B3 (tests/test_b3_kit.py); B3 is left out too
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1")
-    assert [c for c in contract.CASE_ORDER if c not in ("B2", "B3")][-4:] == ["A5", "A6", "A7", "B1"]
+    # beta.3 (WS-KIT, intended): beta.3 = b2-1 unchanged + case B3 (tests/test_b3_kit.py); B3 is left out too;
+    # v1.4.0 final: SX-ACC-1.4.0-1 = b3-1 unchanged + case F1 (tests/test_f140_kit.py); F1 is left out as well
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1")
+    assert [c for c in contract.CASE_ORDER if c not in ("B2", "B3", "F1")][-4:] == ["A5", "A6", "A7", "B1"]
     assert [c for c, _ in cases.CASES] == contract.CASE_ORDER
     inv = contract.INVENTORY["A5"]
     assert len(inv) == len(set(inv)) == 24 and contract.CASE_FIXTURES["A5"] == []
@@ -32,7 +33,7 @@ def test_inventory_and_contract_version():
     dynamic = {f"A5.studio.drawn.{e}" for e in ("ggplot2", "base")}          # f-string ids
     assert literal | dynamic == set(inv), sorted(set(inv) ^ (literal | dynamic))
     # the earlier cases are unchanged (alpha.3 inventory = 185 checks)
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("A5", "A6", "A7", "B1", "B2", "B3")) == 185
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("A5", "A6", "A7", "B1", "B2", "B3", "F1")) == 185
 
 
 def test_generated_fixtures_are_pinned_and_equal_the_adapter_fixtures(tmp_path):

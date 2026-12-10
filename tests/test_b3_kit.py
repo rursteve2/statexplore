@@ -22,6 +22,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 B2_1_DIGEST = "cf00e484139d798fa332c95991e9b239c3232dc0cf5f06dd0a9b78a5c99e92c7"   # SX-ACC-1.4.0b2-1 tables at 2d83bdc
 B1_1_DIGEST = "71e100365d8576a397a3f1da5d30555fb8a5be2f55dcf075d0a46956bace8889"   # SX-ACC-1.4.0b1-1 tables at 120cf45
+# v1.4.0 final: SX-ACC-1.4.0-1 = this b3-1 contract unchanged + case F1 (tests/test_f140_kit.py pins the b3-1 digest);
+# F1 is left out of every b3-1 assertion here (historical meaning kept)
+NEXT = ("F1",)
 
 
 def _digest(contract, drop: tuple[str, ...]) -> str:
@@ -49,20 +52,21 @@ def test_candidate_version_is_1_4_0_candidate_beta_3():
 def test_acceptance_kit_b3_identity_with_unchanged_b2_inventory():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.4.0b3-1"
-    assert sum(len(v) for v in contract.INVENTORY.values()) == 330 and len(contract.INVENTORY["B3"]) == 23
-    assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and "B3" not in contract.MEASUREMENTS
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1")   # b3-1, or its successor (+ F1)
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in NEXT) == 330 and len(contract.INVENTORY["B3"]) == 23
+    assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in NEXT) == 12 and "B3" not in contract.MEASUREMENTS
     # every case, check id, measurement and pin of SX-ACC-1.4.0b2-1 unchanged (digest of the beta.2 tables) ...
-    assert _digest(contract, ("B3",)) == B2_1_DIGEST
+    assert _digest(contract, ("B3",) + NEXT) == B2_1_DIGEST
     # ... and therefore of b1-1, a7-1, a6-1 and a5-1 (pinned by test_b2_kit / test_pb_acceptance / test_a7 / test_a6_ata)
-    assert _digest(contract, ("B2", "B3")) == B1_1_DIGEST
-    assert _digest(contract, ("B1", "B2", "B3")) == "ffe76d8b06d159bc49b568ba1ce3eb64e1cfaf963b853fa9090ba4edd78275ec"
-    assert _digest(contract, ("A6", "A7", "B1", "B2", "B3")) == \
+    assert _digest(contract, ("B2", "B3") + NEXT) == B1_1_DIGEST
+    assert _digest(contract, ("B1", "B2", "B3") + NEXT) == "ffe76d8b06d159bc49b568ba1ce3eb64e1cfaf963b853fa9090ba4edd78275ec"
+    assert _digest(contract, ("A6", "A7", "B1", "B2", "B3") + NEXT) == \
         "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
-    assert contract.CASE_ORDER[-3:] == ["B1", "B2", "B3"] and contract.CASE_FIXTURES["B3"] == []
+    assert [c for c in contract.CASE_ORDER if c not in NEXT][-3:] == ["B1", "B2", "B3"]
+    assert contract.CASE_FIXTURES["B3"] == []
     assert len(contract.PINNED_FIXTURES) == 10                         # the official fixture set is unchanged
     assert sum(k.startswith("b3_") for k in contract.GENERATED_FIXTURES) == 12      # the only new generated pins
-    inherited = {k for c, v in contract.INVENTORY.items() if c != "B3" for k in v}
+    inherited = {k for c, v in contract.INVENTORY.items() if c not in ("B3",) + NEXT for k in v}
     assert not inherited & set(contract.INVENTORY["B3"])              # B3 ids are new
     assert all(k.startswith("B3.") for k in contract.INVENTORY["B3"])
     assert contract.verify(["B3"], [], [], ["B3"], ["B3"])            # an empty B3 run never satisfies the contract

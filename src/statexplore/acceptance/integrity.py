@@ -85,10 +85,14 @@ def _copy_hashing(src: Path, dst: Path) -> str:
     return h.hexdigest()
 
 
-def preflight(src: Path, pins: dict[str, str], stage: Path, required: dict[str, str] | None = None) -> dict[str, Any]:
+def preflight(src: Path, pins: dict[str, str], stage: Path, required: dict[str, str] | None = None,
+              manual: dict[str, str] | None = None) -> dict[str, Any]:
     """Verify and stage the `required` fixtures (default: every pinned one); the kit manifest, if present, is compared
-    with the COMPLETE pin. Returns {"ok", "errors", "files", "extra", "kit_manifest"}; `files` lists per fixture: name,
-    expected, observed (source), staged (copy), source and copy paths, status."""
+    with the COMPLETE pin. Returns {"ok", "errors", "files", "extra", "kit_manifest", "manual"}; `files` lists per
+    fixture: name, expected, observed (source), staged (copy), source and copy paths, status. `manual` (SX-ACC-1.4.0-1,
+    contract.MANUAL_FIXTURES): files shipped for the owner's physical steps only - never staged or consumed; each one
+    present is hashed and recorded (a changed copy is an error), an absent one is recorded as absent (a run from a
+    folder that is not the kit's)."""
     src, stage = Path(src), Path(stage)
     rep: dict[str, Any] = {"ok": False, "errors": [], "files": [], "extra": [], "kit_manifest": {},
                            "source": str(src), "stage": str(stage)}
@@ -120,7 +124,17 @@ def preflight(src: Path, pins: dict[str, str], stage: Path, required: dict[str, 
                         "; ".join(probs + [f"{k}: {v}" for k, v in rep["kit_manifest"].items()
                                            if k in ("only_in_kit", "different", "only_in_pin") and v]))
     present = {p.name for p in src.iterdir()}
-    rep["extra"] = sorted(n for n in present - set(pins) - {KIT_MANIFEST})
+    manual = dict(manual or {})
+    rep["extra"] = sorted(n for n in present - set(pins) - {KIT_MANIFEST} - set(manual))
+    rep["manual"] = []
+    for name, want in sorted(manual.items()):
+        p = src / name
+        got = sha256_file(p) if p.is_file() and not p.is_symlink() else ""
+        status = "absent" if not p.exists() else "PASS" if got == want else "FAIL"
+        seen = got or ("absent" if status == "absent" else "not a regular file")
+        rep["manual"].append({"name": name, "expected": want, "observed": seen, "status": status})
+        if status == "FAIL":
+            errs.append(f"{name} (manual-step fixture): SHA-256 {got or 'not a regular file'} != pinned {want}")
     rep["not_required"] = sorted(set(pins) - set(need))
     try:
         stage.mkdir(parents=True, exist_ok=False)          # a new private folder: nothing pre-existing is consumed

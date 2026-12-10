@@ -35,12 +35,15 @@ def test_candidate_version_is_beta_1():
     its identity stays recorded in its own guide. beta.2 (WS-KIT, intended): the tree now reports version 1.4.0 with the
     candidate label beta.2 (owner decision, Beta.2 directive section 11), pinned by the versioned successor
     tests/test_b2_kit.py::test_candidate_version_is_1_4_0_candidate_beta_2. beta.3 (WS-KIT, intended): candidate label
-    beta.3, pinned by tests/test_b3_kit.py::test_candidate_version_is_1_4_0_candidate_beta_3."""
+    beta.3, pinned by tests/test_b3_kit.py::test_candidate_version_is_1_4_0_candidate_beta_3. v1.4.0 final: stable
+    metadata 1.4.0 with no candidate label, pinned by tests/test_f140_kit.py::test_stable_version_metadata_1_4_0_without_
+    candidate_label."""
     import statexplore
 
     assert (statexplore.__version__, getattr(statexplore, "__candidate__", None)) in (("1.4.0-beta.1", None),
                                                                                        ("1.4.0", "beta.2"),
-                                                                                       ("1.4.0", "beta.3"))
+                                                                                       ("1.4.0", "beta.3"),
+                                                                                       ("1.4.0", None))
     guide = (ROOT / "docs/v1.4.0-beta.1/manual_acceptance_v1.4.0-beta.1.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.4.0b1-1" in guide and "276" in guide
 
@@ -50,18 +53,19 @@ def test_acceptance_kit_b1_identity_with_unchanged_a7_inventory():
 
     # beta.2 (WS-KIT, intended): SX-ACC-1.4.0b2-1 = this b1-1 contract unchanged + case B2 (tests/test_b2_kit.py pins
     # the b1-1 digest); B2 is left out here
-    # beta.3 (WS-KIT, intended): SX-ACC-1.4.0b3-1 = b2-1 unchanged + case B3 (tests/test_b3_kit.py); B3 is left out too
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1")
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("B2", "B3")) == 276 \
+    # beta.3 (WS-KIT, intended): SX-ACC-1.4.0b3-1 = b2-1 unchanged + case B3 (tests/test_b3_kit.py); B3 is left out too;
+    # v1.4.0 final: SX-ACC-1.4.0-1 = b3-1 unchanged + case F1 (tests/test_f140_kit.py); F1 is left out as well
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1")
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("B2", "B3", "F1")) == 276 \
         and len(contract.INVENTORY["B1"]) == 21
-    assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in ("B2", "B3")) == 12
+    assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in ("B2", "B3", "F1")) == 12
     # every case, check id, measurement and pin of SX-ACC-1.4.0a7-1 unchanged (digest of the v1.4.0-alpha.7 tables) ...
-    assert _digest(contract, ("B1", "B2", "B3")) == "ffe76d8b06d159bc49b568ba1ce3eb64e1cfaf963b853fa9090ba4edd78275ec"
+    assert _digest(contract, ("B1", "B2", "B3", "F1")) == "ffe76d8b06d159bc49b568ba1ce3eb64e1cfaf963b853fa9090ba4edd78275ec"
     # ... and therefore of a6-1 and a5-1 (the digests pinned by test_a6_ata.py / test_a7_acceptance.py)
-    assert _digest(contract, ("A7", "B1", "B2", "B3")) == "4068c8739a1b4e6147b64b2fd11f27fec534544ef8171ab233db64b00a7bfbb6"
-    assert _digest(contract, ("A6", "A7", "B1", "B2", "B3")) == \
+    assert _digest(contract, ("A7", "B1", "B2", "B3", "F1")) == "4068c8739a1b4e6147b64b2fd11f27fec534544ef8171ab233db64b00a7bfbb6"
+    assert _digest(contract, ("A6", "A7", "B1", "B2", "B3", "F1")) == \
         "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
-    assert [c for c in contract.CASE_ORDER if c not in ("B2", "B3")][-4:] == ["A5", "A6", "A7", "B1"]
+    assert [c for c in contract.CASE_ORDER if c not in ("B2", "B3", "F1")][-4:] == ["A5", "A6", "A7", "B1"]
     assert contract.CASE_FIXTURES["B1"] == []
     assert contract.MEASUREMENTS["B1"] == ["B1.replay_direct_s", "B1.replay_source_s"]
     assert len(contract.PINNED_FIXTURES) == 10                         # the official fixture set is unchanged

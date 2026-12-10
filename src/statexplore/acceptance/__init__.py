@@ -281,10 +281,13 @@ def run(fixtures: Path, out: Path, only: set[str] | None = None, quick: bool = F
         errors.append("no known case was requested")
     ctx.log(f"contract {contract.CONTRACT_VERSION}; mode {mode}; requested {requested}")
     # AUD136-04: fixture integrity BEFORE R starts or anything is fitted
-    pf = preflight(Path(fixtures), pins, work / "inputs", required=contract.required_fixtures(requested, pins))
+    pf = preflight(Path(fixtures), pins, work / "inputs", required=contract.required_fixtures(requested, pins),
+                   manual=contract.MANUAL_FIXTURES)
     (work / "fixture_preflight.json").write_text(json.dumps(pf, indent=1), encoding="utf-8")
     for r in pf["files"]:
         ctx.log(f"fixture {r['name']}: {r['status']} expected {r['expected']} observed {r['observed']}")
+    for r in pf.get("manual", []):
+        ctx.log(f"manual-step fixture {r['name']}: {r['status']} expected {r['expected']} observed {r['observed']}")
     if not pf["ok"]:
         errors += [f"fixture preflight: {e}" for e in pf["errors"]]
     else:

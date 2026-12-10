@@ -50,23 +50,23 @@ def test_acceptance_kit_b2_identity_with_unchanged_b1_inventory():
     from statexplore.acceptance import contract
 
     # beta.3 (WS-KIT, intended): SX-ACC-1.4.0b3-1 = this b2-1 contract unchanged + case B3 (tests/test_b3_kit.py pins
-    # the b2-1 digest); B3 is left out here
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1")
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k != "B3") == 307 and len(contract.INVENTORY["B2"]) == 31
-    assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k != "B3") == 12 and "B2" not in contract.MEASUREMENTS
+    # the b2-1 digest); B3 is left out here; v1.4.0 final: F1 (SX-ACC-1.4.0-1, tests/test_f140_kit.py) too
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1")
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("B3", "F1")) == 307 and len(contract.INVENTORY["B2"]) == 31
+    assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in ("B3", "F1")) == 12 and "B2" not in contract.MEASUREMENTS
     # every case, check id, measurement and pin of SX-ACC-1.4.0b1-1 unchanged (digest of the beta.1 tables) ...
-    assert _digest(contract, ("B2", "B3")) == B1_1_DIGEST
+    assert _digest(contract, ("B2", "B3", "F1")) == B1_1_DIGEST
     # ... and therefore of a7-1, a6-1 and a5-1 (the digests pinned by test_pb_acceptance / test_a7_acceptance / test_a6_ata)
-    assert _digest(contract, ("B1", "B2", "B3")) == "ffe76d8b06d159bc49b568ba1ce3eb64e1cfaf963b853fa9090ba4edd78275ec"
-    assert _digest(contract, ("A7", "B1", "B2", "B3")) == \
+    assert _digest(contract, ("B1", "B2", "B3", "F1")) == "ffe76d8b06d159bc49b568ba1ce3eb64e1cfaf963b853fa9090ba4edd78275ec"
+    assert _digest(contract, ("A7", "B1", "B2", "B3", "F1")) == \
         "4068c8739a1b4e6147b64b2fd11f27fec534544ef8171ab233db64b00a7bfbb6"
-    assert _digest(contract, ("A6", "A7", "B1", "B2", "B3")) == \
+    assert _digest(contract, ("A6", "A7", "B1", "B2", "B3", "F1")) == \
         "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
-    assert [c for c in contract.CASE_ORDER if c != "B3"][-2:] == ["B1", "B2"] and contract.CASE_FIXTURES["B2"] == []
+    assert [c for c in contract.CASE_ORDER if c not in ("B3", "F1")][-2:] == ["B1", "B2"] and contract.CASE_FIXTURES["B2"] == []
     assert len(contract.PINNED_FIXTURES) == 10                         # the official fixture set is unchanged
     assert sum(k.startswith("b2_") for k in contract.GENERATED_FIXTURES) == 10      # the only new generated pins
     # B2 ids are new: no inherited id reused
-    inherited = {k for c, v in contract.INVENTORY.items() if c not in ("B2", "B3") for k in v}
+    inherited = {k for c, v in contract.INVENTORY.items() if c not in ("B2", "B3", "F1") for k in v}
     assert not inherited & set(contract.INVENTORY["B2"])
     assert contract.verify(["B2"], [], [], ["B2"], ["B2"])            # an empty B2 run never satisfies the contract
 

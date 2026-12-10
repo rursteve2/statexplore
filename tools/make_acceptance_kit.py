@@ -4,7 +4,9 @@
 
 The kit holds the launcher (Run_Acceptance.cmd / .ps1), README, the residual manual checklist, the ten fixtures - each
 verified against the release pin compiled into the application (`acceptance.contract.PINNED_FIXTURES`) before it is
-copied - `fixtures_SHA256SUMS.txt` (informative copy of the pin) and `expected_build.json` (version, build id and the
+copied - the manual-step fixtures (`acceptance.contract.MANUAL_FIXTURES`, SX-ACC-1.4.0-1: the genuine beta.2 project of
+the owner's D03(2) step, written from the application's own SHA-256-verified embedded copy and checked against its
+pin), `fixtures_SHA256SUMS.txt` (informative copy of the pin) and `expected_build.json` (version, build id and the
 SHA-256 of THIS StatExplore.exe; the launcher refuses any other executable).
 """
 from __future__ import annotations
@@ -30,7 +32,8 @@ def sha(p: Path) -> str:
 
 def main(app: Path, fixtures: Path, out: Path) -> Path:
     from statexplore import __version__
-    from statexplore.acceptance.contract import CONTRACT_VERSION, PINNED_FIXTURES
+    from statexplore.acceptance import b3_data
+    from statexplore.acceptance.contract import CONTRACT_VERSION, MANUAL_FIXTURES, PINNED_FIXTURES
 
     exe = app / "StatExplore.exe"
     bf = app / "_internal" / "statexplore" / "_build.txt"
@@ -51,6 +54,11 @@ def main(app: Path, fixtures: Path, out: Path) -> Path:
         shutil.copy2(fixtures / name, kit / "fixtures" / name)
         if sha(kit / "fixtures" / name) != want:
             raise SystemExit(f"{name}: copy differs")
+    embedded = {"beta2_multinomial_ill_scaled.sxp": "D03_SXP"}     # manual-step fixture -> b3_data embedding
+    for name, want in sorted(MANUAL_FIXTURES.items()):
+        (kit / "fixtures" / name).write_bytes(b3_data.load(embedded[name]))     # load() re-verifies its own SHA-256
+        if sha(kit / "fixtures" / name) != want:
+            raise SystemExit(f"{name}: the shipped manual-step fixture is not the pinned {want}")
     src = ROOT / "packaging" / "acceptance_kit"
     for f in ("README.md", "Run_Acceptance.cmd", "Run_Acceptance.ps1", "fixtures_SHA256SUMS.txt"):
         shutil.copy2(src / f, kit / f)
