@@ -695,8 +695,13 @@ _T.update({
                      "[multinom.fit.not_at_mle]",
                      "complete / quasi-complete separation (no finite maximum; linear-programming certificate "
                      "re-verified before it is reported) is flagged [multinom.fit.separation], never presented as "
-                     "converged; a check that cannot be completed is flagged [multinom.fit.not_at_mle] unless the "
-                     "information bound proves the maximum exists"),
+                     "converged; a check that cannot be completed (including contradicting solver answers) is "
+                     "flagged [multinom.fit.not_at_mle] unless the information bound proves the maximum exists; a fit "
+                     "whose information has collapsed to the rounding level is never presented as converged",
+                     "numerical resolution of the separation check: categories that overlap by about 1e-9 SD or less "
+                     "are treated as separated (flagged [multinom.fit.separation] although a finite maximum exists "
+                     "in exact arithmetic); overlaps of about 1e-8 to 1e-7 SD may be flagged [multinom.fit.not_at_mle] "
+                     "instead of converged (rounding tolerance 1e-9 of the certificate and the design basis)"),
         **_LOGIT_COMMON),
 })
 _T.update({
