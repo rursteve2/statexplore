@@ -2534,6 +2534,16 @@ def beta3_relabel(name: str, names: dict[str, str]) -> str:
 
 
 def legacy_coefficient_identity(v: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Fail-closed wrapper (v1.4.0 audit P4-5): a damaged historical record (missing key, non-integer draw / index)
+    is refused like any altered record (EvidenceError, nothing written), never a raw KeyError / ValueError."""
+    try:
+        return _legacy_coefficient_identity(v)
+    except (KeyError, ValueError, TypeError) as e:
+        raise EvidenceError(f"historical validation record is damaged ({type(e).__name__}: {e}); export refused, "
+                            "nothing written") from e
+
+
+def _legacy_coefficient_identity(v: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """B3-MAN-04: (export copy, description) of a historical record (evidence schema <= 2, v1.3.6 to beta.3).
 
     Through beta.3 the Validation tab rewrote each stored draw's and stability row's `coefficient` - by schema the
