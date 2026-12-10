@@ -26,7 +26,8 @@ set "OUT=%~f2"
 if not exist "%OUT%" mkdir "%OUT%"
 rem BETA3-AUD-11 / RA-11: every output of an earlier run in this folder is removed before anything else (also before a
 rem refused qualification run): a stale subtests.json, nodes.csv, recon.json / recon.txt is never taken for this run
-del "%OUT%\subtests.json" "%OUT%\subtests_expected.csv" "%OUT%\subtests_expected.txt" "%OUT%\adapter_configured.xml" "%OUT%\adapter_configured.txt" "%OUT%\recon.json" "%OUT%\recon.txt" "%OUT%\nodes.csv" "%OUT%\collect.txt" "%OUT%\py313_unittest.txt" "%OUT%\archives_sha256.txt" 2>nul
+rem BETA3-RB-09: ata_env.txt and run_mode.txt too (a refused run leaves only its own REFUSED run_mode.txt)
+del "%OUT%\subtests.json" "%OUT%\subtests_expected.csv" "%OUT%\subtests_expected.txt" "%OUT%\adapter_configured.xml" "%OUT%\adapter_configured.txt" "%OUT%\recon.json" "%OUT%\recon.txt" "%OUT%\nodes.csv" "%OUT%\collect.txt" "%OUT%\py313_unittest.txt" "%OUT%\archives_sha256.txt" "%OUT%\ata_env.txt" "%OUT%\run_mode.txt" "%OUT%\py_versions.txt" 2>nul
 call "%~f1"
 if "%ATA_SUITE_PYTHON%"=="" (echo ATA_SUITE_PYTHON not set in %~1 & exit /b 64)
 set "PY2="

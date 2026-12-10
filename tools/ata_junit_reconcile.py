@@ -412,8 +412,13 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
     cp = c['passed'] + c['xpassed']             # a non-strict XPASS is a passed testcase in the XML
     sub = {k: con['counts'].get(f'subtests {k}', 0) for k in ('passed', 'failed', 'skipped')}
     sub_xfail = max(c['xfailed'] - n['xfailed'], 0)      # "xfailed" counts expected-failure testcases AND subtests
+    n_reasons = len(reasons)
     declared = read_csv(subtests_path, reasons, 'subtests: the expected per-parent declaration')
+    decl_unreadable = len(reasons) > n_reasons
     status, residual, records, per_parent = 'NONE', None, [], {}
+    # BETA3-RB-09: parents with an outcome shape this accounting does not model get ONE named reason; the count
+    # comparisons below (record vs console, header, per-node verbose words) are not made for them (they would contradict)
+    unmodelled: set = set()
     unverifiable_scope = None
     node_reports = cp + c['failed'] + c['skipped'] + c['error'] + c['xfailed']
     if is_hist:
@@ -495,7 +500,7 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
                 reasons.append(f'subtests: the run reports subtests (header excess {excess} over {len(nodes)} '
                                f'testcases, console {sub}) but has no per-parent subtest record; a current run must '
                                'record each subtest (--subtest-record from tools/ata_configured/sx_subtest_record.py)')
-            if require_declaration and not declared:
+            if require_declaration and not declared and not decl_unreadable:
                 reasons.append('subtests: no expected per-parent declaration (--subtests); the per-parent split of a '
                                'current run is verified against the declaration derived from the tested source '
                                '(tools/ata_configured/subtest_declaration.py)')
@@ -511,7 +516,6 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
                 per_parent.setdefault(tgt or p, Counter())[o] += 1
                 if o not in SUB_OUTCOMES:
                     reasons.append(f'subtests: {p} [{i}] has unknown outcome {o!r}')
-            unmodelled = set()
             for p, k in per_parent.items():
                 po = by.get(p, {}).get('outcome')
                 if po is not None and po not in ('passed', 'failed') or k['skipped'] or k['xfailed']:
@@ -526,12 +530,12 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
                     reasons.append(f'subtests: parent {roster.label(p)} has {k["failed"]} failed subtest(s) but its '
                                    f'testcase is {po}')
             rec = Counter(o for _, _, o in records)
-            if records and (rec['passed'] != sub['passed'] or rec['failed'] != max(failed_impl, 0)
+            if records and not unmodelled and (rec['passed'] != sub['passed'] or rec['failed'] != max(failed_impl, 0)
                             or rec['skipped'] != sub['skipped'] or rec['xfailed'] != sub_xfail):
                 reasons.append(f'subtests: per-parent {source} give {dict(rec)} but the console summary gives '
                                f'{sub["passed"]} passed / {max(failed_impl, 0)} failed (implied) / {sub["skipped"]} '
                                f'skipped / {sub_xfail} xfailed subtests')
-            if records and len(records) != excess:
+            if records and not unmodelled and len(records) != excess:
                 reasons.append(f'subtests: {len(records)} recorded subtests but the JUnit header counts {excess} '
                                f'beyond its {len(nodes)} testcases')
             shown_p = {roster.resolve(x) or x for x in con['subfailed']}
@@ -562,6 +566,8 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
     want, failed_sub = None, None
     if con['summary'] is None:
         reasons.append('console: no pytest summary line (truncated or not a pytest log)')
+    elif unmodelled:
+        pass        # BETA3-RB-09: the counts of an unmodelled shape are inconsistent by construction (named above)
     else:
         want = {'tests': node_reports + sum(sub.values()),
                 'failures': c['failed'] + sub['failed'], 'errors': c['error'],
@@ -604,7 +610,7 @@ def reconcile(xml_path: str, console_path: str, collect_path: str | None = None,
         bad = []
         for k, x in by.items():
             words = verbose.get(k)
-            if not words:
+            if not words or k in unmodelled:
                 continue
             if x['outcome'] == 'error':         # a teardown error follows the call's own line
                 ok = words[-1] == 'ERROR' and len(words) <= 2
