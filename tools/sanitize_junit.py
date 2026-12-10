@@ -13,8 +13,12 @@ Each FILE (a group's `.xml` JUnit or `.txt` console log; the group is the file s
                     (Probeuser, <you>, <user>) and the system folders Public / Default -> Users\\<user>\\
   host attribute    the JUnit `hostname="..."` attribute of a testsuite                -> removed
   temp roots        TEMP / TMP of this run (when outside the profile)                 -> <TEMP>
-  user name         BETA3-AUD-11: USERNAME anywhere else as a whole word (any case: pytest-of-<name>,
-                    /home/<name>, <name>@..., a bare name) and its 8.3 short form (NAME~1) -> <user>
+  user name         BETA3-AUD-11 / RA-10: USERNAME anywhere else as a token of its own (any Unicode case; also right
+                    after an escape sequence \\n \\t %5C \\x5c \\u005c, followed by digits <name>2, XML-escaped):
+                    pytest-of-<name>, /home/<name>, <name>@..., a bare name; and its 8.3 short forms (NAME~1, NAM~12,
+                    the hashed NA3F2A~1) -> <user>. A name glued to other letters (x<name>) is NOT rewritten (that
+                    would change unrelated words): the residual scan below refuses the file instead.
+  minimum length    USERNAME / COMPUTERNAME shorter than 5 characters are refused (they occur inside ordinary words)
 
 and nothing else: node ids, outcomes, durations, skip / xfail reasons and messages are kept byte for byte (verified:
 the per-testcase (node id, outcome, type, time) list of the copy equals the original's, every testsuite attribute
@@ -26,7 +30,11 @@ Verification, all required for exit 0:
                     both scanners and is clean after sanitizing;
   scanners          the build privacy scanner (packaging/build.py identity_patterns / _scan: escaped and UTF-16 forms)
                     and the beta.2 final-evidence scanner (docs/v1.4.0-beta.2/final_evidence/make_final_evidence.py
-                    BAD) find nothing in OUT_DIR, and USERNAME / COMPUTERNAME occur nowhere as a whole word;
+                    BAD) find nothing in OUT_DIR, and a fail-closed residual scan finds USERNAME / COMPUTERNAME
+                    nowhere - any case, glued to other text, split by separators or line breaks, inside XML / URL /
+                    \\u escapes (BETA3-RA-10);
+  nothing written   every file is sanitized, parsed (XML) and scanned in memory first: on any failure no file and no
+                    manifest is written (exit 1, named reasons, never a traceback);
   originals         the SHA-256 of every original is the same before and after the run (read-only use);
   counts            with --groups-csv, each XML's testcases / passed / skipped / xfailed / failed / errors equal that
                     group's row (the outcome rules of make_final_evidence.py).
@@ -40,6 +48,7 @@ import argparse
 import csv
 import hashlib
 import importlib.util
+import io
 import os
 import re
 import sys
@@ -55,17 +64,41 @@ USERS = re.compile(rb"(?i)(Users)(\\\\|\\|/)([A-Za-z0-9._ -]{1,40}?)(?=\\|/)")
 HOSTNAME = re.compile(rb' hostname="[^"]*"')
 
 
-def _word(value: str) -> re.Pattern:
-    """`value` as a whole word, any case: not preceded or followed by a letter or digit (BETA3-AUD-11)."""
-    return re.compile(rb"(?i)(?<![A-Za-z0-9])" + re.escape(value.encode("utf-8")) + rb"(?![A-Za-z0-9])")
+MIN_NAME = 5     # BETA3-RA-10: shorter user / computer names cannot be replaced without rewriting ordinary words
+# a name is replaced only as a token of its own: not preceded by a letter / digit - except when the preceding characters
+# are an escape sequence (\\n, \\t, %5C, \\x5c, \\u005c) - and not followed by a letter (trailing digits allowed:
+# a second profile folder <name>2). Glued forms (x<name>) are NOT replaced (that would rewrite unrelated words): the
+# fail-closed residual scan refuses them instead.
+_LEAD = (r"(?:(?<![^\W_])|(?<=\\[ntrfvab0])|(?<=%[0-9A-Fa-f]{2})|(?<=\\x[0-9A-Fa-f]{2})|(?<=\\u[0-9A-Fa-f]{4}))")
+_TRAIL = r"(?=\d*(?![^\W_]))"
+
+
+def _name_rx(value: str) -> re.Pattern:
+    """`value` as a token (see _LEAD / _TRAIL), any case (Unicode case folding: ZOE / zoe, umlauts)."""
+    return re.compile(_LEAD + re.escape(value) + _TRAIL, re.I)
 
 
 def _short83(user: str) -> re.Pattern | None:
-    """Windows 8.3 short form of a long profile folder name (ZEDPER~1)."""
+    """Windows 8.3 short forms of a long profile folder name: NAME~N with any prefix of the name (ZEDPER~1, ZEDPE~10,
+    ZEDP~123) and the hashed form (ZE3F2A~1), any case."""
     base = re.sub(r"[^A-Za-z0-9]", "", user).upper()
-    if len(user) <= 8 and base == user.upper():
+    if len(user) <= 8 and base == user.upper() or len(base) < 2:
         return None
-    return re.compile(rb"(?i)(?<![A-Za-z0-9])" + re.escape(base[:6].encode()) + rb"~\d(?![0-9])")
+    alts = [re.escape(base[:k]) for k in range(min(6, len(base)), 0, -1)] + [re.escape(base[:2]) + "[0-9A-F]{4}"]
+    return re.compile(r"(?<![^\W_])(?:" + "|".join(alts) + r")~\d{1,6}(?!\d)", re.I)
+
+
+def _norm(text: str) -> str:
+    """Letters and digits only, case-folded: separators, spaces and line breaks between parts of a name disappear."""
+    return "".join(ch for ch in text.casefold() if ch.isalnum())
+
+
+def _decoded(text: str) -> list[str]:
+    """The text and its decoded readings (XML entities, URL escapes, \\uXXXX / \\xXX escapes) for the residual scan."""
+    import html
+    from urllib.parse import unquote
+    esc = re.sub(r"\\u([0-9A-Fa-f]{4})|\\x([0-9A-Fa-f]{2})", lambda m: chr(int(m.group(1) or m.group(2), 16)), text)
+    return [text, html.unescape(text), unquote(text), esc, html.unescape(unquote(esc))]
 
 
 def _load(path: Path, name: str):
@@ -87,6 +120,10 @@ class Sanitizer:
         if not (self.user and self.host and self.home):
             raise SystemExit("sanitize_junit: USERNAME / COMPUTERNAME / USERPROFILE are not set; the identity to remove "
                              "cannot be known (run it under the Windows account that produced the files)")
+        short = [k for k, v in (("USERNAME", self.user), ("COMPUTERNAME", self.host)) if len(v.strip()) < MIN_NAME]
+        if short:
+            raise SystemExit(f"sanitize_junit: {' / '.join(short)} is shorter than {MIN_NAME} characters: it cannot be "
+                             "replaced without rewriting ordinary words (BETA3-RA-10); sanitize these files by hand")
         temps = {env.get(k, "") for k in ("TEMP", "TMP")}
         self.temps = sorted((t for t in temps if t and not t.lower().startswith(self.home.lower())), key=len, reverse=True)
         self.env = env
@@ -116,13 +153,18 @@ class Sanitizer:
             return m.group(1) + m.group(2) + ph("user")
         data = USERS.sub(users, data)
         data = self._sub_ci(data, self.host, ph("host"), c, "computer name")
-        # BETA3-AUD-11: the user name outside profile paths (pytest-of-<name>, /home/<name>, an e-mail, a bare name)
-        data, k = _word(self.user).subn(lambda _m: ph("user"), data)
-        c["user name"] += k
+        # BETA3-AUD-11 / RA-10: the user name outside profile paths (pytest-of-<name>, /home/<name>, an e-mail, a bare
+        # name, after an escape sequence; any Unicode case; its XML-escaped form) and its 8.3 short forms
+        text = data.decode("utf-8", "surrogateescape")
+        forms = dict.fromkeys([self.user] + ([self.user.replace("&", "&amp;").replace("<", "&lt;")] if is_xml else []))
+        for form in forms:
+            text, k = _name_rx(form).subn(lambda _m: ph("user").decode(), text)
+            c["user name"] += k
         short = _short83(self.user)
         if short is not None:
-            data, k = short.subn(lambda _m: ph("user"), data)
+            text, k = short.subn(lambda _m: ph("user").decode(), text)
             c["user name (8.3)"] += k
+        data = text.encode("utf-8", "surrogateescape")
         for t in self.temps:
             for form in (t, t.replace("\\", "/")):
                 data = self._sub_ci(data, form, ph("TEMP"), c, "temp root")
@@ -139,12 +181,15 @@ class Sanitizer:
         for m in USERS.finditer(data):
             if m.group(3).lower().decode("utf-8", "replace") not in SYNTHETIC_USERS:
                 hits.append(f"{where}: a Users folder name")
-        # BETA3-AUD-11: the identity itself, read from the environment (never hard-coded), anywhere as a whole word
+        # BETA3-AUD-11 / RA-10 (fail closed): the identity itself, read from the environment (never hard-coded), anywhere -
+        # glued to other text, in any case, with separators or line breaks inside it, after decoding XML / URL / \\u
+        # escapes - is a hit; the tool then writes nothing
+        readings = _decoded(data.decode("utf-8", "replace"))
         for what, value in (("user name", self.user), ("computer name (word)", self.host)):
-            if _word(value).search(data):
-                hits.append(f"{where}: the {what}")
+            if any(_norm(value) in _norm(t) for t in readings):
+                hits.append(f"{where}: the {what} (residual scan: any case, escapes decoded, separators ignored)")
         short = _short83(self.user)
-        if short is not None and short.search(data):
+        if short is not None and any(short.search(t) for t in readings):
             hits.append(f"{where}: the user name (8.3 short form)")
         return hits
 
@@ -162,6 +207,14 @@ class Sanitizer:
         if self.scan(clean, "planted-sanitized"):
             raise SystemExit("positive control FAILED: the sanitized planted file still has identifiers")
         print(f"positive control: planted identifiers detected ({len(hits)} hits) and removed")
+
+
+def _wellformed(data: bytes) -> bool:
+    try:
+        ET.fromstring(data)
+        return True
+    except ET.ParseError:
+        return False
 
 
 def outcomes(root: ET.Element) -> tuple[list[tuple], Counter]:
@@ -189,26 +242,32 @@ def main(argv=None) -> int:
     s = Sanitizer()
     s.positive_control()
     out = Path(args.out_dir)
-    out.mkdir(parents=True, exist_ok=True)
     groups = {}
     if args.groups_csv:
         with open(args.groups_csv, newline="", encoding="utf-8") as fh:
             groups = {r["group"]: r for r in csv.DictReader(fh)}
     commits = dict(x.split("=", 1) for x in args.commit)
     problems, rows = [], []
+    outputs = []        # BETA3-RA-10: written only after every check passed (nothing is written on a failure)
     for f in map(Path, args.files):
         raw = f.read_bytes()
         before = sha256(raw)
         is_xml = f.suffix.lower() == ".xml"
         clean, counts = s.sanitize(raw, is_xml)
         dest = out / f.name
-        dest.write_bytes(clean)
+        outputs.append((dest, clean))
         g = f.stem
         row = {"group": g, "kind": "junit" if is_xml else "console", "commit": commits.get(g, groups.get(g, {}).get("commit", "")),
                "original_file": f.name, "original_sha256": before, "sanitized_file": dest.name,
                "sanitized_sha256": sha256(clean), "replacements": "; ".join(f"{k} {v}" for k, v in sorted(counts.items()) if v)}
         if is_xml:
-            r0, r1 = ET.fromstring(raw), ET.fromstring(clean)
+            try:
+                r0, r1 = ET.fromstring(raw), ET.fromstring(clean)
+            except ET.ParseError as e:      # BETA3-RA-10: parsed before anything is written; named, no traceback
+                problems.append(f"{f.name}: not well-formed XML {'after' if _wellformed(raw) else 'before'} sanitizing "
+                                f"({e})")
+                rows.append(row)
+                continue
             (o0, c0), (o1, c1) = outcomes(r0), outcomes(r1)
             if o0 != o1:
                 problems.append(f"{f.name}: node ids / outcomes / types / times changed by sanitizing")
@@ -236,16 +295,22 @@ def main(argv=None) -> int:
     cols = ["group", "kind", "commit", "original_file", "original_sha256", "sanitized_file", "sanitized_sha256",
             "testcases", "passed", "skipped", "xfailed", "failed", "errors", "node_ids_identical", "groups_csv_match",
             "replacements"]
-    with open(out / args.manifest, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, cols, extrasaction="ignore")
-        w.writeheader()
-        w.writerows(rows)
-    problems += s.scan((out / args.manifest).read_bytes(), args.manifest)
+    buf = io.StringIO(newline="")
+    w = csv.DictWriter(buf, cols, extrasaction="ignore")
+    w.writeheader()
+    w.writerows(rows)
+    manifest = buf.getvalue().encode("utf-8")
+    problems += s.scan(manifest, args.manifest)
+    if not problems:
+        out.mkdir(parents=True, exist_ok=True)
+        for dest, clean in outputs:
+            dest.write_bytes(clean)
+        (out / args.manifest).write_bytes(manifest)
     for r in rows:
         print(f"{r['sanitized_file']}: {r['sanitized_sha256'][:12]}  {r['replacements'] or 'no replacement'}"
               + (f"  testcases {r['testcases']} groups_csv {r.get('groups_csv_match', '-')}" if r["kind"] == "junit" else ""))
     if problems:
-        print("SANITIZATION FAILED:")
+        print("SANITIZATION FAILED (nothing written):")
         for p in problems:
             print("  -", p)
         return 1
