@@ -678,7 +678,16 @@ REAUDIT2_REPORT = "beta.3 second re-audit (E:\\sx_b3_work\\aud3\\BETA3_REAUDIT2_
 TF, TFE = "tests/test_b3_fxf.py", "tests/test_b3_fxf_evid.py"
 # Second re-audit findings of this generator / the EVID tools (workstream FXF). RB-01, -05, -06 (product) are added by
 # the integrator with their workstream's notes.
+TE = "tests/test_b3_fxe.py"
 B3_REAUDIT2 = [
+    ("BETA3-RB-01", "P3", "A quasi-separated fit with a nearly aliased predictor pair was reported converged (max|coef| "
+     "4e14) in Model Comparison and Discovery: an LP retry's 'origin' answer was accepted after an earlier attempt had "
+     "returned a box point.", "multinom_rule.py sx_mn_separated: after any box point the check is only 'separated' "
+     "(verified certificate) or inconclusive; guard: information collapsed to rounding (flatness <= 1e-15) is never "
+     "converged. Auditors' sweeps: no separated set reported converged.", f"{TE}::test_beta3_rb_01_*", "FXE"),
+    ("BETA3-RB-06", "P4", "Portable bundles of multinomial results declared only nnet (lpSolveAPI not checked).",
+     "export/exporters.py FAMILY_PACKAGES multinomial = nnet + lpSolveAPI (new exports only).",
+     f"{TE}::test_beta3_rb_06_*", "FXE"),
     ("BETA3-RB-02", "P3", "A suite import with missing nodes (1 of 27 wildcard matches, every second node) gave COVERED "
      "rows and COMPLETE: completeness was one node per test file.", "--import-junit takes the collect-only list of "
      "FINAL_COMMIT; the imported node set must equal it exactly (a collected node without a result is 'missing', a "
@@ -714,7 +723,13 @@ def audit_rows() -> list[dict]:
         B2.D(i, sev, summ, corr, tests, FPV, f"See WS_{ws}_NOTES.md.", status=FIX, origin=REAUDIT_REPORT, source=DIR,
              notes=N.format(ws)) for i, sev, summ, corr, tests, ws in B3_REAUDIT] + [
         B2.D(i, sev, summ, corr, tests, FPV, f"See WS_{ws}_NOTES.md.", status=FIX, origin=REAUDIT2_REPORT, source=DIR,
-             notes=N.format(ws)) for i, sev, summ, corr, tests, ws in B3_REAUDIT2]
+             notes=N.format(ws)) for i, sev, summ, corr, tests, ws in B3_REAUDIT2] + [
+        B2.D("BETA3-RB-05", "P4", "Overlaps of about 1e-9 SD or less are treated as separated ('no finite MLE') "
+             "although an MLE exists; 1e-8 to 1e-7 SD may end not_at_mle (numerical resolution limit of the LP "
+             "certificate; the independent oracle cannot resolve that scale either).", "Documented: C42 limitation and "
+             "release notes known limitations; no code change (loosening the tolerances only moves the band).",
+             "tests/test_b3_fxe.py", KOPEN, "Owner acknowledgement requested (P4).", status=OPEN,
+             origin=REAUDIT2_REPORT, source=DIR, notes=N.format("FXE"))]
 
 
 def placeholder_rows() -> list[dict]:
