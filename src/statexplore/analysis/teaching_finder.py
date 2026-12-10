@@ -223,6 +223,8 @@ def _from_results(project: Project) -> list[Example]:
                 gee[key] = r
             elif spec.get("family") == "binomial":
                 glmm[key] = r
+    from .reporting import fmt_number
+
     for key in glmm.keys() & gee.keys():
         a, b = _first_or(glmm[key]), _first_or(gee[key])
         if a and b and a[0] == b[0]:

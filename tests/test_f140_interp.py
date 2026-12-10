@@ -239,7 +239,7 @@ def test_b3_man_02_namespace_functions_poly_log_and_transformed_interactions(r_s
     a = {v: ds.var(v).alias for v in ("x", "z", "w", "slot")}
     cases = {
         "ns": (f"{a['slot']} + splines::ns({a['x']}, df = 3)", False),
-        "poly": (f"{a['slot']} + stats::poly({a['x']}, 2)", False),
+        "poly": (f"{a['slot']} + stats::poly({a['x']}, 2, raw = TRUE)", False),   # the app's raw-polynomial form
         "log": (f"{a['slot']} + base::log({a['w']}) + {a['x']}", False),
         "log_x_x": (f"base::log({a['w']}) * {a['x']}", True),
         "num_x_num": (f"{a['x']} * {a['z']}", True),
@@ -281,7 +281,8 @@ def test_b3_man_02_mixed_and_gee_use_the_fitted_terms(r_session, slot_data):
 
     _df, ds, _p = slot_data
     for est in ("mixed", "gee"):
-        base = dict(outcome="y", id="pid", time="t", predictors=["slot"], estimator=est)
+        base = dict(outcome="y", id="pid", time="t", predictors=["slot"], estimator=est,
+                    **({"random": "none"} if est == "gee" else {}))        # GEE: no random effects (W0-D05)
         res, _ = mixed.run(r_session, ds, mixed.MixedSpec(**base, interactions="none"))
         assert res.status in (Status.OK, Status.WARNING), res.messages
         assert any("10:00" in t for t in _terms(res)) and INTER not in res.values["interpretation"], \
@@ -406,3 +407,16 @@ def test_f140_c23_fixture_row_counts_for_the_manual():
     assert rows == {"b3_c23_3x4.csv": 95, "b3_c23_3x4_named.csv": 95, "b3_c23_2x2.csv": 200,
                     "b3_c23_2x2_zero.csv": 40, "b3_c23_margin.csv": 15}
     assert sum(map(sum, K.T3X4)) == 95 and sum(map(sum, K.T_MARGIN)) == 12
+
+
+def test_b3_man_02_class_mixed_fitted_terms_keep_namespace_calls_whole(slot_data):
+    """mixed.effective_terms (fitted vs requested spec): a namespace-qualified call is one variable, never split at
+    '::' (red on beta.3: 'splines::ns(...)' became three pieces); ordinary interactions still split."""
+    from statexplore.analysis import mixed
+
+    _df, ds, _p = slot_data
+    s = mixed.MixedSpec(outcome="y", id="pid", time="t", predictors=["x"])
+    xa = ds.var("x").alias
+    got = mixed.effective_terms(ds, s, [f"{xa}:sx_time", f"splines::ns({xa}, df = 2)", "poly(sx_time, 2, raw = TRUE)"])
+    assert frozenset({"x", "t"}) in got and frozenset({f"splines::ns({xa}, df = 2)"}) in got
+    assert frozenset({"t"}) in got and frozenset({"t^2"}) in got
