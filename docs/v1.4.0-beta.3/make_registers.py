@@ -207,7 +207,8 @@ class Evidence(B2.Evidence):
             if gap or col != sum(o != "not_collected" for o in self.nodes.values()):
                 self.why.append(f"suite INCOMPLETE: {gap['missing']} collected nodes without a JUnit result, "
                                 f"{gap['not_collected']} JUnit results not collected (collected {col})")
-            files = {n.split("::")[0] for n, o in self.nodes.items() if o != "not_collected"}
+            files = {n.split("::")[0] for n, o in self.nodes.items() if o != "not_collected"
+                     and not n.startswith("tests/test_f140")}   # successor (v1.4.0 final) files: not beta.3 evidence
             want = _test_files()
             if files != want:
                 self.why.append(f"suite incomplete: test files without nodes {sorted(want - files)[:5]}, nodes of "

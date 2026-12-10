@@ -71,7 +71,7 @@ class Sim:
         self.src = (ROOT / "docs/v1.4.0-beta.3/make_registers.py").read_text(encoding="utf-8")
         self.has_import = "def import_ata" in self.src
         self.contract = _load(HERE / "src/statexplore/acceptance/contract.py", "fxd_contract")
-        self.kit_ids = [c for v in self.contract.INVENTORY.values() for c in v]
+        self.kit_ids = [c for k, v in self.contract.INVENTORY.items() if k not in ("F1",) for c in v]   # b3-1 only (F1 = v1.4.0)
         self.ata_rows = _rd(B2 / "final_evidence/ata/nodes.csv")
         self.suite = self._base_suite()
         self.work = base / "work"
@@ -216,7 +216,7 @@ class Sim:
         buf = io.StringIO()
         w = csv.writer(buf, lineterminator="\n")
         w.writerow(["case", "check_id", "check", "expected", "actual", "tolerance", "kind", "status", "evidence"])
-        for case, ids in self.contract.INVENTORY.items():
+        for case, ids in ((c, i) for c, i in self.contract.INVENTORY.items() if c != "F1"):   # a b3-1 kit run
             for k in ids:
                 w.writerow([case, k, "synthetic", "", "", "", "app", status.get(k, "PASS"), ""])
         env = {"build": build or f"1.4.0 (commit {COMMIT[:12]})", "frozen": True, "contract": contract}
