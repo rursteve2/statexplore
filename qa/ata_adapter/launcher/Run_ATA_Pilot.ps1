@@ -1,4 +1,4 @@
-# StatExplore ATA v0.9.0 (Beta.2 kit, ATA-CONTRACT-1.8.0; the QA program is the Beta.2 candidate portable 1.4.0; candidate runtime inventory) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
+# StatExplore ATA v0.9.0 (Beta.3 kit, ATA-CONTRACT-1.8.0 unchanged since Beta.2; the QA program is the current candidate portable 1.4.0, candidate beta.3; candidate runtime inventory) - frozen QA pilot launcher. Runs the self-contained controller (its own Python runtime)
 # against the separately labelled QA StatExplore.exe, then the independent review of the returned evidence ZIP.
 # Nothing is installed or downloaded. Exit code 2 = run completed (never an acceptance verdict); 1 = blocked;
 # 3 = review found a summary that differs from the recomputed result. The review's last line (REVIEW: ...) states
@@ -91,7 +91,7 @@ try {
       if (-not $exe -and (Test-Path -LiteralPath $cand) -and ((Get-FileHash -Algorithm SHA256 -LiteralPath $cand).Hash.ToLower() -eq $qaSha)) { $exe = $cand }
     }
   }
-  if (-not $exe) { $exe = Pick 'Select StatExplore.exe in the extracted StatExplore 1.4.0 (Beta.2) portable folder' 'StatExplore.exe|StatExplore.exe' }
+  if (-not $exe) { $exe = Pick 'Select StatExplore.exe in the extracted StatExplore 1.4.0 (candidate) portable folder' 'StatExplore.exe|StatExplore.exe' }
   if (-not $exe) { Blocked 'cancelled; no test executed.' }
   $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower()
   if ($actual -ne $qaSha) { Blocked "QA executable hash $actual does not match $qaSha" }

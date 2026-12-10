@@ -12,7 +12,7 @@ import argparse, hashlib, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = 'StatExplore-1.4.0-ATA-Pilot-Kit'   # Beta.2 kit (controller 0.9.0, ATA-CONTRACT-1.8.0); Beta.1: ...-1.4.0-beta.1-ATA-Pilot-Kit (0.8.0); Alpha.7: (0.7.0); Alpha.6: (0.6.0); Alpha.3: ...-alpha.3-ATA-Pilot-Kit (0.4.5)
+KIT = 'StatExplore-1.4.0-ATA-Pilot-Kit'   # Beta.3 kit = Beta.2 kit (controller 0.9.0, ATA-CONTRACT-1.8.0); Beta.1: ...-1.4.0-beta.1-ATA-Pilot-Kit (0.8.0); Alpha.7: (0.7.0); Alpha.6: (0.6.0); Alpha.3: ...-alpha.3-ATA-Pilot-Kit (0.4.5)
 
 
 def sha(p):
