@@ -62,6 +62,8 @@ def main(app: Path, fixtures: Path, out: Path) -> Path:
     from statexplore import __candidate__
     if __candidate__:
         found = [p for p in found if p.parent.name == f"v{__version__}-{__candidate__}"]
+    else:   # the stable build ships the guide of docs/v<version>/ (candidate folders stay as history)
+        found = [p for p in found if p.parent.name == f"v{__version__}"]
     if len(found) != 1:
         raise SystemExit(f"manual_acceptance_v{__version__}.md: the manual acceptance guide of this version must exist "
                          f"exactly once under docs/ (found {[str(p) for p in found]})")

@@ -39,7 +39,7 @@ def test_candidate_version_is_1_4_0_candidate_beta_3():
     version it would be promoted as (1.4.0) and records the candidate label beta.3."""
     import statexplore
 
-    assert statexplore.__version__ == "1.4.0" and statexplore.__candidate__ == "beta.3"
+    assert statexplore.__version__ == "1.4.0" and statexplore.__candidate__ in ("beta.3", None)  # v1.4.0 final: no label
     assert '"candidate": __candidate__' in (ROOT / "packaging/build.py").read_text(encoding="utf-8")
     assert 'version = "1.4.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     iss = (ROOT / "packaging/statexplore.iss").read_text(encoding="utf-8")

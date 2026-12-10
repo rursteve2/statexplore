@@ -38,7 +38,7 @@ def test_candidate_version_is_1_4_0_candidate_beta_2():
     tests/test_b3_kit.py::test_candidate_version_is_1_4_0_candidate_beta_3; the version and the build wiring stay."""
     import statexplore
 
-    assert statexplore.__version__ == "1.4.0" and statexplore.__candidate__ in ("beta.2", "beta.3")
+    assert statexplore.__version__ == "1.4.0" and statexplore.__candidate__ in ("beta.2", "beta.3", None)
     build = (ROOT / "packaging/build.py").read_text(encoding="utf-8")
     assert '"candidate": __candidate__' in build
     assert 'version = "1.4.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")

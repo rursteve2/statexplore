@@ -58,8 +58,9 @@ def _build_kit(tmp_path: Path, monkeypatch, candidate: str | None = None) -> byt
 def test_b3_docs_kit_builder_ships_the_beta3_guide(tmp_path, monkeypatch):
     import statexplore
 
-    assert (statexplore.__version__, statexplore.__candidate__) == ("1.4.0", "beta.3")
-    assert _build_kit(tmp_path, monkeypatch) == GUIDE.read_bytes()
+    assert statexplore.__version__ == "1.4.0"
+    # v1.4.0 final: the stable build has no candidate label; the beta.3 guide stays selectable for candidate beta.3
+    assert _build_kit(tmp_path, monkeypatch, candidate="beta.3") == GUIDE.read_bytes()
 
 
 def test_b3_docs_beta2_guide_stays_history_and_is_shipped_only_for_beta2(tmp_path, monkeypatch):
