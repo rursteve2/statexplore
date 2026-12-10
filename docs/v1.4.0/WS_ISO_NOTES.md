@@ -1,8 +1,8 @@
 # v1.4.0 final — workstream ISO notes (B3-MAN-01)
 
 Branch `f/iso` (base b2ddb94). Status at the integrator's time box: **fixed pending verification** — core fix and new
-tests green on the candidate; RED run on exact Beta.3 and the existing-suite regression runs NOT yet done (see "Next
-steps").
+tests green on the candidate, RED on exact Beta.3 recorded; the existing-suite regression runs are NOT yet done (see
+"Next steps").
 
 ## B3-MAN-01 — stale Johnson–Neyman interpretation across Teaching analyses
 
@@ -87,7 +87,13 @@ b2_iso_a and b2_iso_c `resp ~ g*x` — both binary reports contain "The slope is
   real R thread pool; 2 cycles A→B→C.
 
 **Evidence:** candidate GREEN: `t_iso.bat f1 tests\test_f140_iso.py` → 10 passed (34.6 s); `t_iso.bat g1 tests\test_f140_iso_gui.py` → 1 passed (8.9 s).
-RED on Beta.3: **not yet run** (only the scripted reproduction above). Independent numerical check: `jn_oracle` in the
+RED on exact Beta.3 code (PYTHONPATH=E:\sx_b3_fin\src, `iso\t_b3.bat`), raw output
+`E:\sx_v140f_work\iso\red\red_beta3_raw.txt`: 9 failed / 2 passed. Failures are the defect itself: stale JN payload
+(−5.382..4.316) on b2_iso_a; stale JN of the same-project Gaussian on the binary draw; failed request's objects survive;
+request objects survive in the session; call sites not isolated; fresh script (`jn: None`) ≠ session (stale JN);
+`stale_jn_disclosure` / `jn_applicable` absent (new API); real GUI shows the stale sentence. The 2 passes are expected:
+the cancel test (positive control: killing the process clears state on Beta.3 too) and the self-isolated viz structure
+check (those scripts were already `local({...})`). Independent numerical check: `jn_oracle` in the
 test (NumPy OLS, SciPy t).
 
 **Historical records.** Any Teaching result saved by Beta.3 or earlier after an eligible Gaussian JN draw in the same
@@ -105,9 +111,7 @@ screen/PDF/docx/xlsx; a valid historical JN (own table) is never flagged.
 ensure_data list; B4.iso.fresh_equal — exported teaching script (fresh Rscript) equals session payload.
 
 ## Next steps to resume
-1. RED on Beta.3: copy `tests/test_f140_iso.py`, `tests/test_f140_iso_gui.py`, `tests/conftest.py`,
-   `tests/b2_iso_util.py`, `tests/fixtures/f140_iso/` to `E:\sx_v140f_work\iso\red\` and run pytest there with
-   PYTHONPATH=E:\sx_b3_fin\src (bat modelled on t_iso.bat); keep raw output in `iso\red\`.
+1. (done) RED on Beta.3 — see Evidence.
 2. Existing suites one file at a time: test_teaching.py, test_pb_teach.py, test_a5_teach.py, test_b2_iso_coding.py,
    test_b2_iso_validation.py, test_a6_viz.py, test_a5_viz.py, test_v136.py, test_v140a1.py, test_pb_val.py,
    discovery engine tests (grep `_PooledSession`/`engine.run`), export tests.
