@@ -454,7 +454,7 @@ def portable_into(tx: Any, sub: str, script: str, ds: Dataset, name: str = "anal
 FAMILY_PACKAGES = {   # packages a model family's executed code can need (anything else is not declared)
     "lmm": ["lme4", "lmerTest", "nlme", "mmrm", "Matrix"], "glmm": ["lme4", "Matrix"], "clmm": ["ordinal"],
     "gee": ["geepack"], "gaussian": [], "binomial": ["detectseparation"], "ordinal": ["ordinal"],
-    "multinomial": ["nnet"],
+    "multinomial": ["nnet", "lpSolveAPI"],   # BETA3-RB-06: rule 2 runs the separation check with lpSolveAPI
 }
 
 

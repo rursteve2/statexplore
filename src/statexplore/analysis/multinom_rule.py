@@ -24,11 +24,13 @@ Rule 2 (this version): `sx_multinom()` below.
      flatness <= 2e-12 K) or the last Newton step dropped a direction. A separated fit is flagged with SEPARATION,
      never converged, and the nnet estimate is kept (what beta.2 showed, now flagged). BETA3-RA-01 / RA-02: the
      solver's answer is re-verified - "separated" only for a returned point on the box whose certificate holds when
-     re-checked in double precision, "not separated" only for an optimum at the origin; anything else (solver noise,
-     a failed solve) is re-solved with other solver settings. If it stays inconclusive, a stationary full-rank fit is
+     re-checked in double precision, "not separated" only for an optimum at the origin while no attempt returned a
+     point on the box (BETA3-RB-01: a later origin after a box point is a contradiction, not an answer); anything else
+     (solver noise, a failed solve, a contradiction) is re-solved with other solver settings. If it stays inconclusive, a stationary full-rank fit is
      still converged when the information bound (flatness > 2 K lambda^2, with margins; exact for every separated
      design) proves that the maximum exists; otherwise the fit is not presented as converged (NOT_AT_MLE, with the
-     reason).
+     reason). Guard (BETA3-RB-01): a fit whose information has collapsed to the rounding level in some direction
+     (flatness <= 1e-15: probabilities saturated, coefficients diverging) is never converged.
   Two observed categories (BETA3-AUD-01): nnet then fits one logistic output and stores only that row of weights;
   the rule handles it (the K = 2 multinomial MLE equals the binary logistic MLE).
   The fitted object is a genuine nnet::multinom fit of the original formula at the final coefficients
@@ -129,7 +131,9 @@ sx_mn_flatness <- function(U, P) {
 #    Z'Z >= n lambda_K I and, for max|c| = 1, max_i |z_i.c| >= ||Z c|| / sqrt(n (K - 1)) >= sqrt(lambda_K / (K - 1)),
 #    which is >= 1 / K (computed for K = 2..100); with every z_i.c >= -1e-9 sum|z_i| that maximum is a positive row.
 #    Solver noise (lpSolve returned max|c| ~ 5e-8, max(Zc) ~ 2e-7 on a fit with a finite MLE) is not on the box.
-#  - "not separated" when the solver reports an optimum at the origin (max|c| <= 1e-3: never a separated optimum).
+#  - "not separated" when the solver reports an optimum at the origin (max|c| <= 1e-3: never a separated optimum),
+#    but only while no earlier attempt returned a point on the box (BETA3-RB-01): a box point is a candidate direction,
+#    and an origin returned after it is inconclusive (contradicting answers), never "not separated".
 #  - anything else (status != 0, e.g. "infeasible" although c = 0 is feasible; a point between the origin and the box;
 #    a vertex that fails the re-check) is inconclusive: the program is re-solved without scaling by primal simplex,
 #    then with steepest-edge pricing, then by primal simplex (each fixed a status-2 / status-3 failure on audit data
@@ -149,7 +153,7 @@ sx_mn_separated <- function(U, yi, K) {
     Z <- rbind(Z, z)
   }
   tol <- 1e-9 * rowSums(abs(Z))
-  why <- character()
+  why <- character(); box <- FALSE   # BETA3-RB-01: some attempt returned a point on the box (a candidate direction)
   for (ctl in list(list(), list(scaling = "none", simplextype = c("primal", "primal")), list(pivoting = "steepestedge"),
                    list(simplextype = c("primal", "primal")))) {
     v <- tryCatch({
@@ -163,7 +167,10 @@ sx_mn_separated <- function(U, yi, K) {
       if (code != 0L) stop("linear program status ", code)
       cc <- lpSolveAPI::get.variables(lp); m <- max(abs(cc))
       if (!is.finite(m)) stop("non-finite solution")
-      if (m <= 1e-3) FALSE else if (m < 1 - 1e-6) stop(sprintf("optimum neither at the origin nor on the box (max|c| = %.3g)", m)) else {
+      if (m <= 1e-3) {
+        if (box) stop("the origin was returned after another attempt returned a point on the box") else FALSE
+      } else if (m < 1 - 1e-6) stop(sprintf("optimum neither at the origin nor on the box (max|c| = %.3g)", m)) else {
+        box <- TRUE
         zc <- as.vector(Z %*% (cc / m))
         if (all(zc >= -tol) && max(zc) >= 0.5 / K) TRUE else stop("the returned vertex is not a separating direction")
       }
@@ -180,6 +187,12 @@ sx_mn_separated <- function(U, yi, K) {
 # flatness <= 2 K lambda^2 at EVERY estimate with full-rank information (exact, not first-order). A flatness above
 # that bound (with a factor 100, lambda at least 1e-8 for the rounding of the score, and at least 1e-12 for the
 # rounding of the eigenvalue) proves that the MLE exists, so a stationary fit is at it.
+# BETA3-RB-01 guard: information that has collapsed to the rounding level in some direction of the orthonormal basis
+# (flatness <= sx_mn_flat_zero, a few machine epsilons of the information at B = 0) means the fitted probabilities are
+# saturated along that direction - coefficients exploding there. At a finite maximum the information is positive
+# definite, the decrement certifies nothing along such a direction and the bound above cannot clear it, so the fit is
+# never presented as converged (a verified separation certificate still names it SEPARATION).
+sx_mn_flat_zero <- 1e-15
 sx_mn_sep_excluded <- function(flat, dec, K) is.finite(flat) && is.finite(dec) && flat > max(1e-12, 200 * K * max(dec, 1e-8)^2)
 sx_mn_polish <- function(m, formula, data, maxit = 50L) {
   out <- list(rule = 2L, nnet_code = as.integer(m$convergence), newton_iter = 0L, decrement = NA_real_,
@@ -240,6 +253,12 @@ sx_mn_polish <- function(m, formula, data, maxit = 50L) {
       if (out$converged) out$reason <- "a separation check was required (the information collapsed or a direction was dropped)"
       out$converged <- FALSE; sep_err <- out$separation; out$separation <- NA
     }
+  }
+  if (out$converged && isTRUE(out$flatness <= sx_mn_flat_zero)) {   # BETA3-RB-01 guard (see sx_mn_flat_zero)
+    out$converged <- FALSE
+    out$reason <- sprintf(paste0("the information has collapsed to the rounding level in some direction (flatness %.3g): ",
+                                 "coefficients diverge along it and neither the separation check nor the information ",
+                                 "bound proves that a maximum exists"), out$flatness)
   }
   if (out$converged && it > 0L) { W[-1, -1] <- B; out$wts <- if (K == 2L) as.vector(W[2, ]) else as.vector(t(W)) }
   if (!out$converged && !nzchar(out$reason)) out$reason <- if (!is.finite(nt$dec))
