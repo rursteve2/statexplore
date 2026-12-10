@@ -265,7 +265,8 @@ class TeachingPage(QWidget):
                                         "is disabled. ggplot2 and base R are available. See the README for how "
                                         "to install flexplot.")
 
-        self.state.run_r(lambda s: s.worker.run("sx_result <- requireNamespace('flexplot', quietly = TRUE)").result,
+        self.state.run_r(lambda s: s.worker.run("sx_result <- requireNamespace('flexplot', quietly = TRUE)",
+                                                    isolate=True).result,
                          checked, lambda m: checked(False))
 
     def _rebuild_held(self) -> None:

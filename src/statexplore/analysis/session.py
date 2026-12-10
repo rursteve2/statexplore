@@ -117,11 +117,11 @@ class RSession:
             self._input_rows = 0
             self.export_csv(ds, csv_path)
             sha = _file_sha256(csv_path)
-            self.worker.run(read, timeout=300)
+            self.worker.run(read, timeout=300, isolate=False)   # persistent by design: the synchronized data state
             self._data_signature, self._input_sha256 = dsig, sha
             self._input_rows = int(len(ds.raw))
             self._generation = self.worker.generation
-        self.worker.run(prepare, timeout=300)
+        self.worker.run(prepare, timeout=300, isolate=False)    # persistent by design: `dat` of this view
         self._signature, self._load_script = sig, read + prepare
         self._bound = {"content_id": cid, "view_id": vid, "prepare_signature": sig,
                        "data_signature": dsig, "input_sha256": self._input_sha256, "input_rows": self._input_rows,
@@ -175,13 +175,16 @@ class RSession:
 
         The recorded script is exactly what the worker evaluated: the data
         load script (run when the data/metadata last changed) followed by `body`.
+        B3-MAN-01: `body` runs isolated (`RWorker.run(isolate=True)`): it sees only the synchronized data state, and
+        nothing it creates (optional outputs, fits, tables, hooks) survives into a later request - the same as a fresh
+        R session running the recorded script.
         """
         self.ensure_data(ds)
         script = self._load_script + ANALYSIS_HEADER + body
         prov = self.provenance(ds, script)
         t0 = time.perf_counter()
         try:
-            resp = self.worker.run(body, packages=packages, timeout=timeout)
+            resp = self.worker.run(body, packages=packages, timeout=timeout, isolate=True)
         except RScriptError as e:
             versions = self.worker.request("versions", {"packages": packages}).result
             failed = AnalysisResult(
