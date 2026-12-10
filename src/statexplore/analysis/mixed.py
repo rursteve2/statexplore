@@ -1514,8 +1514,9 @@ def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, d
     from .interpret import brief
 
     eff = raw.get("effective") if isinstance(raw.get("effective"), dict) else {}   # B3-MAN-02: the fitted terms
-    result.values["interpretation"] = brief(result, terms=[x for x in _as_list(eff["fixed"]) if isinstance(x, str)]
-                                           if "fixed" in eff else None)
+    fixed = [x for x in _as_list(eff.get("fixed")) if isinstance(x, str)]
+    # v1.4.0 audit P4-2: an unreadable fitted formula (empty list) falls back to the stored structure / labels
+    result.values["interpretation"] = brief(result, terms=fixed or None)
     result.values["engine_choice"] = s.engine
     result.values["family"] = FAMILIES[s.family]
     result.values["estimator"] = ESTIMATORS[s.estimator]

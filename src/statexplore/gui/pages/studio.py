@@ -803,10 +803,15 @@ class StudioPage(QWidget):
         self._fill_results()
         i = self.result_combo.findData(result.id)
         if i < 0:
+            from ...viz import predict as PR
             from ...viz import tables as TB
 
-            self._refusal("This result has no stored plot data or Studio route ("
-                          + TB.unavailable_reason(result) + "); it is not refitted to make one.")
+            # v1.4.0 audit P3-1: a basis-kind result (ordinal / multinomial / survey) without a usable prediction basis
+            # is not listed; state its prediction refusal with the stable capability id, not only "no route"
+            e = PR.assess(result)
+            why = TB.unavailable_reason(result) if e.ok else f"{e.reason} [{e.capability}]"
+            self._refusal("This result has no stored plot data or Studio route (" + why
+                          + "); it is not refitted to make one.")
             return
         self.mode.setCurrentIndex(self.mode.findData("result"))
         self.result_combo.setCurrentIndex(i)
