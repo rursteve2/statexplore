@@ -76,6 +76,12 @@ contradicted CON-C42 ("non-convergence never presented as converged").
    with their independent LP oracle (previously 2 false separation flags and 4 fits shown not converged; one
    separated set not named). The versions of `nnet` and `lpSolveAPI` (shipped; no new dependency) are recorded with
    new multinomial results instead of `car`, which rule 2 does not call (BETA3-RA-07). Evidence: `WS_FXC_NOTES.md`.
+   **Second re-audit (BETA3-RB-01 / RB-06).** An "origin" answer is accepted as "not separated" only while no other
+   solver attempt returned a point on the box; after one did, the answers contradict each other and the check is
+   inconclusive (previously a quasi-separated fit with a nearly aliased predictor pair was shown converged in Model
+   Comparison, coefficients ~1e14). A fit whose information has collapsed to the rounding level (flatness ≤ 1e-15)
+   is never shown as converged. Portable Discovery bundles of the multinomial family now declare and check
+   `lpSolveAPI` as well as `nnet`. Evidence: `WS_FXE_NOTES.md`.
 5b. **Two observed categories (BETA3-AUD-01, internal audit).** nnet stores one row of weights for a two-category
    outcome; rule 2 now polishes it (it flagged every such fit "not converged … the design could not be rebuilt").
    Reachable through Model Comparison (common sample with two categories) and AMD validation refits; the ordinary
@@ -275,6 +281,12 @@ is now a normal passing test. The only pre-existing oracle that changed is the m
 - **Multinomial separation warning is scale-dependent** (owner decision 1): predictors with a very small SD can show
   "possible separation" on a legitimate fit. Rescaling such a predictor removes the false warning; the estimates are
   the maximum likelihood either way.
+- **Numerical resolution of the multinomial separation check** (BETA3-RB-05): category overlaps of about 1e-9 SD or
+  less are flagged `multinom.fit.separation` ("no finite maximum likelihood estimate exists") although a finite
+  maximum exists in exact arithmetic; at that scale the data are separated for practical purposes. Overlaps of about
+  1e-8 to 1e-7 SD may be flagged `multinom.fit.not_at_mle` instead of converged. Larger overlaps are decided
+  correctly. The limit is the certificate's rounding tolerance (1e-9 of each row's magnitude) and the design basis
+  rank cut (1e-9).
 - **Only adjusted standardized residuals are shown** for C23; ordinary Pearson residuals are not reported. Results
   computed before beta.3 show no residuals ("not recorded").
 - **Failure asymmetry in AMD validation** (owner decision 3): a genuine selection error inside a bootstrap draw fails the
