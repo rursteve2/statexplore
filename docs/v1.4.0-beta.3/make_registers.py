@@ -62,19 +62,20 @@ from collections import Counter
 # =====================================================================================================================
 # INTEGRATOR-SET VALUES. Every value is "PENDING" until the final candidate exists; re-run this script after setting them.
 # =====================================================================================================================
-FINAL_COMMIT = "PENDING"        # full 40-hex build commit of tag v1.4.0-beta.3 (selects the evidence_inputs files)
-SUITE_COUNTS = "PENDING"        # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
-KIT_RESULT = "PENDING"          # starts "Overall PASS|FAIL <pass>/<total>", e.g. "Overall PASS 330/330 (B3 23/23), 12 measurements"
-ATA_RESULT = "PENDING"          # starts "<passed>/<total> passed", e.g. "395/395 passed, 15 subtests (11 + 4) RECONCILED, ACCOUNTED"
-IDLE_BENCH_OUTCOME = "PENDING"  # matched idle-machine A4 + cancellation benchmark, pinned beta.2 baseline vs final candidate
-AUD23_05_STATUS = "PENDING"     # register status of AUD23-05 after the idle run: OPEN / CLOSED / CORRECTED_PENDING_VERIFICATION
-AUD23_03_RERUN = "PENDING"      # tools/run_aud23_03.py on the final source zip, e.g. "11/11 PASS (results JSON <path>)"
-README_STATUS = "PENDING"       # "done" once README.md names candidate beta.3 (STALE_PLACEHOLDER_REVIEW INTEGRATOR rows)
+FINAL_COMMIT = "0eaad5b1750abb05a8233f26363a86e6b41b451b"        # full 40-hex build commit of tag v1.4.0-beta.3 (selects the evidence_inputs files)
+SUITE_COUNTS = "4083 unique nodes: 3842 passed, 241 declared skips, 0 xfailed, 0 failed"        # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
+KIT_RESULT = "Overall PASS 330/330 (B3 23/23), 12 measurements"          # starts "Overall PASS|FAIL <pass>/<total>", e.g. "Overall PASS 330/330 (B3 23/23), 12 measurements"
+ATA_RESULT = "395/395 passed, 15 subtests (11 + 4) RECONCILED, ACCOUNTED; qualification mode, frozen controller, CPython 3.11.1 + 3.13.9 (3.13 direct run 115 OK)"          # starts "<passed>/<total> passed", e.g. "395/395 passed, 15 subtests (11 + 4) RECONCILED, ACCOUNTED"
+IDLE_BENCH_OUTCOME = "LOADED (provisional)"  # matched idle-machine A4 + cancellation benchmark, pinned beta.2 baseline vs final candidate
+AUD23_05_STATUS = "OPEN"     # register status of AUD23-05 after the idle run: OPEN / CLOSED / CORRECTED_PENDING_VERIFICATION
+AUD23_03_RERUN = "11/11 PASS on statexplore-1.4.0-source.zip sha256 0642f176e207478c63b91d1cd1443e3dc9a5317c9027b24c2e26916631829b78 (results JSON final_evidence/aud23_03/aud23_03_beta3_results.json)"      # tools/run_aud23_03.py on the final source zip, e.g. "11/11 PASS (results JSON <path>)"
+README_STATUS = "done"       # "done" once README.md names candidate beta.3 (STALE_PLACEHOLDER_REVIEW INTEGRATOR rows)
 # G25 / G27: (disposition, missing). Only COVERED (its cited evidence still checked) or ACCEPTED_DECISION (owner-approved)
 # satisfies the gate B3-REQ-G1 (BETA3-RA-06).
-G25_DISPOSITION = ("PENDING", "A4 performance: matched idle-machine runs of the pinned baseline and the final candidate "
-                   "(AUD23-05); configured ATA qualification run of the final build.")
-G27_DISPOSITION = ("PENDING", "Q1 / Q2 on the exact beta.3 artifact; physical portable steps (manual_acceptance_v1.4.0.md); "
+G25_DISPOSITION = ("PARTIAL", "A4 performance: matched idle-machine runs of the pinned baseline and the final candidate "
+                   "(AUD23-05): the developer run of 0eaad5b was LOADED (background CPU 18-24 %), not acceptance evidence; owner "
+                   "idle run per release notes section 9.6. The configured ATA qualification run of the final build passed.")
+G27_DISPOSITION = ("PARTIAL", "Q1 / Q2 on the exact beta.3 artifact; physical portable steps (manual_acceptance_v1.4.0.md); "
                    "44C-44F and clean machine DEFERRED - OWNER APPROVED (not PASS).")
 # =====================================================================================================================
 
@@ -926,7 +927,8 @@ TRACE_NEW = [  # (id, source, requirement, disposition, implementation, positive
     ("B3-REQ-E1", DIR + " evidence", "Matched idle-machine A4 and cancellation benchmarks, pinned baseline vs final "
      "candidate; investigate the +40.8 % cancellation-median flag; raw timings preserved; no automatic exception",
      "Integrator: " + IDLE_BENCH_OUTCOME, "tools/sx_bench_frozen.py", "", "", "PERF_PLAN.md (beta.2); final evidence",
-     OPEN if IDLE_BENCH_OUTCOME == PENDING else FIX, "AUD23-05 status: " + AUD23_05_STATUS + "."),
+     OPEN if IDLE_BENCH_OUTCOME == PENDING or AUD23_05_STATUS in (PENDING, OPEN) else FIX,   # a LOADED run stays OPEN
+     "AUD23-05 status: " + AUD23_05_STATUS + "."),
     ("B3-REQ-E2", DIR + " evidence", "Complete sanitized per-node JUnit and logs, group / commit mapping, skip / "
      "warning reasons, strict xfail disposition, configured ATA under distinct interpreters and frozen controller, "
      "crosswalks / registers, internal audit and re-audit closure; missing beta.2 raw sanitized JUnit",

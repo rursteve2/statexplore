@@ -1,0 +1,91 @@
+{
+  "control": "AUD23-03 original component probe (reviewer), hash and root prefix substituted only",
+  "probe": "docs/v1.4.0-beta.3/evidence_inputs/aud23_03/original/Verify_AUD23_03.py",
+  "probe_sha256": "4c467cf324384265740a641080ea87139ddc489f0754634b6053d200737bb5a3",
+  "substituted_probe_sha256": "bf29ba9404fefcccfe415e9cee9a1410876ec83d4607b06877072c1751ba95ad",
+  "self_check_beta2_bytes_reproduced": true,
+  "source_archive": "statexplore-1.4.0-source.zip",
+  "source_sha256": "0642f176e207478c63b91d1cd1443e3dc9a5317c9027b24c2e26916631829b78",
+  "root_prefix": "statexplore-1.4.0/",
+  "python": "3.11.1",
+  "exit_code": 0,
+  "checks_total": 11,
+  "checks_pass": 11,
+  "result": "PASS",
+  "checks": [
+    {
+      "case": "unavailable retains ci_low",
+      "status": "PASS",
+      "detail": "boot_paired: interval 'BCa' has status 'unavailable'"
+    },
+    {
+      "case": "unavailable retains ci_high",
+      "status": "PASS",
+      "detail": "boot_paired: interval 'BCa' has status 'unavailable'"
+    },
+    {
+      "case": "invalid threshold 1.0",
+      "status": "PASS",
+      "detail": [
+        "the stored band-withholding threshold 1.0 is not one this program uses (1e8, 1e+10)"
+      ]
+    },
+    {
+      "case": "invalid threshold 1e-300",
+      "status": "PASS",
+      "detail": [
+        "the stored band-withholding threshold 1e-300 is not one this program uses (1e8, 1e+10)"
+      ]
+    },
+    {
+      "case": "invalid threshold 0",
+      "status": "PASS",
+      "detail": [
+        "the stored band-withholding threshold 0 is not one this program uses (1e8, 1e+10)"
+      ]
+    },
+    {
+      "case": "invalid threshold 1000000000.0",
+      "status": "PASS",
+      "detail": [
+        "the stored band-withholding threshold 1000000000.0 is not one this program uses (1e8, 1e+10)"
+      ]
+    },
+    {
+      "case": "invalid threshold 1000000000000.0",
+      "status": "PASS",
+      "detail": [
+        "the stored band-withholding threshold 1000000000000.0 is not one this program uses (1e8, 1e+10)"
+      ]
+    },
+    {
+      "case": "invalid threshold inf",
+      "status": "PASS",
+      "detail": [
+        "the stored band-withholding threshold inf is not one this program uses (1e8, 1e+10)"
+      ]
+    },
+    {
+      "case": "invalid threshold '1e10'",
+      "status": "PASS",
+      "detail": [
+        "the stored band-withholding threshold '1e10' is not one this program uses (1e8, 1e+10)"
+      ]
+    },
+    {
+      "case": "invalid threshold True",
+      "status": "PASS",
+      "detail": [
+        "the stored band-withholding threshold True is not one this program uses (1e8, 1e+10)"
+      ]
+    },
+    {
+      "case": "invalid threshold -10000000000.0",
+      "status": "PASS",
+      "detail": [
+        "the stored band-withholding threshold -10000000000.0 is not one this program uses (1e8, 1e+10)"
+      ]
+    }
+  ],
+  "stderr_tail": ""
+}

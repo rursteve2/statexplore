@@ -1,0 +1,82 @@
+{
+ "schema": "sx-subtest-record/1",
+ "pytest": "9.2.0",
+ "count": 15,
+ "subtests": [
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='../evil.txt')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='/abs.txt')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='cases\\\\x.txt')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='C:/x.txt')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='cases/./x')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='cases/x. ')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='RUN_MANIFEST.json')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='cases/ATA-001/raw/nul')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='cases/con.txt')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='cases/COM1.json')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries",
+   "subtest": "(name='cases/a\\x01b')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_x14.py::ArchiveControls::test_claimed_check_files_are_compared",
+   "subtest": "(case='ATA-110', file='contract_checks.json')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_x14.py::ArchiveControls::test_claimed_check_files_are_compared",
+   "subtest": "(case='ATA-102', file='gui_checks.json')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_x14.py::ArchiveControls::test_claimed_check_files_are_compared",
+   "subtest": "(case='ATA-108', file='gui_path_checks.json')",
+   "outcome": "passed"
+  },
+  {
+   "parent": "qa/ata_adapter/tests/test_x14.py::ArchiveControls::test_claimed_check_files_are_compared",
+   "subtest": "(case='ATA-104', file='contract_checks.json')",
+   "outcome": "passed"
+  }
+ ]
+}

@@ -1075,9 +1075,16 @@ Candidate label beta.3; exe still reports 1.4.0 (promotion without rebuild).
 - [x] iso: deterministic regression controls S-08/S-11/S-12/S-13 (+ further material findings scan)
 - [x] evid: AUD-05 parent/subtest reconciliation (historical P4 = unverifiable, current inconsistent -> reject); sanitized
       Beta.2 raw JUnit; AUD23-03 controls retained + rerun on final source; stale placeholders
-- [ ] integrate: merge, version/candidate beta.3, kit B3 checks (SX-ACC-1.4.0b3-1)
-- [ ] full pinned suite + per-node JUnit; configured ATA under py3.11 + py3.13 + frozen controller
-- [ ] build portable (+private installer), frozen selftest, kit run, provenance, privacy scan
-- [ ] matched idle A4 + cancellation benchmarks beta.2 vs beta.3 (+40.8% cancel flag), owner one-run script
+- [x] integrate: merge, version/candidate beta.3, kit B3 checks (SX-ACC-1.4.0b3-1)
+- [x] full pinned suite + per-node JUnit (0eaad5b: 3842 passed / 241 declared skips / 0 failed); configured ATA under
+      py3.11 + py3.13 + frozen controller (395/395, 15 subtests RECONCILED)
+- [x] build portable (+private installer), frozen selftest, kit run (330/330), provenance, privacy scan, AUD23-03 11/11
+- [~] matched A4 + cancellation benchmarks beta.2 vs beta.3: developer run LOADED (background apps), owner chose to
+      publish as is; AUD23-05 / G25 stay OPEN; owner one-run script in release notes §9.6
 - [x] Fable internal audit (owner request for this release): audit ad0010f + re-audit f5d1337 + closure fef4274; RB-01..09 fixes verified by me with the auditor repros (Fable audits only on owner request)
-- [ ] registers/crosswalks/release notes/README/EVIDENCE; pre-release v1.4.0-beta.3 (installer private; no stable)
+- [x] registers/crosswalks/release notes/README/evidence; pre-release v1.4.0-beta.3 (installer private; no stable)
+
+### Review (beta.3)
+- All six request decisions implemented; three internal audit rounds (AUD/RA/RB) found no P0-P2; all fixed.
+- Gate B3-REQ-G1 honestly OPEN: idle-machine A4 run (AUD23-05, G25), Q1/Q2 + manual steps (G27), RB-05 P4 needs
+  owner acknowledgement. Stable promotion needs owner GO.

@@ -360,3 +360,13 @@
 - A benchmark flag on a bimodal metric (cancel latency) needs the raw distribution with more repeats, not the median;
   and a shared machine (browser, emulator) makes every run LOADED: plan an idle window with the owner.
 - zsh does not word-split `$F` in `sed -i ... $F`: loop over files explicitly, and re-check a generated file after edits.
+
+## Beta.3 (2026-12-10)
+- The beta.2 lesson "plan an idle window with the owner" was not applied: the idle benchmark ran last, on a machine
+  with an emulator and a browser open, and came out LOADED again. Ask the owner for an idle window (apps closed) when
+  the final build is ready, before the benchmark starts, and check the load figure of the first run before letting
+  the rest run.
+- A register status derived from "a value was set" is not a verdict: B3-REQ-E1 turned CORRECTED as soon as any
+  benchmark outcome text existed. Derive gate rows from the outcome (AUD23-05 OPEN keeps E1 OPEN).
+- Privacy scans of release zips must descend into nested zips and projects; inherited pinned fixtures can carry a
+  third-party path (Test50 `.sxp`): allow that exact path explicitly, never relax the pattern.

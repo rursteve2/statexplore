@@ -42,9 +42,11 @@ not published.
   deterministic tests.
 - **Evidence:** per-parent subtest accounting in the configured ATA suite (historical non-verbose counts recorded as
   unverifiable, P4); sanitized beta.2 JUnit published; the reviewer's original AUD23-03 probe kept unmodified with a
-  runner that reproduces its beta.2 rerun (11/11 PASS on the beta.2 source); the rerun on the final beta.3 source is
-  part of the release evidence.
-- **Testing:** acceptance kit `SX-ACC-1.4.0b3-1` (330 checks, new case B3); testing adapter 0.9.0 unchanged.
+  runner that reproduces its beta.2 rerun (11/11 PASS on the beta.2 source, 11/11 PASS on the final beta.3 source).
+- **Testing:** acceptance kit `SX-ACC-1.4.0b3-1` (330 checks, new case B3); testing adapter 0.9.0 unchanged. At the
+  build commit: source suite 3,842 passed / 241 declared skips / 0 failed; frozen kit 330/330 PASS; configured ATA
+  qualification run 395/395 with subtests reconciled. The idle-machine performance run is still open (the developer
+  run was on a loaded machine; see the release notes, open decision 6).
 
 **New in 1.4.0-beta.2.** This is the consolidated corrective candidate after the beta.1 HOLD; it adds no new features.
 

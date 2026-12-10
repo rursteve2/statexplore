@@ -1,0 +1,1247 @@
+{
+  "status": "ACCOUNTED",
+  "reasons": [],
+  "evidence_mode": "qualification",
+  "qualifying": true,
+  "header": {
+    "tests": 410,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "expected_header": {
+    "tests": 410,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "testcases": 395,
+  "outcomes": {
+    "passed": 395
+  },
+  "subtests": {
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0
+  },
+  "failed_subtests": 0,
+  "subtest_source": "record",
+  "subtest_status": "RECONCILED",
+  "subtest_unverifiable_scope": null,
+  "historical_archive": null,
+  "unverifiable_subtest_residual": null,
+  "declared_subtests": null,
+  "expected_subtests_per_parent": {
+    "test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries": 11,
+    "test_x14.py::ArchiveControls::test_claimed_check_files_are_compared": 4
+  },
+  "subtests_per_parent": {
+    "test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries": {
+      "passed": 11
+    },
+    "test_x14.py::ArchiveControls::test_claimed_check_files_are_compared": {
+      "passed": 4
+    }
+  },
+  "console": {
+    "collected": 395,
+    "summary": "395 passed, 15 subtests passed",
+    "counts": {
+      "passed": 395,
+      "subtests passed": 15
+    },
+    "exit": 0,
+    "summaries": 1,
+    "collected_lines": 1,
+    "verbose": {
+      "tests/test_adapter.py::Tests::test_archived_key_inventory": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_boolean_not_number": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_duplicate": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_duplicate_term": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_extra": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_gee_block_not_fake_anchors": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_malformed_table": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_missing": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_missing_table": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_nonfinite_and_wrong_types": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_roster": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_semantic_order": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_sign": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_wrong_value": [
+        "PASSED"
+      ],
+      "tests/test_adapter.py::Tests::test_zero_p": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Check::test_archive_of_another_role": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Check::test_expected_name_with_wrong_bytes_is_rejected": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Check::test_known_wrong_archive_is_named": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Check::test_match": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Check::test_missing_and_folder": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Check::test_unknown_role": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Check::test_unreadable_file": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Check::test_usage_error_is_64": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Check::test_wrong_hash_is_explained_not_accepted": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Find::test_missing_folder_is_reported": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Find::test_really_inaccessible_folder_is_reported_not_fatal": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::Find::test_unreadable_file_is_skipped": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::LauncherRetry::test_cancel_blocks_before_execution": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::LauncherRetry::test_expected_name_wrong_bytes_then_right": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::LauncherRetry::test_five_wrong_picks_block": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::LauncherRetry::test_inaccessible_selection_is_explained": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::LauncherRetry::test_unreadable_selection_is_explained": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::LauncherRetry::test_wrong_then_cancel": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::LauncherRetry::test_wrong_then_right": [
+        "PASSED"
+      ],
+      "tests/test_launcher_selection.py::FrozenControllerData::test_every_reference_file_the_controller_reads_is_bundled": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_application_module_root": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_baseline_unmodified": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_decision_pending_is_never_a_pass": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_duplicate_json_keys_refused": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_extra_table_is_not_ignored": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_lme_native_covariance_off_diagonal_zero": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_lme_reml_estimate": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_lme_se_without_adjust_sigma": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_lme_trajectory_ci_with_t_quantile": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc01_audit_recomputes_even_with_rebuilt_manifest": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc01_changed_coefficient_same_rows": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc02_cancellation_zero_vs_genuine_underflow": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc02_pearson_p_zero": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc02_tiny_nonzero_p_where_reference_underflows": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc02_zero_and_out_of_range_p": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc03_exceptional_and_wrong_types": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc04_missing_duplicate_table_and_row": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc05_capture_group_mapping": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc05_prediction_grid_row_order": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc05_swapped_contrast_labels": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc05_swapped_factor_direction": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc05_swapped_term_labels": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc06_changed_data_same_size": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc06_changed_fit_input_same_size": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc06_changed_membership_same_n": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc07_tamper_without_manifest": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc07_unlisted_extra_file": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc08_tamper_value_and_claims_consistently": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc09_failed_case_never_falls_back": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc10_claimed_frozen_mode_without_executable": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc10_frozen_evidence_reviewed_as_wrong_executable": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc10_mode_and_runtime_provenance": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc11_missing_result_is_blocked_not_pass": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc12_baseline_refusal_passes": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc12_fit_executed_despite_refusal_case": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc12_not_refused_is_fail": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc12_r_started_or_wrong_reason": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc12_refusal_case_must_be_the_declared_request": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc12_session_or_artifacts_left_behind": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc13_nonconverged_logistic": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc13_warning_or_message_is_review": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc15_missing_displayed_metric": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc15_missing_native_covariance": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc16_gee_fixed_scale_or_other_corstr": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc16_gee_scale_convention_mismatch_fails": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc18_unsafe_archive_entries": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc20_claimed_not_applicable_is_rejected": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_baseline_gui_pass": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_clipboard_drops_a_value": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_clipboard_label_or_row_order": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_displayed_n_used": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_displayed_number_wrong": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_displayed_rows_swapped": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_false_underflow_and_blank_p": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_gui_path_computed_other_numbers": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_gui_run_on_other_dataset_or_exe": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_gui_session_identity": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_misrounded_display": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_precision_loss_is_a_display_defect": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc21_table_not_displayed": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_nc22_omitted_case": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_pf025_gee_binding_detects_wrong_cluster_sandwich": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_positive_control_audit_accepts_untampered_evidence": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_q04_coefficients_off_the_solution_fail_score_zero": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_q04_missing_coefficient_names_is_not_a_pass": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_q04_pf034c_original_keys_baseline": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_q04_scale_one_fails_initialized_scale": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_q04_unit_scale_naive_covariance_fails": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_r_package_versions_pinned_to_accepted_lock": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_review_flags_changed_ata008_capture": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_review_rscript_consistency": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_stderr_allowlist_is_per_case": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_string_or_bool_typed_native_values_refused": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_unexpected_r_stderr_is_review": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EvidenceControls::test_worker_r_script_pinned": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::ArchitectureControls::test_nc17_worker_refuses_existing_output": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::ArchitectureControls::test_nc17_worker_rejects_unknown_case": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::ArchitectureControls::test_nc19_worker_command_carries_no_reference_paths": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::ArchitectureControls::test_nc19_worker_has_no_oracle_access": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EndToEndControls::test_nc11_crash": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EndToEndControls::test_nc11_crash_after_reporting_completed": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EndToEndControls::test_nc11_killed_after_reporting_completed": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EndToEndControls::test_nc11_killed_after_writing_its_result": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EndToEndControls::test_nc11_timeout": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EndToEndControls::test_w0d03_worker_that_cannot_start": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::EndToEndControls::test_w0d04_exit0_without_result_replays_consistently": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::KilledWorkerStatus::test_killed_worker_status_is_overwritten_and_keeps_the_report": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::KilledWorkerStatus::test_killed_worker_without_status_file_gets_one": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::KilledWorkerStatus::test_unreadable_status_is_kept_verbatim": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::StatusVocabulary::test_nc20_controller_has_no_not_applicable_status": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::GuiSeamFailFast::test_mixed_and_survey_page_errors_fail_fast": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::GuiSeamFailFast::test_page_error_message_fails_fast_with_diagnostics": [
+        "PASSED"
+      ],
+      "tests/test_negative_controls.py::LegacyRescore::test_rescore_of_an_eight_case_v021_archive": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::RecordSchema::test_controller_writes_only_valid_records": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::RecordSchema::test_invalid_records": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::RecordSchema::test_valid_records": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::RecordSchema::test_w0d03_not_started_record": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::RecordSchema::test_w0d04_detail_is_relative_to_the_case": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::RecordSchema::test_w0d06_controller_owns_the_process_file": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::RecordSchema::test_w0d06_deep_nesting_is_invalid_evidence": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_evidence_invalid_is_distinguishable": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_legacy_031_without_file_knows_only_the_kill": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_proc01_valid": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_proc02_03_null_records": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_proc04_05_missing_keys": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_proc06_missing_malformed_nonobject_empty": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_proc07_types_fields_contradictions": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_proc08_nonzero_exit_is_a_failure_not_invalid": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_proc09_kill_after_completed_is_a_timeout": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_proc11_refusal_case_has_no_gui_record": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_w0d03_not_started_is_a_failure_with_its_reason": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::ProcessFile::test_w0d05_kill_reason_must_match_the_status_file": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc01_original_is_strict_consistent_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc01_positive_control": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc02_03_null_in_every_case": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc02_worker_null_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc03_gui_null_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc04_05_missing_keys": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc06_file_level": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc07_types_fields_contradictions": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc11_fabricated_gui_record_on_refusal": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc14_checksum_failure_without_regenerated_manifest": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc14_identity_tampering_no_fallback": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_proc_rescore_also_validates_process_records": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_w0d01_relabelled_as_older_adapter": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_w0d02_inconsistent_replay_keeps_the_recomputed_outcome": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_w0d07_reviewer_note_in_the_claim_is_not_consistent": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_w0d09_not_started_record_beside_real_output": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentMutations::test_w0d11_not_started_with_output_elsewhere": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_original_identity": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc01_original_legacy_replay_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc01_positive_control": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc02_03_null_in_every_case": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc02_worker_null_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc03_gui_null_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc04_05_missing_keys": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc06_file_level": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc07_types_fields_contradictions": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc11_fabricated_gui_record_on_refusal": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc14_checksum_failure_without_regenerated_manifest": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_proc14_legacy_digest_pin": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Mutations::test_w0d08_unpinned_copy_is_refused": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::QA4Interrupted::test_proc13_truthful_replay_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentInterrupted::test_proc09_10_killed_and_never_started_gui": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentInterrupted::test_proc09_erasing_the_kill_cannot_make_a_pass": [
+        "PASSED"
+      ],
+      "tests/test_process_records.py::CurrentInterrupted::test_proc10_fabricated_gui_record_after_failed_a1": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Pure090::test_contract_files_unchanged": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Pure090::test_expected_version_table": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Pure090::test_gui_plan": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Pure090::test_kit_texts": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Pure090::test_legacy_080_declared": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Pure090::test_runtime_rule_unchanged": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Pure090::test_versions": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Arith090::test_contrast_se_is_left_to_right_and_accurate": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Arith090::test_contrast_se_uses_seqsum": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Arith090::test_every_builtin_sum_is_reviewed": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Arith090::test_identical_on_every_interpreter": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Arith090::test_seqsum_differs_from_compensated_sum": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Legacy080::test_080_archives_replay_with_legacy_on_every_interpreter": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Legacy080::test_080_identity_and_manifest_controls": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Legacy080::test_080_mutated_se_controls": [
+        "PASSED"
+      ],
+      "tests/test_v090.py::Legacy080::test_080_strict_comparison_detects_the_beta1_symptom": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Integrity::test_case_map_matches_worker_requests": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Integrity::test_contract_14_rows_and_bindings": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Integrity::test_frozen_13_files_unchanged": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Integrity::test_references_load_from_the_pinned_archive": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_declared_unavailable_interval_must_stay_unavailable": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_design_value_tampered_and_missing": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_displayed_cell_judged_by_the_display_rule": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_duplicate_row_is_ambiguous_fail": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_key_fact_number_tampered_fails": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_one_tampered_bootstrap_draw_fails": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_plot_band_point_moved_fails": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_sign_flip_of_an_archived_pf_value_fails": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_synthetic_expected_values_pass_every_check": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_tampered_value_fails": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_two_bootstrap_draws_swapped_fails": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_type_confusions_fail": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_typed_record_error_is_not_a_pass": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Scoring::test_wrong_key_selector_or_column_is_missing_never_pass": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::ArchiveControls::test_claimed_check_files_are_compared": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::ArchiveControls::test_missing_process_record_is_evidence_invalid": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::ArchiveControls::test_oracle_file_change_rejects_the_archive": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::ArchiveControls::test_relabelled_roster_identity_fails": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::ArchiveControls::test_tampered_new_case_value_is_inconsistent": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::ArchiveControls::test_unmodified_archive_replays_consistent": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::ArchiveControls::test_unrefused_bad_margin_fails": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::ArchiveControls::test_wrong_configuration_fails": [
+        "PASSED"
+      ],
+      "tests/test_x14.py::Legacy033::test_strict_refused_legacy_identical": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::Revision::test_14_files_unchanged_and_141_is_additive": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::Revision::test_legacy_040_is_declared": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::Scoring141::test_displayed_note_must_be_under_its_table": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::Scoring141::test_stored_note_absent_or_elsewhere": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::Scoring141::test_synthetic_new_rows_pass": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::Scoring141::test_typed_bootstrap_interval_and_protocol": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::Scoring141::test_typed_robust_value_tampered_or_absent": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::ErrorMode::test_main_sets_the_error_mode_first": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::ErrorMode::test_non_pe_worker_fails_fast_with_the_controllers_error_mode": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::Legacy040::test_a_relabelled_040_archive_is_not_legacy": [
+        "PASSED"
+      ],
+      "tests/test_x141.py::Legacy040::test_strict_refused_legacy_identical_rescore_diagnostic": [
+        "PASSED"
+      ],
+      "tests/test_x142.py::Revision142::test_controller_binds_the_142_tolerances": [
+        "PASSED"
+      ],
+      "tests/test_x142.py::Revision142::test_legacy_041_is_declared": [
+        "PASSED"
+      ],
+      "tests/test_x142.py::Revision142::test_p_mutant_passed_by_the_14_tolerance_fails_under_142": [
+        "PASSED"
+      ],
+      "tests/test_x142.py::Revision142::test_values_verbatim_only_p_tails_reclassed": [
+        "PASSED"
+      ],
+      "tests/test_x142.py::Revision142::test_versions_and_files": [
+        "PASSED"
+      ],
+      "tests/test_x142.py::Legacy041::test_strict_refused_legacy_identical": [
+        "PASSED"
+      ],
+      "tests/test_x143.py::Revision143::test_legacy_042_is_declared": [
+        "PASSED"
+      ],
+      "tests/test_x143.py::Revision143::test_p_times_ten_still_fails": [
+        "PASSED"
+      ],
+      "tests/test_x143.py::Revision143::test_ten_times_the_bound_fails_every_declared_key": [
+        "PASSED"
+      ],
+      "tests/test_x143.py::Revision143::test_values_verbatim_and_only_moved_keys_get_the_declared_tolerance": [
+        "PASSED"
+      ],
+      "tests/test_x143.py::Revision143::test_versions_files_and_revisions": [
+        "PASSED"
+      ],
+      "tests/test_x143.py::Legacy042::test_strict_refused_legacy_identical": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::AppVersion144::test_a_candidate_run_reporting_the_baseline_version_is_refused": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::AppVersion144::test_every_version_check_uses_the_mode_rule": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::AppVersion144::test_expected_version_by_mode": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::AppVersion144::test_frozen_controller_bundles_every_reference_file_it_reads": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::AppVersion144::test_legacy_043_is_declared": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::AppVersion144::test_legacy_044_is_declared": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::AppVersion144::test_versions": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::OptionalRuntime145::test_any_other_missing_or_extra_runtime_file_is_still_refused": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::OptionalRuntime145::test_omitted_uninstall_log_is_accepted": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::OptionalRuntime145::test_present_but_different_uninstall_log_is_refused": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::Legacy043::test_strict_refused_legacy_identical": [
+        "PASSED"
+      ],
+      "tests/test_x144.py::Legacy044::test_strict_refused_legacy_identical": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_contract_and_case_map_are_reproduced": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_exact_padjust_equals_the_r_leg": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_exact_padjust_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_expected_version_table": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_fixtures_are_reproduced_byte_for_byte": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_frozen_controller_bundles_the_15_files": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_identity_rules": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_inventory_and_binding": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_legacy_045_is_declared": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_same_multiset_detects_swaps_and_duplicates": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_versions": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_worker_copy_in_the_application": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_worker_declares_what_the_case_map_declares": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Pure15::test_x15_cases_have_no_planned_gui": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Evidence15::test_00_every_case_passes": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Evidence15::test_201_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Evidence15::test_202_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Evidence15::test_203_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Evidence15::test_204_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Evidence15::test_205_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Evidence15::test_206_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Evidence15::test_environment_requirements": [
+        "PASSED"
+      ],
+      "tests/test_x15.py::Legacy045Replay::test_legacy_replay": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_contract_and_case_map_are_reproduced": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_expected_version_table": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_frozen_controller_bundles_the_16_files": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_gui_plan": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_gui_worker_declares_the_same_routes": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_half_unit_display_rule": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_inventory": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_legacy_050_is_declared": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_versions": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_worker_copy_in_the_application": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Pure16::test_worker_declares_what_the_case_map_declares": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::RuntimeTrustFiles::test_additions_and_expected_set": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::RuntimeTrustFiles::test_historical_lock_unchanged": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::RuntimeTrustFiles::test_inventory_is_pinned_and_consistent": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::SyntheticRuntime::test_altered_candidate_lock": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::SyntheticRuntime::test_altered_files": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::SyntheticRuntime::test_extra_unapproved_files": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::SyntheticRuntime::test_missing_files": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::SyntheticRuntime::test_optional_uninstall_log": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::SyntheticRuntime::test_siblings": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::SyntheticRuntime::test_trust_files_and_pins": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::SyntheticRuntime::test_unapproved_extra_package": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::SyntheticRuntime::test_valid_runtime_verifies": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::SyntheticRuntime::test_wrong_versions": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::RealRuntime::test_candidate_runtime": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Evidence16::test_00_flexplot_cases_pass": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Evidence16::test_01_strict_binding_passes": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Evidence16::test_207_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Evidence16::test_208_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Evidence16::test_209_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Evidence16::test_environment_requirements": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Evidence16::test_interrupted_worker_is_never_a_pass": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::CurrentArchive16::test_gui_cases_pass": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::CurrentArchive16::test_gui_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::CurrentArchive16::test_runtime_rule_fields": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::CurrentArchive16::test_strict_replay": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::InterruptedRun16::test_erasing_the_kill_is_not_a_pass": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::InterruptedRun16::test_killed_run_replays_and_never_passes": [
+        "PASSED"
+      ],
+      "tests/test_x16.py::Legacy050Replay::test_legacy_replay": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Pure17::test_contract_and_case_map_are_reproduced": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Pure17::test_expected_version_table": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Pure17::test_frozen_controller_bundles_the_17_files": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Pure17::test_gui_plan": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Pure17::test_inputs": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Pure17::test_inventory": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Pure17::test_legacy_060_is_declared": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Pure17::test_versions": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Pure17::test_worker_copy_in_the_application": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Pure17::test_worker_declares_what_the_case_map_declares": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Runtime17::test_alpha7_inventory_is_the_alpha6_runtime": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Runtime17::test_builder_writes_the_alpha7_candidate": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Runtime17::test_reviewer_accepts_only_the_current_rules_for_current_archives": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Runtime17::test_rules_are_distinct_and_fail_closed": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Scorers17::test_adverse_policy": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Scorers17::test_hc3_arithmetic": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Scorers17::test_manifest_structure_verifier": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Evidence17::test_00_every_case_passes": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Evidence17::test_210_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Evidence17::test_211_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Evidence17::test_212_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Evidence17::test_213_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Evidence17::test_gui_210_passes_and_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x17.py::Legacy060::test_060_archives_replay_with_legacy": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Pure18::test_contract_and_case_map_are_reproduced_and_pinned": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Pure18::test_expected_version_table": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Pure18::test_frozen_controller_bundle_and_kit_texts": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Pure18::test_gui_plan": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Pure18::test_inputs_are_the_kit_fixtures": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Pure18::test_inventory": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Pure18::test_legacy_070_is_declared": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Pure18::test_versions": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Pure18::test_worker_copy_in_the_application": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Pure18::test_worker_declares_what_the_case_map_declares": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Runtime18::test_beta1_runtime_is_the_alpha7_inventory": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Scorers18::test_clm_score_information_and_probabilities": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Scorers18::test_derive_b_is_exact": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Scorers18::test_exact_ols": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Evidence18::test_00_every_case_passes": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Evidence18::test_214_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Evidence18::test_215_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Evidence18::test_gui_215_passes_and_negative_controls": [
+        "PASSED"
+      ],
+      "tests/test_x18.py::Legacy070::test_070_archives_replay_with_legacy": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::Arithmetic::test_native_values_must_be_json_numbers": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::Arithmetic::test_no_builtin_sum_pow_or_fsum_in_pf034c": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::Arithmetic::test_seqsum_is_left_to_right_not_compensated": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::Boundaries::test_verdicts_identical_and_predetermined_on_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::PF034CProduction::test_material_deviation_and_nonfinite_fail_their_own_keys": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::PF034CProduction::test_unmodified_evidence_reproduces_the_archived_records": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::QualificationEvidence::test_qualification_run_has_frozen_evidence": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::LegacyReplay::test_xver01_legacy_and_rescore_are_exclusive": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::LegacyReplay::test_xver01_legacy_strict_replay_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::LegacyReplay::test_xver01_pinned_initialised_scale": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::LegacyReplay::test_xver01_relabelled_legacy_archive_is_not_current_evidence": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::LegacyReplay::test_xver01_rescore_is_diagnostic_only": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::LegacyReplay::test_xver01_strict_mode_does_not_relabel_a_legacy_archive": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::CurrentReplay::test_xver02_current_archive_rejected_by_legacy_mode": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::CurrentReplay::test_xver02_strict_replay_identical_on_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver03_native_qic_outside_tolerance_detected_as_numerical_fail": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver03_native_scale_outside_tolerance": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver04_claimed_anchor_pass_changed": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver04_claimed_case_identity": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver04_claimed_summary_status": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver04_reference_key_tolerance_error_expected": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver04_sample_identity": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver05_controller_digest": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver05_modified_hash_is_tampering": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver05_nonfinite_and_type_invalid": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver05_process_record_tampering": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver05_remove_duplicate_reorder_substitute_records": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::SemanticTampering::test_xver05_unsafe_path": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::KilledLegacy::test_xver07_killed_archive_replays_truthfully_on_every_runtime": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::KilledLegacy::test_xver07_killed_case_cannot_be_turned_into_a_pass": [
+        "PASSED"
+      ],
+      "tests/test_xver.py::KilledCurrent::test_xver07_current_killed_archive": [
+        "PASSED"
+      ]
+    },
+    "subfailed": [],
+    "sublines": [],
+    "subfailed_shown": []
+  }
+}

@@ -1,0 +1,61 @@
+{
+ "ATA": {
+  "file": "final_evidence/ata/nodes.csv",
+  "files": {
+   "archives_sha256.txt": "29f04e44c8067bc3a4662926d218ab346008ef6e3b011cd03738305466a8910a",
+   "collect.txt": "c790a274202b0a107f832d9f00d9b3587836c26b701c279075a3366e41594b54",
+   "nodes.csv": "eb70c60776306a0677c430ea9b991888010a210f6c91bbe882d23e5ced21b7a9",
+   "py313_unittest.txt": "b3cace0bfcee174eeb6548076ff40431f0316fda606646dc43cb9249b6e0099b",
+   "recon.json": "2c98d94f5111918ea52b0797e02fda751ccca2d16d84281e451507a470ab5c93",
+   "recon.txt": "e824fa729da55c65d61943560adb8b98f242accca116930c53c40186f25b7782",
+   "run_mode.txt": "0060481db9c3605e423b44c143b3ba15e39e29ae676f104173bbcf417129c0ff",
+   "subtests.json": "38870a84ac018b44a7f13524f2cb8f07bf4bbaff5b99d815cc232c06bf7e781a",
+   "subtests_expected.csv": "f185ebb1d0112c2f602fd079e62576b1a3364ff867a4c08fd06d92dd02931e02"
+  },
+  "outcomes": {
+   "passed": 395
+  },
+  "recon_sha256": "2c98d94f5111918ea52b0797e02fda751ccca2d16d84281e451507a470ab5c93",
+  "sha256": "eb70c60776306a0677c430ea9b991888010a210f6c91bbe882d23e5ced21b7a9",
+  "subtests": {
+   "failed": 0,
+   "passed": 15,
+   "skipped": 0
+  },
+  "testcases": 395
+ },
+ "commit": "0eaad5b1750abb05a8233f26363a86e6b41b451b",
+ "kit": {
+  "build": "1.4.0 (commit 0eaad5b1750a)",
+  "checks": 330,
+  "executable_sha256": "12fee3f9be443d9626aeb60e3f579a37302408ce3b9ec1a565f6d67de8929953",
+  "file": "evidence_inputs/kit_results_0eaad5b.csv",
+  "overall": "PASS",
+  "sha256": "b457208aaec1dc95d2972834626f28c2bc10652c264e971e417536afe962f476",
+  "status": {
+   "PASS": 330
+  },
+  "zip_sha256": "44a0f212746112fc7c08465ff438ed78b059af6311c56eb03a93e1efe8680256"
+ },
+ "suite": {
+  "collected": 4083,
+  "collected_sha256": "ea4f5543a978a96cfe8b43bbc681a0ea6f9e2c868fc3bb082a5ba81bf90ae116",
+  "file": "evidence_inputs/suite_nodes_0eaad5b.csv",
+  "groups": {
+   "fin_g1": "f85cfbcb2451d5da30c681db5c4035473a4029efadf3a9b7cdc92195672942e9",
+   "fin_g2": "2b3d41d6660b93c731b8191084101447d1e362d002d089adbb36a8823b1c271b",
+   "fin_g3": "cb4befd7a24fabfdf59041442a2c901a728f59fbf1fb29cbb47b674c00ff1d83",
+   "fin_g4": "8ea7cb2a4414597158141082190d6e526ea7eb9d1aacb14913743c142f4ddb2f",
+   "fin_g5": "5b003fdc9701fe9aa9be5f9d0c842896a72c2d7c12f863957f858b0b46c9acee",
+   "fin_g6": "bdecadc33e76b78441cdabf88d11a48b777d0e131d414266aef8376c6e428cda",
+   "fin_g7": "d767b625e8c75fda05502bc37ea5a657436b7e6846e7a7b34764a66a343155e2",
+   "fin_g8": "8044fea795918e5c8db486f9ac1c83780d75d865492ab9092a3d9022535f3f0e"
+  },
+  "nodes": 4083,
+  "outcomes": {
+   "passed": 3842,
+   "skipped": 241
+  },
+  "sha256": "d6b4b402a63930cebb0e8a2e8e7aaa63a44d16df65f05b6bdda4c095de50ca45"
+ }
+}

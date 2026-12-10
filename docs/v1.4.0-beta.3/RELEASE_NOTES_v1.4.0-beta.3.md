@@ -1,7 +1,6 @@
-# StatExplore 1.4.0 (candidate beta.3): release notes (pre-release candidate) — DRAFT
+# StatExplore 1.4.0 (candidate beta.3): release notes (pre-release candidate)
 
-> **Draft for the integrator.** Every value marked `{{PENDING:…}}` is filled in by the integrator from the final build
-> and its evidence. Links are relative to `docs/v1.4.0-beta.3/`.
+> Links are relative to `docs/v1.4.0-beta.3/`.
 
 **This is a candidate for independent qualification. It is NOT a stable release, it is NOT accepted, and the version
 label does not authorize publication.**
@@ -17,8 +16,9 @@ label does not authorize publication.**
   GO. No rebuild is planned to remove a label.
 - **Latest stable.** 1.3.6 remains the latest stable download.
 
-Build commit: `{{PENDING:FINAL_COMMIT (40 hex)}}`. Tag: `v1.4.0-beta.3` (on the build commit). Change inventory against
-8f8621a: `{{PENDING:change inventory path and counts}}`.
+Build commit: `0eaad5b1750abb05a8233f26363a86e6b41b451b`. Tag: `v1.4.0-beta.3` (on the build commit). Change inventory against
+8f8621a: `final_evidence/change_inventory_8f8621a_0eaad5b.csv`, 164 paths: 22 application source, 34 tests, 4 QA
+adapter, 12 tools / packaging, 1 build metadata, 91 documentation.
 
 Status of the corrections. Every correction below is **fixed pending verification**. Nothing is closed by developer
 pass counts. Red results on beta.2 come from running the identical new tests against the beta.2 build tree (8f8621a,
@@ -190,7 +190,7 @@ is now a normal passing test. The only pre-existing oracle that changed is the m
 - **AUD23-03.** The reviewer's original probe and results are kept unmodified in `evidence_inputs/aud23_03/`.
   `tools/run_aud23_03.py` substitutes only the archive hash and root prefix (its self-check reproduces the reviewer's
   beta.2 probe byte for byte). Beta.2 source zip: **11 / 11 PASS**. Final beta.3 source zip:
-  `{{PENDING:AUD23_03_RERUN}}`.
+  **11 / 11 PASS** (`statexplore-1.4.0-source.zip`, SHA-256 `0642f176…`; `final_evidence/aud23_03/`).
 - **Stale placeholders.** `STALE_PLACEHOLDER_REVIEW.csv` (350 rows). Live files corrected (`qa/ata_adapter/README.md`,
   `tools/ata_configured/env_template.bat`). Historical documents are not edited; their errata are register rows
   `B3-DOC-01` … `B3-DOC-17`:
@@ -209,7 +209,8 @@ is now a normal passing test. The only pre-existing oracle that changed is the m
   passed at the final commit. Every cited test node, kit id and path of the eight CSVs exists (BETA3-AUD-08), and the
   request's gate "no material open P0–P2, no unapproved P3, no mandatory coverage gaps" is the derived row `B3-REQ-G1`
   (BETA3-AUD-05). G25 and G27:
-  `{{PENDING:G25 / G27 disposition}}`.
+  both **PARTIAL**, so `B3-REQ-G1` stays **OPEN**: G25 lacks the idle-machine A4 run (§7), G27 lacks Q1 / Q2 and the
+  physical manual steps. Neither is claimed as passed.
 
 ## 7. Acceptance kit, performance and build evidence
 
@@ -219,19 +220,25 @@ is now a normal passing test. The only pre-existing oracle that changed is the m
   SHA-256-verified at use. From source B3 passes 23 / 23; on the beta.2 tree it fails 19 / 23 (the 4 that pass are the
   fixture pin, the history replay guard, the AUD135-05 guard and a positive control). The only inherited-code change is
   the display name of `A6.typed.round_trip` (now "the current typed schema"). Frozen portable run:
-  `{{PENDING:KIT_RESULT, results ZIP SHA-256}}`.
+  **Overall PASS 330 / 330 (B3 23 / 23), 12 measurements** (`final_evidence/kit/`, results ZIP SHA-256 in
+  `final_evidence/kit/results_zip_sha256.txt`; per-check outcomes `evidence_inputs/kit_results_0eaad5b.csv`).
 - **Manual acceptance plan.** [`manual_acceptance_v1.4.0.md`](manual_acceptance_v1.4.0.md) (shipped in the kit) lists
   only the physical portable steps still needed, with new short steps for C23, D03, the fit budget and B3-ISO-01.
 - **Pinned A4 performance and cancellation (42A-05, no automatic exception).** Matched idle-machine runs of the pinned
   baseline and the final candidate, including the beta.2 cancellation-median flag (+40.8 %, LOADED runs):
   `{{PENDING:IDLE_BENCH_OUTCOME}}`. Loaded runs are not acceptance evidence. AUD23-05: `{{PENDING:AUD23_05_STATUS}}`.
 - **Build and runtime.** `_build.json`: version 1.4.0, candidate beta.3, clean, source digest
-  `{{PENDING:source digest}}`. Runtime inventory `{{PENDING:equals pin 622b2490… (8,844 files, 157 packages)}}`.
-- **Final-commit suites.** Full source suite: `{{PENDING:SUITE_COUNTS}}` (per-node outcomes
-  `evidence_inputs/suite_nodes_{{PENDING:commit7}}.csv`; no strict xfail remains). Configured ATA qualification run
+  `4951df24a21e16a2863f9ec0b20a3ba4a5c7edd55ee9a13ea975f78c8435bb47` (159 files). Runtime inventory equals the pin
+  `622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720` (8,844 files, 157 packages); the shipped R package
+  lock is identical to beta.2's. Provenance (source ZIP, `_build.json`, portable all trace to the build commit):
+  `final_evidence/provenance/`.
+- **Final-commit suites.** Full source suite: **4,083 unique nodes: 3,842 passed, 241 declared skips, 0 xfailed, 0 failed** (per-node outcomes
+  `evidence_inputs/suite_nodes_0eaad5b.csv`; no strict xfail remains). Configured ATA qualification run
   (adapter 0.9.0, frozen controller and two distinct supported interpreters, per-parent subtests):
-  `{{PENDING:ATA_RESULT}}`. Frozen `StatExplore.exe --selftest --full`: `{{PENDING}}`. Build-time privacy check:
-  `{{PENDING}}`.
+  **395 / 395 passed, 15 subtests (11 + 4) RECONCILED, ACCOUNTED** in qualification mode (frozen kit controller,
+  CPython 3.11.1 and 3.13.9; the 3.13 direct run: 115 OK; `final_evidence/ata/`). Frozen `StatExplore.exe --selftest
+  --full`: **OK** (133 export files, longest full path 191; `final_evidence/selftest_full_0eaad5b.txt`). Build-time
+  privacy check: 10,555 files and their compressed contents, no builder identity.
 
 ## 8. Compatibility and history
 
@@ -274,7 +281,23 @@ is now a normal passing test. The only pre-existing oracle that changed is the m
    (a lost result at extreme scales). Please confirm or reclassify.
 5. **C23 presentation.** Only the adjusted standardized residuals are shown; the ordinary Pearson residuals are named
    as different and not shown (showing both was judged a discretionary addition). Please confirm.
-6. `{{PENDING:idle benchmark — owner Windows measurement needed? If so: the one-run pinned script and exact inputs}}`
+6. **Idle-machine A4 / cancellation measurement (owner Windows run needed).** The developer machine could not be
+   made idle (background CPU 18–24 % before every run), so the matched run of 0eaad5b is labelled LOADED and is not
+   acceptance evidence; AUD23-05 and G25 stay OPEN. One run on an idle Windows machine, from a checkout of the tag,
+   with the beta.2 and beta.3 portables and their acceptance-kit `fixtures` folders unpacked (each kit verified by its
+   release SHA-256):
+
+   ```bat
+   python tools\sx_bench_frozen.py matched --a-label beta2 --a-portable <beta2 portable>\StatExplore ^
+     --a-kit <beta2 kit>\fixtures --b-label beta3 --b-portable <beta3 portable>\StatExplore ^
+     --b-kit <beta3 kit>\fixtures --reps 10 --size 100000 --tiers E,B,K --kit-cases 60,61,A3,B1 ^
+     --warmup 1 --order ab --work-root <output folder>
+   ```
+
+   `comparison.md` in the session folder states the medians, ranges, the >20 % / ≥1 s flags and whether any run was
+   LOADED. Inputs: beta.2 portable `7d5ee9c0…` (tag v1.4.0-beta.2), beta.3 portable `25056d19…` (§13).
+7. **BETA3-RB-05 (P4, open).** The numerical resolution of the separation check (§10: overlaps of about 1e-9 SD flagged
+   as separated, about 1e-8 to 1e-7 SD possibly `not_at_mle`). Please acknowledge the limit or ask for a change.
 
 ## 10. Known limitations
 
@@ -331,14 +354,14 @@ Earlier accepted scope is preserved, including 45A-03 and 45A-07. These deferral
 
 | What | Where (`docs/v1.4.0-beta.3/`) |
 |---|---|
-| Workstream notes (per-ID changes, tests, red / green raw-output names) | `WS_D03_NOTES.md`, `WS_C23_NOTES.md`, `WS_VAL_NOTES.md`, `WS_ISO_NOTES.md`, `WS_EVID_NOTES.md`, `WS_KIT_NOTES.md` |
+| Workstream notes (per-ID changes, tests, red / green raw-output names) | `WS_D03_NOTES.md`, `WS_C23_NOTES.md`, `WS_VAL_NOTES.md`, `WS_ISO_NOTES.md`, `WS_EVID_NOTES.md`, `WS_KIT_NOTES.md`, `WS_FXA_NOTES.md` … `WS_FXF_NOTES.md` (audit fixes) |
 | Context re-scan | `CONTEXT_AUDIT_ADDENDUM.csv` |
 | Stale placeholder review | `STALE_PLACEHOLDER_REVIEW.csv` |
-| Registers (generator `make_registers.py`) | `defect_register_v1.4.0-beta.3.csv` ({{PENDING:rows}}), `capability_register_v1.4.0-beta.3.csv` ({{PENDING:rows}}), `requirements_traceability_v1.4.0-beta.3.csv` ({{PENDING:rows}}) |
+| Registers (generator `make_registers.py`) | `defect_register_v1.4.0-beta.3.csv`, `capability_register_v1.4.0-beta.3.csv`, `requirements_traceability_v1.4.0-beta.3.csv` |
 | Rev4 crosswalks | `rev4/*.csv` (82 C/P/X, 40 groups, 40 decisions, 27 gaps, 29 NC/ATA-W) |
 | Sanitized beta.2 JUnit, AUD23-03 controls | `evidence_inputs/beta2_junit/`, `evidence_inputs/aud23_03/` |
-| Final-commit suite, kit and ATA outcomes | `{{PENDING:evidence_inputs/suite_nodes_<commit7>.csv, kit_results_<commit7>.csv, final_evidence/}}` |
-| Internal audit and re-audit of this cycle | `{{PENDING:audit report paths}}` |
+| Final-commit suite, kit and ATA outcomes | `evidence_inputs/suite_nodes_0eaad5b.csv`, `evidence_inputs/kit_results_0eaad5b.csv`, `final_evidence/` (`SHA256SUMS.txt`, builder `make_final_evidence.py`) |
+| Internal audit and re-audit of this cycle | `audit/BETA3_INTERNAL_AUDIT_REPORT.md` (AUD-01…13), `audit/BETA3_REAUDIT_REPORT.md` (RA-01…15), `audit/BETA3_REAUDIT2_REPORT.md` (RB-01…09); fixes `WS_FXA_NOTES.md` … `WS_FXF_NOTES.md` |
 | Manual acceptance plan | `manual_acceptance_v1.4.0.md` |
 | Predecessor evidence (unchanged) | `docs/v1.4.0-beta.2/`, `docs/v1.4.0-beta.1/` |
 
@@ -346,19 +369,24 @@ Earlier accepted scope is preserved, including 45A-03 and 45A-07. These deferral
 
 | Asset | SHA-256 |
 |---|---|
-| `StatExplore-1.4.0-portable.zip` (the artifact under qualification) | `{{PENDING}}` |
-| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0b3-1`) | `{{PENDING}}` |
-| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` | `{{PENDING}}` |
-| `StatExplore-1.4.0-Evidence.zip` (developer evidence, sanitized) | `{{PENDING}}` |
-| `statexplore-1.4.0-source.zip` (source of the build commit) | `{{PENDING}}` |
-| `SHA256SUMS.txt` | `{{PENDING}}` |
+| `StatExplore-1.4.0-portable.zip` (the artifact under qualification) | `25056d1957c6b18e14e642ea8955ed46b4c6b19f11f223a31b7efc74447f742f` |
+| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0b3-1`) | `6fea0d3e4877b053331ca686ddf3c673f748b14210a62b942e166b75133d71de` |
+| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` | `2fd67500924a378ab465ced0e0c6692003f3bd93a8a159329cfa947879546dfe` |
+| `StatExplore-1.4.0-Evidence.zip` (developer evidence, sanitized) | see the release `SHA256SUMS.txt` (these notes are inside the evidence ZIP) |
+| `statexplore-1.4.0-source.zip` (source of the build commit) | `0642f176e207478c63b91d1cd1443e3dc9a5317c9027b24c2e26916631829b78` |
+| `SHA256SUMS.txt` | published with the release assets |
 
-`StatExplore.exe` inside the portable: `{{PENDING}}`. The installer is retained privately and is NOT published
-(`{{PENDING:installer SHA-256}}`). Beta.2 and beta.1 release files and their evidence are unchanged.
+`StatExplore.exe` inside the portable: `12fee3f9be443d9626aeb60e3f579a37302408ce3b9ec1a565f6d67de8929953`. The installer is retained privately and is NOT published
+(`b78c2634395a06cf1851037ca04dc6a0d76b560f86397354423837cee6bc746b`). Beta.2 and beta.1 release files and their evidence are unchanged.
 
 ## 14. Recommendation
 
-`{{PENDING:integrator recommendation after the final suite, kit, ATA, idle benchmark and the internal audit}}`
+**Ready for independent qualification (Q1 / Q2); not ready for stable promotion.** At the build commit the full
+source suite, the frozen acceptance kit (330 / 330), the configured ATA qualification run (395 / 395, subtests
+reconciled), the AUD23-03 probes (11 / 11), provenance and the privacy checks all pass. The internal audit, the
+re-audit and the closure audit (`audit/`) found no P0–P2 issue; every finding is fixed pending verification, except
+BETA3-RB-05, an open P4 numerical-resolution limit (§10) that needs the owner's acknowledgement. The request gate
+`B3-REQ-G1` is honestly OPEN: the idle-machine A4 / cancellation run (§9.6) and Q1 / Q2 are outstanding.
 
 Still required before stable publication, in any case:
 

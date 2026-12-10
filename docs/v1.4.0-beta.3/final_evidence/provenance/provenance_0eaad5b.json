@@ -1,0 +1,66 @@
+{
+  "source_zip": "E:\\sx_b3_work\\release\\statexplore-1.4.0-source.zip",
+  "sha256_source_zip": "0642f176e207478c63b91d1cd1443e3dc9a5317c9027b24c2e26916631829b78",
+  "portable": "E:\\sx_b3_work\\portable\\StatExplore",
+  "archive_commit": "0eaad5b1750abb05a8233f26363a86e6b41b451b",
+  "build": {
+    "schema": 1,
+    "version": "1.4.0",
+    "candidate": "beta.3",
+    "commit": "0eaad5b1750abb05a8233f26363a86e6b41b451b",
+    "clean": true,
+    "dirty_paths": [],
+    "src_digest": "4951df24a21e16a2863f9ec0b20a3ba4a5c7edd55ee9a13ea975f78c8435bb47",
+    "src_files": 159,
+    "src_digest_rule": "tools/sx_provenance.py tree_digest: src/statexplore/** sorted, SHA-256 per file (CRLF->LF), caches and _build.* excluded",
+    "python": "3.11.1",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "packages": {
+      "pandas": "3.1.1",
+      "numpy": "2.4.6",
+      "pyarrow": "26.0.1",
+      "PySide6": "6.12.0",
+      "scipy": "1.17.1",
+      "pyreadstat": "1.3.8",
+      "openpyxl": "3.1.5",
+      "python-docx": "1.2.0",
+      "pyinstaller": "6.22.3"
+    },
+    "build_txt": "commit 0eaad5b1750a"
+  },
+  "src_digest": "4951df24a21e16a2863f9ec0b20a3ba4a5c7edd55ee9a13ea975f78c8435bb47",
+  "src_files": 159,
+  "checks": [
+    {
+      "check": "archive.commit",
+      "result": "PASS",
+      "detail": "zip comment = 0eaad5b1750abb05a8233f26363a86e6b41b451b"
+    },
+    {
+      "check": "source.nonempty",
+      "result": "PASS",
+      "detail": "159 program source files (src/statexplore/**) in the archive"
+    },
+    {
+      "check": "build.record",
+      "result": "PASS",
+      "detail": "embedded build = 'commit 0eaad5b1750a', _build.json schema 1"
+    },
+    {
+      "check": "build.clean",
+      "result": "PASS",
+      "detail": "clean = True"
+    },
+    {
+      "check": "source.digest_equals_build",
+      "result": "PASS",
+      "detail": "archive src digest 4951df24a21e16a2\u2026 (159 files) vs build 4951df24a21e16a2\u2026 (159 files)"
+    },
+    {
+      "check": "source.commit_equals_build",
+      "result": "PASS",
+      "detail": "archive 0eaad5b1750a vs build 0eaad5b1750a"
+    }
+  ],
+  "ok": true
+}
