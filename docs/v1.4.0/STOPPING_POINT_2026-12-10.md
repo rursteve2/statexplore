@@ -37,3 +37,13 @@ No build, no kit run, no full suite, no release at this point. Private work in p
 test_teaching 15 passed; test_pb_teach 64 passed; test_a7_pred 10 passed; test_pb_d10 9 passed; test_a6_viz 18 passed
 (116/116, 0 failed). Still to run for these merges: test_a5_viz, test_a4_viz, test_a5_teach, test_b2_iso_coding,
 test_b2_iso_validation, test_v136, test_v140a1, test_pb_val, discovery engine and export tests.
+
+## Second short run (2026-12-10 ~16:52 ET)
+- dev/final140: test_b2_iso_coding 13 passed; test_a5_teach 82 passed; test_a5_viz 28 passed (test_v140a1 cut by time box).
+- f/interp WIP R tests (test_f140_interp.py -m r): 5 passed, 2 failed — both TEST-SETUP errors, not app defects:
+  namespace/poly test uses poly() on a variable with too few unique points ("'degree' must be less than number of
+  unique points"); mixed/GEE test gives GEE a random-effects structure (correctly refused, W0-D05). Fix the tests.
+- f/val WIP on tests/test_b3_val.py: 21 passed, 6 FAILED — REAL regression of the WIP: the new fail-closed coefficient
+  identity check rejects budget-capped / cancelled draws with no coefficients ("draw 1: n_coef None but 0 coefficient
+  record(s)") so PARTIAL becomes failed (B2-VAL-O01 boundaries + cancel). The check must accept draws that never
+  produced a fit (n_coef None, 0 records) and still reject mismatches. Logs E:\sx_v140f_work\logs\val_b3val.txt.
