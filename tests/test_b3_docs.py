@@ -259,9 +259,38 @@ def _imported():
     if man.get("commit") != fc or any(man.get(k, {}).get("sha256") != hashlib.sha256(f.read_bytes()).hexdigest()
                                       for k, f in files.items()):
         return None
-    return ({r["node_id"]: (r["outcome"], r.get("reason", "")) for r in _read(files["suite"])},
-            {r["check_id"]: r["status"] for r in _read(files["kit"])},
+    ata_files = man["ATA"].get("files") or {}        # BETA3-RB-07: every published ATA file is the imported one
+    if not ata_files or any(not (B3 / "final_evidence" / "ata" / f).is_file() or hashlib.sha256(
+            (B3 / "final_evidence" / "ata" / f).read_bytes()).hexdigest() != h for f, h in ata_files.items()):
+        return None
+    suite = {r["node_id"]: (r["outcome"], r.get("reason", "")) for r in _read(files["suite"])}
+    # BETA3-RB-02: the suite is the collected node set exactly (no 'missing' / 'not_collected' node)
+    if any(o in ("missing", "not_collected") for o, _ in suite.values()) or man["suite"].get("collected") != len(suite):
+        return None
+    return (suite, {r["check_id"]: r["status"] for r in _read(files["kit"])},
             {r["node_id"]: r["outcome"] for r in _read(files["ATA"])}, g)
+
+
+def _evidence_passes() -> bool:
+    """BETA3-RB-03, recomputed here: the imported evidence is complete and every suite node passed or is a declared skip,
+    the kit run's summary is Overall PASS with exactly the contract checks all PASS, and the configured ATA run is
+    ACCOUNTED and qualifying with no failed node."""
+    import json
+
+    ev = _imported()
+    if ev is None:
+        return False
+    nodes, kit, ata, g = ev
+    from statexplore.acceptance import contract
+
+    man = json.loads((B3 / "evidence_inputs" / f"imports_{g.FINAL_COMMIT[:7]}.json").read_text(encoding="utf-8"))
+    recon = json.loads((B3 / "final_evidence" / "ata" / "recon.json").read_text(encoding="utf-8"))
+    return (all(o == "passed" or o == "skipped" and any(rx.fullmatch(n) and w == why for rx, why in g.DECLARED_SKIPS)
+                for n, (o, w) in nodes.items())
+            and set(kit) == {c for v in contract.INVENTORY.values() for c in v} and set(kit.values()) == {"PASS"}
+            and man["kit"].get("overall") == "PASS"
+            and recon.get("status") == "ACCOUNTED" and recon.get("qualifying") is True and not recon.get("reasons")
+            and all(o in ("passed", "skipped") for o in ata.values()))
 
 
 def test_b3_docs_no_row_is_covered_before_its_final_evidence():
@@ -339,8 +368,15 @@ def test_b3_docs_gate_row_is_derived_from_the_registers():
     gaps = [r["rev4_id"] for r in xw if r["b3_disposition"] != g.PFE and r["b3_disposition"] not in (
         ("COVERED", "ACCEPTED_DECISION") if r["rev4_id"] in ("G25", "G27") else ("COVERED", "NOT_IN_V1_4_SCOPE"))]
     assert f"crosswalk rows not COVERED (G25 / G27 included): {len(gaps)} " in gate["disposition"]
+    for r in xw:        # BETA3-RB-07: an owner decision carries the owner's approval in words, not a placeholder
+        if r["rev4_id"] in ("G25", "G27") and r["b3_disposition"] == "ACCEPTED_DECISION":
+            t = r["b3_missing"].split(" | ")[0].strip()
+            assert len(t) >= 12 and "approv" in t.lower() and not re.search(r"(?i)\b(TBD|TODO|PENDING)\b", t), t
     assert f"rows PENDING_FINAL_EVIDENCE: {pfe}" in gate["disposition"]
-    assert gate["status"] == ("OPEN" if open3 or open02 or unk or gaps or pfe else "CORRECTED_PENDING_VERIFICATION")
+    ev_ok = _evidence_passes()
+    assert ("evidence problems: 0 []" in gate["disposition"]) == ev_ok
+    assert gate["status"] == ("OPEN" if open3 or open02 or unk or gaps or pfe or not ev_ok
+                              else "CORRECTED_PENDING_VERIFICATION")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     doc_readme = next(r for r in defects if r["id"] == "B3-DOC-README")
     names_b3 = "Current version: 1.4.0, candidate beta.3" in readme

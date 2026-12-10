@@ -80,7 +80,12 @@ class Sim:
     def _base_suite(self) -> dict:
         files = {f"tests/{f.name}" for f in (self.t / "tests").glob("test_*.py")}
         skips = {r["node_id"]: r["reason"] for r in _rd(B2 / "final_evidence/suite/suite_skips_8f8621a.csv")}
-        nodes = {r["node_id"]: (("skipped", skips[r["node_id"]]) if r["outcome"] == "skipped" else ("passed", ""))
+        gen = _load(ROOT / "docs/v1.4.0-beta.3/make_registers.py", "fxd_gen_skips")
+        # an honest final run: the beta.2 skips that are declared by-design skips stay skipped with their reason; the
+        # others (environment not set at beta.2, the resolved D03 xfail / skip) run and pass
+        decl = getattr(gen, "_declared_skip", lambda n, w: False)
+        nodes = {r["node_id"]: (("skipped", skips[r["node_id"]]) if r["outcome"] == "skipped"
+                                and decl(r["node_id"], skips[r["node_id"]]) else ("passed", ""))
                  for r in _rd(B2 / "evidence_inputs/suite_nodes_8f8621a.csv") if r["node_id"].split("::")[0] in files}
         have = {n.split("[")[0] for n in nodes}
         for f in sorted((self.t / "tests").glob("test_*.py")):
@@ -102,14 +107,25 @@ class Sim:
         return subprocess.run([sys.executable, "-B", str(self.t / "docs/v1.4.0-beta.3/make_registers.py"), *args],
                               capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=self.t)
 
-    def run(self, consts=None, suite=None, kit=None, ata=None, imports=("junit", "kit", "ata"), expect_rc=0):
-        """consts: generator constants (tuples for G25 / G27); suite / kit / ata: changes to the all-pass evidence."""
+    def patched(self, consts: dict) -> str:
+        """BETA3-RB-04: the generator source with the constants injected right after the integrator block, whatever
+        values the live constants hold (PENDING before the integrator procedure, the real ones after it)."""
+        marker = "\nHERE = pathlib.Path(__file__).resolve().parent\n"
+        assert self.src.count(marker) == 1
+        return self.src.replace(marker, "\n" + "".join(f"{k} = {v!r}\n" for k, v in consts.items()) + marker)
+
+    def run(self, consts=None, suite=None, kit=None, ata=None, imports=("junit", "kit", "ata"), expect_rc=0,
+            collected=None, kit_overall=None):
+        """consts: generator constants (tuples for G25 / G27); suite / kit / ata: changes to the all-pass evidence (a
+        suite node set to None is left out of the JUnit but stays collected); collected: the collect-only node list
+        (default: every node of the base suite and of the changes)."""
         self.n += 1
         w = self.work / f"r{self.n}"
         b3 = self.t / "docs/v1.4.0-beta.3"
         for d in (b3 / "evidence_inputs", b3 / "final_evidence"):
             shutil.rmtree(d, ignore_errors=True)
         nodes = dict(self.suite)
+        col = list(collected) if collected is not None else list(dict.fromkeys(list(self.suite) + list(suite or {})))
         for k, v in (suite or {}).items():
             if v is None:
                 nodes.pop(k, None)
@@ -126,20 +142,17 @@ class Sim:
                   AUD23_05_STATUS="CLOSED", G25_DISPOSITION=("COVERED", ""),
                   G27_DISPOSITION=("ACCEPTED_DECISION", "owner-approved (synthetic)"))
         cs.update(consts or {})
-        src = self.src
-        for k, v in cs.items():
-            pat = r'(?ms)^%s = \("PENDING", .*?\)\n' % k if isinstance(v, tuple) else r'(?m)^%s = "PENDING".*\n' % k
-            src, n = re.subn(pat, f"{k} = {v!r}\n", src)
-            assert n == 1, k
-        (b3 / "make_registers.py").write_text(src, encoding="utf-8")
+        (b3 / "make_registers.py").write_text(self.patched(cs), encoding="utf-8")
         if not self.has_import:          # the audited generator reads its evidence files in place
             self._in_place(b3, nodes, kmut, amut, imports)
         else:
             if "junit" in imports:
                 groups = self._junit(w / "logs", nodes)
-                self._ok(self._gen("--import-junit", str(w / "logs"), *groups))
+                (w / "collect.txt").write_text("".join(n + "\n" for n in col) + f"\n{len(col)} tests collected in "
+                                               "1.00s\n", encoding="utf-8")
+                self._ok(self._gen("--import-junit", str(w / "logs"), str(w / "collect.txt"), *groups))
             if "kit" in imports:
-                self._kit(w / "kit.zip", kmut)
+                self._kit(w / "kit.zip", kmut, overall=kit_overall)
                 self._ok(self._gen("--import-kit", str(w / "kit.zip")))
             if "ata" in imports:
                 self._ata(w / "ata", amut)
@@ -182,8 +195,11 @@ class Sim:
         for g, items in groups.items():
             cases = []
             for nid, o, why in items:
-                path, *rest = nid.split("::")
-                cls = ".".join(["tests", path[len("tests/"):-3]] + rest[:-1])
+                path, _, tail = nid.partition("::")         # pytest's JUnit names: parameters are one opaque bracket
+                i = tail.find("[")
+                rest = (tail if i < 0 else tail[:i]).split("::")
+                rest[-1] += "" if i < 0 else tail[i:]
+                cls = ".".join([path[:-3].replace("/", ".")] + rest[:-1])
                 body = {"passed": "", "failed": '<failure message="boom">x</failure>',
                         "error": '<error message="e">x</error>',
                         "skipped": f'<skipped type="pytest.skip" message={quoteattr(why)}>s</skipped>',
@@ -195,7 +211,7 @@ class Sim:
                                         encoding="utf-8")
         return sorted(groups)
 
-    def _kit(self, p: Path, status: dict, build=None, contract="SX-ACC-1.4.0b3-1"):
+    def _kit(self, p: Path, status: dict, build=None, contract="SX-ACC-1.4.0b3-1", overall=None):
         p.parent.mkdir(parents=True, exist_ok=True)
         buf = io.StringIO()
         w = csv.writer(buf, lineterminator="\n")
@@ -207,6 +223,8 @@ class Sim:
         with zipfile.ZipFile(p, "w") as z:
             z.writestr("results.csv", buf.getvalue())
             z.writestr("environment.json", json.dumps(env))
+            ov = overall or ("FAIL" if any(v != "PASS" for v in status.values()) else "PASS")
+            z.writestr("summary.md", f"# synthetic\n\n**Overall: {ov}** - synthetic\n")
 
     def _ata(self, d: Path, outcome: dict, recon_extra=None, mode="MODE=QUALIFICATION: synthetic"):
         shutil.rmtree(d, ignore_errors=True)
@@ -374,14 +392,15 @@ def test_beta3_ra_13_gate_is_fail_closed_and_readme_markers_in_comments_do_not_c
     'p3' is P3. readme_state: markers inside an HTML comment are not shown, so not 'done'."""
     g = _load(ROOT / "docs/v1.4.0-beta.3/make_registers.py", "fxd_gen_gate")
     ok_xw = {"x.csv": [{"rev4_id": "C01", "b3_disposition": "COVERED"}]}
-    assert g.gate_state([{"id": "D1", "status": "CLOSED", "severity": "P1"}], ok_xw)[0]
+    assert g.gate_state([{"id": "D1", "status": "CLOSED", "severity": "P1"}], ok_xw, [])[0]
     for st, sev in (("open", "P2"), ("REOPENED", "P3"), ("", "P1"), ("OPEN", "p3"), ("OPEN", "HIGH (systemic audit "
                     "class)"), ("OPEN", "")):
-        ok, text = g.gate_state([{"id": "D1", "status": st, "severity": sev}], ok_xw)
+        ok, text = g.gate_state([{"id": "D1", "status": st, "severity": sev}], ok_xw, [])
         assert not ok and "D1" in text, (st, sev)
-    assert g.gate_state([{"id": "D1", "status": "OPEN", "severity": "P4"}], ok_xw)[0]
-    assert not g.gate_state([], {"x.csv": [{"rev4_id": "G25", "b3_disposition": "PENDING"}]})[0]
-    assert g.gate_state([], {"x.csv": [{"rev4_id": "G27", "b3_disposition": "ACCEPTED_DECISION"}]})[0]
+    assert g.gate_state([{"id": "D1", "status": "OPEN", "severity": "P4"}], ok_xw, [])[0]
+    assert not g.gate_state([], ok_xw, ["suite: 1 node failed"])[0]        # BETA3-RB-03
+    assert not g.gate_state([], {"x.csv": [{"rev4_id": "G25", "b3_disposition": "PENDING"}]}, [])[0]
+    assert g.gate_state([], {"x.csv": [{"rev4_id": "G27", "b3_disposition": "ACCEPTED_DECISION"}]}, [])[0]
     readme = tmp_path / "README.md"
     readme.write_text("<!-- " + " ".join(g.README_MARKERS) + " -->\n", encoding="utf-8")
     monkeypatch.setattr(g, "DOCS", tmp_path / "docs")
