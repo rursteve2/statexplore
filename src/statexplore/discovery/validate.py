@@ -20,6 +20,7 @@ from __future__ import annotations
 import csv
 import io
 import math
+import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable
 
@@ -2523,6 +2524,48 @@ def recorded_alias_map(script: str) -> dict[str, str] | None:
     return out
 
 
+# an internal alias with what follows it up to a separator (v002, v0033 = alias v003 + level '3')
+_ALIAS_TOKEN = re.compile(r"(?<![A-Za-z0-9._])v\d{3,}[^\s:,;()\u00d7]*")
+
+
+def historical_label_notes(v: dict[str, Any]) -> list[str]:
+    """F140-OD-02 (owner decision 2026-12-11; F140-OBS-06 / B3-MAN-04): a display-time notice and alias legend for a
+    historical validation record (record schema < 4, v1.3.6 to 1.4.0-beta.3) whose tables show internal variable
+    aliases (v002, v0033 ...), which such records store and display as recorded. The legend comes from the alias map
+    recorded with the validation itself (the `sx_alias` line of its stored reproduction script); a name that continues
+    after an alias (v0033 = alias v003 + '3') is that variable's factor level. A token matched by no or by several
+    recorded aliases is listed as not resolvable - nothing is guessed. [] for current records and for records without
+    alias tokens. The stored record is never modified."""
+    if _int0(v.get("schema")) >= RECORD_SCHEMA:
+        return []
+    try:
+        shown = [str(c) for _, _, rows, _ in tables(v) for r in rows for c in r if isinstance(c, str)]
+    except Exception:   # a damaged historical record is still shown unchanged; it gets no legend
+        return []
+    tokens = sorted({m.group(0) for s in shown for m in _ALIAS_TOKEN.finditer(s)})
+    if not tokens:
+        return []
+    head = ("Labels note (v1.4.0, F140-OD-02): this validation was recorded by StatExplore 1.4.0-beta.3 or earlier; "
+            "some coefficient labels in its tables are shown as recorded, with internal variable aliases ("
+            + ", ".join(tokens[:8]) + (", ..." if len(tokens) > 8 else "") + ").")
+    names = recorded_alias_map(v.get("reproduce_script") or "")
+    tail = " The stored record is kept unchanged; a new validation run shows variable names."
+    if not names:
+        return [head + " No alias map was recorded with this validation, so the aliases cannot be resolved." + tail]
+    legend, unresolved = [], []
+    for tok in tokens:
+        hits = [a for a in names if tok.startswith(a)]
+        if len(hits) != 1:
+            unresolved.append(tok)
+        elif tok == hits[0]:
+            legend.append(f"{tok} = {names[tok]}")
+        else:
+            legend.append(f"{tok} = {names[hits[0]]}, level {tok[len(hits[0]):]}")
+    return [head + " Alias legend (from the alias map recorded with this validation): " + "; ".join(legend or ["none"])
+            + "." + (" Not resolvable from the recorded map: " + ", ".join(unresolved) + "." if unresolved else "")
+            + tail]
+
+
 def beta3_relabel(name: str, names: dict[str, str]) -> str:
     """The exact display relabelling the Validation tab applied to a draw / stability `coefficient` through beta.3
     (validation_panel._done: the first alias, longest first, that prefixes the text is replaced by its display name).
@@ -3052,6 +3095,7 @@ def export(v: dict[str, Any], folder: str, ds: Dataset | None = None, include_da
               "data (same imported content, filters and coding) to export a runnable reproduction.\n", "metadata")
             tx.bundle_kind = "results-only"
         w("README.txt", summary_text(v) + "".join("\n\n" + n for n in meta["coefficient_estimands"]["notes"])
+          + "".join("\n\n" + n for n in historical_label_notes(v))      # F140-OD-02
           + "\n\nFiles: validation_reproduce.R (complete reproduction with self-checks, "
           "only with verified data), execution_ledger.csv (planned / committed / not run parts), candidate_trace.csv "
           "(every candidate in every training part / draw), "

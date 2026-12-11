@@ -450,6 +450,8 @@ class ValidationPanel(QWidget):
             parts += [f"<p style='color:#8d6e00'>⚠ {html.escape(n)}</p>" for n in V.deferral_notes(v, run)]
         # BETA1-AUD-05: an unavailable / invalidly declared coefficient estimand is stated with the results
         parts += [f"<p style='color:#8d6e00'>⚠ {html.escape(n)}</p>" for n in V.estimand_notes(v)]
+        # F140-OD-02: a historical record's internal aliases get a notice and a legend (the record is unchanged)
+        parts += [f"<p style='color:#8d6e00'>⚠ {html.escape(n)}</p>" for n in V.historical_label_notes(v)]
         for name, cols, rows, notes in V.tables(v):
             parts.append(f"<h4>{html.escape(name)}</h4>" + table_html(Table(name=name, columns=cols, rows=rows,
                                                                              notes=notes)))

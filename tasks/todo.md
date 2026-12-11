@@ -1120,3 +1120,21 @@ green on the candidate.
 - Delivered as a private GitHub draft release. The gate stays OPEN for the owner decisions (F140-OD-01, F140-AUD-T01,
   AUD23-05), the physical session, independent Q1/Q2 and publication authorization. The A4 benchmark was not run
   (machine not idle): honest OPEN.
+
+## v1.4.0 FINAL — owner dispositions of the reviewer's dev/final140 review (2026-12-11)
+
+Reviewer: GO for private qualification, HOLD for publication. Owner dispositions: F140-OD-01 accept residual P3 (v1.5);
+**F140-OD-02 implement** display-time correction notice for historical incorrect interpretations + alias legend (stored
+records preserved); F140-AUD-T01 accept residual P3 (v1.5); manual items: mapped automated substitutes accepted subject to
+independent verification; P4 residuals (5) accepted; AUD23-05 stays OPEN until matched A4 of the final candidate. Docs
+correction: the "test tree unchanged after fe5f5a8" statement (tests/test_f140_docs.py changed in 71c122c).
+
+- [ ] OD-02a: `interpret.stored_interpretation_notes()` — false interaction sentence / per-unit wording on basis rows in a
+      stored interpretation that its own term structure contradicts; shown on screen/PDF/xlsx/docx next to the
+      interpretation (with the B3-MAN-01 JN disclosure); record unchanged; new records never flagged
+- [ ] OD-02b: `validate.historical_label_notes()` — notice + alias legend (recorded `sx_alias` map) for historical
+      validation records showing internal v00xx names; Validation panel + export README; record unchanged
+- [ ] tests red on fe5f5a8 / green; kit case F1 checks (frozen); regression of affected test files
+- [ ] docs: release notes (dispositions, OD-02 section, test-tree statement), registers + make_registers.py, README
+- [ ] build commit; full pinned suite; frozen kit; ATA configured + pilots; portable/source/kit/pilot kit/evidence;
+      provenance; SHA256SUMS; import evidence; draft release v1.4.0 replaced (no publication)

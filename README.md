@@ -44,6 +44,10 @@ published.
 - **Validation replay passes.** Exported bootstrap validations keep the internal coefficient name and a separate
   readable label, so the exported reproduction script passes when run directly with `Rscript` or with `source()`
   (B3-MAN-04). Validation tables no longer show internal names such as `v0031`.
+- **Notes on older saved results.** Results saved by 1.4.0-beta.3 or earlier whose interpretation wrongly mentions
+  interactions, or calls spline coefficients per-unit effects, now show a correction notice next to it. Older
+  validation runs that show internal names such as `v0033` get a legend (`v0033 = g, level 3`) from the names recorded
+  with that run. The saved results themselves are never changed (owner decision F140-OD-02).
 - **Smaller corrections:** no false "outside the observed range" note on the default prediction grid; very large
   ratios in the interpretation use the table's scientific notation; the chi-square interpretation names the largest
   adjusted residual and gives Cramér's V without a size label.

@@ -117,9 +117,40 @@ check, the multinomial regression guard and an adverse tamper control that beta.
   coefficients equal a fresh native `lm(y ~ g + splines::ns(x, df = 2))` (rel 1e-12).
 - **Families.** Every family that uses the shared interpretation (lm, robust, GLMs, ordinal, multinomial, mixed, GEE);
   genuine numeric / categorical and transformed interactions keep the interaction narrative.
-- **Not changed (owner decisions, §10).** The typed record's generic `coef.ols` estimand text on basis rows
-  (F140-OD-01, a typed-layout change); stored historical interpretations such as `66ab5d97fbba` keep their wording
-  (F140-OD-02).
+- **Owner dispositions (§10).** The typed record's generic `coef.ols` estimand text on basis rows stays in v1.4.0 as an
+  owner-approved residual P3 (F140-OD-01, corrected in v1.5). Stored historical interpretations such as `66ab5d97fbba`
+  keep their wording, and a display-time correction notice is shown next to them (F140-OD-02, §4a).
+
+## 4a. F140-OD-02: correction notice for historical interpretations and an alias legend
+
+Owner decision of 2026-12-11: implement a display-time correction notice for historical incorrect interpretations and
+an alias legend where applicable, and preserve the original stored records.
+
+- **Interpretations.** `analysis/interpret.py::historical_interpretation_notice()` checks a stored interpretation
+  against the result's own term structure (the fitted term labels of a mixed model, else R's `terms()` stored with
+  the result, else the displayed coefficient labels). It flags the two wordings that B3-MAN-02 corrected:
+  - "The model contains interactions" when the model has no interaction term;
+  - "per unit of the predictor" without the basis exception when spline / polynomial / transformed coefficients are
+    present.
+  `stored_interpretation_notes()` returns this notice together with the B3-MAN-01 Johnson–Neyman disclosure. The
+  notice is shown next to the interpretation on screen and in PDF, Excel and Word. A `:` in a level label read from
+  labels counts as an interaction, so such a record is never flagged (no guess). Text written by the corrected code
+  never has either wording, so new results are never flagged.
+- **Validation labels.** `discovery/validate.py::historical_label_notes()` applies to a validation record of schema < 4
+  (v1.3.6 to beta.3) whose tables show internal aliases (`v002`, `x:v0033`). It adds a notice and a legend built from
+  the alias map recorded in that validation's own reproduction script (`sx_alias`), for example
+  `v003 = g; v0033 = g, level 3`. A token that no recorded alias matches, or that several match, is listed as not
+  resolvable. A record without a map says so. The notice is shown in the Validation panel and in the export
+  `README.txt`.
+- **Records are never modified.** Tables, numbers, graphs, the stored text and the saved project are unchanged.
+- **Tests.** `tests/test_f140_od02.py` has 6 tests, all green. They use genuine beta.3 projects built by the exact
+  beta.3 code (`tests/fixtures/f140_od02/`, `PROVENANCE.txt`) and the beta.3 validation project of B3-MAN-04:
+  - An additive spline lm, an additive lm, an additive logistic model and an lme4 model with `:` level labels are
+    flagged. A two-way lm and a plain additive lm are not.
+  - The same analyses run by this version on the embedded data need no notice, and their coefficient tables equal the
+    stored beta.3 tables.
+  - The Validation panel and the export README show the legend.
+  All 6 tests fail on the previous candidate fe5f5a8 (`E:\sx_v140f_work\od02\red\red_fe5f5a8_test_f140_od02.txt`).
 
 ## 5. B3-MAN-03: the PRED-NO-ROWS reason is visible
 
@@ -221,27 +252,24 @@ Red evidence of the fixed audit findings: `E:\sx_v140f_work\logs\aud_red_570d0fe
 4 failed on 570d0fe); green 4 passed. The earlier time-boxed read-only audit's other leads were checked and need no
 change (F140-AUD-TB-01). The audit report itself is kept privately by the integrator.
 
-## 10. Owner decisions (each needs an explicit answer; none is assumed)
+## 10. Owner dispositions (2026-12-11)
 
-1. **Typed-record wording for spline basis columns (F140-OD-01, proposed P3).** The typed record's generic `coef.ols`
-   text says "per unit / vs the reference level" also on spline / polynomial basis rows. Correcting it is a typed-layout
-   change (new schema version of an inherited record). Approve it as a residual P3 for v1.4.0, or ask for the schema
-   change (private correction and requalification).
-2. **Display note for stored beta.3 interpretations and alias labels (F140-OD-02, P4).** Historical records are shown
-   exactly as recorded: an additive-spline interpretation with the false interaction sentence (e.g. `66ab5d97fbba`) and
-   validation alias labels (`v00xx`) of earlier runs. Proposal: a display-time note and an alias legend from the
-   recorded map (new display behaviour, so it needs approval). Stale JN sentences of B3-MAN-01 already get a read-time
-   disclosure.
-3. **Hidden-tooltip refusals on other pages (F140-AUD-T01, P3 candidate).** Approve as a residual P3 with this list, or
-   ask for the correction before submission.
-4. **Manual items not repeated physically** (`manual_acceptance_v1.4.0.md` §7: §4.3 ISO 1–4, §4.4 TI 1–2, §4.5 VAL 1–4,
-   §4.6 D10(2), §4.10 D03(1), optional §4.5 / §4.8). They are NOT MANUALLY VERIFIED on the final candidate; accept the
-   mapped automated substitutes, or have them repeated.
-5. **P4 residuals.** F140-AUD-P4-3, P4-4, P4-6; carried BETA3-RB-05 (separation-certificate resolution) and M-01
-   (Pandas4Warning). Acknowledge or ask for changes.
-6. **Idle A4 benchmark (AUD23-05 / G25).** The reviewer's corrected v0.9.3 benchmark of beta.3 was favorable (20 / 20
-   idle, no regression flag). Decide whether AUD23-05 is closed by it, or stays open until the matched A4 qualification
-   of the final candidate in Q2 (the registers keep it OPEN: integrator parameter `AUD23_05_STATUS`).
+After the independent reviewer's targeted source review of dev/final140 (GO for private qualification, HOLD for
+publication), the owner decided:
+
+1. **F140-OD-01: accepted as a residual P3.** The typed record's generic `coef.ols` text ("per unit / vs the reference
+   level") on spline / polynomial basis rows stays in v1.4.0. The wording is corrected in v1.5.
+2. **F140-OD-02: implemented** (§4a). A display-time correction notice for historical incorrect interpretations and an
+   alias legend for historical validation labels. Original stored records are preserved.
+3. **F140-AUD-T01: accepted as a residual P3.** Tooltip-only refusal explanations on other pages are improved in v1.5.
+4. **Manual testing.** The mapped automated substitutes for the repetitive physical tests of
+   `manual_acceptance_v1.4.0.md` §7 are accepted, subject to independent verification.
+5. **P4 residuals: all five accepted.** F140-AUD-P4-3, P4-4, P4-6, BETA3-RB-05 and M-01.
+6. **AUD23-05 stays open** until the matched performance qualification of the final candidate.
+
+The owner also asked to correct one statement of the earlier release documents: the test tree did **not** stay
+unchanged after fe5f5a8. The evidence commit 71c122c changed `tests/test_f140_docs.py`: its expectations now require
+the build commit and the portable hash instead of "TO FILL". The application source did not change after fe5f5a8.
 
 ## 11. Supported capabilities, known limitations and deferred scope
 
@@ -262,11 +290,13 @@ structure in the interpretation, visible prediction-grid availability, canonical
   margins (45A-01). AMD validation of GLMM, CLMM, mmrm and survey designs stays deferred (42A-02 / 45A-03).
 - Multinomial AMD validation: category-specific bootstrap coefficient summaries are UNAVAILABLE
   (`amd.validation.estimand.multinomial_coefficients`, OD-B2-01); predictive and selection metrics are reported.
-- Historical records are shown as recorded (F140-OD-02): earlier interpretations and validation labels are not
-  rewritten; contaminated Teaching JN sentences carry a read-time disclosure; historical validation exports are restored
-  version-aware or refused.
-- Typed records describe basis coefficients with the generic per-unit estimand text (F140-OD-01).
-- Some refusals on pages other than the Studio are shown only as tooltips of disabled controls (F140-AUD-T01).
+- Historical records are shown as recorded and never rewritten. Contaminated Teaching JN sentences (B3-MAN-01) and
+  contradicted interpretation wording (B3-MAN-02) carry a read-time notice; historical validation labels get an alias
+  legend (F140-OD-02). Historical validation exports are restored version-aware or refused.
+- Typed records describe basis coefficients with the generic per-unit estimand text (F140-OD-01, owner-approved residual
+  P3; corrected in v1.5).
+- Some refusals on pages other than the Studio are shown only as tooltips of disabled controls (F140-AUD-T01,
+  owner-approved residual P3; improved in v1.5).
 - The interpretation's last-resort label reading (no stored term structure, e.g. hierarchical lm, which has no
   interactions) still splits a level label containing `:`; a column whose name looks like a call can be worded as a
   transformed column (F140-AUD-P4-3). Numbers are unaffected.

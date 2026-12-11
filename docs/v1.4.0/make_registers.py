@@ -62,7 +62,8 @@ Q1_RESULT = "PENDING"       # independent Q1 on the exact bytes: "GO ..." once t
 Q2_RESULT = "PENDING"       # independent Q2 (fresh process, unique id) on the same bytes: "GO ..."
 OWNER_AUTHORIZATION = "PENDING"    # the owner's explicit publication authorization, in words (approved())
 MANUAL_SESSION = "PENDING"  # outcome of the physical session of manual_acceptance_v1.4.0.md section 4 (final bytes)
-MANUAL_SECTION7 = "PENDING"  # owner decision on the items of manual section 7 not repeated physically (approved())
+MANUAL_SECTION7 = ("Owner approved on 2026-12-11: accept the mapped automated substitutes for the repetitive "
+                   "physical tests, subject to independent verification")  # owner decision on the items of manual section 7 not repeated physically (approved())
 # G25 / G27 (disposition, missing): only COVERED (its cited evidence still checked) or ACCEPTED_DECISION with the
 # owner's approval text satisfies the gate.
 G25_DISPOSITION = ("PARTIAL", "A4 performance: the reviewer's corrected v0.9.3 benchmark of beta.3 was favorable "
@@ -91,6 +92,14 @@ FIX, OPEN, CLOSED, DECIDED = "CORRECTED_PENDING_VERIFICATION", "OPEN", "CLOSED",
 PFE = "PENDING_FINAL_EVIDENCE"
 FPV, KOPEN, NOCHG, OWNER = ("fixed pending verification", "known open", "verified no change needed",
                             "needs owner decision")
+OWNER_P3, OWNER_P4 = "owner-approved residual P3", "owner-approved residual P4"
+T_OD02 = ["tests/test_f140_od02.py::" + t for t in (
+    "test_f140_od02_genuine_beta3_interpretations_get_a_correction_notice_never_a_rewrite",
+    "test_f140_od02_notice_is_independent_of_the_jn_disclosure",
+    "test_f140_od02_current_code_on_the_same_data_writes_consistent_text_and_equal_numbers",
+    "test_f140_od02_historical_validation_labels_get_a_legend_from_the_recorded_alias_map",
+    "test_f140_od02_legend_edge_cases_never_guess",
+    "test_f140_od02_validation_panel_and_export_readme_show_the_legend")]
 N = "docs/v1.4.0/WS_{}_NOTES.md"
 SCR = "E:\\sx_v140f_work\\{}\\"     # private scratch folders of the workstreams (raw outputs; not published)
 # test files added after FINAL_COMMIT (documentation only; not in the pinned suite): file -> reason
@@ -222,8 +231,8 @@ CARRIED_NOTES = {   # carried beta.3 id -> v1.4.0 note (status unchanged)
                 + A4_OUTCOME + "; register status " + AUD23_05_STATUS + " (integrator parameter AUD23_05_STATUS; "
                 "closing it on the reviewer's corrected run is an owner decision, release notes section 10).",
     "BETA3-RB-05": "v1.4.0: unchanged (P4 numerical-resolution limit of the separation certificate); owner "
-                   "acknowledgement still requested (release notes section 10).",
-    "M-01": "v1.4.0: unchanged (P4); listed with the P4 residuals for the owner (release notes section 10).",
+                   "approved it as one of the five documented P4 residuals on 2026-12-11.",
+    "M-01": "v1.4.0: unchanged (P4); owner approved it as one of the five documented P4 residuals on 2026-12-11.",
     "B3-ISO-01": "v1.4.0: unchanged code; NOT MANUALLY VERIFIED on beta.3 at the owner's request; the final physical "
                  "session repeats both code-window save routes (manual_acceptance_v1.4.0.md section 4.11); kit "
                  "B3.iso01.* re-run in the frozen SX-ACC-1.4.0-1 run.",
@@ -396,43 +405,54 @@ AUDIT_ROWS = [
          origin=AUDIT, red=AUD_RED, green="tests/test_f140_audit.py"),
     drow("F140-AUD-P4-3", "P4", "A variable whose display name looks like a call (e.g. a column literally named "
          "'log(x)') can be read as a basis / transformed-column row by the interpretation's term reading (no number "
-         "changes; wording only).", "Not changed in this candidate.", "", KOPEN, "Open residual P4; owner "
-         "acknowledgement or a later correction (release notes section 10).", status=OPEN, origin=AUDIT),
+         "changes; wording only).", "Not changed in this candidate.", "", OWNER_P4, "Residual P4 accepted: owner approved all five documented P4 residuals on 2026-12-11 (release notes section 10).", status=DECIDED, origin=AUDIT),
     drow("F140-AUD-P4-4", "P4", "Committed test fixture .sxp files (tests/fixtures/f140_iso/, f140_val/) contain local "
          "E:\\ work paths of the machine that made them (no user name, computer name or profile path).",
-         "Not changed (fixture bytes are pinned by their tests and provenance).", "", KOPEN, "Open residual P4 "
-         "(privacy-adjacent, no identity); owner acknowledgement (release notes section 10).", status=OPEN,
+         "Not changed (fixture bytes are pinned by their tests and provenance).", "", OWNER_P4, "Residual P4 "
+         "(privacy-adjacent, no identity) accepted: owner approved all five documented P4 residuals on 2026-12-11 "
+         "(release notes section 10).", status=DECIDED,
          origin=AUDIT),
     drow("F140-AUD-P4-6", "P4", "A Studio refusal selects the Preview tab, so the user's chosen tab (R code / Plot data "
          "/ Teaching / Audit) changes when a refusal is shown.", "Not changed (consequence of F140-CLS-03, which makes "
-         "the refusal visible).", "", KOPEN, "Open residual P4; owner acknowledgement (release notes section 10).",
-         status=OPEN, origin=AUDIT),
-    drow("F140-AUD-T01", "P3 (candidate; owner decision)", "Refusal reasons shown only as disabled-control tooltips "
+         "the refusal visible).", "", OWNER_P4, "Residual P4 accepted: owner approved all five documented P4 residuals on 2026-12-11 (release notes section 10).",
+         status=DECIDED, origin=AUDIT),
+    drow("F140-AUD-T01", "P3 (owner-approved residual)", "Refusal reasons shown only as disabled-control tooltips "
          "(same class as B3-MAN-03) on other pages: eda CodeDialog bundle button, mixed approach / plots, survey and "
          "validation Studio buttons (stale tooltip after a switch), screening send, validation_panel refused targets "
          "(stale after set_run(None)), discovery structures / workflow B; Studio Export / Save on a snapshot problem; "
-         "minor: main-window menu tooltip, R start failure in the r_label tooltip.", "Not changed in this candidate "
-         "(outside the four findings; each needs its own red / green).", "", OWNER, "Directive section 1: an open "
-         "P3 is acceptable only with explicit owner approval; otherwise correct privately and requalify.",
-         status=OPEN, origin=TBAUDIT + "; workstream STUDIO GUI-wide audit", notes=N.format("STUDIO")),
+         "minor: main-window menu tooltip, R start failure in the r_label tooltip.", "Not changed in v1.4.0 (each "
+         "page needs its own red / green); planned for v1.5.", "", OWNER_P3, "Residual P3 accepted: owner approved on "
+         "2026-12-11 (accept residual P3; improve tooltip-only refusal explanations in v1.5).",
+         status=DECIDED, origin=TBAUDIT + "; workstream STUDIO GUI-wide audit", notes=N.format("STUDIO")),
     drow("F140-AUD-TB-01", "P4", "Time-boxed audit leads checked: builders.py Gaussian-vs-ordinal 'per unit' note, "
          "viz/predict.py _canon split, covstruct.py exists('sx_budget_take'), exporters.py exists('sx_fit') in "
          "exported self-checks, discovery engine structure labels.", "No change: the note cannot receive a basis term "
          "(frozen table note); _canon splits identically on both sides (identity, no prose); the budget hook resolves "
          "only within its own request (state reset at request start); exported checks run in a fresh process.", "", NOCHG, "See WS_INTERP_NOTES.md "
          "and WS_ISO_NOTES.md.", status=CLOSED, origin=TBAUDIT),
-    # ---- owner decisions (proposals; not implemented)
-    drow("F140-OD-01", "P3 (proposal; owner decision)", "Typed records: the generic coef.ols estimand text ('per unit / "
+    # ---- owner decisions (2026-12-11): OD-01 accepted residual P3, OD-02 implemented
+    drow("F140-OD-01", "P3 (owner-approved residual)", "Typed records: the generic coef.ols estimand text ('per unit / "
          "vs the reference level') is applied to every lm coefficient row, including spline / poly basis columns.",
-         "Not changed: correcting it is a typed-layout change (schema bump of an inherited record).", "", OWNER,
-         "Proposed P3; owner decides between a new typed schema and an approved residual.", status=OPEN,
+         "Not changed in v1.4.0: correcting it is a typed-layout change (schema bump of an inherited record); planned "
+         "for v1.5.", "", OWNER_P3, "Residual P3 accepted: owner approved on 2026-12-11 (accept residual P3; correct "
+         "the spline typed-record wording in v1.5).", status=DECIDED,
          origin="workstream INTERP", notes=N.format("INTERP")),
-    drow("F140-OD-02", "P4 (proposal; owner decision)", "Stored beta.3-and-earlier records are shown as recorded: an "
-         "additive-spline interpretation with the false interaction sentence (e.g. 66ab5d97fbba) and validation "
-         "alias labels (v00xx) of historical runs.", "Not changed (records immutable). Proposal: a display-time note "
-         "for such interpretations and an alias legend from recorded_alias_map. (Stale JN sentences of B3-MAN-01 "
-         "already get a read-time disclosure.)", "", OWNER, "New display behaviour needs owner approval.", status=OPEN,
-         origin="workstreams INTERP / VAL", notes=N.format("VAL")),
+    drow("F140-OD-02", "P4", "Stored beta.3-and-earlier records are shown as recorded: an additive-model "
+         "interpretation with the false interaction sentence and per-unit wording on spline / polynomial basis rows "
+         "(B3-MAN-02, e.g. 66ab5d97fbba), and validation alias labels (v00xx) of historical runs (F140-OBS-06).",
+         "Owner decision 2026-12-11: implement a display-time correction notice and an alias legend, preserving the "
+         "stored records. analysis/interpret.py historical_interpretation_notice() flags a stored interpretation "
+         "that its own term structure contradicts (interaction sentence without an interaction term; per-unit "
+         "wording without the basis exception); stored_interpretation_notes() (with the B3-MAN-01 JN disclosure) is "
+         "shown next to the interpretation on screen / PDF, Excel and Word. discovery/validate.py "
+         "historical_label_notes(): for a record of schema < 4 whose tables show aliases, a notice with a legend "
+         "from the alias map recorded in the validation's own script (v0033 = g, level 3; a token matched by no or "
+         "several aliases is listed as not resolvable); shown by the Validation panel and in the export README. "
+         "Records are never modified; text written by the corrected code is never flagged.", T_OD02, FPV,
+         "Genuine beta.3 projects (tests/fixtures/f140_od02, f140_val) as fixtures; the same analyses run by this "
+         "version on the embedded data give consistent text and equal coefficient tables.",
+         origin="workstreams INTERP / VAL; owner decision 2026-12-11", red=SCR.format("od02")
+         + "red\\red_fe5f5a8_test_f140_od02.txt (6 failed on fe5f5a8)", green="tests/test_f140_od02.py (6 passed)"),
 ]
 
 

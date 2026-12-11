@@ -1,0 +1,12 @@
+f140_od02 fixtures (F140-OD-02, owner decision 2026-12-11), synthetic data only.
+
+beta3_od02_spline.sxp  sha256 081d18c93dc0deb9167d723fddf1486df3acd30f2b5aabbb778c3dc0aaebae7c
+beta3_od02_slot.sxp    sha256 51c0c3ec5b891d4b0b2f224d0151a728620761c3a9b59e3444e03ca010faf2c3
+  Built with the EXACT beta.3 code (commit 0eaad5b; its src on PYTHONPATH) by build_beta3_fixture.py, so the stored
+  interpretations are the ones beta.3 wrote:
+  - spline: b1_d10.csv (kit generator), lm y ~ g + splines::ns(x, df = 2) (result 9e6b9aa43a55): false "The model
+    contains interactions" sentence and "per unit of the predictor" for the spline basis coefficients (B3-MAN-02).
+  - slot: 30 participants x 4 occasions, factor slot with levels 09:00 / 10:00 / 11:30. Additive lm 82cbe2dfd028,
+    additive logistic 0734ac0cd38c and lme4 mixed f9c9a5f3e0e4 carry the false interaction sentence; two-way lm
+    c0809e7cc102 (genuine interaction) and additive lm y ~ x + z ac2b4965d2d1 are controls with correct wording.
+  The projects embed the scratch path of their data files (E:\sx_v140f_work\od02\hist\data; no user path).

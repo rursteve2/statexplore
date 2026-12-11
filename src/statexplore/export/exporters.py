@@ -540,10 +540,10 @@ def _summary_rows(result: AnalysisResult) -> list[tuple[str, Any]]:
             ("n used", result.n_used), ("Missing data", result.missing_data)]
     if result.values.get("interpretation"):
         rows.append(("Interpretation", result.values["interpretation"]))
-        from ..analysis.teaching import stale_jn_disclosure
+        from ..analysis.interpret import stored_interpretation_notes
 
-        if stale_jn_disclosure(result):         # B3-MAN-01: read-time disclosure; the stored record is unchanged
-            rows.append(("Interpretation note", stale_jn_disclosure(result)))
+        # B3-MAN-01 / F140-OD-02: read-time disclosures; the stored record is unchanged
+        rows += [("Interpretation note", note) for note in stored_interpretation_notes(result)]
     rows += [("Variable treatment (this analysis only)", t.get("description", "")) for t in
              result.inputs.get("treatments") or []]
     if result.inputs.get("treatment_warning"):
@@ -629,10 +629,10 @@ def write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path:
             p = doc.add_paragraph()
             p.add_run("Interpretation. ").bold = True
             p.add_run(r.values["interpretation"])
-            from ..analysis.teaching import stale_jn_disclosure
+            from ..analysis.interpret import stored_interpretation_notes
 
-            if stale_jn_disclosure(r):           # B3-MAN-01: read-time disclosure; the stored record is unchanged
-                doc.add_paragraph().add_run(stale_jn_disclosure(r)).bold = True
+            for note in stored_interpretation_notes(r):   # B3-MAN-01 / F140-OD-02; the stored record is unchanged
+                doc.add_paragraph().add_run(note).bold = True
         for t in r.inputs.get("treatments") or []:
             p = doc.add_paragraph(style="List Bullet")
             p.add_run("Variable treatment for this analysis only: ").bold = True

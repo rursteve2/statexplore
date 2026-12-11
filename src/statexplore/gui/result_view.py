@@ -132,11 +132,11 @@ def build_html(doc: QTextDocument,result: AnalysisResult, artifacts: dict[str, b
     if result.values.get("interpretation"):
         parts.append("<table width='100%' cellpadding='8' style='background:#eef4fb;border:1px solid #b9cde4'>"
                      f"<tr><td><b>Interpretation.</b> {html.escape(result.values['interpretation'])}</td></tr></table>")
-        from ..analysis.teaching import stale_jn_disclosure
+        from ..analysis.interpret import stored_interpretation_notes
 
-        stale = stale_jn_disclosure(result)      # B3-MAN-01: read-time disclosure; the stored record is unchanged
-        if stale:
-            parts.append(f"<p style='color:#8d6e00'><b>{html.escape(stale)}</b></p>")
+        # B3-MAN-01 / F140-OD-02: read-time disclosures for stored records; the stored record is unchanged
+        for note in stored_interpretation_notes(result):
+            parts.append(f"<p style='color:#8d6e00'><b>{html.escape(note)}</b></p>")
     if result.missing_data:
         parts.append(f"<p class='note'>Missing data: {html.escape(result.missing_data)}</p>")
     flow_line = sample_flow_text(result)

@@ -217,3 +217,62 @@ def tables_tsv(result: AnalysisResult) -> str:
         out.append(tsv_text(rows))
         out.append("")
     return "\n".join(out)
+
+
+# ---- F140-OD-02: display-time correction notice for STORED interpretations ------------------------------------------
+HISTORICAL_PER_UNIT = "per unit of the predictor"
+_EXCEPTIONS = "the exceptions are the coefficients of"
+
+
+def _stored_structure(result: AnalysisResult, labels: list[str]) -> model_terms.Terms:
+    """The term structure the CURRENT interpretation would use for this stored result: a mixed model's fitted term
+    labels (recorded as values.effective_spec.fixed), else the structure stored with the result, else the displayed
+    coefficient labels (the same order as brief / mixed.run)."""
+    eff = result.values.get("effective_spec")
+    fixed = [x for x in (eff.get("fixed") or []) if isinstance(x, str)] if isinstance(eff, dict) and \
+        isinstance(eff.get("fixed"), list) else []
+    return model_terms.of_result(result, fixed or None, labels)
+
+
+def historical_interpretation_notice(result: AnalysisResult) -> str:
+    """F140-OD-02 (owner decision 2026-12-11; defect B3-MAN-02): a display-time correction notice for a STORED
+    interpretation whose wording its own model contradicts. Through 1.4.0-beta.3 the interpretation (brief /
+    linear_summary) said "The model contains interactions" when any coefficient label contained ':' (the namespace
+    operator in splines::ns, a factor level such as 10:00) and called every linear-model coefficient an effect "per
+    unit of the predictor", spline / polynomial basis columns included. Text written by the corrected code never has
+    either inconsistency, so only historical records are flagged. The stored record is never modified; '' when the
+    stored text is consistent (or the structure cannot tell: a ':' level label read from labels counts as an
+    interaction, so it is never flagged)."""
+    text = str(result.values.get("interpretation") or "")
+    if not text:
+        return ""
+    t = _table(result, COEF_TABLES)
+    labels = [str(r[t.columns.index("term")]) for r in t.rows] if t is not None and "term" in t.columns else []
+    labels = [x for x in labels if x != "(Intercept)"]
+    found: list[str] = []
+    if "The model contains interactions" in text:
+        structure = _stored_structure(result, labels)
+        if structure.terms and not structure.has_interaction:
+            found.append("It says the model contains interactions and calls the main-effect coefficients conditional "
+                         "effects, but this model has no interaction term (term structure: " + structure.source
+                         + "): each coefficient is adjusted for the other terms, not conditional on an interaction.")
+    basis = model_terms.transformed_labels(labels)
+    if basis and HISTORICAL_PER_UNIT in text and _EXCEPTIONS not in text:
+        found.append("It describes the coefficients as effects per unit of the predictor, but the coefficients of "
+                     + ", ".join(basis) + " belong to basis / transformed columns (e.g. spline or polynomial terms) "
+                     "and are not effects per unit of that predictor; its relationship with the outcome is described "
+                     "by predictions and slopes.")
+    if not found:
+        return ""
+    return ("Correction notice for this stored result (v1.4.0, B3-MAN-02): its interpretation was written by "
+            "StatExplore 1.4.0-beta.3 or earlier and contains wording that this result's own model contradicts. "
+            + " ".join(found) + " The tables, numbers and graphs are not affected. The stored record is kept "
+            "unchanged; running the analysis again gives the corrected wording.")
+
+
+def stored_interpretation_notes(result: AnalysisResult) -> list[str]:
+    """Every read-time note to show next to a stored interpretation (screen, PDF, Excel, Word): the B3-MAN-01
+    Johnson-Neyman disclosure and the F140-OD-02 correction notice. Records are never modified."""
+    from .teaching import stale_jn_disclosure
+
+    return [n for n in (stale_jn_disclosure(result), historical_interpretation_notice(result)) if n]
