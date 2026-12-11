@@ -298,7 +298,8 @@ publication), the owner decided:
     evidence (zero application network connections in every monitored run). **Disconnected operation was not physically
     tested** and is not claimed.
 11. **Manual physical session (manual_acceptance_v1.4.0.md §4):** closed by an automated run of the exact frozen
-    kit on the real Windows display (not offscreen), with periodic screenshots of the application window, plus the
+    kit on the real Windows display (not offscreen; window titles logged every 3 s; the window screenshots of the kit
+    runs are kept privately because other applications were in front of the window), plus the
     mapped automated substitutes; recorded as automated real-display evidence, **not** as a person's physical session
     (§12a). 320 of 345 checks completed on the real display; the other 25 (B2 from aud03, 2 in B3) stopped because the
     kit's in-process script cannot accept a *native* Windows file dialog by code (0xC0000005 in COMDLG32, 3 of 3 runs;
@@ -352,7 +353,7 @@ structure in the interpretation, visible prediction-grid availability, canonical
 - Separation-certificate resolution (BETA3-RB-05), the AMD validation failure asymmetry and the other limitations listed
   in the beta.3 release notes §10 remain in force; power is analytic only (no full model-refitting power, G21).
 - Developer GUI evidence is offscreen Qt with real widgets; for the final candidate the frozen kit also ran on the real
-  Windows display with screenshots (automated, §12a). No person repeated the physical manual session on the final bytes.
+  Windows display (automated, §12a; published screenshots: the real-display launch and the native dialogs). No person repeated the physical manual session on the final bytes.
 - The acceptance kit's real-display mode cannot drive native file dialogs from inside the process (F140-QUAL-04,
   kit harness, owner-approved P4; the dialogs themselves work, §10 item 11).
 - Offline operation: every qualification run was monitored for network sockets (zero application connections); a
@@ -421,7 +422,7 @@ fresh-context review agent are AI agents working for the developer; no independe
 | Full source suite (124e407, src = build) | 3949 passed, 241 declared skips, 0 failed | — |
 | Configured ATA | 395 / 395 passed, 15 subtests RECONCILED, ACCOUNTED (qualification mode, frozen controller, CPython 3.11.1 + 3.13.9) | — |
 | A7 repetition (F140-QUAL-01) | 10 / 10 PASS, clean-up verified | residual P3 (owner-approved) |
-| Real-display run of the frozen kit | 320 of 345 checks PASS on the real display (every case complete except B2 from aud03 and 2 B3 bundle-dialog checks, stopped by the kit-harness limitation F140-QUAL-04, owner-accepted); F1 15 / 15; native dialogs used as a person does: PASS, exit 0 | automated, not a person's session |
+| Real-display run of the frozen kit (window titles logged; launch and native-dialog screenshots published) | 320 of 345 checks PASS on the real display (every case complete except B2 from aud03 and 2 B3 bundle-dialog checks, stopped by the kit-harness limitation F140-QUAL-04, owner-accepted); F1 15 / 15; native dialogs used as a person does: PASS, exit 0 | automated, not a person's session |
 | Network | 0 TCP / UDP endpoints of the monitored processes (StatExplore, Rscript, R, Rterm, ATA_Controller; polled about once a second) in Q1 (2,906 samples), Q2 (2,407), the kit run and the performance run | not physically disconnected (owner waiver); Python-hosted source stages, the full source suite, the A7 repetition and the t-test are not monitored |
 
 **Deviations, all disclosed:**
