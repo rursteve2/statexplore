@@ -51,7 +51,7 @@ from collections import Counter
 # INTEGRATOR-SET VALUES. "PENDING" until the evidence exists; re-run this script after setting them.
 # =====================================================================================================================
 FINAL_COMMIT = "5c08d3953501672233680c37ecb18088e12707f6"   # full 40-hex build commit of the private stable candidate
-BUILD_SRC_DIGEST = "a89674668f04cb272b915fce58e57a0ca249ce6ed316d216602008e9e19b3062"  # _build.json src_digest of the build
+BUILD_SRC_DIGEST = "b13932661f2f5f5bcf27ad5bb736d48171ea614583088ed3d0a52219a34ab34e"  # _build.json src_digest of the build
 SUITE_COMMIT = FINAL_COMMIT  # 40-hex commit of the tree the pinned suite ran in (its src identical to FINAL_COMMIT's)
 SUITE_COUNTS = "4171 unique nodes: 3930 passed, 241 declared skips, 0 xfailed, 0 failed"   # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
 KIT_RESULT = "Overall PASS 345/345 (F1 15/15), 12 measurements"   # starts "Overall PASS|FAIL <pass>/<total>" (= import)
@@ -490,8 +490,10 @@ AUDIT_ROWS = [
          ["tests/test_f140_docs.py::test_f140_docs_readme_and_notes_state_the_private_candidate_honestly"], FPV,
          "Found by the independent audit; corrected before the rebuild.", origin=FAUD),
     drow("FAUD-11", "P4", "The build regenerates r/packages.lock.json (bundled R packages incl. flexplot) and copies it "
-         "into the checkout, which then differs from the committed lock (last changed in 1.1.0).", "The regenerated "
-         "lock is committed, so the repository records what is bundled and a build leaves the checkout clean.", "",
+         "into the checkout, which then differs from the committed lock (last changed in 1.1.0).", "The build writes "
+         "the regenerated lock only into the bundle (rlib/packages.lock.json); the repository lock stays the "
+         "historical baseline that the ATA controller pins. (The first correction committed the regenerated lock "
+         "and broke that pin: F140-QUAL-02.)", "",
          FPV, "Pre-existing; found by the independent audit.", origin=FAUD),
     drow("FAUD-12", "P4", "Studio lost wake-up: a renderer-versions reply that arrives after a project / data change is "
          "(correctly) not drawn, but the status line kept saying 'Checking the bundled R renderers...'. Investigated "
@@ -499,6 +501,26 @@ AUDIT_ROWS = [
          "status for a dropped reply; kit case A7 records the Studio state if its redraw wait times out.",
          ["tests/test_b3_iso.py::test_s13_studio_versions_completion_after_switch_draws_nothing"], FPV,
          "Found by the independent audit.", origin=FAUD),
+    drow("F140-QUAL-02", "P3", "Q1 of 3c463cc (suite groups 7 and 8): the ATA adapter pure suites failed "
+         "test_runtime_rule_unchanged because the FAUD-11 correction had committed the regenerated "
+         "r/packages.lock.json (4b53fdac...) over the historical baseline lock the ATA controller pins "
+         "(BASELINE_LOCK_PIN 812edbf6...). Bundled R library and runtime inventory (622b2490) unchanged.",
+         "Baseline lock restored byte for byte; packaging/build.py no longer copies the regenerated lock into the "
+         "checkout (FAUD-11 corrected properly). Candidate rebuilt and Q1 repeated.",
+         ["tests/test_b2_ata.py::test_beta1_ata_01_adapter_pure_suite",
+          "tests/test_pb_acceptance.py::test_ata_080_pure_suite"], FPV,
+         "Introduced by the FAUD-11 correction in 3c463cc; found by Q1.",
+         red="Q1 of 3c463cc: SX_F140_Q1_20261211_054312_fc5da8c7.zip suite_g7, suite_g8 (kept privately)", origin="v1.4.0 final qualification (Q1 of 3c463cc)"),
+    drow("F140-QUAL-03", "P3", "Q1 of 3c463cc (suite groups 3 and 7): the beta.3 record derived its README state "
+         "as PENDING because the state-neutral README (FAUD-08) no longer carried the successor marker the beta.3 "
+         "generator recognised ('Current version: 1.4.0, private stable candidate').",
+         "docs/v1.4.0-beta.3/make_registers.py SUCCESSOR_README names the state-neutral line "
+         "'**Current version: 1.4.0**'; README unchanged. Candidate rebuilt and Q1 repeated.",
+         ["tests/test_b3_docs.py::test_b3_docs_registers_are_reproducible",
+          "tests/test_b3_docs.py::test_b3_docs_gate_row_is_derived_from_the_registers",
+          "tests/test_f140_docs.py::test_f140_docs_beta3_record_reads_the_successor_readme_as_done"], FPV,
+         "Introduced by the FAUD-08 README change in 3c463cc; found by Q1.",
+         red="Q1 of 3c463cc: SX_F140_Q1_20261211_054312_fc5da8c7.zip suite_g3, suite_g7 (kept privately)", origin="v1.4.0 final qualification (Q1 of 3c463cc)"),
     drow("F140-QUAL-01", "P3 (unexplained intermittent; under investigation)", "First full frozen kit run of 5c08d39: "
          "A7.studio.reopen and A7.d8.metadata_prompt FAILED (TimeoutError: the saved plot was not redrawn after reopen "
          "within 300 s; the step normally takes about 3 s). Not reproduced in 12 A7-only runs and 2 full kit runs. "

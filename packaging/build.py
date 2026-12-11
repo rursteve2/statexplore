@@ -57,7 +57,8 @@ def main() -> None:
                           capture_output=True, text=True, check=True,
                           env={**__import__("os").environ, "R_LIBS": str(DEFAULT_R_LIB)}).stdout
     (DIST / "rlib" / "packages.lock.json").write_text(json.dumps(json.loads(lock), indent=2))
-    shutil.copy2(DIST / "rlib" / "packages.lock.json", ROOT / "r" / "packages.lock.json")
+    # F140-QUAL-02: r/packages.lock.json in the repository is the historical baseline lock that the ATA controller
+    # pins (BASELINE_LOCK_PIN); the regenerated lock describes the bundle and goes only into the bundle.
     for f in ("LICENSE", "THIRD-PARTY-NOTICES.md", "README.md"):
         shutil.copy2(ROOT / f, DIST / f)
     privacy_check(DIST)

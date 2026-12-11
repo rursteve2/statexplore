@@ -62,8 +62,9 @@ def test_f140_docs_registers_are_reproducible(regen):
 
 
 def test_f140_docs_registers_carry_every_beta3_row():
-    """Every beta.3 record, in order, with every beta.3 field byte for byte (no carried status changed in this cycle);
-    ids unique; v1.4.0 columns appended."""
+    """Every beta.3 record, in order, with every beta.3 field byte for byte; ids unique; v1.4.0 columns appended. The
+    only carried field that changes is the status of the two P4 residuals the owner accepted on 2026-12-11 (FAUD-09):
+    BETA3-RB-05 and M-01, OPEN -> ACCEPTED_DECISION."""
     pairs = list(zip(B3_REGISTERS, REGISTERS)) + [(f"rev4/{x}", f"rev4/{x}") for x in XW]
     for old_name, new_name in pairs:
         old, new = _read(B3 / old_name), _read(F / new_name)
@@ -76,6 +77,9 @@ def test_f140_docs_registers_carry_every_beta3_row():
         assert all(k.startswith("f140_") for k in list(new[0])[len(old[0]):]), new_name
         for o, n in zip(old, new):
             for k, v in o.items():
+                if key == "id" and new_name == REGISTERS[0] and k == "status" and o["id"] in ("BETA3-RB-05", "M-01"):
+                    assert (v, n[k]) == ("OPEN", "ACCEPTED_DECISION"), (new_name, o[key], k)
+                    continue
                 assert n[k] == v, (new_name, o[key], k)
         if key == "rev4_id":
             assert len(new) == len(old), new_name
@@ -88,8 +92,12 @@ def test_f140_docs_new_rows_name_the_findings_and_audit():
         assert d[i]["f140_red_evidence"] and d[i]["regression_tests"].startswith("tests/test_f140_"), i
     for i in ("F140-AUD-P3-1", "F140-AUD-P4-1", "F140-AUD-P4-2", "F140-AUD-P4-5"):
         assert d[i]["status"] == "CORRECTED_PENDING_VERIFICATION" and "570d0fe" in d[i]["red_evidence"], i
-    for i in ("F140-AUD-P4-3", "F140-AUD-P4-4", "F140-AUD-P4-6", "F140-AUD-T01", "F140-OD-01", "F140-OD-02"):
-        assert d[i]["status"] == "OPEN", i
+    # owner dispositions of 2026-12-11: accepted residuals; OD-02 implemented (display-time notice and alias legend)
+    for i in ("F140-AUD-P4-3", "F140-AUD-P4-4", "F140-AUD-P4-6", "F140-AUD-T01", "F140-OD-01"):
+        assert d[i]["status"] == "ACCEPTED_DECISION", i
+    assert d["F140-OD-02"]["status"] == "CORRECTED_PENDING_VERIFICATION"
+    for i in ("F140-QUAL-02", "F140-QUAL-03"):
+        assert d[i]["status"] == "CORRECTED_PENDING_VERIFICATION" and "Q1 of 3c463cc" in d[i]["red_evidence"], i
     for i in range(1, 8):
         assert f"F140-OBS-0{i}" in d
     assert not [r["id"] for r in d.values() if r["status"] == "OPEN" and re.match(r"\s*P[0-2]\b", r["severity"])]

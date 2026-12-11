@@ -1129,12 +1129,29 @@ records preserved); F140-AUD-T01 accept residual P3 (v1.5); manual items: mapped
 independent verification; P4 residuals (5) accepted; AUD23-05 stays OPEN until matched A4 of the final candidate. Docs
 correction: the "test tree unchanged after fe5f5a8" statement (tests/test_f140_docs.py changed in 71c122c).
 
-- [ ] OD-02a: `interpret.stored_interpretation_notes()` — false interaction sentence / per-unit wording on basis rows in a
+- [x] OD-02a: `interpret.stored_interpretation_notes()` — false interaction sentence / per-unit wording on basis rows in a
       stored interpretation that its own term structure contradicts; shown on screen/PDF/xlsx/docx next to the
       interpretation (with the B3-MAN-01 JN disclosure); record unchanged; new records never flagged
-- [ ] OD-02b: `validate.historical_label_notes()` — notice + alias legend (recorded `sx_alias` map) for historical
+- [x] OD-02b: `validate.historical_label_notes()` — notice + alias legend (recorded `sx_alias` map) for historical
       validation records showing internal v00xx names; Validation panel + export README; record unchanged
 - [ ] tests red on fe5f5a8 / green; kit case F1 checks (frozen); regression of affected test files
 - [ ] docs: release notes (dispositions, OD-02 section, test-tree statement), registers + make_registers.py, README
 - [ ] build commit; full pinned suite; frozen kit; ATA configured + pilots; portable/source/kit/pilot kit/evidence;
       provenance; SHA256SUMS; import evidence; draft release v1.4.0 replaced (no publication)
+
+### Final qualification and publication authorization (owner, 2026-12-11; `E:\Downloads\StatExplore_v1.4.0_Final_Qualification_and_Publication_Authorization.md`)
+
+Kit: `E:\Downloads\StatExplore_Final_Qualification_Kit_v1.0.0.zip` (extracted `E:\sx_v140f_work\fqk\kit`, baseline runners
+`E:\fq\base`). Conditional publication authorization: publish the exact qualified portable only when every mandatory
+condition is satisfied and documented; any failure -> correct privately, repeat the applicable qualification.
+
+- [x] build commit 5c08d39 (OD-02); push
+- [ ] frozen build, selftest, kit, ATA pilot kit, source zip, provenance, inventory
+- [ ] developer evidence: full pinned suite, configured ATA run + pilots, imports, registers
+- [ ] bind the kit's Q1/Q2 runner (v0.9.0 + v0.9.1 + v0.9.2) to the candidate: pins, rosters diff + justification
+- [ ] Q1 (fresh workspace), review; Q2 (fresh extraction, distinct run id), review
+- [ ] matched performance qualification (v0.9.3 corrected protocol, Beta.2 baseline, idle classification)
+- [ ] offline verification (network monitoring of the frozen app + R) and targeted physical/real-display checks
+- [ ] fresh-context independent audit agent: implementation, evidence, numerics, dispositions
+- [ ] Final Acceptance Record, Checklist, Gate_Register, Test_Register; registers; release notes; evidence archive
+- [ ] publish only if all gates pass: exact portable, verify public SHA-256

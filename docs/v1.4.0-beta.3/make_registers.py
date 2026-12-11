@@ -540,7 +540,7 @@ README_MARKERS = ("Current version: 1.4.0, candidate beta.3", "New in 1.4.0-beta
                   "sanitized beta.2 JUnit", "AUD23-03")
 # The v1.4.0 final README replaces the beta.3 current-version line (beta.3 is then history; its "New in 1.4.0-beta.3"
 # entry and the other markers stay). The beta.3 record keeps reading "done" for that successor README.
-SUCCESSOR_README = "Current version: 1.4.0, private stable candidate"
+SUCCESSOR_README = "**Current version: 1.4.0**"   # the state-neutral v1.4.0 README (FAUD-08, F140-QUAL-03)
 SCAN_COMMIT = "c87f3f9"     # STALE_PLACEHOLDER_REVIEW.csv line numbers refer to this tree (beta.3 base)
 
 
