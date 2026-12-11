@@ -243,6 +243,13 @@ def historical_interpretation_notice(result: AnalysisResult) -> str:
     either inconsistency, so only historical records are flagged. The stored record is never modified; '' when the
     stored text is consistent (or the structure cannot tell: a ':' level label read from labels counts as an
     interaction, so it is never flagged)."""
+    try:
+        return _historical_interpretation_notice(result)
+    except Exception:   # noqa: BLE001 - display only: a damaged stored record gets no notice (as before), never a crash
+        return ""
+
+
+def _historical_interpretation_notice(result: AnalysisResult) -> str:
     text = str(result.values.get("interpretation") or "")
     if not text:
         return ""
@@ -250,13 +257,15 @@ def historical_interpretation_notice(result: AnalysisResult) -> str:
     labels = [str(r[t.columns.index("term")]) for r in t.rows] if t is not None and "term" in t.columns else []
     labels = [x for x in labels if x != "(Intercept)"]
     found: list[str] = []
+    structure = _stored_structure(result, labels)
     if "The model contains interactions" in text:
-        structure = _stored_structure(result, labels)
         if structure.terms and not structure.has_interaction:
             found.append("It says the model contains interactions and calls the main-effect coefficients conditional "
                          "effects, but this model has no interaction term (term structure: " + structure.source
                          + "): each coefficient is adjusted for the other terms, not conditional on an interaction.")
-    basis = model_terms.transformed_labels(labels)
+    # FAUD-01: exactly as the writer (linear_summary): basis rows exist only when the model's own term structure has a
+    # transformed term - a predictor whose display NAME looks like a call ('height(cm)') is an ordinary column
+    basis = model_terms.transformed_labels(labels) if structure.has_transformed else []
     if basis and HISTORICAL_PER_UNIT in text and _EXCEPTIONS not in text:
         found.append("It describes the coefficients as effects per unit of the predictor, but the coefficients of "
                      + ", ".join(basis) + " belong to basis / transformed columns (e.g. spline or polynomial terms) "

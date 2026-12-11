@@ -134,14 +134,20 @@ an alias legend where applicable, and preserve the original stored records.
     present.
   `stored_interpretation_notes()` returns this notice together with the B3-MAN-01 Johnson–Neyman disclosure. The
   notice is shown next to the interpretation on screen and in PDF, Excel and Word. A `:` in a level label read from
-  labels counts as an interaction, so such a record is never flagged (no guess). Text written by the corrected code
-  never has either wording, so new results are never flagged.
+  labels counts as an interaction, so such a record is never flagged (no guess). Basis rows are recognised exactly as
+  the corrected writer recognises them (only when the model's own term structure has a transformed term), so text
+  written by the corrected code is never contradicted; a predictor whose display name looks like a call
+  (`height(cm)`) is an ordinary column (audit finding FAUD-01, corrected; `tests/test_f140_faud.py`). A damaged
+  record gets no notice, never an error (FAUD-03).
 - **Validation labels.** `discovery/validate.py::historical_label_notes()` applies to a validation record of schema < 4
   (v1.3.6 to beta.3) whose tables show internal aliases (`v002`, `x:v0033`). It adds a notice and a legend built from
   the alias map recorded in that validation's own reproduction script (`sx_alias`), for example
   `v003 = g; v0033 = g, level 3`. A token that no recorded alias matches, or that several match, is listed as not
   resolvable. A record without a map says so. The notice is shown in the Validation panel and in the export
-  `README.txt`.
+  `README.txt`. The legend names variables only: a shown name that continues after an alias (`v0033`) is that variable
+  followed by one of its levels, and the level is not restated, because a level may contain `:` or spaces. When a
+  recorded variable name itself has the alias form (DHS-style `v012`), the labels are ambiguous: the recorded map is
+  listed and nothing is resolved (FAUD-02, corrected). A damaged record gets no note, never an error (FAUD-04).
 - **Records are never modified.** Tables, numbers, graphs, the stored text and the saved project are unchanged.
 - **Tests.** `tests/test_f140_od02.py` has 6 tests, all green. They use genuine beta.3 projects built by the exact
   beta.3 code (`tests/fixtures/f140_od02/`, `PROVENANCE.txt`) and the beta.3 validation project of B3-MAN-04:
@@ -269,7 +275,9 @@ publication), the owner decided:
 
 The owner also asked to correct one statement of the earlier release documents: the test tree did **not** stay
 unchanged after fe5f5a8. The evidence commit 71c122c changed `tests/test_f140_docs.py`: its expectations now require
-the build commit and the portable hash instead of "TO FILL". The application source did not change after fe5f5a8.
+the build commit and the portable hash instead of placeholders. The application source did not change between fe5f5a8
+and 71c122c. It did change afterwards: the F140-OD-02 correction (5c08d39) and the corrections of the independent audit
+of 5c08d39 changed `src`, the tests and the fixtures, and the candidate was rebuilt (§1).
 
 ## 11. Supported capabilities, known limitations and deferred scope
 

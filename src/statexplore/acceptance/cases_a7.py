@@ -244,14 +244,21 @@ def _restore(blocked: dict) -> None:
         _rebind({g: f for f, g in blocked.items()})
 
 
-def _wait(app, cond, timeout: float, what: str) -> None:
+def _wait(app, cond, timeout: float, what: str, state=None) -> None:
+    """Wait for cond(); on timeout the error also records `state()` (FAUD-12: a stall must be diagnosable)."""
     from PySide6.QtCore import QEventLoop
 
     t0 = time.monotonic()
     while not cond():
         app.processEvents(QEventLoop.AllEvents, 50)
         if time.monotonic() - t0 > timeout:
-            raise TimeoutError("timed out waiting for " + what)
+            extra = ""
+            if state is not None:
+                try:
+                    extra = "; state at timeout: " + str(state())
+                except Exception as e:  # noqa: BLE001 - diagnostics never mask the timeout
+                    extra = f"; state unavailable ({type(e).__name__}: {e})"
+            raise TimeoutError("timed out waiting for " + what + extra)
         time.sleep(0.01)
 
 
@@ -462,7 +469,10 @@ def _studio_steps(ctx, files, check) -> None:   # noqa: C901 - one linear GUI sc
             select(page2, name)
             key(page2.saved, Qt.Key_Return, Qt.NoModifier)
             _wait(app, lambda pid=pid: bool(page2.last) and page2.last["payload"].payload_id == pid, 300,
-                  f"the saved plot {name}")
+                  f"the saved plot {name}", state=lambda: {
+                      "status": page2.status.text(), "generation": page2.generation,
+                      "available": page2.available, "last": bool(page2.last),
+                      "r_busy": getattr(w2.state, "_r_busy", None), "dirty": w2.state.dirty})
             redrawn[name] = page2.snapshot_problem() == ""
         stale = [t for k, t in boxes[nb:] if "changed since" in t]
         check("A7.studio.reopen", "EXT-A6-01: project saved; a new window opens it: saved names and the favourite are "

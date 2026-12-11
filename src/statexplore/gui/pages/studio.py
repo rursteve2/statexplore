@@ -57,6 +57,8 @@ def _clip_cell(value) -> str:
     return cell_text(value, flatten=True)
 
 
+VERSIONS_STATUS = "Checking the bundled R renderers…"
+
 class StudioPage(QWidget):
     def __init__(self, state: AppState):
         super().__init__()
@@ -998,7 +1000,7 @@ class StudioPage(QWidget):
             gen, ctx = self.generation, self.state.context()
             self.state.run_r(lambda s: s.worker.request("versions", {"packages": ["ggplot2", "flexplot"]}).result,
                              lambda res: self._got_versions(res, gen, ctx), lambda m: self._failed(gen, m, None))
-            self.status.setText("Checking the bundled R renderers…")
+            self.status.setText(VERSIONS_STATUS)
             return
         if self.mode.currentData() == "result" and self.panel_combo.currentData() == GRID:
             self._generate_grid()
@@ -1167,7 +1169,11 @@ class StudioPage(QWidget):
         self.available = {k: (str(v) if v is not None else False) for k, v in pk.items()}
         self._update_engine_state()
         if gen is not None and (gen != self.generation or not self.state.is_current(ctx)):
-            return                       # a later request / project: the user has not asked to draw it
+            # a later request / project: the user has not asked to draw it. FAUD-12 (P4 lost wake-up): the status line
+            # must not keep saying "Checking the bundled R renderers..." for a request that will never be drawn
+            if self.status.text() == VERSIONS_STATUS:
+                self.status.setText("")
+            return
         self.generate()
 
     def _rendered(self, gen: int, p: P.Payload, s: dict[str, Any], choices: list[E.Choice], res: list,

@@ -2532,10 +2532,20 @@ def historical_label_notes(v: dict[str, Any]) -> list[str]:
     """F140-OD-02 (owner decision 2026-12-11; F140-OBS-06 / B3-MAN-04): a display-time notice and alias legend for a
     historical validation record (record schema < 4, v1.3.6 to 1.4.0-beta.3) whose tables show internal variable
     aliases (v002, v0033 ...), which such records store and display as recorded. The legend comes from the alias map
-    recorded with the validation itself (the `sx_alias` line of its stored reproduction script); a name that continues
-    after an alias (v0033 = alias v003 + '3') is that variable's factor level. A token matched by no or by several
-    recorded aliases is listed as not resolvable - nothing is guessed. [] for current records and for records without
-    alias tokens. The stored record is never modified."""
+    recorded with the validation itself (the `sx_alias` line of its stored reproduction script) and names VARIABLES
+    only: a shown name that continues after an alias (v0033) is that variable followed by one of its factor levels,
+    and the level itself is not restated (a level may contain ':' or spaces, so a cut-off text would be wrong). When a
+    recorded variable name itself has the alias form (e.g. DHS-style 'v012'), shown names are ambiguous: the recorded
+    map is listed and nothing is resolved. A token matched by several recorded aliases is listed as not resolvable;
+    nothing is guessed. [] for current records, for records without alias tokens and for damaged records (display
+    only, never an error). The stored record is never modified."""
+    try:
+        return _historical_label_notes(v)
+    except Exception:   # noqa: BLE001 - display only (FAUD-04): a damaged record is shown unchanged, without a note
+        return []
+
+
+def _historical_label_notes(v: dict[str, Any]) -> list[str]:
     if _int0(v.get("schema")) >= RECORD_SCHEMA:
         return []
     try:
@@ -2548,21 +2558,29 @@ def historical_label_notes(v: dict[str, Any]) -> list[str]:
     head = ("Labels note (v1.4.0, F140-OD-02): this validation was recorded by StatExplore 1.4.0-beta.3 or earlier; "
             "some coefficient labels in its tables are shown as recorded, with internal variable aliases ("
             + ", ".join(tokens[:8]) + (", ..." if len(tokens) > 8 else "") + ").")
-    names = recorded_alias_map(v.get("reproduce_script") or "")
+    script = v.get("reproduce_script")
+    names = recorded_alias_map(script) if isinstance(script, str) else None
     tail = " The stored record is kept unchanged; a new validation run shows variable names."
     if not names:
         return [head + " No alias map was recorded with this validation, so the aliases cannot be resolved." + tail]
-    legend, unresolved = [], []
+    full = "; ".join(f"{a} = {n}" for a, n in sorted(names.items()))
+    if any(_ALIAS_TOKEN.fullmatch(str(n)) for n in names.values()):
+        return [head + " Some variable names have the same form as internal aliases, so these labels are ambiguous "
+                "and are not resolved here. Alias map recorded with this validation: " + full + "." + tail]
+    used, unresolved, levels = {}, [], []
     for tok in tokens:
         hits = [a for a in names if tok.startswith(a)]
         if len(hits) != 1:
             unresolved.append(tok)
-        elif tok == hits[0]:
-            legend.append(f"{tok} = {names[tok]}")
-        else:
-            legend.append(f"{tok} = {names[hits[0]]}, level {tok[len(hits[0]):]}")
-    return [head + " Alias legend (from the alias map recorded with this validation): " + "; ".join(legend or ["none"])
-            + "." + (" Not resolvable from the recorded map: " + ", ".join(unresolved) + "." if unresolved else "")
+            continue
+        used[hits[0]] = names[hits[0]]
+        if tok != hits[0]:
+            levels.append(tok)
+    legend = "; ".join(f"{a} = {n}" for a, n in sorted(used.items())) or "none"
+    return [head + " Alias legend (from the alias map recorded with this validation): " + legend + "."
+            + (" A shown name that continues after an alias (" + ", ".join(levels) + ") is that variable followed by "
+               "one of its factor levels." if levels else "")
+            + (" Not resolvable from the recorded map: " + ", ".join(unresolved) + "." if unresolved else "")
             + tail]
 
 

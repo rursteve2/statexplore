@@ -50,8 +50,8 @@ from collections import Counter
 # =====================================================================================================================
 # INTEGRATOR-SET VALUES. "PENDING" until the evidence exists; re-run this script after setting them.
 # =====================================================================================================================
-FINAL_COMMIT = "fe5f5a8313dbc669a21dd693605916a4cac41e32"   # full 40-hex build commit of the private stable candidate
-BUILD_SRC_DIGEST = "4ba62f9026b0bc441497ccbf979983316d565eee51e0a5be181c415d73be178b"  # _build.json src_digest of the build
+FINAL_COMMIT = "5c08d3953501672233680c37ecb18088e12707f6"   # full 40-hex build commit of the private stable candidate
+BUILD_SRC_DIGEST = "a89674668f04cb272b915fce58e57a0ca249ce6ed316d216602008e9e19b3062"  # _build.json src_digest of the build
 SUITE_COMMIT = FINAL_COMMIT  # 40-hex commit of the tree the pinned suite ran in (its src identical to FINAL_COMMIT's)
 SUITE_COUNTS = "4171 unique nodes: 3930 passed, 241 declared skips, 0 xfailed, 0 failed"   # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
 KIT_RESULT = "Overall PASS 345/345 (F1 15/15), 12 measurements"   # starts "Overall PASS|FAIL <pass>/<total>" (= import)
@@ -100,6 +100,9 @@ T_OD02 = ["tests/test_f140_od02.py::" + t for t in (
     "test_f140_od02_historical_validation_labels_get_a_legend_from_the_recorded_alias_map",
     "test_f140_od02_legend_edge_cases_never_guess",
     "test_f140_od02_validation_panel_and_export_readme_show_the_legend")]
+CARRIED_DECIDED = {"BETA3-RB-05", "M-01"}      # carried P4 residuals the owner approved on 2026-12-11 (FAUD-09)
+FAUD = "independent fresh-context audit of 5c08d39, phase 1 (E:\\fq\\audit\\AUDIT_PHASE1.md, kept privately)"
+T_FAUD = "tests/test_f140_faud.py"
 N = "docs/v1.4.0/WS_{}_NOTES.md"
 SCR = "E:\\sx_v140f_work\\{}\\"     # private scratch folders of the workstreams (raw outputs; not published)
 # test files added after FINAL_COMMIT (documentation only; not in the pinned suite): file -> reason
@@ -222,7 +225,7 @@ KIT_F1 = K_MAN01 + K_MAN02 + ["F1.man02.ill_scaled_rrr", "F1.man02.c23_results_l
 F140_FIELDS = ["f140_category", "f140_rationale", "f140_red_evidence", "f140_green_evidence",
                "f140_final_suite_outcomes", "f140_kit_checks"]
 KIT_RED = SCR.format("kit") + "red_f1_beta3.out (case F1 run inside the exact beta.3 tree: 12 FAIL / 3 PASS)"
-KIT_GREEN = "frozen kit SX-ACC-1.4.0-1 on the fe5f5a8 build: F1 15/15 PASS (E:\\sx_v140f_work\\logs\\kit_frozen2.txt)"
+KIT_GREEN = "frozen kit SX-ACC-1.4.0-1 on the 5c08d39 build: F1 15/15 PASS (E:\\sx_v140f_work\\logs\\kit_full_f3.txt)"
 
 CARRIED_NOTES = {   # carried beta.3 id -> v1.4.0 note (status unchanged)
     "AUD23-05": "v1.4.0: the reviewer's corrected A4 benchmark v0.9.3 of beta.3 was favorable (directive section 5: "
@@ -453,6 +456,58 @@ AUDIT_ROWS = [
          "version on the embedded data give consistent text and equal coefficient tables.",
          origin="workstreams INTERP / VAL; owner decision 2026-12-11", red=SCR.format("od02")
          + "red\\red_fe5f5a8_test_f140_od02.txt (6 failed on fe5f5a8)", green="tests/test_f140_od02.py (6 passed)"),
+    # ---- independent audit of 5c08d39 (phase 1): corrected in the rebuilt candidate
+    drow("FAUD-01", "P3", "F140-OD-02 notice flagged CORRECT current lm interpretations when a predictor's display name "
+         "looks like a call (height(cm), log(income)): basis rows were taken from the displayed labels whatever the "
+         "model's term structure said, and the notice claimed beta.3 wrote the text.", "interpret.py: basis rows only "
+         "when the stored term structure has a transformed term, exactly as the writer (linear_summary).",
+         [T_FAUD + "::test_faud_01_call_shaped_display_name_with_stored_structure_is_not_flagged",
+          T_FAUD + "::test_faud_01_current_lm_with_call_shaped_name_gets_no_notice"], FPV,
+         "Found by the independent audit before release; red on 5c08d39.", origin=FAUD,
+         red=SCR.format("od02") + "red\\red_5c08d39_test_f140_faud.txt", green=T_FAUD),
+    drow("FAUD-02", "P3", "Alias legend could state a wrong mapping (a recorded variable NAME of alias form, DHS-style "
+         "v012) or a cut-off level (a level with ':' or a space).", "validate.py: the legend names variables only "
+         "(a continued alias = that variable followed by one of its levels; the level is not restated); alias-shaped "
+         "variable names: the recorded map is listed and nothing is resolved.",
+         [T_FAUD + "::test_faud_02_legend_names_variables_only_and_never_restates_a_level",
+          T_FAUD + "::test_faud_02_alias_shaped_variable_names_are_not_resolved",
+          T_FAUD + "::test_faud_02_level_with_colon_is_not_cut_into_a_wrong_level"], FPV,
+         "Found by the independent audit before release; red on 5c08d39.", origin=FAUD,
+         red=SCR.format("od02") + "red\\red_5c08d39_test_f140_faud.txt", green=T_FAUD),
+    drow("FAUD-03", "P4", "The OD-02 notice raised on a damaged coefficient table (empty row, None name), so the result "
+         "view and exports failed where fe5f5a8 rendered them.", "Display-only helper is fail-safe: a damaged record "
+         "gets no notice. (A None ROW also breaks the inherited table renderer, as in fe5f5a8; unchanged.)",
+         [T_FAUD + "::test_faud_03_damaged_coefficient_table_never_breaks_the_display"], FPV,
+         "Found by the independent audit; red on 5c08d39.", origin=FAUD, green=T_FAUD),
+    drow("FAUD-04", "P4", "A damaged validation record whose reproduce script is not a string crashed the Validation "
+         "panel note and the export README.", "historical_label_notes is fail-safe (no map / no note, never an "
+         "error).", [T_FAUD + "::test_faud_04_damaged_reproduce_script_never_breaks_the_panel_note"], FPV,
+         "Found by the independent audit; red on 5c08d39.", origin=FAUD, green=T_FAUD),
+    drow("FAUD-08", "P3", "README.md shipped inside the portable (published byte for byte) said 'private stable "
+         "candidate ... not published ... 1.3.6 remains the latest' and quoted fe5f5a8 evidence.", "README is "
+         "state-neutral (no private / unpublished claim, no publication claim); status only in the release notes; "
+         "tests/test_f140_docs.py checks it and binds the notes to FINAL_COMMIT and final_evidence/SHA256SUMS.txt.",
+         ["tests/test_f140_docs.py::test_f140_docs_readme_and_notes_state_the_private_candidate_honestly"], FPV,
+         "Found by the independent audit; corrected before the rebuild.", origin=FAUD),
+    drow("FAUD-11", "P4", "The build regenerates r/packages.lock.json (bundled R packages incl. flexplot) and copies it "
+         "into the checkout, which then differs from the committed lock (last changed in 1.1.0).", "The regenerated "
+         "lock is committed, so the repository records what is bundled and a build leaves the checkout clean.", "",
+         FPV, "Pre-existing; found by the independent audit.", origin=FAUD),
+    drow("FAUD-12", "P4", "Studio lost wake-up: a renderer-versions reply that arrives after a project / data change is "
+         "(correctly) not drawn, but the status line kept saying 'Checking the bundled R renderers...'. Investigated "
+         "as a possible cause of the unexplained kit timeout F140-QUAL-01 (not proven).", "studio.py clears that "
+         "status for a dropped reply; kit case A7 records the Studio state if its redraw wait times out.",
+         ["tests/test_b3_iso.py::test_s13_studio_versions_completion_after_switch_draws_nothing"], FPV,
+         "Found by the independent audit.", origin=FAUD),
+    drow("F140-QUAL-01", "P3 (unexplained intermittent; under investigation)", "First full frozen kit run of 5c08d39: "
+         "A7.studio.reopen and A7.d8.metadata_prompt FAILED (TimeoutError: the saved plot was not redrawn after reopen "
+         "within 300 s; the step normally takes about 3 s). Not reproduced in 12 A7-only runs and 2 full kit runs. "
+         "Root cause not established (candidates: R worker start / stdin write without timeout, exception in a Qt "
+         "slot; FAUD-12 lost wake-up).", "Diagnostics added (state at timeout); repeated in Q1 / Q2 frozen runs and "
+         "a dedicated loaded A7 loop on the rebuilt candidate. The first run's evidence is kept.", "", KOPEN,
+         "Raw evidence: E:\\sx_v140f_work\\logs\\kit_frozen3.txt and its results zip "
+         "StatExplore_v1.4.0_Acceptance_Results_20261211_014357_371.zip.", status=OPEN, origin="v1.4.0 final "
+         "qualification (developer frozen kit run of 5c08d39)"),
 ]
 
 
@@ -465,6 +520,8 @@ def build_defects(ev) -> tuple[list[dict], list[str], int]:
         r.update(f140_category=r["beta3_category"], f140_rationale=("Carried from beta.3 unchanged. " + note) if note
                  else "Carried from beta.3 unchanged.", f140_red_evidence="", f140_green_evidence="",
                  f140_final_suite_outcomes="", f140_kit_checks="")
+        if r["id"] in CARRIED_DECIDED:          # FAUD-09: decided by the owner in this cycle (status changes only so)
+            r.update(status=DECIDED, f140_category=OWNER_P4)
     have = {r["id"] for r in rows}
     for t in NEW_DEFECTS + AUDIT_ROWS:
         assert t["id"] not in have, t["id"]

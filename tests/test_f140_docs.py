@@ -366,18 +366,28 @@ def test_f140_docs_beta3_record_reads_the_successor_readme_as_done():
 
 
 def test_f140_docs_readme_and_notes_state_the_private_candidate_honestly():
+    """FAUD-08 (audit of 5c08d39): README.md is shipped inside the portable that is published byte for byte, so it is
+    state-neutral: it claims neither a private / unpublished status nor a publication. The qualification and
+    publication status live only in the release notes, which are bound to the build commit and portable hash recorded
+    by the registers (FINAL_COMMIT) and final_evidence/SHA256SUMS.txt - no test edit is needed after a build."""
+    import importlib.util as iu
+
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     notes = (F / "RELEASE_NOTES_v1.4.0.md").read_text(encoding="utf-8")
-    assert "**Current version: 1.4.0, private stable candidate**" in readme
-    assert "1.3.6 remains the latest public stable release" in readme and "not published" in readme
+    assert "**Current version: 1.4.0**" in readme
+    for stale in ("private stable candidate", "1.3.6 remains the latest", "not published yet", "candidate beta.3) is"):
+        assert stale not in readme, stale
     assert "New in 1.4.0 final corrections" in readme and "docs/v1.4.0/RELEASE_NOTES_v1.4.0.md" in readme
     assert "Current version: 1.4.0, candidate beta.3" not in readme
     for claim in (r"1\.4\.0 (?:stable )?(?:is|has been) published", r"published stable release 1\.4\.0",
                   r"releases/tag/v1\.4\.0\)"):
         assert not re.search(claim, readme + notes, re.I), claim
-    assert "Stable publication: HOLD" in notes and "ready for independent qualification" in notes
-    assert "TO FILL" not in notes and "SHA256SUMS" in notes and "fe5f5a8313dbc669a21dd693605916a4cac41e32" in notes
-    assert "6414e701278d008e11c1d47c38090460b253581713bd6b46004a38504e39a8f6" in notes   # the portable under qualification
+    spec = iu.spec_from_file_location("mr_f140_readme", F / "make_registers.py")
+    mr = iu.module_from_spec(spec)
+    spec.loader.exec_module(mr)
+    sums = (F / "final_evidence" / "SHA256SUMS.txt").read_text(encoding="utf-8")
+    portable = next(ln.split()[0] for ln in sums.splitlines() if ln.strip().endswith("StatExplore-1.4.0-portable.zip"))
+    assert "TO FILL" not in notes and "SHA256SUMS" in notes and mr.FINAL_COMMIT in notes and portable in notes
     for sec in ("Owner decisions", "Known limitations", "Deferred", "Reproducibility", "Internal audit summary",
                 "Section 3 observations"):
         assert sec in notes, sec

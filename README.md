@@ -9,27 +9,17 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**Current version: 1.4.0, private stable candidate** (December 2026). The final corrected 1.4.0 build exists only as a
-**private, unpublished stable candidate for independent qualification**. It is not accepted and **not published**:
-**1.3.6 remains the latest public stable release** (the "latest" link on the
-[releases page](https://github.com/rursteve2/statexplore/releases) still points to
-[1.3.6](https://github.com/rursteve2/statexplore/releases/tag/v1.3.6)) until two independent qualification rounds give
-GO **and** the owner separately authorizes publication.
+**Current version: 1.4.0** (December 2026), stable, for Windows x64, distributed as a portable ZIP (no installer).
 
-- [Release notes of the 1.4.0 candidate](docs/v1.4.0/RELEASE_NOTES_v1.4.0.md).
-- Candidate build fe5f5a8, developer evidence complete:
-  - full suite: 4171 nodes, 0 failed
-  - configured ATA qualification run: 395/395, reconciled
-  - frozen acceptance kit: 345/345
-  - provenance: PASS
-- [Workstream notes, registers, crosswalks and the final manual acceptance plan](docs/v1.4.0/)
+- [Release notes of 1.4.0](docs/v1.4.0/RELEASE_NOTES_v1.4.0.md): corrections, the final qualification, known
+  limitations and residual items.
+- [Registers, crosswalks, qualification records and the manual acceptance plan](docs/v1.4.0/)
   ([manual_acceptance_v1.4.0.md](docs/v1.4.0/manual_acceptance_v1.4.0.md)).
 
-The program reports version **1.4.0** (window title `StatExplore 1.4.0`), and its build metadata carries no candidate
-label (`_build.json`: `"candidate": null`), so if it is accepted these exact bytes are published without a rebuild.
-The version number is not a release authorization. Zero unresolved P0–P2 defects is mandatory before a stable release.
-Supported platform for v1.4: Windows x64. A stable 1.4 is distributed **portable-only**, and the installer is not
-published.
+The program reports version **1.4.0** (window title `StatExplore 1.4.0`); its build metadata carries no candidate label
+(`_build.json`: `"candidate": null`). A stable 1.4 is distributed **portable-only**; the installer is not published.
+Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
+to v1.8 (owner-approved).
 
 **New in 1.4.0 final corrections.** Corrects the four findings of the beta.3 HOLD; it adds no new features.
 
@@ -46,14 +36,13 @@ published.
   (B3-MAN-04). Validation tables no longer show internal names such as `v0031`.
 - **Notes on older saved results.** Results saved by 1.4.0-beta.3 or earlier whose interpretation wrongly mentions
   interactions, or calls spline coefficients per-unit effects, now show a correction notice next to it. Older
-  validation runs that show internal names such as `v0033` get a legend (`v0033 = g, level 3`) from the names recorded
+  validation runs that show internal names such as `v0033` get a legend (`v003 = g`; `v0033` is `g` followed by a level) from the names recorded
   with that run. The saved results themselves are never changed (owner decision F140-OD-02).
 - **Smaller corrections:** no false "outside the observed range" note on the default prediction grid; very large
   ratios in the interpretation use the table's scientific notation; the chi-square interpretation names the largest
   adjusted residual and gives Cramér's V without a size label.
-- **Testing:** acceptance kit `SX-ACC-1.4.0-1` (345 checks, new case F1); the frozen kit run of the candidate build is
-  345 / 345 PASS. The full test-suite and ATA evidence, the independent rounds and the owner's decisions are still
-  outstanding (see the release notes).
+- **Testing:** acceptance kit `SX-ACC-1.4.0-1` (345 checks, new case F1). The results of the final qualification
+  (two independent rounds, performance, offline and audit) are in the release notes.
 
 **New in 1.4.0-beta.3** (pre-release, put on HOLD and corrected by the 1.4.0 final corrections above;
 [release notes](docs/v1.4.0-beta.3/RELEASE_NOTES_v1.4.0-beta.3.md), [registers](docs/v1.4.0-beta.3/)). It added no new
@@ -113,16 +102,9 @@ features.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
 
-**Download:** the 1.4.0 stable candidate is private and not published. The latest public 1.4.0 pre-release is
-[1.4.0 candidate beta.3](https://github.com/rursteve2/statexplore/releases/tag/v1.4.0-beta.3) (on HOLD). Its assets
-are:
-
-- `StatExplore-1.4.0-portable.zip`;
-- `StatExplore-1.4.0-Acceptance-Kit.zip`;
-- the ATA pilot kit;
-- the developer evidence;
-- the source zip;
-- `SHA256SUMS.txt`.
+**Download:** the [Releases page](https://github.com/rursteve2/statexplore/releases) (release 1.4.0):
+`StatExplore-1.4.0-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
+zip, the acceptance kit, the ATA pilot kit and the qualification evidence.
 
 The installer is kept privately and is not published (owner decision 45A-07).
 
@@ -314,8 +296,7 @@ yourself (see 2B).
 
 ### Download it (for most people)
 1. Go to the **[Releases page](https://github.com/rursteve2/statexplore/releases)**. The stable release is
-   **1.3.6** ("Latest"). **1.4.0 (candidate beta.3)** is a pre-release on HOLD; the final 1.4.0 candidate is private
-   and not published yet. Pre-releases offer only the portable zip; their installer is not published.
+   **1.4.0** ("Latest"). It is distributed as a portable zip only; the installer is not published.
 2. Under **Assets**, download **one** of:
    - **`StatExplore-<version>-portable.zip`**: no installation (the primary way to use StatExplore). Right-click ▸
      *Extract All…* into, for example, your Documents folder, open the extracted `StatExplore` folder and
@@ -745,13 +726,15 @@ undoable setting.
   - **Deferred to v1.8 by the owner** (not passed): display scaling 100 / 125 / 150 % and 1536 × 864, accessibility /
     screen reader, installer upgrade, rollback and uninstall. Clean-machine testing is also deferred.
 
-- Since the 1.4.0 final corrections (private stable candidate):
+- Since the 1.4.0 final corrections:
   - Prediction grids are still refused above 20,000 analysed rows or 200,000 row predictions; the reason is now shown.
   - Saved results from earlier versions are shown as recorded (their interpretation and validation labels are not
-    rewritten); a stale Johnson–Neyman sentence is marked.
-  - Typed records still describe spline basis coefficients with the generic "per unit" text (owner decision pending).
-  - Some refusals on pages other than the Studio are explained only in the tooltip of a disabled button (owner decision
-    pending).
+    rewritten); a stale Johnson–Neyman sentence or contradicted interaction / per-unit wording is marked with a notice,
+    and old validation labels get an alias legend.
+  - Typed records still describe spline basis coefficients with the generic "per unit" text (accepted residual;
+    corrected in v1.5).
+  - Some refusals on pages other than the Studio are explained only in the tooltip of a disabled button (accepted
+    residual; improved in v1.5).
 
   See the [1.4.0 release notes](docs/v1.4.0/RELEASE_NOTES_v1.4.0.md).
 
@@ -870,7 +853,7 @@ traceability, test evidence, limitations): **[docs/spec-compliance-v1.3.md](docs
 [1.4.0-alpha.1](docs/v1.4.0-alpha.1/evidence_report_v1.4.0-alpha.1.md),
 [1.4.0-alpha.2](docs/v1.4.0-alpha.2/evidence_report_v1.4.0-alpha.2.md) (defect register,
 traceability with exact test ids, benchmark, acceptance guide in the same folder).
-1.4.0 private stable candidate: [release notes](docs/v1.4.0/RELEASE_NOTES_v1.4.0.md), [notes, registers, crosswalks and the
+1.4.0: [release notes](docs/v1.4.0/RELEASE_NOTES_v1.4.0.md), [notes, registers, crosswalks and the
 final manual acceptance plan](docs/v1.4.0/) (the manual plan is
 [manual_acceptance_v1.4.0.md](docs/v1.4.0/manual_acceptance_v1.4.0.md)); beta.3 candidate:
 [release notes](docs/v1.4.0-beta.3/RELEASE_NOTES_v1.4.0-beta.3.md), [notes, registers, crosswalks and the manual acceptance

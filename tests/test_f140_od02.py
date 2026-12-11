@@ -174,8 +174,8 @@ def test_f140_od02_current_code_on_the_same_data_writes_consistent_text_and_equa
 
 
 # ==== validation: alias legend for historical records ===================================================================
-LEGEND = ("Alias legend (from the alias map recorded with this validation): v002 = x; v003 = g; v0032 = g, level 2; "
-          "v0033 = g, level 3.")
+LEGEND = ("Alias legend (from the alias map recorded with this validation): v002 = x; v003 = g. A shown name that "
+          "continues after an alias (v0032, v0033) is that variable followed by one of its factor levels.")
 
 
 def _hist_validation(tmp_path):
@@ -187,7 +187,7 @@ def _hist_validation(tmp_path):
 
 def test_f140_od02_historical_validation_labels_get_a_legend_from_the_recorded_alias_map(tmp_path):
     """The genuine beta.3 validation record (schema 3) shows x:v0033 / x × v0033 / v002:v003: one notice with the
-    legend resolved from its own `sx_alias` line (v003 = g; v0033 = g, level 3). The record is unchanged."""
+    legend resolved from its own `sx_alias` line (v003 = g; v0033 = g followed by a level). The record is unchanged."""
     _proj, _run, v = _hist_validation(tmp_path)
     before = copy.deepcopy(v)
     assert v["schema"] == 3
@@ -217,7 +217,7 @@ def test_f140_od02_legend_edge_cases_never_guess(tmp_path):
     assert "No alias map was recorded" in miss and "level" not in miss
     amb = V.historical_label_notes({**v, "reproduce_script": script.replace(
         alias_line, 'sx_alias <- c(v002 = "x", v003 = "g", v0033 = "h")')})[0]
-    assert "Not resolvable from the recorded map: v0033." in amb and "v0032 = g, level 2" in amb
+    assert "Not resolvable from the recorded map: v0033." in amb and "v003 = g" in amb
 
 
 def test_f140_od02_validation_panel_and_export_readme_show_the_legend(qtbot, monkeypatch, tmp_path):
@@ -234,7 +234,7 @@ def test_f140_od02_validation_panel_and_export_readme_show_the_legend(qtbot, mon
     page = w.pages["Automated Model Discovery"]
     assert page.run is run
     shown = page.validation_panel.view.toPlainText()
-    assert "F140-OD-02" in shown and "v0033 = g, level 3" in shown, shown[:2000]
+    assert "F140-OD-02" in shown and "v003 = g" in shown, shown[:2000]
     folder = tmp_path / "exp"
     folder.mkdir()
     files = V.export(v, str(folder), ds=view(proj.dataset, run.settings), include_data=True)

@@ -311,6 +311,7 @@ def test_s13_studio_versions_completion_after_switch_draws_nothing(win, tmp_path
     assert page.available is not None                # the installation facts are kept
     assert len(rec.jobs) == n_jobs and page.render_calls == calls, "an unrequested drawing was submitted"
     assert not page.last
+    assert "Checking the bundled R renderers" not in page.status.text()   # FAUD-12: no stale "Checking" status
     # positive control in the new project: pressing Generate now draws (versions already known: no second check)
     page.gen_btn.click()
     assert len(rec.jobs) == n_jobs + 1 and page.render_calls == calls + 1
