@@ -1,0 +1,138 @@
+test_archived_key_inventory (test_adapter.Tests.test_archived_key_inventory) ... ok
+test_boolean_not_number (test_adapter.Tests.test_boolean_not_number) ... ok
+test_duplicate (test_adapter.Tests.test_duplicate) ... ok
+test_duplicate_term (test_adapter.Tests.test_duplicate_term) ... ok
+test_extra (test_adapter.Tests.test_extra) ... ok
+test_gee_block_not_fake_anchors (test_adapter.Tests.test_gee_block_not_fake_anchors) ... ok
+test_malformed_table (test_adapter.Tests.test_malformed_table) ... ok
+test_missing (test_adapter.Tests.test_missing) ... ok
+test_missing_table (test_adapter.Tests.test_missing_table) ... ok
+test_nonfinite_and_wrong_types (test_adapter.Tests.test_nonfinite_and_wrong_types) ... ok
+test_roster (test_adapter.Tests.test_roster) ... ok
+test_semantic_order (test_adapter.Tests.test_semantic_order) ... ok
+test_sign (test_adapter.Tests.test_sign) ... ok
+test_wrong_value (test_adapter.Tests.test_wrong_value) ... ok
+test_zero_p (test_adapter.Tests.test_zero_p) ... ok
+test_native_values_must_be_json_numbers (test_xver.Arithmetic.test_native_values_must_be_json_numbers) ... ok
+test_no_builtin_sum_pow_or_fsum_in_pf034c (test_xver.Arithmetic.test_no_builtin_sum_pow_or_fsum_in_pf034c) ... ok
+test_seqsum_is_left_to_right_not_compensated (test_xver.Arithmetic.test_seqsum_is_left_to_right_not_compensated) ... ok
+test_verdicts_identical_and_predetermined_on_every_runtime (test_xver.Boundaries.test_verdicts_identical_and_predetermined_on_every_runtime) ... ok
+test_xver02_current_archive_rejected_by_legacy_mode (test_xver.CurrentReplay.test_xver02_current_archive_rejected_by_legacy_mode) ... ok
+test_xver02_strict_replay_identical_on_every_runtime (test_xver.CurrentReplay.test_xver02_strict_replay_identical_on_every_runtime) ... ok
+test_xver07_current_killed_archive (test_xver.KilledCurrent.test_xver07_current_killed_archive) ... ok
+test_xver07_killed_archive_replays_truthfully_on_every_runtime (test_xver.KilledLegacy.test_xver07_killed_archive_replays_truthfully_on_every_runtime) ... ok
+test_xver07_killed_case_cannot_be_turned_into_a_pass (test_xver.KilledLegacy.test_xver07_killed_case_cannot_be_turned_into_a_pass) ... ok
+test_xver01_legacy_and_rescore_are_exclusive (test_xver.LegacyReplay.test_xver01_legacy_and_rescore_are_exclusive) ... ok
+test_xver01_legacy_strict_replay_every_runtime (test_xver.LegacyReplay.test_xver01_legacy_strict_replay_every_runtime) ... ok
+test_xver01_pinned_initialised_scale (test_xver.LegacyReplay.test_xver01_pinned_initialised_scale) ... ok
+test_xver01_relabelled_legacy_archive_is_not_current_evidence (test_xver.LegacyReplay.test_xver01_relabelled_legacy_archive_is_not_current_evidence) ... ok
+test_xver01_rescore_is_diagnostic_only (test_xver.LegacyReplay.test_xver01_rescore_is_diagnostic_only) ... ok
+test_xver01_strict_mode_does_not_relabel_a_legacy_archive (test_xver.LegacyReplay.test_xver01_strict_mode_does_not_relabel_a_legacy_archive) ... ok
+test_material_deviation_and_nonfinite_fail_their_own_keys (test_xver.PF034CProduction.test_material_deviation_and_nonfinite_fail_their_own_keys) ... ok
+test_unmodified_evidence_reproduces_the_archived_records (test_xver.PF034CProduction.test_unmodified_evidence_reproduces_the_archived_records) ... ok
+test_qualification_run_has_frozen_evidence (test_xver.QualificationEvidence.test_qualification_run_has_frozen_evidence) ... ok
+test_xver03_native_qic_outside_tolerance_detected_as_numerical_fail (test_xver.SemanticTampering.test_xver03_native_qic_outside_tolerance_detected_as_numerical_fail) ... ok
+test_xver03_native_scale_outside_tolerance (test_xver.SemanticTampering.test_xver03_native_scale_outside_tolerance) ... ok
+test_xver04_claimed_anchor_pass_changed (test_xver.SemanticTampering.test_xver04_claimed_anchor_pass_changed) ... ok
+test_xver04_claimed_case_identity (test_xver.SemanticTampering.test_xver04_claimed_case_identity) ... ok
+test_xver04_claimed_summary_status (test_xver.SemanticTampering.test_xver04_claimed_summary_status) ... ok
+test_xver04_reference_key_tolerance_error_expected (test_xver.SemanticTampering.test_xver04_reference_key_tolerance_error_expected) ... ok
+test_xver04_sample_identity (test_xver.SemanticTampering.test_xver04_sample_identity) ... ok
+test_xver05_controller_digest (test_xver.SemanticTampering.test_xver05_controller_digest) ... ok
+test_xver05_modified_hash_is_tampering (test_xver.SemanticTampering.test_xver05_modified_hash_is_tampering) ... ok
+test_xver05_nonfinite_and_type_invalid (test_xver.SemanticTampering.test_xver05_nonfinite_and_type_invalid) ... ok
+test_xver05_process_record_tampering (test_xver.SemanticTampering.test_xver05_process_record_tampering) ... ok
+test_xver05_remove_duplicate_reorder_substitute_records (test_xver.SemanticTampering.test_xver05_remove_duplicate_reorder_substitute_records) ... ok
+test_xver05_unsafe_path (test_xver.SemanticTampering.test_xver05_unsafe_path) ... ok
+test_proc09_10_killed_and_never_started_gui (test_process_records.CurrentInterrupted.test_proc09_10_killed_and_never_started_gui) ... ok
+test_proc09_erasing_the_kill_cannot_make_a_pass (test_process_records.CurrentInterrupted.test_proc09_erasing_the_kill_cannot_make_a_pass) ... ok
+test_proc10_fabricated_gui_record_after_failed_a1 (test_process_records.CurrentInterrupted.test_proc10_fabricated_gui_record_after_failed_a1) ... ok
+test_proc01_original_is_strict_consistent_every_runtime (test_process_records.CurrentMutations.test_proc01_original_is_strict_consistent_every_runtime) ... ok
+test_proc01_positive_control (test_process_records.CurrentMutations.test_proc01_positive_control) ... ok
+test_proc02_03_null_in_every_case (test_process_records.CurrentMutations.test_proc02_03_null_in_every_case) ... ok
+test_proc02_worker_null_every_runtime (test_process_records.CurrentMutations.test_proc02_worker_null_every_runtime) ... ok
+test_proc03_gui_null_every_runtime (test_process_records.CurrentMutations.test_proc03_gui_null_every_runtime) ... ok
+test_proc04_05_missing_keys (test_process_records.CurrentMutations.test_proc04_05_missing_keys) ... ok
+test_proc06_file_level (test_process_records.CurrentMutations.test_proc06_file_level) ... ok
+test_proc07_types_fields_contradictions (test_process_records.CurrentMutations.test_proc07_types_fields_contradictions) ... ok
+test_proc11_fabricated_gui_record_on_refusal (test_process_records.CurrentMutations.test_proc11_fabricated_gui_record_on_refusal) ... ok
+test_proc14_checksum_failure_without_regenerated_manifest (test_process_records.CurrentMutations.test_proc14_checksum_failure_without_regenerated_manifest) ... ok
+test_proc14_identity_tampering_no_fallback (test_process_records.CurrentMutations.test_proc14_identity_tampering_no_fallback) ... ok
+test_proc_rescore_also_validates_process_records (test_process_records.CurrentMutations.test_proc_rescore_also_validates_process_records) ... ok
+test_w0d01_relabelled_as_older_adapter (test_process_records.CurrentMutations.test_w0d01_relabelled_as_older_adapter) ... ok
+test_w0d02_inconsistent_replay_keeps_the_recomputed_outcome (test_process_records.CurrentMutations.test_w0d02_inconsistent_replay_keeps_the_recomputed_outcome) ... ok
+test_w0d07_reviewer_note_in_the_claim_is_not_consistent (test_process_records.CurrentMutations.test_w0d07_reviewer_note_in_the_claim_is_not_consistent) ... ok
+test_w0d09_not_started_record_beside_real_output (test_process_records.CurrentMutations.test_w0d09_not_started_record_beside_real_output) ... ok
+test_w0d11_not_started_with_output_elsewhere (test_process_records.CurrentMutations.test_w0d11_not_started_with_output_elsewhere) ... ok
+test_evidence_invalid_is_distinguishable (test_process_records.ProcessFile.test_evidence_invalid_is_distinguishable) ... ok
+test_legacy_031_without_file_knows_only_the_kill (test_process_records.ProcessFile.test_legacy_031_without_file_knows_only_the_kill) ... ok
+test_proc01_valid (test_process_records.ProcessFile.test_proc01_valid) ... ok
+test_proc02_03_null_records (test_process_records.ProcessFile.test_proc02_03_null_records) ... ok
+test_proc04_05_missing_keys (test_process_records.ProcessFile.test_proc04_05_missing_keys) ... ok
+test_proc06_missing_malformed_nonobject_empty (test_process_records.ProcessFile.test_proc06_missing_malformed_nonobject_empty) ... ok
+test_proc07_types_fields_contradictions (test_process_records.ProcessFile.test_proc07_types_fields_contradictions) ... ok
+test_proc08_nonzero_exit_is_a_failure_not_invalid (test_process_records.ProcessFile.test_proc08_nonzero_exit_is_a_failure_not_invalid) ... ok
+test_proc09_kill_after_completed_is_a_timeout (test_process_records.ProcessFile.test_proc09_kill_after_completed_is_a_timeout) ... ok
+test_proc11_refusal_case_has_no_gui_record (test_process_records.ProcessFile.test_proc11_refusal_case_has_no_gui_record) ... ok
+test_w0d03_not_started_is_a_failure_with_its_reason (test_process_records.ProcessFile.test_w0d03_not_started_is_a_failure_with_its_reason) ... ok
+test_w0d05_kill_reason_must_match_the_status_file (test_process_records.ProcessFile.test_w0d05_kill_reason_must_match_the_status_file) ... ok
+test_proc13_truthful_replay_every_runtime (test_process_records.QA4Interrupted.test_proc13_truthful_replay_every_runtime) ... ok
+test_original_identity (test_process_records.QA4Mutations.test_original_identity) ... ok
+test_proc01_original_legacy_replay_every_runtime (test_process_records.QA4Mutations.test_proc01_original_legacy_replay_every_runtime) ... ok
+test_proc01_positive_control (test_process_records.QA4Mutations.test_proc01_positive_control) ... ok
+test_proc02_03_null_in_every_case (test_process_records.QA4Mutations.test_proc02_03_null_in_every_case) ... ok
+test_proc02_worker_null_every_runtime (test_process_records.QA4Mutations.test_proc02_worker_null_every_runtime) ... ok
+test_proc03_gui_null_every_runtime (test_process_records.QA4Mutations.test_proc03_gui_null_every_runtime) ... ok
+test_proc04_05_missing_keys (test_process_records.QA4Mutations.test_proc04_05_missing_keys) ... ok
+test_proc06_file_level (test_process_records.QA4Mutations.test_proc06_file_level) ... ok
+test_proc07_types_fields_contradictions (test_process_records.QA4Mutations.test_proc07_types_fields_contradictions) ... ok
+test_proc11_fabricated_gui_record_on_refusal (test_process_records.QA4Mutations.test_proc11_fabricated_gui_record_on_refusal) ... ok
+test_proc14_checksum_failure_without_regenerated_manifest (test_process_records.QA4Mutations.test_proc14_checksum_failure_without_regenerated_manifest) ... ok
+test_proc14_legacy_digest_pin (test_process_records.QA4Mutations.test_proc14_legacy_digest_pin) ... ok
+test_w0d08_unpinned_copy_is_refused (test_process_records.QA4Mutations.test_w0d08_unpinned_copy_is_refused) ... ok
+test_controller_writes_only_valid_records (test_process_records.RecordSchema.test_controller_writes_only_valid_records) ... ok
+test_invalid_records (test_process_records.RecordSchema.test_invalid_records) ... ok
+test_valid_records (test_process_records.RecordSchema.test_valid_records) ... ok
+test_w0d03_not_started_record (test_process_records.RecordSchema.test_w0d03_not_started_record) ... ok
+test_w0d04_detail_is_relative_to_the_case (test_process_records.RecordSchema.test_w0d04_detail_is_relative_to_the_case) ... ok
+test_w0d06_controller_owns_the_process_file (test_process_records.RecordSchema.test_w0d06_controller_owns_the_process_file) ... ok
+test_w0d06_deep_nesting_is_invalid_evidence (test_process_records.RecordSchema.test_w0d06_deep_nesting_is_invalid_evidence) ... ok
+test_contrast_se_is_left_to_right_and_accurate (test_v090.Arith090.test_contrast_se_is_left_to_right_and_accurate) ... ok
+test_contrast_se_uses_seqsum (test_v090.Arith090.test_contrast_se_uses_seqsum) ... ok
+test_every_builtin_sum_is_reviewed (test_v090.Arith090.test_every_builtin_sum_is_reviewed) ... ok
+test_identical_on_every_interpreter (test_v090.Arith090.test_identical_on_every_interpreter) ... ok
+test_seqsum_differs_from_compensated_sum (test_v090.Arith090.test_seqsum_differs_from_compensated_sum) ... ok
+test_080_archives_replay_with_legacy_on_every_interpreter (test_v090.Legacy080.test_080_archives_replay_with_legacy_on_every_interpreter) ... ok
+test_080_identity_and_manifest_controls (test_v090.Legacy080.test_080_identity_and_manifest_controls) ... ok
+test_080_mutated_se_controls (test_v090.Legacy080.test_080_mutated_se_controls) ... ok
+test_080_strict_comparison_detects_the_beta1_symptom (test_v090.Legacy080.test_080_strict_comparison_detects_the_beta1_symptom)
+Red control: the reviewer summing the quadratic form with a compensated sum (the 0.8.0 reviewer on CPython ... ok
+test_contract_files_unchanged (test_v090.Pure090.test_contract_files_unchanged) ... ok
+test_expected_version_table (test_v090.Pure090.test_expected_version_table) ... ok
+test_gui_plan (test_v090.Pure090.test_gui_plan) ... ok
+test_kit_texts (test_v090.Pure090.test_kit_texts) ... ok
+test_legacy_080_declared (test_v090.Pure090.test_legacy_080_declared) ... ok
+test_runtime_rule_unchanged (test_v090.Pure090.test_runtime_rule_unchanged) ... ok
+test_versions (test_v090.Pure090.test_versions) ... ok
+
+----------------------------------------------------------------------
+Ran 115 tests in 1110.115s
+
+OK
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.
+DESIGN ONLY: no R, StatExplore, Windows or workflow execution performed.
+EXIT=0

@@ -1,4 +1,29 @@
 {
+ "ATA": {
+  "file": "final_evidence/ata/nodes.csv",
+  "files": {
+   "archives_sha256.txt": "0cd75cd7bc3d0f1018d8c02371ca4a25dbd4169d594647d1b56b03e8f5829258",
+   "collect.txt": "48f49f970f21a87bde3393a35a39c4e701f55c37b5d281555b7e3b9c6af4a9a1",
+   "nodes.csv": "c1ba990c5d4b8a6059ff956151e132d010cf7d5d34abf3256073d368d018ddf5",
+   "py313_unittest.txt": "354f4546d3a2310ad5e68e0ef2803c92f3f5b9f9346ebdd28b9a1d5fae44a983",
+   "recon.json": "2c98d94f5111918ea52b0797e02fda751ccca2d16d84281e451507a470ab5c93",
+   "recon.txt": "e824fa729da55c65d61943560adb8b98f242accca116930c53c40186f25b7782",
+   "run_mode.txt": "0060481db9c3605e423b44c143b3ba15e39e29ae676f104173bbcf417129c0ff",
+   "subtests.json": "38870a84ac018b44a7f13524f2cb8f07bf4bbaff5b99d815cc232c06bf7e781a",
+   "subtests_expected.csv": "f185ebb1d0112c2f602fd079e62576b1a3364ff867a4c08fd06d92dd02931e02"
+  },
+  "outcomes": {
+   "passed": 395
+  },
+  "recon_sha256": "2c98d94f5111918ea52b0797e02fda751ccca2d16d84281e451507a470ab5c93",
+  "sha256": "c1ba990c5d4b8a6059ff956151e132d010cf7d5d34abf3256073d368d018ddf5",
+  "subtests": {
+   "failed": 0,
+   "passed": 15,
+   "skipped": 0
+  },
+  "testcases": 395
+ },
  "commit": "fe5f5a8313dbc669a21dd693605916a4cac41e32",
  "kit": {
   "build": "1.4.0 (commit fe5f5a8313db)",
@@ -11,5 +36,27 @@
    "PASS": 345
   },
   "zip_sha256": "3e352759fd36ce3a8f0ec1445236b8d09bf6b45568fb7a7158a1cce8e8c980e6"
+ },
+ "suite": {
+  "collected": 4171,
+  "collected_sha256": "019d37d96319571c70e4b7a419e39e3dc35c8fe3a414a0b1026b85493e436fff",
+  "file": "evidence_inputs/suite_nodes_fe5f5a8.csv",
+  "groups": {
+   "full3_g1": "8c687f198266f2eb7a400033b04e3cf844117181d97c23847fba7b666dede1f8",
+   "full3_g2": "9b29d2e277ecfeda9914108de58ab908179884fdb7ab119e5e254c66ce0926e1",
+   "full3_g3": "ed90cde60c996a5addba84b2738685ce0d9ccfc1b69b6734d25f9d50fc6a0769",
+   "full3_g4": "d05246a2ef9e749b8959be68038ac012b7a84994ff971fc904431eb906c136c0",
+   "full3_g6": "fb7d005875808f48110876606462b6adb0a8d19e72dff370daa987f048455afd",
+   "full3_g8": "dbfb6c086ce6a0ef0edc2e1f7e44da0631546a23ea9e807a74d169a0bd2add90",
+   "full4_g5": "363eadadb73e0b2e77432940b62d3594ec1b9e5db8181287a1d48c576c9df5c0",
+   "full4_g7": "e8bdaa59f55ed9e66aa0218df2b68c4ce4b66cc11cb4a3d2473ec6d21eeba15c"
+  },
+  "nodes": 4171,
+  "outcomes": {
+   "passed": 3930,
+   "skipped": 241
+  },
+  "sha256": "8e9bdbf25abf480bd7d9e21878915df8ace46102319b009bbeb03eb3755c0d57",
+  "tree_commit": "fe5f5a8313dbc669a21dd693605916a4cac41e32"
  }
 }

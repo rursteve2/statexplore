@@ -1,0 +1,6 @@
+6414e701278d008e11c1d47c38090460b253581713bd6b46004a38504e39a8f6  StatExplore-1.4.0-portable.zip
+0496e66c25719cd255f01d78da78cb4b48323fab50ffbe25cd42cd765ff6dcff  StatExplore-1.4.0-Acceptance-Kit.zip
+df002ab1e6aa594d61ac672b17ca0f18e8e0858ffa758982d8a00fc04c498915  StatExplore-1.4.0-ATA-Pilot-Kit.zip
+4602d6033aa7f5a623ed2bbde4020db07d11c34f4eefcf908fd618a92da9e952  StatExplore-1.4.0-Evidence.zip
+6fb411c5ac7d4117d491492127b7509dd750c7f6944c7befb92785cc1511ae1d  statexplore-1.4.0-source.zip
+3c437523bb07472ba91b74051d4f01da3fa2df3d0b996d9481e34ec5708e828e  StatExplore-1.4.0-Setup.exe

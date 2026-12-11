@@ -376,7 +376,8 @@ def test_f140_docs_readme_and_notes_state_the_private_candidate_honestly():
                   r"releases/tag/v1\.4\.0\)"):
         assert not re.search(claim, readme + notes, re.I), claim
     assert "Stable publication: HOLD" in notes and "ready for independent qualification" in notes
-    assert "TO FILL" in notes and "SHA256SUMS" in notes and "f3630c0315cd3d8c24eaf1a472eb2e6632c0e5c0" in notes
+    assert "TO FILL" not in notes and "SHA256SUMS" in notes and "fe5f5a8313dbc669a21dd693605916a4cac41e32" in notes
+    assert "6414e701278d008e11c1d47c38090460b253581713bd6b46004a38504e39a8f6" in notes   # the portable under qualification
     for sec in ("Owner decisions", "Known limitations", "Deferred", "Reproducibility", "Internal audit summary",
                 "Section 3 observations"):
         assert sec in notes, sec

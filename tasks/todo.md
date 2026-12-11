@@ -1097,16 +1097,26 @@ Workstreams `E:\sx_f_<ws>` (branches `f/<ws>`), helpers `E:\sx_v140f_work` (t_/p
 Stable metadata before freeze: `__version__ = "1.4.0"`, no candidate label. No public beta; private candidate only
 (GitHub DRAFT release = private; publication only after independent Q1/Q2 GO + explicit owner authorization).
 
-- [ ] iso: B3-MAN-01 stale JN — per-request R isolation (Python-side; worker.R pinned), explicit optional outputs, class audit
-- [ ] interp: B3-MAN-02 additive spline narrative (term semantics, not ':' substring); §3 RRR prose format; C23 largest
+- [x] iso: B3-MAN-01 stale JN — per-request R isolation (Python-side; worker.R pinned), explicit optional outputs, class audit
+- [x] interp: B3-MAN-02 additive spline narrative (term semantics, not ':' substring); §3 RRR prose format; C23 largest
       residual Results line; Cramér V wording vs contract
-- [ ] studio: B3-MAN-03 visible PRED-NO-ROWS (result-level reason, stale clearing, no refit); §3 false endpoint
+- [x] studio: B3-MAN-03 visible PRED-NO-ROWS (result-level reason, stale clearing, no refit); §3 false endpoint
       extrapolation warning
-- [ ] val: B3-MAN-04 canonical coefficient identity in draw summary + version-aware replay; §3 internal v00xx labels
-- [ ] integrate: merge, metadata 1.4.0 (no candidate), kit SX-ACC-1.4.0-1 (b3-1 + case F1), historical SXP in kit (D03(2))
-- [ ] final manual + physical checklist (docs/v1.4.0), fixtures, direct Rscript/source() commands, preflight
-- [ ] full pinned cumulative suite + per-node JUnit reconciliation; ATA configured suite; frozen kit; privacy scan
-- [ ] build portable (+private installer), provenance, SHA256SUMS, evidence ZIP, registers + Rev4 crosswalk
-- [ ] independent fresh-context internal audit of the final candidate; fix + re-verify
+- [x] val: B3-MAN-04 canonical coefficient identity in draw summary + version-aware replay; §3 internal v00xx labels
+- [x] integrate: merge, metadata 1.4.0 (no candidate), kit SX-ACC-1.4.0-1 (b3-1 + case F1), historical SXP in kit (D03(2))
+- [x] final manual + physical checklist (docs/v1.4.0), fixtures, direct Rscript/source() commands, preflight
+- [x] full pinned cumulative suite + per-node JUnit reconciliation; ATA configured suite; frozen kit; privacy scan
+- [x] build portable (+private installer), provenance, SHA256SUMS, evidence ZIP, registers + Rev4 crosswalk
+- [x] independent fresh-context internal audit of the final candidate; fix + re-verify
 - [ ] matched A4 benchmark (corrected protocol) if machine idle; else honest OPEN
-- [ ] release notes, README, GO/HOLD recommendation, owner decisions; push branch; private draft release
+- [x] release notes, README, GO/HOLD recommendation, owner decisions; push branch; private draft release
+
+**Review (2026-12-11).** All four findings and the §3 observations are corrected, with red on the exact beta.3 tree and
+green on the candidate.
+- The first build (f3630c0) failed the configured ATA run: request isolation hid state from the pinned capture probe.
+  The redesign resets to the data-load baseline at request start (71d73aa); the candidate was rebuilt at fe5f5a8.
+- Final evidence at fe5f5a8: suite 4171 nodes / 0 failed; ATA 395/395 RECONCILED; frozen kit 345/345; provenance PASS;
+  internal audits found no P0–P2.
+- Delivered as a private GitHub draft release. The gate stays OPEN for the owner decisions (F140-OD-01, F140-AUD-T01,
+  AUD23-05), the physical session, independent Q1/Q2 and publication authorization. The A4 benchmark was not run
+  (machine not idle): honest OPEN.

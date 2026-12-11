@@ -53,9 +53,9 @@ from collections import Counter
 FINAL_COMMIT = "fe5f5a8313dbc669a21dd693605916a4cac41e32"   # full 40-hex build commit of the private stable candidate
 BUILD_SRC_DIGEST = "4ba62f9026b0bc441497ccbf979983316d565eee51e0a5be181c415d73be178b"  # _build.json src_digest of the build
 SUITE_COMMIT = FINAL_COMMIT  # 40-hex commit of the tree the pinned suite ran in (its src identical to FINAL_COMMIT's)
-SUITE_COUNTS = "PENDING"    # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
+SUITE_COUNTS = "4171 unique nodes: 3930 passed, 241 declared skips, 0 xfailed, 0 failed"   # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
 KIT_RESULT = "Overall PASS 345/345 (F1 15/15), 12 measurements"   # starts "Overall PASS|FAIL <pass>/<total>" (= import)
-ATA_RESULT = "PENDING"      # starts "<passed>/<total> passed" (= the imported configured ATA run)
+ATA_RESULT = "395/395 passed, 15 subtests (11 + 4) RECONCILED, ACCOUNTED; qualification mode, frozen controller, CPython 3.11.1 + 3.13.9" # starts "<passed>/<total> passed" (= the imported configured ATA run)
 AUD23_05_STATUS = "OPEN"    # AUD23-05 (A4 idle benchmark): OPEN / CLOSED / CORRECTED_PENDING_VERIFICATION
 A4_OUTCOME = "PENDING"      # matched A4 / cancellation qualification of the final candidate (directive sections 5, 8.3)
 Q1_RESULT = "PENDING"       # independent Q1 on the exact bytes: "GO ..." once the reviewer's verdict exists
@@ -252,16 +252,17 @@ NEW_DEFECTS = [
          "continuous-moderator JN analysis, binary categorical-moderator analyses (b2_iso_a / b2_iso_c, resp ~ g*x) "
          "carried the earlier JN interval (-5.191 to 4.003) in their interpretation (owner report, beta.3).",
          "Root cause: worker.R evaluates every request in one persistent environment; teaching.build() used "
-         "exists(\"sx_jn\"), so a later request found the earlier object. Each analysis / Teaching request now runs in "
-         "an isolated environment (rbridge/worker.py isolated_script, RWorker.run(isolate=True); devices opened by the "
-         "request closed, also on error); sx_jn initialised in every script; jn_ownership_problem() fails a foreign "
+         "exists(\"sx_jn\"), so a later request found the earlier object. Each analysis / Teaching request now starts "
+         "from the data-load baseline (rbridge/worker.py RWorker.run(isolate=True) first sends a non-recorded RESET_R: "
+         "objects not in .sx_keep removed, graphics devices closed; the body then runs at top level as in beta.3, so "
+         "the pinned ATA capture probe still reads the request's state after it); sx_jn initialised in every script; jn_ownership_problem() fails a foreign "
          "JN payload closed; stale_jn_disclosure() discloses contaminated stored records at read time (records "
          "immutable). worker.R unchanged (pinned).", T_MAN01, FPV,
          "Optional-output inventory and R-session isolation audit in WS_ISO_NOTES.md. Eligible JN checked against an "
          "independent NumPy / SciPy oracle (rel 1e-9); fresh Rscript script = session payload.",
-         red=SCR.format("iso") + "red\\red_beta3_raw.txt (9 failed / 2 passed: cancel positive control and the "
-         "self-isolated viz structure check); " + KIT_RED,
-         green="tests/test_f140_iso.py 10 passed, tests/test_f140_iso_gui.py 1 passed; " + KIT_GREEN,
+         red=SCR.format("iso") + "red\\red_beta3_raw.txt (9 failed / 3 passed: positive controls cancel, "
+         "self-isolated viz structure check, probe-readable-after-request); " + KIT_RED,
+         green="tests/test_f140_iso.py 11 passed, tests/test_f140_iso_gui.py 1 passed; " + KIT_GREEN,
          kit=K_MAN01, notes=N.format("ISO"), impact="P2 (directive, kept)"),
     drow("B3-MAN-02", "P2", "Additive natural spline reported as an interaction: b1_d10 y ~ g + splines::ns(x, df=2) "
          "(stored result 66ab5d97fbba) said the model contains interactions and main effects are conditional; "
@@ -367,7 +368,7 @@ NEW_DEFECTS = [
     drow("F140-CLS-04", "P4", "R state leaks of the same class as B3-MAN-01 outside Teaching: the exported validation "
          "replay script relied on exists() (a dirty session reached by source() could leak sx_rec_budget / sx_PR / "
          "sx_ES); graphics devices stayed open after a failed request.", "Replay script initialises those objects to "
-         "NULL and tests !is.null(); the isolation wrapper closes devices the request opened.",
+         "NULL and tests !is.null(); the request-start reset closes open graphics devices.",
          [TV + "::test_b3_man_04_source_into_a_dirty_session_cannot_leak",
           TI + "::test_b3_man_01_r_error_mid_request_leaves_no_state"], FPV,
          "Leak-class inventory in WS_ISO_NOTES.md; time-boxed audit class 1.", green="tests/test_f140_val.py; "
@@ -418,7 +419,7 @@ AUDIT_ROWS = [
          "viz/predict.py _canon split, covstruct.py exists('sx_budget_take'), exporters.py exists('sx_fit') in "
          "exported self-checks, discovery engine structure labels.", "No change: the note cannot receive a basis term "
          "(frozen table note); _canon splits identically on both sides (identity, no prose); the budget hook resolves "
-         "only within an isolated request; exported checks run in a fresh process.", "", NOCHG, "See WS_INTERP_NOTES.md "
+         "only within its own request (state reset at request start); exported checks run in a fresh process.", "", NOCHG, "See WS_INTERP_NOTES.md "
          "and WS_ISO_NOTES.md.", status=CLOSED, origin=TBAUDIT),
     # ---- owner decisions (proposals; not implemented)
     drow("F140-OD-01", "P3 (proposal; owner decision)", "Typed records: the generic coef.ols estimand text ('per unit / "
@@ -470,9 +471,9 @@ CAP_NOTE = {
     "ISO-CTX": "v1.4.0: complemented by R request isolation (R-REQUEST-ISOLATION, B3-MAN-01).",
 }
 CAP_NEW = [
-    ("R-REQUEST-ISOLATION", "Each analysis / Teaching request evaluated in an isolated R environment (no optional "
-     "output inherited from an earlier request; devices it opened closed, also on error)", "IMPLEMENTED",
-     "src/statexplore/rbridge/worker.py (isolated_script, RWorker.run isolate); src/statexplore/analysis/session.py; "
+    ("R-REQUEST-ISOLATION", "Each analysis / Teaching request starts from the data-load baseline (no optional "
+     "output inherited from an earlier request; open devices closed; state readable after the request)", "IMPLEMENTED",
+     "src/statexplore/rbridge/worker.py (RESET_R, RWorker.run isolate); src/statexplore/analysis/session.py; "
      "src/statexplore/analysis/teaching.py (jn_applicable, jn_ownership_problem, stale_jn_disclosure)", J(T_MAN01),
      "worker.R unchanged (pinned). Contaminated stored Teaching records disclosed at read time, never rewritten. Kit "
      + J(K_MAN01) + "."),

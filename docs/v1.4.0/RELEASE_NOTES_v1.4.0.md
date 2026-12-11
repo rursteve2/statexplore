@@ -21,28 +21,27 @@ public stable release until the owner explicitly authorizes publication after an
 
 | Item | Value |
 |---|---|
-| Build commit | `f3630c0315cd3d8c24eaf1a472eb2e6632c0e5c0` (branch `dev/final140`) |
-| Ancestry | 0eaad5b (beta.3) is an ancestor of f3630c0; base of the corrections b2ddb94 = 0eaad5b + evidence documents |
-| Change vs beta.3 (0eaad5b..f3630c0) | 105 paths: 26 application source, 25 tests, 47 documentation, 4 tools / packaging, `README.md`, 2 task notes. `src/statexplore/r/worker.R` unchanged (ATA pin `WORKER_R_PIN`) |
-| Later commits | documentation and test-harness only: `git diff f3630c0..HEAD -- src` is empty (the release documents and `tests/test_f140_docs.py` were added after the build) |
-| `_build.json` | `"version": "1.4.0"`, `"candidate": null`, `"clean": true`, `"dirty_paths": []`, `"src_digest": "98bdabd285c0113d8eb178dd9abc0e8da2e2180423c3ffe3916ba79bf1735052"` (161 files), Python 3.11.1 |
+| Build commit | `fe5f5a8313dbc669a21dd693605916a4cac41e32` (branch `dev/final140`) |
+| Ancestry | 0eaad5b (beta.3) is an ancestor of fe5f5a8; base of the corrections b2ddb94 = 0eaad5b + evidence documents |
+| Change vs beta.3 (0eaad5b..fe5f5a8) | 120 paths: 26 application source, 27 tests, 59 documentation, 4 tools / packaging, `README.md`, 2 task notes, `.gitattributes`. `src/statexplore/r/worker.R` unchanged (ATA pin `WORKER_R_PIN`) |
+| Later commits | documentation and test-harness only: `git diff fe5f5a8..HEAD -- src tests` is empty (registers, release documents and evidence only) |
+| `_build.json` | `"version": "1.4.0"`, `"candidate": null`, `"clean": true`, `"dirty_paths": []`, `"src_digest": "4ba62f9026b0bc441497ccbf979983316d565eee51e0a5be181c415d73be178b"` (161 files), Python 3.11.1 |
 | Runtime | R 4.6.2 (bundled), PySide6 6.12.0, pandas 3.1.1, numpy 2.4.6, scipy 1.17.1, PyInstaller 6.22.3 (the full list is in `_build.json`) |
 | Acceptance kit contract | `SX-ACC-1.4.0-1`: 345 mandatory checks and 12 measurements = `SX-ACC-1.4.0b3-1` unchanged (330) + new case F1 (15) |
-| `StatExplore.exe` SHA-256, as recorded by the frozen kit run (`environment.json`) | `a0e39da33af2cb04b68e74c7f2024bf246f0b19f5045927cda94f995e86cb6b1` |
+| `StatExplore.exe` SHA-256, as recorded by the frozen kit run (`environment.json`) | `2b4c70b8752bfc622fdc3018b79771340828cf453b0342d861f2c0d2b66a914f` |
 
-### 1.1 Artifact hashes (TO FILL by the integrator from the candidate's private `SHA256SUMS.txt`)
+### 1.1 Artifact hashes (copied from the candidate's private `SHA256SUMS.txt`)
 
-> **TO FILL.** The values below are deliberately blank: they must be copied from the `SHA256SUMS.txt` delivered with
-> the candidate, not typed from memory. Until they are filled, verify every file against `SHA256SUMS.txt` itself.
+> Verify every file against `SHA256SUMS.txt` itself; the table is a copy for reading.
 
 | Asset | SHA-256 |
 |---|---|
-| `StatExplore-1.4.0-portable.zip` (the artifact under qualification) | TO FILL |
-| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0-1`) | TO FILL |
-| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` | TO FILL |
-| `StatExplore-1.4.0-Evidence.zip` (developer evidence, sanitized) | TO FILL |
-| `statexplore-1.4.0-source.zip` (source of the build commit) | TO FILL |
-| `StatExplore-1.4.0-Setup.exe` (kept **privately**; not a stable distribution, 45A-07) | TO FILL |
+| `StatExplore-1.4.0-portable.zip` (the artifact under qualification) | `6414e701278d008e11c1d47c38090460b253581713bd6b46004a38504e39a8f6` |
+| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0-1`) | `0496e66c25719cd255f01d78da78cb4b48323fab50ffbe25cd42cd765ff6dcff` |
+| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` | `df002ab1e6aa594d61ac672b17ca0f18e8e0858ffa758982d8a00fc04c498915` |
+| `StatExplore-1.4.0-Evidence.zip` (developer evidence, sanitized) | in `SHA256SUMS.txt` (the archive contains these notes, so its hash cannot appear in them) |
+| `statexplore-1.4.0-source.zip` (source of the build commit, `git archive` fe5f5a8) | `6fb411c5ac7d4117d491492127b7509dd750c7f6944c7befb92785cc1511ae1d` |
+| `StatExplore-1.4.0-Setup.exe` (kept **privately**; not a stable distribution, 45A-07) | `3c437523bb07472ba91b74051d4f01da3fa2df3d0b996d9481e34ec5708e828e` |
 | `SHA256SUMS.txt` | the file itself |
 
 ## 2. Summary of the findings
@@ -69,18 +68,27 @@ check, the multinomial regression guard and an adverse tamper control that beta.
   the earlier `sx_jn`, and its sentence went into the interpretation and the raw `values.jn` payload (the JN *table* did
   not leak). Reproduced on the beta.3 code: b1_teach_a (JN −5.382 … 4.316), then b2_iso_a and b2_iso_c, both binary
   reports with the Gaussian interval. After one Gaussian request, `.sx_env` held 60 request objects.
-- **Correction.** `rbridge/worker.py` `isolated_script()` / `RWorker.run(..., isolate=True)`: the request runs in a fresh
-  child environment of `.sx_env` (sees the data and helpers, no copy), everything else is discarded, also on error, and
-  graphics devices the request opened are closed. `analysis/session.py` runs analysis bodies isolated; the Teaching
-  script initialises `sx_jn <- NULL`; `jn_ownership_problem()` fails a JN payload that does not belong to the model
+- **Correction (reset at request start; 71d73aa).** `rbridge/worker.py` / `analysis/session.py`: loading data sends
+  `RESET_ALL_R + read + MARK_READ_R` and `RESET_TO_READ_R + prepare + MARK_PREPARED_R` (records the baseline
+  `.sx_keep`); `RWorker.run(..., isolate=True)` first sends a separate, non-recorded `RESET_R` (removes every object not
+  in `.sx_keep`, closes graphics devices) and then the body exactly as beta.3 sent it, both under the worker lock (now
+  an `RLock`). A request therefore never inherits an earlier request's objects, while its own state stays readable
+  after it (the pinned ATA adapter's capture probe reads `sx_d` / `sx_fit`). The Teaching script initialises
+  `sx_jn <- NULL`; `jn_ownership_problem()` fails a JN payload that does not belong to the model
   (`[teaching.jn.not_applicable]` / `[teaching.jn.inconsistent]`); `stale_jn_disclosure()` discloses, at read time, a
   stored record contaminated by beta.3 or earlier (screen, PDF, docx, xlsx). Stored records are never rewritten.
-  `worker.R` is unchanged. The recorded / exported script is unchanged (fresh-session semantics).
+  `worker.R` is unchanged; the recorded / exported scripts and their SHA-256 are unchanged (housekeeping lines are only
+  in what is sent).
+- **Design history.** The first correction (f3630c0) evaluated each request inside `local({...})` and discarded its
+  objects at the end. The configured ATA qualification run on that build was REJECTED: 21 cases failed with
+  "object 'sx_d' not found" because the pinned adapter probe reads request state after the request. The redesign keeps
+  the invariant that matters (the next request starts from the baseline) and restores post-request readability; the
+  candidate was rebuilt at fe5f5a8. Lesson recorded in `tasks/lessons.md`.
 - **Affected surfaces audited.** Optional values, warnings, inference, plots, tables, typed records, generated code and
   export payloads; persistent-session state for Teaching, analysis, Discovery, validation and visualization
   (leak-class inventory in `WS_ISO_NOTES.md`; codetools audit of persistent helpers).
-- **Red / green.** Red on beta.3: `E:\sx_v140f_work\iso\red\red_beta3_raw.txt`, 9 failed / 2 passed (the passes are the
-  cancel positive control and the already self-isolated viz structure check). Green: `tests/test_f140_iso.py` 10 passed,
+- **Red / green.** Red on beta.3: `E:\sx_v140f_work\iso2\red\red_beta3_raw.txt`, 9 failed / 3 passed (the passes are the
+  positive controls: cancel, self-isolated viz structure, probe-readable-after-request). Green: `tests/test_f140_iso.py` 11 passed,
   `tests/test_f140_iso_gui.py` 1 passed (real main window, two A→B→C cycles). Kit `F1.man01.jn_owner`, `.env_clean`,
   `.fresh_equal`: PASS frozen; FAIL on beta.3.
 - **Independent numerical check.** Eligible JN bounds against a NumPy OLS + SciPy t-quantile oracle (rel 1e-9); the
@@ -294,17 +302,23 @@ script (preserved evidence). Manual steps with timing and expected values: `manu
 byte for byte (`tests/test_f140_docs.py`). The evidence is bound to the build commit and to the build's source digest
 (the generator refuses completeness when this repository's `src/statexplore` differs from `src_digest`).
 
-**Importing the final evidence (integrator).** The kit run is imported (`evidence_inputs/kit_results_f3630c0.csv`,
-345 PASS, record `evidence_inputs/imports_f3630c0.json`). Remaining, from the repository root with the Windows venv:
+**Imported final evidence (fe5f5a8).**
 
-1. Collect-only list in the pinned tree that ran the suite (`E:\sx_f_pin2`, commit f3630c0):
-   `python -m pytest tests --collect-only -q -p no:cacheprovider > E:\sx_v140f_work\logs\collect_f3630c0.txt`
-2. Suite import (all groups of that run):
-   `python docs/v1.4.0/make_registers.py --import-junit E:\sx_v140f_work\logs E:\sx_v140f_work\logs\collect_f3630c0.txt full1_g1 full1_g2 full1_g3 full1_g4 full1_g5 full1_g6 full1_g7 full1_g8`
-   (if the suite is rerun at a later commit with identical `src`, set `SUITE_COMMIT` to it first.)
-3. ATA import: `python docs/v1.4.0/make_registers.py --import-ata <out folder of tools\ata_configured\run_configured_suite.bat>`
-4. Set `SUITE_COUNTS` and `ATA_RESULT` in the constants block to the printed counts, re-run
-   `python docs/v1.4.0/make_registers.py`, run `tests/test_f140_docs.py`, commit the outputs with explicit paths.
+- Kit: `evidence_inputs/kit_results_fe5f5a8.csv`, 345 PASS (frozen run 20261210_204248_605).
+- Suite: `evidence_inputs/suite_nodes_fe5f5a8.csv`, 4171 unique nodes: 3930 passed, 241 declared skips, 0 xfailed,
+  0 failed (collect-only list of fe5f5a8, eight groups).
+  - Groups g5 and g7 were rerun at 09892b7, whose `src` and `tests` are identical to fe5f5a8 (docs only).
+  - In g5 the first run had 1 environmental failure: the pinned tree's `r/library` was a link Windows R could not
+    follow, so geepack was missing for one direct `Rscript` replay test. The rerun used a real junction.
+  - In g7 the first run had 2 expected stale-register failures (`tests/test_f140_docs.py`, registers still bound to
+    f3630c0). These were fixed by regenerating the registers.
+- ATA: `final_evidence/ata/`, configured qualification run on the rebuilt candidate: 395/395 passed, 15 subtests
+  RECONCILED, ACCOUNTED; frozen controller, CPython 3.11.1 + 3.13.9.
+  - Pilots match beta.3 line for line: source and frozen 39 cases pass or refusal-pass; killed = genuine controller
+    kills.
+- Provenance: `tools/sx_provenance.py` OVERALL PASS (source ZIP commit and src digest = build).
+- To re-import: `make_registers.py --import-kit`, `--import-junit`, `--import-ata` (exact usage in the generator's
+  docstring), then re-run the generator and `tests/test_f140_docs.py`.
 
 Each import is refused with a named reason when it is incomplete, malformed, privacy-unsafe or for another commit.
 Rows that cite failed or missing evidence become PARTIAL; nothing is COVERED before the complete evidence passes.
@@ -316,7 +330,7 @@ Rows that cite failed or missing evidence become PARTIAL; nothing is COVERED bef
 | Workstream notes (root cause, files, tests, red / green raw-output names) | `WS_ISO_NOTES.md`, `WS_INTERP_NOTES.md`, `WS_STUDIO_NOTES.md`, `WS_VAL_NOTES.md`, `WS_KIT_NOTES.md`; `STOPPING_POINT_2026-12-10.md` (history of the time box) |
 | Registers (generator `make_registers.py`) | `defect_register_v1.4.0.csv`, `capability_register_v1.4.0.csv`, `requirements_traceability_v1.4.0.csv` |
 | Rev4 crosswalks | `rev4/*.csv` (82 C / P / X, 40 groups, 40 decisions, 27 gaps, 29 NC / ATA-W) |
-| Final-commit evidence | `evidence_inputs/` (kit imported; suite and ATA by the integrator), `final_evidence/` |
+| Final-commit evidence | `evidence_inputs/` (kit, suite), `final_evidence/` (ATA) |
 | Final manual acceptance plan | `manual_acceptance_v1.4.0.md` (fixtures, physical checklist, automated substitutes, §4 mapping) |
 | Predecessor evidence (unchanged) | `docs/v1.4.0-beta.3/`, `docs/v1.4.0-beta.2/`, `docs/v1.4.0-beta.1/` |
 
@@ -326,8 +340,8 @@ Rows that cite failed or missing evidence become PARTIAL; nothing is COVERED bef
 
 - Developer evidence at the build commit: the four findings and the §3 observations corrected with red on the exact
   beta.3 tree and green on the candidate; frozen kit 345 / 345 PASS; frozen selftest OK; internal audit with no P0–P2.
-- The gate row `F140-REQ-G1` (derived from the registers) is honestly **OPEN**: the full pinned suite and the
-  configured ATA run are still to be imported, three P3 items need an owner decision (F140-OD-01, F140-AUD-T01,
+- Final evidence imported and passing: suite 4171 nodes, 0 failed; configured ATA 395/395 RECONCILED; kit 345/345.
+- The gate row `F140-REQ-G1` (derived from the registers) is honestly **OPEN**: three P3 items need an owner decision (F140-OD-01, F140-AUD-T01,
   AUD23-05), the physical session and the manual §7 decision are outstanding, and Q1 / Q2 and the owner's authorization
   do not exist yet.
 

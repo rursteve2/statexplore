@@ -17,6 +17,11 @@ statistical code behind every result.
 GO **and** the owner separately authorizes publication.
 
 - [Release notes of the 1.4.0 candidate](docs/v1.4.0/RELEASE_NOTES_v1.4.0.md).
+- Candidate build fe5f5a8, developer evidence complete:
+  - full suite: 4171 nodes, 0 failed
+  - configured ATA qualification run: 395/395, reconciled
+  - frozen acceptance kit: 345/345
+  - provenance: PASS
 - [Workstream notes, registers, crosswalks and the final manual acceptance plan](docs/v1.4.0/)
   ([manual_acceptance_v1.4.0.md](docs/v1.4.0/manual_acceptance_v1.4.0.md)).
 
