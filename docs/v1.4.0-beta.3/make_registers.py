@@ -143,6 +143,7 @@ def _sha(path: pathlib.Path) -> str:
 
 
 SUCCESSOR_CASES = ("F1",)   # kit cases added after beta.3 (SX-ACC-1.4.0-1): not part of the beta.3 (b3-1) evidence
+SUCCESSOR_TESTS = ("tests/test_f140",)   # successor (v1.4.0 final) test files: covered by docs/v1.4.0, not beta.3
 
 
 def _contract():
@@ -159,7 +160,7 @@ def _test_files() -> set[str]:
     import ast
     out = set()
     for f in sorted((ROOT / "tests").glob("test_*.py")):
-        if f.name.startswith("test_f140"):
+        if f"tests/{f.name}".startswith(SUCCESSOR_TESTS):
             continue   # successor (v1.4.0 final) files: covered by docs/v1.4.0 registers, not by this beta.3 history
         tree = ast.parse(f.read_bytes())
         if any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")
@@ -208,7 +209,7 @@ class Evidence(B2.Evidence):
                 self.why.append(f"suite INCOMPLETE: {gap['missing']} collected nodes without a JUnit result, "
                                 f"{gap['not_collected']} JUnit results not collected (collected {col})")
             files = {n.split("::")[0] for n, o in self.nodes.items() if o != "not_collected"
-                     and not n.startswith("tests/test_f140")}   # successor (v1.4.0 final) files: not beta.3 evidence
+                     and not n.startswith(SUCCESSOR_TESTS)}   # successor (v1.4.0 final) files: not beta.3 evidence
             want = _test_files()
             if files != want:
                 self.why.append(f"suite incomplete: test files without nodes {sorted(want - files)[:5]}, nodes of "
@@ -537,6 +538,9 @@ NEW_DEFECTS = [
 
 README_MARKERS = ("Current version: 1.4.0, candidate beta.3", "New in 1.4.0-beta.3", "subtest accounting",
                   "sanitized beta.2 JUnit", "AUD23-03")
+# The v1.4.0 final README replaces the beta.3 current-version line (beta.3 is then history; its "New in 1.4.0-beta.3"
+# entry and the other markers stay). The beta.3 record keeps reading "done" for that successor README.
+SUCCESSOR_README = "Current version: 1.4.0, private stable candidate"
 SCAN_COMMIT = "c87f3f9"     # STALE_PLACEHOLDER_REVIEW.csv line numbers refer to this tree (beta.3 base)
 
 
@@ -544,7 +548,8 @@ def readme_state() -> str:
     """BETA3-AUD-05 / RA-13: derived from README.md itself, HTML comments removed (a marker inside a comment is not
     shown); README_STATUS "done" is the integrator's confirmation and never overrides a missing marker."""
     text = re.sub(r"<!--.*?-->", "", (DOCS.parent / "README.md").read_text(encoding="utf-8"), flags=re.S)
-    lacks = [m for m in README_MARKERS if m not in text]
+    lacks = [m for m in README_MARKERS if m not in text
+             and not (m == README_MARKERS[0] and SUCCESSOR_README in text)]
     if "Current version: 1.4.0, candidate beta.2" in text:
         lacks.append("(still names candidate beta.2)")
     if lacks:
