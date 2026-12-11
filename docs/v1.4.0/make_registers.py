@@ -27,7 +27,7 @@ Rules (unchanged from beta.3, BETA3-AUD-04 / -05, RA-03..06 / -13, RB-02 / -03 /
   fail-closed. It is honestly OPEN until all of that exists.
 - Every output field is quoted (csv.QUOTE_ALL); ids are joined with ' ; ' only.
 
-Successor bindings (v1.4.0): FINAL_COMMIT is the build commit of the candidate (f3630c0, `_build.json` clean,
+Successor bindings (v1.4.0): FINAL_COMMIT is the build commit of the candidate (fe5f5a8, `_build.json` clean,
 candidate null). The source suite is run at that commit (pinned tree); test files added to the repository after it
 (documentation tests only, `git diff <FINAL_COMMIT>..HEAD -- src` empty) are declared in POST_BUILD_TESTS with their
 reason and are not expected in the pinned suite unless it was run at a later commit (SUITE_COMMIT, src identical: the
@@ -50,8 +50,8 @@ from collections import Counter
 # =====================================================================================================================
 # INTEGRATOR-SET VALUES. "PENDING" until the evidence exists; re-run this script after setting them.
 # =====================================================================================================================
-FINAL_COMMIT = "f3630c0315cd3d8c24eaf1a472eb2e6632c0e5c0"   # full 40-hex build commit of the private stable candidate
-BUILD_SRC_DIGEST = "98bdabd285c0113d8eb178dd9abc0e8da2e2180423c3ffe3916ba79bf1735052"  # _build.json src_digest of the build
+FINAL_COMMIT = "fe5f5a8313dbc669a21dd693605916a4cac41e32"   # full 40-hex build commit of the private stable candidate
+BUILD_SRC_DIGEST = "4ba62f9026b0bc441497ccbf979983316d565eee51e0a5be181c415d73be178b"  # _build.json src_digest of the build
 SUITE_COMMIT = FINAL_COMMIT  # 40-hex commit of the tree the pinned suite ran in (its src identical to FINAL_COMMIT's)
 SUITE_COUNTS = "PENDING"    # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
 KIT_RESULT = "Overall PASS 345/345 (F1 15/15), 12 measurements"   # starts "Overall PASS|FAIL <pass>/<total>" (= import)
@@ -213,7 +213,7 @@ KIT_F1 = K_MAN01 + K_MAN02 + ["F1.man02.ill_scaled_rrr", "F1.man02.c23_results_l
 F140_FIELDS = ["f140_category", "f140_rationale", "f140_red_evidence", "f140_green_evidence",
                "f140_final_suite_outcomes", "f140_kit_checks"]
 KIT_RED = SCR.format("kit") + "red_f1_beta3.out (case F1 run inside the exact beta.3 tree: 12 FAIL / 3 PASS)"
-KIT_GREEN = "frozen kit SX-ACC-1.4.0-1 on the f3630c0 build: F1 15/15 PASS (E:\\sx_v140f_work\\logs\\kit_frozen.txt)"
+KIT_GREEN = "frozen kit SX-ACC-1.4.0-1 on the fe5f5a8 build: F1 15/15 PASS (E:\\sx_v140f_work\\logs\\kit_frozen2.txt)"
 
 CARRIED_NOTES = {   # carried beta.3 id -> v1.4.0 note (status unchanged)
     "AUD23-05": "v1.4.0: the reviewer's corrected A4 benchmark v0.9.3 of beta.3 was favorable (directive section 5: "

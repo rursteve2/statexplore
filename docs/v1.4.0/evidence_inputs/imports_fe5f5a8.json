@@ -1,0 +1,15 @@
+{
+ "commit": "fe5f5a8313dbc669a21dd693605916a4cac41e32",
+ "kit": {
+  "build": "1.4.0 (commit fe5f5a8313db)",
+  "checks": 345,
+  "executable_sha256": "2b4c70b8752bfc622fdc3018b79771340828cf453b0342d861f2c0d2b66a914f",
+  "file": "evidence_inputs/kit_results_fe5f5a8.csv",
+  "overall": "PASS",
+  "sha256": "7b665afde8c454f84cb908f4f0438aba263f44d90b2a3077b64f36fef54c59f5",
+  "status": {
+   "PASS": 345
+  },
+  "zip_sha256": "3e352759fd36ce3a8f0ec1445236b8d09bf6b45568fb7a7158a1cce8e8c980e6"
+ }
+}
