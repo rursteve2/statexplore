@@ -3,8 +3,9 @@ and the systemic class "optional R state inherited from earlier requests in the 
 
 Root cause (beta.3): every request ran in ONE persistent R environment, and the Teaching script looked its optional JN
 output up with `exists("sx_jn")`, which found the JN of an EARLIER Gaussian continuous-moderator draw. Corrections: every
-per-request application script runs isolated (`RWorker.run(isolate=True)`, a fresh child environment of the synchronized
-data state), the Teaching script initializes its optional output (`sx_jn <- NULL`) and assigns it explicitly, the Python
+per-request application script runs isolated (`RWorker.run(isolate=True)`: the session is first reset to the data-load
+baseline recorded by ensure_data, then the script runs exactly as recorded - its objects stay readable after it for
+read-only probes such as the accepted ATA adapter's capture, but no later request inherits them), the Teaching script initializes its optional output (`sx_jn <- NULL`) and assigns it explicitly, the Python
 side refuses a JN payload that does not belong to the model, and stored beta.3 records with a foreign JN sentence get a
 read-time disclosure (records unchanged).
 
@@ -222,8 +223,16 @@ def _inject(monkeypatch, extra: str):
     monkeypatch.setattr(teaching, "_plot_code", patched)
 
 
-def _env_objects(worker) -> list[str]:
-    return sorted(worker.run("sx_result <- I(ls(environment(), all.names = TRUE))").result or [])
+PROBE = ("sx_result <- list(objs = I(ls(environment(), all.names = TRUE)), "
+         "dev = length(grDevices::dev.list()))")
+
+
+def _next_request(ses, ds) -> tuple[list[str], int]:
+    """What the NEXT analysis request starts from (an analysis request through the application's RSession.run):
+    the objects it can see in the session and the number of open graphics devices. Housekeeping marks excluded."""
+    _res, raw = RSession.run(ses, ds, kind="probe", title="probe", body=PROBE, packages=[], inputs={})
+    objs = sorted(o for o in (raw["objs"] or []) if not o.startswith(".sx_keep"))
+    return objs, int(raw["dev"])
 
 
 @pytest.mark.r
@@ -232,13 +241,14 @@ def test_b3_man_01_r_error_mid_request_leaves_no_state(files, r_worker, tmp_path
     open device) is visible to the next request; the next binary draw has no JN."""
     ses = Capture(r_worker, tmp_path / "s")
     a, b = load(files, "b1_teach_a.csv"), load(files, "b2_iso_a.csv")
-    ses.ensure_data(a)
-    base = _env_objects(r_worker)
+    base, _dev = _next_request(ses, a)
+    assert not {"sx_jn", "sx_fit", "sx_d", "sx_tabs"} & set(base)
     _inject(monkeypatch, 'stop("injected failure after the device was opened")')
     res, _art = teaching.run(ses, a, GAUSS, teaching.PlotSpec(x="x1", group="x2", backend="base"))
     assert res.status.value == "failed" and "injected failure" in " ".join(res.messages)
-    assert _env_objects(r_worker) == base, "objects of the failed request survived in the session"
-    assert r_worker.run("sx_result <- length(grDevices::dev.list())").result == 0, "a device was left open"
+    objs, dev = _next_request(ses, a)
+    assert objs == base, f"the next request inherits objects of the failed one: {sorted(set(objs) - set(base))}"
+    assert dev == 0, "the next request starts with a graphics device the failed request left open"
     monkeypatch.undo()
     res, raw, _ = draw(ses, b, BIN, BIN_P)
     assert_no_jn(res, raw)
@@ -284,31 +294,43 @@ def test_b3_man_01_cancel_mid_request_then_binary_has_no_jn(files, tmp_path, mon
         w.stop()
 
 
-# ---- the systemic class: nothing a request creates survives it -------------------------------------------------------
+# ---- the systemic class: no request inherits what an earlier request created ------------------------------------------
 
 @pytest.mark.r
 def test_b3_man_01_no_request_state_survives_in_the_session(files, r_worker, tmp_path):
-    """After Teaching, Analysis Builder (linear regression), EDA and a k-fold validation request, the persistent
-    session holds exactly the synchronized data state (what ensure_data created), nothing else."""
+    """After Teaching, Analysis Builder (linear regression), EDA and a k-fold validation request, the NEXT request
+    starts from exactly the synchronized data state (what ensure_data created), nothing else."""
     from statexplore.analysis import eda, validation
     from statexplore.analysis.builders import BY_KEY
     from statexplore.analysis.framework import run_analysis
 
     ses = Capture(r_worker, tmp_path / "s")
     a = load(files, "b1_teach_a.csv")
-    ses.ensure_data(a)
-    base = _env_objects(r_worker)
+    base, _dev = _next_request(ses, a)
     assert "dat" in base and not [o for o in base if o in ("sx_jn", "sx_fit", "sx_d", "sx_tabs", "sx_slopes")]
     teaching.run(ses, a, GAUSS, GAUSS_P)
-    assert _env_objects(r_worker) == base
+    assert _next_request(ses, a)[0] == base
     res, _ = run_analysis(ses, a, BY_KEY["lm"], {"dependent": ["y"], "predictors": ["x1", "x2"]}, {})
     assert res.status.value in ("ok", "warning"), res.messages
-    assert _env_objects(r_worker) == base
+    assert _next_request(ses, a)[0] == base
     eda.describe(ses, a, ["y", "x1"])
-    assert _env_objects(r_worker) == base
+    assert _next_request(ses, a)[0] == base
     vr, _ = validation.cross_validate(ses, a, ModelSpec("y", [("x1",), ("x2",)], "gaussian"), "kfold", 5, 3)
     assert vr.status.value in ("ok", "warning"), vr.messages
-    assert _env_objects(r_worker) == base
+    assert _next_request(ses, a)[0] == base
+
+
+@pytest.mark.r
+def test_b3_man_01_request_state_readable_after_the_request(files, r_worker, tmp_path):
+    """ATA compatibility (accepted adapter 0.9.0 capture probe): right AFTER an analysis request, a read-only probe in
+    the same worker still sees that request's objects (sx_d, sx_fit) and the data (sx_raw); the next isolated request
+    does not. (Positive control: also true on beta.3.)"""
+    ses = Capture(r_worker, tmp_path / "s")
+    a = load(files, "b1_teach_a.csv")
+    res, raw, _ = draw(ses, a, GAUSS, GAUSS_P)
+    probe = r_worker.run('ata_ix <- match(rownames(sx_d), rownames(sx_raw))\nstopifnot(!anyNA(ata_ix))\n'
+                         'sx_result <- list(n = nrow(sx_d), cls = class(sx_fit), jn = !is.null(sx_jn))').result
+    assert probe["n"] == res.n_used and probe["cls"] == "lm" and probe["jn"] is True
 
 
 def test_b3_man_01_every_worker_call_site_declares_isolation():
@@ -316,7 +338,8 @@ def test_b3_man_01_every_worker_call_site_declares_isolation():
     for state that must persist: the data load and the discovery setup / batches of a dedicated pool worker), except
     the two Visualization Studio scripts that are themselves one `sx_result <- local({...})` expression
     (test_b3_man_01_self_isolated_viz_scripts)."""
-    persistent = {("analysis/session.py", "read"), ("analysis/session.py", "prepare"),
+    persistent = {("analysis/session.py", "RESET_ALL_R + read + MARK_READ_R"),
+                  ("analysis/session.py", "RESET_TO_READ_R + prepare + MARK_PREPARED_R"),
                   ("discovery/engine.py", "self.setup"), ("discovery/engine.py", "script")}
     self_isolated = {("viz/render.py", "code"), ("viz/predict.py", "code")}
     seen, bad = set(), []

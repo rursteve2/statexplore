@@ -77,23 +77,23 @@ class RScriptError(Exception):
         self.script = script
 
 
-def isolated_script(script: str) -> str:
-    """B3-MAN-01: `script` evaluated as one request in its own fresh environment (a child of the worker's persistent
-    `.sx_env`, so the synchronized data state - `dat`, `sx_names`, helper functions - stays visible and is never
-    copied). Every object the script creates (fits, optional outputs such as a Johnson-Neyman interval, tables, budget
-    hooks) lives in that environment and is discarded with it, also when the script fails; only `sx_result` is handed
-    to the worker. Graphics devices the script opened and left open (e.g. after an error between png() and dev.off())
-    are closed, so a later request never draws into them. This is what a fresh R session running the recorded script
-    sees: the recorded/exported script stays the plain `script` (worker.R is unchanged)."""
-    return ("sx_result <- local({\n"
-            ".sx_devices <- grDevices::dev.list()\n"
-            "tryCatch({\n"
-            f"{script}\n"
-            "}, finally = for (.sx_dev in setdiff(grDevices::dev.list(), .sx_devices)) grDevices::dev.off(.sx_dev))\n"
-            "if (!exists(\"sx_result\", envir = environment(), inherits = FALSE)) "
-            "stop(\"Script did not assign `sx_result`.\")\n"
-            "sx_result\n"
-            "})\n")
+# B3-MAN-01 (ATA-compatible design): every application request starts from the synchronized data-load baseline.
+# The data load records which objects it created (`.sx_keep_read` after the read script, `.sx_keep` after the prepare
+# script); before each per-request script the worker removes every other object of the persistent session environment
+# and closes leftover graphics devices. The request itself then runs exactly as recorded (top level of `.sx_env`, no
+# wrapper), so its objects stay readable AFTER it (read-only probes such as the accepted ATA adapter's capture), but the
+# NEXT request can never inherit them. The housekeeping lines (sent around the data-load scripts, and as a separate
+# request before an isolated script) are never part of any recorded script.
+RESET_ALL_R = ("rm(list = ls(environment(), all.names = TRUE)); grDevices::graphics.off(); sx_result <- TRUE\n")
+MARK_READ_R = "\n.sx_keep_read <- c(ls(environment(), all.names = TRUE), \".sx_keep_read\")\n"
+RESET_TO_READ_R = ("rm(list = setdiff(ls(environment(), all.names = TRUE), if (exists(\".sx_keep_read\", envir = "
+                   "environment(), inherits = FALSE)) .sx_keep_read else character())); grDevices::graphics.off(); "
+                   "sx_result <- TRUE\n")
+MARK_PREPARED_R = "\n.sx_keep <- c(ls(environment(), all.names = TRUE), \".sx_keep\")\n"
+RESET_R = ("if (exists(\".sx_keep\", envir = environment(), inherits = FALSE)) "
+           "rm(list = setdiff(ls(environment(), all.names = TRUE), .sx_keep)) else "
+           "rm(list = ls(environment(), all.names = TRUE))\n"
+           "grDevices::graphics.off(); sx_result <- TRUE\n")
 
 
 @dataclass
@@ -133,7 +133,7 @@ class RWorker:
         self.script = Path(script) if script else WORKER_SCRIPT   # the R console uses its own worker script
         self.extra_env = dict(extra_env or {})
         self._ids = itertools.count(1)
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()   # RLock: run(isolate=True) holds it over two requests
         self._proc: subprocess.Popen[str] | None = None
         self._responses: queue.Queue[dict[str, Any] | None] = queue.Queue()
         self.stderr_tail: list[str] = []
@@ -299,18 +299,17 @@ class RWorker:
 
     def run(self, script: str, packages: list[str] | None = None, timeout: float = 120.0, *,
             isolate: bool = False) -> RResponse:
-        """Evaluate `script` in the worker. `isolate=True` (B3-MAN-01; every per-request application script) evaluates
-        it in a fresh child environment of the persistent session (`isolated_script`): it still sees the synchronized
-        data state (`dat`, helpers), but nothing it creates outlives the request, so no later request can read it.
-        `isolate=False` is only for scripts whose purpose is to set persistent state (the data load, the discovery
-        setup of a dedicated pool worker). Application call sites state their choice explicitly (guarded by
-        tests/test_f140_iso.py). The script recorded with a result, and any RScriptError, carry the plain script."""
-        sent = isolated_script(script) if isolate else script
-        try:
-            return self.request("run", {"script": sent, "packages": packages or []}, timeout)
-        except RScriptError as e:
-            e.script = script
-            raise
+        """Evaluate `script` at the top level of the persistent session environment, exactly as given (worker.R).
+        `isolate=True` (B3-MAN-01; every per-request application script) first resets the session to its data-load
+        baseline (`RESET_R`: removes every object not created by the data load, closes graphics devices) in a separate,
+        non-recorded request, so the script cannot inherit anything an earlier request left behind; what the script
+        itself creates stays readable after it until the next isolated request. `isolate=False` is only for scripts
+        that set persistent state (the data load, the discovery setup / batches of a dedicated pool worker).
+        Application call sites state their choice explicitly (guarded by tests/test_f140_iso.py)."""
+        with self._lock:                  # reset + script as one unit: no other request can run in between
+            if isolate:
+                self.request("run", {"script": RESET_R, "packages": []}, 60)
+            return self.request("run", {"script": script, "packages": packages or []}, timeout)
 
     def ping(self) -> bool:
         return self.request("ping", timeout=10).result == "pong"

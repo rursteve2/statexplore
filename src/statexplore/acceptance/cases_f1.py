@@ -177,9 +177,14 @@ def _num_equal(a, b) -> bool:
     return a == b
 
 
-def _env_objects(worker) -> list[str]:
-    """The objects of the persistent session environment (not isolated: this lists what survives requests)."""
-    return sorted(worker.run("sx_result <- I(ls(environment(), all.names = TRUE))").result or [])
+def _next_request_objects(ses, ds) -> tuple[list[str], int]:
+    """What the NEXT analysis request starts from: the objects it sees in the persistent session and the number of open
+    graphics devices (an analysis request through the application's RSession.run; housekeeping marks excluded)."""
+    from ..analysis.session import RSession
+
+    body = "sx_result <- list(objs = I(ls(environment(), all.names = TRUE)), dev = length(grDevices::dev.list()))"
+    _res, raw = RSession.run(ses, ds, kind="probe", title="probe", body=body, packages=[], inputs={})
+    return sorted(o for o in (raw["objs"] or []) if not o.startswith(".sx_keep")), int(raw["dev"])
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -258,7 +263,7 @@ def _export_val(ctx, v, ds, run, label: str) -> Path:
 
 # ==== B3-MAN-01 ==========================================================================================================
 MAN01 = [("F1.man01.jn_owner", "B3-MAN-01: JN only for its own eligible Gaussian model in one worker"),
-         ("F1.man01.env_clean", "B3-MAN-01: no Teaching request leaves objects in the persistent session"),
+         ("F1.man01.env_clean", "B3-MAN-01: no request inherits objects of an earlier Teaching request"),
          ("F1.man01.fresh_equal", "B3-MAN-01: the exported teaching script in a fresh Rscript equals the session")]
 
 
@@ -348,17 +353,20 @@ def _man01(ctx, w, ses, files, check) -> None:
           evidence=f"oracle bounds {ora[0]:.6g} / {ora[1]:.6g}; {ora[3]}")
 
     a = data["b1_teach_a.csv"]
-    ses.ensure_data(a)
-    base = _env_objects(w)
-    after = []
+    base, _dev = _next_request_objects(ses, a)
+    after, readable = [], []
     for name, spec in (("b1_teach_a.csv", gauss), ("b1_teach_a.csv", gauss)):
-        teaching.run(ses, data[name], *spec)
-        after.append(_env_objects(w))
-    leaked = sorted({o for objs in after for o in objs} - set(base))
-    check("F1.man01.env_clean", "B3-MAN-01: after Teaching requests (an eligible JN request included) the persistent R "
-          "session holds exactly the objects its data load created (no sx_jn / sx_fit / sx_tabs survives a request)",
-          (True, True, []), ("dat" in base and not {"sx_jn", "sx_fit", "sx_tabs"} & set(base),
-                             all(x == base for x in after), leaked), kind="app+R",
+        res, raw, _art = draw(name, spec)
+        # ATA adapter compatibility: a read-only probe right after the request still sees its objects
+        readable.append(w.run("sx_result <- exists(\"sx_d\", inherits = FALSE) && exists(\"sx_jn\", inherits = FALSE)")
+                        .result is True)
+        after.append(_next_request_objects(ses, a))
+    leaked = sorted({o for objs, _d in after for o in objs} - set(base))
+    check("F1.man01.env_clean", "B3-MAN-01: after Teaching requests (an eligible JN request included) the NEXT request "
+          "starts from exactly the objects the data load created (no sx_jn / sx_fit / sx_tabs is inherited) and no open "
+          "graphics device; right after a request its objects are still readable by a read-only probe (ATA capture)",
+          (True, True, [], [True, True]), ("dat" in base and not {"sx_jn", "sx_fit", "sx_tabs"} & set(base),
+                                           all(x == (base, 0) for x in after), leaked, readable), kind="app+R",
           evidence=f"{len(base)} objects")
 
     facts = []

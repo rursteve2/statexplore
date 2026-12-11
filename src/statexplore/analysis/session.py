@@ -15,7 +15,8 @@ from ..core.dataset import Dataset
 from ..core.schema import AnalysisResult, EngineInfo, Status
 from ..core.variables import Storage
 from ..rbridge.codegen import data_load_parts
-from ..rbridge.worker import RScriptError, RWorker
+from ..rbridge.worker import (MARK_PREPARED_R, MARK_READ_R, RESET_ALL_R, RESET_TO_READ_R, RScriptError,
+                              RWorker)
 
 ANALYSIS_HEADER = "\n# ---- StatExplore: analysis ----\n"
 PROVENANCE_SCHEMA = 1     # v1.3.6 (AUD135-07): result.values["analysis_provenance"]
@@ -117,11 +118,15 @@ class RSession:
             self._input_rows = 0
             self.export_csv(ds, csv_path)
             sha = _file_sha256(csv_path)
-            self.worker.run(read, timeout=300, isolate=False)   # persistent by design: the synchronized data state
+            # persistent by design: the synchronized data state. B3-MAN-01: a fresh read starts from an EMPTY session
+            # and records what it created (housekeeping lines around the recorded `read`, never part of the record)
+            self.worker.run(RESET_ALL_R + read + MARK_READ_R, timeout=300, isolate=False)
             self._data_signature, self._input_sha256 = dsig, sha
             self._input_rows = int(len(ds.raw))
             self._generation = self.worker.generation
-        self.worker.run(prepare, timeout=300, isolate=False)    # persistent by design: `dat` of this view
+        # persistent by design: `dat` of this view. B3-MAN-01: prepared from the read state only, and the result is
+        # recorded as the baseline every isolated request starts from (housekeeping lines, not part of the record)
+        self.worker.run(RESET_TO_READ_R + prepare + MARK_PREPARED_R, timeout=300, isolate=False)
         self._signature, self._load_script = sig, read + prepare
         self._bound = {"content_id": cid, "view_id": vid, "prepare_signature": sig,
                        "data_signature": dsig, "input_sha256": self._input_sha256, "input_rows": self._input_rows,
@@ -175,9 +180,9 @@ class RSession:
 
         The recorded script is exactly what the worker evaluated: the data
         load script (run when the data/metadata last changed) followed by `body`.
-        B3-MAN-01: `body` runs isolated (`RWorker.run(isolate=True)`): it sees only the synchronized data state, and
-        nothing it creates (optional outputs, fits, tables, hooks) survives into a later request - the same as a fresh
-        R session running the recorded script.
+        B3-MAN-01: `body` runs isolated (`RWorker.run(isolate=True)`): the session is first reset to the data-load
+        baseline, so the body sees only the synchronized data state - the same as a fresh R session running the
+        recorded script; nothing an earlier request created (optional outputs, fits, tables, hooks) can be inherited.
         """
         self.ensure_data(ds)
         script = self._load_script + ANALYSIS_HEADER + body

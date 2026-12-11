@@ -110,6 +110,60 @@ screen/PDF/docx/xlsx; a valid historical JN (own table) is never flagged.
 `values.jn` null and no JN sentence; B4.iso.env_clean — `.sx_env` object list after a Teaching request equals the
 ensure_data list; B4.iso.fresh_equal — exported teaching script (fresh Rscript) equals session payload.
 
+## ATA compatibility redesign (f/iso2, on 5263518)
+
+**Why.** The first design (each request evaluated inside `local({...})`, its objects discarded at the END of the request)
+broke the accepted, pinned ATA adapter 0.9.0: its read-only capture probe (`qa/ata_adapter/worker/pilot_worker.py`
+~228-241, byte-copied in `src/statexplore/ata_pilot.py`, unchanged) reads `sx_d` / `sx_dd` / `sx_fit` / `sx_sub` from the
+persistent session AFTER the analysis request -> 21 ATA cases "object 'sx_d' not found" (integrator evidence
+`E:\sx_v140f_work\atarun\out_q`). The probe's need is legitimate (inspection after a request); the defect class is only
+that a LATER request can inherit that state.
+
+**Design: reset at request START to the data-load baseline** (`rbridge/worker.py`, `analysis/session.py`):
+- `ensure_data`: a fresh read is sent as `RESET_ALL_R + read + MARK_READ_R` (empty the session, read, record
+  `.sx_keep_read`); the prepare as `RESET_TO_READ_R + prepare + MARK_PREPARED_R` (keep only the read state, prepare,
+  record `.sx_keep`). Housekeeping lines are only in what is SENT: `load_script` (= read + prepare), the recorded
+  script, `load_script_sha256` / `script_sha256` and exported code are unchanged. The number of worker calls is unchanged
+  (fake-worker call-count tests / kit I.worker.* unaffected).
+- `RWorker.run(..., isolate=True)` (RSession.run analysis bodies, Teaching flexplot probe): first a separate,
+  non-recorded request `RESET_R` (remove every object not in `.sx_keep`; everything if no data was loaded; close all
+  graphics devices), then the script exactly as Beta.3 sent it (top level of `.sx_env`, no wrapper). Both requests run
+  under the worker lock (now an RLock), so nothing can run in between. The `local()` wrapper (`isolated_script`) is
+  removed. `isolate=False` call sites unchanged (data load, discovery setup / batches on dedicated pool workers); viz
+  render / predict scripts stay self-wrapped.
+- Kept: `sx_jn <- NULL` + `jn = sx_jn`, `jn_ownership_problem`, `stale_jn_disclosure`.
+
+**Byte identity vs Beta.3** (`E:\sx_v140f_work\iso2\bytecmp.py`, fake worker, run under both trees): the recorded load
+script is identical (sha256 prefix 99043de8b92bbce4 in both); the EDA describe body is identical; the lm body differs
+only in the random plot file names (uuid); the Teaching body differs only by the intended MAN-01 lines
+(`sx_jn <- NULL`, `jn = sx_jn`) and the merged MAN-02 focal-coefficient lines (another workstream).
+
+**Tests updated** (`tests/test_f140_iso.py`): the invariant is now "the NEXT request starts from the ensure_data
+baseline" observed by an analysis request through the application's `RSession.run` (objects + open devices):
+`test_b3_man_01_r_error_mid_request_leaves_no_state`, `test_b3_man_01_no_request_state_survives_in_the_session`; new
+`test_b3_man_01_request_state_readable_after_the_request` (probe-style read of sx_d / sx_fit / sx_jn right after a
+request; positive control, also true on Beta.3); call-site guard updated for the new persistent load calls. Kit check
+`F1.man01.env_clean` (same id, `acceptance/cases_f1.py`) now checks: baseline clean, next request = baseline with no
+open device after two eligible JN requests, no leaked names, and the probe-style read after each request works.
+
+**ATA SOURCE pilot** (adapter 0.9.0 controller from E:\sx_f_ata, `--candidate-src E:\sx_f_iso2\src`, bat
+`E:\sx_v140f_work\iso2\ata_source.bat`, evidence `E:\sx_v140f_work\iso2\ata\source\ATA_Pilot_20261210_201107_817d836d.zip`,
+log `iso2\ata\source.log`): 39 cases, 37 CONTRACT_PASS + ATA-R01/R02 REFUSAL_PASS, 1548 contract checks, 0 fail / 0
+missing, every GUI case GUI_PASS; exit 2 is the controller's normal "pilot never claims the complete gate".
+
+**RED on exact Beta.3 (updated tests)**: `E:\sx_v140f_work\iso2\red\red_beta3_raw.txt` - 9 failed / 3 passed. The leak tests
+fail for the defect (stale JN payload on the binary draws; the next request starts with earlier requests' sx_jn / sx_fit /
+sx_d / sx_tabs; the real GUI shows the stale sentence; the fresh script disagrees with the session); new API absent for
+the disclosure / ownership tests. Expected passes (positive controls): cancel (killed process), self-isolated viz
+scripts, probe-readable-after-request.
+
+**Regression runs on f/iso2 (one file at a time, `t_iso2.bat`, raw outputs `E:\sx_v140f_work\iso2\run_*.txt`):**
+test_f140_iso 11 passed; test_f140_iso_gui 1 passed; test_f140_kit 11 passed (incl. the kit case F1 on this tree);
+test_teaching 15 passed; test_pb_teach 64 passed; test_a5_teach 82 passed; test_b2_iso_coding 13 passed;
+test_v140a1 -k aud136 57 passed (3 deselected); test_ata_pilot 16 passed; test_a6_ata 18 passed, 1 skipped
+(ATA_CANDIDATE_PORTABLE_DIR / ATA_PORTABLE_ZIP not set: evidence part needs a portable); test_v136 64 passed;
+test_pb_val 23 passed; test_b3_val 27 passed; test_f140_val 25 passed; test_r_engine 21 passed. 0 failures.
+
 ## Next steps to resume
 1. (done) RED on Beta.3 — see Evidence.
 2. Existing suites one file at a time: test_teaching.py, test_pb_teach.py, test_a5_teach.py, test_b2_iso_coding.py,
