@@ -150,7 +150,7 @@ counted as a physical PASS** of the step.
 - **Record:** write on the sheet, in your own words, the attestation: "The network was disconnected before
   StatExplore.exe was started; the title showed StatExplore 1.4.0 and the one-sample t-test completed while offline."
   Screenshot of the title bar with the result.
-- **Automated substitute (not a physical PASS):** the kit runs entirely without network inside the frozen program;
+- **Automated substitute (not a physical PASS):** the kit needs no network inside the frozen program (no disconnected run was made; final candidate: socket monitor, zero connections);
   `--selftest --full` of the build; the developer's offline benchmark confirmations are separate evidence. No network
   monitor is used and none is claimed.
 
@@ -368,7 +368,7 @@ End of the session: reconnect the network.
 | Manual item | Beta.3 disposition (predecessor) | Final candidate: physical in this plan | Automated on the final candidate (never a physical PASS) |
 |---|---|---|---|
 | §0 identity | PASS (beta.3 bytes) | **§0**: re-pinned on the final candidate (no beta label, `"candidate": null`) | kit `expected_build.json`, runner identity checks |
-| §4.1 portable offline | numbers favorable; explicit offline attestation outstanding | **§4.1** with the written attestation | kit runs offline |
+| §4.1 portable offline | numbers favorable; explicit offline attestation outstanding | **§4.1** with the written attestation | kit needs no network (socket monitor, not disconnected) |
 | §4.2 TS1 / 4 / 6 | switch favorable; B code naming `b1_teach_b.csv` not supplied | **§4.2 TS1** (code names `b1_teach_b.csv`) | `B1.teach.*` |
 | §4.2 TS4 | coding favorable; MAN-01 stale JN failed | **§4.2 TS4 retest** | `F1.man01.*`, `B2.aud06.*` |
 | §4.3 ISO 1–4 | favorable owner confirmations | not repeated (no code change in these pages' isolation; see §7) | `B1.iso.*`, `B2.sys.*`, `B3.iso01.*`; `tests/test_b3_iso.py` |
@@ -425,7 +425,7 @@ automated coverage is not a physical PASS. Whether this substitution is acceptab
 | 44F: rollback and uninstall | **DEFERRED — OWNER APPROVED** (to v1.8) |
 | Clean machine / VM qualification | **DEFERRED — OWNER APPROVED** (to v1.8) |
 | Installed operation | not claimed. 45A-07: the stable distribution is Windows x64 **portable-only**; the installer is kept privately, unqualified and unpublished. |
-| Independent network monitoring | not claimed (owner offline attestation only, §4.1) |
+| Physically disconnected operation | not tested on the final candidate (owner waiver 2026-12-11); a socket monitor of every qualification run showed zero application connections |
 | Adaptive display precision | v1.5 scope, not part of v1.4.0 |
 | A budget stop inside a bootstrap draw provoked from the screen | not possible by design (the Validation tab refuses budgets below the conservative bound); kit `B3.val.*` |
 

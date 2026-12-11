@@ -116,7 +116,7 @@ test_runtime_rule_unchanged (test_v090.Pure090.test_runtime_rule_unchanged) ... 
 test_versions (test_v090.Pure090.test_versions) ... ok
 
 ----------------------------------------------------------------------
-Ran 115 tests in 1110.115s
+Ran 115 tests in 818.306s
 
 OK
 PASS: fixture identity and CRC; 8 unique pilot cases; 55 selected archived keys; all dataset/reference hashes and frozen values/tolerances match. Dynamic keys remain unfrozen.

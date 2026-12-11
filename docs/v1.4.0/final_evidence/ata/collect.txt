@@ -394,4 +394,4 @@ qa/ata_adapter/tests/test_xver.py::KilledLegacy::test_xver07_killed_archive_repl
 qa/ata_adapter/tests/test_xver.py::KilledLegacy::test_xver07_killed_case_cannot_be_turned_into_a_pass
 qa/ata_adapter/tests/test_xver.py::KilledCurrent::test_xver07_current_killed_archive
 
-395 tests collected in 0.93s
+395 tests collected in 0.36s

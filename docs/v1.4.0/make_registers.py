@@ -52,33 +52,38 @@ from collections import Counter
 # =====================================================================================================================
 FINAL_COMMIT = "fa919a94bafc7aa37c3c7252acad6bf2034ccdd9"   # full 40-hex build commit of the private stable candidate
 BUILD_SRC_DIGEST = "b13932661f2f5f5bcf27ad5bb736d48171ea614583088ed3d0a52219a34ab34e"  # _build.json src_digest of the build
-SUITE_COMMIT = FINAL_COMMIT  # 40-hex commit of the tree the pinned suite ran in (its src identical to FINAL_COMMIT's)
-SUITE_COUNTS = "4171 unique nodes: 3930 passed, 241 declared skips, 0 xfailed, 0 failed"   # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
+SUITE_COMMIT = "124e40760e52ebf67414f30b56cfa9b038c6ae1b"  # 40-hex commit of the tree the pinned suite ran in (its src identical to FINAL_COMMIT's)
+SUITE_COUNTS = "4190 unique nodes: 3949 passed, 241 declared skips, 0 xfailed, 0 failed"   # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
 KIT_RESULT = "Overall PASS 345/345 (F1 15/15), 12 measurements"   # starts "Overall PASS|FAIL <pass>/<total>" (= import)
-ATA_RESULT = "395/395 passed, 15 subtests (11 + 4) RECONCILED, ACCOUNTED; qualification mode, frozen controller, CPython 3.11.1 + 3.13.9" # starts "<passed>/<total> passed" (= the imported configured ATA run)
+ATA_RESULT = "395/395 passed, 15 subtests (11 + 4) RECONCILED, ACCOUNTED; qualification mode on the exact portable of fa919a9, frozen controller of the build's ATA Pilot Kit (digest bba787b8), pilots 20261211, CPython 3.11.1 + 3.13.9" # starts "<passed>/<total> passed" (= the imported configured ATA run)
 AUD23_05_STATUS = "CLOSED"    # AUD23-05 (A4 idle benchmark): OPEN / CLOSED / CORRECTED_PENDING_VERIFICATION
-A4_OUTCOME = ("PASS with two investigated flags, owner approved on 2026-12-11 (accept the dispositions, close AUD23-05): "
-              "matched Beta.2 vs fa919a9, SX-BENCH-FROZEN 1.0.0-reviewer-fix1, 10 interleaved pairs + 1 warm-up each, "
-              "100,000 rows, tiers E / B / K; 2 runs LOADED by background applications (the flags and medians are "
-              "unchanged without them); B.fit.kruskal_wallis +0.18 s (+35 %) is cost moved from the preceding "
-              "mann_whitney (-0.17 s; the pair +0.8 %, all 13 fits +0.7 %; B3-MAN-01 per-request R reset moves R's "
-              "memory reclamation); K.kit +1.3 s on 112 s (+1.3 %, the final kit's B1 case does more); thresholds "
-              "unchanged; SX_F140_PERF_20261211_094732_116ea6e8.zip")
+A4_OUTCOME = ("REVIEW_REQUIRED with three investigated flags, owner approved on 2026-12-11 (accept the "
+              "dispositions, close AUD23-05): matched Beta.2 vs fa919a9, SX-BENCH-FROZEN 1.0.0-reviewer-fix1, 10 "
+              "interleaved pairs + 1 warm-up each, 100,000 rows, tiers E / B / K; 2 runs LOADED by background "
+              "applications; B.fit.kruskal_wallis +0.18 s (+35 %) is cost moved from the preceding mann_whitney "
+              "(-0.17 s; the pair +0.8 %, all 13 fits +0.7 %; B3-MAN-01 per-request R reset moves R's memory "
+              "reclamation); K.kit +1.3 s on 112 s (+1.3 %, the final kit's B1 case does more); without the 2 LOADED "
+              "runs B.process wall time is +1.09 s on 93 s (+1.2 %, over the 1.0 s absolute rule; +0.88 s with all "
+              "runs), found by the independent review and also owner approved; thresholds unchanged; "
+              "SX_F140_PERF_20261211_094732_116ea6e8.zip")
 # A4_OUTCOME: matched A4 / cancellation qualification of the final candidate (directive sections 5, 8.3)
-Q1_RESULT = "PENDING"       # independent Q1 on the exact bytes: "GO ..." once the reviewer's verdict exists
-Q2_RESULT = "PENDING"       # independent Q2 (fresh process, unique id) on the same bytes: "GO ..."
-OWNER_AUTHORIZATION = "PENDING"    # the owner's explicit publication authorization, in words (approved())
-MANUAL_SESSION = "PENDING"  # outcome of the physical session of manual_acceptance_v1.4.0.md section 4 (final bytes)
+Q1_RESULT = "GO with owner-accepted deviations: SX_F140_Q1_20261211_072707_a37bbc11 on the exact portable 1d997e3e (exe 0c9fb66a); all stages PASS or REVIEW_REQUIRED and dispositioned (matched_power environment identity only, numerics identical; suite skips declared or HRS data absent; the one docs-test FAIL needs the post-build hash and passes at 124e407); fresh-context AI review agent GO for the binary"       # independent Q1 on the exact bytes: "GO ..." once the reviewer's verdict exists
+Q2_RESULT = "GO with owner-accepted deviations: SX_F140_Q2_20261211_082226_5986cdc0, fresh process on the same bytes; matched_power environment identity only; path_long controlled refusal with Windows long paths disabled; suite skips declared or HRS data absent; 0 failures"       # independent Q2 (fresh process, unique id) on the same bytes: "GO ..."
+OWNER_AUTHORIZATION = "Owner approved publication on 2026-12-11 (Final Owner Decisions and Publication Authorization): publish the exact qualified Windows x64 portable as v1.4.0 stable once zero P0-P2, no unapproved residual P3 and all mandatory gates are satisfied; final acceptance sign-off delegated to the developer and the qualification AI agent (a delegated authorization, not an owner signature)"    # the owner's explicit publication authorization, in words (approved())
+MANUAL_SESSION = "Not performed by a person; owner decision 2026-12-11 (approved): closed by an automated run of the exact frozen kit on the real Windows display with window screenshots (320 of 345 checks, F1 15/15; 25 B2 / B3 checks stopped by the kit-harness limitation F140-QUAL-04) plus native dialogs used as a person does (exit 0), the real-display launch (title StatExplore 1.4.0, R ready 4.6.2) and the mapped automated substitutes (MANUAL_SUBSTITUTES_fa919a9.md)"  # outcome of the physical session of manual_acceptance_v1.4.0.md section 4 (final bytes)
 MANUAL_SECTION7 = ("Owner approved on 2026-12-11: accept the mapped automated substitutes for the repetitive "
                    "physical tests, subject to independent verification")  # owner decision on the items of manual section 7 not repeated physically (approved())
 # G25 / G27 (disposition, missing): only COVERED (its cited evidence still checked) or ACCEPTED_DECISION with the
 # owner's approval text satisfies the gate.
 G25_DISPOSITION = ("ACCEPTED_DECISION", "A4 performance: matched qualification of the final candidate fa919a9 done "
-                   "(A4_OUTCOME); two flags investigated and explained, thresholds unchanged; owner approved on "
+                   "(A4_OUTCOME); three flags investigated and explained, thresholds unchanged; owner approved on "
                    "2026-12-11 (accept the dispositions and close AUD23-05).")
-G27_DISPOSITION = ("PARTIAL", "Q1 / Q2 on the exact final candidate; the short physical session of "
-                   "docs/v1.4.0/manual_acceptance_v1.4.0.md; the items of its section 7 not repeated physically need "
-                   "an owner decision; 44C-44F and clean machine DEFERRED - OWNER APPROVED (not PASS).")
+G27_DISPOSITION = ("ACCEPTED_DECISION", "Q1 / Q2 GO on the exact final candidate; the physical session of "
+                   "docs/v1.4.0/manual_acceptance_v1.4.0.md section 4 closed by the owner's decision of 2026-12-11 "
+                   "(approved: automated real-display run of the exact frozen kit, F140-QUAL-04 accepted); the items "
+                   "of its section 7 by the mapped automated substitutes (owner approved); physically disconnected "
+                   "operation waived by the owner (socket monitor accepted); 44C-44F and clean machine DEFERRED - OWNER "
+                   "APPROVED (not PASS).")
 # =====================================================================================================================
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -278,7 +283,7 @@ NEW_DEFECTS = [
          "immutable). worker.R unchanged (pinned).", T_MAN01, FPV,
          "Optional-output inventory and R-session isolation audit in WS_ISO_NOTES.md. Eligible JN checked against an "
          "independent NumPy / SciPy oracle (rel 1e-9); fresh Rscript script = session payload.",
-         red=SCR.format("iso") + "red\\red_beta3_raw.txt (9 failed / 3 passed: positive controls cancel, "
+         red=SCR.format("iso2") + "red\\red_beta3_raw.txt (9 failed / 3 passed: positive controls cancel, "
          "self-isolated viz structure check, probe-readable-after-request); " + KIT_RED,
          green="tests/test_f140_iso.py 11 passed, tests/test_f140_iso_gui.py 1 passed; " + KIT_GREEN,
          kit=K_MAN01, notes=N.format("ISO"), impact="P2 (directive, kept)"),
@@ -290,7 +295,7 @@ NEW_DEFECTS = [
          "/ transformed-column coefficients are stated as not per-unit effects. Numbers unchanged (bit-identical "
          "tables, basis and plot data under beta.3 and v1.4.0 for 8 analyses).", T_MAN02, FPV,
          "All families sharing brief() / linear_summary() checked; same-class fixes F140-CLS-01 / -02.",
-         red=SCR.format("interp") + "red\\ (red_pure_beta3.out 9 failed / 2 passed = immutability control and fixture "
+         red=SCR.format("interp") + "(red_pure_beta3.out 9 failed / 2 passed = immutability control and fixture "
          "doc guard; red_r_beta3.out 7 failed / 0 passed); " + KIT_RED,
          green="tests/test_f140_interp.py 19 passed; " + KIT_GREEN, kit=K_MAN02, notes=N.format("INTERP"),
          impact="P2 (directive, kept)"),
@@ -336,12 +341,12 @@ NEW_DEFECTS = [
          "brief() uses the existing table formatter fmt_number ('3.570e+45'); siblings teaching._n and the "
          "teaching_finder OR text. Stored values unchanged; no new precision feature.", T_RRR, FPV,
          "Existing formatter contract (gui.result_view.fmt_cell rules); not a v1.5 precision change.",
-         red=SCR.format("interp") + "red\\red_r_beta3.out; " + KIT_RED, green="tests/test_f140_interp.py; "
+         red=SCR.format("interp") + "red_r_beta3.out; " + KIT_RED, green="tests/test_f140_interp.py; "
          + KIT_GREEN, kit=["F1.man02.ill_scaled_rrr"], notes=N.format("INTERP")),
     drow("F140-OBS-03", "P4", "Chi-square: the result's interpretation text lacked the manual-required Results line "
          "naming the largest absolute adjusted residual (the report's Results section had it).",
          "brief() adds the line from the stored residual table (reporting.adjusted_residual_lines).", T_C23, FPV,
-         "Real-page red / green.", red=SCR.format("interp") + "red\\red_r_beta3.out; " + KIT_RED,
+         "Real-page red / green.", red=SCR.format("interp") + "red_r_beta3.out; " + KIT_RED,
          green="tests/test_f140_interp.py; " + KIT_GREEN, kit=["F1.man02.c23_results_line"], notes=N.format("INTERP")),
     drow("F140-OBS-04", "P3", "Chi-square prose called Cramer's V a 'small association' while the governing contract "
          "(Milestone A rev1, A-06: no universal small / medium / large labels) and the effect boilerplate say none.",
@@ -367,7 +372,7 @@ NEW_DEFECTS = [
          "(coefficients picked by a name regex).", "Coefficients selected by attr(model.matrix, 'assign') of the focal "
          "term; values equal native lm (rel 1e-10).",
          [TN + "::test_b3_man_02_teaching_interaction_coefficients_with_colon_level_labels"], FPV,
-         "Same class as B3-MAN-02 (':' substring heuristics).", red=SCR.format("interp") + "red\\red_r_beta3.out "
+         "Same class as B3-MAN-02 (':' substring heuristics).", red=SCR.format("interp") + "red_r_beta3.out "
          "(0 rows, expected 2)", green="tests/test_f140_interp.py", notes=N.format("INTERP"), origin="workstream INTERP"),
     drow("F140-CLS-02", "P4", "RM ANOVA effect labels and mixed effective_terms split on ':' (a within-factor display "
          "name containing ':' lost; splines::ns split at '::').", "model_terms.effect_parts / split_interaction; "
@@ -544,6 +549,25 @@ AUDIT_ROWS = [
          red="E:\\sx_v140f_work\\logs\\kit_frozen3.txt; StatExplore_v1.4.0_Acceptance_Results_20261211_014357_371.zip",
          green="fa919a9: 10/10 consecutive A7-only frozen runs (E:\\sx_v140f_work\\qual01\\loop), 0 leftover "
                "processes, 0 temp entries; full kit 345/345; Q1 / Q2 frozen_acceptance PASS"),
+    drow("F140-QUAL-04", "P4 (owner-approved residual; acceptance-kit harness, not the application)", "Frozen kit run "
+         "on the real Windows display (QT_QPA_PLATFORM=windows; the kit is designed for offscreen Qt): the process "
+         "ended with 0xC0000005 in COMDLG32.dll at the steps where the kit's in-process script accepts a modal "
+         "QFileDialog by code (cases_b2 _accept_folder / cases_b3 _accept_dir), 3 of 3 runs. On a real display Qt "
+         "uses the native Windows dialog, which cannot be accepted from inside its own modal loop; offscreen Qt uses "
+         "its own widget dialog. 320 of 345 checks completed on the real display (every case except B2 aud03 onward "
+         "and 2 B3 bundle-dialog checks); F1 15/15.",
+         "No application change: the application never manipulates its file dialogs by code. The native dialogs used "
+         "as a person does (keyboard / mouse through Windows UI Automation): Import dataset (open), Save project, "
+         "Open project and the Reports folder picker (cancelled with Escape, then a folder chosen: 3 files exported) "
+         "all worked and the application closed with exit 0, nothing left running. Kit harness fix (force Qt's own "
+         "dialog or drive the native one from outside the process) in v1.5.", "", OWNER_P4,
+         "Residual P4 accepted: owner approved on 2026-12-11 (accept, publish; log the harness limitation as a P4 "
+         "kit item for v1.5).", status=DECIDED,
+         origin="v1.4.0 final qualification (real-display run of the frozen kit, owner decision 2026-12-11)",
+         red="E:\\sx_v140f_work\\realdisp\\kit_real*.txt; Windows Application log event 1000 (COMDLG32.dll, "
+             "c0000005) 16:13:51, 16:15:12, 16:16:25",
+         green="E:\\sx_v140f_work\\realdisp\\uia\\uia_log.txt (native dialogs used as a person does; exit 0); "
+               "offscreen kit 345/345 in five runs of fa919a9"),
 ]
 
 
