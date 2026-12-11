@@ -1,48 +1,51 @@
-# StatExplore 1.4.0: release notes (private stable candidate, not published)
+# StatExplore 1.4.0: release notes (stable, portable-only, Windows x64)
 
 > Links are relative to `docs/v1.4.0/`.
 
-**This is a private, immutable, stable-labelled candidate for independent qualification. It is NOT a published
-stable release, it is NOT accepted, and its version label does not authorize publication.** 1.3.6 remains the latest
-public stable release until the owner explicitly authorizes publication after an independent GO.
+**Qualification status.** These notes record the final qualification of the exact build below: Q1 (comprehensive) and
+Q2 (complementary) on the exact bytes, the matched performance qualification, the frozen acceptance kit, the configured
+ATA run and the owner's dispositions of 2026-12-11. The outcome, every deviation and every residual are in §10 and §12a.
+Publication is decided by the owner's conditional authorization of 2026-12-11 (§10); the exact qualified portable is
+published unchanged (no rebuild, no repack, no metadata change) and its public SHA-256 is verified against §1.1.
 
 - **Input:** the owner's *v1.4.0 Final Release Correction Directive* (Priority 45C final, 2026-12-10), which keeps every
   requirement of the *Beta.2 Consolidated Correction Directive FINAL Rev1*, the 45A Rev3 record, Rev4 and the gates
-  G0–G6 / ATA-G0–G6. Beta.3 (0eaad5b) stays on **HOLD**; no further public beta is made.
+  G0–G6 / ATA-G0–G6; the owner's dispositions and the *Final Qualification and Publication Authorization* (2026-12-11).
+  Beta.3 (0eaad5b) is superseded; no further public beta is made.
 - **Version metadata set before freeze.** The executable reports **`1.4.0`** (`__version__ = "1.4.0"`, window title
-  `StatExplore 1.4.0`) and `_build.json` has `"candidate": null`: there is no beta label to remove. If both independent
-  rounds give GO and the owner authorizes publication, these exact bytes are published unchanged (no rebuild, no repack,
-  no metadata patch).
-- **Status of every correction: fixed pending verification.** Developer pass counts close nothing. Red results on
-  beta.3 come from running the identical new tests against the exact beta.3 tree (`E:\sx_b3_fin`, 0eaad5b, read-only);
-  the raw outputs are named per finding below and in the workstream notes (`WS_*_NOTES.md`).
+  `StatExplore 1.4.0`) and `_build.json` has `"candidate": null`.
+- **Corrections** are listed with their red evidence (the identical new tests run against the exact beta.3 tree
+  `E:\sx_b3_fin`, 0eaad5b, read-only) and their qualification evidence (§12a).
 
 ## 1. Candidate identity
 
 | Item | Value |
 |---|---|
-| Build commit | `fe5f5a8313dbc669a21dd693605916a4cac41e32` (branch `dev/final140`) |
-| Ancestry | 0eaad5b (beta.3) is an ancestor of fe5f5a8; base of the corrections b2ddb94 = 0eaad5b + evidence documents |
-| Change vs beta.3 (0eaad5b..fe5f5a8) | 120 paths: 26 application source, 27 tests, 59 documentation, 4 tools / packaging, `README.md`, 2 task notes, `.gitattributes`. `src/statexplore/r/worker.R` unchanged (ATA pin `WORKER_R_PIN`) |
-| Later commits | documentation and test-harness only: `git diff fe5f5a8..HEAD -- src tests` is empty (registers, release documents and evidence only) |
-| `_build.json` | `"version": "1.4.0"`, `"candidate": null`, `"clean": true`, `"dirty_paths": []`, `"src_digest": "4ba62f9026b0bc441497ccbf979983316d565eee51e0a5be181c415d73be178b"` (161 files), Python 3.11.1 |
-| Runtime | R 4.6.2 (bundled), PySide6 6.12.0, pandas 3.1.1, numpy 2.4.6, scipy 1.17.1, PyInstaller 6.22.3 (the full list is in `_build.json`) |
+| Build commit | `fa919a94bafc7aa37c3c7252acad6bf2034ccdd9` (branch `dev/final140`) |
+| Ancestry | 0eaad5b (beta.3) → fe5f5a8 (first final build) → 5c08d39 (F140-OD-02) → 3c463cc (independent audit fixes) → fa919a9 (Q1 fixes F140-QUAL-02 / -03). Each earlier build is superseded; see §10 |
+| Change fe5f5a8 → fa919a9 | application source: OD-02 correction notice and alias legend, FAUD-01..04 / -12 (`src/statexplore`: interpret.py, discovery/validate.py, gui/result_view.py, gui/widgets/validation_panel.py, gui/pages/studio.py, export/exporters.py, acceptance/cases_a7.py); packaging: `packaging/build.py` no longer copies the regenerated R lock into the checkout; `r/packages.lock.json` is the historical baseline the ATA controller pins (812edbf6…); tests, registers and documents. `src/statexplore/r/worker.R` unchanged (ATA pin `WORKER_R_PIN`) |
+| Later commits | documentation only (registers, evidence imports, release documents): `git diff fa919a9..HEAD -- src` is empty; the source suite of record ran at a later documentation commit whose `src/statexplore` digest equals the build's (§12a) |
+| `_build.json` | `"version": "1.4.0"`, `"candidate": null`, `"commit": "fa919a94…"`, `"clean": true`, `"dirty_paths": []`, `"src_digest": "b13932661f2f5f5bcf27ad5bb736d48171ea614583088ed3d0a52219a34ab34e"` (161 files), Python 3.11.1; member SHA-256 `63ed5e6067e25b68eef382d4a074e07c84d787169ca27ab416a67d7dc2a76ec0` |
+| Runtime | R 4.6.2 (bundled; runtime inventory 8,844 files, 157 packages, pin `622b2490…` unchanged), PySide6 6.12.0, pandas 3.1.1, numpy 2.4.6, scipy 1.17.1, PyInstaller 6.22.3 (the full list is in `_build.json`) |
 | Acceptance kit contract | `SX-ACC-1.4.0-1`: 345 mandatory checks and 12 measurements = `SX-ACC-1.4.0b3-1` unchanged (330) + new case F1 (15) |
-| `StatExplore.exe` SHA-256, as recorded by the frozen kit run (`environment.json`) | `2b4c70b8752bfc622fdc3018b79771340828cf453b0342d861f2c0d2b66a914f` |
+| `StatExplore.exe` SHA-256 | `0c9fb66ae2f1d695377a13b74d6cc5ec3af0a94d89cb2703ae55ee29f26f8299` |
+| Provenance | `tools/sx_provenance.py`: source archive digest = build digest (161 files), archive commit = build commit: OVERALL PASS |
 
-### 1.1 Artifact hashes (copied from the candidate's private `SHA256SUMS.txt`)
+### 1.1 Artifact hashes (copied from `final_evidence/SHA256SUMS.txt`)
 
 > Verify every file against `SHA256SUMS.txt` itself; the table is a copy for reading.
 
 | Asset | SHA-256 |
 |---|---|
-| `StatExplore-1.4.0-portable.zip` (the artifact under qualification) | `6414e701278d008e11c1d47c38090460b253581713bd6b46004a38504e39a8f6` |
-| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0-1`) | `0496e66c25719cd255f01d78da78cb4b48323fab50ffbe25cd42cd765ff6dcff` |
-| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` | `df002ab1e6aa594d61ac672b17ca0f18e8e0858ffa758982d8a00fc04c498915` |
-| `StatExplore-1.4.0-Evidence.zip` (developer evidence, sanitized) | in `SHA256SUMS.txt` (the archive contains these notes, so its hash cannot appear in them) |
-| `statexplore-1.4.0-source.zip` (source of the build commit, `git archive` fe5f5a8) | `6fb411c5ac7d4117d491492127b7509dd750c7f6944c7befb92785cc1511ae1d` |
-| `StatExplore-1.4.0-Setup.exe` (kept **privately**; not a stable distribution, 45A-07) | `3c437523bb07472ba91b74051d4f01da3fa2df3d0b996d9481e34ec5708e828e` |
+| `StatExplore-1.4.0-portable.zip` (the qualified artifact; the only published download) | `1d997e3ead6de2cf15abac692f68740e858b806912b4c5da93de550e04e43766` |
+| `statexplore-1.4.0-source.zip` (source of the build commit, `git archive` fa919a9) | `220f07021c057c9d421db5f212f0347b90c805eea1a042e6fd570ce070df7463` |
+| `StatExplore-1.4.0-Acceptance-Kit.zip` (`SX-ACC-1.4.0-1`) | `6d118e1a2ea1f9fe914450b53cb30f8dea3669866e57108025b79e9e328bbaad` |
+| `StatExplore-1.4.0-ATA-Pilot-Kit.zip` (adapter 0.9.0, controller digest `bba787b8…`) | `789ee55c5e39d8fae68a230276c32964433d0e993c92323f0aad32e92dce4741` |
+| `StatExplore-1.4.0-Evidence.zip` (consolidated qualification evidence, sanitized) | in `SHA256SUMS.txt` of the release (the archive contains these notes, so its hash cannot appear in them) |
 | `SHA256SUMS.txt` | the file itself |
+
+The installer built alongside (`StatExplore-1.4.0-Setup.exe`) is kept privately and is not a 1.4.0 distribution (45A-07,
+portable-only).
 
 ## 2. Summary of the findings
 
@@ -258,7 +261,7 @@ Red evidence of the fixed audit findings: `E:\sx_v140f_work\logs\aud_red_570d0fe
 4 failed on 570d0fe); green 4 passed. The earlier time-boxed read-only audit's other leads were checked and need no
 change (F140-AUD-TB-01). The audit report itself is kept privately by the integrator.
 
-## 10. Owner dispositions (2026-12-11)
+## 10. Owner decisions and dispositions (2026-12-11)
 
 After the independent reviewer's targeted source review of dev/final140 (GO for private qualification, HOLD for
 publication), the owner decided:

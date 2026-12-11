@@ -50,14 +50,21 @@ from collections import Counter
 # =====================================================================================================================
 # INTEGRATOR-SET VALUES. "PENDING" until the evidence exists; re-run this script after setting them.
 # =====================================================================================================================
-FINAL_COMMIT = "5c08d3953501672233680c37ecb18088e12707f6"   # full 40-hex build commit of the private stable candidate
+FINAL_COMMIT = "fa919a94bafc7aa37c3c7252acad6bf2034ccdd9"   # full 40-hex build commit of the private stable candidate
 BUILD_SRC_DIGEST = "b13932661f2f5f5bcf27ad5bb736d48171ea614583088ed3d0a52219a34ab34e"  # _build.json src_digest of the build
 SUITE_COMMIT = FINAL_COMMIT  # 40-hex commit of the tree the pinned suite ran in (its src identical to FINAL_COMMIT's)
 SUITE_COUNTS = "4171 unique nodes: 3930 passed, 241 declared skips, 0 xfailed, 0 failed"   # exactly "N unique nodes: a passed, b declared skips, c xfailed, d failed" (= the import)
 KIT_RESULT = "Overall PASS 345/345 (F1 15/15), 12 measurements"   # starts "Overall PASS|FAIL <pass>/<total>" (= import)
 ATA_RESULT = "395/395 passed, 15 subtests (11 + 4) RECONCILED, ACCOUNTED; qualification mode, frozen controller, CPython 3.11.1 + 3.13.9" # starts "<passed>/<total> passed" (= the imported configured ATA run)
-AUD23_05_STATUS = "OPEN"    # AUD23-05 (A4 idle benchmark): OPEN / CLOSED / CORRECTED_PENDING_VERIFICATION
-A4_OUTCOME = "PENDING"      # matched A4 / cancellation qualification of the final candidate (directive sections 5, 8.3)
+AUD23_05_STATUS = "CLOSED"    # AUD23-05 (A4 idle benchmark): OPEN / CLOSED / CORRECTED_PENDING_VERIFICATION
+A4_OUTCOME = ("PASS with two investigated flags, owner approved on 2026-12-11 (accept the dispositions, close AUD23-05): "
+              "matched Beta.2 vs fa919a9, SX-BENCH-FROZEN 1.0.0-reviewer-fix1, 10 interleaved pairs + 1 warm-up each, "
+              "100,000 rows, tiers E / B / K; 2 runs LOADED by background applications (the flags and medians are "
+              "unchanged without them); B.fit.kruskal_wallis +0.18 s (+35 %) is cost moved from the preceding "
+              "mann_whitney (-0.17 s; the pair +0.8 %, all 13 fits +0.7 %; B3-MAN-01 per-request R reset moves R's "
+              "memory reclamation); K.kit +1.3 s on 112 s (+1.3 %, the final kit's B1 case does more); thresholds "
+              "unchanged; SX_F140_PERF_20261211_094732_116ea6e8.zip")
+# A4_OUTCOME: matched A4 / cancellation qualification of the final candidate (directive sections 5, 8.3)
 Q1_RESULT = "PENDING"       # independent Q1 on the exact bytes: "GO ..." once the reviewer's verdict exists
 Q2_RESULT = "PENDING"       # independent Q2 (fresh process, unique id) on the same bytes: "GO ..."
 OWNER_AUTHORIZATION = "PENDING"    # the owner's explicit publication authorization, in words (approved())
@@ -66,10 +73,9 @@ MANUAL_SECTION7 = ("Owner approved on 2026-12-11: accept the mapped automated su
                    "physical tests, subject to independent verification")  # owner decision on the items of manual section 7 not repeated physically (approved())
 # G25 / G27 (disposition, missing): only COVERED (its cited evidence still checked) or ACCEPTED_DECISION with the
 # owner's approval text satisfies the gate.
-G25_DISPOSITION = ("PARTIAL", "A4 performance: the reviewer's corrected v0.9.3 benchmark of beta.3 was favorable "
-                   "(directive section 5, 20/20 idle, no regression flag); the matched A4 / cancellation qualification "
-                   "of the final candidate belongs to Q2 (directive section 8.3); AUD23-05 stays OPEN until then or "
-                   "until the owner closes it (owner decision).")
+G25_DISPOSITION = ("ACCEPTED_DECISION", "A4 performance: matched qualification of the final candidate fa919a9 done "
+                   "(A4_OUTCOME); two flags investigated and explained, thresholds unchanged; owner approved on "
+                   "2026-12-11 (accept the dispositions and close AUD23-05).")
 G27_DISPOSITION = ("PARTIAL", "Q1 / Q2 on the exact final candidate; the short physical session of "
                    "docs/v1.4.0/manual_acceptance_v1.4.0.md; the items of its section 7 not repeated physically need "
                    "an owner decision; 44C-44F and clean machine DEFERRED - OWNER APPROVED (not PASS).")
@@ -225,7 +231,7 @@ KIT_F1 = K_MAN01 + K_MAN02 + ["F1.man02.ill_scaled_rrr", "F1.man02.c23_results_l
 F140_FIELDS = ["f140_category", "f140_rationale", "f140_red_evidence", "f140_green_evidence",
                "f140_final_suite_outcomes", "f140_kit_checks"]
 KIT_RED = SCR.format("kit") + "red_f1_beta3.out (case F1 run inside the exact beta.3 tree: 12 FAIL / 3 PASS)"
-KIT_GREEN = "frozen kit SX-ACC-1.4.0-1 on the 5c08d39 build: F1 15/15 PASS (E:\\sx_v140f_work\\logs\\kit_full_f3.txt)"
+KIT_GREEN = "frozen kit SX-ACC-1.4.0-1 on the fa919a9 build: 345/345 PASS, F1 15/15 (E:\\sx_v140f_work\\logs\\kit5_full_f1.txt)"
 
 CARRIED_NOTES = {   # carried beta.3 id -> v1.4.0 note (status unchanged)
     "AUD23-05": "v1.4.0: the reviewer's corrected A4 benchmark v0.9.3 of beta.3 was favorable (directive section 5: "
@@ -521,15 +527,23 @@ AUDIT_ROWS = [
           "tests/test_f140_docs.py::test_f140_docs_beta3_record_reads_the_successor_readme_as_done"], FPV,
          "Introduced by the FAUD-08 README change in 3c463cc; found by Q1.",
          red="Q1 of 3c463cc: SX_F140_Q1_20261211_054312_fc5da8c7.zip suite_g3, suite_g7 (kept privately)", origin="v1.4.0 final qualification (Q1 of 3c463cc)"),
-    drow("F140-QUAL-01", "P3 (unexplained intermittent; under investigation)", "First full frozen kit run of 5c08d39: "
+    drow("F140-QUAL-01", "P3 (owner-approved residual)", "First full frozen kit run of 5c08d39: "
          "A7.studio.reopen and A7.d8.metadata_prompt FAILED (TimeoutError: the saved plot was not redrawn after reopen "
-         "within 300 s; the step normally takes about 3 s). Not reproduced in 12 A7-only runs and 2 full kit runs. "
-         "Root cause not established (candidates: R worker start / stdin write without timeout, exception in a Qt "
-         "slot; FAUD-12 lost wake-up).", "Diagnostics added (state at timeout); repeated in Q1 / Q2 frozen runs and "
-         "a dedicated loaded A7 loop on the rebuilt candidate. The first run's evidence is kept.", "", KOPEN,
-         "Raw evidence: E:\\sx_v140f_work\\logs\\kit_frozen3.txt and its results zip "
-         "StatExplore_v1.4.0_Acceptance_Results_20261211_014357_371.zip.", status=OPEN, origin="v1.4.0 final "
-         "qualification (developer frozen kit run of 5c08d39)"),
+         "within 300 s; the step normally takes about 3 s). Once in about 75 A7 executions (12 A7-only runs and 2 full "
+         "kits on 5c08d39; on 3c463cc a full kit and a 20/20 loaded loop; on fa919a9 a full kit, Q1, Q2 and 10/10 "
+         "consecutive A7 runs). The application stayed responsive and every later step of the same run passed.",
+         "Not reproduced; root cause not established (the original run predates the state diagnostic). Most likely "
+         "mechanism: a Studio draw requested while the renderer-version check is in flight is dropped when a project "
+         "/ data change arrives meanwhile (by design such a request is stale; FAUD-12 only cleared the status line); "
+         "alternative: an R worker start that did not complete. Worst case: a requested redraw does not appear and the "
+         "user requests it again; never a wrong number, never data loss. Timeout threshold unchanged; original evidence "
+         "kept. Investigate / fix in v1.5.", "", OWNER_P3, "Residual P3 accepted: owner approved on 2026-12-11 "
+         "(accept residual P3; fix and investigate in v1.5) after the investigation, the 10 consecutive A7 repeats "
+         "with clean-up and recovery checks and the residual-risk assessment (release notes section 10).",
+         status=DECIDED, origin="v1.4.0 final qualification (developer frozen kit run of 5c08d39)",
+         red="E:\\sx_v140f_work\\logs\\kit_frozen3.txt; StatExplore_v1.4.0_Acceptance_Results_20261211_014357_371.zip",
+         green="fa919a9: 10/10 consecutive A7-only frozen runs (E:\\sx_v140f_work\\qual01\\loop), 0 leftover "
+               "processes, 0 temp entries; full kit 345/345; Q1 / Q2 frozen_acceptance PASS"),
 ]
 
 
@@ -544,6 +558,8 @@ def build_defects(ev) -> tuple[list[dict], list[str], int]:
                  f140_final_suite_outcomes="", f140_kit_checks="")
         if r["id"] in CARRIED_DECIDED:          # FAUD-09: decided by the owner in this cycle (status changes only so)
             r.update(status=DECIDED, f140_category=OWNER_P4)
+        if r["id"] == "AUD23-05" and AUD23_05_STATUS != OPEN:   # owner decision 2026-12-11 (A4_OUTCOME)
+            r.update(status=AUD23_05_STATUS)
     have = {r["id"] for r in rows}
     for t in NEW_DEFECTS + AUDIT_ROWS:
         assert t["id"] not in have, t["id"]

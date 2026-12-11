@@ -64,7 +64,8 @@ def test_f140_docs_registers_are_reproducible(regen):
 def test_f140_docs_registers_carry_every_beta3_row():
     """Every beta.3 record, in order, with every beta.3 field byte for byte; ids unique; v1.4.0 columns appended. The
     only carried field that changes is the status of the two P4 residuals the owner accepted on 2026-12-11 (FAUD-09):
-    BETA3-RB-05 and M-01, OPEN -> ACCEPTED_DECISION."""
+    BETA3-RB-05 and M-01, OPEN -> ACCEPTED_DECISION, and AUD23-05, OPEN -> CLOSED (owner decision of 2026-12-11 after the
+    matched A4 qualification of the final candidate)."""
     pairs = list(zip(B3_REGISTERS, REGISTERS)) + [(f"rev4/{x}", f"rev4/{x}") for x in XW]
     for old_name, new_name in pairs:
         old, new = _read(B3 / old_name), _read(F / new_name)
@@ -79,6 +80,9 @@ def test_f140_docs_registers_carry_every_beta3_row():
             for k, v in o.items():
                 if key == "id" and new_name == REGISTERS[0] and k == "status" and o["id"] in ("BETA3-RB-05", "M-01"):
                     assert (v, n[k]) == ("OPEN", "ACCEPTED_DECISION"), (new_name, o[key], k)
+                    continue
+                if key == "id" and new_name == REGISTERS[0] and k == "status" and o["id"] == "AUD23-05":
+                    assert (v, n[k]) == ("OPEN", "CLOSED"), (new_name, o[key], k)   # owner: matched A4 done, closed
                     continue
                 assert n[k] == v, (new_name, o[key], k)
         if key == "rev4_id":
