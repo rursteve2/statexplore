@@ -370,3 +370,10 @@
   benchmark outcome text existed. Derive gate rows from the outcome (AUD23-05 OPEN keeps E1 OPEN).
 - Privacy scans of release zips must descend into nested zips and projects; inherited pinned fixtures can carry a
   third-party path (Test50 `.sxp`): allow that exact path explicitly, never relax the pattern.
+
+## Run the pinned ATA pilot before calling an engine-level change done (v1.4.0 final, B3-MAN-01)
+- The first MAN-01 fix discarded each request's R objects (local() wrapper). Every targeted and full-suite test passed,
+  but the accepted, pinned ATA adapter's capture probe reads `sx_d` / `sx_fit` from the session AFTER a request: 21 ATA
+  cases failed in the configured qualification run, after the candidate had been built. A change to how the R worker
+  evaluates requests is a contract-level change: run the ATA source pilot (all 39 cases) on the candidate tree before
+  merging, and prefer designs that keep observable post-request state (reset at the NEXT request's start).
