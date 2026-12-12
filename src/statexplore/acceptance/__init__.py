@@ -331,6 +331,12 @@ def run(fixtures: Path, out: Path, only: set[str] | None = None, quick: bool = F
     ctx.log(ND.routes_summary())
     coverage = contract.verify(requested, ctx.rows, ctx.measures, attempted, completed) if not errors else \
         ["no case was run: " + "; ".join(errors)]
+    # SX-ACC-1.5.0-1 (F140-QUAL-04): a full release acceptance runs on the real display - no file dialog of any case may
+    # have been answered in-process as a Qt widget dialog (that is an offscreen run, never a native-dialog test)
+    widget = sum(r.get("route") == ND.ROUTE_WIDGET for r in ND.ROUTES)
+    if mode == "full" and not errors and widget:
+        coverage.append(f"{widget} file dialog interaction(s) answered in-process as Qt widget dialogs: a full "
+                        f"acceptance of {contract.CONTRACT_VERSION} needs the real Windows display (-RealDisplay)")
     verdict = {"contract": contract.CONTRACT_VERSION, "mode": mode, "full_release_acceptance": mode == "full",
                "requested": requested, "unknown_requested": unknown, "attempted": attempted, "completed": completed,
                "preflight_ok": pf["ok"], "runtime_problems": rt, "errors": errors, "coverage_errors": coverage,
