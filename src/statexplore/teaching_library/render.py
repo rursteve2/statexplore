@@ -280,14 +280,20 @@ def result_report(result: Any, style: str, typed: dict[str, Any] | None = None, 
     return "\n".join(lines)
 
 
-def _ci_txt(lo: Any, hi: Any, est: Any, style: str, conf: float | None) -> str:
+def _ci_txt(lo: Any, hi: Any, est: Any, style: str, conf: float | None, open_side: str | None = None) -> str:
+    """Interval text; a one-sided interval keeps its open end (never shown as missing)."""
+    if open_side == "high" and hi is None:
+        hi = math.inf
+    if open_side == "low" and lo is None:
+        lo = -math.inf
     if lo is None and hi is None:
         return ""
     lvl = f"{conf * 100:g}%" if conf else "95%"
+    side = " one-sided" if open_side else ""
     it = numfmt.fmt_interval(est if est is not None else (lo if lo is not None else hi), lo, hi)
     if style == "clinical":
-        return f" ({lvl} CI {it.lower} to {it.upper})"
-    return f", {lvl} CI [{it.lower}, {it.upper}]"
+        return f" ({lvl}{side} CI {it.lower} to {it.upper})"
+    return f", {lvl}{side} CI [{it.lower}, {it.upper}]"
 
 
 def fact_line(f: Any, style: str, conf: float | None) -> str:
@@ -295,11 +301,11 @@ def fact_line(f: Any, style: str, conf: float | None) -> str:
     parts = [f"{f.label}:"] if f.label else []
     if f.ratio is not None:
         name, v = f.ratio
-        parts.append(f"{name} = {fmt_value(v)}" + (_ci_txt(f.ratio_ci[0], f.ratio_ci[1], v, style, conf)
+        parts.append(f"{name} = {fmt_value(v)}" + (_ci_txt(f.ratio_ci[0], f.ratio_ci[1], v, style, conf, f.open_side)
                                                    if f.ratio_ci else ""))
     if f.estimate is not None:
         name, v = f.estimate
-        parts.append(f"{name} = {fmt_value(v)}" + (_ci_txt(f.ci[0], f.ci[1], v, style, conf) if f.ci else ""))
+        parts.append(f"{name} = {fmt_value(v)}" + (_ci_txt(f.ci[0], f.ci[1], v, style, conf, f.open_side) if f.ci else ""))
     if f.statistic is not None:
         name, v = f.statistic
         dfs = [d for _n, d in f.df if d is not None]

@@ -245,3 +245,20 @@ def browse(facet: str, value: str, lib: Library | None = None) -> list[str]:
 def families(lib: Library | None = None) -> list[str]:
     lib = lib or load()
     return sorted({les["browse"]["family"] for les in lib.lessons.values()})
+
+
+# ---- coverage (T02): every production route has a lesson or an explicit, reasoned exception -------------------------
+
+# route id -> reason. Empty: every enumerated production route currently has an applicable lesson. An entry here needs
+# an owner-approved reason (spec 04 section 6: "zero supported endpoints lacking applicable lesson ... or explicit
+# owner-approved exception").
+EXCEPTIONS: dict[str, str] = {}
+
+
+def uncovered_routes(lib: Library | None = None, routes: tuple[str, ...] | None = None) -> list[str]:
+    """Production routes without a lesson and without an explicit exception (the coverage test requires none)."""
+    from .routes import all_routes
+
+    lib = lib or load()
+    return [r for r in (routes if routes is not None else all_routes())
+            if r not in lib.route_index and r not in EXCEPTIONS]
