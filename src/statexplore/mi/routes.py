@@ -612,9 +612,10 @@ def _write_long(frames: Sequence[pd.DataFrame], ds: Any, names: Sequence[str], p
         g = pd.DataFrame({"sx_imp": i, "sx_rowid": [str(x) for x in f.index]})
         for n in names:
             col = f[n].tolist()
-            g[alias(ds.var(n).alias)] = [repr(float(x)) if isinstance(x, (int, float, np.integer, np.floating))
-                                         and not isinstance(x, bool) and ds.var(n).storage.value == "numeric" else x
-                                         for x in col]
+            num = ds.var(n).storage.value == "numeric"
+            g[alias(ds.var(n).alias)] = ["" if x is None or (isinstance(x, float) and math.isnan(x)) else
+                                         repr(float(x)) if num and isinstance(x, (int, float, np.integer, np.floating))
+                                         and not isinstance(x, bool) else x for x in col]
         parts.append(g)
     pd.concat(parts, ignore_index=True).to_csv(path, index=False, na_rep="", encoding="utf-8", lineterminator="\n")
 
@@ -628,8 +629,9 @@ def _used_names(ds: Any, spec_obj: Any, variables: Mapping[str, list[str]]) -> l
     return out
 
 
-def prepare(ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataFrame]) -> dict[str, Any]:
-    """Everything up to (not including) R: eligibility, validation, body, data. Raises RouteRefusal."""
+def prepare(ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataFrame] | None) -> dict[str, Any]:
+    """Everything up to (not including) R: eligibility, validation, body, data. Raises RouteRefusal.
+    completed None = the complete-case comparator (the original view with its missing values)."""
     from ..analysis.builders import SPECS
     from ..analysis.framework import AnalysisInputError, Ctx, validate
 
@@ -660,9 +662,13 @@ def prepare(ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataFrame]) ->
                            "mi.option.offset_twice")
     names = _used_names(ds, spec_obj, spec.variables)
     design_vars = list(spec.variables.get("exposure", []))
-    frames = check_completed(ds, names, completed, design_vars=design_vars)
-    # data-dependent validation on the first completed dataset (complete data), metadata of the original
-    ds_c = completed_dataset(ds, frames[0], names)
+    if completed is None:
+        frames = [ds.analysis_frame(list(names))]
+        ds_c = ds
+    else:
+        frames = check_completed(ds, names, completed, design_vars=design_vars)
+        # data-dependent validation on the first completed dataset (complete data), metadata of the original
+        ds_c = completed_dataset(ds, frames[0], names)
     try:
         clean = validate(spec_obj, ds_c, spec.variables, opts)
     except AnalysisInputError as e:
@@ -1141,3 +1147,69 @@ def margin_test(spec: MIAnalysisSpec, s: P.ScalarPool) -> dict[str, Any]:
             "decision_bound": P._inf(bound), "noninferior": d == "reject", "result": d,
             "decision": "noninferiority demonstrated" if d == "reject" else
             "noninferiority not demonstrated (not evidence of inferiority)"}
+
+
+def complete_case(worker: Any, ds: Any, spec: MIAnalysisSpec, *, workdir: str | Path | None = None,
+                  timeout: float = 600.0) -> dict[str, Any]:
+    """Complete-case comparator (M11): the SAME production body and extraction on the original analysis view, whose
+    complete-case step (sx_complete) keeps only the rows complete on the analysis variables - a DIFFERENT sample from
+    the pooled analysis (reported with both sizes). Single-fit inference: t on the complete-data df, or z."""
+    try:
+        prep = prepare(ds, spec, None)
+    except RouteRefusal as r:
+        return _refused(r.status, r.reason, r.message, r.capability_id, spec=spec.to_dict(), kind="complete_case")
+    key = spec.production_key
+    names, frames = prep["names"], prep["frames"]
+    tmp = Path(workdir) if workdir else Path(tempfile.mkdtemp(prefix="sx_cc_"))
+    tmp.mkdir(parents=True, exist_ok=True)
+    csv_path = tmp / "sx_cc_view.csv"
+    _write_long(frames, ds, names, csv_path)
+    script = build_script(ds, spec, prep["body"], names, csv_path.as_posix(), 1, _EXTRACT[key], key in _INFINITE_DF,
+                          _df_rule(spec))
+    from ..rbridge.worker import RScriptError
+
+    try:
+        resp = worker.run(script, packages=list(prep["spec_obj"].packages), timeout=timeout, isolate=True)
+    except RScriptError as e:
+        return _refused("failed", "r_error", f"R error: {e}", spec=spec.to_dict(), kind="complete_case", script=script)
+    f = _as_list(resp.result.get("fits"))[0]
+    rec: dict[str, Any] = {"schema": RESULT_SCHEMA, "kind": "complete_case", "production_key": key,
+                           "spec": spec.to_dict(), "script": script, "level": spec.level,
+                           "sample": {"rows_in_view": int(len(frames[0])),
+                                      "complete_cases": int(frames[0].dropna().shape[0])},
+                           "label": "Complete-case analysis: only rows complete on every analysis variable; a "
+                                    "different (possibly selected) sample from the multiple-imputation analysis, not "
+                                    "the same population without qualification."}
+    if f.get("status") != "ok":
+        rec.update(status="failed", reason="fit_failed", message=_display(ds, str(f.get("error", ""))))
+        return rec
+    kind = _EXTRACT[key][0]
+    names_ = {"ttest": [_EXTRACT[key][1]], "cor": ["r"], "prop": ["proportion"], "margin": ["difference"]}.get(
+        kind) or [str(t) for t in _as_list(f.get("terms"))]
+    est = [float(x) if x is not None else math.nan for x in _as_list(f.get("est"))]
+    V = [[float(y) if y is not None else math.nan for y in _as_list(r)] for r in _as_list(f.get("V"))]
+    dfc = _df(f.get("df_com"))
+    null = prep_null(spec) if key == "t_one_sample" else 0.0
+    if key == "prop_one":
+        p0 = float(spec.options.get("p0", 0.5))
+        null = math.log(p0 / (1 - p0))
+    scale, ratio = _SCALE.get(key, ("identity", None))
+    crit = P.t_quantile(1 - (1 - spec.level) / 2, dfc)
+    terms = []
+    for j, t in enumerate(names_):
+        if not (math.isfinite(est[j]) and math.isfinite(V[j][j]) and V[j][j] > 0):
+            terms.append({"term": _display(ds, t), "term_r": t, "status": "nonestimable", "reason": "nonfinite"})
+            continue
+        se = math.sqrt(V[j][j])
+        stat = (est[j] - null) / se
+        lp = P.log_p_t(stat, dfc)
+        e = {"term": _display(ds, t), "term_r": t, "status": "ok", "estimate": est[j], "se": se, "df": P._inf(dfc),
+             "stat": stat, "log_p": lp, "p": math.exp(lp), "ci_low": est[j] - crit * se, "ci_high": est[j] + crit * se}
+        if ratio:
+            e["ratio"] = _transform(scale, ratio, P.ScalarPool(status="ok", qbar=est[j], ci_low=e["ci_low"],
+                                                                ci_high=e["ci_high"]))
+        terms.append(e)
+    rec.update(status="ok", n=f.get("n"), df_com=P._inf(dfc), terms=terms, scale=scale,
+               warnings=[_display(ds, str(w)) for w in _as_list(f.get("warnings"))])
+    rec["sample"]["analysed"] = f.get("n")
+    return rec
