@@ -455,6 +455,6 @@ class ResearchDesignPage(QWidget):
 
         self.code_dialog = CodeDialog(None, self, title="Research design", script=self.last["r_code"],
                                       header="Base R script reproducing this calculation and its integer rounding",
-                                      views=design_views(self.last))
+                                      views=design_views(self.last), design=self.last)
         self.code_dialog.mode.setCurrentIndex(self.code_dialog.mode.findData("design"))   # B-06: the design view
         self.code_dialog.exec()

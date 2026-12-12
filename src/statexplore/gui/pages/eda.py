@@ -131,7 +131,8 @@ class CodeDialog(QDialog):
                  title: str = "", script: str = "", header: str = "", dataset=None, provenance: dict | None = None,
                  identity: dict | None = None, engine=None, expected: dict | None = None,
                  packages: list[str] | None = None, extra: dict | None = None, educational: str | None = None,
-                 single_view: str | None = None, views: dict | None = None, project=None):
+                 single_view: str | None = None, views: dict | None = None, project=None,
+                 design: dict | None = None):
         super().__init__(parent)
         # beta.3 (B3-ISO-01): the project this code window belongs to; Save .R / Save bundle refuse after a switch
         # (a window opened while no project is open - e.g. a result shown on its own - is not bound to one)
@@ -239,6 +240,10 @@ class CodeDialog(QDialog):
             self._save_btn.setToolTip(self._code_refusal)
         self.mode.currentIndexChanged.connect(self._mode_changed)
         self._mode_changed()
+        if result is not None or design is not None:   # v1.5 (R01): educational modes in front of the exact views
+            from ..edu_code_panel import install
+
+            install(self, lay, design=design)
 
     def _mode_changed(self, *_) -> None:
         key = self.mode.currentData()
