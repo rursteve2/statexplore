@@ -474,6 +474,11 @@ def assess(plan: ImputationPlan, view: FrozenView, limits: D.ResourceLimits | No
     for n, kind in ((v.name, v.role) for v in view.variables if v.name in names and v.is_key):
         if (view.state(n) != CellState.OBSERVED).any():
             flags.append(_flag("mi.plan.missing_key", n, f"{kind}: {int((view.state(n) != CellState.OBSERVED).sum())} row(s)"))
+    for name, rec in view.membership.items():
+        if (rec.get("kind") == "cluster" and rec.get("units", 0) > 0) or \
+                (rec.get("kind") == "id" and rec.get("rows_per_unit_max", 1) > 1):
+            flags.append(_flag("mi.plan.single_level_fcs", name, f"{rec.get('kind')} variable {name}"))
+            break
     if plan.purpose == "prediction" and plan.outcome:
         for t in plan.targets:
             if plan.outcome in t.predictors:

@@ -121,6 +121,9 @@ MI_CAPABILITIES: Mapping[str, MICapability] = MappingProxyType(dict([
     _c("mi.plan.view_mismatch", "refusal", "The plan was made for another frozen view."),
     _c("mi.plan.unresolved_blocking", "refusal", "The plan has unresolved blocking flags."),
     _c("mi.plan.schema", "refusal", "The plan document has an unknown schema or does not match its identity."),
+    _c("mi.plan.single_level_fcs", "warning", "The data have clusters or repeated rows per unit, but chained "
+       "equations here are single-level: the imputation model does not represent the clustering. Such sets are not "
+       "valid input for multilevel / longitudinal / survey pooled analyses without a dedicated design-aware contract."),
     _c("mi.plan.user_override_m", "warning", "m is below the documented recommendation by explicit user override."),
     # ---- engine (M04, M07) ----
     _c("mi.engine.r_unavailable", "refusal", "R or the pinned mice package is not available."),

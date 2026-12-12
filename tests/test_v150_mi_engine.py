@@ -219,6 +219,7 @@ def test_M04_pf05_adverse_cycle_inconsistent_keys_and_predictor_source():
     rec2 = recommend(v2, ["w", "h"], auxiliaries=["id", "site", "x"])
     ids = {(f.capability_id, f.variable) for f in rec2.flags}
     assert ("mi.plan.missing_key", "site") in ids and ("mi.plan.missing_key", "id") in ids
+    assert ("mi.plan.single_level_fcs", "site") in ids                        # clustered data: single-level FCS
     assert all("id" not in t.predictors and "site" not in t.predictors for t in rec2.plan.targets)
 
 
