@@ -292,6 +292,27 @@ _add("ex.C52", "method.C52", "Internal consistency of a five-item scale", "ds.sc
      "Cronbach's alpha of the five items (a lower bound of reliability only under assumptions).")
 
 
+# ---- Research Design (power / sample size, design.power): prospective planning examples -------------------------
+_PW = _steps("Research Design > choose the design.", "Enter the planning assumptions (never an observed effect).",
+             "Calculate: the minimum analysable n, its power, and the preceding n (which must fall below the target).")
+for _id, _title, _opts in (
+        ("ex.P01", "One-sample t: n to detect d = 0.5", {"design": "one_t", "effect": 0.5}),
+        ("ex.P02", "Paired t: pairs to detect d_z = 0.4", {"design": "paired_t", "effect": 0.4}),
+        ("ex.P03", "Two-group t: n per group for d = 0.5 (PF007)", {"design": "two_t", "effect": 0.5}),
+        ("ex.P04", "One proportion: 0.30 vs p0 = 0.20", {"design": "one_prop", "effect": 0.3, "p0": 0.2}),
+        ("ex.P05", "Two proportions: 0.20 vs 0.35", {"design": "two_prop", "effect": 0.35, "p0": 0.2}),
+        ("ex.P06", "Correlation r = 0.3", {"design": "correlation", "effect": 0.3}),
+        ("ex.P07", "One-way ANOVA, 3 groups, f = 0.25", {"design": "anova", "effect": 0.25, "k": 3}),
+        ("ex.P08", "Regression with 4 predictors, f^2 = 0.15", {"design": "regression_overall", "effect": 0.15, "k": 4}),
+        ("ex.P09", "R^2 change of 2 of 5 predictors, f^2 = 0.1",
+         {"design": "regression_incremental", "effect": 0.1, "k": 5, "u": 2}),
+        ("ex.P10", "Chi-square, df 2, w = 0.3", {"design": "chi_square", "effect": 0.3, "u": 2}),
+        ("ex.P11", "Two-group t with 15% attrition", {"design": "two_t", "effect": 0.5, "attrition": 0.15}),
+        ("ex.P12", "Two-group t, clusters of 10, ICC 0.05",
+         {"design": "two_t", "effect": 0.5, "cluster_size": 10, "icc": 0.05})):
+    _add(_id, "power." + _id[3:], _title, "", "power", _opts["design"], {}, dict(_opts, alpha=0.05, target=0.8), _PW,
+         "Prospective sample size under stated assumptions (alpha 0.05 two-sided, target power 0.80).")
+
 EXAMPLES: dict[str, WorkedExample] = {e.id: e for e in _E}
 
 
@@ -372,6 +393,13 @@ _CHECKS: dict[str, list[tuple]] = {
                 ("Correlation matrix (pairs)", 1, "p_adjusted", "padj_mob_frail", "p"),
                 ("Correlation matrix (pairs)", 2, "p_adjusted", "padj_mob_age", "p"),
                 ("Correlation matrix (pairs)", 2, "ci_low", "ci_low_mob_age", "correlation")],
+    **{f"ex.P{i:02d}": [("sample_size", None, "min_n", "min_n", "count"),
+                        ("sample_size", None, "power_at_min", "power_at_min", "probability"),
+                        ("sample_size", None, "previous_n", "previous_n", "count"),
+                        ("sample_size", None, "power_previous", "power_previous", "probability")] for i in range(1, 11)},
+    "ex.P11": [("sample_size", None, "min_n", "min_n", "count"), ("counts", None, "recruited", "recruited", "count")],
+    "ex.P12": [("sample_size", None, "min_n", "min_n", "count"), ("cluster", None, "design_effect", "design_effect"),
+               ("cluster", None, "participants", "participants", "count")],
     "ex.C15": [("Pearson correlation", 0, "r", "r", "correlation"), ("Pearson correlation", 0, "statistic", "t", "stat"),
                ("Pearson correlation", 0, "ci_low", "ci_low", "correlation"),
                ("Pearson correlation", 0, "ci_high", "ci_high", "correlation")],
@@ -469,6 +497,24 @@ TOLERANCE: dict[str, tuple[float, str]] = {
 
 def checks(example_id: str) -> tuple[Check, ...]:
     return tuple(Check(*c) for c in _CHECKS.get(example_id, ()))
+
+
+def power_report(e: WorkedExample) -> dict[str, Any]:
+    """The Research Design report of a power example (design.power, the production planning route)."""
+    from ..design import power as pw
+
+    return pw.report(pw.DesignSpec(**e.options))
+
+
+def find_power_cell(rep: dict[str, Any], chk: Check) -> Any:
+    ss = rep["sample_size"]
+    if chk.table == "sample_size":
+        return ss[chk.column]
+    if chk.table == "counts":
+        return ss["counts"][chk.column]
+    if chk.table == "cluster":
+        return ss["cluster"][chk.column]
+    raise LookupError(chk.table)
 
 
 def find_cell(result: Any, chk: Check) -> Any:

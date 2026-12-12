@@ -67,13 +67,34 @@ def test_T06_example_checks_reference_expected_values(eid):
     assert chks, f"{eid} has no checked cells"
     exp = X.expected()[eid]
     assert {c.name for c in chks} <= set(exp)
-    assert e.dataset in D.DATASETS and e.steps and e.narrative and e.lesson.startswith("method.")
+    assert e.steps and e.narrative
     if e.surface == "registry":
-        assert e.key in BY_KEY
+        assert e.key in BY_KEY and e.dataset in D.DATASETS and e.lesson.startswith("method.")
+    else:
+        assert e.surface == "power" and e.lesson.startswith("power.") and e.dataset == ""
+
+
+@pytest.mark.parametrize("eid", sorted(k for k, e in X.EXAMPLES.items() if e.surface == "power"))
+def test_T06_V15_PF14_power_example_matches_native_R(eid):
+    e = X.EXAMPLES[eid]
+    rep = X.power_report(e)
+    exp = X.expected()[eid]
+    for c in X.checks(eid):
+        got = X.find_power_cell(rep, c)
+        if c.kind == "count":
+            assert got == exp[c.name], (eid, c.name, got, exp[c.name])
+        else:
+            assert got == pytest.approx(exp[c.name], rel=REL, abs=ABS), (eid, c.name, got, exp[c.name])
+
+
+def test_T06_every_power_design_has_a_worked_example():
+    from statexplore.design.power import DESIGNS
+
+    assert set(DESIGNS) <= {e.key for e in X.EXAMPLES.values() if e.surface == "power"}
 
 
 @pytest.mark.r
-@pytest.mark.parametrize("eid", sorted(X.EXAMPLES))
+@pytest.mark.parametrize("eid", sorted(k for k, e in X.EXAMPLES.items() if e.surface == "registry"))
 def test_T06_V15_PF14_worked_example_matches_native_R(eid, r_session, tmp_path):
     from statexplore.analysis.framework import run_analysis
     from statexplore.core.schema import Status
