@@ -7,6 +7,8 @@ by monkeypatching) must fail exactly their own checks.
 """
 from __future__ import annotations
 
+V15 = ("C15", "P15", "R15", "T15", "M15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
+
 import hashlib
 import inspect
 import json
@@ -28,14 +30,14 @@ def test_acceptance_kit_a7_identity_with_unchanged_a6_inventory():
     # beta.2 (WS-KIT, intended): SX-ACC-1.4.0b2-1 = b1-1 unchanged + case B2 (tests/test_b2_kit.py); B2 is left out too
     # beta.3 (WS-KIT, intended): SX-ACC-1.4.0b3-1 = b2-1 unchanged + case B3 (tests/test_b3_kit.py); B3 is left out too;
     # v1.4.0 final: SX-ACC-1.4.0-1 = b3-1 unchanged + case F1 (tests/test_f140_kit.py); F1 is left out as well
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a7-1", "SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1")
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("B1", "B2", "B3", "F1")) == 255
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a7-1", "SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1")
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("B1", "B2", "B3", "F1") + V15) == 255
     assert len(contract.INVENTORY["A7"]) == 23
     # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (the digest pinned by test_a6_ata.py)
-    a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7", "B1", "B2", "B3", "F1")}        # noqa: E731
+    a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7", "B1", "B2", "B3", "F1") + V15}        # noqa: E731
     gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_", "b2_", "b3_", "f1_"))}
     digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), a5(contract.MEASUREMENTS),
-                                        [c for c in contract.CASE_ORDER if c not in ("A6", "A7", "B1", "B2", "B3", "F1")],
+                                        [c for c in contract.CASE_ORDER if c not in ("A6", "A7", "B1", "B2", "B3", "F1") + V15],
                                         a5(contract.CASE_FIXTURES), contract.PINNED_FIXTURES, gen],
                                        sort_keys=True).encode()).hexdigest()
     assert digest == "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
@@ -54,7 +56,7 @@ def test_acceptance_kit_a7_identity_with_unchanged_a6_inventory():
         "a6_survey.csv": "24bff72bf2f3bbedfa5bb8daad28f47e8e85aa18843b1bc1dad62ea7d34eaadf",
         "a6_expo.csv": "8e80f487d32cc09e3e61dfc120811c25cf56e6076be1be710335b57cec21d7bb",
         "a6_calendar.csv": "fdc8e79a3deef53098e0412a7b80a462dd4ad0ec5ca53897516db58ed9172428"}
-    assert [c for c in contract.CASE_ORDER if c not in ("B1", "B2", "B3", "F1")][-2:] == ["A6", "A7"]
+    assert [c for c in contract.CASE_ORDER if c not in ("B1", "B2", "B3", "F1") + V15][-2:] == ["A6", "A7"]
     assert "A7" not in contract.MEASUREMENTS
 
 
