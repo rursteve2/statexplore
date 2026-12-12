@@ -24,6 +24,7 @@ from ..state import AppState
 from ..widgets.layout import section_scroll
 from ..widgets.searchable import make_searchable
 from ..widgets.variable_selector import VariableSelector
+from ..teach_link import learn_button, result_request  # v1.5 Teaching Studio 2.0
 from .eda import CodeDialog
 
 SORT_ROLE = Qt.UserRole + 1
@@ -200,6 +201,9 @@ class ScreeningPage(QWidget):
         self.code_btn.clicked.connect(self._view_code)
         brow.addWidget(self.run_btn)
         brow.addWidget(self.code_btn)
+        self.learn_btn = learn_button(self, "Statistical Screening", lambda: result_request(
+            self, "Statistical Screening", self.current, self._ctx) if self._shown() else None, ["cross:X08"])
+        brow.addWidget(self.learn_btn)
         pl.addLayout(brow)
         ll.addWidget(pbox)
         ll.addStretch()

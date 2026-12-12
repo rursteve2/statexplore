@@ -1,0 +1,240 @@
+{
+  "id": "unsupported.advanced_multilevel",
+  "version": 1,
+  "kind": "unsupported",
+  "status": "unsupported",
+  "title": "Advanced multilevel models: within/between effects, crossed effects, count mixed models, mixed-model power (not in 1.5)",
+  "summary": "What within- and between-cluster effects, cross-classified random effects, count GLMMs and mixed-model power analysis estimate, and what StatExplore 1.5 offers instead.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": "T06",
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "within-person effect",
+    "between-person effect",
+    "person-mean centering",
+    "group-mean centering",
+    "contextual effect",
+    "cross-classified model",
+    "crossed random effects",
+    "Poisson GLMM",
+    "negative binomial mixed model",
+    "count mixed model",
+    "mixed model power",
+    "simulation power",
+    "growth curve model",
+    "random slope growth"
+  ],
+  "browse": {
+    "objective": [
+      "repeated_change",
+      "explain_outcome",
+      "plan_study"
+    ],
+    "variables": [
+      "continuous",
+      "count"
+    ],
+    "design": [
+      "clustered",
+      "longitudinal",
+      "repeated_measures",
+      "planning"
+    ],
+    "family": "Not supported in this release"
+  },
+  "facts": {
+    "estimand": "Not computed by StatExplore 1.5. Within-cluster slope beta_W (association of a deviation from one's own mean), between-cluster slope beta_B (association of cluster means) and contextual contrast beta_B - beta_W; variance components of crossed factors; conditional rate ratios in count GLMMs; power of a planned mixed-model test.",
+    "null": "Not applicable in StatExplore 1.5. Typical nulls in such models: beta_W = 0, beta_B = beta_W (no contextual effect), a variance component = 0 (a boundary null needing special reference distributions).",
+    "statistic": "Not computed by StatExplore 1.5. Wald, likelihood-ratio or small-sample (Satterthwaite / Kenward-Roger) tests from a fitted mixed model; Monte Carlo rejection proportion for power.",
+    "interval": "Not computed by StatExplore 1.5. Wald or profile-likelihood intervals for fixed effects; profile or bootstrap intervals for variance components; Monte Carlo standard error for simulated power."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
+      },
+      {
+        "id": "idea",
+        "heading": "The ideas",
+        "text": "- **Within versus between.** \"On days when a nurse's workload is higher than usual, is stress higher?\" is a within-person question. \"Do nurses with heavier average workload have more stress?\" is a between-person question. The two answers can differ, even in sign.\n- **Crossed groupings.** If nurses work in several wards, observations share a nurse and also share a ward; neither grouping sits inside the other.\n- **Counts with exposure.** Falls per patient-day need a count model that accounts for how long each patient was observed.\n- **Mixed-model power.** Planning how many clusters and occasions are needed is done before collecting data, from assumed effects and variances."
+      },
+      {
+        "id": "now",
+        "heading": "What you can do now",
+        "text": "Fit random-intercept or random-slope models for continuous, binary, ordinal or multinomial outcomes with participants optionally nested in clusters (method.C48, method.C49), or GEE for population-averaged effects (method.C50). For planning, the cluster design-effect calculation (power.P12) gives an approximate sample size."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
+      },
+      {
+        "id": "within",
+        "heading": "Within- and between-cluster effects",
+        "text": "Write x_ij = xbar_j + (x_ij - xbar_j). Entering both the cluster mean and the deviation estimates a within slope beta_W and a between slope beta_B. A model with only raw x_ij and a random intercept estimates a weighted blend of the two when they differ, which is hard to interpret. Neither slope is causal by itself: between-cluster associations are open to cluster-level confounding, and within-cluster associations to time-varying confounding."
+      },
+      {
+        "id": "crossed",
+        "heading": "Cross-classified random effects",
+        "text": "When observations belong to two groupings that are not nested (nurses x wards, students x raters, subjects x items), both need random effects, e.g. (1 | nurse) + (1 | ward) in lme4 notation. Treating one as nested in the other, or ignoring one, misstates the dependence and usually the standard errors. StatExplore 1.5 refuses data in which participants move between clusters instead of fitting a crossed model."
+      },
+      {
+        "id": "counts",
+        "heading": "Count mixed models",
+        "text": "A Poisson GLMM uses log(mu_ij) = log(exposure_ij) + x_ijᵀβ + b_j; exp(β) is a rate ratio conditional on the random effect. Overdispersion beyond the random effect may call for a negative binomial GLMM. StatExplore 1.5 fits count GLMs without random effects (method.C43, method.C44, method.C45) and mixed models only for Gaussian, binary, ordinal and multinomial outcomes."
+      },
+      {
+        "id": "power",
+        "heading": "Mixed-model power",
+        "text": "Prospective power for clustered or longitudinal designs depends on the number of clusters, cluster size, number of occasions, variance components and the assumed effect. Simulation (generate data, refit, count rejections) is the general method; failed fits and Monte Carlo error must be reported. Observed (post hoc) power from a fitted model is not a substitute."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
+      },
+      {
+        "id": "centering",
+        "heading": "Centering choices",
+        "text": "Group-mean centring plus the group mean as a level-2 predictor separates beta_W and beta_B; grand-mean centring with the group mean gives beta_W and the contextual contrast beta_B - beta_W instead. Cluster means computed from observed rows carry sampling error (small clusters attenuate beta_B) and depend on the missing-data rule. Random slopes for the within component change the interpretation of the fixed slope to an average within-cluster slope."
+      },
+      {
+        "id": "crossed_adv",
+        "heading": "Crossed and growth structures",
+        "text": "Crossed designs need sufficient overlap (many nurses seen in several wards) for the two variances to be separable. In growth models with a quadratic time term the instantaneous slope is beta_time + 2 beta_time2 t, so the linear coefficient is the slope at t = 0 and depends on centring. REML likelihoods are comparable only between models with identical fixed effects; use ML to compare fixed-effect structures."
+      },
+      {
+        "id": "count_power",
+        "heading": "Count GLMMs and power by simulation",
+        "text": "GLMM likelihoods integrate over random effects; Laplace and adaptive Gauss-Hermite approximations can give different estimates. Conditional rate ratios differ from population-averaged ones in general (for a log link with a random intercept only, the slopes coincide but the intercept does not). Simulation power should vary the uncertain inputs (variance components, effect) rather than plug in estimates from the same data."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Model equations",
+        "text": "- Decomposition: E(y_ij | x, b_j) = β0 + β_B xbar_j + β_W (x_ij - xbar_j) + b_j; contextual effect β_B - β_W.\n- General LMM: y = Xβ + Zb + e, b ~ N(0, G), e ~ N(0, σ^2 I); with known V = Z G Zᵀ + σ^2 I, the GLS estimator has covariance (Xᵀ V⁻¹ X)⁻¹.\n- Crossed random intercepts: y_ijk = x_ijkᵀβ + u_i + w_j + e_ijk, with u_i (nurse) and w_j (ward) independent.\n- Count GLMM: log μ_ij = log t_ij + x_ijᵀβ + b_j; Poisson Var(y | b) = μ; NB2 Var(y | b) = μ + μ^2/θ. The marginal likelihood Π_j ∫ Π_i f(y_ij | b) φ(b) db has no closed form and is maximized numerically.\n- Power with a Wald test and known SE: power ≈ P(|Z + δ/SE| > z_(1-α/2)), Z standard normal."
+      },
+      {
+        "id": "icc",
+        "heading": "Intraclass correlation",
+        "text": "For a random intercept with variance τ^2 and residual variance σ^2, ICC = τ^2 / (τ^2 + σ^2); more generally at covariate vector z, zᵀ G z / (zᵀ G z + σ^2)."
+      }
+    ]
+  },
+  "assumptions": [
+    "Not applicable in StatExplore 1.5 (not implemented)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C48",
+      "when": "Linear mixed models with random intercepts / slopes and residual correlation structures, participants optionally nested in clusters."
+    },
+    {
+      "lesson": "method.C49",
+      "when": "Binary, ordinal or multinomial outcomes with random effects (conditional effects)."
+    },
+    {
+      "lesson": "method.C50",
+      "when": "Population-averaged effects for repeated or clustered outcomes (GEE)."
+    },
+    {
+      "lesson": "method.C43",
+      "when": "Count rates with an exposure offset when observations are independent (no random effects)."
+    },
+    {
+      "lesson": "power.P12",
+      "when": "Approximate cluster sample size from a design effect (not a mixed-model power simulation)."
+    },
+    {
+      "lesson": "concept.repeated_data",
+      "when": "Why repeated or clustered observations cannot be treated as independent."
+    },
+    {
+      "lesson": "concept.conditional_marginal",
+      "when": "Conditional (cluster-specific) versus marginal (population-averaged) effects."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The workload coefficient from a random-intercept model shows how a nurse's stress changes when her workload rises.",
+      "right": "Without separating person means and deviations, the coefficient blends within- and between-nurse associations; a within-person claim needs the decomposition.",
+      "why": "When beta_W and beta_B differ, the raw-x coefficient is a weighted combination of the two (Curran & Bauer 2011)."
+    },
+    {
+      "wrong": "Nurses work in several wards, so I nested nurses in their most frequent ward.",
+      "right": "Use a crossed model with random effects for nurse and ward (software outside StatExplore 1.5).",
+      "why": "Forcing a crossed structure into a nested one misrepresents the correlation between observations (Baayen et al. 2008)."
+    },
+    {
+      "wrong": "Observed power of our mixed model was 35%, so the null result is inconclusive only because of power.",
+      "right": "Report the confidence interval of the effect; plan future studies with prospective power from assumed effects.",
+      "why": "Observed power is a function of the p-value and adds no information (Hoenig & Heisey 2001)."
+    }
+  ],
+  "limitations": [
+    "StatExplore 1.5 does not decompose predictors into within and between parts, fit crossed random effects, fit Poisson / negative binomial mixed models or simulate mixed-model power.",
+    "Data where participants move between clusters are refused by the mixed-model workflow rather than fitted as crossed.",
+    "The cluster design-effect power (power.P12) assumes equal cluster sizes and is an approximation, not a mixed-model power analysis.",
+    "Roadmap timing (1.7) is provisional."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.advanced_multilevel.quiz"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Grouping structure (nested or crossed) and counts of units at each level",
+      "Centering of time-varying predictors and which effect (within, between, contextual) is reported",
+      "Estimation method (ML / REML, Laplace / quadrature), random-effect structure and variance components",
+      "For power: assumed effects and variances, number of simulations, failed fits and Monte Carlo error"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'Higher workload caused more stress within nurses.' (association only)",
+      "'Wards were nested in nurses.' when nurses rotated across wards.",
+      "'StatExplore estimated the within-person effect.' - version 1.5 does not."
+    ]
+  },
+  "valid_cases": [],
+  "invalid_cases": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[unsupported.advanced_multilevel]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[unsupported.advanced_multilevel]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ],
+  "references": [
+    "curran_bauer_2011",
+    "baayen_2008",
+    "snijders_bosker_2012",
+    "gelman_hill_2007",
+    "bates_2015_lme4",
+    "green_macleod_2016",
+    "hoenig_heisey_2001",
+    "fitzmaurice_2011",
+    "teaching_library_rev2",
+    "statexplore_roadmap_v150"
+  ],
+  "reviewed": "2026-12-11"
+}

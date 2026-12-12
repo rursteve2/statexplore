@@ -1,0 +1,1001 @@
+[
+  {
+    "id": "exr.pvalue.meaning",
+    "type": "concept_quiz",
+    "objective": "Interpret a p-value correctly.",
+    "lessons": [
+      "concept.pvalue"
+    ],
+    "prompt": "A two-sided test of H0: mean difference = 0 gives p = 0.03. Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "There is a 3% probability that the null hypothesis is true.",
+      "If the null hypothesis and the test's assumptions were true, a difference at least this extreme would occur in about 3% of repeated studies.",
+      "There is a 97% probability that the treatment works.",
+      "The difference is large and practically important."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: P(H0 | data) needs a prior probability and an alternative; p is computed assuming H0 is true.",
+      "Correct: p is the probability, under the null model, of data at least as extreme as observed.",
+      "No: p says nothing directly about the probability of the alternative or of 'working'.",
+      "No: p mixes effect size with sample size; importance needs the estimate, its CI and an external threshold."
+    ],
+    "rationale": "A p-value is a tail probability computed under the null model (Wasserstein & Lazar 2016; Greenland et al. 2016)."
+  },
+  {
+    "id": "exr.pvalue.mistake",
+    "type": "spot_mistake",
+    "objective": "Spot p-value misinterpretations in a results sentence.",
+    "lessons": [
+      "concept.pvalue",
+      "concept.nonsig_vs_equivalence"
+    ],
+    "prompt": "Which sentence contains a reporting error?",
+    "mode": "choice",
+    "options": [
+      "'The difference was 1.2 points (95% CI -0.4 to 2.8; p = 0.14).'",
+      "'There was no difference between the groups (p = 0.14).'",
+      "'The data did not provide clear evidence of a difference (p = 0.14); the CI includes differences from -0.4 to 2.8 points.'",
+      "'p = 0.14 (two-sided Welch t-test).'"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "This sentence is fine: estimate, interval and p.",
+      "This is the error: a non-significant p does not show 'no difference'; absence of evidence is not evidence of absence.",
+      "This sentence is fine: it states lack of clear evidence and the compatible range.",
+      "This sentence is fine, though it should be accompanied by the estimate and CI."
+    ],
+    "rationale": "Altman & Bland (1995): a non-significant result is not evidence of no effect; report the CI."
+  },
+  {
+    "id": "exr.ci.overlap",
+    "type": "interpret_ci",
+    "objective": "Compare two groups with the CI of the difference, not by overlap.",
+    "lessons": [
+      "concept.ci"
+    ],
+    "prompt": "Group A mean 10 (95% CI 8.0 to 12.0), group B mean 13 (95% CI 11.0 to 15.0); the groups are independent with equal SE. The intervals overlap. What follows?",
+    "mode": "choice",
+    "options": [
+      "The groups do not differ significantly at the 5% level.",
+      "Nothing definite about the difference: overlap of separate 95% CIs is compatible with a significant difference; the CI of the difference is needed.",
+      "The groups are equivalent.",
+      "Group B is certainly larger."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: two 95% intervals can overlap while the difference is significant (here the difference 3 has SE about 1.44 and p about 0.04).",
+      "Correct: compare groups with the interval for the difference.",
+      "No: overlap is not equivalence; that needs a margin and TOST.",
+      "No: no interval makes a conclusion certain."
+    ],
+    "rationale": "The SE of a difference is sqrt(SE_A^2 + SE_B^2), smaller than SE_A + SE_B, so overlap can coexist with p < 0.05."
+  },
+  {
+    "id": "exr.sidedness.switch",
+    "type": "spot_mistake",
+    "objective": "Recognize an invalid switch to a one-sided test.",
+    "lessons": [
+      "concept.sidedness"
+    ],
+    "prompt": "A protocol specified a two-sided test. The result was p = 0.08 two-sided with the effect in the expected direction, and the authors report 'p = 0.04 (one-tailed)'. What is wrong?",
+    "mode": "choice",
+    "options": [
+      "Nothing: the effect went in the expected direction, so one-sided is appropriate.",
+      "The side was chosen after seeing the data, which halves the p-value without new evidence and inflates the Type I error.",
+      "One-sided p-values are always twice the two-sided p-value.",
+      "One-sided tests can only be used with nonparametric methods."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the direction must be fixed before the data are seen; choosing it afterwards doubles the effective alpha.",
+      "Correct: report the prespecified two-sided p = 0.08 with its CI.",
+      "No: for symmetric statistics the one-sided p in the observed direction is half the two-sided p.",
+      "No: sidedness applies to any test with a directional alternative."
+    ],
+    "rationale": "Sidedness is part of the prespecified hypothesis; a data-driven switch makes the nominal level wrong."
+  },
+  {
+    "id": "exr.nonsig_equiv.outcomes",
+    "type": "interpret_ci",
+    "objective": "Classify a result by comparing the CI with 0 and an equivalence margin.",
+    "lessons": [
+      "concept.nonsig_vs_equivalence"
+    ],
+    "prompt": "Equivalence margin +/- 2 units (prespecified). The difference is 0.4 with 90% CI -0.9 to 1.7 and 95% CI -1.1 to 1.9. What can be concluded at alpha = 0.05?",
+    "mode": "choice",
+    "options": [
+      "Not significantly different and equivalent within +/- 2 (the 90% CI lies inside the margin).",
+      "Inconclusive.",
+      "Significantly different.",
+      "Equivalent because the 95% CI includes 0."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: TOST at alpha = 0.05 needs the 90% CI inside (-2, 2), which holds; the difference test is not significant because the 95% CI includes 0.",
+      "No: the 90% CI lies entirely within the margin, so equivalence is shown.",
+      "No: the 95% CI includes 0.",
+      "No: including 0 is not the criterion; the reason is that the 90% CI excludes differences of +/- 2 or more."
+    ],
+    "rationale": "Schuirmann's TOST at level alpha equals the 1 - 2 alpha CI lying within the margin (Lakens 2017)."
+  },
+  {
+    "id": "exr.nonsig_equiv.mistake",
+    "type": "spot_mistake",
+    "objective": "Spot the equivalence-from-non-significance error.",
+    "lessons": [
+      "concept.nonsig_vs_equivalence"
+    ],
+    "prompt": "Which conclusion is justified by 'mean difference -0.26, 95% CI -1.01 to 0.49, p = 0.47' with no margin specified?",
+    "mode": "choice",
+    "options": [
+      "The two treatments are equally effective.",
+      "The study did not show a difference; differences between about -1.0 and 0.5 remain compatible with the data.",
+      "The study shows there is no clinically important difference.",
+      "The null hypothesis is proven."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: non-significance is not equivalence.",
+      "Correct: describe the lack of evidence and the compatible range.",
+      "No: without a margin nothing can be said about clinical importance, and the CI includes differences near 1 unit.",
+      "No: a test never establishes the null hypothesis."
+    ],
+    "rationale": "Absence of evidence is not evidence of absence (Altman & Bland 1995)."
+  },
+  {
+    "id": "exr.clinical.large_n",
+    "type": "interpret_ci",
+    "objective": "Separate statistical significance from practical importance.",
+    "lessons": [
+      "concept.clinical_vs_statistical"
+    ],
+    "prompt": "A trial of 10 000 patients finds a pain reduction of 0.5 points (95% CI 0.1 to 0.9; p = 0.01) on a 100-point scale whose minimal clinically important difference is 5 points. Which interpretation is best?",
+    "mode": "choice",
+    "options": [
+      "A clinically important benefit, because p < 0.05.",
+      "A statistically detectable but very likely unimportant difference: the whole CI is far below the MCID.",
+      "No effect, because 0.5 points is small.",
+      "The trial is invalid because the effect is small."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: p reflects n as well as effect size.",
+      "Correct: compare the entire CI with the MCID.",
+      "No: the CI excludes 0, so the data are not compatible with zero effect.",
+      "No: a precise small effect is a valid result."
+    ],
+    "rationale": "Practical importance needs an external threshold such as the MCID (Jaeschke et al. 1989)."
+  },
+  {
+    "id": "exr.effect_sizes.denominator",
+    "type": "concept_quiz",
+    "objective": "Recognize that standardized effects depend on the SD used.",
+    "lessons": [
+      "concept.effect_sizes"
+    ],
+    "prompt": "A pre-post study reports d_z = 1.2 (mean change / SD of change). A parallel-group trial of the same intervention reports d = 0.6 (difference / pooled SD). What is the most accurate statement?",
+    "mode": "choice",
+    "options": [
+      "The pre-post study found an effect twice as large.",
+      "The two values use different SDs (of change scores versus of outcomes) and are not directly comparable.",
+      "d_z and d are always equal for the same intervention.",
+      "Both are 'large' by Cohen's rules, so they agree."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: d_z is inflated relative to d when the pre-post correlation is high.",
+      "Correct: d_z = d / sqrt(2(1 - r)) for equal SDs, so they differ by a factor depending on r.",
+      "No: they coincide only when the pre-post correlation is 0.5 (with equal SDs).",
+      "No: universal labels do not make different estimands comparable."
+    ],
+    "rationale": "The SD of differences is sigma sqrt(2(1 - r)); see Lakens (2013) for the conversions."
+  },
+  {
+    "id": "exr.multiplicity.holm",
+    "type": "concept_quiz",
+    "objective": "Choose an adjustment that matches the error rate of interest.",
+    "lessons": [
+      "concept.multiplicity"
+    ],
+    "prompt": "A confirmatory study has three co-primary outcomes and wants the probability of any false-positive claim to be at most 5%, without assuming independence. Which procedure fits best?",
+    "mode": "choice",
+    "options": [
+      "Benjamini-Hochberg",
+      "Holm",
+      "No adjustment, because the outcomes are correlated",
+      "Report the outcome with the smallest p-value"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Not the best choice: BH controls the false discovery rate, not the family-wise error rate.",
+      "Correct: Holm controls the FWER under any dependence and is never less powerful than Bonferroni.",
+      "No: correlation does not remove the multiplicity problem.",
+      "No: selecting the smallest p inflates the error rate."
+    ],
+    "rationale": "Holm (1979) controls the FWER under arbitrary dependence; BH (1995) controls the FDR."
+  },
+  {
+    "id": "exr.multiplicity.bh_numeric",
+    "type": "worked_numeric",
+    "objective": "Compute a Benjamini-Hochberg adjusted p-value.",
+    "lessons": [
+      "concept.multiplicity"
+    ],
+    "prompt": "Four p-values from a declared family: 0.004, 0.010, 0.030, 0.045. Compute the Benjamini-Hochberg adjusted p-value of 0.030 (three decimals).",
+    "mode": "numeric",
+    "answer": 0.04,
+    "tolerance": 0.0005,
+    "r_check": "p.adjust(c(0.004, 0.010, 0.030, 0.045), \"BH\")[3]",
+    "hint": "BH: adj_(i) = min over j >= i of m p_(j) / j.",
+    "rationale": "m = 4: 4 x 0.030 / 3 = 0.040 and 4 x 0.045 / 4 = 0.045; the minimum over j >= 3 is 0.040."
+  },
+  {
+    "id": "exr.conditional_marginal.collapsible",
+    "type": "concept_quiz",
+    "objective": "Recognize non-collapsibility of the odds ratio.",
+    "lessons": [
+      "concept.conditional_marginal"
+    ],
+    "prompt": "In a randomized trial (no confounding), adding a strongly prognostic baseline covariate to a logistic model moves the treatment odds ratio from 0.70 to 0.62. What is the best explanation?",
+    "mode": "choice",
+    "options": [
+      "The covariate is a confounder that was biasing the unadjusted estimate.",
+      "The odds ratio is non-collapsible: the adjusted (conditional) OR differs from the unadjusted (marginal) OR even without confounding.",
+      "The model is wrong because the OR should not change.",
+      "The adjusted analysis has a smaller sample size."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Not in a randomized trial: randomization balances the covariate in expectation.",
+      "Correct: conditional and marginal ORs are different estimands; the risk difference would not show this change.",
+      "No: both models can be correct for their own estimands.",
+      "No explanation: the same patients are analysed."
+    ],
+    "rationale": "Greenland, Robins & Pearl (1999): odds and hazard ratios are non-collapsible."
+  },
+  {
+    "id": "exr.conditional_marginal.gee",
+    "type": "concept_quiz",
+    "objective": "Distinguish population-averaged and cluster-specific effects.",
+    "lessons": [
+      "concept.conditional_marginal",
+      "concept.repeated_data"
+    ],
+    "prompt": "For repeated binary outcomes, a GEE gives OR 1.8 and a random-intercept logistic model gives OR 2.4 for the same predictor. Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "The GEE is biased toward 1.",
+      "The mixed model OR is cluster-specific (same random effect); the GEE OR is population-averaged; with a logit link the cluster-specific OR is further from 1.",
+      "One of the models failed to converge.",
+      "The two ORs must be averaged."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: GEE estimates a different (marginal) estimand.",
+      "Correct (Zeger, Liang & Albert 1988).",
+      "Not implied: the difference is expected.",
+      "No: they answer different questions; report the one matching the question."
+    ],
+    "rationale": "With a nonlinear link, averaging over the random-effect distribution attenuates the coefficient."
+  },
+  {
+    "id": "exr.association_causation.simpson",
+    "type": "interpret_coefficient",
+    "objective": "Explain a reversal of an association after stratification.",
+    "lessons": [
+      "concept.association_causation"
+    ],
+    "prompt": "Overall, recovery is 19 percentage points lower with treatment, but within mild and within severe patients it is 5 points higher. Treated patients were mostly severe cases. What is the best reading?",
+    "mode": "choice",
+    "options": [
+      "The treatment harms patients overall.",
+      "Severity confounds the crude comparison; the stratum-specific (or severity-standardized) difference is the better estimate of the treatment's association, and a causal reading still needs no other confounding.",
+      "The data are contradictory and cannot be analysed.",
+      "Stratification created a spurious result."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the crude difference mixes the treatment with severity.",
+      "Correct: this is Simpson's paradox caused by confounding by severity.",
+      "No: the pattern is explained by unequal severity in the arms.",
+      "No: stratifying on a pre-treatment common cause removes confounding; it does not create it (unlike conditioning on a collider)."
+    ],
+    "rationale": "Simpson (1951); standardization (g-formula) gives the adjusted marginal contrast under no unmeasured confounding."
+  },
+  {
+    "id": "exr.association_causation.collider",
+    "type": "concept_quiz",
+    "objective": "Recognize collider bias.",
+    "lessons": [
+      "concept.association_causation"
+    ],
+    "prompt": "Talent and looks are independent among applicants. A studio hires people who are talented OR good-looking. Among hired actors, talent and looks are negatively correlated. Why?",
+    "mode": "choice",
+    "options": [
+      "Talent causes lower looks.",
+      "Selection on a common effect (hiring, a collider) induces an association between its causes.",
+      "Sampling error.",
+      "Confounding by a common cause."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the association is created by selection.",
+      "Correct: conditioning on a collider opens a non-causal path.",
+      "Not the explanation: the pattern is systematic.",
+      "No: there is no common cause here; hiring is a common effect."
+    ],
+    "rationale": "Pearl (2009); Hernan & Robins (2020): conditioning on a collider induces bias."
+  },
+  {
+    "id": "exr.repeated_data.design",
+    "type": "identify_design",
+    "objective": "Identify the unit of analysis in clustered data.",
+    "lessons": [
+      "concept.repeated_data"
+    ],
+    "prompt": "Twelve wards are randomized (6 intervention, 6 control) and 600 patients are measured once each. Which analysis respects the design?",
+    "mode": "choice",
+    "options": [
+      "An independent-samples t-test on the 600 patients.",
+      "A model that accounts for clustering by ward (mixed model with a ward random intercept, GEE by ward, or a ward-level analysis), recognizing that only 12 wards were randomized.",
+      "A paired t-test of patients within wards.",
+      "A chi-square test on all patients."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: patients in a ward are correlated; this overstates precision.",
+      "Correct: the ward is the randomized unit.",
+      "No: patients are not paired.",
+      "No: it ignores clustering just as the t-test does."
+    ],
+    "rationale": "Cluster randomization makes the cluster the unit of inference (Hurlbert 1984)."
+  },
+  {
+    "id": "exr.repeated_data.deff",
+    "type": "worked_numeric",
+    "objective": "Compute an effective sample size from the design effect.",
+    "lessons": [
+      "concept.repeated_data"
+    ],
+    "prompt": "420 patients come from 20 clinics of 21 patients each; the ICC is 0.04. Compute the effective sample size n / DEFF (one decimal).",
+    "mode": "numeric",
+    "answer": 233.3333333333333,
+    "tolerance": 0.05,
+    "r_check": "n <- 420; m <- 21; icc <- 0.04\nn / (1 + (m - 1) * icc)",
+    "hint": "DEFF = 1 + (m - 1) ICC.",
+    "rationale": "DEFF = 1 + 20 x 0.04 = 1.8; 420 / 1.8 = 233.3."
+  },
+  {
+    "id": "exr.missing_mechanisms.classify",
+    "type": "concept_quiz",
+    "objective": "Classify a missing-data mechanism.",
+    "lessons": [
+      "concept.missing_mechanisms"
+    ],
+    "prompt": "In a depression study, participants with the most severe current symptoms are less likely to complete the follow-up questionnaire, even after accounting for their baseline scores and other recorded variables. Which mechanism is this?",
+    "mode": "choice",
+    "options": [
+      "MCAR",
+      "MAR",
+      "MNAR",
+      "It can be determined from the observed data"
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": [
+      "No: missingness is related to the data.",
+      "No: missingness depends on the unobserved follow-up value even given the observed variables.",
+      "Correct: it depends on the missing value itself.",
+      "No: dependence on unobserved values cannot be detected from the observed data; this is a substantive judgement."
+    ],
+    "rationale": "Rubin (1976): MNAR when missingness depends on unobserved values given the observed data; MAR and MNAR are not distinguishable from the observed data (Molenberghs et al. 2008)."
+  },
+  {
+    "id": "exr.missing_mechanisms.little",
+    "type": "spot_mistake",
+    "objective": "Spot overinterpretation of Little's MCAR test.",
+    "lessons": [
+      "concept.missing_mechanisms"
+    ],
+    "prompt": "A methods section says: 'Little's MCAR test was not significant (p = 0.42); data were therefore missing completely at random and complete-case analysis was unbiased.' What is wrong?",
+    "mode": "choice",
+    "options": [
+      "Nothing.",
+      "Non-rejection does not establish MCAR (the test may have low power and cannot address MNAR); the assumption should be stated and probed with sensitivity analyses.",
+      "Little's test can only be applied to categorical data.",
+      "p = 0.42 shows the data are MNAR."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the sentence draws a conclusion the test cannot support.",
+      "Correct.",
+      "No: the test is based on multivariate-normal means of continuous variables.",
+      "No: the test cannot distinguish MAR from MNAR."
+    ],
+    "rationale": "Little (1988) tests MCAR against departures in the means; it never establishes MCAR."
+  },
+  {
+    "id": "exr.estimands.parts",
+    "type": "concept_quiz",
+    "objective": "Identify the attributes of an estimand.",
+    "lessons": [
+      "concept.estimands"
+    ],
+    "prompt": "Which list contains the attributes of an estimand in the ICH E9(R1) framework?",
+    "mode": "choice",
+    "options": [
+      "Test statistic, p-value, power, alpha",
+      "Population, treatment conditions, variable (endpoint), handling of intercurrent events, population-level summary",
+      "Sample size, randomization ratio, software, seed",
+      "Estimator, standard error, confidence level"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: these describe a test, not the target quantity.",
+      "Correct.",
+      "No: these are design and implementation details.",
+      "No: these describe estimation, not the estimand."
+    ],
+    "rationale": "ICH E9(R1) (2019) defines estimands by five attributes; the estimator is chosen afterwards."
+  },
+  {
+    "id": "exr.assumption_checks.shapiro",
+    "type": "simulation_prediction",
+    "objective": "Predict the behaviour of a normality test as n changes.",
+    "lessons": [
+      "concept.assumption_checks"
+    ],
+    "prompt": "Data come from a population with a mild departure from normality that barely affects a t-test. What happens to the Shapiro-Wilk test as n increases from 10 to 5000?",
+    "mode": "choice",
+    "options": [
+      "It is more likely to reject as n increases, although the departure matters less for the t-test at large n.",
+      "It is less likely to reject as n increases.",
+      "Its rejection probability stays at 5%.",
+      "It rejects only if the t-test is invalid."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: power grows with n while the central limit theorem makes the t-test more robust.",
+      "No: power against a fixed alternative increases with n.",
+      "No: 5% is the rejection rate only when the data are exactly normal.",
+      "No: the test does not assess the consequences for the t-test."
+    ],
+    "rationale": "Diagnostics are evidence, not proof; their power runs opposite to the importance of the departure."
+  },
+  {
+    "id": "exr.assumption_checks.pretest",
+    "type": "concept_quiz",
+    "objective": "Recognize the problem of preliminary testing.",
+    "lessons": [
+      "concept.assumption_checks"
+    ],
+    "prompt": "An analyst runs Levene's test and uses Student's t-test if p > 0.05, otherwise Welch's t-test. What is the main issue?",
+    "mode": "choice",
+    "options": [
+      "None: this is the recommended procedure.",
+      "The two-stage procedure does not have the nominal error rate, and Levene's non-significance does not show equal variances; using Welch's test unconditionally avoids both problems.",
+      "Levene's test should be replaced with Shapiro-Wilk.",
+      "Welch's test requires equal sample sizes."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: preliminary testing is discouraged (Zimmerman 2004).",
+      "Correct.",
+      "No: Shapiro-Wilk addresses normality, not variance equality.",
+      "No: Welch's test is designed for unequal variances and sizes."
+    ],
+    "rationale": "Conditional testing distorts the final test's Type I error; prespecify the robust method."
+  },
+  {
+    "id": "exr.power_planning.posthoc",
+    "type": "spot_mistake",
+    "objective": "Recognize why observed power is uninformative.",
+    "lessons": [
+      "concept.power_planning"
+    ],
+    "prompt": "A discussion section says: 'The non-significant result (p = 0.30) may be due to low statistical power (observed power = 0.18).' What is the problem?",
+    "mode": "choice",
+    "options": [
+      "Observed power should be above 0.80.",
+      "Observed power is a function of the p-value: every non-significant result has low observed power, so it adds no information; the CI should be used to describe compatible effects.",
+      "Power cannot be computed for t-tests.",
+      "Nothing is wrong."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Not the point: observed power computed after the fact is determined by p.",
+      "Correct (Hoenig & Heisey 2001).",
+      "No: prospective power for t-tests is standard.",
+      "No: the reasoning is circular."
+    ],
+    "rationale": "Power is a design quantity under an assumed effect, computed before the data."
+  },
+  {
+    "id": "exr.power_planning.n",
+    "type": "worked_numeric",
+    "objective": "Compute an approximate sample size for two groups.",
+    "lessons": [
+      "concept.power_planning"
+    ],
+    "prompt": "Using the normal approximation n = 2 (z_{0.975} + z_{0.90})^2 / d^2, how many participants per group are needed for d = 0.4, two-sided alpha = 0.05, power 0.90? Round up to a whole number.",
+    "mode": "numeric",
+    "answer": 132,
+    "tolerance": 0,
+    "r_check": "ceiling(2 * (qnorm(0.975) + qnorm(0.90))^2 / 0.4^2)",
+    "hint": "z_0.975 = 1.960, z_0.90 = 1.282.",
+    "rationale": "2 x (1.960 + 1.282)^2 / 0.16 = 131.3, rounded up to 132 (the exact noncentral-t answer is slightly larger)."
+  },
+  {
+    "id": "exr.method_choice.minp",
+    "type": "simulation_prediction",
+    "objective": "Predict the effect of choosing the smallest p among several tests.",
+    "lessons": [
+      "concept.method_choice"
+    ],
+    "prompt": "Under a true null, an analyst runs a Student t-test, a Welch t-test and a Mann-Whitney test on the same data and reports the smallest p. What is the long-run rate of p < 0.05?",
+    "mode": "choice",
+    "options": [
+      "Exactly 5%",
+      "Above 5%, but less than 1 - 0.95^3 = 14.3% because the tests are correlated",
+      "Below 5%",
+      "Exactly 15%"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: taking the minimum can only add rejections.",
+      "Correct: the union of rejection regions is larger than any one; positive correlation keeps it below the independent-tests value.",
+      "No: the minimum p is stochastically smaller than each p.",
+      "No: 15% is the Bonferroni bound, not the rate."
+    ],
+    "rationale": "In the lesson's simulation the rate was about 7% (Simmons et al. 2011 show how such flexibility accumulates)."
+  },
+  {
+    "id": "exr.method_choice.tasks",
+    "type": "identify_design",
+    "objective": "Distinguish screening, adjusted analysis and predictive selection.",
+    "lessons": [
+      "concept.method_choice"
+    ],
+    "prompt": "A researcher wants to estimate the association between night-shift work and injury, accounting for confounding. Which approach fits?",
+    "mode": "choice",
+    "options": [
+      "Screen 40 variables, keep those with p < 0.05, and report all coefficients as independent risk factors.",
+      "Prespecify a model with night-shift work and confounders chosen from subject knowledge (e.g. a causal diagram); report the night-shift coefficient.",
+      "Select the model with the best cross-validated AUC and interpret every coefficient causally.",
+      "Run all possible models and report the one where night-shift work has the smallest p."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: screening is exploratory and significance-based selection biases estimates.",
+      "Correct: an explanatory question needs a prespecified adjustment set.",
+      "No: predictive selection optimizes prediction, not confounding control.",
+      "No: this is smallest-p selection."
+    ],
+    "rationale": "Explanatory and predictive modelling have different goals (Shmueli 2010); selection by p distorts inference (Heinze et al. 2018)."
+  },
+  {
+    "id": "exr.formula.cube",
+    "type": "read_formula",
+    "objective": "Expand a formula with the ^ operator.",
+    "lessons": [
+      "concept.formula_operators"
+    ],
+    "prompt": "Which terms does R include for y ~ (a + b + c)^2?",
+    "mode": "choice",
+    "options": [
+      "a, b, c, a:b, a:c, b:c",
+      "a, b, c, a:b:c",
+      "a^2, b^2, c^2",
+      "a, b, c, a:b, a:c, b:c, a:b:c"
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: all main effects and two-way interactions (terms() gives exactly these six).",
+      "No: ^2 limits interactions to order 2 and includes all of them.",
+      "No: inside a formula ^ is crossing, not squaring; use I() or poly().",
+      "No: that is a * b * c; ^2 excludes the three-way term."
+    ],
+    "rationale": "Wilkinson & Rogers (1973) notation as implemented by R's terms.formula."
+  },
+  {
+    "id": "exr.formula.nesting",
+    "type": "read_formula",
+    "objective": "Read a nesting formula.",
+    "lessons": [
+      "concept.formula_operators"
+    ],
+    "prompt": "group is a factor (ctl, trt) and x is numeric. What does y ~ group / x estimate compared with y ~ group * x?",
+    "mode": "choice",
+    "options": [
+      "Different fitted values: / fits only one slope.",
+      "The same fitted values; / reports a separate slope of x within each group (group:x terms), while * reports the reference-group slope and the slope difference.",
+      "/ divides y by x.",
+      "/ removes the intercept."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: both models allow a separate slope per group.",
+      "Correct: a / b expands to a + a:b.",
+      "No: inside a formula / is nesting; use I(y / x) for division.",
+      "No: the intercept is kept."
+    ],
+    "rationale": "Reparametrizations with the same column space give identical fits (Venables & Ripley 2002)."
+  },
+  {
+    "id": "exr.formula.interaction_coef",
+    "type": "interpret_coefficient",
+    "objective": "Compute a group-specific slope from an interaction model.",
+    "lessons": [
+      "concept.formula_operators",
+      "concept.contrast_coding"
+    ],
+    "prompt": "lm(y ~ group * dose) with treatment coding (reference = ctl) gives: (Intercept) 10.0, grouptrt 2.0, dose 1.5, grouptrt:dose 0.8. What is the slope of dose in the trt group?",
+    "mode": "numeric",
+    "answer": 2.3,
+    "tolerance": 0.001,
+    "r_check": "1.5 + 0.8",
+    "hint": "The dose coefficient is the slope in the reference group.",
+    "rationale": "Slope in trt = dose + grouptrt:dose = 1.5 + 0.8 = 2.3; the slope in ctl is 1.5."
+  },
+  {
+    "id": "exr.formula.mistake_power",
+    "type": "spot_mistake",
+    "objective": "Spot a formula that does not fit the intended quadratic.",
+    "lessons": [
+      "concept.formula_operators"
+    ],
+    "prompt": "An analyst wants a quadratic trend in age and writes lm(y ~ age + age^2). What happens?",
+    "mode": "choice",
+    "options": [
+      "A quadratic in age is fitted.",
+      "Only a linear term in age is fitted: in a formula ^ is the crossing operator, and age^2 expands to age.",
+      "R reports an error.",
+      "An orthogonal quadratic is fitted."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: terms(y ~ age + age^2) has the single term 'age'.",
+      "Correct: write I(age^2) or poly(age, 2).",
+      "No: the formula is silently accepted.",
+      "No: that requires poly(age, 2)."
+    ],
+    "rationale": "Use I() to protect arithmetic inside formulas (R documentation, ?formula)."
+  },
+  {
+    "id": "exr.contrast_coding.reference",
+    "type": "interpret_coefficient",
+    "objective": "Interpret treatment-coded coefficients.",
+    "lessons": [
+      "concept.contrast_coding"
+    ],
+    "prompt": "A regression with a 3-level factor (reference = 'placebo'; other levels 'low', 'high') gives coefficients low 2.0 and high 5.0. What is the estimated difference between high and low?",
+    "mode": "choice",
+    "options": [
+      "5.0",
+      "3.0, but its CI and test need an explicit contrast (e.g. estimated marginal means or re-levelling)",
+      "7.0",
+      "It cannot be estimated from this model"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: 5.0 is high minus placebo.",
+      "Correct: (high - placebo) - (low - placebo) = 3.0; the coefficient table does not give its SE.",
+      "No: coefficients are not added for this comparison.",
+      "No: it is estimable as a contrast of the coefficients."
+    ],
+    "rationale": "Treatment-coded coefficients compare each level with the reference (Venables & Ripley 2002; Schad et al. 2020)."
+  },
+  {
+    "id": "exr.contrast_coding.sum_intercept",
+    "type": "interpret_coefficient",
+    "objective": "Interpret the intercept under sum-to-zero coding with unequal group sizes.",
+    "lessons": [
+      "concept.contrast_coding"
+    ],
+    "prompt": "Three groups have means 4, 6 and 11 with sizes 10, 10 and 30. A model with sum-to-zero contrasts (contr.sum) is fitted. What is the intercept?",
+    "mode": "choice",
+    "options": [
+      "8.6, the overall mean of the 50 observations",
+      "7, the unweighted mean of the three group means",
+      "4, the first group's mean",
+      "0, because the contrasts sum to zero"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: (40 + 60 + 330) / 50 = 8.6 is the weighted mean, which differs from the sum-coded intercept when sizes are unequal.",
+      "Correct: (4 + 6 + 11) / 3 = 7.",
+      "No: that is the treatment-coding intercept with group 1 as reference.",
+      "No: the contrasts (not the intercept) sum to zero across levels."
+    ],
+    "rationale": "Sum coding targets unweighted means of level means."
+  },
+  {
+    "id": "exr.advanced_multilevel.quiz",
+    "type": "concept_quiz",
+    "objective": "Separate within-person from between-person questions.",
+    "lessons": [
+      "unsupported.advanced_multilevel"
+    ],
+    "prompt": "A diary study records daily workload and stress for 60 nurses. Which question is a within-person question?",
+    "mode": "choice",
+    "options": [
+      "On days when a nurse's workload is above her own average, is her stress higher?",
+      "Do nurses with higher average workload report higher average stress?",
+      "Do wards with more nurses have higher stress?",
+      "Is the overall correlation between workload and stress across all diary days positive?"
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: it compares a nurse with herself (deviation from her own mean).",
+      "No: this compares nurses with each other (between-person).",
+      "No: this is a ward-level (between-cluster) question.",
+      "No: the pooled correlation mixes within- and between-person associations."
+    ],
+    "rationale": "Decomposing x_ij into the person mean and the deviation separates the within and between slopes, which can differ in size and sign (Curran & Bauer 2011)."
+  },
+  {
+    "id": "exr.causal_adjustment.quiz",
+    "type": "concept_quiz",
+    "objective": "Judge propensity-score models by balance and overlap.",
+    "lessons": [
+      "unsupported.causal_adjustment"
+    ],
+    "prompt": "Which is the best evidence that a propensity-score weighting has done its job?",
+    "mode": "choice",
+    "options": [
+      "Standardized mean differences of the measured covariates are small after weighting, and the score distributions overlap.",
+      "The propensity model has a high AUC.",
+      "The treatment effect became statistically significant after weighting.",
+      "All covariates in the propensity model had p < .05."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: the purpose of the score is to balance measured covariates where overlap exists.",
+      "No: a high AUC means treated and untreated are well separated, which signals poor overlap.",
+      "No: choosing a method by the significance of the result is not a diagnostic of balance.",
+      "No: significance of propensity-model coefficients says nothing about balance."
+    ],
+    "rationale": "Propensity scores are balancing scores (Rosenbaum & Rubin 1983); diagnostics are balance and overlap (Austin 2011). Even perfect balance concerns measured covariates only."
+  },
+  {
+    "id": "exr.diagnostic_accuracy.quiz",
+    "type": "concept_quiz",
+    "objective": "Understand how predictive values depend on prevalence.",
+    "lessons": [
+      "unsupported.diagnostic_accuracy"
+    ],
+    "prompt": "A test has sensitivity 0.90 and specificity 0.90. It is moved from a clinic where 50% of patients have the condition to a screening setting where 5% do. What happens?",
+    "mode": "choice",
+    "options": [
+      "Sensitivity and specificity stay about the same (if the spectrum is similar), but the positive predictive value falls sharply.",
+      "The positive predictive value stays 0.90 because the test is unchanged.",
+      "Sensitivity falls to 0.05.",
+      "The AUC becomes 0.05."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: PPV = 0.9 x 0.05 / (0.9 x 0.05 + 0.1 x 0.95) ≈ 0.32, compared with 0.90 at 50% prevalence.",
+      "No: PPV depends on prevalence through Bayes' theorem.",
+      "No: sensitivity conditions on true status and does not equal prevalence.",
+      "No: AUC is not a prevalence and does not depend on it in this way."
+    ],
+    "rationale": "Predictive values combine accuracy with prevalence; sensitivity and specificity condition on true status."
+  },
+  {
+    "id": "exr.irt.quiz",
+    "type": "interpret_coefficient",
+    "objective": "Interpret an IRT difficulty parameter.",
+    "lessons": [
+      "unsupported.irt"
+    ],
+    "prompt": "In a 2PL model an item has a = 1.5 and b = 0.5 (theta scaled N(0, 1) in the calibration sample). Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "A person with theta = 0.5 has probability 0.5 of a correct response.",
+      "50% of the sample answered the item correctly.",
+      "The item is answered correctly by 15% of people.",
+      "A person with theta = 0 has probability 0.5 of a correct response."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: at theta = b the 2PL logistic curve equals 0.5.",
+      "No: b is a location on the latent scale, not an observed proportion correct.",
+      "No: a is the slope (discrimination), not a percentage.",
+      "No: at theta = 0 the probability is L(1.5 x (0 - 0.5)) = L(-0.75), about 0.32."
+    ],
+    "rationale": "In the 2PL, P(theta) = 1 / (1 + exp(-a (theta - b))); difficulty b is the theta at which P = 0.5 (Lord & Novick 1968; Embretson & Reise 2000)."
+  },
+  {
+    "id": "exr.meta_analysis.quiz",
+    "type": "interpret_ci",
+    "objective": "Distinguish the CI of the pooled mean from the prediction interval.",
+    "lessons": [
+      "unsupported.meta_analysis"
+    ],
+    "prompt": "A random-effects meta-analysis reports a mean log risk ratio with 95% CI and a 95% prediction interval that is much wider. What does the prediction interval describe?",
+    "mode": "choice",
+    "options": [
+      "The range in which the true effect of a new, comparable study is expected to lie, allowing for between-study variation.",
+      "The uncertainty of the average effect only.",
+      "The range of the observed study estimates.",
+      "The interval that would be obtained with a common-effect model."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: it adds tau^2 to the uncertainty of the mean.",
+      "No: that is the confidence interval for the mean effect.",
+      "No: it is a model-based interval, not the observed range.",
+      "No: a common-effect model gives a CI that is narrower still and has no prediction interval beyond it."
+    ],
+    "rationale": "Prediction intervals summarize the distribution of true effects; confidence intervals summarize the uncertainty of their mean (Riley et al. 2011)."
+  },
+  {
+    "id": "exr.reliability_efa.quiz",
+    "type": "concept_quiz",
+    "objective": "Distinguish agreement from correlation.",
+    "lessons": [
+      "unsupported.reliability_efa"
+    ],
+    "prompt": "Method B always reads exactly 5 units higher than method A on the same patients. What is true?",
+    "mode": "choice",
+    "options": [
+      "The Pearson correlation is 1, but the methods do not agree.",
+      "The methods agree perfectly because the correlation is 1.",
+      "Cohen's kappa would be 1.",
+      "The ICC for absolute agreement equals the ICC for consistency here."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: a constant offset leaves r = 1 while every pair differs by 5 units; Bland-Altman would show a bias of 5.",
+      "No: correlation measures linear association, not equality of values.",
+      "No: kappa is for categorical ratings, and identical categories would be required for perfect agreement.",
+      "No: the agreement ICC penalizes the systematic offset; the consistency ICC ignores it, so they differ."
+    ],
+    "rationale": "Agreement concerns the differences between paired measurements; correlation is unchanged by adding a constant (Bland & Altman 1986; McGraw & Wong 1996)."
+  },
+  {
+    "id": "exr.sem.quiz",
+    "type": "spot_mistake",
+    "objective": "Avoid causal claims from model fit.",
+    "lessons": [
+      "unsupported.sem"
+    ],
+    "prompt": "Which sentence about a structural equation model is acceptable?",
+    "mode": "choice",
+    "options": [
+      "The hypothesized model was consistent with the data (CFI = .96, RMSEA = .05, 90% CI .03 to .07); an alternative model with reversed paths was not excluded by fit.",
+      "Excellent fit proves that workload causes burnout.",
+      "Because RMSEA was below .06, the model is correct.",
+      "The chi-square test was non-significant, so the model is the true model."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: it reports fit descriptively and acknowledges equivalent models.",
+      "No: fit cannot establish causal direction; equivalent models fit identically.",
+      "No: a fit-index cut-off is a heuristic, not a criterion of correctness.",
+      "No: failing to reject exact fit does not establish the model; it may reflect low power."
+    ],
+    "rationale": "Fit indices summarize discrepancy between model-implied and observed covariances; they do not identify the causal structure (Bollen 1989; Kline 2016)."
+  },
+  {
+    "id": "exr.survival.quiz",
+    "type": "spot_mistake",
+    "objective": "Recognize that censored times are not event times.",
+    "lessons": [
+      "unsupported.survival"
+    ],
+    "prompt": "A report says: 'Patients still in the study at closure were given their follow-up time as the time to relapse, and groups were compared with a t-test.' What is the main problem?",
+    "mode": "choice",
+    "options": [
+      "Censored follow-up times were treated as relapse times, which biases times downward and ignores censoring.",
+      "The t-test should have been one-sided.",
+      "A Mann-Whitney test on the same times would fix the problem.",
+      "There is no problem if the sample is large."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: a censored time is only a lower bound; survival methods (Kaplan-Meier, log-rank, Cox) use it as such.",
+      "No: sidedness does not address censoring.",
+      "No: a rank test on the same mislabeled times has the same bias.",
+      "No: a larger sample does not remove bias from mislabeled censored times."
+    ],
+    "rationale": "Survival methods use the partial information of censored observations under non-informative censoring (Kaplan & Meier 1958)."
+  },
+  {
+    "id": "exr.zero_inflated.quiz",
+    "type": "concept_quiz",
+    "objective": "Distinguish hurdle from zero-inflated models.",
+    "lessons": [
+      "unsupported.zero_inflated"
+    ],
+    "prompt": "In which model do ALL zeros come from a single binary process?",
+    "mode": "choice",
+    "options": [
+      "Hurdle model",
+      "Zero-inflated Poisson model",
+      "Negative binomial regression",
+      "Quasi-Poisson regression"
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: the binary part decides zero versus positive; positive counts follow a zero-truncated distribution.",
+      "No: zeros come from both the structural-zero process and the Poisson count process.",
+      "No: zeros arise from the single negative binomial distribution.",
+      "No: quasi-Poisson specifies only a mean and a scaled variance, not a zero process."
+    ],
+    "rationale": "Hurdle models separate zero versus positive completely (Mullahy 1986); zero-inflated models mix two sources of zeros (Lambert 1992)."
+  }
+]

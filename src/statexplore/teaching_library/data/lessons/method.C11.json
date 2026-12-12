@@ -1,0 +1,352 @@
+{
+  "id": "method.C11",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Linear regression (OLS)",
+  "summary": "Ordinary least squares model of a continuous outcome's conditional mean with numeric and categorical predictors, optional interactions and an optional polynomial or natural-spline term.",
+  "matrix_ids": [
+    "C11"
+  ],
+  "rev1_card": "C11",
+  "rev2_topic": null,
+  "routes": [
+    "registry:lm",
+    "registry:lm?interactions=none",
+    "registry:lm?interactions=two_way",
+    "registry:lm?interactions=full",
+    "registry:lm?nl_type=poly",
+    "registry:lm?nl_type=spline"
+  ],
+  "options": {
+    "registry:lm?interactions=none": "None (default): main effects only, y ~ x1 + x2 + ...; each coefficient is the change in the mean outcome per unit (or versus the reference level) with the other predictors held fixed.",
+    "registry:lm?interactions=two_way": "All two-way: y ~ (x1 + x2 + ...)^2 adds every pairwise product term. Each lower-order coefficient then becomes a CONDITIONAL effect: the slope of x1 where x2 = 0 (or at x2's reference level). Variables are not centred automatically. StatExplore adds conditional slopes of each continuous predictor at the moderator's mean - 1 SD, mean, mean + 1 SD (or at each level of a categorical moderator), unadjusted.",
+    "registry:lm?interactions=full": "Full factorial (up to 4 predictors): y ~ x1 * x2 * ... includes all interactions up to the highest order. Lower-order coefficients are conditional on the other variables being 0 / at reference; term tests respect marginality (only the highest-order terms are tested on their own). Use only with a clear question about higher-order interactions; many parameters reduce precision.",
+    "registry:lm?nl_type=poly": "Polynomial term for the optional nonlinear variable: poly(x, degree, raw = TRUE) adds x, x^2, ... up to the chosen degree (2-5), additively. Raw powers are correlated; the linear coefficient is the slope at x = 0, not 'the effect of x'. Test the whole term (nested F) and interpret through fitted curves.",
+    "registry:lm?nl_type=spline": "Natural cubic spline for the optional nonlinear variable: splines::ns(x, df = 2-5) with knots at quantiles, linear beyond the boundary knots. The basis coefficients are NOT per-unit effects and have no individual meaning; use the term's nested F test (all spline columns together) and the fitted curve or predictions."
+  },
+  "synonyms": [
+    "multiple regression",
+    "ordinary least squares",
+    "OLS",
+    "simple linear regression",
+    "lm",
+    "regression with interaction",
+    "moderated regression",
+    "polynomial regression",
+    "spline regression",
+    "dummy coding"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "prediction",
+      "association"
+    ],
+    "variables": [
+      "continuous",
+      "binary",
+      "nominal",
+      "any"
+    ],
+    "design": [
+      "observational",
+      "experimental",
+      "independent_groups"
+    ],
+    "family": "Regression"
+  },
+  "facts": {
+    "estimand": "OLS coefficients of the conditional mean E(y | x): change in the mean outcome per one-unit increase of a numeric predictor, or the difference of a level from the reference (first) level, other terms held fixed; R^2 for the whole model.",
+    "null": "Per coefficient: H0 B = 0 (Wald t). Per term: H0 all coefficients of the term are 0 (nested F, drop1, respecting marginality). Overall: all slopes 0 (model F).",
+    "statistic": "t = B / SE(B) on the residual df n - p (p = number of coefficients incl. intercept); term F = (delta RSS / df_term) / (RSS / (n - p)); overall F on (p - 1, n - p).",
+    "interval": "Coefficient t intervals B +/- t(1 - alpha/2; n - p) SE (confint). Optional predictions: a confidence interval for the MEAN outcome and a wider prediction interval for ONE new observation at user-declared points. Standardized betas, R^2 and adjusted R^2 have no interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How does the average of a numeric outcome change with one or more predictors? Example: how exam score changes with hours of study, comparing students in a tutoring group with those not tutored, holding the other predictor fixed."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each slope says how much the predicted average outcome changes for a one-unit increase in that predictor, keeping the other predictors the same. For a category, the coefficient is the difference from the reference category (the first level). The confidence interval gives a range of plausible values; R^2 is the share of outcome variance the model accounts for in this sample."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Regression coefficients describe associations; they are causal only under strong design assumptions (e.g. randomization). The model is not reliable far outside the range of the observed data."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Estimand and coding",
+        "text": "StatExplore fits stats::lm with treatment (dummy) coding: each factor level's coefficient compares it with the FIRST level (the reference). A numeric slope is per unit of that variable. With interactions, lower-order coefficients are conditional effects at 0 / the reference level of the other variable; centring is not done automatically."
+      },
+      {
+        "id": "tests",
+        "heading": "Tests",
+        "text": "Coefficient table: B, SE, t, p, CI (residual df n - p) and a standardized beta from a refit on z-scored variables (no interval). Model fit: R^2, adjusted R^2, overall F, sigma, AIC, BIC. Term tests: each term dropped in turn (nested F, drop1) with its delta R^2; terms contained in a higher-order interaction are not tested on their own (marginality). A factor or spline / polynomial term is tested as a whole."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample",
+        "text": "Complete cases of the outcome and all predictors (at least 3). Aliased (linearly dependent) predictors make the model not identifiable and are refused, naming the coefficients; zero residual variance is refused. Up to 10 predictors plus one optional nonlinear term."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Correct mean structure (linearity in the chosen terms, needed interactions included).\n- Independent errors (design).\n- Constant error variance (Breusch-Pagan reported) and approximately normal errors (Shapiro-Wilk on residuals; matters mainly for small n and prediction intervals).\n- No single observation dominating: Cook's distance, leverage, Bonferroni outlier test; VIF / GVIF on the main-effects model for collinearity.\nResidual plots (residuals vs fitted, Q-Q) are more informative than the tests. A non-rejecting check is no detected concern, not proof."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Robust (HC) standard errors when variance is not constant (method.C13); hierarchical regression to test blocks of predictors (method.C12); GLMs for counts, binary or positive skewed outcomes; mixed models for clustered data."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "interactions",
+        "heading": "Interactions and conditional effects",
+        "text": "With y = b0 + b1 x + b2 z + b3 x z, the slope of x is b1 + b3 z; b1 is that slope at z = 0, which may be outside the data. StatExplore reports conditional slopes (emmeans::emtrends) at the moderator mean and +/- 1 SD, or at each level of a categorical moderator, with unadjusted p-values. Johnson-Neyman regions and simple-slope plots are available in Teaching Studio."
+      },
+      {
+        "id": "nonlinear",
+        "heading": "Polynomial and spline terms",
+        "text": "poly(x, k, raw = TRUE) uses raw powers (correlated columns; coefficients depend on the origin of x). ns(x, df) uses a natural cubic spline basis; its coefficients are basis weights, not per-unit effects, and change with the basis. In both cases test the whole term and describe the shape through predictions. The nonlinear term is added additively (not interacted)."
+      },
+      {
+        "id": "prediction",
+        "heading": "Confidence versus prediction intervals",
+        "text": "At a point x0, the mean-response interval uses SE(fit) = sqrt(x0' V x0); the prediction interval for one new observation adds the error variance: sqrt(sigma^2 + SE(fit)^2). Prediction intervals rely heavily on normal, homoskedastic errors; StatExplore flags extrapolation and residual screens per point."
+      },
+      {
+        "id": "standardized",
+        "heading": "Standardized coefficients",
+        "text": "std_beta comes from refitting the model on standardized variables (effectsize, method refit). With interactions or factors, these are not simple per-SD effects, and the refit is a different fit identity from the reported model."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Omitted confounders, collinearity (unstable, wide coefficients), influential points, heteroskedasticity (wrong SEs), clustered observations (too small SEs), and selecting predictors by p-values on the same data (optimistic inference) are the common failures."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y = X b + e, X the n x p model matrix (intercept, numeric columns, dummy columns for factor levels 2..L, products for interactions, basis columns for poly / ns), e ~ N(0, sigma^2 I)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and nulls",
+        "text": "b = (X'X)^-1 X' E(y). H0 for a coefficient: b_j = 0; for a term with columns T: b_T = 0."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "b_hat = (X'X)^-1 X'y (QR decomposition). sigma_hat^2 = RSS / (n - p). V = sigma_hat^2 (X'X)^-1, SE_j = sqrt(V_jj), t_j = b_j / SE_j on n - p df. R^2 = 1 - RSS/TSS; adjusted R^2 = 1 - (1 - R^2)(n - 1)/(n - p). Term F = ((RSS_without - RSS) / df_T) / sigma_hat^2. Mean CI at x0: x0'b +/- t SE_fit; PI: x0'b +/- t sqrt(sigma_hat^2 + SE_fit^2)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "n = 12, outcome y, numeric x (hours) and a group factor (ctl reference, trt), model y ~ x + group. Intercept {{b0}}; slope of x B = {{b_x}} (SE {{se_x}}, t({{df_res}}) = {{t_x}}, p = {{p_x}}, 95% CI {{ci_x_low}} to {{ci_x_high}}; standardized beta {{std_beta_x}}). trt minus ctl at equal x: {{b_trt}} (SE {{se_trt}}, t = {{t_trt}}, p = {{p_trt}}, 95% CI {{ci_trt_low}} to {{ci_trt_high}}). R^2 = {{R2}}, adjusted R^2 = {{adj_R2}}, F({{df1}}, {{df2}}) = {{F}}, p = {{p_F}}, sigma = {{sigma}}. At x = 5 in ctl: fitted mean {{fit5}}, 95% CI {{ci5_low}} to {{ci5_high}}, 95% prediction interval {{pi5_low}} to {{pi5_high}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = c(2, 3, 5, 6, 8, 9, 1, 4, 5, 7, 8, 10); group = ctl x6, trt x6; y = c(5.1, 6.8, 6.9, 7.9, 8.4, 10.3, 5.2, 8.6, 7.5, 10.9, 9.8, 12.9) (synthetic)",
+    "r_check": "x <- c(2, 3, 5, 6, 8, 9, 1, 4, 5, 7, 8, 10)\ngrp <- factor(rep(c(\"ctl\", \"trt\"), each = 6))\ny <- c(5.1, 6.8, 6.9, 7.9, 8.4, 10.3, 5.2, 8.6, 7.5, 10.9, 9.8, 12.9)\nfit <- lm(y ~ x + grp); s <- summary(fit); co <- s$coefficients; ci <- confint(fit); f <- s$fstatistic\nnd <- data.frame(x = 5, grp = factor(\"ctl\", levels = levels(grp)))\npc <- predict(fit, nd, interval = \"confidence\"); pp <- predict(fit, nd, interval = \"prediction\")\nc(b0 = co[1, 1], b_x = co[2, 1], se_x = co[2, 2], t_x = co[2, 3], p_x = co[2, 4], ci_x_low = ci[2, 1], ci_x_high = ci[2, 2], b_trt = co[3, 1], se_trt = co[3, 2], t_trt = co[3, 3], p_trt = co[3, 4], ci_trt_low = ci[3, 1], ci_trt_high = ci[3, 2], df_res = fit$df.residual, R2 = s$r.squared, adj_R2 = s$adj.r.squared, F = unname(f[1]), df1 = unname(f[2]), df2 = unname(f[3]), p_F = unname(pf(f[1], f[2], f[3], lower.tail = FALSE)), sigma = s$sigma, std_beta_x = co[2, 1] * sd(x) / sd(y), fit5 = unname(pc[1, \"fit\"]), ci5_low = unname(pc[1, \"lwr\"]), ci5_high = unname(pc[1, \"upr\"]), pi5_low = unname(pp[1, \"lwr\"]), pi5_high = unname(pp[1, \"upr\"]))",
+    "values": {
+      "b0": 3.62845911949685,
+      "b_x": 0.716037735849057,
+      "se_x": 0.0888709511785021,
+      "t_x": 8.05705043497122,
+      "p_x": 2.09122394493749e-05,
+      "ci_x_low": 0.514997677075919,
+      "ci_x_high": 0.917077794622195,
+      "b_trt": 1.34465408805031,
+      "se_trt": 0.483147116570888,
+      "t_trt": 2.78311520845644,
+      "p_trt": 0.0212920747184791,
+      "ci_trt_low": 0.25169937761418,
+      "ci_trt_high": 2.43760879848645,
+      "df_res": 9,
+      "R2": 0.893737771319382,
+      "adj_R2": 0.870123942723689,
+      "F": 37.8480671906967,
+      "df1": 2,
+      "df2": 9,
+      "p_F": 4.15628329185167e-05,
+      "sigma": 0.83526087347876,
+      "std_beta_x": 0.877126372278452,
+      "fit5": 7.20864779874214,
+      "ci5_low": 6.43074428216372,
+      "ci5_high": 7.98655131532055,
+      "pi5_low": 5.16528989815591,
+      "pi5_high": 9.25200569932836
+    },
+    "kinds": {
+      "p_x": "p",
+      "p_trt": "p",
+      "p_F": "p",
+      "df_res": "df",
+      "df1": "df",
+      "df2": "df",
+      "t_x": "stat",
+      "t_trt": "stat",
+      "F": "stat",
+      "se_x": "se",
+      "se_trt": "se"
+    },
+    "text": "Synthetic n = 12 example, y ~ x + group: slope {{b_x}} per hour (95% CI {{ci_x_low}} to {{ci_x_high}}), trt minus ctl {{b_trt}} (95% CI {{ci_trt_low}} to {{ci_trt_high}}), R^2 = {{R2}}."
+  },
+  "assumptions": [
+    "The mean structure is correctly specified (linear terms, interactions, nonlinear term as chosen).",
+    "Independent errors (one row per independent unit).",
+    "Constant error variance; approximately normal errors (important for small n and prediction intervals).",
+    "No exact collinearity (aliased designs refused); no single dominating observation."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C13",
+      "when": "Same coefficients with heteroskedasticity-consistent standard errors."
+    },
+    {
+      "lesson": "method.C12",
+      "when": "Testing whether a block of predictors adds explained variance (nested steps)."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Binary outcome (logistic regression)."
+    },
+    {
+      "lesson": "method.C43",
+      "when": "Count outcome (Poisson regression)."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Repeated or clustered observations (linear mixed model)."
+    },
+    {
+      "lesson": "concept.formula_operators",
+      "when": "How formula operators (*, :, ^, poly, ns) expand into model columns."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "In y ~ x * z, 'the effect of x is b1'.",
+      "right": "The slope of x is b1 + b3 z; b1 is the slope at z = 0. Report conditional slopes at meaningful z values.",
+      "why": "With an interaction there is no single effect of x."
+    },
+    {
+      "wrong": "Interpreting each natural-spline coefficient as the change per unit of x.",
+      "right": "Test the spline term as a whole and show the fitted curve / predictions.",
+      "why": "Spline basis coefficients are weights of basis functions, not per-unit effects."
+    },
+    {
+      "wrong": "Each additional hour of study causes a 0.5-point increase.",
+      "right": "Each additional hour was associated with a 0.5-point higher mean score, holding group fixed (95% CI ...).",
+      "why": "Observational regression coefficients are associations."
+    },
+    {
+      "wrong": "Reporting the confidence interval of the mean as the range for an individual's outcome.",
+      "right": "Use the prediction interval for one new observation.",
+      "why": "The mean CI ignores individual error variance."
+    }
+  ],
+  "limitations": [
+    "Linear in the parameters; only one optional nonlinear term, entered additively.",
+    "Classical SEs assume constant variance and independence.",
+    "Aliased designs are refused (no automatic dropping of columns)."
+  ],
+  "inputs": [
+    "Continuous outcome",
+    "1-10 predictors (numeric or categorical)",
+    "Interactions: none / all two-way / full factorial",
+    "Optional nonlinear term: polynomial or natural spline with degree / df 2-5",
+    "Optional prediction points",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients: B, SE, t, p, CI, standardized beta",
+    "Model fit: n, R^2, adjusted R^2, F, df, p, sigma, AIC, BIC",
+    "Term tests (nested F, delta R^2)",
+    "Conditional slopes for interactions",
+    "Predictions with mean CI and prediction interval (optional)",
+    "Diagnostics: Breusch-Pagan, Shapiro-Wilk, Cook's distance, leverage, outlier test, VIF; residual plots"
+  ],
+  "code": {
+    "method_id": "lm"
+  },
+  "examples": [
+    "ex.C11"
+  ],
+  "simulations": [
+    "SIM04",
+    "SIM05",
+    "SIM06"
+  ],
+  "exercises": [
+    "exr.C11.interaction",
+    "exr.C11.spline"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Outcome, predictors, coding (reference levels) and any interactions / nonlinear terms",
+      "n analysed and exclusions",
+      "Unstandardized coefficients with CIs and p",
+      "R^2 / adjusted R^2 and the overall F",
+      "Diagnostics checked and how concerns were handled",
+      "Conditional effects for interactions; predictions with the correct interval type"
+    ],
+    "examples": {
+      "apa7": "A linear regression of score on study hours and group explained R^2 = {{R2}} of the variance (adjusted R^2 = {{adj_R2}}), F({{df1}}, {{df2}}) = {{F}}, p = {{p_F}}. Holding group constant, each additional hour was associated with a {{b_x}}-point higher mean score, B = {{b_x}}, 95% CI [{{ci_x_low}}, {{ci_x_high}}], t({{df_res}}) = {{t_x}}, p = {{p_x}}; the tutored group scored {{b_trt}} points higher at equal hours, 95% CI [{{ci_trt_low}}, {{ci_trt_high}}], p = {{p_trt}}.",
+      "clinical": "Adjusted for group, mean score increased by {{b_x}} points per hour (95% CI {{ci_x_low}} to {{ci_x_high}}; t = {{t_x}}, df {{df_res}}, p = {{p_x}}); at equal hours the tutored group's mean was {{b_trt}} points higher (95% CI {{ci_trt_low}} to {{ci_trt_high}}; p = {{p_trt}}). Model R^2 {{R2}} (adjusted {{adj_R2}}; F = {{F}}, df {{df1}} and {{df2}}, p = {{p_F}}).",
+      "general": "OLS, y ~ hours + group (reference ctl), n = 12: hours B = {{b_x}} (95% CI {{ci_x_low}} to {{ci_x_high}}), t = {{t_x}} on {{df_res}} df, p = {{p_x}}; trt B = {{b_trt}} (95% CI {{ci_trt_low}} to {{ci_trt_high}}), p = {{p_trt}}; R^2 = {{R2}}, adjusted R^2 = {{adj_R2}}, F({{df1}}, {{df2}}) = {{F}}, p = {{p_F}}."
+    },
+    "not_to_write": [
+      "'x has no effect' because its main-effect coefficient in an interaction model is non-significant.",
+      "Causal verbs ('increases', 'leads to') for observational coefficients.",
+      "'Residuals were normal (Shapiro-Wilk p = .40)' as proof."
+    ]
+  },
+  "valid_cases": [
+    "Continuous outcome with several numeric and categorical predictors",
+    "A two-way interaction between a continuous predictor and a binary moderator",
+    "A curved relationship modelled with a natural spline (df 3) and described by predictions"
+  ],
+  "invalid_cases": [
+    "Linearly dependent predictors (e.g. total and all its parts) - refused as not identifiable",
+    "Repeated measurements of the same people treated as independent rows",
+    "Full factorial with more than 4 predictors (refused)",
+    "Zero residual variance (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C11]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C11]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C11]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C11]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C11]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM04]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM05]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM06]"
+  ],
+  "references": [
+    "cohen_cohen_west_aiken_2003",
+    "aiken_west_1991",
+    "fox_weisberg_2019",
+    "harrell_2015",
+    "hastie_tibshirani_friedman_2009",
+    "ben_shachar_2020",
+    "lenth_emmeans_2026",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

@@ -1,0 +1,314 @@
+{
+  "id": "method.C26",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Cochran's Q test",
+  "summary": "Tests whether k >= 3 matched binary conditions (the same blocks measured under each condition) have equal event proportions; optional exact McNemar pairwise comparisons with multiplicity adjustment.",
+  "matrix_ids": [
+    "C26"
+  ],
+  "rev1_card": "C26",
+  "rev2_topic": null,
+  "routes": [
+    "registry:cochran_q",
+    "registry:cochran_q?pairwise=none",
+    "registry:cochran_q?pairwise=mcnemar_exact",
+    "registry:cochran_q?adjust=holm",
+    "registry:cochran_q?adjust=BH",
+    "registry:cochran_q?adjust=bonferroni",
+    "registry:cochran_q?adjust=none"
+  ],
+  "options": {
+    "registry:cochran_q?pairwise=none": "No pairwise comparisons (default): only the omnibus Q test and the condition proportions.",
+    "registry:cochran_q?pairwise=mcnemar_exact": "Exact McNemar test (binomial on discordant pairs) for every pair of conditions on the same complete blocks, with difference P(first) - P(second) and raw and adjusted p. Pairs without discordant blocks are untested and not counted in the family. Use for follow-up of the omnibus question.",
+    "registry:cochran_q?adjust=holm": "Holm (default, confirmatory family): step-down control of the familywise error rate over the tested pairs.",
+    "registry:cochran_q?adjust=BH": "Benjamini-Hochberg: false discovery rate over the tested pairs; for exploratory follow-up.",
+    "registry:cochran_q?adjust=bonferroni": "Bonferroni: raw p times the number of tested pairs (capped at 1); familywise control, more conservative than Holm.",
+    "registry:cochran_q?adjust=none": "None: raw pairwise p only; the familywise error rate is not controlled. Only for prespecified single comparisons or description."
+  },
+  "synonyms": [
+    "Cochran Q",
+    "Cochran's Q test",
+    "matched proportions test",
+    "repeated binary measures test",
+    "extension of McNemar to k conditions"
+  ],
+  "browse": {
+    "objective": [
+      "compare_proportions",
+      "repeated_change"
+    ],
+    "variables": [
+      "binary"
+    ],
+    "design": [
+      "repeated_measures",
+      "paired"
+    ],
+    "family": "Categorical and proportions"
+  },
+  "facts": {
+    "estimand": "Equality of the k matched event proportions P(event | condition j), j = 1..k (omnibus); pairwise differences P(first) - P(second) for the follow-up.",
+    "null": "H0: all k condition proportions are equal (within-block exchangeability of the responses).",
+    "statistic": "Q = (k - 1)(k Σ C_j^2 - N^2) / (k Σ R_i - Σ R_i^2), C_j column (condition) totals, R_i row (block) totals, N grand total; chi-square with k - 1 df (asymptotic).",
+    "interval": "not applicable: no intervals are reported (omnibus test; pairwise differences without intervals)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When the same people (or items) give a yes/no result under three or more conditions, do the conditions differ in their 'yes' rate? Example: 12 participants each try three versions of a task and succeed or fail on each."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The table lists the event proportion per condition. The Q test asks whether these proportions differ more than chance would explain. If you request pairwise comparisons, each pair of conditions is compared with an exact McNemar test, and the p-values are adjusted for the number of pairs."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Q says only that some proportions differ, not which ones; a non-significant Q does not show the conditions are equal. Blocks where everything is 'yes' or everything is 'no' carry no information about differences."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses",
+        "text": "H0: equal event proportions across the k conditions; H1: at least one differs (omnibus, no direction)."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "Wide format: one column per condition (3-10 columns), all with the same two categories; the event category is chosen explicitly. Complete blocks only: rows missing any condition are excluded and counted."
+      },
+      {
+        "id": "method",
+        "heading": "What StatExplore computes",
+        "text": "Q by the direct formula and an asymptotic chi-square p with k - 1 df. If no block varies across conditions (denominator 0), status no_informative_blocks: Q is undefined and the proportions are descriptive only. The number of informative blocks (0 < R_i < k) is reported."
+      },
+      {
+        "id": "pairwise",
+        "heading": "Pairwise follow-up",
+        "text": "Optional exact McNemar tests for every pair (k(k - 1)/2 pairs) on the same blocks, with adjustment over the tested pairs (Holm default). The pairwise tests are separate hypotheses from Q; a significant Q does not guarantee a significant pair, and vice versa."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "Independent blocks; the asymptotic chi-square needs a reasonable number of informative blocks (rules of thumb such as n x k >= 24 with at least about 4 informative blocks are only rough). No exact Q is offered."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report the number of complete blocks and exclusions, the proportion per condition, Q with df and p, the number of informative blocks, and, if pairwise tests were run, all pairs with raw and adjusted p and the adjustment method. Pairwise differences are P(first) - P(second) in the order of the selected columns."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "McNemar for two conditions; Friedman test for ordinal or numeric repeated measures; mixed or GEE logistic models for covariates or unbalanced data."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "uninformative",
+        "heading": "Uninformative blocks",
+        "text": "Blocks with R_i = 0 or R_i = k add the same amount to k Σ R_i and Σ R_i^2 and leave Q unchanged, so they do not influence the test (they do enter the condition proportions)."
+      },
+      {
+        "id": "k2",
+        "heading": "Relation to McNemar",
+        "text": "For k = 2, Q equals the uncorrected McNemar chi-square (b - c)^2/(b + c). StatExplore requires k >= 3 here; use the McNemar analysis for two conditions."
+      },
+      {
+        "id": "multiplicity",
+        "heading": "Pairwise family",
+        "text": "Adjustment uses the number of tested pairs only (untested pairs are excluded from m), computed on the log scale and equal to stats::p.adjust. Holm controls the familywise error rate under any dependence; BH controls the FDR."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Different blocks for different conditions (only complete blocks are valid); independent groups analysed as matched; reporting only the significant pairs; interpreting the omnibus Q as a trend test."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Binary y_ij for block i = 1..b and condition j = 1..k; R_i = Σ_j y_ij, C_j = Σ_i y_ij, N = Σ C_j."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "pi_j = P(y_ij = 1). H0: pi_1 = ... = pi_k, under which the responses within a block are exchangeable across conditions; Q is asymptotically chi-square with k - 1 df (Cochran 1950)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Q = (k - 1)(k Σ_j C_j^2 - N^2) / (k Σ_i R_i - Σ_i R_i^2); p = P(chi2_(k-1) >= Q). Pairwise (j, l): b = #(1, 0), c = #(0, 1), exact p from Binomial(b + c, 1/2); difference (b - c)/blocks; Holm: p_(i) adjusted = max over m <= i of min(1, (M - m + 1) p_(m))."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "12 blocks, 3 conditions: proportions {{p1}}, {{p2}}, {{p3}}; Q = {{Q}} on {{df}} df, p = {{p}}. Exact McNemar raw p: 1 vs 2 {{p12}}, 1 vs 3 {{p13}}, 2 vs 3 {{p23}}; Holm-adjusted {{p12_holm}}, {{p13_holm}}, {{p23_holm}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "12 blocks x 3 conditions, rows (1,1,0) (1,0,0) (1,1,1) (0,0,0) (1,1,0) (1,0,0) (1,1,0) (0,1,0) (1,0,0) (1,1,1) (1,0,0) (1,1,0) (synthetic)",
+    "r_check": "Y <- matrix(c(1,1,0, 1,0,0, 1,1,1, 0,0,0, 1,1,0, 1,0,0, 1,1,0, 0,1,0, 1,0,0, 1,1,1, 1,0,0, 1,1,0), ncol = 3, byrow = TRUE)\nk <- ncol(Y); C <- colSums(Y); R <- rowSums(Y); N <- sum(Y)\nQ <- (k - 1) * (k * sum(C^2) - N^2) / (k * sum(R) - sum(R^2))\npw <- function(i, j) { b <- sum(Y[, i] == 1 & Y[, j] == 0); cc <- sum(Y[, i] == 0 & Y[, j] == 1); binom.test(b, b + cc, 0.5)$p.value }\nraw <- c(pw(1, 2), pw(1, 3), pw(2, 3)); adj <- p.adjust(raw, \"holm\")\nc(Q = Q, df = k - 1, p = pchisq(Q, k - 1, lower.tail = FALSE), p1 = C[[1]] / nrow(Y), p2 = C[[2]] / nrow(Y),\n  p3 = C[[3]] / nrow(Y), p12 = raw[1], p13 = raw[2], p23 = raw[3], p12_holm = adj[1], p13_holm = adj[2], p23_holm = adj[3])",
+    "values": {
+      "Q": 10.8888888888889,
+      "df": 2,
+      "p": 0.00432023947409407,
+      "p1": 0.833333333333333,
+      "p2": 0.583333333333333,
+      "p3": 0.166666666666667,
+      "p12": 0.375,
+      "p13": 0.0078125,
+      "p23": 0.0625,
+      "p12_holm": 0.375,
+      "p13_holm": 0.0234375,
+      "p23_holm": 0.125
+    },
+    "kinds": {
+      "Q": "stat",
+      "df": "df",
+      "p": "p",
+      "p1": "probability",
+      "p2": "probability",
+      "p3": "probability",
+      "p12": "p",
+      "p13": "p",
+      "p23": "p",
+      "p12_holm": "p",
+      "p13_holm": "p",
+      "p23_holm": "p"
+    },
+    "text": "12 blocks, 3 matched conditions: Q({{df}}) = {{Q}}, p = {{p}}; Holm-adjusted exact McNemar p for condition 1 vs 3 = {{p13_holm}}."
+  },
+  "assumptions": [
+    "Independent blocks, each observed under every condition.",
+    "Same two categories and event definition in every condition.",
+    "Enough informative blocks for the chi-square approximation."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C25",
+      "when": "Only two conditions (McNemar)."
+    },
+    {
+      "lesson": "method.C34",
+      "when": "Ordinal or numeric repeated measures (Friedman test)."
+    },
+    {
+      "lesson": "method.C49",
+      "when": "Repeated binary outcomes with covariates or missing occasions (mixed logistic model)."
+    },
+    {
+      "lesson": "method.C50",
+      "when": "Population-averaged repeated binary analysis (GEE)."
+    },
+    {
+      "lesson": "concept.multiplicity",
+      "when": "Choosing and reporting the pairwise adjustment."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Q was significant, so all three conditions differ from each other.",
+      "right": "Q indicated that not all proportions are equal; pairwise exact McNemar tests (Holm) showed which pairs differ clearly.",
+      "why": "The omnibus test does not identify specific pairs."
+    },
+    {
+      "wrong": "Including participants with a missing condition by using all available answers per condition.",
+      "right": "Use complete blocks (StatExplore does this and reports the exclusions), or a model that handles missing occasions.",
+      "why": "Q requires every block under every condition."
+    },
+    {
+      "wrong": "Reporting only the significant pairwise comparison with its raw p.",
+      "right": "Report all pairs with the adjustment method.",
+      "why": "Selective reporting inflates false positives."
+    }
+  ],
+  "limitations": [
+    "Asymptotic p only (no exact Q).",
+    "No intervals.",
+    "Complete blocks only; no covariates.",
+    "Omnibus test ignores any ordering of conditions."
+  ],
+  "inputs": [
+    "3-10 condition columns (binary, same categories, wide format)",
+    "Event category",
+    "Pairwise comparisons: none or exact McNemar",
+    "Adjustment: Holm, BH, Bonferroni, none"
+  ],
+  "outputs": [
+    "Condition proportions and the number of complete blocks",
+    "Q, df, p (and log10 p), blocks, informative blocks, status",
+    "Optional pairwise table: b, c, difference, raw p, adjusted p, status"
+  ],
+  "code": {
+    "method_id": "cochran_q"
+  },
+  "examples": [
+    "ex.C26"
+  ],
+  "simulations": [
+    "SIM09",
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C26.uninformative"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Number of complete blocks and exclusions",
+      "Event proportion per condition",
+      "Q, df and p",
+      "Pairwise method and adjustment, with all pairs"
+    ],
+    "examples": {
+      "apa7": "Success rates differed across the three task versions ({{p1}}, {{p2}}, {{p3}}), Cochran's Q({{df}}) = {{Q}}, p = {{p}}; exact McNemar follow-up (Holm) showed version 1 vs 3 p = {{p13_holm}}.",
+      "clinical": "Success: {{p1}}, {{p2}} and {{p3}} for versions 1-3 in 12 participants (Cochran's Q = {{Q}}, df = {{df}}, p = {{p}}); version 1 vs 3 Holm-adjusted exact McNemar p = {{p13_holm}}.",
+      "general": "Cochran's Q = {{Q}}, df = {{df}}, asymptotic p = {{p}} (12 complete blocks); proportions {{p1}}/{{p2}}/{{p3}}; pairwise exact McNemar with Holm adjustment over 3 tested pairs: 1 vs 3 p = {{p13_holm}}."
+    },
+    "not_to_write": [
+      "'All versions differed (Q significant).'",
+      "'Versions 1 and 2 performed the same (p > .05).'",
+      "Pairwise results without stating the adjustment."
+    ]
+  },
+  "valid_cases": [
+    "Pass/fail of the same students on three exam formats",
+    "Symptom present/absent at three visits for the same patients (complete visits)",
+    "Three raters' binary decisions on the same items (difference in rates, not agreement)"
+  ],
+  "invalid_cases": [
+    "Only two conditions (use McNemar)",
+    "Conditions with different category sets (refused)",
+    "No block varies across conditions (no_informative_blocks: descriptive only)",
+    "Independent groups, one per condition"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C26]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C26]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C26]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C26]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C26]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM09]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "cochran_1950",
+    "mcnemar_1947",
+    "holm_1979",
+    "benjamini_hochberg_1995",
+    "agresti_2013",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

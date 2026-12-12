@@ -39,6 +39,7 @@ from ..state import AppState
 from ..widgets.layout import section_scroll
 from ..widgets.plot_preview import PlotView
 from ..widgets.searchable import make_searchable
+from ..teach_link import LessonRequest, learn_button, result_request  # v1.5 Teaching Studio 2.0
 
 MODES = {"raw": "Raw data", "result": "Analysis result (stored fit)", "compare": "Compare two renderers",
          "models": "Compare models (stored fits)"}
@@ -287,7 +288,8 @@ class StudioPage(QWidget):
         self.save_btn.clicked.connect(self._save_clicked)
         self.save_btn.setEnabled(False)
         QShortcut(QKeySequence("Ctrl+Shift+S"), self, activated=self._save_clicked)
-        for b in (self.gen_btn, self.export_btn, self.save_btn):
+        self.learn_btn = learn_button(self, "Visualization Studio", self._lesson_request, ["cross:X12"])
+        for b in (self.gen_btn, self.export_btn, self.save_btn, self.learn_btn):
             brow.addWidget(b)
         ll.addLayout(brow)
         sbox = QGroupBox("Saved, favourite and recent plots")
@@ -808,6 +810,23 @@ class StudioPage(QWidget):
     def _panel_changed(self) -> None:
         self.grid_box.setVisible(self.mode.currentData() == "result" and self.panel_combo.currentData() == GRID)
         self._update_actions()
+
+    def _lesson_request(self):
+        """Teaching Studio 2.0: a drawing of a stored result links to that result; a raw-data drawing to its plot type."""
+        p = (self.last or {}).get("payload")
+        if p is None:
+            return None
+        src = p.source or {}
+        if src.get("kind") == "result" and self.state.project is not None:
+            res = next((r for r in self.state.project.results if r.id == src.get("result_id")), None)
+            if res is not None:
+                return result_request(self, "Visualization Studio", res)
+        from ...viz.payload import RAW_TYPES
+
+        rt = getattr(p, "plot_type", "") if getattr(p, "mode", "") == "raw" else ""
+        return LessonRequest("Visualization Studio", None, [f"studio:{rt}" if rt in RAW_TYPES else "studio:fitted",
+                                                            "cross:X12"],
+                             title="Visualization Studio", mode="surface")
 
     def open_result(self, result) -> None:
         """Open a stored result (from a result view, AMD Visualize Model, Survey or Validation): drawn from its

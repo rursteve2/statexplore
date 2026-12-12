@@ -1,0 +1,300 @@
+{
+  "id": "method.C17",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Partial correlation",
+  "summary": "Correlation between X and Y after removing the linear contribution of 1-5 control variables from both (Pearson), or of the ranks of all variables (Spearman).",
+  "matrix_ids": [
+    "C17"
+  ],
+  "rev1_card": "C17",
+  "rev2_topic": null,
+  "routes": [
+    "registry:cor_partial",
+    "registry:cor_partial?method=pearson",
+    "registry:cor_partial?method=spearman"
+  ],
+  "options": {
+    "registry:cor_partial?method=pearson": "Pearson (default): partial correlation of the raw values (ppcor::pcor.test), t test on n - 2 - k df, and a Fisher-z interval with n - 3 - k at the chosen level (only when n - 3 - k > 0 and |r| < 1). Use it for interval-scaled variables with linear relations.",
+    "registry:cor_partial?method=spearman": "Spearman: every variable (x, y and the controls) is ranked and the Pearson partial correlation of the ranks is computed; the p-value uses the same t on n - 2 - k df. No confidence interval is reported. Use it for ordinal variables or monotone relations; it is not the same as a rank correlation of Pearson residuals."
+  },
+  "synonyms": [
+    "partial correlation",
+    "partial r",
+    "controlled correlation",
+    "pcor.test",
+    "correlation adjusting for covariates",
+    "first-order partial correlation"
+  ],
+  "browse": {
+    "objective": [
+      "association"
+    ],
+    "variables": [
+      "continuous",
+      "rankable"
+    ],
+    "design": [
+      "observational"
+    ],
+    "family": "Correlation"
+  },
+  "facts": {
+    "estimand": "The correlation of X and Y with the k control variables held fixed (linearly): the correlation of the residuals of X and Y after linear regression on the controls (Pearson), or on the ranked controls with ranked X and Y (Spearman).",
+    "null": "H0: partial correlation = 0 (two-sided only).",
+    "statistic": "t = r sqrt((n - 2 - k) / (1 - r^2)) on n - 2 - k df, k = number of control columns (full rank required).",
+    "interval": "Pearson: Fisher-z interval tanh(atanh(r) +/- z_(1 - alpha/2) / sqrt(n - 3 - k)) at the chosen level; none when n - 3 - k <= 0 or |r| = 1. Spearman: no interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Are X and Y still related once you account for a third variable that might drive both? Example: ice-cream sales and sunburn cases are correlated, but both depend on temperature; the partial correlation removes the straight-line effect of temperature from both and correlates what is left."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The partial r runs from -1 to +1 and is read like an ordinary correlation, but about the parts of X and Y not explained by the controls. It can be much smaller than, or even of opposite sign to, the ordinary correlation. The CI (Pearson only) and p-value refer to this partial correlation."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Controlling for a variable statistically is not an experiment: other unmeasured variables may still explain the association, and controlling for a variable that lies on the causal path (a mediator) or is caused by both (a collider) can create misleading results."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "Estimand: correlation of X and Y given the controls Z (linear adjustment). H0: partial rho = 0, two-sided. Symmetric in X and Y."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample",
+        "text": "Common complete rows of X, Y and every control (at least 3), so all residual models use identical rows. 1 to 5 controls. Refusals before any test: collinear controls (the df n - 2 - k would be wrong), X or Y an exact linear function of the controls, and n - 2 - k < 1."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent rows.\n- Relations of X and Y with the controls are linear (Pearson) or monotone after ranking (Spearman); a non-linear confounder is only partly removed.\n- For the Pearson t test and interval: approximately multivariate normal residuals.\n- Inspect the residual-on-residual scatterplot."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "Compare the partial r with the zero-order r: a large drop shows that the controls account for much of the shared linear variation. The partial r is a standardized measure of the conditional linear association, not a regression slope; its square is the share of the residual variance of Y explained by the residual of X."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Name every control variable and justify it from subject-matter reasoning before the analysis. Show the zero-order r next to the partial r so readers see how much the adjustment changed; give the partial r with its Fisher-z interval (Pearson), t, df = n - 2 - k and p, and the number of common complete rows. For the Spearman variant say that no interval is available."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Multiple linear regression gives the same test for the coefficient of X (with Y as outcome) plus a slope in original units; Spearman partial for rank data; zero-order correlation when no adjustment is intended."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "equivalence",
+        "heading": "Equivalent computations",
+        "text": "ppcor computes the partial correlation from the inverse of the correlation matrix: r_xy.Z = -P_xy / sqrt(P_xx P_yy). This equals the correlation of the residuals of X and Y regressed on Z with an intercept, and the t statistic equals the t of X's coefficient in lm(Y ~ X + Z)."
+      },
+      {
+        "id": "df",
+        "heading": "Degrees of freedom and interval",
+        "text": "df = n - 2 - k, where k is the number of control columns (all linearly independent, which StatExplore checks with a QR rank test after ranking for Spearman). The Fisher-z interval uses SE 1 / sqrt(n - 3 - k) (Fisher 1924: the partial correlation behaves like a zero-order correlation from n - k observations)."
+      },
+      {
+        "id": "spearman",
+        "heading": "Spearman partial",
+        "text": "Every variable is ranked first and then partialled linearly. This is ppcor's definition; it is not a rank correlation of Pearson residuals and has no validated interval, so none is shown. Its t-based p is an approximation."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes and choices",
+        "text": "Adjusting for a mediator removes part of the effect of interest; adjusting for a collider can induce correlation (selection bias); measurement error in a control leaves residual confounding. Choosing controls after seeing which set gives the smallest p invalidates the p-value. A partial correlation is conditional on the linear form: categorical controls need explicit numeric coding to be meaningful."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "n common complete rows; x, y vectors; Z the n x (k + 1) matrix [1, z_1, ..., z_k] of rank k + 1; e_x, e_y residuals of least-squares regressions of x and y on Z."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "rho_xy.Z = corr(X - E_L(X | Z), Y - E_L(Y | Z)), E_L the linear projection. H0: rho_xy.Z = 0. Under multivariate normality and H0, T = r sqrt((n - 2 - k)/(1 - r^2)) ~ t with n - 2 - k df."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "r_xy.Z = e_x' e_y / sqrt(e_x' e_x e_y' e_y). For one control: r_xy.z = (r_xy - r_xz r_yz) / sqrt((1 - r_xz^2)(1 - r_yz^2)). p = 2 P(T_(n-2-k) >= |t|). CI: tanh( atanh(r) ± z_(1-alpha/2) / sqrt(n - 3 - k) )."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "With n = 10 and one control z, the zero-order r_xy = {{r_xy}} drops to the partial r = {{r_partial}} (residual correlation {{r_resid}}). t({{df}}) = {{t}}, p = {{p}}; 95% Fisher-z CI [{{ci_low}}, {{ci_high}}] using n - 3 - k = 6."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = c(12, 15, 11, 18, 20, 14, 16, 22, 13, 19), y = c(30, 34, 29, 41, 43, 33, 38, 47, 31, 40), z = c(5, 6, 5, 8, 9, 6, 7, 10, 5, 8) (synthetic, n = 10, one control)",
+    "r_check": "x <- c(12, 15, 11, 18, 20, 14, 16, 22, 13, 19)\ny <- c(30, 34, 29, 41, 43, 33, 38, 47, 31, 40)\nz <- c(5, 6, 5, 8, 9, 6, 7, 10, 5, 8)\npc <- ppcor::pcor.test(x, y, z, method = \"pearson\")\nn <- length(x); k <- 1; r <- unname(pc$estimate)\nrr <- cor(resid(lm(x ~ z)), resid(lm(y ~ z)))\nci <- tanh(atanh(r) + c(-1, 1) * qnorm(0.975) / sqrt(n - 3 - k))\nc(r_partial = r, r_resid = rr, t = unname(pc$statistic), df = n - 2 - k, p = unname(pc$p.value),\n  ci_low = ci[1], ci_high = ci[2], r_xy = cor(x, y))",
+    "values": {
+      "r_partial": 0.51178040828564,
+      "r_resid": 0.511780408285648,
+      "t": 1.57608892901036,
+      "df": 7,
+      "p": 0.159009386346993,
+      "ci_low": -0.230779757112966,
+      "ci_high": 0.877614551693008,
+      "r_xy": 0.988419791490704
+    },
+    "kinds": {
+      "r_partial": "correlation",
+      "r_resid": "correlation",
+      "t": "stat",
+      "df": "df",
+      "p": "p",
+      "ci_low": "correlation",
+      "ci_high": "correlation",
+      "r_xy": "correlation"
+    },
+    "text": "Ten synthetic rows: zero-order r = {{r_xy}}; partial r controlling for z = {{r_partial}}, t({{df}}) = {{t}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}]."
+  },
+  "assumptions": [
+    "Independent rows.",
+    "Linear (Pearson) or monotone-after-ranking (Spearman) relations of X and Y with the controls.",
+    "Controls are linearly independent and measured without substantial error.",
+    "Approximately multivariate normal residuals for the Pearson t test and interval."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C15",
+      "when": "No adjustment is intended: the ordinary correlation."
+    },
+    {
+      "lesson": "method.C11",
+      "when": "Y is an outcome and the adjusted slope in original units (or categorical covariates) is needed."
+    },
+    {
+      "lesson": "method.C16",
+      "when": "Unadjusted monotone association."
+    },
+    {
+      "lesson": "concept.association_causation",
+      "when": "Deciding which variables to control for is a causal question, not a statistical one."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "After controlling for temperature, ice-cream sales still affect sunburn (partial r = 0.30).",
+      "right": "With temperature held fixed linearly, sales and sunburn remained positively associated (partial r = 0.30, 95% CI ...).",
+      "why": "Partial correlation is still observational association; other confounders may remain."
+    },
+    {
+      "wrong": "Trying several sets of controls and reporting the one with p < .05.",
+      "right": "Prespecify the control set from subject-matter reasoning and report it.",
+      "why": "Selecting controls by p-value inflates false positives."
+    },
+    {
+      "wrong": "Reporting the partial Spearman rho with a Fisher-z interval.",
+      "right": "Report the partial Spearman rho and its p; no interval was computed.",
+      "why": "StatExplore has no validated interval for partial Spearman."
+    },
+    {
+      "wrong": "Running x ~ z and y ~ z on different rows (e.g., separate missing data) and correlating the residuals.",
+      "right": "Use the common complete rows of x, y and all controls (StatExplore does this).",
+      "why": "Residuals from different samples do not estimate one partial correlation."
+    }
+  ],
+  "limitations": [
+    "Linear adjustment only; non-linear confounding is not removed.",
+    "1-5 controls; categorical controls need numeric coding.",
+    "No interval for the Spearman variant.",
+    "Two-sided test only."
+  ],
+  "inputs": [
+    "Variable X, variable Y",
+    "1-5 control variables",
+    "Method: Pearson or Spearman",
+    "Confidence level"
+  ],
+  "outputs": [
+    "n common complete rows, number of controls",
+    "Partial r, t, df = n - 2 - k, two-sided p",
+    "Fisher-z CI (Pearson, when n - 3 - k > 0 and |r| < 1) or a note that no CI is reported",
+    "Names of the controls"
+  ],
+  "code": {
+    "method_id": "cor_partial"
+  },
+  "examples": [
+    "ex.C17"
+  ],
+  "simulations": [
+    "SIM05",
+    "SIM04"
+  ],
+  "exercises": [
+    "exr.C17.collider",
+    "exr.C17.df"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The control variables and why they were chosen",
+      "n of common complete rows",
+      "Zero-order r alongside the partial r",
+      "Partial r with CI (Pearson), t, df and p",
+      "Method (Pearson or Spearman)"
+    ],
+    "examples": {
+      "apa7": "Controlling for z, the partial correlation between x and y was r = {{r_partial}}, 95% CI [{{ci_low}}, {{ci_high}}], t({{df}}) = {{t}}, p = {{p}} (zero-order r = {{r_xy}}).",
+      "clinical": "After linear adjustment for z, the correlation between x and y was {{r_partial}} (95% CI {{ci_low}} to {{ci_high}}; t = {{t}}, df = {{df}}, p = {{p}}), compared with an unadjusted correlation of {{r_xy}}.",
+      "general": "Partial Pearson r (control: z, n = 10) = {{r_partial}}; t = {{t}} on {{df}} df, two-sided p = {{p}}; 95% Fisher-z CI (n - 3 - k) {{ci_low}} to {{ci_high}}; zero-order r = {{r_xy}}."
+    },
+    "not_to_write": [
+      "'Controlling for z shows that x causes y.'",
+      "'z explains the relationship, so x and y are unrelated' after a non-significant partial r.",
+      "A partial correlation without naming the control variables."
+    ]
+  },
+  "valid_cases": [
+    "Age-adjusted correlation of two biomarkers with age as one control",
+    "Rank-based partial association of two Likert totals controlling for a numeric score (Spearman)",
+    "Two controls chosen in advance from a causal diagram"
+  ],
+  "invalid_cases": [
+    "Collinear controls, e.g. a total score together with all of its parts (refused: df would be wrong)",
+    "X equal to a linear combination of the controls (refused: zero residual variance)",
+    "n - 2 - k < 1, e.g. n = 6 with 4 controls (refused)",
+    "Controls chosen after looking at p-values"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C17]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C17]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C17]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C17]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C17]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM05]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM04]"
+  ],
+  "references": [
+    "fisher_1924_partial",
+    "baba_shibata_sibuya_2004",
+    "kim_2015_ppcor",
+    "pearson_1896",
+    "fisher_1921_z",
+    "greenland_2016",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C17: field results says 'Partial r, model-consistent CI'. In StatExplore the Pearson variant has a Fisher-z interval with n - 3 - k; the Spearman variant has no interval. The card's df 'n - rank(Z design) - 1' equals n - 2 - k when the Z design includes the intercept (rank k + 1), which is what ppcor and StatExplore use."
+}

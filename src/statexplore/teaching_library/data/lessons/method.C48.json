@@ -1,0 +1,388 @@
+{
+  "id": "method.C48",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Linear mixed and longitudinal models",
+  "summary": "Gaussian models for repeated or clustered continuous outcomes: fixed effects for the mean trajectory, random effects and/or a residual covariance for the dependence (lme4, nlme or mmrm).",
+  "matrix_ids": [
+    "C48"
+  ],
+  "rev1_card": "C48",
+  "rev2_topic": null,
+  "routes": [
+    "mixed:engine=lme4",
+    "mixed:engine=nlme",
+    "mixed:engine=mmrm",
+    "mixed:family=gaussian",
+    "mixed:estimator=mixed",
+    "mixed:random=intercept",
+    "mixed:random=slope",
+    "mixed:random=slope_uncorrelated",
+    "mixed:random=none",
+    "mixed:residual=independent",
+    "mixed:residual=ar1",
+    "mixed:residual=car1",
+    "mixed:residual=unstructured",
+    "mixed:inference=satterthwaite",
+    "mixed:inference=kenward_roger",
+    "mixed:inference=lrt",
+    "mixed:time=continuous",
+    "mixed:time=quadratic",
+    "mixed:time=categorical",
+    "mixed:interactions=none",
+    "mixed:interactions=time",
+    "mixed:interactions=all",
+    "mixed:interactions=custom"
+  ],
+  "options": {
+    "mixed:engine=lme4": "lme4 / lmerTest (default engine for Gaussian models with independent residuals): random intercepts and slopes, participants optionally nested in a higher-level cluster; REML or ML; Satterthwaite (default), Kenward-Roger or likelihood-ratio inference.",
+    "mixed:engine=nlme": "nlme::lme, chosen automatically when the residuals are AR(1) or CAR(1) (or when structures are compared): random effects plus within-participant residual autocorrelation; nlme's containment df for t tests and marginal (Type III) F tests; optimizer nlminb, then optim only after an optimizer failure.",
+    "mixed:engine=mmrm": "mmrm (marginal repeated-measures model), chosen for the unstructured residual covariance: no random effects, categorical time, one variance per occasion and one covariance per pair of occasions; Satterthwaite df (mmrm) and Type III F tests (car::Anova).",
+    "mixed:family=gaussian": "Continuous outcome with normal errors (identity link). Other families (binary, ordinal, multinomial) use the non-Gaussian mixed-model engines; a categorical outcome can be modelled as Gaussian only after explicitly treating its codes as continuous.",
+    "mixed:estimator=mixed": "Subject-specific likelihood model (random effects and/or residual covariance) rather than GEE; the fixed effects of a linear mixed model are also population-average effects because the link is the identity.",
+    "mixed:random=intercept": "Random intercept per participant (1 | id): participants differ in level, all share the time slope; implies equal correlation between any two occasions (compound symmetry) when residuals are independent.",
+    "mixed:random=slope": "Random intercept and time slope, correlated (1 + time | id): participants differ in level and rate of change; three covariance parameters. With categorical time the slope uses the numeric time codes.",
+    "mixed:random=slope_uncorrelated": "Random intercept and slope with zero correlation (1 + time || id, nlme pdDiag): two variance parameters; the result depends on where time = 0 is, because the zero correlation is not invariant to shifting time.",
+    "mixed:random=none": "No random effects: only allowed for the unstructured marginal model (mmrm) here (and for GEE); otherwise refused because a mixed model needs at least a random intercept.",
+    "mixed:residual=independent": "Independent residuals given the random effects (default; engine lme4). Within-participant correlation then comes only from the random effects.",
+    "mixed:residual=ar1": "AR(1) residual correlation phi^k between residuals k steps apart on the global observed-occasion index (ranks of the time values present; gaps compressed), added to the random effects; engine nlme; needs time and one row per participant per occasion.",
+    "mixed:residual=car1": "Continuous-time AR(1): correlation phi^d for residuals d time units apart, using the actual time values (unequal spacing respected); engine nlme; needs numeric time and one row per participant per occasion.",
+    "mixed:residual=unstructured": "Unstructured covariance over the occasions (mmrm): every occasion its own variance, every pair its own covariance; requires categorical time, random effects 'None' and no cluster. Flexible but parameter-hungry: k(k+1)/2 parameters for k occasions.",
+    "mixed:inference=satterthwaite": "Satterthwaite denominator df for t and Type III F tests (lmerTest, default). For nlme / mmrm models the option label stays 'Satterthwaite', but nlme reports containment df and mmrm its own Satterthwaite df.",
+    "mixed:inference=kenward_roger": "Kenward-Roger: small-sample adjusted covariance of the fixed effects plus KR df (lmerTest via pbkrtest); lme4 models only and only with REML estimation (refused with ML).",
+    "mixed:inference=lrt": "Likelihood-ratio term tests: each fixed term dropped in turn (marginality respected) from an ML refit and compared by chi-square; coefficient t tests in the same table still use Satterthwaite df. lme4 models only.",
+    "mixed:time=continuous": "Time as a numeric linear trend: one slope per group / predictor level; assumes linear change.",
+    "mixed:time=quadratic": "Time and time squared (poly(time, 2, raw = TRUE)); for new fits the GUI centres time at its mean analysed value by default, an exact reparametrization (same fit and likelihood) that changes the meaning of the linear term to 'slope at the mean time'.",
+    "mixed:time=categorical": "Time as a factor: one mean per occasion (no shape assumed); needed for the unstructured mmrm model; coefficients compare each occasion with the first.",
+    "mixed:interactions=none": "Main effects only: group differences are assumed constant over time.",
+    "mixed:interactions=time": "Time x each predictor (default): lets each predictor change the time trend (e.g. different slopes for treated and control) - the usual longitudinal question.",
+    "mixed:interactions=all": "All two-way products among time and the predictors (never time with its own square).",
+    "mixed:interactions=custom": "An explicit list of fixed terms (up to three-way); every interaction must include its lower-order terms (hierarchy is enforced, never fitted silently otherwise)."
+  },
+  "synonyms": [
+    "linear mixed model",
+    "LMM",
+    "multilevel model",
+    "hierarchical linear model",
+    "random intercept model",
+    "random slope model",
+    "growth curve model",
+    "MMRM",
+    "repeated measures mixed model",
+    "lmer",
+    "lme"
+  ],
+  "browse": {
+    "objective": [
+      "repeated_change",
+      "explain_outcome"
+    ],
+    "variables": [
+      "continuous",
+      "time"
+    ],
+    "design": [
+      "longitudinal",
+      "repeated_measures",
+      "clustered"
+    ],
+    "family": "Mixed and longitudinal"
+  },
+  "facts": {
+    "estimand": "Fixed effects B of E(Y | X) = X B (linear, so subject-specific and population-average coincide), e.g. the difference in mean slopes between groups; plus variance components (random-effect SDs / correlations, residual SD, AR(1) phi or unstructured covariances).",
+    "null": "H0: a fixed coefficient = 0 (t test), or all coefficients of a term = 0 (Type III F, or likelihood-ratio test with the LRT option).",
+    "statistic": "t = estimate / SE with Satterthwaite df (lme4 default), Kenward-Roger df and adjusted SE (option, REML), nlme containment df, or mmrm Satterthwaite df; term tests Type III F or LR chi-square from ML refits.",
+    "interval": "estimate +/- t(1 - alpha/2; df) x SE with the coefficient's own df (Wald t interval)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When the same people are measured several times (or people are grouped in schools or clinics), how does the average outcome change over time or differ between groups - while respecting that measurements of the same person are more alike than measurements of different people?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Fixed effects describe the average trajectory: for example the mean change per time unit in the control group, and how much faster or slower the treated group changes (the time x group interaction). Random effects describe how much individuals differ around that average (their SDs). Each fixed effect has a CI and p-value computed with an approximate degrees-of-freedom rule."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The model describes average change and between-person variation; it does not by itself make group differences causal, and it assumes that missing occasions are missing at random given what was observed."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model and estimand",
+        "text": "y_ij = x_ij'B + z_ij'b_i + e_ij with random effects b_i ~ N(0, G) per participant (and per cluster when one is set) and residuals e_i ~ N(0, R_i). The fixed effects B are the estimand; with the identity link they are both subject-specific and population-average. Treatment coding; with continuous time and 'time x predictor' interactions, the time coefficient is the slope in the reference group and the interaction is the difference in slopes."
+      },
+      {
+        "id": "engine",
+        "heading": "Engine and structures",
+        "text": "StatExplore chooses one engine per structure and records it: independent residuals -> lme4/lmerTest; AR(1) or CAR(1) residuals -> nlme::lme (random effects plus autocorrelation); unstructured -> mmrm (marginal, no random effects, categorical time). Random parts: intercept, correlated intercept + slope, uncorrelated intercept + slope; optional higher-level cluster with participants nested in it (IDs global or numbered within cluster; crossed or moving participants are refused)."
+      },
+      {
+        "id": "estimation",
+        "heading": "REML or ML",
+        "text": "REML (default) gives less biased variance components; ML is needed to compare models that differ in fixed effects by likelihood. AIC / BIC are reported on the basis of the chosen method; compare fixed-effect structures only with ML fits, and covariance structures with REML fits of the same fixed part."
+      },
+      {
+        "id": "inference",
+        "heading": "Tests and df",
+        "text": "lme4: t tests and Type III F tests with Satterthwaite df (default), Kenward-Roger df and adjusted covariance (REML only), or likelihood-ratio term tests from ML refits (coefficient t tests still Satterthwaite). nlme: containment df and marginal F tests. mmrm: Satterthwaite df and Type III F. Intervals: estimate +/- t(df) x SE. The Kenward-Roger and LRT options are refused for nlme / mmrm models."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Linear mean structure as specified (time form, interactions).\n- Normal random effects and residuals; covariance structure adequate.\n- Participants (clusters) independent of each other.\n- Missing occasions MAR given the modelled outcomes and covariates (an untestable assumption); every available observation is used, no imputation.\nThe result shows singular-fit and convergence flags, optimizer attempts, marginal / conditional R2, residual autocorrelation by lag and outcome availability by time point."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "df",
+        "heading": "Denominator degrees of freedom",
+        "text": "Satterthwaite matches the first two moments of the estimated variance of a contrast to a scaled chi-square; Kenward-Roger additionally inflates the covariance of B-hat for the uncertainty in the variance parameters and is usually the more accurate in small samples (REML only). nlme's containment ('between/within') df are a simpler rule and can differ substantially - in the numeric example nlme's containment rule gives {{nlme_df}} df for the time x group contrast of a random-intercept AR(1) model, whereas lmerTest's Satterthwaite df for the random-slope model are {{df}} (with random slopes the information about a slope difference is limited by the number of participants). All three are approximations; none is exact in unbalanced data."
+      },
+      {
+        "id": "residuals",
+        "heading": "Random effects versus residual correlation",
+        "text": "A random intercept induces equal correlation between all occasions; AR(1) adds correlation that decays with lag. The AR(1) option uses the global observed-occasion index (ranks of the time values present in the analysed rows), so unequal gaps are compressed; CAR(1) uses actual time values and respects spacing. The unstructured mmrm covariance makes no shape assumption but needs enough participants per occasion."
+      },
+      {
+        "id": "boundary",
+        "heading": "Boundaries and singular fits",
+        "text": "Variance components on the boundary (SD 0, correlation +/-1) give a singular fit, flagged in the checks; simplify the random part rather than interpreting such estimates. Likelihood-ratio tests of whether a variance is zero have non-standard (mixture) null distributions and are not offered as term tests."
+      },
+      {
+        "id": "comparison",
+        "heading": "Model comparison and R2",
+        "text": "Likelihood-ratio and AIC comparisons need the same rows; fixed effects by ML, covariance structures by REML with identical fixed parts. Marginal R2 = var(X B) / total, conditional R2 = (var(X B) + random-effect variance) / total, by direct decomposition (Nakagawa-Schielzeth type); not defined for mmrm."
+      },
+      {
+        "id": "time",
+        "heading": "Time coding",
+        "text": "Centring time changes the meaning of the intercept, the group main effect and (with uncorrelated slopes) the fitted model; quadratic time is centred by default in new GUI fits (an exact reparametrization). Categorical time estimates one mean per occasion and is required for mmrm."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Participant i (i = 1..m) with n_i rows: y_i = X_i B + Z_i b_i + e_i, b_i ~ N(0, G(theta)), e_i ~ N(0, R_i(theta)), independent across i. V_i = Z_i G Z_i' + R_i. R_i = sigma^2 I (independent), sigma^2 [phi^|j-k|] (AR(1) on the occasion index), sigma^2 [phi^|t_j - t_k|] (CAR(1)), or unstructured Sigma (mmrm, Z_i empty)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "B (e.g. the time x group coefficient = difference in mean slopes); variance parameters theta. H0: c'B = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Likelihood and algorithm",
+        "text": "ML maximizes l(B, theta) = -1/2 sum_i [ log|V_i| + (y_i - X_i B)' V_i^-1 (y_i - X_i B) ] (+ const). For fixed theta, B-hat(theta) = (sum X_i'V_i^-1 X_i)^-1 sum X_i'V_i^-1 y_i (generalized least squares); theta has no closed form and is found by numerical optimization of the profiled (RE)ML criterion (lme4: penalized least squares with a derivative-free optimizer; nlme: nlminb, optim as fallback; mmrm: its own optimizer). REML maximizes l_R = l - 1/2 log|sum X_i'V_i^-1 X_i|. Cov(B-hat) = (sum X_i'V_i^-1 X_i)^-1 at theta-hat (Kenward-Roger inflates it). t = c'B-hat / SE with approximate df."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "12 participants (6 control, 6 treated) x 4 occasions (time 0-3), random intercept and correlated slope, REML. Control slope {{slope_control}} per time unit; time x treated = {{est}} (SE {{se}}), Satterthwaite df = {{df}}, t = {{t}}, p = {{p}}, 95% CI {{ci_low}} to {{ci_high}}. Kenward-Roger: SE {{se_kr}}, df = {{df_kr}}, p = {{p_kr}}. Random-effect SDs: intercept {{sd_int}}, slope {{sd_slope}}, correlation {{cor_int_slope}}; residual SD {{sd_resid}}. LR test of the interaction (ML refits): chi-square {{lr}}, 1 df, p = {{p_lr}}. A random-intercept model with AR(1) residuals (nlme) gives phi = {{ar1_phi}} and time x treated = {{nlme_est}} on {{nlme_df}} containment df (p = {{nlme_p}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Synthetic balanced panel: 12 participants, 4 occasions (time 0-3), group control / treated (6 each); outcome typed in the check.",
+    "r_check": "d <- data.frame(id = factor(rep(sprintf('p%02d', 1:12), each = 4)), time = rep(0:3, 12),\n  group = factor(rep(c('control', 'treated'), each = 24)),\n  y = c(47.3, 49.9, 52.5, 54.8, 53.4, 55.2, 52.1, 54.3, 52, 52.8, 56.5, 57.3, 49.6, 49.2, 51.5, 47.4,\n        47.2, 49.7, 52.1, 54.9, 50.9, 54, 52.6, 51.2, 47.1, 49.4, 52.8, 54, 54.3, 54.9, 61.4, 59.8,\n        46.4, 50.6, 53, 56.3, 45, 51.5, 51.6, 55.9, 54.7, 52.3, 52.5, 59.9, 49.6, 54.4, 52.1, 54.3))\nm <- lmerTest::lmer(y ~ time + group + time:group + (1 + time | id), data = d, REML = TRUE)\ncs <- coef(summary(m, ddf = 'Satterthwaite')); ck <- coef(summary(m, ddf = 'Kenward-Roger'))\nk <- 'time:grouptreated'; est <- cs[k, 1]; se <- cs[k, 2]; df <- cs[k, 3]\nvc <- as.data.frame(lme4::VarCorr(m))\nml <- methods::as(stats::update(m, REML = FALSE), 'lmerMod')\ndr <- as.data.frame(stats::drop1(ml, test = 'Chisq'))\na <- nlme::lme(y ~ time * group, random = ~ 1 | id, correlation = nlme::corAR1(form = ~ time | id), data = d, method = 'REML')\ntt <- summary(a)$tTable\nc(est = est, se = se, df = df, t = cs[k, 4], p = cs[k, 5], ci_low = est - qt(0.975, df) * se, ci_high = est + qt(0.975, df) * se,\n  df_kr = ck[k, 3], se_kr = ck[k, 2], p_kr = ck[k, 5], slope_control = cs['time', 1],\n  sd_int = vc$sdcor[1], sd_slope = vc$sdcor[2], cor_int_slope = vc$sdcor[3], sd_resid = vc$sdcor[4],\n  lr = dr['time:group', 'LRT'], p_lr = dr['time:group', 'Pr(Chi)'],\n  ar1_phi = unname(coef(a$modelStruct$corStruct, unconstrained = FALSE)), nlme_est = tt[k, 'Value'], nlme_df = tt[k, 'DF'], nlme_p = tt[k, 'p-value'])",
+    "values": {
+      "est": 1.24333333333349,
+      "se": 0.667351644537084,
+      "df": 10.0000522442686,
+      "t": 1.86308574124508,
+      "p": 0.0920473584299684,
+      "ci_low": -0.243617740797985,
+      "ci_high": 2.73028440746497,
+      "df_kr": 10,
+      "se_kr": 0.667351644537085,
+      "p_kr": 0.0920475134792819,
+      "slope_control": 1.08333333333325,
+      "sd_int": 2.68252417686462,
+      "sd_slope": 0.851310937348579,
+      "cor_int_slope": -0.611239893503732,
+      "sd_resid": 1.74834827816104,
+      "lr": 3.57554693987007,
+      "p_lr": 0.0586361364847109,
+      "ar1_phi": 0.331432055144597,
+      "nlme_est": 1.27526982033933,
+      "nlme_df": 34,
+      "nlme_p": 0.0421223804014969
+    },
+    "kinds": {
+      "p": "p",
+      "p_kr": "p",
+      "p_lr": "p",
+      "nlme_p": "p",
+      "df": "df",
+      "df_kr": "df",
+      "nlme_df": "df",
+      "t": "stat",
+      "lr": "stat",
+      "se": "se",
+      "se_kr": "se",
+      "cor_int_slope": "correlation",
+      "ar1_phi": "correlation"
+    },
+    "text": "Difference in slopes (treated minus control) {{est}} per time unit (95% CI {{ci_low}} to {{ci_high}}; Satterthwaite t({{df}}) = {{t}}, p = {{p}})."
+  },
+  "assumptions": [
+    "Participants (and clusters) are independent of one another.",
+    "Mean structure correctly specified (time form, interactions).",
+    "Normally distributed random effects and residuals with the chosen covariance structure.",
+    "Missing occasions are missing at random given the modelled data (untestable).",
+    "For AR(1)/CAR(1)/unstructured: one row per participant per occasion."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C50",
+      "when": "Only population-average effects with robust SEs are wanted and the covariance is a nuisance."
+    },
+    {
+      "lesson": "method.C09",
+      "when": "Complete balanced repeated-measures data and a classical RM-ANOVA framing (sphericity corrections)."
+    },
+    {
+      "lesson": "method.C49",
+      "when": "The repeated outcome is binary, ordinal or nominal."
+    },
+    {
+      "lesson": "unsupported.advanced_multilevel",
+      "when": "Within/between decomposition, cross-classified designs, count mixed models or mixed-model power (not in this release)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Comparing two models with different fixed effects by AIC from REML fits.",
+      "right": "Refit both with ML (or use the LRT inference option, which refits with ML).",
+      "why": "REML likelihoods of models with different fixed effects are not comparable."
+    },
+    {
+      "wrong": "The random-slope variance is not significant, so everyone changes at the same rate.",
+      "right": "Report the estimated slope SD with its context; a non-significant or boundary variance is not evidence of zero variation.",
+      "why": "Variance tests are on the boundary and often underpowered; non-significance is not equivalence."
+    },
+    {
+      "wrong": "Analysing the 4 occasions of 12 people as 48 independent rows in ordinary regression.",
+      "right": "Model the dependence with random effects, a residual covariance or GEE.",
+      "why": "Ignoring clustering makes SEs of between-person effects too small."
+    },
+    {
+      "wrong": "Reporting 'p < .05 with df = 34' for a within-person contrast and treating df as the number of observations.",
+      "right": "State the df method (Satterthwaite, Kenward-Roger or nlme containment).",
+      "why": "The df depend on the method and differ widely in small samples."
+    }
+  ],
+  "limitations": [
+    "Gaussian outcomes only on this route (see C49 / C50 for other outcomes).",
+    "Engines are tied to structures: Kenward-Roger and LRT term tests are lme4-only; nlme / mmrm report their own df.",
+    "No crossed random effects, multiple membership, or heterogeneous residual variances beyond mmrm's unstructured model.",
+    "Unstructured covariance requires categorical time, no random effects and no cluster.",
+    "MAR assumption cannot be verified from the data."
+  ],
+  "inputs": [
+    "Outcome (continuous)",
+    "Participant ID",
+    "Time variable and its form (linear / quadratic / categorical; optional centring)",
+    "Predictors (complexity limit, default 6 incl. time)",
+    "Optional higher-level cluster and ID policy",
+    "Interactions (none / time x each predictor / all two-way / custom terms)",
+    "Random effects",
+    "Residual covariance",
+    "Estimation (REML / ML)",
+    "Inference (Satterthwaite / Kenward-Roger / LRT)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Fixed effects: estimate, SE, df, t, p, CI",
+    "Fixed-effect term tests (Type III F or LR chi-square)",
+    "Random effects (variance components) or unstructured covariance",
+    "Residual autocorrelation phi (nlme)",
+    "Model fit: n, participants, clusters, logLik, AIC, BIC, R2 marginal / conditional, singular, diagnostics",
+    "Grouping levels, optimizer attempts",
+    "Residual autocorrelation by lag",
+    "Outcome availability by time point",
+    "Trajectory and random-effect plots"
+  ],
+  "code": {
+    "method_id": "C48"
+  },
+  "examples": [
+    "ex.C48"
+  ],
+  "simulations": [
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.C48.engine",
+    "exr.C48.df",
+    "exr.C48.reml"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Engine, random part and residual covariance",
+      "Estimation (REML / ML) and df method",
+      "Time coding and interactions",
+      "Number of participants, observations and occasions; missing occasions",
+      "Fixed effects of interest with CIs",
+      "Variance components",
+      "Convergence / singular-fit status"
+    ],
+    "examples": {
+      "apa7": "A linear mixed model with random intercepts and slopes (REML; Satterthwaite df) showed a steeper increase in the treated group than in the control group, b = {{est}}, SE = {{se}}, t({{df}}) = {{t}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}].",
+      "clinical": "Scores rose {{est}} points per visit faster in the treated group than in the control group (SE {{se}}; 95% CI {{ci_low}} to {{ci_high}}; linear mixed model with random intercepts and slopes, t = {{t}}, Satterthwaite df = {{df}}, p = {{p}}).",
+      "general": "LMM (lmerTest, REML), random intercept + slope per participant: time x group = {{est}} (SE {{se}}), Satterthwaite df = {{df}}, t = {{t}}, p = {{p}}; 95% CI {{ci_low}} to {{ci_high}}."
+    },
+    "not_to_write": [
+      "'The model controls for individual differences, so the treatment effect is causal.'",
+      "'There was no individual variation in slopes (p = .3).'",
+      "'Missing data were handled by the mixed model, so bias is impossible.'"
+    ]
+  },
+  "valid_cases": [
+    "Randomised trial with 4 visits, time x treatment interaction, random intercept and slope",
+    "Unequally spaced visits with CAR(1) residuals",
+    "Pupils nested in schools with a school random intercept",
+    "MMRM with categorical visits and unstructured covariance"
+  ],
+  "invalid_cases": [
+    "Fewer than 3 participants or fewer than 10 complete rows (refused)",
+    "Random slope or residual structure without a time variable (refused)",
+    "Unstructured covariance with random effects, continuous time or a cluster (refused)",
+    "Kenward-Roger with ML estimation (refused)",
+    "Kenward-Roger or LRT inference with an nlme / mmrm model (refused)",
+    "Two rows for the same participant and occasion with AR(1) / CAR(1) (refused)",
+    "Participant IDs appearing in several clusters under the global ID policy (refused: crossed / moving participants)"
+  ],
+  "references": [
+    "laird_ware_1982",
+    "bates_2015_lme4",
+    "kuznetsova_2017_lmertest",
+    "halekoh_hojsgaard_2014_pbkrtest",
+    "kenward_roger_1997",
+    "satterthwaite_1946",
+    "pinheiro_bates_2000",
+    "mmrm_pkg",
+    "fitzmaurice_2011",
+    "nakagawa_schielzeth_2013",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C48]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C48]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C48]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C48]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C48]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ]
+}

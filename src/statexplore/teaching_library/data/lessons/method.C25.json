@@ -1,0 +1,316 @@
+{
+  "id": "method.C25",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "McNemar test (paired binary)",
+  "summary": "Compares the event probability of two binary measurements on the same cases using only the discordant pairs; exact binomial test by default, asymptotic chi-square as an option.",
+  "matrix_ids": [
+    "C25"
+  ],
+  "rev1_card": "C25",
+  "rev2_topic": null,
+  "routes": [
+    "registry:mcnemar",
+    "registry:mcnemar?method=exact",
+    "registry:mcnemar?method=asymptotic",
+    "registry:mcnemar?correct=true",
+    "registry:mcnemar?correct=false"
+  ],
+  "options": {
+    "registry:mcnemar?method=exact": "Exact (default): binomial test of b successes in b + c discordant pairs with probability 0.5 (stats::binom.test); two-sided. Valid for any number of discordant pairs; conservative because the distribution is discrete. No continuity correction applies (choosing it with the exact test is refused).",
+    "registry:mcnemar?method=asymptotic": "Asymptotic: X2 = (b - c)^2 / (b + c) on 1 df (optionally continuity-corrected). Adequate with many discordant pairs; StatExplore warns when b + c < 10.",
+    "registry:mcnemar?correct=true": "Continuity correction (only with the asymptotic method): X2 = (|b - c| - 1)^2 / (b + c) when b != c. More conservative; closer to the exact p. Use only if prespecified.",
+    "registry:mcnemar?correct=false": "No continuity correction (default, owner decision A-02). With the exact method this is the only allowed setting."
+  },
+  "synonyms": [
+    "McNemar's test",
+    "paired proportions test",
+    "matched pairs binary test",
+    "test of marginal homogeneity 2 x 2",
+    "before-after binary comparison",
+    "mcnemar.test"
+  ],
+  "browse": {
+    "objective": [
+      "compare_proportions",
+      "repeated_change"
+    ],
+    "variables": [
+      "binary"
+    ],
+    "design": [
+      "paired"
+    ],
+    "family": "Categorical and proportions"
+  },
+  "facts": {
+    "estimand": "Paired risk difference P(event at first) - P(event at second) (first minus second); matched odds ratio b / c as a conditional measure.",
+    "null": "H0: P(event, first) = P(event, second), equivalently P(b-type discordance) = P(c-type discordance); two-sided only.",
+    "statistic": "Exact: b ~ Binomial(b + c, 0.5) under H0. Asymptotic: X2 = (b - c)^2 / (b + c) on 1 df, or (|b - c| - 1)^2 / (b + c) with the correction.",
+    "interval": "not applicable: no interval is reported for the paired risk difference or the matched odds ratio (no verified paired interval method in this release)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Did the share of 'yes' answers change between two measurements on the same people? Example: 50 people say whether they exercise regularly before and after a campaign. Only people who changed their answer carry information about change."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "b = people with the event at the first measurement only; c = people with the event at the second only. The test asks whether b and c differ more than chance would explain. The paired risk difference (b - c)/n is the change in the proportion (first minus second)."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "In the worked example 12 people exercised only before and 4 only after; the 34 people who did not change carry no information for the test, but they still count in the proportions."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A change between measurements does not by itself show that the campaign caused it (there is no control group). No discordant pairs is not evidence that the measurements agree."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "Estimand: P(event, first) - P(event, second) = (b - c)/n in the sample. H0: the two marginal probabilities are equal; only the discordant pairs (b, c) enter the test."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "Two columns in wide format (first, second) with the same two categories; the event category is chosen explicitly; complete pairs only. If the columns contain more than two distinct categories in total the analysis is refused."
+      },
+      {
+        "id": "method",
+        "heading": "Exact vs asymptotic",
+        "text": "Default: exact binomial on the discordant pairs (no minimum count). Optional: asymptotic chi-square, with an optional continuity correction; a warning appears when b + c < 10. The method and correction are part of the analysis plan, not a choice made after seeing p."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect measures",
+        "text": "Paired risk difference (b - c)/n and matched odds ratio b / c (the conditional odds ratio among discordant pairs). The matched OR is unavailable when b or c is 0. No intervals are reported."
+      },
+      {
+        "id": "special",
+        "heading": "No discordant pairs",
+        "text": "If b + c = 0 the test is undefined: StatExplore reports status no_informative_pairs and a descriptive table only. This is not evidence of equivalence."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report the full paired table (a, b, c, d), the proportions at both measurements, the paired risk difference, the test method (exact by default, or asymptotic with or without correction), and p. Make the direction explicit: RD = first minus second. State that no interval is available in this release, or label any externally computed interval."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Cochran's Q for three or more matched binary conditions; sign test for paired ordinal or numeric data; mixed or GEE logistic models for covariates or more measurements."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "conditioning",
+        "heading": "Why concordant pairs drop out",
+        "text": "Conditional on b + c, b is Binomial(b + c, 1/2) under H0, whatever the concordant counts are. The concordant pairs a and d still matter for the paired risk difference (through n) but not for the test."
+      },
+      {
+        "id": "exact_conservative",
+        "heading": "Conservative exact test",
+        "text": "The exact conditional test is conservative; Fagerland, Lydersen and Laake (2013) recommend the mid-p or the uncorrected asymptotic test for most sample sizes. StatExplore offers the exact (default) and asymptotic tests; mid-p is not offered."
+      },
+      {
+        "id": "intervals",
+        "heading": "Intervals not provided",
+        "text": "Intervals for the paired RD (e.g. Tango, Newcombe paired, Wald) and for b / c (exact conditional) exist in the literature but are not verified in this release; the fields state 'unavailable'."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Analysing paired data with an independent-groups test (wrong variance); ignoring the order of measurements when b and c are defined (the sign of the RD follows 'first minus second'); calling the matched OR a population-averaged OR."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Paired 2 x 2 table: a = event at both, b = event first only, c = event second only, d = neither; n = a + b + c + d."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Delta = pi_1. - pi_.1 = pi_b - pi_c (paired RD); matched OR psi = pi_b / pi_c. H0: pi_b = pi_c. Conditional on m = b + c, b ~ Binomial(m, 1/2) under H0."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Exact two-sided p = Σ_{j: f(j) <= f(b)} f(j), f = Binomial(m, 1/2) pmf (symmetric, so the doubled smaller tail capped at 1). X2 = (b - c)^2/(b + c); corrected X2 = (|b - c| - 1)^2/(b + c) for b != c; p = P(chi2_1 >= X2). RD = (b - c)/n; matched OR = b/c."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "a = 20, b = 12, c = 4, d = 14 (n = {{n}}): proportions {{p_first}} (first) and {{p_second}} (second), RD = {{rd}}, matched OR = {{mor}}. Exact p = {{p_exact}}; asymptotic X2 = {{chisq}}, p = {{p_asym}}; corrected X2 = {{chisq_cc}}, p = {{p_cc}}. With 16 discordant pairs the methods straddle 0.05, which is why the method must be prespecified."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Paired table: a = 20 (event both), b = 12 (first only), c = 4 (second only), d = 14 (neither) (synthetic, n = 50 pairs)",
+    "r_check": "b <- 12; c <- 4; a <- 20; d <- 14; n <- a + b + c + d\nbt <- binom.test(b, b + c, 0.5)\nx2 <- (b - c)^2 / (b + c); x2c <- (abs(b - c) - 1)^2 / (b + c)\nc(n = n, p_exact = bt$p.value, chisq = x2, p_asym = pchisq(x2, 1, lower.tail = FALSE),\n  chisq_cc = x2c, p_cc = pchisq(x2c, 1, lower.tail = FALSE), rd = (b - c) / n, mor = b / c,\n  p_first = (a + b) / n, p_second = (a + c) / n)",
+    "values": {
+      "n": 50,
+      "p_exact": 0.076812744140625,
+      "chisq": 4,
+      "p_asym": 0.0455002638963585,
+      "chisq_cc": 3.0625,
+      "p_cc": 0.0801183137276343,
+      "rd": 0.16,
+      "mor": 3,
+      "p_first": 0.64,
+      "p_second": 0.48
+    },
+    "kinds": {
+      "n": "count",
+      "p_exact": "p",
+      "chisq": "stat",
+      "p_asym": "p",
+      "chisq_cc": "stat",
+      "p_cc": "p",
+      "rd": "estimate",
+      "mor": "ratio",
+      "p_first": "probability",
+      "p_second": "probability"
+    },
+    "text": "50 pairs with b = 12 and c = 4: paired RD = {{rd}}, exact McNemar p = {{p_exact}} (asymptotic X2 = {{chisq}}, p = {{p_asym}})."
+  },
+  "assumptions": [
+    "Pairs are independent of each other.",
+    "Both measurements use the same two categories and event definition.",
+    "Asymptotic option: enough discordant pairs (about 10 or more)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C26",
+      "when": "Three or more matched binary conditions."
+    },
+    {
+      "lesson": "method.C20",
+      "when": "The two proportions come from independent groups."
+    },
+    {
+      "lesson": "method.C29",
+      "when": "Paired ordinal or numeric data (sign test of differences)."
+    },
+    {
+      "lesson": "method.C49",
+      "when": "Repeated binary measurements with covariates (mixed logistic model)."
+    },
+    {
+      "lesson": "method.C50",
+      "when": "Population-averaged paired / repeated binary analysis (GEE)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Using the two-proportion test on before and after answers of the same people.",
+      "right": "Use McNemar's test on the paired table.",
+      "why": "The independent-groups test ignores the pairing."
+    },
+    {
+      "wrong": "No one changed (b = c = 0), so the measurements are equivalent.",
+      "right": "No discordant pairs: the test is undefined and the data are descriptive only.",
+      "why": "Absence of discordance in a sample is not a test of equivalence."
+    },
+    {
+      "wrong": "Reporting the asymptotic p because it is below .05 after the exact p was not.",
+      "right": "Report the prespecified method (exact by default).",
+      "why": "Choosing the method by its result inflates the Type I error."
+    },
+    {
+      "wrong": "The matched odds ratio b/c is the odds ratio for the population before vs after.",
+      "right": "b/c is a conditional (within-pair) odds ratio.",
+      "why": "It generally differs from the marginal odds ratio."
+    }
+  ],
+  "limitations": [
+    "Two measurements only.",
+    "Two-sided only.",
+    "No intervals for paired effects.",
+    "No mid-p option."
+  ],
+  "inputs": [
+    "First and second measurement columns (binary, same categories)",
+    "Event category",
+    "Test: exact or asymptotic",
+    "Continuity correction (asymptotic only, default off)"
+  ],
+  "outputs": [
+    "Paired 2 x 2 table (first by second)",
+    "b, c, discordant count, statistic, df, p (and log10 p), method, status",
+    "Paired risk difference and matched odds ratio with status",
+    "Small-discordance warning (asymptotic)"
+  ],
+  "code": {
+    "method_id": "mcnemar"
+  },
+  "examples": [
+    "ex.C25"
+  ],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C25.chisq",
+    "exr.C25.design"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "n complete pairs and the full paired table (a, b, c, d)",
+      "Marginal proportions at each measurement and the paired RD",
+      "Test method (exact or asymptotic, correction) and p",
+      "That no interval is available, or an externally computed, labelled interval"
+    ],
+    "examples": {
+      "apa7": "The proportion exercising regularly was {{p_first}} before and {{p_second}} after (paired difference {{rd}}, n = {{n}}); exact McNemar test, b = 12, c = 4, p = {{p_exact}}.",
+      "clinical": "Regular exercise: {{p_first}} at baseline vs {{p_second}} at follow-up (paired risk difference {{rd}}; 12 vs 4 discordant pairs; exact McNemar p = {{p_exact}}; n = {{n}} pairs).",
+      "general": "McNemar test (exact binomial on b = 12, c = 4 discordant pairs): two-sided p = {{p_exact}}; paired RD (first minus second) = {{rd}} (n = {{n}}); proportions {{p_first}} and {{p_second}}; no interval computed."
+    },
+    "not_to_write": [
+      "'The campaign reduced exercise.' (no control group)",
+      "'No difference between time points (p > .05), so the campaign had no effect.'",
+      "A McNemar result reported without b and c."
+    ]
+  },
+  "valid_cases": [
+    "Before-after yes/no answers of the same respondents",
+    "Two diagnostic tests applied to the same patients (positive / negative)",
+    "Matched case-control pairs with a binary exposure"
+  ],
+  "invalid_cases": [
+    "Two independent groups (use two proportions)",
+    "Columns with different category sets (refused)",
+    "Exact method with continuity correction (refused)",
+    "b + c = 0 (no_informative_pairs: descriptive only)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C25]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C25]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C25]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C25]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C25]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "mcnemar_1947",
+    "fagerland_lydersen_laake_2013",
+    "fagerland_lydersen_laake_2017",
+    "agresti_2013",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C25 field results: 'Discordant counts, paired RD and matched OR where defined, CI'. StatExplore reports no interval for the paired RD or the matched OR in this release (typed 'unavailable'); suggested correction: drop 'CI' or say 'CI unavailable in this release'."
+}

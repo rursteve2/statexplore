@@ -1,0 +1,305 @@
+{
+  "id": "method.C39",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Noninferiority test (raw-unit margin)",
+  "summary": "One one-sided t test of whether a mean difference is better than a prespecified margin M in the direction the user states; noninferiority iff the one-sided (1 - alpha) bound lies beyond M.",
+  "matrix_ids": [
+    "C39"
+  ],
+  "rev1_card": "C39",
+  "rev2_topic": null,
+  "routes": [
+    "registry:noninferiority",
+    "registry:noninferiority?design=one_sample",
+    "registry:noninferiority?design=paired",
+    "registry:noninferiority?design=welch",
+    "registry:noninferiority?direction=unstated",
+    "registry:noninferiority?direction=higher_better",
+    "registry:noninferiority?direction=lower_better"
+  ],
+  "options": {
+    "registry:noninferiority?design=one_sample": "One sample: d = mean(Y) - reference value; SE = s / sqrt(n); df = n - 1. Use when a single group is compared with a fixed external value (e.g. a calibration target).",
+    "registry:noninferiority?design=paired": "Paired: d = mean(first - second) over complete pairs; SE = sd(first - second) / sqrt(n); df = n - 1. Use for crossover or before / after designs on the same units.",
+    "registry:noninferiority?design=welch": "Two independent groups (Welch): d = mean(first group) - mean(second group); SE = sqrt(s1^2/n1 + s2^2/n2) with Welch-Satterthwaite df (unequal variances allowed). Choose the first and second groups explicitly (or category order when there are exactly two).",
+    "registry:noninferiority?direction=unstated": "No direction stated (the initial state): the analysis is refused until you state which direction of the difference is better, because the direction defines the hypothesis. There is no default.",
+    "registry:noninferiority?direction=higher_better": "Higher difference is better: H0 d <= M versus H1 d > M; p = P(T >= (d_hat - M)/SE); noninferior iff the one-sided lower (1 - alpha) bound d_hat - t(1 - alpha) SE exceeds M. M is usually negative (the largest acceptable loss), e.g. -2 points.",
+    "registry:noninferiority?direction=lower_better": "Lower difference is better (e.g. pain, time, adverse events): H0 d >= M versus H1 d < M; p = P(T <= (d_hat - M)/SE); noninferior iff the one-sided upper (1 - alpha) bound d_hat + t(1 - alpha) SE is below M. M is usually positive (the largest acceptable increase)."
+  },
+  "synonyms": [
+    "non-inferiority test",
+    "noninferiority t test",
+    "one-sided margin test",
+    "test of not worse by more than a margin"
+  ],
+  "browse": {
+    "objective": [
+      "equivalence",
+      "compare_means"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "one_sample",
+      "paired",
+      "independent_groups"
+    ],
+    "family": "Equivalence / noninferiority"
+  },
+  "facts": {
+    "estimand": "The mean difference d (mean - reference; mean(first - second); mean(first group) - mean(second group)) relative to a raw-unit margin M on the same difference scale, in the beneficial direction stated by the user.",
+    "null": "higher_better: H0 d <= M (inferior by at least the margin) vs H1 d > M. lower_better: H0 d >= M vs H1 d < M. M = 0 is refused (that is a superiority test).",
+    "statistic": "t = (d_hat - M) / SE on df = n - 1 (one-sample, paired) or Welch-Satterthwaite df; p is the one-sided tail in the stated direction; decision strict p < alpha (relative 1e-9 boundary band = 'boundary', not a rejection).",
+    "interval": "One-sided (1 - alpha) bound on the decision side (lower bound for higher_better, upper bound for lower_better); the two-sided (1 - 2 alpha) CI is shown as descriptive only."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Is a new option not worse than the standard by more than an acceptable amount? Example: a shorter therapy may score a little lower than the standard, but no more than 2 points lower. Noninferiority asks exactly this, and nothing about being better."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "You state which direction is better and the margin M (the largest acceptable disadvantage, in outcome units on the difference scale). StatExplore tests whether the difference is beyond the margin on the good side. It reports a one-sided confidence bound: if the bound lies on the good side of M (for 'higher is better', above M), noninferiority is demonstrated. A conventional test of no difference is shown only for context."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Failing to demonstrate noninferiority is not evidence that the new option is worse. Demonstrating noninferiority does not show equivalence or superiority. A margin chosen after looking at the data makes the result meaningless."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and direction",
+        "text": "The direction must be stated: higher_better gives H0 d <= M, lower_better gives H0 d >= M. M is a signed value on the difference scale: with first = new and second = standard and higher better, a margin of 2 points of acceptable loss is M = -2. M = 0 is refused (a superiority test against 0). A margin on the 'wrong' side (e.g. M > 0 with higher_better) turns the test into a superiority-by-margin test; check that this is what you mean."
+      },
+      {
+        "id": "design",
+        "heading": "Designs",
+        "text": "The design is an explicit option, never inferred from the variables: one sample (mean minus reference value), paired (mean of first minus second over complete pairs) or two independent groups (first group minus second group, Welch standard error and Welch-Satterthwaite df). Unused slots must be empty. At least 2 observations (per group) are needed; a standard error of exactly 0 is refused (zero_se)."
+      },
+      {
+        "id": "decision",
+        "heading": "Decision and alpha",
+        "text": "One one-sided test at alpha (default 0.05; regulatory practice often uses 0.025 one-sided, equivalent to the lower end of a two-sided 95% CI). Noninferior iff p < alpha, equivalently iff the one-sided (1 - alpha) bound lies beyond M. The two-sided (1 - 2 alpha) CI is printed but not used for the decision."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "As for the corresponding t-test (independence, approximately normal mean difference; Welch for unequal variances), plus a margin and direction fixed in advance with a clinical or practical rationale (recorded with the result, not verified)."
+      },
+      {
+        "id": "difference",
+        "heading": "Orientation",
+        "text": "d is first minus second (or mean minus reference). If you swap the columns, swap the sign of M and the direction as well."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "margin",
+        "heading": "Choosing the margin",
+        "text": "In clinical trials the margin is often set as a fraction of the standard treatment's established effect versus placebo, so that noninferiority also implies some retained benefit (constancy assumption). StatExplore only takes the number you supply in raw units; the justification is your responsibility."
+      },
+      {
+        "id": "analysis_sets",
+        "heading": "Analysis populations",
+        "text": "In randomized noninferiority trials, intention-to-treat analyses can be biased toward similarity; guidelines recommend consistent results in ITT and per-protocol populations. Run the analysis on each population you need and report both."
+      },
+      {
+        "id": "switching",
+        "heading": "Switching to superiority",
+        "text": "After noninferiority is shown, testing superiority (M = 0) is usually acceptable in a fixed sequence; the reverse switch (from a failed superiority test to noninferiority) requires a prespecified margin."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Unstated direction (refused); sign errors in M; reporting the two-sided 95% CI with alpha = 0.05 one-sided decisions without labelling; interpreting 'not demonstrated' as 'inferior'."
+      },
+      {
+        "id": "alpha_choice",
+        "heading": "One-sided alpha",
+        "text": "StatExplore's alpha is the one-sided level. Many regulatory settings use 0.025 one-sided, which matches the lower limit of a conventional two-sided 95% CI; the default 0.05 one-sided matches a two-sided 90% CI. State which you used."
+      },
+      {
+        "id": "superiority_margin",
+        "heading": "Margins on the beneficial side",
+        "text": "Entering a margin on the beneficial side (e.g. M = +1 with higher_better) tests superiority by at least that margin. StatExplore does not refuse this, because it is a legitimate hypothesis, but it is not a noninferiority test."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Estimate d_hat, SE, df nu (n - 1 or Welch-Satterthwaite), margin M, one-sided level alpha."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "higher_better: H0 d <= M, H1 d > M. lower_better: H0 d >= M, H1 d < M."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "t = (d_hat - M)/SE. higher_better: p = 1 - F_nu(t); bound_low = d_hat - t_(1 - alpha, nu) SE; noninferior iff bound_low > M (iff p < alpha). lower_better: p = F_nu(t); bound_up = d_hat + t_(1 - alpha, nu) SE; noninferior iff bound_up < M. Descriptive CI: d_hat +/- t_(1 - alpha, nu) SE."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Paired synthetic data (12 participants, new minus standard), higher is better, M = -2, alpha = 0.025: d_hat = {{est}}, SE = {{se}}, df = {{df}}, t = {{t}}, one-sided p = {{p}}; one-sided 97.5% lower bound {{bound}} > -2, so noninferiority is demonstrated. The descriptive 95% CI is [{{ci_low}}, {{ci_high}}]; the conventional test of d = 0 gives p = {{p_conventional}} (context only)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "new = c(78, 82, 75, 80, 77, 84, 79, 81, 76, 83, 78, 80), standard = c(79, 81, 77, 80, 79, 83, 80, 82, 77, 82, 80, 81); paired, difference = new - standard, higher better, M = -2, alpha = 0.025 (synthetic)",
+    "kinds": {
+      "est": "estimate",
+      "se": "se",
+      "df": "df",
+      "t": "stat",
+      "p": "p",
+      "bound": "estimate",
+      "ci_low": "estimate",
+      "ci_high": "estimate",
+      "p_conventional": "p"
+    },
+    "text": "Paired noninferiority test (higher better, M = -2, alpha = 0.025): difference {{est}}, one-sided lower bound {{bound}}, t({{df}}) = {{t}}, p = {{p}}.",
+    "r_check": "new <- c(78, 82, 75, 80, 77, 84, 79, 81, 76, 83, 78, 80)\nstd <- c(79, 81, 77, 80, 79, 83, 80, 82, 77, 82, 80, 81)\nM <- -2; alpha <- 0.025\nd <- new - std; n <- length(d); est <- mean(d); se <- sd(d) / sqrt(n); df <- n - 1\nt <- (est - M) / se; p <- pt(t, df, lower.tail = FALSE)\nstopifnot(abs(p - t.test(new, std, paired = TRUE, mu = M, alternative = \"greater\")$p.value) < 1e-12)\nbound <- est - qt(1 - alpha, df) * se; ci <- est + c(-1, 1) * qt(1 - alpha, df) * se\nc(est = est, se = se, df = df, t = t, p = p, bound = bound, ci_low = ci[1], ci_high = ci[2],\n  p_conventional = t.test(new, std, paired = TRUE)$p.value)",
+    "values": {
+      "est": -0.666666666666667,
+      "se": 0.333333333333333,
+      "df": 11,
+      "t": 4,
+      "p": 0.00104309678348748,
+      "bound": -1.40032838669721,
+      "ci_low": -1.40032838669721,
+      "ci_high": 0.0669950533638796,
+      "p_conventional": 0.0708039550680345
+    }
+  },
+  "assumptions": [
+    "Direction and margin M fixed before the data, with a substantive rationale.",
+    "Independent units (pairs); approximately normal sampling distribution of the mean difference.",
+    "Design matching the data; difference orientation first minus second."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C38",
+      "when": "Both directions matter (equivalence within lower and upper margins)."
+    },
+    {
+      "lesson": "method.C04",
+      "when": "The question is superiority or any difference (paired t-test)."
+    },
+    {
+      "lesson": "power.EQ",
+      "when": "Planning a noninferiority study."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Noninferiority was not shown, so the new treatment is inferior.",
+      "right": "Noninferiority within the margin could not be demonstrated; the data are compatible with both acceptable and unacceptable differences (bound ... below M).",
+      "why": "Failure to reject H0 is not evidence for H0."
+    },
+    {
+      "wrong": "Entering M = 2 with 'higher is better' to mean 'no more than 2 points worse'.",
+      "right": "Enter M = -2: the margin is a signed value on the difference scale (new minus standard).",
+      "why": "With M = 2 the test becomes 'better by more than 2 points' (superiority by a margin)."
+    },
+    {
+      "wrong": "The new treatment is noninferior and therefore equivalent to the standard.",
+      "right": "The new treatment is not worse by more than 2 points; this says nothing about an upper limit.",
+      "why": "Noninferiority is one-sided."
+    }
+  ],
+  "limitations": [
+    "Raw-unit margin on the mean difference only (no ratio, proportion or standardized margins).",
+    "t-based inference only.",
+    "Direction must be stated; margin 0 refused.",
+    "Margin rationale recorded but not verified."
+  ],
+  "inputs": [
+    "Design",
+    "Outcome / first and second measurements / outcome and groups",
+    "Reference value (one sample)",
+    "Margin M (signed, outcome units, difference scale)",
+    "Direction (higher_better / lower_better)",
+    "Alpha",
+    "Margin rationale"
+  ],
+  "outputs": [
+    "Estimate, SE, df, margin, null hypothesis text",
+    "t, one-sided p (log10 p), decision",
+    "One-sided (1 - alpha) decision bound and whether it lies beyond M",
+    "Descriptive (1 - 2 alpha) CI",
+    "Descriptives; conventional test of d = 0 (context only)"
+  ],
+  "code": {
+    "method_id": "noninferiority"
+  },
+  "examples": [
+    "ex.C39"
+  ],
+  "simulations": [
+    "SIM11"
+  ],
+  "exercises": [
+    "exr.C39.direction",
+    "exr.C39.numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Margin with units, sign convention and justification; when it was fixed",
+      "Better direction and difference orientation",
+      "Estimate with the one-sided (1 - alpha) bound (and the two-sided CI if shown, labelled)",
+      "t, df, one-sided p and alpha",
+      "Decision; population analysed"
+    ],
+    "examples": {
+      "apa7": "Noninferiority of the new method (higher scores better; margin -2 points, one-sided alpha = .025) was tested with a paired t test. The mean difference (new minus standard) was {{est}}, one-sided 97.5% lower bound {{bound}}, t({{df}}) = {{t}}, p = {{p}}; the new method was noninferior.",
+      "clinical": "Mean difference new minus standard {{est}} points (one-sided 97.5% lower confidence bound {{bound}}), above the noninferiority margin of -2 points; one-sided p = {{p}} (paired t, t = {{t}}, df = {{df}}).",
+      "general": "Noninferiority (paired, higher better, M = -2, alpha = 0.025): d = {{est}}, lower 97.5% bound {{bound}}, t = {{t}}, df = {{df}}, one-sided p = {{p}}; noninferiority demonstrated."
+    },
+    "not_to_write": [
+      "'The new treatment was not inferior because the difference was not significant.'",
+      "'Noninferiority failed, so the new treatment is worse.'",
+      "A margin reported without its sign convention."
+    ]
+  },
+  "valid_cases": [
+    "Crossover comparison of a new and standard scoring method, higher better, M = -2",
+    "Two independent arms (Welch) with lower_better for time to recovery, M = +1 day",
+    "One-sample check that a process mean is not below a target by more than a tolerance"
+  ],
+  "invalid_cases": [
+    "Direction unstated: refused",
+    "M = 0: refused (invalid_margin; superiority test)",
+    "Fewer than 2 observations (per group): insufficient_n",
+    "SE = 0: zero_se"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C39]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C39]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C39]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C39]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C39]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM11]"
+  ],
+  "references": [
+    "wellek_2010",
+    "piaggio_2012",
+    "fda_2016_ni",
+    "ich_e9_1998",
+    "walker_nowacki_2011",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

@@ -1,0 +1,221 @@
+{
+  "id": "crosscutting.X10",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Guided assistant",
+  "summary": "The Guided Analysis Assistant asks about your question and design (not your data) and suggests an analysis with its estimand, assumptions and alternatives; it never fits anything, never infers the design from data and never chooses by p-values.",
+  "matrix_ids": [
+    "X10"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X10",
+    "teaching:assistant"
+  ],
+  "options": {
+    "teaching:assistant": "Guided Analysis Assistant (rule set c07-2): deterministic, offline question path (objective, survey design, outcome type, number of groups, independence / pairing, clustering, predictors, occasions, between-units factor, variance / shape / dispersion concerns, missing data) leading to a primary recommendation (sometimes two conditional ones) plus alternatives with reasons, or a stated refusal with manual access to every analysis."
+  },
+  "synonyms": [
+    "analysis assistant",
+    "which test should I use",
+    "decision tree",
+    "method chooser",
+    "test selection",
+    "statistical test finder"
+  ],
+  "browse": {
+    "objective": [
+      "concepts",
+      "compare_means",
+      "association",
+      "prediction"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "not applicable: the assistant recommends an analysis; each recommendation states the estimand of the suggested method (e.g. Welch t: difference in means without assuming equal variances).",
+    "null": "not applicable: no test is performed by the assistant.",
+    "statistic": "not applicable: nothing is computed; the recommendation is a deterministic function of the declared answers.",
+    "interval": "not applicable."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does it do?",
+        "text": "The assistant asks a few questions - what you want to do (compare, relate, predict, describe, analyse change, survey estimates), what kind of outcome you have, how many groups, whether measurements are paired or clustered - and suggests an analysis, with alternatives and the reasons for each."
+      },
+      {
+        "id": "design",
+        "heading": "Why it asks about the design",
+        "text": "Whether observations are independent, paired or clustered is a fact about how the data were collected, not something that can be read from the data. The assistant therefore asks you, and says so: 'The assistant does not look at your data ... it cannot check them.'"
+      },
+      {
+        "id": "cannot",
+        "heading": "What it does not do",
+        "text": "It does not fit anything, does not judge whether a causal interpretation is justified, and does not decide for you. You can always choose any analysis yourself in the Analysis Builder or the Mixed and Survey workspaces."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "defaults",
+        "heading": "Statistical defaults it encodes",
+        "text": "- Two independent groups, numeric outcome: Welch's t by default ('costs little when variances are equal'); Student's t 'only if equal variances are justified by the design, not by a test'; Mann-Whitney when the shape is non-normal (a different estimand).\n- Three or more groups: one-way ANOVA, Welch ANOVA when variances may differ, Kruskal-Wallis for non-normal shapes.\n- Counts: Poisson when no overdispersion is expected, NB2 when it is; if unsure, both are offered as conditional recommendations to be decided from the dispersion diagnostic, never automatically.\n- Linear model with variance concern: HC3 robust standard errors.\n- Ordinal paired outcomes: sign test or Friedman, not the signed-rank test (differences between categories are not defined)."
+      },
+      {
+        "id": "routing",
+        "heading": "Routing",
+        "text": "A complex survey design (weights, PSUs, strata) leads to design-based analyses; clustered data lead to the Mixed workspace; otherwise the objective decides. Unbalanced or between-group repeated measures lead to a mixed model with GEE as an alternative."
+      },
+      {
+        "id": "notes",
+        "heading": "Notes it attaches",
+        "text": "Missing data: 'the analysis uses complete cases of its variables (no imputation); this is unbiased only if missingness is unrelated to the outcome given the variables used.' Prediction: in-sample fit overstates accuracy; judge on held-out data and do not read prediction coefficients as causal effects."
+      },
+      {
+        "id": "refusals",
+        "heading": "Refusals",
+        "text": "Configurations with no valid analysis in this release are refused with the reason, e.g. paired nominal outcomes with 3+ categories (no Stuart-Maxwell test), count outcomes in clustered or paired designs, ordinal regression under a survey design, or a single count against a reference rate."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "pretest",
+        "heading": "Why design-based defaults beat pre-tests",
+        "text": "Choosing Student versus Welch by a preliminary variance test, or t versus Mann-Whitney by a normality test, produces a two-stage procedure whose Type I error and coverage differ from the nominal ones. A default chosen from the design (Welch unless equal variances are known) avoids the conditional procedure at a small cost in power when variances are equal."
+      },
+      {
+        "id": "estimands",
+        "heading": "Recommendations change estimands",
+        "text": "Switching from t to a rank test or from a mean model to a Gamma (log-link) model is not just a robustness choice: the estimand changes (mean difference vs stochastic superiority vs ratio of means). The assistant's cards show the estimand of each alternative so this is visible."
+      },
+      {
+        "id": "record",
+        "heading": "Audit trail",
+        "text": "The assistant records the answers, rationale, chosen target, rule-set and registry versions, so the route to an analysis can be reported. It does not rank methods by score and never by results."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Answers a = (objective, outcome type, groups, dependence, clusters, ...); a deterministic rule R maps a to a recommendation (primary target, alternatives, notes) or a refusal."
+      },
+      {
+        "id": "estimand",
+        "heading": "Determinism",
+        "text": "R depends only on a and the rule-set version, never on the data: identical answers always give the identical recommendation, so the recommendation cannot be tuned toward a desired p-value."
+      },
+      {
+        "id": "formulas",
+        "heading": "The Welch default",
+        "text": "Welch: SE = sqrt(s1^2/n1 + s2^2/n2), df = (s1^2/n1 + s2^2/n2)^2 / ( (s1^2/n1)^2/(n1 - 1) + (s2^2/n2)^2/(n2 - 1) ). When s1 = s2 and n1 = n2 this df equals n1 + n2 - 2 and the Welch t equals Student's t, so the default loses little when variances are equal and protects the Type I error when they differ, particularly with unequal n."
+      }
+    ]
+  },
+  "assumptions": [],
+  "alternatives": [
+    {
+      "lesson": "concept.method_choice",
+      "when": "Choosing methods on substantive grounds."
+    },
+    {
+      "lesson": "method.C03",
+      "when": "Welch's t, the default for two independent groups."
+    },
+    {
+      "lesson": "crosscutting.X02",
+      "when": "Running alternatives side by side as sensitivity analyses."
+    },
+    {
+      "lesson": "concept.repeated_data",
+      "when": "Why paired and clustered designs need different methods."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "I let the assistant decide whether my data are paired by looking at the data.",
+      "right": "Pairing was declared from the design (each participant measured twice).",
+      "why": "The assistant never infers the design from the data; independence and pairing are design facts."
+    },
+    {
+      "wrong": "Levene's test was non-significant, so I answered 'no variance concern' and used Student's t.",
+      "right": "Unless equal variances are justified by the design, keep Welch's t.",
+      "why": "A non-significant pre-test does not establish equal variances."
+    },
+    {
+      "wrong": "The assistant recommended a method, so the causal conclusion is justified.",
+      "right": "The recommended analysis estimates an association; causal interpretation depends on the design.",
+      "why": "The assistant does not judge causal identification."
+    }
+  ],
+  "limitations": [
+    "Recommendations rest entirely on the declared answers, which the assistant cannot check.",
+    "No causal-identification judgement.",
+    "Some designs are refused (no valid analysis in this release).",
+    "It suggests one primary method; alternatives may answer different questions."
+  ],
+  "inputs": [
+    "Answers to the question path (objective, outcome type, groups, pairing, clustering, predictors, occasions, concerns, missing data)"
+  ],
+  "outputs": [
+    "Primary recommendation (or two conditional ones) with when / why / estimand / assumptions / limitations",
+    "Alternatives with reasons",
+    "Notes (missing data, prediction)",
+    "Refusals with reasons and manual access",
+    "Recorded rationale"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.X10.pairing",
+    "exr.X10.welch"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The analysis chosen and the design reasons for it",
+      "Alternatives considered and why",
+      "That the choice was made before seeing results"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'The software selected the appropriate test.'",
+      "'We chose Student's t because Levene's test was not significant.'"
+    ]
+  },
+  "valid_cases": [
+    "Two independent groups, continuous outcome, independent rows: Welch t",
+    "Repeated binary outcome over three occasions: Cochran's Q",
+    "Clustered students in classes: Mixed workspace"
+  ],
+  "invalid_cases": [
+    "Paired nominal outcome with 3+ categories (refused: no marginal homogeneity test)",
+    "Survey ordinal regression (refused)",
+    "Count outcome compared with a single reference rate (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X10]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X10]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "welch_1947",
+    "zimmerman_2004_pretest",
+    "delacre_2017_welch",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

@@ -1,0 +1,324 @@
+{
+  "id": "crosscutting.VAL",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Predictive validation: cross-validation, held-out targets and AMD validation",
+  "summary": "How StatExplore estimates out-of-sample predictive performance: k-fold, grouped and temporal cross-validation, full-procedure validation for longitudinal searches with an explicit prediction target, and AMD validation with leakage control.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "validation:kfold",
+    "validation:grouped",
+    "validation:temporal",
+    "validation:target=cluster",
+    "validation:target=participant",
+    "validation:target=temporal",
+    "validation:amd"
+  ],
+  "options": {
+    "validation:kfold": "k-fold (random rows): rows are assigned to k folds at random (`sample(rep(1:k, length.out = n))` after `set.seed(seed)`; default k = 5, seed 1). Valid when rows are independent units; with repeated rows per participant it leaks and StatExplore reports the participant overlap.",
+    "validation:grouped": "Grouped k-fold: whole participants (the participant-ID role) are assigned to folds, so no participant is in both training and test. Use for repeated measures when the target is new participants.",
+    "validation:temporal": "Temporal: needs a time-role variable with at least 3 occasions; fold f trains on occasions 1..f and tests on occasion f + 1 (expanding window, occasions - 1 folds). Use when the target is the next occasion.",
+    "validation:target=cluster": "Full-procedure validation target 'new organizations': whole clusters held out; predictions use fixed effects only (population level). Needs a higher-level cluster and at least max(2k, 10) clusters.",
+    "validation:target=participant": "Target 'new participants in known organizations': whole participants held out; predictions use the training estimates of the cluster effects, participant effects unknown. Needs at least max(2k, 20) participants.",
+    "validation:target=temporal": "Target 'future visits of known participants': rolling origins (the last min(k, occasions - 3) occasions); training uses earlier occasions only and predictions use the participants' training random effects.",
+    "validation:amd": "AMD validation of a discovery search: seeded splits made before fitting for an explicit target (rows, participant, cluster, participant in cluster, forecast), holdout / grouped K-fold / bootstrap stability / time-ordered modes, whole selection pipeline or a fixed candidate."
+  },
+  "synonyms": [
+    "cross-validation",
+    "k-fold CV",
+    "grouped cross-validation",
+    "leave-group-out",
+    "out-of-sample performance",
+    "data leakage",
+    "holdout validation",
+    "optimism",
+    "forecast validation",
+    "nested cross-validation"
+  ],
+  "browse": {
+    "objective": [
+      "validation",
+      "prediction",
+      "model_selection"
+    ],
+    "variables": [
+      "continuous",
+      "binary",
+      "any"
+    ],
+    "design": [
+      "any",
+      "longitudinal",
+      "clustered"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "Expected predictive performance (e.g. RMSE, log loss) of a model, or of a whole model-selection procedure, on new units of the declared target (new rows, participants, clusters or later occasions) from the same population.",
+    "null": "not applicable: cross-validation estimates performance; it is not a hypothesis test.",
+    "statistic": "Held-out metrics per fold (Gaussian: RMSE, MAE, R^2; binary: log loss, Brier, AUC; AMD adds count / Gamma deviances and class-probability metrics), summarised by their mean and SD across folds next to the in-sample value.",
+    "interval": "not applicable: the SD across folds describes fold-to-fold variation; it is not a standard error and no confidence interval is reported."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How well would my model predict data it has not seen? A model always fits the data it was built on better than new data; cross-validation estimates the honest, out-of-sample error."
+      },
+      {
+        "id": "how",
+        "heading": "How it works",
+        "text": "The data are split into k parts (folds). The model is fitted k times, each time leaving one fold out and predicting it. The prediction errors of the left-out folds are averaged. StatExplore shows this cross-validated error next to the in-sample error; the gap is the optimism."
+      },
+      {
+        "id": "units",
+        "heading": "Split by the right unit",
+        "text": "If each person contributes several rows, random row splits put the same person in training and test, which makes errors look too good (leakage). Split whole participants (grouped), whole clusters, or by time when you want to predict new people, new organizations or the future."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Good cross-validated performance does not show that a predictor causes the outcome, and it says nothing about populations unlike the one sampled."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "schemes",
+        "heading": "Validation workspace schemes",
+        "text": "For a saved linear (Gaussian) or logistic model, StatExplore refits `glm()` in each training part and predicts the test part: k-fold (random rows), grouped k-fold (whole participants; needs the participant-ID role) or temporal (needs the time role, >= 3 occasions; fold f trains on occasions <= f and tests occasion f + 1). Results: per-fold table (n_train, n_test, metrics), summary with cv_mean, cv_sd and in-sample value, and, when an ID exists, the number of participants in both training and test per fold (non-zero = leakage warning)."
+      },
+      {
+        "id": "metrics",
+        "heading": "Metrics",
+        "text": "Gaussian: RMSE = sqrt(mean (y - yhat)^2), MAE = mean |y - yhat|, R^2 = 1 - SSE / SST. In the Validation workspace SST uses the test fold's own mean; AMD validation uses the TRAINING mean of the fold (R2_out_of_sample), which can be negative. Binary: log loss (probabilities clipped to [1e-12, 1 - 1e-12]), Brier = mean (y - p)^2, AUC by the rank (Mann-Whitney) formula. Test rows with factor levels unseen in training are not predicted and are counted."
+      },
+      {
+        "id": "procedure",
+        "heading": "Full-procedure validation",
+        "text": "If the model was chosen by a search, validating only the final model is optimistic: the selection used all rows. Procedure cross-validation repeats the WHOLE search inside every training fold and scores the selected model on the held-out fold; different folds selecting different models signal an unstable discovery. For Gaussian longitudinal searches the split matches a declared target: new organizations (cluster), new participants in known organizations (participant) or future visits (temporal). Too few units means 'unavailable', never a fallback to row splits."
+      },
+      {
+        "id": "amd",
+        "heading": "AMD validation",
+        "text": "For an Automated Model Discovery search, splits are drawn in Python from a seeded generator before anything is fitted and saved as a manifest. Modes: holdout (default 20%), grouped K-fold (optionally repeated), bootstrap stability (default B = 200, resampled units get new IDs) and time-ordered forecast splits. The pipeline option repeats the whole selection in each training part (honest); the fixed-candidate option evaluates one model chosen on all data (post-selection, conditional). Failed parts are kept with their reasons, never imputed."
+      },
+      {
+        "id": "leakage",
+        "heading": "Leakage controls",
+        "text": "- Units of the target are never split across training and test.\n- Standardized or centred derived variables (whole-sample means) are refused in procedure validation.\n- Forecast parts train only on rows before the origin.\n- The actual training / test rosters are verified against the plan; a failed verification refuses the result.\n- Repeated use of a reserved holdout is flagged (it becomes a tuning set)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "variance",
+        "heading": "Uncertainty of CV estimates",
+        "text": "Fold estimates are correlated (training sets overlap), so cv_sd / sqrt(k) underestimates the standard error of the CV mean; StatExplore reports the fold SD only. Different seeds give different partitions: repeated grouped K-fold in AMD validation averages over partitions."
+      },
+      {
+        "id": "bias",
+        "heading": "Bias of k-fold estimates",
+        "text": "Each training part has about (k - 1) / k of the data, so k-fold error is slightly pessimistic for a model fitted to all rows; larger k reduces this bias but increases variance."
+      },
+      {
+        "id": "targets",
+        "heading": "Target-specific predictions",
+        "text": "Mixed models predict differently per target: fixed effects only for new clusters (and for new participants in AMD validation), training cluster effects for new participants in known clusters, the participant's training random effects for future visits. A participant without earlier rows cannot be forecast and is excluded (counted). Residual autocorrelation is not used to forecast. GLMM, CLMM, mmrm and survey-design searches are refused for AMD validation with a stable capability id (deferred), because their target predictions need integration or design information not implemented."
+      },
+      {
+        "id": "weights",
+        "heading": "Weighting of pooled metrics",
+        "text": "AMD validation reports per-fold metrics, observation-weighted pooled metrics and, for repeated data, participant- or cluster-weighted RMSE / MAE (each unit once). Prefer the weighting that matches how predictions will be used."
+      },
+      {
+        "id": "selection",
+        "heading": "Selection rules and budget",
+        "text": "Inside the pipeline the prespecified rule picks the candidate: smallest training log p of the primary test, or lowest training AIC (refused for quasi-Poisson, Gamma, GEE and per-model complete cases). A hard budget on model fits refuses configurations that would exceed it."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Data units partitioned into folds F_1, ..., F_K by the target's unit; fhat_{-k} the model (or whole selection procedure) fitted on all folds except F_k; L a loss."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Err = E[ L(Y_new, fhat(X_new)) ] for new units of the target; CV estimates it for a training size of about (K - 1) / K of the data."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "CV_K = (1 / K) sum_k M_k with M_k the metric on fold k (Validation workspace: unweighted mean over folds; cv_sd = SD of M_k). RMSE_k = sqrt( mean_{i in F_k} (y_i - fhat_{-k}(x_i))^2 ). Log loss = -mean [y log p + (1 - y) log(1 - p)]. AUC = (sum of ranks of p among events - n1 (n1 + 1) / 2) / (n1 n0). Optimism = CV error - in-sample error."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "n = {{n}} synthetic rows, y ~ x, K = {{k}} random folds (`set.seed(1)`): mean held-out RMSE {{cv_rmse}} (SD across folds {{cv_rmse_sd}}) versus in-sample RMSE {{in_rmse}}, optimism {{optimism}}; mean fold R^2 {{cv_r2}} versus in-sample R^2 {{in_r2}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "20 synthetic (x, y) rows typed in the check; Gaussian glm y ~ x; 5 random folds with set.seed(1) and sample(rep(1:5, length.out = 20)) as in StatExplore's k-fold scheme.",
+    "kinds": {
+      "n": "count",
+      "k": "count",
+      "cv_rmse": "estimate",
+      "cv_rmse_sd": "estimate",
+      "in_rmse": "estimate",
+      "optimism": "estimate",
+      "cv_r2": "estimate",
+      "in_r2": "estimate"
+    },
+    "text": "Five-fold CV gives a held-out RMSE of {{cv_rmse}} against an in-sample RMSE of {{in_rmse}} (optimism {{optimism}}).",
+    "r_check": "x <- c(2.1, 3.4, 1.8, 4.6, 5.0, 2.9, 3.7, 6.2, 4.1, 5.5, 1.2, 3.0, 4.8, 6.6, 2.5, 5.9, 3.3, 4.4, 7.0, 1.6)\ny <- c(5.0, 7.9, 4.1, 9.8, 11.6, 6.0, 8.8, 12.9, 8.2, 12.1, 3.9, 6.1, 10.9, 13.2, 6.4, 11.8, 7.0, 9.1, 14.8, 4.7)\nd <- data.frame(x = x, y = y); k <- 5\nset.seed(1); fold <- sample(rep(seq_len(k), length.out = nrow(d)))\nrmse <- function(o, p) sqrt(mean((o - p)^2)); r2 <- function(o, p) 1 - sum((o - p)^2) / sum((o - mean(o))^2)\nres <- t(sapply(seq_len(k), function(f) { tr <- d[fold != f, ]; te <- d[fold == f, ]\n  m <- glm(y ~ x, data = tr, family = gaussian()); p <- predict(m, newdata = te, type = \"response\")\n  c(rmse = rmse(te$y, p), r2 = r2(te$y, p)) }))\nfull <- glm(y ~ x, data = d, family = gaussian())\nc(n = nrow(d), k = k, cv_rmse = mean(res[, \"rmse\"]), cv_rmse_sd = sd(res[, \"rmse\"]),\n  in_rmse = rmse(d$y, fitted(full)), optimism = mean(res[, \"rmse\"]) - rmse(d$y, fitted(full)),\n  cv_r2 = mean(res[, \"r2\"]), in_r2 = r2(d$y, fitted(full)))",
+    "values": {
+      "n": 20,
+      "k": 5,
+      "cv_rmse": 0.569074668521899,
+      "cv_rmse_sd": 0.195055099637227,
+      "in_rmse": 0.52747570011357,
+      "optimism": 0.0415989684083288,
+      "cv_r2": 0.960334343073693,
+      "in_r2": 0.973234896218686
+    }
+  },
+  "assumptions": [
+    "The folds respect the unit of the prediction target (rows only when rows are independent units).",
+    "Every data-dependent step (selection, scaling, tuning) happens inside the training part.",
+    "New data come from the same population and measurement process."
+  ],
+  "alternatives": [
+    {
+      "lesson": "crosscutting.X09",
+      "when": "How the AMD search itself works (candidate space, ranking, post-selection limits)."
+    },
+    {
+      "lesson": "concept.method_choice",
+      "when": "Screening versus adjusted inference versus predictive selection."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Inference (not prediction) for clustered or longitudinal data."
+    },
+    {
+      "lesson": "concept.repeated_data",
+      "when": "Why repeated rows of a participant are not independent."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Selecting predictors on the full data, then cross-validating the chosen model and reporting the CV error as honest.",
+      "right": "Repeat the selection inside every training fold (procedure / pipeline validation).",
+      "why": "Selection on all rows leaks test information; the CV error is optimistic (Ambroise & McLachlan 2002; Varma & Simon 2006)."
+    },
+    {
+      "wrong": "Random row k-fold for repeated measures when the model will predict new patients.",
+      "right": "Grouped k-fold by participant, or the participant / cluster target.",
+      "why": "Rows of one person in training and test make errors look too small."
+    },
+    {
+      "wrong": "Reporting cv_sd / sqrt(k) as the standard error of the CV estimate.",
+      "right": "Report the fold SD as variation across folds; repeat with different partitions for stability.",
+      "why": "Fold estimates are positively correlated."
+    },
+    {
+      "wrong": "Standardizing variables with the whole-sample mean before validation.",
+      "right": "Use raw variables or scale inside each training part.",
+      "why": "Whole-sample means carry information from the test parts (StatExplore refuses this in procedure validation)."
+    }
+  ],
+  "limitations": [
+    "Validation workspace models are Gaussian or binary GLMs; other families are validated only through AMD validation.",
+    "No confidence interval for CV performance.",
+    "GLMM, CLMM, mmrm and survey-design searches are not validated (deferred capabilities).",
+    "Performance transfers only to the population and target sampled."
+  ],
+  "inputs": [
+    "A saved model (Validation workspace) or a discovery search (procedure / AMD validation)",
+    "Scheme or target: k-fold, grouped, temporal; cluster, participant, temporal; AMD target and modes",
+    "K, repeats, bootstrap draws B, holdout fraction, seed",
+    "Participant-ID, cluster and time roles where required",
+    "Selection rule and pipeline / fixed candidate (AMD)"
+  ],
+  "outputs": [
+    "Per-fold metrics with n_train and n_test",
+    "CV mean, SD across folds and in-sample value",
+    "Participant overlap per fold (leakage check)",
+    "Models selected across folds (procedure validation)",
+    "AMD: per-row held-out predictions, pooled metrics (observation- and unit-weighted), stability frequencies, failure accounting",
+    "Verified partition identity and reproduction R script"
+  ],
+  "code": {
+    "method_id": "validation:kfold"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.VAL.leakage",
+    "exr.VAL.selection",
+    "exr.VAL.auc"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Model or full selection procedure validated",
+      "Split unit and target (rows, participants, clusters, time) and why",
+      "K, repeats, seed",
+      "Metrics with their definitions and weighting",
+      "CV and in-sample values",
+      "Leakage controls and excluded rows"
+    ],
+    "examples": {
+      "apa7": "Five-fold cross-validation with random row splits (seed 1) gave a mean held-out RMSE of {{cv_rmse}} (SD across folds = {{cv_rmse_sd}}) compared with an in-sample RMSE of {{in_rmse}}.",
+      "clinical": "In five-fold cross-validation the prediction error was {{cv_rmse}} units on average in held-out patients (SD across folds {{cv_rmse_sd}}), compared with {{in_rmse}} in the development data.",
+      "general": "K = 5 random-row CV (set.seed(1)), Gaussian GLM: RMSE_cv = {{cv_rmse}} (fold SD {{cv_rmse_sd}}), RMSE_in-sample = {{in_rmse}}."
+    },
+    "not_to_write": [
+      "'The model was validated' without saying which unit was held out.",
+      "'Cross-validation proved the predictor is causal.'",
+      "An out-of-sample R^2 reported for a model whose predictors were selected on all rows before CV, without saying so."
+    ]
+  },
+  "valid_cases": [
+    "Independent rows: random k-fold of a regression model",
+    "Repeated measures, predicting new participants: grouped k-fold or participant target",
+    "Multi-site data, predicting a new site: cluster target with enough clusters",
+    "Panel data, predicting the next visit: temporal scheme or forecast target"
+  ],
+  "invalid_cases": [
+    "Grouped CV without a participant-ID variable (refused)",
+    "Temporal CV with fewer than 3 occasions (refused)",
+    "Too few clusters or participants for the target (unavailable; never replaced by row splits)",
+    "Standardized / centred derived variables in procedure validation (refused: leakage)",
+    "GLMM, CLMM, mmrm or survey-design searches in AMD validation (refused with a capability id)",
+    "AIC rule for quasi-Poisson, Gamma or GEE searches (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.VAL]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.VAL]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[crosscutting.VAL]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[crosscutting.VAL]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ],
+  "references": [
+    "stone_1974",
+    "hastie_2009",
+    "roberts_2017",
+    "varma_simon_2006",
+    "ambroise_mclachlan_2002",
+    "steyerberg_2019",
+    "collins_2015",
+    "brier_1950",
+    "hanley_mcneil_1982",
+    "hyndman_2021",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

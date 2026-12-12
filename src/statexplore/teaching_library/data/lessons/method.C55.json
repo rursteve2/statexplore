@@ -1,0 +1,271 @@
+{
+  "id": "method.C55",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Design-adjusted test of independence (Rao-Scott)",
+  "summary": "Tests whether two categorical variables are associated in a surveyed population, correcting the Pearson chi-square for the complex design (Rao-Scott second-order F).",
+  "matrix_ids": [
+    "C55"
+  ],
+  "rev1_card": "C55",
+  "rev2_topic": null,
+  "routes": [
+    "survey:crosstab"
+  ],
+  "options": {
+    "survey:crosstab": "Survey cross-tabulation of two categorical variables: weighted counts (sums of weights), raw unweighted counts, weighted row percentages and the Rao-Scott second-order corrected Pearson test reported as an F statistic (survey::svychisq, statistic = 'F') with design-based df."
+  },
+  "synonyms": [
+    "Rao-Scott chi-square",
+    "svychisq",
+    "design-adjusted chi-square",
+    "survey crosstab",
+    "weighted contingency table",
+    "second-order Rao-Scott"
+  ],
+  "browse": {
+    "objective": [
+      "association",
+      "compare_proportions"
+    ],
+    "variables": [
+      "nominal",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "survey"
+    ],
+    "family": "Survey"
+  },
+  "facts": {
+    "estimand": "Population cell proportions of the two-way table and their departure from independence; descriptively, weighted row percentages.",
+    "null": "H0: the row and column variables are independent in the population (P_rc = P_r. P_.c).",
+    "statistic": "Rao-Scott second-order corrected Pearson statistic in F form: F = X2_P / sum(delta_k) on (d, d x design df), d = (sum delta_k)^2 / sum delta_k^2 from the generalized design effects delta_k (svychisq statistic = 'F'); not the ordinary weighted chi-square.",
+    "interval": "not applicable: no interval is reported for the association (weighted percentages are shown without CIs on this route)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "In the population the survey represents, are two categorical characteristics related - for example smoking and physical activity? The test uses the survey design so that the p-value reflects how the sample was really drawn."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Weighted row percentages show the population pattern (e.g. the share active among smokers and non-smokers). The F statistic and p-value test whether such a difference could plausibly arise if the variables were unrelated in the population. Weighted counts are sums of weights, not numbers of respondents; raw counts are shown separately."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "An ordinary chi-square on weighted counts (or on raw counts) ignores the design and usually gives p-values that are far too small. A significant test does not tell you the size or direction of the association, nor its cause."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "design",
+        "heading": "Design and domain",
+        "text": "Same design declaration and checks as survey means (weights, strata, PSUs, FPC, single-PSU policy or JK1 / BRR / bootstrap replicates). Rows missing either variable are excluded by subset() of the full design. Exactly two categorical variables."
+      },
+      {
+        "id": "test",
+        "heading": "The Rao-Scott test",
+        "text": "The Pearson X2 is computed from the estimated population proportions and then corrected: the design effects of the table (eigenvalues of the generalized design-effect matrix) rescale it, and the second-order correction matches its mean and variance to a scaled chi-square. StatExplore reports the F form (statistic = 'F'): F with numerator df d and denominator df d x design df, both generally non-integer for tables larger than 2 x 2."
+      },
+      {
+        "id": "outputs",
+        "heading": "Outputs",
+        "text": "Survey design table; weighted counts; raw (unweighted) counts; weighted row percentages; 'Design-adjusted test of independence' with F, df1, df2 and p."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- Correct design; enough PSUs (the denominator df depend on the design df, not on n).\n- Large-sample approximation: sparse tables with small weighted cell proportions or few PSUs make the approximation less reliable.\n- Categories fixed in advance."
+      },
+      {
+        "id": "effect",
+        "heading": "Describing the association",
+        "text": "Report the weighted percentages (and, if needed, a survey logistic regression for an odds ratio with a design-based CI); there is no Cramer's V or residual table on this route."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "first_second",
+        "heading": "First- versus second-order corrections",
+        "text": "The first-order correction divides X2 by the mean generalized design effect; the second-order (Satterthwaite) correction also uses their variance and is better when design effects vary across cells. The F form additionally accounts for the instability of the estimated design effects through the design df (Rao and Scott 1984; survey::svychisq documentation). Wald-type tests are alternatives not offered here."
+      },
+      {
+        "id": "sparse",
+        "heading": "Sparse tables and few PSUs",
+        "text": "With few PSUs relative to the number of cells the estimated design-effect matrix is unstable; with empty or very small cells the approximation may fail. Collapsing categories (decided before looking at the test) is the usual remedy. No exact design-based test exists."
+      },
+      {
+        "id": "replicates",
+        "heading": "Replicate designs",
+        "text": "With replicate weights the design-effect matrix is estimated from the replicates; JKn and Fay remain refused as everywhere in the Survey workspace."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "R x C table, estimated population proportions p-hat_rc (weighted), design covariance V-hat of the (R-1)(C-1) independence contrasts, P0 their covariance under multinomial sampling; generalized design effects delta_k = eigenvalues of P0^-1 V-hat."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "H0: P_rc = P_r. P_.c for all cells."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Pearson X2_P = n sum_rc (p-hat_rc - p-hat_r. p-hat_.c)^2 / (p-hat_r. p-hat_.c), with n the number of respondents and p-hat the weighted proportions. With generalized design effects delta_k (k = 1..(R-1)(C-1)): first-order statistic X2_P / mean(delta) ~ chi-square((R-1)(C-1)); second-order d = (sum delta_k)^2 / sum delta_k^2 and X2_P d / sum delta_k ~ chi-square(d) approximately. svychisq(statistic = 'F') reports F = X2_P / sum delta_k referred to F(d, d x degf). For a 2 x 2 table there is a single delta, so d = 1."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "24-respondent design (design df {{degf}}), smoking x physical activity. Weighted % active: {{pct_active_nonsmoker}}% of non-smokers and {{pct_active_smoker}}% of smokers. Rao-Scott F({{ndf}}, {{ddf}}) = {{F}}, p = {{p}}. For contrast, an ordinary Pearson X2 on the raw counts gives {{raw_X2}} (p = {{raw_p}}) and on the weighted counts {{weighted_X2}} (p = {{weighted_p}}) - both ignore the design and are not valid here."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "24 synthetic respondents in 3 strata x 4 PSUs (2 respondents per PSU), sampling weights 10-20; variables y, x, grp, smoke, active (typed in the check). Taylor-linearisation design, nest = TRUE.",
+    "r_check": "d <- data.frame(stratum = rep(1:3, each = 8), psu = rep(1:12, each = 2),\n  w = rep(c(10, 10, 20, 20, 15, 15), each = 4),\n  y = c(12, 15, 11, 14, 18, 20, 17, 16, 22, 25, 19, 21, 24, 23, 26, 28, 14, 13, 17, 15, 19, 18, 21, 20),\n  x = c(1, 3, 2, 4, 3, 5, 4, 2, 6, 7, 5, 6, 8, 6, 7, 9, 3, 2, 4, 3, 5, 4, 6, 5),\n  grp = factor(rep(c('a', 'b'), 12)),\n  smoke = factor(c('no', 'yes', 'no', 'no', 'yes', 'no', 'no', 'yes', 'yes', 'no', 'no', 'yes', 'no', 'yes', 'yes', 'no', 'no', 'no', 'yes', 'no', 'no', 'yes', 'no', 'no')),\n  active = factor(c('yes', 'no', 'yes', 'yes', 'no', 'yes', 'no', 'no', 'no', 'yes', 'yes', 'no', 'yes', 'yes', 'no', 'yes', 'yes', 'no', 'no', 'yes', 'yes', 'no', 'yes', 'no')))\noptions(survey.lonely.psu = 'fail')\ndes <- survey::svydesign(ids = ~psu, strata = ~stratum, weights = ~w, fpc = NULL, nest = TRUE, data = d)\nwt <- survey::svytable(~smoke + active, des)\nrp <- 100 * prop.table(wt, 1)\nch <- survey::svychisq(~smoke + active, des, statistic = 'F')\nnaive <- suppressWarnings(chisq.test(table(d$smoke, d$active), correct = FALSE))\nwnaive <- suppressWarnings(chisq.test(wt, correct = FALSE))\nc(pct_active_nonsmoker = rp['no', 'yes'], pct_active_smoker = rp['yes', 'yes'], F = unname(ch$statistic),\n  ndf = unname(ch$parameter[1]), ddf = unname(ch$parameter[2]), p = unname(ch$p.value), degf = survey::degf(des),\n  raw_X2 = unname(naive$statistic), raw_p = naive$p.value, weighted_X2 = unname(wnaive$statistic), weighted_p = wnaive$p.value)",
+    "values": {
+      "pct_active_nonsmoker": 81.8181818181818,
+      "pct_active_smoker": 14.2857142857143,
+      "F": 7.87850210954654,
+      "ndf": 1,
+      "ddf": 9,
+      "p": 0.0204815934147664,
+      "degf": 9,
+      "raw_X2": 10.7524475524476,
+      "raw_p": 0.00104141498350857,
+      "weighted_X2": 158.025974025974,
+      "weighted_p": 3.05467841584092e-36
+    },
+    "kinds": {
+      "p": "p",
+      "raw_p": "p",
+      "weighted_p": "p",
+      "F": "stat",
+      "raw_X2": "stat",
+      "weighted_X2": "stat",
+      "ndf": "df",
+      "ddf": "df",
+      "degf": "df",
+      "pct_active_nonsmoker": "percent",
+      "pct_active_smoker": "percent"
+    },
+    "text": "Weighted % active {{pct_active_nonsmoker}}% (non-smokers) vs {{pct_active_smoker}}% (smokers); Rao-Scott F({{ndf}}, {{ddf}}) = {{F}}, p = {{p}}."
+  },
+  "assumptions": [
+    "Correctly declared design.",
+    "Enough PSUs relative to the table size; cells not too sparse.",
+    "Two categorical variables with fixed categories."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C23",
+      "when": "Data are a simple random sample without weights (ordinary Pearson chi-square)."
+    },
+    {
+      "lesson": "method.C54",
+      "when": "An adjusted odds ratio with a design-based CI is needed (survey logistic regression)."
+    },
+    {
+      "lesson": "method.C53",
+      "when": "Only the weighted distribution of one variable is needed."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Running chisq.test() on the table of weighted counts.",
+      "right": "Use the Rao-Scott corrected test (svychisq).",
+      "why": "Weighted counts are not observation counts; the ordinary statistic is inflated by the sum of weights and ignores clustering."
+    },
+    {
+      "wrong": "Reporting the raw-count chi-square because it has more 'power'.",
+      "right": "Report the design-adjusted F test with its df.",
+      "why": "The raw test ignores weights and design; its p-value does not describe the population sampling."
+    },
+    {
+      "wrong": "The Rao-Scott p = .02 shows smoking reduces activity.",
+      "right": "Report the weighted percentages and the test as evidence of association in the population.",
+      "why": "A test of independence says nothing about causal direction."
+    }
+  ],
+  "limitations": [
+    "Test of independence only: no CIs for weighted percentages, no Cramer's V, no residuals.",
+    "Large-sample approximation; unreliable for very sparse tables or few PSUs.",
+    "Same design restrictions as other survey routes."
+  ],
+  "inputs": [
+    "Survey design",
+    "Exactly two categorical variables"
+  ],
+  "outputs": [
+    "Survey design table",
+    "Weighted counts",
+    "Raw (unweighted) counts",
+    "Weighted row percentages",
+    "Design-adjusted test of independence: Rao-Scott F, df1, df2, p"
+  ],
+  "code": {
+    "method_id": "C55"
+  },
+  "examples": [
+    "ex.C55"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.C55.weighted_counts"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Design variables and variance method",
+      "Unweighted n",
+      "Weighted percentages (by row or column, stated)",
+      "Rao-Scott F with both df and p",
+      "Any category collapsing and why"
+    ],
+    "examples": {
+      "apa7": "Physical activity differed by smoking status (weighted: {{pct_active_nonsmoker}}% of non-smokers vs {{pct_active_smoker}}% of smokers active), Rao-Scott F({{ndf}}, {{ddf}}) = {{F}}, p = {{p}}.",
+      "clinical": "An estimated {{pct_active_nonsmoker}}% of non-smokers and {{pct_active_smoker}}% of smokers in the population were physically active (design-adjusted Rao-Scott test F = {{F}}, df {{ndf}} and {{ddf}}, p = {{p}}).",
+      "general": "Survey crosstab (weights, strata, PSUs): weighted % active non-smokers {{pct_active_nonsmoker}}%, smokers {{pct_active_smoker}}%; Rao-Scott second-order F = {{F}} on ({{ndf}}, {{ddf}}) df, p = {{p}}."
+    },
+    "not_to_write": [
+      "'Chi-square(1, N = 360) = ...' computed with the sum of the weights as N.",
+      "'Weighted chi-square test' without naming the design correction.",
+      "'The variables are independent (p = .4).'"
+    ]
+  },
+  "valid_cases": [
+    "Smoking status by region in a national stratified cluster survey",
+    "2 x 3 table with replicate weights (JK1 / BRR / bootstrap)"
+  ],
+  "invalid_cases": [
+    "Fewer or more than two variables, or a continuous variable (refused)",
+    "Design refusals as for survey means",
+    "Interpreting weighted counts as respondents"
+  ],
+  "references": [
+    "rao_scott_1981",
+    "rao_scott_1984",
+    "lumley_2010",
+    "lumley_survey_pkg",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C55]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C55]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C55]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C55]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C55]"
+  ]
+}

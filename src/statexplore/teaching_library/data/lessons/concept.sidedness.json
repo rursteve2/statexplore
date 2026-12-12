@@ -1,0 +1,230 @@
+{
+  "id": "concept.sidedness",
+  "version": 1,
+  "kind": "concept",
+  "status": "generic",
+  "title": "One-sided and two-sided tests and intervals",
+  "summary": "The alternative hypothesis (two-sided, less, greater) fixes how the p-value and the matching confidence interval are computed; it must be chosen before seeing the data.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "one-tailed test",
+    "two-tailed test",
+    "directional hypothesis",
+    "alternative hypothesis",
+    "alternative = greater",
+    "alternative = less",
+    "one-sided confidence bound"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
+  "facts": {
+    "estimand": "Unchanged by sidedness: the same parameter (for example mu - mu0 or a group difference with its stated orientation).",
+    "null": "Two-sided H0: theta = theta0 against H1: theta != theta0; 'greater' tests H0: theta <= theta0 against theta > theta0; 'less' tests H0: theta >= theta0 against theta < theta0.",
+    "statistic": "The same statistic; only the tail used for the p-value changes (two-sided: both tails; one-sided: the tail in the direction of H1).",
+    "interval": "Two-sided 1 - alpha interval [L, U]; one-sided 'greater' gives [L', infinity) and 'less' gives (-infinity, U'], where L' and U' use the 1 - alpha quantile instead of 1 - alpha/2."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "A two-sided test asks 'is there a difference in either direction?'. A one-sided test asks only about one direction, for example 'is the new score higher?'. The one-sided test puts all of its error budget in one tail, so it finds an effect in that direction more easily - and cannot find one in the other direction at all."
+      },
+      {
+        "id": "rule",
+        "heading": "The rule",
+        "text": "Choose the side before looking at the data and write it in the plan. Switching to a one-sided test after seeing which way the result went halves the p-value without any new evidence; that is not allowed."
+      },
+      {
+        "id": "read",
+        "heading": "Reading results",
+        "text": "A one-sided test is reported with a one-sided confidence bound (for example 'at least 5.2'), not with the usual two-sided interval. State the side in every report."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "relation",
+        "heading": "How the p-values relate",
+        "text": "For a symmetric statistic (t, z), the one-sided p in the observed direction is half the two-sided p; in the opposite direction it is 1 minus that half. In the numeric example (method.C01 data, mu0 = 5): two-sided p = {{p_two}}, 'greater' p = {{p_greater}}, 'less' p = {{p_less}}. For asymmetric or discrete statistics (exact binomial, Fisher), the two-sided p is not simply twice the one-sided p, and different two-sided definitions exist."
+      },
+      {
+        "id": "interval",
+        "heading": "Matching interval",
+        "text": "The one-sided 95% lower bound for 'greater' uses t(0.95) and equals the lower limit of the two-sided 90% interval: here {{lower_one}}, compared with the two-sided 95% interval [{{ci_low_two}}, {{ci_high_two}}]. Reporting a two-sided interval with a one-sided p (or the reverse) gives inconsistent conclusions."
+      },
+      {
+        "id": "when",
+        "heading": "When one-sided is justified",
+        "text": "- Noninferiority and equivalence designs, where the hypotheses are one-sided by construction (TOST uses two one-sided tests).\n- A prespecified directional question where an effect in the other direction would lead to the same decision as no effect - and that is stated in advance.\nMany journals and regulators expect two-sided tests at 0.05 (or one-sided at 0.025) for efficacy claims."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "Methods that offer an `alternative` option (t-tests, Wilcoxon, sign, binomial, correlation, proportion tests) compute the p-value and the interval for the chosen side and record the side in the result. Direction follows the stated orientation, for example 'first level minus second' for two-group comparisons: 'greater' then means first level greater."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "orientation",
+        "heading": "Orientation matters",
+        "text": "A one-sided test is only meaningful with a stated orientation of the estimand. If the factor level order changes (a different reference level), 'greater' means the opposite comparison. Always state 'group A minus group B' with the side."
+      },
+      {
+        "id": "discrete",
+        "heading": "Discrete and asymmetric tests",
+        "text": "For exact tests, R's binom.test two-sided p sums the probabilities of outcomes no more likely than the observed one; doubling the one-sided p is another convention. Fisher's exact test similarly uses the probability ordering. One-sided p-values are unambiguous; two-sided ones depend on the convention."
+      },
+      {
+        "id": "multiple_sides",
+        "heading": "Error rates",
+        "text": "A one-sided test at alpha = 0.05 has the same rejection region in its direction as a two-sided test at 0.10. Running both one-sided tests and reporting the smaller p doubles the Type I error. TOST is different: it requires BOTH one-sided tests to reject (intersection-union), so no adjustment is needed."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Statistic T with null distribution F0 (symmetric here), observed t, level alpha, df nu."
+      },
+      {
+        "id": "estimand",
+        "heading": "Hypotheses",
+        "text": "greater: H0 theta <= theta0 vs H1 theta > theta0; less: H0 theta >= theta0 vs H1 theta < theta0; two-sided: H0 theta = theta0 vs H1 theta != theta0."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "p_greater = 1 - F0(t); p_less = F0(t); p_two = 2 min(p_greater, p_less) for a symmetric continuous F0. Bounds: greater [theta_hat - t_{1-alpha, nu} SE, infinity); less (-infinity, theta_hat + t_{1-alpha, nu} SE]; two-sided theta_hat +/- t_{1-alpha/2, nu} SE."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "y = (5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1), mu0 = 5: two-sided p = {{p_two}}; greater p = {{p_greater}}; less p = {{p_less}}; one-sided 95% lower bound {{lower_one}}; two-sided 95% CI [{{ci_low_two}}, {{ci_high_two}}]."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1), mu0 = 5 (synthetic, the method.C01 sample).",
+    "r_check": "y <- c(5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1)\nt2 <- t.test(y, mu = 5); tg <- t.test(y, mu = 5, alternative = \"greater\"); tl <- t.test(y, mu = 5, alternative = \"less\")\nc(p_two = t2$p.value, p_greater = tg$p.value, p_less = tl$p.value, lower_one = tg$conf.int[1], ci_low_two = t2$conf.int[1], ci_high_two = t2$conf.int[2])",
+    "values": {
+      "p_two": 0.0311225582590995,
+      "p_greater": 0.0155612791295497,
+      "p_less": 0.98443872087045,
+      "lower_one": 5.19575655709276,
+      "ci_low_two": 5.07995733779257,
+      "ci_high_two": 6.24504266220743
+    },
+    "kinds": {
+      "p_two": "p",
+      "p_greater": "p",
+      "p_less": "p"
+    },
+    "text": "Same data, three alternatives: two-sided p = {{p_two}}, 'greater' p = {{p_greater}}, 'less' p = {{p_less}}; the 'greater' 95% bound is {{lower_one}}."
+  },
+  "assumptions": [
+    "The side and the orientation of the comparison are fixed before the data are examined."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.pvalue",
+      "when": "For what a p-value means, whichever side is used."
+    },
+    {
+      "lesson": "concept.ci",
+      "when": "For two-sided intervals and their link with tests."
+    },
+    {
+      "lesson": "concept.nonsig_vs_equivalence",
+      "when": "When the aim is to show similarity (two one-sided tests)."
+    },
+    {
+      "lesson": "method.C39",
+      "when": "Noninferiority, a one-sided design by construction."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The two-sided p was 0.08, so we report the one-sided p = 0.04 because the effect went in the expected direction.",
+      "right": "Report the prespecified two-sided p = 0.08 and the 95% CI.",
+      "why": "Choosing the side after seeing the data inflates the Type I error."
+    },
+    {
+      "wrong": "One-sided test ('greater'), one-sided p reported next to the two-sided 95% CI [L, U].",
+      "right": "One-sided test ('greater'), one-sided p with the one-sided 95% lower confidence bound L'.",
+      "why": "The interval must match the test's side."
+    },
+    {
+      "wrong": "'greater' was significant, so group B is larger than group A.",
+      "right": "State the orientation: 'greater' was for (A minus B) > 0, so A is estimated to be larger.",
+      "why": "The side only has meaning with the orientation of the difference."
+    }
+  ],
+  "limitations": [
+    "A one-sided test has no power to detect an effect in the other direction."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.sidedness.switch"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The alternative (two-sided, greater, less) and when it was chosen",
+      "Orientation of the difference (A minus B)",
+      "The matching one- or two-sided interval or bound"
+    ],
+    "examples": {
+      "apa7": "A one-sided one-sample t-test (prespecified H1: mean > 5) gave p = {{p_greater}}; 95% lower confidence bound {{lower_one}}.",
+      "clinical": "The mean exceeded 5 (one-sided test specified in the protocol, p = {{p_greater}}; one-sided 95% lower bound {{lower_one}}).",
+      "general": "One-sided ('greater', mu0 = 5) t-test: p = {{p_greater}}; one-sided 95% lower bound for the mean {{lower_one}}."
+    },
+    "not_to_write": [
+      "'p = 0.04 (one-tailed)' after a nonsignificant two-sided result.",
+      "A one-sided p reported next to a two-sided interval."
+    ]
+  },
+  "valid_cases": [
+    "Noninferiority margin test",
+    "Prespecified directional hypothesis documented in a protocol"
+  ],
+  "invalid_cases": [
+    "Switching to one-sided after seeing the direction",
+    "Reporting both one-sided p-values and choosing the smaller"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.sidedness]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.sidedness]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.sidedness]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[concept.sidedness]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "greenland_2016",
+    "lakens_2017",
+    "neyman_1937",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

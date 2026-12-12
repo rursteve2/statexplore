@@ -1,0 +1,31 @@
+patient,unit,score,event
+1,ICU,52.7,Yes
+2,Ward A,61.9,No
+3,Ward A,55.6,No
+4,Ward A,47,No
+5,Ward A,53.6,No
+6,Ward A,62.1,Yes
+7,Ward A,48.5,Yes
+8,Ward A,51.1,No
+9,Ward A,42.5,No
+10,Ward A,49.4,Yes
+11,Ward A,34.4,No
+12,Ward A,65.6,No
+13,Ward A,39,No
+14,Ward A,58.6,No
+15,Ward A,38.3,No
+16,Ward A,56.5,No
+17,Ward B,43.9,No
+18,Ward B,53.3,No
+19,Ward B,65.7,No
+20,Ward B,55.1,No
+21,Ward B,44.5,No
+22,Ward B,53.6,No
+23,Ward B,46.5,No
+24,Ward B,45.7,No
+25,Ward B,46.7,No
+26,Ward B,48.6,Yes
+27,Ward B,55.6,No
+28,Ward B,58.9,No
+29,Ward B,49.9,No
+30,Ward B,47.5,No

@@ -1,0 +1,353 @@
+{
+  "id": "crosscutting.X08",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Statistical Screening",
+  "summary": "Exploratory one-predictor-at-a-time association tests of an outcome against many candidate predictors, with a multiplicity adjustment over a family declared before the run, and why screening is not variable selection.",
+  "matrix_ids": [
+    "X08"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X08",
+    "screening:pearson",
+    "screening:spearman",
+    "screening:kendall",
+    "screening:welch",
+    "screening:student",
+    "screening:mann_whitney",
+    "screening:anova_welch",
+    "screening:anova",
+    "screening:kruskal",
+    "screening:chisq",
+    "screening:fisher",
+    "screening:logistic",
+    "screening:poisson",
+    "screening:nb2",
+    "screening:quasipoisson",
+    "screening:svy_slope",
+    "screening:svy_meandiff",
+    "screening:svy_wald",
+    "screening:svy_logistic",
+    "screening:svy_quasipoisson",
+    "screening:svy_chisq",
+    "screening:svy_rank",
+    "screening:rank=wilcoxon",
+    "screening:rank=vanderWaerden",
+    "screening:rank=median"
+  ],
+  "options": {
+    "screening:pearson": "Numeric outcome and numeric predictor: Pearson r, t test on n - 2 df, Fisher z interval (suggested default).",
+    "screening:spearman": "Numeric-numeric, monotone association: Spearman rho with the asymptotic t approximation (always asymptotic in screening, unlike the ordinary analysis), no interval.",
+    "screening:kendall": "Numeric-numeric: Kendall tau-b with the tie-corrected asymptotic normal z, no interval.",
+    "screening:welch": "Numeric vs two groups: Welch t (unequal variances), mean difference (comparison minus reference) with Welch t interval (suggested default).",
+    "screening:student": "Numeric vs two groups: Student t (pooled variance), mean difference with Student t interval; assumes equal variances.",
+    "screening:mann_whitney": "Numeric vs two groups, rank based: Wilcoxon rank-sum with asymptotic tie-corrected z and no continuity correction; effect P(comparison > reference) + 0.5 P(tie), no interval.",
+    "screening:anova_welch": "Numeric vs 3+ groups: Welch one-way ANOVA F (suggested default); descriptive sample eta squared, no interval.",
+    "screening:anova": "Numeric vs 3+ groups: classical one-way ANOVA F assuming equal variances; descriptive eta squared.",
+    "screening:kruskal": "Numeric vs 3+ groups, rank based: Kruskal-Wallis H with chi-square approximation; no effect size.",
+    "screening:chisq": "Two categorical variables: Pearson chi-square without continuity correction, Cramer's V; warns when the minimum expected count < 1 or > 20% of cells have expected < 5.",
+    "screening:fisher": "Two categorical variables: Fisher's exact test (two-sided), Cramer's V reported; refused if the exact p underflows (no log tail exists).",
+    "screening:logistic": "Binary outcome: unadjusted one-predictor logistic regression; Wald z and odds ratio with Wald CI for a numeric or two-level predictor, LR chi-square omnibus for 3+ levels.",
+    "screening:poisson": "Declared count outcome: Poisson log-link regression, count ratio exp(B) (no exposure, not an incidence rate ratio), Wald z or LR chi-square for multi-level predictors.",
+    "screening:nb2": "Declared count outcome: NB2 (MASS::glm.nb), count ratio; refused when theta diverges (Poisson boundary).",
+    "screening:quasipoisson": "Declared count outcome: quasi-Poisson, Wald t on the Pearson scale (deviance F for multi-level predictors).",
+    "screening:svy_slope": "Complex survey design: design-based linear slope (svyglm), Wald t on design df.",
+    "screening:svy_meandiff": "Complex survey design: difference of population means between two domains, design-based t.",
+    "screening:svy_wald": "Complex survey design: 3+ groups, design-based Wald F (regTermTest).",
+    "screening:svy_logistic": "Complex survey design: quasibinomial design-based logistic, odds ratio.",
+    "screening:svy_quasipoisson": "Complex survey design: design-based count ratio.",
+    "screening:svy_chisq": "Complex survey design: Rao-Scott second-order F test of independence (svychisq).",
+    "screening:svy_rank": "Complex survey design: design-based rank test (svyranktest, Lumley-Scott) with the chosen rank scores.",
+    "screening:rank=wilcoxon": "Survey rank test with Wilcoxon (Kruskal-Wallis) rank scores (default): sensitive to general location shifts.",
+    "screening:rank=vanderWaerden": "Survey rank test with van der Waerden normal scores: more weight in the tails; efficient for near-normal shifts.",
+    "screening:rank=median": "Survey rank test with median scores (above / below the population median): a design-based median test."
+  },
+  "synonyms": [
+    "screening",
+    "univariable screening",
+    "bivariate screening",
+    "multiple testing",
+    "false discovery rate",
+    "Benjamini-Hochberg",
+    "Holm",
+    "Bonferroni",
+    "Benjamini-Yekutieli",
+    "adjusted p-value",
+    "family of tests"
+  ],
+  "browse": {
+    "objective": [
+      "association",
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "observational",
+      "survey",
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "For each predictor separately, the UNADJUSTED (marginal, one-predictor) association with the outcome: a correlation, mean difference, odds ratio, count ratio, rank effect or table association, depending on the pair type and method.",
+    "null": "Per test: no association between that predictor and the outcome (e.g. rho = 0, equal means, OR = 1, independence). The family is all planned one-predictor tests of the outcome in the run.",
+    "statistic": "Per test as the method defines (t, z, F, chi-square, exact); log p computed directly from the tail (log.p = TRUE) and re-derived independently; adjusted p by BH (default), BY, Holm, Bonferroni or none over the family of m tests.",
+    "interval": "Per method where one exists (Fisher z for Pearson, t for mean differences, Wald for odds and count ratios, design-based t for survey effects); intervals are unadjusted per-test intervals."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does it do?",
+        "text": "Screening runs one simple test per candidate predictor: is this variable, on its own, associated with the outcome? It is a quick first look at many variables at once, for example 30 questionnaire items against a test score."
+      },
+      {
+        "id": "multiple",
+        "heading": "Why adjust for multiple testing?",
+        "text": "With 30 tests at the 5% level, you expect about 1 or 2 'significant' results even if nothing is associated. StatExplore therefore adjusts the p-values over the family of tests you declared before the run. The default, Benjamini-Hochberg, controls the expected proportion of false findings among the flagged ones."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A screening p-value is about one variable alone. An association can disappear, reverse or appear once other variables are considered (confounding), and a variable with a large screening p-value can still be an important confounder. Screening never decides what goes into a model, selects nothing automatically, and shows no causal effect."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "plan",
+        "heading": "Declare the plan first",
+        "text": "You choose the outcome, the predictors, one method per pair type, the alternative, the sample policy and the adjustment, then confirm 'these tests, the sample policy and the family (defined before seeing any result)'. Changing the plan after confirmation requires a new confirmation. Never redefine the family after seeing which tests were significant."
+      },
+      {
+        "id": "methods",
+        "heading": "Methods by pair type",
+        "text": "Numeric-numeric: Pearson (default), Spearman, Kendall. Numeric outcome by two groups: Welch (default), Student, Mann-Whitney; by 3+ groups: Welch ANOVA (default), ANOVA, Kruskal-Wallis. Binary outcome with a numeric predictor: logistic (default), Welch, Mann-Whitney; with a categorical predictor: chi-square (default), Fisher, logistic. Categorical-categorical: chi-square, Fisher. Declared counts: Poisson, NB2, quasi-Poisson. Survey designs: design-based slopes, mean differences, Wald F, logistic, quasi-Poisson, Rao-Scott chi-square and rank tests (Wilcoxon, van der Waerden or median scores). Omnibus tests are always two-sided."
+      },
+      {
+        "id": "adjust",
+        "heading": "Adjustments",
+        "text": "- BH (default): false discovery rate under independence or positive dependence.\n- BY: false discovery rate under any dependence (more conservative).\n- Holm: family-wise error rate under any dependence, uniformly more powerful than Bonferroni.\n- Bonferroni: family-wise error rate.\n- None: explicitly raw p-values.\nAdjusted p-values equal R's p.adjust over the m tests of the family."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and failures",
+        "text": "Per-test (default): each test uses rows complete on the outcome and that predictor, so n differs between tests; common: rows complete on every evaluated predictor. Failed or refused tests are listed with reasons, never given p = 1; with the 'valid' denominator m counts valid tests and the family is marked incomplete, with 'planned' m counts every planned hypothesis. Rows stay in your predictor order; nothing is ranked by p automatically."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "confounding",
+        "heading": "Why screening is not variable selection",
+        "text": "Selecting covariates by univariable p-values (Sun, Shook and Kay 1996) misses confounders whose marginal association is masked, admits variables that are only proxies, and biases the coefficients and standard errors of the final model, whose p-values then ignore the selection. Confounders are chosen from subject knowledge (e.g. a causal diagram), not from screening p-values."
+      },
+      {
+        "id": "fdr",
+        "heading": "FDR versus FWER",
+        "text": "FWER methods (Holm, Bonferroni) control the probability of any false rejection; FDR methods control the expected share of false rejections among rejections and are more powerful when many hypotheses are tested. BH's guarantee needs independence or positive regression dependence (PRDS); correlated predictors with mixed signs can violate PRDS, which is what BY protects against at a cost in power."
+      },
+      {
+        "id": "family",
+        "heading": "The family matters",
+        "text": "Adjusted p-values are valid only within the declared family; they do not carry over to other families or to models fitted later, and an adjustment never makes a family chosen after looking at the results valid. Repeated rows (several per participant) are refused because every test assumes independent rows."
+      },
+      {
+        "id": "numerics",
+        "heading": "Numerical safety",
+        "text": "Each p is computed as a log tail and checked against an independent re-derivation from the statistic; a p that underflows is displayed as '< 1e-300 (log10 p = ...)', never 0. Fisher's exact test has no log tail, so an underflowing Fisher p is refused."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "m hypotheses with p-values sorted p_(1) <= ... <= p_(m); level q (FDR) or alpha (FWER)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Error rates",
+        "text": "FWER = P(V >= 1); FDR = E( V / max(R, 1) ), where V is the number of false rejections and R the number of rejections."
+      },
+      {
+        "id": "formulas",
+        "heading": "Adjusted p-values",
+        "text": "Bonferroni: min(1, m p_(i)). Holm: p~_(i) = max over j <= i of min(1, (m - j + 1) p_(j)). BH: p~_(i) = min over j >= i of min(1, m p_(j) / j). BY: BH multiplied by c(m) = Σ_(k=1..m) 1/k. Reject H_(i) when p~_(i) <= level. StatExplore computes these on the log scale; the results equal p.adjust(p, method, n = m)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For m = 8 p-values 0.001, 0.008, 0.012, 0.041, 0.09, 0.22, 0.47, 0.81: BH-adjusted p for the four smallest are {{bh1}}, {{bh2}}, {{bh3}}, {{bh4}} ({{n_bh}} below .05); Holm-adjusted {{holm1}}, {{holm2}}, {{holm3}}, {{holm4}} ({{n_holm}} below .05). For the third test Bonferroni gives {{bonf3}} and BY gives {{by3}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Eight given raw p-values: 0.001, 0.008, 0.012, 0.041, 0.09, 0.22, 0.47, 0.81 (illustrative)",
+    "r_check": "p <- c(0.001, 0.008, 0.012, 0.041, 0.09, 0.22, 0.47, 0.81)\nbh <- p.adjust(p, \"BH\"); ho <- p.adjust(p, \"holm\"); bo <- p.adjust(p, \"bonferroni\"); by <- p.adjust(p, \"BY\")\nc(bh1 = bh[1], bh2 = bh[2], bh3 = bh[3], bh4 = bh[4], holm1 = ho[1], holm2 = ho[2], holm3 = ho[3], holm4 = ho[4], bonf3 = bo[3], by3 = by[3], n_bh = sum(bh < 0.05), n_holm = sum(ho < 0.05))",
+    "values": {
+      "bh1": 0.008,
+      "bh2": 0.032,
+      "bh3": 0.032,
+      "bh4": 0.082,
+      "holm1": 0.008,
+      "holm2": 0.056,
+      "holm3": 0.072,
+      "holm4": 0.205,
+      "bonf3": 0.096,
+      "by3": 0.0869714285714286,
+      "n_bh": 3,
+      "n_holm": 1
+    },
+    "kinds": {
+      "bh1": "p",
+      "bh2": "p",
+      "bh3": "p",
+      "bh4": "p",
+      "holm1": "p",
+      "holm2": "p",
+      "holm3": "p",
+      "holm4": "p",
+      "bonf3": "p",
+      "by3": "p",
+      "n_bh": "count",
+      "n_holm": "count"
+    },
+    "text": "Eight screening p-values: {{n_bh}} remain below .05 after Benjamini-Hochberg adjustment (smallest adjusted p = {{bh1}}) and {{n_holm}} after Holm."
+  },
+  "assumptions": [
+    "Independent rows (or a declared complex survey design).",
+    "The family and adjustment are fixed before seeing results.",
+    "BH: independent or positively dependent tests; BY, Holm, Bonferroni: any dependence.",
+    "Each test's own assumptions (e.g. expected counts for chi-square)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.multiplicity",
+      "when": "Multiple comparisons and error rates in general."
+    },
+    {
+      "lesson": "concept.method_choice",
+      "when": "Screening versus adjusted analysis versus predictive selection."
+    },
+    {
+      "lesson": "method.C11",
+      "when": "A multivariable model specified on subject grounds."
+    },
+    {
+      "lesson": "crosscutting.X09",
+      "when": "Automated Model Discovery for planned interaction searches (receives only predictors you tick)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Only the 5 predictors with screening p < .05 were entered into the regression model.",
+      "right": "Covariates were chosen a priori from subject knowledge; screening results are reported as exploratory.",
+      "why": "Univariable selection misses masked confounders and makes the final model's p-values too optimistic."
+    },
+    {
+      "wrong": "Variable X was not significant in screening, so it is not a confounder.",
+      "right": "X showed no clear unadjusted association (adjusted p = ...); its role as a confounder is judged from subject knowledge.",
+      "why": "Marginal and adjusted associations can differ in size and sign."
+    },
+    {
+      "wrong": "After seeing the results we dropped 10 uninteresting predictors from the family and re-adjusted.",
+      "right": "The family was declared before the run and all m tests are adjusted together.",
+      "why": "Redefining the family after seeing results invalidates the adjustment."
+    },
+    {
+      "wrong": "BH-adjusted p < .05, so the probability that this association is false is below 5%.",
+      "right": "With BH at q = .05 the expected proportion of false discoveries among flagged tests is controlled at 5%.",
+      "why": "FDR is a long-run property of the set of rejections, not a probability for one hypothesis."
+    }
+  ],
+  "limitations": [
+    "Unadjusted (marginal) associations only; nothing is fitted jointly.",
+    "Paired and repeated designs are refused (independent rows required).",
+    "More than 20 categories, date/time and free-text predictors are refused.",
+    "Spearman and Kendall use asymptotic p-values in screening.",
+    "Rank effects, ANOVA eta squared and Cramer's V have no intervals."
+  ],
+  "inputs": [
+    "Outcome and its type (count must be declared)",
+    "Candidate predictors",
+    "Method per pair type",
+    "Alternative and confidence level",
+    "Sample policy (per test / common)",
+    "Adjustment (BH default, BY, Holm, Bonferroni, none) and denominator (valid / planned)",
+    "Optional survey design"
+  ],
+  "outputs": [
+    "Screening tests table: n, n missing, statistic, df, p, adjusted p, log10 adjusted p, effect with interval, diagnostics",
+    "Family table: id, adjustment and its assumption, m, incompleteness",
+    "Refused and failed tests with reasons",
+    "Caution text",
+    "Optional hand-over of user-ticked predictors to Automated Model Discovery"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM09",
+    "SIM05"
+  ],
+  "exercises": [
+    "exr.X08.bh_numeric",
+    "exr.X08.selection",
+    "exr.X08.fdr_meaning"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Number of tests in the family and how it was defined (before the run)",
+      "Adjustment method and denominator",
+      "Sample policy and n per test",
+      "Every test (not only significant ones), with effects and intervals",
+      "That results are exploratory and unadjusted for covariates"
+    ],
+    "examples": {
+      "apa7": "Eight predictors were screened against the outcome; after Benjamini-Hochberg adjustment {{n_bh}} associations had adjusted p < .05 (smallest adjusted p = {{bh1}}). With Holm's adjustment {{n_holm}} remained.",
+      "clinical": "Screening of 8 candidate factors (unadjusted for covariates; exploratory): {{n_bh}} with false-discovery-rate adjusted p < .05 (smallest {{bh1}}); {{n_holm}} under family-wise (Holm) control.",
+      "general": "Family of m = 8 one-predictor tests declared before analysis; BH-adjusted p < .05 for {{n_bh}} tests (min {{bh1}}), Holm-adjusted p < .05 for {{n_holm}}."
+    },
+    "not_to_write": [
+      "'Significant predictors from screening were included in the final model.'",
+      "'X had no effect (screening p = .40).'",
+      "Reporting only the significant screening results."
+    ]
+  },
+  "valid_cases": [
+    "30 questionnaire items screened against a binary outcome with logistic tests, BH adjustment, per-test samples",
+    "Survey screening with Rao-Scott chi-square and design-based slopes"
+  ],
+  "invalid_cases": [
+    "Repeated measures with duplicated participant IDs (refused)",
+    "A predictor with more than 20 categories (refused)",
+    "NB2 at the Poisson boundary (refused: theta diverges)",
+    "Fisher test whose exact p underflows (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X08]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X08]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[crosscutting.X08]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[crosscutting.X08]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM09]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM05]"
+  ],
+  "references": [
+    "benjamini_hochberg_1995",
+    "benjamini_yekutieli_2001",
+    "holm_1979",
+    "sun_shook_kay_1996",
+    "heinze_2018",
+    "rothman_1990",
+    "vanderweele_2019",
+    "lumley_scott_2013_rank",
+    "rao_scott_1984_chisq",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

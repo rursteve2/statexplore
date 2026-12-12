@@ -1,0 +1,221 @@
+{
+  "id": "unsupported.meta_analysis",
+  "version": 1,
+  "kind": "unsupported",
+  "status": "unsupported",
+  "title": "Meta-analysis: common-effect and random-effects pooling (not in 1.5)",
+  "summary": "How meta-analysis combines study estimates, what tau-squared, Q, I-squared and prediction intervals mean, and why StatExplore 1.5 does not pool studies.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": "T18",
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "meta-analysis",
+    "fixed-effect model",
+    "common-effect model",
+    "random-effects model",
+    "DerSimonian-Laird",
+    "REML tau-squared",
+    "heterogeneity",
+    "I-squared",
+    "Cochran's Q",
+    "tau-squared",
+    "prediction interval",
+    "forest plot",
+    "funnel plot",
+    "Egger test",
+    "publication bias",
+    "inverse-variance weighting"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means",
+      "compare_proportions",
+      "association"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "observational",
+      "experimental",
+      "any"
+    ],
+    "family": "Not supported in this release"
+  },
+  "facts": {
+    "estimand": "Not computed by StatExplore 1.5. Common-effect model: the single effect assumed shared by all studies (or, under a fixed-effects interpretation, the inverse-variance weighted average of the included studies' true effects); random-effects model: the mean mu of the distribution of true study effects, with between-study variance tau^2.",
+    "null": "Not applicable in StatExplore 1.5. Typical nulls: pooled effect = 0 (or ratio = 1); homogeneity (all true effects equal) for Cochran's Q.",
+    "statistic": "Not computed by StatExplore 1.5. Inverse-variance weighted mean with z (or Hartung-Knapp t) statistic; Q = Σ w_i (y_i - pooled)^2 on k - 1 df; I^2 = max(0, (Q - df) / Q).",
+    "interval": "Not computed by StatExplore 1.5. CI for the pooled mean (normal or Hartung-Knapp-Sidik-Jonkman t); prediction interval for the effect in a new comparable study, which also includes tau^2."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Meta-analysis - pooling effect estimates from several studies with common-effect or random-effects models, heterogeneity statistics, prediction intervals, forest and funnel plots - is not implemented in this release; it is planned for version 1.10 on the provisional roadmap."
+      },
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "A meta-analysis combines results from several studies of the same question. Each study's effect estimate is weighted by its precision, so large precise studies count more. A **common-effect** model assumes all studies estimate the same true effect; a **random-effects** model assumes the true effects vary between studies and estimates their average and spread."
+      },
+      {
+        "id": "reading",
+        "heading": "How results are read",
+        "text": "The pooled estimate and its confidence interval describe the average effect. The prediction interval describes where the effect of a new, similar study might lie; with real heterogeneity it is much wider. Combining studies with different populations, outcomes or designs can give a precise average of things that should not be averaged."
+      },
+      {
+        "id": "now",
+        "heading": "What you can do now",
+        "text": "StatExplore 1.5 analyses one dataset at a time. It cannot pool published estimates. Use dedicated meta-analysis software and report the model choice."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Meta-analysis - pooling effect estimates from several studies with common-effect or random-effects models, heterogeneity statistics, prediction intervals, forest and funnel plots - is not implemented in this release; it is planned for version 1.10 on the provisional roadmap."
+      },
+      {
+        "id": "weights",
+        "heading": "Weights and models",
+        "text": "Each study contributes an estimate y_i on a common scale (mean difference, standardized mean difference, log odds ratio, log risk ratio) and its sampling variance v_i. Common-effect weights are 1/v_i; random-effects weights are 1/(v_i + tau^2), which shifts weight toward smaller studies when tau^2 > 0. Ratio measures are pooled on the log scale and back-transformed."
+      },
+      {
+        "id": "heterogeneity",
+        "heading": "Heterogeneity",
+        "text": "Cochran's Q tests whether all true effects are equal; it has low power with few studies and high power with many, so a non-significant Q does not show homogeneity. I^2 is the estimated share of the variability in estimates due to between-study differences rather than sampling error; it is not an absolute amount of heterogeneity (tau is). Report tau^2 (or tau) and a prediction interval."
+      },
+      {
+        "id": "bias",
+        "heading": "Small-study effects and reporting bias",
+        "text": "Funnel plot asymmetry and Egger's regression test detect small-study effects, which can arise from publication bias but also from genuine differences between small and large studies, chance or the choice of effect measure. They do not establish publication bias, and they have little power with fewer than about ten studies."
+      },
+      {
+        "id": "choice",
+        "heading": "Choosing a model",
+        "text": "The model should follow from the question and the expected similarity of studies, decided before seeing Q or I^2, not switched according to a heterogeneity test. A common-effect analysis can still be reported when heterogeneity exists, but then its estimate is a weighted average of the included studies' true effects and its CI does not describe variation between settings."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Meta-analysis - pooling effect estimates from several studies with common-effect or random-effects models, heterogeneity statistics, prediction intervals, forest and funnel plots - is not implemented in this release; it is planned for version 1.10 on the provisional roadmap."
+      },
+      {
+        "id": "tau",
+        "heading": "Estimating tau-squared",
+        "text": "DerSimonian-Laird is a method-of-moments estimator truncated at 0; REML and Paule-Mandel are common alternatives and often preferred. With few studies tau^2 is very imprecise, and the normal-based random-effects CI is too narrow; the Hartung-Knapp-Sidik-Jonkman adjustment uses a t reference with k - 1 df."
+      },
+      {
+        "id": "dependence",
+        "heading": "Dependence and sparse data",
+        "text": "Several estimates from the same study are not independent and need multilevel or robust-variance meta-analysis. Rare events with zero cells make inverse-variance methods with continuity corrections unreliable; Mantel-Haenszel or exact / GLMM approaches are alternatives. Standardized mean differences from different designs (paired versus independent) are not on the same scale unless converted deliberately."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "The random-effects mean is an average over a hypothetical population of studies; if effects vary widely the mean may apply to no actual setting. Meta-regression of effects on study characteristics is observational at the study level and prone to ecological bias. Sensitivity analyses (leave-one-out, risk-of-bias subsets, alternative tau^2 estimators) show how much conclusions depend on single studies or modelling choices."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Meta-analysis - pooling effect estimates from several studies with common-effect or random-effects models, heterogeneity statistics, prediction intervals, forest and funnel plots - is not implemented in this release; it is planned for version 1.10 on the provisional roadmap."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Studies i = 1..k with estimates y_i and within-study variances v_i (treated as known).\n- Common effect: w_i = 1/v_i, μ̂_FE = Σ w_i y_i / Σ w_i, Var(μ̂_FE) = 1 / Σ w_i.\n- Q = Σ w_i (y_i - μ̂_FE)^2, df = k - 1; I^2 = max(0, (Q - df) / Q).\n- DerSimonian-Laird: C = Σ w_i - Σ w_i^2 / Σ w_i, τ̂^2 = max(0, (Q - df) / C).\n- Random effects: w_i* = 1/(v_i + τ̂^2), μ̂_RE = Σ w_i* y_i / Σ w_i*, Var(μ̂_RE) = 1 / Σ w_i*.\n- Approximate 95% prediction interval (as presented by Riley et al. 2011): μ̂_RE ± t_(k-2) sqrt(τ̂^2 + Var(μ̂_RE))."
+      }
+    ]
+  },
+  "assumptions": [
+    "Not applicable in StatExplore 1.5 (not implemented)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.effect_sizes",
+      "when": "Choose and report an effect measure with its CI in a single study so that it can later be pooled."
+    },
+    {
+      "lesson": "concept.ci",
+      "when": "Interpret a confidence interval for one study's effect."
+    },
+    {
+      "lesson": "concept.multiplicity",
+      "when": "Many outcomes or subgroups in one dataset (not pooling across studies)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Q was not significant (p = .30), so the studies are homogeneous and a fixed-effect model is justified.",
+      "right": "Q had low power with 6 studies; the model was chosen in advance, and tau^2 with a prediction interval is reported.",
+      "why": "A non-significant heterogeneity test does not establish homogeneity (Higgins & Thompson 2002)."
+    },
+    {
+      "wrong": "I^2 = 75%, so the true effects vary a lot in absolute terms.",
+      "right": "I^2 = 75% means most observed variability exceeds sampling error; tau describes the size of the variation on the effect scale.",
+      "why": "I^2 depends on study precision; the same tau gives larger I^2 when studies are large."
+    },
+    {
+      "wrong": "Egger's test was significant, which proves publication bias.",
+      "right": "There was evidence of small-study effects, which may have several explanations, including publication bias.",
+      "why": "Funnel asymmetry has causes other than selective publication."
+    },
+    {
+      "wrong": "The random-effects 95% CI shows where 95% of study effects lie.",
+      "right": "The CI concerns the mean effect; a prediction interval describes the spread of true study effects.",
+      "why": "With tau^2 > 0 the prediction interval is wider than the CI (Riley et al. 2011)."
+    }
+  ],
+  "limitations": [
+    "StatExplore 1.5 cannot pool estimates across studies, estimate tau^2 or draw forest / funnel plots.",
+    "Roadmap timing (1.10) is provisional."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.meta_analysis.quiz"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Number of studies k and the effect measure and scale",
+      "Pooling model, tau^2 estimator and CI method",
+      "Pooled estimate with CI, tau^2 (or tau), Q with df and p, I^2, and the prediction interval",
+      "Study weights, sensitivity analyses and small-study effect assessment (PRISMA reporting)"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'There was no heterogeneity (p = .30).'",
+      "'StatExplore performed the meta-analysis.' - version 1.5 does not.",
+      "'The pooled effect is large' without context-specific justification."
+    ]
+  },
+  "valid_cases": [],
+  "invalid_cases": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[unsupported.meta_analysis]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[unsupported.meta_analysis]"
+  ],
+  "references": [
+    "dersimonian_laird_1986",
+    "higgins_thompson_2002",
+    "riley_2011",
+    "borenstein_2009",
+    "viechtbauer_2010",
+    "teaching_library_rev2",
+    "statexplore_roadmap_v150"
+  ],
+  "reviewed": "2026-12-11"
+}

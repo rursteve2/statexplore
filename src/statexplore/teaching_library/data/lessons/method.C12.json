@@ -1,0 +1,283 @@
+{
+  "id": "method.C12",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Hierarchical (blockwise) regression",
+  "summary": "Adds 2-3 blocks of predictors in cumulative OLS steps on one complete-case sample and tests each step's R^2 change against the previous step with a nested F test.",
+  "matrix_ids": [
+    "C12"
+  ],
+  "rev1_card": "C12",
+  "rev2_topic": null,
+  "routes": [
+    "registry:lm_hierarchical"
+  ],
+  "options": {},
+  "synonyms": [
+    "hierarchical regression",
+    "blockwise regression",
+    "R-squared change",
+    "F change test",
+    "incremental validity",
+    "nested model comparison",
+    "sequential regression"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "model_selection",
+      "association"
+    ],
+    "variables": [
+      "continuous",
+      "any"
+    ],
+    "design": [
+      "observational",
+      "experimental"
+    ],
+    "family": "Regression"
+  },
+  "facts": {
+    "estimand": "The increment in explained variance (R^2 change) when a block is added to the previous step's model, on the same rows; plus the final model's OLS coefficients.",
+    "null": "For step k: the coefficients of the block added at step k are all 0, given the predictors already in the model (step 1: all block-1 slopes are 0).",
+    "statistic": "F_change = ((RSS_{k-1} - RSS_k) / df1) / (RSS_k / df2_k), df1 = columns added at step k, df2_k = residual df of step k (consecutive pairs; step 1 against the intercept-only model).",
+    "interval": "No interval for R^2 change, partial R^2 or f^2. The final model's coefficients have t intervals on its residual df."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Does a set of new predictors explain additional variation in an outcome beyond predictors already in the model? Example: do two personality scores predict job performance beyond age?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each step adds a block of predictors. The R^2 change says how much more of the outcome's variance the bigger model accounts for in this sample, and the F-change test asks whether that increase is larger than expected by chance if the new predictors had no relationship with the outcome given the earlier ones. All steps use exactly the same participants, so the R^2 values can be compared."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The R^2 change depends on what is already in the model and on the order of the blocks. A significant increase does not show that the new predictors cause the outcome."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "design",
+        "heading": "Steps and sample",
+        "text": "Blocks are cumulative: step 1 = block 1, step 2 = blocks 1 + 2, step 3 = blocks 1 + 2 + 3 (block 3 optional). Every step is fitted to the SAME complete cases of all blocks (at least 3), so the steps are genuinely nested. Predictors enter as main effects (factors with treatment coding); there is no interaction option in this analysis."
+      },
+      {
+        "id": "tests",
+        "heading": "Tests",
+        "text": "Each step is compared with the previous step only (consecutive pairs; stats::anova of the two fits). The F-change denominator is the residual mean square of the CURRENT step (as in SPSS), not of the final model. Step 1 is compared with the intercept-only model, so its F-change is the overall F of the step-1 model."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes",
+        "text": "- delta R^2 = R^2_k - R^2_{k-1} (share of total variance).\n- partial R^2 = (RSS_{k-1} - RSS_k) / RSS_{k-1}: share of the variance left unexplained by the previous step; not the same as delta R^2.\n- incremental f^2 = delta R^2 / (1 - R^2_k); for step 1 it equals the global f^2 = R^2 / (1 - R^2).\nNone has an interval; no universal size labels."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "The usual OLS assumptions for the final model (correct mean structure, independence, constant variance, approximately normal errors). A step that adds only aliased columns has no F-change and is refused; a perfect final fit is refused."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Linear regression (method.C11) with term tests for single terms; robust SEs for coefficients under heteroskedasticity (method.C13); predictive validation when the goal is out-of-sample prediction rather than in-sample variance."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "order",
+        "heading": "Order and theory",
+        "text": "Blockwise entry answers 'beyond what is already there' questions and must follow a substantive order fixed in advance. Changing the order changes the R^2 changes (shared variance is credited to the earlier block). It is not a variable-selection procedure; stepwise selection by p-values is a different, problematic practice."
+      },
+      {
+        "id": "denominator",
+        "heading": "Which denominator",
+        "text": "Using each step's own residual variance (consecutive pairs) differs from testing every block against the final model's residual variance. With three steps, StatExplore's step-2 F does not use the information in block 3. Both are valid nested comparisons; state which was used."
+      },
+      {
+        "id": "sample",
+        "heading": "Same rows",
+        "text": "R^2 values from models fitted to different subsets are not comparable; that is why all steps use the complete cases of all blocks. The same n is necessary but not sufficient: identical rows, the same outcome and no weights are required for nesting, and StatExplore guarantees them by construction."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Small n with many predictors inflates R^2 (adjusted R^2 is reported); collinearity between blocks makes the R^2 change small even when a block matters; non-nested comparisons are not available here."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Steps k = 1..K with model matrices X_1 within X_2 within ... (cumulative), residual sums of squares RSS_k, residual df df2_k = n - p_k, TSS = sum (y - ybar)^2, RSS_0 = TSS."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Population increment in R^2 from block k. H0_k: the block-k coefficients are 0 in the step-k model."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "R^2_k = 1 - RSS_k / TSS. F_k = ((RSS_{k-1} - RSS_k) / (p_k - p_{k-1})) / (RSS_k / (n - p_k)), p = P(F_{p_k - p_{k-1}, n - p_k} >= F_k). delta R^2_k = R^2_k - R^2_{k-1}; partial R^2_k = (RSS_{k-1} - RSS_k) / RSS_{k-1}; f^2_k = delta R^2_k / (1 - R^2_k)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "n = 12; step 1: age; step 2: adds x1 and x2. R^2 step 1 = {{R2_1}} (F = {{F1}}, p = {{p1}}); step 2 R^2 = {{R2_2}} (adjusted {{adjR2_2}}). delta R^2 = {{delta_R2}}, F_change({{df1}}, {{df2}}) = {{F_change}}, p = {{p_change}}; partial R^2 = {{partial_R2_step2}}; incremental f^2 = {{f2_step2}}. Final-model coefficient of x1: {{b_x1}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "age = c(34, 45, 29, 52, 41, 38, 60, 47, 33, 55, 43, 50); x1 = c(3.1, 4.2, 2.5, 5.0, 3.9, 2.8, 4.8, 4.4, 3.3, 3.6, 4.0, 5.2); x2 = c(12, 15, 9, 14, 11, 10, 18, 16, 8, 13, 12, 17); y = c(20.1, 27.3, 16.8, 26.9, 24.0, 18.5, 29.2, 28.4, 19.0, 22.1, 25.3, 27.8) (synthetic)",
+    "r_check": "age <- c(34, 45, 29, 52, 41, 38, 60, 47, 33, 55, 43, 50)\nx1 <- c(3.1, 4.2, 2.5, 5.0, 3.9, 2.8, 4.8, 4.4, 3.3, 3.6, 4.0, 5.2)\nx2 <- c(12, 15, 9, 14, 11, 10, 18, 16, 8, 13, 12, 17)\ny <- c(20.1, 27.3, 16.8, 26.9, 24.0, 18.5, 29.2, 28.4, 19.0, 22.1, 25.3, 27.8)\nm1 <- lm(y ~ age); m2 <- lm(y ~ age + x1 + x2)\nr1 <- summary(m1)$r.squared; r2 <- summary(m2)$r.squared; a <- anova(m1, m2); f1 <- summary(m1)$fstatistic\nrss1 <- deviance(m1); rss2 <- deviance(m2)\nc(R2_1 = r1, R2_2 = r2, adjR2_2 = summary(m2)$adj.r.squared, delta_R2 = r2 - r1, F1 = unname(f1[1]), p1 = unname(pf(f1[1], f1[2], f1[3], lower.tail = FALSE)), F_change = a$F[2], df1 = a$Df[2], df2 = a$Res.Df[2], p_change = a[[\"Pr(>F)\"]][2], f2_step2 = (r2 - r1) / (1 - r2), partial_R2_step2 = (rss1 - rss2) / rss1, b_x1 = unname(coef(m2)[\"x1\"]))",
+    "values": {
+      "R2_1": 0.632945983299415,
+      "R2_2": 0.924187958958434,
+      "adjR2_2": 0.895758443567847,
+      "delta_R2": 0.29124197565902,
+      "F1": 17.2439465174338,
+      "p1": 0.00197188777925477,
+      "F_change": 15.3665286757991,
+      "df1": 2,
+      "df2": 8,
+      "p_change": 0.00181983843196003,
+      "f2_step2": 3.84163216894977,
+      "partial_R2_step2": 0.793458080848608,
+      "b_x1": 3.13720310760372
+    },
+    "kinds": {
+      "p1": "p",
+      "p_change": "p",
+      "df1": "df",
+      "df2": "df",
+      "F1": "stat",
+      "F_change": "stat"
+    },
+    "text": "Synthetic n = 12 example: adding x1 and x2 to age raised R^2 from {{R2_1}} to {{R2_2}} (delta {{delta_R2}}), F_change({{df1}}, {{df2}}) = {{F_change}}, p = {{p_change}}."
+  },
+  "assumptions": [
+    "OLS assumptions for each step's model (mean structure, independence, constant variance, approximately normal errors).",
+    "Block order fixed in advance on substantive grounds.",
+    "All steps on the same complete cases (enforced)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C11",
+      "when": "Single-model coefficients, interactions, nonlinear terms or predictions."
+    },
+    {
+      "lesson": "method.C13",
+      "when": "Coefficient inference robust to non-constant variance."
+    },
+    {
+      "lesson": "crosscutting.VAL",
+      "when": "The question is out-of-sample predictive gain rather than in-sample R^2 change."
+    },
+    {
+      "lesson": "concept.method_choice",
+      "when": "Distinguishing theory-driven blocks from data-driven selection."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Comparing R^2 from step 1 fitted on 200 rows with step 2 fitted on 170 rows (missing x1).",
+      "right": "Fit all steps on the same complete cases (StatExplore does this) and report that n.",
+      "why": "R^2 values from different samples are not comparable and the F-change is invalid."
+    },
+    {
+      "wrong": "Calling partial R^2 'the R^2 change'.",
+      "right": "delta R^2 is a share of total variance; partial R^2 is a share of the previous step's residual variance.",
+      "why": "They have different denominators."
+    },
+    {
+      "wrong": "Block 2 explains 13% more variance, so it is more important than block 1.",
+      "right": "Block 2 adds delta R^2 beyond block 1 in this order; importance depends on the order and on shared variance.",
+      "why": "Increments credit shared variance to whichever block enters first."
+    }
+  ],
+  "limitations": [
+    "Main effects only (no interactions or nonlinear terms in the blocks).",
+    "Consecutive-pair F tests only; no non-nested comparison.",
+    "R^2-type effects have no intervals."
+  ],
+  "inputs": [
+    "Continuous outcome",
+    "Block 1 and block 2 predictors (1-10 each), optional block 3",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Steps table: R^2, adjusted R^2, delta R^2, F_change, df1, df2, p_change, f^2, partial R^2, log10 p",
+    "Final-model coefficients with t intervals",
+    "n used and excluded"
+  ],
+  "code": {
+    "method_id": "lm_hierarchical"
+  },
+  "examples": [
+    "ex.C12"
+  ],
+  "simulations": [
+    "SIM04"
+  ],
+  "exercises": [
+    "exr.C12.fchange",
+    "exr.C12.order"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Blocks, their order and the rationale",
+      "n (same for all steps)",
+      "R^2 per step, delta R^2, F-change with df and p",
+      "Which denominator the F-change used (step's own residual variance)",
+      "Final-model coefficients with CIs"
+    ],
+    "examples": {
+      "apa7": "In step 1, age explained R^2 = {{R2_1}}, F(1, 10) = {{F1}}, p = {{p1}}. Adding x1 and x2 in step 2 increased R^2 to {{R2_2}}, delta R^2 = {{delta_R2}}, F({{df1}}, {{df2}}) = {{F_change}}, p = {{p_change}}, f^2 = {{f2_step2}}.",
+      "clinical": "Age alone accounted for {{R2_1}} of the outcome variance (F = {{F1}}, p = {{p1}}); adding x1 and x2 raised this to {{R2_2}} (increase {{delta_R2}}; F-change = {{F_change}}, df {{df1}} and {{df2}}, p = {{p_change}}; incremental f^2 {{f2_step2}}).",
+      "general": "Hierarchical OLS, n = 12, same rows in both steps: step 1 (age) R^2 = {{R2_1}}, F = {{F1}}, p = {{p1}}; step 2 (+ x1, x2) R^2 = {{R2_2}}, delta R^2 = {{delta_R2}}, F_change({{df1}}, {{df2}}) = {{F_change}}, p = {{p_change}}, f^2 = {{f2_step2}}."
+    },
+    "not_to_write": [
+      "'x1 and x2 explain 13% of the variance' without 'beyond age'.",
+      "R^2 changes from models fitted to different numbers of rows.",
+      "Causal language for the added block."
+    ]
+  },
+  "valid_cases": [
+    "Demographic block first, then theory-driven predictors",
+    "Three prespecified blocks with no missing data differences (all on the same rows)",
+    "Testing incremental validity of a new questionnaire over an established one"
+  ],
+  "invalid_cases": [
+    "A block that adds only columns aliased with earlier ones (refused: no F-change)",
+    "Only one block (refused: at least two blocks needed)",
+    "Perfect fit of the final model (refused)",
+    "Stepwise selection of predictors by p-value (not what this analysis does)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C12]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C12]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C12]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C12]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C12]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM04]"
+  ],
+  "references": [
+    "cohen_cohen_west_aiken_2003",
+    "cohen_1988",
+    "maxwell_delaney_kelley_2018",
+    "harrell_2015",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

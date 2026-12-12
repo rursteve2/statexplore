@@ -1,0 +1,314 @@
+{
+  "id": "method.C43",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Poisson regression (log link)",
+  "summary": "Models an expected count, or a rate per unit of exposure, with a log link; exp(B) is a count or rate ratio.",
+  "matrix_ids": [
+    "C43"
+  ],
+  "rev1_card": "C43",
+  "rev2_topic": null,
+  "routes": [
+    "registry:glm_poisson",
+    "registry:glm_poisson?interactions=none",
+    "registry:glm_poisson?interactions=two_way",
+    "registry:glm_poisson?interactions=full"
+  ],
+  "options": {
+    "registry:glm_poisson?interactions=none": "Main effects only (default): each predictor enters additively on the log scale, so exp(B) is a rate (or count) ratio that is the same at every value of the other predictors. Choose it unless an interaction is part of the question.",
+    "registry:glm_poisson?interactions=two_way": "All two-way products of the chosen predictors are added (formula (a + b + c)^2). A main-effect exp(B) then refers to the reference level / value 0 of the interacting predictors, and each interaction is a ratio of rate (or count) ratios. Choose it when effect modification is prespecified.",
+    "registry:glm_poisson?interactions=full": "Full factorial a * b * c (all products up to the highest order; refused with more than 4 predictors). Higher-order terms multiply the parameters and sparse cells; the term tests respect marginality (a main effect inside an interaction is not dropped on its own)."
+  },
+  "synonyms": [
+    "Poisson GLM",
+    "log-linear count regression",
+    "incidence rate ratio regression",
+    "IRR model",
+    "glm family poisson",
+    "rate model with offset"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "prediction"
+    ],
+    "variables": [
+      "count"
+    ],
+    "design": [
+      "observational",
+      "experimental",
+      "independent_groups"
+    ],
+    "family": "Generalized linear models"
+  },
+  "facts": {
+    "estimand": "Coefficients B of log E(Y | X) = X B + log(exposure); exp(B) = ratio of expected counts (no exposure) or of expected rates per unit of exposure (with exposure), per unit of a numeric predictor or level versus the reference level, holding the other predictors fixed.",
+    "null": "H0: B = 0 (ratio = 1) for each coefficient; for a term, the model without that term (marginality respected).",
+    "statistic": "Wald z = B / SE(B) with the dispersion fixed at 1; term tests are likelihood-ratio chi-square statistics 2(logL_full - logL_reduced) on the term's df, reduced model refitted on the same rows.",
+    "interval": "Wald interval B +/- z(1 - alpha/2) x SE on the log scale, exponentiated for the ratio (asymmetric on the ratio scale)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How does the expected number of events (visits, infections, errors) change with the predictors? If the units were observed for different lengths of time or sizes, you give that as the exposure and the model describes the rate per unit of exposure instead of the raw count."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each predictor gets a ratio exp(B). A rate ratio of 2 means the expected rate is twice as high as in the reference group (or per one-unit increase of a numeric predictor), with the other predictors held fixed. The confidence interval gives the ratios compatible with the data under the model; a ratio of 1 means no difference.\n\nThe p-value measures how surprising the data would be if the true ratio were 1; it is not the probability that there is no effect."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The model assumes the variance of the counts equals their mean. When counts vary much more than that (overdispersion), the Poisson standard errors are too small and the p-values too optimistic. An association is not a cause."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model and estimand",
+        "text": "log mu_i = b0 + b1 x_i1 + ... + log(exposure_i). The exposure (time at risk, population size, area) enters as an offset: its coefficient is fixed at 1, it is not estimated and it is not a weight. With an offset exp(B) is an incidence rate ratio; without one it is a ratio of expected counts for the same (implicit) exposure. Factor predictors use treatment coding: a level is compared with the reference level."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and refusals",
+        "text": "Complete cases of outcome and predictors (at least 3). Counts must be finite whole numbers >= 0 (never rounded or shifted); an exposure must be finite and > 0, and an otherwise complete row with a missing exposure is refused rather than dropped silently. An all-zero outcome, aliased coefficients, or a category (or category combination) whose counts are all zero (an infinite estimate, detected by an exact linear-programming check before fitting) are refused as not estimable."
+      },
+      {
+        "id": "inference",
+        "heading": "Tests and intervals",
+        "text": "Coefficient table: Wald z and Wald CIs with the dispersion fixed at 1, ratios exp(B) with exponentiated bounds. Term tests: likelihood-ratio tests, each term dropped in turn (marginality respected) and the reduced model refitted on the same rows. logLik, AIC and BIC are reported because a Poisson likelihood exists."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent counts given the predictors (no clustering or repeated measurements of the same unit).\n- Log-linear mean and Var(Y | X) = mu.\n- The assessment table shows the Pearson X2 / df with a chi-square p (a descriptive overdispersion check, never an automatic correction) and observed versus model-expected zeros (excess-zero z). A dispersion test that is not significant does not show that the variance equals the mean."
+      },
+      {
+        "id": "alternatives",
+        "heading": "When counts are overdispersed",
+        "text": "Negative binomial NB2 (variance mu + mu^2 / theta) and quasi-Poisson (variance phi x mu) keep the same log-mean model and usually give similar point estimates but wider intervals. Choose by the variance model you find plausible, not by the smallest p."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "estimation",
+        "heading": "Estimation details",
+        "text": "Maximum likelihood by IRLS (stats::glm, poisson(link = 'log'), control epsilon 1e-11, maxit 200). Non-convergence is reported as a check; an ill-conditioned design (a covariate far from 0 relative to its spread) is flagged and centring is suggested. No automatic family switching, transformation or constant added."
+      },
+      {
+        "id": "dispersion",
+        "heading": "Overdispersion and its consequences",
+        "text": "Under overdispersion the Poisson point estimates remain consistent if the mean model is right, but the model-based SEs are too small by about sqrt(phi). StatExplore reports X2 / df so you can judge this; it never silently rescales. Clustering, omitted predictors and excess zeros are common causes; zero-inflated and hurdle models are not available in this release."
+      },
+      {
+        "id": "separation",
+        "heading": "Infinite estimates",
+        "text": "With a log link the MLE is infinite when a direction of the design fits some zero counts exactly by mu -> 0 (e.g. a category with only zeros). The exact LP check refuses such models before fitting instead of reporting a huge B with a huge SE. Merge or remove the category, or simplify the model."
+      },
+      {
+        "id": "predictions",
+        "heading": "Predicted means",
+        "text": "The 'Predicted means' table varies the first predictor (levels, or its 0/25/50/75/100% quantiles) with the others at their mean or first level; with an exposure the prediction is the rate per 1 unit of exposure. The pointwise CI is a normal interval on the log scale, exponentiated - a CI for the mean, not a prediction interval for a new count."
+      },
+      {
+        "id": "comparison",
+        "heading": "Model comparison",
+        "text": "LR tests and AIC compare Poisson models fitted to the same rows. A Poisson-versus-NB2 comparison is a boundary problem (theta = infinity) and is not offered as an ordinary LR test."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Y_i counts, x_i the design row (treatment-coded), t_i > 0 the exposure (t_i = 1 without one), mu_i = E(Y_i | x_i)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "log mu_i = x_i'B + log t_i, so mu_i / t_i = exp(x_i'B) and exp(B_j) is the multiplicative change in the rate per unit of x_j. Wald H0: B_j = 0; LR H0: the coefficients of one term are 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Likelihood and algorithm",
+        "text": "logL(B) = sum_i [ y_i log mu_i - mu_i - log(y_i!) ]. The score equations sum_i x_i (y_i - mu_i) = 0 have no closed form for general X; they are solved numerically by IRLS (Fisher scoring). Cov(B-hat) = (X'WX)^-1 with W = diag(mu_i) at the solution (dispersion 1). Wald CI: exp(B_j +/- z SE_j). LR: G2 = 2 (logL_full - logL_reduced) ~ chi-square(q) asymptotically. Pearson X2 = sum (y_i - mu_i)^2 / mu_i."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Two groups of 6 units with exposures 8-15 person-years. Group A rate {{rate_A}} per person-year; B (log RR) = {{b}}, SE {{se}}, z = {{z}}, p = {{p}}; rate ratio B vs A {{rr}} (95% CI {{rr_low}} to {{rr_high}}). LR test of group: G2 = {{lr}} on 1 df, p = {{p_lr}}. Pearson X2 = {{X2}} on {{df_resid}} df (X2 / df = {{X2_df}}, upper-tail p = {{p_disp}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "12 synthetic units: group A or B (6 each), exposure in person-years, event count.",
+    "r_check": "d <- data.frame(group = factor(rep(c('A', 'B'), each = 6)),\n  exposure = c(10, 12, 8, 15, 11, 9, 14, 10, 12, 9, 13, 11),\n  count = c(3, 7, 1, 8, 2, 5, 12, 4, 10, 9, 14, 6))\nctl <- glm.control(epsilon = 1e-11, maxit = 200)\nf <- glm(count ~ group + offset(log(exposure)), family = poisson(link = 'log'), data = d, control = ctl)\nf0 <- glm(count ~ 1 + offset(log(exposure)), family = poisson(link = 'log'), data = d, control = ctl)\nb <- unname(coef(f)['groupB']); se <- unname(sqrt(diag(vcov(f)))['groupB']); z <- b / se\nlr <- 2 * (as.numeric(logLik(f)) - as.numeric(logLik(f0)))\nX2 <- sum(residuals(f, type = 'pearson')^2)\nc(rate_A = exp(unname(coef(f)[1])), b = b, se = se, z = z, p = 2 * pnorm(-abs(z)), rr = exp(b),\n  rr_low = exp(b - qnorm(0.975) * se), rr_high = exp(b + qnorm(0.975) * se), lr = lr,\n  p_lr = pchisq(lr, 1, lower.tail = FALSE), df_resid = df.residual(f), X2 = X2, X2_df = X2 / df.residual(f),\n  p_disp = pchisq(X2, df.residual(f), lower.tail = FALSE))",
+    "values": {
+      "rate_A": 0.4,
+      "b": 0.689517412509366,
+      "se": 0.237998648396593,
+      "z": 2.89714843825658,
+      "p": 0.00376571533674791,
+      "rr": 1.99275362318841,
+      "rr_low": 1.2498813580915,
+      "rr_high": 3.17715515718558,
+      "lr": 8.95710134752976,
+      "p_lr": 0.00276393083895366,
+      "df_resid": 10,
+      "X2": 9.96812916881099,
+      "X2_df": 0.996812916881099,
+      "p_disp": 0.443293872027078
+    },
+    "kinds": {
+      "p": "p",
+      "p_lr": "p",
+      "p_disp": "p",
+      "z": "stat",
+      "lr": "stat",
+      "X2": "stat",
+      "se": "se",
+      "df_resid": "df",
+      "rr": "ratio",
+      "rr_low": "ratio",
+      "rr_high": "ratio",
+      "X2_df": "ratio"
+    },
+    "text": "Rate ratio group B vs A {{rr}} (95% CI {{rr_low}} to {{rr_high}}), Wald z = {{z}}, p = {{p}}; LR chi-square {{lr}} (1 df), p = {{p_lr}}."
+  },
+  "assumptions": [
+    "Independent units (no clustering or repeated counts of the same unit).",
+    "log E(Y | X) is linear in the coefficients; the offset log(exposure) has coefficient 1 (rate proportional to exposure).",
+    "Var(Y | X) = E(Y | X); overdispersion makes the SEs too small.",
+    "Counts are non-negative whole numbers; exposure is positive."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C44",
+      "when": "Counts are overdispersed and a negative binomial variance mu + mu^2/theta with a likelihood is wanted."
+    },
+    {
+      "lesson": "method.C45",
+      "when": "Overdispersion with variance proportional to the mean, without assuming a full distribution."
+    },
+    {
+      "lesson": "method.C46",
+      "when": "The outcome is positive and continuous (costs, durations), not a count."
+    },
+    {
+      "lesson": "unsupported.zero_inflated",
+      "when": "Many more zeros than the count model predicts (zero-inflated / hurdle models are not in this release)."
+    },
+    {
+      "lesson": "unsupported.advanced_multilevel",
+      "when": "Counts are clustered or repeated within units: count mixed models are not in this release, and StatExplore's GEE supports only Gaussian and binary outcomes."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Entering exposure (follow-up time) as an ordinary predictor and reporting its coefficient.",
+      "right": "Give it as the exposure: log(exposure) enters as an offset with coefficient fixed at 1, and exp(B) becomes a rate ratio.",
+      "why": "An estimated exposure coefficient changes the estimand; the rate model assumes events proportional to exposure."
+    },
+    {
+      "wrong": "Calling exp(B) an incidence rate ratio when no exposure was given.",
+      "right": "Without an offset exp(B) is a ratio of expected counts for the same observation basis.",
+      "why": "A rate needs a denominator; StatExplore labels the column count_ratio without exposure and rate_ratio with it."
+    },
+    {
+      "wrong": "X2 / df = 4.8 but reporting Poisson p-values as they are.",
+      "right": "Report the overdispersion and use NB2 or quasi-Poisson (or explain why Poisson is retained).",
+      "why": "Poisson SEs assume variance = mean; with phi near 4.8 they are too small by about sqrt(4.8)."
+    },
+    {
+      "wrong": "The rate ratio of 2.1 means the treatment doubled the event rate.",
+      "right": "The expected rate was about twice as high in group B as in group A, holding the other predictors fixed.",
+      "why": "Observational associations are not causal effects."
+    }
+  ],
+  "limitations": [
+    "Log link only; no zero-inflation, hurdle or mixed (random-effect) count models.",
+    "Pearson dispersion is a diagnostic, never an automatic correction.",
+    "An all-zero category (infinite estimate) is refused.",
+    "Unweighted, independent observations only."
+  ],
+  "inputs": [
+    "Count outcome (whole numbers >= 0)",
+    "1-10 predictors (numeric or categorical)",
+    "Optional exposure (> 0), entered as log offset",
+    "Interactions: none / all two-way / full factorial",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients: B, SE, z, p, log10 p, CI, rate or count ratio with CI",
+    "Coefficient covariance",
+    "Model fit: n, deviance, null deviance, Pearson X2 and X2/df, logLik, AIC, BIC, iterations",
+    "Term tests (likelihood-ratio)",
+    "Predicted means with pointwise CI",
+    "Assumption assessment: overdispersion and excess zeros"
+  ],
+  "code": {
+    "method_id": "glm_poisson"
+  },
+  "examples": [
+    "ex.C43"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.C43.offset",
+    "exr.C43.rr_numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Outcome, exposure (offset) and its units",
+      "Predictors and coding (reference levels)",
+      "n analysed and exclusions",
+      "Rate (or count) ratios with CIs and the confidence level",
+      "Test type (Wald z or LR) and p",
+      "Overdispersion check (X2/df) and how it was handled"
+    ],
+    "examples": {
+      "apa7": "A Poisson regression with log person-years as offset showed a higher event rate in group B than in group A, rate ratio = {{rr}}, 95% CI [{{rr_low}}, {{rr_high}}], z = {{z}}, p = {{p}}; likelihood-ratio chi2(1) = {{lr}}, p = {{p_lr}}. Pearson X2/df = {{X2_df}}.",
+      "clinical": "The event rate in group B was {{rr}} times that in group A (95% CI {{rr_low}} to {{rr_high}}; Poisson regression with person-time offset, Wald z = {{z}}, p = {{p}}; LR chi-square {{lr}}, 1 df, p = {{p_lr}}); dispersion X2/df = {{X2_df}}.",
+      "general": "Poisson GLM, log link, offset log(exposure): rate ratio (B vs A) = {{rr}}, 95% Wald CI {{rr_low}} to {{rr_high}}; z = {{z}}, p = {{p}}; LR G2 = {{lr}} (1 df), p = {{p_lr}}; Pearson X2/df = {{X2_df}}."
+    },
+    "not_to_write": [
+      "'Exposure was a significant predictor' - the offset is not estimated.",
+      "'The data were not overdispersed (p > .05), so the Poisson model is correct.'",
+      "'Group B caused twice as many events.'"
+    ]
+  },
+  "valid_cases": [
+    "Infections per patient-days by ward type, with patient-days as exposure",
+    "Number of errors per document by training group (no exposure: count ratios)",
+    "Two-way interaction of treatment and sex prespecified"
+  ],
+  "invalid_cases": [
+    "Outcome with negative or non-integer values (refused: counts must be whole numbers >= 0)",
+    "Exposure 0 or missing on an otherwise complete row (refused)",
+    "A category whose counts are all zero (refused: infinite estimate)",
+    "Repeated counts of the same people analysed as independent rows",
+    "Gamma-type continuous outcome analysed as counts"
+  ],
+  "references": [
+    "nelder_wedderburn_1972",
+    "mccullagh_nelder_1989",
+    "cameron_trivedi_2013",
+    "agresti_2013",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C43]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C43]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C43]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C43]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C43]"
+  ]
+}

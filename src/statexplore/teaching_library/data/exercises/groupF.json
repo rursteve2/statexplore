@@ -1,0 +1,783 @@
+[
+ {
+  "id": "exr.X01.status",
+  "type": "concept_quiz",
+  "objective": "Interpret a diagnostic status correctly.",
+  "lessons": [
+   "crosscutting.X01"
+  ],
+  "prompt": "After a Student t-test with n = 9 per group, StatExplore shows 'Normality within group A: no detected concern (Shapiro-Wilk p = .41)'. What does this mean?",
+  "mode": "choice",
+  "options": [
+   "Group A's values are normally distributed.",
+   "The test did not detect a departure from normality; with n = 9 it has little power, so the plot and the robustness of the t-test still matter.",
+   "The t-test result is guaranteed to be valid.",
+   "Normality was tested and the assumption holds at the 5% level."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: a non-significant diagnostic does not show that an assumption holds.",
+   "Correct: 'no detected concern' is the absence of evidence of a departure, not evidence of normality.",
+   "No: validity depends on design and on assumptions the test cannot confirm.",
+   "No: failing to reject normality is not the same as normality holding."
+  ],
+  "rationale": "StatExplore words a p >= .05 diagnostic as 'no detected concern', never 'the assumption holds' (the rule: 'a larger p is no detected concern, not proof')."
+ },
+ {
+  "id": "exr.X01.independence",
+  "type": "spot_mistake",
+  "objective": "Recognise that independence is a design property.",
+  "lessons": [
+   "crosscutting.X01"
+  ],
+  "prompt": "Which statement about independence in StatExplore's assumption assessment is correct?",
+  "mode": "choice",
+  "options": [
+   "It is tested with the Durbin-Watson test for every analysis.",
+   "It is listed as design knowledge (not assessable from the data) because no test can establish independence.",
+   "It is assumed to hold when the Shapiro-Wilk test is non-significant.",
+   "It is checked by comparing group variances."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: independence is not tested in the assessment.",
+   "Correct: independence follows from how the data were collected.",
+   "No: normality and independence are unrelated assumptions.",
+   "No: equal variances are a different assumption."
+  ],
+  "rationale": "Independence is a design fact; the assessment always lists it as design knowledge with 'not tested from the data (no test can establish independence)'."
+ },
+ {
+  "id": "exr.X02.estimands",
+  "type": "concept_quiz",
+  "objective": "Recognise when compared approaches estimate different quantities.",
+  "lessons": [
+   "crosscutting.X02"
+  ],
+  "prompt": "Compare Approaches for two independent groups shows Student t, Welch t, Mann-Whitney and a bootstrap. Which pair estimates the SAME quantity?",
+  "mode": "choice",
+  "options": [
+   "Student t and Mann-Whitney",
+   "Welch t and Mann-Whitney",
+   "Student t and Welch t",
+   "Mann-Whitney and the bootstrap difference in means"
+  ],
+  "correct": [
+   2
+  ],
+  "feedback": [
+   "No: Mann-Whitney targets stochastic superiority on ranks, not the mean difference.",
+   "No: same reason.",
+   "Correct: both estimate the difference in means, with different SE and df.",
+   "No: the bootstrap keeps the mean difference; Mann-Whitney does not."
+  ],
+  "rationale": "The approach registry marks rank-based members as 'a DIFFERENT estimand'; Student and Welch differ only in SE and df."
+ },
+ {
+  "id": "exr.X02.lr_numeric",
+  "type": "worked_numeric",
+  "objective": "Compute a likelihood-ratio statistic for nested models.",
+  "lessons": [
+   "crosscutting.X02"
+  ],
+  "prompt": "Two nested logistic models fitted to the same rows have log-likelihoods -120.4 (smaller) and -115.9 (larger, 2 extra parameters). Compute the likelihood-ratio statistic.",
+  "mode": "numeric",
+  "answer": 9.0,
+  "tolerance": 0.01,
+  "r_check": "2 * (-115.9 - (-120.4))",
+  "hint": "LR = 2 (l1 - l0).",
+  "rationale": "LR = 2 x 4.5 = 9.0, referred to chi-square with 2 df (p about .011)."
+ },
+ {
+  "id": "exr.X02.reml",
+  "type": "spot_mistake",
+  "objective": "Know when likelihood criteria are comparable.",
+  "lessons": [
+   "crosscutting.X02"
+  ],
+  "prompt": "Which comparison does StatExplore refuse to compute an AIC difference for?",
+  "mode": "choice",
+  "options": [
+   "Two ML-fitted logistic models on identical rows",
+   "A REML-fitted mixed model and a mixed model with different fixed effects",
+   "Two Gaussian linear models on identical rows",
+   "Poisson and NB2 models on identical rows (AIC only)"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: this is a valid comparison.",
+   "Correct: REML likelihoods depend on the fixed-effect parameterization and are never compared; the explicit ML refit is used instead.",
+   "No: valid.",
+   "No: AIC can be compared (but the boundary LR test is not reported)."
+  ],
+  "rationale": "REML values are never compared across fixed effects or estimators; quasi-likelihood and GEE have no likelihood either."
+ },
+ {
+  "id": "exr.X03.partial_eta",
+  "type": "interpret_coefficient",
+  "objective": "Interpret partial eta squared correctly.",
+  "lessons": [
+   "crosscutting.X03"
+  ],
+  "prompt": "A two-factor ANOVA reports partial eta squared = .30 for factor A. Which interpretation is correct?",
+  "mode": "choice",
+  "options": [
+   "Factor A explains 30% of the total variance of the outcome.",
+   "Factor A accounts for 30% of the variance that is not explained by the other terms (SS_A / (SS_A + SS_error)).",
+   "Factor A has a large effect.",
+   "There is a 30% chance that factor A matters."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: that would be eta squared (SS_A / SS_total).",
+   "Correct: the denominator excludes the other effects.",
+   "No: StatExplore attaches no universal size labels.",
+   "No: effect sizes are not probabilities."
+  ],
+  "rationale": "Partial eta^2 = SS_term / (SS_term + SS_error), which StatExplore notes 'is not total variance explained'."
+ },
+ {
+  "id": "exr.X03.d_numeric",
+  "type": "worked_numeric",
+  "objective": "Apply Hedges' small-sample correction.",
+  "lessons": [
+   "crosscutting.X03"
+  ],
+  "prompt": "Two groups of 10 have pooled-SD Cohen's d = 0.50. Compute Hedges' g = J(18) x d with J(m) = Gamma(m/2) / (sqrt(m/2) Gamma((m - 1)/2)). Give 3 decimals.",
+  "mode": "numeric",
+  "answer": 0.47882321351186,
+  "tolerance": 0.0005,
+  "r_check": "J <- function(m) exp(lgamma(m/2) - log(sqrt(m/2)) - lgamma((m-1)/2)); 0.5 * J(18)",
+  "hint": "df = n1 + n2 - 2 = 18; J(18) is about 0.958.",
+  "rationale": "g = 0.5 x 0.9576 = 0.479; the correction shrinks d slightly toward 0."
+ },
+ {
+  "id": "exr.X04.cc_bias",
+  "type": "concept_quiz",
+  "objective": "Know when complete-case regression is unbiased.",
+  "lessons": [
+   "crosscutting.X04"
+  ],
+  "prompt": "In a regression of Y on X analysed by complete cases, when are the coefficient estimates still unbiased?",
+  "mode": "choice",
+  "options": [
+   "Only when less than 5% of rows are missing.",
+   "When missingness depends only on X (the model's covariates), not on Y.",
+   "Whenever Little's test is non-significant.",
+   "Never; complete-case analysis is always biased."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: the amount does not determine bias.",
+   "Correct: conditioning on X leaves E(Y | X) unchanged among complete cases.",
+   "No: a non-significant test does not establish MCAR, and MCAR is not necessary here.",
+   "No: it is unbiased under MCAR and under covariate-dependent missingness."
+  ],
+  "rationale": "Complete-case regression is valid when P(complete | X, Y) = P(complete | X)."
+ },
+ {
+  "id": "exr.X04.pairwise",
+  "type": "spot_mistake",
+  "objective": "Understand pairwise deletion.",
+  "lessons": [
+   "crosscutting.X04"
+  ],
+  "prompt": "A correlation heatmap uses pairwise deletion. Which statement is correct?",
+  "mode": "choice",
+  "options": [
+   "All correlations use the same rows.",
+   "Each correlation uses the rows complete on that pair, so entries can rest on different subsamples and the matrix need not be positive semidefinite.",
+   "Pairwise deletion imputes missing values with the mean.",
+   "Pairwise deletion removes every row with any missing value."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: that is listwise deletion.",
+   "Correct.",
+   "No: nothing is imputed.",
+   "No: that is listwise (complete-case) deletion."
+  ],
+  "rationale": "StatExplore labels the plot 'Each r uses all rows complete on that pair'."
+ },
+ {
+  "id": "exr.X05.diff_sig",
+  "type": "spot_mistake",
+  "objective": "Avoid comparing significance levels instead of testing the interaction.",
+  "lessons": [
+   "crosscutting.X05"
+  ],
+  "prompt": "Simple slopes: at m = low, slope = 0.29 (p = .002); at m = high, slope = 0.70 (p < .001). A student concludes 'the slope differs between low and high m because both are significant but of different size'. What should be reported instead?",
+  "mode": "choice",
+  "options": [
+   "Nothing; the conclusion is correct.",
+   "The x-by-m interaction test (F or LR) with the interaction coefficient and its CI.",
+   "Only the larger slope.",
+   "A Bonferroni correction of the two slopes."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: the significance of each slope says nothing about their difference.",
+   "Correct: the interaction test addresses whether the slope depends on m.",
+   "No: selective reporting.",
+   "No: adjusting the slopes does not test their difference."
+  ],
+  "rationale": "The difference between 'significant' and 'not significant' (or between two significant results) is not itself a test (Gelman and Stern 2006)."
+ },
+ {
+  "id": "exr.X05.simple_slope_numeric",
+  "type": "worked_numeric",
+  "objective": "Compute a simple slope from coefficients.",
+  "lessons": [
+   "crosscutting.X05"
+  ],
+  "prompt": "In y = b0 + 0.20 x + 0.40 m + 0.15 x m, what is the simple slope of x at m = 2?",
+  "mode": "numeric",
+  "answer": 0.5,
+  "tolerance": 0.001,
+  "r_check": "0.20 + 0.15 * 2",
+  "hint": "theta(m) = b_x + b_xm m.",
+  "rationale": "0.20 + 0.15 x 2 = 0.50 units of y per unit of x at m = 2."
+ },
+ {
+  "id": "exr.X05.jn",
+  "type": "read_formula",
+  "objective": "Read a Johnson-Neyman result.",
+  "lessons": [
+   "crosscutting.X05"
+  ],
+  "prompt": "Johnson-Neyman bounds are -6.5 and 2.8 with A > 0 (significant outside the bounds); the observed moderator range is 1.4 to 8.2. Which statement is correct?",
+  "mode": "choice",
+  "options": [
+   "The slope of x is significantly different from 0 for every observed m.",
+   "Within the observed data the pointwise 95% CI of the slope excludes 0 for m above 2.8, but not for m between 1.4 and 2.8.",
+   "The slope is significant only for m below -6.5.",
+   "The interaction is not significant."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: between 1.4 and 2.8 the CI includes 0.",
+   "Correct; the region below -6.5 lies outside the data (extrapolation).",
+   "No: that part of the region is outside the observed range.",
+   "No: A > 0 means the interaction coefficient itself is significant at the same level."
+  ],
+  "rationale": "The region solves A m^2 + B m + C > 0; with A > 0 it lies outside the roots. Bounds are pointwise and not restricted to the data."
+ },
+ {
+  "id": "exr.X06.which_view",
+  "type": "concept_quiz",
+  "objective": "Choose the right code view.",
+  "lessons": [
+   "crosscutting.X06"
+  ],
+  "prompt": "You need the code that reproduces a reported p-value exactly. Which view do you use?",
+  "mode": "choice",
+  "options": [
+   "Educational R code",
+   "Exact reproducible script",
+   "Visualization code",
+   "Research design script"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: it is didactic and may simplify defaults.",
+   "Correct: it is the code that actually ran, with self-checks.",
+   "No: it draws plots.",
+   "No: it is for power and sample-size planning."
+  ],
+  "rationale": "Only the exact script reproduces the result; the educational view is labelled 'didactic, not an exact reproduction'."
+ },
+ {
+  "id": "exr.X06.observed_power",
+  "type": "concept_quiz",
+  "objective": "Understand why post hoc power is not shown.",
+  "lessons": [
+   "crosscutting.X06"
+  ],
+  "prompt": "Why does StatExplore not compute 'observed power' from a completed result?",
+  "mode": "choice",
+  "options": [
+   "Because R cannot compute it.",
+   "Because observed power is a one-to-one function of the p-value and adds no information.",
+   "Because power is always 80%.",
+   "Because power only applies to t-tests."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: it could be computed.",
+   "Correct (Hoenig and Heisey 2001); power is planned prospectively from assumed effects.",
+   "No.",
+   "No: power applies to many tests."
+  ],
+  "rationale": "Power belongs to the design stage, where it is computed for an assumed effect size."
+ },
+ {
+  "id": "exr.X07.status",
+  "type": "concept_quiz",
+  "objective": "Distinguish feature and execution status.",
+  "lessons": [
+   "crosscutting.X07"
+  ],
+  "prompt": "A Welch t-test is 'implemented_unverified' and today's run of it is 'failed' because the outcome is constant. Which statement is correct?",
+  "mode": "choice",
+  "options": [
+   "The Welch method is broken.",
+   "Feature status describes the method; execution status describes this run, which failed because t is not estimable with zero variance.",
+   "The effect size should be reported as 0.",
+   "The p-value is 1."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: the method's status is unchanged.",
+   "Correct.",
+   "No: a not-estimable effect is never reported as 0.",
+   "No: no p-value exists."
+  ],
+  "rationale": "Feature status (method) and execution status (result) are recorded separately."
+ },
+ {
+  "id": "exr.X07.orientation",
+  "type": "interpret_coefficient",
+  "objective": "Use the recorded orientation.",
+  "lessons": [
+   "crosscutting.X07"
+  ],
+  "prompt": "The Welch record states the estimand 'mean(level 1) - mean(level 2)'. The factor levels are (control, treated) and the estimate is -3.2. What does it mean?",
+  "mode": "choice",
+  "options": [
+   "Treated scored 3.2 lower than control.",
+   "Treated scored 3.2 higher than control on average.",
+   "Control scored 3.2 higher than treated.",
+   "The sign is arbitrary and cannot be interpreted."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: the difference is control minus treated.",
+   "Correct: control - treated = -3.2.",
+   "No: the opposite.",
+   "No: the recorded orientation fixes the sign."
+  ],
+  "rationale": "Orientation is part of the estimand; reversing the levels changes the sign of the estimate and its CI."
+ },
+ {
+  "id": "exr.X08.bh_numeric",
+  "type": "worked_numeric",
+  "objective": "Compute a Benjamini-Hochberg adjusted p-value.",
+  "lessons": [
+   "crosscutting.X08"
+  ],
+  "prompt": "Four screening p-values are .004, .010, .030, .200. Compute the BH-adjusted p-value of the second smallest (.010).",
+  "mode": "numeric",
+  "answer": 0.02,
+  "tolerance": 0.0005,
+  "r_check": "p.adjust(c(.004, .010, .030, .200), \"BH\")[2]",
+  "hint": "BH: p~_(i) = min over j >= i of m p_(j) / j.",
+  "rationale": "m p_(2)/2 = 0.02; later ranks give 0.04 and 0.2, so the minimum is 0.02."
+ },
+ {
+  "id": "exr.X08.selection",
+  "type": "spot_mistake",
+  "objective": "Recognise univariable screening as a poor selection rule.",
+  "lessons": [
+   "crosscutting.X08"
+  ],
+  "prompt": "Which use of screening results is appropriate?",
+  "mode": "choice",
+  "options": [
+   "Enter only predictors with screening p < .05 into the multivariable model.",
+   "Use the list as an exploratory starting point; choose confounders from subject knowledge even if their screening p is large.",
+   "Drop confounders with screening p > .20.",
+   "Report the screening p-values as adjusted effects."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: misses masked confounders and biases the final model.",
+   "Correct: this is StatExplore's stated use.",
+   "No: same problem.",
+   "No: they are unadjusted one-predictor associations."
+  ],
+  "rationale": "Sun, Shook and Kay (1996): univariable screening is an inappropriate selection method."
+ },
+ {
+  "id": "exr.X08.fdr_meaning",
+  "type": "concept_quiz",
+  "objective": "Interpret FDR control.",
+  "lessons": [
+   "crosscutting.X08"
+  ],
+  "prompt": "Twenty predictors are flagged after BH adjustment at q = .05. What does BH guarantee?",
+  "mode": "choice",
+  "options": [
+   "Each flagged association has at most a 5% chance of being false.",
+   "The expected proportion of false discoveries among the flagged tests is at most 5% (under independence or positive dependence).",
+   "No flagged association is false.",
+   "The probability of any false discovery is at most 5%."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: FDR is not a per-hypothesis probability.",
+   "Correct.",
+   "No.",
+   "No: that is family-wise error control (Holm, Bonferroni)."
+  ],
+  "rationale": "FDR = E(V / max(R, 1))."
+ },
+ {
+  "id": "exr.X09.posts",
+  "type": "concept_quiz",
+  "objective": "Understand post-selection inference.",
+  "lessons": [
+   "crosscutting.X09"
+  ],
+  "prompt": "AMD selects the candidate with the smallest p among 200 models; its reported 95% CI for the focal coefficient is [0.1, 0.9]. Which statement is correct?",
+  "mode": "choice",
+  "options": [
+   "The CI has 95% coverage because it is a standard Wald interval.",
+   "The CI ignores the selection; it is too narrow and the estimate is likely exaggerated, so it is exploratory.",
+   "The BH adjustment makes the CI valid.",
+   "Validation of the fixed candidate on all data makes it confirmatory."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: coverage is not nominal conditional on selection.",
+   "Correct: naive intervals after selection are not valid confirmatory intervals.",
+   "No: adjusting p-values does not correct intervals for selection.",
+   "No: that is a conditional (post-selection) assessment."
+  ],
+  "rationale": "Berk et al. (2013); StatExplore labels selected results 'Still exploratory'."
+ },
+ {
+  "id": "exr.X09.fwer_numeric",
+  "type": "worked_numeric",
+  "objective": "Compute the family-wise error of unadjusted tests.",
+  "lessons": [
+   "crosscutting.X09"
+  ],
+  "prompt": "Ten independent tests of true null hypotheses are each done at alpha = .05. What is the probability of at least one p < .05? (3 decimals)",
+  "mode": "numeric",
+  "answer": 0.401263060761621,
+  "tolerance": 0.0005,
+  "r_check": "1 - 0.95^10",
+  "hint": "1 - (1 - alpha)^m.",
+  "rationale": "1 - 0.95^10 = 0.401."
+ },
+ {
+  "id": "exr.X09.pipeline",
+  "type": "identify_design",
+  "objective": "Identify honest validation of a model search.",
+  "lessons": [
+   "crosscutting.X09"
+  ],
+  "prompt": "Which validation evaluates the model search honestly?",
+  "mode": "choice",
+  "options": [
+   "Choose the best model on all data, then cross-validate that model.",
+   "In each training fold, rerun the search and the prespecified selection rule; evaluate the chosen model on the held-out fold.",
+   "Compare in-sample R^2 of all candidates.",
+   "Bootstrap the selected model's coefficients and report percentile intervals as CIs."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: a conditional assessment of a model chosen on all data.",
+   "Correct: the whole pipeline is validated.",
+   "No: in-sample fit is optimistic.",
+   "No: 'naive percentile intervals after selection are not valid confirmatory intervals'."
+  ],
+  "rationale": "Only validating the whole pipeline 'evaluates the search procedure honestly'."
+ },
+ {
+  "id": "exr.X10.pairing",
+  "type": "identify_design",
+  "objective": "Declare the design correctly.",
+  "lessons": [
+   "crosscutting.X10"
+  ],
+  "prompt": "Each of 30 patients has blood pressure measured before and after treatment. How should this be answered in the assistant?",
+  "mode": "choice",
+  "options": [
+   "Independent groups (before vs after)",
+   "Paired (the same patients measured twice)",
+   "Clustered by measurement time",
+   "Let the assistant infer it from the data"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: the two measurements come from the same patients.",
+   "Correct: pairing is a design fact.",
+   "No: the pairs are the units.",
+   "No: the assistant never infers the design from data."
+  ],
+  "rationale": "The assistant asks about design because independence and pairing cannot be read from the data."
+ },
+ {
+  "id": "exr.X10.welch",
+  "type": "concept_quiz",
+  "objective": "Understand the Welch default.",
+  "lessons": [
+   "crosscutting.X10"
+  ],
+  "prompt": "Why does the assistant recommend Welch's t by default for two independent groups?",
+  "mode": "choice",
+  "options": [
+   "Because it always has more power.",
+   "Because it does not assume equal variances, costs little when they are equal, and avoids a data-driven pre-test.",
+   "Because Levene's test is unreliable.",
+   "Because Student's t is not implemented."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: with equal variances Student's t is very slightly more powerful.",
+   "Correct.",
+   "Partly true but not the reason; pre-testing itself distorts error rates.",
+   "No: it is implemented."
+  ],
+  "rationale": "Student's t is offered 'only if equal variances are justified by the design, not by a test'."
+ },
+ {
+  "id": "exr.X11.whisker",
+  "type": "read_formula",
+  "objective": "Read boxplot whiskers.",
+  "lessons": [
+   "crosscutting.X11"
+  ],
+  "prompt": "Quartiles are Q1 = 4.95 and Q3 = 6.55. The largest values are 7.0, 7.2 and 12.5. Where does the upper whisker end?",
+  "mode": "choice",
+  "options": [
+   "At 12.5",
+   "At 7.2",
+   "At 8.95",
+   "At 6.55"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: 12.5 is beyond Q3 + 1.5 IQR = 8.95 and is drawn as an individual point.",
+   "Correct: the most extreme value within 8.95.",
+   "No: 8.95 is the fence, not a data value.",
+   "No: that is the box edge."
+  ],
+  "rationale": "Whiskers extend to the most extreme observed values within 1.5 IQR of the box."
+ },
+ {
+  "id": "exr.X11.stacked",
+  "type": "concept_quiz",
+  "objective": "Choose between count and 100% stacked bars.",
+  "lessons": [
+   "crosscutting.X11"
+  ],
+  "prompt": "Departments differ greatly in size. You want to compare the distribution of satisfaction categories between departments. Which plot?",
+  "mode": "choice",
+  "options": [
+   "Stacked count bars",
+   "100% stacked bars (percent within group)",
+   "Histogram",
+   "Correlation heatmap"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: bar heights mix group size with composition.",
+   "Correct.",
+   "No: for a numeric variable.",
+   "No: for numeric variables."
+  ],
+  "rationale": "Percent within group compares composition independently of group size."
+ },
+ {
+  "id": "exr.X12.band",
+  "type": "interpret_ci",
+  "objective": "Distinguish confidence and prediction intervals.",
+  "lessons": [
+   "crosscutting.X12"
+  ],
+  "prompt": "A fitted linear-regression line has a 95% confidence band from 20.1 to 22.4 at x = 3; the 95% prediction interval is 14.9 to 27.6. What does the band describe?",
+  "mode": "choice",
+  "options": [
+   "Where 95% of individual observations at x = 3 fall.",
+   "The range of mean outcomes at x = 3 compatible with the data under the model.",
+   "The range of the slope.",
+   "The observed minimum and maximum."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: that is the prediction interval.",
+   "Correct.",
+   "No.",
+   "No."
+  ],
+  "rationale": "The confidence band is for the mean; the prediction interval adds the residual variance."
+ },
+ {
+  "id": "exr.X12.overlap",
+  "type": "spot_mistake",
+  "objective": "Avoid judging significance by overlap.",
+  "lessons": [
+   "crosscutting.X12"
+  ],
+  "prompt": "Two groups' 95% CIs for their means overlap slightly. What can you conclude?",
+  "mode": "choice",
+  "options": [
+   "The difference is not significant at .05.",
+   "Nothing definite: two intervals can overlap while the difference is significant; use the CI of the difference.",
+   "The means are equal.",
+   "The difference is significant."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: modest overlap is compatible with p < .05.",
+   "Correct.",
+   "No: overlap never shows equality.",
+   "No: overlap does not show that either."
+  ],
+  "rationale": "Non-overlap of two 95% CIs corresponds to p of about .006 for equal SEs; overlap of up to about half a margin of error can still give p < .05."
+ },
+ {
+  "id": "exr.X12.mean_ci_numeric",
+  "type": "worked_numeric",
+  "objective": "Compute a per-cell t interval as drawn in a means plot.",
+  "lessons": [
+   "crosscutting.X12"
+  ],
+  "prompt": "A cell has n = 9, mean 50 and SD 6. Compute the upper limit of the 95% t interval drawn in the Studio means plot (3 decimals).",
+  "mode": "numeric",
+  "answer": 54.6120082704083,
+  "tolerance": 0.0005,
+  "r_check": "50 + qt(0.975, 8) * 6 / sqrt(9)",
+  "hint": "mean + t(0.975, n - 1) x SD / sqrt(n).",
+  "rationale": "SE = 2, t(0.975, 8) = 2.306, so 50 + 4.612 = 54.612."
+ },
+ {
+  "id": "exr.X13.median",
+  "type": "interpret_ci",
+  "objective": "Read a flexplot means plot.",
+  "lessons": [
+   "crosscutting.X13"
+  ],
+  "prompt": "In a flexplot 'means' plot of a skewed outcome, the marker for group A is at 3.2 with bars at 2.8 and 4.0. What are these?",
+  "mode": "choice",
+  "options": [
+   "The mean and its 95% CI",
+   "The median and the first and third quartiles",
+   "The mean +/- 1 SD",
+   "The mean +/- 1 SE"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: flexplot draws medians and quartiles, not the Studio's means and t intervals.",
+   "Correct.",
+   "No.",
+   "No."
+  ],
+  "rationale": "StatExplore labels the flexplot means route: median and first / third quartiles of each cell."
+ },
+ {
+  "id": "exr.X13.fitted_refusal",
+  "type": "concept_quiz",
+  "objective": "Know why flexplot is refused for fitted results.",
+  "lessons": [
+   "crosscutting.X13"
+  ],
+  "prompt": "Why can flexplot not draw the fitted line of a stored adjusted regression?",
+  "mode": "choice",
+  "options": [
+   "flexplot cannot draw lines.",
+   "It would refit its own unadjusted model instead of drawing the stored coefficients and covariance.",
+   "The line would be too wide.",
+   "flexplot is not installed."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: it draws OLS lines for raw scatter.",
+   "Correct.",
+   "No.",
+   "No: the bundled version is available for raw plots."
+  ],
+  "rationale": "The Studio never refits a stored result; flexplot would compute its own fit."
+ },
+ {
+  "id": "exr.X14.p_zero",
+  "type": "spot_mistake",
+  "objective": "Report extremely small p-values correctly.",
+  "lessons": [
+   "crosscutting.X14"
+  ],
+  "prompt": "Software prints 'p = 0.000' for a chi-square of 1600 on 1 df. What should be reported?",
+  "mode": "choice",
+  "options": [
+   "p = 0",
+   "p < .001 (or the log tail, log10 p = -349.1)",
+   "p = 0.000",
+   "p is not defined"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: a p-value is never 0.",
+   "Correct.",
+   "No: rounding to zero hides the magnitude and implies certainty.",
+   "No: it is defined but very small."
+  ],
+  "rationale": "StatExplore never displays a nonzero p as 0; it shows a bound or log10 p."
+ },
+ {
+  "id": "exr.X14.log10_numeric",
+  "type": "worked_numeric",
+  "objective": "Compute a log10 p-value from a log tail.",
+  "lessons": [
+   "crosscutting.X14"
+  ],
+  "prompt": "Compute log10 of the two-sided p-value for z = 10 using log(2) + pnorm(10, lower.tail = FALSE, log.p = TRUE), divided by log(10). (2 decimals)",
+  "mode": "numeric",
+  "answer": -22.8170234098221,
+  "tolerance": 0.005,
+  "r_check": "(log(2) + pnorm(10, lower.tail = FALSE, log.p = TRUE)) / log(10)",
+  "hint": "Work on the log scale to avoid cancellation.",
+  "rationale": "log10 p = -22.82, i.e. p is about 1.5e-23."
+ }
+]

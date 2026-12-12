@@ -1,0 +1,300 @@
+{
+  "id": "method.C47",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Simple mediation (X -> M -> Y)",
+  "summary": "Splits the linear association of X with Y into an indirect part through one mediator M (a x b) and a direct part (c'), with a percentile bootstrap interval for a x b.",
+  "matrix_ids": [
+    "C47"
+  ],
+  "rev1_card": "C47",
+  "rev2_topic": null,
+  "routes": [
+    "registry:mediation"
+  ],
+  "options": {},
+  "synonyms": [
+    "indirect effect",
+    "product of coefficients",
+    "a*b",
+    "Baron and Kenny",
+    "bootstrap mediation",
+    "single mediator model",
+    "PROCESS model 4"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "observational",
+      "experimental"
+    ],
+    "family": "Mediation"
+  },
+  "facts": {
+    "estimand": "Within three linear models with the same covariates: a = slope of M on X; b = slope of Y on M given X; direct effect c' = slope of Y on X given M; total c = slope of Y on X; indirect = a x b, with c = c' + a x b exactly (same rows, OLS).",
+    "null": "Path coefficients: H0 coefficient = 0 (ordinary t tests). The indirect effect has no p-value in StatExplore; its percentile bootstrap interval is reported (and whether it excludes 0).",
+    "statistic": "t = estimate / SE on the residual df of each lm for a, b, c' and c; no test statistic for a x b.",
+    "interval": "a, b, c', c: ordinary t intervals (confint of lm). a x b: percentile bootstrap interval of B resamples of rows (default B = 2000, seed 1); failed resamples are counted and excluded."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Is part of the association between X and Y carried by a third variable M that lies between them? For example, does a training programme (X) relate to exam scores (Y) partly through study hours (M)? The analysis splits the overall slope of Y on X into a part that goes through M (indirect) and the rest (direct)."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "a: how much M changes per unit of X. b: how much Y changes per unit of M at the same X. Indirect effect = a x b; direct effect = the X slope when M is held fixed; total effect = direct + indirect. The bootstrap interval for the indirect effect shows the values compatible with the data; if it excludes 0 the data suggest an indirect path within this model."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A mediation analysis does not prove that X causes M or that M causes Y. The causal reading needs the time order X -> M -> Y and no unmeasured confounding of any path - things the data alone cannot show."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "models",
+        "heading": "Models and estimand",
+        "text": "Three ordinary least-squares models on the same complete-case rows, each with the optional covariates (up to 5): M ~ X (+ covariates) gives a; Y ~ X + M (+ covariates) gives b and c'; Y ~ X (+ covariates) gives c. Indirect = a x b. With OLS on the same rows c = c' + a x b exactly. Proportion mediated = a x b / c is reported but is unstable when c is near 0 and can fall outside 0-1."
+      },
+      {
+        "id": "inference",
+        "heading": "Inference",
+        "text": "Paths a, b, c', c: t tests and t intervals from each lm. Indirect effect: the rows are resampled with replacement B times (default 2000, 200-20000, seed default 1), a x b is recomputed each time, and the percentile interval of the valid resamples is reported; its 'se' is the bootstrap SD. A resample where a or b is not estimable (e.g. X constant in the resample) counts as failed and is disclosed. No p-value is given for a x b."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- Linear, additive models (no X x M interaction is fitted).\n- Independent rows.\n- For a causal interpretation: X precedes M precedes Y; no unmeasured confounding of X-M, X-Y and M-Y (the last also by variables affected by X); M measured without serious error. Observational data cannot establish these; a randomised X protects only the paths from X."
+      },
+      {
+        "id": "variables",
+        "heading": "Variable types",
+        "text": "X, M and Y enter the three linear models as numeric variables (the slots take continuous variables). A binary mediator or outcome would need nonlinear models and a different definition of the indirect effect, which this route does not provide."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives and reporting",
+        "text": "Report a, b, c', c with CIs and a x b with its bootstrap CI and B. Do not use the causal-steps rule 'c must be significant' to decide whether mediation exists; the indirect effect can be present when c is not significant. Multiple mediators, moderated mediation and counterfactual (natural) effects with interactions are not in this release."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "causal",
+        "heading": "Causal mediation",
+        "text": "Under linear models without X x M interaction and the no-unmeasured-confounding (sequential ignorability) assumptions, a x b equals the natural indirect effect and c' the natural direct effect (VanderWeele 2015; Imai, Keele and Tingley 2010). With interaction or nonlinear links these equalities fail and the product-of-coefficients is not a general estimand. A confounder of M and Y that is itself affected by X makes natural effects unidentified without stronger assumptions."
+      },
+      {
+        "id": "bootstrap",
+        "heading": "Bootstrap details",
+        "text": "Nonparametric case resampling of complete rows (covariates travel with their rows); percentile limits from quantile type 7. The sampling distribution of a x b is skewed, so a symmetric normal-theory (Sobel) interval is not used. Percentile intervals can under-cover in small samples; bias-corrected variants are not offered. The seed makes the draws reproducible; the indices are not stored."
+      },
+      {
+        "id": "sensitivity",
+        "heading": "Sensitivity and measurement",
+        "text": "Measurement error in M attenuates b and inflates c'. Cross-sectional data cannot establish the temporal order. A formal sensitivity analysis for unmeasured M-Y confounding is not provided in this release; state the assumptions explicitly."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Collinearity of X and M makes b and c' unstable; very small n makes the bootstrap distribution lumpy; a 'proportion mediated' above 1 or negative signals that direct and indirect effects have opposite signs or that c is near 0."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Rows i = 1..n with x_i, m_i, y_i and covariates w_i. OLS fits: m = i_M + a x + g_M'w + e_M; y = i_Y + c' x + b m + g_Y'w + e_Y; y = i_T + c x + g_T'w + e_T."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Indirect effect a b; direct effect c'; total effect c. Identity (OLS, same rows and covariates): c = c' + a b. Proportion mediated a b / c (undefined at c = 0)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Each path: estimate +/- t(1 - alpha/2; df_resid) x SE (df_resid = n - number of coefficients of that model). Bootstrap: for r = 1..B draw n row indices with replacement, refit the M and Y models, theta*_r = a*_r b*_r; CI = [Q_{alpha/2}, Q_{1-alpha/2}] of the valid theta*_r; bootstrap SE = SD(theta*_r)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "n = 20 synthetic rows, no covariates. a = {{a}} (SE {{a_se}}); b = {{b}} (SE {{b_se}}, p = {{b_p}}); direct c' = {{direct}} (95% CI {{direct_low}} to {{direct_high}}); total c = {{total}} (95% CI {{total_low}} to {{total_high}}). Indirect a b = {{indirect}}, percentile bootstrap 95% CI {{ind_low}} to {{ind_high}} ({{boot_valid}} valid of 2000 resamples, seed 1; bootstrap SD {{boot_sd}}). Proportion mediated {{prop_mediated}}; c - c' - a b = {{decomposition_gap}} (the decomposition is exact; rounded to 10 decimals)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "20 synthetic rows: predictor x, mediator m, outcome y; no covariates; B = 2000, seed 1 (StatExplore defaults).",
+    "r_check": "d <- data.frame(x = c(1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11),\n  m = c(1.8, 2.7, 4.9, 3.6, 3.7, 6.1, 4.6, 3, 3.7, 4.5, 6.5, 5.9, 6, 6.1, 5.3, 8.6, 7.1, 4.6, 7.8, 6.9),\n  y = c(8.7, 10.5, 11.5, 11.1, 11.2, 12.4, 13.7, 12.1, 11.3, 14.7, 15.4, 14.5, 15.8, 16.2, 15.5, 18.3, 16.9, 14.6, 16.9, 16.4))\nfa <- function(d) lm(m ~ x, data = d); fb <- function(d) lm(y ~ x + m, data = d); fc <- function(d) lm(y ~ x, data = d)\nA <- fa(d); B <- fb(d); C <- fc(d)\na <- unname(coef(A)['x']); b <- unname(coef(B)['m']); cp <- unname(coef(B)['x']); cc <- unname(coef(C)['x'])\nset.seed(1)\nbt <- replicate(2000, { i <- sample.int(nrow(d), replace = TRUE); dd <- d[i, , drop = FALSE]\n  unname(coef(fa(dd))['x'] * coef(fb(dd))['m']) })\nok <- is.finite(bt); q <- quantile(bt[ok], c(0.025, 0.975), names = FALSE)\nc(a = a, a_se = coef(summary(A))['x', 2], b = b, b_se = coef(summary(B))['m', 2], b_p = coef(summary(B))['m', 4],\n  direct = cp, direct_low = confint(B, 'x')[1], direct_high = confint(B, 'x')[2], direct_p = coef(summary(B))['x', 4],\n  total = cc, total_low = confint(C, 'x')[1], total_high = confint(C, 'x')[2],\n  indirect = a * b, ind_low = q[1], ind_high = q[2], boot_sd = sd(bt[ok]), boot_valid = sum(ok),\n  prop_mediated = a * b / cc, decomposition_gap = round(cc - cp - a * b, 10))",
+    "values": {
+      "a": 0.45,
+      "a_se": 0.0918883238082379,
+      "b": 0.770832526996168,
+      "b_se": 0.15615783158914,
+      "b_p": 0.000125243350904743,
+      "direct": 0.437243009910548,
+      "direct_low": 0.241085213442508,
+      "direct_high": 0.633400806378588,
+      "direct_p": 0.000204959754787097,
+      "total": 0.784117647058823,
+      "total_low": 0.590226383762949,
+      "total_high": 0.978008910354698,
+      "indirect": 0.346874637148275,
+      "ind_low": 0.150877920328083,
+      "ind_high": 0.59811492303066,
+      "boot_sd": 0.114172071678142,
+      "boot_valid": 2000,
+      "prop_mediated": 0.442375756303127,
+      "decomposition_gap": 0
+    },
+    "kinds": {
+      "b_p": "p",
+      "direct_p": "p",
+      "a_se": "se",
+      "b_se": "se",
+      "boot_sd": "se",
+      "boot_valid": "count",
+      "prop_mediated": "ratio"
+    },
+    "text": "Indirect effect a x b = {{indirect}} (95% percentile bootstrap CI {{ind_low}} to {{ind_high}}); direct effect {{direct}} (95% CI {{direct_low}} to {{direct_high}}); total effect {{total}}."
+  },
+  "assumptions": [
+    "Linear additive models for M and Y (no X x M interaction).",
+    "Independent rows.",
+    "Causal reading only: temporal order X -> M -> Y and no unmeasured confounding of the X-M, X-Y and M-Y relations.",
+    "M measured with little error."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C11",
+      "when": "Only the adjusted association of X with Y (or with M) is needed."
+    },
+    {
+      "lesson": "method.C12",
+      "when": "The question is whether adding M changes the explained variance, without an indirect-effect estimand."
+    },
+    {
+      "lesson": "unsupported.sem",
+      "when": "Several mediators, latent variables or a full path model (structural equation models are not in this release)."
+    },
+    {
+      "lesson": "unsupported.causal_adjustment",
+      "when": "Counterfactual natural effects with interactions or formal confounding adjustment are needed (not in this release)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The indirect effect was significant, which shows that X causes Y through M.",
+      "right": "Within the linear model the indirect path a x b = estimate (95% bootstrap CI ...); a causal interpretation requires the temporal order and no-unmeasured-confounding assumptions, which we state.",
+      "why": "Mediation is a statistical decomposition; the causal order and confounding are assumptions."
+    },
+    {
+      "wrong": "Concluding there is no mediation because the total effect c was not significant.",
+      "right": "Assess the indirect effect directly with its bootstrap interval.",
+      "why": "The causal-steps requirement of a significant c has low power and is not necessary for an indirect effect."
+    },
+    {
+      "wrong": "Reporting a Sobel z-test p-value for a x b from StatExplore.",
+      "right": "Report the percentile bootstrap CI (B and seed) for a x b.",
+      "why": "StatExplore does not compute a p-value for the indirect effect; the product is skewed and the Sobel normal approximation is poor in small samples."
+    },
+    {
+      "wrong": "Proportion mediated = 140%, so M explains more than everything.",
+      "right": "Report that direct and indirect effects have opposite signs or that c is near 0, and avoid the ratio.",
+      "why": "a x b / c is unstable and not a proportion in those cases."
+    }
+  ],
+  "limitations": [
+    "One mediator, continuous X / M / Y, linear models, no X x M interaction.",
+    "Percentile bootstrap only; no p-value for the indirect effect.",
+    "No sensitivity analysis for unmeasured confounding.",
+    "Not a test of causality."
+  ],
+  "inputs": [
+    "Predictor X (numeric)",
+    "Mediator M (numeric)",
+    "Outcome Y (continuous)",
+    "Optional covariates (up to 5)",
+    "Bootstrap resamples (default 2000)",
+    "Random seed (default 1)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Mediation paths table: a, b, c', c (estimate, SE, p, t-based CI) and a x b (bootstrap SD, percentile CI)",
+    "Summary: indirect, direct, total, proportion mediated, whether the indirect CI excludes 0, bootstrap requested / valid / failed",
+    "Causal-assumption note"
+  ],
+  "code": {
+    "method_id": "mediation"
+  },
+  "examples": [
+    "ex.C47"
+  ],
+  "simulations": [
+    "SIM07",
+    "SIM05"
+  ],
+  "exercises": [
+    "exr.C47.product",
+    "exr.C47.causal"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The assumed causal order and its justification (design, timing)",
+      "Covariates in each model",
+      "a, b, c' and c with CIs",
+      "a x b with bootstrap CI, B, seed, failed resamples",
+      "Limitations: unmeasured confounding, measurement error"
+    ],
+    "examples": {
+      "apa7": "The indirect effect of x on y through m was ab = {{indirect}}, 95% percentile bootstrap CI [{{ind_low}}, {{ind_high}}] (2,000 resamples). The direct effect was c' = {{direct}}, 95% CI [{{direct_low}}, {{direct_high}}], and the total effect c = {{total}}, 95% CI [{{total_low}}, {{total_high}}].",
+      "clinical": "Of the total association of x with y ({{total}} units per unit of x; 95% CI {{total_low}} to {{total_high}}), {{indirect}} units were statistically attributable to the path through m (95% bootstrap CI {{ind_low}} to {{ind_high}}) and {{direct}} units to the direct path (95% CI {{direct_low}} to {{direct_high}}), assuming no unmeasured confounding.",
+      "general": "Product-of-coefficients mediation (OLS): indirect a x b = {{indirect}}, percentile bootstrap 95% CI {{ind_low}} to {{ind_high}} (B = 2000, seed 1); direct c' = {{direct}} (t-based 95% CI {{direct_low}} to {{direct_high}}); total c = {{total}} (95% CI {{total_low}} to {{total_high}})."
+    },
+    "not_to_write": [
+      "'M causes the effect of X on Y.'",
+      "'Full mediation: the direct effect was not significant.'",
+      "'Sobel z = ..., p = ...' (not computed by StatExplore)."
+    ]
+  },
+  "valid_cases": [
+    "Randomised intervention X, mediator measured after treatment and before the outcome",
+    "Longitudinal design with X, M and Y measured at successive waves, adjusting for baseline covariates"
+  ],
+  "invalid_cases": [
+    "Cross-sectional data interpreted as establishing a causal pathway",
+    "Binary mediator or binary outcome analysed as a causal indirect effect (route uses linear models)",
+    "Several mediators in one model (not supported)",
+    "Fewer than 3 complete rows (refused)"
+  ],
+  "references": [
+    "baron_kenny_1986",
+    "preacher_hayes_2008",
+    "mackinnon_2008",
+    "hayes_2022",
+    "vanderweele_2015",
+    "imai_keele_tingley_2010",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C47]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C47]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C47]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C47]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C47]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM07]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM05]"
+  ]
+}

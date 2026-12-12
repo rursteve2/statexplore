@@ -1,0 +1,286 @@
+{
+  "id": "method.C01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "One-sample t-test",
+  "summary": "Compares the mean of one continuous variable with a fixed, prespecified test value.",
+  "matrix_ids": [
+    "C01"
+  ],
+  "rev1_card": "C01",
+  "rev2_topic": null,
+  "routes": [
+    "registry:t_one_sample",
+    "registry:t_one_sample?alternative=two.sided",
+    "registry:t_one_sample?alternative=less",
+    "registry:t_one_sample?alternative=greater"
+  ],
+  "options": {
+    "registry:t_one_sample?alternative=two.sided": "Two-sided (default): H1 is mu different from the test value mu0. The confidence interval has two finite ends and contains the means not rejected by a two-sided test at the same level.",
+    "registry:t_one_sample?alternative=less": "One-sided 'less': H1 is mu < mu0. The interval is one-sided, (-infinity, upper bound]; the p-value is the lower tail of the t distribution. Choose the side before seeing the data.",
+    "registry:t_one_sample?alternative=greater": "One-sided 'greater': H1 is mu > mu0. The interval is one-sided, [lower bound, +infinity); the p-value is the upper tail. A one-sided test cannot detect a difference in the other direction."
+  },
+  "synonyms": [
+    "one sample t test",
+    "single sample t test",
+    "Student t test against a constant",
+    "test a mean against a reference value",
+    "t.test mu"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "one_sample"
+    ],
+    "family": "t-tests"
+  },
+  "facts": {
+    "estimand": "The population mean mu of the outcome, compared with the prespecified test value mu0 (reported as mean minus mu0).",
+    "null": "H0: mu = mu0 (two-sided); for one-sided tests H0: mu >= mu0 ('less') or mu <= mu0 ('greater').",
+    "statistic": "t = (sample mean - mu0) / (s / sqrt(n)) on n - 1 degrees of freedom.",
+    "interval": "t interval for the mean at the chosen level: mean +/- t(1 - alpha/2; n - 1) x s / sqrt(n); one-sided alternatives give a one-sided bound."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Is the average of one group of measurements different from a value you fixed before looking at the data, for example a published reference score or a target? The test value must come from outside the data."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The estimate is the sample mean (and its difference from the test value) in the outcome's own units. The confidence interval shows the range of population means compatible with the data under the model. The p-value says how surprising a difference at least this large would be if the true mean were exactly the test value.\n\nA small p-value does not say the difference is large or important, and a large p-value does not show that the mean equals the test value."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The test does not say that every individual differs from the test value, and it does not explain why the mean differs."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "The estimand is the population mean mu; the test compares it with mu0. Two-sided: H0 mu = mu0 against H1 mu != mu0. One-sided alternatives must be chosen in advance and change both the p-value and the interval (a one-sided bound)."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample",
+        "text": "StatExplore uses the complete cases of the variable (at least 3); excluded rows are counted. Each row must be an independent observation of a different unit - repeated measurements of the same person are not independent."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent observations (a design fact, not testable from the data).\n- The sampling distribution of the mean is approximately normal: exact for normal data, approximately true for moderate n when the variable has finite variance and no extreme skew or outliers.\n- A histogram and a Q-Q plot are more informative than a normality test; a non-significant normality test does not establish normality."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes",
+        "text": "Cohen's d = (mean - mu0) / s uses the sample SD. Hedges' g multiplies d by the exact small-sample correction J(n - 1). Their intervals invert the noncentral t distribution; they are not d +/- 1.96 x SE."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "For skewed data or outliers consider the Wilcoxon signed-rank test (a pseudo-median / location shift estimand) or the sign test (median); a bootstrap interval for the mean keeps the mean as estimand. These answer different questions; do not pick the one with the smallest p."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "robustness",
+        "heading": "Robustness and small samples",
+        "text": "The t interval has close to nominal coverage for symmetric light-tailed data even at small n; with strong skew, coverage of one-sided bounds degrades more than two-sided intervals. Heavy tails inflate s and reduce power. With n < 3 or zero variance the analysis is refused (t is undefined), never reported as p = 0."
+      },
+      {
+        "id": "sidedness",
+        "heading": "One-sided tests and intervals",
+        "text": "For alternative 'greater' the p-value is P(T >= t) and the matching interval is [mean - t(1 - alpha; n - 1) x SE, infinity). Reporting a two-sided interval with a one-sided p (or the reverse) gives inconsistent conclusions."
+      },
+      {
+        "id": "effect_ci",
+        "heading": "Noncentral-t effect intervals",
+        "text": "Under the normal model, t follows a noncentral t distribution with df n - 1 and noncentrality delta x sqrt(n), where delta = (mu - mu0)/sigma. The confidence limits for delta are the noncentrality values at which the observed t is at the alpha/2 and 1 - alpha/2 quantiles, divided by sqrt(n)."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "A test value estimated from the same data, clustered observations, or a test value chosen after seeing the mean invalidate the stated error rates."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Observations y_1, ..., y_n, independent with mean mu and variance sigma^2. Sample mean ybar = (1/n) sum y_i; sample SD s = sqrt( sum (y_i - ybar)^2 / (n - 1) ); test value mu0; level 1 - alpha."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Estimand mu (and mu - mu0). H0: mu = mu0. Under H0 and normal data, T = (ybar - mu0) / (s / sqrt(n)) has a Student t distribution with n - 1 df (Student 1908)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "SE = s / sqrt(n). Two-sided p = 2 P(T_{n-1} >= |t|). Two-sided interval: ybar +/- t_{1-alpha/2, n-1} x SE. d = (ybar - mu0) / s = t / sqrt(n). g = J(n-1) d with J(m) = Gamma(m/2) / ( sqrt(m/2) Gamma((m-1)/2) ). CI for delta: solve P(T' <= t; df = n - 1, ncp = lambda) = 1 - alpha/2 and = alpha/2 for lambda, then divide by sqrt(n)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For y = (5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1) and mu0 = 5: n = 8, ybar = {{mean}}, s = {{sd}}, SE = {{se}}, t({{df}}) = {{t}}, two-sided p = {{p}}, 95% CI for mu [{{ci_low}}, {{ci_high}}], d = {{d}} (95% CI {{d_low}} to {{d_high}}), g = {{g}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1), mu0 = 5 (synthetic)",
+    "r_check": "y <- c(5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1); mu0 <- 5\ntt <- t.test(y, mu = mu0)\nn <- length(y); df <- n - 1; s <- sd(y)\nJ <- exp(lgamma(df/2) - log(sqrt(df/2)) - lgamma((df - 1)/2))\ntobs <- unname(tt$statistic)\nlo <- uniroot(function(nc) pt(tobs, df, nc) - 0.975, c(-20, 20), tol = 1e-12)$root / sqrt(n)\nhi <- uniroot(function(nc) pt(tobs, df, nc) - 0.025, c(-20, 20), tol = 1e-12)$root / sqrt(n)\nd <- (mean(y) - mu0) / s\nc(mean = mean(y), sd = s, se = s / sqrt(n), t = tobs, df = df, p = tt$p.value, ci_low = tt$conf.int[1], ci_high = tt$conf.int[2], d = d, g = d * J, d_low = lo, d_high = hi)",
+    "values": {
+      "mean": 5.6625,
+      "sd": 0.696803928150319,
+      "se": 0.246357391376257,
+      "t": 2.68918255831089,
+      "df": 7,
+      "p": 0.0311225582590995,
+      "ci_low": 5.07995733779257,
+      "ci_high": 6.24504266220743,
+      "d": 0.950769611415109,
+      "g": 0.844476333385791,
+      "d_low": 0.0813091083941278,
+      "d_high": 1.77666920196143
+    },
+    "kinds": {
+      "p": "p",
+      "df": "df",
+      "t": "stat",
+      "sd": "se",
+      "se": "se"
+    },
+    "text": "Synthetic sample of 8 scores tested against mu0 = 5: mean {{mean}}, t({{df}}) = {{t}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}], d = {{d}}."
+  },
+  "assumptions": [
+    "Independent observations of distinct units.",
+    "Approximately normal sampling distribution of the mean (normal data, or moderate n without extreme skew or outliers).",
+    "The test value mu0 is fixed in advance and not estimated from these data."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C30",
+      "when": "Skewed or outlier-prone data where a location shift (pseudo-median) is the question."
+    },
+    {
+      "lesson": "method.C28",
+      "when": "Only the sign of each observation relative to the test value is trustworthy (median question)."
+    },
+    {
+      "lesson": "method.C14",
+      "when": "The mean remains the estimand but the normal approximation is doubtful (bootstrap interval)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The mean was not significantly different from 5, so the population mean is 5.",
+      "right": "The data did not provide clear evidence that the mean differs from 5 (t(df) = ..., p = ...); the 95% CI [lower, upper] shows the range of compatible means.",
+      "why": "Non-significance is not equivalence; use an equivalence test (TOST) with a prespecified margin to claim similarity."
+    },
+    {
+      "wrong": "There is a 95% probability that the true mean lies in this interval.",
+      "right": "The interval was computed by a method that covers the true mean in 95% of repeated samples.",
+      "why": "The parameter is fixed; the probability statement is about the procedure."
+    },
+    {
+      "wrong": "Using the sample mean of a pilot from the same data as the test value.",
+      "right": "State the external source of mu0.",
+      "why": "A data-derived test value makes the test meaningless."
+    }
+  ],
+  "limitations": [
+    "Answers only a question about the mean, not about individual values or the median.",
+    "Sensitive to outliers and dependence between observations.",
+    "A one-sided test cannot detect an effect in the other direction."
+  ],
+  "inputs": [
+    "One continuous outcome variable",
+    "Test value mu0",
+    "Alternative (two-sided / less / greater)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "n and excluded rows",
+    "Mean, SD, SE",
+    "t, df, p (one- or two-sided)",
+    "Confidence interval for the mean and for mean - mu0",
+    "Cohen's d and Hedges' g with noncentral-t intervals"
+  ],
+  "code": {
+    "method_id": "t_one_sample"
+  },
+  "examples": [
+    "ex.C01"
+  ],
+  "simulations": [
+    "SIM01",
+    "SIM02",
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C01.ci",
+    "exr.C01.numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The test value and why it was chosen",
+      "n analysed and exclusions",
+      "Mean and SD in original units",
+      "Mean difference from mu0 with its CI and level",
+      "t, df and exact p (sidedness stated)",
+      "Standardized effect with its CI if used, naming the SD in the denominator"
+    ],
+    "examples": {
+      "apa7": "A one-sample t-test compared the mean score with the reference value of 5. The mean (M = {{mean}}, SD = {{sd}}) was higher than 5, t({{df}}) = {{t}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}], d = {{d}}, 95% CI [{{d_low}}, {{d_high}}].",
+      "clinical": "The mean score was {{mean}} (SD {{sd}}; 95% CI {{ci_low}} to {{ci_high}}) compared with the reference value of 5 (one-sample t-test, t = {{t}}, df = {{df}}, two-sided p = {{p}}; standardized difference d = {{d}}, 95% CI {{d_low}} to {{d_high}}).",
+      "general": "Mean = {{mean}} (SD {{sd}}, n = 8); test value 5; t = {{t}} on {{df}} df, two-sided p = {{p}}; 95% confidence interval for the mean {{ci_low}} to {{ci_high}}; Cohen's d = {{d}} (95% CI {{d_low}} to {{d_high}})."
+    },
+    "not_to_write": [
+      "'The mean was significantly different (p = 0.000)' - never report p as 0.",
+      "'The scores were normal (Shapiro-Wilk p > .05)' as proof of normality.",
+      "A clinical-importance claim without a researcher-supplied threshold."
+    ]
+  },
+  "valid_cases": [
+    "Two-sided test of mean against a published norm",
+    "One-sided test with a side justified before data collection",
+    "Test value 0 for a variable that is itself a change score from a design where pairing is already accounted for"
+  ],
+  "invalid_cases": [
+    "Test value computed from the same sample",
+    "Repeated measurements of the same participants treated as independent observations",
+    "n < 3 or zero variance (refused, t undefined)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C01]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C01]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C01]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C01]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C01]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM01]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM02]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "student_1908",
+    "neyman_1937",
+    "greenland_2016",
+    "hedges_olkin_1985",
+    "steiger_fouladi_1997",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

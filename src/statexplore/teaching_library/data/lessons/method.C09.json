@@ -1,0 +1,313 @@
+{
+  "id": "method.C09",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Repeated-measures and mixed-design ANOVA",
+  "summary": "Univariate ANOVA for 1-2 within-subject factors (and 1-2 between-subject factors in the mixed design) on long-format data with complete participants; Greenhouse-Geisser corrected within-subject tests are primary.",
+  "matrix_ids": [
+    "C09"
+  ],
+  "rev1_card": "C09",
+  "rev2_topic": null,
+  "routes": [
+    "registry:anova_rm",
+    "registry:anova_mixed"
+  ],
+  "options": {},
+  "synonyms": [
+    "repeated measures ANOVA",
+    "within-subjects ANOVA",
+    "split-plot ANOVA",
+    "mixed ANOVA",
+    "between-within ANOVA",
+    "sphericity",
+    "Greenhouse-Geisser",
+    "Huynh-Feldt",
+    "Mauchly test",
+    "aov_ez"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous",
+      "nominal"
+    ],
+    "design": [
+      "repeated_measures",
+      "paired",
+      "experimental"
+    ],
+    "family": "ANOVA"
+  },
+  "facts": {
+    "estimand": "Condition means of the within-subject factor(s) (and group means / their interaction with between-subject factors); each term tests equality of the corresponding means, with participants as the unit (n counts participants).",
+    "null": "Within term: all condition means equal. Between term (mixed design): all group means (averaged over conditions) equal. Within x between: the condition profile is the same in every group.",
+    "statistic": "F = MS_term / MS_error of the term's own error stratum (within: term x participant residual; between: participants within groups). Within-subject terms with more than one contrast: df multiplied by the Greenhouse-Geisser epsilon (primary); uncorrected and Huynh-Feldt also reported.",
+    "interval": "No interval for the F tests. emmeans t intervals for condition / group means and pairwise contrasts (method.C10); observed cell means carry their own t intervals that are NOT for comparing cells."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When each participant is measured under several conditions or time points, do the average values differ between conditions? In the mixed design, do groups of participants differ, and does the change over conditions differ between groups? Example: reaction time at three noise levels, each person tested at all three."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each participant serves as their own control, so stable differences between people do not count as error. The F test for the condition factor asks whether the condition means differ. StatExplore uses a correction (Greenhouse-Geisser) that makes the test safer when some pairs of conditions vary more than others; the degrees of freedom are then fractional."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A significant condition effect does not say which conditions differ (see the pairwise comparisons). Changes over time without a control group are not proof that an intervention caused them."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "data",
+        "heading": "Data and sample",
+        "text": "Long format: one row per participant per within-level, with a participant ID column. afex keeps only participants who have EVERY within-subject cell; others are excluded and counted (n = participants, not rows). Several rows of a participant in the same cell are averaged by afex. 1-2 within factors; the mixed design adds 1-2 between factors."
+      },
+      {
+        "id": "strata",
+        "heading": "Error strata",
+        "text": "Between-subject effects are tested against variation between participants within groups; within-subject effects and within x between interactions against the participant x condition residual. Greenhouse-Geisser and Huynh-Feldt corrections apply only to within-subject terms, never to between-subject effects."
+      },
+      {
+        "id": "sphericity",
+        "heading": "Sphericity and corrections",
+        "text": "Sphericity means all pairwise difference scores between conditions have the same variance. A within term needs a correction only when it has more than one contrast (a factor with 3+ levels); two-level factors have epsilon = 1 and are not listed. StatExplore shows Mauchly's W and p, the GG and HF epsilons, and uncorrected, GG and HF p-values; the ANOVA table uses GG (afex default). Mauchly's test is reported only where defined; a non-significant Mauchly does not establish sphericity, and GG is used regardless."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes",
+        "text": "Partial eta^2 uses the term's own error stratum. Generalized eta^2 adds every error stratum, including the between-participant variation, so it is comparable with between-subject designs (all factors declared manipulated). Neither has an interval."
+      },
+      {
+        "id": "followup",
+        "heading": "Follow-up and descriptives",
+        "text": "Pairwise comparisons of within-subject levels are computed from a participant-centred fit with emmeans' multivariate model: each pair uses the variance of its own difference scores (it does not assume sphericity), on n - 1 df (n - number of between groups in the mixed design). Adjustment methods: method.C10. Observed cell means come with intervals for each cell alone; because cells share participants, overlap of these intervals is not a test."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "epsilon",
+        "heading": "Epsilon estimators",
+        "text": "Box's epsilon measures departure from sphericity (1 = spherical, lower bound 1/(k - 1)). GG estimates it from the sample covariance of orthonormal contrasts and is conservative near 1; HF corrects GG upward and can exceed 1 (car then caps it at 1 for the p-value). With between-subject factors car's HF is Lecoutre's corrected version."
+      },
+      {
+        "id": "numerics",
+        "heading": "Implementation details",
+        "text": "StatExplore fits two afex models: one to the grand-mean-centred outcome (between terms, marginal means) and one to the participant-centred outcome (within terms, sphericity, within pairwise contrasts), each scaled by its SD so that every F, epsilon and eta^2 is scale-invariant; MSE, means and SEs are mapped back to the original units. An error stratum with zero variance is refused as not estimable; if sphericity cannot be computed for a term with several contrasts (e.g. fewer participants than conditions), its df and p are UNCORRECTED and the result is flagged."
+      },
+      {
+        "id": "alternatives_adv",
+        "heading": "When to use a mixed model instead",
+        "text": "The univariate RM ANOVA needs complete, balanced participants and treats time as categorical. Missing occasions (participants would be dropped), unequal spacing, continuous time, or interest in individual trajectories call for a linear mixed model or MMRM, which use all available data under MAR."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Wide data entered as separate variables, a missing ID column, or rows that are not one participant per cell break the design. Ignoring sphericity inflates Type I error for within terms with 3+ levels."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "One within factor with k levels, participants i = 1..n, y_ij. Condition means ybar_.j, participant means ybar_i., grand mean ybar. S = k x k sample covariance of the conditions; C = k x (k - 1) orthonormal contrast matrix."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Condition means mu_j. H0: mu_1 = ... = mu_k. Under normality and sphericity (C' Sigma C proportional to I), F ~ F(k - 1, (k - 1)(n - 1)); otherwise approximately F(eps (k - 1), eps (k - 1)(n - 1)) (Box; Greenhouse and Geisser 1959)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "SS_cond = n sum_j (ybar_.j - ybar)^2; SS_error = sum_ij (y_ij - ybar_i. - ybar_.j + ybar)^2; F = (SS_cond / (k - 1)) / (SS_error / ((k - 1)(n - 1))). M = C' S C; eps_GG = tr(M)^2 / ((k - 1) tr(M^2)); eps_HF = (n (k - 1) eps_GG - 2) / ((k - 1)(n - 1 - (k - 1) eps_GG)) (one group). partial eta^2 = SS_cond / (SS_cond + SS_error); generalized eta^2 = SS_cond / (SS_cond + SS_error + SS_participants)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Six participants, three conditions (rows: 10.3 11.2 13.4; 12.1 12.9 14.8; 9.4 11.8 12.1; 11.0 11.6 14.3; 13.2 15.1 15.9; 10.1 10.6 13.0). Means {{m1}}, {{m2}}, {{m3}}. Uncorrected F({{df1}}, {{df2}}) = {{F}}, p = {{p}}. Mauchly W = {{mauchly_W}}, p = {{mauchly_p}}. GG epsilon = {{gg_eps}}: F({{df1_gg}}, {{df2_gg}}) = {{F}}, p = {{p_gg}}. HF epsilon = {{hf_eps}}, p = {{p_hf}}. partial eta^2 = {{pes}}, generalized eta^2 = {{ges}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "6 participants x 3 conditions (wide): rbind(c(10.3, 11.2, 13.4), c(12.1, 12.9, 14.8), c(9.4, 11.8, 12.1), c(11.0, 11.6, 14.3), c(13.2, 15.1, 15.9), c(10.1, 10.6, 13.0)) (synthetic; analysed in long format)",
+    "r_check": "Y <- rbind(c(10.3, 11.2, 13.4), c(12.1, 12.9, 14.8), c(9.4, 11.8, 12.1), c(11.0, 11.6, 14.3), c(13.2, 15.1, 15.9), c(10.1, 10.6, 13.0))\nn <- nrow(Y); k <- ncol(Y); gm <- mean(Y)\nss_cond <- n * sum((colMeans(Y) - gm)^2)\nres <- Y - outer(rowMeans(Y), rep(1, k)) - outer(rep(1, n), colMeans(Y)) + gm\nss_err <- sum(res^2); df1 <- k - 1; df2 <- (k - 1) * (n - 1); Fv <- (ss_cond / df1) / (ss_err / df2)\nC <- contr.poly(k); M <- t(C) %*% cov(Y) %*% C\ngg <- sum(diag(M))^2 / ((k - 1) * sum(diag(M %*% M)))\nhf <- (n * (k - 1) * gg - 2) / ((k - 1) * (n - 1 - (k - 1) * gg))\nmt <- stats::mauchly.test(lm(Y ~ 1), X = ~1)\nss_subj <- k * sum((rowMeans(Y) - gm)^2)\nc(F = Fv, df1 = df1, df2 = df2, p = pf(Fv, df1, df2, lower.tail = FALSE), gg_eps = gg, df1_gg = gg * df1, df2_gg = gg * df2, p_gg = pf(Fv, gg * df1, gg * df2, lower.tail = FALSE), hf_eps = hf, p_hf = pf(Fv, min(1, hf) * df1, min(1, hf) * df2, lower.tail = FALSE), mauchly_W = unname(mt$statistic), mauchly_p = mt$p.value, pes = ss_cond / (ss_cond + ss_err), ges = ss_cond / (ss_cond + ss_err + ss_subj), m1 = mean(Y[, 1]), m2 = mean(Y[, 2]), m3 = mean(Y[, 3]))",
+    "values": {
+      "F": 48.4655972984382,
+      "df1": 2,
+      "df2": 10,
+      "p": 7.15283005711314e-06,
+      "gg_eps": 0.531126206995106,
+      "df1_gg": 1.06225241399021,
+      "df2_gg": 5.31126206995106,
+      "p_gg": 0.000690846343670062,
+      "hf_eps": 0.555331999882332,
+      "p_hf": 0.000543941627940823,
+      "mauchly_W": 0.117208326704462,
+      "mauchly_p": 0.0137377918488599,
+      "pes": 0.906481920101058,
+      "ges": 0.442412916152898,
+      "m1": 11.0166666666667,
+      "m2": 12.2,
+      "m3": 13.9166666666667
+    },
+    "kinds": {
+      "p": "p",
+      "p_gg": "p",
+      "p_hf": "p",
+      "mauchly_p": "p",
+      "df1": "df",
+      "df2": "df",
+      "df1_gg": "df",
+      "df2_gg": "df",
+      "F": "stat",
+      "mauchly_W": "stat"
+    },
+    "text": "Six synthetic participants under three conditions: GG-corrected F({{df1_gg}}, {{df2_gg}}) = {{F}}, p = {{p_gg}} (epsilon {{gg_eps}}); partial eta^2 = {{pes}}."
+  },
+  "assumptions": [
+    "Participants are independent of each other; each has every within-subject cell (others are excluded).",
+    "Normal errors within each stratum.",
+    "Sphericity for uncorrected within tests (handled by GG / HF corrections).",
+    "Mixed design: equal covariance matrices across between-subject groups."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C48",
+      "when": "Missing occasions, unbalanced or continuous time, or individual trajectories (linear mixed model / MMRM)."
+    },
+    {
+      "lesson": "method.C34",
+      "when": "Ordinal outcome or a rank-based comparison of 3+ related conditions (Friedman)."
+    },
+    {
+      "lesson": "method.C04",
+      "when": "Only two conditions (paired t-test; F = t^2)."
+    },
+    {
+      "lesson": "method.C10",
+      "when": "Details of the pairwise within- and between-subject comparisons."
+    },
+    {
+      "lesson": "concept.repeated_data",
+      "when": "Why repeated rows of a participant are not independent observations."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Running a one-way between-subjects ANOVA on long-format repeated data.",
+      "right": "Use the repeated-measures ANOVA with the participant ID (or a mixed model).",
+      "why": "Rows of one participant are correlated; treating them as independent misstates the error."
+    },
+    {
+      "wrong": "Mauchly's test was non-significant, so sphericity holds and uncorrected F was reported.",
+      "right": "Report the Greenhouse-Geisser corrected F with its fractional df (and epsilon).",
+      "why": "Mauchly's test has low power in small samples; non-rejection is not evidence of sphericity."
+    },
+    {
+      "wrong": "Applying the GG correction to the between-subject group effect.",
+      "right": "Correct only within-subject terms (and within x between interactions).",
+      "why": "Between-subject effects use the participants' error stratum, where sphericity does not arise."
+    }
+  ],
+  "limitations": [
+    "Complete participants only (listwise exclusion by afex).",
+    "Within factors are categorical; no continuous time or trajectories.",
+    "Sphericity corrections are approximations."
+  ],
+  "inputs": [
+    "Continuous outcome (long format)",
+    "Participant ID",
+    "1-2 within-subject factors",
+    "Mixed design: 1-2 between-subject factors",
+    "Post hoc adjustment (C10)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "ANOVA table (Type III, GG-corrected within terms): df1, df2, MSE, F, p, partial and generalized eta^2",
+    "Sphericity table: Mauchly W and p, GG and HF epsilon",
+    "Within-subject tests: uncorrected, GG and HF df and p",
+    "Estimated marginal means and pairwise comparisons (C10)",
+    "Observed cell descriptives per participant cell",
+    "Participants used and excluded"
+  ],
+  "code": {
+    "method_id": "anova_rm"
+  },
+  "examples": [
+    "ex.C09"
+  ],
+  "simulations": [
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.C09.gg",
+    "exr.C09.design"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Participants analysed and excluded (incomplete cells)",
+      "Condition means and SDs",
+      "Sphericity handling: epsilon and the correction used",
+      "F with corrected df and exact p for each within term; between terms with their own df",
+      "Effect size (partial or generalized eta^2, named)",
+      "Pairwise comparisons with adjustment method"
+    ],
+    "examples": {
+      "apa7": "A repeated-measures ANOVA with Greenhouse-Geisser correction (epsilon = {{gg_eps}}) showed that mean scores differed between conditions (M = {{m1}}, {{m2}}, {{m3}}), F({{df1_gg}}, {{df2_gg}}) = {{F}}, p = {{p_gg}}, partial eta^2 = {{pes}}, generalized eta^2 = {{ges}}.",
+      "clinical": "Mean scores in conditions 1-3 were {{m1}}, {{m2}} and {{m3}} (within-participant comparison, n = 6); repeated-measures ANOVA F = {{F}} with Greenhouse-Geisser corrected df {{df1_gg}} and {{df2_gg}} (epsilon {{gg_eps}}), p = {{p_gg}}; partial eta^2 {{pes}}, generalized eta^2 {{ges}}.",
+      "general": "Univariate repeated-measures ANOVA (Type III, n = 6 participants): condition means {{m1}}, {{m2}}, {{m3}}; F = {{F}}, GG epsilon {{gg_eps}}, df = {{df1_gg}}, {{df2_gg}}, p = {{p_gg}}; partial eta^2 = {{pes}}; generalized eta^2 = {{ges}}."
+    },
+    "not_to_write": [
+      "'Sphericity was confirmed by Mauchly's test.'",
+      "Uncorrected df reported for a 3-level within factor without stating that sphericity was assumed.",
+      "'n = 18' when 18 rows came from 6 participants."
+    ]
+  },
+  "valid_cases": [
+    "Each participant measured once under each of 3 conditions (long format)",
+    "2 x 3 within-subject design with complete participants",
+    "Mixed design: treatment group (between) x time (within) with complete follow-up"
+  ],
+  "invalid_cases": [
+    "Participants with a missing condition (excluded by afex; many exclusions bias results)",
+    "No participant ID (rows cannot be linked)",
+    "Zero variance in an error stratum (refused as not estimable)",
+    "Continuous time or unequally spaced individual measurement times"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C09]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C09]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C09]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C09]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C09]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ],
+  "references": [
+    "greenhouse_geisser_1959",
+    "huynh_feldt_1976",
+    "lecoutre_1991",
+    "mauchly_1940",
+    "maxwell_delaney_kelley_2018",
+    "olejnik_algina_2003",
+    "bakeman_2005",
+    "singmann_afex_2025",
+    "fox_weisberg_2019",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C09 r_pattern 'aov(y~time+Error(id/time),data=d)' gives the uncorrected univariate F only; StatExplore uses afex::aov_ez with the Greenhouse-Geisser correction as primary and reports uncorrected and Huynh-Feldt results alongside."
+}

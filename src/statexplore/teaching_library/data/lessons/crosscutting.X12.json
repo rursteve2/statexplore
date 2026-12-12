@@ -1,0 +1,283 @@
+{
+  "id": "crosscutting.X12",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Visualization Studio",
+  "summary": "The Visualization Studio separates what a plot shows (a payload of computed numbers with its own identity) from how it looks, draws raw-data plots and fitted results without refitting, and distinguishes confidence bands, prediction intervals and descriptive intervals.",
+  "matrix_ids": [
+    "X12"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X12",
+    "studio:scatter",
+    "studio:histogram",
+    "studio:box",
+    "studio:means",
+    "studio:bar",
+    "studio:fitted",
+    "studio:engine=ggplot2",
+    "studio:engine=base"
+  ],
+  "options": {
+    "studio:scatter": "Raw scatter: points of two numeric variables (optional series and panels); an optional trend line is a NEW descriptive OLS fit of y on x per series and panel with a t confidence band for the mean of y at x (n - 2 df), labelled as not an analysis result and adjusting for nothing.",
+    "studio:histogram": "Raw histogram: Sturges' rule bins by default (user may set 1-500), equal-width right-closed bins (a, b] shared across groups and panels.",
+    "studio:box": "Raw Tukey box: type-7 quartiles, whiskers to the last value within 1.5 IQR, points beyond as outliers; raw points jittered for display only.",
+    "studio:means": "Raw means: each cell's mean with a t interval mean +/- t(1 - alpha/2, n - 1) s / sqrt(n) from that cell alone (separate variance, unadjusted, descriptive, not a test); no interval for a single-row cell; means joined by profile lines across series.",
+    "studio:bar": "Raw bar: counts of rows per category.",
+    "studio:fitted": "Fitted mode: draws the stored plot data of a verified result without refitting - group means with the test's intervals, estimates with CIs, fitted lines with Wald confidence bands (link scale, the result's own covariance, back-transformed; not prediction intervals), coefficient forests, model-based cell means, trajectories (mixed: random effects = 0; GEE: marginal), and prediction grids from stored coefficients (conditional, averaged or population targets; opt-in prediction interval for unweighted Gaussian lm only).",
+    "studio:engine=ggplot2": "ggplot2 renderer (automatic default): draws exactly the payload numbers with identity layers; drawn coordinates are read back and verified.",
+    "studio:engine=base": "Base R graphics renderer: draws the same payload numbers; chosen manually or when ggplot2 is unavailable."
+  },
+  "synonyms": [
+    "visualization studio",
+    "plot studio",
+    "fitted plot",
+    "prediction plot",
+    "confidence band",
+    "prediction interval",
+    "means plot with error bars",
+    "error bars",
+    "raw vs fitted",
+    "payload",
+    "ggplot2",
+    "base R graphics"
+  ],
+  "browse": {
+    "objective": [
+      "visualise",
+      "explain_outcome"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "Raw mode: descriptive sample summaries (bins, quartiles, cell means). Fitted mode: quantities stored by an analysis, e.g. the conditional mean of the outcome at given predictor values, E(Y | x, other predictors held at stated values), or an averaged (standardized) mean.",
+    "null": "not applicable: plots perform no test; intervals displayed are those stated in each payload.",
+    "statistic": "Cell means and SDs; OLS trend fits (raw scatter only, on request); fitted values eta = x' b and their SE sqrt(x' V x) from the stored coefficients and covariance.",
+    "interval": "Raw means: per-cell t interval; raw trend: t band of the OLS mean; fitted: Wald confidence band of the mean on the link scale, back-transformed (t or z as the result used); prediction interval (sigma^2 + se^2, t on residual df) only on request for unweighted Gaussian linear models."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What is it for?",
+        "text": "The Visualization Studio makes publication-quality plots of your raw data (scatter, histogram, box, means, bar) and of fitted results (predicted lines, group means with confidence intervals, coefficient plots). You can change colours, themes and labels without changing what is plotted."
+      },
+      {
+        "id": "errorbars",
+        "heading": "Read the error bars",
+        "text": "Always check what an error bar or band means. In a raw means plot each bar is a 95% confidence interval for that group's mean, computed from that group alone - not a standard error bar and not a test. A fitted line's band is a confidence band for the average outcome at each x, not the range where individual observations fall; that wider range is a prediction interval."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Overlapping confidence intervals of two group means do not mean the difference is non-significant, and non-overlapping bars are not a formal test either. A trend line drawn on raw data adjusts for nothing."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "payload",
+        "heading": "Payload versus presentation",
+        "text": "Every plot is a payload of numbers (data rows, summaries, grid, intervals, sample) with an identity hash; style (theme, palette, labels, size, renderer) has a separate identity. Changing the theme never changes the numbers; changing the data, grid, estimand, interval level or sample changes the payload identity. Renderers only draw the payload: they never compute a fit, summary or interval themselves."
+      },
+      {
+        "id": "raw",
+        "heading": "Raw mode",
+        "text": "Computed from the current data view (filters, holdout, user-missing codes, complete cases). Histograms use Sturges' bins by default; boxes are Tukey boxes (type-7 quartiles, 1.5 IQR whiskers); means plots use per-cell t intervals; an optional scatter trend line is a new descriptive OLS fit with a t band. Above 10,000 points only a deterministic random sample is drawn, but every summary uses all rows."
+      },
+      {
+        "id": "fitted",
+        "heading": "Fitted mode",
+        "text": "Fitted plots draw the stored plot data of a verified result; nothing is refitted. Group means come from the analysis (e.g. emmeans with pooled variance for ANOVA, separate-variance t intervals for Welch). Fitted lines carry Wald bands from the result's own covariance (robust or dispersion-scaled where the analysis used it), computed on the link scale and transformed, so logistic and count bands are asymmetric. Prediction grids hold other predictors at their analysed-sample mean or reference level (stated), or average over the analysed rows."
+      },
+      {
+        "id": "pi",
+        "heading": "Confidence versus prediction intervals",
+        "text": "A confidence band describes uncertainty about the mean of Y at x; a prediction interval adds the residual variance and describes where a new individual observation is likely to fall. StatExplore offers the prediction interval only for unweighted Gaussian linear models with the conditional target, and labels it."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "overlap",
+        "heading": "Overlap of intervals",
+        "text": "Two independent 95% intervals can overlap by up to about a quarter of their average width while the difference is significant at .05 (equal SEs: non-overlap corresponds to p of about .006). Use the interval of the difference from the analysis, not visual overlap."
+      },
+      {
+        "id": "conditional",
+        "heading": "Conditional, averaged and population targets",
+        "text": "In a logistic or log-link model, the prediction at the mean of covariates (conditional) differs from the average of predictions over the sample (standardized). For mixed models the fitted trajectory sets random effects to 0, which on a logit link is not the population-averaged probability; GEE trajectories are marginal."
+      },
+      {
+        "id": "extrap",
+        "heading": "Extrapolation and multiplicity",
+        "text": "Grid points outside the observed x range are flagged as extrapolations. Bands are pointwise: the probability that the whole curve lies inside the band is lower than the nominal level."
+      },
+      {
+        "id": "verify",
+        "heading": "Verification",
+        "text": "Drawn coordinates are read back from the renderer and compared with the payload; stored results without a verifiable binding are not drawn, and historical fits without a stored covariance show the line without a band and with a stated reason."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Stored coefficients b with covariance V, link g, design row x for a grid point; residual SD sigma for a Gaussian linear model with residual df nu."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimands",
+        "text": "Conditional mean mu(x) = g^-1(x' beta). Averaged mean (1/n) Σ_i g^-1(x_i(x0)' beta) over the analysed rows with the focal value set to x0."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Cell mean interval: ybar +/- t(1 - alpha/2, n - 1) s / sqrt(n). Confidence band: g^-1( x' b +/- q sqrt(x' V x) ), q = t on the stored df or z. Prediction interval (Gaussian lm): x' b +/- t(1 - alpha/2, nu) sqrt( x' V x + sigma^2 )."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Cell of 6 values 12.1, 13.4, 11.8, 14.2, 12.9, 13.7: mean {{mean}}, SE {{se}}, 95% t interval {{lo}} to {{hi}}. Linear model mpg ~ wt (mtcars) at wt = 3: fitted mean {{fit}}, 95% confidence interval {{ci_lo}} to {{ci_hi}}, 95% prediction interval {{pi_lo}} to {{pi_hi}} (residual SD {{sigma}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "One cell of 6 synthetic values; R's built-in mtcars data for the fitted-line example",
+    "r_check": "g <- c(12.1, 13.4, 11.8, 14.2, 12.9, 13.7)\nn <- length(g); m <- mean(g); se <- sd(g) / sqrt(n); q <- qt(0.975, n - 1)\nfit <- lm(mpg ~ wt, data = mtcars); nd <- data.frame(wt = 3)\nci <- predict(fit, nd, interval = \"confidence\"); pi <- predict(fit, nd, interval = \"prediction\")\nc(mean = m, se = se, lo = m - q * se, hi = m + q * se, fit = ci[1, \"fit\"], ci_lo = ci[1, \"lwr\"], ci_hi = ci[1, \"upr\"], pi_lo = pi[1, \"lwr\"], pi_hi = pi[1, \"upr\"], sigma = summary(fit)$sigma)",
+    "values": {
+      "mean": 13.0166666666667,
+      "se": 0.380715700286243,
+      "lo": 12.0380058029693,
+      "hi": 13.995327530364,
+      "fit": 21.251711449174,
+      "ci_lo": 20.1244355874084,
+      "ci_hi": 22.3789873109395,
+      "pi_lo": 14.9298735457245,
+      "pi_hi": 27.5735493526235,
+      "sigma": 3.04588212478938
+    },
+    "kinds": {
+      "se": "se"
+    },
+    "text": "At wt = 3 the fitted mean mpg is {{fit}} with 95% confidence interval {{ci_lo}} to {{ci_hi}}, but a single new car's 95% prediction interval is {{pi_lo}} to {{pi_hi}}."
+  },
+  "assumptions": [
+    "Fitted bands inherit the analysed model's assumptions and covariance estimator.",
+    "Raw means intervals assume approximately normal cell means and independent rows within a cell.",
+    "Prediction intervals assume a correctly specified Gaussian linear model with constant variance."
+  ],
+  "alternatives": [
+    {
+      "lesson": "crosscutting.X11",
+      "when": "Standard exploratory plots."
+    },
+    {
+      "lesson": "crosscutting.X13",
+      "when": "flexplot renderer for raw plots, with its own summaries."
+    },
+    {
+      "lesson": "crosscutting.X05",
+      "when": "Teaching Studio interaction plots and simple slopes."
+    },
+    {
+      "lesson": "concept.ci",
+      "when": "Interpreting confidence intervals."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The 95% CIs of the two groups overlap, so the groups do not differ significantly.",
+      "right": "The difference was ... (95% CI ... to ...), from the analysis.",
+      "why": "Overlap of separate intervals is not a test of the difference."
+    },
+    {
+      "wrong": "The shaded band shows where 95% of patients' values lie.",
+      "right": "The band is the 95% confidence interval of the mean outcome at each x; individual values vary much more (prediction interval).",
+      "why": "Confidence bands describe the mean, not individuals."
+    },
+    {
+      "wrong": "The trend line in the raw scatterplot shows the adjusted effect from our regression model.",
+      "right": "The raw trend line is a new unadjusted OLS fit; the adjusted relationship is drawn from the stored model in fitted mode.",
+      "why": "Raw trend lines adjust for nothing."
+    }
+  ],
+  "limitations": [
+    "Prediction intervals only for unweighted Gaussian linear models (conditional target).",
+    "Bands are pointwise, not simultaneous.",
+    "Results without verifiable stored plot data are not drawn.",
+    "Raw display is capped at 10,000 drawn points (summaries use all rows)."
+  ],
+  "inputs": [
+    "Raw: plot type, variables, optional group and panel, confidence level, bins, trend option",
+    "Fitted: a completed result and panel; optional prediction grid, target and held values",
+    "Style and renderer"
+  ],
+  "outputs": [
+    "Plot with notes stating each interval's meaning",
+    "Payload and presentation identities",
+    "Export bundle with replay script and manifest"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM02",
+    "SIM04"
+  ],
+  "exercises": [
+    "exr.X12.band",
+    "exr.X12.overlap",
+    "exr.X12.mean_ci_numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "What error bars or bands represent (CI of the mean, SE, prediction interval) and their level",
+      "Values at which other predictors were held for fitted lines",
+      "n per cell"
+    ],
+    "examples": {
+      "apa7": "At a weight of 3 (1000 lb), predicted fuel economy was {{fit}} mpg, 95% CI [{{ci_lo}}, {{ci_hi}}]; the 95% prediction interval for an individual car was [{{pi_lo}}, {{pi_hi}}] (residual SD = {{sigma}} mpg).",
+      "clinical": "Predicted mean {{fit}} mpg at wt = 3 (95% CI {{ci_lo}} to {{ci_hi}}); for a single new car 95% of values are expected between {{pi_lo}} and {{pi_hi}} (residual SD {{sigma}} mpg).",
+      "general": "lm(mpg ~ wt): fitted mean at wt = 3 = {{fit}}, 95% confidence interval {{ci_lo}} to {{ci_hi}}; 95% prediction interval {{pi_lo}} to {{pi_hi}} (sigma = {{sigma}})."
+    },
+    "not_to_write": [
+      "'Error bars show variability' without saying CI, SE or SD.",
+      "'Non-overlapping error bars show a significant difference.'"
+    ]
+  },
+  "valid_cases": [
+    "Means plot with 95% t intervals per group, labelled",
+    "Fitted logistic probability curve with asymmetric Wald band",
+    "Prediction interval for a simple linear regression"
+  ],
+  "invalid_cases": [
+    "Prediction interval for a logistic model or a robust-SE linear model (refused)",
+    "Drawing a historical result without verified plot data (refused)",
+    "A manual renderer choice that cannot draw the payload (refused, no silent fallback)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X12]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X12]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[crosscutting.X12]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[crosscutting.X12]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM02]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM04]"
+  ],
+  "references": [
+    "cumming_finch_2005",
+    "schenker_gentleman_2001",
+    "wickham_2016_ggplot2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

@@ -1,0 +1,333 @@
+{
+  "id": "power.EQ",
+  "version": 1,
+  "kind": "power",
+  "status": "supported",
+  "title": "Power and sample size: mean equivalence (TOST) and noninferiority",
+  "summary": "Prospective power and minimal n for mean equivalence (two one-sided t tests) and mean noninferiority designs: one sample, paired differences, or two independent groups (pooled t), in raw units.",
+  "matrix_ids": [
+    "C38",
+    "C39"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "power:equiv_one",
+    "power:equiv_paired",
+    "power:equiv_two",
+    "power:noninf_one",
+    "power:noninf_paired",
+    "power:noninf_two"
+  ],
+  "options": {
+    "power:equiv_one": "Equivalence of one mean with a reference value: difference = mean - reference; sigma = SD of the observations; df = n - 1, SE = sigma / sqrt(n).",
+    "power:equiv_paired": "Equivalence of paired measurements: difference = mean of the paired differences; sigma = SD of the DIFFERENCES (not of either measurement); n counts pairs; df = n - 1.",
+    "power:equiv_two": "Equivalence of two independent group means: difference = mean of group 2 - mean of group 1; common within-group SD; pooled equal-variance t with n1 = n, n2 = ceil(ratio n), df = n1 + n2 - 2, SE = sigma sqrt(1/n1 + 1/n2).",
+    "power:noninf_one": "Noninferiority of one mean relative to a reference value: one one-sided t test against the shifted null; the direction (higher or lower is better) is fixed by the design.",
+    "power:noninf_paired": "Noninferiority on paired differences (SD of the differences, n pairs); one one-sided t test against the margin.",
+    "power:noninf_two": "Noninferiority of group 2 relative to group 1 (pooled equal-variance t, allocation ratio n2 / n1); one one-sided t test against the margin."
+  },
+  "synonyms": [
+    "TOST power",
+    "equivalence sample size",
+    "noninferiority sample size",
+    "bioequivalence power raw scale",
+    "two one-sided tests planning",
+    "non-inferiority margin power"
+  ],
+  "browse": {
+    "objective": [
+      "plan_study",
+      "equivalence"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "planning",
+      "one_sample",
+      "paired",
+      "independent_groups",
+      "experimental"
+    ],
+    "family": "Study planning (power)"
+  },
+  "facts": {
+    "estimand": "Planning quantity: the smallest analysable n (observations, pairs, or first-group size) whose power reaches the target, given the expected true difference theta, the SD, the margins and alpha per one-sided test.",
+    "null": "Equivalence (TOST): H0 theta <= lower or theta >= upper, against lower < theta < upper. Noninferiority, higher is better: H0 theta <= -m; lower is better: H0 theta >= m.",
+    "statistic": "TOST: two one-sided t statistics (D - lower) / SE_hat and (D - upper) / SE_hat; power is the exact joint probability that both reject. Noninferiority: one shifted t statistic, noncentral t under the alternative.",
+    "interval": "not applicable: no interval is computed at planning; the analysis-stage equivalent of TOST is the 1 - 2 alpha confidence interval lying inside the margins."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Instead of showing that a difference exists, these designs aim to show that a difference is small enough to be unimportant (equivalence: inside a margin on both sides) or not worse than an acceptable margin (noninferiority). How many participants are needed for that?"
+      },
+      {
+        "id": "inputs",
+        "heading": "What you enter",
+        "text": "The expected true difference (often 0), the SD (of observations, of paired differences, or within groups), the margin(s) in the outcome's own units, alpha for each one-sided test, target power and, for two groups, the allocation ratio."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "You get the smallest n reaching the target power and the power of n - 1. The margin must come from subject-matter reasoning before the study. A non-significant ordinary test never shows equivalence; that is why these designs exist."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "tost",
+        "heading": "Equivalence (TOST)",
+        "text": "Two one-sided t tests, each at level alpha: reject theta <= lower and reject theta >= upper. Equivalence is concluded only when both reject, which is the same as the 1 - 2 alpha confidence interval (90% for alpha = 0.05) lying inside (lower, upper). Power = P(both reject), computed as an exact joint probability (Owen's Q; Phillips 1990) by numerical integration, not as the product of the two marginal powers."
+      },
+      {
+        "id": "ni",
+        "heading": "Noninferiority",
+        "text": "One one-sided t test against the margin m > 0. Higher is better: H0 theta <= -m, reject when (D + m) / SE_hat > t_{1 - alpha, df}; power = P(T' > t) with noncentrality (theta + m) / SE. Lower is better: H0 theta >= m, power = P(T' < -t) with noncentrality (theta - m) / SE. The direction is fixed by the design, never chosen from data."
+      },
+      {
+        "id": "layouts",
+        "heading": "Layouts and SDs",
+        "text": "One sample: difference = mean - reference, SD of observations. Paired: mean of differences, SD of the DIFFERENCES, n pairs. Two groups: group 2 - group 1, common within-group SD, pooled t (not Welch), n2 = ceil(ratio x n1). All in raw units: ratio (log-scale) bioequivalence is not part of this model."
+      },
+      {
+        "id": "search",
+        "heading": "Search and outputs",
+        "text": "n starts at 2. TOST power is not monotone at very small df, so every n below 200 is checked; above that a galloping and bisection search is used, and the power at n - 1 is verified below the target. Outputs: minimal n, power at n - 1, recruitment after attrition (per arm), power at a planned n, power curve and R code. A minimum detectable effect is not defined (the margins are planned, not an effect). Cluster inflation is not offered for these designs."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report the margins with their justification, expected difference, SD, alpha per one-sided test (and the matching 1 - 2 alpha CI), target power, n and allocation (CONSORT extension for noninferiority and equivalence trials)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "theta",
+        "heading": "The expected difference matters",
+        "text": "TOST power is highest when theta is at the centre of the margins and falls steeply as theta approaches a margin; planning with theta = 0 when a small true difference is plausible understates n. Show n for several theta values."
+      },
+      {
+        "id": "refusals",
+        "heading": "Impossible targets",
+        "text": "If theta is not strictly inside the equivalence margins, or lies on the null side of a noninferiority margin, power cannot exceed alpha and StatExplore refuses the plan. A target not reached below n = 100,000 is also refused."
+      },
+      {
+        "id": "alpha",
+        "heading": "Alpha conventions",
+        "text": "alpha is the level of EACH one-sided test. For equivalence, alpha = 0.05 corresponds to a 90% CI; regulators often use one-sided 0.025 for noninferiority (a 95% two-sided CI)."
+      },
+      {
+        "id": "validation",
+        "heading": "Validation",
+        "text": "StatExplore's engine was checked against an external reference campaign generated with PowerTOST and TOSTER in a separate R library; the shipped R script reproduces the calculation with base R integration only."
+      },
+      {
+        "id": "margins",
+        "heading": "Choosing the margin",
+        "text": "The margin is a subject-matter decision: the largest difference that is unimportant (equivalence) or the largest loss acceptable in exchange for other benefits (noninferiority). For noninferiority trials, regulatory guidance expects a margin justified from the historical effect of the comparator over placebo and the fraction of it to be preserved (ICH E9; Piaggio et al. 2012). Narrow margins drive n up roughly with 1 / margin^2."
+      },
+      {
+        "id": "analysis_set",
+        "heading": "Analysis populations",
+        "text": "In noninferiority trials an intention-to-treat analysis can be anti-conservative (non-adherence pulls arms together); report per-protocol and ITT analyses. This affects the analysis plan, not the power formula."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "D = estimated difference ~ N(theta, SE^2); s = sqrt(V / df), V ~ chi-square(df), SE_hat = s SE; t = t_{1 - alpha, df}; margins L < U (TOST) or m > 0 (noninferiority)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Planning target",
+        "text": "Minimal n = the first n >= 2 with power(n) >= 1 - beta (exhaustive scan below 200)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "TOST power = integral over s from 0 to s* = (U - L) / (2 t SE) of [Phi((U - theta) / SE - t s) - Phi((L - theta) / SE + t s)] f(s) ds, f the density of s. Equivalently, conditioning on Z = (D - theta) / SE: power = E[ F_chi2(df min(a1, a2)^2; df) 1{min > 0} ] with a1 = (Z + (theta - L) / SE) / t, a2 = ((U - theta) / SE - Z) / t. Noninferiority (higher): power = P(T' > t), T' ~ noncentral t(df, (theta + m) / SE)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Two groups, theta = 0, sigma = 1, margins (-0.5, 0.5), alpha = 0.05 per test, ratio 1: n = {{n}} per group (df {{df}}, SE {{se}}), power {{power}} (second integration order: {{power_check}}); {{n_prev}} per group gives {{power_prev}}. The product of the two one-sided powers at n would be {{power_product}}, not the joint power. Noninferiority (higher is better, m = 0.4, theta = 0): n = {{ni_n}} per group, noncentrality {{ni_ncp}}, power {{ni_power}} ({{ni_power_prev}} at one fewer)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Two independent groups, theta = 0, common SD 1, equivalence margins -0.5 and 0.5; noninferiority margin 0.4 (higher is better); alpha 0.05 per one-sided test; target 0.80; ratio 1 (no data).",
+    "kinds": {
+      "n": "count",
+      "n_prev": "count",
+      "ni_n": "count",
+      "df": "df",
+      "se": "se",
+      "power": "probability",
+      "power_check": "probability",
+      "power_prev": "probability",
+      "power_product": "probability",
+      "ni_power": "probability",
+      "ni_power_prev": "probability",
+      "ni_ncp": "stat"
+    },
+    "text": "With margins of +/- 0.5 SD and theta = 0, TOST needs {{n}} per group (power {{power}}); noninferiority with m = 0.4 needs {{ni_n}} per group.",
+    "r_check": "alpha <- 0.05; target <- 0.80; theta <- 0; sigma <- 1; lower <- -0.5; upper <- 0.5\ndf_se <- function(n) c(df = 2 * n - 2, se = sigma * sqrt(2 / n))\ntost <- function(n) { v <- df_se(n); df <- v[[\"df\"]]; se <- v[[\"se\"]]; t <- qt(1 - alpha, df)\n  a <- (upper - theta) / se; b <- (lower - theta) / se; s_star <- (upper - lower) / (2 * t * se)\n  f <- function(s) pmax(pnorm(a - t * s) - pnorm(b + t * s), 0) * 2 * df * s * dchisq(df * s^2, df)\n  integrate(f, 0, s_star, rel.tol = 1e-12, abs.tol = 1e-15, subdivisions = 1000L)$value }\ntost_z <- function(n) { v <- df_se(n); df <- v[[\"df\"]]; se <- v[[\"se\"]]; t <- qt(1 - alpha, df)\n  g <- function(z) { m <- pmin((z + (theta - lower) / se) / t, ((upper - theta) / se - z) / t)\n    ifelse(m > 0, pchisq(df * m^2, df), 0) * dnorm(z) }\n  integrate(g, -40, 40, rel.tol = 1e-12, abs.tol = 1e-15, subdivisions = 1000L)$value }\nn <- 2; while (tost(n) < target) n <- n + 1\nv <- df_se(n); tq <- qt(1 - alpha, v[[\"df\"]])\np_lo <- pt(tq, v[[\"df\"]], ncp = (theta - lower) / v[[\"se\"]], lower.tail = FALSE)\np_up <- pt(-tq, v[[\"df\"]], ncp = (theta - upper) / v[[\"se\"]])\nmargin <- 0.4\nni <- function(n) { v <- df_se(n); pt(qt(1 - alpha, v[[\"df\"]]), v[[\"df\"]], ncp = (theta + margin) / v[[\"se\"]], lower.tail = FALSE) }\nm <- 2; while (ni(m) < target) m <- m + 1\nc(n = n, power = tost(n), power_check = tost_z(n), n_prev = n - 1, power_prev = tost(n - 1),\n  df = v[[\"df\"]], se = v[[\"se\"]], power_product = p_lo * p_up,\n  ni_n = m, ni_power = ni(m), ni_power_prev = ni(m - 1), ni_ncp = (theta + margin) / df_se(m)[[\"se\"]])",
+    "values": {
+      "n": 70,
+      "power": 0.805931181627359,
+      "power_check": 0.805931181627359,
+      "n_prev": 69,
+      "power_prev": 0.798511777536802,
+      "df": 138,
+      "se": 0.169030850945703,
+      "power_product": 0.815346858193537,
+      "ni_n": 78,
+      "ni_power": 0.800147421770762,
+      "ni_power_prev": 0.795600899604631,
+      "ni_ncp": 2.49799919935936
+    }
+  },
+  "assumptions": [
+    "Normal observations (or paired differences); raw units.",
+    "Two groups: equal within-group SDs (pooled t).",
+    "Margins prespecified and justified clinically or substantively.",
+    "Expected true difference strictly inside the margins (equivalence) or on the alternative side (noninferiority)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C38",
+      "when": "Analysing the collected data with TOST."
+    },
+    {
+      "lesson": "method.C39",
+      "when": "Analysing the collected data for noninferiority."
+    },
+    {
+      "lesson": "power.P03",
+      "when": "The aim is to detect a difference (superiority), not to show similarity."
+    },
+    {
+      "lesson": "concept.nonsig_vs_equivalence",
+      "when": "Why a non-significant difference test cannot show equivalence."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Planning equivalence with an ordinary two-sided t test power calculation and concluding equivalence when p > 0.05.",
+      "right": "Plan and analyse with TOST and prespecified margins.",
+      "why": "Non-significance is not evidence of equivalence (Altman & Bland 1995)."
+    },
+    {
+      "wrong": "Computing TOST power as the product of the two one-sided powers.",
+      "right": "Use the joint probability that both tests reject.",
+      "why": "The two tests share D and SE_hat and are strongly dependent."
+    },
+    {
+      "wrong": "Choosing the noninferiority direction after seeing which way the data point.",
+      "right": "Fix higher-is-better or lower-is-better in the protocol.",
+      "why": "A data-driven direction inflates the type I error."
+    },
+    {
+      "wrong": "Entering the SD of the baseline measurement for a paired design.",
+      "right": "Use the SD of the paired differences.",
+      "why": "The paired model's SE is SD_diff / sqrt(n)."
+    }
+  ],
+  "limitations": [
+    "Raw-unit, normal-theory models only (no log-scale ratio equivalence, no proportions).",
+    "Two groups: pooled equal-variance t, not Welch.",
+    "No minimum detectable effect; no cluster inflation.",
+    "Margins must be supplied; StatExplore does not choose them."
+  ],
+  "inputs": [
+    "Design: equivalence or noninferiority; one sample, paired or two groups",
+    "Expected true difference theta (raw units)",
+    "SD (of observations / paired differences / within groups)",
+    "Equivalence margins lower < upper, or noninferiority margin m > 0 and direction",
+    "alpha of each one-sided test, target power",
+    "Allocation ratio n2 / n1 (two groups)",
+    "Expected attrition",
+    "Optional planned n"
+  ],
+  "outputs": [
+    "Minimal analysable n (pairs; first group for two groups) and power at it",
+    "Power at n - 1",
+    "n2 and total (two groups)",
+    "Recruitment after attrition (per arm)",
+    "Power at a planned n",
+    "Power curve",
+    "MDE reported as not available, with the reason",
+    "Base-R reproduction script with self-check"
+  ],
+  "code": {
+    "method_id": "power:equiv_two"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM11",
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.EQ.product",
+    "exr.EQ.nonsig",
+    "exr.EQ.ncp"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Equivalence or noninferiority margins and their justification",
+      "Expected difference and SD with sources",
+      "alpha per one-sided test and the corresponding CI level",
+      "n per group and achieved power",
+      "Direction of noninferiority (prespecified)",
+      "Attrition and recruitment"
+    ],
+    "examples": {
+      "apa7": "For equivalence bounds of -0.5 and 0.5 SD (two one-sided tests, alpha = .05 each, expected difference 0), {{n}} participants per group give power {{power}}; for noninferiority with a margin of 0.4 SD, {{ni_n}} per group give power {{ni_power}}.",
+      "clinical": "With an equivalence margin of plus or minus 0.5 SD, a true difference of 0 and a 90% CI criterion, {{n}} patients per arm provide {{power}} power; a noninferiority margin of 0.4 SD (one-sided alpha 0.05) requires {{ni_n}} per arm for {{ni_power}} power.",
+      "general": "TOST planning (pooled t, exact joint power by numerical integration): theta = 0, sigma = 1, margins (-0.5, 0.5), alpha = 0.05 per test: n = {{n}} per group, power {{power}}. Noninferiority (shifted one-sided t, m = 0.4): n = {{ni_n}} per group, power {{ni_power}}."
+    },
+    "not_to_write": [
+      "'The groups were equivalent because the t test was not significant.'",
+      "'The margin was chosen after the pilot data showed a difference of 0.3.'",
+      "'Power was computed as the product of the two one-sided powers.'"
+    ]
+  },
+  "valid_cases": [
+    "Two-arm equivalence trial with a clinically justified margin in raw units",
+    "Noninferiority of a new procedure, higher is better, prespecified margin",
+    "Paired equivalence of two measurement methods with the SD of differences"
+  ],
+  "invalid_cases": [
+    "Expected difference on or outside an equivalence margin (refused: power cannot exceed alpha)",
+    "Expected difference on the null side of the noninferiority margin (refused)",
+    "lower >= upper, margin <= 0, SD <= 0 (refused)",
+    "Ratio-scale (log) bioequivalence planned on the raw scale",
+    "Observed (post hoc) power (never computed)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[power.EQ]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[power.EQ]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[power.EQ]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[power.EQ]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM11]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "schuirmann_1987",
+    "phillips_1990",
+    "owen_1965",
+    "lakens_2017",
+    "piaggio_2012",
+    "ich_e9_1998",
+    "altman_bland_1995",
+    "chow_shao_wang_2008",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "No rev1 card exists for these designs (matrix C38 / C39 analysis cards cover the analyses, not their power). Engine: design/equivalence.py; external validation campaign A6-MEQ-1 (PowerTOST / TOSTER, separate library)."
+}

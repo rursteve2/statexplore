@@ -1,0 +1,232 @@
+{
+  "id": "mi.MI13",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "MI-aware model discovery and predictive validation",
+  "summary": "Model selection and predictive validation with incomplete data: selection must be coherent across imputations, and validation must split the original data first and impute within training data only; otherwise the route is refused.",
+  "matrix_ids": [
+    "MI13"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI13",
+    "mi:MI-R18",
+    "mi:MI-R19"
+  ],
+  "options": {},
+  "synonyms": [
+    "imputation and cross-validation",
+    "leakage-free imputation",
+    "MI and model selection",
+    "AMD with imputation",
+    "impute within folds",
+    "Wahl imputation validation",
+    "MI holdout"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data",
+      "model_selection",
+      "validation",
+      "prediction"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "Selection: a prespecified model family evaluated coherently across imputations. Validation: out-of-sample predictive performance of the whole pipeline (imputation + selection + fitting) on held-out units with observed outcomes.",
+    "null": "not applicable for predictive validation; selection tests, if used, are pooled nested tests with predeclared rules (D1 / D2 / D3).",
+    "statistic": "Predictive metric (e.g. RMSE, Brier, AUC) computed on held-out units, aggregated by a declared rule; not generic Rubin pooling of arbitrary loss metrics.",
+    "interval": "Declared resampling-based uncertainty for the metric where valid; post-selection inference limitations stated."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What is the risk?",
+        "text": "If you impute the whole data set and then test a prediction model on part of it, the test rows helped fill in the training rows (and the reverse). The model then looks better than it will on new people. This is called leakage."
+      },
+      {
+        "id": "rule",
+        "heading": "The rule",
+        "text": "Split first, then impute using only the training part, and apply that training-based imputation to the test part. Never use the test outcomes to fill anything in. For choosing a model, use one coherent rule across all imputed data sets, not the best model in each."
+      },
+      {
+        "id": "cannot",
+        "heading": "What is refused",
+        "text": "If StatExplore cannot show that a pipeline is leakage-free, the route is refused.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "selection",
+        "heading": "MI-R18: selection with imputed data",
+        "text": "Use a common candidate grammar and stable coding across imputations; choose with pooled nested tests under predeclared rules (D1 / D2 / D3) or another independently verified method. Refused: picking each imputation's best model and pooling incomparable coefficients; averaging p-values or AIC. Selection is labelled exploratory with post-selection limitations; fixed-model MI (MI09) and original-data AMD are the alternatives."
+      },
+      {
+        "id": "validation",
+        "heading": "MI-R19: holdout, cross-validation, bootstrap, forecast",
+        "text": "Split the original incomplete data first by the correct unit (row, participant, cluster, time). Within each training split: fit the imputation model, learn transformations, select and tune (nested resampling where needed). Impute validation predictors with the training-fitted procedure, which cannot see test outcomes or future covariates. Score only held-out units with observed outcomes; report valid outcome counts, missing outcomes and failures."
+      },
+      {
+        "id": "never",
+        "heading": "Never allowed",
+        "text": "Full-data imputation before CV or holdout; test outcomes as imputation predictors for deployment; training on holdout rows; donor pools containing test rows; shared subjects between grouped folds; future information in temporal validation; held-out missing outcomes filled with predictions and then scored as truth."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "ignore",
+        "heading": "Implementation detail: training-only fits",
+        "text": "mice's `ignore` argument excludes rows from fitting the imputation models while still imputing them, but it is not honoured by every imputation method; the contract requires proof of actual fit isolation for each supported method, otherwise the method is not offered for validation."
+      },
+      {
+        "id": "bootstrap",
+        "heading": "Bootstrap validation",
+        "text": "Resample original incomplete training units and re-impute within each draw; a fixed set of full-data completed sets is not enough for honest whole-pipeline validation (Wahl et al. 2016)."
+      },
+      {
+        "id": "aggregation",
+        "heading": "Aggregating predictive metrics",
+        "text": "Rubin's rules target parameter uncertainty under a normal approximation; a predictive metric averaged over imputations within a fold estimates performance of the imputation-plus-model pipeline, and its uncertainty comes from the resampling scheme. The aggregation rule is declared."
+      },
+      {
+        "id": "tests",
+        "heading": "Adversarial checks",
+        "text": "Perturbing held-out outcomes must leave training fits, imputations of training rows and selections unchanged; groups must be disjoint across folds; temporal folds forward-only."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Original incomplete data D split into training D_tr and test D_te (by the declared unit). Imputation procedure I fitted on D_tr gives I_tr; model selection/fitting S on I_tr(D_tr); loss L evaluated on test units with observed outcome."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Expected loss of the full pipeline (I, S) trained on data like D_tr and applied to new units: E[L(y_new, S(I_tr(D_tr))(I_tr(x_new)))]."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm (K-fold, leakage-free)",
+        "text": "For k = 1..K: (1) form D_tr(k), D_te(k) on original data; (2) fit the imputation model on D_tr(k) only, impute it m times; (3) select / tune / fit using only D_tr(k) imputations; (4) impute test predictors x_te with the training-fitted imputation model, never using y_te; (5) score units with observed y_te. Aggregate scores over imputations and folds by the declared rule. There is no closed form; the estimate is a resampling average."
+      }
+    ]
+  },
+  "assumptions": [
+    "Splits made on the original incomplete data by the correct unit.",
+    "Imputation fits provably isolated to training data for every supported method.",
+    "A prespecified selection grammar and aggregation rule."
+  ],
+  "alternatives": [
+    {
+      "lesson": "crosscutting.VAL",
+      "when": "Predictive validation without imputation."
+    },
+    {
+      "lesson": "crosscutting.X09",
+      "when": "Automated model discovery on the original data."
+    },
+    {
+      "lesson": "mi.MI09",
+      "when": "Fixed-model inference after MI (no selection)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Imputing the full data set once, then running 10-fold cross-validation on the completed data.",
+      "right": "Split first; within each fold, impute using training data only and apply the training-fitted procedure to the test fold.",
+      "why": "Full-data imputation lets test information flow into training (leakage), giving optimistic performance."
+    },
+    {
+      "wrong": "Selecting the best model in each imputed data set and pooling their coefficients.",
+      "right": "Apply one coherent, predeclared selection rule across imputations (e.g. pooled nested tests).",
+      "why": "Different models have incomparable coefficients; pooling them has no defined estimand."
+    },
+    {
+      "wrong": "Filling missing test outcomes with predictions and scoring them.",
+      "right": "Score only held-out units with observed outcomes and report how many were excluded.",
+      "why": "Scoring predictions against predictions inflates apparent accuracy."
+    }
+  ],
+  "limitations": [
+    "Routes refused unless leakage-freedom is demonstrated.",
+    "Post-selection inference remains exploratory.",
+    "Computationally heavy (imputation inside each fold or bootstrap draw)."
+  ],
+  "inputs": [
+    "Original incomplete data",
+    "Split unit and scheme",
+    "Imputation plan",
+    "Candidate grammar / selection rule"
+  ],
+  "outputs": [
+    "Per-fold metrics with outcome counts",
+    "Ledger of planned / dispatched / committed / refused fits",
+    "Refusal reason when isolation cannot be shown"
+  ],
+  "code": {
+    "method_id": "MI13"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.MI13.leakage"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Split unit and scheme",
+      "That imputation was fitted within training data only",
+      "Selection rule and its prespecification",
+      "Outcome counts scored, missing and failed",
+      "Aggregation rule for metrics"
+    ],
+    "examples": {
+      "apa7": "Predictive performance was estimated by 10-fold cross-validation in which the imputation model was fitted within each training fold only and applied to the held-out fold; only participants with observed outcomes were scored.",
+      "clinical": "To avoid information leakage, multiple imputation was performed separately within each training fold and held-out outcomes were never used for imputation; held-out patients without an observed outcome were not scored.",
+      "general": "Leakage-free MI validation: split original data by participant; imputation, selection and fitting in training folds only; held-out predictors imputed with training-fitted models; metric aggregated over imputations and folds by a declared rule."
+    },
+    "not_to_write": [
+      "'Data were imputed and then split into training and test sets.'",
+      "'The final model was the model selected most often across imputations' without a predeclared rule."
+    ]
+  },
+  "valid_cases": [
+    "Grouped K-fold by participant with within-fold imputation",
+    "Bootstrap of original incomplete units with re-imputation in each draw"
+  ],
+  "invalid_cases": [
+    "Imputation before splitting (refused)",
+    "Per-imputation winner pooling (refused)",
+    "Averaged p-values or AIC for selection (refused)",
+    "Imputation method whose fit isolation cannot be shown (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[mi.MI13]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[mi.MI13]",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[mi.MI13]"
+  ],
+  "references": [
+    "g_wahl_2016",
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "g_li_raghunathan_rubin_1991",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

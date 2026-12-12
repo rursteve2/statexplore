@@ -1,0 +1,252 @@
+{
+  "id": "concept.power_planning",
+  "version": 1,
+  "kind": "concept",
+  "status": "generic",
+  "title": "Power and sample-size planning: prospective, not post hoc",
+  "summary": "Power is the probability that a planned test detects a specified true effect; it is a design quantity computed before data collection from an effect worth detecting. 'Observed' (post hoc) power computed from the study's own estimate is a transformation of the p-value and adds no information.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "statistical power",
+    "sample size calculation",
+    "a priori power analysis",
+    "post hoc power",
+    "observed power",
+    "retrospective power",
+    "Type II error",
+    "beta",
+    "minimum detectable effect",
+    "MDE",
+    "precision planning"
+  ],
+  "browse": {
+    "objective": [
+      "concepts",
+      "plan_study"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "planning"
+    ],
+    "family": "Concepts"
+  },
+  "facts": {
+    "estimand": "not applicable: power is a property of a planned test under an assumed true effect, variability, alpha, sidedness and design.",
+    "null": "The null of the planned test; power is computed under a specified alternative.",
+    "statistic": "Power = P(reject H0 | assumed effect); e.g. two-group t: noncentral t with df = n1 + n2 - 2 and ncp = d sqrt(n1 n2 / (n1 + n2)).",
+    "interval": "not applicable: planning for a target CI width (precision) is an alternative to planning for power."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "Before collecting data, ask: if the effect is as large as the smallest one worth knowing about, how likely is my study to detect it? That probability is the power. Low power means a real effect may be missed and significant results tend to exaggerate effects."
+      },
+      {
+        "id": "ingredients",
+        "heading": "What you need",
+        "text": "- The smallest effect that matters (from clinical or practical reasoning, not from hope).\n- The expected variability (SD), from earlier studies.\n- The significance level (usually 0.05) and whether the test is one- or two-sided.\n- The target power (often 80% or 90%) and the design (groups, pairing, clusters, dropout)."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "To detect a difference of half an SD between two groups with 80% power at a two-sided 5% level, the smallest whole number per group is {{n_req}} (power {{power_64}}; 63 per group gives {{power_63}}). With 15% expected dropout, recruit {{recruit}} per group."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "effect_choice",
+        "heading": "Choosing the effect",
+        "text": "Base the target effect on a minimal important difference or a smallest effect size of interest. Pilot-study estimates are very imprecise and, if selected because they looked promising, biased upwards; plugging them in gives underpowered studies. Cohen's benchmarks are not a substitute for a substantive choice."
+      },
+      {
+        "id": "post_hoc",
+        "heading": "Why post hoc power is uninformative",
+        "text": "Observed power plugs the study's estimate in as if it were the true effect. For a given test it is a one-to-one function of the p-value: for a two-sided z-test, p = 0.05 always gives observed power of about {{obs_p05}}, p = 0.20 gives {{obs_p20}}. A non-significant result therefore always has 'low observed power'; it says nothing new (Hoenig & Heisey 2001; Goodman & Berlin 1994). After the study, use the confidence interval to show which effects remain compatible."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "Research Design (power.P01-P12, power.EQ) computes prospective power, the minimal integer sample size whose power reaches the target (reporting the power at the next smaller feasible n), minimum detectable effects and power curves, independently of any data. It never computes observed (post hoc) power. Approximations are labelled, e.g. the two-group t plan uses pooled variances, not a Welch model."
+      },
+      {
+        "id": "design",
+        "heading": "Design features",
+        "text": "Pairing (correlation between occasions), clustering (design effect 1 + (m - 1) ICC), unequal allocation, attrition and multiplicity adjustments all change the required n. Equivalence and noninferiority designs need their own calculations."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "type_sm",
+        "heading": "Type S and Type M errors",
+        "text": "In low-power studies a significant estimate has a high chance of exaggerating the true effect (Type M) or even having the wrong sign (Type S) (Gelman & Carlin 2014). This is a design-stage reason for adequate power, beyond the risk of missing effects."
+      },
+      {
+        "id": "uncertainty",
+        "heading": "Uncertain inputs",
+        "text": "Power is sensitive to the assumed SD, ICC and effect; report a range (power curves) rather than one number. Sample size scales with (z_{1-alpha/2} + z_{1-beta})^2 sigma^2 / delta^2, so halving delta quadruples n."
+      },
+      {
+        "id": "precision",
+        "heading": "Precision planning",
+        "text": "Planning for an expected CI half-width avoids the dichotomy of significance and suits estimation-focused studies; for a mean difference the half-width is about z sigma sqrt(2/n) (Goodman & Berlin 1994)."
+      },
+      {
+        "id": "complex",
+        "heading": "Complex models",
+        "text": "For mixed models, GLMMs or many predictors, closed-form approximations may not apply; simulation-based power (refitting the planned model to simulated data) is the general approach and is planned for a later release (unsupported.advanced_multilevel)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Standardized effect d = delta / sigma, per-group n, alpha, df = 2n - 2, critical value t_c = t_{1-alpha/2, df}."
+      },
+      {
+        "id": "estimand",
+        "heading": "Power",
+        "text": "Power(n) = P(T' > t_c) + P(T' < -t_c), T' ~ noncentral t(df, ncp = d sqrt(n/2)). Required n: the smallest integer with Power(n) >= target."
+      },
+      {
+        "id": "formulas",
+        "heading": "Approximation and observed power",
+        "text": "Normal approximation n ~ 2 (z_{1-alpha/2} + z_{1-beta})^2 / d^2. Observed power for a two-sided z-test with observed z = z_{1-p/2}: OP(p) = Phi(z - z_c) + Phi(-z - z_c), a decreasing function of p alone."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "d = 0.5, alpha = 0.05 two-sided, target 0.80: exact solution n = {{n_exact}}, so {{n_req}} per group (power {{power_64}}; at 63: {{power_63}}); with 15% attrition, recruit ceil({{n_req}} / 0.85) = {{recruit}} per group. Observed power: p = 0.05 -> {{obs_p05}}; p = 0.20 -> {{obs_p20}}; p = 0.01 -> {{obs_p01}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Planning values: standardized difference 0.5, alpha 0.05 two-sided, target power 0.80, 15% attrition; observed-power curve for p = 0.05, 0.20, 0.01.",
+    "r_check": "pw <- function(n) power.t.test(n = n, delta = 0.5, sd = 1, strict = TRUE)$power\nzc <- qnorm(0.975); obs <- function(p) { z <- qnorm(1 - p / 2); pnorm(z - zc) + pnorm(-z - zc) }\nne <- power.t.test(delta = 0.5, sd = 1, power = 0.8, strict = TRUE)$n\nc(n_exact = ne, n_req = ceiling(ne), power_63 = pw(63), power_64 = pw(64), obs_p05 = obs(0.05), obs_p20 = obs(0.20), obs_p01 = obs(0.01), recruit = ceiling(64 / (1 - 0.15)))",
+    "values": {
+      "n_exact": 63.7656101707822,
+      "power_63": 0.795168338123385,
+      "power_64": 0.801459557922327,
+      "obs_p05": 0.500044287719161,
+      "obs_p20": 0.249349598264674,
+      "obs_p01": 0.731011163074189,
+      "recruit": 76,
+      "n_req": 64
+    },
+    "kinds": {
+      "power_63": "probability",
+      "power_64": "probability",
+      "obs_p05": "probability",
+      "obs_p20": "probability",
+      "obs_p01": "probability",
+      "recruit": "count",
+      "n_req": "count"
+    },
+    "text": "For d = 0.5 the minimal n is {{n_req}} per group (power {{power_64}}); recruiting {{recruit}} per group allows 15% attrition. Observed power at p = 0.05 is always about {{obs_p05}}."
+  },
+  "assumptions": [
+    "Power calculations are only as good as the assumed effect, variability, ICC and attrition."
+  ],
+  "alternatives": [
+    {
+      "lesson": "power.P03",
+      "when": "Two independent groups (t-test) sample size."
+    },
+    {
+      "lesson": "power.P12",
+      "when": "Clustered designs with a design effect."
+    },
+    {
+      "lesson": "power.P11",
+      "when": "Inflating for attrition."
+    },
+    {
+      "lesson": "power.EQ",
+      "when": "Equivalence and noninferiority designs."
+    },
+    {
+      "lesson": "concept.clinical_vs_statistical",
+      "when": "Choosing the effect worth detecting."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The result was not significant, but observed power was only 0.35, so the study was underpowered and the effect may exist.",
+      "right": "The 95% CI (... to ...) shows the effects compatible with the data; a prospective calculation showed 80% power for the prespecified MID.",
+      "why": "Observed power is a function of p and adds no information."
+    },
+    {
+      "wrong": "We used the pilot effect d = 0.9 to compute n = 21 per group.",
+      "right": "We used the minimal important difference (d = 0.5), giving the planned n per group.",
+      "why": "Pilot estimates are imprecise and optimistic."
+    },
+    {
+      "wrong": "With 80% power, a non-significant result shows there is no effect.",
+      "right": "A non-significant result leaves the effects in the CI compatible; equivalence needs its own test.",
+      "why": "Power is a pre-study property, not a post-study proof."
+    }
+  ],
+  "limitations": [
+    "Closed-form power covers standard designs; complex models need simulation."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.power_planning.posthoc",
+    "exr.power_planning.n"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Target effect and its justification",
+      "SD / ICC / correlation assumptions and sources",
+      "alpha, sidedness, target power, test",
+      "Resulting n, attrition inflation, software / method"
+    ],
+    "examples": {
+      "apa7": "An a priori power analysis for a two-sided independent-samples t-test (alpha = .05, d = 0.5, the smallest effect of interest) indicated {{n_req}} participants per group for power of {{power_64}}; allowing 15% attrition, {{recruit}} per group were recruited.",
+      "clinical": "{{n_req}} patients per arm give {{power_64}} power to detect a difference of half an SD (two-sided alpha 0.05); {{recruit}} per arm are recruited to allow for 15% dropout.",
+      "general": "Planned n = {{n_req}} per group (power {{power_64}}; d = 0.5, two-sided alpha = 0.05, noncentral t); recruitment {{recruit}} per group for 15% attrition."
+    },
+    "not_to_write": [
+      "'Post hoc power was 0.42.'",
+      "'The study was adequately powered, so the null result shows no effect.'"
+    ]
+  },
+  "valid_cases": [
+    "Sample size from a minimal important difference with a range of SD assumptions"
+  ],
+  "invalid_cases": [
+    "Observed power reported to interpret a non-significant result",
+    "Effect size chosen to fit the available n without saying so"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.power_planning]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.power_planning]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.power_planning]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[concept.power_planning]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "hoenig_heisey_2001",
+    "goodman_berlin_1994",
+    "gelman_carlin_2014",
+    "cohen_1988",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

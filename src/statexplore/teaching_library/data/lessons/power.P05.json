@@ -1,0 +1,295 @@
+{
+  "id": "power.P05",
+  "version": 1,
+  "kind": "power",
+  "status": "supported",
+  "title": "Power and sample size: two proportions",
+  "summary": "Prospective power and minimal group sizes for comparing two independent proportions by the normal approximation (pooled null SD, separate alternative SDs, allocation ratio).",
+  "matrix_ids": [
+    "P05"
+  ],
+  "rev1_card": "P05",
+  "rev2_topic": null,
+  "routes": [
+    "power:two_prop"
+  ],
+  "options": {},
+  "synonyms": [
+    "two proportions power",
+    "compare two rates sample size",
+    "risk difference sample size",
+    "power.prop.test",
+    "event rate comparison planning"
+  ],
+  "browse": {
+    "objective": [
+      "plan_study",
+      "compare_proportions"
+    ],
+    "variables": [
+      "binary"
+    ],
+    "design": [
+      "planning",
+      "independent_groups",
+      "experimental"
+    ],
+    "family": "Study planning (power)"
+  },
+  "facts": {
+    "estimand": "Planning quantity: the smallest first-group size n1 (n2 = ceil(ratio x n1)) whose approximate power reaches the target when the true proportions are p1 (group 1) and p2 (group 2).",
+    "null": "The planned test's H0: p1 = p2 (two-sided), or the one-sided null opposite to the side of p2 relative to p1.",
+    "statistic": "Normal-score statistic for p2hat - p1hat with the pooled null SD; under the alternative approximately normal with mean p2 - p1 and the separate-proportions SD.",
+    "interval": "not applicable: a prospective power calculation produces no confidence interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How many people per group do I need to detect a difference between two event rates (for example 30% versus 45%), if the true rates are as I assume?"
+      },
+      {
+        "id": "inputs",
+        "heading": "What you enter",
+        "text": "The proportion in the first group (p1), the proportion in the second group (p2), alpha, target power, sidedness and the allocation ratio n2 / n1."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "You get n1, n2 and the total, the power reached, and the expected numbers of events. It is an approximation, not an exact test such as Fisher's."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "If 30% of control patients and 45% of treated patients are expected to improve, a two-sided test at alpha 0.05 with 80% target power needs {{n}} patients per group (normal approximation)."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Reaching the planned n does not guarantee a significant result: with 80% power, one in five such studies misses a true effect of the assumed size. The calculation does not make the assumed effect true, and after the study the estimate and its confidence interval, not the power, describe what was found."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Planning model",
+        "text": "Delta = p2 - p1. Null SD: SE0 = sqrt(pbar (1 - pbar) (1/n1 + 1/n2)) with the n-weighted pooled proportion pbar = (n1 p1 + n2 p2) / (n1 + n2). Alternative SD: SE1 = sqrt(p1 (1 - p1) / n1 + p2 (1 - p2) / n2). Power = 1 - Phi((z SE0 - Delta) / SE1) + Phi((-z SE0 - Delta) / SE1) two-sided. With equal allocation this equals `power.prop.test(..., strict = TRUE)`."
+      },
+      {
+        "id": "search",
+        "heading": "Exhaustive integer search",
+        "text": "Because n2 is rounded up and the pooled proportion depends on the sizes, power is not always monotone in n. StatExplore therefore scans every n1 from 4 and returns the FIRST n1 reaching the target, with the power at n1 - 1. The curve can dip slightly above the minimal n."
+      },
+      {
+        "id": "domain",
+        "heading": "Validity domain",
+        "text": "StatExplore treats the rule 'at least 5 expected events and 5 expected non-events in every group, at the null and at the alternative' as an eligibility heuristic. At the minimal and planned n it shows these expected counts and warns when the rule fails (the power is still reported). A minimum detectable proportion outside the rule is refused, with the counts shown. The app's stated calibration (a statement, not a guarantee): for a nominal 80% power, exact enumeration of the normal-score rule gave actual powers of about 76% to 84% (one proportion) and 78% to 82% (two proportions) inside the eligible domain."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report both proportions and their sources, allocation, sidedness, alpha, target power, n per group and that the normal approximation was used. In trials, also state the absolute difference the study is powered to detect."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "conventions",
+        "heading": "Different conventions give different n",
+        "text": "Formulas differ in using the pooled or unpooled SD under the null, a continuity correction, arcsine transformation or exact (Fisher / Boschloo) tests. The resulting n can differ by several per group. The rev1 card notes that R's equal-allocation `power.prop.test` and the allocation-aware solver must be validated against each other; they agree at ratio 1."
+      },
+      {
+        "id": "scale",
+        "heading": "Choice of effect scale",
+        "text": "The same risk difference has different power at different baseline risks (the variance p (1 - p) is largest at 0.5). Planning on a ratio scale (relative risk, odds ratio) requires converting to p1 and p2 first."
+      },
+      {
+        "id": "analysis",
+        "heading": "Match to the analysis",
+        "text": "Planned with an uncorrected score test (chi-square without Yates). A Yates-corrected chi-square or Fisher's exact test (method.C24) is more conservative and has less power at the same n."
+      },
+      {
+        "id": "input_uncertainty",
+        "heading": "Uncertain planning inputs",
+        "text": "An SD or effect taken from a small pilot is itself uncertain. Common safeguards: plan with a conservative value (e.g. an upper confidence limit for the SD), present n for a range of values, or plan for the smallest effect of practical interest rather than the expected effect."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "n1 = n, n2 = ceil(r n), p1 (group 1), p2 (group 2), Delta = p2 - p1, pbar = (n1 p1 + n2 p2) / (n1 + n2), z = z_{1 - alpha/s}."
+      },
+      {
+        "id": "estimand",
+        "heading": "Planning target",
+        "text": "Minimal n1 = the first n >= 4 (exhaustive scan) with power(n) >= 1 - beta."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "SE0 = sqrt(pbar (1 - pbar) (1/n1 + 1/n2)); SE1 = sqrt(p1 q1 / n1 + p2 q2 / n2). Upper tail 1 - Phi((z SE0 - Delta) / SE1), lower tail Phi((-z SE0 - Delta) / SE1); two-sided power is their sum."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "p1 = 0.30, p2 = 0.45, two-sided alpha = 0.05, target 0.80. Equal allocation: n1 = n2 = {{n}}, power {{power}} (n - 1: {{power_prev}}); `power.prop.test(n = {{n}}, p1 = 0.30, p2 = 0.45, strict = TRUE)` gives {{power_native}}. Ratio 2: n1 = {{r2_n1}}, n2 = {{r2_n2}}, total {{r2_total}}, power {{r2_power}}."
+      },
+      {
+        "id": "search",
+        "heading": "Integer search and MDE (algorithm)",
+        "text": "Power is evaluated at whole numbers only. StatExplore gallops (doubling steps) from the smallest valid n until the target is reached, bisects to the FIRST reaching n, and then verifies that the preceding feasible n is below the target (an internal check that would expose a non-monotone model). The MDE at a planned n is found by growing a bracket from a small effect and refining the root of power(effect) - target with Brent's method; the R script repeats the same steps with `uniroot()`."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Assumed p1 = 0.30 (group 1), p2 = 0.45 (group 2), alpha 0.05 two-sided, target 0.80; allocation ratios 1 and 2 (no data).",
+    "kinds": {
+      "n": "count",
+      "r2_n1": "count",
+      "r2_n2": "count",
+      "r2_total": "count",
+      "power": "probability",
+      "power_prev": "probability",
+      "power_native": "probability",
+      "r2_power": "probability"
+    },
+    "text": "Comparing 30% with 45% needs {{n}} per group (power {{power}}) with equal allocation.",
+    "r_check": "alpha <- 0.05; target <- 0.80; p1 <- 0.30; p2 <- 0.45\npw <- function(n, ratio) { crit <- qnorm(alpha / 2, lower.tail = FALSE); n2 <- ceiling(ratio * n)\n  pool <- (n * p1 + n2 * p2) / (n + n2); se0 <- sqrt(pool * (1 - pool) * (1 / n + 1 / n2))\n  se1 <- sqrt(p1 * (1 - p1) / n + p2 * (1 - p2) / n2); delta <- p2 - p1\n  pnorm((crit * se0 - delta) / se1, lower.tail = FALSE) + pnorm((-crit * se0 - delta) / se1) }\nfirst <- function(ratio) { ns <- 4:100000; ns[which(vapply(ns, pw, 0, ratio = ratio) >= target)[1]] }\nn <- first(1); m <- first(2)\nc(n = n, power = pw(n, 1), power_prev = pw(n - 1, 1),\n  power_native = power.prop.test(n = n, p1 = p1, p2 = p2, sig.level = alpha, strict = TRUE)$power,\n  r2_n1 = m, r2_n2 = ceiling(2 * m), r2_total = m + ceiling(2 * m), r2_power = pw(m, 2))",
+    "values": {
+      "n": 163,
+      "power": 0.801616880291129,
+      "power_prev": 0.799184640694237,
+      "power_native": 0.801616880291129,
+      "r2_n1": 123,
+      "r2_n2": 246,
+      "r2_total": 369,
+      "r2_power": 0.800672511930262
+    }
+  },
+  "assumptions": [
+    "Independent participants in two separate groups.",
+    "Common event probability within each group.",
+    "Normal approximation adequate (expected counts heuristic).",
+    "p1 and p2 justified externally."
+  ],
+  "alternatives": [
+    {
+      "lesson": "power.P04",
+      "when": "One group against a reference proportion."
+    },
+    {
+      "lesson": "power.P10",
+      "when": "More than two groups or categories (chi-square with Cohen's w)."
+    },
+    {
+      "lesson": "method.C20",
+      "when": "Analysing the collected data (two-proportion test)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Planning 30% versus 45% and reporting 'we can detect a 50% relative increase' without the baseline.",
+      "right": "State both proportions (absolute difference 15 percentage points).",
+      "why": "Power depends on the baseline risk, not only on the ratio."
+    },
+    {
+      "wrong": "Assuming that any n above the minimal n also reaches the target.",
+      "right": "Check the power at the n actually planned.",
+      "why": "For two proportions power can dip slightly as n increases (rounding and pooling)."
+    },
+    {
+      "wrong": "The study found p = .21; the observed power was only 0.24, so the study was underpowered and the null is likely true.",
+      "right": "Report the effect estimate with its confidence interval; the prospective power calculation (stated before data collection) is what the methods section reports.",
+      "why": "Observed power is a one-to-one function of the p-value and adds no information (Hoenig & Heisey 2001); StatExplore never computes it."
+    }
+  ],
+  "limitations": [
+    "Normal approximation only (no exact, continuity-corrected or arcsine planning).",
+    "Independent groups only (paired proportions: McNemar is not planned here).",
+    "Ignores clustering unless the design effect is entered."
+  ],
+  "inputs": [
+    "Proportion p1 in the first group",
+    "Proportion p2 in the second group (its side of p1 sets the one-sided direction)",
+    "Allocation ratio n2 / n1",
+    "Test: two-sided or one-sided",
+    "Significance level alpha (0 < alpha < 0.5)",
+    "Target power (above alpha, below 1)",
+    "Optional planned analysable n (evaluates power and the minimum detectable effect at that n)",
+    "Expected attrition proportion (0 <= a < 1)",
+    "Cluster size m and ICC (m = 1: no clusters)"
+  ],
+  "outputs": [
+    "n1, n2 and total",
+    "Expected events and non-events per group at the pooled null and at the alternative",
+    "Minimal analysable n and the power at it",
+    "Power at the previous feasible n (always below the target)",
+    "Recruitment count after attrition (rounded up per arm)",
+    "Clusters, participants and design effect when m > 1 (approximation)",
+    "Power and minimum detectable effect at a planned n (if requested)",
+    "Power curve against analysable n",
+    "A base-R script reproducing every number, with a self-check"
+  ],
+  "code": {
+    "method_id": "P05"
+  },
+  "examples": [
+    "ex.P05"
+  ],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.P05.numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Both assumed proportions and sources",
+      "Allocation ratio and per-group n",
+      "Sidedness, alpha, target and achieved power",
+      "Normal approximation stated"
+    ],
+    "examples": {
+      "apa7": "A power analysis for a two-sided comparison of two independent proportions (normal approximation, alpha = .05) indicated {{n}} participants per group for power {{power}} to detect .45 versus .30.",
+      "clinical": "Assuming event rates of 30% (control) and 45% (intervention), {{n}} patients per arm give {{power}} power at two-sided alpha 0.05 (1:1 allocation, normal approximation).",
+      "general": "Two-proportion planning (pooled null SD, separate alternative SDs): p1 = 0.30, p2 = 0.45, alpha = 0.05 two-sided: n = {{n}} per group, power {{power}}."
+    },
+    "not_to_write": [
+      "'Fisher's exact test will have 80% power' based on this approximation.",
+      "Reporting only a relative risk as the planned effect without the baseline risk."
+    ]
+  },
+  "valid_cases": [
+    "Parallel trial comparing event rates with 1:1 or 2:1 allocation",
+    "Observational comparison of two prevalences"
+  ],
+  "invalid_cases": [
+    "Observed (post hoc) power from the effect estimated in the study's own data (never computed by StatExplore)",
+    "alpha outside (0, 0.5) or target power not between alpha and 1 (refused with a reason)",
+    "A target not reached below n = 100,000 (refused: the effect is too small for this design)",
+    "p1 = p2, or a proportion not strictly between 0 and 1 (refused)",
+    "Paired binary outcomes (McNemar) planned with this independent-groups model"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[power.P05]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[power.P05]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[power.P05]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[power.P05]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_power_example_matches_native_R[ex.P05]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "fleiss_2003",
+    "chow_shao_wang_2008",
+    "cohen_1988",
+    "lenth_2001",
+    "hoenig_heisey_2001",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020",
+    "schulz_2010"
+  ],
+  "reviewed": "2026-12-11"
+}

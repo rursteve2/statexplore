@@ -1,0 +1,301 @@
+{
+  "id": "crosscutting.X11",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Standard plots",
+  "summary": "The standard exploratory plots (histogram, density, boxplot, violin, scatter, bar family, mosaic, ordinal distribution, scatterplot matrix, correlation heatmap, missing data): what each displays, its defaults and the statistical choices hidden in it.",
+  "matrix_ids": [
+    "X11"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X11",
+    "eda:plot=histogram",
+    "eda:plot=density",
+    "eda:plot=boxplot",
+    "eda:plot=violin",
+    "eda:plot=scatter",
+    "eda:plot=bar",
+    "eda:plot=bar_percent",
+    "eda:plot=bar_horizontal",
+    "eda:plot=bar_clustered",
+    "eda:plot=bar_stacked",
+    "eda:plot=bar_stacked100",
+    "eda:plot=mosaic",
+    "eda:plot=ordinal_dist",
+    "eda:plot=pairs",
+    "eda:plot=correlation",
+    "eda:plot=missing"
+  ],
+  "options": {
+    "eda:plot=histogram": "Histogram of one continuous variable (ggplot2, fixed 30 bins; optional group overlaid as semi-transparent fills); complete cases. Shape, skew, gaps, outliers; the impression depends on the bin width.",
+    "eda:plot=density": "Kernel density estimate of one continuous variable (ggplot2 geom_density defaults: Gaussian kernel, bw.nrd0 bandwidth); optional group overlay. A smoothed histogram; tails and modes depend on the bandwidth.",
+    "eda:plot=boxplot": "Boxplot (ggplot2 defaults: type-7 quartiles, whiskers to the most extreme values within 1.5 IQR of the box, points beyond drawn individually); optionally by group. Medians and spread, not means.",
+    "eda:plot=violin": "Violin plot (untrimmed kernel density mirrored) with a small inner boxplot, by a required categorical group: shape per group including multimodality.",
+    "eda:plot=scatter": "Scatterplot of two continuous variables (x then y), semi-transparent points, optional colour group; no fitted line is added.",
+    "eda:plot=bar": "Bar chart of category counts of one categorical variable in its approved category order (optionally dodged by group).",
+    "eda:plot=bar_percent": "Bar chart of percentages of valid responses (within group when grouped); missing values excluded from the denominator.",
+    "eda:plot=bar_horizontal": "Horizontal bar chart of counts (useful for long category labels).",
+    "eda:plot=bar_clustered": "Clustered (dodged) bars: categories on x, one bar per group (counts).",
+    "eda:plot=bar_stacked": "Stacked bars of counts: one bar per group, segments are categories; totals differ between groups.",
+    "eda:plot=bar_stacked100": "100% stacked bars: percent of each category within each group, so group distributions are comparable regardless of group size.",
+    "eda:plot=mosaic": "Mosaic plot of a two-way table (vcd::mosaic, shade = TRUE): tile areas proportional to cell counts, shaded by residuals from independence.",
+    "eda:plot=ordinal_dist": "Ordinal response distribution: horizontal 100% stacked bars per group (or all) with a diverging palette; requires an approved ordinal measurement level.",
+    "eda:plot=pairs": "Scatterplot matrix of 2-10 continuous variables (psych::pairs.panels, Pearson): histograms with densities on the diagonal, scatterplots with smooths, correlations; pairwise deletion.",
+    "eda:plot=correlation": "Correlation heatmap of 2-10 continuous variables: Pearson r with pairwise.complete.obs, values printed, diverging colour scale from -1 to 1.",
+    "eda:plot=missing": "Percent missing per variable (1-60 variables, all rows after filters; system-missing or declared user-missing), horizontal bars."
+  },
+  "synonyms": [
+    "EDA plots",
+    "histogram",
+    "density plot",
+    "boxplot",
+    "violin plot",
+    "scatterplot",
+    "bar chart",
+    "stacked bar",
+    "mosaic plot",
+    "scatterplot matrix",
+    "correlation heatmap",
+    "missing data plot",
+    "Likert plot"
+  ],
+  "browse": {
+    "objective": [
+      "visualise",
+      "describe"
+    ],
+    "variables": [
+      "continuous",
+      "nominal",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "Descriptive displays of the analysed sample: distributions (histogram, density, boxplot, violin), joint distributions (scatter, pairs), category counts and percentages (bar family, mosaic, ordinal), Pearson correlations (heatmap), missingness rates.",
+    "null": "not applicable: the plots display data and perform no test (mosaic shading displays residuals from independence but reports no p-value).",
+    "statistic": "Displayed summaries: bin counts; kernel density with Gaussian kernel and bw.nrd0 bandwidth; type-7 quartiles, IQR and 1.5 IQR whiskers; counts and within-group percentages; Pearson r (pairwise complete); percent missing.",
+    "interval": "not applicable: standard plots show no intervals (group means with intervals are in the Visualization Studio)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "Why plot first?",
+        "text": "Plots show what summaries hide: skewness, outliers, gaps, several peaks, floor or ceiling effects, non-linear relationships. Datasets with identical means, SDs and correlations can look completely different (Anscombe's quartet). Look at your data before and after any test."
+      },
+      {
+        "id": "choose",
+        "heading": "Which plot for which variable",
+        "text": "- One numeric variable: histogram, density or boxplot (by group: boxplot or violin).\n- Two numeric variables: scatterplot; several: scatterplot matrix or correlation heatmap.\n- One categorical variable: bar chart (counts or percentages).\n- Categorical by group: clustered, stacked or 100% stacked bars, or a mosaic plot.\n- Likert-type items: ordinal distribution plot.\n- Data quality: missing-data plot."
+      },
+      {
+        "id": "cannot",
+        "heading": "What plots cannot do",
+        "text": "A plot is a description of this sample. A visible difference between groups is not a test, and a pattern in a scatterplot is not evidence of cause."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "defaults",
+        "heading": "Defaults that shape what you see",
+        "text": "The histogram uses 30 equal-width bins; a different bin count can create or hide peaks (the Visualization Studio uses Sturges' rule instead and lets you set the bins). The density plot uses a Gaussian kernel with R's default bandwidth; a smaller bandwidth shows more wiggles, a larger one smooths away real features. Boxplots show the median and quartiles; whiskers reach the most extreme values within 1.5 IQR and points beyond are drawn individually - these are not automatically errors."
+      },
+      {
+        "id": "samples",
+        "heading": "Which rows",
+        "text": "Most plots use complete cases on the plotted variables (the subtitle reports n). The scatterplot matrix and correlation heatmap use pairwise deletion: each r uses the rows complete on that pair, so different cells can rest on different rows. The missing-data plot uses all rows after filters."
+      },
+      {
+        "id": "categorical",
+        "heading": "Counts versus percentages",
+        "text": "Stacked count bars mix group size with composition; 100% stacked bars and within-group percentages compare composition directly. Percentages use valid responses (missing excluded). Category order follows the approved order of the variable, which matters for ordinal data."
+      },
+      {
+        "id": "correlation",
+        "heading": "Correlation heatmap",
+        "text": "Shows Pearson r only, which measures linear association and is sensitive to outliers; check the scatterplots (pairs) before interpreting a coefficient. No p-values or intervals are shown."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "bins",
+        "heading": "Bin width and bandwidth",
+        "text": "Histogram bin width trades bias against variance in exactly the way a kernel bandwidth does. Sturges' rule (k = ceiling(log2 n) + 1) assumes roughly normal data and gives too few bins for large n; a fixed 30 bins is too many for small n. Silverman's rule of thumb (bw.nrd0) is tuned to near-normal data and oversmooths multimodal distributions."
+      },
+      {
+        "id": "boxplot",
+        "heading": "Boxplot details",
+        "text": "Quartile definitions differ between programs (R has nine quantile types); ggplot2 uses type 7. The 1.5 IQR rule flags about 0.7% of observations from a normal distribution, but many more from heavy-tailed or skewed ones, so 'outliers' in a boxplot are a description of the tails, not a decision rule for deletion. Boxplots hide multimodality; violins and raw points show it."
+      },
+      {
+        "id": "mosaic",
+        "heading": "Mosaic shading",
+        "text": "Residual-based shading marks cells with more or fewer observations than expected under independence; with many cells some extreme shading is expected by chance, and no formal test is reported by this plot."
+      },
+      {
+        "id": "overplot",
+        "heading": "Overplotting and pairwise deletion",
+        "text": "Large n hides density in scatterplots (semi-transparency helps). A pairwise-deletion correlation matrix need not be positive semidefinite and can combine different subpopulations if missingness is selective."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Sorted sample y_(1) <= ... <= y_(n), sample SD s, interquartile range IQR = Q3 - Q1."
+      },
+      {
+        "id": "estimand",
+        "heading": "What is displayed",
+        "text": "Histogram: count of y in each bin (a, b]. Density: f_hat(y) = (1 / (n h)) Σ K((y - y_i) / h) with Gaussian K. Boxplot: Q1, median, Q3 and whiskers to the most extreme values in [Q1 - 1.5 IQR, Q3 + 1.5 IQR]."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Type-7 quantile: Q(p) = y_(j) + g (y_(j+1) - y_(j)) with h = (n - 1) p + 1, j = floor(h), g = h - j. bw.nrd0: h = 0.9 min(s, IQR / 1.34) n^(-1/5). Sturges: k = ceiling(log2 n) + 1. Pearson r = Σ (x_i - xbar)(y_i - ybar) / sqrt( Σ (x_i - xbar)^2 Σ (y_i - ybar)^2 )."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For the 12 values 3.1, 4.2, 4.8, 5.0, 5.3, 5.5, 5.9, 6.1, 6.4, 7.0, 7.2, 12.5: Q1 = {{q1}}, median = {{med}}, Q3 = {{q3}}, IQR = {{iqr}}; fences {{lower_fence}} and {{upper_fence}}, so the upper whisker ends at {{upper_whisker}} and 12.5 is drawn as an individual point. Default density bandwidth h = {{bw}}; Sturges' rule would give {{sturges}} bins."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(3.1, 4.2, 4.8, 5.0, 5.3, 5.5, 5.9, 6.1, 6.4, 7.0, 7.2, 12.5) (synthetic)",
+    "r_check": "y <- c(3.1, 4.2, 4.8, 5.0, 5.3, 5.5, 5.9, 6.1, 6.4, 7.0, 7.2, 12.5)\nq <- unname(quantile(y, c(0.25, 0.5, 0.75), type = 7)); iqr <- q[3] - q[1]\nc(q1 = q[1], med = q[2], q3 = q[3], iqr = iqr, upper_fence = q[3] + 1.5 * iqr, lower_fence = q[1] - 1.5 * iqr, upper_whisker = max(y[y <= q[3] + 1.5 * iqr]), bw = bw.nrd0(y), sturges = nclass.Sturges(y))",
+    "values": {
+      "q1": 4.95,
+      "med": 5.7,
+      "q3": 6.55,
+      "iqr": 1.6,
+      "upper_fence": 8.95,
+      "lower_fence": 2.55,
+      "upper_whisker": 7.2,
+      "bw": 0.653764665915087,
+      "sturges": 5
+    },
+    "kinds": {
+      "sturges": "count"
+    },
+    "text": "Boxplot of 12 values: quartiles {{q1}}, {{med}}, {{q3}}, upper fence {{upper_fence}}, whisker end {{upper_whisker}}; density bandwidth {{bw}}."
+  },
+  "assumptions": [
+    "Plots describe the analysed (complete-case or pairwise) rows.",
+    "Measurement levels are correctly declared (continuous, categorical, ordinal)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "crosscutting.X12",
+      "when": "Visualization Studio: means with intervals, fitted lines, export, engine choice."
+    },
+    {
+      "lesson": "method.C51",
+      "when": "Descriptive statistics, frequencies and crosstabs."
+    },
+    {
+      "lesson": "crosscutting.X04",
+      "when": "Missing-data summaries beyond the plot."
+    },
+    {
+      "lesson": "crosscutting.X13",
+      "when": "flexplot as an alternative renderer for raw plots."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The boxplot shows 3 outliers, so we deleted them.",
+      "right": "Three values lie beyond 1.5 IQR; they were checked against the source records and retained.",
+      "why": "The 1.5 IQR rule describes tails; it is not a deletion criterion."
+    },
+    {
+      "wrong": "The histogram is bimodal, so there are two subgroups.",
+      "right": "The histogram with 30 bins suggests two peaks; the density plot and other bin widths were checked.",
+      "why": "Bin width can create or hide modes."
+    },
+    {
+      "wrong": "The heatmap shows r = 0.05, so the variables are unrelated.",
+      "right": "Pearson r = 0.05 indicates little linear association; the scatterplot shows ....",
+      "why": "Pearson r misses non-linear relationships."
+    }
+  ],
+  "limitations": [
+    "No intervals or tests in standard plots.",
+    "Correlation heatmap is Pearson only.",
+    "Histogram bins fixed at 30 here.",
+    "Scatterplot and pairs matrices limited to 10 variables; categorical plots to 60 categories."
+  ],
+  "inputs": [
+    "Plot type",
+    "Variables (by type)",
+    "Optional grouping variable"
+  ],
+  "outputs": [
+    "Plot image (PNG) with n in the subtitle",
+    "Plotted counts table for categorical plots",
+    "R code"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM01",
+    "SIM04"
+  ],
+  "exercises": [
+    "exr.X11.whisker",
+    "exr.X11.stacked"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Plot type and what each element shows (e.g. whisker rule)",
+      "n plotted and how missing values were handled",
+      "Bin width or bandwidth if conclusions depend on shape"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'The boxplot shows the mean and SD.'",
+      "'Outliers (beyond the whiskers) were removed as errors' without justification."
+    ]
+  },
+  "valid_cases": [
+    "Boxplot of reaction time by condition",
+    "100% stacked bars of satisfaction by department",
+    "Correlation heatmap of 6 scales after checking the pairs plot"
+  ],
+  "invalid_cases": [
+    "Ordinal distribution plot for a variable without an approved ordinal level (refused)",
+    "Violin plot without a grouping variable (refused)",
+    "Scatterplot matrix with more than 10 variables (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X11]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X11]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[crosscutting.X11]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM01]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM04]"
+  ],
+  "references": [
+    "tukey_1977_eda",
+    "mcgill_1978",
+    "anscombe_1973",
+    "silverman_1986_kde",
+    "sturges_1926",
+    "hyndman_fan_1996",
+    "friendly_1994",
+    "wickham_2016_ggplot2",
+    "revelle_psych",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

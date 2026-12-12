@@ -1,0 +1,224 @@
+{
+  "id": "unsupported.sem",
+  "version": 1,
+  "kind": "unsupported",
+  "status": "unsupported",
+  "title": "Confirmatory factor analysis and structural equation models (not in 1.5)",
+  "summary": "What CFA, latent SEM, indirect effects in SEM, measurement invariance and fit indices are, and what StatExplore 1.5 offers instead.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": "T16",
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "structural equation modeling",
+    "SEM",
+    "confirmatory factor analysis",
+    "CFA",
+    "latent variable",
+    "path analysis",
+    "measurement model",
+    "measurement invariance",
+    "configural invariance",
+    "metric invariance",
+    "scalar invariance",
+    "RMSEA",
+    "CFI",
+    "TLI",
+    "SRMR",
+    "lavaan"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal"
+    ],
+    "design": [
+      "observational",
+      "any"
+    ],
+    "family": "Not supported in this release"
+  },
+  "facts": {
+    "estimand": "Not computed by StatExplore 1.5. Factor loadings, residual variances, factor covariances and structural paths among latent variables under a specified model; model-implied indirect effects (products of paths); equality of measurement parameters across groups (invariance).",
+    "null": "Not applicable in StatExplore 1.5. The chi-square test of exact fit has H0: the model-implied covariance matrix equals the population covariance matrix; nested invariance tests have H0: the constrained parameters are equal across groups.",
+    "statistic": "Not computed by StatExplore 1.5. Likelihood-ratio (model) chi-square, scaled chi-square for non-normal data, fit indices (RMSEA, CFI, TLI, SRMR), Wald tests of paths.",
+    "interval": "Not computed by StatExplore 1.5. Wald intervals for parameters; RMSEA interval from the noncentral chi-square; delta-method or bootstrap intervals for indirect effects."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Confirmatory factor analysis (CFA), latent-variable structural equation models (SEM), path models with latent variables, measurement invariance testing and SEM fit indices are not implemented in this release; they are planned for version 1.9 on the provisional roadmap. Simple observed-variable mediation (X -> M -> Y with a bootstrap interval for the indirect effect) IS available (method.C47)."
+      },
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "Many constructs - attitude, burnout, safety climate - cannot be measured directly. A **confirmatory factor analysis** states in advance which questionnaire items measure which construct and checks whether the item correlations are consistent with that plan. A **structural equation model** adds arrows between the constructs, such as burnout relating to intention to leave."
+      },
+      {
+        "id": "caution",
+        "heading": "What a good fit does not show",
+        "text": "A model that fits the data well is one model consistent with the data; other models, including ones with arrows reversed, may fit equally well. Fit does not show that the arrows describe causes."
+      },
+      {
+        "id": "now",
+        "heading": "What you can do now",
+        "text": "Cronbach's alpha for item sets (method.C52), regression with observed scale scores (method.C11), and simple observed-variable mediation with a bootstrap interval for the indirect effect (method.C47)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Confirmatory factor analysis (CFA), latent-variable structural equation models (SEM), path models with latent variables, measurement invariance testing and SEM fit indices are not implemented in this release; they are planned for version 1.9 on the provisional roadmap. Simple observed-variable mediation (X -> M -> Y with a bootstrap interval for the indirect effect) IS available (method.C47)."
+      },
+      {
+        "id": "cfa",
+        "heading": "Measurement model (CFA)",
+        "text": "Each item is modelled as loading on one or more latent factors plus an item-specific residual. Identification needs a scale for each factor (fix one loading to 1 or the factor variance to 1). Ordinal items (Likert) are often analysed with polychoric correlations and a weighted least squares estimator rather than normal-theory maximum likelihood."
+      },
+      {
+        "id": "structural",
+        "heading": "Structural part and indirect effects",
+        "text": "Paths among latent variables are regression coefficients between constructs measured without the attenuating effect of item error (if the measurement model is right). In a linear model an indirect effect is the product of its paths, a x b. A model-implied indirect effect is an association pattern; a causal mediation claim needs assumptions about no unmeasured confounding of each path."
+      },
+      {
+        "id": "fit",
+        "heading": "Model fit",
+        "text": "The chi-square test of exact fit rejects trivial misfit in large samples and misses important misfit in small ones. Fit indices (RMSEA, CFI, TLI, SRMR) are descriptive; popular cut-offs (Hu & Bentler 1999) were derived for particular conditions and are not universal pass/fail rules. Inspect local misfit (residual correlations, modification indices) without turning modifications into data-driven model building."
+      },
+      {
+        "id": "invariance",
+        "heading": "Measurement invariance",
+        "text": "Comparing latent means across groups requires that items measure the construct the same way in each group: configural (same pattern), metric (equal loadings) and scalar (equal intercepts or thresholds) invariance are tested with nested models fitted to the same observations."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Confirmatory factor analysis (CFA), latent-variable structural equation models (SEM), path models with latent variables, measurement invariance testing and SEM fit indices are not implemented in this release; they are planned for version 1.9 on the provisional roadmap. Simple observed-variable mediation (X -> M -> Y with a bootstrap interval for the indirect effect) IS available (method.C47)."
+      },
+      {
+        "id": "estimation",
+        "heading": "Estimators and data",
+        "text": "Normal-theory ML, robust ML with scaled statistics (e.g. Satorra-Bentler), and diagonally weighted least squares for ordinal indicators give different statistics; difference tests for nested models must use the matching scaled difference, not a simple subtraction of scaled chi-squares. Missing data are often handled by full-information ML under MAR."
+      },
+      {
+        "id": "equivalence",
+        "heading": "Equivalent models and identification",
+        "text": "Different path diagrams can imply identical covariance matrices and therefore identical fit; theory, design and temporal order, not fit, choose among them. Improper solutions (negative variances, correlations above 1) indicate misspecification, small samples or empirical under-identification."
+      },
+      {
+        "id": "indirect",
+        "heading": "Indirect-effect inference",
+        "text": "The delta-method variance of a x b is approximately b^2 Var(a) + a^2 Var(b) + 2ab Cov(a, b); the sampling distribution of a product is skewed, so bootstrap intervals are commonly preferred. StatExplore's mediation route (method.C47) uses observed variables and a bootstrap interval; it does not correct for measurement error in the mediator."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Confirmatory factor analysis (CFA), latent-variable structural equation models (SEM), path models with latent variables, measurement invariance testing and SEM fit indices are not implemented in this release; they are planned for version 1.9 on the provisional roadmap. Simple observed-variable mediation (X -> M -> Y with a bootstrap interval for the indirect effect) IS available (method.C47)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Model-implied covariance and fit",
+        "text": "- CFA: x = ν + Λ ξ + δ, Σ(θ) = Λ Φ Λᵀ + Θ.\n- With latent structural part η = B η + ζ (Var(ζ) = Ψ) and y = Λ η + ε (Var(ε) = Θ): Σ(θ) = Λ (I - B)⁻¹ Ψ (I - B)⁻ᵀ Λᵀ + Θ.\n- Normal-theory ML discrepancy: F_ML = log|Σ(θ)| + tr(S Σ(θ)⁻¹) - log|S| - p, minimized numerically; the model chi-square is (N - 1) F_ML at the minimum (some programs use N).\n- RMSEA = sqrt( max( (χ^2 - df) / (df (N - 1)), 0 ) ) under that N - 1 convention.\n- CFI = 1 - max(χ^2_M - df_M, 0) / max(χ^2_M - df_M, χ^2_B - df_B, 0), B = baseline (independence) model.\n- Linear indirect effect a x b; delta-method Var ≈ b^2 Var(a) + a^2 Var(b) + 2ab Cov(a, b)."
+      }
+    ]
+  },
+  "assumptions": [
+    "Not applicable in StatExplore 1.5 (not implemented)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C52",
+      "when": "Internal consistency (Cronbach's alpha) of an item set."
+    },
+    {
+      "lesson": "method.C47",
+      "when": "Observed-variable simple mediation with a bootstrap interval for the indirect effect."
+    },
+    {
+      "lesson": "method.C11",
+      "when": "Regression with observed scale scores (measurement error in predictors attenuates slopes)."
+    },
+    {
+      "lesson": "concept.association_causation",
+      "when": "Why model fit and path coefficients do not establish causal structure."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The model fit well (CFI = .96), confirming that burnout causes turnover intention.",
+      "right": "The model was consistent with the data (CFI = .96); equivalent models fit equally well, and causal interpretation rests on design assumptions.",
+      "why": "Good fit does not exclude equivalent or alternative models (Bollen 1989; Kline 2016)."
+    },
+    {
+      "wrong": "RMSEA = .07 is above .06, so the model is rejected.",
+      "right": "Report RMSEA with its CI and other indices, and inspect local misfit; cut-offs are heuristics.",
+      "why": "Fit-index cut-offs depend on model size, estimator and data and are not universal (Hu & Bentler 1999 describe their conditions)."
+    },
+    {
+      "wrong": "Latent means of men and women were compared after establishing configural invariance only.",
+      "right": "Latent mean comparison needs at least (partial) scalar invariance.",
+      "why": "Without equal intercepts or thresholds, mean differences in items cannot be attributed to the latent variable."
+    }
+  ],
+  "limitations": [
+    "StatExplore 1.5 fits no CFA, latent SEM or invariance models and reports no SEM fit indices.",
+    "The mediation route uses observed variables only and is not a latent-variable model.",
+    "Roadmap timing (1.9) is provisional."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM07"
+  ],
+  "exercises": [
+    "exr.sem.quiz"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Model specification (diagram or syntax), identification constraints and estimator",
+      "Sample size, missing-data handling",
+      "Chi-square with df and p, plus RMSEA (with CI), CFI, TLI, SRMR and their conventions",
+      "Standardized and unstandardized loadings and paths with uncertainty",
+      "Modifications made and their justification; invariance sequence when groups are compared"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'The SEM proved the hypothesized causal model.'",
+      "'Fit was excellent by conventional standards' without reporting the indices.",
+      "'StatExplore fitted a CFA.' - version 1.5 does not."
+    ]
+  },
+  "valid_cases": [],
+  "invalid_cases": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[unsupported.sem]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[unsupported.sem]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM07]"
+  ],
+  "references": [
+    "bollen_1989",
+    "kline_2016",
+    "rosseel_2012",
+    "hu_bentler_1999",
+    "pearl_2009",
+    "teaching_library_rev2",
+    "statexplore_roadmap_v150"
+  ],
+  "reviewed": "2026-12-11"
+}

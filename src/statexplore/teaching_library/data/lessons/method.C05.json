@@ -1,0 +1,292 @@
+{
+  "id": "method.C05",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "One-way ANOVA",
+  "summary": "Omnibus F test of whether k independent group means are all equal, assuming a common error variance; eta squared and omega squared describe the share of variance between groups.",
+  "matrix_ids": [
+    "C05"
+  ],
+  "rev1_card": "C05",
+  "rev2_topic": null,
+  "routes": [
+    "registry:anova_oneway"
+  ],
+  "options": {},
+  "synonyms": [
+    "one-way analysis of variance",
+    "single factor ANOVA",
+    "between-subjects ANOVA",
+    "F test for several means",
+    "aov one factor",
+    "Fisher ANOVA"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means"
+    ],
+    "variables": [
+      "continuous",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups",
+      "experimental",
+      "observational"
+    ],
+    "family": "ANOVA"
+  },
+  "facts": {
+    "estimand": "The pattern of k population group means; the omnibus test concerns whether all k means are equal. Pairwise mean differences (C10) and the variance-explained measures eta^2 / omega^2 summarise it.",
+    "null": "H0: mu_1 = mu_2 = ... = mu_k (all group means equal); H1: at least one mean differs.",
+    "statistic": "F = MS_between / MS_within = (SS_between / (k - 1)) / (SS_within / (N - k)) on (k - 1, N - k) df.",
+    "interval": "No interval for the omnibus hypothesis. eta^2 has a two-sided noncentral-F interval; group means and pairwise contrasts have emmeans t intervals on N - k df (see method.C10). omega^2 has no interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Do three or more separate groups differ in their average outcome? Example: test scores of students taught with three different methods, each student in one group only."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The F statistic compares how far apart the group means are with how much individuals vary within groups. A small p-value says that differences between the group means this large would be unusual if all population means were equal. eta squared is the share of the total variation in the sample that lies between the groups.\n\nThe F test alone does not tell you WHICH groups differ; StatExplore shows the pairwise comparisons separately (with a multiplicity adjustment)."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A significant F does not mean every group differs from every other. A non-significant F does not show the means are equal. In observational data the groups may differ in other ways, so differences are not proof of cause."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "H0: all k population means are equal. The F test is two-sided in the sense that any pattern of differences counts against H0. The omnibus F and the pairwise contrasts test different hypotheses; a significant F can coexist with no significant adjusted pair, and the reverse."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "Complete cases of the outcome and factor (at least 3 rows), at least 2 levels with data; levels without rows are dropped. StatExplore fits the model with afex::aov_car (Type III, sum-to-zero contrasts), which for a single factor gives exactly the same F as every other sum-of-squares type. A perfect fit (zero residual variance) is refused rather than reported as p = 0."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent observations (design).\n- Normal errors within each group, or large enough groups for the CLT.\n- Equal error variance across groups (one pooled MSE). Unequal variances combined with unequal group sizes distort the F test; then use Welch's ANOVA.\n\nStatExplore reports Levene's test (median-centred) across groups and a Shapiro-Wilk test of the model residuals as screens. A screen that does not reject is 'no detected concern', not proof the assumption holds."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes",
+        "text": "eta^2 = SS_between / SS_total (equal to partial and generalized eta^2 for one factor), with a two-sided interval from inverting the noncentral F distribution. omega^2 = (SS_between - (k - 1) MSE) / (SS_total + MSE) is less biased; it is reported untruncated (it can be negative) and has no interval. Neither is a clinical-importance threshold."
+      },
+      {
+        "id": "followup",
+        "heading": "Follow-up and alternatives",
+        "text": "Estimated marginal means and all pairwise differences (earlier minus later level) with Holm (default), Tukey, Bonferroni or no adjustment are described in method.C10. Alternatives: Welch ANOVA (unequal variances), Kruskal-Wallis (rank-based), linear regression with the factor (same F)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "model",
+        "heading": "ANOVA as a linear model",
+        "text": "One-way ANOVA is OLS with one factor: y_ij = mu + alpha_j + e_ij. The F test compares the full model with the intercept-only model. The same F results from lm(y ~ group) with any full-rank coding; codings only change the meaning of individual coefficients."
+      },
+      {
+        "id": "unequal",
+        "heading": "Unequal group sizes and variances",
+        "text": "With unequal n the F test is still exact under equal variances. If the larger groups have the smaller variances the test is liberal, otherwise conservative. Welch's F (method.C06) does not pool variances; it is the robust choice when spreads differ."
+      },
+      {
+        "id": "eta_ci",
+        "heading": "Interval for eta squared",
+        "text": "StatExplore solves P(F <= F_obs; df1, df2, lambda) = 1 - alpha/2 and alpha/2 for the noncentrality lambda (a bound is 0 when the central-F probability is already below its target) and maps lambda to lambda / (lambda + N). This is a two-sided interval for the population eta^2 under the fixed-effects model."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Treating repeated measurements as independent groups, multiple rows per person, and selecting the method after seeing which gives significance invalidate the error rates. Strong outliers inflate MSE and can mask differences."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Groups j = 1..k with n_j observations y_ij, group means ybar_j, grand mean ybar, N = sum n_j."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Means mu_j. H0: mu_1 = ... = mu_k. Under H0 with independent normal errors of common variance sigma^2, F ~ F(k - 1, N - k) (Fisher 1925)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "SS_between = sum_j n_j (ybar_j - ybar)^2; SS_within = sum_j sum_i (y_ij - ybar_j)^2; SS_total = SS_between + SS_within. MSE = SS_within / (N - k). F = (SS_between / (k - 1)) / MSE; p = P(F_{k-1, N-k} >= F). eta^2 = SS_between / SS_total; omega^2 = (SS_between - (k - 1) MSE) / (SS_total + MSE). eta^2 interval: lambda / (lambda + N) at the noncentral-F limits."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Groups A (4.1, 5.0, 5.6, 4.4, 5.2), B (5.9, 6.3, 5.1, 6.8, 6.0), C (6.9, 7.4, 6.1, 7.8, 7.0, 6.5); means {{mean_A}}, {{mean_B}}, {{mean_C}}. SS_between = {{ss_effect}}, SS_total = {{ss_total}}, MSE = {{MSE}}. F({{df1}}, {{df2}}) = {{F}}, p = {{p}}. eta^2 = {{eta2}} (95% CI {{eta2_low}} to {{eta2_high}}), omega^2 = {{omega2}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(4.1, 5.0, 5.6, 4.4, 5.2, 5.9, 6.3, 5.1, 6.8, 6.0, 6.9, 7.4, 6.1, 7.8, 7.0, 6.5); group = A x5, B x5, C x6 (synthetic)",
+    "r_check": "y <- c(4.1, 5.0, 5.6, 4.4, 5.2, 5.9, 6.3, 5.1, 6.8, 6.0, 6.9, 7.4, 6.1, 7.8, 7.0, 6.5)\ng <- factor(rep(c(\"A\", \"B\", \"C\"), c(5, 5, 6)))\na <- summary(aov(y ~ g))[[1]]\nsse <- a[[\"Sum Sq\"]][1]; ssr <- a[[\"Sum Sq\"]][2]; mse <- a[[\"Mean Sq\"]][2]; Fv <- a[[\"F value\"]][1]\nd1 <- a$Df[1]; d2 <- a$Df[2]; N <- length(y)\nbound <- function(target) { if (pf(Fv, d1, d2) < target) return(0)\n  uniroot(function(l) pf(Fv, d1, d2, ncp = l) - target, c(0, max(10, 4 * Fv * d1)), extendInt = \"downX\", tol = 1e-10)$root }\nl1 <- bound(0.975); l2 <- bound(0.025)\nc(F = Fv, df1 = d1, df2 = d2, p = a[[\"Pr(>F)\"]][1], MSE = mse, ss_effect = sse, ss_total = sse + ssr, eta2 = sse / (sse + ssr), omega2 = (sse - d1 * mse) / (sse + ssr + mse), eta2_low = l1 / (l1 + N), eta2_high = l2 / (l2 + N), mean_A = mean(y[g == \"A\"]), mean_B = mean(y[g == \"B\"]), mean_C = mean(y[g == \"C\"]))",
+    "values": {
+      "F": 15.8858333333333,
+      "df1": 2,
+      "df2": 13,
+      "p": 0.000322931633171016,
+      "MSE": 0.375,
+      "ss_effect": 11.914375,
+      "ss_total": 16.789375,
+      "eta2": 0.70963779175818,
+      "omega2": 0.650438772166187,
+      "eta2_low": 0.284857869242009,
+      "eta2_high": 0.816137923993512,
+      "mean_A": 4.86,
+      "mean_B": 6.02,
+      "mean_C": 6.95
+    },
+    "kinds": {
+      "p": "p",
+      "df1": "df",
+      "df2": "df",
+      "F": "stat"
+    },
+    "text": "Three synthetic groups (n = 5, 5, 6): F({{df1}}, {{df2}}) = {{F}}, p = {{p}}, eta^2 = {{eta2}} (95% CI {{eta2_low}} to {{eta2_high}}), omega^2 = {{omega2}}."
+  },
+  "assumptions": [
+    "Independent observations, each unit in one group.",
+    "Normally distributed errors within groups (or sufficiently large groups).",
+    "Equal error variance in all groups (pooled MSE)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C06",
+      "when": "Group variances may differ, especially with unequal group sizes."
+    },
+    {
+      "lesson": "method.C33",
+      "when": "Ordinal outcome or a rank-based question about stochastic ordering."
+    },
+    {
+      "lesson": "method.C10",
+      "when": "To estimate and test which pairs of groups differ."
+    },
+    {
+      "lesson": "method.C08",
+      "when": "A baseline covariate should be adjusted for."
+    },
+    {
+      "lesson": "method.C11",
+      "when": "The factor is one of several predictors or the coefficient view is wanted (same F)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "F was significant, so all three teaching methods differ from each other.",
+      "right": "F was significant; pairwise comparisons with Holm adjustment showed which pairs differed.",
+      "why": "The omnibus test only says that not all means are equal."
+    },
+    {
+      "wrong": "omega^2 was negative, so it was set to 0.",
+      "right": "Report omega^2 as computed (e.g. -0.02) and explain that it estimates a population value near zero.",
+      "why": "Truncation biases the estimator; StatExplore reports it untruncated."
+    },
+    {
+      "wrong": "eta^2 = 0.15 is a large effect.",
+      "right": "eta^2 = 0.15: 15% of the sample variance lies between groups; its importance depends on the field and the outcome.",
+      "why": "Universal benchmarks are not substantive judgements."
+    }
+  ],
+  "limitations": [
+    "The omnibus F does not identify which means differ.",
+    "Assumes a common error variance.",
+    "Means are sensitive to outliers."
+  ],
+  "inputs": [
+    "Continuous outcome",
+    "One categorical factor (2 or more observed levels)",
+    "Post hoc adjustment (C10)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "ANOVA table: df1, df2, MSE, F, p, partial and generalized eta^2, eta^2, omega^2, SS",
+    "Two-sided noncentral-F interval for eta^2",
+    "Estimated marginal means and pairwise comparisons (C10)",
+    "Levene's test (median-centred) and residual normality screen",
+    "Observed group descriptives (n, mean, SD, SE, own t interval)"
+  ],
+  "code": {
+    "method_id": "anova_oneway"
+  },
+  "examples": [
+    "ex.C05"
+  ],
+  "simulations": [
+    "SIM03",
+    "SIM09"
+  ],
+  "exercises": [
+    "exr.C05.omnibus",
+    "exr.C05.eta2"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Group n, means and SDs",
+      "F with both df and exact p",
+      "eta^2 (with its CI) and/or omega^2, naming which",
+      "The follow-up comparisons with their adjustment method and family",
+      "How the equal-variance assumption was handled"
+    ],
+    "examples": {
+      "apa7": "A one-way ANOVA showed that mean scores differed between the three groups, F({{df1}}, {{df2}}) = {{F}}, p = {{p}}, eta^2 = {{eta2}}, 95% CI [{{eta2_low}}, {{eta2_high}}], omega^2 = {{omega2}} (M = {{mean_A}}, {{mean_B}} and {{mean_C}} for A, B and C).",
+      "clinical": "Mean scores were {{mean_A}} (A), {{mean_B}} (B) and {{mean_C}} (C); one-way ANOVA F = {{F}} on {{df1}} and {{df2}} df, p = {{p}}; between-group share of variance eta^2 = {{eta2}} (95% CI {{eta2_low}} to {{eta2_high}}), omega^2 = {{omega2}}.",
+      "general": "One-way ANOVA (pooled error variance): group means {{mean_A}}, {{mean_B}}, {{mean_C}}; F({{df1}}, {{df2}}) = {{F}}, p = {{p}}; eta^2 = {{eta2}} (95% CI {{eta2_low}} to {{eta2_high}}); omega^2 = {{omega2}}."
+    },
+    "not_to_write": [
+      "'All groups differed significantly' based only on the F test.",
+      "'There was no difference between groups (F(2, 13) = 1.1, p = .36).'",
+      "'The variances were homogeneous (Levene p > .05).'"
+    ]
+  },
+  "valid_cases": [
+    "Three randomized arms with one measurement per participant",
+    "Comparison of a continuous outcome across 4 independent categories with similar spreads",
+    "Two groups (identical to Student's t-test: F = t^2)"
+  ],
+  "invalid_cases": [
+    "Repeated measurements on the same participants (use repeated-measures ANOVA)",
+    "Factor with a single observed level (refused: at least 2 groups needed)",
+    "Zero residual variance (refused as not estimable)",
+    "Strongly unequal variances with unequal group sizes (use Welch's ANOVA)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C05]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C05]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C05]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C05]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C05]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM09]"
+  ],
+  "references": [
+    "fisher_1925",
+    "maxwell_delaney_kelley_2018",
+    "steiger_2004",
+    "olejnik_algina_2003",
+    "brown_forsythe_1974",
+    "singmann_afex_2025",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C05 'results' mentions 'planned contrasts'; StatExplore 1.5 reports all pairwise emmeans contrasts (C10), not user-defined planned contrasts, and omega^2 without an interval. 'adjusted post-hoc CIs' holds for Tukey / Bonferroni; with Holm the CIs are Bonferroni-adjusted (see method.C10)."
+}

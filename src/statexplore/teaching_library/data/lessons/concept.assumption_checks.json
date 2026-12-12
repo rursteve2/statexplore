@@ -1,0 +1,238 @@
+{
+  "id": "concept.assumption_checks",
+  "version": 1,
+  "kind": "concept",
+  "status": "generic",
+  "title": "Checking assumptions: diagnostics are evidence, not proof",
+  "summary": "Assumption checks (plots, residual diagnostics, normality or variance tests) give evidence about how well a model fits the data; a non-significant check never shows that an assumption holds, a significant one does not show that a violation matters, and design assumptions such as independence cannot be checked from the data.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "assumption testing",
+    "normality test",
+    "Shapiro-Wilk",
+    "Levene's test",
+    "homogeneity of variance",
+    "residual diagnostics",
+    "Q-Q plot",
+    "preliminary testing",
+    "model checking",
+    "diagnostic plots"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
+  "facts": {
+    "estimand": "not applicable: diagnostics assess the adequacy of a model for its estimand; they do not estimate it.",
+    "null": "A normality test's H0 is that the data (or residuals) come from a normal distribution; a variance test's H0 is equal variances. Non-rejection is not evidence that H0 holds.",
+    "statistic": "Graphical diagnostics (Q-Q, residual versus fitted, scale-location, leverage / Cook's distance) and screening tests (Shapiro-Wilk, Levene / Brown-Forsythe, Breusch-Pagan), each with power depending on n.",
+    "interval": "not applicable: diagnostics do not change the interval; a robust or alternative method chosen in advance does."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "Every method rests on assumptions, such as independent observations, roughly normal errors or similar spreads in each group. Checking them is good practice, but a check can only raise or lower your concern. It cannot show that an assumption is true."
+      },
+      {
+        "id": "n",
+        "heading": "Why tests mislead",
+        "text": "With a small sample, a normality test rarely objects even to clearly skewed data: in the numeric example 8 values from a skewed distribution give p = {{p_small}}. With a very large sample it objects to trivial departures: 3000 values from an almost-normal distribution give p = {{p_large}}. The size of the departure and its consequence matter more than the p-value."
+      },
+      {
+        "id": "what",
+        "heading": "What to do",
+        "text": "Look at plots (histogram, Q-Q plot, residual plots), think about how the data were collected (independence comes from the design), and decide on the method in advance - for example use Welch's t-test routinely rather than testing variances first."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "design",
+        "heading": "Design assumptions cannot be tested",
+        "text": "Independence, absence of confounding, correct measurement and the sampling design are facts about how the data arose. No statistic computed from the data verifies them; they are stated and justified."
+      },
+      {
+        "id": "pretesting",
+        "heading": "Problems with pre-testing",
+        "text": "Choosing between two tests on the basis of a preliminary test (e.g. Student vs Welch after Levene, t-test vs Mann-Whitney after Shapiro-Wilk) changes the error rates of the final test: the combined procedure does not have its nominal Type I error, and it can be worse than using the robust method unconditionally (Zimmerman 2004; Rochon et al. 2012)."
+      },
+      {
+        "id": "what_matters",
+        "heading": "What matters for each method",
+        "text": "- t-tests and ANOVA: the sampling distribution of the mean, which is approximately normal for moderate n unless there is heavy skew or outliers; unequal variances with unequal n (use Welch).\n- Regression: linearity of the mean, independence, constant variance (or robust SEs), outliers / leverage; normality of residuals matters mainly for prediction intervals and small samples.\n- GLMs: correct mean-variance relationship (overdispersion for counts).\n- Mixed models: the random-effects structure and residual correlation match the design."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "Assumption assessment (crosscutting.X01) reports plots and screens with their limits stated: a prediction-interval status of 'no_detected_concern' or 'review_recommended', never 'assumption met'. Nothing is switched or adjusted automatically when a screen rejects; independence is always stated as a design fact that is not checked."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "power",
+        "heading": "Power of diagnostics",
+        "text": "Shapiro-Wilk power against skewness or heavy tails grows with n; the departures that matter for a t interval shrink with n (central limit theorem). So the test is most likely to reject when it matters least and least likely when it matters most."
+      },
+      {
+        "id": "residuals",
+        "heading": "Residual-based checks",
+        "text": "Use residuals of the fitted model (not the raw outcome, whose marginal distribution mixes group differences). Studentized residuals, leverage and Cook's distance identify influential points; influence is a reason to examine the data and report sensitivity, not to delete points automatically."
+      },
+      {
+        "id": "robust",
+        "heading": "Robust alternatives chosen in advance",
+        "text": "Heteroscedasticity-consistent SEs (HC3), Welch-type tests, rank-based methods (different estimand), bootstrap intervals and transformations (changed estimand scale) are options to prespecify. Switching after seeing results risks selecting by p-value."
+      },
+      {
+        "id": "posterior",
+        "heading": "Model checking as comparison",
+        "text": "Diagnostic plots compare data with what the model would produce. Simulating data from the fitted model and comparing the plots shows how much variability is expected under the model."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Residuals e_i = y_i - yhat_i; hat matrix H = X (X'X)^(-1) X', leverage h_ii; studentized residual r_i = e_i / (s sqrt(1 - h_ii))."
+      },
+      {
+        "id": "estimand",
+        "heading": "What a check tests",
+        "text": "A goodness-of-fit test checks H0: F = F0 (a family). Non-rejection at level alpha means the observed departure is compatible with sampling variability at this n; the power against relevant alternatives is often low."
+      },
+      {
+        "id": "formulas",
+        "heading": "Diagnostics",
+        "text": "Cook's D_i = r_i^2 h_ii / (p (1 - h_ii)). Breusch-Pagan: regress squared residuals on predictors, LM = n R^2 ~ chi^2(k) under H0 (studentized version). Shapiro-Wilk W = (sum a_i x_(i))^2 / sum (x_i - xbar)^2."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Exponential quantiles qexp(ppoints(8)) (strongly skewed): Shapiro-Wilk p = {{p_small}}. Student-t (10 df) quantiles qt(ppoints(3000), 10) (nearly normal, slightly heavy tails): p = {{p_large}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Small skewed sample: qexp(ppoints(8)); large near-normal sample: qt(ppoints(3000), df = 10) (deterministic quantile data).",
+    "r_check": "y_small <- qexp(ppoints(8)); y_large <- qt(ppoints(3000), df = 10)\nc(p_small = shapiro.test(y_small)$p.value, p_large = shapiro.test(y_large)$p.value)",
+    "values": {
+      "p_small": 0.298597178842434,
+      "p_large": 2.38332077012532e-08
+    },
+    "kinds": {
+      "p_small": "p",
+      "p_large": "p"
+    },
+    "text": "Shapiro-Wilk does not reject for 8 skewed values (p = {{p_small}}) but rejects for 3000 nearly normal values (p = {{p_large}})."
+  },
+  "assumptions": [
+    "Diagnostics are interpreted together with the design and the consequences of plausible departures."
+  ],
+  "alternatives": [
+    {
+      "lesson": "crosscutting.X01",
+      "when": "How StatExplore presents assumption assessment."
+    },
+    {
+      "lesson": "method.C03",
+      "when": "Welch's t-test as a default for two groups with possibly unequal variances."
+    },
+    {
+      "lesson": "method.C13",
+      "when": "Regression with heteroscedasticity-consistent SEs."
+    },
+    {
+      "lesson": "method.C14",
+      "when": "Bootstrap intervals when the normal approximation is doubtful."
+    },
+    {
+      "lesson": "concept.method_choice",
+      "when": "Why methods should not be chosen by their p-values."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The Shapiro-Wilk test was not significant (p = .24), so the data are normally distributed.",
+      "right": "The Shapiro-Wilk test did not detect non-normality (p = .24) with n = 8; the Q-Q plot shows right skew, so a ... analysis was also reported.",
+      "why": "Non-rejection at small n is weak evidence; a test cannot show normality."
+    },
+    {
+      "wrong": "Levene's test was significant, so we switched from the t-test to the Mann-Whitney test.",
+      "right": "Welch's t-test (prespecified) was used, which does not assume equal variances.",
+      "why": "Mann-Whitney does not fix unequal variances, changes the estimand, and pre-testing distorts error rates."
+    },
+    {
+      "wrong": "The residuals were independent (Durbin-Watson test not significant).",
+      "right": "Observations came from different, independently sampled participants (design).",
+      "why": "Independence follows from the design; a test for one form of serial correlation does not establish it."
+    }
+  ],
+  "limitations": [
+    "Graphical judgement is subjective; reporting the plots helps readers judge."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM02",
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.assumption_checks.shapiro",
+    "exr.assumption_checks.pretest"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Which diagnostics were examined (plots, screens) and what they showed",
+      "How the design supports independence",
+      "Prespecified robust alternatives and sensitivity analyses",
+      "Influential observations and how results change without them"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'The data were normal (Shapiro-Wilk p > .05).'",
+      "'Assumptions were met.' without saying how they were judged.",
+      "'Levene's test confirmed equal variances.'"
+    ]
+  },
+  "valid_cases": [
+    "Q-Q plot of residuals reviewed and Welch test prespecified"
+  ],
+  "invalid_cases": [
+    "Using a non-significant normality test as evidence of normality",
+    "Choosing the final test from a preliminary test outcome without accounting for it"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.assumption_checks]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.assumption_checks]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.assumption_checks]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM02]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "zimmerman_2004",
+    "rochon_2012",
+    "greenland_2016",
+    "harrell_2015",
+    "venables_ripley_2002",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

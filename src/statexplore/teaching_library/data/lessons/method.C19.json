@@ -1,0 +1,311 @@
+{
+  "id": "method.C19",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "One-proportion score test",
+  "summary": "Tests whether the proportion of an event category equals a prespecified value p0 with the score (chi-square) test and reports a Wilson score interval.",
+  "matrix_ids": [
+    "C19"
+  ],
+  "rev1_card": "C19",
+  "rev2_topic": null,
+  "routes": [
+    "registry:prop_one",
+    "registry:prop_one?alternative=two.sided",
+    "registry:prop_one?alternative=less",
+    "registry:prop_one?alternative=greater",
+    "registry:prop_one?correct=true",
+    "registry:prop_one?correct=false"
+  ],
+  "options": {
+    "registry:prop_one?alternative=two.sided": "Two-sided (default): H1 p != p0; p from the 1-df chi-square; two-sided Wilson interval.",
+    "registry:prop_one?alternative=less": "One-sided 'less': H1 p < p0; p from the lower tail of the signed root z = (phat - p0)/sqrt(p0(1 - p0)/n); the interval becomes a one-sided upper Wilson bound [0, U]. Choose the side before seeing the data.",
+    "registry:prop_one?alternative=greater": "One-sided 'greater': H1 p > p0; upper tail of the signed root; one-sided lower Wilson bound [L, 1].",
+    "registry:prop_one?correct=true": "Yates continuity correction on: |k - n p0| is reduced by 0.5 (by less when it is smaller than 0.5) in the score statistic, and the interval becomes the continuity-corrected Wilson interval. More conservative (larger p, wider interval). Use only when the analysis plan prescribes it.",
+    "registry:prop_one?correct=false": "No continuity correction (default, owner decision A-02): the plain score test and the Wilson score interval, which has close to nominal average coverage."
+  },
+  "synonyms": [
+    "one-sample proportion test",
+    "score test for a proportion",
+    "prop.test one sample",
+    "Wilson interval",
+    "test of a single proportion",
+    "z test for a proportion"
+  ],
+  "browse": {
+    "objective": [
+      "compare_proportions"
+    ],
+    "variables": [
+      "binary",
+      "nominal"
+    ],
+    "design": [
+      "one_sample"
+    ],
+    "family": "Categorical and proportions"
+  },
+  "facts": {
+    "estimand": "The population probability p of the chosen event category (every other category counts as non-event), compared with the prespecified p0.",
+    "null": "H0: p = p0 (two-sided); one-sided H0 p >= p0 ('less') or p <= p0 ('greater').",
+    "statistic": "Score chi-square X2 = (k - n p0)^2 / (n p0 (1 - p0)) on 1 df (with Yates correction (|k - n p0| - c)^2 / (n p0 (1 - p0)), c = min(0.5, |k - n p0|)); one-sided p from the signed root.",
+    "interval": "Wilson score interval (the set of p0 not rejected by the score test) at the chosen level; continuity-corrected Wilson when the correction is on; one-sided bound for one-sided alternatives."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Is the share of cases with some outcome different from a value fixed in advance? Example: 14 of 40 patients responded; is the response rate different from 50%? You choose which category counts as the 'event'."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The estimate is the sample proportion k / n. The Wilson confidence interval shows the range of population proportions compatible with the data. The p-value measures how surprising a proportion this far from p0 would be if the true proportion were exactly p0."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "In the worked example 14 of 40 patients responded (proportion {{phat}}). The Wilson interval runs from {{ci_low}} to {{ci_high}}, so a true rate of 0.50 is just compatible with the data, and the p-value ({{p}}) is a little above 0.05. Both pieces of information belong in the report."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A p-value above 0.05 does not show that the proportion equals p0. The test assumes independent cases; it does not apply to repeated measurements of the same people."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "Estimand: P(event). The event category is chosen explicitly; all other categories are pooled as non-event (the result notes how many were pooled). Two- or one-sided alternatives, chosen in advance."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample",
+        "text": "Row-level data: one row per case, complete cases only; a frequency table must be expanded to rows (a count or weight column is never read as frequencies)."
+      },
+      {
+        "id": "method",
+        "heading": "What StatExplore computes",
+        "text": "stats::prop.test(k, n, p = p0, correct = FALSE by default). The score statistic uses the **null** variance p0(1 - p0)/n. The Wilson interval inverts the same score test, so test and interval agree (without correction, two-sided: p < alpha exactly when p0 lies outside the interval)."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and checks",
+        "text": "Independent Bernoulli cases with a common probability; the chi-square approximation needs enough expected counts. If n p0 < 5 or n(1 - p0) < 5 StatExplore warns and points to the exact binomial test (a separate analysis); it never switches tests automatically."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes and reporting",
+        "text": "Report the proportion with its interval and the difference phat - p0 in percentage points. A relative difference (phat / p0) can be added but has no interval here."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report the event definition, k and n, p0 and where it comes from, the proportion with its Wilson interval and level, X2 (or z), df = 1, p and the sidedness, and whether the continuity correction was on. Express the difference phat - p0 in percentage points so readers can judge practical importance against a threshold set in advance."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Exact binomial test with a Clopper-Pearson interval for small n or proportions near 0 or 1; two-proportion analysis when the comparison is with another sample rather than a fixed value."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "intervals",
+        "heading": "Wilson vs Wald vs exact",
+        "text": "The Wald interval phat ± z sqrt(phat(1 - phat)/n) has poor coverage near 0 or 1 and is not used. The Wilson score interval has close to nominal average coverage (Brown, Cai and DasGupta 2001; Agresti and Coull 1998). Clopper-Pearson (exact binomial analysis) guarantees at least nominal coverage and is therefore conservative."
+      },
+      {
+        "id": "correction",
+        "heading": "Continuity correction",
+        "text": "With correct = TRUE, prop.test uses c = min(0.5, |k - n p0|) and the continuity-corrected Wilson interval. It moves the score test towards the exact test's conservativeness; it is off by default and should be a prespecified choice, not chosen after looking at p."
+      },
+      {
+        "id": "onesided",
+        "heading": "One-sided alternatives",
+        "text": "The one-sided p is computed from z = sign(phat - p0) sqrt(X2); the matching interval is a one-sided Wilson bound at the same level. Reporting a two-sided interval with a one-sided p gives inconsistent conclusions."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Clustered or repeated observations understate the variance. A p0 chosen after seeing the data, or an event category redefined post hoc, invalidates the test. k = 0 or k = n is allowed (the Wilson interval stays inside [0, 1]); p0 must lie strictly between 0 and 1."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "k events in n independent trials, phat = k / n, prespecified p0 in (0, 1), z_q standard normal quantile."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Estimand p = P(event). H0: p = p0. Under H0, Z = (phat - p0) / sqrt(p0(1 - p0)/n) is approximately N(0, 1) and X2 = Z^2 approximately chi-square(1)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "X2 = (k - n p0)^2 / (n p0 (1 - p0)); two-sided p = P(chi2_1 >= X2); 'greater': p = P(Z >= z). Wilson limits (z = z_(1-alpha/2)): [phat + z^2/(2n) ± z sqrt(phat(1 - phat)/n + z^2/(4n^2))] / (1 + z^2/n). With correction: X2_c = (|k - n p0| - c)^2/(n p0(1 - p0)), c = min(0.5, |k - n p0|)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "k = 14, n = 40, p0 = 0.5: phat = {{phat}}, z = {{z}}, X2 = {{chisq}}, two-sided p = {{p}}; 95% Wilson interval [{{ci_low}}, {{ci_high}}]. With the continuity correction: X2 = {{chisq_cc}}, p = {{p_cc}}, interval [{{ci_low_cc}}, {{ci_high_cc}}]."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "k = 14 events among n = 40 cases, p0 = 0.5 (synthetic)",
+    "r_check": "k <- 14; n <- 40; p0 <- 0.5\npt0 <- prop.test(k, n, p = p0, correct = FALSE)\npt1 <- prop.test(k, n, p = p0, correct = TRUE)\nc(phat = k / n, chisq = unname(pt0$statistic), z = (k / n - p0) / sqrt(p0 * (1 - p0) / n), p = pt0$p.value,\n  ci_low = pt0$conf.int[1], ci_high = pt0$conf.int[2],\n  chisq_cc = unname(pt1$statistic), p_cc = pt1$p.value, ci_low_cc = pt1$conf.int[1], ci_high_cc = pt1$conf.int[2])",
+    "values": {
+      "phat": 0.35,
+      "chisq": 3.6,
+      "z": -1.89736659610103,
+      "p": 0.0577795711235975,
+      "ci_low": 0.221345288731763,
+      "ci_high": 0.504941191627423,
+      "chisq_cc": 3.025,
+      "p_cc": 0.0819903210003831,
+      "ci_low_cc": 0.211046017270216,
+      "ci_high_cc": 0.517355385892148
+    },
+    "kinds": {
+      "phat": "probability",
+      "chisq": "stat",
+      "z": "stat",
+      "p": "p",
+      "ci_low": "probability",
+      "ci_high": "probability",
+      "chisq_cc": "stat",
+      "p_cc": "p",
+      "ci_low_cc": "probability",
+      "ci_high_cc": "probability"
+    },
+    "text": "14 events in 40 cases tested against p0 = 0.5: proportion {{phat}}, X2(1) = {{chisq}}, p = {{p}}, 95% Wilson CI [{{ci_low}}, {{ci_high}}]."
+  },
+  "assumptions": [
+    "Independent cases (one row per case).",
+    "Common event probability for all cases.",
+    "Expected counts n p0 and n(1 - p0) not too small (otherwise use the exact test).",
+    "p0 and the event category fixed in advance."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C21",
+      "when": "Small n or expected counts below 5: exact binomial test with a Clopper-Pearson interval."
+    },
+    {
+      "lesson": "method.C20",
+      "when": "Comparing the proportion with a second independent group rather than a fixed value."
+    },
+    {
+      "lesson": "power.P04",
+      "when": "Planning the sample size for a one-proportion test."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The response rate was not different from 50% (p = .06), so it is 50%.",
+      "right": "The data did not provide clear evidence that the rate differs from 50%; the 95% CI [lower, upper] shows which rates remain compatible with the data.",
+      "why": "Non-significance is not equivalence."
+    },
+    {
+      "wrong": "Using phat ± 1.96 sqrt(phat(1 - phat)/n) as the interval and calling it the score interval.",
+      "right": "Report the Wilson score interval that StatExplore computes.",
+      "why": "The Wald interval is a different, poorer method."
+    },
+    {
+      "wrong": "Switching the continuity correction on after the uncorrected p was below .05.",
+      "right": "Prespecify the correction choice.",
+      "why": "Choosing analysis options by their p-value inflates error rates."
+    }
+  ],
+  "limitations": [
+    "Approximate test; small expected counts need the exact test.",
+    "Only a fixed p0, no comparison of groups.",
+    "Other categories are pooled as non-event."
+  ],
+  "inputs": [
+    "Categorical outcome (row-level)",
+    "Event category",
+    "Null proportion p0",
+    "Alternative",
+    "Confidence level",
+    "Continuity correction (default off)"
+  ],
+  "outputs": [
+    "n, events, proportion, p0",
+    "Score chi-square, df = 1, p (and log10 p)",
+    "Wilson (or continuity-corrected Wilson) interval",
+    "Small expected-count warning"
+  ],
+  "code": {
+    "method_id": "prop_one"
+  },
+  "examples": [
+    "ex.C19"
+  ],
+  "simulations": [
+    "SIM02",
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C19.z",
+    "exr.C19.interval"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Event definition, n and number of events",
+      "p0 and its source",
+      "Proportion with Wilson CI and level",
+      "X2, df, p and sidedness",
+      "Whether the continuity correction was used"
+    ],
+    "examples": {
+      "apa7": "The response rate was {{phat}}, 95% CI [{{ci_low}}, {{ci_high}}] (Wilson), compared with the reference value of .50, X2(1, N = 40) = {{chisq}}, p = {{p}}.",
+      "clinical": "Response rate {{phat}} (14 of 40; 95% Wilson CI {{ci_low}} to {{ci_high}}) versus the reference rate 0.50 (score test chi-square {{chisq}}, 1 df, two-sided p = {{p}}).",
+      "general": "Proportion = {{phat}} (k = 14, n = 40); score test of p0 = 0.5 without continuity correction: X2 = {{chisq}}, df = 1, two-sided p = {{p}}; 95% Wilson interval {{ci_low}} to {{ci_high}}."
+    },
+    "not_to_write": [
+      "'The rate was 35% (95% CI ...)' computed by the Wald formula but labelled Wilson.",
+      "'The rate equals 50% (p > .05).'",
+      "'p = 0.000' for a very small p."
+    ]
+  },
+  "valid_cases": [
+    "14 of 40 patients responded, compared with a historical 50% rate",
+    "Share of defective items vs a contractual 2% with n = 1000 (expected counts 20 and 980)",
+    "One-sided test against a regulatory maximum, side fixed in advance"
+  ],
+  "invalid_cases": [
+    "Repeated measurements of the same people counted as independent cases",
+    "n p0 < 5 (warned; use the exact binomial test)",
+    "p0 = 0 or 1 (not allowed: p0 must lie in (0, 1))",
+    "A count column read as frequencies (not supported: expand to row-level data)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C19]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C19]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C19]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C19]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C19]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM02]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "wilson_1927",
+    "newcombe_1998_single",
+    "agresti_coull_1998",
+    "brown_cai_dasgupta_2001",
+    "yates_1934",
+    "agresti_2013",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

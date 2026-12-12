@@ -169,6 +169,10 @@ class ValidationPanel(QWidget):
         row.addWidget(QLabel("Runs:"))
         row.addWidget(self.history, 1)
         row.addWidget(self.export_btn)
+        from ..teach_link import learn_button
+
+        self.learn_btn = learn_button(self, "Automated Model Discovery", lambda: None, ["validation:amd"])
+        row.addWidget(self.learn_btn)
         lay.addLayout(row)
         self.status = QLabel("Validation status: not run.")
         self.status.setWordWrap(True)

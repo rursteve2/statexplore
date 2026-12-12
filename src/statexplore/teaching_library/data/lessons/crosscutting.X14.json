@@ -1,0 +1,256 @@
+{
+  "id": "crosscutting.X14",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Historical and numerical safety",
+  "summary": "How StatExplore keeps stored results immutable (corrections appear as read-time notices), refuses to pair old scripts with new data, and displays numbers safely: p never shown as 0, log10 p for underflowing tails, distinct missing / not-estimable / infinite values, and digits that never merge an interval with its estimate.",
+  "matrix_ids": [
+    "X14"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X14"
+  ],
+  "options": {},
+  "synonyms": [
+    "p = 0",
+    "p < 0.001",
+    "underflow",
+    "log p",
+    "log10 p",
+    "numerical precision",
+    "rounding",
+    "significant digits",
+    "immutable results",
+    "read-time notice",
+    "provenance",
+    "reproducibility",
+    "not estimable"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "not applicable: this lesson concerns how results are stored and displayed; the displayed p, log10 p and estimates are those of the underlying analysis.",
+    "null": "not applicable.",
+    "statistic": "log10 p computed from the directly evaluated log tail (e.g. pchisq(..., lower.tail = FALSE, log.p = TRUE) / log(10)), or log10(p) when p did not underflow; unavailable (never log10 of a rounded zero) when p underflowed without a direct tail.",
+    "interval": "not applicable: intervals are those of the analysis; the display expands digits until interval ends and estimate are distinct when their unrounded values differ."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "Why does this matter?",
+        "text": "A p-value is never exactly 0 for a real test statistic; it can only be very small. Writing 'p = 0.000' is wrong and hides how small it is. StatExplore never shows a nonzero p as 0: tiny p-values are shown in scientific notation, and those too small for the computer to store are shown as 'log10 p = -349.1' or as a bound like '< 1e-300'."
+      },
+      {
+        "id": "history",
+        "heading": "Results do not change behind your back",
+        "text": "Once an analysis is stored, its numbers and text are kept exactly as produced. If a later version finds that an older text was wrong, StatExplore adds a clearly marked notice when you open it, instead of silently rewriting the record. Rerunning the analysis gives a new, separately labelled result."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it does not do",
+        "text": "Formatting never changes the stored value: rounding is for display only, and comparisons, sorting and decisions always use the unrounded number. A value that could not be computed is shown as 'n/e' (not estimable) or '—' (missing), never as 0."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "pformat",
+        "heading": "How p-values are displayed",
+        "text": "Central rule (numfmt): p >= 0.001 with 3 decimals; 0.0001 <= p < 0.001 with 3 significant digits; p < 0.0001 in scientific notation; p below 1e-300 (or underflowed) as 'log10 p = <value>' when the log tail is known, otherwise '< 1e-300'. Some surfaces use their own conventions (Teaching Studio text 'p < .001'; the report generator 'p = 0.0123' or scientific; screening 4 decimals), but none prints a nonzero p as 0."
+      },
+      {
+        "id": "logtail",
+        "heading": "Why compute log p directly",
+        "text": "For large statistics, p = 1 - F(stat) suffers catastrophic cancellation (1 minus a number extremely close to 1), and below about 1e-308 doubles underflow to 0. StatExplore's R code evaluates upper tails directly with lower.tail = FALSE and log.p = TRUE, storing log10 p alongside p. Multiplicity adjustments in screening and discovery are also done on the log scale."
+      },
+      {
+        "id": "special",
+        "heading": "Distinct special values",
+        "text": "Missing (—), not estimable (n/e, e.g. a zero-variance t or Hedges' g with df <= 1), +/-infinity (e.g. an unbounded one-sided interval end), signed zero and true zero are displayed differently. An adaptive display starts at 4 significant digits and adds digits (up to 8) until distinct values display distinctly; if an interval end would still look equal to the estimate, a warning points to the exact values. A raw view shows the exact round-trip value."
+      },
+      {
+        "id": "immutable",
+        "heading": "Immutable history",
+        "text": "Typed records are derived from the stored result by versioned adapters and verified against it; an edited or stale record is refused and the fresh derivation is shown. Unknown future schemas are preserved verbatim, never re-derived over. Read-time notices flag known problems of older outputs (for example a Johnson-Neyman sentence from another model in results of 1.4.0-beta.3 or earlier) while the record stays unchanged."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "provenance",
+        "heading": "Provenance before reproduction",
+        "text": "Each result records the SHA-256 of the exact analysed CSV, its content and view identities and the script hash. A runnable reproduction of a historical result is exported only if that CSV can be recreated byte-identically (from the current view or the result's own snapshot); otherwise it is refused with the reason (e.g. results from 1.3.5 or earlier have no provenance). The tables and report remain exportable as historical records."
+      },
+      {
+        "id": "platform",
+        "heading": "Cross-platform determinism",
+        "text": "Values derived in Python from stored R numbers (log10 p, Fisher z endpoints) are computed with 40-digit decimal arithmetic and rounded once, so a record verifies identically on every platform; records from older schemas are re-derived the way they were made."
+      },
+      {
+        "id": "why",
+        "heading": "Why exact storage matters statistically",
+        "text": "Rounded values used in later computations (thresholds, multiplicity ranking, meta-analysis, power) propagate error; a p rounded to 0 breaks log-scale methods and implies impossible certainty. Keeping unrounded values and a raw view lets readers recompute."
+      },
+      {
+        "id": "degenerate",
+        "heading": "Degenerate tests",
+        "text": "A p of 0 or 1 from a degenerate test (e.g. a constant variable) is not an underflow: its log10 p is reported as unavailable with 'degenerate test' rather than as an extreme value."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Test statistic T with null CDF F; upper-tail p = 1 - F(t) = S(t) (survival function). Double precision: about 15-17 significant digits; smallest positive normal number about 2.2e-308 (subnormals to about 4.9e-324)."
+      },
+      {
+        "id": "estimand",
+        "heading": "What is stored",
+        "text": "p and log10 p = ln S(t) / ln 10, with ln S(t) evaluated directly (two-sided t: ln 2 + ln S(|t|)). Display is a function of the unrounded value only."
+      },
+      {
+        "id": "formulas",
+        "heading": "Cancellation and underflow",
+        "text": "Computing 1 - F(t) when F(t) = 1 - epsilon with epsilon below about 1e-16 returns exactly 0 (the information is lost before subtraction). Computing S(t) directly keeps full relative precision until S(t) itself underflows; ln S(t) never underflows in practice. For chi-square(1), S(x) = 2 S_N(sqrt(x)) for the standard normal survival S_N."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Chi-square = 1600 on 1 df: the ordinary tail evaluates to p = {{p_naive}} (underflow), but log10 p = {{log10_p}}. A two-sided t = 45 on 30 df: log10 p = {{log10_pt}}. Standard normal upper tail at z = 9: 1 - pnorm(9) gives {{p_cancel}} (cancellation), while pnorm(9, lower.tail = FALSE) gives {{p_direct}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Given statistics: chi-square = 1600 (1 df); t = 45 (30 df); z = 9",
+    "r_check": "x2 <- 1600\np_naive <- pchisq(x2, 1, lower.tail = FALSE)\nlp <- pchisq(x2, 1, lower.tail = FALSE, log.p = TRUE) / log(10)\nlpt <- (log(2) + pt(45, 30, lower.tail = FALSE, log.p = TRUE)) / log(10)\nc(p_naive = p_naive, log10_p = lp, log10_pt = lpt, p_cancel = 1 - pnorm(9), p_direct = pnorm(9, lower.tail = FALSE))",
+    "values": {
+      "p_naive": 0,
+      "log10_p": -349.135976463682,
+      "log10_pt": -28.3726050367043,
+      "p_cancel": 0,
+      "p_direct": 1.12858840595384e-19
+    },
+    "kinds": {
+      "p_naive": "p",
+      "p_direct": "p",
+      "p_cancel": "p"
+    },
+    "text": "For chi-square = 1600 on 1 df, p underflows (computed tail {{p_naive}}) but log10 p = {{log10_p}}; direct tail evaluation at z = 9 gives {{p_direct}} where 1 - pnorm(9) gives {{p_cancel}}."
+  },
+  "assumptions": [],
+  "alternatives": [
+    {
+      "lesson": "concept.pvalue",
+      "when": "What a p-value is (and is not)."
+    },
+    {
+      "lesson": "crosscutting.X06",
+      "when": "The exact reproducible script and educational code views."
+    },
+    {
+      "lesson": "crosscutting.X07",
+      "when": "Feature and execution statuses, not-estimable results."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "chi^2(1) = 1600, p = 0.000.",
+      "right": "chi^2(1) = 1600, p < .001 (log10 p = -349.1).",
+      "why": "A p-value is never 0; report a bound or the log tail."
+    },
+    {
+      "wrong": "Rerunning an old script on the updated data file and presenting it as the original result.",
+      "right": "Report the stored historical result, or rerun as a new, separately labelled analysis.",
+      "why": "A script paired with different data is not a reproduction."
+    },
+    {
+      "wrong": "Using displayed (rounded) adjusted p-values to rank hypotheses.",
+      "right": "Rank on the unrounded (log) values.",
+      "why": "Rounding can create ties and reverse orders."
+    },
+    {
+      "wrong": "An effect shown as 'n/e' was entered as 0 in the summary table.",
+      "right": "Record it as not estimable with the reason.",
+      "why": "Not estimable is not zero."
+    }
+  ],
+  "limitations": [
+    "Different surfaces still use different p conventions (all avoid 0).",
+    "Discrete exact tests (e.g. Fisher, exact binomial) have no closed-form log tail: log10 p is NA when their p underflows.",
+    "Historical reproductions require recorded provenance (results from 1.3.5 or earlier have none)."
+  ],
+  "inputs": [
+    "Stored results (automatically)",
+    "Display precision policy (adaptive by default)"
+  ],
+  "outputs": [
+    "Formatted values with typed special values",
+    "log10 p where available",
+    "Read-time correction notices",
+    "Refusal text for unverifiable historical reproductions",
+    "Raw exact view"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.X14.p_zero",
+    "exr.X14.log10_numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Exact p-values to two or three significant digits, or 'p < .001'",
+      "For extremely small p, a bound or log10 p",
+      "Not-estimable quantities with reasons"
+    ],
+    "examples": {
+      "apa7": "The association was very strong, chi^2(1) = 1600, p < .001 (log10 p = {{log10_p}}).",
+      "clinical": "Strong association (chi-square 1600, 1 df; p < 0.001, log10 p = {{log10_p}}).",
+      "general": "Pearson chi-square = 1600, df = 1, log10 p = {{log10_p}} (p below the double-precision range)."
+    },
+    "not_to_write": [
+      "'p = 0.000' or 'p = 0'.",
+      "'p < 0.000001' typed from a display that rounded to zero.",
+      "Rounded intermediate values reused in further calculations."
+    ]
+  },
+  "valid_cases": [
+    "Reporting log10 p for a genome-scale association",
+    "Opening a 1.4.0-beta.3 teaching result with its correction notice"
+  ],
+  "invalid_cases": [
+    "Exporting a runnable reproduction of a 1.3.5 result (refused: no provenance)",
+    "Displaying a nonzero p as 0 (never done)",
+    "log10 of an underflowed Fisher p (unavailable, not computed from 0)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X14]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X14]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[crosscutting.X14]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[crosscutting.X14]"
+  ],
+  "references": [
+    "goldberg_1991",
+    "ieee_754_2019",
+    "wasserstein_lazar_2016",
+    "apa_2020",
+    "peng_2011",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

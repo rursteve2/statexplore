@@ -1,0 +1,305 @@
+{
+  "id": "method.C24",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Fisher's exact test (r x c)",
+  "summary": "Tests independence in a contingency table using the exact conditional distribution of tables with the observed margins; a seeded Monte Carlo p-value is available for large tables.",
+  "matrix_ids": [
+    "C24"
+  ],
+  "rev1_card": "C24",
+  "rev2_topic": null,
+  "routes": [
+    "registry:assoc_table?test=fisher",
+    "registry:assoc_table?test=fisher_mc"
+  ],
+  "options": {
+    "registry:assoc_table?test=fisher": "Fisher's exact test (stats::fisher.test, workspace 2e7) on the observed r x c table, two-sided by probability ordering; the Pearson chi-square is reported alongside. If the exact computation exceeds the workspace the analysis is refused with a pointer to the Monte Carlo option (never switched automatically). Use it for sparse tables or whenever an exact conditional test is prespecified.",
+    "registry:assoc_table?test=fisher_mc": "Fisher's test with a Monte Carlo p-value: set.seed(seed) then 100,000 random tables with the observed margins (simulate.p.value = TRUE, B = 1e5). Only for tables larger than 2 x 2; a 2 x 2 table is never simulated and its p is exact (labelled exact, seed unused). The p is approximate (simulation error about sqrt(p(1 - p)/1e5)) and reproducible only with the same seed. Use it when the exact test is too large to compute."
+  },
+  "synonyms": [
+    "Fisher exact test",
+    "Fisher-Irwin test",
+    "exact test of independence",
+    "fisher.test",
+    "Freeman-Halton test",
+    "Monte Carlo Fisher test",
+    "hypergeometric test"
+  ],
+  "browse": {
+    "objective": [
+      "association",
+      "compare_proportions"
+    ],
+    "variables": [
+      "nominal",
+      "binary",
+      "ordinal"
+    ],
+    "design": [
+      "independent_groups",
+      "observational"
+    ],
+    "family": "Categorical and proportions"
+  },
+  "facts": {
+    "estimand": "Independence of the row and column variables, tested conditionally on both sets of margins.",
+    "null": "H0: independence; under H0 and fixed margins the table follows the (multivariate) hypergeometric distribution.",
+    "statistic": "The probability of the observed table under H0; two-sided p = sum of the probabilities of all tables with the same margins that are no more probable than the observed one (relative tolerance 1e-7).",
+    "interval": "not applicable in this analysis: the r x c route reports p-values only (Fisher and chi-square); the conditional odds ratio with its exact interval is reported by the 2 x 2 effect-measure analysis (method.C27)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "The same question as the chi-square test of independence (are two categorical variables related?), but the p-value is computed exactly from all tables with the same row and column totals, so it is trustworthy for small or sparse tables."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The p-value is the probability, if the variables were unrelated and the totals fixed, of a table as unusual as the observed one or more so. Read it together with the counts and percentages. The chi-square result is shown alongside for comparison."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "In a small trial, 7 of 9 treated and 3 of 12 control patients responded. Several expected counts are below 5, so Fisher's exact test is a natural choice."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "'Exact' does not mean certain. A large p-value with a small table often reflects low power, not independence. The test does not give a direction or size of association in larger tables."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses",
+        "text": "H0: independence (conditional on the margins). Two-sided by probability ordering; no one-sided option in this analysis."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample",
+        "text": "Complete cases on both variables, one row per case; categories with no observations are dropped. Same table as the chi-square route."
+      },
+      {
+        "id": "exact_vs_mc",
+        "heading": "Exact or Monte Carlo",
+        "text": "- `fisher`: exact network algorithm; large tables with large n may exceed the workspace and are then refused with a pointer to the Monte Carlo option.\n- `fisher_mc`: random tables with the observed margins, seed from the analysis options (default 1), B = 100,000. The Monte Carlo p estimates the exact p; report the seed and B. For a 2 x 2 table the exact p is computed regardless (labelled)."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "Independent cases; inference conditional on both margins (exactly appropriate when margins are fixed by design, a standard and valid conditional analysis otherwise). Because the distribution is discrete the test is conservative: the actual Type I error rate is at most, and often below, alpha."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes",
+        "text": "This analysis shows Cramer's V (and phi for 2 x 2) from the uncorrected chi-square, without intervals. For a 2 x 2 table, the conditional maximum-likelihood odds ratio and its exact interval are in the 2 x 2 effect-measure analysis."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report the table, that Fisher's exact test was used (exact or Monte Carlo, with B and the seed), the two-sided rule, and p. If an odds ratio is given for a 2 x 2 table, state whether it is the conditional MLE (exact interval) or the sample OR (Woolf interval). For sparse r x c tables, avoid strong conclusions from a large p."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Pearson chi-square with adequate expected counts; 2 x 2 effect-measure analysis; McNemar for paired data."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "twosided",
+        "heading": "Two-sided definition",
+        "text": "R sums the probabilities of all tables with probability <= the observed table's probability (times 1 + 1e-7). Other definitions (doubling the one-sided p for 2 x 2; using the chi-square statistic to order tables) can give different values. The mid-p variant is not offered."
+      },
+      {
+        "id": "conditional_or",
+        "heading": "Conditional vs sample odds ratio",
+        "text": "For 2 x 2 tables fisher.test also estimates the conditional maximum-likelihood odds ratio from the noncentral hypergeometric distribution, with an interval obtained by inverting the exact test. It differs from the sample cross-product ad/bc, especially in sparse tables (see the numeric example); never label one as the other."
+      },
+      {
+        "id": "mc",
+        "heading": "Monte Carlo details",
+        "text": "R estimates p as (1 + number of simulated tables with probability <= the observed) / (B + 1) (Hope 1968). With B = 100,000 the Monte Carlo standard error is about sqrt(p(1 - p)/B); for the example below it is {{mc_se}}."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Using Fisher's test as an automatic fallback only when the chi-square is not significant; reporting the Monte Carlo p without the seed; describing a conditional OR as the sample OR."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "r x c table O with row totals R_i, column totals C_j, total n."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "H0: independence. Conditional on all margins, P(O) = (Π R_i! Π C_j!) / (n! Π O_ij!) (multivariate hypergeometric). For 2 x 2, a ~ Hypergeometric(C_1 'successes', C_2 'failures', R_1 draws)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "p = Σ_{T: P(T) <= P(O)(1 + 1e-7)} P(T) over tables T with the observed margins. Monte Carlo: p_MC = (1 + #{b: P(T_b) <= P(O)}) / (B + 1). 2 x 2 conditional OR: the psi maximising the noncentral hypergeometric likelihood of a; exact CI by inverting one-sided tests."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "2 x 2 table (7, 2; 3, 9): P(a = 7) = {{p_hyper_obs}}; two-sided Fisher p = {{p}} (Pearson chi-square p = {{p_chisq}}). The conditional MLE OR is {{or_cond}} (exact 95% CI {{ci_low}} to {{ci_high}}), while the sample OR ad/bc = {{or_sample}}. For the 2 x 3 table (6, 1, 2; 1, 5, 7): exact p = {{p_rc}}; Monte Carlo p with seed 1 and B = 1e5 = {{p_mc}} (Monte Carlo SE {{mc_se}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "2 x 2 table rows (7, 2) and (3, 9); 2 x 3 table rows (6, 1, 2) and (1, 5, 7) (synthetic)",
+    "r_check": "tab <- matrix(c(7, 2, 3, 9), nrow = 2, byrow = TRUE)\nft <- fisher.test(tab)\nor_sample <- (tab[1, 1] * tab[2, 2]) / (tab[1, 2] * tab[2, 1])\ntab2 <- matrix(c(6, 1, 2, 1, 5, 7), nrow = 2, byrow = TRUE)\np_rc <- fisher.test(tab2, workspace = 2e7)$p.value\nset.seed(1); p_mc <- fisher.test(tab2, workspace = 2e7, simulate.p.value = TRUE, B = 1e5)$p.value\nc(p = ft$p.value, or_cond = unname(ft$estimate), ci_low = ft$conf.int[1], ci_high = ft$conf.int[2],\n  or_sample = or_sample, p_chisq = suppressWarnings(chisq.test(tab, correct = FALSE))$p.value,\n  p_hyper_obs = dhyper(7, 10, 11, 9), p_rc = p_rc, p_mc = p_mc, mc_se = sqrt(p_mc * (1 - p_mc) / 1e5))",
+    "values": {
+      "p": 0.0299731228523798,
+      "or_cond": 9.14294497890195,
+      "ci_low": 1.01218753642722,
+      "ci_high": 140.652802935071,
+      "or_sample": 10.5,
+      "p_chisq": 0.0165527802610485,
+      "p_hyper_obs": 0.0224543258598986,
+      "p_rc": 0.0161975795102728,
+      "p_mc": 0.016559834401656,
+      "mc_se": 0.0004035542873796
+    },
+    "kinds": {
+      "p": "p",
+      "or_cond": "ratio",
+      "ci_low": "ratio",
+      "ci_high": "ratio",
+      "or_sample": "ratio",
+      "p_chisq": "p",
+      "p_hyper_obs": "probability",
+      "p_rc": "p",
+      "p_mc": "p",
+      "mc_se": "se"
+    },
+    "text": "2 x 2 table (7, 2; 3, 9): Fisher exact two-sided p = {{p}}; 2 x 3 table: exact p = {{p_rc}}, Monte Carlo p (seed 1) = {{p_mc}}."
+  },
+  "assumptions": [
+    "Independent cases, each in one cell.",
+    "Inference conditional on the observed margins.",
+    "Unweighted counts from row-level data."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C23",
+      "when": "Adequate expected counts: Pearson chi-square (with residuals and V)."
+    },
+    {
+      "lesson": "method.C27",
+      "when": "2 x 2 table where the conditional and sample OR, RR and RD with intervals are needed."
+    },
+    {
+      "lesson": "method.C25",
+      "when": "Paired binary data."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Covariate-adjusted association (logistic regression)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Fisher's test is exact, so p = .04 is the exact probability that the variables are independent.",
+      "right": "Under independence with fixed margins, a table at least as unusual has probability .04.",
+      "why": "The p-value is computed under H0; it is not P(H0)."
+    },
+    {
+      "wrong": "The odds ratio was ad/bc with the exact 95% CI from fisher.test.",
+      "right": "Report the conditional MLE OR with its exact CI, or the sample OR ad/bc with its Woolf interval, each labelled.",
+      "why": "The exact interval belongs to the conditional estimate."
+    },
+    {
+      "wrong": "A Monte Carlo p reported without the seed and B.",
+      "right": "Monte Carlo p = ... (B = 100,000, seed 1).",
+      "why": "The Monte Carlo p is reproducible only with the seed."
+    }
+  ],
+  "limitations": [
+    "Conservative because of discreteness; no mid-p.",
+    "r x c route reports p-values only (no OR).",
+    "Large exact computations may be refused (use Monte Carlo).",
+    "Two-sided only."
+  ],
+  "inputs": [
+    "Row variable, column variable",
+    "Test: Fisher exact or Fisher Monte Carlo",
+    "Random seed (Monte Carlo)"
+  ],
+  "outputs": [
+    "Observed and expected counts",
+    "Fisher p (exact or Monte Carlo, labelled) and the Pearson chi-square",
+    "Cramer's V (phi for 2 x 2)",
+    "Adjusted standardized residuals",
+    "Sparse-table warning"
+  ],
+  "code": {
+    "method_id": "assoc_table"
+  },
+  "examples": [
+    "ex.C24"
+  ],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C24.mc2x2"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The table",
+      "Exact or Monte Carlo p (with B and seed)",
+      "Two-sided rule",
+      "An effect measure with its method if reported (e.g. conditional OR from the 2 x 2 analysis)"
+    ],
+    "examples": {
+      "apa7": "Response differed between the groups, Fisher's exact test p = {{p}}; for the 2 x 3 table, Fisher's exact test p = {{p_rc}} (Monte Carlo p = {{p_mc}}, 100,000 tables, seed 1).",
+      "clinical": "Responders: 7/9 vs 3/12 (Fisher's exact test, two-sided p = {{p}}); in the three-category table Fisher's exact p = {{p_rc}} (Monte Carlo estimate {{p_mc}}).",
+      "general": "Fisher's exact test (two-sided, probability ordering): p = {{p}} for the 2 x 2 table; r x c table exact p = {{p_rc}}, Monte Carlo p = {{p_mc}} (B = 1e5, seed 1)."
+    },
+    "not_to_write": [
+      "'Fisher's exact test proved an association.'",
+      "'Exact p' for a Monte Carlo estimate.",
+      "'No association (Fisher p = .40)' for a table of 12 cases."
+    ]
+  },
+  "valid_cases": [
+    "2 x 2 table with expected counts below 5",
+    "3 x 4 table of rare categories with Monte Carlo p and a fixed seed",
+    "Fisher's test prespecified for a small pilot trial"
+  ],
+  "invalid_cases": [
+    "Large table exceeding the exact workspace (refused: choose Monte Carlo)",
+    "Paired data in a 2 x 2 table (use McNemar)",
+    "Survey-weighted counts"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C24]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C24]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C24]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C24]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C24]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "fisher_1934_srw5",
+    "agresti_1992_exact",
+    "mehta_patel_1983",
+    "hope_1968",
+    "agresti_2013",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C24 field results: 'Conditional OR and CI; distinguish unconditional OR'. In StatExplore the r x c route (assoc_table test=fisher / fisher_mc) reports p-values only; the conditional MLE odds ratio with its exact interval (and the sample odds ratio) are reported by the 2 x 2 effect-measure analysis (assoc_2x2, C27)."
+}

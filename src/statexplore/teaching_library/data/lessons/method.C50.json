@@ -1,0 +1,318 @@
+{
+  "id": "method.C50",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Generalized estimating equations (GEE)",
+  "summary": "Population-average regression for repeated continuous or binary outcomes, with a working correlation and robust (sandwich) standard errors.",
+  "matrix_ids": [
+    "C50"
+  ],
+  "rev1_card": "C50",
+  "rev2_topic": null,
+  "routes": [
+    "mixed:engine=geepack",
+    "mixed:estimator=gee",
+    "mixed:gee_corstr=exchangeable",
+    "mixed:gee_corstr=ar1",
+    "mixed:gee_corstr=independence",
+    "mixed:gee_corstr=unstructured"
+  ],
+  "options": {
+    "mixed:engine=geepack": "geepack::geeglm: generalized estimating equations for Gaussian (identity) or binary (logit) outcomes clustered within participants; robust sandwich SEs; waves = observed-occasion index when a time variable is given.",
+    "mixed:estimator=gee": "Population-average (marginal) estimator instead of a mixed model: no random effects and no residual structure (both refused), a working correlation instead; available for Gaussian and binary outcomes, participants as the only clustering level.",
+    "mixed:gee_corstr=exchangeable": "Exchangeable working correlation (default): one common correlation alpha between any two observations of a participant. Efficient when dependence is roughly constant across occasions.",
+    "mixed:gee_corstr=ar1": "AR(1) working correlation alpha^|j - k| on the occasion order (waves = observed-occasion index); needs a time variable and one row per participant per occasion.",
+    "mixed:gee_corstr=independence": "Independence working correlation: the point estimates equal ordinary GLM estimates; only the robust SEs account for clustering. Safest when time-varying covariates may violate the conditions for consistency under other working correlations, at some cost in efficiency.",
+    "mixed:gee_corstr=unstructured": "Unstructured working correlation (a separate alpha for every pair of occasions); needs a time variable, many participants relative to occasions, and may fail to converge with sparse data."
+  },
+  "synonyms": [
+    "GEE",
+    "marginal model",
+    "population-average model",
+    "geeglm",
+    "sandwich standard errors",
+    "robust variance",
+    "working correlation",
+    "Liang-Zeger"
+  ],
+  "browse": {
+    "objective": [
+      "repeated_change",
+      "explain_outcome"
+    ],
+    "variables": [
+      "continuous",
+      "binary"
+    ],
+    "design": [
+      "longitudinal",
+      "repeated_measures",
+      "clustered"
+    ],
+    "family": "Mixed and longitudinal"
+  },
+  "facts": {
+    "estimand": "Population-average (marginal) coefficients: g(E(Y_ij | X_ij)) = X_ij B with g = identity (Gaussian) or logit (binary); exp(B) = marginal odds ratio for binary outcomes.",
+    "null": "H0: a coefficient = 0; for a term, all its coefficients = 0.",
+    "statistic": "Robust Wald chi-square (1 df) per coefficient, (B / robust SE)^2, p from the chi-square upper tail; joint robust Wald chi-square per term.",
+    "interval": "B +/- z(1 - alpha/2) x robust SE (exponentiated for odds ratios)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How does the average outcome - or the proportion of people with the event - change with time and predictors across the whole population, when each person is measured several times?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Coefficients describe averages over the population: for a binary outcome, exp(B) is the population-average odds ratio (how the odds in the population change). Standard errors come from a 'sandwich' formula that stays valid even if the assumed correlation between a person's measurements is wrong, provided there are enough participants."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "GEE does not describe how an individual person's risk changes (that is the mixed-model question), and with few participants its standard errors can be too small. Unweighted GEE can be biased when dropout depends on earlier outcomes."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model and estimand",
+        "text": "Only the marginal mean is modelled: E(Y_ij | x_ij) = mu_ij with link identity or logit, plus a working correlation for the observations of one participant. For binary outcomes the marginal odds ratio is usually closer to 1 than the conditional odds ratio of a random-intercept logistic model; the two answer different questions and are not interchangeable."
+      },
+      {
+        "id": "working",
+        "heading": "Working correlation",
+        "text": "Exchangeable (default), AR(1) on the occasion order, independence or unstructured; AR(1) and unstructured need a time variable. The working correlation affects efficiency, not what is estimated: with a correct mean model the estimates are consistent under any working correlation (with time-varying covariates, the independence structure is the safe choice). StatExplore passes the observed-occasion index as waves so the correlation is matched to the right occasions."
+      },
+      {
+        "id": "inference",
+        "heading": "Tests and intervals",
+        "text": "Robust (sandwich) SEs (geepack default); Wald chi-square per coefficient with p recomputed from the chi-square upper tail; z-based CIs; joint robust Wald tests per term. There is no likelihood: AIC / BIC are not defined; the QIC criterion (Pan 2001) and the scale parameter are reported."
+      },
+      {
+        "id": "scope",
+        "heading": "Scope and refusals",
+        "text": "Gaussian and binary outcomes only; participants are the only clustering level (a higher-level cluster is refused); random effects or residual structures are refused (a GEE has neither). A check warns when there are fewer than 40 participants, because sandwich SEs are then often too small."
+      },
+      {
+        "id": "missing",
+        "heading": "Missing data",
+        "text": "All available observations are used without weighting. Ordinary GEE is consistent when missingness does not depend on the outcomes (MCAR, or explained by covariates in the model); under MAR that depends on earlier outcomes it can be biased. Weighted GEE or multiple imputation are not done here."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "sandwich",
+        "heading": "Sandwich variance",
+        "text": "Cov(B-hat) = A^-1 M A^-1 with A = sum_i D_i' V_i^-1 D_i and M = sum_i D_i' V_i^-1 r_i r_i' V_i^-1 D_i (r_i = y_i - mu_i). It is consistent as the number of participants grows, whatever the true correlation. With few clusters it is biased downwards; small-sample corrections (e.g. Mancl and DeRouen 2001) are not offered."
+      },
+      {
+        "id": "attenuation",
+        "heading": "Marginal versus conditional effects",
+        "text": "For a logistic random-intercept model with variance sigma^2, marginal log-odds ratios are approximately the conditional ones divided by sqrt(1 + 0.346 sigma^2) (Zeger, Liang and Albert 1988). Neither estimand is 'right'; choose by the question (population policy versus individual change)."
+      },
+      {
+        "id": "qic",
+        "heading": "QIC and model choice",
+        "text": "QIC replaces AIC for GEE (quasi-likelihood under independence plus a trace penalty). It can compare working correlations or mean models with care; it is not a likelihood criterion and must not be compared with AIC values of mixed models. StatExplore reports QIC only (not QICu or CIC)."
+      },
+      {
+        "id": "timevarying",
+        "heading": "Time-varying covariates",
+        "text": "With non-independence working correlations, consistency needs E(y_ij | x_i1..x_in) = E(y_ij | x_ij) (no feedback from earlier outcomes to later covariates); otherwise use the independence working correlation (Pepe and Anderson 1994)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Participant i with n_i observations y_i, design X_i, mean mu_i(B) = g^-1(X_i B), D_i = d mu_i / d B', A_i = diag(Var(y_ij)) up to scale phi, working correlation R(alpha), V_i = phi A_i^1/2 R(alpha) A_i^1/2."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "B in g(E(Y_ij | x_ij)) = x_ij'B (population-average). H0: B_j = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Estimating equations and algorithm",
+        "text": "U(B) = sum_i D_i' V_i^-1 (y_i - mu_i) = 0 (Liang and Zeger 1986). No closed form: B is solved by Fisher-scoring-type iterations, alternating with moment estimates of alpha and phi from Pearson residuals. Robust covariance A^-1 M A^-1 as above; Wald W_j = (B_j / SE_j)^2 ~ chi-square(1) asymptotically (number of participants -> infinity)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "The simulated binary data of the GLMM lesson (40 participants x 4 occasions). GEE, exchangeable: time B = {{b}} (robust SE {{robust_se}}), Wald = {{wald}}, p = {{p}}, marginal OR {{or}} (95% CI {{or_low}} to {{or_high}}); working correlation alpha = {{alpha}}, scale {{scale}}, QIC {{qic}}. Independence working correlation: B = {{b_indep}} (robust SE {{se_indep}}). The random-intercept logistic model's conditional coefficient is {{b_glmer}}; the attenuation approximation gives {{b_glmer_attenuated}}, close to the GEE estimate."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Simulated in the check (set.seed(2026)): the same 40 participants x 4 occasions as the GLMM lesson.",
+    "r_check": "set.seed(2026)\nn <- 40; d <- data.frame(id = factor(rep(1:n, each = 4)), time = rep(0:3, n))\nu <- rep(rnorm(n, 0, 1.5), each = 4)\nd$y <- rbinom(4 * n, 1, plogis(-1 + 0.6 * d$time + u))\nd$tidx <- as.integer(factor(d$time))\nge <- geepack::geeglm(y ~ time, id = id, data = d, family = binomial(), corstr = 'exchangeable', waves = tidx)\ngi <- geepack::geeglm(y ~ time, id = id, data = d, family = binomial(), corstr = 'independence', waves = tidx)\nco <- summary(ge)$coefficients; b <- co['time', 'Estimate']; se <- co['time', 'Std.err']; W <- co['time', 'Wald']\nz <- qnorm(0.975)\ngm <- lme4::glmer(y ~ time + (1 | id), data = d, family = binomial())\ns2 <- as.numeric(lme4::VarCorr(gm)$id)\nc(b = b, robust_se = se, wald = W, p = pchisq(W, 1, lower.tail = FALSE), or = exp(b), or_low = exp(b - z * se), or_high = exp(b + z * se),\n  alpha = summary(ge)$corr['alpha', 'Estimate'], scale = summary(ge)$dispersion$Estimate[1],\n  qic = unname(geepack::QIC(ge)['QIC']), b_indep = unname(coef(gi)['time']), se_indep = summary(gi)$coefficients['time', 'Std.err'],\n  b_glmer = unname(lme4::fixef(gm)['time']), b_glmer_attenuated = unname(lme4::fixef(gm)['time']) / sqrt(1 + 0.346 * s2))",
+    "values": {
+      "b": 0.481076542627526,
+      "robust_se": 0.124760250466985,
+      "wald": 14.8687988547697,
+      "p": 0.000115253646627023,
+      "or": 1.61781511198214,
+      "or_low": 1.26687209478773,
+      "or_high": 2.06597473203979,
+      "alpha": 0.36004507107104,
+      "scale": 1.00557358574579,
+      "qic": 215.566015266031,
+      "b_indep": 0.480713967906323,
+      "se_indep": 0.124482502516374,
+      "b_glmer": 0.781598305462189,
+      "b_glmer_attenuated": 0.521398815467515
+    },
+    "kinds": {
+      "p": "p",
+      "wald": "stat",
+      "robust_se": "se",
+      "se_indep": "se",
+      "or": "ratio",
+      "or_low": "ratio",
+      "or_high": "ratio",
+      "alpha": "correlation"
+    },
+    "text": "Population-average OR per occasion {{or}} (95% CI {{or_low}} to {{or_high}}), robust Wald chi-square {{wald}}, p = {{p}}; exchangeable alpha = {{alpha}}."
+  },
+  "assumptions": [
+    "Participants independent of each other; enough participants for the sandwich variance (warning below 40).",
+    "Correct marginal mean model (link and linear predictor).",
+    "Missingness unrelated to outcomes given the covariates (MCAR / covariate-dependent) for unweighted GEE.",
+    "For non-independence working correlations with time-varying covariates: no feedback from outcomes to later covariates.",
+    "One row per participant per occasion for AR(1) / unstructured."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C49",
+      "when": "Subject-specific (conditional) effects or predictions for individuals are needed, or the outcome is ordinal / nominal."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Continuous outcome with interest in variance components or individual trajectories, or MAR dropout handled by likelihood."
+    },
+    {
+      "lesson": "method.C54",
+      "when": "The data come from a complex survey design (design-based inference)."
+    },
+    {
+      "lesson": "concept.conditional_marginal",
+      "when": "Why marginal and conditional odds ratios differ."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Choosing the working correlation with the smallest p-value for the effect of interest.",
+      "right": "Prespecify the working correlation (or compare by QIC with care) and report it.",
+      "why": "Method shopping inflates false positives; the working correlation should not be chosen by the result."
+    },
+    {
+      "wrong": "Reporting AIC for a GEE model.",
+      "right": "Report QIC (and the working correlation); GEE has no likelihood.",
+      "why": "Estimating equations do not define a likelihood."
+    },
+    {
+      "wrong": "GEE with 12 clusters: robust SEs are valid because they are robust.",
+      "right": "Interpret with caution; sandwich SEs are biased downwards with few clusters.",
+      "why": "Robustness is asymptotic in the number of participants."
+    },
+    {
+      "wrong": "The GEE odds ratio is smaller than the glmer odds ratio, so the models disagree.",
+      "right": "They estimate different quantities (population-average versus subject-specific).",
+      "why": "Marginal effects are attenuated under a nonlinear link when between-person variance exists."
+    }
+  ],
+  "limitations": [
+    "Gaussian and binary outcomes only.",
+    "Clustering on participants only (no higher-level cluster).",
+    "No small-sample correction of the sandwich variance; no weighted GEE.",
+    "QIC only (not QICu or CIC); no likelihood criteria."
+  ],
+  "inputs": [
+    "Outcome (continuous or binary) and family",
+    "Participant ID",
+    "Optional time variable and form",
+    "Predictors and interactions",
+    "Working correlation",
+    "Event category (binary)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients (population-average): estimate, robust SE, Wald chi-square, p, z-based CI; odds ratios for binary",
+    "Term tests (robust joint Wald)",
+    "Working correlation estimate(s)",
+    "Model fit: observations, participants, max cluster size, QIC, scale",
+    "Check: fewer than 40 participants"
+  ],
+  "code": {
+    "method_id": "C50"
+  },
+  "examples": [
+    "ex.C50"
+  ],
+  "simulations": [
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.C50.estimand",
+    "exr.C50.working"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "That the estimand is population-average",
+      "Link, working correlation and its estimate",
+      "Robust (sandwich) SEs and the number of participants",
+      "Coefficients / ORs with CIs",
+      "Handling of missing data and its assumption"
+    ],
+    "examples": {
+      "apa7": "A GEE with logit link and exchangeable working correlation (alpha = {{alpha}}; robust standard errors) showed that the population odds of the event increased across occasions, OR = {{or}}, 95% CI [{{or_low}}, {{or_high}}], Wald chi2(1) = {{wald}}, p = {{p}}.",
+      "clinical": "Across the population, the odds of the event were {{or}} times higher at each subsequent visit (population-average OR, 95% CI {{or_low}} to {{or_high}}; GEE, exchangeable working correlation alpha = {{alpha}}, robust Wald chi-square {{wald}}, p = {{p}}).",
+      "general": "GEE (geepack::geeglm, binomial logit, exchangeable alpha = {{alpha}}, sandwich SE): time OR = {{or}}, 95% Wald CI {{or_low}} to {{or_high}}; Wald chi-square = {{wald}}, 1 df, p = {{p}}."
+    },
+    "not_to_write": [
+      "'For each patient, the odds increased by the GEE odds ratio.'",
+      "'AIC of the GEE model was ...'",
+      "'GEE handles any missing data pattern without bias.'"
+    ]
+  },
+  "valid_cases": [
+    "Binary symptom at 4 visits; population-average trend with exchangeable correlation",
+    "Continuous outcome with AR(1) working correlation over ordered occasions",
+    "Many participants (>= 40) with few observations each"
+  ],
+  "invalid_cases": [
+    "Ordinal or nominal outcome with GEE (refused: Gaussian and binary only)",
+    "Random effects or residual structure set together with GEE (refused)",
+    "AR(1) / unstructured working correlation without a time variable (refused)",
+    "A higher-level cluster (refused: participants only)",
+    "Very few participants (allowed with a warning; inference unreliable)"
+  ],
+  "references": [
+    "liang_zeger_1986",
+    "zeger_liang_albert_1988",
+    "halekoh_2006_geepack",
+    "pan_2001_qic",
+    "mancl_derouen_2001",
+    "pepe_anderson_1994",
+    "diggle_2002",
+    "fitzmaurice_2011",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "notes": "rev1 card C50 field 'results' lists 'QIC/QICu/CIC/scale'; StatExplore's GEE result reports QIC and the scale only (geepack::QIC(fit)['QIC']), not QICu or CIC.",
+  "reviewed": "2026-12-11",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C50]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C50]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C50]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C50]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C50]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ]
+}

@@ -1,0 +1,342 @@
+[
+  {
+    "id": "OV001",
+    "card": "C02",
+    "field": "safeguard",
+    "rev1_text": "Pooled variance is a modeling assumption; a nonsignificant variance test does not prove it. Direction is group 1 minus group 0.",
+    "corrected": "Direction: StatExplore reports the first factor level minus the second level (category order), not 'group 1 minus group 0'; for 0/1 codes that is 0 minus 1. Pooled variance remains a modelling assumption; a nonsignificant variance test does not establish it.",
+    "reason": "Production orientation is first minus second factor level (registry C02). Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV002",
+    "card": "C04",
+    "field": "results",
+    "rev1_text": "Difference t CI, d_z/g with paired SD; label alternatives. Plot candidate: Paired lines, difference distribution.",
+    "corrected": "Mean difference with its t interval and d_z (SD of the paired differences) with a noncentral-t interval; no g_z is reported in this release.",
+    "reason": "Registry C04 limitation: no g_z. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV003",
+    "card": "C05",
+    "field": "results",
+    "rev1_text": "SS/df/F; eta²/omega² valid formula; planned contrasts; adjusted post-hoc CIs. Plot candidate: Group means, distributions, residuals.",
+    "corrected": "SS / df / F; eta-squared and omega-squared; all-pairs emmeans contrasts with the chosen adjustment (Holm by default; Holm-adjusted tests are shown with Bonferroni-adjusted intervals); no user-defined planned contrasts and no omega-squared interval.",
+    "reason": "Matches the actual one-way ANOVA output. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV004",
+    "card": "C07",
+    "field": "results",
+    "rev1_text": "Partial/generalized eta², valid omega²; contrasts and adjusted CIs. Plot candidate: Interaction cell means, residuals.",
+    "corrected": "Partial and generalized eta-squared (no omega-squared) and emmeans pairwise contrasts with the chosen adjustment.",
+    "reason": "The factorial ANOVA reports no omega-squared. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV005",
+    "card": "C08",
+    "field": "r_pattern",
+    "rev1_text": "lm(y~group*age,data=d)",
+    "corrected": "lm(y ~ group + age_c, data = d)  # common slopes (additive, centred covariate); the factor x covariate interaction is only the separate homogeneity-of-slopes test",
+    "reason": "Production fits common slopes; rev1 showed the interaction model. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV006",
+    "card": "C09",
+    "field": "r_pattern",
+    "rev1_text": "aov(y~time+Error(id/time),data=d)",
+    "corrected": "afex::aov_ez(id = 'id', dv = 'y', data = d, within = 'time')  # Greenhouse-Geisser primary; uncorrected and Huynh-Feldt also shown",
+    "reason": "Production uses afex with sphericity corrections. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV007",
+    "card": "C10",
+    "field": "r_pattern",
+    "rev1_text": "TukeyHSD(aov(y~group,data=d))",
+    "corrected": "pairs(emmeans::emmeans(fit, ~ group), adjust = 'holm')  # or 'tukey', 'bonferroni', 'none'; after Welch ANOVA: pairwise Welch t with holm / bonferroni / BH / none",
+    "reason": "Production uses emmeans pairs, not TukeyHSD; planned user-defined combinations are not available in 1.5. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV008",
+    "card": "C16",
+    "field": "r_pattern",
+    "rev1_text": "cor.test(x,y,method=\"spearman\",exact=FALSE)",
+    "corrected": "cor.test(x, y, method = \"spearman\")  # exact for n <= 9 without ties, AS 89 up to 1290, t approximation with ties",
+    "reason": "exact = FALSE is used only when ties are present. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV009",
+    "card": "C16",
+    "field": "results",
+    "rev1_text": "rho, justified CI (e.g. paired-row bootstrap). Plot candidate: Rank scatter.",
+    "corrected": "rho, statistic and p; no confidence interval in this release. Plot candidate: rank scatter.",
+    "reason": "No interval is computed for Spearman. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV010",
+    "card": "C17",
+    "field": "results",
+    "rev1_text": "Partial r, model-consistent CI. Plot candidate: Residual-residual scatter.",
+    "corrected": "Partial r with a Fisher-z interval using n - 3 - k (Pearson); no interval for the Spearman variant.",
+    "reason": "Matches the production interval rule. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV011",
+    "card": "C18",
+    "field": "r_pattern",
+    "rev1_text": "cor.test(x,y,method=\"kendall\",exact=FALSE)",
+    "corrected": "cor.test(x, y, method = \"kendall\")  # exact when untied and n < 50, otherwise tie-corrected normal approximation",
+    "reason": "Exact method used when no ties and n < 50. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV012",
+    "card": "C18",
+    "field": "results",
+    "rev1_text": "Tau-b and justified CI. Plot candidate: Scatter/rank plot.",
+    "corrected": "tau-b, z and p; no confidence interval in this release.",
+    "reason": "No interval is computed for Kendall. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV013",
+    "card": "C22",
+    "field": "results",
+    "rev1_text": "Omnibus χ²; standardized residuals, Cohen w if justified. Plot candidate: Observed/expected bars.",
+    "corrected": "Omnibus chi-square with df = k - 1, Pearson residuals (O - E) / sqrt(E) and Cohen's w (no interval).",
+    "reason": "Residuals are Pearson residuals; no interval for w. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV014",
+    "card": "C23",
+    "field": "results",
+    "rev1_text": "Cramér V/Phi, justified CI; standardized residuals. Plot candidate: Mosaic or heatmap.",
+    "corrected": "Pearson chi-square (Yates only for 2 x 2 if chosen), Cramer's V / phi without intervals, adjusted (Haberman) standardized residuals.",
+    "reason": "No interval for V or phi; residuals are adjusted. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV015",
+    "card": "C24",
+    "field": "results",
+    "rev1_text": "Conditional OR and CI; distinguish unconditional OR. Plot candidate: Contingency table / mosaic.",
+    "corrected": "The r x c Fisher route reports the exact (or Monte Carlo) p-value only; the conditional odds ratio with its exact interval is part of the 2 x 2 analysis (C27).",
+    "reason": "The r x c route has no OR. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV016",
+    "card": "C25",
+    "field": "results",
+    "rev1_text": "Discordant counts, paired RD and matched OR where defined, CI. Plot candidate: Transition table.",
+    "corrected": "Discordant counts, exact (default) or asymptotic test, paired risk difference and matched OR where defined; no interval is available for either measure in this release.",
+    "reason": "No interval method is verified for paired effects. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV017",
+    "card": "C30",
+    "field": "r_pattern",
+    "rev1_text": "wilcox.test(y,mu=mu0,exact=FALSE)",
+    "corrected": "wilcox.test(y, mu = mu0, exact = FALSE, correct = FALSE)  # 'auto' is exact when untied and n < 50",
+    "reason": "No continuity correction in production. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV018",
+    "card": "C30",
+    "field": "results",
+    "rev1_text": "Positive rank sum, rank-biserial, location/CI if method justified. Plot candidate: Rank/difference distribution.",
+    "corrected": "V, z and p; matched rank-biserial correlation without interval; no Hodges-Lehmann location estimate or interval.",
+    "reason": "No pseudo-median estimate is produced. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV019",
+    "card": "C31",
+    "field": "r_pattern",
+    "rev1_text": "wilcox.test(post,pre,paired=TRUE,exact=FALSE)",
+    "corrected": "wilcox.test(first, second, paired = TRUE, exact = FALSE, correct = FALSE)",
+    "reason": "No continuity correction in production. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV020",
+    "card": "C31",
+    "field": "results",
+    "rev1_text": "Matched-pairs rank-biserial, optional justified pseudomedian CI. Plot candidate: Paired differences.",
+    "corrected": "V, z and p; matched rank-biserial correlation without interval; no pseudo-median interval.",
+    "reason": "No pseudo-median interval is produced. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV021",
+    "card": "C32",
+    "field": "r_pattern",
+    "rev1_text": "wilcox.test(y1,y0,exact=FALSE)",
+    "corrected": "wilcox.test(y1, y0, exact = FALSE, correct = FALSE)  # U = W of the first group",
+    "reason": "No continuity correction in production. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV022",
+    "card": "C32",
+    "field": "results",
+    "rev1_text": "Rank-biserial / Cliff delta direction, CI. Plot candidate: Empirical CDF/group distributions.",
+    "corrected": "U, z, p; probability of superiority and rank-biserial (= Cliff's delta) without intervals.",
+    "reason": "No interval for the rank effects. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV023",
+    "card": "C33",
+    "field": "results",
+    "rev1_text": "Epsilon² defined formula; contrasts with adjustment. Plot candidate: Rank/distribution plot.",
+    "corrected": "H, df, p and epsilon-squared = (H - k + 1) / (N - k); pairwise follow-ups are the separate Dunn (C36) or pairwise Wilcoxon (C37) analyses.",
+    "reason": "No contrasts inside the Kruskal-Wallis route. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV024",
+    "card": "C34",
+    "field": "r_pattern",
+    "rev1_text": "friedman.test(y~time|id,data=d)",
+    "corrected": "friedman.test(as.matrix(d[, c('t1', 't2', 't3')]))  # wide layout, complete blocks; Kendall's W = Q / (n (k - 1))",
+    "reason": "Production uses the wide matrix. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV025",
+    "card": "C37",
+    "field": "safeguard",
+    "rev1_text": "A different complete-case sample per contrast must be disclosed; not all pairs share identical N.",
+    "corrected": "Independent design: each pair uses its own complete cases (N can differ by pair). Paired design: one common complete-block sample, oriented later minus earlier.",
+    "reason": "The paired design uses one common sample. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV026",
+    "card": "C41",
+    "field": "r_pattern",
+    "rev1_text": "MASS::polr(ordered_y~x,data=d,Hess=TRUE)",
+    "corrected": "ordinal::clm(y_ordered ~ x, data = d, link = \"logit\")  # logit P(Y <= j) = theta_j - x'beta; Wald intervals",
+    "reason": "Production uses ordinal::clm with Wald intervals. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV027",
+    "card": "C42",
+    "field": "r_pattern",
+    "rev1_text": "nnet::multinom(category~x,data=d)",
+    "corrected": "nnet::multinom(category ~ x, data = d)  # start values only: StatExplore polishes the fit by Newton-Raphson and checks the MLE",
+    "reason": "Estimates can differ slightly from plain multinom. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV028",
+    "card": "C50",
+    "field": "results",
+    "rev1_text": "Marginal effects, robust SE/CI, QIC/QICu/CIC/scale. Plot candidate: Marginal predictions and trajectories.",
+    "corrected": "Population-average coefficients with robust (sandwich) SE and Wald tests, working-correlation parameter, QIC and scale (no QICu or CIC).",
+    "reason": "Only QIC and scale are reported. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV029",
+    "card": "C53",
+    "field": "results",
+    "rev1_text": "Design-based means/proportions, SE, df, CI. Plot candidate: Weighted summary.",
+    "corrected": "Design-based means / proportions, SE and design df; intervals use the normal quantile (z), proportions Wald intervals truncated to [0, 1].",
+    "reason": "Intervals are z-based. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV030",
+    "card": "C56",
+    "field": "r_pattern",
+    "rev1_text": "# Deferred pending verified method and package contract",
+    "corrected": "survey::svyranktest(y ~ group, subset(design, domain), test = \"wilcoxon\")  # implemented: see supplement S1",
+    "reason": "The route is implemented under supplement TRL-rev1-S1. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV031",
+    "card": "P03",
+    "field": "math",
+    "rev1_text": "λ=d/sqrt(1/n1+1/n0); df=n1+n0-2; solve over integer allocations.",
+    "corrected": "Noncentral t with df = n1 + n2 - 2 and lambda = d sqrt(n1 n2 / (n1 + n2)); the allocation ratio is fixed by the user (n2 = ceiling(ratio n1)) and only n1 is searched.",
+    "reason": "Only n1 is searched. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV032",
+    "card": "P04",
+    "field": "math",
+    "rev1_text": "Normal approximation uses null critical bound and alternative variance; exact binomial power sums rejection counts if separately verified.",
+    "corrected": "Normal approximation only: critical value from the null SD sqrt(p0 (1 - p0) / n), power from the alternative SD; an expected-count eligibility rule (at least 5) applies. No exact binomial power is computed.",
+    "reason": "No exact binomial power in 1.5. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV033",
+    "card": "P07",
+    "field": "r_pattern",
+    "rev1_text": "power.anova.test(groups=k,between.var=between_var,within.var=sigma2,power=target)",
+    "corrected": "power.anova.test(groups = k, between.var = f^2 * sigma2 * k / (k - 1), within.var = sigma2, power = target)  # var(group means) uses k - 1; StatExplore returns the first total N that is a multiple of k",
+    "reason": "between.var must be the k - 1 variance of the means. Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  },
+  {
+    "id": "OV034",
+    "card": "P12",
+    "field": "math",
+    "rev1_text": "DE=1+(m-1)ICC; clusters=ceiling(N_iid*DE/m); effective N≈clusters*m/DE.",
+    "corrected": "DE = 1 + (m - 1) ICC; whole clusters per arm: clusters_j = ceiling(recruited_j DE / m) from each arm's attrition-inflated count; no cluster inflation for the equivalence / noninferiority designs.",
+    "reason": "Rounding is per arm (AUD4B-01). Read-time correction (rev1 text kept verbatim).",
+    "version": 1,
+    "reviewed": "2026-12-11"
+  }
+]

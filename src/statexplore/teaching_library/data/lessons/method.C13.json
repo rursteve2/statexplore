@@ -1,0 +1,315 @@
+{
+  "id": "method.C13",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Linear regression with heteroskedasticity-robust (HC) standard errors",
+  "summary": "Keeps the OLS coefficients and replaces their covariance by a heteroskedasticity-consistent sandwich estimator (HC3 default; HC0-HC5), with t tests and Wald intervals on the residual df.",
+  "matrix_ids": [
+    "C13"
+  ],
+  "rev1_card": "C13",
+  "rev2_topic": null,
+  "routes": [
+    "registry:lm_robust",
+    "registry:lm_robust?hc_type=HC3",
+    "registry:lm_robust?hc_type=HC0",
+    "registry:lm_robust?hc_type=HC1",
+    "registry:lm_robust?hc_type=HC2",
+    "registry:lm_robust?hc_type=HC4",
+    "registry:lm_robust?hc_type=HC4m",
+    "registry:lm_robust?hc_type=HC5",
+    "registry:lm_robust?interactions=none",
+    "registry:lm_robust?interactions=two_way",
+    "registry:lm_robust?interactions=full"
+  ],
+  "options": {
+    "registry:lm_robust?hc_type=HC3": "HC3 (default, recommended): weights e_i^2 / (1 - h_i)^2, a jackknife-like correction that inflates the contribution of high-leverage points. Good finite-sample size in simulations (Long and Ervin 2000). Refused when any leverage equals 1.",
+    "registry:lm_robust?hc_type=HC0": "HC0 (White 1980): weights e_i^2, the original asymptotic estimator. Biased downward in small samples (SEs too small); defined even at leverage 1. Choose mainly for comparison with software that defaults to it.",
+    "registry:lm_robust?hc_type=HC1": "HC1: HC0 multiplied by n / (n - p), the degrees-of-freedom correction (Stata's 'robust' default). Simple, but does not account for leverage; defined at leverage 1.",
+    "registry:lm_robust?hc_type=HC2": "HC2: weights e_i^2 / (1 - h_i); unbiased under homoskedasticity. Between HC1 and HC3 in size. Refused at leverage 1.",
+    "registry:lm_robust?hc_type=HC4": "HC4 (Cribari-Neto 2004): weights e_i^2 / (1 - h_i)^delta_i with delta_i = min(4, n h_i / p); discounts high-leverage points more strongly than HC3. Consider with influential high-leverage observations. Refused at leverage 1.",
+    "registry:lm_robust?hc_type=HC4m": "HC4m: weights e_i^2 / (1 - h_i)^(min(1, n h_i / p) + min(1.5, n h_i / p)), a modified HC4 proposed for leveraged designs (sandwich::vcovHC convention). Refused at leverage 1.",
+    "registry:lm_robust?hc_type=HC5": "HC5: weights e_i^2 / (1 - h_i)^(delta_i / 2), delta_i = min(n h_i / p, max(4, 0.7 n h_max / p)) (sandwich::vcovHC convention); designed for very high leverage. Refused at leverage 1.",
+    "registry:lm_robust?interactions=none": "Main effects only: coefficients as in ordinary regression; robust pairwise level contrasts are reported for factors with 3 or more levels.",
+    "registry:lm_robust?interactions=two_way": "All two-way interactions: (x1 + x2 + ...)^2. Lower-order coefficients become conditional effects at 0 / the reference level. Robust pairwise level contrasts are NOT reported (a level difference then depends on the other predictors); StatExplore states this.",
+    "registry:lm_robust?interactions=full": "Full factorial (up to 4 predictors): all interactions. Same conditional interpretation; no robust level contrasts are reported."
+  },
+  "synonyms": [
+    "robust standard errors",
+    "heteroskedasticity-consistent standard errors",
+    "sandwich estimator",
+    "White standard errors",
+    "HC3",
+    "Huber-White",
+    "vcovHC"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "association"
+    ],
+    "variables": [
+      "continuous",
+      "binary",
+      "nominal",
+      "any"
+    ],
+    "design": [
+      "observational",
+      "experimental",
+      "independent_groups"
+    ],
+    "family": "Regression"
+  },
+  "facts": {
+    "estimand": "The OLS coefficients (identical to ordinary linear regression): change in the conditional mean per unit / versus the reference level; and pairwise level contrasts (later minus earlier level) in main-effects models.",
+    "null": "Per coefficient or contrast: H0 value = 0 (two-sided). No robust joint (overall or term) test is reported.",
+    "statistic": "t = B / SE_HC on the residual df n - p (a finite-sample approximation); SE_HC from V = (X'X)^-1 X' diag(w) X (X'X)^-1 with the chosen HC weights.",
+    "interval": "Wald t interval B +/- t(1 - alpha/2; n - p) x SE_HC; contrasts a'b with SE sqrt(a'Va), unadjusted for multiplicity."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "The same question as ordinary regression (how the average outcome changes with predictors), when the spread of the outcome is not the same at all predictor values. Example: spending varies much more among high earners than low earners."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The coefficients are exactly the ordinary regression coefficients. Only their standard errors, p-values and confidence intervals change: they are computed in a way that stays valid when the variance is unequal. StatExplore shows the classical SE next to the robust one so you can see the difference. A funnel-shaped residual plot (spread growing with the fitted values) is the typical reason to use them."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Robust standard errors do not fix a wrong model (a missing curve or interaction), clustered data, or outliers that distort the coefficients themselves. Associations remain associations."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "what",
+        "heading": "What changes and what does not",
+        "text": "StatExplore fits stats::lm (treatment coding, same complete cases as ordinary regression) and computes the sandwich covariance in base R following sandwich::vcovHC conventions. Estimates, residuals, R^2 and sigma are unchanged; SEs, t, p and CIs use the robust covariance with t on the residual df. The classical SE is shown for comparison; the full robust covariance matrix is reported."
+      },
+      {
+        "id": "choose",
+        "heading": "Choosing the HC type",
+        "text": "HC3 is the default and generally recommended for small and moderate samples. HC0 and HC1 tend to give SEs that are too small when n is small or leverage is uneven; HC4, HC4m and HC5 down-weight high-leverage points more. Choose the type before seeing the results; picking the type with the smallest p is selective inference."
+      },
+      {
+        "id": "contrasts",
+        "heading": "Level contrasts",
+        "text": "In main-effects models, every pair of levels of each factor with 3 or more levels is compared (later level minus earlier level) with the robust covariance, at fixed values of the other predictors; p-values and CIs are unadjusted. With interactions these contrasts are not reported."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- Correct mean model (the sandwich protects variance estimation, not the coefficients).\n- Independent observations: HC estimators are not cluster-robust.\n- No leverage of 1 for HC2-HC5 (refused; HC0 / HC1 remain defined) and a full-rank design (aliased designs refused)."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Ordinary regression when variance is constant; GLMs (e.g. Gamma or log-link models) when the variance follows the mean; weighted least squares when the variance function is known; mixed models or GEE for clustered data."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "theory",
+        "heading": "Sandwich estimator",
+        "text": "Var(b_hat | X) = (X'X)^-1 X' Omega X (X'X)^-1 with Omega = diag(sigma_i^2). White (1980) replaces sigma_i^2 by e_i^2 (HC0), consistent under heteroskedasticity of unknown form. Because OLS residuals are shrunk at high-leverage points (Var e_i = sigma^2 (1 - h_i) under homoskedasticity), HC2-HC5 rescale e_i^2 by powers of 1 / (1 - h_i)."
+      },
+      {
+        "id": "df",
+        "heading": "Reference distribution",
+        "text": "StatExplore refers t to the residual df n - p, a common finite-sample convention but not an exact result; with small n and high leverage, HC-based tests can still be liberal. No robust overall F or Wald term test is provided (not verified), and the classical ANOVA F is never relabelled as robust."
+      },
+      {
+        "id": "limits",
+        "heading": "What robustness does not cover",
+        "text": "Clustering (pupils in classes, repeated measures) requires cluster-robust or mixed-model methods, not HC. Survey designs need design-based variance. Heteroskedasticity may signal a misspecified mean (e.g. a missing log transform); check residual plots."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "A point with leverage near 1 dominates both its coefficient and its own variance contribution; HC3+ refuse exact leverage 1 rather than divide by zero. Very small samples make every HC estimator noisy."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "X (n x p, full rank), OLS b = (X'X)^-1 X'y, residuals e_i, leverages h_i = diag(X (X'X)^-1 X'), r_i = n h_i / p."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Coefficients beta (as in OLS). H0: beta_j = 0, or a'beta = 0 for a level contrast. Inference is asymptotic (consistent covariance) with a t reference on n - p df."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "V_HC = (X'X)^-1 X' diag(w_i) X (X'X)^-1. HC0: w = e^2; HC1: e^2 n / (n - p); HC2: e^2 / (1 - h); HC3: e^2 / (1 - h)^2; HC4: e^2 / (1 - h)^min(4, r); HC4m: e^2 / (1 - h)^(min(1, r) + min(1.5, r)); HC5: e^2 / (1 - h)^(min(r, max(4, 0.7 r_max)) / 2). SE_j = sqrt(V_jj); t = b_j / SE_j; CI b_j +/- t_{1-alpha/2, n-p} SE_j."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "x = 1..9 and 15 (one high-leverage point, h_max = {{max_h}}), n = 10, residual df {{df}}. Slope B = {{b_x}}. Classical SE {{se_classical}} (p = {{p_classical}}); HC0 {{se_HC0}}, HC1 {{se_HC1}}, HC2 {{se_HC2}}, HC3 {{se_HC3}}, HC4 {{se_HC4}}. With HC3: t({{df}}) = {{t_HC3}}, p = {{p_HC3}}, 95% CI {{ci_low_HC3}} to {{ci_high_HC3}}. HC0 and HC1 are far below the classical SE here because they ignore the shrinkage of the residual at the high-leverage point; HC3 and HC4 correct for it."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = c(1, 2, 3, 4, 5, 6, 7, 8, 9, 15); y = c(2.3, 2.9, 4.4, 4.1, 6.5, 5.2, 9.1, 6.4, 11.8, 14.0) (synthetic)",
+    "r_check": "x <- c(1, 2, 3, 4, 5, 6, 7, 8, 9, 15); y <- c(2.3, 2.9, 4.4, 4.1, 6.5, 5.2, 9.1, 6.4, 11.8, 14.0)\nfit <- lm(y ~ x); X <- model.matrix(fit); e <- unname(residuals(fit)); h <- unname(hatvalues(fit))\nn <- nrow(X); k <- fit$rank; dfr <- fit$df.residual; B <- summary(fit)$cov.unscaled\nV <- function(w) B %*% crossprod(X, w * X) %*% B\nse <- function(w) unname(sqrt(diag(V(w)))[2]); r <- n * h / k\nse3 <- se(e^2 / (1 - h)^2); b <- unname(coef(fit)[2]); t3 <- b / se3; crit <- qt(0.975, dfr)\nc(b_x = b, se_classical = unname(sqrt(diag(vcov(fit)))[2]), se_HC3 = se3, se_HC0 = se(e^2), se_HC1 = se(e^2 * n / dfr), se_HC2 = se(e^2 / (1 - h)), se_HC4 = se(e^2 / (1 - h)^pmin(4, r)), t_HC3 = t3, df = dfr, p_HC3 = 2 * pt(abs(t3), dfr, lower.tail = FALSE), ci_low_HC3 = b - crit * se3, ci_high_HC3 = b + crit * se3, p_classical = summary(fit)$coefficients[2, 4], max_h = max(h))",
+    "values": {
+      "b_x": 0.882,
+      "se_classical": 0.117588264720592,
+      "se_HC3": 0.123261374099535,
+      "se_HC0": 0.0698490155820237,
+      "se_HC1": 0.0780935735014235,
+      "se_HC2": 0.0887465403045477,
+      "se_HC4": 0.197515016523182,
+      "t_HC3": 7.1555262663856,
+      "df": 8,
+      "p_HC3": 9.65664830177291e-05,
+      "ci_low_HC3": 0.597758761615526,
+      "ci_high_HC3": 1.16624123838447,
+      "p_classical": 6.9228370545009e-05,
+      "max_h": 0.64
+    },
+    "kinds": {
+      "p_HC3": "p",
+      "p_classical": "p",
+      "df": "df",
+      "t_HC3": "stat",
+      "se_classical": "se",
+      "se_HC3": "se",
+      "se_HC0": "se",
+      "se_HC1": "se",
+      "se_HC2": "se",
+      "se_HC4": "se"
+    },
+    "text": "Synthetic n = 10 with one high-leverage point: slope {{b_x}}, classical SE {{se_classical}}, HC3 SE {{se_HC3}}, HC3 95% CI {{ci_low_HC3}} to {{ci_high_HC3}}."
+  },
+  "assumptions": [
+    "Correctly specified mean model (linear terms, needed interactions).",
+    "Independent observations (no clustering; HC is not cluster-robust).",
+    "Full-rank design; no leverage of exactly 1 for HC2-HC5."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C11",
+      "when": "Constant error variance is plausible (classical SEs, term F tests, predictions)."
+    },
+    {
+      "lesson": "method.C46",
+      "when": "Positive skewed outcome whose variance grows with the mean (Gamma, log link)."
+    },
+    {
+      "lesson": "method.C50",
+      "when": "Clustered or repeated observations (GEE with robust sandwich by cluster)."
+    },
+    {
+      "lesson": "method.C54",
+      "when": "Survey data with design-based variance."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Robust standard errors changed the slope from 0.80 to 0.85.",
+      "right": "The slope is the OLS estimate in both; only its SE, p and CI change.",
+      "why": "HC estimators change the covariance, never the coefficients."
+    },
+    {
+      "wrong": "Using HC3 standard errors for students nested in classrooms.",
+      "right": "Use cluster-robust methods (e.g. GEE) or a mixed model with a classroom effect.",
+      "why": "HC estimators assume independent observations."
+    },
+    {
+      "wrong": "Trying all HC types and reporting the one with p < .05.",
+      "right": "Prespecify HC3 (or another type with a reason) and report it.",
+      "why": "Choosing the estimator by its p-value is selective inference."
+    }
+  ],
+  "limitations": [
+    "No robust joint F / Wald test.",
+    "Not cluster-, survey- or GLM-robust.",
+    "t on n - p df is an approximation; small samples remain difficult."
+  ],
+  "inputs": [
+    "Continuous outcome",
+    "1-10 predictors",
+    "Robust covariance type (HC3 default; HC0-HC5)",
+    "Interactions: none / two-way / full",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients: estimate, robust SE, t, df, p, log10 p, CI, classical SE",
+    "Robust covariance matrix",
+    "Model fit: n, rank, residual df, R^2, adjusted R^2, sigma, RSS, maximum leverage, covariance type",
+    "Robust pairwise level contrasts (main-effects models, factors with 3+ levels)"
+  ],
+  "code": {
+    "method_id": "lm_robust"
+  },
+  "examples": [
+    "ex.C13"
+  ],
+  "simulations": [
+    "SIM04"
+  ],
+  "exercises": [
+    "exr.C13.what_changes"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The HC type and why (prespecified)",
+      "Coefficients with robust SEs, CIs and p, noting the residual-df t reference",
+      "Classical SEs if they differ materially",
+      "Diagnostics motivating robust SEs (residual plot)",
+      "That observations were independent"
+    ],
+    "examples": {
+      "apa7": "HC3 heteroskedasticity-consistent standard errors were prespecified. The slope was B = {{b_x}}, SE_HC3 = {{se_HC3}}, t({{df}}) = {{t_HC3}}, p = {{p_HC3}}, 95% CI [{{ci_low_HC3}}, {{ci_high_HC3}}] (classical SE = {{se_classical}}).",
+      "clinical": "Each one-unit increase in x was associated with a {{b_x}} higher mean outcome (95% CI {{ci_low_HC3}} to {{ci_high_HC3}}, HC3 robust SE {{se_HC3}}, t = {{t_HC3}}, df {{df}}, p = {{p_HC3}}; classical SE {{se_classical}}).",
+      "general": "OLS slope {{b_x}}; HC3 robust SE {{se_HC3}} (classical {{se_classical}}); t = {{t_HC3}} on {{df}} residual df, p = {{p_HC3}}; 95% Wald CI {{ci_low_HC3}} to {{ci_high_HC3}}."
+    },
+    "not_to_write": [
+      "'Robust regression' for OLS with robust SEs (robust regression is a different estimator).",
+      "'Robust SEs corrected for clustering.'",
+      "A robust overall F test (StatExplore does not report one)."
+    ]
+  },
+  "valid_cases": [
+    "Cross-sectional regression with funnel-shaped residuals",
+    "Moderate n with uneven leverage, HC3 prespecified",
+    "Comparison of classical and robust SEs as a sensitivity analysis"
+  ],
+  "invalid_cases": [
+    "Observation with leverage 1 under HC2-HC5 (refused; HC0 / HC1 defined)",
+    "Rank-deficient (aliased) design (refused)",
+    "Clustered or repeated observations",
+    "Survey-weighted data"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C13]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C13]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C13]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C13]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C13]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM04]"
+  ],
+  "references": [
+    "white_1980",
+    "mackinnon_white_1985",
+    "long_ervin_2000",
+    "cribari_neto_2004",
+    "zeileis_2004",
+    "fox_weisberg_2019",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

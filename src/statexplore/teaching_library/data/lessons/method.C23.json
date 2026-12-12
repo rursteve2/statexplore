@@ -1,0 +1,318 @@
+{
+  "id": "method.C23",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Chi-square test of independence",
+  "summary": "Tests whether two categorical variables are independent in an r x c table (Pearson chi-square; optional Yates correction for 2 x 2), with expected counts, adjusted standardized residuals, Cramer's V and phi.",
+  "matrix_ids": [
+    "C23"
+  ],
+  "rev1_card": "C23",
+  "rev2_topic": null,
+  "routes": [
+    "registry:assoc_table",
+    "registry:assoc_table?test=chisq",
+    "registry:assoc_table?test=chisq_yates"
+  ],
+  "options": {
+    "registry:assoc_table?test=chisq": "Pearson chi-square without continuity correction (default): X2 = Σ (O - E)^2 / E, df = (r - 1)(c - 1). Use it when expected counts are adequate.",
+    "registry:assoc_table?test=chisq_yates": "Chi-square with Yates continuity correction: applied ONLY when the observed table is 2 x 2 (|O - E| reduced by 0.5); for larger tables the uncorrected Pearson test is computed and labelled as such. More conservative; use only if prespecified. Cramer's V, phi and the residuals always use the uncorrected statistic."
+  },
+  "synonyms": [
+    "chi-square test of independence",
+    "Pearson chi-square",
+    "contingency table test",
+    "crosstab chi-square",
+    "test of association",
+    "Cramer's V",
+    "Yates correction"
+  ],
+  "browse": {
+    "objective": [
+      "association",
+      "compare_proportions"
+    ],
+    "variables": [
+      "nominal",
+      "binary",
+      "ordinal"
+    ],
+    "design": [
+      "independent_groups",
+      "observational"
+    ],
+    "family": "Categorical and proportions"
+  },
+  "facts": {
+    "estimand": "Independence of the row and column variables: P(row i, column j) = P(row i) P(column j) for every cell; Cramer's V (and signed phi for 2 x 2) as descriptive association measures.",
+    "null": "H0: the two variables are independent (equivalently, the column distribution is the same in every row).",
+    "statistic": "Pearson X2 = Σ (O_ij - E_ij)^2 / E_ij with E_ij = row_i col_j / n, df = (r - 1)(c - 1); Yates: Σ (|O - E| - 0.5)^2 / E for a 2 x 2 table when selected.",
+    "interval": "not applicable: Cramer's V and phi are reported without confidence intervals."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Are two categorical variables related? Example: is the preferred product (A, B, C) different between two regions? The test compares the counts you observed with the counts expected if the variables were unrelated."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Look at the table of counts and row percentages first. The p-value tests independence overall. The adjusted residuals show which cells have more (positive) or fewer (negative) cases than expected; values beyond about ±2 stand out. Cramer's V runs from 0 (no association) to 1."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "In the worked example, region 1 prefers product A more often and product C less often than expected under independence; the adjusted residuals of those cells are {{adjres11}} and {{adjres13}}."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The test does not say which variable influences the other, or that the relation is causal. With very large samples, trivial differences become significant; with small samples, real differences can be missed."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses",
+        "text": "H0: independence. H1: some association (no direction). The test is the same whichever variable is rows."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and table",
+        "text": "Complete cases on both variables, one row per case. Categories with no observations are dropped from the table; each variable needs at least two observed categories. Rows and columns appear in category order."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and checks",
+        "text": "- Independent cases (each case in exactly one cell).\n- Expected counts large enough: StatExplore warns when the minimum expected count is below 1 or more than 20% of expected counts are below 5, recommending Fisher's exact test; it never switches automatically.\n- Not for survey-weighted or clustered data (use the survey crosstab)."
+      },
+      {
+        "id": "residuals",
+        "heading": "Adjusted standardized residuals",
+        "text": "StatExplore shows Haberman's adjusted residual (O - E) / sqrt(E (1 - row_i/n)(1 - col_j/n)) for every cell, approximately N(0, 1) under independence. They are not adjusted for multiplicity and are not the ordinary Pearson residuals (O - E)/sqrt(E)."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes",
+        "text": "Cramer's V = sqrt(X2 / (n (min(r, c) - 1))) from the uncorrected X2. For a 2 x 2 table, phi = (ad - bc)/sqrt(product of margins) is signed and its sign depends on the category order. No intervals are reported."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report the contingency table with row or column percentages (choose the direction that matches the question), X2, df, n and p, whether the Yates correction was used, Cramer's V (or phi), and, if cells are discussed, their adjusted residuals as descriptive aids. Mention sparse cells and the follow-up you used."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Fisher's exact test for sparse tables; the 2 x 2 effect-measure analysis for OR / RR / RD with intervals; logistic or multinomial regression to adjust for covariates."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "yates",
+        "heading": "Yates correction",
+        "text": "The correction makes the 2 x 2 chi-square more conservative, approximating Fisher's exact p; with modern computing many authors prefer the uncorrected test or Fisher's test directly. StatExplore applies it only on request and only to 2 x 2 tables."
+      },
+      {
+        "id": "sampling",
+        "heading": "Sampling designs",
+        "text": "The same X2 tests independence (multinomial sampling), homogeneity of proportions (fixed row totals) and the fixed-margins case; interpretation of the margins differs. Frequency weights and survey weights are not read as counts."
+      },
+      {
+        "id": "ordinal",
+        "heading": "Ordinal variables",
+        "text": "The Pearson test ignores the order of categories; a linear-by-linear or ordinal model is more powerful for ordered trends but is not part of this analysis."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Repeated measures of the same people in different cells (use McNemar or Cochran's Q); collapsing or dropping categories after seeing the table; reporting V with universal labels such as 'large'; interpreting many residuals without accounting for multiplicity."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "r x c table O_ij, row totals R_i, column totals C_j, n; E_ij = R_i C_j / n."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "H0: pi_ij = pi_i. pi_.j. Under H0, X2 is asymptotically chi-square with (r - 1)(c - 1) df (Fisher 1922 for the df)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "X2 = Σ_ij (O_ij - E_ij)^2 / E_ij. Adjusted residual d_ij = (O_ij - E_ij) / sqrt(E_ij (1 - R_i/n)(1 - C_j/n)). V = sqrt(X2 / (n (min(r, c) - 1))). 2 x 2: phi = (ad - bc) / sqrt((a + b)(c + d)(a + c)(b + d)); Yates X2 = Σ (|O - E| - 0.5)^2 / E."
+      },
+      {
+        "id": "approximation",
+        "heading": "Approximation and power",
+        "text": "X2 is asymptotically chi-square under H0; the adjusted residuals are asymptotically N(0, 1) cell by cell. Under an alternative, X2 is approximately noncentral chi-square with noncentrality n Σ (pi_ij - pi_i. pi_.j)^2 / (pi_i. pi_.j), the basis of power planning with w = sqrt(noncentrality / n)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Table rows (20, 15, 10) and (12, 18, 25), n = {{n}}: E_11 = {{e11}}; X2({{df}}) = {{chisq}}, p = {{p}}; V = {{V}}; adjusted residuals d_11 = {{adjres11}}, d_13 = {{adjres13}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "2 x 3 table: row 1 = (20, 15, 10), row 2 = (12, 18, 25) (synthetic, n = 100)",
+    "r_check": "tab <- matrix(c(20, 15, 10, 12, 18, 25), nrow = 2, byrow = TRUE)\nct <- chisq.test(tab, correct = FALSE)\nn <- sum(tab); V <- sqrt(unname(ct$statistic) / (n * (min(dim(tab)) - 1)))\nc(chisq = unname(ct$statistic), df = unname(ct$parameter), p = ct$p.value, V = V, n = n,\n  e11 = ct$expected[1, 1], adjres11 = ct$stdres[1, 1], adjres13 = ct$stdres[1, 3])",
+    "values": {
+      "chisq": 7.77908959727142,
+      "df": 2,
+      "p": 0.0204546549058915,
+      "V": 0.278910193382591,
+      "n": 100,
+      "e11": 14.4,
+      "adjres11": 2.41307588664342,
+      "adjres13": -2.42320157475722
+    },
+    "kinds": {
+      "chisq": "stat",
+      "df": "df",
+      "p": "p",
+      "V": "estimate",
+      "n": "count",
+      "e11": "count",
+      "adjres11": "stat",
+      "adjres13": "stat"
+    },
+    "text": "A 2 x 3 table of 100 cases: X2({{df}}) = {{chisq}}, p = {{p}}, Cramer's V = {{V}}."
+  },
+  "assumptions": [
+    "Independent cases, each in one cell.",
+    "Adequate expected counts (otherwise Fisher's exact test).",
+    "Unweighted counts from row-level data."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C24",
+      "when": "Sparse tables (small expected counts): Fisher's exact test, exact or Monte Carlo."
+    },
+    {
+      "lesson": "method.C27",
+      "when": "A 2 x 2 table where OR, RR and RD with intervals are the target."
+    },
+    {
+      "lesson": "method.C55",
+      "when": "Survey-weighted data (design-based crosstab)."
+    },
+    {
+      "lesson": "method.C25",
+      "when": "The two variables are the same binary outcome measured twice on the same cases."
+    },
+    {
+      "lesson": "power.P10",
+      "when": "Planning the sample size for a chi-square test."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Region causes product preference (p < .05).",
+      "right": "Product preference was associated with region (X2(df) = ..., p = ...).",
+      "why": "The test shows association only."
+    },
+    {
+      "wrong": "Cramer's V = 0.30 is a medium effect.",
+      "right": "V = 0.30; its practical meaning depends on the context and table size.",
+      "why": "Generic benchmarks are not universal."
+    },
+    {
+      "wrong": "Running the test after re-coding categories until p < .05.",
+      "right": "Fix the categories before the analysis.",
+      "why": "Data-driven recoding invalidates the p-value."
+    },
+    {
+      "wrong": "Expected counts below 5 in half of the cells, chi-square reported without comment.",
+      "right": "Use Fisher's exact test (or its Monte Carlo version) and report it.",
+      "why": "The chi-square approximation can be poor in sparse tables."
+    }
+  ],
+  "limitations": [
+    "Omnibus and nondirectional; ignores category order.",
+    "No intervals for V or phi.",
+    "Yates correction only for 2 x 2.",
+    "Sparse tables are warned about, not switched."
+  ],
+  "inputs": [
+    "Row variable, column variable (categorical, row-level)",
+    "Test: Pearson chi-square or Yates-corrected chi-square",
+    "Confidence level (not used by the chi-square route)"
+  ],
+  "outputs": [
+    "Observed counts with totals; expected counts",
+    "Test table: statistic, df, p, label of the correction",
+    "Cramer's V (and phi for 2 x 2)",
+    "Adjusted standardized residuals",
+    "Sparse-table warning"
+  ],
+  "code": {
+    "method_id": "assoc_table"
+  },
+  "examples": [
+    "ex.C23"
+  ],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C23.residual"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The table with row or column percentages",
+      "X2, df, p and whether a correction was used",
+      "Cramer's V (or phi)",
+      "Cells with notable adjusted residuals, if interpreted"
+    ],
+    "examples": {
+      "apa7": "Product preference differed between regions, X2({{df}}, N = {{n}}) = {{chisq}}, p = {{p}}, Cramer's V = {{V}}.",
+      "clinical": "Preference for products A/B/C was associated with region (Pearson chi-square {{chisq}}, df = {{df}}, p = {{p}}; n = {{n}}; Cramer's V = {{V}}).",
+      "general": "Pearson chi-square test of independence (no continuity correction): X2 = {{chisq}}, df = {{df}}, p = {{p}}, n = {{n}}; Cramer's V = {{V}}."
+    },
+    "not_to_write": [
+      "'Region determines preference.'",
+      "'A large association (V = .30).'",
+      "A chi-square result without the table or with many expected counts < 5 unmentioned."
+    ]
+  },
+  "valid_cases": [
+    "2 x 3 table of region by preferred product",
+    "Treatment arm by categorical outcome in a randomised trial",
+    "2 x 2 table with Yates correction prespecified"
+  ],
+  "invalid_cases": [
+    "Paired or repeated observations of the same people",
+    "Survey-weighted counts (use the survey crosstab)",
+    "A variable with fewer than two observed categories (refused)",
+    "Yates requested for a 2 x 3 table (the uncorrected test is computed and labelled)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C23]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C23]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C23]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C23]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C23]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "pearson_1900",
+    "fisher_1922_chisq",
+    "yates_1934",
+    "haberman_1973",
+    "cramer_1946",
+    "agresti_2013",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C23 field results: 'Cramér V/Phi, justified CI; standardized residuals'. StatExplore reports Cramer's V and phi WITHOUT intervals in this release, and the residuals shown are the adjusted standardized (Haberman) residuals."
+}

@@ -1,0 +1,289 @@
+{
+  "id": "method.C45",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Quasi-Poisson regression",
+  "summary": "Log-link count regression with Var = phi x mean; coefficients as in Poisson, SEs scaled by the Pearson dispersion, t and F inference, no likelihood.",
+  "matrix_ids": [
+    "C45"
+  ],
+  "rev1_card": "C45",
+  "rev2_topic": null,
+  "routes": [
+    "registry:glm_quasipoisson",
+    "registry:glm_quasipoisson?interactions=none",
+    "registry:glm_quasipoisson?interactions=two_way",
+    "registry:glm_quasipoisson?interactions=full"
+  ],
+  "options": {
+    "registry:glm_quasipoisson?interactions=none": "Main effects only (default): each predictor enters additively on the log scale, so exp(B) is a rate (or count) ratio that is the same at every value of the other predictors. Choose it unless an interaction is part of the question.",
+    "registry:glm_quasipoisson?interactions=two_way": "All two-way products of the chosen predictors are added (formula (a + b + c)^2). A main-effect exp(B) then refers to the reference level / value 0 of the interacting predictors, and each interaction is a ratio of rate (or count) ratios. Choose it when effect modification is prespecified.",
+    "registry:glm_quasipoisson?interactions=full": "Full factorial a * b * c (all products up to the highest order; refused with more than 4 predictors). Higher-order terms multiply the parameters and sparse cells; the term tests respect marginality (a main effect inside an interaction is not dropped on its own)."
+  },
+  "synonyms": [
+    "quasipoisson GLM",
+    "overdispersed Poisson",
+    "dispersion-adjusted Poisson",
+    "quasi-likelihood count regression"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "prediction"
+    ],
+    "variables": [
+      "count"
+    ],
+    "design": [
+      "observational",
+      "experimental",
+      "independent_groups"
+    ],
+    "family": "Generalized linear models"
+  },
+  "facts": {
+    "estimand": "Coefficients B of log E(Y | X) = X B (+ log exposure); exp(B) = count or rate ratio. Var(Y | X) = phi mu with phi estimated.",
+    "null": "H0: B = 0 (ratio = 1); for a term, the model without the term.",
+    "statistic": "Wald t = B / SE on the residual df with SE scaled by phi = Pearson X2 / df_resid; term tests: deviance F = ((D_reduced - D_full) / q) / phi_full on (q, df_resid).",
+    "interval": "B +/- t(1 - alpha/2; df_resid) x SE on the log scale, exponentiated."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "The same question as Poisson regression - how the expected count or rate depends on the predictors - when the counts are more variable than a Poisson model allows. It keeps the Poisson estimates and widens the uncertainty by an estimated factor."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "exp(B) is read as a count or rate ratio. The dispersion phi says how many times larger the variance is than the mean (phi = 1 would be Poisson). Standard errors are the Poisson ones multiplied by sqrt(phi), so a phi of 4 makes them twice as wide."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Quasi-Poisson is not a probability model for the counts: there is no likelihood, so no AIC, BIC or likelihood-ratio test, and it cannot say how many zeros to expect."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model and estimand",
+        "text": "Mean model log mu = X B (+ offset log exposure, coefficient 1), identical to Poisson; only the variance assumption changes to Var(Y | X) = phi mu. The point estimates equal the Poisson estimates exactly."
+      },
+      {
+        "id": "dispersion",
+        "heading": "The dispersion phi",
+        "text": "StatExplore estimates phi = Pearson X2 / df_resid from the final fit and passes it explicitly to summary(); R's default summary would estimate phi from the working weights of the last IRLS iteration, which can differ slightly. The covariance is phi times the Poisson covariance. Refused when df_resid < 1 or the fit is exact (phi = 0)."
+      },
+      {
+        "id": "inference",
+        "heading": "Tests and intervals",
+        "text": "Coefficients: t tests and t intervals on the residual df (an approximation that treats phi as estimated). Term tests: deviance F, ((D_reduced - D_full)/q)/phi_full on (q, df_resid), reduced model refitted on the same rows, marginality respected. The 'Unavailable fit criteria' table lists logLik, AIC, BIC and the likelihood-ratio test as unavailable (with the reason), never as 0."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent units; log-linear mean.\n- Variance proportional to the mean with one common phi.\n- In the assessment table overdispersion is 'not applicable' (it is estimated and used) and excess zeros are 'not assessable' (no distribution is specified)."
+      },
+      {
+        "id": "choice",
+        "heading": "Quasi-Poisson or NB2?",
+        "text": "Quasi-Poisson weights observations like Poisson (weights proportional to mu); NB2 down-weights large counts (weights mu / (1 + mu/theta)). With very different means across units the two can give different estimates; choose by the plausible variance shape, not by p."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "quasi",
+        "heading": "Quasi-likelihood",
+        "text": "Wedderburn's quasi-likelihood needs only the mean and the variance function. Its estimating equations sum_i x_i (y_i - mu_i) / V(mu_i) x dmu_i/deta_i = 0 coincide with the Poisson score equations, so B-hat is the Poisson MLE; phi only rescales the covariance. 'Quasi-AIC' variants are not computed."
+      },
+      {
+        "id": "df",
+        "heading": "Why t and F",
+        "text": "Because phi is estimated from the residuals, StatExplore uses t on df_resid for coefficients and F on (q, df_resid) for terms, analogous to linear regression. These references are approximations (exact only for normal data); with few residual df they matter."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "phi absorbs every reason for extra variation, including omitted predictors, clustering and excess zeros; a large phi is a signal to reconsider the model, not just a number to divide by. Clustered counts still need a clustered analysis. An all-zero category is refused (infinite estimate) exactly as for Poisson."
+      },
+      {
+        "id": "underdispersion",
+        "heading": "phi below 1",
+        "text": "If phi < 1 the SEs become smaller than Poisson SEs. Underdispersion is unusual for counts and often reflects a bounded or regular process; it is reported as estimated, not floored at 1."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y_i counts, x_i design row, mu_i = t_i exp(x_i'B), V(mu) = mu, phi > 0, n rows, p coefficients, df_resid = n - p."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "exp(B_j) as in Poisson regression; Var(Y_i | x_i) = phi mu_i. H0: B_j = 0; term H0: q coefficients = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Estimating equations and algorithm",
+        "text": "Quasi-score U(B) = sum_i x_i (y_i - mu_i) = 0 (log link), solved numerically by IRLS (stats::glm, quasipoisson(link = 'log'), epsilon 1e-11, maxit 200). Then phi-hat = X2 / df_resid with X2 = sum (y_i - mu_i)^2 / mu_i, Cov(B-hat) = phi-hat (X'WX)^-1, W = diag(mu_i). t_j = B_j / SE_j ~ t(df_resid) approximately; F = ((D_0 - D_1)/q) / phi-hat ~ F(q, df_resid) approximately, D = deviance."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Same 20 counts as the NB2 lesson. phi = {{phi}} on {{df_resid}} df. B (treated vs control) = {{b}} (equal to the Poisson estimate); Poisson SE {{se_pois}} x sqrt(phi) = quasi SE {{se}}; t({{df_resid}}) = {{t}}, p = {{p}}; ratio {{rr}} (95% CI {{rr_low}} to {{rr_high}}). Deviance F: deviances {{dev_red}} (reduced) and {{dev_full}} (full), F(1, {{df_resid}}) = {{F}}, p = {{p_F}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "20 synthetic counts, 10 control and 10 treated (the data of the NB2 lesson).",
+    "r_check": "d <- data.frame(group = factor(rep(c('control', 'treated'), each = 10)),\n  count = c(0, 1, 0, 3, 7, 2, 12, 0, 5, 1, 9, 15, 2, 4, 20, 1, 0, 6, 3, 11))\nctl <- glm.control(epsilon = 1e-11, maxit = 200)\nq <- glm(count ~ group, family = quasipoisson(link = 'log'), data = d, control = ctl)\nq0 <- glm(count ~ 1, family = quasipoisson(link = 'log'), data = d, control = ctl)\ndfr <- df.residual(q); X2 <- sum(residuals(q, type = 'pearson')^2); phi <- X2 / dfr\nV <- summary(q, dispersion = phi)$cov.scaled\nb <- unname(coef(q)[2]); se <- sqrt(V[2, 2]); t <- b / se\nFst <- (deviance(q0) - deviance(q)) / 1 / phi\nc(phi = phi, df_resid = dfr, b = b, se = se, se_pois = se / sqrt(phi), t = t, p = 2 * pt(-abs(t), dfr), rr = exp(b),\n  rr_low = exp(b - qt(0.975, dfr) * se), rr_high = exp(b + qt(0.975, dfr) * se),\n  dev_full = deviance(q), dev_red = deviance(q0), F = Fst, p_F = pf(Fst, 1, dfr, lower.tail = FALSE))",
+    "values": {
+      "phi": 5.49644101166137,
+      "df_resid": 18,
+      "b": 0.828692672556169,
+      "se": 0.504697147294237,
+      "se_pois": 0.215273248415476,
+      "t": 1.64196028647858,
+      "p": 0.117953580335616,
+      "rr": 2.29032258064516,
+      "rr_low": 0.793234262613744,
+      "rr_high": 6.61289832101893,
+      "dev_full": 99.1890193559016,
+      "dev_red": 115.304339498085,
+      "F": 2.93195544316636,
+      "p_F": 0.104015890792773
+    },
+    "kinds": {
+      "p": "p",
+      "p_F": "p",
+      "t": "stat",
+      "F": "stat",
+      "se": "se",
+      "se_pois": "se",
+      "df_resid": "df",
+      "rr": "ratio",
+      "rr_low": "ratio",
+      "rr_high": "ratio",
+      "phi": "ratio"
+    },
+    "text": "Quasi-Poisson: phi = {{phi}}, count ratio {{rr}} (95% CI {{rr_low}} to {{rr_high}}), t({{df_resid}}) = {{t}}, p = {{p}}; deviance F(1, {{df_resid}}) = {{F}}, p = {{p_F}}."
+  },
+  "assumptions": [
+    "Independent units.",
+    "Log-linear mean (offset coefficient 1 when exposure is given).",
+    "Var(Y | X) = phi x mu with a single phi.",
+    "Enough residual df to estimate phi."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C44",
+      "when": "A full count distribution with a likelihood (AIC, LR tests, expected zeros) and a quadratic mean-variance relation is wanted."
+    },
+    {
+      "lesson": "method.C43",
+      "when": "phi is close to 1 and Poisson variance is plausible."
+    },
+    {
+      "lesson": "unsupported.zero_inflated",
+      "when": "Excess zeros from a separate process (not in this release)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Reporting an AIC for the quasi-Poisson model to compare it with NB2.",
+      "right": "Compare the variance assumptions (e.g. residuals against fitted means); quasi-Poisson has no likelihood and no AIC.",
+      "why": "StatExplore lists logLik / AIC / BIC / LRT as unavailable for quasi-Poisson."
+    },
+    {
+      "wrong": "Using a likelihood-ratio chi-square test for a quasi-Poisson term.",
+      "right": "Use the deviance F test scaled by phi on (q, df_resid).",
+      "why": "There is no likelihood; the deviance difference must be divided by the estimated dispersion."
+    },
+    {
+      "wrong": "The quasi-Poisson estimate differs from Poisson, so the effect changed.",
+      "right": "The estimates are identical to Poisson; only SEs, tests and intervals change.",
+      "why": "The quasi-score equations are the Poisson score equations."
+    }
+  ],
+  "limitations": [
+    "No likelihood: logLik, AIC, BIC and likelihood-ratio tests are unavailable (reported as such, not 0).",
+    "Log link only; one common dispersion; no expected-zero assessment.",
+    "t / F references are approximations.",
+    "Independent, unweighted observations only."
+  ],
+  "inputs": [
+    "Count outcome",
+    "1-10 predictors",
+    "Optional exposure (log offset)",
+    "Interactions",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients with ratios, t tests and t-based CIs",
+    "Coefficient covariance (phi-scaled)",
+    "Model fit: deviance, Pearson X2, X2/df, inference dispersion",
+    "Unavailable fit criteria (with reason)",
+    "Term tests (deviance F)",
+    "Predicted means"
+  ],
+  "code": {
+    "method_id": "glm_quasipoisson"
+  },
+  "examples": [
+    "ex.C45"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.C45.se_numeric",
+    "exr.C45.no_aic"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Dispersion estimate phi and its definition (Pearson X2/df)",
+      "Ratios with t-based CIs",
+      "Residual df",
+      "Term tests as deviance F",
+      "That likelihood criteria are not available"
+    ],
+    "examples": {
+      "apa7": "A quasi-Poisson regression (dispersion phi = {{phi}}) estimated a count ratio of {{rr}} for treated versus control units, 95% CI [{{rr_low}}, {{rr_high}}], t({{df_resid}}) = {{t}}, p = {{p}}; deviance F(1, {{df_resid}}) = {{F}}, p = {{p_F}}.",
+      "clinical": "Treated units had {{rr}} times the expected count of control units (95% CI {{rr_low}} to {{rr_high}}; quasi-Poisson regression, dispersion {{phi}}, t = {{t}} on {{df_resid}} df, p = {{p}}; deviance F = {{F}}, p = {{p_F}}).",
+      "general": "Quasi-Poisson GLM, log link, Pearson dispersion phi = {{phi}}: count ratio = {{rr}}, 95% t-based CI {{rr_low}} to {{rr_high}}; t = {{t}}, df = {{df_resid}}, p = {{p}}; deviance F(1, {{df_resid}}) = {{F}}, p = {{p_F}}."
+    },
+    "not_to_write": [
+      "'AIC = 112 for the quasi-Poisson model.'",
+      "'LR chi-square for group = 2.9.'",
+      "'Overdispersion was corrected, so the model is valid.'"
+    ]
+  },
+  "valid_cases": [
+    "Overdispersed visit counts where a common variance inflation is plausible",
+    "Counts per area with exposure offset and phi well above 1"
+  ],
+  "invalid_cases": [
+    "Model comparison by AIC (unavailable)",
+    "No residual df (refused: phi undefined)",
+    "Exact fit, Pearson dispersion 0 (refused)",
+    "Non-integer or negative counts (refused)"
+  ],
+  "references": [
+    "wedderburn_1974",
+    "mccullagh_nelder_1989",
+    "ver_hoef_boveng_2007",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C45]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C45]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C45]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C45]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C45]"
+  ]
+}

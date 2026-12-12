@@ -1,0 +1,170 @@
+{
+  "dixon_mood_1946": {
+    "citation": "Dixon, W. J., & Mood, A. M. (1946). The statistical sign test. Journal of the American Statistical Association, 41(236), 557-566.",
+    "kind": "primary"
+  },
+  "clopper_pearson_1934": {
+    "citation": "Clopper, C. J., & Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. Biometrika, 26(4), 404-413.",
+    "kind": "primary"
+  },
+  "conover_1999": {
+    "citation": "Conover, W. J. (1999). Practical Nonparametric Statistics (3rd ed.). Wiley.",
+    "kind": "textbook"
+  },
+  "hollander_2014": {
+    "citation": "Hollander, M., Wolfe, D. A., & Chicken, E. (2014). Nonparametric Statistical Methods (3rd ed.). Wiley.",
+    "kind": "textbook"
+  },
+  "lehmann_2006": {
+    "citation": "Lehmann, E. L. (2006). Nonparametrics: Statistical Methods Based on Ranks (revised ed.). Springer.",
+    "kind": "textbook"
+  },
+  "wilcoxon_1945": {
+    "citation": "Wilcoxon, F. (1945). Individual comparisons by ranking methods. Biometrics Bulletin, 1(6), 80-83.",
+    "kind": "primary"
+  },
+  "pratt_1959": {
+    "citation": "Pratt, J. W. (1959). Remarks on zeros and ties in the Wilcoxon signed rank procedures. Journal of the American Statistical Association, 54(287), 655-667.",
+    "kind": "primary"
+  },
+  "mann_whitney_1947": {
+    "citation": "Mann, H. B., & Whitney, D. R. (1947). On a test of whether one of two random variables is stochastically larger than the other. The Annals of Mathematical Statistics, 18(1), 50-60.",
+    "kind": "primary"
+  },
+  "fay_proschan_2010": {
+    "citation": "Fay, M. P., & Proschan, M. A. (2010). Wilcoxon-Mann-Whitney or t-test? On assumptions for hypothesis tests and multiple interpretations of decision rules. Statistics Surveys, 4, 1-39.",
+    "kind": "primary"
+  },
+  "vargha_delaney_2000": {
+    "citation": "Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the CL common language effect size statistics of McGraw and Wong. Journal of Educational and Behavioral Statistics, 25(2), 101-132.",
+    "kind": "primary"
+  },
+  "cliff_1993": {
+    "citation": "Cliff, N. (1993). Dominance statistics: Ordinal analyses to answer ordinal questions. Psychological Bulletin, 114(3), 494-509.",
+    "kind": "primary"
+  },
+  "kerby_2014": {
+    "citation": "Kerby, D. S. (2014). The simple difference formula: An approach to teaching nonparametric correlation. Comprehensive Psychology, 3, 11.IT.3.1.",
+    "kind": "primary"
+  },
+  "kruskal_wallis_1952": {
+    "citation": "Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. Journal of the American Statistical Association, 47(260), 583-621.",
+    "kind": "primary"
+  },
+  "friedman_1937": {
+    "citation": "Friedman, M. (1937). The use of ranks to avoid the assumption of normality implicit in the analysis of variance. Journal of the American Statistical Association, 32(200), 675-701.",
+    "kind": "primary"
+  },
+  "kendall_babington_smith_1939": {
+    "citation": "Kendall, M. G., & Babington Smith, B. (1939). The problem of m rankings. The Annals of Mathematical Statistics, 10(3), 275-287.",
+    "kind": "primary"
+  },
+  "kolmogorov_1933": {
+    "citation": "Kolmogorov, A. N. (1933). Sulla determinazione empirica di una legge di distribuzione. Giornale dell'Istituto Italiano degli Attuari, 4, 83-91.",
+    "kind": "primary"
+  },
+  "smirnov_1948": {
+    "citation": "Smirnov, N. (1948). Table for estimating the goodness of fit of empirical distributions. The Annals of Mathematical Statistics, 19(2), 279-281.",
+    "kind": "primary"
+  },
+  "dunn_1964": {
+    "citation": "Dunn, O. J. (1964). Multiple comparisons using rank sums. Technometrics, 6(3), 241-252.",
+    "kind": "primary"
+  },
+  "holm_1979": {
+    "citation": "Holm, S. (1979). A simple sequentially rejective multiple test procedure. Scandinavian Journal of Statistics, 6(2), 65-70.",
+    "kind": "primary"
+  },
+  "benjamini_hochberg_1995": {
+    "kind": "primary",
+    "citation": "Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. Journal of the Royal Statistical Society: Series B, 57(1), 289-300.",
+    "doi": "10.1111/j.2517-6161.1995.tb02031.x"
+  },
+  "schuirmann_1987": {
+    "kind": "primary",
+    "citation": "Schuirmann, D. J. (1987). A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability. Journal of Pharmacokinetics and Biopharmaceutics, 15(6), 657-680.",
+    "doi": "10.1007/BF01068419"
+  },
+  "wellek_2010": {
+    "citation": "Wellek, S. (2010). Testing Statistical Hypotheses of Equivalence and Noninferiority (2nd ed.). Chapman & Hall/CRC.",
+    "kind": "textbook"
+  },
+  "lakens_2017": {
+    "kind": "primary",
+    "citation": "Lakens, D. (2017). Equivalence tests: A practical primer for t tests, correlations, and meta-analyses. Social Psychological and Personality Science, 8(4), 355-362.",
+    "doi": "10.1177/1948550617697177"
+  },
+  "piaggio_2012": {
+    "citation": "Piaggio, G., Elbourne, D. R., Pocock, S. J., Evans, S. J. W., & Altman, D. G. (2012). Reporting of noninferiority and equivalence randomized trials: Extension of the CONSORT 2010 statement. JAMA, 308(24), 2594-2604.",
+    "kind": "guideline",
+    "doi": "10.1001/jama.2012.87802"
+  },
+  "walker_nowacki_2011": {
+    "citation": "Walker, E., & Nowacki, A. S. (2011). Understanding equivalence and noninferiority testing. Journal of General Internal Medicine, 26(2), 192-196.",
+    "kind": "primary"
+  },
+  "fda_2016_ni": {
+    "citation": "U.S. Food and Drug Administration (2016). Non-Inferiority Clinical Trials to Establish Effectiveness: Guidance for Industry. FDA, Silver Spring, MD.",
+    "kind": "guideline"
+  },
+  "ich_e9_1998": {
+    "citation": "International Conference on Harmonisation (1998). ICH Harmonised Tripartite Guideline E9: Statistical Principles for Clinical Trials.",
+    "kind": "guideline"
+  },
+  "hosmer_2013": {
+    "citation": "Hosmer, D. W., Lemeshow, S., & Sturdivant, R. X. (2013). Applied Logistic Regression (3rd ed.). Wiley.",
+    "kind": "textbook"
+  },
+  "agresti_2013": {
+    "citation": "Agresti, A. (2013). Categorical Data Analysis (3rd ed.). Wiley.",
+    "kind": "textbook"
+  },
+  "agresti_2010": {
+    "citation": "Agresti, A. (2010). Analysis of Ordinal Categorical Data (2nd ed.). Wiley.",
+    "kind": "textbook"
+  },
+  "venzon_moolgavkar_1988": {
+    "citation": "Venzon, D. J., & Moolgavkar, S. H. (1988). A method for computing profile-likelihood-based confidence intervals. Applied Statistics, 37(1), 87-94.",
+    "kind": "primary"
+  },
+  "albert_anderson_1984": {
+    "citation": "Albert, A., & Anderson, J. A. (1984). On the existence of maximum likelihood estimates in logistic regression models. Biometrika, 71(1), 1-10.",
+    "kind": "primary"
+  },
+  "konis_2007": {
+    "citation": "Konis, K. (2007). Linear Programming Algorithms for Detecting Separated Data in Binary Logistic Regression Models (DPhil thesis). University of Oxford.",
+    "kind": "primary"
+  },
+  "detectseparation_pkg": {
+    "citation": "Kosmidis, I., Schumacher, D., & Schwendinger, F. detectseparation: Detect and Check for Separation and Infinite Maximum Likelihood Estimates. R package version 0.4.0 (as installed in the StatExplore R library).",
+    "kind": "software"
+  },
+  "mcfadden_1974": {
+    "citation": "McFadden, D. (1974). Conditional logit analysis of qualitative choice behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142). Academic Press.",
+    "kind": "primary"
+  },
+  "tjur_2009": {
+    "citation": "Tjur, T. (2009). Coefficients of determination in logistic regression models - A new proposal: The coefficient of discrimination. The American Statistician, 63(4), 366-372.",
+    "kind": "primary"
+  },
+  "mccullagh_1980": {
+    "citation": "McCullagh, P. (1980). Regression models for ordinal data. Journal of the Royal Statistical Society: Series B, 42(2), 109-142.",
+    "kind": "primary"
+  },
+  "christensen_ordinal": {
+    "citation": "Christensen, R. H. B. ordinal: Regression Models for Ordinal Data. R package (version 2026.7.26 as installed in the StatExplore R library); functions clm and nominal_test.",
+    "kind": "software"
+  },
+  "fox_weisberg_2019": {
+    "citation": "Fox, J., & Weisberg, S. (2019). An R Companion to Applied Regression (3rd ed.). Sage. (R package car: leveneTest, vif)",
+    "kind": "textbook"
+  },
+  "liddell_kruschke_2018": {
+    "citation": "Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with metric models: What could possibly go wrong? Journal of Experimental Social Psychology, 79, 328-348.",
+    "kind": "primary"
+  },
+  "venables_ripley_2002_nnet": {
+    "citation": "Venables, W. N., & Ripley, B. D. (2002). Modern Applied Statistics with S (4th ed.). Springer. (R packages MASS and nnet.)",
+    "kind": "textbook"
+  }
+}

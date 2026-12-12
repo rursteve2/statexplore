@@ -1,0 +1,290 @@
+{
+  "id": "power.P04",
+  "version": 1,
+  "kind": "power",
+  "status": "supported",
+  "title": "Power and sample size: one proportion",
+  "summary": "Prospective power and minimal n for testing one binomial proportion against p0, by the normal approximation with the null SD for the critical value and the alternative SD for power.",
+  "matrix_ids": [
+    "P04"
+  ],
+  "rev1_card": "P04",
+  "rev2_topic": null,
+  "routes": [
+    "power:one_prop"
+  ],
+  "options": {},
+  "synonyms": [
+    "one proportion power",
+    "single proportion sample size",
+    "binomial proportion power",
+    "test a rate against a reference",
+    "one sample proportion test planning"
+  ],
+  "browse": {
+    "objective": [
+      "plan_study",
+      "compare_proportions"
+    ],
+    "variables": [
+      "binary"
+    ],
+    "design": [
+      "planning",
+      "one_sample"
+    ],
+    "family": "Study planning (power)"
+  },
+  "facts": {
+    "estimand": "Planning quantity: the smallest n whose approximate power reaches the target when the true proportion is p1 and the test compares with the null proportion p0.",
+    "null": "The planned test's H0: p = p0 (two-sided), or the one-sided null opposite to the side of p1 relative to p0.",
+    "statistic": "Normal-score statistic (phat - p0) / sqrt(p0 (1 - p0) / n); under p1 approximately normal with mean (p1 - p0) and SD sqrt(p1 (1 - p1) / n).",
+    "interval": "not applicable: a prospective power calculation produces no confidence interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How many people do I need to show that the share with some characteristic (for example a response rate) differs from a reference value p0, if the true share is p1?"
+      },
+      {
+        "id": "inputs",
+        "heading": "What you enter",
+        "text": "The reference (null) proportion p0, the proportion you expect p1, alpha, target power and sidedness. The closer p1 is to p0, the more people you need."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "You get the smallest n reaching the target power and a table of expected events and non-events. When those counts are small, the approximation behind the calculation is unreliable and StatExplore warns you. The calculation is approximate: it is not an exact binomial power."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A power calculation for a proportion does not guarantee that the confidence interval will exclude p0, and it is approximate: the actual power of the test you finally run can be somewhat higher or lower than the number shown."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Planning model",
+        "text": "The test rejects when |phat - p0| exceeds z_{1 - alpha/s} SE0 with SE0 = sqrt(p0 (1 - p0) / n). Under the alternative phat is approximately N(p1, SE1^2), SE1 = sqrt(p1 (1 - p1) / n). Power = P(phat - p0 > z SE0) + P(phat - p0 < -z SE0) for a two-sided test; one-sided power is the tail on the side of p1."
+      },
+      {
+        "id": "domain",
+        "heading": "Validity domain",
+        "text": "StatExplore treats the rule 'at least 5 expected events and 5 expected non-events in every group, at the null and at the alternative' as an eligibility heuristic. At the minimal and planned n it shows these expected counts and warns when the rule fails (the power is still reported). A minimum detectable proportion outside the rule is refused, with the counts shown. The app's stated calibration (a statement, not a guarantee): for a nominal 80% power, exact enumeration of the normal-score rule gave actual powers of about 76% to 84% (one proportion) and 78% to 82% (two proportions) inside the eligible domain."
+      },
+      {
+        "id": "analysis",
+        "heading": "Match to the planned analysis",
+        "text": "This matches a score test without continuity correction. A continuity-corrected test or an exact binomial test (method.C21) is usually more conservative, so its actual power at the same n can be lower; StatExplore does not compute exact binomial power."
+      },
+      {
+        "id": "search",
+        "heading": "Search and MDE",
+        "text": "The minimal n is the first n from 4 reaching the target, with the power at n - 1. The minimum detectable proportion at a planned n is searched on the side of p0 where the entered p1 lies (above or below), as the alternative proportion closest to p0 reaching the target."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report p0, p1 and their sources, sidedness, alpha, target power, the n and that a normal approximation was used."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "discreteness",
+        "heading": "Discreteness",
+        "text": "Exact binomial power is a saw-tooth function of n: a larger n can have lower power because the attainable alpha changes. The smooth normal approximation hides this; for small n or proportions near 0 or 1 use exact enumeration outside the app."
+      },
+      {
+        "id": "variance",
+        "heading": "Null versus alternative SD",
+        "text": "Using the null SD for the critical value and the alternative SD for the distribution of phat is the standard score-test planning formula (Fleiss et al. 2003). Formulas that use one SD for both give different n, especially when p1 is far from p0."
+      },
+      {
+        "id": "direction",
+        "heading": "MDE direction",
+        "text": "Power is not symmetric around p0 (the variance p (1 - p) changes), so the MDE above p0 differs from the MDE below p0. When power falls below the target again beyond the crossing the MDE is refused (no unique value)."
+      },
+      {
+        "id": "ci_planning",
+        "heading": "Precision instead of power",
+        "text": "If the aim is to estimate a proportion rather than test it, plan the width of the confidence interval instead (n about z^2 p (1 - p) / half-width^2 for a Wald-type interval). StatExplore's Research Design plans tests, not interval widths."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "n, p0, p1, Delta = p1 - p0, z = z_{1 - alpha/s}, SE0 = sqrt(p0 q0 / n), SE1 = sqrt(p1 q1 / n), q = 1 - p, Phi the standard normal CDF."
+      },
+      {
+        "id": "estimand",
+        "heading": "Planning target",
+        "text": "Minimal n = min{ n >= 4 : power(n) >= 1 - beta }."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Upper tail: 1 - Phi((z SE0 - Delta) / SE1). Lower tail: Phi((-z SE0 - Delta) / SE1). Two-sided power = sum of both; one-sided: the upper tail when Delta > 0, the lower tail when Delta < 0."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "p0 = 0.5, p1 = 0.65, two-sided alpha = 0.05, target 0.80: n = {{n}} with power {{power}} (n = {{n_prev}}: {{power_prev}}); SE0 = {{se0}}, SE1 = {{se1}}; the smallest expected count is {{min_expected}}, above the heuristic minimum of 5."
+      },
+      {
+        "id": "search",
+        "heading": "Integer search and MDE (algorithm)",
+        "text": "Power is evaluated at whole numbers only. StatExplore gallops (doubling steps) from the smallest valid n until the target is reached, bisects to the FIRST reaching n, and then verifies that the preceding feasible n is below the target (an internal check that would expose a non-monotone model). The MDE at a planned n is found by growing a bracket from a small effect and refining the root of power(effect) - target with Brent's method; the R script repeats the same steps with `uniroot()`."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Assumed p0 = 0.5, p1 = 0.65, alpha 0.05 two-sided, target 0.80 (no data).",
+    "kinds": {
+      "n": "count",
+      "n_prev": "count",
+      "power": "probability",
+      "power_prev": "probability",
+      "se0": "se",
+      "se1": "se",
+      "min_expected": "estimate"
+    },
+    "text": "Testing p0 = 0.5 against p1 = 0.65 needs n = {{n}} (approximate power {{power}}).",
+    "r_check": "alpha <- 0.05; target <- 0.80; p0 <- 0.5; p1 <- 0.65\npw <- function(n, p = p1) { crit <- qnorm(alpha / 2, lower.tail = FALSE); delta <- p - p0\n  se0 <- sqrt(p0 * (1 - p0) / n); se1 <- sqrt(p * (1 - p) / n)\n  pnorm((crit * se0 - delta) / se1, lower.tail = FALSE) + pnorm((-crit * se0 - delta) / se1) }\nn <- 4; while (pw(n) < target) n <- n + 1\nc(n = n, power = pw(n), n_prev = n - 1, power_prev = pw(n - 1), se0 = sqrt(p0 * (1 - p0) / n),\n  se1 = sqrt(p1 * (1 - p1) / n), min_expected = min(n * p0, n * (1 - p0), n * p1, n * (1 - p1)))",
+    "values": {
+      "n": 85,
+      "power": 0.800892476625056,
+      "n_prev": 84,
+      "power_prev": 0.796081955503007,
+      "se0": 0.054232614454664,
+      "se1": 0.0517346169236353,
+      "min_expected": 29.75
+    }
+  },
+  "assumptions": [
+    "Independent binary observations with a common probability.",
+    "Normal approximation adequate (expected events and non-events at least 5 at the null and the alternative, heuristic).",
+    "p0 fixed in advance; p1 justified externally."
+  ],
+  "alternatives": [
+    {
+      "lesson": "power.P05",
+      "when": "Two groups' proportions are compared."
+    },
+    {
+      "lesson": "method.C21",
+      "when": "The analysis will be an exact binomial test (its exact power is not computed in the app)."
+    },
+    {
+      "lesson": "method.C19",
+      "when": "Analysing the collected data (one-proportion test)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Using the normal-approximation n for p1 = 0.02 and n = 60 without comment.",
+      "right": "Check the expected number of events n x p1 (far below 5 here) and use exact binomial planning outside the app.",
+      "why": "The approximation is unreliable with few expected events; StatExplore warns or refuses."
+    },
+    {
+      "wrong": "Assuming the planned exact test has the power reported by the normal approximation.",
+      "right": "State that the power is for the normal-score test; exact tests are usually more conservative.",
+      "why": "The models are not interchangeable (rev1 card P04)."
+    },
+    {
+      "wrong": "The study found p = .21; the observed power was only 0.24, so the study was underpowered and the null is likely true.",
+      "right": "Report the effect estimate with its confidence interval; the prospective power calculation (stated before data collection) is what the methods section reports.",
+      "why": "Observed power is a one-to-one function of the p-value and adds no information (Hoenig & Heisey 2001); StatExplore never computes it."
+    }
+  ],
+  "limitations": [
+    "Normal approximation only; no exact binomial or continuity-corrected power.",
+    "Calibration is a stated range, not a guarantee.",
+    "Ignores clustering unless the design effect is entered."
+  ],
+  "inputs": [
+    "Null proportion p0",
+    "Alternative proportion p1 (its side of p0 sets the one-sided direction)",
+    "Test: two-sided or one-sided",
+    "Significance level alpha (0 < alpha < 0.5)",
+    "Target power (above alpha, below 1)",
+    "Optional planned analysable n (evaluates power and the minimum detectable effect at that n)",
+    "Expected attrition proportion (0 <= a < 1)",
+    "Cluster size m and ICC (m = 1: no clusters)"
+  ],
+  "outputs": [
+    "Expected events and non-events at the null and alternative, with a warning outside the eligibility heuristic",
+    "Minimal analysable n and the power at it",
+    "Power at the previous feasible n (always below the target)",
+    "Recruitment count after attrition (rounded up per arm)",
+    "Clusters, participants and design effect when m > 1 (approximation)",
+    "Power and minimum detectable effect at a planned n (if requested)",
+    "Power curve against analysable n",
+    "A base-R script reproducing every number, with a self-check"
+  ],
+  "code": {
+    "method_id": "P04"
+  },
+  "examples": [
+    "ex.P04"
+  ],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.P04.domain"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "p0 and p1 with sources",
+      "Sidedness, alpha, target power",
+      "n and achieved (approximate) power",
+      "That a normal approximation was used, and the expected counts"
+    ],
+    "examples": {
+      "apa7": "A power analysis for a two-sided one-proportion test (normal approximation, alpha = .05) showed that n = {{n}} gives power {{power}} to detect a true proportion of .65 against .50.",
+      "clinical": "To detect a response rate of 65% against the reference 50% (two-sided alpha 0.05, normal approximation), {{n}} patients give {{power}} power.",
+      "general": "One-proportion score-test planning (normal approximation; null SD for the critical value, alternative SD for power): p0 = 0.5, p1 = 0.65, alpha = 0.05 two-sided: n = {{n}}, power {{power}}."
+    },
+    "not_to_write": [
+      "'Exact binomial power was 0.80' when the normal approximation was used.",
+      "A sample size for a rare event (expected events below 5) without an approximation warning."
+    ]
+  },
+  "valid_cases": [
+    "Response rate against a historical reference with moderate proportions",
+    "MDE of a planned survey sample for a proportion"
+  ],
+  "invalid_cases": [
+    "Observed (post hoc) power from the effect estimated in the study's own data (never computed by StatExplore)",
+    "alpha outside (0, 0.5) or target power not between alpha and 1 (refused with a reason)",
+    "A target not reached below n = 100,000 (refused: the effect is too small for this design)",
+    "p0 or p1 not strictly between 0 and 1, or p1 = p0 (refused)",
+    "Expected counts below 5 at the null or alternative (warned; a minimum detectable proportion there is refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[power.P04]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[power.P04]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[power.P04]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[power.P04]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_power_example_matches_native_R[ex.P04]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "fleiss_2003",
+    "chow_shao_wang_2008",
+    "cohen_1988",
+    "lenth_2001",
+    "hoenig_heisey_2001",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020",
+    "schulz_2010"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card P04 field 'math' mentions 'exact binomial power sums rejection counts if separately verified'; StatExplore 1.5 implements only the normal approximation (null SD for the critical value, alternative SD for power) with the 5-expected-counts eligibility heuristic; no exact binomial power is computed."
+}

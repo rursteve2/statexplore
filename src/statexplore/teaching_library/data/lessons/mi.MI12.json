@@ -1,0 +1,279 @@
+{
+  "id": "mi.MI12",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Conditional multilevel, longitudinal and survey MI",
+  "summary": "Imputation for clustered, repeated-measures and complex-survey data must preserve the design (clusters, time order, strata, PSUs, weights); these routes are enabled only with a verified design-aware imputation and pooling contract.",
+  "matrix_ids": [
+    "MI12"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI12",
+    "mi:MI-R12",
+    "mi:MI-R13",
+    "mi:MI-R14",
+    "mi:MI-R20"
+  ],
+  "options": {},
+  "synonyms": [
+    "multilevel imputation",
+    "2l.norm",
+    "2l.pan",
+    "2l.bin",
+    "2l.lmer",
+    "imputation of clustered data",
+    "longitudinal imputation",
+    "MMRM with MI",
+    "GLMM after MI",
+    "GEE after MI",
+    "survey MI",
+    "design-aware imputation"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data",
+      "repeated_change"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "clustered",
+      "longitudinal",
+      "repeated_measures",
+      "survey"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "The fixed effects (or survey-weighted population parameters) of the prespecified clustered, longitudinal or survey analysis, pooled across completed sets; variance components are handled separately and only under a dedicated contract.",
+    "null": "As in the complete-data analysis (e.g. H0: fixed effect = 0).",
+    "statistic": "Rubin's rules on fixed effects with the analysis method's own covariance and complete-data df (e.g. Kenward-Roger / Satterthwaite / residual df, or design df for surveys).",
+    "interval": "Qbar ± t(nu) sqrt(T) with Barnard-Rubin nu based on the route's declared complete-data df."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "Why is clustered data different?",
+        "text": "Patients in the same ward, repeated visits of the same person, or survey respondents in the same sampled area resemble each other. An imputation model that ignores this treats everyone as unrelated, which can blur ward differences, mix up time trends and make results look more precise or less precise than they are."
+      },
+      {
+        "id": "rule",
+        "heading": "The rule",
+        "text": "Imputation must respect the design: who belongs to which cluster, the order of visits, and survey strata, clusters and weights. Identifiers, weights and design keys are never imputed by default."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot assume",
+        "text": "Ordinary imputation followed by a mixed model is not automatically valid.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "routes",
+        "heading": "Routes covered (all conditional)",
+        "text": "- MI-R12 linear mixed / longitudinal / MMRM: congenial design-aware imputation; fixed-effects covariance and df; variance components separate.\n- MI-R13 GLMM / CLMM / GEE / multilevel categorical: appropriate clustered imputation; conditional (GLMM) and marginal (GEE) estimands are never relabelled as each other.\n- MI-R14 survey descriptives and regression: design-aware imputation; strata, PSU, weights, FPC and replicate designs kept; no unweighted substitution.\n- MI-R20 advanced multilevel / survey imputation engines: a verified engine and design contract with policies for keys and all-missing groups."
+      },
+      {
+        "id": "options",
+        "heading": "Design-aware options",
+        "text": "Wide-format imputation for a few fixed time points (each visit a variable) preserves within-person correlation; multilevel imputation methods in mice 3.20.0 (e.g. `2l.norm`, `2l.pan`, `2l.bin`, `2l.lmer`, `2lonly.mean`) model clusters, and the predictor-matrix code -2 marks the cluster variable. Including cluster means of level-1 predictors helps preserve between-cluster relations. Each option is enabled only after verification."
+      },
+      {
+        "id": "survey",
+        "heading": "Survey data",
+        "text": "Include design variables (strata, PSU indicators or summaries, weights) in the imputation model, analyse each set with the survey design, and pool. Weights and design keys themselves are not imputed."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "congeniality",
+        "heading": "Congeniality",
+        "text": "Single-level FCS ignores random effects: it can shrink intraclass correlation and bias random-slope or cross-level interaction estimates. A cluster indicator as fixed dummies preserves cluster means but can overstate between-cluster variance with small clusters. The imputation model must contain at least the structure of the analysis model."
+      },
+      {
+        "id": "df",
+        "heading": "Complete-data df",
+        "text": "Barnard-Rubin df use nu_com, which for mixed models is not simply n - k (Kenward-Roger or Satterthwaite df vary by coefficient; cluster-level effects have few df). For surveys the design df is (#PSU - #strata). The declared nu_com changes the pooled df and CI noticeably when it is small; StatExplore records it from the actual method, never an arbitrary large value."
+      },
+      {
+        "id": "variance",
+        "heading": "Variance components",
+        "text": "Pooled random-effect variances and ICCs do not have a standard Rubin form (bounded, skewed); they are shown per imputation or refused unless a dedicated contract exists."
+      },
+      {
+        "id": "new_clusters",
+        "heading": "New versus existing clusters",
+        "text": "Imputing for clusters present in the data differs from predicting for new clusters; whole clusters with all values missing cannot be imputed from their own random effect and are flagged."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Clusters j = 1..J with units i; analysis model y_ij = x_ij' beta + z_ij' b_j + e_ij; fixed effects beta pooled with per-set covariance U_i and complete-data df nu_com."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Fixed effects beta (conditional for GLMM, marginal for GEE) or a survey population parameter; the same in every set."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Rubin's rules as in MI08 on beta; Barnard-Rubin nu = (1/nu_old + 1/nu_obs)^(-1) with nu_obs = ((nu_com + 1)/(nu_com + 3)) nu_com (1 - lambda): the choice of nu_com enters directly."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example: effect of nu_com",
+        "text": "The MI08 estimates (SE {{se}}) with nu_com = infinity give nu = {{df_inf}} (95% half-width {{half_inf}}); nu_com = 48 gives {{df_48}} ({{half_48}}); nu_com = 9 (e.g. a cluster-level effect with 10 clusters) gives {{df_9}} ({{half_9}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "MI08 example numbers (Q, SE, m = 5) pooled with dfcom = Inf, 48 and 9",
+    "r_check": "Q <- c(2.10, 2.45, 1.95, 2.30, 2.60); U <- c(0.60, 0.58, 0.62, 0.59, 0.61)^2\na <- mice::pool.scalar(Q, U, dfcom = Inf); b <- mice::pool.scalar(Q, U, dfcom = 48); c9 <- mice::pool.scalar(Q, U, dfcom = 9)\nse <- sqrt(a$t)\nc(df_inf = a$df, df_48 = b$df, df_9 = c9$df, half_inf = qt(0.975, a$df) * se, half_48 = qt(0.975, b$df) * se,\n  half_9 = qt(0.975, c9$df) * se, se = se)",
+    "values": {
+      "df_inf": 116.555619661847,
+      "df_48": 28.4142853715589,
+      "df_9": 5.80620898212645,
+      "half_inf": 1.31686396699077,
+      "half_48": 1.36110413320571,
+      "half_9": 1.64022055545811,
+      "se": 0.664906008395172
+    },
+    "kinds": {
+      "df_inf": "df",
+      "df_48": "df",
+      "df_9": "df",
+      "half_inf": "estimate",
+      "half_48": "estimate",
+      "half_9": "estimate",
+      "se": "se"
+    },
+    "text": "Same pooled SE {{se}}; Barnard-Rubin df {{df_inf}}, {{df_48}} and {{df_9}} for nu_com = infinity, 48 and 9."
+  },
+  "assumptions": [
+    "Design-aware imputation compatible with the analysis model (clusters, time, survey design).",
+    "Complete-data df declared from the actual analysis method.",
+    "Design keys, identifiers and weights complete or handled by a dedicated contract."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C48",
+      "when": "The complete-data linear mixed / longitudinal model."
+    },
+    {
+      "lesson": "method.C50",
+      "when": "Marginal (GEE) analysis of clustered data."
+    },
+    {
+      "lesson": "method.C54",
+      "when": "Survey regression without imputation."
+    },
+    {
+      "lesson": "mi.MI09",
+      "when": "Single-level routes."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Imputing repeated measures in long format with single-level PMM, then fitting a mixed model.",
+      "right": "Impute in wide format or with a multilevel imputation model that matches the analysis.",
+      "why": "Ignoring the clustering in imputation attenuates within-person correlation and random effects."
+    },
+    {
+      "wrong": "Pooling the random-intercept variance with Rubin's rules and reporting a CI.",
+      "right": "Report variance components per imputation or under a dedicated verified method.",
+      "why": "Variance components are bounded and skewed; standard Rubin pooling is not justified."
+    },
+    {
+      "wrong": "Imputing missing survey weights by PMM.",
+      "right": "Correct the design information; weights are not imputed by default.",
+      "why": "Weights define the design; imputing them changes the estimand and variance."
+    }
+  ],
+  "limitations": [
+    "Routes enabled only with a verified design-aware contract.",
+    "Variance components and ICCs not pooled by default.",
+    "Mixed-model complete-data df is approximate and coefficient-specific."
+  ],
+  "inputs": [
+    "Cluster / time / survey design variables",
+    "Design-aware imputation plan",
+    "Analysis specification"
+  ],
+  "outputs": [
+    "Pooled fixed effects with df convention",
+    "Per-imputation variance components",
+    "Refusal reasons"
+  ],
+  "code": {
+    "method_id": "MI12"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM08",
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.MI12.cluster"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Design-aware imputation method",
+      "Design variables in the imputation model",
+      "Complete-data df convention",
+      "Fixed effects pooled; how variance components were handled"
+    ],
+    "examples": {
+      "apa7": "Repeated measures were imputed in wide format and the mixed model was fitted in each of m = 5 sets; fixed effects were pooled with Rubin's rules (SE {{se}}, Barnard-Rubin df {{df_9}} with complete-data df 9).",
+      "clinical": "Ward-level clustering was preserved in the imputation model; pooled fixed effects (SE {{se}}; df {{df_9}}) are reported, variance components per imputation.",
+      "general": "Design-aware MI; fixed effects pooled (SE {{se}}), nu_com = 9 gives Barnard-Rubin df {{df_9}}; variance components not pooled."
+    },
+    "not_to_write": [
+      "'Data were imputed with mice and analysed with a mixed model' without the design-aware method.",
+      "'Pooled ICC = ...' without a dedicated method."
+    ]
+  },
+  "valid_cases": [
+    "Three visits imputed in wide format, MMRM fitted per set, fixed effects pooled",
+    "Survey regression with design variables in the imputation model"
+  ],
+  "invalid_cases": [
+    "Independent single-level FCS presented as valid for a random-slope model (refused)",
+    "Imputed IDs, cluster keys or weights (refused)",
+    "GEE estimates relabelled as mixed-model effects (refused)",
+    "Pooled variance components without a contract (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[mi.MI12]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[mi.MI12]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[mi.MI12]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[mi.MI12]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM10]"
+  ],
+  "references": [
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "g_grund_2018",
+    "g_carpenter_kenward_2013",
+    "barnard_rubin_1999",
+    "rubin_1987",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

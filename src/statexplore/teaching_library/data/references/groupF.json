@@ -1,0 +1,146 @@
+{
+  "shapiro_wilk_1965_w": {
+    "citation": "Shapiro, S. S., & Wilk, M. B. (1965). An analysis of variance test for normality (complete samples). Biometrika, 52(3-4), 591-611.",
+    "kind": "primary"
+  },
+  "brown_forsythe_1974_levene": {
+    "citation": "Brown, M. B., & Forsythe, A. B. (1974). Robust tests for the equality of variances. Journal of the American Statistical Association, 69(346), 364-367.",
+    "kind": "primary"
+  },
+  "breusch_pagan_1979_bp": {
+    "citation": "Breusch, T. S., & Pagan, A. R. (1979). A simple test for heteroscedasticity and random coefficient variation. Econometrica, 47(5), 1287-1294.",
+    "kind": "primary"
+  },
+  "koenker_1981_bp": {
+    "citation": "Koenker, R. (1981). A note on studentizing a test for heteroscedasticity. Journal of Econometrics, 17(1), 107-112.",
+    "kind": "primary"
+  },
+  "cook_1977_influence": {
+    "citation": "Cook, R. D. (1977). Detection of influential observation in linear regression. Technometrics, 19(1), 15-18.",
+    "kind": "primary"
+  },
+  "mauchly_1940_sphericity": {
+    "citation": "Mauchly, J. W. (1940). Significance test for sphericity of a normal n-variate distribution. The Annals of Mathematical Statistics, 11(2), 204-209.",
+    "kind": "primary"
+  },
+  "zimmerman_2004_pretest": {
+    "citation": "Zimmerman, D. W. (2004). A note on preliminary tests of equality of variances. British Journal of Mathematical and Statistical Psychology, 57(1), 173-181.",
+    "kind": "primary"
+  },
+  "fox_weisberg_2019_car": {
+    "citation": "Fox, J., & Weisberg, S. (2019). An R Companion to Applied Regression (3rd ed.). Sage. (R package car, bundled version 3.1-5: leveneTest, vif)",
+    "kind": "textbook"
+  },
+  "olejnik_algina_2003_ges": {
+    "citation": "Olejnik, S., & Algina, J. (2003). Generalized eta and omega squared statistics: Measures of effect size for some common research designs. Psychological Methods, 8(4), 434-447.",
+    "kind": "primary"
+  },
+  "akaike_1974_ic": {
+    "citation": "Akaike, H. (1974). A new look at the statistical model identification. IEEE Transactions on Automatic Control, 19(6), 716-723.",
+    "kind": "primary"
+  },
+  "schwarz_1978_bic": {
+    "citation": "Schwarz, G. (1978). Estimating the dimension of a model. The Annals of Statistics, 6(2), 461-464.",
+    "kind": "primary"
+  },
+  "burnham_anderson_2002_ms": {
+    "citation": "Burnham, K. P., & Anderson, D. R. (2002). Model Selection and Multimodel Inference: A Practical Information-Theoretic Approach (2nd ed.). Springer.",
+    "kind": "textbook"
+  },
+  "wilks_1938_lrt": {
+    "citation": "Wilks, S. S. (1938). The large-sample distribution of the likelihood ratio for testing composite hypotheses. The Annals of Mathematical Statistics, 9(1), 60-62.",
+    "kind": "primary"
+  },
+  "self_liang_1987_boundary": {
+    "citation": "Self, S. G., & Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. Journal of the American Statistical Association, 82(398), 605-610.",
+    "kind": "primary"
+  },
+  "pinheiro_bates_2000_nlme": {
+    "citation": "Pinheiro, J. C., & Bates, D. M. (2000). Mixed-Effects Models in S and S-PLUS. Springer.",
+    "kind": "textbook"
+  },
+  "johnson_neyman_1936": {
+    "citation": "Johnson, P. O., & Neyman, J. (1936). Tests of certain linear hypotheses and their application to some educational problems. Statistical Research Memoirs, 1, 57-93.",
+    "kind": "primary"
+  },
+  "bauer_curran_2005": {
+    "citation": "Bauer, D. J., & Curran, P. J. (2005). Probing interactions in fixed and multilevel regression: Inferential and graphical techniques. Multivariate Behavioral Research, 40(3), 373-400.",
+    "kind": "primary"
+  },
+  "preacher_curran_bauer_2006": {
+    "citation": "Preacher, K. J., Curran, P. J., & Bauer, D. J. (2006). Computational tools for probing interactions in multiple linear regression, multilevel modeling, and latent curve analysis. Journal of Educational and Behavioral Statistics, 31(4), 437-448.",
+    "kind": "primary"
+  },
+  "esarey_sumner_2018": {
+    "citation": "Esarey, J., & Sumner, J. L. (2018). Marginal effects in interaction models: Determining and controlling the false positive rate. Comparative Political Studies, 51(9), 1144-1176.",
+    "kind": "primary"
+  },
+  "lenth_emmeans_204": {
+    "citation": "Lenth, R. V. emmeans: Estimated Marginal Means, aka Least-Squares Means. R package, bundled version 2.0.4 (CRAN).",
+    "kind": "software"
+  },
+  "peng_2011": {
+    "citation": "Peng, R. D. (2011). Reproducible research in computational science. Science, 334(6060), 1226-1227.",
+    "kind": "primary"
+  },
+  "berk_2013_posi": {
+    "citation": "Berk, R., Brown, L., Buja, A., Zhang, K., & Zhao, L. (2013). Valid post-selection inference. The Annals of Statistics, 41(2), 802-837.",
+    "kind": "primary"
+  },
+  "lumley_scott_2013_rank": {
+    "citation": "Lumley, T., & Scott, A. J. (2013). Two-sample rank tests under complex sampling. Biometrika, 100(4), 831-842.",
+    "kind": "primary"
+  },
+  "rao_scott_1984_chisq": {
+    "citation": "Rao, J. N. K., & Scott, A. J. (1984). On chi-squared tests for multiway contingency tables with cell proportions estimated from survey data. The Annals of Statistics, 12(1), 46-60.",
+    "kind": "primary"
+  },
+  "delacre_2017_welch": {
+    "citation": "Delacre, M., Lakens, D., & Leys, C. (2017). Why psychologists should by default use Welch's t-test instead of Student's t-test. International Review of Social Psychology, 30(1), 92-101.",
+    "kind": "primary"
+  },
+  "tukey_1977_eda": {
+    "citation": "Tukey, J. W. (1977). Exploratory Data Analysis. Addison-Wesley.",
+    "kind": "textbook"
+  },
+  "mcgill_1978": {
+    "citation": "McGill, R., Tukey, J. W., & Larsen, W. A. (1978). Variations of box plots. The American Statistician, 32(1), 12-16.",
+    "kind": "primary"
+  },
+  "anscombe_1973": {
+    "citation": "Anscombe, F. J. (1973). Graphs in statistical analysis. The American Statistician, 27(1), 17-21.",
+    "kind": "primary"
+  },
+  "silverman_1986_kde": {
+    "citation": "Silverman, B. W. (1986). Density Estimation for Statistics and Data Analysis. Chapman & Hall.",
+    "kind": "textbook"
+  },
+  "sturges_1926": {
+    "citation": "Sturges, H. A. (1926). The choice of a class interval. Journal of the American Statistical Association, 21(153), 65-66.",
+    "kind": "primary"
+  },
+  "friendly_1994": {
+    "citation": "Friendly, M. (1994). Mosaic displays for multi-way contingency tables. Journal of the American Statistical Association, 89(425), 190-200.",
+    "kind": "primary"
+  },
+  "wickham_2016_ggplot2": {
+    "citation": "Wickham, H. (2016). ggplot2: Elegant Graphics for Data Analysis (2nd ed.). Springer. (R package ggplot2, bundled version 4.0.4)",
+    "kind": "textbook"
+  },
+  "cumming_finch_2005": {
+    "citation": "Cumming, G., & Finch, S. (2005). Inference by eye: Confidence intervals and how to read pictures of data. American Psychologist, 60(2), 170-180.",
+    "kind": "primary"
+  },
+  "schenker_gentleman_2001": {
+    "citation": "Schenker, N., & Gentleman, J. F. (2001). On judging the significance of differences by examining the overlap between confidence intervals. The American Statistician, 55(3), 182-186.",
+    "kind": "primary"
+  },
+  "goldberg_1991": {
+    "citation": "Goldberg, D. (1991). What every computer scientist should know about floating-point arithmetic. ACM Computing Surveys, 23(1), 5-48.",
+    "kind": "primary"
+  },
+  "ieee_754_2019": {
+    "citation": "IEEE (2019). IEEE Standard for Floating-Point Arithmetic (IEEE Std 754-2019). Institute of Electrical and Electronics Engineers.",
+    "kind": "guideline"
+  }
+}

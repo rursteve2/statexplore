@@ -1,0 +1,302 @@
+{
+  "id": "method.C54",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Survey-weighted regression (linear and logistic)",
+  "summary": "Estimates population regression coefficients under a declared complex sampling design, with design-based standard errors and design degrees of freedom.",
+  "matrix_ids": [
+    "C54"
+  ],
+  "rev1_card": "C54",
+  "rev2_topic": null,
+  "routes": [
+    "survey:linear",
+    "survey:logistic"
+  ],
+  "options": {
+    "survey:linear": "Survey-weighted linear regression (survey::svyglm, Gaussian identity): coefficients estimate the population least-squares fit; design-based SEs; t tests and t intervals on the model's residual design df (design df - number of coefficients + 1); design-based Wald F term tests (regTermTest).",
+    "survey:logistic": "Survey-weighted logistic regression (svyglm, quasibinomial logit): population log-odds ratios and odds ratios with design-based SEs; event = the second category of the outcome in its order (no separate event choice); t tests and intervals on the residual design df; Wald F term tests."
+  },
+  "synonyms": [
+    "svyglm",
+    "survey-weighted regression",
+    "design-based regression",
+    "weighted logistic regression",
+    "complex survey regression",
+    "pseudo-maximum likelihood"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "association"
+    ],
+    "variables": [
+      "continuous",
+      "binary"
+    ],
+    "design": [
+      "survey"
+    ],
+    "family": "Survey"
+  },
+  "facts": {
+    "estimand": "Census (population) regression coefficients: the coefficients that the same linear or logistic model would have if fitted to the whole finite population; linear: differences in mean outcome per unit / level; logistic: log-odds ratios (exp = odds ratio) for the event = second outcome category.",
+    "null": "H0: a coefficient = 0 (t test); for a term, all its coefficients = 0 (design-based Wald F).",
+    "statistic": "t = B / design SE on df = residual design df (design df - p + 1); term tests: regTermTest Wald F on (term df, residual design df).",
+    "interval": "B +/- t(1 - alpha/2; residual design df) x design SE (confint of svyglm); exponentiated for odds ratios."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "In the population the survey represents, how is an outcome related to several predictors at once? For example, how much higher is the average blood pressure per year of age, holding sex fixed - estimated for the population, with uncertainty that respects how the sample was drawn."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Linear: a coefficient is the difference in population mean outcome per unit of the predictor (or versus the reference level), other predictors held fixed. Logistic: exp(B) is a population odds ratio for the event. Standard errors and intervals come from the design (weights, strata, clusters), so they are usually wider than an ordinary regression would show."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Survey weights make the estimate describe the population; they do not remove confounding, and weighted regression is not a model for repeated measurements of the same people."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Estimand and estimator",
+        "text": "svyglm solves the weighted (pseudo-)likelihood score equations: linear = weighted least squares, logistic = weighted logistic score with a quasibinomial family (so non-integer weighted counts raise no warnings). The estimand is the census coefficient - well defined even if the model is not exactly true. Treatment coding of factors; predictors are entered additively (no interaction option on this route)."
+      },
+      {
+        "id": "inference",
+        "heading": "Design-based inference",
+        "text": "SEs from the design: Taylor linearisation of the estimating equations (sandwich form) or replicate weights. Coefficient t tests and confint intervals use the residual design df = design df (PSUs - strata, or replicate-based) - number of coefficients + 1. Term tests: survey::regTermTest Wald F on (term df, residual design df). No likelihood: no AIC or likelihood-ratio tests are reported."
+      },
+      {
+        "id": "design",
+        "heading": "Design and domain",
+        "text": "Same design declaration, checks and lonely-PSU policies as for survey means (C53). Rows missing the outcome or any predictor are excluded by subset() of the full design (domain analysis). Logistic: the outcome must have exactly two values; the event is the second category (factor order, or the larger numeric value)."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- Correct design declaration (weights, strata, PSUs, FPC or replicate type).\n- Enough PSUs: the residual design df can be small even with thousands of respondents.\n- For interpretation as a conditional mean model: linearity / logit-linearity as specified; design-based SEs remain valid for the census coefficient even under misspecification."
+      },
+      {
+        "id": "weights_role",
+        "heading": "Why weight a regression?",
+        "text": "If the model is correctly specified and selection depends only on the predictors, unweighted and weighted coefficients estimate the same thing and the unweighted one is more efficient; weighting protects the population interpretation when the model is misspecified or selection depends on the outcome. Large differences between weighted and unweighted coefficients are a signal worth reporting."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "variance",
+        "heading": "Sandwich form",
+        "text": "Cov(B-hat) = J^-1 V-hat(U) J^-1 where U = sum w_i u_i(B) is the weighted score total and V-hat(U) its design variance (between-PSU variability within strata, or replicates) - Binder's (1983) linearisation."
+      },
+      {
+        "id": "df",
+        "heading": "Degrees of freedom",
+        "text": "The df come from the number of PSUs, not from n: with 12 PSUs in 3 strata a 3-coefficient model has 9 - 3 + 1 = 7 residual df however many respondents there are. With few df, intervals are wide and the multi-coefficient Wald F is unstable."
+      },
+      {
+        "id": "logistic",
+        "heading": "Logistic specifics",
+        "text": "Quasibinomial gives the same estimates as binomial; the reported 'dispersion' does not enter the design-based SEs. Separation and rare events affect weighted logistic models as well; no Firth correction is available on the survey route."
+      },
+      {
+        "id": "not",
+        "heading": "Not available",
+        "text": "Interactions, other families (Poisson, ordinal), model-based prediction intervals, design-based AIC and calibration-adjusted variances are not offered on this route."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Respondents i with weights w_i, design row x_i, outcome y_i; mu_i = x_i'B (linear) or expit(x_i'B) (logistic); u_i(B) = x_i (y_i - mu_i)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Census coefficients B_U solving sum_U x_i (Y_i - mu_i(B)) = 0 over the finite population. H0: B_j = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Estimating equations and algorithm",
+        "text": "Solve the weighted estimating equations sum_i w_i x_i (y_i - mu_i(B)) = 0: closed form (X'WX)^-1 X'Wy for the linear model, numerically by IRLS for the logistic model. Design covariance J^-1 V-hat(sum w u) J^-1 with J = sum w_i x_i x_i' d mu_i / d eta_i. t_j = B_j / SE_j referred to t(degf - p + 1); term Wald F = B_T' V_T^-1 B_T / q on (q, degf - p + 1)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Same 24-respondent design (design df {{degf}}). Linear model y ~ x + grp: B_x = {{b_x}}, design SE {{se_x}} (ordinary unweighted OLS SE {{ols_se_x}}), t({{df_resid}}) = {{t_x}}, p = {{p_x}}, 95% CI {{ci_x_low}} to {{ci_x_high}}; grp b vs a: {{b_grp}} (SE {{se_grp}}, p = {{p_grp}}). Wald F for x: F({{df1_x}}, {{df2_x}}) = {{F_x}}. Logistic model for active = yes: OR per unit of x {{or_x}} (95% CI {{or_low}} to {{or_high}}, p = {{p_or}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "24 synthetic respondents in 3 strata x 4 PSUs (2 respondents per PSU), sampling weights 10-20; variables y, x, grp, smoke, active (typed in the check). Taylor-linearisation design, nest = TRUE.",
+    "r_check": "d <- data.frame(stratum = rep(1:3, each = 8), psu = rep(1:12, each = 2),\n  w = rep(c(10, 10, 20, 20, 15, 15), each = 4),\n  y = c(12, 15, 11, 14, 18, 20, 17, 16, 22, 25, 19, 21, 24, 23, 26, 28, 14, 13, 17, 15, 19, 18, 21, 20),\n  x = c(1, 3, 2, 4, 3, 5, 4, 2, 6, 7, 5, 6, 8, 6, 7, 9, 3, 2, 4, 3, 5, 4, 6, 5),\n  grp = factor(rep(c('a', 'b'), 12)),\n  smoke = factor(c('no', 'yes', 'no', 'no', 'yes', 'no', 'no', 'yes', 'yes', 'no', 'no', 'yes', 'no', 'yes', 'yes', 'no', 'no', 'no', 'yes', 'no', 'no', 'yes', 'no', 'no')),\n  active = factor(c('yes', 'no', 'yes', 'yes', 'no', 'yes', 'no', 'no', 'no', 'yes', 'yes', 'no', 'yes', 'yes', 'no', 'yes', 'yes', 'no', 'no', 'yes', 'yes', 'no', 'yes', 'no')))\noptions(survey.lonely.psu = 'fail')\ndes <- survey::svydesign(ids = ~psu, strata = ~stratum, weights = ~w, fpc = NULL, nest = TRUE, data = d)\nfit <- survey::svyglm(y ~ x + grp, design = des)\nco <- summary(fit)$coefficients; ci <- confint(fit, level = 0.95)\nrt <- survey::regTermTest(fit, ~x)\ndes2 <- update(des, ev = as.integer(active == levels(active)[2]))\nlf <- survey::svyglm(ev ~ x, design = des2, family = quasibinomial())\nlco <- summary(lf)$coefficients; lci <- confint(lf, level = 0.95)\nols <- summary(lm(y ~ x + grp, data = d))$coefficients\nc(b_x = co['x', 1], se_x = co['x', 2], t_x = co['x', 3], p_x = co['x', 4], ci_x_low = ci['x', 1], ci_x_high = ci['x', 2],\n  b_grp = co['grpb', 1], se_grp = co['grpb', 2], p_grp = co['grpb', 4], df_resid = df.residual(fit), degf = survey::degf(des),\n  F_x = as.numeric(rt$Ftest), df1_x = rt$df, df2_x = rt$ddf, ols_se_x = ols['x', 2],\n  or_x = exp(lco['x', 1]), or_low = exp(lci['x', 1]), or_high = exp(lci['x', 2]), p_or = lco['x', 4])",
+    "values": {
+      "b_x": 2.13080731150038,
+      "se_x": 0.150733840588831,
+      "t_x": 14.1362238444701,
+      "p_x": 2.10332198649205e-06,
+      "ci_x_low": 1.77437841650831,
+      "ci_x_high": 2.48723620649245,
+      "b_grp": 0.4021325209444,
+      "se_grp": 0.595337402093526,
+      "p_grp": 0.521058488929898,
+      "df_resid": 7,
+      "degf": 9,
+      "F_x": 199.832824580964,
+      "df1_x": 1,
+      "df2_x": 7,
+      "ols_se_x": 0.155144984516202,
+      "or_x": 1.24073147284883,
+      "or_low": 0.849384205487005,
+      "or_high": 1.81238899637296,
+      "p_or": 0.225717201979483
+    },
+    "kinds": {
+      "p_x": "p",
+      "p_grp": "p",
+      "p_or": "p",
+      "t_x": "stat",
+      "F_x": "stat",
+      "se_x": "se",
+      "se_grp": "se",
+      "ols_se_x": "se",
+      "df_resid": "df",
+      "degf": "df",
+      "df1_x": "df",
+      "df2_x": "df",
+      "or_x": "ratio",
+      "or_low": "ratio",
+      "or_high": "ratio"
+    },
+    "text": "Survey-weighted linear regression: B_x = {{b_x}} (design SE {{se_x}}, 95% CI {{ci_x_low}} to {{ci_x_high}}), t({{df_resid}}) = {{t_x}}, p = {{p_x}}."
+  },
+  "assumptions": [
+    "Correctly declared design (weights, strata, PSUs, FPC or replicate type).",
+    "Enough PSUs for the residual design df.",
+    "Linear or logit-linear mean model as specified when coefficients are interpreted as conditional effects.",
+    "Logistic: exactly two outcome values; event = second category."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C11",
+      "when": "Data are not from a complex survey (ordinary linear regression)."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Binary outcome without a survey design (ordinary logistic regression with its options)."
+    },
+    {
+      "lesson": "method.C53",
+      "when": "Only population means or proportions are needed."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Repeated measurements of the same people (survey weighting does not model them)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Running lm() with weights = survey weight and reporting its SEs as design-based.",
+      "right": "Use svyglm with the declared design; lm weights are precision weights and ignore clustering and stratification.",
+      "why": "Ordinary weighted SEs are not design-adjusted inference."
+    },
+    {
+      "wrong": "Reporting df = n - p for the t tests of a survey regression with 4,000 respondents in 30 PSUs.",
+      "right": "Report the residual design df (here based on PSUs - strata).",
+      "why": "Design-based inference has df from the number of PSUs."
+    },
+    {
+      "wrong": "Comparing survey regression models by AIC.",
+      "right": "Use design-based Wald F tests (regTermTest) for nested terms.",
+      "why": "svyglm maximizes a pseudo-likelihood; StatExplore reports no AIC on this route."
+    }
+  ],
+  "limitations": [
+    "Linear and logistic families only; additive predictors (no interaction option).",
+    "Logistic event fixed as the second category.",
+    "No AIC / likelihood-ratio tests; Wald F term tests only.",
+    "Same design restrictions as survey means (JKn / Fay refused, no calibration)."
+  ],
+  "inputs": [
+    "Survey design (as for survey means)",
+    "Outcome (continuous for linear; two values for logistic)",
+    "Predictors",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Survey design table",
+    "Survey-weighted coefficients: estimate, design SE, t, p, CI (odds ratios with CI for logistic)",
+    "Term tests (design-based Wald F)",
+    "Stored prediction basis for later predictions"
+  ],
+  "code": {
+    "method_id": "C54"
+  },
+  "examples": [
+    "ex.C54"
+  ],
+  "simulations": [
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.C54.df",
+    "exr.C54.weights"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Design variables and variance method",
+      "Unweighted n and design df",
+      "Coefficients (or ORs) with design-based CIs",
+      "Event category for logistic models",
+      "Term tests as design-based Wald F with df"
+    ],
+    "examples": {
+      "apa7": "In a survey-weighted linear regression (Taylor linearisation; design df = {{degf}}), y increased by {{b_x}} per unit of x holding group fixed, SE = {{se_x}}, t({{df_resid}}) = {{t_x}}, p = {{p_x}}, 95% CI [{{ci_x_low}}, {{ci_x_high}}].",
+      "clinical": "In the population, mean y was {{b_x}} units higher per unit of x (SE {{se_x}}; 95% CI {{ci_x_low}} to {{ci_x_high}}; survey-weighted regression adjusted for group, t = {{t_x}} on {{df_resid}} design df, p = {{p_x}}; design df {{degf}}).",
+      "general": "svyglm (Gaussian, design-based SE, Taylor linearisation, design df {{degf}}): B_x = {{b_x}}, SE = {{se_x}}, t = {{t_x}} on {{df_resid}} residual df, p = {{p_x}}; 95% CI {{ci_x_low}} to {{ci_x_high}}."
+    },
+    "not_to_write": [
+      "'Weights were applied in lm(), so the analysis accounts for the survey design.'",
+      "'df = 21' (n - p) for a design with 9 design df.",
+      "'The weighted model proves that x increases y in the population.'"
+    ]
+  },
+  "valid_cases": [
+    "Population association of age with blood pressure adjusted for sex, from a stratified cluster survey",
+    "Odds of current smoking by region and age group with replicate weights (JK1 / BRR / bootstrap)"
+  ],
+  "invalid_cases": [
+    "Non-continuous outcome for linear (refused)",
+    "Outcome with other than two values for logistic (refused)",
+    "No predictor chosen (refused)",
+    "Design refusals as for survey means (JKn / Fay, FPC with replicates, missing design)",
+    "Repeated measurements analysed as independent survey rows"
+  ],
+  "references": [
+    "binder_1983",
+    "lumley_2010",
+    "lumley_2004",
+    "lumley_survey_pkg",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C54]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C54]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C54]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C54]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C54]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ]
+}

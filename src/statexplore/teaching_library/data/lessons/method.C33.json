@@ -1,0 +1,296 @@
+{
+  "id": "method.C33",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Kruskal-Wallis test",
+  "summary": "Rank-based omnibus test of whether k independent groups come from the same distribution; chi-square approximation with tie correction and an epsilon-squared effect size.",
+  "matrix_ids": [
+    "C33"
+  ],
+  "rev1_card": "C33",
+  "rev2_topic": null,
+  "routes": [
+    "registry:kruskal_wallis"
+  ],
+  "options": {},
+  "synonyms": [
+    "Kruskal-Wallis H test",
+    "Kruskal Wallis ANOVA on ranks",
+    "one-way ANOVA on ranks",
+    "kruskal.test",
+    "nonparametric one-way ANOVA"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions",
+      "compare_means"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "rankable"
+    ],
+    "design": [
+      "independent_groups"
+    ],
+    "family": "Nonparametric"
+  },
+  "facts": {
+    "estimand": "Equality of the k group distributions; the test is sensitive to differences in the groups' mean ranks (stochastic ordering between groups).",
+    "null": "H0: all k groups have the same distribution. Omnibus, nondirectional.",
+    "statistic": "H = [12 / (N(N + 1)) sum n_j Rbar_j^2 - 3(N + 1)] / [1 - sum(t^3 - t) / (N^3 - N)] (global tie correction), referred to chi-square with k - 1 df (asymptotic; no exact option).",
+    "interval": "not applicable: no confidence interval; effect size epsilon^2 = (H - k + 1) / (N - k), untruncated, reported without an interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Do several independent groups differ in how high their values tend to be, without assuming normal data? Example: do pain ratings differ between three clinics?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "All values are ranked together and the average rank of each group is compared. H is large when the average ranks are far apart. The p-value says how surprising such spread of average ranks would be if all groups came from the same distribution. The group table shows n, mean rank and median per group.\n\nA small p-value says that at least one group differs; it does not say which ones."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "It does not identify which pairs differ (use Dunn's test or pairwise Wilcoxon tests with adjustment), it is not in general a test of medians, and a large p-value does not show the groups are equal."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "H0: identical distributions in all k groups. The test is consistent against alternatives where some groups are stochastically larger than others. A median interpretation requires equal shapes and spreads (pure location shifts)."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample",
+        "text": "Complete cases of outcome and group; only groups with data count (k >= 2 required; with k = 2 H equals the square of the asymptotic Mann-Whitney z without continuity correction). All identical values are refused. Ordinal outcomes are ranked by category position."
+      },
+      {
+        "id": "computation",
+        "heading": "Computation",
+        "text": "stats::kruskal.test: pooled average ranks, global tie correction, chi-square with k - 1 df. The p-value is asymptotic; with very small groups (e.g. all n_j <= 5 and k = 3) it can be inaccurate, and StatExplore offers no exact or permutation alternative for this route."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect size",
+        "text": "epsilon^2 = (H - k + 1) / (N - k), not truncated at 0 (a negative value means the mean ranks differ less than expected by chance). Different texts and packages use different formulas under similar names (e.g. H / (N - 1)); always state the formula."
+      },
+      {
+        "id": "followup",
+        "heading": "Follow-up comparisons",
+        "text": "For which groups differ, use Dunn's test (pooled ranks, C36) or pairwise Wilcoxon tests (re-ranked per pair, C37), each with a multiplicity adjustment. Running them only after a significant omnibus test is a common habit, not a requirement of either procedure."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpreting the output",
+        "text": "Compare the mean ranks: the group with the highest mean rank tends to have the largest values. Because epsilon^2 is not truncated, small negative values can occur when the mean ranks differ less than expected by chance; they mean 'no detectable rank differences', not a negative effect."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "shapes",
+        "heading": "Shapes and heteroscedasticity",
+        "text": "Unequal spreads with equal medians can produce a significant H, and with unequal group sizes the type I error for a pure location question can be distorted. Inspect group distributions (box or ECDF plots) before speaking of medians."
+      },
+      {
+        "id": "ties",
+        "heading": "Ties",
+        "text": "Ties are handled with average ranks and the global correction factor 1 - sum(t^3 - t)/(N^3 - N); heavily tied ordinal data reduce the information but the correction keeps the null variance correct."
+      },
+      {
+        "id": "relation",
+        "heading": "Relation to ANOVA",
+        "text": "H is (N - 1) times the ratio of the between-group sum of squares of the ranks to the total sum of squares of the ranks: a one-way ANOVA on ranks expressed as a chi-square statistic."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Repeated measures across conditions analysed as independent groups (use Friedman); concluding pairwise differences from the omnibus test; reporting an effect size without its formula."
+      },
+      {
+        "id": "small",
+        "heading": "Small samples",
+        "text": "Exact (permutation) distributions of H exist and matter when groups are tiny; StatExplore uses only the chi-square approximation for this route, which can be inaccurate with group sizes around 5 or less. Interpret borderline p-values cautiously and report group sizes."
+      },
+      {
+        "id": "missing",
+        "heading": "Missing data",
+        "text": "Only complete cases enter; if missingness differs by group and relates to the outcome, the rank comparison is biased."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Groups j = 1..k with n_j observations, N = sum n_j; pooled average ranks R_ij; Rbar_j = mean rank in group j; tie groups of sizes t."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "H0: F_1 = ... = F_k. Under H0 every assignment of ranks to groups is equally likely and E(Rbar_j) = (N + 1)/2."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "H0 statistic (untied) = 12 / (N(N + 1)) sum n_j (Rbar_j - (N + 1)/2)^2 = 12 / (N(N + 1)) sum n_j Rbar_j^2 - 3(N + 1). With ties H = H_untied / (1 - sum(t^3 - t)/(N^3 - N)). p = P(chi-square_{k-1} >= H). epsilon^2 = (H - k + 1)/(N - k)."
+      },
+      {
+        "id": "eps2",
+        "heading": "Why (H - k + 1)/(N - k)",
+        "text": "Under H0, E(H) is approximately k - 1 (its chi-square mean), so H - (k - 1) is a chance-corrected statistic; dividing by N - k scales it to a 0-1-type range. The correction can make the estimate negative."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For the three synthetic groups (A n = 5, B n = 6, C n = 5, no ties): mean ranks {{mean_rank_A}}, {{mean_rank_B}}, {{mean_rank_C}}; H = {{H}} on {{df}} df, p = {{p}}; epsilon^2 = {{eps2}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(3.1, 4.5, 2.8, 5.0, 3.9 | 5.6, 6.2, 4.8, 7.1, 5.9, 6.6 | 4.1, 3.5, 5.3, 4.4, 3.3) for groups A (5), B (6), C (5) (synthetic, no ties)",
+    "kinds": {
+      "H": "stat",
+      "df": "df",
+      "p": "p",
+      "eps2": "estimate",
+      "mean_rank_A": "estimate",
+      "mean_rank_B": "estimate",
+      "mean_rank_C": "estimate"
+    },
+    "text": "Three synthetic groups: H({{df}}) = {{H}}, p = {{p}}, epsilon^2 = {{eps2}}.",
+    "r_check": "y <- c(3.1, 4.5, 2.8, 5.0, 3.9, 5.6, 6.2, 4.8, 7.1, 5.9, 6.6, 4.1, 3.5, 5.3, 4.4, 3.3)\ng <- factor(rep(c(\"A\", \"B\", \"C\"), c(5, 6, 5)))\nkw <- kruskal.test(y, g); H <- unname(kw$statistic); k <- nlevels(g); N <- length(y)\nmr <- tapply(rank(y), g, mean)\nc(H = H, df = k - 1, p = kw$p.value, eps2 = (H - k + 1) / (N - k), mean_rank_A = mr[[\"A\"]], mean_rank_B = mr[[\"B\"]],\n  mean_rank_C = mr[[\"C\"]])",
+    "values": {
+      "H": 9.33382352941176,
+      "df": 2,
+      "p": 0.00940125803917948,
+      "eps2": 0.564140271493212,
+      "mean_rank_A": 5.2,
+      "mean_rank_B": 13.1666666666667,
+      "mean_rank_C": 6.2
+    }
+  },
+  "assumptions": [
+    "Independent observations within and between groups.",
+    "Outcome at least ordinal.",
+    "Median interpretation only under equal shapes.",
+    "Group sizes large enough for the chi-square approximation."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C36",
+      "when": "Pairwise follow-up on the same pooled ranks (Dunn)."
+    },
+    {
+      "lesson": "method.C37",
+      "when": "Pairwise rank-sum tests, each pair re-ranked."
+    },
+    {
+      "lesson": "method.C06",
+      "when": "Group means are the estimand and variances may differ (Welch ANOVA)."
+    },
+    {
+      "lesson": "method.C34",
+      "when": "The conditions are repeated measurements on the same units (Friedman)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Kruskal-Wallis was significant, so group B differs from both A and C.",
+      "right": "At least one group's distribution differs; a Dunn test with Holm adjustment located the differences (...).",
+      "why": "The omnibus test does not identify pairs."
+    },
+    {
+      "wrong": "The three medians differed (Kruskal-Wallis H = ..., p = ...).",
+      "right": "The groups differed in their rank distributions; medians were ..., ..., ... (descriptive).",
+      "why": "Median wording requires equal shapes."
+    },
+    {
+      "wrong": "epsilon^2 = 0.56, a large effect.",
+      "right": "epsilon^2 = (H - k + 1)/(N - k) = ...; interpret against the context and other studies.",
+      "why": "Generic size labels are not universal, and the formula must be stated."
+    }
+  ],
+  "limitations": [
+    "Asymptotic p only (no exact or permutation option).",
+    "Omnibus: no pairwise information.",
+    "No interval for epsilon^2."
+  ],
+  "inputs": [
+    "Outcome (continuous or ordinal)",
+    "Grouping variable (2 or more groups with data)"
+  ],
+  "outputs": [
+    "H, df, p, log10 p, N, epsilon^2",
+    "Group rank summary: n, mean rank, median",
+    "Ordinal category-position table for ordinal outcomes"
+  ],
+  "code": {
+    "method_id": "kruskal_wallis"
+  },
+  "examples": [
+    "ex.C33"
+  ],
+  "simulations": [
+    "SIM03",
+    "SIM09"
+  ],
+  "exercises": [
+    "exr.C33.posthoc",
+    "exr.C33.eps2"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Groups and n per group",
+      "H, df and p (asymptotic, tie-corrected)",
+      "Mean ranks and medians per group",
+      "Effect size with its formula",
+      "Follow-up procedure and adjustment if pairwise claims are made"
+    ],
+    "examples": {
+      "apa7": "A Kruskal-Wallis test indicated that the outcome distributions differed across the three groups, H({{df}}) = {{H}}, p = {{p}}, epsilon^2 = {{eps2}}; mean ranks were {{mean_rank_A}} (A), {{mean_rank_B}} (B) and {{mean_rank_C}} (C).",
+      "clinical": "Outcome distributions differed between the three groups (Kruskal-Wallis H = {{H}}, df = {{df}}, p = {{p}}); mean ranks A {{mean_rank_A}}, B {{mean_rank_B}}, C {{mean_rank_C}}; epsilon-squared (H - k + 1)/(N - k) = {{eps2}}.",
+      "general": "Kruskal-Wallis rank test (tie-corrected, chi-square approximation): H = {{H}}, df = {{df}}, p = {{p}}; mean ranks {{mean_rank_A}}, {{mean_rank_B}}, {{mean_rank_C}}; epsilon^2 = {{eps2}}."
+    },
+    "not_to_write": [
+      "'All groups differed from each other (Kruskal-Wallis p < .01).'",
+      "'The groups were equivalent (p = .30).'",
+      "An effect size called 'epsilon squared' without its formula."
+    ]
+  },
+  "valid_cases": [
+    "Skewed outcome in three or more independent groups",
+    "Ordinal ratings (category positions) across clinics",
+    "Two groups (gives the asymptotic Mann-Whitney test without continuity correction)"
+  ],
+  "invalid_cases": [
+    "Fewer than two groups with data: refused",
+    "All values identical: refused (all_values_identical)",
+    "Repeated measurements of the same people in different groups (design error)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C33]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C33]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C33]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C33]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C33]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM09]"
+  ],
+  "references": [
+    "kruskal_wallis_1952",
+    "hollander_2014",
+    "conover_1999",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C33 'results' lists 'contrasts with adjustment'; the Kruskal-Wallis route itself reports only the omnibus test and group rank summary - pairwise contrasts are the separate Dunn (C36) and pairwise Wilcoxon (C37) analyses. StatExplore's effect size (H - k + 1)/(N - k) is labelled epsilon squared; some sources call this quantity eta-squared(H) and reserve epsilon squared for H/(N - 1)."
+}

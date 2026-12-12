@@ -1,0 +1,237 @@
+{
+  "id": "concept.conditional_marginal",
+  "version": 1,
+  "kind": "concept",
+  "status": "generic",
+  "title": "Conditional versus marginal effects",
+  "summary": "A conditional effect compares units with the same covariate values (or the same cluster); a marginal effect averages over the population. For odds ratios and other non-collapsible measures they differ even without confounding.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "population-averaged effect",
+    "subject-specific effect",
+    "cluster-specific effect",
+    "adjusted versus unadjusted",
+    "non-collapsibility",
+    "noncollapsible odds ratio",
+    "marginal effect",
+    "average marginal effect",
+    "GEE versus mixed model"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
+  "facts": {
+    "estimand": "Conditional: the effect within levels of covariates or clusters, e.g. exp(beta) in a covariate-adjusted logistic model or a random-intercept GLMM. Marginal: the contrast of population-average outcomes, e.g. P(Y=1 | treated) vs P(Y=1 | control) averaged over covariates, or a GEE coefficient.",
+    "null": "Both share the null of no effect in the sense that no effect in every stratum implies no marginal effect; their non-null values differ for non-collapsible measures.",
+    "statistic": "not applicable: this is about which parameter a model estimates, not a test.",
+    "interval": "Intervals are for the parameter the model targets; a conditional interval is not an interval for the marginal effect."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "idea",
+        "heading": "Two different questions",
+        "text": "'How much does treatment change the outcome for a person with given characteristics?' (conditional) is a different question from 'How much would the average outcome in the whole population change?' (marginal). For differences in means or risks they often give the same number; for odds ratios they usually do not."
+      },
+      {
+        "id": "example",
+        "heading": "A surprising example",
+        "text": "In the numeric example, treatment has an odds ratio of {{or_cond}} in each of two equal-size groups of patients, and the groups are perfectly balanced - no confounding at all. Yet the odds ratio for everyone combined is {{or_marg}}. Neither is wrong: they answer the two questions above."
+      },
+      {
+        "id": "read",
+        "heading": "What to do",
+        "text": "Say which kind of effect you report: 'adjusted for age and sex' (conditional on them) or 'population-average'. Do not compare an adjusted odds ratio from one study with an unadjusted one from another as if they measured the same thing."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "collapsibility",
+        "heading": "Collapsibility",
+        "text": "A measure is collapsible if, when it is constant across strata and there is no confounding, the pooled (marginal) value equals the common stratum value. Mean differences and risk differences are collapsible; risk ratios are collapsible in this sense as well. Odds ratios and hazard ratios are not: adding a prognostic covariate moves the odds ratio away from 1 even in a randomized trial (Greenland, Robins & Pearl 1999)."
+      },
+      {
+        "id": "numbers",
+        "heading": "The numbers",
+        "text": "Stratum 1: risk 0.8 treated vs 0.5 control; stratum 2: 0.5 vs 0.2; 100 per arm per stratum. Risk difference {{rd_s1}} in both strata and {{rd_marg}} overall (collapsible). Odds ratio {{or_cond}} in both strata, {{or_marg}} overall (non-collapsible)."
+      },
+      {
+        "id": "clustered",
+        "heading": "Clustered data: GLMM versus GEE",
+        "text": "In a random-intercept logistic model (method.C49) exp(beta) is a cluster-specific odds ratio: the comparison for two observations sharing the same random effect. GEE (method.C50) estimates a population-averaged odds ratio. With a non-identity link the GLMM coefficient is further from 0 than the GEE coefficient for the same data; neither is biased - they target different estimands (Zeger, Liang & Albert 1988). For a Gaussian identity-link model with no random slopes the two coincide."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "Logistic, ordinal and multinomial regression and GLMMs report conditional (covariate-adjusted, cluster-specific) ratios; GEE results are labelled population-averaged; predicted probabilities hold other predictors at stated values. A 2x2 table analysis (method.C27) gives marginal risk difference, risk ratio and odds ratio for the table analysed."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "standardization",
+        "heading": "Getting a marginal effect from a conditional model",
+        "text": "Standardization (g-computation): fit the outcome model, predict every unit's outcome under treatment and under control, average, and contrast. The resulting marginal risk difference or ratio is a population-average estimand; it needs its own SE (delta method or bootstrap). StatExplore 1.5 does not provide g-computation (see unsupported.causal_adjustment)."
+      },
+      {
+        "id": "precision",
+        "heading": "Adjustment in randomized trials",
+        "text": "Adjusting for prognostic baseline covariates in a randomized trial targets a conditional odds ratio (further from 1) and usually increases power, while for linear models it reduces the SE without changing the estimand. State the estimand in the protocol."
+      },
+      {
+        "id": "random_slopes",
+        "heading": "Random effects and the link",
+        "text": "For a logistic random-intercept model with variance sigma^2, the marginal coefficient is approximately beta_C / sqrt(1 + c^2 sigma^2), c = 16 sqrt(3) / (15 pi). With sigma^2 = 2 this factor is {{atten}}. The formula rests on approximating the logistic curve by a scaled normal CDF; exact marginal effects require integrating over the random-effect distribution."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Binary Y, treatment A, covariate or cluster effect Z; logit link g."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimands",
+        "text": "Conditional: g(P(Y=1 | A=1, Z=z)) - g(P(Y=1 | A=0, Z=z)) = beta (assumed constant in z). Marginal: g(E_Z P(Y=1 | A=1, Z)) - g(E_Z P(Y=1 | A=0, Z))."
+      },
+      {
+        "id": "formulas",
+        "heading": "Why they differ",
+        "text": "Averaging is linear on the probability scale, so for the identity link the conditional and marginal contrasts agree when Z is independent of A. g = logit is nonlinear, so E_Z[expit(beta0 + beta + Z)] is not expit(beta0' + beta + const) in general: the marginal log-odds ratio is attenuated toward 0. Random-intercept logistic approximation: beta_M ~ beta_C / sqrt(1 + c^2 sigma^2), c = 16 sqrt(3)/(15 pi) (Zeger, Liang & Albert 1988)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Two balanced strata (100 per arm each): conditional OR from glm(events ~ treat + stratum) = {{or_cond}}; marginal OR from glm(events ~ treat) = {{or_marg}}; risk differences {{rd_s1}} (stratum 1), {{rd_s2}} (stratum 2), {{rd_marg}} (pooled). Attenuation factor for sigma^2 = 2: {{atten}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Two strata, 100 treated and 100 control in each: stratum 1 events 80 (treated) and 50 (control); stratum 2 events 50 and 20 (synthetic, no confounding).",
+    "r_check": "cm <- data.frame(stratum = factor(rep(c(\"s1\", \"s2\"), each = 2)), treat = rep(c(1, 0), 2), events = c(80, 50, 50, 20), n = 100)\ngc <- glm(cbind(events, n - events) ~ treat + stratum, family = binomial, data = cm)\ngm <- glm(cbind(events, n - events) ~ treat, family = binomial, data = cm)\nrd <- function(s) with(cm[cm$stratum == s, ], events[treat == 1] / 100 - events[treat == 0] / 100)\ncc <- 16 * sqrt(3) / (15 * pi)\nc(or_cond = unname(exp(coef(gc)[\"treat\"])), or_marg = unname(exp(coef(gm)[\"treat\"])), rd_s1 = rd(\"s1\"), rd_s2 = rd(\"s2\"), rd_marg = (80 + 50) / 200 - (50 + 20) / 200, atten = 1 / sqrt(1 + cc^2 * 2))",
+    "values": {
+      "or_cond": 4.0,
+      "or_marg": 3.44897959183673,
+      "rd_s1": 0.3,
+      "rd_s2": 0.3,
+      "rd_marg": 0.3,
+      "atten": 0.768847363081856
+    },
+    "kinds": {
+      "or_cond": "ratio",
+      "or_marg": "ratio",
+      "rd_s1": "estimate",
+      "rd_s2": "estimate",
+      "rd_marg": "estimate",
+      "atten": "ratio"
+    },
+    "text": "With no confounding, the stratum-specific odds ratio is {{or_cond}} but the pooled odds ratio is {{or_marg}}; the risk difference is {{rd_marg}} either way."
+  },
+  "assumptions": [
+    "The comparison of conditional and marginal effects assumes the same population and the same model for the outcome."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C49",
+      "when": "Cluster-specific (conditional) effects from GLMMs."
+    },
+    {
+      "lesson": "method.C50",
+      "when": "Population-averaged effects from GEE."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Covariate-adjusted odds ratios from logistic regression."
+    },
+    {
+      "lesson": "concept.estimands",
+      "when": "To state which effect the study targets."
+    },
+    {
+      "lesson": "unsupported.causal_adjustment",
+      "when": "Standardization and weighting for marginal causal effects (not in 1.5)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The odds ratio moved further from 1 after adjusting for disease stage, so stage was a confounder.",
+      "right": "A change in the odds ratio after adjustment can reflect non-collapsibility; judge confounding from the design and from collapsible measures (risk difference).",
+      "why": "Odds ratios change with prognostic covariates even without confounding."
+    },
+    {
+      "wrong": "The GEE and the mixed model disagree, so one of them is biased.",
+      "right": "GEE estimates a population-averaged OR; the GLMM a cluster-specific OR; both can be correct for their estimands.",
+      "why": "Non-identity links make the two estimands differ."
+    },
+    {
+      "wrong": "Comparing an adjusted OR from one trial with an unadjusted OR from another as the same effect.",
+      "right": "Compare effects with the same adjustment set or use a collapsible measure.",
+      "why": "They are different parameters."
+    }
+  ],
+  "limitations": [
+    "Marginal effects depend on the covariate distribution of the population averaged over."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM05",
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.conditional_marginal.collapsible",
+    "exr.conditional_marginal.gee"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Whether the effect is conditional (adjusted for what, cluster-specific) or marginal (population-averaged)",
+      "The covariates in the model",
+      "For binary outcomes, an absolute measure alongside the odds ratio"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'The adjusted and unadjusted odds ratios differ, which shows confounding.'",
+      "'The GEE estimate is attenuated, so it is biased.'"
+    ]
+  },
+  "valid_cases": [
+    "Reporting a population-averaged OR from GEE and a cluster-specific OR from a GLMM with labels"
+  ],
+  "invalid_cases": [
+    "Treating a conditional OR as the marginal OR without standardization"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.conditional_marginal]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.conditional_marginal]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.conditional_marginal]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM05]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ],
+  "references": [
+    "greenland_robins_pearl_1999",
+    "zeger_liang_albert_1988",
+    "hernan_robins_2020",
+    "gelman_hill_2007",
+    "agresti_2013",
+    "fitzmaurice_2011"
+  ],
+  "reviewed": "2026-12-11"
+}

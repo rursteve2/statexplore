@@ -1,0 +1,301 @@
+{
+  "id": "method.C04",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Paired-samples t-test",
+  "summary": "Tests the mean of within-unit differences (first measurement minus second) for two measurements on the same units, using complete pairs.",
+  "matrix_ids": [
+    "C04"
+  ],
+  "rev1_card": "C04",
+  "rev2_topic": null,
+  "routes": [
+    "registry:t_paired",
+    "registry:t_paired?alternative=two.sided",
+    "registry:t_paired?alternative=less",
+    "registry:t_paired?alternative=greater"
+  ],
+  "options": {
+    "registry:t_paired?alternative=two.sided": "Two-sided (default): H1 is mean(first - second) != 0. Two-sided t interval for the mean difference.",
+    "registry:t_paired?alternative=less": "One-sided 'less': H1 is mean(first - second) < 0, i.e. the FIRST measurement is lower on average. The interval becomes (-infinity, upper bound]. Which column is 'first' is the user's slot choice; fix the side before seeing data.",
+    "registry:t_paired?alternative=greater": "One-sided 'greater': H1 is mean(first - second) > 0 (the FIRST measurement is higher). Interval [lower bound, +infinity). The d_z interval stays two-sided."
+  },
+  "synonyms": [
+    "paired t test",
+    "dependent samples t test",
+    "repeated measures t test",
+    "matched pairs t test",
+    "within-subjects t test",
+    "t.test paired = TRUE",
+    "pre-post t test"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "paired",
+      "repeated_measures"
+    ],
+    "family": "t-tests"
+  },
+  "facts": {
+    "estimand": "The population mean of the within-unit differences, mean(first - second), where 'first' and 'second' are the two columns in the order assigned to the slots.",
+    "null": "H0: mean difference = 0 (two-sided); one-sided: H0 mean difference >= 0 ('less') or <= 0 ('greater').",
+    "statistic": "t = dbar / (s_d / sqrt(n_pairs)) on n_pairs - 1 df, where d_i = first_i - second_i over complete pairs.",
+    "interval": "t interval for the mean difference: dbar +/- t(1 - alpha/2; n_pairs - 1) x s_d / sqrt(n_pairs); one-sided bound for one-sided alternatives."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When the same people (or matched pairs) are measured twice, did the average change? Example: blood pressure before and after a diet in the same participants. Each person serves as their own comparison."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "StatExplore subtracts the second measurement from the first for each person and averages these differences. A positive mean difference means the first measurement was higher on average. The confidence interval gives the plausible range for the average within-person difference; the p-value says how surprising this average would be if the true average difference were zero. Only people with both measurements are analysed; anyone missing one of the two values is left out and counted."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A before-after difference alone does not show that the intervention caused the change (time, practice or regression to the mean could). A non-significant result does not show that nothing changed."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "Estimand: the mean of d = first - second over the population of pairs. H0: mean(d) = 0. The direction follows the slot order (first minus second) and is printed in the result note; swap the columns to get second minus first."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample: complete pairs",
+        "text": "Data are in wide format: two columns, one row per unit. StatExplore keeps only rows where BOTH measurements are present (at least 3 pairs); a row missing one value is dropped entirely, never analysed as unpaired. A constant difference (every d identical) leaves no variance and is refused as not estimable."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Pairs are independent of each other (different units).\n- The differences have an approximately normal sampling distribution of their mean; the two original measurements need not be normal.\n- Shapiro-Wilk is reported on the differences as a description, not as proof of normality. Look at a histogram of the differences and for outlying pairs."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect size d_z",
+        "text": "Cohen's d_z = mean(d) / SD(d), standardized by the SD of the differences, with a two-sided interval from exact inversion of the noncentral t (divided by sqrt(n)). d_z depends on the correlation between the measurements and is not comparable with an independent-groups d. No small-sample corrected g_z is reported."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Wilcoxon signed-rank (pseudo-median of differences) or sign test (median difference) for skewed differences; paired bootstrap interval for the same mean difference; repeated-measures ANOVA or a mixed model for three or more occasions."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "why_pairing",
+        "heading": "Why pairing helps",
+        "text": "Var(dbar) = (sigma1^2 + sigma2^2 - 2 rho sigma1 sigma2) / n. With positive correlation rho between the measurements the paired SE is much smaller than the SE of an independent-groups comparison of the same columns. Analysing paired data as independent samples is wrong (the samples are not independent) and usually wastes precision."
+      },
+      {
+        "id": "dz_vs_d",
+        "heading": "d_z versus d_av / d_rm",
+        "text": "d_z = d_av x sqrt(1 / (2(1 - rho))) when the two SDs are equal, so a high correlation inflates d_z. If the goal is comparability with between-subject studies, a different standardizer would be needed; StatExplore reports d_z only (Lakens 2013 discusses the alternatives)."
+      },
+      {
+        "id": "missing",
+        "heading": "Missing data",
+        "text": "Complete-pair analysis is unbiased if pairs are missing completely at random; if dropout depends on the first value (e.g. sicker patients miss the follow-up), the complete pairs are a selected subset. A mixed model or multiple imputation using the first value can be preferable."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Rows that are not true pairs (mismatched IDs), duplicate rows per person, and long-format data entered as if wide are design errors the test cannot detect. Floor or ceiling effects make the difference distribution skewed."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Complete pairs i = 1..n with d_i = x_i1 - x_i2 (first minus second); dbar = mean of d_i; s_d = SD of d_i."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Estimand mu_d = E(x1 - x2). H0: mu_d = 0. Under H0 and normal differences, T = dbar / (s_d / sqrt(n)) ~ t with n - 1 df: a one-sample t-test applied to the differences."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "SE = s_d / sqrt(n). Two-sided p = 2 P(T_{n-1} >= |t|). CI: dbar +/- t_{1-alpha/2, n-1} SE. d_z = dbar / s_d = t / sqrt(n). CI for d_z: noncentrality limits lambda_L, lambda_U solving P(T' <= t; n - 1, lambda) = 1 - alpha/2 and alpha/2, divided by sqrt(n)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "first = (14.2, 11.8, 16.5, 13.1, 15.0, 12.4, 17.3, 13.9), second = (12.6, 11.9, 14.1, 12.0, 13.2, 12.8, 15.1, 12.2). Mean difference {{mean_diff}}, SD of differences {{sd_diff}}, SE {{se}}, t({{df}}) = {{t}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}], d_z = {{dz}} (95% CI {{dz_low}} to {{dz_high}}). The two columns correlate r = {{r}}; wrongly treating them as independent samples would give t = {{indep_t}} (p = {{indep_p}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "first = c(14.2, 11.8, 16.5, 13.1, 15.0, 12.4, 17.3, 13.9); second = c(12.6, 11.9, 14.1, 12.0, 13.2, 12.8, 15.1, 12.2) (synthetic, 8 pairs)",
+    "r_check": "first <- c(14.2, 11.8, 16.5, 13.1, 15.0, 12.4, 17.3, 13.9); second <- c(12.6, 11.9, 14.1, 12.0, 13.2, 12.8, 15.1, 12.2)\ntt <- t.test(first, second, paired = TRUE)\ndd <- first - second; n <- length(dd); df <- n - 1; tobs <- unname(tt$statistic)\nlo <- suppressWarnings(uniroot(function(nc) pt(tobs, df, nc) - 0.975, c(-10, 15), tol = 1e-12)$root) / sqrt(n)\nhi <- suppressWarnings(uniroot(function(nc) pt(tobs, df, nc) - 0.025, c(-10, 15), tol = 1e-12)$root) / sqrt(n)\nwt <- t.test(first, second, var.equal = TRUE)\nc(mean_diff = mean(dd), sd_diff = sd(dd), se = sd(dd) / sqrt(n), t = tobs, df = df, p = tt$p.value, ci_low = tt$conf.int[1], ci_high = tt$conf.int[2], dz = mean(dd) / sd(dd), dz_low = lo, dz_high = hi, r = cor(first, second), indep_t = unname(wt$statistic), indep_p = wt$p.value)",
+    "values": {
+      "mean_diff": 1.2875,
+      "sd_diff": 1.02878222046401,
+      "se": 0.363729442227127,
+      "t": 3.53971895185772,
+      "df": 7,
+      "p": 0.00947343260389294,
+      "ci_low": 0.427416539891418,
+      "ci_high": 2.14758346010858,
+      "dz": 1.25147963717657,
+      "dz_low": 0.283998090074259,
+      "dz_high": 2.17362829395666,
+      "r": 0.903885629556351,
+      "indep_t": 1.64024265627144,
+      "indep_p": 0.123221872875981
+    },
+    "kinds": {
+      "p": "p",
+      "indep_p": "p",
+      "df": "df",
+      "t": "stat",
+      "indep_t": "stat",
+      "se": "se",
+      "r": "correlation"
+    },
+    "text": "Eight synthetic pairs: mean difference (first minus second) {{mean_diff}}, t({{df}}) = {{t}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}], d_z = {{dz}}."
+  },
+  "assumptions": [
+    "Each row is one unit (or matched pair) with both measurements; pairs are independent of each other.",
+    "Approximately normal sampling distribution of the mean difference.",
+    "The differences vary (not all identical)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C31",
+      "when": "Skewed differences or outlying pairs; a signed-rank (pseudo-median) question."
+    },
+    {
+      "lesson": "method.C29",
+      "when": "Only the direction of each within-pair change is trustworthy."
+    },
+    {
+      "lesson": "method.C14",
+      "when": "Mean difference remains the estimand; paired bootstrap interval resampling participants."
+    },
+    {
+      "lesson": "method.C09",
+      "when": "Three or more repeated conditions."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Unbalanced repeated data or missing occasions to be handled by a likelihood-based model."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Analysing pre and post scores with an independent-samples t-test.",
+      "right": "Use the paired t-test on complete pairs (the differences).",
+      "why": "The two columns are measured on the same people and are correlated; the independent test is invalid and usually much less precise."
+    },
+    {
+      "wrong": "Deleting missing pre values and missing post values separately, then comparing the remaining means.",
+      "right": "Keep only rows with both values (complete pairs), and report how many pairs were excluded.",
+      "why": "Separate deletion breaks the pairing and compares different people."
+    },
+    {
+      "wrong": "Scores improved after the training (paired t, p = .02), so the training works.",
+      "right": "Scores were higher after training (mean change ...; 95% CI ...); without a control group the change cannot be attributed to the training.",
+      "why": "A single-group pre-post design does not separate the intervention from time, practice and regression effects."
+    }
+  ],
+  "limitations": [
+    "Only two measurements per unit; complete pairs only.",
+    "d_z is not comparable with an independent-groups d.",
+    "Pre-post designs without a control group do not support causal claims."
+  ],
+  "inputs": [
+    "First measurement column",
+    "Second measurement column",
+    "Alternative (two-sided / less / greater)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "n pairs, mean and SD of differences",
+    "t, df, p and CI for the mean difference (first minus second)",
+    "Cohen's d_z with noncentral-t interval",
+    "Shapiro-Wilk on the differences",
+    "Excluded rows (incomplete pairs)"
+  ],
+  "code": {
+    "method_id": "t_paired"
+  },
+  "examples": [
+    "ex.C04"
+  ],
+  "simulations": [
+    "SIM01",
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.C04.design",
+    "exr.C04.numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Number of complete pairs and excluded rows",
+      "Direction (first minus second)",
+      "Mean and SD of the differences",
+      "Mean difference with CI",
+      "t, df (n_pairs - 1), exact p and sidedness",
+      "d_z with its CI if a standardized effect is reported, naming the SD of differences"
+    ],
+    "examples": {
+      "apa7": "Scores were higher at the first than at the second measurement, mean difference = {{mean_diff}} (SD = {{sd_diff}}), 95% CI [{{ci_low}}, {{ci_high}}], t({{df}}) = {{t}}, p = {{p}}, d_z = {{dz}}, 95% CI [{{dz_low}}, {{dz_high}}].",
+      "clinical": "The mean within-patient difference (first minus second) was {{mean_diff}} (SD {{sd_diff}}; 95% CI {{ci_low}} to {{ci_high}}; paired t = {{t}}, df = {{df}}, p = {{p}}; d_z = {{dz}}, 95% CI {{dz_low}} to {{dz_high}}).",
+      "general": "Paired t-test on complete pairs: mean difference (first minus second) {{mean_diff}}, SD {{sd_diff}}, t = {{t}} on {{df}} df, two-sided p = {{p}}; 95% CI {{ci_low}} to {{ci_high}}; d_z = {{dz}} (95% CI {{dz_low}} to {{dz_high}})."
+    },
+    "not_to_write": [
+      "'An independent t-test showed no difference between pre and post.'",
+      "'The intervention caused a decrease' from a single-group pre-post design.",
+      "d_z presented as comparable to a between-group d."
+    ]
+  },
+  "valid_cases": [
+    "Pre-post measurements on the same participants (wide format)",
+    "Matched pairs (e.g. twins, matched case-control on a continuous outcome)",
+    "Two conditions measured on the same subjects in a crossover design (period effects aside)"
+  ],
+  "invalid_cases": [
+    "Long-format data (one row per measurement) entered as two unrelated columns",
+    "Fewer than 3 complete pairs (refused)",
+    "All differences identical (no variance; refused as not estimable)",
+    "Two independent groups placed in two columns"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C04]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C04]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C04]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C04]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C04]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM01]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ],
+  "references": [
+    "student_1908",
+    "lakens_2013",
+    "steiger_fouladi_1997",
+    "greenland_2016",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C04 'results' lists 'd_z/g with paired SD'; StatExplore reports d_z only (no small-sample corrected g_z; registry limitation). The card's math 'd_i=post_i-pre_i' is an example: StatExplore uses first minus second in the slot order chosen by the user."
+}

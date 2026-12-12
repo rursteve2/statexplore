@@ -183,6 +183,12 @@ class AnalysisBuilderPage(QWidget):
         self.compare_btn = self.actions.add("compare", "Compare approaches…", "Fit the registered compatible "
                                             "approaches again (common sample by default) and show them side by side; "
                                             "the original result is kept", self._compare)
+        # v1.5 Teaching Studio 2.0: the lesson of the shown stored result (no refit); without a result, the method lesson
+        from ..teach_link import LEARN_HELP, LEARN_LABEL, learn_button, result_request
+
+        self.learn_btn = learn_button(self, "Analysis Builder", lambda: result_request(
+            self, "Analysis Builder", self.current[0] if self.current else None), [], "concept.method_choice")
+        self.actions.add("learn", LEARN_LABEL, LEARN_HELP, lambda: None, button=self.learn_btn)
         ml.addWidget(self.actions)
 
         right = QWidget()

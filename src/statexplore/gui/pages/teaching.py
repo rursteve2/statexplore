@@ -17,6 +17,7 @@ from ..model_editor import ModelEditor
 from ..result_view import render
 from ..widgets.layout import section_scroll
 from ..state import AppState
+from ..teach_link import learn_button, result_request  # v1.5 Teaching Studio 2.0
 from .eda import CodeDialog
 
 log = logging.getLogger(__name__)
@@ -92,7 +93,10 @@ class TeachingPage(QWidget):
         self.save_btn.clicked.connect(self._save_graph)
         self.add_btn = QPushButton("Add to comparison set")
         self.add_btn.clicked.connect(self._add_to_set)
-        for b in (self.draw_btn, self.code_btn, self.save_btn, self.add_btn):
+        self.learn_btn = learn_button(self, "Teaching Studio", lambda: (
+            result_request(self, "Teaching Studio", self.current[0], self._current_ctx) if self.current else None),
+            ["teaching:interaction_plot"])
+        for b in (self.draw_btn, self.code_btn, self.save_btn, self.add_btn, self.learn_btn):
             row.addWidget(b)
         ll.addLayout(row)
         self.finder_btn = QPushButton("Find teaching examples in this project…")

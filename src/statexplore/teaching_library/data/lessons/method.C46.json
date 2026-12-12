@@ -1,0 +1,290 @@
+{
+  "id": "method.C46",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Gamma regression (log link)",
+  "summary": "Models a strictly positive continuous outcome whose SD grows with its mean; exp(B) is a ratio of expected means.",
+  "matrix_ids": [
+    "C46"
+  ],
+  "rev1_card": "C46",
+  "rev2_topic": null,
+  "routes": [
+    "registry:glm_gamma",
+    "registry:glm_gamma?interactions=none",
+    "registry:glm_gamma?interactions=two_way",
+    "registry:glm_gamma?interactions=full"
+  ],
+  "options": {
+    "registry:glm_gamma?interactions=none": "Main effects only (default): each predictor enters additively on the log scale, so exp(B) is a mean ratio that is the same at every value of the other predictors. Choose it unless an interaction is part of the question.",
+    "registry:glm_gamma?interactions=two_way": "All two-way products of the chosen predictors are added (formula (a + b + c)^2). A main-effect exp(B) then refers to the reference level / value 0 of the interacting predictors, and each interaction is a ratio of mean ratios. Choose it when effect modification is prespecified.",
+    "registry:glm_gamma?interactions=full": "Full factorial a * b * c (all products up to the highest order; refused with more than 4 predictors). Higher-order terms multiply the parameters and sparse cells; the term tests respect marginality (a main effect inside an interaction is not dropped on its own)."
+  },
+  "synonyms": [
+    "Gamma GLM",
+    "log-link Gamma model",
+    "cost regression",
+    "mean ratio regression",
+    "glm family Gamma"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "prediction"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "observational",
+      "experimental",
+      "independent_groups"
+    ],
+    "family": "Generalized linear models"
+  },
+  "facts": {
+    "estimand": "Coefficients B of log E(Y | X) = X B; exp(B) = ratio of conditional expected means (not an incidence rate ratio). Var(Y | X) = phi mu^2 (constant coefficient of variation sqrt(phi)).",
+    "null": "H0: B = 0 (mean ratio = 1); for a term, the model without it.",
+    "statistic": "Wald t = B / SE on the residual df, SE scaled by phi = Pearson X2 / df_resid; term tests: deviance F ((D_reduced - D_full) / q) / phi_full on (q, df_resid), approximate.",
+    "interval": "B +/- t(1 - alpha/2; df_resid) x SE on the log scale, exponentiated to a mean-ratio interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "For outcomes that are always positive and right-skewed - costs, lengths of stay, reaction times, concentrations - how does the average change with the predictors? The answer is a ratio: for example the new procedure's expected cost is some multiple of the standard procedure's."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "exp(B) is a mean ratio: 1.5 means a 50% higher expected value than the reference (or per unit of a numeric predictor), other predictors held fixed. The interval gives the mean ratios compatible with the data under the model. Unlike a log-transformed linear model, this describes the ratio of means on the original scale, not of geometric means."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "It is not a model for counts or for outcomes with zeros (a value of 0 or below is refused), and it gives no prediction interval for an individual value."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model and estimand",
+        "text": "log mu = X B with Var(Y | X) = phi mu^2: the standard deviation is proportional to the mean (constant coefficient of variation sqrt(phi)). exp(B) = ratio of expected means. Gamma takes no exposure / offset (refused). Treatment coding for factors."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and refusals",
+        "text": "Complete cases of outcome and predictors (at least 3). The outcome must be finite and > 0 on every analysed row; values are never shifted or transformed (adding a constant to zeros changes the estimand). Aliased coefficients, no residual df, or an exact fit are refused."
+      },
+      {
+        "id": "inference",
+        "heading": "Tests and intervals",
+        "text": "phi = Pearson X2 / df_resid of the final fit (passed explicitly to summary()). Coefficients: t tests and t intervals on df_resid. Term tests: deviance F scaled by phi (approximate). Gamma likelihood comparison (logLik, AIC, BIC, LR test) is not in the approved scope and is listed as unavailable, never 0."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent observations; log-linear mean.\n- Variance proportional to mu^2 (check residuals against fitted values: Pearson residuals should have roughly constant spread).\n- Positive support is a hard eligibility rule enforced before the fit (assessment table: 'Positive support')."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Linear regression on log(Y) estimates ratios of geometric means and needs a retransformation for arithmetic means; ordinary linear regression models differences in means with constant variance; robust (HC) SEs relax the variance model for differences in means."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "estimation",
+        "heading": "Estimation",
+        "text": "stats::glm(family = Gamma(link = 'log'), epsilon 1e-11, maxit 200) by IRLS. The coefficient estimates do not depend on phi; StatExplore labels the estimator 'maximum quasi-likelihood' because inference uses the Pearson dispersion rather than the Gamma maximum-likelihood shape. R's default summary would estimate phi from the working residuals of the last IRLS iteration."
+      },
+      {
+        "id": "link",
+        "heading": "Link choice",
+        "text": "Only the log link is offered. The canonical inverse link can produce negative fitted means and has non-multiplicative coefficients; identity links need constraints. Other links are not available in this release."
+      },
+      {
+        "id": "robustness",
+        "heading": "Robustness",
+        "text": "If the mean model is correct, B-hat is consistent even when the variance is not exactly phi mu^2, but the model-based SEs can then be wrong. A few very large values influence both B and phi; inspect them rather than deleting them."
+      },
+      {
+        "id": "prediction",
+        "heading": "Predicted means",
+        "text": "The 'Predicted means' table gives expected means across the first predictor with a pointwise normal interval on the log scale, exponentiated. It is a CI for the mean, not a range for a new observation."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y_i > 0, x_i design row, mu_i = exp(x_i'B), V(mu) = mu^2, phi > 0, df_resid = n - p."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "exp(B_j) = mu(x_j + 1) / mu(x_j) = ratio of conditional expected means. H0: B_j = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Estimating equations and algorithm",
+        "text": "With the log link the (quasi-)score equations are sum_i x_i (y_i - mu_i) / mu_i = 0; they have no closed form for general X and are solved numerically by IRLS. Then phi-hat = (1/df_resid) sum ((y_i - mu_i)/mu_i)^2, Cov(B-hat) = phi-hat (X'WX)^-1 with W = I for the log link and V(mu) = mu^2. t_j = B_j / SE_j referred to t(df_resid); deviance D = 2 sum [ -log(y_i/mu_i) + (y_i - mu_i)/mu_i ], F = ((D_0 - D_1)/q)/phi-hat referred to F(q, df_resid). Both references are approximations."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Costs of 6 standard and 6 new procedures (synthetic). Fitted means {{mean_standard}} and {{mean_new}} (with one factor the fitted means equal the group means). phi = {{phi}} (coefficient of variation {{cv}}) on {{df_resid}} df. B = {{b}}, SE {{se}}, t({{df_resid}}) = {{t}}, p = {{p}}; mean ratio new / standard {{mr}} (95% CI {{mr_low}} to {{mr_high}}). Deviance F(1, {{df_resid}}) = {{F}}, p = {{p_F}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "12 synthetic positive costs, 6 per procedure (reference level 'standard').",
+    "r_check": "d <- data.frame(group = factor(rep(c('standard', 'new'), each = 6), levels = c('standard', 'new')),\n  cost = c(120, 340, 95, 210, 560, 180, 410, 760, 290, 1020, 380, 650))\nctl <- glm.control(epsilon = 1e-11, maxit = 200)\ng <- glm(cost ~ group, family = Gamma(link = 'log'), data = d, control = ctl)\ng0 <- glm(cost ~ 1, family = Gamma(link = 'log'), data = d, control = ctl)\ndfr <- df.residual(g); X2 <- sum(residuals(g, type = 'pearson')^2); phi <- X2 / dfr\nV <- summary(g, dispersion = phi)$cov.scaled\nb <- unname(coef(g)[2]); se <- sqrt(V[2, 2]); t <- b / se\nFst <- (deviance(g0) - deviance(g)) / 1 / phi\nc(mean_standard = exp(unname(coef(g)[1])), mean_new = exp(sum(coef(g))), phi = phi, cv = sqrt(phi), df_resid = dfr,\n  b = b, se = se, t = t, p = 2 * pt(-abs(t), dfr), mr = exp(b), mr_low = exp(b - qt(0.975, dfr) * se),\n  mr_high = exp(b + qt(0.975, dfr) * se), F = Fst, p_F = pf(Fst, 1, dfr, lower.tail = FALSE))",
+    "values": {
+      "mean_standard": 250.833333333334,
+      "mean_new": 585,
+      "phi": 0.353117925180836,
+      "cv": 0.594237263372835,
+      "df_resid": 10,
+      "b": 0.846823139276935,
+      "se": 0.343083043970813,
+      "t": 2.46827453049232,
+      "p": 0.0332028019519412,
+      "mr": 2.33222591362126,
+      "mr_low": 1.08587539737592,
+      "mr_high": 5.00911773607803,
+      "F": 5.91859660276728,
+      "p_F": 0.0352798305605146
+    },
+    "kinds": {
+      "p": "p",
+      "p_F": "p",
+      "t": "stat",
+      "F": "stat",
+      "se": "se",
+      "df_resid": "df",
+      "mr": "ratio",
+      "mr_low": "ratio",
+      "mr_high": "ratio",
+      "phi": "ratio",
+      "cv": "ratio"
+    },
+    "text": "Gamma GLM (log link): mean ratio new / standard {{mr}} (95% CI {{mr_low}} to {{mr_high}}), t({{df_resid}}) = {{t}}, p = {{p}}, phi = {{phi}}."
+  },
+  "assumptions": [
+    "Independent observations.",
+    "Outcome strictly positive and continuous.",
+    "log E(Y | X) linear in the coefficients.",
+    "Variance proportional to the squared mean (constant coefficient of variation)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C11",
+      "when": "Differences in means with roughly constant variance are the question (or log(Y) for geometric-mean ratios)."
+    },
+    {
+      "lesson": "method.C13",
+      "when": "Mean differences with heteroskedasticity handled by HC standard errors instead of a variance model."
+    },
+    {
+      "lesson": "method.C43",
+      "when": "The outcome is a count of events, not a positive continuous measurement."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Adding 1 to every cost so that zero costs can be analysed with Gamma regression.",
+      "right": "Analyse the zeros separately (e.g. the probability of any cost and the mean of positive costs) or choose another model; StatExplore refuses outcomes <= 0.",
+      "why": "Shifting changes the estimand and the mean-variance relation."
+    },
+    {
+      "wrong": "Calling exp(B) an incidence rate ratio.",
+      "right": "Call it a ratio of expected means (mean ratio).",
+      "why": "There are no events or exposure in a Gamma model."
+    },
+    {
+      "wrong": "Comparing a Gamma model with a lognormal model by AIC from StatExplore.",
+      "right": "Gamma likelihood criteria are not reported in this release; compare the models by their estimands and residual diagnostics.",
+      "why": "Gamma likelihood comparison is outside the approved scope and listed as unavailable."
+    }
+  ],
+  "limitations": [
+    "Log link only; no exposure / offset.",
+    "Gamma likelihood comparison (logLik, AIC, BIC, LR test) not available.",
+    "Outcome must be > 0; zeros are refused, never shifted.",
+    "No prediction intervals for individual values."
+  ],
+  "inputs": [
+    "Positive continuous outcome",
+    "1-10 predictors",
+    "Interactions",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients with mean ratios, t tests and t-based CIs",
+    "Coefficient covariance",
+    "Model fit: deviance, Pearson X2/df, inference dispersion",
+    "Unavailable fit criteria (with reason)",
+    "Term tests (deviance F)",
+    "Predicted means",
+    "Assumption assessment (positive support)"
+  ],
+  "code": {
+    "method_id": "glm_gamma"
+  },
+  "examples": [
+    "ex.C46"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.C46.zeros",
+    "exr.C46.ratio"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Outcome, units and that it is strictly positive",
+      "Link (log) and variance assumption (phi mu^2)",
+      "Mean ratios with CIs",
+      "phi and residual df",
+      "Term tests as deviance F"
+    ],
+    "examples": {
+      "apa7": "A Gamma regression with log link estimated that the expected cost of the new procedure was {{mr}} times that of the standard procedure, 95% CI [{{mr_low}}, {{mr_high}}], t({{df_resid}}) = {{t}}, p = {{p}} (dispersion {{phi}}).",
+      "clinical": "Mean cost was {{mr}} times higher with the new procedure (95% CI {{mr_low}} to {{mr_high}}; Gamma GLM, log link, t = {{t}} on {{df_resid}} df, p = {{p}}; dispersion {{phi}}).",
+      "general": "Gamma GLM, log link, Pearson dispersion {{phi}}: mean ratio new/standard = {{mr}}, 95% t-based CI {{mr_low}} to {{mr_high}}; t = {{t}}, df = {{df_resid}}, p = {{p}}."
+    },
+    "not_to_write": [
+      "'The new procedure increased the incidence rate by 133%.'",
+      "'Costs were log-transformed and analysed with a Gamma model.'",
+      "'AIC favoured the Gamma model.'"
+    ]
+  },
+  "valid_cases": [
+    "Hospital costs by procedure, all positive",
+    "Reaction times by condition with SD increasing with the mean",
+    "Concentrations above the detection limit by exposure group"
+  ],
+  "invalid_cases": [
+    "Outcome with zeros or negative values (refused)",
+    "An exposure / offset variable supplied (refused: Gamma takes no exposure)",
+    "Count outcome analysed as Gamma",
+    "Repeated measurements of the same units treated as independent"
+  ],
+  "references": [
+    "mccullagh_nelder_1989",
+    "nelder_wedderburn_1972",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C46]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C46]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C46]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C46]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C46]"
+  ]
+}

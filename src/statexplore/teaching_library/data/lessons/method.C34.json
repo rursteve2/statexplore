@@ -1,0 +1,301 @@
+{
+  "id": "method.C34",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Friedman test",
+  "summary": "Rank-based test of whether three or more related conditions (measured on the same blocks or participants) differ, using within-block ranks; tie-corrected chi-square and Kendall's W.",
+  "matrix_ids": [
+    "C34"
+  ],
+  "rev1_card": "C34",
+  "rev2_topic": null,
+  "routes": [
+    "registry:friedman"
+  ],
+  "options": {},
+  "synonyms": [
+    "Friedman rank test",
+    "Friedman two-way ANOVA by ranks",
+    "nonparametric repeated-measures ANOVA",
+    "friedman.test"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "rankable"
+    ],
+    "design": [
+      "repeated_measures",
+      "paired"
+    ],
+    "family": "Nonparametric"
+  },
+  "facts": {
+    "estimand": "Equality of the within-block distributions of the k conditions: whether some conditions systematically rank higher within blocks.",
+    "null": "H0: within every block all orderings of the k conditions are equally likely (no condition effect). Omnibus, nondirectional.",
+    "statistic": "Q = 12 sum_j (R_j - n(k + 1)/2)^2 / [n k (k + 1) - sum(t^3 - t)/(k - 1)], R_j = rank sum of condition j over n complete blocks (within-block average ranks); chi-square with k - 1 df (asymptotic).",
+    "interval": "not applicable: no confidence interval; Kendall's W = Q / (n(k - 1)) is reported without an interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When the same people are measured under three or more conditions (or times), does one condition tend to get higher values than the others? Example: does alertness differ between morning, noon and evening in the same participants?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Within each person, the conditions are ranked from lowest to highest. If no condition is systematically higher, each condition's average rank is close to the middle. Q measures how far the average ranks are from that; the p-value says how surprising that is under no difference. Kendall's W (0 to 1) says how consistently the participants rank the conditions in the same order."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "It does not say which conditions differ, nor by how much in the original units, and a large p-value does not show the conditions are equal."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "design",
+        "heading": "Design and data layout",
+        "text": "Wide format: one row per block (participant), one column per condition (3 to 10 columns). Only complete blocks are used - rows missing any condition are excluded and counted. At least 2 complete blocks are required; if every block has the same value in all conditions the analysis is refused (all_blocks_tied)."
+      },
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses",
+        "text": "H0: within each block the k values are exchangeable (no condition effect). The test only compares conditions within blocks, so stable differences between people do not affect it."
+      },
+      {
+        "id": "computation",
+        "heading": "Computation",
+        "text": "stats::friedman.test: within-block average ranks, tie-corrected Q, chi-square on k - 1 df (asymptotic). The table counts blocks with ties. Ordinal conditions are allowed if all columns share identical categories (ranked by category position)."
+      },
+      {
+        "id": "effects",
+        "heading": "Kendall's W",
+        "text": "W = Q / (n(k - 1)) ranges from 0 (no consistent ordering) to 1 (all blocks order the conditions identically). It is agreement in rankings, not a raw difference."
+      },
+      {
+        "id": "followup",
+        "heading": "Follow-up comparisons",
+        "text": "Pairwise comparisons: the paired design of pairwise Wilcoxon tests (C37), which uses the same complete blocks and a Holm (default) adjustment. The condition rank summary shows mean rank and median per condition."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpreting the output",
+        "text": "The condition with the highest mean rank tends to have the largest values within participants. Kendall's W near 0 means participants order the conditions inconsistently; near 1 means almost everybody orders them the same way. Report both with the number of complete blocks."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "power",
+        "heading": "Power and information",
+        "text": "Ranking within blocks discards between-condition distances; with k = 2 the Friedman test reduces to the sign test. Its efficiency relative to repeated-measures ANOVA under normality increases with k (3k/(pi(k + 1)))."
+      },
+      {
+        "id": "missing",
+        "heading": "Incomplete blocks",
+        "text": "Complete-block analysis can bias results if missingness relates to the outcome; mixed models (C48) or ordinal mixed models (C49) use incomplete data under MAR assumptions."
+      },
+      {
+        "id": "w_ties",
+        "heading": "W with ties",
+        "text": "Because W is computed from the tie-corrected Q, it is the tie-corrected Kendall's W. Report the number of tied blocks."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Long-format data with one row per measurement (reshape to wide first); conditions on different scales (ranks within a block are then meaningless); treating W as an effect in outcome units."
+      },
+      {
+        "id": "w_spearman",
+        "heading": "W and Spearman correlations",
+        "text": "Without ties, the average Spearman correlation between all pairs of blocks' rankings equals (n W - 1)/(n - 1). W therefore summarises agreement among blocks (raters, participants), which is why it is also used as an inter-rater concordance coefficient."
+      },
+      {
+        "id": "alternatives_adv",
+        "heading": "Other rank approaches",
+        "text": "Aligned-rank or Quade-type tests use between-block information and can be more powerful with few conditions; they are not offered. A repeated-measures ANOVA or mixed model targets means instead of within-block orderings."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "n complete blocks i, k conditions j; within-block average ranks r_ij in 1..k; R_j = sum_i r_ij; tie groups within blocks of sizes t."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "H0: in each block the joint distribution of the k values is exchangeable, so E(R_j) = n(k + 1)/2."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Untied: Q = 12 / (n k (k + 1)) sum R_j^2 - 3n(k + 1). With ties: Q = 12 sum (R_j - n(k + 1)/2)^2 / [n k (k + 1) - sum(t^3 - t)/(k - 1)]. p = P(chi-square_{k-1} >= Q). W = Q / (n(k - 1))."
+      },
+      {
+        "id": "moments",
+        "heading": "Null moments",
+        "text": "Under H0 without ties, each r_ij is uniform on 1..k, E(R_j) = n(k + 1)/2 and E(Q) is approximately k - 1. W = Q/(n(k - 1)) therefore has null expectation about 1/n."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Eight synthetic blocks x 3 conditions ({{tied_blocks}} blocks contain a tie): mean ranks morning {{mean_rank_morning}}, noon {{mean_rank_noon}}, evening {{mean_rank_evening}}; Q = {{Q}} on {{df}} df, p = {{p}}; Kendall's W = {{W}} over {{blocks}} blocks."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "morning = c(6, 5, 7, 4, 6, 5, 7, 6), noon = c(7, 6, 8, 6, 7, 5, 8, 7), evening = c(5, 6, 6, 3, 5, 4, 6, 5) (synthetic, one row per block)",
+    "kinds": {
+      "Q": "stat",
+      "df": "df",
+      "p": "p",
+      "W": "estimate",
+      "blocks": "count",
+      "tied_blocks": "count",
+      "mean_rank_morning": "estimate",
+      "mean_rank_noon": "estimate",
+      "mean_rank_evening": "estimate"
+    },
+    "text": "Eight synthetic participants under three conditions: Q({{df}}) = {{Q}}, p = {{p}}, Kendall's W = {{W}}.",
+    "r_check": "M <- cbind(morning = c(6, 5, 7, 4, 6, 5, 7, 6), noon = c(7, 6, 8, 6, 7, 5, 8, 7),\n  evening = c(5, 6, 6, 3, 5, 4, 6, 5))\nft <- friedman.test(M); Q <- unname(ft$statistic); n <- nrow(M); k <- ncol(M)\nmr <- colMeans(t(apply(M, 1, rank)))\nc(Q = Q, df = k - 1, p = ft$p.value, W = Q / (n * (k - 1)), blocks = n, tied_blocks = sum(apply(M, 1, anyDuplicated) > 0),\n  mean_rank_morning = mr[[\"morning\"]], mean_rank_noon = mr[[\"noon\"]], mean_rank_evening = mr[[\"evening\"]])",
+    "values": {
+      "Q": 12.2,
+      "df": 2,
+      "p": 0.0022428677194858,
+      "W": 0.7625,
+      "blocks": 8,
+      "tied_blocks": 2,
+      "mean_rank_morning": 1.9375,
+      "mean_rank_noon": 2.875,
+      "mean_rank_evening": 1.1875
+    }
+  },
+  "assumptions": [
+    "Blocks independent of each other.",
+    "Values within a block comparable on one scale (ordinal: identical categories).",
+    "Complete blocks (or missingness unrelated to the outcome).",
+    "Enough blocks for the chi-square approximation."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C37",
+      "when": "Pairwise comparisons of the conditions (paired design) with adjustment."
+    },
+    {
+      "lesson": "method.C09",
+      "when": "Mean differences in a repeated-measures design with approximately normal residuals."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Incomplete repeated measurements or covariates (linear mixed model)."
+    },
+    {
+      "lesson": "method.C26",
+      "when": "The repeated outcome is binary (Cochran's Q)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Using Kruskal-Wallis on morning, noon and evening values of the same participants.",
+      "right": "Use the Friedman test on the wide layout (one row per participant).",
+      "why": "Kruskal-Wallis assumes independent groups."
+    },
+    {
+      "wrong": "Kendall's W = 0.76 means noon scores were 0.76 points higher.",
+      "right": "W = 0.76 means the participants ranked the conditions in a fairly consistent order.",
+      "why": "W is a concordance coefficient, not a difference in outcome units."
+    },
+    {
+      "wrong": "Ignoring the rows excluded because a condition was missing.",
+      "right": "Report the number of complete blocks used and the number excluded.",
+      "why": "Complete-block analysis can change the population analysed."
+    }
+  ],
+  "limitations": [
+    "Asymptotic p only.",
+    "Complete blocks only.",
+    "No pairwise information; no interval for W."
+  ],
+  "inputs": [
+    "3 to 10 condition columns (wide format, continuous or ordinal on one scale)"
+  ],
+  "outputs": [
+    "Q, df, p, log10 p, blocks used, Kendall's W, number of tied blocks",
+    "Condition rank summary: mean rank and median",
+    "Ordinal category-position table for ordinal columns"
+  ],
+  "code": {
+    "method_id": "friedman"
+  },
+  "examples": [
+    "ex.C34"
+  ],
+  "simulations": [
+    "SIM03",
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.C34.W"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Conditions and their order",
+      "Complete blocks used and rows excluded",
+      "Q, df, p (asymptotic, tie-corrected)",
+      "Mean ranks (and medians) per condition",
+      "Kendall's W",
+      "Follow-up comparisons with their adjustment"
+    ],
+    "examples": {
+      "apa7": "A Friedman test showed that alertness differed across the three times of day, chi-square({{df}}) = {{Q}}, p = {{p}}, Kendall's W = {{W}} (n = {{blocks}}); mean ranks were {{mean_rank_morning}} (morning), {{mean_rank_noon}} (noon) and {{mean_rank_evening}} (evening).",
+      "clinical": "In {{blocks}} participants with complete data, alertness ranks differed by time of day (mean ranks morning {{mean_rank_morning}}, noon {{mean_rank_noon}}, evening {{mean_rank_evening}}; Friedman Q = {{Q}}, df = {{df}}, p = {{p}}; Kendall's W = {{W}}).",
+      "general": "Friedman test ({{blocks}} complete blocks, 3 conditions): Q = {{Q}}, df = {{df}}, p = {{p}}; Kendall's W = {{W}}; mean ranks {{mean_rank_morning}}, {{mean_rank_noon}}, {{mean_rank_evening}}."
+    },
+    "not_to_write": [
+      "'Alertness was highest at noon (Friedman p = .002)' without a pairwise comparison.",
+      "'No time-of-day effect exists (p > .05).'",
+      "Kendall's W described as a difference in scores."
+    ]
+  },
+  "valid_cases": [
+    "Three or more repeated measurements per participant, wide format",
+    "Ordinal ratings with identical categories across conditions",
+    "Judges (blocks) ranking several products"
+  ],
+  "invalid_cases": [
+    "Fewer than 2 complete blocks: refused",
+    "Every block tied across all conditions: refused (all_blocks_tied)",
+    "Ordinal condition columns with different categories: refused",
+    "Long-format data (one row per measurement) without reshaping"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C34]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C34]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C34]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C34]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C34]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ],
+  "references": [
+    "friedman_1937",
+    "kendall_babington_smith_1939",
+    "hollander_2014",
+    "conover_1999",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C34 'r_pattern' uses the long formula interface friedman.test(y~time|id); StatExplore uses the wide layout (one column per condition, complete blocks) with stats::friedman.test on the matrix, which gives the same statistic. 'results' mentions 'adjusted paired post-hoc': that is the separate pairwise Wilcoxon analysis (C37, paired design)."
+}

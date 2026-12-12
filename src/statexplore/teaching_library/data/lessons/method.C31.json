@@ -1,0 +1,298 @@
+{
+  "id": "method.C31",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Wilcoxon signed-rank test (paired)",
+  "summary": "Tests whether paired differences first - second are symmetric about 0 using signed ranks of their sizes; exact (conditional with ties) or asymptotic p, matched rank-biserial effect.",
+  "matrix_ids": [
+    "C31"
+  ],
+  "rev1_card": "C31",
+  "rev2_topic": null,
+  "routes": [
+    "registry:wilcoxon_paired",
+    "registry:wilcoxon_paired?method=auto",
+    "registry:wilcoxon_paired?method=exact",
+    "registry:wilcoxon_paired?method=asymptotic",
+    "registry:wilcoxon_paired?alternative=two.sided",
+    "registry:wilcoxon_paired?alternative=less",
+    "registry:wilcoxon_paired?alternative=greater"
+  ],
+  "options": {
+    "registry:wilcoxon_paired?method=auto": "Auto (default): the exact permutation p-value when the data contain no ties and the sample is small (fewer than 50 nonzero differences), otherwise the asymptotic normal p-value. The result table names the method actually used.",
+    "registry:wilcoxon_paired?method=exact": "Exact: the permutation distribution of the statistic, enumerated by dynamic programming. With ties it is the exact distribution conditional on the observed tied (average) ranks, which R's wilcox.test cannot compute. Refused, never silently switched, beyond 200 nonzero differences.",
+    "registry:wilcoxon_paired?method=asymptotic": "Asymptotic: normal approximation with the tie-corrected variance and NO continuity correction (R's wilcox.test applies a 0.5 continuity correction by default, so its p differs slightly). Appropriate for larger samples; with very small samples prefer the exact distribution.",
+    "registry:wilcoxon_paired?alternative=two.sided": "Two-sided (default): H1 says the distribution of the differences (its centre, under symmetry) differs from its null value in either direction. The p-value counts both tails and the reported interval is two-sided.",
+    "registry:wilcoxon_paired?alternative=less": "One-sided 'less': H1 says the distribution of the differences (its centre, under symmetry) is below its null value. Only the lower tail counts; choose this side before seeing the data, because an effect in the other direction cannot be detected.",
+    "registry:wilcoxon_paired?alternative=greater": "One-sided 'greater': H1 says the distribution of the differences (its centre, under symmetry) is above its null value. Only the upper tail counts; choose this side before seeing the data, because an effect in the other direction cannot be detected."
+  },
+  "synonyms": [
+    "paired Wilcoxon test",
+    "Wilcoxon matched-pairs signed-rank test",
+    "signed-rank test for before-after data",
+    "wilcox.test paired"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "paired",
+      "repeated_measures"
+    ],
+    "family": "Nonparametric"
+  },
+  "facts": {
+    "estimand": "Symmetry of the distribution of within-pair differences first - second about 0; under symmetry of the differences, their centre (pseudomedian = median of the differences). Effect: matched rank-biserial correlation.",
+    "null": "H0: the paired differences are symmetric about 0; one-sided alternatives shift them up ('greater': first tends to exceed second) or down ('less').",
+    "statistic": "V = sum of ranks of |first - second| over positive differences (zeros dropped, average ranks for ties); exact permutation p (conditional on ties when forced) or asymptotic z without continuity correction.",
+    "interval": "not applicable: no Hodges-Lehmann estimate or interval and no effect-size interval are reported in this release."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When each participant is measured twice, do the changes tend to go in one direction, taking the size of the changes into account but without assuming normality? Example: is sleep quality after a programme typically higher than before?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "StatExplore computes first minus second for each complete pair, ranks the sizes of the nonzero changes and sums the ranks of the positive ones (V). The p-value says how unusual V is if increases and decreases were equally likely at every size. The matched rank-biserial runs from -1 to +1; positive means the first measurement tends to be higher.\n\nUnchanged pairs are dropped and counted."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "It does not estimate the mean change, and a non-significant result does not show that nothing changed."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "D_i = first_i - second_i on complete pairs. H0: D symmetric about 0. A median-of-differences reading needs symmetric differences; note that the median of the differences is generally not the difference of the medians."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample, zeros and ties",
+        "text": "Complete pairs only. Zero differences are dropped (count reported); all zero is refused. Ties among |D| get average ranks. Both variables must be continuous: ordinal columns are refused (sizes of category differences are not defined); the paired sign test accepts them."
+      },
+      {
+        "id": "method",
+        "heading": "Exact or asymptotic p",
+        "text": "'Auto' (default): exact permutation p when there are no ties among |D| and fewer than 50 nonzero differences; otherwise asymptotic. The asymptotic z uses the tie-corrected variance sum r^2 / 4 and no continuity correction (R's paired wilcox.test default uses a correction). A forced 'exact' with ties computes the exact distribution conditional on the tied ranks (up to 200 nonzero differences). The method used is printed."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect size",
+        "text": "Matched rank-biserial r = (W+ - W-) / (W+ + W-). No interval, and no Hodges-Lehmann location estimate, is reported."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Paired sign test (ordinal data, no symmetry); paired t-test (mean change); paired bootstrap CI (mean change without normality)."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpreting and reporting",
+        "text": "Report the direction of the difference (first minus second), the number of complete pairs, zeros dropped, V, the p-value method and the matched rank-biserial. Add a descriptive summary of the differences (median, interquartile range, a plot); it is the reader's only view of the magnitude, since the test itself returns no location estimate."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "ties",
+        "heading": "Ties and the conditional exact test",
+        "text": "Coarsely measured outcomes produce many tied |D|. The usual normal approximation then uses the reduced variance sum r_i^2 / 4. StatExplore can instead compute the exact null distribution of V given the observed tied ranks (all 2^m sign patterns of the observed ranks, enumerated by dynamic programming over doubled ranks). In the worked example the two agree closely; with few pairs they can differ noticeably."
+      },
+      {
+        "id": "symmetry",
+        "heading": "Symmetry and interpretation",
+        "text": "With skewed differences the test can reject even if the median difference is 0, because it responds to the Walsh averages. If symmetry is doubtful, report the direction of change and the effect size, or use the sign test for a median-of-differences question."
+      },
+      {
+        "id": "orientation",
+        "heading": "Orientation",
+        "text": "Positive V-side means first > second. Reversing the columns maps V to S - V, r_rb to -r_rb and swaps one-sided alternatives."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Treating two independent groups as pairs; dropping incomplete pairs without reporting them; reporting a location interval that was not computed; ignoring many zero differences (a large share of unchanged pairs is itself a finding)."
+      },
+      {
+        "id": "efficiency",
+        "heading": "Efficiency",
+        "text": "Under normality the signed-rank test's asymptotic relative efficiency versus the t-test is 3/pi (about 0.955); for any continuous symmetric distribution it is at least 0.864, and for heavy-tailed distributions it can far exceed 1. Ranking therefore costs little when data are normal and can gain much when they are not - but it changes the estimand away from the mean."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Complete pairs (a_i, b_i); D_i = a_i - b_i; m nonzero differences with average ranks r_i of |D_i|; S = sum r_i."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "H0: D symmetric about 0 (signs independent fair coin flips given |D|). Under symmetry about theta, H0: theta = 0."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Ranks r_i = rank(|D_i|) among the m nonzero differences (average ranks for ties). V = W+ = sum of r_i over D_i > 0; W- = S - V with S = sum r_i = m(m + 1)/2.\n\nAsymptotic: E(V) = S/2, Var(V) = sum r_i^2 / 4 (equals m(m + 1)(2m + 1)/24 without ties; the tie correction is automatic because the actual squared ranks are used). z = (V - S/2) / sqrt(sum r_i^2 / 4), no continuity correction; two-sided p = 2 Phi(-|z|).\n\nExact: under H0 each sign pattern has probability 2^-m; the null distribution of 2V is built by dynamic programming over the doubled (integer) ranks 2 r_i, so tied average ranks are handled exactly (conditional on the observed ranks). Two-sided exact p = min(1, 2 min(P(V' <= V), P(V' >= V))).\n\nMatched rank-biserial r_rb = (W+ - W-) / (W+ + W-) = 2V/S - 1."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Twelve synthetic pairs: {{zeros}} zero difference dropped, m = {{n_nonzero}} nonzero differences with tied sizes, V = {{V}}. Because of the ties 'auto' uses the asymptotic test: z = {{z}}, p = {{p_asym}}. The forced conditional exact p = {{p_exact_cond}}. Matched rank-biserial = {{rb}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "first = c(14, 11, 15, 13, 12, 16, 12, 15, 10, 17, 14, 12), second = c(12, 12, 12, 11, 12, 12, 11, 12, 12, 12, 12, 11) (synthetic); difference = first - second",
+    "kinds": {
+      "n_pairs": "count",
+      "zeros": "count",
+      "n_nonzero": "count",
+      "V": "stat",
+      "z": "stat",
+      "p_asym": "p",
+      "p_exact_cond": "p",
+      "rb": "correlation"
+    },
+    "text": "Twelve synthetic pairs with tied differences: V = {{V}}, asymptotic z = {{z}}, p = {{p_asym}} (conditional exact p = {{p_exact_cond}}), matched rank-biserial = {{rb}}.",
+    "r_check": "dp <- function(w2) { tot <- sum(w2); f <- c(1, numeric(tot))\n  for (x in w2) f <- f + c(numeric(x), f[seq_len(tot + 1 - x)]); f / sum(f) }\nfirst <- c(14, 11, 15, 13, 12, 16, 12, 15, 10, 17, 14, 12)\nsecond <- c(12, 12, 12, 11, 12, 12, 11, 12, 12, 12, 12, 11)\nd <- first - second; zeros <- sum(d == 0); d <- d[d != 0]; n <- length(d); r <- rank(abs(d))\nV <- sum(r[d > 0]); S <- sum(r)\nz <- (V - S / 2) / sqrt(sum(r^2) / 4)\np_asym <- 2 * pnorm(-abs(z))\nstopifnot(abs(p_asym - wilcox.test(first, second, paired = TRUE, exact = FALSE, correct = FALSE)$p.value) < 1e-12)\ndist <- dp(as.integer(round(2 * r))); s2 <- as.integer(round(2 * V))\np_exact_cond <- min(1, 2 * min(sum(dist[seq_len(s2 + 1)]), sum(dist[(s2 + 1):length(dist)])))\nc(n_pairs = length(first), zeros = zeros, n_nonzero = n, V = V, z = z, p_asym = p_asym, p_exact_cond = p_exact_cond,\n  rb = (V - (S - V)) / S)",
+    "values": {
+      "n_pairs": 12,
+      "zeros": 1,
+      "n_nonzero": 11,
+      "V": 58.5,
+      "z": 2.28421823801419,
+      "p_asym": 0.0223587082362571,
+      "p_exact_cond": 0.0234375,
+      "rb": 0.772727272727273
+    }
+  },
+  "assumptions": [
+    "Independent pairs; genuine pairing.",
+    "Interval-scaled differences (continuous columns).",
+    "Symmetric differences for a location interpretation."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C29",
+      "when": "Ordinal columns or asymmetric differences: only the direction of change."
+    },
+    {
+      "lesson": "method.C04",
+      "when": "The mean change is the estimand and normal-theory inference is adequate."
+    },
+    {
+      "lesson": "method.C37",
+      "when": "Three or more related conditions compared pairwise (paired design)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Analysing before and after scores with a Mann-Whitney test.",
+      "right": "Use the paired signed-rank test on the within-person differences.",
+      "why": "The rank-sum test ignores the pairing and answers a different question."
+    },
+    {
+      "wrong": "The median score was higher at the first measurement than at the second (Wilcoxon p = ...), so the median of the differences is that gap.",
+      "right": "Differences (first minus second) tended to be positive (V = ..., p = ...); the median of the differences is a separate descriptive statistic.",
+      "why": "The test concerns the distribution of differences; the difference of medians is a different quantity."
+    },
+    {
+      "wrong": "Reporting 'exact p' from R's wilcox.test on tied data.",
+      "right": "With ties R falls back to a normal approximation; state the method, or use StatExplore's conditional exact option.",
+      "why": "Method labels must match what was computed."
+    }
+  ],
+  "limitations": [
+    "No location estimate or interval; no effect-size interval.",
+    "Ordinal columns refused.",
+    "Location interpretation needs symmetric differences.",
+    "Zero differences dropped (count reported)."
+  ],
+  "inputs": [
+    "First measurement",
+    "Second measurement (difference = first minus second)",
+    "p-value method",
+    "Alternative"
+  ],
+  "outputs": [
+    "n pairs, zeros, nonzero differences",
+    "V, z (asymptotic), p, log10 p, method, ties flag",
+    "Matched rank-biserial (no CI)"
+  ],
+  "code": {
+    "method_id": "wilcoxon_paired"
+  },
+  "examples": [
+    "ex.C31"
+  ],
+  "simulations": [
+    "SIM03",
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.C31.ordinal"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Direction of the difference (first minus second)",
+      "Complete pairs, zero differences dropped",
+      "V, p and the method (exact / conditional exact / asymptotic without continuity correction)",
+      "Matched rank-biserial",
+      "Descriptive summary of the differences (e.g. median and range)"
+    ],
+    "examples": {
+      "apa7": "A Wilcoxon signed-rank test showed that scores at the first measurement tended to exceed those at the second, V = {{V}}, z = {{z}}, p = {{p_asym}}, matched rank-biserial r = {{rb}} ({{n_nonzero}} nonzero differences; {{zeros}} zero difference excluded).",
+      "clinical": "Within-patient differences (first minus second) were mostly positive: Wilcoxon signed-rank V = {{V}} on {{n_nonzero}} nonzero differences ({{zeros}} unchanged), asymptotic z = {{z}}, two-sided p = {{p_asym}}; matched rank-biserial {{rb}}.",
+      "general": "Paired Wilcoxon signed-rank (first minus second): nonzero differences {{n_nonzero}}, zeros {{zeros}}, V = {{V}}, z = {{z}} (tie-corrected, no continuity correction), two-sided p = {{p_asym}}; matched rank-biserial {{rb}}."
+    },
+    "not_to_write": [
+      "'The intervention had no effect (Wilcoxon p > .05).'",
+      "'Median before = 12, median after = 14, Wilcoxon p = ...' presented as a test of the medians.",
+      "'Exact p' for a tied sample analysed with the asymptotic method."
+    ]
+  },
+  "valid_cases": [
+    "Before / after continuous measurements with outliers",
+    "Tied integer-valued scores treated as continuous by the user: asymptotic or conditional exact p",
+    "Small untied sample: exact p by default"
+  ],
+  "invalid_cases": [
+    "Ordinal columns: refused (use the sign test, or deliberately treat as continuous)",
+    "All pairs unchanged: refused (no_nonzero_differences)",
+    "Forced exact with more than 200 nonzero differences: refused"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C31]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C31]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C31]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C31]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C31]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ],
+  "references": [
+    "wilcoxon_1945",
+    "pratt_1959",
+    "hollander_2014",
+    "lehmann_2006",
+    "kerby_2014",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C31: 'r_pattern' is 'wilcox.test(post,pre,paired=TRUE,exact=FALSE)', which applies a continuity correction; StatExplore's asymptotic p has none (equivalent: correct = FALSE) and 'auto' is exact for untied samples with fewer than 50 nonzero differences. 'results' mentions an 'optional justified pseudomedian CI': no Hodges-Lehmann estimate or interval is produced by this route."
+}

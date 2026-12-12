@@ -1,0 +1,223 @@
+{
+  "id": "unsupported.irt",
+  "version": 1,
+  "kind": "unsupported",
+  "status": "unsupported",
+  "title": "Item response theory: Rasch, 2PL/3PL, graded response and DIF (not in 1.5)",
+  "summary": "How IRT models describe the probability of an item response as a function of a latent trait, what item parameters and ability scores mean, and what StatExplore 1.5 offers instead.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": "T21",
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "item response theory",
+    "IRT",
+    "Rasch model",
+    "1PL",
+    "2PL",
+    "3PL",
+    "graded response model",
+    "item difficulty",
+    "item discrimination",
+    "guessing parameter",
+    "item characteristic curve",
+    "item information",
+    "test information",
+    "EAP score",
+    "latent trait",
+    "differential item functioning",
+    "DIF"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "describe"
+    ],
+    "variables": [
+      "binary",
+      "ordinal"
+    ],
+    "design": [
+      "one_sample",
+      "any"
+    ],
+    "family": "Not supported in this release"
+  },
+  "facts": {
+    "estimand": "Not computed by StatExplore 1.5. Item parameters (difficulty b, discrimination a, lower asymptote c, category thresholds b_k) on the latent-trait metric; person abilities theta; group differences in item parameters at equal theta (DIF).",
+    "null": "Not applicable in StatExplore 1.5. Typical nulls: equal item parameters across groups given theta (no DIF); adequacy of a constrained model (e.g. Rasch) versus a more general one.",
+    "statistic": "Not computed by StatExplore 1.5. Marginal maximum likelihood estimates; likelihood-ratio tests between nested item models; item-fit statistics; information functions.",
+    "interval": "Not computed by StatExplore 1.5. Standard errors from the information matrix for item parameters; posterior SD (EAP) or 1 / sqrt(information) (ML) for ability scores."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Item response theory - Rasch, 2PL and 3PL models, the graded response model, ability scoring (ML, EAP) and differential item functioning (DIF) - is not implemented in this release; it is planned for version 1.12 on the provisional roadmap."
+      },
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "Item response theory describes how the chance of answering a test item correctly (or choosing a higher category) rises with a person's underlying ability or trait. Each item has a curve. **Difficulty** says where on the ability scale the curve rises; **discrimination** says how steeply it rises. A person's score is then estimated on the same latent scale, with a standard error that depends on which items they answered."
+      },
+      {
+        "id": "caution",
+        "heading": "Things to keep in mind",
+        "text": "Item difficulty is measured on the latent scale, not as a percent correct. Ability scores are not percentages either. If an item behaves differently for two groups of people with the same ability (DIF), that is a signal to review the item, not automatic proof of bias."
+      },
+      {
+        "id": "now",
+        "heading": "What you can do now",
+        "text": "Cronbach's alpha for the item set (method.C52), descriptive item frequencies (method.C51), and logistic or ordinal regression of an item on an observed total score and group (method.C40, method.C41) as a rough, observed-score screen for DIF."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Item response theory - Rasch, 2PL and 3PL models, the graded response model, ability scoring (ML, EAP) and differential item functioning (DIF) - is not implemented in this release; it is planned for version 1.12 on the provisional roadmap."
+      },
+      {
+        "id": "models",
+        "heading": "Dichotomous models",
+        "text": "- **Rasch / 1PL**: all items share the same discrimination; the raw total score is a sufficient statistic for ability.\n- **2PL**: each item has its own discrimination a and difficulty b; at theta = b the probability is 0.5.\n- **3PL**: adds a lower asymptote c, the probability of a correct response at very low ability. It is a model parameter, not the observed rate of guessing."
+      },
+      {
+        "id": "grm",
+        "heading": "Polytomous items",
+        "text": "The graded response model (Samejima 1969) gives, for an item with ordered categories, the probability of responding in category k or higher as a logistic curve with threshold b_k; category probabilities are differences of adjacent cumulative curves. Thresholds must be ordered."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "Unidimensionality (one latent trait accounts for the item covariation), local independence (items are independent given theta), the assumed curve shape, and a scale identification (usually theta ~ N(0, 1) in the calibration sample). Item fit and dimensionality should be checked; acceptable fit is evidence, not proof, that the model is adequate."
+      },
+      {
+        "id": "scores",
+        "heading": "Ability scores and DIF",
+        "text": "Maximum-likelihood scores are infinite for all-correct or all-wrong patterns; EAP scores use a prior and are finite but shrunk toward the prior mean. DIF compares item curves of groups at the same theta; uniform DIF shifts difficulty, non-uniform DIF changes discrimination. Whether DIF reflects bias needs content review."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Item response theory - Rasch, 2PL and 3PL models, the graded response model, ability scoring (ML, EAP) and differential item functioning (DIF) - is not implemented in this release; it is planned for version 1.12 on the provisional roadmap."
+      },
+      {
+        "id": "estimation",
+        "heading": "Calibration",
+        "text": "Item parameters are usually estimated by marginal maximum likelihood, integrating theta out over an assumed population distribution (EM with quadrature); there is no closed form. 3PL lower asymptotes are weakly identified and often need priors. Parameter scaling conventions (logistic metric with D = 1 versus D = 1.702 to approximate the normal ogive) must be stated."
+      },
+      {
+        "id": "information",
+        "heading": "Information and precision",
+        "text": "Item information is highest near the item's difficulty (shifted upward for the 3PL); test information is the sum over items, and the SE of an ML ability estimate is about 1 / sqrt(test information). Precision therefore varies along the scale, unlike the single reliability coefficient of classical test theory."
+      },
+      {
+        "id": "dif",
+        "heading": "DIF methods",
+        "text": "Observed-score methods (Mantel-Haenszel, logistic regression on the total score) condition on a total that contains the studied item and may itself be contaminated by DIF; IRT-based likelihood-ratio DIF needs anchor items assumed DIF-free. Many items tested at once raise the multiplicity issue, and statistical DIF of trivial size may be of no practical concern."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Item response theory - Rasch, 2PL and 3PL models, the graded response model, ability scoring (ML, EAP) and differential item functioning (DIF) - is not implemented in this release; it is planned for version 1.12 on the provisional roadmap."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "With logistic function L(z) = 1 / (1 + e^(-z)) and D = 1:\n- 3PL: P_j(θ) = c_j + (1 - c_j) L(a_j (θ - b_j)); 2PL: c_j = 0; Rasch: c_j = 0 and a_j = 1 (or a common a).\n- 2PL item information: I_j(θ) = a_j^2 P_j(θ)(1 - P_j(θ)); in general I_j(θ) = P_j'(θ)^2 / [P_j(θ)(1 - P_j(θ))].\n- Graded response: P(Y_j ≥ k | θ) = L(a_j (θ - b_jk)) for k = 1..K-1, with b_j1 < ... < b_j,K-1; P(Y_j = k) = P(Y_j ≥ k) - P(Y_j ≥ k + 1).\n- Local independence: L(θ; y) = Π_j P_j(θ)^(y_j) (1 - P_j(θ))^(1 - y_j).\n- EAP: θ̂ = ∫ θ L(θ; y) π(θ) dθ / ∫ L(θ; y) π(θ) dθ, posterior SD from the same integrals; computed by quadrature."
+      }
+    ]
+  },
+  "assumptions": [
+    "Not applicable in StatExplore 1.5 (not implemented)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C52",
+      "when": "Internal consistency of the item set (Cronbach's alpha, classical test theory)."
+    },
+    {
+      "lesson": "method.C51",
+      "when": "Item response frequencies and descriptive summaries."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Observed-score logistic regression of a binary item on total score and group as a rough DIF screen (not latent DIF)."
+    },
+    {
+      "lesson": "method.C41",
+      "when": "Ordinal regression of a Likert item on total score and group as a rough DIF screen."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Item 7 has difficulty b = 1.2, so 12% of students got it right.",
+      "right": "Item 7's difficulty is 1.2 on the latent metric: students with theta = 1.2 have a 50% chance (2PL) of answering correctly.",
+      "why": "Difficulty is a location on the latent scale, not a proportion (Embretson & Reise 2000)."
+    },
+    {
+      "wrong": "The 3PL c = 0.2 shows that 20% of students guessed.",
+      "right": "The model's lower asymptote is 0.2: the predicted probability of success for very low ability.",
+      "why": "c is a model parameter, not an observed guessing frequency."
+    },
+    {
+      "wrong": "Item 3 shows significant DIF, so it is biased against group B and must be removed.",
+      "right": "Item 3 functions differently at equal estimated ability; content review decides whether that reflects bias.",
+      "why": "DIF is a statistical difference conditional on theta; bias is a judgment about construct-irrelevance (Holland & Wainer 1993)."
+    }
+  ],
+  "limitations": [
+    "StatExplore 1.5 calibrates no IRT model, computes no latent ability scores or information functions, and runs no latent DIF analysis.",
+    "Observed-score regression screens in the app are approximations conditioned on a total score, not IRT DIF.",
+    "Roadmap timing (1.12) is provisional."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.irt.quiz"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Model (Rasch, 2PL, 3PL, graded), parameterization and scale identification",
+      "Estimation method, priors and convergence",
+      "Item parameters with SEs, item fit and dimensionality evidence",
+      "Scoring method (ML, EAP) with prior and posterior SDs",
+      "For DIF: anchor strategy, method, effect size and content review"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'Item difficulty was 0.8, i.e. 80% correct.'",
+      "'Ability scores are percentages of the construct.'",
+      "'StatExplore computed the IRT scores.' - version 1.5 does not."
+    ]
+  },
+  "valid_cases": [],
+  "invalid_cases": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[unsupported.irt]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[unsupported.irt]"
+  ],
+  "references": [
+    "rasch_1960",
+    "lord_novick_1968",
+    "samejima_1969",
+    "embretson_reise_2000",
+    "holland_wainer_1993",
+    "chalmers_2012_mirt",
+    "teaching_library_rev2",
+    "statexplore_roadmap_v150"
+  ],
+  "reviewed": "2026-12-11"
+}

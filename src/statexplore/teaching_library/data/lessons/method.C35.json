@@ -1,0 +1,287 @@
+{
+  "id": "method.C35",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Two-sample Kolmogorov-Smirnov test",
+  "summary": "Compares two whole distributions through the largest vertical gap D between their empirical distribution functions; exact (untied only) or asymptotic p, two-sided only.",
+  "matrix_ids": [
+    "C35"
+  ],
+  "rev1_card": "C35",
+  "rev2_topic": null,
+  "routes": [
+    "registry:ks_two_sample",
+    "registry:ks_two_sample?method=auto",
+    "registry:ks_two_sample?method=exact",
+    "registry:ks_two_sample?method=asymptotic"
+  ],
+  "options": {
+    "registry:ks_two_sample?method=auto": "Auto (default): the exact p (continuous null distribution) when the pooled data contain no ties and n1 x n2 < 10000; otherwise the asymptotic Kolmogorov limit. The method used is printed.",
+    "registry:ks_two_sample?method=exact": "Exact: the exact null distribution of D for continuous (tie-free) data. Refused when the pooled data contain ties, because that distribution is not valid for discrete data; choose the asymptotic method instead.",
+    "registry:ks_two_sample?method=asymptotic": "Asymptotic: the Kolmogorov limiting distribution of sqrt(n1 n2 / (n1 + n2)) D. With ties it is flagged as approximate and conservative (p too large)."
+  },
+  "synonyms": [
+    "KS test",
+    "Kolmogorov-Smirnov two-sample test",
+    "Smirnov test",
+    "ks.test",
+    "test of equal distributions",
+    "ECDF comparison"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "rankable"
+    ],
+    "design": [
+      "independent_groups"
+    ],
+    "family": "Nonparametric"
+  },
+  "facts": {
+    "estimand": "Equality of the two cumulative distribution functions F1 = F2; D estimates the largest absolute difference sup_x |F1(x) - F2(x)|.",
+    "null": "H0: F1 = F2 (identical distributions); alternative two-sided (any difference). One-sided KS tests are not offered.",
+    "statistic": "D = max over pooled values of |F1_hat(x) - F2_hat(x)| (empirical CDFs); exact p for untied data or the asymptotic Kolmogorov limit (stats::ks.test).",
+    "interval": "not applicable: no interval for D is reported. The table gives the location (smallest value attaining D) and an ECDF table when there are at most 1000 distinct values."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Do two independent groups have the same distribution - not only the same centre, but also the same spread and shape? Example: do waiting times at two clinics follow the same distribution?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "For each group, StatExplore draws the cumulative share of values at or below every point (the empirical distribution function). D is the largest vertical distance between the two curves, between 0 and 1. The p-value says how surprising such a large gap is if both groups came from the same distribution. The 'location' tells you where the biggest gap occurs."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A significant result does not say whether the means, the medians or the spreads differ - only that the distributions differ somewhere. A large p-value does not show the distributions are the same."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses",
+        "text": "H0: F1 = F2. The test is two-sided only and sensitive to any kind of difference, most to differences near the middle of the distribution and less to differences in the tails."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and group order",
+        "text": "Complete cases; the first and second groups are chosen explicitly (or taken in category order when the grouping variable has exactly two categories). The ECDF table shows ecdf_first, ecdf_second and their difference at every pooled value."
+      },
+      {
+        "id": "method",
+        "heading": "Exact versus asymptotic",
+        "text": "'Auto' uses the exact distribution when the pooled data have no ties and n1 n2 < 10000, otherwise the asymptotic Kolmogorov limit. The exact distribution assumes continuous data; with ties StatExplore refuses a forced exact request and flags the asymptotic p as conservative (the true p is smaller). There is no exact discrete KS method in this release."
+      },
+      {
+        "id": "power",
+        "heading": "Power",
+        "text": "For a pure location shift the Mann-Whitney or t-test is more powerful. Use KS when the question really is 'any difference in distribution'."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Mann-Whitney (stochastic ordering), Welch t-test (means), plots of the two ECDFs or quantile comparisons for describing how the distributions differ."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpreting the output",
+        "text": "Read D together with its location: at that value, the proportion of the first group at or below it differs from the second group's by D. Plot both ECDFs (the ECDF table gives the values) to see whether the difference is a shift, a spread difference or a shape difference."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "ties",
+        "heading": "Ties and discrete data",
+        "text": "With ties the null distribution of D depends on the tie pattern; the continuous-data p-values are then conservative. Ordinal variables are analysed on category positions and are usually heavily tied, so the asymptotic p is a rough upper bound."
+      },
+      {
+        "id": "tails",
+        "heading": "Tail sensitivity",
+        "text": "The variance of F1_hat - F2_hat is largest where F = 0.5, so equal-size gaps in the tails are harder to detect. Anderson-Darling or Cramer-von Mises tests weight the tails more; they are not offered."
+      },
+      {
+        "id": "estimand",
+        "heading": "Using D as an effect size",
+        "text": "D has a direct interpretation: at the location reported, the proportion of the first group at or below that value differs from the second by D. It has no interval in this release."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Paired data; estimating a reference distribution from the same data (different problem: one-sample KS with estimated parameters is not valid with standard tables); concluding 'normal' or 'same' from a non-significant D."
+      },
+      {
+        "id": "sample_size",
+        "heading": "Sample size",
+        "text": "D's null distribution scales with sqrt(n1 n2 / (n1 + n2)); with large samples tiny, practically irrelevant distribution differences become significant, and with small samples large ones may not. Report D, not only p."
+      },
+      {
+        "id": "permutation",
+        "heading": "Permutation alternative",
+        "text": "A permutation (Monte Carlo) KS p-value would be valid with ties; it is not offered in this release."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Samples X (n1), Y (n2); ECDFs F1_hat(x) = #{X_i <= x}/n1, F2_hat(x) = #{Y_j <= x}/n2."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "H0: F1 = F2. Population discrepancy sup_x |F1(x) - F2(x)|, estimated by D."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "D = max_x |F1_hat(x) - F2_hat(x)| over the pooled values. Exact (continuous, untied): P(D >= d) from the exact distribution of the two-sample Smirnov statistic under a continuous null (as computed by stats::ks.test(exact = TRUE)). Asymptotic: with lambda = sqrt(n1 n2 / (n1 + n2)) d, p = 2 sum_{k>=1} (-1)^(k-1) exp(-2 k^2 lambda^2)."
+      },
+      {
+        "id": "scaling",
+        "heading": "Asymptotic scaling",
+        "text": "Under H0 with continuous F, sqrt(n1 n2/(n1 + n2)) D converges in distribution to the Kolmogorov distribution K (the supremum of a Brownian bridge), independently of F; this is what makes the test distribution-free. With ties the limit is stochastically smaller, so continuous-data p-values are conservative."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "First group (n1 = {{n1}}) and second (n2 = {{n2}}), untied synthetic values: D = {{D}}; exact p = {{p_exact}} (used by 'auto'); asymptotic p = {{p_asym}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "first = c(2.1, 3.4, 1.8, 4.6, 2.9, 3.1, 5.2, 2.4, 3.8, 4.1), second = c(3.6, 5.9, 4.4, 6.3, 3.3, 5.5, 4.9, 7.0, 5.0) (synthetic, no ties)",
+    "kinds": {
+      "n1": "count",
+      "n2": "count",
+      "D": "stat",
+      "p_exact": "p",
+      "p_asym": "p"
+    },
+    "text": "Two synthetic untied groups (10 and 9): D = {{D}}, exact p = {{p_exact}}, asymptotic p = {{p_asym}}.",
+    "r_check": "x <- c(2.1, 3.4, 1.8, 4.6, 2.9, 3.1, 5.2, 2.4, 3.8, 4.1)\nz <- c(3.6, 5.9, 4.4, 6.3, 3.3, 5.5, 4.9, 7.0, 5.0)\nD <- unname(ks.test(x, z, exact = TRUE)$statistic)\nc(n1 = length(x), n2 = length(z), D = D, p_exact = ks.test(x, z, exact = TRUE)$p.value,\n  p_asym = ks.test(x, z, exact = FALSE)$p.value)",
+    "values": {
+      "n1": 10,
+      "n2": 9,
+      "D": 0.577777777777778,
+      "p_exact": 0.0603390417631904,
+      "p_asym": 0.0846270182713371
+    }
+  },
+  "assumptions": [
+    "Independent observations in two independent groups.",
+    "Continuous (tie-free) data for the exact p; with ties the asymptotic p is conservative."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C32",
+      "when": "The question is whether one group tends to have larger values (stochastic ordering)."
+    },
+    {
+      "lesson": "method.C03",
+      "when": "The mean difference is the estimand."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The KS test was significant, so the means differ.",
+      "right": "The two distributions differ (D = ..., p = ...); the largest gap is at value ...; describe means / spreads separately.",
+      "why": "KS detects any distributional difference."
+    },
+    {
+      "wrong": "Forcing the exact p for tied ordinal data.",
+      "right": "Use the asymptotic p and state that it is conservative with ties (StatExplore refuses the exact request).",
+      "why": "The exact distribution assumes continuous data."
+    },
+    {
+      "wrong": "The KS test was not significant, so the two groups come from the same distribution.",
+      "right": "No clear difference between the distributions was detected (D = ..., p = ...).",
+      "why": "Non-significance is not evidence of equality."
+    }
+  ],
+  "limitations": [
+    "Two-sided only.",
+    "No exact method for tied or discrete data (asymptotic p conservative).",
+    "No interval for D.",
+    "Less sensitive in the tails."
+  ],
+  "inputs": [
+    "Outcome (continuous or ordinal)",
+    "Grouping variable and the first / second groups",
+    "p-value method"
+  ],
+  "outputs": [
+    "n1, n2, D, p, log10 p, method, ties flag, location of the largest gap",
+    "ECDF table (up to 1000 distinct values)",
+    "Check message when ties make the p conservative"
+  ],
+  "code": {
+    "method_id": "ks_two_sample"
+  },
+  "examples": [
+    "ex.C35"
+  ],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C35.ties"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Groups and n",
+      "D, the location of the largest gap",
+      "p and the method (exact / asymptotic; conservative with ties)",
+      "A plot of both ECDFs"
+    ],
+    "examples": {
+      "apa7": "A two-sample Kolmogorov-Smirnov test compared the distributions of the first (n = {{n1}}) and second (n = {{n2}}) groups, D = {{D}}, exact p = {{p_exact}}.",
+      "clinical": "The largest difference between the cumulative distributions of the two groups (n = {{n1}} and {{n2}}) was {{D}} (two-sample Kolmogorov-Smirnov test, exact two-sided p = {{p_exact}}).",
+      "general": "Two-sample Kolmogorov-Smirnov (two-sided): n1 = {{n1}}, n2 = {{n2}}, D = {{D}}, exact p (continuous null, no ties) = {{p_exact}}."
+    },
+    "not_to_write": [
+      "'The groups had the same distribution (KS p = .06).'",
+      "'Means differed (KS test).'",
+      "An exact KS p for tied data."
+    ]
+  },
+  "valid_cases": [
+    "Two independent samples of a continuous variable without ties",
+    "Large tied samples with the asymptotic (conservative) p",
+    "Checking whether two cohorts differ anywhere in a distribution, as a prespecified question"
+  ],
+  "invalid_cases": [
+    "Forced exact with tied data: refused",
+    "One-sided KS: not offered",
+    "Paired measurements analysed as two groups"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C35]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C35]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C35]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C35]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C35]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "kolmogorov_1933",
+    "smirnov_1948",
+    "conover_1999",
+    "hollander_2014",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

@@ -1,0 +1,320 @@
+{
+  "id": "method.C08",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "ANCOVA (analysis of covariance)",
+  "summary": "Compares group means adjusted for 1-3 continuous covariates (common slopes, Type III); adjusted means are model predictions at the covariate means, with equal or proportional weights over a second factor.",
+  "matrix_ids": [
+    "C08"
+  ],
+  "rev1_card": "C08",
+  "rev2_topic": null,
+  "routes": [
+    "registry:ancova",
+    "registry:ancova?emm_weights=equal",
+    "registry:ancova?emm_weights=proportional"
+  ],
+  "options": {
+    "registry:ancova?emm_weights=equal": "Equal weights (default): with two factors, the adjusted mean of a level of factor A averages the predicted cell means over the levels of B with weight 1/b each, as if B were balanced. This is the target of the Type III test. With one factor the option has no effect.",
+    "registry:ancova?emm_weights=proportional": "Proportional weights: the adjusted means average over the levels of the other factor in proportion to their observed frequencies in the analysed rows, describing the sample's mix of B. Choose when the observed composition is the population of interest; the pairwise contrasts then refer to that weighted average. With one factor the option has no effect."
+  },
+  "synonyms": [
+    "analysis of covariance",
+    "covariate-adjusted ANOVA",
+    "adjusted means",
+    "baseline-adjusted comparison",
+    "least-squares means",
+    "ANCOVA pre-post"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means",
+      "explain_outcome"
+    ],
+    "variables": [
+      "continuous",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups",
+      "experimental",
+      "observational"
+    ],
+    "family": "ANOVA"
+  },
+  "facts": {
+    "estimand": "Adjusted group means: model predictions at the means of the covariates (in the analysed rows), equal (default) or proportional weights over the levels of a second factor; and their pairwise differences (earlier minus later level).",
+    "null": "Group term: all adjusted means equal (Type III, common covariate slopes). Covariate term: slope = 0 given the factors.",
+    "statistic": "Type III F = MS_term / MSE of the model y ~ factor(s) (full factorial) + covariates (additive), on (df_term, N - p) df.",
+    "interval": "emmeans t intervals for adjusted means and pairwise differences on the residual df, from the same fit (adjustment as stated per table, see method.C10). No interval for the F tests or partial eta^2."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Do groups differ on an outcome after taking into account a continuous variable measured before the groups could affect it, such as a baseline score? Example: post-treatment pain in three treatment arms, adjusted for baseline pain."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The adjusted means are the model's predicted group means for a participant with the average covariate value. The group F test asks whether these adjusted means differ. Pairwise comparisons show which adjusted means differ, with confidence intervals in the outcome's units. Adjusting for a strong baseline covariate usually makes the comparison more precise. StatExplore also lists the observed (unadjusted) group means so you can see how much the adjustment moved them."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Adjusting for a covariate does not turn an observational comparison into a causal one: unmeasured differences remain. Adjusted means are model predictions, not observed averages."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model and hypotheses",
+        "text": "StatExplore fits y ~ factor(s) (full factorial for 2 factors) + covariate(s) (additive, one common slope per covariate) with afex::aov_car(type = 3, factorize = FALSE): sum-to-zero contrasts, Type III tests. Covariates are mean-centred on the analysed rows, so the factor test and the adjusted means refer to the covariate means."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample",
+        "text": "One complete-case sample (outcome, factors and covariates; at least 3 rows) is used for the ANOVA, the adjusted means and the slopes test. Every factor cell must be observed; zero residual variance is refused. 1-2 factors and 1-3 covariates."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent observations; normal errors with equal variance.\n- Linear covariate effect, the SAME slope in every group (homogeneity of regression slopes).\n- Covariate measured before, and not affected by, group membership.\nStatExplore tests homogeneity of slopes separately (all factor x covariate interactions together, F test) and reports it; it never switches the model. A non-significant slopes test is no detected concern, not proof that slopes are equal. Residual normality is screened too."
+      },
+      {
+        "id": "adjmeans",
+        "heading": "Adjusted means and contrasts",
+        "text": "emmeans evaluates the fitted model at the covariate means, averaging over another factor with equal or proportional weights (option). Pairwise differences (earlier minus later level) use the same fit's covariance and residual df, with Holm (default), Tukey, Bonferroni or no adjustment (method.C10). StatExplore also lists observed group descriptives, clearly labelled as NOT covariate-adjusted."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Linear regression with the same terms gives identical estimates and lets you add interactions or nonlinear covariate terms. With a baseline and a follow-up of the same measure, ANCOVA on the follow-up is usually preferred to analysing change scores in randomized trials. When slopes differ, report covariate-specific group differences from a regression with the interaction."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "precision",
+        "heading": "Precision and bias",
+        "text": "In randomized designs the covariate is balanced in expectation; adjustment removes outcome variance explained by it and narrows intervals. In non-randomized groups that differ on the covariate, adjustment extrapolates the common slope across non-overlapping covariate ranges (Lord's paradox); check covariate overlap."
+      },
+      {
+        "id": "weights",
+        "heading": "Equal versus proportional weights",
+        "text": "With two factors, equal weights target the Type III hypothesis (unweighted average over B), while proportional weights reproduce the sample's B composition. The two agree when B is balanced across levels of A. With one factor the weights do not matter."
+      },
+      {
+        "id": "slopes",
+        "heading": "Unequal slopes",
+        "text": "If slopes differ, the group difference depends on the covariate value; an 'adjusted mean difference' at the covariate mean is then a single point on a changing difference. StatExplore keeps the common-slope model and reports the slopes test; fit the interaction model in linear regression to describe the dependence."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Adjusting for a post-treatment variable (mediator) or a collider biases the group comparison. Measurement error in the covariate leaves residual confounding in observational comparisons."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Group j = 1..k, covariate x centred at its analysed-sample mean xbar, x_c = x - xbar. Model y_ij = mu + alpha_j + beta x_c,ij + e_ij with sum alpha_j = 0 (sum-to-zero), e ~ N(0, sigma^2)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Adjusted mean of group j: mu + alpha_j = E(y | group j, x = xbar). H0 (group term): alpha_1 = ... = alpha_k = 0, given beta. Adjusted difference: alpha_j - alpha_j'."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Adjusted mean = ybar_j - b (xbar_j - xbar), b = pooled within-group slope. In matrix form: estimate L b_hat with SE sqrt(L V L'), V = MSE (X'X)^-1, t on N - k - (number of covariates) df. Type III F for the group term compares the full model with the model without the group columns. Homogeneity of slopes: F comparing y ~ group + x with y ~ group * x."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Three groups of 5 (ctrl, drugA, drugB) with baseline pre (mean {{pre_mean}}) and outcome post. Pooled slope b = {{slope}}. Raw post means {{raw_ctrl}}, {{raw_drugA}}, {{raw_drugB}}; adjusted means at pre = {{pre_mean}}: {{adj_ctrl}}, {{adj_drugA}}, {{adj_drugB}}. Group F({{df1_group}}, {{df2}}) = {{F_group}}, p = {{p_group}}; covariate F = {{F_cov}}, p = {{p_cov}}. ctrl minus drugA: {{diff_ctrl_A}} (SE {{se_ctrl_A}}), Holm p = {{p_holm_ctrl_A}}, Bonferroni-adjusted 95% CI [{{low_ctrl_A}}, {{high_ctrl_A}}]. Slopes test F({{df1_slopes}}, {{df2_slopes}}) = {{F_slopes}}, p = {{p_slopes}}. Without the covariate, one-way F = {{F_unadj}} (p = {{p_unadj}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "grp = ctrl, drugA, drugB (5 each); pre = c(20, 24, 18, 27, 22, 25, 21, 28, 23, 19, 17, 26, 22, 24, 20); post = c(22.3, 25.6, 20.4, 29.2, 23.8, 29.1, 25.8, 32.2, 27.9, 23.2, 22.9, 31.1, 27.2, 29.8, 25.4) (synthetic)",
+    "r_check": "grp <- factor(rep(c(\"ctrl\", \"drugA\", \"drugB\"), each = 5))\npre <- c(20, 24, 18, 27, 22, 25, 21, 28, 23, 19, 17, 26, 22, 24, 20)\npost <- c(22.3, 25.6, 20.4, 29.2, 23.8, 29.1, 25.8, 32.2, 27.9, 23.2, 22.9, 31.1, 27.2, 29.8, 25.4)\nprec <- pre - mean(pre)\nfit <- lm(post ~ grp + prec, contrasts = list(grp = \"contr.sum\"))\na3 <- car::Anova(fit, type = 3)\nem <- emmeans::emmeans(fit, ~ grp); es <- as.data.frame(summary(em))\npw <- as.data.frame(summary(pairs(em, adjust = \"holm\"), infer = c(TRUE, TRUE)))\nh0 <- lm(post ~ grp + prec); h1 <- lm(post ~ grp * prec); hs <- anova(h0, h1); u <- anova(lm(post ~ grp))\nc(F_group = a3[\"grp\", \"F value\"], df1_group = a3[\"grp\", \"Df\"], df2 = a3[\"Residuals\", \"Df\"], p_group = a3[\"grp\", \"Pr(>F)\"], F_cov = a3[\"prec\", \"F value\"], p_cov = a3[\"prec\", \"Pr(>F)\"], slope = unname(coef(fit)[\"prec\"]), pre_mean = mean(pre), adj_ctrl = es$emmean[1], adj_drugA = es$emmean[2], adj_drugB = es$emmean[3], raw_ctrl = mean(post[grp == \"ctrl\"]), raw_drugA = mean(post[grp == \"drugA\"]), raw_drugB = mean(post[grp == \"drugB\"]), diff_ctrl_A = pw$estimate[1], se_ctrl_A = pw$SE[1], p_holm_ctrl_A = pw$p.value[1], low_ctrl_A = pw$lower.CL[1], high_ctrl_A = pw$upper.CL[1], F_slopes = hs$F[2], df1_slopes = hs$Df[2], df2_slopes = hs$Res.Df[2], p_slopes = hs[[\"Pr(>F)\"]][2], F_unadj = u[1, \"F value\"], p_unadj = u[1, \"Pr(>F)\"])",
+    "values": {
+      "F_group": 133.747908626017,
+      "df1_group": 2,
+      "df2": 11,
+      "p_group": 1.91054400730546e-08,
+      "F_cov": 1165.28295463406,
+      "p_cov": 1.63289037503169e-12,
+      "slope": 0.955464480874317,
+      "pre_mean": 22.4,
+      "adj_ctrl": 24.4510928961749,
+      "adj_drugA": 26.8756284153005,
+      "adj_drugB": 27.8532786885246,
+      "raw_ctrl": 24.26,
+      "raw_drugA": 27.64,
+      "raw_drugB": 27.28,
+      "diff_ctrl_A": -2.42453551912568,
+      "se_ctrl_A": 0.216011162706635,
+      "p_holm_ctrl_A": 4.61049305025864e-07,
+      "low_ctrl_A": -3.03369427753406,
+      "high_ctrl_A": -1.81537676071731,
+      "F_slopes": 0.0529086965095644,
+      "df1_slopes": 2,
+      "df2_slopes": 9,
+      "p_slopes": 0.9487593677566,
+      "F_unadj": 1.53243595825427,
+      "p_unadj": 0.255443475634793
+    },
+    "kinds": {
+      "p_group": "p",
+      "p_cov": "p",
+      "p_holm_ctrl_A": "p",
+      "p_slopes": "p",
+      "p_unadj": "p",
+      "df1_group": "df",
+      "df2": "df",
+      "df1_slopes": "df",
+      "df2_slopes": "df",
+      "F_group": "stat",
+      "F_cov": "stat",
+      "F_slopes": "stat",
+      "F_unadj": "stat",
+      "se_ctrl_A": "se"
+    },
+    "text": "Synthetic three-arm example: adjusted means {{adj_ctrl}}, {{adj_drugA}}, {{adj_drugB}} at the baseline mean; group F({{df1_group}}, {{df2}}) = {{F_group}}, p = {{p_group}}; slopes test p = {{p_slopes}}."
+  },
+  "assumptions": [
+    "Independent observations; normal errors with equal variance.",
+    "Linear covariate effect with a common slope across groups.",
+    "Covariates measured before group assignment and unaffected by it.",
+    "Covariate ranges overlap across groups (no extrapolation)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C11",
+      "when": "Group x covariate interactions or nonlinear covariate effects are needed."
+    },
+    {
+      "lesson": "method.C05",
+      "when": "No covariate adjustment is planned."
+    },
+    {
+      "lesson": "method.C10",
+      "when": "Details of the pairwise comparisons of adjusted means."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Several follow-up occasions per participant (longitudinal model with baseline)."
+    },
+    {
+      "lesson": "concept.association_causation",
+      "when": "Adjustment in observational data does not establish causation."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Reporting the raw group means as 'adjusted means'.",
+      "right": "Report the emmeans adjusted means (at the covariate means) and label raw means as observed.",
+      "why": "They differ whenever groups differ on the covariate."
+    },
+    {
+      "wrong": "The slopes test was not significant, which proves equal slopes, so ANCOVA is valid.",
+      "right": "The slopes test (F, p) detected no concern; a common slope was assumed as prespecified.",
+      "why": "Non-rejection is not evidence of equality, especially with small samples."
+    },
+    {
+      "wrong": "Adjusting for a variable measured after treatment (e.g. adherence).",
+      "right": "Adjust only for pre-randomization / pre-exposure covariates.",
+      "why": "A post-treatment covariate can remove part of the effect or induce bias."
+    }
+  ],
+  "limitations": [
+    "Common linear slopes only (no interaction model in this analysis).",
+    "Adjusted means are predictions at the covariate means.",
+    "Covariate adjustment does not remove unmeasured confounding."
+  ],
+  "inputs": [
+    "Continuous outcome",
+    "1-2 categorical factors",
+    "1-3 continuous covariates",
+    "Adjusted-mean weights (equal / proportional)",
+    "Post hoc adjustment (C10)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Type III ANOVA table (factors and covariates): F, df, p, partial and generalized eta^2",
+    "Adjusted (estimated marginal) means at the covariate means with the weights stated",
+    "Pairwise adjusted-mean differences (C10)",
+    "Homogeneity of regression slopes F test",
+    "Assumption assessment; observed (unadjusted) group descriptives"
+  ],
+  "code": {
+    "method_id": "ancova"
+  },
+  "examples": [
+    "ex.C08"
+  ],
+  "simulations": [
+    "SIM05"
+  ],
+  "exercises": [
+    "exr.C08.adjmean"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Covariates and why (measured before assignment)",
+      "Adjusted means at the covariate means (and weights with 2 factors)",
+      "Group F with df and p (Type III, common slopes)",
+      "Adjusted pairwise differences with CIs and the adjustment method",
+      "Homogeneity-of-slopes test result",
+      "Raw means for transparency"
+    ],
+    "examples": {
+      "apa7": "Controlling for baseline (pre), post scores differed between groups, F({{df1_group}}, {{df2}}) = {{F_group}}, p = {{p_group}}. Adjusted means were {{adj_ctrl}} (control), {{adj_drugA}} (drug A) and {{adj_drugB}} (drug B); control minus drug A = {{diff_ctrl_A}}, 95% CI [{{low_ctrl_A}}, {{high_ctrl_A}}], Holm-adjusted p = {{p_holm_ctrl_A}}. The slopes test did not indicate heterogeneity, F({{df1_slopes}}, {{df2_slopes}}) = {{F_slopes}}, p = {{p_slopes}}.",
+      "clinical": "Baseline-adjusted mean post scores: control {{adj_ctrl}}, drug A {{adj_drugA}}, drug B {{adj_drugB}} (ANCOVA F = {{F_group}}, df {{df1_group}} and {{df2}}, p = {{p_group}}). Adjusted difference control minus drug A {{diff_ctrl_A}} (95% CI {{low_ctrl_A}} to {{high_ctrl_A}}, Bonferroni-adjusted interval; Holm p = {{p_holm_ctrl_A}}). Group-by-baseline interaction F = {{F_slopes}} (df {{df1_slopes}}, {{df2_slopes}}), p = {{p_slopes}}.",
+      "general": "ANCOVA (Type III, covariate mean-centred, common slope): group F({{df1_group}}, {{df2}}) = {{F_group}}, p = {{p_group}}; adjusted means {{adj_ctrl}}, {{adj_drugA}}, {{adj_drugB}}; ctrl minus drugA {{diff_ctrl_A}} (95% CI {{low_ctrl_A}} to {{high_ctrl_A}}), Holm p = {{p_holm_ctrl_A}}; slopes homogeneity F({{df1_slopes}}, {{df2_slopes}}) = {{F_slopes}}, p = {{p_slopes}}."
+    },
+    "not_to_write": [
+      "'After controlling for baseline, drug A caused lower pain' in a non-randomized comparison.",
+      "'Slopes were homogeneous (p = .62).'",
+      "Adjusted means without saying at which covariate value they are evaluated."
+    ]
+  },
+  "valid_cases": [
+    "Randomized trial: follow-up outcome adjusted for its baseline value",
+    "Two factors plus one covariate with all cells observed",
+    "Up to three pre-treatment covariates with overlapping ranges"
+  ],
+  "invalid_cases": [
+    "Covariate measured after (and affected by) the treatment",
+    "An empty factor cell (refused)",
+    "Zero residual variance (refused)",
+    "Groups with non-overlapping covariate ranges (extrapolation; not refused, but uninterpretable)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C08]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C08]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C08]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C08]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C08]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM05]"
+  ],
+  "references": [
+    "huitema_2011",
+    "maxwell_delaney_kelley_2018",
+    "searle_speed_milliken_1980",
+    "lenth_emmeans_2026",
+    "singmann_afex_2025",
+    "fox_weisberg_2019",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C08 r_pattern 'lm(y~group*age,data=d)' includes a group x covariate interaction; StatExplore's ANCOVA fits common slopes (additive covariates) and tests the interaction only as a separate homogeneity-of-slopes check."
+}

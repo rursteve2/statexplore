@@ -1,0 +1,303 @@
+{
+  "id": "method.C56",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Design-based survey rank test (Lumley-Scott)",
+  "summary": "Compares the distribution of an ordered outcome between independent groups of a complex survey using estimated population ranks and the design variance (survey::svyranktest).",
+  "matrix_ids": [
+    "C56"
+  ],
+  "rev1_card": "C56",
+  "rev2_topic": null,
+  "routes": [
+    "survey:rank",
+    "survey:rank=wilcoxon",
+    "survey:rank=vanderWaerden",
+    "survey:rank=median"
+  ],
+  "options": {
+    "survey:rank": "Design-based rank test of one ordered outcome across 2-20 independent groups (survey::svyranktest, Lumley-Scott): estimated population ranks from the sampling weights, design-based variance, domain = rows complete on outcome and group (subset of the full design). Two groups: difference in mean rank score (comparison minus reference), t on degf(design) - 1; 3+ groups: F = Chisq / (k - 1) on (k - 1, degf(design) - k + 1). Two-sided, no interval.",
+    "survey:rank=wilcoxon": "Wilcoxon / Kruskal-Wallis scores (default): the score is the estimated population mid-rank divided by the estimated population size (a value between 0 and 1, the estimated population distribution function at the observation). Sensitive to a general shift in location; the estimate is a difference in mean rank score, not a difference in medians.",
+    "survey:rank=vanderWaerden": "van der Waerden normal scores qnorm(rank / N): more weight on the tails; efficient for shifts in roughly normal outcomes.",
+    "survey:rank=median": "Median scores 1(rank > N / 2): compares the population proportions above the overall weighted median (a design-based median test); robust but less powerful for general shifts."
+  },
+  "synonyms": [
+    "svyranktest",
+    "survey Wilcoxon test",
+    "design-based Kruskal-Wallis",
+    "survey-weighted rank test",
+    "Lumley-Scott rank test",
+    "design-based median test",
+    "van der Waerden survey test"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal"
+    ],
+    "design": [
+      "survey",
+      "independent_groups"
+    ],
+    "family": "Survey"
+  },
+  "facts": {
+    "estimand": "Two groups: difference in population mean rank score (comparison minus reference), where scores are functions of the estimated population ranks (Wilcoxon: rank / N-hat; van der Waerden: qnorm(rank / N-hat); median: 1(rank > N-hat / 2)). k >= 3 groups: equality of the group mean scores (omnibus).",
+    "null": "H0: the population mean rank score is equal in all groups (the groups' outcome distributions do not differ in the direction the scores detect).",
+    "statistic": "Two groups: t = estimate / design SE on df = degf(design) - 1, two-sided. k >= 3: design-based Wald chi-square of the group score differences, reported as F = Chisq / (k - 1) on (k - 1, degf(design) - k + 1), two-sided.",
+    "interval": "not applicable: survey::svyranktest reports no confidence interval, and StatExplore reports none under the current contract."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "In the population a survey represents, do two or more groups differ in the distribution of an ordered outcome - for example, do smokers tend to have higher or lower scores than non-smokers - without assuming normality, and with uncertainty that respects the survey design?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each respondent gets an estimated population rank (using the weights). For two groups the estimate is the difference in mean rank score between the comparison group and the reference group: positive means the comparison group tends to have higher outcome ranks in the population. A t statistic, its design df and a two-sided p-value are reported. With three or more groups an overall F test says whether the groups differ somewhere."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "It is not a difference in medians, it does not say which of three or more groups differ, and it gives no confidence interval. An ordinary rank test on weighted rows is not the same test and is never labelled design-adjusted."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "method",
+        "heading": "Method (supplement S1)",
+        "text": "StatExplore runs survey::svyranktest (Lumley and Scott 2013) with Wilcoxon (= Kruskal-Wallis), van der Waerden or median scores. Ranks are estimated population mid-ranks from the sampling weights; scores are regressed on group with the weights; the variance of the group coefficient(s) comes from the design (Taylor linearisation or JK1 / BRR / bootstrap replicates). The teaching supplement S1 (TRL-rev1-S1) supersedes the deferred rev1 card for this route."
+      },
+      {
+        "id": "eligibility",
+        "heading": "Eligible configurations",
+        "text": "One outcome that is continuous or ordinal with a defined order (numeric codes or an explicit category order); one categorical grouping variable with 2-20 observed independent groups; the domain is the rows complete on both, as subset() of the full design. Design: weights / PSU / strata / FPC with a lonely-PSU policy, or JK1 / BRR / bootstrap replicates."
+      },
+      {
+        "id": "refusals",
+        "heading": "Refusals",
+        "text": "Refused with a stable reason: nominal outcomes or text ordinal outcomes without an explicit order; a continuous grouping variable; fewer than 2 or more than 20 groups; paired or repeated-measures comparisons (no design-based paired rank test here); JKn and Fay replicate weights; calibrated / PPS designs; one-sided alternatives and intervals; pooled waves without confirmation."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "Two groups: estimate = difference in mean rank score (comparison minus reference; the reference is the first level). With Wilcoxon scores the scores lie between 0 and 1, so an estimate of 0.1 means the comparison group's average position in the population distribution is 10 percentage points higher. Three or more groups: an omnibus test only; there are no pairwise comparisons on this route."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Name the test (design-based rank test, survey::svyranktest), the scores, the design and variance method, the design df, the direction (comparison minus reference) and the two-sided p. State that no interval is available."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "ranks",
+        "heading": "Estimated population ranks",
+        "text": "For sorted outcomes the estimated population mid-rank of an observation is the cumulative weight below it plus half its own weight (ties share the average). Dividing by N-hat = sum of weights gives the estimated population distribution function. Because ranks are estimated, their variability is part of the design-based variance (Lumley and Scott 2013) - unlike an ordinary Wilcoxon test on weighted rows, whose null distribution assumes exchangeable independent observations."
+      },
+      {
+        "id": "df",
+        "heading": "Degrees of freedom",
+        "text": "Two groups: t on degf(design) - 1 (survey's convention). k groups: the Wald chi-square of the k - 1 group contrasts is divided by k - 1 and referred to F(k - 1, degf(design) - k + 1). The design df depend on the number of PSUs and strata, not on the number of respondents."
+      },
+      {
+        "id": "scores",
+        "heading": "Choice of scores",
+        "text": "Wilcoxon scores are the usual choice for location shifts with unknown distribution; van der Waerden scores give more weight to the tails; median scores test whether the proportion above the overall population median differs. Choose before looking at the results."
+      },
+      {
+        "id": "limits",
+        "heading": "Limits",
+        "text": "No estimate of a shift or a median difference, no interval, no post hoc pairwise tests, no paired version. A significant result means the mean scores differ; it does not by itself mean that one distribution is stochastically larger everywhere."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Respondents i in the domain with weights w_i, outcome y_i, group g_i in {1..k}. N-hat = sum w_i. Estimated mid-rank R_i = sum_{j: y_j < y_i} w_j + (1/2) sum_{j: y_j = y_i} w_j. Score a_i = R_i / N-hat (Wilcoxon), qnorm(R_i / N-hat) (van der Waerden), 1(R_i > N-hat / 2) (median)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Population mean score per group, A_g. Two groups: delta = A_comparison - A_reference; H0: delta = 0. k groups: H0: A_1 = ... = A_k."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Estimating equations and variance",
+        "text": "Weighted least squares of a_i on group indicators (sum_i w_i x_i (a_i - x_i'beta) = 0) gives the group mean scores; the group-contrast coefficients' variance is the design variance of their influence functions (svytotal of the linearised scores, or replicates). Two groups: t = delta-hat / SE, df = degf - 1, p = 2 P(T > |t|). k groups: Chisq = beta-hat' V^-1 beta-hat on k - 1 contrasts, F = Chisq / (k - 1) ~ F(k - 1, degf - k + 1). No closed-form shortcut is used beyond these linearisations."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Same 24-respondent design (degf = {{degf}}). Outcome y by smoking (reference 'no', comparison 'yes'), Wilcoxon scores: estimate {{estimate}} (difference in mean rank score), t({{df}}) = {{t}}, two-sided p = {{p}}. van der Waerden scores: estimate {{vdw_estimate}}, t = {{vdw_t}}, p = {{vdw_p}}. Three synthetic groups (low / mid / high): Chisq = {{chisq3}}, F({{df1_3}}, {{df2_3}}) = {{F3}}, p = {{p3}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "24 synthetic respondents in 3 strata x 4 PSUs (2 respondents per PSU), sampling weights 10-20; variables y, x, grp, smoke, active (typed in the check). Taylor-linearisation design, nest = TRUE. A synthetic three-level grouping (low / mid / high, repeating) is added for the k-group example.",
+    "r_check": "d <- data.frame(stratum = rep(1:3, each = 8), psu = rep(1:12, each = 2),\n  w = rep(c(10, 10, 20, 20, 15, 15), each = 4),\n  y = c(12, 15, 11, 14, 18, 20, 17, 16, 22, 25, 19, 21, 24, 23, 26, 28, 14, 13, 17, 15, 19, 18, 21, 20),\n  x = c(1, 3, 2, 4, 3, 5, 4, 2, 6, 7, 5, 6, 8, 6, 7, 9, 3, 2, 4, 3, 5, 4, 6, 5),\n  grp = factor(rep(c('a', 'b'), 12)),\n  smoke = factor(c('no', 'yes', 'no', 'no', 'yes', 'no', 'no', 'yes', 'yes', 'no', 'no', 'yes', 'no', 'yes', 'yes', 'no', 'no', 'no', 'yes', 'no', 'no', 'yes', 'no', 'no')),\n  active = factor(c('yes', 'no', 'yes', 'yes', 'no', 'yes', 'no', 'no', 'no', 'yes', 'yes', 'no', 'yes', 'yes', 'no', 'yes', 'yes', 'no', 'no', 'yes', 'yes', 'no', 'yes', 'no')))\noptions(survey.lonely.psu = 'fail')\ndes <- survey::svydesign(ids = ~psu, strata = ~stratum, weights = ~w, fpc = NULL, nest = TRUE, data = d)\nrt <- survey::svyranktest(y ~ smoke, des, test = 'wilcoxon')\nrv <- survey::svyranktest(y ~ smoke, des, test = 'vanderWaerden')\ndes3 <- update(des, g3 = factor(rep(c('low', 'mid', 'high'), 8), levels = c('low', 'mid', 'high')))\nr3 <- survey::svyranktest(y ~ g3, des3, test = 'wilcoxon')\nchisq <- as.numeric(r3$parameter); k1 <- as.numeric(r3$statistic)\nc(estimate = unname(rt$estimate), t = unname(rt$statistic), df = unname(rt$parameter), p = unname(rt$p.value),\n  degf = survey::degf(des), vdw_estimate = unname(rv$estimate), vdw_t = unname(rv$statistic), vdw_p = unname(rv$p.value),\n  chisq3 = chisq, F3 = chisq / k1, df1_3 = k1, df2_3 = unname(r3$ddf), p3 = pf(chisq / k1, k1, r3$ddf, lower.tail = FALSE))",
+    "values": {
+      "estimate": 0.090559613997114,
+      "t": 1.0729920439872,
+      "df": 8,
+      "p": 0.314571529791871,
+      "degf": 9,
+      "vdw_estimate": 0.306827571152432,
+      "vdw_t": 1.11309873851295,
+      "vdw_p": 0.297990640453997,
+      "chisq3": 2.035638281844,
+      "F3": 1.017819140922,
+      "df1_3": 2,
+      "df2_3": 7,
+      "p3": 0.409248608490791
+    },
+    "kinds": {
+      "p": "p",
+      "vdw_p": "p",
+      "p3": "p",
+      "t": "stat",
+      "vdw_t": "stat",
+      "chisq3": "stat",
+      "F3": "stat",
+      "df": "df",
+      "degf": "df",
+      "df1_3": "df",
+      "df2_3": "df"
+    },
+    "text": "Design-based Wilcoxon rank test (smokers minus non-smokers): difference in mean rank score {{estimate}}, t({{df}}) = {{t}}, two-sided p = {{p}}."
+  },
+  "assumptions": [
+    "The declared design (weights, PSUs, strata, FPC or accepted replicate weights) describes how the sample was drawn.",
+    "Groups are independent (no pairing or repeated measurements).",
+    "The outcome order is meaningful.",
+    "Enough PSUs for the design degrees of freedom."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C33",
+      "when": "Not survey data: ordinary Kruskal-Wallis test of independent groups."
+    },
+    {
+      "lesson": "method.C32",
+      "when": "Not survey data, two groups: Mann-Whitney / Wilcoxon rank-sum test."
+    },
+    {
+      "lesson": "method.C54",
+      "when": "A population mean difference (survey-weighted linear regression on a group indicator) with an interval is wanted."
+    },
+    {
+      "lesson": "method.C53",
+      "when": "Population means or proportions by group (domain estimates)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Running wilcox.test() on the data with frequency weights and calling it survey-adjusted.",
+      "right": "Use the design-based rank test (svyranktest) with the declared design.",
+      "why": "An ordinary rank test on weighted rows ignores the design variance and the estimation of population ranks."
+    },
+    {
+      "wrong": "A rank-test estimate of 0.1 means the smokers' median is 0.1 units higher.",
+      "right": "The difference in mean rank score (smokers minus non-smokers) is 0.1 on the 0-1 Wilcoxon score scale: smokers sit on average 10 percentage points higher in the estimated population distribution.",
+      "why": "The estimand is a mean rank-score difference, not a median difference."
+    },
+    {
+      "wrong": "The omnibus F test was significant, so the high group differs from the low group.",
+      "right": "The omnibus test shows the groups' mean scores are not all equal; StatExplore provides no pairwise comparisons on this route.",
+      "why": "An omnibus test does not locate the difference."
+    },
+    {
+      "wrong": "Reporting a one-sided p by halving the two-sided p.",
+      "right": "Report the two-sided test as computed; one-sided alternatives are refused on this route.",
+      "why": "The contract supports two-sided tests only."
+    }
+  ],
+  "limitations": [
+    "Two-sided tests only; no confidence interval.",
+    "No pairwise comparisons after a k-group test; no paired / repeated-measures version.",
+    "JKn and Fay replicates, calibrated / PPS designs refused.",
+    "Outcome must have a defined order; grouping variable categorical with 2-20 groups."
+  ],
+  "inputs": [
+    "Survey design (Taylor or JK1 / BRR / bootstrap replicates)",
+    "Outcome (continuous or ordered ordinal)",
+    "One grouping variable (2-20 categories)",
+    "Scores: Wilcoxon / van der Waerden / median"
+  ],
+  "outputs": [
+    "Survey design table",
+    "Design-based rank test: two groups - scores, reference, comparison, estimate, t, df, p, log10 p; k groups - scores, groups, Chisq, F, df1, df2, p",
+    "Typed rank-test record (method, scores, direction, design df, domain sizes)",
+    "Teaching supplement S1 explanation"
+  ],
+  "code": {
+    "method_id": "C56"
+  },
+  "examples": [
+    "ex.C56"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.C56.estimand",
+    "exr.C56.refusal"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Test name and scores",
+      "Design variables and variance method; design df",
+      "Domain (rows analysed) and group sizes",
+      "Direction (comparison minus reference) and estimate",
+      "t (or F) with df and two-sided p",
+      "That no interval is available"
+    ],
+    "examples": {
+      "apa7": "A design-based Wilcoxon rank test (Lumley-Scott; survey weights, strata and PSUs) indicated a difference in mean rank score of {{estimate}} for smokers versus non-smokers, t({{df}}) = {{t}}, p = {{p}} (two-sided).",
+      "clinical": "Smokers' estimated mean population rank score was {{estimate}} higher than non-smokers' (design-based rank test, t = {{t}}, df = {{df}}, two-sided p = {{p}}); no confidence interval is available for this test.",
+      "general": "survey::svyranktest (Wilcoxon scores, Taylor linearisation): estimate (yes minus no) = {{estimate}}, t = {{t}} on {{df}} df (degf - 1), two-sided p = {{p}}."
+    },
+    "not_to_write": [
+      "'The weighted Mann-Whitney test showed ...' for an ordinary test on weighted rows.",
+      "'The medians differed by 0.1' (the estimate is a mean rank-score difference).",
+      "'95% CI for the rank difference ...' (not computed)."
+    ]
+  },
+  "valid_cases": [
+    "Satisfaction (ordered 1-5) by region in a stratified cluster survey",
+    "Skewed income compared between two groups with bootstrap replicate weights",
+    "Median-score test of a continuous biomarker across 3 age bands"
+  ],
+  "invalid_cases": [
+    "Nominal outcome or text ordinal outcome without an order (refused)",
+    "Continuous grouping variable (refused)",
+    "Pre / post measurements of the same respondents (refused: no paired design-based rank test)",
+    "JKn or Fay replicate weights (refused)",
+    "One-sided test or interval requested (refused)",
+    "More than 20 groups (refused)"
+  ],
+  "references": [
+    "lumley_scott_2013",
+    "lumley_2010",
+    "lumley_survey_pkg",
+    "teaching_supplement_s1",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "notes": "rev1 card C56 is outdated for this route: its 'design' reads 'Only supported design-adjusted rank method.', 'r_pattern' reads '# Deferred pending verified method and package contract' and 'math' reads 'No universal weighted-rank variance formula; method-specific design scores and df needed.' The route is now implemented (survey::svyranktest) and teaching supplement S1 (TRL-rev1-S1, owner decision 3 of 2026-12-05) is authoritative; this lesson follows S1.",
+  "reviewed": "2026-12-11",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C56]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C56]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C56]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C56]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C56]"
+  ]
+}

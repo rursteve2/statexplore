@@ -1,0 +1,380 @@
+"""Teaching Studio 2.0 rendering (T03, T04, T08, T09): lessons at four levels, the lesson that applies to a stored
+result, reporting text in three styles, and self-contained Markdown export.
+
+Rules held here:
+- every number shown is a value (numeric_example values verified against native R, worked-example values pinned from
+  the native-R reference, or the stored result's own table cells) formatted ONLY through ``core.numfmt``; full
+  precision is available separately (``raw`` values);
+- the shared facts (estimand, null, statistic, interval) open the lesson at EVERY level, so levels differ in depth,
+  never in facts;
+- a result-linked lesson is chosen from the result's own stored identity (kind, stored options / spec); nothing is
+  refitted and the active project is never consulted; a generic lesson is labelled generic;
+- reporting styles change conventions only; a failed / invalid / cancelled result gets no report;
+- exports contain no row-level data.
+"""
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+from ..core import numfmt
+from . import Library, load
+from . import schema as S
+
+PLACEHOLDER = S.PLACEHOLDER_RE
+
+
+# ---- number formatting --------------------------------------------------------------------------------------------
+
+def fmt_value(v: Any, kind: str = "estimate") -> str:
+    if isinstance(v, bool) or v is None:
+        return numfmt.MISSING if v is None else str(v)
+    if kind == "p":
+        return numfmt.fmt_p(v)
+    if kind == "count" or (kind == "df" and float(v).is_integer()):
+        return numfmt.fmt_num(int(v) if float(v).is_integer() else v, kind="count")
+    return numfmt.fmt_num(v, kind=kind if kind in numfmt.KINDS else "estimate")
+
+
+def fill(text: str, values: dict[str, Any], kinds: dict[str, str] | None = None) -> str:
+    kinds = kinds or {}
+
+    def rep(m: re.Match) -> str:
+        name = m.group(1)
+        if name not in values:
+            raise KeyError(f"unresolved placeholder {name!r}")
+        return fmt_value(values[name], kinds.get(name, _guess_kind(name)))
+    return PLACEHOLDER.sub(rep, text)
+
+
+def _guess_kind(name: str) -> str:
+    n = name.lower()
+    if n == "p" or n.startswith("p_") or n.endswith("_p") or n.startswith("padj"):
+        return "p"
+    if n in ("df", "df1", "df2") or n.startswith("df_"):
+        return "df"
+    if n in ("n", "b", "c") or n.startswith("n_") or n.endswith("_n") or n in ("min_n", "previous_n", "recruited"):
+        return "count"
+    return "estimate"
+
+
+def apa_p(p: Any) -> str:
+    """APA 7: exact p to two or three decimals without a leading zero; p < .001 below that (never p = 0)."""
+    if p is None or not isinstance(p, (int, float)) or math.isnan(float(p)):
+        return "p not available"
+    p = float(p)
+    if p < 0.001:
+        return "p < .001"
+    s = f"{p:.3f}"
+    return "p = " + (s[1:] if s.startswith("0") else s)
+
+
+# ---- lessons ------------------------------------------------------------------------------------------------------
+
+@dataclass
+class Section:
+    id: str
+    heading: str
+    text: str
+    detail: str = ""
+
+
+@dataclass
+class RenderedLesson:
+    lesson_id: str
+    version: int
+    level: str
+    title: str
+    status: str
+    facts: list[tuple[str, str]]
+    sections: list[Section]
+    notices: list[str] = field(default_factory=list)
+    numbers: dict[str, Any] = field(default_factory=dict)       # raw values behind the filled placeholders
+
+
+FACT_LABELS = (("estimand", "What is estimated"), ("null", "Null hypothesis"), ("statistic", "Test statistic"),
+               ("interval", "Interval"))
+
+
+def render_lesson(lesson_id: str, level: str = S.DEFAULT_LEVEL, lib: Library | None = None) -> RenderedLesson:
+    lib = lib or load()
+    if level not in S.LEVELS:
+        raise ValueError(f"unknown level {level!r}")
+    les = lib.lesson(lesson_id)
+    ne = les.get("numeric_example") or {}
+    vals, kinds = ne.get("values", {}), ne.get("kinds", {})
+    secs = [Section(s["id"], s["heading"], fill(s["text"], vals, kinds), fill(s.get("detail", ""), vals, kinds))
+            for s in les["levels"][level]]
+    notices: list[str] = []
+    if les["status"] == "conditional":
+        notices.append("Conditional lesson: it teaches a route whose availability depends on the missing-data / "
+                       "multiple-imputation workspace of this build. Nothing here is a result of your data.")
+    if les["status"] == "unsupported":
+        notices.append("Not implemented in StatExplore 1.5: this lesson explains the idea only; there is no analysis "
+                       "and no result for it in this release.")
+    if les["status"] == "generic":
+        notices.append("Generic concept lesson (not tied to one analysis).")
+    for o in lib.overlay_for(les.get("rev1_card")):
+        notices.append(f"Correction to the rev1 card {o['card']} ({o['field']}, overlay {o['id']} v{o['version']}): "
+                       f"{o['corrected']} Reason: {o['reason']}")
+    facts = [(lab, les["facts"][k]) for k, lab in FACT_LABELS]
+    return RenderedLesson(les["id"], les["version"], level, les["title"], les["status"], facts, secs, notices,
+                          dict(vals))
+
+
+def reporting_example(lesson_id: str, style: str, lib: Library | None = None) -> str:
+    """The lesson's example paragraph in one style, numbers from its R-verified numeric example."""
+    lib = lib or load()
+    if style not in S.STYLES:
+        raise ValueError(f"unknown style {style!r}")
+    les = lib.lesson(lesson_id)
+    ex = (les.get("reporting") or {}).get("examples") or {}
+    if not ex:
+        return ""
+    ne = les.get("numeric_example") or {}
+    text = ex[style]
+    vals, kinds = ne.get("values", {}), ne.get("kinds", {})
+    if style == "apa7":                       # APA p convention, applied to p placeholders only
+        def rep(m: re.Match) -> str:
+            name = m.group(1)
+            if kinds.get(name, _guess_kind(name)) == "p":
+                return apa_p(vals[name])[4:] if apa_p(vals[name]).startswith("p = ") else apa_p(vals[name])[2:]
+            return fmt_value(vals[name], kinds.get(name, _guess_kind(name)))
+        text = re.sub(r"p\s*=\s*\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}",
+                      lambda m: apa_p(vals[m.group(1)]) if kinds.get(m.group(1), _guess_kind(m.group(1))) == "p"
+                      else m.group(0), text)
+        return PLACEHOLDER.sub(rep, text)
+    return fill(text, vals, kinds)
+
+
+# ---- lessons for a stored result (analysis-linked learning) ---------------------------------------------------------
+
+@dataclass
+class ResultLink:
+    result_id: str
+    result_kind: str
+    title: str
+    routes: list[str]
+    lessons: list[str]
+    specific: bool
+    note: str
+
+
+def routes_for_result(result: Any) -> list[str]:
+    """Production routes of a STORED result, from its own recorded identity (kind, stored options / spec)."""
+    kind = str(getattr(result, "kind", ""))
+    inputs = getattr(result, "inputs", None) or {}
+    from ..analysis.builders import BY_KEY
+
+    if kind in BY_KEY:
+        out = [f"registry:{kind}"]
+        opts = inputs.get("options") or {}
+        for o in BY_KEY[kind].options:
+            if o.kind == "choice" and o.key in opts:
+                out.insert(0, f"registry:{kind}?{o.key}={opts[o.key]}")
+            elif o.kind == "bool" and o.key in opts:
+                out.insert(0, f"registry:{kind}?{o.key}={'true' if opts[o.key] else 'false'}")
+        return out
+    if kind == "mixed_model":
+        spec = inputs.get("spec") or {}
+        from ..analysis.mixed import MixedSpec
+
+        try:
+            eng = MixedSpec(**{k: v for k, v in spec.items() if k in MixedSpec.__dataclass_fields__}).engine
+        except TypeError:
+            eng = ""
+        out = [f"mixed:engine={eng}"] if eng else []
+        for ax in ("family", "estimator", "random", "residual", "inference", "gee_corstr"):
+            if spec.get(ax):
+                out.append(f"mixed:{ax}={spec[ax]}")
+        return out
+    if kind == "survey":
+        return [f"survey:{inputs.get('analysis')}"]
+    if kind in ("describe", "frequencies", "crosstab"):
+        return [f"eda:{kind}"]
+    if kind == "eda_plot":
+        return [f"eda:plot={inputs.get('plot')}"]
+    if kind == "screening":
+        return ["cross:X08"]
+    if kind in ("model_comparison", "mixed_comparison", "approach_comparison"):
+        return [f"comparison:{kind}"]
+    if kind == "teaching_plot":
+        return ["teaching:interaction_plot"]
+    if kind == "amd_validation":
+        return ["validation:amd"]
+    if kind in ("cross_validation", "holdout_evaluation", "prediction_uncertainty", "discovery_stability",
+                "procedure_cv"):
+        sch = inputs.get("scheme")
+        return [f"validation:{sch}"] if sch else ["validation:kfold"]
+    if kind.startswith("mi_") or kind.startswith("pooled"):
+        return ["mi:MI09"]
+    return []
+
+
+GENERIC_FALLBACK = "concept.estimands"
+
+
+def lessons_for_result(result: Any, lib: Library | None = None) -> ResultLink:
+    """The lessons that teach the stored result's actual route (most specific first). ``specific`` is False when only a
+    generic lesson applies (labelled so in the Studio)."""
+    lib = lib or load()
+    routes = routes_for_result(result)
+    found: list[str] = []
+    for r in routes:
+        for les in lib.lessons_for_route(r):
+            if les["id"] not in found:
+                found.append(les["id"])
+    rid, kind = str(getattr(result, "id", "")), str(getattr(result, "kind", ""))
+    title = str(getattr(result, "title", ""))
+    if found:
+        return ResultLink(rid, kind, title, routes, found, True,
+                          f"Lessons for the stored result '{title}' (route {routes[0]}).")
+    fallback = [GENERIC_FALLBACK] if GENERIC_FALLBACK in lib.lessons else []
+    return ResultLink(rid, kind, title, routes, fallback, False,
+                      f"No analysis-specific lesson applies to the stored result '{title}' (kind {kind}); the lesson "
+                      "shown is GENERIC, not about this result.")
+
+
+# ---- your result: reporting from the stored result's own cells ----------------------------------------------------
+
+REPORTABLE = ("ok", "warning")
+
+
+def result_report(result: Any, style: str, typed: dict[str, Any] | None = None, dataset: Any = None) -> str:
+    """Reporting text for a STORED result in one style. Numbers are the result's own numeric table cells (via
+    analysis.reporting.gather: column vocabularies, never free text), formatted through core.numfmt. A failed,
+    invalid or cancelled result is not reported; its reason is."""
+    if style not in S.STYLES:
+        raise ValueError(f"unknown style {style!r}")
+    from ..analysis import reporting as rep
+
+    status = getattr(getattr(result, "status", None), "value", str(getattr(result, "status", "")))
+    if status not in REPORTABLE:
+        why = "; ".join(getattr(result, "messages", []) or []) or "no reason was recorded"
+        return (f"This analysis did not complete (status {status}): no estimate, interval or test is reported. "
+                f"Reason: {why}")
+    fx = rep.gather(result, typed, dataset)
+    lines: list[str] = []
+    n = getattr(result, "n_used", None)
+    head = {"apa7": f"Analysis: {result.title}" + (f" (N = {n})" if n else "") + ".",
+            "clinical": f"{result.title}" + (f"; {n} participants / observations analysed" if n else "") + ".",
+            "general": f"{result.title}" + (f"; n = {n}" if n else "") + "."}[style]
+    lines.append(head)
+    shown = 0
+    for f in fx.rows + fx.effects:
+        if not f.has_inference() and f.estimate is None and f.ratio is None:
+            continue
+        line = fact_line(f, style, fx.conf)
+        if line:
+            lines.append(line)
+            shown += 1
+        if shown >= 12:
+            lines.append("(further rows: see the result tables)")
+            break
+    if fx.warnings:
+        lines.append("Warnings recorded with the result: " + "; ".join(fx.warnings[:4]))
+    if fx.unavailable:
+        lines.append("Not available for this result: " + "; ".join(fx.unavailable[:4]))
+    return "\n".join(lines)
+
+
+def _ci_txt(lo: Any, hi: Any, est: Any, style: str, conf: float | None, open_side: str | None = None) -> str:
+    """Interval text; a one-sided interval keeps its open end (never shown as missing)."""
+    if open_side == "high" and hi is None:
+        hi = math.inf
+    if open_side == "low" and lo is None:
+        lo = -math.inf
+    if lo is None and hi is None:
+        return ""
+    lvl = f"{conf * 100:g}%" if conf else "95%"
+    side = " one-sided" if open_side else ""
+    it = numfmt.fmt_interval(est if est is not None else (lo if lo is not None else hi), lo, hi)
+    if style == "clinical":
+        return f" ({lvl}{side} CI {it.lower} to {it.upper})"
+    return f", {lvl}{side} CI [{it.lower}, {it.upper}]"
+
+
+def fact_line(f: Any, style: str, conf: float | None) -> str:
+    """One result row in a reporting style (same numbers in every style)."""
+    parts = [f"{f.label}:"] if f.label else []
+    if f.ratio is not None:
+        name, v = f.ratio
+        parts.append(f"{name} = {fmt_value(v)}" + (_ci_txt(f.ratio_ci[0], f.ratio_ci[1], v, style, conf, f.open_side)
+                                                   if f.ratio_ci else ""))
+    if f.estimate is not None:
+        name, v = f.estimate
+        parts.append(f"{name} = {fmt_value(v)}" + (_ci_txt(f.ci[0], f.ci[1], v, style, conf, f.open_side) if f.ci else ""))
+    if f.statistic is not None:
+        name, v = f.statistic
+        dfs = [d for _n, d in f.df if d is not None]
+        dtxt = ", ".join(fmt_value(d, "df") for d in dfs)
+        parts.append(f"{name}({dtxt}) = {fmt_value(v, 'stat')}" if dtxt else f"{name} = {fmt_value(v, 'stat')}")
+    if f.p is not None:
+        parts.append(apa_p(f.p) if style == "apa7" else f"p = {numfmt.fmt_p(f.p, log10_p=f.log10_p)}")
+    if f.p_adj is not None and f.p_adj[1] is not None:
+        parts.append(f"adjusted p ({f.p_adj[0]}) = {numfmt.fmt_p(f.p_adj[1])}")
+    return " ".join(parts[:1]) + " " + ", ".join(parts[1:]) if len(parts) > 1 else ""
+
+
+# ---- Markdown export (self-contained, cited, no row-level data) -----------------------------------------------------
+
+def lesson_markdown(lesson_id: str, level: str = S.DEFAULT_LEVEL, style: str = "apa7",
+                    lib: Library | None = None, include_example: bool = True) -> str:
+    lib = lib or load()
+    les = lib.lesson(lesson_id)
+    r = render_lesson(lesson_id, level, lib)
+    out = [f"# {r.title}", "",
+           f"*StatExplore Teaching Studio 2.0 — lesson `{les['id']}` v{les['version']}, level "
+           f"{S.LEVEL_LABELS[level]}, library {lib.version}, reviewed {les['reviewed']}.*", ""]
+    for n in r.notices:
+        out += [f"> {n}", ""]
+    out += ["## Key facts", ""] + [f"- **{k}:** {v}" for k, v in r.facts] + [""]
+    for s in r.sections:
+        out += [f"## {s.heading}", "", s.text, ""]
+        if s.detail:
+            out += [s.detail, ""]
+    if les.get("assumptions"):
+        out += ["## Assumptions", ""] + [f"- {a}" for a in les["assumptions"]] + [""]
+    if les.get("mistakes"):
+        out += ["## What not to write", ""]
+        for m in les["mistakes"]:
+            out += [f"- Wrong: {m['wrong']}", f"  - Better: {m['right']}"] + ([f"  - Why: {m['why']}"] if m.get("why")
+                                                                                  else [])
+        out.append("")
+    ex = reporting_example(lesson_id, style, lib)
+    if ex:
+        out += [f"## Example report ({S.STYLE_LABELS[style]}; synthetic numbers)", "", ex, ""]
+    if include_example:
+        from . import examples as X
+
+        for eid in les.get("examples", []):
+            if eid in X.EXAMPLES:
+                out += worked_example_markdown(eid)
+    if les.get("references"):
+        out += ["## References", ""] + [f"- {lib.references[k]['citation']}" for k in les["references"]
+                                        if k in lib.references] + [""]
+    out += ["---", "Educational text generated offline by StatExplore from its versioned teaching library; it "
+            "contains no data from your project. Synthetic examples are not real patients or findings."]
+    return "\n".join(out) + "\n"
+
+
+def worked_example_markdown(eid: str) -> list[str]:
+    from . import datasets as D
+    from . import examples as X
+
+    e = X.EXAMPLES[eid]
+    exp = X.expected().get(eid, {})
+    out = [f"## Worked example: {e.title}", ""]
+    if e.dataset:
+        ds = D.DATASETS[e.dataset]
+        out += [f"Dataset: {ds.title} (`{e.dataset}`, synthetic, seed {ds.seed}). Design: {ds.design}", ""]
+    out += ["Steps:", ""] + [f"{i}. {s}" for i, s in enumerate(e.steps, 1)] + ["",
+                                                                                "Expected results (pinned engine, "
+                                                                                "verified against native R):", ""]
+    for c in X.checks(eid):
+        if c.name in exp:
+            out.append(f"- {c.table} / {c.column}: {fmt_value(exp[c.name], c.kind)}")
+    out += ["", e.narrative, ""]
+    return out

@@ -1,0 +1,246 @@
+{
+  "id": "mi.MI15",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Imputation sets and data handling",
+  "summary": "How completed data sets are stored, identified, exported and deleted: the original data are never changed, sets carry a full manifest, and completed sets are never stacked and analysed as if they were extra participants.",
+  "matrix_ids": [
+    "MI15"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI15"
+  ],
+  "options": {},
+  "synonyms": [
+    "imputation set",
+    "mids object",
+    "completed data",
+    "long format with .imp",
+    "export imputed data",
+    "stacking imputations",
+    "imputation manifest",
+    "reproducibility of imputation"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "not applicable: data management; the integrity of original and completed data is the target.",
+    "null": "not applicable.",
+    "statistic": "not applicable: checksums, dimensions and lineage are verified rather than estimated.",
+    "interval": "not applicable."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What is an imputation set?",
+        "text": "The collection of m completed copies of your data, stored separately from the original. Your original values are never overwritten; each copy differs only in the filled-in cells."
+      },
+      {
+        "id": "rules",
+        "heading": "Key rules",
+        "text": "- The original data stay unchanged.\n- Each set records how it was made (plan, seed, software versions) so it can be replayed.\n- Exporting completed data is an explicit choice.\n- Stacking all copies into one big data set and analysing it as if you had m times more people is wrong."
+      },
+      {
+        "id": "cannot",
+        "heading": "What a set is not",
+        "text": "A single completed copy is not a multiple-imputation result.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "manifest",
+        "heading": "The set manifest",
+        "text": "Plan ID / hash, data view, coding and row IDs, masks and roles, methods and versions, formulas and predictor matrices, seed / RNG and streams, iterations, m planned / completed / failed, warnings and chain logs, checksums, size, lineage and privacy / export consent."
+      },
+      {
+        "id": "storage",
+        "heading": "Storage and integrity",
+        "text": "Observed originals are stored once; imputations are stored compressed (or as a lossless equivalent) and the completed sets are reconstructed and checked against stored hashes on read. Writes are atomic; a cancelled run yields an explicitly incomplete set that is not eligible for pooled analysis unless a separately approved protocol applies."
+      },
+      {
+        "id": "export",
+        "heading": "Export",
+        "text": "Individual completed data sets, or a long-format file with the imputation number and the original row IDs (`.imp`, `.id` in mice's `complete(imp, \"long\")`); the original data as `.imp = 0` only when opted in. Row-level data are never exported by default."
+      },
+      {
+        "id": "deletion",
+        "heading": "Deletion and history",
+        "text": "Deleting a set checks dependent results and asks for confirmation; historical results keep their values and provenance, with replay marked unavailable; nothing is silently recreated."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "stacking",
+        "heading": "Why stacking is refused",
+        "text": "Stacking the m completed sets (n x m rows) and fitting one model treats every participant as m independent participants: point estimates may be close to Qbar for linear estimators, but standard errors shrink by about sqrt(m) and between-imputation variance is ignored. Stacked analyses with weights 1/m have been proposed for specific purposes (e.g. variable selection), but they are not a substitute for Rubin's rules and are not offered as inference."
+      },
+      {
+        "id": "single",
+        "heading": "Single imputation",
+        "text": "Any single completed set shown for teaching is labelled as an illustration whose uncertainty is not captured. m = 1 is refused as pooled MI."
+      },
+      {
+        "id": "replay",
+        "heading": "Replay and extension",
+        "text": "Exact replay on pinned versions reproduces the set bit for bit; extending a set adds new independent streams with recorded lineage. A project switch invalidates running workers, displays and exports."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Original data Y = (Y_obs, Y_mis) with n rows; completed sets Y^(1), ..., Y^(m) with Y^(i)_obs = Y_obs for all i; long format L = stack of (i, row id, Y^(i))."
+      },
+      {
+        "id": "estimand",
+        "heading": "Integrity target",
+        "text": "Y^(i)_obs identical to Y_obs (checksummed), structural cells untouched, row identities and order preserved, every completed set reproducible from (plan, seed, versions)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas: what stacking does to an SE",
+        "text": "For a mean with completed-data SD s: a single completed set gives SE = s / sqrt(n); naive analysis of the stacked n x m rows gives s / sqrt(n m), smaller by sqrt(m), and still without the between-imputation component (1 + 1/m) B of Rubin's T."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "n = 50, m = 20, completed-data SD 10: long format has {{rows_long}} rows ({{rows_long_orig}} with the original as .imp = 0). Single-set SE {{se_single}}; naive stacked SE {{se_stacked}}, too small by a factor of {{ratio}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "n = 50 rows, m = 20 imputations, completed-data SD s = 10 (illustrative)",
+    "r_check": "n <- 50; m <- 20; s <- 10\nc(rows_long = n * m, rows_long_orig = n * (m + 1), se_single = s / sqrt(n), se_stacked = s / sqrt(n * m),\n  ratio = sqrt(m))",
+    "values": {
+      "rows_long": 1000,
+      "rows_long_orig": 1050,
+      "se_single": 1.41421356237309,
+      "se_stacked": 0.316227766016838,
+      "ratio": 4.47213595499958
+    },
+    "kinds": {
+      "rows_long": "count",
+      "rows_long_orig": "count",
+      "se_single": "se",
+      "se_stacked": "se",
+      "ratio": "ratio"
+    },
+    "text": "Stacking 20 completed sets of 50 rows gives {{rows_long}} rows and a naive SE {{se_stacked}} instead of {{se_single}} for one set."
+  },
+  "assumptions": [
+    "Stable row identities and declared roles in the original data.",
+    "Pinned software versions for exact replay.",
+    "Explicit consent for any row-level export."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI08",
+      "when": "How completed sets are analysed and pooled correctly."
+    },
+    {
+      "lesson": "mi.MI10",
+      "when": "Extending a set to more imputations."
+    },
+    {
+      "lesson": "mi.MI07",
+      "when": "Structural masks that sets must preserve."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Exporting the long-format file and running one regression on all n x m rows.",
+      "right": "Fit the model in each completed set separately and pool with Rubin's rules.",
+      "why": "The stacked analysis treats m copies of each person as independent and understates the SE."
+    },
+    {
+      "wrong": "Overwriting the original data with the first completed set.",
+      "right": "Keep the original unchanged; store completed sets separately with a manifest.",
+      "why": "The observed data and the imputation uncertainty would be lost."
+    }
+  ],
+  "limitations": [
+    "Large m and n increase storage; resource limits are shown before running.",
+    "Replay is exact only on the pinned versions.",
+    "Row-level exports carry privacy obligations."
+  ],
+  "inputs": [
+    "Imputation run",
+    "Export choices and consent",
+    "Deletion requests"
+  ],
+  "outputs": [
+    "Imputation set with manifest and checksums",
+    "Explicit exports (individual or long format)",
+    "Dependency checks for deletion"
+  ],
+  "code": {
+    "method_id": "MI15"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.MI15.stack"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "m planned / completed / failed",
+      "Seed, software and versions",
+      "Where completed data are stored and whether they are shared",
+      "That analyses were pooled, not stacked"
+    ],
+    "examples": {
+      "apa7": "Twenty completed data sets (n = 50 each) were stored with the original data unchanged; each analysis was fitted per set and pooled, not run on the {{rows_long}} stacked rows (which would give SE {{se_stacked}} instead of at least {{se_single}}).",
+      "clinical": "The 20 imputed data sets were analysed separately and pooled; stacking the {{rows_long}} rows would have reduced the SE from {{se_single}} to {{se_stacked}} spuriously.",
+      "general": "m = 20, n = 50; long format {{rows_long}} rows; per-set SE {{se_single}} vs naive stacked SE {{se_stacked}} (not used for inference)."
+    },
+    "not_to_write": [
+      "'All 20 imputed data sets were combined into one data set of n x 20 participants.'",
+      "'Imputed values replaced the missing values in the database.'"
+    ]
+  },
+  "valid_cases": [
+    "Long-format export with .imp and original row IDs, explicitly opted in",
+    "Exact replay of a set on the pinned versions"
+  ],
+  "invalid_cases": [
+    "Stacked completed sets analysed as independent participants (refused)",
+    "m = 1 or an incomplete (cancelled) set used for pooled analysis (refused)",
+    "Silent recreation of a deleted set (not allowed)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[mi.MI15]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[mi.MI15]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[mi.MI15]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[mi.MI15]"
+  ],
+  "references": [
+    "rubin_1987",
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "sterne_2009",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

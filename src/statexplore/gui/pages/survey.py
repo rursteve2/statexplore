@@ -17,6 +17,7 @@ from ..state import AppState
 from ..widgets.variable_selector import VariableSelector
 from .eda import CodeDialog
 from ..widgets.searchable import make_searchable
+from ..teach_link import learn_button, result_request  # v1.5 Teaching Studio 2.0
 
 
 class SurveyPage(QWidget):
@@ -98,6 +99,9 @@ class SurveyPage(QWidget):
         self.studio_btn.clicked.connect(lambda: self._shown() and self.state.show_in_studio.emit(self.current))
         brow.addWidget(self.studio_btn)
         brow.addWidget(self.copy_btn)
+        self.learn_btn = learn_button(self, "Survey Analysis", lambda: result_request(
+            self, "Survey Analysis", self.current, self._ctx) if self._shown() else None, ["survey:mean"])
+        brow.addWidget(self.learn_btn)
         ll.addLayout(brow)
         from ..widgets.refusal_note import RefusalNote
 

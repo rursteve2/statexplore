@@ -1,0 +1,492 @@
+[
+  {
+    "id": "exr.C02.direction",
+    "type": "interpret_coefficient",
+    "objective": "Read the direction of a two-group difference from the factor level order.",
+    "lessons": [
+      "method.C02",
+      "method.C03"
+    ],
+    "prompt": "A grouping variable has levels 'control' and 'treatment' (in that order). StatExplore's independent-samples t-test reports a difference of -2.4 with 95% CI [-4.1, -0.7]. What does this mean?",
+    "mode": "choice",
+    "options": [
+      "The treatment group's mean is 2.4 units higher than the control group's mean (CI 0.7 to 4.1 for treatment minus control).",
+      "The treatment group's mean is 2.4 units lower than the control group's mean.",
+      "The treatment reduced the outcome by 2.4 units in every participant.",
+      "The sign is arbitrary and cannot be interpreted."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: the difference is the first level minus the second (control minus treatment) = -2.4, so treatment minus control = +2.4 with CI 0.7 to 4.1.",
+      "No: that reverses the orientation. StatExplore computes first level (control) minus second level (treatment).",
+      "No: a difference of means says nothing about every individual, and causal wording needs a randomized design.",
+      "No: the sign follows the documented factor level order and is stated in the result note."
+    ],
+    "rationale": "StatExplore orients two-group differences as first factor level minus second level; a negative value means the second level has the higher mean."
+  },
+  {
+    "id": "exr.C02.pooled_sd",
+    "type": "worked_numeric",
+    "objective": "Compute the pooled SD used by Student's t-test.",
+    "lessons": [
+      "method.C02"
+    ],
+    "prompt": "Group 1: n = 10, SD = 4.0. Group 2: n = 16, SD = 5.0. Compute the pooled standard deviation s_p (two decimals).",
+    "mode": "numeric",
+    "answer": 4.65026880943457,
+    "tolerance": 0.005,
+    "r_check": "sqrt(((10 - 1) * 4^2 + (16 - 1) * 5^2) / (10 + 16 - 2))",
+    "hint": "s_p^2 = ((n1 - 1) s1^2 + (n2 - 1) s2^2) / (n1 + n2 - 2).",
+    "rationale": "s_p^2 = (9 x 16 + 15 x 25) / 24 = (144 + 375) / 24 = 21.625, so s_p = 4.65. The larger group's variance gets more weight."
+  },
+  {
+    "id": "exr.C03.df",
+    "type": "worked_numeric",
+    "objective": "Compute the Welch-Satterthwaite degrees of freedom.",
+    "lessons": [
+      "method.C03"
+    ],
+    "prompt": "Group 1: n = 10, SD = 2. Group 2: n = 15, SD = 6. Compute the Welch-Satterthwaite df (two decimals).",
+    "mode": "numeric",
+    "answer": 18.2662721893491,
+    "tolerance": 0.005,
+    "r_check": "v1 <- 2^2 / 10; v2 <- 6^2 / 15; (v1 + v2)^2 / (v1^2 / 9 + v2^2 / 14)",
+    "hint": "v_j = s_j^2 / n_j; df = (v1 + v2)^2 / (v1^2/(n1 - 1) + v2^2/(n2 - 1)).",
+    "rationale": "v1 = 0.4, v2 = 2.4; df = 2.8^2 / (0.16/9 + 5.76/14) = 7.84 / 0.4292 = 18.27, between min(n) - 1 = 9 and n1 + n2 - 2 = 23. It is reported unrounded."
+  },
+  {
+    "id": "exr.C03.preliminary",
+    "type": "simulation_prediction",
+    "objective": "Predict the Type I error of Student's t when variances and group sizes are unequal.",
+    "lessons": [
+      "method.C03",
+      "method.C02"
+    ],
+    "prompt": "In a simulation with equal population means, group A has n = 10 and SD = 4, group B has n = 40 and SD = 1. You run Student's pooled t-test and Welch's t-test at alpha = .05 many times. What do you expect?",
+    "mode": "choice",
+    "options": [
+      "Both reject in about 5% of samples.",
+      "Student's test rejects much more often than 5%; Welch stays close to 5%.",
+      "Student's test rejects much less often than 5%; Welch stays close to 5%.",
+      "Welch rejects far more often than 5% because its df are fractional."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: with unequal n and unequal variances the pooled test is miscalibrated.",
+      "Correct: the pooled variance is dominated by the large, low-variance group, so the SE is too small when the SMALL group has the LARGE variance; the test is liberal. Welch keeps each group's own variance.",
+      "No: the conservative case is the reverse pairing (larger group with larger variance).",
+      "No: fractional df are part of Welch's approximation, which keeps the error rate near nominal."
+    ],
+    "rationale": "The pooled SE weights variances by sample size; when the smaller group is more variable, it underestimates the true SE and Student's t is liberal (Delacre et al. 2017)."
+  },
+  {
+    "id": "exr.C04.design",
+    "type": "identify_design",
+    "objective": "Recognize a paired design.",
+    "lessons": [
+      "method.C04",
+      "method.C02"
+    ],
+    "prompt": "Twenty patients have their blood pressure measured before and after a 6-week diet, stored as two columns (before, after) in one row per patient. Which StatExplore analysis matches the design for comparing the means?",
+    "mode": "choice",
+    "options": [
+      "Independent-samples t-test with 'time' as the group",
+      "Paired-samples t-test on the two columns (complete pairs)",
+      "One-way ANOVA with 'time' as the factor",
+      "Welch t-test, because the two columns may have different variances"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the two measurements come from the same patients and are not independent groups.",
+      "Correct: each patient contributes one difference (before minus after, or the reverse by slot order); the test uses the mean and SD of these differences.",
+      "No: a between-subjects ANOVA treats the measurements as independent groups.",
+      "No: unequal variances do not make paired measurements independent; Welch is for independent groups."
+    ],
+    "rationale": "Paired data are analysed through within-unit differences; ignoring the pairing misstates the SE."
+  },
+  {
+    "id": "exr.C04.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute a paired t statistic from the differences.",
+    "lessons": [
+      "method.C04"
+    ],
+    "prompt": "For 9 complete pairs the differences (first minus second) have mean 1.5 and SD 1.8. Compute the paired t statistic (two decimals).",
+    "mode": "numeric",
+    "answer": 2.5,
+    "tolerance": 0.005,
+    "r_check": "1.5 / (1.8 / sqrt(9))",
+    "hint": "t = mean(d) / (sd(d) / sqrt(n_pairs)).",
+    "rationale": "SE = 1.8 / 3 = 0.6, so t = 1.5 / 0.6 = 2.50 on 8 df."
+  },
+  {
+    "id": "exr.C05.omnibus",
+    "type": "concept_quiz",
+    "objective": "Interpret the omnibus F test of a one-way ANOVA.",
+    "lessons": [
+      "method.C05",
+      "method.C10"
+    ],
+    "prompt": "A one-way ANOVA of four groups gives F(3, 56) = 4.1, p = .011. Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "All four group means differ from each other.",
+      "At least one group mean differs from the others; pairwise comparisons are needed to say which.",
+      "There is a 1.1% probability that all four means are equal.",
+      "The largest and smallest group means certainly differ significantly in an adjusted pairwise test."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the omnibus F only rejects 'all means equal'.",
+      "Correct: the F test is a single test of equality; the pattern of differences is studied with pairwise contrasts (method.C10).",
+      "No: a p-value is not the probability that the null hypothesis is true.",
+      "No: usually likely, but not guaranteed; the omnibus and pairwise tests are different hypotheses."
+    ],
+    "rationale": "The omnibus F rejects the joint null; it does not identify which means differ."
+  },
+  {
+    "id": "exr.C05.eta2",
+    "type": "worked_numeric",
+    "objective": "Compute eta squared and omega squared from an ANOVA table.",
+    "lessons": [
+      "method.C05"
+    ],
+    "prompt": "A one-way ANOVA with k = 3 groups and N = 30 has SS_between = 24 and SS_within = 96. Compute omega squared (three decimals).",
+    "mode": "numeric",
+    "answer": 0.136690647482014,
+    "tolerance": 0.0005,
+    "r_check": "mse <- 96 / (30 - 3); (24 - (3 - 1) * mse) / (24 + 96 + mse)",
+    "hint": "MSE = SS_within / (N - k); omega^2 = (SS_between - (k - 1) MSE) / (SS_total + MSE).",
+    "rationale": "MSE = 96/27 = 3.556; omega^2 = (24 - 7.111) / (120 + 3.556) = 0.137, smaller than eta^2 = 24/120 = 0.200 because omega^2 corrects eta^2's upward bias."
+  },
+  {
+    "id": "exr.C06.tukey",
+    "type": "spot_mistake",
+    "objective": "Spot an incompatible follow-up after Welch's ANOVA.",
+    "lessons": [
+      "method.C06",
+      "method.C10"
+    ],
+    "prompt": "Which sentence contains a methodological mistake?",
+    "mode": "choice",
+    "options": [
+      "Welch's ANOVA, F(2, 17.3) = 5.1, p = .018, was followed by pairwise Welch t-tests with Holm adjustment.",
+      "Welch's ANOVA, F(2, 17.3) = 5.1, p = .018, was followed by Tukey's HSD using the pooled MSE.",
+      "Group SDs ranged from 1.2 to 4.8, so a Welch ANOVA was prespecified.",
+      "The pairwise Welch confidence intervals are not adjusted for multiplicity."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Not a mistake: this is exactly StatExplore's follow-up for Welch's ANOVA.",
+      "This is the mistake: Tukey's HSD assumes a common variance, which Welch's ANOVA does not; StatExplore does not offer Tukey after Welch ANOVA.",
+      "Not a mistake: unequal spreads are a reason to choose Welch in advance.",
+      "Not a mistake: it correctly describes the per-comparison intervals."
+    ],
+    "rationale": "Inference after Welch's ANOVA should not reintroduce the pooled variance; pairwise Welch tests keep each group's own variance (rev1 card C06 safeguard)."
+  },
+  {
+    "id": "exr.C07.sstype",
+    "type": "concept_quiz",
+    "objective": "Understand when SS types give different tests.",
+    "lessons": [
+      "method.C07"
+    ],
+    "prompt": "In a 2 x 2 between-subjects design with cell sizes 3, 4, 5 and 3, Type I, II and III tests of factor A give F = 14.8, 31.0 and 32.6. Why?",
+    "mode": "choice",
+    "options": [
+      "One of the computations must be wrong; SS types always agree.",
+      "With unequal cell sizes the factors are correlated, so the SS types test different hypotheses about A (sequential, marginality, adjusted for the interaction).",
+      "Type III is always the largest F because it is the most powerful.",
+      "The differences come from rounding of the cell means."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: they agree only in balanced designs.",
+      "Correct: Type I tests A first (ignoring B), Type II adjusts A for B, Type III adjusts A for B and A x B with sum-to-zero contrasts; with unbalanced cells these are different hypotheses.",
+      "No: which type gives the largest F depends on the data; it is not a reason to choose a type.",
+      "No: the differences are systematic, not numerical."
+    ],
+    "rationale": "SS types are model comparisons; in unbalanced designs they define different null hypotheses, so the type must be chosen (and reported) in advance."
+  },
+  {
+    "id": "exr.C08.adjmean",
+    "type": "interpret_coefficient",
+    "objective": "Interpret an ANCOVA adjusted mean.",
+    "lessons": [
+      "method.C08"
+    ],
+    "prompt": "In an ANCOVA of post scores with baseline as covariate (baseline mean 22.4), the adjusted mean for drug A is 26.9 while its raw post mean is 27.6. What is the adjusted mean?",
+    "mode": "choice",
+    "options": [
+      "The mean post score of the drug A participants after removing outliers.",
+      "The model-predicted mean post score for drug A at a baseline of 22.4 (the analysed covariate mean), assuming a common slope.",
+      "The post score drug A participants would have had without treatment.",
+      "The average of the raw post mean and the baseline mean."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: adjusted means are model predictions, not trimmed means.",
+      "Correct: the drug A group had a higher-than-average baseline, so its prediction at the overall baseline mean is lower than its raw mean.",
+      "No: that is a counterfactual claim the model does not deliver.",
+      "No: it is a prediction from the fitted model, not an average of two means."
+    ],
+    "rationale": "Adjusted means = ybar_j - b (xbar_j - xbar): the group mean shifted along the common slope to the covariate mean."
+  },
+  {
+    "id": "exr.C09.gg",
+    "type": "worked_numeric",
+    "objective": "Apply the Greenhouse-Geisser correction to the df.",
+    "lessons": [
+      "method.C09"
+    ],
+    "prompt": "A within-subject factor with 4 levels is measured on 12 participants. The Greenhouse-Geisser epsilon is 0.62. What is the corrected denominator df (two decimals)?",
+    "mode": "numeric",
+    "answer": 20.46,
+    "tolerance": 0.005,
+    "r_check": "0.62 * (4 - 1) * (12 - 1)",
+    "hint": "Uncorrected df2 = (k - 1)(n - 1); GG multiplies both df by epsilon.",
+    "rationale": "Uncorrected df = (3, 33); corrected df = (0.62 x 3, 0.62 x 33) = (1.86, 20.46). The F value is unchanged; only the reference distribution changes."
+  },
+  {
+    "id": "exr.C09.design",
+    "type": "identify_design",
+    "objective": "Choose between repeated-measures and mixed-design ANOVA.",
+    "lessons": [
+      "method.C09"
+    ],
+    "prompt": "Two therapy groups (different patients) are each measured at baseline, 3 months and 6 months, in long format with a patient ID. Every patient has all three time points. Which StatExplore analysis fits?",
+    "mode": "choice",
+    "options": [
+      "One-way ANOVA with time as the factor",
+      "Repeated-measures ANOVA with time as within factor only",
+      "Mixed-design ANOVA: time within, therapy between",
+      "Factorial ANOVA with time and therapy as between factors"
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": [
+      "No: ignores both the repeated measurements and the therapy groups.",
+      "Incomplete: it ignores the between-subject therapy factor that is part of the question.",
+      "Correct: time varies within patients, therapy between patients; the time x therapy interaction tests whether change differs between therapies.",
+      "No: time is measured on the same patients, so it is not a between-subject factor."
+    ],
+    "rationale": "Mixed designs combine a within-subject factor (with GG-corrected tests) and a between-subject factor tested on the participants' error stratum."
+  },
+  {
+    "id": "exr.C10.holm_ci",
+    "type": "interpret_ci",
+    "objective": "Understand Holm p-values and their Bonferroni intervals.",
+    "lessons": [
+      "method.C10"
+    ],
+    "prompt": "After a one-way ANOVA with three groups and Holm adjustment, StatExplore reports for B - C: estimate -0.93, Holm-adjusted p = .026, 95% CI [-1.95, 0.09], with the note 'Conf-level adjustment: bonferroni'. What is going on?",
+    "mode": "choice",
+    "options": [
+      "The output is inconsistent and must be wrong.",
+      "Holm p-values have no matching interval, so emmeans gives Bonferroni-adjusted simultaneous intervals, which are wider; the two can disagree near the threshold.",
+      "The interval is unadjusted, so it should be narrower than the test implies.",
+      "The difference is not significant because the interval contains 0, so the Holm p must be ignored."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: this combination is expected under Holm adjustment.",
+      "Correct: Holm is a step-down procedure for p-values; the intervals use Bonferroni, which is more conservative, so a Holm p < .05 can come with a Bonferroni CI containing 0.",
+      "No: the note says the interval is Bonferroni-adjusted.",
+      "No: both are valid statements about different procedures; report both and name them."
+    ],
+    "rationale": "Holm controls the familywise error for tests; interval coverage needs a simultaneous method such as Bonferroni or Tukey."
+  },
+  {
+    "id": "exr.C10.bonferroni",
+    "type": "worked_numeric",
+    "objective": "Apply a Bonferroni adjustment.",
+    "lessons": [
+      "method.C10"
+    ],
+    "prompt": "A factor with 4 levels has 6 pairwise comparisons. One raw p-value is 0.012. What is its Bonferroni-adjusted p-value (three decimals)?",
+    "mode": "numeric",
+    "answer": 0.072,
+    "tolerance": 0.0005,
+    "r_check": "min(1, 6 * 0.012)",
+    "hint": "p_adj = min(1, m p) with m = number of comparisons in the family.",
+    "rationale": "6 x 0.012 = 0.072: not below .05 after adjustment for the family of all 6 pairs."
+  },
+  {
+    "id": "exr.C11.interaction",
+    "type": "interpret_coefficient",
+    "objective": "Interpret a main-effect coefficient in a model with an interaction.",
+    "lessons": [
+      "method.C11"
+    ],
+    "prompt": "A model y ~ x * z (both numeric, not centred) gives b_x = 0.20, b_z = 1.10 and b_xz = 0.15. What is the slope of x when z = 4?",
+    "mode": "choice",
+    "options": [
+      "0.20",
+      "0.80",
+      "0.35, i.e. b_x + b_xz",
+      "1.10 + 0.15 x 4 = 1.70"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: 0.20 is the slope of x only where z = 0.",
+      "Correct: the conditional slope is b_x + b_xz z = 0.20 + 0.60 = 0.80.",
+      "No: the interaction coefficient must be multiplied by the value of z (4), not added once.",
+      "No: that is the slope of z at x = 4."
+    ],
+    "rationale": "With a product term, the effect of x is conditional: dE(y)/dx = b_x + b_xz z (Aiken and West 1991)."
+  },
+  {
+    "id": "exr.C11.spline",
+    "type": "read_formula",
+    "objective": "Read a natural-spline term in a regression formula.",
+    "lessons": [
+      "method.C11",
+      "concept.formula_operators"
+    ],
+    "prompt": "StatExplore fits y ~ group + splines::ns(age, df = 3). The output has three coefficients ns(age, df = 3)1, 2 and 3. How should age's relationship with y be reported?",
+    "mode": "choice",
+    "options": [
+      "Each coefficient is the change in y per year of age in one age third.",
+      "Test the three spline columns together (term F test) and describe the shape with the fitted curve or predictions at chosen ages.",
+      "Report only the first coefficient because it is the linear part.",
+      "Because the coefficients have different signs, age has no consistent effect."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: basis coefficients are weights of basis functions, not per-unit slopes.",
+      "Correct: the term test (nested F in the term-tests table) asks whether age matters at all; the curve shows how.",
+      "No: the natural spline basis is not split into a linear part plus extras.",
+      "No: signs of basis coefficients do not describe the shape directly."
+    ],
+    "rationale": "Spline basis coefficients depend on the basis and knots; inference is about the whole term and interpretation is through predictions."
+  },
+  {
+    "id": "exr.C12.fchange",
+    "type": "worked_numeric",
+    "objective": "Compute an F-change statistic.",
+    "lessons": [
+      "method.C12"
+    ],
+    "prompt": "n = 100. Step 1 has 2 predictors with R^2 = 0.20; step 2 adds 3 predictors and has R^2 = 0.28. Compute F_change for step 2 (two decimals).",
+    "mode": "numeric",
+    "answer": 3.48148148148148,
+    "tolerance": 0.005,
+    "r_check": "((0.28 - 0.20) / 3) / ((1 - 0.28) / (100 - 5 - 1))",
+    "hint": "F = (delta R^2 / df1) / ((1 - R^2_step2) / df2), df1 = added predictors, df2 = n - (all predictors) - 1.",
+    "rationale": "F = (0.08 / 3) / (0.72 / 94) = 0.02667 / 0.00766 = 3.48 on (3, 94) df. The denominator uses the step-2 model, as in StatExplore."
+  },
+  {
+    "id": "exr.C13.what_changes",
+    "type": "concept_quiz",
+    "objective": "Know what robust standard errors change.",
+    "lessons": [
+      "method.C13"
+    ],
+    "prompt": "Compared with ordinary linear regression on the same data, which outputs of the HC3 robust analysis can differ?",
+    "mode": "choice",
+    "options": [
+      "The coefficients and R^2",
+      "Standard errors, t statistics, p-values and confidence intervals",
+      "The residuals and fitted values",
+      "The sample used"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the coefficients and R^2 are the OLS ones.",
+      "Correct: only the covariance and everything built on it change.",
+      "No: the fit is identical.",
+      "No: the same complete cases are used."
+    ],
+    "rationale": "The sandwich estimator replaces Var(b), not b (White 1980; Long and Ervin 2000)."
+  },
+  {
+    "id": "exr.C14.unit",
+    "type": "identify_design",
+    "objective": "Choose the correct resampling unit.",
+    "lessons": [
+      "method.C14"
+    ],
+    "prompt": "You want a bootstrap CI for the mean change from before to after in 30 participants (two columns). What should be resampled?",
+    "mode": "choice",
+    "options": [
+      "Before values and after values independently",
+      "Participants, keeping each participant's before and after together (paired bootstrap)",
+      "Individual measurements pooled across both columns",
+      "Only the after values"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: resampling the columns independently destroys the pairing.",
+      "Correct: the participant is the independent unit; StatExplore's boot_paired resamples the differences first minus second.",
+      "No: mixing both columns loses which measurement belongs to which time.",
+      "No: the estimand is the change, which needs both values."
+    ],
+    "rationale": "The bootstrap must resample the independent units of the design."
+  },
+  {
+    "id": "exr.C14.basic",
+    "type": "worked_numeric",
+    "objective": "Compute a basic bootstrap interval limit.",
+    "lessons": [
+      "method.C14"
+    ],
+    "prompt": "The sample mean is 5.0. The 2.5% and 97.5% percentiles of the bootstrap means are 4.1 and 6.3. What is the LOWER limit of the 95% basic bootstrap interval (one decimal)?",
+    "mode": "numeric",
+    "answer": 3.7,
+    "tolerance": 0.05,
+    "r_check": "2 * 5.0 - 6.3",
+    "hint": "Basic interval: [2 theta_hat - q(0.975), 2 theta_hat - q(0.025)].",
+    "rationale": "Lower = 2 x 5.0 - 6.3 = 3.7 (upper = 10 - 4.1 = 5.9). The basic interval reflects the percentile interval around the estimate."
+  },
+  {
+    "id": "exr.C12.order",
+    "type": "concept_quiz",
+    "objective": "Understand order dependence of R^2 change.",
+    "lessons": [
+      "method.C12"
+    ],
+    "prompt": "Two correlated predictors A and B are added in two blocks. Entering A first gives delta R^2 = 0.02 for B; entering B first gives delta R^2 = 0.10 for B. Why?",
+    "mode": "choice",
+    "options": [
+      "One of the runs used different rows.",
+      "Variance shared by A and B is credited to whichever block enters first.",
+      "R^2 change is random.",
+      "B is not a valid predictor."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: StatExplore fits all steps on the same complete cases.",
+      "Correct: the increment of a block depends on what is already in the model.",
+      "No: it is deterministic for the given data.",
+      "No: the difference reflects overlap with A, not validity."
+    ],
+    "rationale": "Hierarchical entry answers 'beyond the earlier blocks', so the order must be fixed on substantive grounds."
+  }
+]

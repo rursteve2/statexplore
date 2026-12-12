@@ -1,0 +1,294 @@
+{
+  "id": "method.C14",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Bootstrap confidence intervals for means and mean differences",
+  "summary": "Nonparametric bootstrap intervals (percentile, basic, and BCa where supported) for a one-sample mean, a paired mean difference or a two-group mean difference, with B = 5000 draws and seed 1 by default.",
+  "matrix_ids": [
+    "C14"
+  ],
+  "rev1_card": "C14",
+  "rev2_topic": null,
+  "routes": [
+    "registry:boot_mean",
+    "registry:boot_paired",
+    "registry:boot_two_group"
+  ],
+  "options": {},
+  "synonyms": [
+    "bootstrap",
+    "bootstrap confidence interval",
+    "percentile bootstrap",
+    "basic bootstrap",
+    "BCa interval",
+    "bias-corrected and accelerated",
+    "resampling",
+    "nonparametric bootstrap"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means",
+      "describe"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "one_sample",
+      "paired",
+      "independent_groups"
+    ],
+    "family": "Bootstrap"
+  },
+  "facts": {
+    "estimand": "boot_mean: population mean; boot_paired: mean of paired differences (first minus second); boot_two_group: difference of two independent means (first level minus second level).",
+    "null": "not applicable: StatExplore reports bootstrap confidence intervals only, no bootstrap hypothesis test or p-value.",
+    "statistic": "not applicable: the observed estimate theta_hat and B bootstrap replicates theta*_b (mean of a resample) define the intervals; bootstrap SE = SD of the replicates and bias = mean(theta*) - theta_hat are reported.",
+    "interval": "Two-sided level-conf intervals: percentile (type-7 quantiles of theta*), basic (2 theta_hat - upper quantile, 2 theta_hat - lower quantile), and BCa for the one-sample and paired means only (unavailable for two groups)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How precise is a sample mean (or a difference of means) when you do not want to rely on the normal-distribution formula? The bootstrap repeatedly draws new samples from your own data, with replacement, recomputes the mean each time, and uses the spread of these recomputed means to build a confidence interval."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The estimate is the ordinary mean or difference. The intervals give plausible values for the population quantity. StatExplore shows several interval types (percentile, basic and, where available, BCa); they usually agree roughly. Because the draws are random, results depend slightly on the seed and the number of draws; with the same seed they are exactly reproducible."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The bootstrap does not make a small or unrepresentative sample informative and does not remove dependence between observations. It gives an interval, not a p-value."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimands",
+        "heading": "Three estimands and resampling units",
+        "text": "- boot_mean: rows are resampled (complete values, n >= 3).\n- boot_paired: participants are resampled with BOTH measurements, i.e. the differences first minus second (complete pairs).\n- boot_two_group: rows are resampled WITHIN each group, so the group sizes stay fixed (stratified); each group needs at least 2 values; difference = first level minus second level.\nThe resampling unit must be the independent unit: resampling rows within clusters or splitting pairs is wrong."
+      },
+      {
+        "id": "settings",
+        "heading": "Draws, seed and reproducibility",
+        "text": "Default B = 5000 draws (1000-100000 allowed), seed 1, R RNG Mersenne-Twister / Inversion / Rejection, draws with sample.int(n, n, replace = TRUE) in a fixed order (two groups: first group, then second). Draw indices are not stored but are exactly reproducible from these settings; every draw's statistic is kept with the result. Work is bounded (B x n <= 2e8). A mean cannot fail on finite data, so all requested draws are used."
+      },
+      {
+        "id": "intervals",
+        "heading": "Interval types",
+        "text": "Percentile: the alpha/2 and 1 - alpha/2 quantiles of the replicates (type 7). Basic: reflects these quantiles around theta_hat. BCa: adjusts the quantile levels for median bias (z0) and skewness (acceleration from the leave-one-unit-out jackknife); offered only for the one-sample and paired means and marked unavailable when z0 or the acceleration is undefined. For two groups BCa is not offered (a stratified jackknife acceleration is not verified)."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- Independent, identically distributed units (or independent pairs / independent groups).\n- The sample represents the population; the statistic is smooth (the mean is).\n- Constant data are refused (no variation to resample)."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "t-based intervals (one-sample, paired, Welch) for the same estimands; Wilcoxon or sign tests for location questions under skew; mixed models or GEE for clustered data."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "accuracy",
+        "heading": "Coverage properties",
+        "text": "Percentile and basic intervals are first-order accurate; BCa is second-order accurate and transformation-respecting (Efron 1987), usually best for skewed statistics. With small n (e.g. < 15-20) all bootstrap intervals for the mean tend to be too narrow, because resampling underestimates the spread by the factor sqrt((n - 1) / n) and cannot reproduce tail behaviour unseen in the sample."
+      },
+      {
+        "id": "monte_carlo",
+        "heading": "Monte Carlo error",
+        "text": "Interval endpoints carry simulation noise that decreases with B; endpoints of tail quantiles need many draws. B = 5000 is usually adequate for 95% intervals of a mean; report B and the seed. Changing the seed until an interval excludes 0 is not legitimate."
+      },
+      {
+        "id": "bca",
+        "heading": "BCa details",
+        "text": "z0 = qnorm(share of replicates strictly below theta_hat); acceleration a = sum (jbar - j_i)^3 / (6 [sum (jbar - j_i)^2]^1.5) from the jackknife means j_i. Adjusted levels alpha_1,2 = Phi(z0 + (z0 + z_alpha) / (1 - a (z0 + z_alpha))); the BCa limits are type-7 quantiles at these levels. If every replicate lies on one side of theta_hat, z0 is infinite and BCa is unavailable."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Clustered data resampled as rows, paired data resampled as two independent groups, heavy tails with tiny n, and treating the bootstrap distribution as the sampling distribution of individual values."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Sample y_1..y_n (or differences d_i, or two groups), statistic theta_hat = mean. Replicates theta*_b = mean of a resample drawn with replacement, b = 1..B. q(p) = type-7 quantile of {theta*_b}."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "theta = E(Y) (or E(D), or mu1 - mu2). The bootstrap approximates the sampling distribution of theta_hat - theta by that of theta* - theta_hat under the empirical distribution (Efron and Tibshirani 1993)."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm",
+        "text": "set.seed(seed, Mersenne-Twister, Inversion, Rejection); for b = 1..B: draw indices sample.int(n, n, replace = TRUE) (two groups: first group then second, each within its group) and compute theta*_b. Percentile: [q(alpha/2), q(1 - alpha/2)]. Basic: [2 theta_hat - q(1 - alpha/2), 2 theta_hat - q(alpha/2)]. BCa: z0 = Phi^-1(#(theta* < theta_hat) / B); jackknife j_i = (sum y - y_i) / (n - 1); a as above; limits q(Phi(z0 + (z0 + z_p) / (1 - a (z0 + z_p)))) for z_p = Phi^-1(alpha/2), Phi^-1(1 - alpha/2). The intervals are Monte Carlo approximations; no closed form."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "One-sample mean of y = (3.2, 4.1, 2.8, 5.6, 3.9, 12.4, 4.4, 3.1, 6.8, 2.5, 4.9, 9.7), B = 5000, seed 1: mean {{mean}}, bootstrap SE {{boot_se}}, bias {{bias}}. 95% percentile [{{perc_low}}, {{perc_high}}], basic [{{basic_low}}, {{basic_high}}], BCa [{{bca_low}}, {{bca_high}}] (z0 = {{z0}}, acceleration {{acc}}). The t interval would be [{{t_low}}, {{t_high}}]. Two groups (7 and 8 values, see data), difference {{diff2}}: percentile [{{perc2_low}}, {{perc2_high}}], basic [{{basic2_low}}, {{basic2_high}}]."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(3.2, 4.1, 2.8, 5.6, 3.9, 12.4, 4.4, 3.1, 6.8, 2.5, 4.9, 9.7); two groups a = c(12.1, 14.3, 11.8, 15.2, 13.4, 19.8, 12.9), b = c(10.2, 11.9, 9.8, 13.1, 10.7, 11.4, 12.0, 10.1); B = 5000, seed 1 (synthetic)",
+    "r_check": "v <- c(3.2, 4.1, 2.8, 5.6, 3.9, 12.4, 4.4, 3.1, 6.8, 2.5, 4.9, 9.7)\nn <- length(v); theta <- mean(v); B <- 5000\nset.seed(1, kind = \"Mersenne-Twister\", normal.kind = \"Inversion\", sample.kind = \"Rejection\")\nstar <- vapply(seq_len(B), function(b) mean(v[sample.int(n, n, replace = TRUE)]), numeric(1))\nq <- quantile(star, c(0.025, 0.975), type = 7, names = FALSE)\nz0 <- qnorm(mean(star < theta)); jack <- (sum(v) - v) / (n - 1); jd <- mean(jack) - jack\nacc <- sum(jd^3) / (6 * sum(jd^2)^1.5); zz <- qnorm(c(0.025, 0.975))\nqb <- quantile(star, pnorm(z0 + (z0 + zz) / (1 - acc * (z0 + zz))), type = 7, names = FALSE)\ntt <- t.test(v)\na <- c(12.1, 14.3, 11.8, 15.2, 13.4, 19.8, 12.9); b <- c(10.2, 11.9, 9.8, 13.1, 10.7, 11.4, 12.0, 10.1)\nth2 <- mean(a) - mean(b)\nset.seed(1, kind = \"Mersenne-Twister\", normal.kind = \"Inversion\", sample.kind = \"Rejection\")\nst2 <- vapply(seq_len(B), function(i) mean(a[sample.int(length(a), length(a), replace = TRUE)]) - mean(b[sample.int(length(b), length(b), replace = TRUE)]), numeric(1))\nq2 <- quantile(st2, c(0.025, 0.975), type = 7, names = FALSE)\nc(mean = theta, boot_se = sd(star), bias = mean(star) - theta, perc_low = q[1], perc_high = q[2], basic_low = 2 * theta - q[2], basic_high = 2 * theta - q[1], z0 = z0, acc = acc, bca_low = qb[1], bca_high = qb[2], t_low = tt$conf.int[1], t_high = tt$conf.int[2], diff2 = th2, perc2_low = q2[1], perc2_high = q2[2], basic2_low = 2 * th2 - q2[2], basic2_high = 2 * th2 - q2[1])",
+    "values": {
+      "mean": 5.28333333333333,
+      "boot_se": 0.833439419526021,
+      "bias": 0.000569999999999737,
+      "perc_low": 3.83333333333333,
+      "perc_high": 7.05833333333333,
+      "basic_low": 3.50833333333333,
+      "basic_high": 6.73333333333333,
+      "z0": 0.0516595105950325,
+      "acc": 0.0649680617393988,
+      "bca_low": 4.01666666666667,
+      "bca_high": 7.525,
+      "t_low": 3.36937852067351,
+      "t_high": 7.19728814599316,
+      "diff2": 3.06428571428571,
+      "perc2_low": 1.273125,
+      "perc2_high": 5.19647321428572,
+      "basic2_low": 0.932098214285714,
+      "basic2_high": 4.85544642857143
+    },
+    "kinds": {
+      "boot_se": "se"
+    },
+    "text": "Synthetic skewed sample of 12 (B = 5000, seed 1): mean {{mean}}, 95% percentile interval [{{perc_low}}, {{perc_high}}], BCa [{{bca_low}}, {{bca_high}}]."
+  },
+  "assumptions": [
+    "Independent units; the resampling unit is the independent unit (rows, participants / pairs, rows within each independent group).",
+    "The sample is representative of the population.",
+    "Data are not constant (variation to resample)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C01",
+      "when": "t interval for one mean when the normal approximation is adequate."
+    },
+    {
+      "lesson": "method.C04",
+      "when": "t interval for the paired mean difference."
+    },
+    {
+      "lesson": "method.C03",
+      "when": "Welch t interval for a two-group mean difference."
+    },
+    {
+      "lesson": "method.C30",
+      "when": "A location (pseudo-median) question for skewed data."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Clustered or repeated data where rows are not independent."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Bootstrapping pre and post scores as two independent groups.",
+      "right": "Use the paired bootstrap, which resamples participants with both measurements.",
+      "why": "Resampling must preserve the pairing; independent resampling ignores the correlation."
+    },
+    {
+      "wrong": "Re-running with different seeds until the interval excludes 0.",
+      "right": "Fix the seed and B in advance and report them.",
+      "why": "Seed shopping is selective reporting of Monte Carlo noise."
+    },
+    {
+      "wrong": "The bootstrap fixes the small sample size, so n = 6 is fine.",
+      "right": "With very small n bootstrap intervals tend to undercover; report that limitation or use exact / t methods.",
+      "why": "The bootstrap only reuses the information in the sample."
+    }
+  ],
+  "limitations": [
+    "Three estimands only (mean, paired mean difference, two-group mean difference).",
+    "BCa only for one-sample and paired means.",
+    "No cluster, block or survey bootstrap; no bootstrap p-value."
+  ],
+  "inputs": [
+    "Continuous variable (boot_mean); two measurement columns (boot_paired); outcome and 2-level group (boot_two_group)",
+    "Bootstrap draws B (default 5000)",
+    "Random seed (default 1)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Estimate with percentile, basic and BCa intervals (BCa status / reason)",
+    "Sample descriptives",
+    "Bootstrap settings: draws requested / successful / failed, seed, RNG, resampling unit, bootstrap mean, SE, bias",
+    "BCa parameters (z0, acceleration, adjusted levels)",
+    "All draw statistics (stored with the result)"
+  ],
+  "code": {
+    "method_id": "boot_mean"
+  },
+  "examples": [
+    "ex.C14"
+  ],
+  "simulations": [
+    "SIM01",
+    "SIM02"
+  ],
+  "exercises": [
+    "exr.C14.unit",
+    "exr.C14.basic"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Estimand and resampling unit",
+      "Number of draws B (successful) and seed",
+      "Interval type(s) and level",
+      "The estimate with its bootstrap interval",
+      "Bootstrap SE and bias if useful"
+    ],
+    "examples": {
+      "apa7": "The mean was {{mean}}, 95% BCa bootstrap CI [{{bca_low}}, {{bca_high}}] (5,000 resamples, seed 1; percentile CI [{{perc_low}}, {{perc_high}}]; bootstrap SE = {{boot_se}}).",
+      "clinical": "Mean {{mean}} (95% bias-corrected and accelerated bootstrap CI {{bca_low}} to {{bca_high}}; percentile {{perc_low}} to {{perc_high}}; bootstrap SE {{boot_se}}; 5000 resamples of participants, seed 1).",
+      "general": "Nonparametric bootstrap of the mean (B = 5000, seed 1, rows resampled): estimate {{mean}}, bootstrap SE {{boot_se}}; 95% BCa {{bca_low}} to {{bca_high}}; 95% percentile {{perc_low}} to {{perc_high}}."
+    },
+    "not_to_write": [
+      "'The bootstrap proved the mean is above 4.'",
+      "A bootstrap interval without B, seed and interval type.",
+      "'Bootstrap p = .01' (StatExplore reports intervals only)."
+    ]
+  },
+  "valid_cases": [
+    "Skewed outcome with moderate n, interval for the mean",
+    "Pre-post differences with the paired bootstrap",
+    "Two independent groups of unequal size with the within-group bootstrap"
+  ],
+  "invalid_cases": [
+    "Constant data (refused: no variation)",
+    "A group with fewer than 2 values in boot_two_group (refused)",
+    "B x n above 2e8 (refused before R: choose fewer draws)",
+    "Observations clustered within participants or sites resampled as independent rows"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C14]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C14]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C14]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C14]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C14]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM01]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM02]"
+  ],
+  "references": [
+    "efron_tibshirani_1993",
+    "davison_hinkley_1997",
+    "efron_1987",
+    "hyndman_fan_1996",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

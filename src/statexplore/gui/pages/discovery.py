@@ -37,6 +37,7 @@ from ..result_view import render
 from ..state import AppState
 from .eda import CodeDialog
 from ..widgets.searchable import make_searchable
+from ..teach_link import LessonRequest, learn_button  # v1.5 Teaching Studio 2.0
 
 P_COLS = ("p", "p (adjusted)", "p (BH)", "p (Holm)")
 STATUS_COL = "Highlight"
@@ -887,7 +888,8 @@ class DiscoveryPage(QWidget):
         from ..widgets.layout import FlowLayout
 
         act_row = FlowLayout()      # EXT-A5-05: wraps in a narrow results pane instead of clipping / widening
-        for b in (self.open_btn, self.code_btn, self.teach_btn, self.set_btn, self.main_btn):
+        self.learn_btn = learn_button(self, "Automated Model Discovery", self._lesson_request, ["cross:X09"])
+        for b in (self.open_btn, self.code_btn, self.teach_btn, self.set_btn, self.main_btn, self.learn_btn):
             act_row.addWidget(b)
         self._top_row.addWidget(self.audit_btn)     # beside the search picker: it acts on the whole search
         rl.addLayout(act_row)
@@ -2300,6 +2302,14 @@ class DiscoveryPage(QWidget):
             self._submit(lambda s: mx.run(s, ds, spec), self._detail_done, "Analysis failed")
             return
         self.state.show_in_mixed.emit(spec)
+
+    def _lesson_request(self):
+        """Teaching Studio 2.0: the AMD lesson for the search shown (the search is not an analysis result)."""
+        run = getattr(self, "run", None)
+        fam = getattr(run, "family", None) if run is not None else None
+        routes = ([f"amd:family={fam}"] if fam else []) + ["cross:X09"]
+        return LessonRequest("Automated Model Discovery", None, routes, title="Automated Model Discovery",
+                             mode="surface")
 
     def _to_teaching(self) -> None:
         m = self._candidate_model("The Teaching Studio")

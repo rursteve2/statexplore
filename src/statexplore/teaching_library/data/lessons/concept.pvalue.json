@@ -1,0 +1,242 @@
+{
+  "id": "concept.pvalue",
+  "version": 1,
+  "kind": "concept",
+  "status": "generic",
+  "title": "What a p-value is (and is not)",
+  "summary": "A p-value measures how compatible the data are with a stated null model; it is not the probability that the null hypothesis is true.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "p value",
+    "significance level",
+    "statistical significance",
+    "probability of the null",
+    "P(H0)",
+    "alpha level",
+    "significance test"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
+  "facts": {
+    "estimand": "not applicable: a p-value is a statistic computed from the data, not a parameter; it refers to the null hypothesis and the full set of model assumptions used to compute it.",
+    "null": "The null model of the test in question (for example H0: mean difference = 0 together with independence, the stated distribution and the analysis plan).",
+    "statistic": "p = P(T >= t_obs | null model) for a test statistic T oriented so that larger values are less compatible with the null (two-sided tests use |T|).",
+    "interval": "not applicable: a p-value has no interval; the matching confidence interval contains the parameter values whose two-sided p-value is at least alpha."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "A p-value answers one narrow question: if the null hypothesis (for example, 'no difference') and all the assumptions of the test were true, how often would a result at least as extreme as the one observed occur? A small p-value means the data would be unusual under that null model."
+      },
+      {
+        "id": "not",
+        "heading": "What it is not",
+        "text": "- It is not the probability that the null hypothesis is true.\n- It is not the probability that the result happened 'by chance'.\n- It does not measure the size or importance of an effect.\n- A large p-value does not show that there is no effect."
+      },
+      {
+        "id": "read",
+        "heading": "How to use it",
+        "text": "Report the exact p-value together with the estimate and its confidence interval, which show the size and precision of the effect. A threshold such as 0.05 is a convention for a decision rule, not a boundary between true and false effects."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "definition",
+        "heading": "Definition",
+        "text": "For a test statistic T where larger values indicate more discrepancy from the null, p = P(T >= t_obs) computed under the null model. 'Null model' means the tested hypothesis plus every assumption used to derive the reference distribution: independence, distributional form, the sampling design, and that the analysis was planned rather than chosen after looking at the data. A small p signals that at least one part of this model is in tension with the data; it does not say which part (Greenland et al. 2016)."
+      },
+      {
+        "id": "misreadings",
+        "heading": "Common misreadings",
+        "text": "- 'p = 0.03 means a 3% chance the null is true' is wrong: computing that probability needs a prior probability for H0 and a model for the alternative.\n- 'p > 0.05 shows no effect' is wrong: absence of evidence is not evidence of absence (Altman & Bland 1995); see the equivalence lesson.\n- 'p = 0.001 means a bigger effect than p = 0.04' is wrong: p mixes effect size with sample size and variability.\n- The difference between a significant and a non-significant result is not itself necessarily significant (Gelman & Stern 2006)."
+      },
+      {
+        "id": "asa",
+        "heading": "ASA principles",
+        "text": "The ASA statement (Wasserstein & Lazar 2016): p-values can indicate incompatibility of data with a specified model; they do not measure the probability that the studied hypothesis is true; scientific conclusions should not rest only on whether p passes a threshold; proper inference needs full reporting and transparency; a p-value does not measure effect size or importance; by itself it is not a good measure of evidence about a model or hypothesis."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "Results show exact p-values and never display a nonzero p as 0: very small values appear in scientific notation (or as a log10 tail value when p underflows double precision). Results state the sidedness and pair every test with an estimate and an interval where one is defined."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "uniform",
+        "heading": "Distribution under the null",
+        "text": "For a continuous test statistic and a true, correctly specified simple null, p is uniformly distributed on (0, 1); for discrete statistics (exact binomial, Fisher) it is stochastically larger than uniform, so the test is conservative. Under the alternative the distribution of p depends on effect size and n, and p-values vary greatly between replications: with 50% power, a replicate of a just-significant study is significant only about half the time."
+      },
+      {
+        "id": "bayes",
+        "heading": "Relation to the probability of H0",
+        "text": "P(H0 | data) depends on the prior probability of H0 and on the alternative. Sellke, Bayarri and Berger (2001) showed that, for a precise null and broad classes of alternatives, the Bayes factor in favour of H0 is at least -e p ln(p) when p < 1/e. With prior P(H0) = 0.5, a p-value of 0.05 is therefore compatible with a posterior probability of H0 of {{post_05}} or more - far from 0.05."
+      },
+      {
+        "id": "forking",
+        "heading": "Selection invalidates p",
+        "text": "A p-value is computed as if the test were the only one planned. Choosing the outcome, covariates, exclusions, transformation or test after seeing results (the 'garden of forking paths', Simmons et al. 2011) makes the nominal p too small. Report the number of tests performed and adjust over a prespecified family where error control is wanted (see multiplicity)."
+      },
+      {
+        "id": "s_value",
+        "heading": "Surprisal (S-value)",
+        "text": "Greenland et al. (2016) suggest reading p on the information scale s = -log2(p): p = 0.05 carries about 4.3 bits of information against the null model - roughly as surprising as four heads in a row from a fair coin."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Data Y with model M0 = {H0 and assumptions A}; test statistic T(Y), large values discrepant; observed t_obs."
+      },
+      {
+        "id": "estimand",
+        "heading": "What is computed",
+        "text": "p(t_obs) = P_{M0}(T(Y) >= t_obs). Two-sided: p = P_{M0}(|T| >= |t_obs|) for a symmetric reference distribution (for example 2 P(T_df >= |t|))."
+      },
+      {
+        "id": "formulas",
+        "heading": "Properties",
+        "text": "If T is continuous under a simple M0, then P_{M0}(p <= alpha) = alpha for every alpha in (0,1). The test 'reject when p <= alpha' has Type I error alpha. P(H0 | Y) = P(Y | H0) pi0 / [P(Y | H0) pi0 + P(Y | H1)(1 - pi0)], which requires the prior pi0 and the alternative; it is not a function of p alone. Lower bound (Sellke et al. 2001): BF01 >= -e p ln p for p < 1/e, so P(H0 | Y) >= [1 + (1 - pi0)/(pi0 BF01)]^(-1)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "With pi0 = 0.5: p = 0.05 gives BF01 >= {{bf_05}} and P(H0 | data) >= {{post_05}}; p = 0.01 gives BF01 >= {{bf_01}} and P(H0 | data) >= {{post_01}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Calibration of two p-values (0.05 and 0.01) with prior probability of H0 equal to 0.5 (Sellke, Bayarri and Berger 2001 lower bound).",
+    "r_check": "bf <- function(p) -exp(1) * p * log(p)\npost <- function(p) bf(p) / (1 + bf(p))\nc(bf_05 = bf(0.05), post_05 = post(0.05), bf_01 = bf(0.01), post_01 = post(0.01))",
+    "values": {
+      "bf_05": 0.407162230106506,
+      "post_05": 0.289349885461102,
+      "bf_01": 0.125181504335328,
+      "post_01": 0.111254498810195
+    },
+    "kinds": {
+      "bf_05": "ratio",
+      "post_05": "probability",
+      "bf_01": "ratio",
+      "post_01": "probability"
+    },
+    "text": "With a prior probability of 0.5 for a precise null, p = 0.05 still allows P(H0 | data) of at least {{post_05}} (Bayes factor bound {{bf_05}})."
+  },
+  "assumptions": [
+    "The p-value is valid only under the full null model: the hypothesis plus independence, distribution, design and a prespecified analysis."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.ci",
+      "when": "To show the size and precision of an effect rather than only its compatibility with a single null value."
+    },
+    {
+      "lesson": "concept.nonsig_vs_equivalence",
+      "when": "When the question is whether an effect is negligibly small (equivalence), which a non-significant p cannot answer."
+    },
+    {
+      "lesson": "concept.multiplicity",
+      "when": "When many tests are run and error rates over the family matter."
+    },
+    {
+      "lesson": "concept.clinical_vs_statistical",
+      "when": "When the question is practical importance rather than incompatibility with zero."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "p = 0.03, so there is a 3% probability that the null hypothesis is true.",
+      "right": "If the null model were true, a result at least this extreme would occur in about 3% of repeated studies.",
+      "why": "The probability of H0 needs a prior and an alternative; the p-value is computed assuming H0."
+    },
+    {
+      "wrong": "p = 0.12, so the treatment has no effect.",
+      "right": "The data are compatible with no effect, but also with the effects inside the confidence interval; the study did not provide clear evidence of a difference.",
+      "why": "Absence of evidence is not evidence of absence (Altman & Bland 1995)."
+    },
+    {
+      "wrong": "Study A (p = 0.01) found a stronger effect than study B (p = 0.04).",
+      "right": "Compare the estimates and their intervals; test the difference between the studies if that is the question.",
+      "why": "p depends on n and variability as well as on effect size."
+    },
+    {
+      "wrong": "p = 0.000",
+      "right": "p < 0.001 (with the exact value available in full precision).",
+      "why": "A p-value from a continuous model is never exactly zero."
+    }
+  ],
+  "limitations": [
+    "A p-value does not convey effect size, direction or precision.",
+    "Its validity depends on assumptions and on the analysis being prespecified."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.pvalue.meaning",
+    "exr.pvalue.mistake"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Exact p-value (or p < 0.001), with sidedness",
+      "The test and its null hypothesis",
+      "The estimate and its confidence interval",
+      "Number of tests performed and any adjustment"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'p = 0.000'",
+      "'The probability that the null hypothesis is true is 4%.'",
+      "'p > .05, therefore the groups are the same.'",
+      "'Highly significant, so the effect is large.'"
+    ]
+  },
+  "valid_cases": [
+    "Reporting p alongside an estimate and CI from a prespecified test"
+  ],
+  "invalid_cases": [
+    "Interpreting p as P(H0 | data)",
+    "Interpreting p > 0.05 as proof of no effect",
+    "Selecting among many analyses the one with the smallest p"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.pvalue]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.pvalue]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.pvalue]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "wasserstein_lazar_2016",
+    "greenland_2016",
+    "altman_bland_1995",
+    "gelman_stern_2006",
+    "sellke_2001",
+    "simmons_2011",
+    "fisher_1925"
+  ],
+  "reviewed": "2026-12-11"
+}

@@ -1,0 +1,298 @@
+{
+  "id": "method.C30",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Wilcoxon signed-rank test (one sample)",
+  "summary": "Tests whether the differences x - reference are symmetric about 0, using the ranks of their absolute sizes; exact or asymptotic p, matched rank-biserial effect.",
+  "matrix_ids": [
+    "C30"
+  ],
+  "rev1_card": "C30",
+  "rev2_topic": null,
+  "routes": [
+    "registry:wilcoxon_one_sample",
+    "registry:wilcoxon_one_sample?method=auto",
+    "registry:wilcoxon_one_sample?method=exact",
+    "registry:wilcoxon_one_sample?method=asymptotic",
+    "registry:wilcoxon_one_sample?alternative=two.sided",
+    "registry:wilcoxon_one_sample?alternative=less",
+    "registry:wilcoxon_one_sample?alternative=greater"
+  ],
+  "options": {
+    "registry:wilcoxon_one_sample?method=auto": "Auto (default): the exact permutation p-value when the data contain no ties and the sample is small (fewer than 50 nonzero differences), otherwise the asymptotic normal p-value. The result table names the method actually used.",
+    "registry:wilcoxon_one_sample?method=exact": "Exact: the permutation distribution of the statistic, enumerated by dynamic programming. With ties it is the exact distribution conditional on the observed tied (average) ranks, which R's wilcox.test cannot compute. Refused, never silently switched, beyond 200 nonzero differences.",
+    "registry:wilcoxon_one_sample?method=asymptotic": "Asymptotic: normal approximation with the tie-corrected variance and NO continuity correction (R's wilcox.test applies a 0.5 continuity correction by default, so its p differs slightly). Appropriate for larger samples; with very small samples prefer the exact distribution.",
+    "registry:wilcoxon_one_sample?alternative=two.sided": "Two-sided (default): H1 says the distribution of the differences (its centre, under symmetry) differs from its null value in either direction. The p-value counts both tails and the reported interval is two-sided.",
+    "registry:wilcoxon_one_sample?alternative=less": "One-sided 'less': H1 says the distribution of the differences (its centre, under symmetry) is below its null value. Only the lower tail counts; choose this side before seeing the data, because an effect in the other direction cannot be detected.",
+    "registry:wilcoxon_one_sample?alternative=greater": "One-sided 'greater': H1 says the distribution of the differences (its centre, under symmetry) is above its null value. Only the upper tail counts; choose this side before seeing the data, because an effect in the other direction cannot be detected."
+  },
+  "synonyms": [
+    "one-sample Wilcoxon test",
+    "Wilcoxon signed rank test against a value",
+    "signed-rank test",
+    "wilcox.test mu",
+    "pseudomedian test"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions",
+      "compare_means"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "one_sample"
+    ],
+    "family": "Nonparametric"
+  },
+  "facts": {
+    "estimand": "Symmetry of the distribution of D = x - reference about 0. Under the added assumption that D is symmetric about some centre, the test concerns that centre (the pseudomedian, here equal to the median). The effect size is the matched rank-biserial correlation.",
+    "null": "H0: the distribution of x - reference is symmetric about 0 (each nonzero difference equally likely positive or negative given its size); one-sided alternatives shift it up ('greater') or down ('less').",
+    "statistic": "V = sum of the ranks of |x - reference| over the positive differences (zeros dropped; average ranks for ties). Exact permutation p or asymptotic z = (V - S/2) / sqrt(sum r^2 / 4) without continuity correction.",
+    "interval": "not applicable: StatExplore reports no Hodges-Lehmann (pseudomedian) estimate or interval for this route and no interval for the matched rank-biserial correlation (no verified method in this release)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Are the values typically above or below a fixed reference value, taking into account how far away they are, without assuming a normal distribution? For example: are reaction times in this sample centred above the standard 50 ms?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each value is turned into its difference from the reference. The sizes of the differences are ranked, and V adds up the ranks of the positive ones. If values sit evenly around the reference, V is close to half the total. The p-value says how surprising V would be under that balance. The effect size (matched rank-biserial) runs from -1 (all differences negative) to +1 (all positive).\n\nValues exactly equal to the reference are dropped and counted."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "It is not a test of the mean. It is a test of the median only if the differences are symmetric. A large p-value does not show that the centre equals the reference."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "D_i = x_i - reference. H0: D is symmetric about 0. If you are willing to assume that D is symmetric about an unknown centre, the test is a test of that centre (pseudomedian = median under symmetry). Without symmetry, a small p can also come from skewness, so describe the result as 'differences tended to be positive'."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample, zeros and ties",
+        "text": "Complete cases are used; zeros are dropped before ranking (Wilcoxon's convention, not Pratt's) and their count is reported; all-zero data are refused (no_nonzero_differences). Equal absolute differences receive average ranks. The variable must be continuous: ordinal variables are refused because ranking the SIZES of differences needs interval values (use the sign test, or explicitly treat the variable as continuous)."
+      },
+      {
+        "id": "method",
+        "heading": "Exact or asymptotic p",
+        "text": "Default 'auto' uses the exact permutation distribution when there are no ties among |D| and fewer than 50 nonzero differences, otherwise the normal approximation. The asymptotic version uses the tie-corrected variance and NO continuity correction, so it differs from R's default wilcox.test (which applies a 0.5 correction). 'Exact' with ties uses the exact distribution conditional on the tied ranks (up to 200 nonzero differences; refused beyond). The table states which method ran."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect size",
+        "text": "Matched rank-biserial r = (W+ - W-) / (W+ + W-), the difference between the proportions of rank mass on the positive and negative side. No interval is reported, and no Hodges-Lehmann pseudomedian or its interval is computed by this route."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Sign test (only signs; valid for ordinal data and without symmetry); one-sample t-test (mean); bootstrap CI for the mean. Choose by estimand and scale, not by p."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "symmetry",
+        "heading": "What the test is sensitive to",
+        "text": "The signed-rank statistic is a function of the Walsh averages (D_i + D_j)/2: it is consistent against alternatives with P(D_i + D_j > 0) != 1/2. Under symmetry this is a location shift; with a skewed distribution whose median is exactly at the reference, the test can still reject. Plot the differences before giving a location interpretation."
+      },
+      {
+        "id": "exactness",
+        "heading": "Exact, conditional exact and asymptotic",
+        "text": "Untied small samples: exact permutation p, identical to wilcox.test(exact = TRUE). With ties, R's wilcox.test cannot compute an exact p and silently uses the normal approximation; StatExplore's forced 'exact' enumerates the distribution of the doubled ranks given the ties (conditional exact). The two-sided exact p doubles the smaller inclusive tail (capped at 1). Without continuity correction the asymptotic p is slightly smaller than R's default; report which version you used."
+      },
+      {
+        "id": "zeros",
+        "heading": "Zeros and the Pratt alternative",
+        "text": "Dropping zeros (Wilcoxon) and ranking them then discarding (Pratt 1959) can give different results when zeros are common; StatExplore implements only Wilcoxon's convention."
+      },
+      {
+        "id": "hl",
+        "heading": "Location estimates",
+        "text": "The Hodges-Lehmann estimator (median of Walsh averages) and its distribution-free interval are standard companions of this test but are not reported in this release; do not attribute one to the StatExplore output. If you compute one elsewhere, state the software and its tie handling."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Dependent observations; a reference value chosen from the data; reading p as evidence about the mean; using ordinal codes as if the gaps were equal (refused unless you deliberately treat the variable as continuous)."
+      },
+      {
+        "id": "efficiency",
+        "heading": "Efficiency",
+        "text": "Under normality the signed-rank test's asymptotic relative efficiency versus the t-test is 3/pi (about 0.955); for any continuous symmetric distribution it is at least 0.864, and for heavy-tailed distributions it can far exceed 1. Ranking therefore costs little when data are normal and can gain much when they are not - but it changes the estimand away from the mean."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "x_1..x_n, reference c, D_i = x_i - c; the m nonzero D_i; r_i their average ranks of |D_i|; S = sum r_i."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "H0: D symmetric about 0, so conditional on |D_i| the signs are independent fair coin flips. Under symmetry about theta, H0 is theta = 0 (theta = pseudomedian = median)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Ranks r_i = rank(|D_i|) among the m nonzero differences (average ranks for ties). V = W+ = sum of r_i over D_i > 0; W- = S - V with S = sum r_i = m(m + 1)/2.\n\nAsymptotic: E(V) = S/2, Var(V) = sum r_i^2 / 4 (equals m(m + 1)(2m + 1)/24 without ties; the tie correction is automatic because the actual squared ranks are used). z = (V - S/2) / sqrt(sum r_i^2 / 4), no continuity correction; two-sided p = 2 Phi(-|z|).\n\nExact: under H0 each sign pattern has probability 2^-m; the null distribution of 2V is built by dynamic programming over the doubled (integer) ranks 2 r_i, so tied average ranks are handled exactly (conditional on the observed ranks). Two-sided exact p = min(1, 2 min(P(V' <= V), P(V' >= V))).\n\nMatched rank-biserial r_rb = (W+ - W-) / (W+ + W-) = 2V/S - 1."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For x = (53.1, 48.2, 57.9, 51.4, 60.3, 46.5, 55.0, 58.8, 52.6, 49.0) and reference 50: m = {{n_nonzero}}, no ties, V = W+ = {{V}}, W- = {{W_minus}}; exact two-sided p = {{p_exact}} (the 'auto' choice here). Asymptotic z = {{z}}, p = {{p_asym}}; R's default with continuity correction gives p = {{p_native_cc}}. Matched rank-biserial = {{rb}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = c(53.1, 48.2, 57.9, 51.4, 60.3, 46.5, 55.0, 58.8, 52.6, 49.0), reference 50 (synthetic)",
+    "kinds": {
+      "n_nonzero": "count",
+      "V": "stat",
+      "W_minus": "stat",
+      "p_exact": "p",
+      "z": "stat",
+      "p_asym": "p",
+      "p_native_cc": "p",
+      "rb": "correlation"
+    },
+    "text": "Ten synthetic values against reference 50: V = {{V}}, exact two-sided p = {{p_exact}}, matched rank-biserial = {{rb}}.",
+    "r_check": "y <- c(53.1, 48.2, 57.9, 51.4, 60.3, 46.5, 55.0, 58.8, 52.6, 49.0); mu0 <- 50\nd <- y - mu0; d <- d[d != 0]; n <- length(d); r <- rank(abs(d))\nV <- sum(r[d > 0]); S <- sum(r)\np_exact <- wilcox.test(y, mu = mu0, exact = TRUE)$p.value\nz <- (V - S / 2) / sqrt(sum(r^2) / 4)\np_asym <- 2 * pnorm(-abs(z))\np_native_cc <- wilcox.test(y, mu = mu0, exact = FALSE, correct = TRUE)$p.value\nstopifnot(abs(p_asym - wilcox.test(y, mu = mu0, exact = FALSE, correct = FALSE)$p.value) < 1e-12)\nc(n_nonzero = n, V = V, W_minus = S - V, p_exact = p_exact, z = z, p_asym = p_asym, p_native_cc = p_native_cc,\n  rb = (V - (S - V)) / S)",
+    "values": {
+      "n_nonzero": 10,
+      "V": 45,
+      "W_minus": 10,
+      "p_exact": 0.083984375,
+      "z": 1.78376517003169,
+      "p_asym": 0.0744618314174055,
+      "p_native_cc": 0.0831311427008039,
+      "rb": 0.636363636363636
+    }
+  },
+  "assumptions": [
+    "Independent observations.",
+    "Interval-scaled (continuous) values, so that sizes of differences can be ranked.",
+    "Symmetry of the differences for a location (median / pseudomedian) interpretation.",
+    "Reference value fixed in advance."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C28",
+      "when": "Ordinal data, strong asymmetry, or only the direction of each value is trustworthy."
+    },
+    {
+      "lesson": "method.C01",
+      "when": "The mean is the estimand and normal-theory inference is adequate."
+    },
+    {
+      "lesson": "method.C14",
+      "when": "The mean is the estimand but normality is doubtful (bootstrap interval)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Wilcoxon signed-rank test: the mean was higher than 50 (p = ...).",
+      "right": "Differences from 50 tended to be positive (V = ..., p = ..., matched rank-biserial = ...).",
+      "why": "The test does not target the mean; a median / pseudomedian reading needs symmetry."
+    },
+    {
+      "wrong": "Reproducing the StatExplore asymptotic p with wilcox.test(y, mu = 50, exact = FALSE) and reporting a discrepancy as an error.",
+      "right": "Use wilcox.test(..., exact = FALSE, correct = FALSE) to match StatExplore's asymptotic p.",
+      "why": "R applies a continuity correction by default; StatExplore does not."
+    },
+    {
+      "wrong": "Reporting 'Hodges-Lehmann estimate and 95% CI' from the StatExplore signed-rank table.",
+      "right": "Report V, p (with method) and the matched rank-biserial; state that no location interval was computed.",
+      "why": "This route reports no Hodges-Lehmann estimate or interval."
+    }
+  ],
+  "limitations": [
+    "No Hodges-Lehmann estimate or interval and no interval for the effect size.",
+    "Ordinal variables refused (sizes of differences undefined).",
+    "Location reading requires symmetric differences.",
+    "Zeros dropped (Wilcoxon convention only)."
+  ],
+  "inputs": [
+    "One continuous variable",
+    "Reference value (default 0)",
+    "p-value method (auto / exact / asymptotic)",
+    "Alternative"
+  ],
+  "outputs": [
+    "n, zeros, nonzero differences",
+    "V, z (asymptotic only), p and log10 p, method used, ties flag",
+    "Matched rank-biserial correlation (no CI)"
+  ],
+  "code": {
+    "method_id": "wilcoxon_one_sample"
+  },
+  "examples": [
+    "ex.C30"
+  ],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C30.cc"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Reference value",
+      "n, zeros dropped, nonzero differences",
+      "V and the p-value method (exact / conditional exact / asymptotic without continuity correction)",
+      "Sidedness",
+      "Matched rank-biserial with its definition",
+      "Whether symmetry was judged plausible (for any location wording)"
+    ],
+    "examples": {
+      "apa7": "A Wilcoxon signed-rank test compared the values with the reference of 50. Differences tended to be positive, V = {{V}}, exact p = {{p_exact}}, matched rank-biserial r = {{rb}} (n = {{n_nonzero}} nonzero differences).",
+      "clinical": "Values exceeded the reference of 50 more often and by larger ranks than they fell below it (Wilcoxon signed-rank V = {{V}}, {{n_nonzero}} nonzero differences, exact two-sided p = {{p_exact}}; matched rank-biserial {{rb}}).",
+      "general": "One-sample Wilcoxon signed-rank test against 50: nonzero differences {{n_nonzero}}, V = {{V}}, exact permutation two-sided p = {{p_exact}}; matched rank-biserial correlation {{rb}} (no interval computed)."
+    },
+    "not_to_write": [
+      "'The median was significantly above 50' without a symmetry argument.",
+      "'The values did not differ from 50 (p > .05).'",
+      "'W = 45, p = .08' without saying which statistic W is and which p method was used."
+    ]
+  },
+  "valid_cases": [
+    "Skewed but roughly symmetric reaction times compared with a standard value",
+    "Small sample (n = 10) without ties: exact p",
+    "Large sample with ties: asymptotic tie-corrected p"
+  ],
+  "invalid_cases": [
+    "Ordinal (Likert) variable: refused; use the sign test or explicitly treat it as continuous",
+    "All values equal the reference: refused (no_nonzero_differences)",
+    "Forced exact with more than 200 nonzero differences: refused (choose asymptotic)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C30]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C30]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C30]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C30]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C30]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "wilcoxon_1945",
+    "pratt_1959",
+    "hollander_2014",
+    "lehmann_2006",
+    "kerby_2014",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C30: 'r_pattern' is 'wilcox.test(y,mu=mu0,exact=FALSE)', which applies R's default continuity correction; StatExplore's asymptotic p has no continuity correction (equivalent R call: wilcox.test(y, mu = mu0, exact = FALSE, correct = FALSE)), and 'auto' uses the exact p for untied samples with fewer than 50 nonzero differences. The card's 'results' field ('location/CI if method justified') describes an output this route does not produce: no Hodges-Lehmann estimate or interval is reported."
+}

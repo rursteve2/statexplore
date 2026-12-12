@@ -1,0 +1,448 @@
+{
+  "benjamini_hochberg_1995": {
+    "kind": "primary",
+    "citation": "Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. Journal of the Royal Statistical Society: Series B, 57(1), 289-300.",
+    "doi": "10.1111/j.2517-6161.1995.tb02031.x"
+  },
+  "benjamini_yekutieli_2001": {
+    "kind": "primary",
+    "citation": "Benjamini, Y., & Yekutieli, D. (2001). The control of the false discovery rate in multiple testing under dependency. The Annals of Statistics, 29(4), 1165-1188.",
+    "doi": "10.1214/aos/1013699998"
+  },
+  "holm_1979": {
+    "kind": "primary",
+    "citation": "Holm, S. (1979). A simple sequentially rejective multiple test procedure. Scandinavian Journal of Statistics, 6(2), 65-70."
+  },
+  "rothman_1990": {
+    "kind": "primary",
+    "citation": "Rothman, K. J. (1990). No adjustments are needed for multiple comparisons. Epidemiology, 1(1), 43-46."
+  },
+  "rubin_1976": {
+    "kind": "primary",
+    "citation": "Rubin, D. B. (1976). Inference and missing data. Biometrika, 63(3), 581-592.",
+    "doi": "10.1093/biomet/63.3.581"
+  },
+  "seaman_2013": {
+    "kind": "primary",
+    "citation": "Seaman, S., Galati, J., Jackson, D., & Carlin, J. (2013). What is meant by 'missing at random'? Statistical Science, 28(2), 257-268.",
+    "doi": "10.1214/13-STS415"
+  },
+  "molenberghs_2008": {
+    "kind": "primary",
+    "citation": "Molenberghs, G., Beunckens, C., Sotto, C., & Kenward, M. G. (2008). Every missingness not at random model has a missingness at random counterpart with equal fit. Journal of the Royal Statistical Society: Series B, 70(2), 371-388.",
+    "doi": "10.1111/j.1467-9868.2007.00640.x"
+  },
+  "hernan_robins_2020": {
+    "kind": "textbook",
+    "citation": "Hernan, M. A., & Robins, J. M. (2020). Causal Inference: What If. Chapman & Hall/CRC."
+  },
+  "pearl_2009": {
+    "kind": "textbook",
+    "citation": "Pearl, J. (2009). Causality: Models, Reasoning, and Inference (2nd ed.). Cambridge University Press."
+  },
+  "greenland_robins_pearl_1999": {
+    "kind": "primary",
+    "citation": "Greenland, S., Robins, J. M., & Pearl, J. (1999). Confounding and collapsibility in causal inference. Statistical Science, 14(1), 29-46.",
+    "doi": "10.1214/ss/1009211805"
+  },
+  "hill_1965": {
+    "kind": "primary",
+    "citation": "Hill, A. B. (1965). The environment and disease: association or causation? Proceedings of the Royal Society of Medicine, 58(5), 295-300."
+  },
+  "simpson_1951": {
+    "kind": "primary",
+    "citation": "Simpson, E. H. (1951). The interpretation of interaction in contingency tables. Journal of the Royal Statistical Society: Series B, 13(2), 238-241."
+  },
+  "vanderweele_2019": {
+    "kind": "primary",
+    "citation": "VanderWeele, T. J. (2019). Principles of confounder selection. European Journal of Epidemiology, 34(3), 211-219.",
+    "doi": "10.1007/s10654-019-00494-6"
+  },
+  "rothman_greenland_lash_2008": {
+    "kind": "textbook",
+    "citation": "Rothman, K. J., Greenland, S., & Lash, T. L. (2008). Modern Epidemiology (3rd ed.). Lippincott Williams & Wilkins."
+  },
+  "gelman_hill_2007": {
+    "kind": "textbook",
+    "citation": "Gelman, A., & Hill, J. (2007). Data Analysis Using Regression and Multilevel/Hierarchical Models. Cambridge University Press."
+  },
+  "chambers_hastie_1992": {
+    "kind": "textbook",
+    "citation": "Chambers, J. M., & Hastie, T. J. (Eds.) (1992). Statistical Models in S. Wadsworth & Brooks/Cole. Chapter 2 (Chambers, J. M., & Hastie, T. J., Statistical models) defines the model-formula language used by R."
+  },
+  "venables_ripley_2002": {
+    "kind": "textbook",
+    "citation": "Venables, W. N., & Ripley, B. D. (2002). Modern Applied Statistics with S (4th ed.). Springer. Chapter 6 (linear statistical models: formulae and contrasts)."
+  },
+  "wilkinson_rogers_1973": {
+    "kind": "primary",
+    "citation": "Wilkinson, G. N., & Rogers, C. E. (1973). Symbolic description of factorial models for analysis of variance. Journal of the Royal Statistical Society: Series C (Applied Statistics), 22(3), 392-399.",
+    "doi": "10.2307/2346786"
+  },
+  "schad_2020": {
+    "kind": "primary",
+    "citation": "Schad, D. J., Vasishth, S., Hohenstein, S., & Kliegl, R. (2020). How to capitalize on a priori contrasts in linear (mixed) models: A tutorial. Journal of Memory and Language, 110, 104038.",
+    "doi": "10.1016/j.jml.2019.104038"
+  },
+  "r_formula_doc": {
+    "kind": "software",
+    "citation": "R Core Team (2026). R 4.6.2 documentation: stats::formula, stats::terms.formula, stats::model.matrix, stats::contrasts / contr.treatment / contr.sum / contr.poly, stats::C, stats::poly, stats::offset and splines::ns. R Foundation for Statistical Computing, Vienna."
+  },
+  "bates_2015_lme4": {
+    "kind": "software",
+    "citation": "Bates, D., Maechler, M., Bolker, B., & Walker, S. (2015). Fitting linear mixed-effects models using lme4. Journal of Statistical Software, 67(1), 1-48.",
+    "doi": "10.18637/jss.v067.i01"
+  },
+  "fife_2022_flexplot": {
+    "kind": "software",
+    "citation": "Fife, D. A. (2022). Flexplot: Graphically-based data analysis. Psychological Methods, 27(4), 477-496.",
+    "doi": "10.1037/met0000424"
+  },
+  "lakens_2017": {
+    "kind": "primary",
+    "citation": "Lakens, D. (2017). Equivalence tests: A practical primer for t tests, correlations, and meta-analyses. Social Psychological and Personality Science, 8(4), 355-362.",
+    "doi": "10.1177/1948550617697177"
+  },
+  "lakens_scheel_isager_2018": {
+    "kind": "primary",
+    "citation": "Lakens, D., Scheel, A. M., & Isager, P. M. (2018). Equivalence testing for psychological research: A tutorial. Advances in Methods and Practices in Psychological Science, 1(2), 259-269.",
+    "doi": "10.1177/2515245918770963"
+  },
+  "schuirmann_1987": {
+    "kind": "primary",
+    "citation": "Schuirmann, D. J. (1987). A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability. Journal of Pharmacokinetics and Biopharmaceutics, 15(6), 657-680.",
+    "doi": "10.1007/BF01068419"
+  },
+  "gelman_stern_2006": {
+    "kind": "primary",
+    "citation": "Gelman, A., & Stern, H. (2006). The difference between 'significant' and 'not significant' is not itself statistically significant. The American Statistician, 60(4), 328-331.",
+    "doi": "10.1198/000313006X152649"
+  },
+  "hoenig_heisey_2001": {
+    "kind": "primary",
+    "citation": "Hoenig, J. M., & Heisey, D. M. (2001). The abuse of power: The pervasive fallacy of power calculations for data analysis. The American Statistician, 55(1), 19-24.",
+    "doi": "10.1198/000313001300339897"
+  },
+  "goodman_berlin_1994": {
+    "kind": "primary",
+    "citation": "Goodman, S. N., & Berlin, J. A. (1994). The use of predicted confidence intervals when planning experiments and the misuse of power when interpreting results. Annals of Internal Medicine, 121(3), 200-206.",
+    "doi": "10.7326/0003-4819-121-3-199408010-00008"
+  },
+  "gelman_carlin_2014": {
+    "kind": "primary",
+    "citation": "Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing Type S (sign) and Type M (magnitude) errors. Perspectives on Psychological Science, 9(6), 641-651.",
+    "doi": "10.1177/1745691614551642"
+  },
+  "jaeschke_1989": {
+    "kind": "primary",
+    "citation": "Jaeschke, R., Singer, J., & Guyatt, G. H. (1989). Measurement of health status: Ascertaining the minimal clinically important difference. Controlled Clinical Trials, 10(4), 407-415.",
+    "doi": "10.1016/0197-2456(89)90005-6"
+  },
+  "cumming_2014": {
+    "kind": "primary",
+    "citation": "Cumming, G. (2014). The new statistics: Why and how. Psychological Science, 25(1), 7-29.",
+    "doi": "10.1177/0956797613504966"
+  },
+  "lakens_2013": {
+    "kind": "primary",
+    "citation": "Lakens, D. (2013). Calculating and reporting effect sizes to facilitate cumulative science: A practical primer for t-tests and ANOVAs. Frontiers in Psychology, 4, 863.",
+    "doi": "10.3389/fpsyg.2013.00863"
+  },
+  "ich_e9r1_2019": {
+    "kind": "guideline",
+    "citation": "International Council for Harmonisation (2019). ICH E9(R1) addendum on estimands and sensitivity analysis in clinical trials to the guideline on statistical principles for clinical trials. Step 4 version, 20 November 2019."
+  },
+  "zeger_liang_albert_1988": {
+    "kind": "primary",
+    "citation": "Zeger, S. L., Liang, K.-Y., & Albert, P. S. (1988). Models for longitudinal data: A generalized estimating equation approach. Biometrics, 44(4), 1049-1060.",
+    "doi": "10.2307/2531734"
+  },
+  "liang_zeger_1986": {
+    "kind": "primary",
+    "citation": "Liang, K.-Y., & Zeger, S. L. (1986). Longitudinal data analysis using generalized linear models. Biometrika, 73(1), 13-22.",
+    "doi": "10.1093/biomet/73.1.13"
+  },
+  "fitzmaurice_2011": {
+    "kind": "textbook",
+    "citation": "Fitzmaurice, G. M., Laird, N. M., & Ware, J. H. (2011). Applied Longitudinal Analysis (2nd ed.). Wiley."
+  },
+  "hurlbert_1984": {
+    "kind": "primary",
+    "citation": "Hurlbert, S. H. (1984). Pseudoreplication and the design of ecological field experiments. Ecological Monographs, 54(2), 187-211.",
+    "doi": "10.2307/1942661"
+  },
+  "harrell_2015": {
+    "kind": "textbook",
+    "citation": "Harrell, F. E., Jr. (2015). Regression Modeling Strategies (2nd ed.). Springer.",
+    "doi": "10.1007/978-3-319-19425-7"
+  },
+  "heinze_2018": {
+    "kind": "primary",
+    "citation": "Heinze, G., Wallisch, C., & Dunkler, D. (2018). Variable selection - A review and recommendations for the practicing statistician. Biometrical Journal, 60(3), 431-449.",
+    "doi": "10.1002/bimj.201700067"
+  },
+  "sun_shook_kay_1996": {
+    "kind": "primary",
+    "citation": "Sun, G.-W., Shook, T. L., & Kay, G. L. (1996). Inappropriate use of bivariable analysis to screen risk factors for use in multivariable analysis. Journal of Clinical Epidemiology, 49(8), 907-916.",
+    "doi": "10.1016/0895-4356(96)00025-X"
+  },
+  "shmueli_2010": {
+    "kind": "primary",
+    "citation": "Shmueli, G. (2010). To explain or to predict? Statistical Science, 25(3), 289-310.",
+    "doi": "10.1214/10-STS330"
+  },
+  "simmons_2011": {
+    "kind": "primary",
+    "citation": "Simmons, J. P., Nelson, L. D., & Simonsohn, U. (2011). False-positive psychology: Undisclosed flexibility in data collection and analysis allows presenting anything as significant. Psychological Science, 22(11), 1359-1366.",
+    "doi": "10.1177/0956797611417632"
+  },
+  "hastie_tibshirani_friedman_2009": {
+    "kind": "textbook",
+    "citation": "Hastie, T., Tibshirani, R., & Friedman, J. (2009). The Elements of Statistical Learning (2nd ed.). Springer.",
+    "doi": "10.1007/978-0-387-84858-7"
+  },
+  "agresti_2013": {
+    "kind": "textbook",
+    "citation": "Agresti, A. (2013). Categorical Data Analysis (3rd ed.). Wiley."
+  },
+  "cronbach_1951": {
+    "kind": "primary",
+    "citation": "Cronbach, L. J. (1951). Coefficient alpha and the internal structure of tests. Psychometrika, 16(3), 297-334.",
+    "doi": "10.1007/BF02310555"
+  },
+  "mcdonald_1999": {
+    "kind": "textbook",
+    "citation": "McDonald, R. P. (1999). Test Theory: A Unified Treatment. Lawrence Erlbaum."
+  },
+  "cohen_1960": {
+    "kind": "primary",
+    "citation": "Cohen, J. (1960). A coefficient of agreement for nominal scales. Educational and Psychological Measurement, 20(1), 37-46.",
+    "doi": "10.1177/001316446002000104"
+  },
+  "cohen_1968": {
+    "kind": "primary",
+    "citation": "Cohen, J. (1968). Weighted kappa: Nominal scale agreement with provision for scaled disagreement or partial credit. Psychological Bulletin, 70(4), 213-220.",
+    "doi": "10.1037/h0026256"
+  },
+  "shrout_fleiss_1979": {
+    "kind": "primary",
+    "citation": "Shrout, P. E., & Fleiss, J. L. (1979). Intraclass correlations: Uses in assessing rater reliability. Psychological Bulletin, 86(2), 420-428.",
+    "doi": "10.1037/0033-2909.86.2.420"
+  },
+  "mcgraw_wong_1996": {
+    "kind": "primary",
+    "citation": "McGraw, K. O., & Wong, S. P. (1996). Forming inferences about some intraclass correlation coefficients. Psychological Methods, 1(1), 30-46.",
+    "doi": "10.1037/1082-989X.1.1.30"
+  },
+  "bland_altman_1986": {
+    "kind": "primary",
+    "citation": "Bland, J. M., & Altman, D. G. (1986). Statistical methods for assessing agreement between two methods of clinical measurement. The Lancet, 327(8476), 307-310.",
+    "doi": "10.1016/S0140-6736(86)90837-8"
+  },
+  "horn_1965": {
+    "kind": "primary",
+    "citation": "Horn, J. L. (1965). A rationale and test for the number of factors in factor analysis. Psychometrika, 30(2), 179-185.",
+    "doi": "10.1007/BF02289447"
+  },
+  "fabrigar_1999": {
+    "kind": "primary",
+    "citation": "Fabrigar, L. R., Wegener, D. T., MacCallum, R. C., & Strahan, E. J. (1999). Evaluating the use of exploratory factor analysis in psychological research. Psychological Methods, 4(3), 272-299.",
+    "doi": "10.1037/1082-989X.4.3.272"
+  },
+  "curran_bauer_2011": {
+    "kind": "primary",
+    "citation": "Curran, P. J., & Bauer, D. J. (2011). The disaggregation of within-person and between-person effects in longitudinal models of change. Annual Review of Psychology, 62, 583-619.",
+    "doi": "10.1146/annurev.psych.093008.100356"
+  },
+  "baayen_2008": {
+    "kind": "primary",
+    "citation": "Baayen, R. H., Davidson, D. J., & Bates, D. M. (2008). Mixed-effects modeling with crossed random effects for subjects and items. Journal of Memory and Language, 59(4), 390-412.",
+    "doi": "10.1016/j.jml.2007.12.005"
+  },
+  "snijders_bosker_2012": {
+    "kind": "textbook",
+    "citation": "Snijders, T. A. B., & Bosker, R. J. (2012). Multilevel Analysis: An Introduction to Basic and Advanced Multilevel Modeling (2nd ed.). Sage."
+  },
+  "green_macleod_2016": {
+    "kind": "software",
+    "citation": "Green, P., & MacLeod, C. J. (2016). SIMR: An R package for power analysis of generalized linear mixed models by simulation. Methods in Ecology and Evolution, 7(4), 493-498.",
+    "doi": "10.1111/2041-210X.12504"
+  },
+  "kaplan_meier_1958": {
+    "kind": "primary",
+    "citation": "Kaplan, E. L., & Meier, P. (1958). Nonparametric estimation from incomplete observations. Journal of the American Statistical Association, 53(282), 457-481.",
+    "doi": "10.1080/01621459.1958.10501452"
+  },
+  "mantel_1966": {
+    "kind": "primary",
+    "citation": "Mantel, N. (1966). Evaluation of survival data and two new rank order statistics arising in its consideration. Cancer Chemotherapy Reports, 50(3), 163-170."
+  },
+  "cox_1972": {
+    "kind": "primary",
+    "citation": "Cox, D. R. (1972). Regression models and life-tables. Journal of the Royal Statistical Society: Series B, 34(2), 187-220.",
+    "doi": "10.1111/j.2517-6161.1972.tb00899.x"
+  },
+  "fine_gray_1999": {
+    "kind": "primary",
+    "citation": "Fine, J. P., & Gray, R. J. (1999). A proportional hazards model for the subdistribution of a competing risk. Journal of the American Statistical Association, 94(446), 496-509.",
+    "doi": "10.1080/01621459.1999.10474144"
+  },
+  "putter_2007": {
+    "kind": "primary",
+    "citation": "Putter, H., Fiocco, M., & Geskus, R. B. (2007). Tutorial in biostatistics: Competing risks and multi-state models. Statistics in Medicine, 26(11), 2389-2430.",
+    "doi": "10.1002/sim.2712"
+  },
+  "therneau_grambsch_2000": {
+    "kind": "textbook",
+    "citation": "Therneau, T. M., & Grambsch, P. M. (2000). Modeling Survival Data: Extending the Cox Model. Springer."
+  },
+  "lambert_1992": {
+    "kind": "primary",
+    "citation": "Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects in manufacturing. Technometrics, 34(1), 1-14.",
+    "doi": "10.2307/1269547"
+  },
+  "mullahy_1986": {
+    "kind": "primary",
+    "citation": "Mullahy, J. (1986). Specification and testing of some modified count data models. Journal of Econometrics, 33(3), 341-365.",
+    "doi": "10.1016/0304-4076(86)90002-3"
+  },
+  "zeileis_2008_pscl": {
+    "kind": "software",
+    "citation": "Zeileis, A., Kleiber, C., & Jackman, S. (2008). Regression models for count data in R. Journal of Statistical Software, 27(8), 1-25.",
+    "doi": "10.18637/jss.v027.i08"
+  },
+  "hanley_mcneil_1982": {
+    "kind": "primary",
+    "citation": "Hanley, J. A., & McNeil, B. J. (1982). The meaning and use of the area under a receiver operating characteristic (ROC) curve. Radiology, 143(1), 29-36.",
+    "doi": "10.1148/radiology.143.1.7063747"
+  },
+  "delong_1988": {
+    "kind": "primary",
+    "citation": "DeLong, E. R., DeLong, D. M., & Clarke-Pearson, D. L. (1988). Comparing the areas under two or more correlated receiver operating characteristic curves: A nonparametric approach. Biometrics, 44(3), 837-845.",
+    "doi": "10.2307/2531595"
+  },
+  "bossuyt_2015_stard": {
+    "kind": "guideline",
+    "citation": "Bossuyt, P. M., Reitsma, J. B., Bruns, D. E., Gatsonis, C. A., Glasziou, P. P., Irwig, L., ... Cohen, J. F. (2015). STARD 2015: An updated list of essential items for reporting diagnostic accuracy studies. BMJ, 351, h5527.",
+    "doi": "10.1136/bmj.h5527"
+  },
+  "bollen_1989": {
+    "kind": "textbook",
+    "citation": "Bollen, K. A. (1989). Structural Equations with Latent Variables. Wiley."
+  },
+  "kline_2016": {
+    "kind": "textbook",
+    "citation": "Kline, R. B. (2016). Principles and Practice of Structural Equation Modeling (4th ed.). Guilford Press."
+  },
+  "rosseel_2012": {
+    "kind": "software",
+    "citation": "Rosseel, Y. (2012). lavaan: An R package for structural equation modeling. Journal of Statistical Software, 48(2), 1-36.",
+    "doi": "10.18637/jss.v048.i02"
+  },
+  "hu_bentler_1999": {
+    "kind": "primary",
+    "citation": "Hu, L., & Bentler, P. M. (1999). Cutoff criteria for fit indexes in covariance structure analysis: Conventional criteria versus new alternatives. Structural Equation Modeling, 6(1), 1-55.",
+    "doi": "10.1080/10705519909540118"
+  },
+  "dersimonian_laird_1986": {
+    "kind": "primary",
+    "citation": "DerSimonian, R., & Laird, N. (1986). Meta-analysis in clinical trials. Controlled Clinical Trials, 7(3), 177-188.",
+    "doi": "10.1016/0197-2456(86)90046-2"
+  },
+  "higgins_thompson_2002": {
+    "kind": "primary",
+    "citation": "Higgins, J. P. T., & Thompson, S. G. (2002). Quantifying heterogeneity in a meta-analysis. Statistics in Medicine, 21(11), 1539-1558.",
+    "doi": "10.1002/sim.1186"
+  },
+  "riley_2011": {
+    "kind": "primary",
+    "citation": "Riley, R. D., Higgins, J. P. T., & Deeks, J. J. (2011). Interpretation of random effects meta-analyses. BMJ, 342, d549.",
+    "doi": "10.1136/bmj.d549"
+  },
+  "borenstein_2009": {
+    "kind": "textbook",
+    "citation": "Borenstein, M., Hedges, L. V., Higgins, J. P. T., & Rothstein, H. R. (2009). Introduction to Meta-Analysis. Wiley."
+  },
+  "viechtbauer_2010": {
+    "kind": "software",
+    "citation": "Viechtbauer, W. (2010). Conducting meta-analyses in R with the metafor package. Journal of Statistical Software, 36(3), 1-48.",
+    "doi": "10.18637/jss.v036.i03"
+  },
+  "rosenbaum_rubin_1983": {
+    "kind": "primary",
+    "citation": "Rosenbaum, P. R., & Rubin, D. B. (1983). The central role of the propensity score in observational studies for causal effects. Biometrika, 70(1), 41-55.",
+    "doi": "10.1093/biomet/70.1.41"
+  },
+  "austin_2011": {
+    "kind": "primary",
+    "citation": "Austin, P. C. (2011). An introduction to propensity score methods for reducing the effects of confounding in observational studies. Multivariate Behavioral Research, 46(3), 399-424.",
+    "doi": "10.1080/00273171.2011.568786"
+  },
+  "stuart_2010": {
+    "kind": "primary",
+    "citation": "Stuart, E. A. (2010). Matching methods for causal inference: A review and a look forward. Statistical Science, 25(1), 1-21.",
+    "doi": "10.1214/09-STS313"
+  },
+  "robins_1986": {
+    "kind": "primary",
+    "citation": "Robins, J. (1986). A new approach to causal inference in mortality studies with a sustained exposure period - application to control of the healthy worker survivor effect. Mathematical Modelling, 7(9-12), 1393-1512.",
+    "doi": "10.1016/0270-0255(86)90088-6"
+  },
+  "robins_rotnitzky_zhao_1994": {
+    "kind": "primary",
+    "citation": "Robins, J. M., Rotnitzky, A., & Zhao, L. P. (1994). Estimation of regression coefficients when some regressors are not always observed. Journal of the American Statistical Association, 89(427), 846-866.",
+    "doi": "10.1080/01621459.1994.10476818"
+  },
+  "angrist_pischke_2009": {
+    "kind": "textbook",
+    "citation": "Angrist, J. D., & Pischke, J.-S. (2009). Mostly Harmless Econometrics: An Empiricist's Companion. Princeton University Press."
+  },
+  "rasch_1960": {
+    "kind": "primary",
+    "citation": "Rasch, G. (1960). Probabilistic Models for Some Intelligence and Attainment Tests. Danish Institute for Educational Research."
+  },
+  "lord_novick_1968": {
+    "kind": "textbook",
+    "citation": "Lord, F. M., & Novick, M. R. (1968). Statistical Theories of Mental Test Scores (with contributed chapters by A. Birnbaum). Addison-Wesley."
+  },
+  "samejima_1969": {
+    "kind": "primary",
+    "citation": "Samejima, F. (1969). Estimation of latent ability using a response pattern of graded scores. Psychometrika Monograph Supplement, No. 17."
+  },
+  "embretson_reise_2000": {
+    "kind": "textbook",
+    "citation": "Embretson, S. E., & Reise, S. P. (2000). Item Response Theory for Psychologists. Lawrence Erlbaum."
+  },
+  "holland_wainer_1993": {
+    "kind": "textbook",
+    "citation": "Holland, P. W., & Wainer, H. (Eds.) (1993). Differential Item Functioning. Lawrence Erlbaum."
+  },
+  "chalmers_2012_mirt": {
+    "kind": "software",
+    "citation": "Chalmers, R. P. (2012). mirt: A multidimensional item response theory package for the R environment. Journal of Statistical Software, 48(6), 1-29.",
+    "doi": "10.18637/jss.v048.i06"
+  },
+  "statexplore_roadmap_v150": {
+    "kind": "internal",
+    "citation": "StatExplore v1.5.0 consolidated development handoff (2026-12-11), document 12 Updated version roadmap: 1.6.0 reliability / agreement / EFA; 1.7.0 advanced mixed and longitudinal; 1.8.0 survival, competing risks, zero-inflated / hurdle counts, diagnostic accuracy; 1.9.0 CFA / SEM; 1.10.0 meta-analysis; 1.11.0 causal inference; 1.12.0 IRT / DIF. Later entries are provisional, not implementation commitments."
+  },
+  "sellke_2001": {
+    "kind": "primary",
+    "citation": "Sellke, T., Bayarri, M. J., & Berger, J. O. (2001). Calibration of p values for testing precise null hypotheses. The American Statistician, 55(1), 62-71.",
+    "doi": "10.1198/000313001300339950"
+  },
+  "fisher_1925": {
+    "kind": "textbook",
+    "citation": "Fisher, R. A. (1925). Statistical Methods for Research Workers. Oliver and Boyd."
+  },
+  "zimmerman_2004": {
+    "kind": "primary",
+    "citation": "Zimmerman, D. W. (2004). A note on preliminary tests of equality of variances. British Journal of Mathematical and Statistical Psychology, 57(1), 173-181.",
+    "doi": "10.1348/000711004849222"
+  },
+  "rochon_2012": {
+    "kind": "primary",
+    "citation": "Rochon, J., Gondan, M., & Kieser, M. (2012). To test or not to test: Preliminary assessment of normality when comparing two independent samples. BMC Medical Research Methodology, 12, 81.",
+    "doi": "10.1186/1471-2288-12-81"
+  }
+}

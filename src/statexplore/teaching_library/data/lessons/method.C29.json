@@ -1,0 +1,304 @@
+{
+  "id": "method.C29",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Sign test (paired)",
+  "summary": "Tests whether, within matched pairs, the first measurement exceeds the second as often as the reverse, using only the signs of first - second (exact binomial).",
+  "matrix_ids": [
+    "C29"
+  ],
+  "rev1_card": "C29",
+  "rev2_topic": null,
+  "routes": [
+    "registry:sign_paired",
+    "registry:sign_paired?alternative=two.sided",
+    "registry:sign_paired?alternative=less",
+    "registry:sign_paired?alternative=greater"
+  ],
+  "options": {
+    "registry:sign_paired?alternative=two.sided": "Two-sided (default): H1 says the probability P(first > second | first != second) differs from its null value in either direction. The p-value counts both tails and the reported interval is two-sided.",
+    "registry:sign_paired?alternative=less": "One-sided 'less': H1 says the probability P(first > second | first != second) is below its null value. Only the lower tail counts; choose this side before seeing the data, because an effect in the other direction cannot be detected.",
+    "registry:sign_paired?alternative=greater": "One-sided 'greater': H1 says the probability P(first > second | first != second) is above its null value. Only the upper tail counts; choose this side before seeing the data, because an effect in the other direction cannot be detected."
+  },
+  "synonyms": [
+    "paired sign test",
+    "matched-pairs sign test",
+    "sign test for before-after data",
+    "binomial test of changes"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "rankable"
+    ],
+    "design": [
+      "paired",
+      "repeated_measures"
+    ],
+    "family": "Nonparametric"
+  },
+  "facts": {
+    "estimand": "P(first > second | first != second): the probability that a pair with a change changes in the positive direction (first minus second).",
+    "null": "H0: P(first > second | first != second) = 0.5; one-sided alternatives > 0.5 ('greater') or < 0.5 ('less').",
+    "statistic": "S = number of pairs with first - second > 0 among the m pairs with a nonzero difference; S ~ Binomial(m, 0.5) under H0. Tied pairs (difference 0) are excluded and counted.",
+    "interval": "Clopper-Pearson exact interval for P(first > second | different) at the chosen level (one-sided bound for a one-sided alternative)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When each person is measured twice (for example after and before a treatment), did more people go up than down? Only the direction of each person's change is used, not its size."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "StatExplore computes first minus second for every complete pair, drops pairs with no change (reported as zeros), and counts positive and negative changes. The estimate is the share of positive changes among the pairs that changed, with an exact confidence interval. The p-value says how surprising such an uneven split would be if ups and downs were equally likely.\n\nThe order of the two columns matters: 'first' minus 'second'."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The test says nothing about how large the changes were, and a non-significant result does not mean the two measurements are the same."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "D_i = first_i - second_i for each complete pair. Estimand theta = P(D > 0 | D != 0), H0 theta = 0.5. For continuous data without zero differences this is 'median difference = 0'; the conditional sign probability is the reading that always holds."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "Complete pairs only (rows missing either column are excluded and counted). Zero differences are dropped before testing; if all differences are zero the analysis is refused as not estimable (no_nonzero_differences).\n\nOrdinal variables are compared as category positions; both columns must share exactly the same categories, otherwise the analysis is refused, because positions are only comparable on one scale. Signs of position differences are meaningful for ordinal data, which is why the paired sign test accepts ordinal variables while the signed-rank test does not."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- Pairs are independent of each other (the two values within a pair are of course dependent).\n- No assumption about the shape or symmetry of the differences.\n- The pairing is genuine (same person, matched units)."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect size",
+        "text": "The proportion of positive changes S / m with its Clopper-Pearson CI. Report also the counts of positive, negative and zero changes."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Paired Wilcoxon signed-rank (uses ranks of change sizes; needs interval-scaled differences), paired t-test (mean change), McNemar test (paired binary outcome). Pick by the question and scale."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpreting and reporting",
+        "text": "Describe the result as a balance of changes: 'of the m participants whose score changed, S increased'. Report the number of unchanged pairs alongside, because it is part of the picture the test ignores. A descriptive summary of the differences (median and range, or a dot plot) shows magnitudes that the sign test does not use."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "zeros",
+        "heading": "Ties within pairs",
+        "text": "Dropping zero differences conditions on pairs that changed. With coarse ordinal scales many pairs may not change; then report the zero count prominently, because P(up | changed) = 0.8 can coexist with most people not changing at all."
+      },
+      {
+        "id": "exactness",
+        "heading": "Exactness and conservatism",
+        "text": "The binomial p is exact for any number of pairs; two-sided p is twice the smaller tail for p0 = 0.5 (capped at 1). Discreteness makes the test conservative at small m. The interval inverts the same binomial (Clopper-Pearson) and is also conservative."
+      },
+      {
+        "id": "relation",
+        "heading": "Relation to McNemar",
+        "text": "For a binary outcome measured twice, the paired sign test on the 0/1 differences is exactly the exact McNemar test: the nonzero differences are the discordant pairs."
+      },
+      {
+        "id": "direction",
+        "heading": "Direction and one-sided tests",
+        "text": "Positive means first > second. Swapping the columns turns theta into 1 - theta and swaps 'less' with 'greater'. A one-sided alternative must be chosen before looking at the data."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Analysing the two columns as independent groups ignores the pairing; unequal measurement scales of the two columns (e.g. different instruments) make signs meaningless."
+      },
+      {
+        "id": "missing",
+        "heading": "Missing pairs",
+        "text": "Only complete pairs enter the test. If missingness of one measurement depends on the change itself (e.g. people who worsened drop out), the remaining pairs are a biased sample; report the excluded pairs and consider the missing-data lessons for a sensitivity analysis."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Pairs (a_i, b_i), i = 1..n complete. D_i = a_i - b_i; m = #{D_i != 0}; S = #{D_i > 0}; theta = P(D > 0 | D != 0)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Estimand theta; H0 theta = 0.5. Given m, S ~ Binomial(m, theta) for independent pairs."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "theta_hat = S / m. Two-sided p = min(1, 2 min(P(Bin(m, .5) <= S), P(Bin(m, .5) >= S))). Clopper-Pearson: lower = qbeta(alpha/2, S, m - S + 1), upper = qbeta(1 - alpha/2, S + 1, m - S)."
+      },
+      {
+        "id": "conditioning",
+        "heading": "Why conditioning on m is exact",
+        "text": "Under H0 each nonzero difference is positive with probability 0.5 independently of how many differences are zero, so conditional on m the null distribution of S is exactly Binomial(m, 0.5). The p-value is therefore exact for any number of zeros; only the interpretation of theta changes."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "14 synthetic pairs (after, before): n = {{n}} pairs, zeros = {{zeros}}, positive = {{positive}}, negative = {{negative}}, m = {{nonzero}}, theta_hat = {{prop}}, exact two-sided p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}]."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "after = c(6, 4, 7, 5, 5, 8, 6, 7, 4, 6, 7, 5, 6, 8), before = c(4, 4, 5, 6, 3, 5, 5, 4, 4, 5, 3, 6, 4, 6); difference = after - before (synthetic)",
+    "kinds": {
+      "n": "count",
+      "zeros": "count",
+      "positive": "count",
+      "negative": "count",
+      "nonzero": "count",
+      "prop": "probability",
+      "p": "p",
+      "ci_low": "probability",
+      "ci_high": "probability"
+    },
+    "text": "In 14 synthetic pairs, {{positive}} of {{nonzero}} changed pairs went up ({{zeros}} unchanged), proportion {{prop}}, exact p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}].",
+    "r_check": "after <- c(6, 4, 7, 5, 5, 8, 6, 7, 4, 6, 7, 5, 6, 8)\nbefore <- c(4, 4, 5, 6, 3, 5, 5, 4, 4, 5, 3, 6, 4, 6)\nd <- after - before; pos <- sum(d > 0); neg <- sum(d < 0); nz <- pos + neg\nbt <- binom.test(pos, nz, 0.5, alternative = \"two.sided\", conf.level = 0.95)\nc(n = length(d), zeros = sum(d == 0), positive = pos, negative = neg, nonzero = nz, prop = pos / nz,\n  p = bt$p.value, ci_low = bt$conf.int[1], ci_high = bt$conf.int[2])",
+    "values": {
+      "n": 14,
+      "zeros": 2,
+      "positive": 10,
+      "negative": 2,
+      "nonzero": 12,
+      "prop": 0.833333333333333,
+      "p": 0.03857421875,
+      "ci_low": 0.515862251314033,
+      "ci_high": 0.979137474539908
+    }
+  },
+  "assumptions": [
+    "Independent pairs; genuine pairing of the two measurements.",
+    "Both columns on the same scale (ordinal: identical categories).",
+    "A median-difference reading needs continuous differences without zeros."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C31",
+      "when": "Interval-scaled differences whose sizes matter and are plausibly symmetric (signed ranks)."
+    },
+    {
+      "lesson": "method.C04",
+      "when": "The mean change is the estimand and its sampling distribution is approximately normal."
+    },
+    {
+      "lesson": "method.C25",
+      "when": "The paired outcome is binary (event / no event) at both time points."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Running the one-sample sign test on 'first' and the one-sample test on 'second' and comparing the p-values.",
+      "right": "Test the paired differences first - second directly.",
+      "why": "The question is about within-pair change; two separate tests do not test it."
+    },
+    {
+      "wrong": "10 of 14 patients improved (sign test p = ...).",
+      "right": "10 of the 12 patients whose score changed improved (2 unchanged patients were excluded); proportion improved with its exact 95% CI, p = ....",
+      "why": "The denominator of the test is the pairs that changed; omitting the zeros misstates the evidence."
+    },
+    {
+      "wrong": "Scores improved by a large amount (sign test p < .05).",
+      "right": "More patients improved than worsened; describe the size of the changes separately.",
+      "why": "Signs carry no magnitude."
+    }
+  ],
+  "limitations": [
+    "Ignores the size of changes.",
+    "No median-difference estimate or interval.",
+    "Zero differences excluded: the estimand is conditional on change."
+  ],
+  "inputs": [
+    "First measurement column",
+    "Second measurement column (difference = first minus second)",
+    "Alternative",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Complete pairs, zeros, positive / negative / nonzero counts",
+    "Positive-change proportion with Clopper-Pearson CI",
+    "Exact binomial p",
+    "Ordinal category-position table for ordinal columns"
+  ],
+  "code": {
+    "method_id": "sign_paired"
+  },
+  "examples": [
+    "ex.C29"
+  ],
+  "simulations": [
+    "SIM03",
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.C29.mcnemar"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Which column is subtracted from which",
+      "Complete pairs and pairs excluded as missing",
+      "Zero, positive and negative change counts",
+      "Positive-change proportion with exact CI",
+      "Exact p and sidedness"
+    ],
+    "examples": {
+      "apa7": "An exact paired sign test compared scores after and before treatment. Of {{nonzero}} participants whose score changed, {{positive}} improved and {{negative}} worsened ({{zeros}} unchanged), proportion improved = {{prop}}, 95% CI [{{ci_low}}, {{ci_high}}], p = {{p}}.",
+      "clinical": "Scores rose in {{positive}} and fell in {{negative}} of {{nonzero}} patients whose score changed ({{zeros}} unchanged); proportion improved {{prop}} (95% CI {{ci_low}} to {{ci_high}}), exact sign test two-sided p = {{p}}.",
+      "general": "Paired sign test (after minus before): positive {{positive}}, negative {{negative}}, zeros {{zeros}}, nonzero {{nonzero}}; P(after > before | changed) = {{prop}} (95% Clopper-Pearson CI {{ci_low}} to {{ci_high}}); exact two-sided p = {{p}}."
+    },
+    "not_to_write": [
+      "'Scores did not change (sign test p > .05).'",
+      "A percentage improved that uses all pairs as denominator while the test used only the changed pairs, without saying so.",
+      "'The median improvement was significant' without the continuous no-zeros assumption."
+    ]
+  },
+  "valid_cases": [
+    "Pain rating (same ordinal categories) before and after an intervention",
+    "Two raters' scores of the same items, testing which rater scores higher more often",
+    "Skewed paired laboratory values with outliers"
+  ],
+  "invalid_cases": [
+    "All pairs unchanged: refused as not estimable (no_nonzero_differences)",
+    "Ordinal columns with different category sets: refused",
+    "Two independent groups entered as two columns (no real pairing)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C29]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C29]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C29]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C29]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C29]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ],
+  "references": [
+    "dixon_mood_1946",
+    "clopper_pearson_1934",
+    "conover_1999",
+    "hollander_2014",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

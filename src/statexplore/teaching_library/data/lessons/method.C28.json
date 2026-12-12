@@ -1,0 +1,289 @@
+{
+  "id": "method.C28",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Sign test (one sample)",
+  "summary": "Tests whether values above and below a fixed reference value are equally frequent, using only the signs of x - reference (exact binomial).",
+  "matrix_ids": [
+    "C28"
+  ],
+  "rev1_card": "C28",
+  "rev2_topic": null,
+  "routes": [
+    "registry:sign_one_sample",
+    "registry:sign_one_sample?alternative=two.sided",
+    "registry:sign_one_sample?alternative=less",
+    "registry:sign_one_sample?alternative=greater"
+  ],
+  "options": {
+    "registry:sign_one_sample?alternative=two.sided": "Two-sided (default): H1 says the probability P(x > reference | x != reference) differs from its null value in either direction. The p-value counts both tails and the reported interval is two-sided.",
+    "registry:sign_one_sample?alternative=less": "One-sided 'less': H1 says the probability P(x > reference | x != reference) is below its null value. Only the lower tail counts; choose this side before seeing the data, because an effect in the other direction cannot be detected.",
+    "registry:sign_one_sample?alternative=greater": "One-sided 'greater': H1 says the probability P(x > reference | x != reference) is above its null value. Only the upper tail counts; choose this side before seeing the data, because an effect in the other direction cannot be detected."
+  },
+  "synonyms": [
+    "one-sample sign test",
+    "binomial sign test",
+    "median test against a value",
+    "sign test against a reference",
+    "binom.test signs"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions",
+      "compare_means"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "rankable"
+    ],
+    "design": [
+      "one_sample"
+    ],
+    "family": "Nonparametric"
+  },
+  "facts": {
+    "estimand": "P(x > reference | x != reference): the probability that a nonzero difference x - reference is positive (0.5 under the null). It equals a median statement only for continuous data without values at the reference.",
+    "null": "H0: P(x > reference | x != reference) = 0.5 (positive and negative signs equally likely); one-sided alternatives > 0.5 ('greater') or < 0.5 ('less').",
+    "statistic": "S = number of positive differences among the m nonzero differences; under H0, S ~ Binomial(m, 0.5). Zeros are excluded before testing and counted.",
+    "interval": "Clopper-Pearson exact interval for P(positive | nonzero) at the chosen confidence level (one-sided bound for a one-sided alternative), from stats::binom.test. No median interval is reported."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Do values fall above a fixed reference value more often (or less often) than below it? For example: do more patients score above the published norm of 5 than below it? Only the direction of each value relative to the reference is used, not how far away it is."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "StatExplore counts the values above (positive) and below (negative) the reference and drops values exactly equal to it (reported as zeros). The estimate is the share of positive signs among the nonzero ones, with an exact confidence interval. The p-value says how surprising a split at least this uneven would be if above and below were equally likely.\n\nA small p-value says the split is uneven; it says nothing about how far values lie from the reference."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A non-significant sign test does not show that the median equals the reference. The test ignores magnitudes, so it cannot tell you about the size of the difference, and with many values exactly at the reference the median claim needs care."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "Let D = x - reference and m the number of nonzero D. The estimand is theta = P(D > 0 | D != 0); H0: theta = 0.5. For continuous data with no mass at the reference, theta = 0.5 is the same as 'the population median equals the reference', which is why the sign test is called a median test. With discrete or ordinal data the conditional-probability reading is the one that always holds."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "Complete cases of the variable are used. Differences of exactly 0 are dropped before testing (the conventional approach; their count is reported). If every difference is 0 the analysis stops: 'Not estimable (no_nonzero_differences)' - this is not evidence of no difference.\n\nOrdinal variables are analysed as category positions 1..k; a numeric reference value is mapped onto that position scale (a category's own code maps to its position, a value between two codes maps halfway between their positions). Text-coded categories have no numeric reference position and are refused."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- Independent observations of different units.\n- Nothing about the shape of the distribution: no symmetry and no normality is required.\n- The reference value is fixed in advance, not taken from the data."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect size and interval",
+        "text": "The positive-sign proportion S / m is the effect size, with a Clopper-Pearson interval from stats::binom.test. 0.5 means balance; 0.8 means four of every five nonzero values lie above the reference."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "The Wilcoxon signed-rank test also uses the sizes of the differences (through their ranks) and is usually more powerful for symmetric continuous data, but it answers a different question (symmetry about the reference) and is refused for ordinal data. The one-sample t-test targets the mean. Choose by the question, not by the smallest p."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "zeros",
+        "heading": "Zero handling",
+        "text": "Dropping zeros conditions the test on the informative observations. It is the standard convention but it changes the estimand: the reported proportion is P(positive | nonzero), not P(positive). With many ties at the reference (common with rounded or ordinal data) report the zero count and avoid a median claim. Splitting zeros half-and-half or other conventions (e.g. counting zeros against H1) give different answers and are not offered."
+      },
+      {
+        "id": "exactness",
+        "heading": "Exact inference and two-sided p",
+        "text": "The p-value is exact for any m (binomial). The two-sided p of stats::binom.test sums the probabilities of all outcomes no more likely than the observed one (relative tolerance 1e-7); with p0 = 0.5 the binomial is symmetric, so this equals twice the smaller tail, capped at 1. Because the distribution is discrete the test is conservative: the attained size is usually below alpha."
+      },
+      {
+        "id": "power",
+        "heading": "Power",
+        "text": "Using signs only discards magnitude information. For normal data its asymptotic relative efficiency versus the t-test is 2/pi (about 0.64); for heavy-tailed data the sign test can be more efficient. It remains valid with outliers and with ordinal data, which is its main advantage."
+      },
+      {
+        "id": "onesided",
+        "heading": "One-sided tests and intervals",
+        "text": "For 'greater' the p-value is P(S >= s) and the interval is a one-sided lower Clopper-Pearson bound [lower, 1]; for 'less' the reverse. Fix the side before looking at the data."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Clustered or repeated observations (several values per person) violate independence; a reference value chosen after seeing the data invalidates the error rates; a median claim with many values at the reference is not supported."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Observations x_1..x_n, fixed reference c, differences D_i = x_i - c. m = #{i: D_i != 0}, S = #{i: D_i > 0}. theta = P(D > 0 | D != 0)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Estimand theta; H0: theta = 0.5. Conditional on m, S ~ Binomial(m, theta) when the observations are independent."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Estimate theta_hat = S / m. Upper-tail p = sum_{j >= S} C(m, j) 0.5^m; lower-tail p = sum_{j <= S} C(m, j) 0.5^m; two-sided p = min(1, 2 min(lower, upper)) for p0 = 0.5. Clopper-Pearson limits: lower = Beta quantile B(alpha/2; S, m - S + 1), upper = B(1 - alpha/2; S + 1, m - S) (lower = 0 when S = 0, upper = 1 when S = m)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For x = (5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1, 5.0, 7.2, 5.6, 4.9) and reference 5: n = {{n}}, zeros = {{zeros}}, positive S = {{positive}}, negative = {{negative}}, m = {{nonzero}}, theta_hat = {{prop}}, exact two-sided p = {{p}}, 95% Clopper-Pearson CI [{{ci_low}}, {{ci_high}}]."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = c(5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1, 5.0, 7.2, 5.6, 4.9), reference 5 (synthetic)",
+    "kinds": {
+      "n": "count",
+      "zeros": "count",
+      "positive": "count",
+      "negative": "count",
+      "nonzero": "count",
+      "prop": "probability",
+      "p": "p",
+      "ci_low": "probability",
+      "ci_high": "probability"
+    },
+    "text": "Twelve synthetic scores against reference 5: {{positive}} of {{nonzero}} nonzero differences positive ({{zeros}} zeros dropped), proportion {{prop}}, exact p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}].",
+    "r_check": "y <- c(5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1, 5.0, 7.2, 5.6, 4.9); mu0 <- 5\nd <- y - mu0; pos <- sum(d > 0); neg <- sum(d < 0); nz <- pos + neg\nbt <- binom.test(pos, nz, 0.5, alternative = \"two.sided\", conf.level = 0.95)\nc(n = length(y), zeros = sum(d == 0), positive = pos, negative = neg, nonzero = nz, prop = pos / nz,\n  p = bt$p.value, ci_low = bt$conf.int[1], ci_high = bt$conf.int[2])",
+    "values": {
+      "n": 12,
+      "zeros": 2,
+      "positive": 8,
+      "negative": 2,
+      "nonzero": 10,
+      "prop": 0.8,
+      "p": 0.109375,
+      "ci_low": 0.443904537692359,
+      "ci_high": 0.974789273673167
+    }
+  },
+  "assumptions": [
+    "Independent observations of distinct units.",
+    "The reference value is fixed in advance (not estimated from the data).",
+    "A median interpretation additionally needs continuous data with no mass at the reference value."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C30",
+      "when": "Continuous data where the sizes of the differences matter and symmetry about the reference is plausible (signed ranks)."
+    },
+    {
+      "lesson": "method.C01",
+      "when": "The mean is the estimand and its sampling distribution is approximately normal."
+    },
+    {
+      "lesson": "method.C21",
+      "when": "The outcome is already binary (event / no event) and the question is a proportion against a fixed value other than 0.5."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The sign test was not significant, so the median equals 5.",
+      "right": "The data did not show a clear imbalance of values above versus below 5 (8 of 10 nonzero values above, p = ...); the CI for the positive-sign proportion shows the compatible range.",
+      "why": "Non-significance is not equivalence, and the estimand is a sign probability, not the median itself."
+    },
+    {
+      "wrong": "Counting the values equal to the reference as negative (or as positive).",
+      "right": "Report them as zeros, excluded before testing, and state how many there were.",
+      "why": "StatExplore drops zeros; assigning them to one side biases the test."
+    },
+    {
+      "wrong": "The median difference is 0.8 points (sign test p = ...).",
+      "right": "Report the positive-sign proportion and its exact CI; describe the median separately as a descriptive statistic.",
+      "why": "The sign test produces no median-difference estimate or interval."
+    }
+  ],
+  "limitations": [
+    "Uses only signs: less powerful than signed-rank or t methods when magnitudes are informative.",
+    "No median or median-difference interval is reported.",
+    "Zeros are excluded, so the estimand is conditional on a nonzero difference."
+  ],
+  "inputs": [
+    "One continuous or ordinal variable",
+    "Reference value (default 0)",
+    "Alternative (two-sided / less / greater)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "n, zeros, positive and negative counts, nonzero count",
+    "Positive-sign proportion with Clopper-Pearson CI",
+    "Exact binomial p (and log10 p)",
+    "Ordinal category-position table when the variable is ordinal"
+  ],
+  "code": {
+    "method_id": "sign_one_sample"
+  },
+  "examples": [
+    "ex.C28"
+  ],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C28.numeric",
+    "exr.C28.zeros"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The reference value and its source",
+      "n, the number of zeros excluded and the number of nonzero differences",
+      "Positive and negative counts and the positive-sign proportion with its exact CI",
+      "Exact p and sidedness",
+      "That the test uses signs only (no magnitude)"
+    ],
+    "examples": {
+      "apa7": "An exact sign test compared the scores with the reference value of 5. Of {{nonzero}} nonzero differences, {{positive}} were positive ({{zeros}} values equal to 5 were excluded), a proportion of {{prop}}, 95% CI [{{ci_low}}, {{ci_high}}], p = {{p}}.",
+      "clinical": "{{positive}} of {{nonzero}} patients with a score different from 5 scored above it (proportion {{prop}}, 95% CI {{ci_low}} to {{ci_high}}; {{zeros}} patients scored exactly 5 and were excluded; exact sign test, two-sided p = {{p}}).",
+      "general": "Sign test (exact binomial) against reference 5: positive {{positive}}, nonzero {{nonzero}}, zeros excluded {{zeros}}; positive-sign proportion {{prop}} (95% Clopper-Pearson CI {{ci_low}} to {{ci_high}}); two-sided p = {{p}}."
+    },
+    "not_to_write": [
+      "'The median was significantly higher than 5' without stating the continuous-data, no-zeros assumption.",
+      "'There was no difference from the reference (sign test p > .05).'",
+      "A median difference with a CI attributed to the sign test output."
+    ]
+  },
+  "valid_cases": [
+    "Symptom scores (continuous or ordinal positions) compared with a published reference score",
+    "Skewed laboratory values with outliers, compared with a fixed threshold",
+    "One-sided test of 'more values above the target' declared in the protocol"
+  ],
+  "invalid_cases": [
+    "Every value equals the reference: refused as not estimable (no_nonzero_differences)",
+    "Text-coded ordinal categories with a numeric reference value: refused (no position on the category scale)",
+    "Several measurements per person treated as independent values"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C28]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C28]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C28]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C28]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C28]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "dixon_mood_1946",
+    "clopper_pearson_1934",
+    "conover_1999",
+    "hollander_2014",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C28 field 'design' says 'Median/location sign probability vs null'; StatExplore's estimand is P(x > reference | x != reference) with zeros excluded; a median statement needs continuous data without values at the reference (the card's safeguard says this)."
+}

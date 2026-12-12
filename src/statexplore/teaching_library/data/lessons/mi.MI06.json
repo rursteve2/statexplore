@@ -1,0 +1,247 @@
+{
+  "id": "mi.MI06",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Ordered categorical imputation: proportional-odds model (polr)",
+  "summary": "Imputes an ordered categorical variable from a proportional-odds (cumulative logit) model, drawing each missing category from the implied category probabilities.",
+  "matrix_ids": [
+    "MI06"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI06"
+  ],
+  "options": {},
+  "synonyms": [
+    "polr",
+    "proportional odds imputation",
+    "ordinal imputation",
+    "cumulative logit imputation",
+    "Likert item imputation",
+    "ordered factor imputation"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "ordinal"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "not applicable: imputation creates m completed data sets; the estimand is set by the analysis model.",
+    "null": "not applicable: imputation tests no hypothesis.",
+    "statistic": "MASS::polr parameterisation: logit P(Y <= k | x) = zeta_k - x' beta; category probabilities are differences of cumulative probabilities; the category is drawn with one uniform number.",
+    "interval": "not applicable."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does it do?",
+        "text": "For an ordered answer such as satisfaction (low / medium / high) it estimates each person's chance of each level, respecting the order, and draws one level at random with those chances."
+      },
+      {
+        "id": "why",
+        "heading": "Why use the order?",
+        "text": "Using the order needs fewer parameters than treating the levels as unrelated categories, so it is more stable in small samples, and imputations respect that 'high' is above 'medium'."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it cannot do",
+        "text": "It assumes predictors shift all cut-points by the same amount (proportional odds). It cannot know the true answer.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "method",
+        "heading": "Method",
+        "text": "mice's `polr` (default for ordered factors with more than two levels) fits `MASS::polr` on observed rows (with augmentation against perfect prediction), predicts category probabilities for each missing case and draws a category."
+      },
+      {
+        "id": "fallback",
+        "heading": "Fallback must be visible",
+        "text": "If `polr` fails (often sparse data), mice falls back to `nnet::multinom`, i.e. it treats the variable as unordered. By default this fallback is NOT written to the log; it is logged only with `polr.to.loggedEvents = TRUE`. The StatExplore contract forbids silent method changes, so the plan must record such a fallback and require review."
+      },
+      {
+        "id": "checks",
+        "heading": "Checks",
+        "text": "Compare observed and imputed level frequencies; check sparse extreme levels; for Likert-type items consider whether the scale score should instead be derived passively (MI07)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "po",
+        "heading": "The proportional-odds assumption",
+        "text": "One beta for all cut-points. Strong departures (a predictor that matters only at the top of the scale) make imputations miss that pattern; the multinomial model (polyreg) is a less restrictive but less stable alternative. The choice must be explicit."
+      },
+      {
+        "id": "proper",
+        "heading": "Parameter uncertainty",
+        "text": "As with polyreg, mice 3.20.0 `polr` draws categories from probabilities at the fitted estimates without drawing (zeta, beta) from a posterior, so parameter uncertainty is propagated only indirectly."
+      },
+      {
+        "id": "sign",
+        "heading": "Sign convention",
+        "text": "MASS::polr uses logit P(Y <= k) = zeta_k - eta: a positive beta moves probability towards higher categories. Other software (e.g. some cumulative-link parameterisations) uses + eta; signs flip accordingly."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Ordered categories 1 < ... < K; thresholds zeta_1 < ... < zeta_{K-1}; linear predictor eta = x' beta (no intercept)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Target of the imputation",
+        "text": "Draws from P(Y_mis = k | x) under MAR and the proportional-odds model."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm (one polr step)",
+        "text": "1. Fit (zeta, beta) by numerical ML (MASS::polr; no closed form).\n2. gamma_k = P(Y <= k | x) = 1 / (1 + exp(-(zeta_k - eta))), gamma_K = 1.\n3. pi_k = gamma_k - gamma_{k-1} (gamma_0 = 0).\n4. Draw u ~ Uniform(0, 1); impute 1 + #{k : u > gamma_k}."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "P(Y = k | x) = F(zeta_k - x'beta) - F(zeta_{k-1} - x'beta) with F the logistic CDF, zeta_0 = -infinity, zeta_K = +infinity."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example (fixed parameters)",
+        "text": "zeta = (-0.5, 1.8), beta = 0.8, x = 1.2: eta = {{eta}}; P(Y <= 1) = {{cum1}}, P(Y <= 2) = {{cum2}}; category probabilities {{p1}}, {{p2}}, {{p3}}. With u = 0.30 the drawn category is {{cat_index}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Fixed illustrative parameters zeta = (-0.5, 1.8), beta = 0.8; x = 1.2; u = 0.30",
+    "r_check": "zeta <- c(-0.5, 1.8); beta <- 0.8; x <- 1.2\neta <- beta * x\nc1 <- plogis(zeta[1] - eta); c2 <- plogis(zeta[2] - eta)\np <- c(c1, c2 - c1, 1 - c2)\nu <- 0.30; cat_index <- 1 + sum(u > cumsum(p))\nc(eta = eta, cum1 = c1, cum2 = c2, p1 = p[1], p2 = p[2], p3 = p[3], cat_index = cat_index)",
+    "values": {
+      "eta": 0.96,
+      "cum1": 0.188467325213819,
+      "cum2": 0.698465216002539,
+      "p1": 0.188467325213819,
+      "p2": 0.509997890788719,
+      "p3": 0.301534783997461,
+      "cat_index": 2
+    },
+    "kinds": {
+      "eta": "estimate",
+      "cum1": "probability",
+      "cum2": "probability",
+      "p1": "probability",
+      "p2": "probability",
+      "p3": "probability",
+      "cat_index": "count"
+    },
+    "text": "Proportional-odds probabilities at x = 1.2: {{p1}}, {{p2}}, {{p3}}; u = 0.30 selects category {{cat_index}}."
+  },
+  "assumptions": [
+    "MAR given the imputation model.",
+    "Proportional odds across cut-points.",
+    "Enough observations in each level, especially the extremes."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI05",
+      "when": "The proportional-odds assumption is clearly violated (unordered model)."
+    },
+    {
+      "lesson": "mi.MI07",
+      "when": "The analysed quantity is a scale score derived from items."
+    },
+    {
+      "lesson": "mi.MI03",
+      "when": "A many-level ordinal score is analysed as continuous and PMM keeps observed values."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Accepting a polr run without checking whether mice fell back to multinom.",
+      "right": "Log the fallback (polr.to.loggedEvents = TRUE) and review the method actually used.",
+      "why": "The fallback silently changes the model from ordered to unordered."
+    },
+    {
+      "wrong": "Imputing a 5-point item with normal regression and rounding the result.",
+      "right": "Use polr, or PMM if the item is analysed as continuous.",
+      "why": "Rounding after the fact is not a validated method and distorts the distribution."
+    }
+  ],
+  "limitations": [
+    "Proportional-odds restriction.",
+    "Parameter uncertainty only indirectly propagated in mice 3.20.0.",
+    "Silent multinom fallback in mice unless logging is enabled."
+  ],
+  "inputs": [
+    "Ordered target with level order",
+    "Predictor matrix",
+    "m, iterations, seed"
+  ],
+  "outputs": [
+    "Imputed levels per set",
+    "Observed vs imputed level frequencies",
+    "Fallback / logged events"
+  ],
+  "code": {
+    "method_id": "MI06"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.MI06.prob"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Method (polr) and level order",
+      "Any fallback to multinom",
+      "Observed vs imputed frequencies"
+    ],
+    "examples": {
+      "apa7": "Missing satisfaction ratings (three ordered levels) were imputed with a proportional-odds model (mice method polr); no fallback to multinomial imputation occurred.",
+      "clinical": "Missing ordinal satisfaction scores were multiply imputed by proportional-odds logistic regression (mice polr) under MAR; fallbacks were logged and none occurred.",
+      "general": "Ordinal targets: mice polr (MASS::polr, logit P(Y <= k) = zeta_k - eta), fallbacks logged; observed vs imputed frequencies inspected."
+    },
+    "not_to_write": [
+      "'Ordinal items were imputed by regression and rounded to the nearest category.'"
+    ]
+  },
+  "valid_cases": [
+    "Three-level ordinal satisfaction with adequate counts"
+  ],
+  "invalid_cases": [
+    "Unlogged fallback from polr to multinom (not allowed; must be surfaced)",
+    "Rounding or clamping continuous draws to categories without a validated method (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[mi.MI06]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[mi.MI06]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[mi.MI06]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[mi.MI06]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM10]"
+  ],
+  "references": [
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "g_white_daniel_royston_2010",
+    "g_mccullagh_1980",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

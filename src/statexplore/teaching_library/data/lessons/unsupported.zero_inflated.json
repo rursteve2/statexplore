@@ -1,0 +1,215 @@
+{
+  "id": "unsupported.zero_inflated",
+  "version": 1,
+  "kind": "unsupported",
+  "status": "unsupported",
+  "title": "Zero-inflated and hurdle count models (not in 1.5)",
+  "summary": "Two-part models for counts with many zeros: what zero-inflated and hurdle models assume and estimate, and how to use the supported count models in StatExplore 1.5 instead.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": "T14",
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "zero-inflated Poisson",
+    "ZIP",
+    "zero-inflated negative binomial",
+    "ZINB",
+    "hurdle model",
+    "two-part model",
+    "excess zeros",
+    "structural zeros",
+    "zero-truncated count"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome"
+    ],
+    "variables": [
+      "count"
+    ],
+    "design": [
+      "observational",
+      "experimental"
+    ],
+    "family": "Not supported in this release"
+  },
+  "facts": {
+    "estimand": "Not computed by StatExplore 1.5. ZIP / ZINB: probability of a structural zero (logit part) and the mean of the count process (log part); hurdle: probability of any positive count and the mean of the zero-truncated positive counts; in both, the unconditional mean E(Y | x).",
+    "null": "Not applicable in StatExplore 1.5. A zero-inflation probability of 0 lies on the boundary of the parameter space, so ordinary likelihood-ratio chi-square references are not valid for testing it.",
+    "statistic": "Not computed by StatExplore 1.5. Wald tests of each component's coefficients from maximum likelihood.",
+    "interval": "Not computed by StatExplore 1.5. Wald intervals per component on the logit and log scales; intervals for the unconditional mean need the delta method or bootstrap."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Zero-inflated (ZIP, ZINB) and hurdle count models are not implemented in this release; they are planned for version 1.8 on the provisional roadmap. Poisson, negative binomial (NB2) and quasi-Poisson regression ARE available (method.C43, method.C44, method.C45)."
+      },
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "Some counts have many zeros: number of restraint events per shift, cigarettes smoked per day. A zero-inflated model imagines two kinds of zeros - shifts where restraint could never happen, and shifts where it could but did not. A hurdle model asks two separate questions: is there any event at all, and if so, how many?"
+      },
+      {
+        "id": "caution",
+        "heading": "Many zeros do not always need a special model",
+        "text": "A Poisson model predicts few zeros when the mean is large, but a negative binomial model with overdispersion often predicts the observed number of zeros well. Compare observed and predicted zero counts before deciding a separate zero process is needed, and base the decision on how the data arise."
+      },
+      {
+        "id": "now",
+        "heading": "What you can do now",
+        "text": "Fit Poisson, negative binomial or quasi-Poisson regression (method.C43, method.C44, method.C45), compare predicted with observed zeros, or analyse \"any event\" as a binary outcome with logistic regression (method.C40)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Zero-inflated (ZIP, ZINB) and hurdle count models are not implemented in this release; they are planned for version 1.8 on the provisional roadmap. Poisson, negative binomial (NB2) and quasi-Poisson regression ARE available (method.C43, method.C44, method.C45)."
+      },
+      {
+        "id": "zip",
+        "heading": "Zero-inflated models",
+        "text": "With probability π an observation is a structural zero; otherwise it comes from a Poisson (or negative binomial) count with mean μ, which can itself be zero. So P(Y = 0) = π + (1 - π) P_count(0) and E(Y) = (1 - π) μ. Each part has its own predictors: a logit model for π and a log model for μ. The count-part rate ratio exp(β) applies to the \"at-risk\" subpopulation, not to the overall mean."
+      },
+      {
+        "id": "hurdle",
+        "heading": "Hurdle models",
+        "text": "A binary model gives the probability of crossing the hurdle (any positive count); a zero-truncated count model describes the size of positive counts. All zeros come from the binary part. The parameters of the zero part therefore mean something different in a hurdle and a zero-inflated model, even when the formulas look alike."
+      },
+      {
+        "id": "choice",
+        "heading": "Choosing and checking",
+        "text": "Prefer a model whose structure matches a plausible data-generating mechanism. Compare fitted with observed frequencies of 0, 1, 2, ...; the Vuong test sometimes used to compare zero-inflated and standard models has been criticized and is not a decisive model-choice tool. Report both component models and the unconditional expected counts."
+      },
+      {
+        "id": "now",
+        "heading": "In StatExplore now",
+        "text": "The NB2 model (method.C44) accommodates overdispersion that often explains excess zeros; a two-part analysis can be approximated descriptively by logistic regression for any event (method.C40) plus a separate analysis of positive counts, but a Poisson or NB model fitted to positive counts only is not zero-truncated and is biased for the positive-part mean."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Zero-inflated (ZIP, ZINB) and hurdle count models are not implemented in this release; they are planned for version 1.8 on the provisional roadmap. Poisson, negative binomial (NB2) and quasi-Poisson regression ARE available (method.C43, method.C44, method.C45)."
+      },
+      {
+        "id": "identification",
+        "heading": "Identification and boundaries",
+        "text": "Zero-inflated models can be weakly identified when the same predictors enter both parts or zeros are few; estimates of π near 0 or 1 produce unstable standard errors. Testing π = 0 is a boundary problem: the naive likelihood-ratio reference distribution is not chi-square(1) (a 50:50 mixture of a point mass at 0 and chi-square(1) applies only in the simplest constant-π case)."
+      },
+      {
+        "id": "offsets",
+        "heading": "Exposure and offsets",
+        "text": "Exposure (patient-days, shift length) normally enters the count part as log offset; whether it should also affect the zero part is a substantive choice. Ignoring unequal exposure can create apparent zero inflation."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Marginal versus component effects",
+        "text": "Coefficients describe each component; the effect of x on the unconditional mean E(Y | x) combines both parts and is not exp(β_count). Average marginal effects or predicted means at chosen covariate values are usually needed for interpretation."
+      },
+      {
+        "id": "nb",
+        "heading": "Poisson versus negative binomial components",
+        "text": "A ZIP model fitted to overdispersed positive counts can mistake overdispersion for zero inflation and understate standard errors; ZINB and the NB hurdle add a dispersion parameter to the count part. Compare candidate models by the fitted count distribution and information criteria fitted to the same observations, not by p-values of individual components."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Zero-inflated (ZIP, ZINB) and hurdle count models are not implemented in this release; they are planned for version 1.8 on the provisional roadmap. Poisson, negative binomial (NB2) and quasi-Poisson regression ARE available (method.C43, method.C44, method.C45)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Probability models",
+        "text": "- ZIP: P(Y = 0) = π + (1 - π) e^(-μ); P(Y = y) = (1 - π) e^(-μ) μ^y / y! for y ≥ 1; E(Y) = (1 - π) μ; Var(Y) = (1 - π) μ (1 + π μ). logit(π) = zᵀγ, log(μ) = xᵀβ (+ offset).\n- Poisson hurdle with zero probability π0: P(Y = 0) = π0; P(Y = y) = (1 - π0) [e^(-μ) μ^y / y!] / (1 - e^(-μ)) for y ≥ 1; E(Y) = (1 - π0) μ / (1 - e^(-μ)).\n- Both are fitted by maximum likelihood; the hurdle likelihood factorizes into separate binary and truncated-count parts, the zero-inflated likelihood does not and is maximized numerically (e.g. EM or quasi-Newton)."
+      }
+    ]
+  },
+  "assumptions": [
+    "Not applicable in StatExplore 1.5 (not implemented)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C43",
+      "when": "Count outcome without overdispersion beyond Poisson; compare observed and predicted zeros."
+    },
+    {
+      "lesson": "method.C44",
+      "when": "Overdispersed counts; NB2 often reproduces many zeros without a separate zero process."
+    },
+    {
+      "lesson": "method.C45",
+      "when": "Overdispersed counts when only the mean model and a scaled variance are needed."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "The question is only whether any event occurred (binary outcome)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "60% of values are zero, so a zero-inflated model is required.",
+      "right": "Compare the zeros predicted by Poisson and negative binomial models with the observed zeros, and consider the data-generating process.",
+      "why": "Overdispersed negative binomial models often fit many zeros; zero inflation is a structural claim (Lambert 1992; Zeileis et al. 2008)."
+    },
+    {
+      "wrong": "The ZIP count coefficient exp(β) = 1.5 means the expected count rises 50% overall.",
+      "right": "It is the rate ratio in the count (non-structural-zero) component; the overall mean also depends on the zero part.",
+      "why": "E(Y) = (1 - π) μ combines both components."
+    },
+    {
+      "wrong": "Fit a Poisson regression to the positive counts only and call it the hurdle count part.",
+      "right": "The positive part of a hurdle model uses a zero-truncated distribution.",
+      "why": "An untruncated Poisson fitted to positive counts misstates the mean of positive counts (Mullahy 1986)."
+    }
+  ],
+  "limitations": [
+    "StatExplore 1.5 has no zero-inflated, hurdle or zero-truncated count model.",
+    "Substitutes in the app (NB2, logistic for any event) answer related but different questions.",
+    "Roadmap timing (1.8) is provisional."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.zero_inflated.quiz"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Both component formulas, link functions and offsets",
+      "Distribution of the count part (Poisson or NB2) and dispersion",
+      "Observed versus fitted zero frequencies",
+      "Unconditional expected counts or marginal effects with uncertainty",
+      "Convergence and boundary problems"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'There was significant zero inflation (Vuong test), so the zeros are structural.'",
+      "'StatExplore fitted a hurdle model.' - version 1.5 does not."
+    ]
+  },
+  "valid_cases": [],
+  "invalid_cases": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[unsupported.zero_inflated]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[unsupported.zero_inflated]"
+  ],
+  "references": [
+    "lambert_1992",
+    "mullahy_1986",
+    "zeileis_2008_pscl",
+    "agresti_2013",
+    "teaching_library_rev2",
+    "statexplore_roadmap_v150"
+  ],
+  "reviewed": "2026-12-11"
+}

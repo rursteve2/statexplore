@@ -1,0 +1,321 @@
+{
+  "id": "crosscutting.X02",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Compare Statistical Approaches",
+  "summary": "Running several defensible methods side by side on the same rows, reading their different estimands, and comparing models with information criteria and nested tests only where the likelihoods are commensurate.",
+  "matrix_ids": [
+    "X02"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X02",
+    "approaches:two_independent",
+    "approaches:paired",
+    "approaches:one_sample",
+    "approaches:k_groups",
+    "approaches:linear_model",
+    "approaches:counts",
+    "approaches:correlation",
+    "approaches:one_proportion",
+    "approaches:repeated_measures",
+    "comparison:model_comparison",
+    "comparison:mixed_comparison",
+    "comparison:approach_comparison"
+  ],
+  "options": {
+    "approaches:two_independent": "Two independent groups, numeric outcome: Student t (pooled SE, df n1 + n2 - 2) and Welch t (Welch SE, Satterthwaite df) estimate the same mean difference (first minus second); Mann-Whitney targets a DIFFERENT estimand (stochastic superiority / location shift on ranks); the bootstrap keeps the mean difference with a resampling interval.",
+    "approaches:paired": "Paired measurements: paired t and the paired bootstrap target the mean difference; the signed-rank test (pseudo-median, symmetry about 0) and the sign test (median difference) target other location summaries.",
+    "approaches:one_sample": "One sample against a test value: t (mean), Wilcoxon signed-rank (pseudo-median) and sign test (median) - three different estimands.",
+    "approaches:k_groups": "Three or more groups: classical one-way ANOVA and Welch ANOVA test the same equality of means under different variance assumptions; Kruskal-Wallis tests a rank hypothesis.",
+    "approaches:linear_model": "Linear model: the same OLS fit with classical versus HC3 robust standard errors - identical coefficients, different covariance, so no information criterion can compare them.",
+    "approaches:counts": "Count outcome: Poisson (Var = mu) and NB2 (Var = mu + mu^2/theta) are different likelihoods; quasi-Poisson has Poisson point estimates with dispersion-scaled SEs and no likelihood (no AIC/BIC). Poisson lies on the boundary of NB2, so the ordinary chi-square LR test between them is not reported.",
+    "approaches:correlation": "Pearson (linear), Spearman (monotone, ranks) and Kendall tau-b (concordance of pairs) measure different kinds of association; values are not interchangeable.",
+    "approaches:one_proportion": "One proportion: score (Wilson) test and interval versus exact binomial (Clopper-Pearson) - same estimand, approximate versus exact inference.",
+    "approaches:repeated_measures": "Repeated measures: linear or logistic mixed model (conditional, subject-specific effects; REML as fitted plus an explicit ML refit) versus GEE with exchangeable and independence working correlations (marginal, population-average effects). No likelihood test between them; REML values are never compared.",
+    "comparison:model_comparison": "Model Comparison: two or more lm / logistic / ordinal (clm) / multinomial models of the same outcome and family on a common sample by default; AIC, BIC and their differences only on identical rows; nested pairs get an F test (Gaussian) or a likelihood-ratio chi-square test (other families); non-nested pairs are compared by AIC/BIC only.",
+    "comparison:mixed_comparison": "Repeated-measures comparison of a stored mixed or GEE result: refits the registered counterparts on the same rows; AIC/BIC only between ML fits, QIC only between GEE working correlations of the same mean model; REML, ML and GEE values are never compared with each other.",
+    "comparison:approach_comparison": "Compare Approaches for a registry analysis: refits each registered approach as a new result on a common (default) or own complete-case sample and shows estimates side by side with each estimand; fit criteria only between ordinary likelihood fits on identical rows, outcome coding and offset."
+  },
+  "synonyms": [
+    "compare approaches",
+    "model comparison",
+    "sensitivity analysis",
+    "AIC",
+    "BIC",
+    "likelihood-ratio test",
+    "nested models",
+    "F test for added terms",
+    "Student vs Welch",
+    "mixed model vs GEE",
+    "Poisson vs negative binomial"
+  ],
+  "browse": {
+    "objective": [
+      "model_selection",
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "Each approach states its own estimand (e.g. difference in means, pseudo-median, stochastic superiority, conditional vs marginal effect); the comparison displays them side by side and never treats different estimands as the same quantity.",
+    "null": "Nested model tests: H0 the added terms have coefficients 0 (the smaller model is adequate), tested only for nested models on identical rows. Information criteria test nothing.",
+    "statistic": "Gaussian nested pair: F = ((RSS0 - RSS1) / q) / (RSS1 / df1) on q and residual df; other families: LR = 2 (logLik1 - logLik0), chi-square on q = difference in estimated parameters. AIC = -2 logLik + 2k, BIC = -2 logLik + k log n; delta = value minus the smallest value.",
+    "interval": "Each approach keeps its own interval (t, Welch, bootstrap, Wilson, Clopper-Pearson, Wald...); the comparison adds no interval of its own."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does it do?",
+        "text": "Often more than one reasonable method fits a question: Student's or Welch's t-test, a t-test or a rank test, a Poisson or a negative binomial model. Compare Approaches runs the registered alternatives on the same rows and shows their results next to each other, so you can see whether the conclusion depends on the choice."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read it",
+        "text": "First read 'How the approaches differ': some methods estimate the same quantity (Student and Welch both estimate the difference in means), others estimate something different (Mann-Whitney is about ranks, not means). Agreement across approaches is reassuring; disagreement tells you the answer depends on assumptions."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you must not do",
+        "text": "Do not choose the method that gives the smallest p-value: StatExplore ranks nothing by p and selects no winner. Choose the method from the question and the design, ideally before seeing the data, and report the others as sensitivity analyses."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "groups",
+        "heading": "Registered approach groups",
+        "text": "Approaches are a closed, declared list per analysis type (two independent groups, paired, one sample, k groups, linear model classical vs HC3, counts, correlation, one proportion, repeated measures). If an analysis has no registered group, Compare is disabled with the reason."
+      },
+      {
+        "id": "sample",
+        "heading": "Same rows",
+        "text": "The default 'common' sample uses rows complete on the union of all approaches' variables; 'original' lets each approach use its own complete cases. Each fit records a SHA-256 of its row positions, so equal values mean exactly the same rows. Orientation is checked: approaches oriented differently are flagged because their signs are not comparable."
+      },
+      {
+        "id": "criteria",
+        "heading": "Fit criteria",
+        "text": "AIC and BIC differences are shown only between ordinary-likelihood fits on identical rows, outcome values, outcome coding and offset. Quasi-likelihood fits (quasi-Poisson), GEE, REML fits, HC3 versus classical SEs (same fit) and plain tests have no comparable criterion; the reason is stated. A difference 'describes penalized fit; it is not a test and does not select an approach'."
+      },
+      {
+        "id": "model_comparison",
+        "heading": "Model Comparison page",
+        "text": "For lm, logistic, ordinal and multinomial models of the same outcome and family: a specification table (terms added / removed), a fit table (n, parameters, logLik, AIC, BIC, family-specific R^2) and, for nested pairs on identical rows, an F test (Gaussian) or likelihood-ratio chi-square test. Non-nested pairs get AIC/BIC only. Models coding the outcome or variables differently are refused."
+      },
+      {
+        "id": "mixed",
+        "heading": "Mixed model vs GEE",
+        "text": "Mixed-model coefficients are conditional (subject-specific); GEE coefficients are marginal (population-average). With a logit link the conditional effects are larger in magnitude. They are not interchangeable and there is no likelihood test between them."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "reml",
+        "heading": "REML is not comparable",
+        "text": "The REML criterion depends on the fixed-effect parameterization, so REML likelihoods are never compared across fixed effects or estimators. The repeated-measures comparison adds an explicit ML refit (switching Kenward-Roger to Satterthwaite df, since KR exists only for REML) as the comparable fit."
+      },
+      {
+        "id": "boundary",
+        "heading": "Boundary nulls",
+        "text": "Testing a variance component (or Poisson inside NB2, theta -> infinity) puts the null on the boundary of the parameter space, where the LR statistic is not chi-square(q). The Mixed page and model discovery use a 50:50 mixture of chi-square(q - 1) and chi-square(q) for such variance-component tests (Self and Liang 1987); Compare Approaches does not report a Poisson-vs-NB2 LR test at all."
+      },
+      {
+        "id": "ic",
+        "heading": "Interpreting AIC and BIC",
+        "text": "AIC estimates relative expected Kullback-Leibler loss; BIC approximates the log Bayes factor with a stronger penalty (k log n). Differences matter, not absolute values; the Model Comparison note says differences under about 2 are small. Neither yields a p-value, and both are only defined relative to the same data and likelihood. For lm, R counts the residual variance as a parameter. No AICc or Akaike weights are computed."
+      },
+      {
+        "id": "forking",
+        "heading": "Multiplicity of analyses",
+        "text": "Running many approaches and reporting the most favourable inflates false positives (the 'garden of forking paths'). Report the prespecified primary approach and all sensitivity approaches."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Two models M0 (k0 parameters) and M1 (k1 > k0) fitted by maximum likelihood to the same n rows; maximized log-likelihoods l0 <= l1; q = k1 - k0. For Gaussian linear models, residual sums of squares RSS0, RSS1 and residual df n - p1."
+      },
+      {
+        "id": "estimand",
+        "heading": "What is compared",
+        "text": "Nested test: H0 the q added coefficients are 0. AIC/BIC: penalized fit of each model to the same data; they estimate no parameter and test nothing."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "F = ((RSS0 - RSS1) / q) / (RSS1 / (n - p1)) ~ F(q, n - p1) under H0 (exact under normal errors). LR = 2 (l1 - l0) ~ chi-square(q) asymptotically (Wilks), for interior nulls only. AIC = -2 l + 2k; BIC = -2 l + k ln n; Delta_i = IC_i - min IC. Boundary null of one variance: p = 0.5 P(chi-square(q - 1) >= LR) + 0.5 P(chi-square(q) >= LR), with chi-square(0) a point mass at 0."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example (R's mtcars data)",
+        "text": "Logistic am ~ wt versus am ~ wt + hp: LR = {{LR}} on {{df}} df, p = {{p}}; AIC {{aic0}} vs {{aic1}} (Delta = {{dAIC}} for the smaller model), BIC {{bic0}} vs {{bic1}} (Delta = {{dBIC}}). Linear mpg ~ wt versus mpg ~ wt + hp: F({{F_df1}}, {{F_df2}}) = {{F}}, p = {{F_p}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "R's built-in mtcars data (32 cars): am (manual transmission), wt, hp, mpg; all models on the same 32 rows",
+    "r_check": "m0 <- glm(am ~ wt, family = binomial, data = mtcars); m1 <- glm(am ~ wt + hp, family = binomial, data = mtcars)\nll0 <- logLik(m0); ll1 <- logLik(m1)\nLR <- 2 * (as.numeric(ll1) - as.numeric(ll0)); df <- attr(ll1, \"df\") - attr(ll0, \"df\")\nf0 <- lm(mpg ~ wt, data = mtcars); f1 <- lm(mpg ~ wt + hp, data = mtcars); a <- anova(f0, f1, test = \"F\")\nc(LR = LR, df = df, p = pchisq(LR, df, lower.tail = FALSE), aic0 = AIC(m0), aic1 = AIC(m1), dAIC = AIC(m0) - AIC(m1), bic0 = BIC(m0), bic1 = BIC(m1), dBIC = BIC(m0) - BIC(m1), F = a$F[2], F_df1 = a$Df[2], F_df2 = a$Res.Df[2], F_p = a$`Pr(>F)`[2])",
+    "values": {
+      "LR": 9.1169743351781,
+      "df": 1,
+      "p": 0.002532484811991,
+      "aic0": 23.1760848074451,
+      "aic1": 16.059110472267,
+      "dAIC": 7.1169743351781,
+      "bic0": 26.1075566130445,
+      "bic1": 20.4563181806662,
+      "dBIC": 5.65123843237837,
+      "F": 12.3813335070451,
+      "F_df1": 1,
+      "F_df2": 29,
+      "F_p": 0.00145122853156942
+    },
+    "kinds": {
+      "LR": "stat",
+      "df": "df",
+      "p": "p",
+      "F": "stat",
+      "F_df1": "df",
+      "F_df2": "df",
+      "F_p": "p"
+    },
+    "text": "Nested logistic models on the same 32 rows: LR = {{LR}} on {{df}} df, p = {{p}}; AIC difference {{dAIC}}, BIC difference {{dBIC}}."
+  },
+  "assumptions": [
+    "Compared fits use the same rows, outcome values, outcome coding and offset.",
+    "Nested tests require one model's terms to be a strict subset of the other's, same family and outcome coding.",
+    "Chi-square reference for LR tests requires the null to be interior to the parameter space."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.method_choice",
+      "when": "Choosing a method on substantive grounds, not by the smallest p."
+    },
+    {
+      "lesson": "crosscutting.X09",
+      "when": "Searching many candidate models (Automated Model Discovery) and its post-selection caveats."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Comparing covariance structures of linear mixed models."
+    },
+    {
+      "lesson": "crosscutting.VAL",
+      "when": "Comparing models by predictive validation on held-out data."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Welch gave p = .04 and Student p = .06, so we report Welch.",
+      "right": "Welch's t was prespecified because equal variances were not assumed; Student's t is reported as a sensitivity analysis.",
+      "why": "Choosing by the smallest p inflates the false-positive rate."
+    },
+    {
+      "wrong": "Mann-Whitney and t-test disagree, so one of them is wrong.",
+      "right": "They estimate different quantities (rank-based stochastic superiority vs difference in means); disagreement shows the conclusion depends on the estimand and assumptions.",
+      "why": "Different estimands can legitimately differ."
+    },
+    {
+      "wrong": "Model B has lower AIC, so its added predictor is significant.",
+      "right": "Model B has the lower AIC (Delta = ...); for a nested pair the LR test gives chi-square(q) = ..., p = ....",
+      "why": "AIC is not a significance test."
+    },
+    {
+      "wrong": "Comparing the REML log-likelihoods of mixed models with different fixed effects.",
+      "right": "Compare ML fits (or use the explicit ML refit).",
+      "why": "REML likelihoods depend on the fixed-effect parameterization."
+    }
+  ],
+  "limitations": [
+    "Only registered approach groups are offered.",
+    "No AICc, no Akaike weights.",
+    "No LR test for non-nested models, for Poisson vs NB2, or between mixed models and GEE.",
+    "The Model Comparison page covers lm, logistic, ordinal and multinomial models only (no mixed models)."
+  ],
+  "inputs": [
+    "A completed source result (or models to compare)",
+    "Approaches to include (at least two)",
+    "Sample mode: common (default) or each approach's own complete cases"
+  ],
+  "outputs": [
+    "Exact roster of fits with row SHA-256",
+    "Sample overlap and exclusions",
+    "Estimates side by side with estimands",
+    "Fit criteria for commensurate likelihoods only, with reasons otherwise",
+    "Nested model tests (Model Comparison)",
+    "Delta AIC / BIC plot on identical rows"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM03",
+    "SIM09"
+  ],
+  "exercises": [
+    "exr.X02.estimands",
+    "exr.X02.lr_numeric",
+    "exr.X02.reml"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The prespecified primary method and why",
+      "Every alternative approach run, with its estimand",
+      "Whether all fits used identical rows",
+      "For nested tests: statistic, df, p; for AIC/BIC: values and differences on the same rows"
+    ],
+    "examples": {
+      "apa7": "Adding horsepower to the logistic model improved fit, chi-square({{df}}) = {{LR}}, p = {{p}} (AIC {{aic0}} vs {{aic1}}; BIC {{bic0}} vs {{bic1}}); in the linear model of mpg, F({{F_df1}}, {{F_df2}}) = {{F}}, p = {{F_p}}.",
+      "clinical": "Likelihood-ratio test for the added term: {{LR}} ({{df}} df), p = {{p}}; AIC fell from {{aic0}} to {{aic1}} and BIC from {{bic0}} to {{bic1}} (same 32 cars); linear model F test F = {{F}} ({{F_df1}}, {{F_df2}} df), p = {{F_p}}.",
+      "general": "Nested logistic models on identical rows (n = 32): LR = {{LR}}, df = {{df}}, p = {{p}}; AIC {{aic0}} / {{aic1}}, BIC {{bic0}} / {{bic1}}. Nested linear models: F = {{F}} on {{F_df1}} and {{F_df2}} df, p = {{F_p}}."
+    },
+    "not_to_write": [
+      "'Model 2 was significantly better (AIC lower by 1.5).'",
+      "'We used the test that gave a significant result.'",
+      "'The mixed model and the GEE estimate the same odds ratio.'"
+    ]
+  },
+  "valid_cases": [
+    "Student vs Welch vs Mann-Whitney vs bootstrap on a common sample",
+    "Nested logistic models compared by LR test on identical rows",
+    "GEE exchangeable vs independence compared by QIC for the same mean model"
+  ],
+  "invalid_cases": [
+    "Models with different outcome coding (refused: likelihoods not comparable)",
+    "AIC of quasi-Poisson (no likelihood; not computed)",
+    "Comparing models fitted to different rows (differences not computed, nested tests skipped)",
+    "Mixed model with AR(1)/CAR(1) residuals or mmrm unstructured (no registered GEE counterpart)",
+    "A two-group approach on a factor with more than two categories in the analysed rows"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X02]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X02]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[crosscutting.X02]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[crosscutting.X02]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM09]"
+  ],
+  "references": [
+    "akaike_1974_ic",
+    "schwarz_1978_bic",
+    "burnham_anderson_2002_ms",
+    "wilks_1938_lrt",
+    "self_liang_1987_boundary",
+    "pinheiro_bates_2000_nlme",
+    "liang_zeger_1986",
+    "simmons_2011",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

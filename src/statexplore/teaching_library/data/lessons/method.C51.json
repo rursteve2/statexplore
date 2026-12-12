@@ -1,0 +1,302 @@
+{
+  "id": "method.C51",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Descriptive statistics, frequencies and cross-tabulations",
+  "summary": "Describes the observed data - centre, spread, shape, category counts and two-way tables - with explicit denominators and missingness.",
+  "matrix_ids": [
+    "C51"
+  ],
+  "rev1_card": "C51",
+  "rev2_topic": null,
+  "routes": [
+    "eda:describe",
+    "eda:frequencies",
+    "eda:crosstab"
+  ],
+  "options": {
+    "eda:describe": "Describe: psych::describe for continuous numeric variables (optionally by a categorical group via psych::describeBy): n, mean, SD (n - 1), median, 10% trimmed mean, MAD (scaled), min, max, range, skew and kurtosis (type 3), SE of the mean. Each variable uses its own non-missing values.",
+    "eda:frequencies": "Frequencies: counts, percent of all rows, valid percent (missing excluded), a Missing and a Total row, mode (ties listed) and number of categories; for ordinal variables also cumulative valid percent and the median category. No means of category codes are computed.",
+    "eda:crosstab": "Cross-tabulation: complete cases on both variables; observed counts with totals, row / column / total percentages, expected counts under independence, Pearson chi-square without continuity correction, Cramer's V, minimum expected count and % of cells with expected < 5, with advice to use Fisher's exact test when expected counts are small."
+  },
+  "synonyms": [
+    "descriptives",
+    "summary statistics",
+    "frequency table",
+    "contingency table",
+    "crosstab",
+    "EDA",
+    "exploratory data analysis",
+    "mean and SD",
+    "median and IQR",
+    "valid percent"
+  ],
+  "browse": {
+    "objective": [
+      "describe"
+    ],
+    "variables": [
+      "continuous",
+      "nominal",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Descriptive and EDA"
+  },
+  "facts": {
+    "estimand": "Sample summaries of the observed (non-missing) values: mean, SD, median, trimmed mean, MAD, skew, kurtosis; category counts and percentages; for two categorical variables, the joint distribution and its association (Pearson chi-square, Cramer's V).",
+    "null": "Describe and Frequencies: not applicable (no test). Crosstab: H0 the two variables are independent in the population (Pearson chi-square).",
+    "statistic": "Describe / Frequencies: not applicable. Crosstab: Pearson X2 = sum (O - E)^2 / E on (r - 1)(c - 1) df, no continuity correction; Cramer's V = sqrt(X2 / (N (min(r, c) - 1))).",
+    "interval": "not applicable: no confidence intervals are reported (Describe reports the SE of the mean, SD / sqrt(n), which is not an interval)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "What do the data look like? For a measured variable: typical value, spread, range and shape. For a category variable: how many observations fall in each category. For two category variables: how they occur together."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The mean and SD describe a roughly symmetric variable; the median and MAD (or the trimmed mean) are less affected by extreme values. Skew > 0 means a long right tail. Percent uses all rows as denominator; valid percent leaves out the missing values - always say which. In a cross-table, row percentages answer 'within this row group, what share has each column category?'"
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Descriptive statistics describe this sample; they do not by themselves show differences in a population, causes, or model effects. The SD describes individuals; the SE describes the precision of the mean - they are not interchangeable."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "describe",
+        "heading": "Describe (continuous)",
+        "text": "psych::describe: n (non-missing), mean, SD with n - 1, median, 10% trimmed mean, MAD (median absolute deviation x 1.4826), min, max, range, skew and kurtosis (psych type 3, excess kurtosis), SE = SD / sqrt(n). Available-case per variable: a variable's missing values reduce only its own n. With a grouping variable, psych::describeBy gives the same statistics per group."
+      },
+      {
+        "id": "frequencies",
+        "heading": "Frequencies (categorical)",
+        "text": "Categories in the approved order (else code order). Percent = n / all rows; valid percent = n / non-missing rows; missing values are a separate row. Ordinal variables add cumulative valid percent and the median category (first category whose cumulative count reaches half the valid n). Means of category codes are never computed. At most 60 categories."
+      },
+      {
+        "id": "crosstab",
+        "heading": "Cross-tabulation",
+        "text": "Complete cases on both variables (excluded rows reported). Row, column and total percentages; expected counts E = row total x column total / N. The Pearson chi-square test of independence (no continuity correction) and Cramer's V are computed after dropping empty rows / columns. If any expected count is < 1 or more than 20% are < 5, the result advises Fisher's exact test (Categorical Association)."
+      },
+      {
+        "id": "weights",
+        "heading": "Weights and design",
+        "text": "These tables are unweighted. Survey weights, strata and clusters are not used here; use the Survey workspace for population estimates (and do not treat weighted counts as sample sizes)."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report n and missing per variable, units, mean (SD) or median (IQR / MAD) according to shape, and percentages with their denominator. For tables, state whether percentages are by row or column."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "shape",
+        "heading": "Shape statistics",
+        "text": "psych's default type 3 skew b1 = m3 / s^3 and kurtosis b2 = m4 / s^4 - 3 use the sample SD s (n - 1) and are biased in small samples; other software may report type 1 or type 2 (SAS / SPSS G1, G2), which differ noticeably for small n (Joanes and Gill 1998). Shape statistics are unstable for small n and sensitive to single values."
+      },
+      {
+        "id": "robust",
+        "heading": "Robust summaries",
+        "text": "The 10% trimmed mean removes 10% of observations from each end before averaging; the MAD is scaled by 1.4826 to estimate the SD under normality. The IQR (Q3 - Q1) is not in the Describe table; it is shown in boxplots."
+      },
+      {
+        "id": "chisq",
+        "heading": "Chi-square in Crosstab",
+        "text": "The Crosstab chi-square is a descriptive companion to the table: no continuity correction, no exact or Monte Carlo option, no residual analysis. For those, and for 2x2 measures (risk difference, odds ratio), use the Categorical Association analyses. Cramer's V depends on the table dimensions and marginal distributions; there is no universal threshold for 'small' or 'large'."
+      },
+      {
+        "id": "missing",
+        "heading": "Missing data",
+        "text": "Available-case summaries of different variables can be based on different rows, so they need not be mutually consistent. A missing-value plot and the 'Missing' rows show the extent; describing missingness is not a test of its mechanism."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Observed values y_1..y_n (missing removed), ybar = sum y_i / n, s^2 = sum (y_i - ybar)^2 / (n - 1), m_k = sum (y_i - ybar)^k / n. Table counts O_rc, row totals n_r., column totals n_.c, N."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Sample descriptors (no population model). Crosstab H0: P(row r, column c) = P(row r) P(column c)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "SE = s / sqrt(n). MAD = 1.4826 x median |y_i - median|. Trimmed mean: mean of the values left after removing floor(0.1 n) from each end. Skew (type 3) = m_3 / s^3; kurtosis (type 3) = m_4 / s^4 - 3. Valid % = 100 n_k / n_valid; % = 100 n_k / n_rows. Expected E_rc = n_r. n_.c / N; X2 = sum (O_rc - E_rc)^2 / E_rc on (R - 1)(C - 1) df; V = sqrt(X2 / (N (min(R, C) - 1)))."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "y = 12, 15, 9, 22, 18, 14, 30, 11, 16, 13, (missing), 19: n = {{n}}, mean {{mean}}, SD {{sd}}, SE {{se}}, median {{median}}, 10% trimmed mean {{trimmed}}, MAD {{mad}}, range {{min}} to {{max}}, skew {{skew}}, kurtosis {{kurtosis}}. A 2 x 2 table of 20 rows: 'yes' in {{pct_yes_a}}% of row a and {{pct_yes_b}}% of row b; X2({{df}}) = {{chisq}}, p = {{p}}, Cramer's V = {{cramers_v}}, smallest expected count {{min_expected}} (the row-b expected counts are below 5, so the result advises Fisher's exact test)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "12 values of one variable (one missing) and 20 rows of two binary variables, typed in the check (synthetic).",
+    "r_check": "y <- c(12, 15, 9, 22, 18, 14, 30, 11, 16, 13, NA, 19)\nds <- psych::describe(data.frame(y = y))\nr <- factor(c('a', 'a', 'b', 'b', 'a', 'b', 'a', 'a', 'b', 'a', 'b', 'a', 'a', 'b', 'b', 'a', 'a', 'b', 'a', 'a'))\ncc <- factor(c('yes', 'no', 'no', 'no', 'yes', 'no', 'yes', 'yes', 'no', 'yes', 'no', 'no', 'yes', 'no', 'yes', 'yes', 'yes', 'no', 'no', 'yes'))\ntab <- table(r, cc); ch <- suppressWarnings(chisq.test(tab, correct = FALSE))\nc(n = ds$n, mean = ds$mean, sd = ds$sd, median = ds$median, trimmed = ds$trimmed, mad = ds$mad, skew = ds$skew,\n  kurtosis = ds$kurtosis, se = ds$se, min = ds$min, max = ds$max, pct_yes_a = 100 * prop.table(tab, 1)['a', 'yes'],\n  pct_yes_b = 100 * prop.table(tab, 1)['b', 'yes'], chisq = unname(ch$statistic), df = unname(ch$parameter), p = ch$p.value,\n  cramers_v = sqrt(unname(ch$statistic) / (sum(tab) * (min(dim(tab)) - 1))), min_expected = min(ch$expected))",
+    "values": {
+      "n": 11,
+      "mean": 16.2727272727273,
+      "sd": 5.90069333368392,
+      "median": 15,
+      "trimmed": 15.5555555555556,
+      "mad": 4.4478,
+      "skew": 0.947758176879384,
+      "kurtosis": 0.0518052782608769,
+      "se": 1.77912598098008,
+      "min": 9,
+      "max": 30,
+      "pct_yes_a": 75,
+      "pct_yes_b": 12.5,
+      "chisq": 7.5,
+      "df": 1,
+      "p": 0.00616989932054415,
+      "cramers_v": 0.612372435695794,
+      "min_expected": 4
+    },
+    "kinds": {
+      "p": "p",
+      "df": "df",
+      "chisq": "stat",
+      "se": "se",
+      "n": "count",
+      "pct_yes_a": "percent",
+      "pct_yes_b": "percent",
+      "cramers_v": "correlation"
+    },
+    "text": "n = {{n}}, mean {{mean}} (SD {{sd}}), median {{median}}; crosstab X2({{df}}) = {{chisq}}, p = {{p}}, V = {{cramers_v}}."
+  },
+  "assumptions": [
+    "Describe / Frequencies: none for the numbers themselves; interpretation assumes the rows are the units of interest and missingness is reported.",
+    "Crosstab chi-square: independent observations, each counted once; expected counts large enough for the chi-square approximation.",
+    "Unweighted data (survey weights are not applied)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C53",
+      "when": "Population means / proportions from a complex survey with weights and design-based SEs."
+    },
+    {
+      "lesson": "method.C23",
+      "when": "A full chi-square test of independence with continuity-correction options and residuals."
+    },
+    {
+      "lesson": "method.C24",
+      "when": "Small expected counts: Fisher's exact test."
+    },
+    {
+      "lesson": "method.C27",
+      "when": "2x2 tables: risk difference, risk ratio and odds ratio with intervals."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Scores had mean 50 (SE 2), so most people scored between 48 and 52.",
+      "right": "Scores had mean 50 (SD 12); with n = 36 the SE of the mean is 12 / 6 = 2, which describes the precision of the mean, not the spread of scores.",
+      "why": "SD describes individuals, SE describes the estimate."
+    },
+    {
+      "wrong": "45% of respondents answered 'yes' (without saying whether missing answers are in the denominator).",
+      "right": "45% of all 200 respondents (50% of the 180 who answered).",
+      "why": "Percent and valid percent use different denominators."
+    },
+    {
+      "wrong": "Computing the mean of an ordinal 1-5 code as the 'average category'.",
+      "right": "Report the distribution, cumulative percentages and the median category.",
+      "why": "Frequencies never average category codes; the distance between categories is not defined."
+    },
+    {
+      "wrong": "Reporting Crosstab percentages from survey data as population percentages.",
+      "right": "Use the Survey workspace with the declared design.",
+      "why": "Crosstab is unweighted."
+    }
+  ],
+  "limitations": [
+    "Unweighted; no survey design.",
+    "No confidence intervals for descriptive statistics.",
+    "Describe needs continuous numeric variables; Frequencies needs categorical variables (at most 60 categories).",
+    "Crosstab chi-square without continuity correction, exact test or residuals."
+  ],
+  "inputs": [
+    "Describe: continuous variables, optional categorical group",
+    "Frequencies: categorical variables",
+    "Crosstab: two categorical variables (row, column)"
+  ],
+  "outputs": [
+    "Describe table (n, mean, sd, median, trimmed, mad, min, max, range, skew, kurtosis, se)",
+    "Categorical summary and frequency tables (n, percent, valid percent, cumulative valid percent for ordinal, missing, total)",
+    "Crosstab: observed, row / column / total percentages, expected counts, chi-square test with Cramer's V and expected-count advice"
+  ],
+  "code": {
+    "method_id": "C51"
+  },
+  "examples": [
+    "ex.C51"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.C51.denominator",
+    "exr.C51.sd_se"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "n analysed and missing per variable",
+      "Units",
+      "Mean (SD) or median with a robust spread, chosen by shape",
+      "Percentages with their denominator (all rows or valid)",
+      "For tables: row or column percentages; test and expected-count adequacy if a test is reported"
+    ],
+    "examples": {
+      "apa7": "Scores (n = {{n}}) had M = {{mean}}, SD = {{sd}}, Mdn = {{median}}. 'Yes' responses were {{pct_yes_a}}% in group a and {{pct_yes_b}}% in group b, chi2({{df}}, N = 20) = {{chisq}}, p = {{p}}, Cramer's V = {{cramers_v}}.",
+      "clinical": "Score: mean {{mean}} (SD {{sd}}), median {{median}}, n = {{n}}. 'Yes': {{pct_yes_a}}% (group a) versus {{pct_yes_b}}% (group b); Pearson chi-square {{chisq}}, {{df}} df, p = {{p}} (Cramer's V {{cramers_v}}).",
+      "general": "n = {{n}}; mean = {{mean}}, SD = {{sd}}, median = {{median}}. Row percentages 'yes': a {{pct_yes_a}}%, b {{pct_yes_b}}%; Pearson X2 = {{chisq}} (df = {{df}}, no continuity correction), p = {{p}}; Cramer's V = {{cramers_v}}."
+    },
+    "not_to_write": [
+      "'The scores were normally distributed (skew = 0.9).'",
+      "'Cramer's V = 0.25 indicates a moderate association' as a universal rule.",
+      "'Mean (SE)' when the SD is meant."
+    ]
+  },
+  "valid_cases": [
+    "Describing baseline characteristics by treatment group",
+    "Frequency table of an ordinal satisfaction item with cumulative percentages",
+    "Cross-table of two categorical variables with row percentages"
+  ],
+  "invalid_cases": [
+    "Describe on a categorical variable (refused: use Frequencies)",
+    "Frequencies on a continuous variable (refused: use Describe)",
+    "A categorical variable with more than 60 categories (refused)",
+    "Crosstab with the same variable twice (refused)",
+    "Survey-weighted population estimates (use the Survey workspace)"
+  ],
+  "references": [
+    "tukey_1977",
+    "revelle_psych",
+    "joanes_gill_1998",
+    "pearson_1900",
+    "cramer_1946",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C51]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C51]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C51]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C51]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C51]"
+  ]
+}

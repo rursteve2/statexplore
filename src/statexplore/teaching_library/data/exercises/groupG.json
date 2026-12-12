@@ -1,0 +1,531 @@
+[
+  {
+    "id": "exr.MI01.rows",
+    "type": "worked_numeric",
+    "objective": "See how per-variable missingness turns into row loss.",
+    "lessons": [
+      "mi.MI01"
+    ],
+    "prompt": "A data set has 200 rows. Variable A is missing in 30 rows and variable B in 40 rows, and no row is missing both. How many complete cases (rows with A and B observed) remain?",
+    "mode": "numeric",
+    "answer": 130,
+    "tolerance": 0.5,
+    "r_check": "200 - 30 - 40",
+    "hint": "Rows missing A and rows missing B are different rows, so both losses count.",
+    "rationale": "With no overlap, n_cc = 200 - 30 - 40 = 130 (65%), although neither variable is more than 20% missing."
+  },
+  {
+    "id": "exr.MI01.structural",
+    "type": "concept_quiz",
+    "objective": "Distinguish structural from ordinary missingness.",
+    "lessons": [
+      "mi.MI01",
+      "mi.MI07"
+    ],
+    "prompt": "'Weeks of pregnancy' is blank for all 120 male participants and for 8 of the 80 female participants. How should StatExplore treat these blanks?",
+    "mode": "choice",
+    "options": [
+      "Impute all 128 blanks with PMM.",
+      "Mark the 120 male blanks as structurally not applicable (never imputed, excluded from the eligible denominator) and treat the 8 female blanks as ordinary missing values.",
+      "Report 128/200 = 64% missing and drop the variable.",
+      "Set the male blanks to 0 weeks and impute the rest."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: men have no true value to recover; imputing invents data.",
+      "Correct: structural cells are separated from ordinary NA; the eligible missing percentage is 8/80 = 10%.",
+      "No: this mixes structural and ordinary missingness and overstates missingness.",
+      "No: 0 weeks is a real value with a different meaning from 'not applicable'."
+    ],
+    "rationale": "Contract section 1: structural / not-applicable cells are never imputed and are excluded from the eligible denominator (or both denominators are shown)."
+  },
+  {
+    "id": "exr.MI02.df",
+    "type": "worked_numeric",
+    "objective": "Compute the degrees of freedom of Little's MCAR test.",
+    "lessons": [
+      "mi.MI02"
+    ],
+    "prompt": "Three continuous variables (p = 3). Patterns with at least one row: all observed; only the third variable missing; second and third missing. What are the degrees of freedom of Little's d² test?",
+    "mode": "numeric",
+    "answer": 3,
+    "tolerance": 0.5,
+    "r_check": "(3 + 2 + 1) - 3",
+    "hint": "df = sum over patterns of the number of observed variables, minus p.",
+    "rationale": "Observed variables per pattern: 3, 2 and 1; df = 6 - 3 = 3."
+  },
+  {
+    "id": "exr.MI02.nonsig",
+    "type": "spot_mistake",
+    "objective": "Interpret a non-significant MCAR test correctly.",
+    "lessons": [
+      "mi.MI02"
+    ],
+    "prompt": "A report states: 'Little's MCAR test was not significant (χ²(7) = 6.1, p = .53); therefore the data are missing completely at random and complete-case analysis is unbiased.' What is wrong?",
+    "mode": "choice",
+    "options": [
+      "Nothing; a non-significant test establishes MCAR.",
+      "The test can only fail to detect mean differences between patterns; it cannot establish MCAR, cannot detect MNAR that leaves observed means unchanged, and complete-case validity depends on the estimand.",
+      "The df should be 6.",
+      "The test should have been one-sided."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: absence of evidence is not evidence of MCAR.",
+      "Correct: report the test as not detecting pattern differences, and keep MCAR as an assumption.",
+      "No: the df depend on the patterns, which are not given; the reasoning error is the issue.",
+      "No: d² is a chi-square statistic; sidedness is not the issue."
+    ],
+    "rationale": "Little (1988): d² tests a specific alternative; a large p-value is not proof of the null."
+  },
+  {
+    "id": "exr.MI03.pmm_values",
+    "type": "concept_quiz",
+    "objective": "Know what PMM can and cannot impute.",
+    "lessons": [
+      "mi.MI03"
+    ],
+    "prompt": "A pain score (0-10, integers) is imputed with PMM. Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "PMM can impute 11 if the regression predicts above 10.",
+      "PMM imputes only values observed in some donor, so imputations are integers between the observed minimum and maximum.",
+      "PMM imputes the predicted mean, so values are fractional.",
+      "PMM needs the variable to be normally distributed."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: PMM never extrapolates beyond observed values.",
+      "Correct: each imputation is a donor's observed value.",
+      "No: the predicted mean is used only to find donors.",
+      "No: PMM uses the linear predictor for matching but does not impute from a normal distribution."
+    ],
+    "rationale": "PMM (Little 1988; van Buuren 2018) imputes observed donor values; this keeps bounds and discreteness but prevents extrapolation."
+  },
+  {
+    "id": "exr.MI03.single",
+    "type": "spot_mistake",
+    "objective": "Recognise single imputation.",
+    "lessons": [
+      "mi.MI03",
+      "mi.MI15"
+    ],
+    "prompt": "An analyst runs mice with m = 1, analyses the completed data set with lm() and reports the SE from that fit. What is the problem?",
+    "mode": "choice",
+    "options": [
+      "None, if PMM was used.",
+      "The SE ignores imputation uncertainty (no between-imputation variance); StatExplore refuses m = 1 as pooled MI.",
+      "PMM requires m = 5 exactly.",
+      "lm() cannot be used after mice."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the method does not fix single imputation.",
+      "Correct: Rubin's T needs B, which requires m >= 2.",
+      "No: m is chosen by precision needs, not fixed at 5.",
+      "No: lm() is fitted per completed set and then pooled."
+    ],
+    "rationale": "With one imputation, B cannot be estimated and the imputed values are treated as known."
+  },
+  {
+    "id": "exr.MI04.threshold",
+    "type": "concept_quiz",
+    "objective": "Understand stochastic imputation of a binary variable.",
+    "lessons": [
+      "mi.MI04"
+    ],
+    "prompt": "In logreg imputation, a missing case has drawn probability p = 0.62 of 'yes'. Which imputation rule does mice use?",
+    "mode": "choice",
+    "options": [
+      "Impute 'yes' because p > 0.5.",
+      "Impute 0.62.",
+      "Draw u ~ Uniform(0, 1) and impute 'yes' if u <= 0.62.",
+      "Impute the most common observed category."
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": [
+      "No: thresholding removes variability and biases proportions.",
+      "No: the imputed value must be a category, not a probability.",
+      "Correct: a Bernoulli draw with the probability implied by drawn coefficients.",
+      "No: this ignores the predictors."
+    ],
+    "rationale": "mice.impute.logreg: beta_star drawn from N(beta_hat, V), p computed, then vec <- runif() <= p."
+  },
+  {
+    "id": "exr.MI05.draw",
+    "type": "worked_numeric",
+    "objective": "Compute a multinomial imputation probability.",
+    "lessons": [
+      "mi.MI05"
+    ],
+    "prompt": "A polyreg imputation model (reference category A) has eta_B = 0.4 + 0.9x and eta_C = -0.6 + 1.3x. What is P(category C) at x = 2? (3 decimals)",
+    "mode": "numeric",
+    "answer": 0.424315296157109,
+    "tolerance": 0.0005,
+    "r_check": "x <- 2; e <- c(0, 0.4 + 0.9 * x, -0.6 + 1.3 * x); exp(e[3]) / sum(exp(e))",
+    "hint": "pi_k = exp(eta_k) / (1 + exp(eta_B) + exp(eta_C)).",
+    "rationale": "eta_B = 2.2, eta_C = 2.0; P(C) = e^2 / (1 + e^2.2 + e^2) = 7.389 / 17.414 = 0.4243."
+  },
+  {
+    "id": "exr.MI06.prob",
+    "type": "worked_numeric",
+    "objective": "Compute a proportional-odds category probability.",
+    "lessons": [
+      "mi.MI06"
+    ],
+    "prompt": "A polr imputation model (MASS parameterisation logit P(Y <= k) = zeta_k - eta) has zeta = (-0.5, 1.8) and eta = 0.8x. What is P(Y = 3) at x = 2? (3 decimals)",
+    "mode": "numeric",
+    "answer": 0.450166002687522,
+    "tolerance": 0.0005,
+    "r_check": "1 - plogis(1.8 - 0.8 * 2)",
+    "hint": "P(Y = 3) = 1 - P(Y <= 2).",
+    "rationale": "eta = 1.6; P(Y <= 2) = plogis(0.2) = 0.5498; P(Y = 3) = 0.4502."
+  },
+  {
+    "id": "exr.MI07.passive",
+    "type": "spot_mistake",
+    "objective": "Recognise inconsistent derived variables.",
+    "lessons": [
+      "mi.MI07"
+    ],
+    "prompt": "Weight, height and BMI are each imputed independently by PMM. In one completed set a participant has weight 80 kg, height 1.60 m and BMI 24.0. What went wrong?",
+    "mode": "choice",
+    "options": [
+      "Nothing; PMM keeps observed values.",
+      "BMI should be derived passively (wgt / hgt²) so that it equals 31.25 here; independent imputation broke the identity.",
+      "Height should have been imputed by logreg.",
+      "BMI must never be used in an analysis after MI."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: each variable kept observed donor values, but their combination is impossible.",
+      "Correct: passive imputation recomputes BMI from the imputed ingredients.",
+      "No: height is continuous.",
+      "No: derived variables are fine if their relationship is kept (or the choice is justified)."
+    ],
+    "rationale": "Passive imputation (mice method '~ I(wgt / hgt^2)') keeps deterministic relations exact."
+  },
+  {
+    "id": "exr.MI08.total_variance",
+    "type": "worked_numeric",
+    "objective": "Apply Rubin's rules by hand.",
+    "lessons": [
+      "mi.MI08"
+    ],
+    "prompt": "Three imputations give estimates Q = (1.0, 1.4, 1.2) with variances U = (0.10, 0.12, 0.11). Compute the total variance T. (4 decimals)",
+    "mode": "numeric",
+    "answer": 0.163333333333333,
+    "tolerance": 5e-05,
+    "r_check": "mice::pool.scalar(c(1.0, 1.4, 1.2), c(0.10, 0.12, 0.11))$t",
+    "hint": "Ubar = mean(U); B = var(Q); T = Ubar + (1 + 1/m) B.",
+    "rationale": "Ubar = 0.11; B = 0.04; T = 0.11 + (4/3)(0.04) = 0.163333."
+  },
+  {
+    "id": "exr.MI08.df",
+    "type": "worked_numeric",
+    "objective": "Compute the Barnard-Rubin degrees of freedom.",
+    "lessons": [
+      "mi.MI08"
+    ],
+    "prompt": "For the same three imputations (Q = (1.0, 1.4, 1.2), U = (0.10, 0.12, 0.11)) and complete-data df nu_com = 30, compute the Barnard-Rubin df nu. (2 decimals)",
+    "mode": "numeric",
+    "answer": 9.43402523987174,
+    "tolerance": 0.005,
+    "r_check": "mice::pool.scalar(c(1.0, 1.4, 1.2), c(0.10, 0.12, 0.11), dfcom = 30)$df",
+    "hint": "lambda = (1 + 1/m) B / T; nu_old = (m - 1)/lambda²; nu_obs = ((nu_com + 1)/(nu_com + 3)) nu_com (1 - lambda); nu = 1 / (1/nu_old + 1/nu_obs).",
+    "rationale": "lambda = 0.053333 / 0.163333 = 0.3265; nu_old = 18.76; nu_obs = 18.99; nu = 9.44."
+  },
+  {
+    "id": "exr.MI08.lambda_fmi",
+    "type": "read_formula",
+    "objective": "Distinguish lambda, r and FMI.",
+    "lessons": [
+      "mi.MI08"
+    ],
+    "prompt": "mice reports for one coefficient: riv = 0.25, lambda = 0.20, fmi = 0.26. Which reading is correct?",
+    "mode": "choice",
+    "options": [
+      "26% of the values of this variable were missing.",
+      "lambda is the proportion of the total variance due to missing data; FMI additionally adjusts for the finite df, (r + 2/(nu + 3))/(r + 1); riv is the relative increase in variance over Ubar.",
+      "FMI and lambda are two names for the same quantity; the difference is rounding.",
+      "riv = 0.25 means the SE increased by 25%."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: these are information measures for one parameter, not missing-cell percentages.",
+      "Correct: lambda = r/(1 + r) = 0.2; FMI > lambda because of the df correction.",
+      "No: they differ by the df term and converge only for large m and nu.",
+      "No: riv is a variance ratio; the SE increases by sqrt(1.25) - 1, about 12%."
+    ],
+    "rationale": "Contract section 3: report r, lambda and FMI with the df convention and never conflate lambda and FMI."
+  },
+  {
+    "id": "exr.MI08.average_p",
+    "type": "spot_mistake",
+    "objective": "Avoid averaging p-values.",
+    "lessons": [
+      "mi.MI08",
+      "mi.MI09"
+    ],
+    "prompt": "Five imputations give p = .03, .06, .02, .08, .04 for a treatment effect; the report says 'mean p = .046, significant'. What should be done instead?",
+    "mode": "choice",
+    "options": [
+      "Report the median p-value.",
+      "Report the smallest p-value.",
+      "Pool the estimates and their variances with Rubin's rules and compute one t test with Barnard-Rubin df.",
+      "Report that the effect was significant in 3 of 5 imputations."
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": [
+      "No: medians of p-values are not a valid pooled test either.",
+      "No: selecting the smallest p is cherry-picking.",
+      "Correct: inference comes from Qbar, T and nu.",
+      "No: vote counting has no valid error rate."
+    ],
+    "rationale": "Rubin (1987): pool estimates and variances; averaging p-values is refused by the contract."
+  },
+  {
+    "id": "exr.MI09.or_limit",
+    "type": "worked_numeric",
+    "objective": "Back-transform a pooled log-odds ratio interval.",
+    "lessons": [
+      "mi.MI09"
+    ],
+    "prompt": "Pooled over imputations, a log odds ratio is 0.50 with total variance T = 0.04 and Barnard-Rubin df nu = 40. What is the upper 95% confidence limit of the odds ratio? (3 decimals)",
+    "mode": "numeric",
+    "answer": 2.46999241074244,
+    "tolerance": 0.0005,
+    "r_check": "exp(0.50 + qt(0.975, 40) * sqrt(0.04))",
+    "hint": "Upper limit on the log scale: Qbar + t(0.975, nu) sqrt(T); then exponentiate.",
+    "rationale": "0.50 + 2.0211 x 0.2 = 0.9042; exp(0.9042) = 2.470."
+  },
+  {
+    "id": "exr.MI09.route",
+    "type": "identify_design",
+    "objective": "Identify which MI route applies.",
+    "lessons": [
+      "mi.MI09",
+      "mi.MI12"
+    ],
+    "prompt": "Pain is measured at baseline and 6 weeks on the same patients, with some 6-week values missing; the analysis is the paired mean change. Which approach follows the contract?",
+    "mode": "choice",
+    "options": [
+      "Impute in long format with single-level PMM, treating the two time points as unrelated rows.",
+      "Impute with the two time points as separate variables (wide format) so the within-patient relation is preserved, analyse the paired difference in each set, and pool (MI-R02).",
+      "Use the Welch independent-groups route on the completed data.",
+      "Average the baseline and 6-week values across imputations and run one paired t-test."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: this breaks the pairs.",
+      "Correct: pair-level imputation compatibility is required for MI-R02.",
+      "No: paired data are not independent groups.",
+      "No: averaging completed data before analysis is not Rubin pooling."
+    ],
+    "rationale": "MI-R02: within-pair difference and covariance; no broken pairs or independent treatment."
+  },
+  {
+    "id": "exr.MI10.m_needed",
+    "type": "worked_numeric",
+    "objective": "Choose m from Monte Carlo error.",
+    "lessons": [
+      "mi.MI10"
+    ],
+    "prompt": "A pilot imputation gives between-imputation variance B = 0.10 for the main coefficient. What is the smallest m such that the Monte Carlo SE sqrt(B/m) is at most 0.03?",
+    "mode": "numeric",
+    "answer": 112,
+    "tolerance": 0.5,
+    "r_check": "ceiling(0.10 / 0.03^2)",
+    "hint": "m >= B / c².",
+    "rationale": "0.10 / 0.0009 = 111.1, so m = 112."
+  },
+  {
+    "id": "exr.MI10.iterations",
+    "type": "concept_quiz",
+    "objective": "Separate iterations from imputations.",
+    "lessons": [
+      "mi.MI10"
+    ],
+    "prompt": "Trace plots show the chain means still trending upward at iteration 5. What should be changed?",
+    "mode": "choice",
+    "options": [
+      "Increase m from 20 to 50.",
+      "Increase the number of iterations (maxit) and re-check the trace plots.",
+      "Drop the chains that trend.",
+      "Nothing; pooling removes the trend."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: more imputations reduce Monte Carlo error but do not fix non-convergence of each chain.",
+      "Correct: iterations are for chain stabilisation.",
+      "No: discarding chains selectively biases results and is not allowed.",
+      "No: pooling non-converged draws gives biased results."
+    ],
+    "rationale": "Contract: iterations are for chain stabilisation; m for between-imputation precision."
+  },
+  {
+    "id": "exr.MI11.shift",
+    "type": "worked_numeric",
+    "objective": "Predict the effect of a delta shift on a mean.",
+    "lessons": [
+      "mi.MI11"
+    ],
+    "prompt": "An outcome is missing for 30 of 120 participants. With common random numbers, all imputations of the outcome are shifted by delta = -4 points (mnar.norm). By how much does the pooled mean of the outcome change? (answer with sign)",
+    "mode": "numeric",
+    "answer": -1,
+    "tolerance": 0.0005,
+    "r_check": "-4 * 30 / 120",
+    "hint": "Only the imputed values move; the mean moves by delta x fraction missing.",
+    "rationale": "-4 x 30/120 = -1.0 point."
+  },
+  {
+    "id": "exr.MI11.identify",
+    "type": "concept_quiz",
+    "objective": "Interpret a tipping-point analysis.",
+    "lessons": [
+      "mi.MI11"
+    ],
+    "prompt": "The treatment effect stays significant for delta from 0 to -3 and becomes non-significant at delta = -4. What can be concluded?",
+    "mode": "choice",
+    "options": [
+      "The data are MNAR with delta = -4.",
+      "If non-responders were at least about 4 points worse than predicted under MAR, the conclusion would change; whether such a departure is plausible is a subject-matter judgement.",
+      "The MAR analysis is wrong.",
+      "The treatment effect is not robust and must not be reported."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: delta is not identified by the data.",
+      "Correct: a tipping point describes sensitivity, not the true mechanism.",
+      "No: the analysis only explores departures from MAR.",
+      "No: report the primary analysis with the sensitivity results."
+    ],
+    "rationale": "Delta adjustment explores unidentified departures; it never identifies the mechanism."
+  },
+  {
+    "id": "exr.MI12.cluster",
+    "type": "concept_quiz",
+    "objective": "Recognise the need for design-aware imputation.",
+    "lessons": [
+      "mi.MI12"
+    ],
+    "prompt": "Patients are nested in 12 wards, and the analysis is a random-intercept model for a patient outcome with a missing patient-level covariate. Which imputation approach follows the contract?",
+    "mode": "choice",
+    "options": [
+      "Single-level PMM ignoring wards, because the analysis model accounts for clustering.",
+      "A design-aware imputation that models the ward structure (e.g. a verified multilevel method or ward information plus cluster means), with the ward identifier itself never imputed.",
+      "Impute ward identifiers too, in case some are missing.",
+      "Pool the random-intercept variance with Rubin's rules."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: ignoring clustering in imputation attenuates between-ward structure.",
+      "Correct: imputation must preserve the design used by the analysis.",
+      "No: identifiers and design keys are not imputed by default.",
+      "No: variance components need a dedicated contract."
+    ],
+    "rationale": "MI-R12 / MI-R13: congenial design-aware imputation; no independent FCS pretending cluster validity."
+  },
+  {
+    "id": "exr.MI13.leakage",
+    "type": "spot_mistake",
+    "objective": "Spot leakage in validation with imputation.",
+    "lessons": [
+      "mi.MI13"
+    ],
+    "prompt": "An analyst imputes the full data set (including the outcome) with mice, then runs 10-fold cross-validation of a prediction model on the first completed data set. What is the main problem?",
+    "mode": "choice",
+    "options": [
+      "Ten folds are too few.",
+      "Imputation used the held-out rows (and their outcomes) before splitting, so test information leaked into training; split first and impute within training folds.",
+      "Cross-validation cannot be used with logistic regression.",
+      "Only one completed data set was used; using all m sets would fix it."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the number of folds is not the issue.",
+      "Correct: full-data imputation before CV is refused by the contract.",
+      "No: CV is fine for logistic models.",
+      "No: all m sets would carry the same leakage."
+    ],
+    "rationale": "Contract section 5: split original incomplete data first; imputation fitted on training data only."
+  },
+  {
+    "id": "exr.MI14.prob",
+    "type": "concept_quiz",
+    "objective": "Pool predictions on the right scale.",
+    "lessons": [
+      "mi.MI14"
+    ],
+    "prompt": "Five imputations give predicted probabilities for a patient profile with their logits and SEs. How should the pooled predicted probability and CI be obtained?",
+    "mode": "choice",
+    "options": [
+      "Average the five probabilities and the five CIs.",
+      "Pool the logits and their variances with Rubin's rules, then apply the inverse logit to the pooled logit and to its CI limits.",
+      "Take the median probability.",
+      "Pool the probabilities with Rubin's rules and report a symmetric CI on the probability scale."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: averaged CIs ignore between-imputation variance.",
+      "Correct: pool where the normal approximation holds, then back-transform.",
+      "No: not a pooling rule.",
+      "Not recommended: probabilities are bounded and skewed; intervals can leave [0, 1]."
+    ],
+    "rationale": "Marshall et al. (2009): pool on the linear-predictor scale and back-transform."
+  },
+  {
+    "id": "exr.MI15.stack",
+    "type": "spot_mistake",
+    "objective": "Recognise stacking.",
+    "lessons": [
+      "mi.MI15"
+    ],
+    "prompt": "An analyst exports the long-format file (m = 20 imputations of n = 50 patients) and fits one regression on all 1000 rows. Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "The SE is valid because the imputations are independent.",
+      "The SE is too small (roughly by sqrt(20)) and ignores between-imputation variance; fit per set and pool.",
+      "The estimate is biased but the SE is valid.",
+      "This is the standard way to analyse MI data."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the rows are copies of the same 50 patients.",
+      "Correct: stacking treats each patient as 20 independent patients.",
+      "No: the SE is the main problem.",
+      "No: Rubin pooling is the standard; stacking is refused as inference."
+    ],
+    "rationale": "Contract: no stacking of completed sets treated as independent participants."
+  }
+]

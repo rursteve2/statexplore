@@ -1,0 +1,271 @@
+{
+  "id": "mi.MI10",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Imputation diagnostics, number of imputations and sensitivity",
+  "summary": "How to check chains and imputed distributions, how many imputations (m) and iterations to use, and the mandatory sensitivity comparisons (complete-case and alternative imputation models).",
+  "matrix_ids": [
+    "MI10"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI10"
+  ],
+  "options": {},
+  "synonyms": [
+    "trace plot",
+    "convergence of mice",
+    "how many imputations",
+    "number of imputations m",
+    "iterations maxit",
+    "Monte Carlo error",
+    "observed vs imputed density",
+    "complete-case comparison",
+    "sensitivity analysis for imputation"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "Monte Carlo precision of the pooled estimate (MCSE of Qbar) and the stability of the imputation chains; sensitivity compares the pooled estimand across specifications.",
+    "null": "not applicable: diagnostics are descriptive; no test proves convergence or MAR.",
+    "statistic": "MCSE(Qbar) ≈ sqrt(B / m); chain means and SDs per iteration; observed vs imputed distributions.",
+    "interval": "not applicable for diagnostics; sensitivity analyses report each specification's pooled CI."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does this cover?",
+        "text": "Before trusting a pooled result, check that the imputation process settled down (trace plots), that imputed values look plausible, that enough imputations were made so that rerunning with a new seed would not change the answer much, and how the answer compares with simpler and alternative analyses."
+      },
+      {
+        "id": "m_vs_iter",
+        "heading": "Imputations versus iterations",
+        "text": "Iterations are the steps each imputation chain takes to settle down. The number of imputations (m) is how many completed data sets you create; more imputations make the pooled result more reproducible. They solve different problems."
+      },
+      {
+        "id": "cannot",
+        "heading": "What diagnostics cannot do",
+        "text": "Good-looking plots do not prove that the imputation model is right or that data are MAR.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "diagnostics",
+        "heading": "Diagnostics shown",
+        "text": "- Trace plots: mean and SD of imputed values per iteration for each chain (numeric targets) or category frequencies; chains should mix and show no trend.\n- Observed vs imputed densities, ECDFs, histograms, boxplots, with observed and imputed denominators labelled.\n- Donor plausibility for PMM, logged events, failed draws.\nDifferences between observed and imputed distributions are expected under MAR and are not by themselves errors."
+      },
+      {
+        "id": "m",
+        "heading": "Choosing m",
+        "text": "StatExplore's contract proposes an initial m of at least 20 and at least the rounded percentage of incomplete cases among the selected targets (a rule of thumb from White, Royston and Wood 2011, subject to budget, not a theorem); then it estimates the Monte Carlo SE of the pooled estimate, about sqrt(B/m), and suggests more imputations if it is too large relative to the SE. The minimum for pooled MI is m = 2; m = 1 is refused. A resource guard may offer a smaller explicit plan or cancel, but never silently lowers m or iterations."
+      },
+      {
+        "id": "iterations",
+        "heading": "Choosing iterations",
+        "text": "mice's default is 5 iterations (maxit) and m = 5. More iterations are needed when trace plots trend (strongly related incomplete variables, high missingness). Chains are never discarded or kept depending on whether the result is significant."
+      },
+      {
+        "id": "sensitivity",
+        "heading": "Mandatory sensitivity comparisons",
+        "text": "A complete-case analysis of the same specification (labelled as a different sample), an alternative plausible imputation model (other auxiliaries, methods or settings), and an MNAR sensitivity analysis (MI11). Prespecify the comparisons."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "mcse",
+        "heading": "Monte Carlo error",
+        "text": "Qbar is an average over m random draws; its Monte Carlo variance is about B/m. Rubin's relative efficiency (1 + FMI/m)^(-1) can be high even at m = 5, but p-values, CI limits and FMI themselves are less reproducible than the point estimate; more imputations are needed for them (Graham et al. 2007; von Hippel 2020)."
+      },
+      {
+        "id": "extend",
+        "heading": "Extending an imputation set",
+        "text": "Adding imputations uses new independent random streams with recorded lineage (no duplicate streams). Replay with the same seed and pinned versions must reproduce the set exactly; different seeds legitimately give different sets."
+      },
+      {
+        "id": "convergence",
+        "heading": "Limits of convergence checks",
+        "text": "Visual mixing is necessary but not sufficient; a slowly drifting chain can look stable over a few iterations. No diagnostic guarantees convergence or the MAR assumption."
+      },
+      {
+        "id": "cc_compare",
+        "heading": "Interpreting the complete-case comparison",
+        "text": "Differences between complete-case and MI results can arise from bias in either analysis, from different samples, or from chance; a difference is not proof that MI corrected a bias."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "m imputations; B = between-imputation variance of the estimate; T = total variance; FMI as in MI08; target Monte Carlo SE c."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "The Monte Carlo SD of Qbar over repeated imputation runs on the same observed data, approximately sqrt(B_inf / m)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "MCSE(Qbar) ≈ sqrt(B / m). Smallest m with MCSE <= c: m >= B / c². Relative efficiency of m versus infinitely many imputations: (1 + FMI/m)^(-1) (Rubin 1987). Contract heuristic for the initial plan: m0 = max(20, rounded percent missing)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "With the MI08 numbers, B = {{b}}: MCSE at m = 5 is {{mcse_5}} and at m = 20 is {{mcse_20}}, compared with the total SE {{se_total}}. For MCSE <= 0.05, m >= {{m_needed}}. With 23% incomplete cases the contract's initial heuristic gives m = {{m_heuristic}}. FMI = {{fmi}} gives relative efficiency {{rel_eff_5}} at m = 5: high for the point estimate, yet the MCSE is still a noticeable fraction of the SE."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "MI08 example numbers (Q, SE, m = 5, dfcom = 48); target MCSE 0.05; 23% incomplete cases",
+    "r_check": "Q <- c(2.10, 2.45, 1.95, 2.30, 2.60); U <- c(0.60, 0.58, 0.62, 0.59, 0.61)^2\nps <- mice::pool.scalar(Q, U, dfcom = 48); b <- ps$b; m <- 5\ntarget <- 0.05; pct_missing <- 23\nc(b = b, mcse_5 = sqrt(b / m), mcse_20 = sqrt(b / 20), se_total = sqrt(ps$t),\n  m_needed = ceiling(b / target^2), m_heuristic = max(20, round(pct_missing)),\n  fmi = ps$fmi, rel_eff_5 = 1 / (1 + ps$fmi / 5))",
+    "values": {
+      "b": 0.06825,
+      "mcse_5": 0.116833214455479,
+      "mcse_20": 0.0584166072277396,
+      "se_total": 0.664906008395172,
+      "m_needed": 28,
+      "m_heuristic": 23,
+      "fmi": 0.237123370681605,
+      "rel_eff_5": 0.954722592175493
+    },
+    "kinds": {
+      "b": "estimate",
+      "mcse_5": "se",
+      "mcse_20": "se",
+      "se_total": "se",
+      "m_needed": "count",
+      "m_heuristic": "count",
+      "fmi": "probability",
+      "rel_eff_5": "ratio"
+    },
+    "text": "Monte Carlo SE of the pooled estimate: {{mcse_5}} at m = 5, {{mcse_20}} at m = 20; m >= {{m_needed}} for MCSE <= 0.05."
+  },
+  "assumptions": [
+    "B estimated from the current set approximates the between-imputation variance.",
+    "Chains are independent with distinct random streams.",
+    "Diagnostics are interpreted as evidence, not proof."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI11",
+      "when": "Sensitivity to MNAR departures."
+    },
+    {
+      "lesson": "mi.MI08",
+      "when": "The pooling quantities B, T and FMI."
+    },
+    {
+      "lesson": "mi.MI15",
+      "when": "Extending and storing imputation sets."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Increasing the number of iterations to make the pooled result more precise.",
+      "right": "Increase m to reduce Monte Carlo error; increase iterations only if chains have not stabilised.",
+      "why": "Iterations address convergence of each chain; m addresses between-imputation Monte Carlo error."
+    },
+    {
+      "wrong": "Re-running with different seeds until the pooled p-value is below .05.",
+      "right": "Fix the seed and m in advance; report Monte Carlo error.",
+      "why": "Seed shopping is a form of selective reporting."
+    },
+    {
+      "wrong": "The trace plots mixed well, so the data are MAR.",
+      "right": "The chains showed no trends; MAR remains an assumption.",
+      "why": "Convergence diagnostics say nothing about the missingness mechanism."
+    }
+  ],
+  "limitations": [
+    "MCSE ≈ sqrt(B/m) uses an estimated B, itself imprecise for small m.",
+    "Visual convergence checks are not guarantees.",
+    "The m heuristic is a rule of thumb, not a theorem."
+  ],
+  "inputs": [
+    "Imputation set with chain logs",
+    "Target MCSE or budget",
+    "Alternative specifications for sensitivity"
+  ],
+  "outputs": [
+    "Trace plots, observed vs imputed plots",
+    "MCSE and recommended m",
+    "Complete-case and alternative-model comparisons"
+  ],
+  "code": {
+    "method_id": "MI10"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.MI10.m_needed",
+    "exr.MI10.iterations"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "m and iterations with rationale",
+      "Seed and software versions",
+      "Convergence and distribution diagnostics",
+      "Monte Carlo error",
+      "Complete-case and alternative-model results"
+    ],
+    "examples": {
+      "apa7": "We created m = 20 imputations after 20 iterations; trace plots showed no trends. The Monte Carlo SE of the pooled estimate was estimated as {{mcse_20}} (between-imputation variance {{b}}).",
+      "clinical": "Twenty imputed data sets were generated (20 iterations each); Monte Carlo error of the pooled estimate {{mcse_20}} (B = {{b}}); complete-case and alternative-model results are shown for comparison.",
+      "general": "m = 20, maxit = 20; MCSE(Qbar) = sqrt(B/m) = {{mcse_20}} with B = {{b}}; diagnostics: trace plots, observed vs imputed densities; sensitivity: complete case, alternative model."
+    },
+    "not_to_write": [
+      "'Convergence diagnostics confirmed that the imputations were correct.'",
+      "'Five imputations are always sufficient.'"
+    ]
+  },
+  "valid_cases": [
+    "m chosen by the heuristic then increased after MCSE check",
+    "Complete-case comparison labelled as a different sample"
+  ],
+  "invalid_cases": [
+    "m = 1 (refused)",
+    "Silent reduction of m or iterations by the resource guard (not allowed)",
+    "Discarding chains depending on significance (not allowed)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[mi.MI10]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[mi.MI10]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[mi.MI10]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[mi.MI10]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM10]"
+  ],
+  "references": [
+    "rubin_1987",
+    "g_white_royston_wood_2011",
+    "g_graham_2007",
+    "g_vonhippel_2020",
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "sterne_2009",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

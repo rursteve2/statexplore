@@ -1,0 +1,211 @@
+{
+  "id": "crosscutting.X06",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Five R views",
+  "summary": "The five R code views of a result - exact reproducible script, educational code, visualization code, sensitivity code and research-design script - what each contains and why only the first reproduces the numbers.",
+  "matrix_ids": [
+    "X06"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X06",
+    "teaching:five_r_views"
+  ],
+  "options": {
+    "teaching:five_r_views": "The five views of a result: (1) exact reproducible script (the code that ran, self-checking); (2) educational R code (short, readable, didactic, may not run as is); (3) visualization code (the exact script plus base-R drawing code for the stored plot data); (4) sensitivity code (scripts of explicitly recorded alternative fits, e.g. Compare approaches, Likert sensitivity); (5) research-design script (power / sample size, only for Research Design calculations). A view that does not apply shows its reason instead of invented code."
+  },
+  "synonyms": [
+    "R code",
+    "view code",
+    "reproducible script",
+    "educational code",
+    "sensitivity code",
+    "power script",
+    "reproducibility"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "not applicable: the views present code; the estimand is that of the analysis the code ran.",
+    "null": "not applicable: no test is performed by the code views themselves.",
+    "statistic": "not applicable: the exact script reproduces the result's own statistics; the educational view shows the standard R calls behind them.",
+    "interval": "not applicable: intervals are those of the underlying analysis."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What are the five views?",
+        "text": "Every analysis in StatExplore is run by R code, and you can see that code in five ways:\n\n- **Exact reproducible script**: the code that actually ran; rerunning it on the same data reproduces the numbers and checks itself.\n- **Educational R code**: a short, readable version showing the key R functions, for learning; it may not run as is.\n- **Visualization code**: the code that draws this result's plots.\n- **Sensitivity code**: the code of alternative analyses you explicitly ran (for example Compare Approaches).\n- **Research design script**: power and sample-size code, only for planning calculations."
+      },
+      {
+        "id": "why",
+        "heading": "Why it matters",
+        "text": "Statistics should be reproducible: another person with the same data and code should get the same numbers. The exact script makes that possible; the educational view helps you learn how to do the analysis in R yourself."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it is not",
+        "text": "The educational code is a simplification. If a number matters, use the exact script. A view that does not apply (for example sensitivity code when no alternatives were run) shows a reason, never made-up code."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "exact",
+        "heading": "Exact reproducible script",
+        "text": "The recorded script of the result: data import of the exact analysed CSV, the same options, the same R calls, and checks that the outputs match. It does not install or download packages; a missing package stops it with a message. Historical results are paired with data only when the analysed data can be proven identical (see Historical and numerical safety)."
+      },
+      {
+        "id": "educational",
+        "heading": "Educational code",
+        "text": "Derived from the exact script with internal variable aliases replaced by your variable names and plot-data plumbing removed. It is labelled didactic: it shows the standard calls (for example `t.test(y ~ g, var.equal = FALSE)`) so you can relate the output to textbook R, but defaults or sample handling may be simplified."
+      },
+      {
+        "id": "viz_sens",
+        "heading": "Visualization and sensitivity code",
+        "text": "Visualization code is the exact script followed by drawing code for exactly the stored plot data; nothing is refitted to make a plot. Sensitivity code lists, in roster order, each explicitly run alternative fit's exact script, with the note that nothing selects a 'best' approach."
+      },
+      {
+        "id": "design",
+        "heading": "Research design script",
+        "text": "Power and sample size are planned on the Research Design page from assumed effect sizes; this view appears only for those calculations. It is never generated from an observed result, because post hoc 'observed power' is a transformation of the p-value and adds no information."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "identity",
+        "heading": "Reproducibility requires identical inputs",
+        "text": "The same script on different rows (another filter, holdout split, user-missing codes or an edited data file) gives different numbers that look just as authoritative. StatExplore therefore records the SHA-256 of the exact analysed CSV and the script; a runnable reproduction of a historical result is exported only when that data can be recreated byte for byte."
+      },
+      {
+        "id": "defaults",
+        "heading": "Why educational code can differ",
+        "text": "Simplified code can differ from the exact computation in defaults that matter statistically: Welch versus pooled variance, exact versus asymptotic p-values, continuity correction, the reference level, complete-case handling, the interval method of an effect size. Compare with the exact script before relying on a number."
+      },
+      {
+        "id": "env",
+        "heading": "Software environment",
+        "text": "Numbers also depend on the R and package versions; the exact script and the result record the versions used. Floating-point results can differ in the last digits across platforms."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "A result r = f(S, D, E): script S, analysed data D (exact bytes, hash h(D) = SHA-256), environment E (R and package versions)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Reproduction criterion",
+        "text": "An exact reproduction recomputes f(S, D, E') with h(D') = h(D) and the recorded h(S); equality of the result is then checked numerically. The educational view is g(S), a readable transformation of S with no guarantee that f(g(S), D, E) = r."
+      },
+      {
+        "id": "formulas",
+        "heading": "Why observed power is not shown",
+        "text": "For a two-sided z test, observed power at the observed effect is a monotone function of p alone: power = Phi(|z| - z_(1 - alpha/2)) + Phi(-|z| - z_(1 - alpha/2)) with |z| = Phi^-1(1 - p/2); at p = alpha it is about 0.5. It therefore adds nothing to p, which is why the design view is limited to prospective planning."
+      }
+    ]
+  },
+  "assumptions": [
+    "Reproduction assumes the same analysed data bytes, script and compatible R/package versions."
+  ],
+  "alternatives": [
+    {
+      "lesson": "crosscutting.X14",
+      "when": "Historical results: provenance, immutable records and when a reproduction is refused."
+    },
+    {
+      "lesson": "crosscutting.X02",
+      "when": "Sensitivity code comes from explicitly run alternative approaches."
+    },
+    {
+      "lesson": "concept.power_planning",
+      "when": "Prospective power planning versus post hoc power."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Copying numbers from the educational code output into a paper.",
+      "right": "Use the exact reproducible script for reported numbers.",
+      "why": "The educational view is didactic and may simplify defaults or sample handling."
+    },
+    {
+      "wrong": "Rerunning an old result's script on the current data file to check it.",
+      "right": "Export the reproduction only when the original analysed data can be proven identical (SHA-256), or rerun as a new, separately labelled result.",
+      "why": "Different rows give different numbers that would be mistaken for a reproduction."
+    },
+    {
+      "wrong": "Reporting observed power from the result.",
+      "right": "Report the CI of the effect; plan power prospectively with an assumed effect.",
+      "why": "Observed power is a function of p."
+    }
+  ],
+  "limitations": [
+    "Educational code may not run as is.",
+    "Sensitivity code exists only when alternatives were explicitly run.",
+    "The research-design view exists only for Research Design calculations.",
+    "Comparison results run no R code of their own, so views 1-3 are unavailable for them."
+  ],
+  "inputs": [
+    "A completed result"
+  ],
+  "outputs": [
+    "Exact reproducible script",
+    "Educational R code",
+    "Visualization code",
+    "Sensitivity code",
+    "Research design script (each with a reason when unavailable)"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.X06.which_view",
+    "exr.X06.observed_power"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Software and versions (R, packages)",
+      "That analysis code is available (exact script)",
+      "Any sensitivity analyses run"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'Analyses were run in R' without versions or code availability.",
+      "Observed (post hoc) power as justification for a non-significant result."
+    ]
+  },
+  "valid_cases": [
+    "Sharing the exact script and analysed CSV with a co-author",
+    "Learning t.test() syntax from the educational view"
+  ],
+  "invalid_cases": [
+    "Pairing an old result's script with today's edited data (refused for historical exports)",
+    "Expecting sensitivity code when no alternatives were run (reason shown)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X06]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X06]"
+  ],
+  "references": [
+    "peng_2011",
+    "hoenig_heisey_2001",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

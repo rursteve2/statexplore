@@ -1,0 +1,248 @@
+{
+  "id": "concept.ci",
+  "version": 1,
+  "kind": "concept",
+  "status": "generic",
+  "title": "Confidence intervals",
+  "summary": "A confidence interval gives the range of parameter values compatible with the data under the model; its level describes the long-run coverage of the method.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "confidence interval",
+    "CI",
+    "95% CI",
+    "compatibility interval",
+    "interval estimate",
+    "margin of error",
+    "coverage"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
+  "facts": {
+    "estimand": "The parameter the interval is for (a mean, a difference, a ratio, a coefficient), on the scale stated in the result.",
+    "null": "not applicable: an interval is not a test, but a two-sided 1 - alpha interval contains exactly the parameter values not rejected by the matching two-sided test at level alpha.",
+    "statistic": "Commonly estimate +/- critical value x SE (Wald / t intervals); other methods invert a test (score, exact, likelihood ratio) or resample (bootstrap) and need not be symmetric.",
+    "interval": "Coverage: over repeated samples, a 95% method contains the true parameter in about 95% of them, when its assumptions hold."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "An estimate from a sample is not exactly the population value. A confidence interval (CI) puts a range around the estimate: the values of the population quantity that are reasonably compatible with the data, given the model. A narrow interval means a precise estimate; a wide one means the data leave a lot uncertain."
+      },
+      {
+        "id": "read",
+        "heading": "How to read a 95% CI",
+        "text": "Say: 'The mean difference was 2.4 points (95% CI 0.8 to 4.0).' The 95% describes the method: intervals built this way contain the true value in about 95 of 100 repeated studies. For one interval already computed, the true value is either in it or not."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it does not mean",
+        "text": "- It is not the range of 95% of individual values.\n- Values just outside the interval are not 'impossible', and values near the centre are not guaranteed.\n- Overlapping intervals of two groups do not show that the groups are equal."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "definition",
+        "heading": "Definition and coverage",
+        "text": "A 1 - alpha confidence procedure produces an interval [L(Y), U(Y)] with P(L <= theta <= U) = 1 - alpha over repeated samples, for every value of theta (Neyman 1937). The probability belongs to the procedure; once computed, the interval either covers theta or not. Coverage is nominal only when the model assumptions (independence, distribution or large-sample approximation, design) hold."
+      },
+      {
+        "id": "duality",
+        "heading": "Link with tests",
+        "text": "A two-sided 95% interval contains exactly the null values that a two-sided test would not reject at 0.05. So an interval excluding 0 (or 1 for a ratio) matches p < 0.05, but the interval tells more: the direction, the size and the precision. A one-sided test pairs with a one-sided bound (see sidedness)."
+      },
+      {
+        "id": "scale",
+        "heading": "Scale and shape",
+        "text": "Intervals for ratios (odds ratio, rate ratio) are computed on the log scale and exponentiated, so they are asymmetric around the estimate. Proportion intervals near 0 or 1 (Wilson, exact) are asymmetric too. Correlation intervals use Fisher's z. StatExplore keeps the scale an interval was computed on and labels the method."
+      },
+      {
+        "id": "overlap",
+        "heading": "Overlap is not a test",
+        "text": "Two 95% intervals can overlap even when the difference between groups is significant at 0.05; compare groups with the interval for the difference. Conversely, a CI for each group mean is not a CI for their difference."
+      },
+      {
+        "id": "precision",
+        "heading": "Precision and planning",
+        "text": "Width shrinks roughly with 1/sqrt(n). Planning for a target CI width is an alternative to planning for power (Goodman & Berlin 1994)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "methods",
+        "heading": "Construction methods",
+        "text": "- Wald: estimate +/- z or t x SE; simple, poor near boundaries and for small samples of binary data.\n- Test inversion: score (Wilson), exact (Clopper-Pearson; conservative), likelihood-ratio / profile intervals.\n- Noncentral-distribution inversion for standardized effects (Steiger & Fouladi 1997).\n- Bootstrap: percentile, BCa; validity depends on the statistic being smooth and n adequate."
+      },
+      {
+        "id": "failures",
+        "heading": "When coverage fails",
+        "text": "Ignored clustering or repeated measures (too narrow), heteroscedasticity with model-based SE, model selection on the same data (post-selection intervals are too narrow), discrete data near boundaries, and data-dependent stopping. Simulation SIM02 shows how coverage drops below nominal when assumptions fail."
+      },
+      {
+        "id": "simultaneous",
+        "heading": "Several intervals",
+        "text": "Each 95% interval has 95% coverage on its own; a set of k intervals covers all k parameters with lower probability. Simultaneous intervals (Bonferroni, Tukey) widen them to cover the family."
+      },
+      {
+        "id": "not_bayes",
+        "heading": "Credible intervals",
+        "text": "A Bayesian credible interval does carry a probability statement about the parameter given the data and prior. A confidence interval coincides numerically with a flat-prior credible interval only in special cases (for example the normal mean); the interpretations still differ."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Parameter theta, estimator theta_hat with standard error SE, level 1 - alpha, critical value c = t_{1-alpha/2, df} or z_{1-alpha/2}."
+      },
+      {
+        "id": "estimand",
+        "heading": "Coverage requirement",
+        "text": "P_theta( L(Y) <= theta <= U(Y) ) >= 1 - alpha for all theta (exact or asymptotic)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Wald / t: theta_hat +/- c x SE. Test inversion: C(Y) = { theta0 : p(theta0; Y) > alpha }. Log-scale ratio: exp( log(theta_hat) +/- z_{1-alpha/2} SE_log ). Width approximately 2 c sigma / sqrt(n) for a mean, so halving the width needs about four times the sample size."
+      },
+      {
+        "id": "numeric",
+        "heading": "Worked example",
+        "text": "For the one-sample data of method.C01 (n = 8): mean {{mean}}, SE {{se}}, t(0.975; 7) = {{tcrit}}, so the 95% interval is [{{ci_low}}, {{ci_high}}]; it excludes 5, matching the two-sided p = {{p}}.\n\nOverlap: two independent group means 10 and 13, each with SE 1 (normal approximation). Group A's upper limit {{a_high}} exceeds group B's lower limit {{b_low}}, so the intervals overlap, yet the difference 3 has 95% CI [{{diff_low}}, {{diff_high}}] and p = {{p_diff}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1), test value 5 (synthetic, as in method.C01); two summary means 10 and 13 with SE 1 each (synthetic).",
+    "r_check": "y <- c(5.1, 4.8, 6.2, 5.9, 5.4, 6.8, 5.0, 6.1); tt <- t.test(y, mu = 5)\nn <- length(y); se <- sd(y) / sqrt(n); tc <- qt(0.975, n - 1)\nz <- qnorm(0.975); m1 <- 10; m2 <- 13; se1 <- 1; se2 <- 1; sed <- sqrt(se1^2 + se2^2)\nc(mean = mean(y), se = se, tcrit = tc, ci_low = mean(y) - tc * se, ci_high = mean(y) + tc * se, p = tt$p.value,\n  a_high = m1 + z * se1, b_low = m2 - z * se2, diff_low = (m2 - m1) - z * sed, diff_high = (m2 - m1) + z * sed, p_diff = 2 * pnorm(-(m2 - m1) / sed))",
+    "values": {
+      "mean": 5.6625,
+      "se": 0.246357391376257,
+      "tcrit": 2.36462425159278,
+      "ci_low": 5.07995733779257,
+      "ci_high": 6.24504266220743,
+      "p": 0.0311225582590995,
+      "a_high": 11.9599639845401,
+      "b_low": 11.0400360154599,
+      "diff_low": 0.228192351300645,
+      "diff_high": 5.77180764869935,
+      "p_diff": 0.0338948535246893
+    },
+    "kinds": {
+      "se": "se",
+      "tcrit": "stat",
+      "p": "p",
+      "p_diff": "p"
+    },
+    "text": "Two group means 10 and 13 (SE 1 each) have overlapping 95% intervals (A up to {{a_high}}, B from {{b_low}}), yet the difference has 95% CI [{{diff_low}}, {{diff_high}}], p = {{p_diff}}."
+  },
+  "assumptions": [
+    "The interval's coverage depends on the model's assumptions (independence, distribution or large-sample approximation, correct design)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.pvalue",
+      "when": "To understand the test that a two-sided interval inverts."
+    },
+    {
+      "lesson": "concept.sidedness",
+      "when": "When a one-sided hypothesis needs a one-sided bound."
+    },
+    {
+      "lesson": "crosscutting.X03",
+      "when": "For effect-size intervals and their methods in StatExplore."
+    },
+    {
+      "lesson": "method.C14",
+      "when": "When a bootstrap interval for a mean is wanted."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "There is a 95% probability that the true mean lies between L and U.",
+      "right": "The method produces intervals that contain the true mean in 95% of repeated samples; the values from L to U are those compatible with the data under the model.",
+      "why": "In the frequentist framework the parameter is fixed; the probability refers to the procedure."
+    },
+    {
+      "wrong": "The two groups' 95% CIs overlap, so the groups do not differ.",
+      "right": "Report the CI of the difference between the groups.",
+      "why": "Overlapping individual intervals are compatible with a significant difference."
+    },
+    {
+      "wrong": "95% of patients had values between L and U (the CI of the mean).",
+      "right": "That range describes the mean; a reference or prediction interval describes individuals.",
+      "why": "A CI for a mean shrinks with n; the spread of individuals does not."
+    }
+  ],
+  "limitations": [
+    "Coverage is guaranteed only under the model; intervals after data-driven model selection are too narrow.",
+    "An interval does not express clinical importance by itself; that needs an external threshold."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM01",
+    "SIM02"
+  ],
+  "exercises": [
+    "exr.C01.ci",
+    "exr.ci.overlap"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Estimate with the interval and its level",
+      "The interval method (t, Wald, Wilson, exact, profile, bootstrap) when not obvious",
+      "The scale (difference, ratio on log scale) and direction",
+      "One-sided bounds labelled as such"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'There is a 95% chance that the true value lies in the interval.'",
+      "'The CIs overlap, so there was no difference.'",
+      "An interval without its level or units."
+    ]
+  },
+  "valid_cases": [
+    "Reporting a difference with its 95% CI from the same model that produced the test"
+  ],
+  "invalid_cases": [
+    "Comparing groups by overlap of separate intervals",
+    "Treating a CI for a mean as a range of individual values"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.ci]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.ci]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.ci]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM01]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM02]"
+  ],
+  "references": [
+    "neyman_1937",
+    "greenland_2016",
+    "cumming_2014",
+    "goodman_berlin_1994",
+    "steiger_fouladi_1997",
+    "agresti_2013"
+  ],
+  "reviewed": "2026-12-11"
+}
