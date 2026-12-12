@@ -1176,7 +1176,7 @@ Work dir `E:\sx_v150_work` (BRIEF_COMMON.md, mkwt/mkpin/mkhelpers, t_/py_/g_<ws>
 - [ ] mi: M01-M07, MNAR imputation side of M11; V15-PF01-05, PF13, PF16 (storage), PF17
 - [ ] pool: M08-M10, M12, M13, M11 comparisons; MI-R01..R22; V15-PF06-12
 - [ ] teach: T01-T09, SIM01-11, V15-PF14, 06 matrix lesson coverage
-- [ ] rcode: R01-R06, V15-PF15
+- [x] rcode: R01-R06, V15-PF15 (merged 718052a; open: MI binding, owner-review list)
 - [ ] prec: A11 adaptive precision (policy doc + pinned tests first)
 - [ ] carry: A07 OD-01, A08 AUD-T01, A09 QUAL-01, A10 QUAL-04
 ## Phase 2 — second wave
