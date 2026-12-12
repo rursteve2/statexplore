@@ -12,6 +12,11 @@ Outputs (default folder: docs/v1.5.0):
 - decision_register_v1.5.0.csv          handoff decisions OD01-OD26, owner decisions, integrator defaults (open for
                                         ratification), owner review lists
 - Gate_Register_v1.5.0.csv              G0-G6 / ATA-G0-G6 (handoff Final_Gate_Register_Template.csv + additive columns)
+- capability_register_v1.5.0.csv        v1.4.0 register carried (fields unchanged) + every v1.5 capability / refusal id
+                                        derived from the LIVE code (core/registry.py UI_REFUSALS and mi_pool,
+                                        mi.capabilities, mi.route_capabilities, educational-code NOT_AVAILABLE routes)
+- rev4/*.csv                            v1.4.0 Rev4 / NC / ATA-W crosswalks carried (fields unchanged) + v150_* columns
+- Run_Register_v1.5.0.csv               one row per qualification / evidence run (RUNS below; the integrator fills it)
 - Test_Register_v1.5.0.csv              per register item: exact test node ids and their outcome in the JUnit files
                                         given with --junit; one summary row per JUnit file
 - evidence_inputs/suite_nodes_<label>.csv  (only with --junit) per-node outcome of the supplied JUnit files
@@ -32,7 +37,9 @@ Rules (handoff 00, 07, 11 section 7; v1.4.0 precedent):
   <user> / <host> and a fail-closed privacy scan (e-mail addresses, user-profile paths, /home/, the account's user and
   computer names) runs over every output before it is written. Publishable sanitized copies of the raw JUnit files
   themselves are made with tools/sanitize_junit.py.
-- Standard library only. Nothing here asserts that a qualification stage ran: fill QUAL with the evidence location and
+- Standard library only, except the capability register, which imports the application's registries (run the
+  generator with the application's Python: `py_docs.bat docs\\v1.5.0\\make_registers.py` or the repository venv).
+  Nothing here asserts that a qualification stage ran: fill QUAL with the evidence location and
   SHA-256 when it exists, then regenerate.
 """
 from __future__ import annotations
@@ -63,11 +70,13 @@ PORTABLE_SHA256 = PENDING           # StatExplore-1.5.0-portable.zip
 TEST_ROSTER_SHA256 = PENDING        # pinned source roster (collect-only list) of the candidate
 QUAL = {   # stage -> evidence location + SHA-256 (PENDING until the stage has run on the exact candidate)
     "BUILD": PENDING,           # frozen candidate build, _build.json, provenance (G0)
+    "FULL_SUITE": PENDING,      # full cumulative source suite of record (pinned roster; inherited + new tests)
     "Q1": PENDING,              # broad comprehensive qualification (handoff 11 section 3)
     "Q2": PENDING,              # complementary / adversarial qualification (section 4)
     "KIT_FROZEN": PENDING,      # SX-ACC-1.5.0-1 on the frozen candidate (396 checks)
     "REAL_DISPLAY": PENDING,    # kit -RealDisplay + N1 native dialogs + operator steps (section 6; owner decision OWN-150-06)
-    "ATA_CONFIGURED": PENDING,  # adapter 0.10.0 / ATA-CONTRACT-1.9.0 configured run + frozen pilot
+    "ATA_CONFIGURED": PENDING,  # adapter 0.10.0 / ATA-CONTRACT-1.9.0 configured run
+    "ATA_PILOT": PENDING,       # frozen ATA pilot against the portable candidate
     "PERF": PENDING,            # matched performance v1.4.0 vs v1.5.0 (section 5; owner idle window OWN-150-02)
     "OFFLINE": PENDING,         # firewall-block offline run (section 6; OWN-150-01 / OWN-150-07)
     "PF17_500": PENDING,        # V15-PF17 (PF102) 500-replicate MI calibration run
@@ -75,7 +84,8 @@ QUAL = {   # stage -> evidence location + SHA-256 (PENDING until the stage has r
     "PUBLICATION": PENDING,     # tag, public assets, downloaded-hash verification (section 8)
 }
 STAGE_TEXT = {
-    "BUILD": "frozen candidate build and provenance", "Q1": "Q1 broad qualification", "Q2": "Q2 complementary qualification",
+    "BUILD": "frozen candidate build and provenance", "FULL_SUITE": "full source suite of record",
+    "ATA_PILOT": "frozen ATA pilot", "Q1": "Q1 broad qualification", "Q2": "Q2 complementary qualification",
     "KIT_FROZEN": "frozen acceptance kit SX-ACC-1.5.0-1", "REAL_DISPLAY": "real-display kit + N1 native dialogs",
     "ATA_CONFIGURED": "configured ATA run (adapter 0.10.0)", "PERF": "matched performance vs v1.4.0 (owner idle window)",
     "OFFLINE": "offline firewall-block run", "PF17_500": "PF17 500-replicate calibration run",
@@ -487,7 +497,7 @@ REQ = {   # id -> dev_status, implementation_path, tests, evidence, stages, deci
             "(1.8.0 byte-identical + ATA-216..219), Permanent Fixtures v0.17.0 (append-only), historical binding",
             t(KIT) + t(KITC) + t(PF017),
             "docs/v1.5.0/WS_KIT_NOTES.md; KIT_ATA_NOTES.md; KIT_PF017_NOTES.md; HISTORICAL_TEST_BINDING.md; full "
-            "cumulative source suite PENDING (integrator run)", Q12 + ("KIT_FROZEN", "ATA_CONFIGURED"),
+            "cumulative source suite PENDING (integrator run)", ("FULL_SUITE",) + Q12 + ("KIT_FROZEN", "ATA_CONFIGURED", "ATA_PILOT"),
             "INT-150-12; INT-150-13", ""),
     "Q04": ("not started", "qualification runner 1.0.0-F150.0 (prepared, UNBOUND, self-tests 16/16 + 82/82)", [],
             "docs/v1.5.0/KIT_FQ150_NOTES.md", ("BUILD", "Q1"), "", ""),
@@ -845,7 +855,7 @@ def defs(path: str) -> set[str] | None:
             for n in tree.body:
                 if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test"):
                     out.add(n.name)
-                elif isinstance(n, ast.ClassDef) and n.name.startswith("Test"):
+                elif isinstance(n, ast.ClassDef):   # pytest Test* classes and unittest.TestCase classes (qa/)
                     out |= {f"{n.name}::{m.name}" for m in n.body
                             if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and m.name.startswith("test")}
             _DEFS[path] = out
@@ -855,7 +865,7 @@ def defs(path: str) -> set[str] | None:
 def ref_problem(ref: str, collected: set[str] | None = None) -> str | None:
     """None when `ref` names existing tests (see the module docstring), else the reason."""
     path, _, fn = ref.partition("::")
-    if not re.fullmatch(r"tests/[\w/]+\.py", path):
+    if not re.fullmatch(r"(?:tests|qa/[\w/]+/tests)/[\w/]+\.py", path):
         return f"{ref}: not a tests/<file>.py reference"
     d = defs(path)
     if d is None:
@@ -867,7 +877,7 @@ def ref_problem(ref: str, collected: set[str] | None = None) -> str | None:
     base = fn.split("[", 1)[0]
     if base not in d:
         return f"{ref}: no such test"
-    if "[" in fn and collected is not None and ref not in collected:
+    if "[" in fn and not fn.endswith("[*]") and collected is not None and ref not in collected:
         return f"{ref}: parametrised id not collected"
     return None
 
@@ -986,6 +996,200 @@ def qual_status(stages, refs, junit) -> str:
         return "PASS"
     m = re.search(r"/ (\d+) failed", txt)
     return "FAIL" if m and int(m.group(1)) else "REVIEW_REQUIRED"
+
+
+# ---- capability register (v1.4.0 carried + live v1.5 ids) ---------------------------------------------------------
+V140 = ROOT / "docs" / "v1.4.0"
+CAP_TESTS = {   # live id family -> the tests that pin the family (every id is checked by tests/test_v150_docs.py)
+    "UI_REFUSAL": t(A08, "test_A08_ids_are_declared_once_in_the_registry_and_used_from_there"),
+    "UI_REFUSAL_MI": t(A08, "test_A08_ids_are_declared_once_in_the_registry_and_used_from_there")
+    + t(G_GUI, "test_A08_M05_refusals_are_visible_with_ids"),
+    "MI_CAPABILITY": t(MI_PLAN, "test_M07_every_capability_id_has_reason_and_registry_lookup"),
+    "MI_ROUTE": t(PREF, "test_MI_R22_every_route_registered_and_every_production_key_decided"),
+    "MI_ROUTE_REFUSAL": t(PREF, "test_MI_R22_every_route_registered_and_every_production_key_decided",
+                          "test_MI_R12_R14_R20_design_aware_routes_refused_with_reason",
+                          "test_MI_R18_R19_amd_refusals_and_ignore_evidence"),
+    "MI_METRIC_REFUSAL": t(PCOND, "test_MI_R09_R10_unverified_options_refused_with_capability")
+    + t(PCORE, "test_MI_R05_offset_twice_and_m1_refused"),
+    "MI_POOL": t(G_GUI, "test_A08_registry_mi_pool_operation_matches_the_route_registry")
+    + t(PREF, "test_MI_R22_every_route_registered_and_every_production_key_decided"),
+    "EDU_CODE_NOT_AVAILABLE": t(RS, "test_R01_every_production_builder_key_has_a_route_with_a_status",
+                                "test_R01_status_invariants_of_EduCode"),
+}
+CAP_NEW = [   # id, capability, status, implementation, tests
+    ("V150-C-01", "Missing Data & Imputation workspace (9 tabs, real widgets)", "IMPLEMENTED",
+     "gui/pages/missing_data.py on statexplore.mi", t(G_GUI) + t(G_PLAN) + t(G_SENS) + t(G_PERS)),
+    ("V150-C-02", "Missingness overview, patterns, Little's MCAR test", "IMPLEMENTED", "mi/missingness.py, mi/mcar.py",
+     t(MI_MISS) + t(MI_MCAR)),
+    ("V150-C-03", "Confirmed MICE plan, adaptive m, engine on independent streams, imputation sets", "IMPLEMENTED",
+     "mi/plan.py, mi/engine.py, mi/store.py, mi/diagnostics.py", t(MI_PLAN) + t(MI_ENG) + t(MI_STORE) + t(MI_DIAG)),
+    ("V150-C-04", "Rubin / Barnard-Rubin pooling, D1 / D2, pooled routes and predictions, sealed records", "IMPLEMENTED",
+     "mi/pooling.py, mi/routes.py, mi/records.py", t(P06) + t(PCORE) + t(PCOND) + t(PPRED) + t(PREC_)),
+    ("V150-C-05", "MI sensitivity: complete case, alternative plan, delta-adjusted MNAR, tipping", "IMPLEMENTED",
+     "mi/mnar.py, mi/sensitivity.py", t(MI_MNAR) + t(PSENS)),
+    ("V150-C-06", "AMD + MI selection / validation", "REFUSAL (capability identifier mi.route.r18.refused / "
+     "mi.route.r19.refused)", "mi/amd_mi.py", t(PREF, "test_MI_R18_R19_amd_refusals_and_ignore_evidence")),
+    ("V150-C-07", "Teaching Studio 2.0 (versioned library, four levels, simulations, examples, exercises, reporting)",
+     "IMPLEMENTED", "teaching_library/, gui/pages/teaching_studio.py, gui/teach_link.py", t(TL) + t(TS) + t(TE) + t(TG)),
+    ("V150-C-08", "Educational R code (three modes, copy / export only, statuses)", "IMPLEMENTED",
+     "export/edu_code.py, export/edu_code_routes/, export/edu_data.py, gui/edu_code_panel.py", t(RS) + t(RR) + t(RA) + t(RG)),
+    ("V150-C-09", "Adaptive numerical display precision, exact view and copy", "IMPLEMENTED",
+     "core/numfmt.py, gui/widgets/precision.py", t(PP) + t(PG) + t(PV) + t(PD)),
+    ("V150-C-10", "Typed coefficient wording from verified design metadata (F140-OD-01)", "IMPLEMENTED",
+     "analysis/model_terms.py design_map, core/effects.py TERM_EFFECTS", t(A07)),
+    ("V150-C-11", "Visible refusal reasons with stable ids (F140-AUD-T01)", "IMPLEMENTED",
+     "core/registry.py UI_REFUSALS, gui/widgets/refusal_note.py", t(A08)),
+    ("V150-C-12", "Acceptance kit SX-ACC-1.5.0-1 with native dialogs case N1 (F140-QUAL-04)", "IMPLEMENTED",
+     "acceptance/ (cases_v150, cases_g15, native_dialogs, native_suite)", t(KIT) + t(KITC) + t(A10)),
+    ("V150-C-13", "Project file format 3 (only with imputation sets)", "IMPLEMENTED", "core/project.py",
+     t(MI_STORE, "test_M06_project_persistence_format3_reopen_verify_delete_and_replay",
+       "test_M06_old_project_opens_unchanged_and_foreign_set_refused") + t(G_PERS)),
+]
+CAP_V150 = ["v150_kind", "v150_status", "v150_tests", "v150_note", "qualification_pending", "source_suite_outcome"]
+REFS = re.compile(r"(?:tests|qa/[\w/]+/tests)/[\w/]+\.py(?:::[\w*]+(?:\[[^\]\s;,]*\])?)?")
+
+
+def read(path: pathlib.Path) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def live_capabilities() -> list[tuple[str, str, str, str, str]]:
+    """(id, family, capability text, status, implementation) of every v1.5 capability / refusal id, read from the live
+    code (the application's registries; needs the application environment)."""
+    src = str(ROOT / "src")
+    if src not in sys.path:
+        sys.path.insert(0, src)
+    from statexplore.core import registry as R
+    from statexplore.export import edu_code_routes as E
+    from statexplore.mi import routes as MR
+    from statexplore.mi.capabilities import MI_CAPABILITIES
+    from statexplore.mi.route_capabilities import METRIC_REFUSALS, ROUTE_IDS, ROUTE_REFUSAL_IDS
+
+    out = []
+    for i, txt in R.UI_REFUSALS.items():
+        out.append((i, "UI_REFUSAL_MI" if i.startswith("UI-MI-") else "UI_REFUSAL", txt, "REFUSAL_ID",
+                    "core/registry.py UI_REFUSALS"))
+    for i, c in MI_CAPABILITIES.items():
+        out.append((i, "MI_CAPABILITY", c.reason, c.kind.upper(), "mi/capabilities.py (registry.mi_capability)"))
+    status = {r.route_id: r.status for r in MR.ROUTES.values()}
+    for rid, i in ROUTE_IDS.items():
+        out.append((i, "MI_ROUTE", f"MI route {rid} (handoff matrix 08)", status.get(rid, "unknown").upper(),
+                    "mi/route_capabilities.py ROUTE_IDS; mi/routes.py"))
+    for rid, i in ROUTE_REFUSAL_IDS.items():
+        out.append((i, "MI_ROUTE_REFUSAL", f"MI route {rid} refused", "REFUSAL", "mi/route_capabilities.py ROUTE_REFUSAL_IDS"))
+    for i, txt in METRIC_REFUSALS.items():
+        out.append((i, "MI_METRIC_REFUSAL", txt, "REFUSAL", "mi/route_capabilities.py METRIC_REFUSALS"))
+    for key in sorted(R.registry()):
+        cid, why = R.mi_pool_refusal(key)
+        out.append((f"mi_pool:{key}", "MI_POOL", why or f"pooled multiple-imputation analysis of {key} is available",
+                    f"REFUSAL ({cid})" if cid else "AVAILABLE", "core/registry.py operation mi_pool (mi/routes.py)"))
+    for r in sorted(E.routes().values(), key=lambda r: r.route_id):
+        if r.status == "NOT_AVAILABLE":
+            out.append((r.route_id, "EDU_CODE_NOT_AVAILABLE", f"{', '.join(r.method_ids)}: {r.reason}", "NOT_AVAILABLE",
+                        "export/edu_code_routes (decision INT-150-11)"))
+    return out
+
+
+def build_capability_register(junit) -> tuple[list[str], list[dict]]:
+    old = read(V140 / "capability_register_v1.4.0.csv")
+    fields = list(old[0].keys()) + CAP_V150
+    rows = []
+    for r in old:
+        refs = [x for x in REFS.findall(r["tests"]) if ref_problem(x) is None]
+        lost = [x for x in REFS.findall(r["tests"]) if ref_problem(x) is not None]
+        rows.append({**r, "v150_kind": "CARRIED_V140", "v150_status": qual_status(("FULL_SUITE",), refs, junit),
+                     "v150_tests": J(refs), "v150_note": "carried from v1.4.0 unchanged; verified by the inherited suite "
+                     "in the run of record" + (f"; cited test no longer present: {J(lost)}" if lost else ""),
+                     "qualification_pending": pending(("FULL_SUITE",)), "source_suite_outcome": outcome(refs, junit)[0]})
+    have = {r["id"] for r in rows}
+    stages = ("FULL_SUITE", "Q1", "Q2")
+    for (i, cap, st, impl, tests) in CAP_NEW:
+        rows.append({"id": i, "capability": cap, "status": st, "implementation": impl, "tests": J(tests),
+                     "notes": "new in v1.5.0", "beta3_note": "", "f140_note": "", "v150_kind": "NEW_V150",
+                     "v150_status": qual_status(stages, tests, junit), "v150_tests": J(tests), "v150_note": "",
+                     "qualification_pending": pending(stages), "source_suite_outcome": outcome(tests, junit)[0]})
+    for (i, fam, txt, st, impl) in live_capabilities():
+        if i in have:
+            raise SystemExit(f"capability id {i} is both a v1.4.0 row and a live v1.5 id")
+        have.add(i)
+        tests = CAP_TESTS[fam]
+        rows.append({"id": i, "capability": txt, "status": st, "implementation": impl, "tests": J(tests),
+                     "notes": "v1.5.0 id from the live code", "beta3_note": "", "f140_note": "", "v150_kind": fam,
+                     "v150_status": qual_status(stages, tests, junit), "v150_tests": J(tests), "v150_note": "",
+                     "qualification_pending": pending(stages), "source_suite_outcome": outcome(tests, junit)[0]})
+    return fields, rows
+
+
+# ---- Rev4 crosswalks (v1.4.0 carried + v1.5 columns) ----------------------------------------------------------------
+XW_FILES = ["rev4_capability_crosswalk.csv", "rev4_acceptance_groups_crosswalk.csv",
+            "rev4_decision_execution_crosswalk.csv", "rev4_inherited_gaps_crosswalk.csv", "nc_ata_w_crosswalk.csv"]
+XW_V150 = ["v150_status", "v150_disposition", "v150_carried_tests", "v150_links", "v150_verification", "v150_reason",
+           "qualification_pending", "source_suite_outcome"]
+XW_TEST_COLS = ("exact_tests", "b2_new_tests", "b3_new_tests", "f140_new_tests")
+METHOD_IDS = {f"C{i:02d}" for i in range(1, 57)} | {f"P{i:02d}" for i in range(1, 13)} | {f"X{i:02d}" for i in range(1, 15)}
+
+
+def build_crosswalks(junit) -> dict[str, tuple[list[str], list[dict]]]:
+    out = {}
+    for name in XW_FILES:
+        old = read(V140 / "rev4" / name)
+        fields = list(old[0].keys()) + XW_V150
+        rows = []
+        for r in old:
+            refs = list(dict.fromkeys(p for k in XW_TEST_COLS for p in split(r[k]) if p.startswith(("tests/", "qa/"))))
+            d = r["f140_disposition"]
+            link = f"method_coverage_v1.5.0.csv {r['rev4_id']} (lesson, educational code, examples)" \
+                if name == "rev4_capability_crosswalk.csv" and r["rev4_id"] in METHOD_IDS else ""
+            if d == "NOT_IN_V1_4_SCOPE":
+                st, disp, pend = "NOT_APPLICABLE", "NOT_IN_V1_5_SCOPE (carried; not part of the v1.5.0 handoff scope)", \
+                    "none"
+                ver, why = "not verified in v1.5.0 (out of scope)", "handoff 01 sections 1, 7; 12 roadmap"
+            else:
+                st = qual_status(("FULL_SUITE",), refs, junit)
+                disp = ("CARRIED_COVERED_V140" if d == "COVERED" else f"CARRIED_{d}_V140") + \
+                    " (re-verification by the inherited suite in the run of record)"
+                pend = pending(("FULL_SUITE",))
+                ver = "PENDING:FULL_SUITE" if QUAL["FULL_SUITE"] == PENDING else f"run of record: {outcome(refs, junit)[0]}"
+                why = "inherited requirement; carried tests unchanged" + ("; v1.4.0 owner-approved decision kept"
+                                                                          if d == "ACCEPTED_DECISION" else "")
+            rows.append({**r, "v150_status": st, "v150_disposition": disp, "v150_carried_tests": J(refs),
+                         "v150_links": link, "v150_verification": ver, "v150_reason": why,
+                         "qualification_pending": pend, "source_suite_outcome": outcome(refs, junit)[0]})
+        out["rev4/" + name] = (fields, rows)
+    return out
+
+
+# ---- run register ----------------------------------------------------------------------------------------------------
+RUN_FIELDS = ("run_id", "tree_or_commit", "started", "finished", "operator", "evidence_path", "evidence_sha256",
+              "raw_result")
+RUN_STAGES = ["FULL_SUITE", "KIT_FROZEN", "ATA_CONFIGURED", "ATA_PILOT", "Q1", "Q2", "PERF", "OFFLINE", "REAL_DISPLAY",
+              "PF17_500", "AI_REVIEW"]
+RUNS = {s: dict.fromkeys(RUN_FIELDS, PENDING) for s in RUN_STAGES}   # the integrator fills these from the evidence
+RUN_SCOPE = {
+    "FULL_SUITE": "full cumulative source suite of record on the build tree (pinned collect-only roster; JUnit per group)",
+    "KIT_FROZEN": "SX-ACC-1.5.0-1 (396 checks) on the frozen portable, real display (-RealDisplay), 0 widget dialogs",
+    "ATA_CONFIGURED": "configured ATA suite, adapter 0.10.0 / ATA-CONTRACT-1.9.0, qualification mode",
+    "ATA_PILOT": "frozen ATA pilot against the portable candidate (39 inherited + ATA-216..219)",
+    "Q1": "runner 1.0.0-F150.0 Q1 (35 stages)", "Q2": "runner 1.0.0-F150.0 Q2 (26 stages), Q1 archive pinned",
+    "PERF": "matched performance v1.4.0 vs v1.5.0 (owner idle window), 1 warm-up + 10 interleaved pairs",
+    "OFFLINE": "offline run with the temporary firewall block (exe, Rscript, Rterm, R.exe)",
+    "REAL_DISPLAY": "N1 native dialogs + operator steps of manual_acceptance_v1.5.0.md section 2",
+    "PF17_500": "V15-PF17 (PF102) 500-replicate MI calibration run",
+    "AI_REVIEW": "fresh-context AI review agent (G5): source, contracts, raw evidence",
+}
+
+
+def build_runs() -> list[dict]:
+    rows = []
+    for s in RUN_STAGES:
+        r = RUNS[s]
+        filled = all(v != PENDING for v in r.values())
+        rows.append({"run_key": s, "scope": RUN_SCOPE[s], **r,
+                     "status": "NOT_RUN" if not filled else "REVIEW_REQUIRED",
+                     "qualification_pending": "none" if filled else f"PENDING:{s}",
+                     "notes": "fill RUNS in make_registers.py from the run's evidence, then regenerate"})
+    return rows
 
 
 # ---- builders ------------------------------------------------------------------------------------------------------
@@ -1272,7 +1476,13 @@ OUTPUTS = {
                                  "Q1_evidence", "Q2_status", "Q2_evidence", "physical_status", "physical_evidence",
                                  "qualification_pending", "disposition", "reviewer"],
 }
-TEST_FIELDS = {"requirements_traceability_v1.5.0.csv": "test_node_ids", "method_coverage_v1.5.0.csv": "test_ids",
+OUTPUTS["Run_Register_v1.5.0.csv"] = ["run_key", "scope", *RUN_FIELDS, "status", "qualification_pending", "notes"]
+STATUS_KEYS = {"requirements_traceability_v1.5.0.csv": ("status",), "method_coverage_v1.5.0.csv": ("status",),
+               "mi_route_matrix_v1.5.0.csv": ("qualification_status",), "Gate_Register_v1.5.0.csv": ("raw_status",),
+               "capability_register_v1.5.0.csv": ("v150_status",), "Run_Register_v1.5.0.csv": ("status",),
+               **{"rev4/" + n: ("v150_status",) for n in XW_FILES}}
+TEST_FIELDS = {"capability_register_v1.5.0.csv": "v150_tests", **{"rev4/" + n: "v150_carried_tests" for n in XW_FILES},
+               "requirements_traceability_v1.5.0.csv": "test_node_ids", "method_coverage_v1.5.0.csv": "test_ids",
                "mi_route_matrix_v1.5.0.csv": "actual_tests", "defect_register_v1.5.0.csv": "regression_tests",
                "Test_Register_v1.5.0.csv": "exact_test_ids"}
 
@@ -1290,6 +1500,9 @@ def build(junit=None, summ=(), collected=None) -> dict[str, str]:
     privacy hit. Nothing is written here."""
     defects = build_defects(junit)
     trace = build_trace(junit, defects)
+    cap_fields, caps = build_capability_register(junit)
+    xws = build_crosswalks(junit)
+    fields = {**OUTPUTS, "capability_register_v1.5.0.csv": cap_fields, **{n: f for n, (f, _) in xws.items()}}
     tables = {
         "requirements_traceability_v1.5.0.csv": trace,
         "method_coverage_v1.5.0.csv": build_methods(junit),
@@ -1298,6 +1511,9 @@ def build(junit=None, summ=(), collected=None) -> dict[str, str]:
         "decision_register_v1.5.0.csv": build_decisions(),
         "Gate_Register_v1.5.0.csv": build_gates(),
         "Test_Register_v1.5.0.csv": build_tests(junit, list(summ), trace, defects),
+        "capability_register_v1.5.0.csv": caps,
+        "Run_Register_v1.5.0.csv": build_runs(),
+        **{n: rows for n, (_, rows) in xws.items()},
     }
     problems = []
     for name, rows in tables.items():
@@ -1307,11 +1523,10 @@ def build(junit=None, summ=(), collected=None) -> dict[str, str]:
                 p = ref_problem(ref, collected)
                 if p:
                     problems.append(f"{name} {next(iter(r.values()))}: {p}")
-            for k in ("status", "qualification_status", "raw_status"):
-                if k in r and r[k].split(" ", 1)[0] not in STATUS_VOCAB and name != "defect_register_v1.5.0.csv" \
-                        and name != "decision_register_v1.5.0.csv":
+            for k in STATUS_KEYS.get(name, ()):
+                if r[k].split(" ", 1)[0] not in STATUS_VOCAB:
                     problems.append(f"{name} {next(iter(r.values()))}: status {r[k]!r} outside the handoff vocabulary")
-    out = {n: render(OUTPUTS[n], rows) for n, rows in tables.items()}
+    out = {n: render(fields[n], rows) for n, rows in tables.items()}
     for n, text in out.items():
         problems += privacy_problems(text, n)
     if problems:
