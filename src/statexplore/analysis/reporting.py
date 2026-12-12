@@ -801,6 +801,45 @@ def multiplicity_lines(fx: Facts) -> list[str]:
     return out
 
 
+def _coefficient_roles(result: AnalysisResult) -> dict[tuple[str, str], Any]:
+    """v1.5 (A07, F140-OD-01): {(table, row label): (verified design column, displayed component names)} of the
+    coefficient tables, from the fit's design metadata (interpret.coefficient_roles); empty when not verified."""
+    from .interpret import COEF_TABLES, coefficient_roles
+
+    out: dict[tuple[str, str], Any] = {}
+    for t in result.tables:
+        if not t.name.startswith(COEF_TABLES + ("Coefficients",)) or "term" not in t.columns:
+            continue
+        labels = [str(r[t.columns.index("term")]) for r in t.rows]
+        blocks: dict[Any, list[str]] = {}
+        ci = t.columns.index("comparison_category") if "comparison_category" in t.columns else None
+        for r, lab in zip(t.rows, labels):
+            blocks.setdefault(r[ci] if ci is not None else None, []).append(lab)
+        seqs = list(blocks.values())
+        if not seqs or any(x != seqs[0] for x in seqs):
+            continue
+        for lab, v in (coefficient_roles(result, seqs[0]) or {}).items():
+            out[(t.name, lab)] = v
+    return out
+
+
+def term_role_line(f: Fact, role: Any) -> str:
+    """A coefficient row whose verified design column is a basis column has no per-unit direction: it is described
+    as such instead of an interval-vs-null verdict ("" for every other row: the ordinary line applies)."""
+    from .model_terms import ROLE_BASIS
+
+    if role is None:
+        return ""
+    col, names = role
+    basis = [(p, nm) for p, nm in zip(col.parts, names) if p.role == ROLE_BASIS]
+    if not basis:
+        return ""
+    p, nm = basis[0]
+    return (f"{f.label}: basis column {p.column} of {p.columns} of {nm}; a basis-column coefficient is not an effect "
+            "per unit of the predictor and its sign and interval are not interpreted on their own: the term's "
+            "columns describe the relationship jointly (predictions, slopes and the term test).")
+
+
 def _interpretation(fx: Facts) -> str:
     margin = margin_facts(fx.result)
     lines = margin_interpretation(margin) if margin else []
@@ -809,8 +848,12 @@ def _interpretation(fx: Facts) -> str:
     picked = [f for f in fx.rows + fx.effects if f.has_inference() and not is_diagnostic(f.table)
               and f.table != "Group descriptives"
               and not (margin and f.table in margin["tables"])][:8]
+    try:
+        roles = _coefficient_roles(fx.result)
+    except Exception:  # noqa: BLE001 - a description aid never breaks the report: the ordinary lines apply
+        roles = {}
     for f in picked:
-        s = interpretation_line(f, fx.conf)
+        s = term_role_line(f, roles.get((f.table, f.label))) or interpretation_line(f, fx.conf)
         if s and f.table in unadj and f.ci is not None:
             s += (" This is a per-comparison (unadjusted) interval; the adjusted p of this comparison "
                   + (f"is {fmt_p_text(f.p_adj[1])}" if f.p_adj and f.p_adj[1] is not None else "is in the table")
@@ -1024,7 +1067,8 @@ def _teaching(fx: Facts, level: str) -> dict[str, str]:
                          f"{fmt_number(d.get('df'))} ({d.get('rule')}); interval: {(fx.typed.get('estimand') or {}).get('interval', '')}.")
         for e in fx.typed.get("effects") or []:
             parts.append(f"{e['measure']}: {e['estimand']}; denominator {e['denominator']}; orientation "
-                         f"{e['orientation']}; interval method {e['ci'].get('method')}.")
+                         f"{e['orientation']}; interval method {e['ci'].get('method')}."
+                         + "".join(" " + n for n in e.get("notes") or [] if "F140-OD-01" in n))
         sec["Derivation of the reported quantities"] = " ".join(parts)
     sec["Reproduction"] = ("The educational pattern above is a simplification; the exact, self-checking script (View "
                            "Code > Exact) reproduces these numbers from the analysed rows, with the recorded options "

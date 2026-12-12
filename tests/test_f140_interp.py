@@ -116,7 +116,22 @@ def test_b3_man_02_split_interaction_understands_namespaces_calls_and_quotes():
     assert MT.effect_parts("a:b", ["a", "b"]) == MT.effect_parts("a:b", []) == ["a", "b"]
 
 
-def _lm_result(terms: list[str], design_vars: list[list[str]] | None, kind: str = "lm") -> AnalysisResult:
+# v1.5 (A07, F140-OD-01): the stored design record as R writes it (variables, types, levels, coding, contrasts and the
+# model.matrix column names); the interpretation reads coefficient roles only from a design that reproduces R's columns
+_FULL = {
+    "additive_ns": (["v001", "v002"], ["factor", "numeric"], [["a", "b", "c"], []],
+                    ["(Intercept)", "v001b", "v001c", "splines::ns(v002, df = 2)1", "splines::ns(v002, df = 2)2"]),
+    "level_with_colon": (["v001", "v002"], ["factor", "numeric"], [["09:00", "10:00", "11:30"], []],
+                         ["(Intercept)", "v00110:00", "v00111:30", "v002"]),
+    "genuine_factor_x_numeric": (["v001", "v002"], ["factor", "numeric"], [["a", "b"], []],
+                                 ["(Intercept)", "v001b", "v002", "v001b:v002"]),
+    "ns_x_factor": (["v001", "v002"], ["factor", "numeric"], [["a", "b"], []],
+                    ["(Intercept)", "v001b", "splines::ns(v002, df = 2)1", "splines::ns(v002, df = 2)2",
+                     "v001b:splines::ns(v002, df = 2)1", "v001b:splines::ns(v002, df = 2)2"]),
+}
+
+
+def _lm_result(terms: list[str], design_vars: list[list[str]] | None, kind: str = "lm", full=None) -> AnalysisResult:
     rows = [["(Intercept)", 1.0, 0.1, 10.0, 1e-5, 0.8, 1.2, None]] + [
         [t, 0.5 + i / 10, 0.1, 5.0, 1e-4, 0.3, 0.7 + i, 0.2] for i, t in enumerate(terms)]
     res = AnalysisResult(kind=kind, title="Linear regression", engine=EngineInfo("R", "R"), script="", status=Status.OK,
@@ -128,6 +143,12 @@ def _lm_result(terms: list[str], design_vars: list[list[str]] | None, kind: str 
     if design_vars is not None:
         res.values["plot_data"] = {"status": "ok", "design": {
             "status": "ok", "term_labels": [":".join(v) for v in design_vars], "term_vars": design_vars}}
+        if full is not None:
+            variables, types, levels, xn = full
+            res.values["plot_data"]["design"].update(
+                variables=variables, types=types, levels=levels, X_names=xn, intercept=1,
+                term_coding=[[1] * len(v) for v in design_vars],
+                contrasts={v: "contr.treatment" for v, t in zip(variables, types) if t == "factor"})
     return res
 
 
@@ -139,8 +160,10 @@ def _lm_result(terms: list[str], design_vars: list[list[str]] | None, kind: str 
     ("ns_x_factor", ["g=b", "splines::ns(x, df = 2)1", "splines::ns(x, df = 2)2", "g=b:splines::ns(x, df = 2)1",
                      "g=b:splines::ns(x, df = 2)2"],
      [["v001"], ["splines::ns(v002, df = 2)"], ["v001", "splines::ns(v002, df = 2)"]], True, True),
-    ("fallback_labels_namespace", ["g=b", "base::log(x)"], None, False, True),
-    ("fallback_labels_interaction", ["g=b", "x", "g=b:x"], None, True, False),
+    # v1.5 (A07, F140-OD-01): without a stored structure the labels are never an authority - no interaction sentence
+    # and no basis exception is derived from a ':' or a call-like label (v1.4.0 parsed the labels here)
+    ("fallback_labels_namespace", ["g=b", "base::log(x)"], None, False, False),
+    ("fallback_labels_interaction", ["g=b", "x", "g=b:x"], None, False, False),
 ])
 def test_b3_man_02_brief_reads_term_structure_not_colons(case, terms, design, interaction, basis):
     """Stored results built by hand (no R): the interaction sentence follows the stored R term structure; transformed
@@ -149,7 +172,7 @@ def test_b3_man_02_brief_reads_term_structure_not_colons(case, terms, design, in
     from statexplore.analysis.interpret import brief
 
     for kind in ("lm", "logistic"):
-        res = _lm_result(terms, design)
+        res = _lm_result(terms, design, full=_FULL.get(case))
         if kind == "logistic":
             t = res.tables[0]
             res.tables = [Table("Coefficients", ["term", "B", "se", "z", "p", "odds_ratio"],
@@ -160,8 +183,10 @@ def test_b3_man_02_brief_reads_term_structure_not_colons(case, terms, design, in
         if kind == "lm":
             assert ("the exceptions are the coefficients of" in text) is basis, (case, text)
             for lab in terms:
-                if "(" in lab:
+                if "(" in lab and basis:
                     assert f"{lab}: " in text and "not an effect per unit of the predictor" in text
+            if design is None:                       # v1.5 (A07): the unverified structure is stated instead
+                assert "could not be verified" in text and "term structure was not recorded" in text, text
     # the caller's fitted term labels (mixed models) take precedence over the coefficient labels
     res = _lm_result(["slot=10:00", "x"], None, kind="logistic")
     res.tables = [Table("Fixed effects", ["term", "estimate", "p"], [["slot=10:00", 0.2, 0.01], ["x", 0.4, 0.02]])]

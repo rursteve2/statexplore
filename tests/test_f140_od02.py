@@ -124,7 +124,13 @@ def test_f140_od02_notice_is_independent_of_the_jn_disclosure():
                               inputs={}, tables=[Table("Coefficients", ["term", "estimate", "p"],
                                                        [[lab, 0.1, 0.5] for lab in labels])],
                               values={"interpretation": text})
-    assert stored_interpretation_notes(res(["g=b", "x"], "x. The model contains interactions, so ...")) != []
+    # v1.5 (A07, F140-OD-01): the structure must come from R (stored terms), never from the displayed labels: labels
+    # alone give no notice either way; the same labels with R's stored term structure are flagged
+    assert stored_interpretation_notes(res(["g=b", "x"], "x. The model contains interactions, so ...")) == []
+    r1 = res(["g=b", "x"], "x. The model contains interactions, so ...")
+    r1.values["plot_data"] = {"status": "ok", "design": {"status": "ok", "term_labels": ["v001", "v002"],
+                                                         "term_vars": [["v001"], ["v002"]]}}
+    assert stored_interpretation_notes(r1) != []
     assert stored_interpretation_notes(res(["g=b", "x", "g=b:x"], "x. The model contains interactions, so ...")) == []
     # a ':' level label without stored structure counts as an interaction: never flagged (no guess)
     assert stored_interpretation_notes(res(["slot=10:00", "x"], "x. The model contains interactions, so ...")) == []

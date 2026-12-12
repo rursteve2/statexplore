@@ -337,6 +337,142 @@ def effect(effect_id: str) -> EffectDef:
         raise EffectError(f"unknown effect {effect_id!r}") from None
 
 
+# ---- v1.5 (A07, F140-OD-01): coefficient effects described by the VERIFIED role of their design column -----------------
+# The library definition of a per-coefficient effect is generic ("per unit / vs the reference level"). A typed record
+# states, for each coefficient row, what that coefficient actually is - a per-unit slope, a contrast against a named
+# reference level, a full-indicator level, a per-unit change of a transformed column, a basis column that has no
+# per-unit reading, an interaction, a conditional (simple) effect of a term involved in an interaction, the intercept -
+# from the fit's own design metadata (analysis.model_terms.coefficient_columns), never from the row label. When that
+# metadata is missing or does not reproduce R's design columns, the record says the structure is not verified and makes
+# no per-unit claim. Only description texts change (estimand / orientation / denominator / scale): every number,
+# interval, effect id and record layout is unchanged (typed-record facts; schema 0.11).
+TERM_EFFECTS: Mapping[str, tuple[str, str, str]] = MappingProxyType({
+    # effect id: (lead, per-unit quantity, contrast quantity)
+    "coef.ols": ("OLS coefficient B", "change in the mean outcome", "difference in the mean outcome"),
+    "ratio.or.logistic": ("odds ratio exp(B)", "multiplicative change in the odds of the modelled event",
+                          "odds ratio of the modelled event"),
+    "ratio.cumulative_or": ("cumulative odds ratio exp(B)", "multiplicative change in the odds of a higher outcome "
+                            "category", "cumulative odds ratio (higher vs lower outcome categories)"),
+    "ratio.rrr.multinomial": ("relative risk ratio exp(B)", "multiplicative change in the odds of the category vs the "
+                              "reference category", "relative risk ratio (category vs the reference category)"),
+    "ratio.rate_ratio.glm": ("rate / count ratio exp(B)", "multiplicative change in the expected count (rate)",
+                             "ratio of the expected counts (rates)"),
+    "ratio.mean_ratio.gamma": ("mean ratio exp(B)", "multiplicative change in the expected mean",
+                               "ratio of the expected means"),
+})
+UNVERIFIED_TERMS = ("not stated (term structure not verified)")
+
+
+def _join(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _part_text(p: dict[str, Any]) -> str:
+    role, nm = p["role"], p["name"]
+    if role == "linear":
+        return f"{nm} (per unit)"
+    if role == "factor_contrast":
+        return f"{nm} (level {p['level']} vs the reference level {p['reference']})"
+    if role == "factor_indicator":
+        return f"{nm} (indicator of level {p['level']})"
+    if role == "transformed":
+        return f"{nm} (per unit of the transformed column)"
+    return f"{nm} (basis column {p['column']} of {p['columns']})"
+
+
+def term_wording(effect_id: str, info: dict[str, Any]) -> dict[str, str]:
+    """The description fields of one coefficient effect from its verified design-column role (see TERM_EFFECTS).
+    `info`: {"verified": bool, "reason": str (when not verified), "role", "label", "parts": [{"role", "name", "level",
+    "reference", "column", "columns"}], "conditional_on": [display names], "conditional_at": ["x = 0", "g at its
+    reference level a" ...]}."""
+    base = effect(effect_id)
+    lead, per_unit, contrast = TERM_EFFECTS[effect_id]
+    ratio = base.scale == "ratio"
+    label = info.get("label") or "this coefficient"
+    if not info.get("verified"):
+        return {"estimand": f"{lead} of {label}. The model's term structure is not verified for this result "
+                            f"({info.get('reason') or 'not recorded'}): this record does not state whether it is a "
+                            "per-unit slope, a contrast against a reference level, an interaction or a basis / "
+                            "transformed-column coefficient",
+                "orientation": UNVERIFIED_TERMS}
+    role, parts = info["role"], info.get("parts") or []
+    others = [x for x in info.get("conditional_on") or [] if x]
+    at = [x for x in info.get("conditional_at") or [] if x] or ([f"{_join(others)} at 0 / the reference level"]
+                                                                 if others else [])
+    cond = (f"; the model contains an interaction with {_join(others)}, so this is the conditional (simple) effect "
+            f"when {_join(at)}, not an overall effect") if others else ""
+    keep = f"; {base.orientation}" if ratio else ""
+    if role == "intercept":
+        return {"estimand": "OLS intercept: the mean outcome when every other design column is 0 (numeric predictors "
+                            "and transformed / basis columns at 0, factors at their reference levels); not an effect",
+                "orientation": "none (model constant)", "denominator": "none (outcome units)"}
+    if role == "interaction":
+        basis = any(p["role"] == "basis" for p in parts)
+        out = {"estimand": f"{lead} of the interaction {label}: how the effect of one component changes with the "
+                           f"other(s) ({' by '.join(_part_text(p) for p in parts)}), other terms fixed; not an overall "
+                           "effect" + ("; it involves a basis column, so it is not a per-unit change" if basis else "")
+                           + cond,
+               "orientation": "interaction: difference in slopes / contrasts" + keep}
+        if basis:
+            out["scale"] = "basis coefficient" + (" (exp scale)" if ratio else "")
+        return out
+    p = parts[0]
+    nm = p["name"]
+    if role == "linear":
+        out = {"estimand": f"{lead} of {nm}: {per_unit} per unit increase of {nm}, other terms fixed{cond}",
+               "orientation": f"per unit increase of {nm}{keep}"}
+        if not ratio:
+            out["denominator"] = f"none (outcome units per unit of {nm})"
+        return out
+    if role == "factor_contrast":
+        out = {"estimand": f"{lead} of {label}: {contrast} between level {p['level']} and the reference level "
+                           f"{p['reference']} of {nm}, other terms fixed{cond}",
+               "orientation": f"level {p['level']} vs the reference level {p['reference']}{keep}"}
+        if not ratio:
+            out["denominator"] = "none (outcome units)"
+        return out
+    if role == "factor_indicator":
+        return {"estimand": f"{lead} of {label}: coefficient of the indicator of level {p['level']} of {nm} (full "
+                            f"indicator coding in this term: no reference level){cond}",
+                "orientation": f"indicator of level {p['level']} (no reference level){keep}"}
+    if role == "transformed":
+        out = {"estimand": f"{lead} of the transformed column {nm}: {per_unit} per unit increase of {nm} itself, not "
+                           f"per unit of the original variable, other terms fixed{cond}",
+               "orientation": f"per unit increase of {nm}{keep}"}
+        if not ratio:
+            out["denominator"] = f"none (outcome units per unit of {nm})"
+        return out
+    return {"estimand": f"{lead} of {label}: design column {p['column']} of {p['columns']} of {nm} (a basis / coded "
+                        "column): not an effect per unit of the original variable and not interpretable on its own; "
+                        "the term's columns describe the relationship only jointly (predictions, slopes, the term "
+                        f"test){cond}",
+            "orientation": "none (a basis column has no per-unit direction of its own)",
+            "denominator": "none (basis-column units)", "scale": "basis coefficient" + (" (exp scale)" if ratio else "")}
+
+
+_CONDITIONAL = "conditional (simple) effect"
+
+
+def term_note(rec: dict[str, Any], stored_estimand: str, schema: str) -> str:
+    """F140-OD-01 read-time disclosure for a STORED record whose coefficient description differs from the one derived
+    now ("" when the stored generic text is merely less specific: a plain per-unit slope or a level-vs-reference
+    contrast that is not conditional on an interaction). The stored record is not modified."""
+    est, ori = str(rec.get("estimand") or ""), str(rec.get("orientation") or "")
+    if stored_estimand == est:
+        return ""
+    if ori == UNVERIFIED_TERMS:
+        return (f"Read-time notice (F140-OD-01): the stored typed record ({schema}) described this coefficient with "
+                f"the generic text '{stored_estimand}'; this result's term structure cannot be verified, so no per-unit "
+                "or reference-level reading is stated. Numbers are unchanged.")
+    plain = _CONDITIONAL not in est and (
+        (ori.startswith("per unit increase of ") and " transformed column " not in est) or ori.startswith("level "))
+    if plain:
+        return ""
+    return (f"Read-time correction (F140-OD-01): the stored typed record ({schema}) described this coefficient with "
+            f"the generic text '{stored_estimand}', which this result's own term structure contradicts; the "
+            "description shown is derived from the fit's design metadata. Numbers are unchanged.")
+
+
 # Versioned adapter for HISTORICAL effects. A result is read under the effect version it was COMPUTED with (decided by
 # core.typed_result from the stored table layout); an older version's effects keep their own definition and are never
 # relabelled as the current method. (production key, version) -> the effect ids that version reports; a version not

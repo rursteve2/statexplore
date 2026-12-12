@@ -50,6 +50,12 @@ def test_faud_01_call_shaped_display_name_with_stored_structure_is_not_flagged()
     assert historical_interpretation_notice(_lm(["(Intercept)", "log(income)"], text, [["v002"]])) == ""
     spline = _lm(["(Intercept)", "splines::ns(x, df = 2)1", "splines::ns(x, df = 2)2"], text,
                  [["splines::ns(v002, df = 2)"]])
+    # v1.5 (A07, F140-OD-01): basis rows are identified only from a design that reproduces R's design columns (the
+    # full record R writes: variables, types, levels, coding, model.matrix column names)
+    spline.values["plot_data"]["design"].update(
+        variables=["v002"], types=["numeric"], levels=[[]], term_coding=[[1]], intercept=1, contrasts={},
+        X_names=["(Intercept)", "splines::ns(v002, df = 2)1", "splines::ns(v002, df = 2)2"])
+    spline.inputs = {"variables": {"nonlinear": [{"name": "x", "alias": "v002"}]}}
     assert "splines::ns(x, df = 2)" in historical_interpretation_notice(spline)
 
 
