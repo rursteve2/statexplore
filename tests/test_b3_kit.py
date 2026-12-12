@@ -10,6 +10,8 @@ case against the beta.2 tree itself is recorded by the workstream (docs/v1.4.0-b
 """
 from __future__ import annotations
 
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
+
 import hashlib
 import inspect
 import json
@@ -24,7 +26,7 @@ B2_1_DIGEST = "cf00e484139d798fa332c95991e9b239c3232dc0cf5f06dd0a9b78a5c99e92c7"
 B1_1_DIGEST = "71e100365d8576a397a3f1da5d30555fb8a5be2f55dcf075d0a46956bace8889"   # SX-ACC-1.4.0b1-1 tables at 120cf45
 # v1.4.0 final: SX-ACC-1.4.0-1 = this b3-1 contract unchanged + case F1 (tests/test_f140_kit.py pins the b3-1 digest);
 # F1 is left out of every b3-1 assertion here (historical meaning kept)
-NEXT = ("F1",)
+NEXT = ("F1",) + V15
 
 
 def _digest(contract, drop: tuple[str, ...]) -> str:
@@ -52,7 +54,7 @@ def test_candidate_version_is_1_4_0_candidate_beta_3():
 def test_acceptance_kit_b3_identity_with_unchanged_b2_inventory():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1")   # b3-1, or its successor (+ F1)
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1")   # b3-1, or its successor (+ F1)
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in NEXT) == 330 and len(contract.INVENTORY["B3"]) == 23
     assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in NEXT) == 12 and "B3" not in contract.MEASUREMENTS
     # every case, check id, measurement and pin of SX-ACC-1.4.0b2-1 unchanged (digest of the beta.2 tables) ...

@@ -1,0 +1,6 @@
+$ python.exe -s -B <OUT>/steps/pf06/work/v150/V15-PF06/gen_cases.py
+exit: 0
+--- stdout
+cases.json: 24 scalar, 14 vector, 6 D2 cases
+
+--- stderr

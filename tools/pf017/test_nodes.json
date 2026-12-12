@@ -1,0 +1,191 @@
+{
+ "PF086": [
+  "tests/test_v150_mi_missingness.py::test_M01_dataset_user_missing_codes_are_declared_state",
+  "tests/test_v150_mi_missingness.py::test_M01_duplicate_participant_time_rows_reported",
+  "tests/test_v150_mi_missingness.py::test_M01_duplicate_row_identity_and_unknown_variable_refused",
+  "tests/test_v150_mi_missingness.py::test_M01_pf01_cell_states_and_denominators_match_native_reference",
+  "tests/test_v150_mi_missingness.py::test_M01_pf042_masks_and_counts_reuse_accepted_values",
+  "tests/test_v150_mi_missingness.py::test_M01_sentinel_999_is_missing_only_when_declared",
+  "tests/test_v150_mi_missingness.py::test_M01_structural_levels_excluded_and_observed_values_unchanged",
+  "tests/test_v150_mi_missingness.py::test_M01_view_is_bound_to_exact_data_and_refuses_when_stale",
+  "tests/test_v150_mi_missingness.py::test_M01_zero_denominator_and_all_missing_are_explicit",
+  "tests/test_v150_mi_missingness.py::test_M02_group_comparisons_welch_matches_scipy_and_holm_family",
+  "tests/test_v150_mi_missingness.py::test_M02_heatmap_payload_deterministic_capped_and_labelled",
+  "tests/test_v150_mi_missingness.py::test_M02_overview_never_claims_a_mechanism_and_is_serializable"
+ ],
+ "PF087": [
+  "tests/test_v150_mi_mcar.py::test_M03_adverse_inputs_refused_with_capability_id_where_native_returns_numbers",
+  "tests/test_v150_mi_mcar.py::test_M03_all_missing_rows_excluded_and_counted",
+  "tests/test_v150_mi_mcar.py::test_M03_fixed_parameter_statistic_matches_independent_formula",
+  "tests/test_v150_mi_mcar.py::test_M03_little_matches_native_norm_em_reference",
+  "tests/test_v150_mi_mcar.py::test_M03_mcar_null_not_significant_mar_significant_but_no_mechanism_claim",
+  "tests/test_v150_mi_mcar.py::test_M03_too_few_variables_structural_and_invalid_refused"
+ ],
+ "PF088": [
+  "tests/test_v150_mi_engine.py::test_M04_generated_r_code_parses",
+  "tests/test_v150_mi_engine.py::test_M04_pf03_invariants_observed_preserved_donors_distinct_chains_same_seed_replay",
+  "tests/test_v150_mi_engine.py::test_M04_pf03_pmm_plan_and_native_replay_bit_identical",
+  "tests/test_v150_mi_engine.py::test_M06_reproduction_script_replays_the_set_in_plain_rscript"
+ ],
+ "PF089": [
+  "tests/test_v150_mi_diagnostics.py::test_M07_categorical_trace_is_category_proportions",
+  "tests/test_v150_mi_diagnostics.py::test_M07_donor_plausibility_and_event_accounting",
+  "tests/test_v150_mi_diagnostics.py::test_M07_numeric_trace_payload_matches_set_and_is_valid",
+  "tests/test_v150_mi_diagnostics.py::test_M07_observed_vs_imputed_distributions_with_denominators",
+  "tests/test_v150_mi_engine.py::test_M04_generated_r_code_parses",
+  "tests/test_v150_mi_engine.py::test_M04_pf04_adverse_separation_and_sparse_flags",
+  "tests/test_v150_mi_engine.py::test_M04_pf04_changed_level_order_reproduces_native_and_old_plan_is_stale",
+  "tests/test_v150_mi_engine.py::test_M04_pf04_logreg_polyreg_polr_pmm_native_replay_and_level_membership",
+  "tests/test_v150_mi_mnar.py::test_M11_binary_log_odds_delta_native_replay_monotone_and_zero_equals_logreg",
+  "tests/test_v150_mi_mnar.py::test_M11_extreme_and_sign_reversed_deltas",
+  "tests/test_v150_mi_mnar.py::test_M11_unsupported_types_multilevel_bounds_and_unknown_target_refused",
+  "tests/test_v150_mi_plan.py::test_M04_recommendation_has_rationale_for_every_choice",
+  "tests/test_v150_mi_store.py::test_M06_export_requires_explicit_consent_and_keeps_ids",
+  "tests/test_v150_mi_store.py::test_M06_old_project_opens_unchanged_and_foreign_set_refused",
+  "tests/test_v150_mi_store.py::test_M06_pf16_atomic_write_failure_keeps_previous_file",
+  "tests/test_v150_mi_store.py::test_M06_pf16_decompression_bound",
+  "tests/test_v150_mi_store.py::test_M06_pf16_partial_set_cannot_masquerade_as_complete",
+  "tests/test_v150_mi_store.py::test_M06_pf16_resigned_manifest_rejected_by_trust_root",
+  "tests/test_v150_mi_store.py::test_M06_pf16_tampered_archives_fail_closed",
+  "tests/test_v150_mi_store.py::test_M06_project_persistence_format3_reopen_verify_delete_and_replay",
+  "tests/test_v150_mi_store.py::test_M06_project_tampered_set_blob_refused_on_open_use",
+  "tests/test_v150_mi_store.py::test_M06_r_list_script_writes_exact_completed_data_into_r",
+  "tests/test_v150_mi_store.py::test_M06_roundtrip_lossless_with_trust_root_and_reconstructed_hashes",
+  "tests/test_v150_mi_store.py::test_M06_size_limits_checked"
+ ],
+ "PF090": [
+  "tests/test_v150_mi_engine.py::test_M04_generated_r_code_parses",
+  "tests/test_v150_mi_engine.py::test_M04_pf05_adverse_cycle_inconsistent_keys_and_predictor_source",
+  "tests/test_v150_mi_engine.py::test_M04_pf05_passive_and_structural_native_replay"
+ ],
+ "PF091": [
+  "tests/test_v150_pool_pf06.py::test_M08_M10_rubin_vector_contrasts_and_D1",
+  "tests/test_v150_pool_pf06.py::test_M08_PF043_fit_inputs_independent_of_R",
+  "tests/test_v150_pool_pf06.py::test_M08_PF043_inherited_anchor_values",
+  "tests/test_v150_pool_pf06.py::test_M08_lambda_and_fmi_are_distinct_quantities",
+  "tests/test_v150_pool_pf06.py::test_M08_lambda_near_one_no_cancellation",
+  "tests/test_v150_pool_pf06.py::test_M08_log_p_exact_when_p_underflows",
+  "tests/test_v150_pool_pf06.py::test_M08_log_tail_matches_100_digit_oracle",
+  "tests/test_v150_pool_pf06.py::test_M08_no_small_lambda_guard_like_mice_3_20_0",
+  "tests/test_v150_pool_pf06.py::test_M08_rubin_scalar_adverse_controlled_status",
+  "tests/test_v150_pool_pf06.py::test_M08_rubin_scalar_matches_native_and_exact_oracles",
+  "tests/test_v150_pool_pf06.py::test_M08_rubin_vector_adverse_refused",
+  "tests/test_v150_pool_pf06.py::test_M08_vector_alignment_by_name_not_position",
+  "tests/test_v150_pool_pf06.py::test_M08_zero_between_variance_conventions",
+  "tests/test_v150_pool_pf06.py::test_M10_D2_matches_mice_D2_chisq"
+ ],
+ "PF092": [
+  "tests/test_v150_pool_routes_core.py::test_M13_pooled_record_carries_per_imputation_and_variance_components",
+  "tests/test_v150_pool_routes_core.py::test_MI_R01_R05_core_routes_per_imputation_fits_match_native",
+  "tests/test_v150_pool_routes_core.py::test_MI_R01_R05_core_routes_pooled_match_mice",
+  "tests/test_v150_pool_routes_core.py::test_MI_R03_R05_adverse_inputs_refused_before_fitting",
+  "tests/test_v150_pool_routes_core.py::test_MI_R03_ancova_intercept_not_pooled",
+  "tests/test_v150_pool_routes_core.py::test_MI_R03_contrasts_and_D1_joint_tests_match_mitml",
+  "tests/test_v150_pool_routes_core.py::test_MI_R04_R05_ratio_scale_and_declared_df",
+  "tests/test_v150_pool_routes_core.py::test_MI_R04_separation_in_one_imputation_withholds_pool",
+  "tests/test_v150_pool_routes_core.py::test_MI_R05_failed_fit_withholds_pool",
+  "tests/test_v150_pool_routes_core.py::test_MI_R05_offset_twice_and_m1_refused",
+  "tests/test_v150_pool_routes_core.py::test_MI_R22_unsupported_key_refused_with_capability"
+ ],
+ "PF093": [
+  "tests/test_v150_pool_routes_cond.py::test_MI_R03_alias_in_one_imputation_withholds_pool",
+  "tests/test_v150_pool_routes_cond.py::test_MI_R06_R11_conditional_routes_match_native",
+  "tests/test_v150_pool_routes_cond.py::test_MI_R06_quasi_gamma_dispersion_theta_reported_not_pooled",
+  "tests/test_v150_pool_routes_cond.py::test_MI_R07_robust_contrast_and_joint_use_hc_covariance",
+  "tests/test_v150_pool_routes_cond.py::test_MI_R08_category_specific_terms_and_thresholds",
+  "tests/test_v150_pool_routes_cond.py::test_MI_R09_R10_unverified_options_refused_with_capability",
+  "tests/test_v150_pool_routes_cond.py::test_MI_R09_anova_term_tests_and_marginal_means",
+  "tests/test_v150_pool_routes_cond.py::test_MI_R10_chisq_D2_matches_mice",
+  "tests/test_v150_pool_routes_cond.py::test_MI_R11_tost_and_noninferiority_from_pooled_effect"
+ ],
+ "PF094": [
+  "tests/test_v150_pool_refusals.py::test_MI_R12_R14_R20_design_aware_routes_refused_with_reason",
+  "tests/test_v150_pool_refusals.py::test_MI_R22_every_route_registered_and_every_production_key_decided"
+ ],
+ "PF095": [
+  "tests/test_v150_pool_sensitivity.py::test_M11_alternative_plan_comparison",
+  "tests/test_v150_pool_sensitivity.py::test_M11_complete_case_comparator_is_a_different_sample",
+  "tests/test_v150_pool_sensitivity.py::test_MI_R21_delta_grid_pooled_results_match_native",
+  "tests/test_v150_pool_sensitivity.py::test_MI_R21_grid_must_match_prespecified_plan",
+  "tests/test_v150_pool_sensitivity.py::test_MI_R21_invalid_plans_refused",
+  "tests/test_v150_pool_sensitivity.py::test_MI_R21_known_delta_algebra_of_the_fixture_scenarios",
+  "tests/test_v150_pool_sensitivity.py::test_MI_R21_observed_alteration_in_a_scenario_is_refused",
+  "tests/test_v150_pool_sensitivity.py::test_MI_R21_tipping_intervals_match_native"
+ ],
+ "PF095-a": [
+  "tests/test_v150_mi_mnar.py::test_M11_binary_log_odds_delta_native_replay_monotone_and_zero_equals_logreg",
+  "tests/test_v150_mi_mnar.py::test_M11_continuous_delta_native_replay_exact_shift_and_zero_equals_norm"
+ ],
+ "PF096": [
+  "tests/test_v150_pool_predictions.py::test_MI_R17_offset_enters_once_with_the_grid_exposure",
+  "tests/test_v150_pool_predictions.py::test_MI_R17_pooled_predictions_match_native_and_algebra"
+ ],
+ "PF097": [
+  "tests/test_v150_pool_refusals.py::test_MI_R18_R19_amd_refusals_and_ignore_evidence"
+ ],
+ "PF098": [
+  "tests/test_v150_mi_engine.py::test_M05_pf13_extension_uses_new_independent_streams_and_keeps_parent",
+  "tests/test_v150_mi_engine.py::test_M07_cancel_yields_explicitly_incomplete_set_not_poolable",
+  "tests/test_v150_mi_engine.py::test_M07_crash_journal_recovers_as_incomplete",
+  "tests/test_v150_mi_engine.py::test_M07_mice_predictor_removal_is_surfaced_and_needs_explicit_review",
+  "tests/test_v150_mi_engine.py::test_M07_run_discarded_when_project_context_or_view_changed",
+  "tests/test_v150_mi_mc.py::test_M05_pf13_mc_error_rule_matches_replicate_variability",
+  "tests/test_v150_mi_mnar.py::test_M11_continuous_delta_native_replay_exact_shift_and_zero_equals_norm",
+  "tests/test_v150_mi_mnar.py::test_M11_delta_on_a_target_without_missing_cells_changes_nothing",
+  "tests/test_v150_mi_mnar.py::test_M11_extreme_and_sign_reversed_deltas",
+  "tests/test_v150_mi_mnar.py::test_M11_invalid_delta_refused",
+  "tests/test_v150_mi_plan.py::test_M04_method_eligibility_constraints_and_no_silent_fallback",
+  "tests/test_v150_mi_plan.py::test_M04_plan_identity_canonical_json_roundtrip_and_tamper_refused",
+  "tests/test_v150_mi_plan.py::test_M04_prediction_purpose_never_imputes_or_uses_outcome",
+  "tests/test_v150_mi_plan.py::test_M05_budget_flag_blocks_run_until_explicit_override",
+  "tests/test_v150_mi_plan.py::test_M05_pf13_adaptive_m_rule_cases",
+  "tests/test_v150_mi_plan.py::test_M05_pf13_budget_never_silently_lowers_m",
+  "tests/test_v150_mi_plan.py::test_M05_pf13_invalid_m_refused",
+  "tests/test_v150_mi_plan.py::test_M05_pf13_invalid_maxit_refused"
+ ],
+ "PF099": [
+  "tests/test_v150_teach_examples.py::test_T06_V15_PF14_power_example_matches_native_R",
+  "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R",
+  "tests/test_v150_teach_examples.py::test_T06_dataset_generator_is_byte_pinned",
+  "tests/test_v150_teach_examples.py::test_T06_shipped_expected_equals_native_R_reference",
+  "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+  "tests/test_v150_teach_sim.py::test_T05_SIM01_mean_and_se_match_theory",
+  "tests/test_v150_teach_sim.py::test_T05_SIM03_analytic_power_matches_R",
+  "tests/test_v150_teach_sim.py::test_T05_SIM03_one_sided_power_matches_R",
+  "tests/test_v150_teach_sim.py::test_T05_SIM08_cluster_means_exact_alpha_naive_inflated",
+  "tests/test_v150_teach_sim.py::test_T05_SIM09_fwer_fdr_references",
+  "tests/test_v150_teach_sim.py::test_T05_SIM11_size_at_margin_and_nonsignificance_is_not_equivalence",
+  "tests/test_v150_teach_sim.py::test_T05_SIM11_tost_rate_matches_R_power"
+ ],
+ "PF100": [
+  "tests/test_v150_rcode_adverse.py::test_R02_V15_PF15_changed_coding_or_rows_is_refused_by_the_script",
+  "tests/test_v150_rcode_adverse.py::test_R02_V15_PF15_changed_filter_and_wrong_or_old_project",
+  "tests/test_v150_rcode_adverse.py::test_R02_V15_PF15_missing_input_file_fails_clearly",
+  "tests/test_v150_rcode_adverse.py::test_R05_V15_PF15_malicious_names_stay_data",
+  "tests/test_v150_rcode_adverse.py::test_R05_V15_PF15_name_like_log_x_is_a_variable_not_an_expression",
+  "tests/test_v150_rcode_adverse.py::test_R06_V15_PF15_no_consent_large_export_and_cancellation",
+  "tests/test_v150_rcode_routes.py::test_R04_V15_PF15_design_route_minimal_n_and_power",
+  "tests/test_v150_rcode_routes.py::test_R04_V15_PF15_route_agrees_in_fresh_R",
+  "tests/test_v150_rcode_static.py::test_R05_V15_PF15_template_runs_in_fresh_R"
+ ],
+ "PF101": [
+  "tests/test_v150_mi_store.py::test_M06_export_requires_explicit_consent_and_keeps_ids",
+  "tests/test_v150_mi_store.py::test_M06_pf16_decompression_bound",
+  "tests/test_v150_mi_store.py::test_M06_pf16_partial_set_cannot_masquerade_as_complete",
+  "tests/test_v150_mi_store.py::test_M06_pf16_resigned_manifest_rejected_by_trust_root",
+  "tests/test_v150_mi_store.py::test_M06_pf16_tampered_archives_fail_closed",
+  "tests/test_v150_mi_store.py::test_M06_project_persistence_format3_reopen_verify_delete_and_replay"
+ ],
+ "PF102": [],
+ "PF103": [
+  "tests/test_v150_prec_v14_profile.py::test_A11_pdf_export_uses_v14_html",
+  "tests/test_v150_prec_v14_profile.py::test_A11_v14_profile_build_html_and_report_text",
+  "tests/test_v150_prec_v14_profile.py::test_A11_v14_profile_result_cells_reports_byte_identical",
+  "tests/test_v150_prec_v14_profile.py::test_A11_word_export_opt_in_uses_display_policy",
+  "tests/test_v150_prec_v14_profile.py::test_A11_word_export_text_unchanged_by_display_policy"
+ ],
+ "PF104": [
+  "tests/test_v150_carry_a07.py::test_A07_od01_genuine_v140_records_get_a_read_time_notice_and_stay_unchanged",
+  "tests/test_v150_carry_a07.py::test_A07_od01_report_gives_no_direction_verdict_for_basis_rows"
+ ]
+}

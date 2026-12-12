@@ -1,0 +1,6 @@
+$ python.exe -s -B <OUT>/steps/pf08/work/v150/V15-PF08/build_expected.py
+exit: 0
+--- stdout
+expected.csv rows: 2089; disagreements: 0
+
+--- stderr

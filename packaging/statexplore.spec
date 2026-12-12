@@ -6,7 +6,10 @@ a = Analysis(
     [str(root / "packaging" / "launcher.py")],
     pathex=[str(root / "src")],
     datas=[(str(root / "src" / "statexplore" / "r" / "worker.R"), "statexplore/r"),
-           (str(root / "src" / "statexplore" / "r" / "console_worker.R"), "statexplore/r")],
+           (str(root / "src" / "statexplore" / "r" / "console_worker.R"), "statexplore/r"),
+           # v1.5.0 Teaching Studio 2.0: the structured library's JSON content (lessons, exercises, references,
+           # manifest); without it the frozen page fails closed ("The teaching library could not be loaded")
+           (str(root / "src" / "statexplore" / "teaching_library" / "data"), "statexplore/teaching_library/data")],
     hiddenimports=["pyreadstat._readstat_parser", "openpyxl", "docx", "pyarrow", "statexplore.gui.main_window",
                    "statexplore.ata_pilot", "statexplore.ata_gui"],
     excludes=["tkinter", "pytest", "statsmodels", "matplotlib"],

@@ -1394,3 +1394,7 @@ CASES.append(("B3", case_b3))
 from .cases_f1 import case_f1  # noqa: E402  (v1.4.0 final corrections, SX-ACC-1.4.0-1)
 
 CASES.append(("F1", case_f1))
+
+from .cases_v150 import CASES as _V150  # noqa: E402  (v1.5.0: C15, P15, R15, T15, M15, N1, SX-ACC-1.5.0-1)
+
+CASES.extend(_V150)

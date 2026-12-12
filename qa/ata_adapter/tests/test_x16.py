@@ -40,7 +40,7 @@ class Pure16(unittest.TestCase):
         # adapters 0.7.0 / 0.8.0 (test_x18 pins the current versions) keep ATA-CONTRACT-1.6.0 unchanged; 0.6.0 archives
         # keep their own candidate version (1.4.0-alpha.6) and replay with --legacy
         self.assertEqual((x16.VERSION, x15.VERSION, x14.VERSION), ('ATA-CONTRACT-1.6.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.7.0', '0.8.0')},
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.7.0', '0.8.0', '0.9.0')},
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5', '0.6.0': '1.4.0-alpha.6'})
         self.assertEqual(A.IDS_16, A.IDS_15 + x16.IDS)
         self.assertEqual(len(A.IDS_16), 33)
@@ -530,7 +530,7 @@ class CurrentArchive16(unittest.TestCase):
     def test_strict_replay(self):
         out = review.audit(Path(EVID), Path(FIXT))
         self.assertEqual((out['mode'], out['consistent_with_claimed_summary'], out['runtime_rule']), ('STRICT_REPLAY', True, runtime.RULE_CANDIDATE))
-        self.assertEqual([c['case_id'] for c in out['cases']], A.IDS)
+        self.assertEqual([c['case_id'] for c in out['cases']], A.PLANNED)   # adapter 0.10.0: the current plan
         self.assertEqual(sum('gui' in c for c in out['cases']), 22 + len(A.GUI_2XX))
         st = {c['case_id']: (c['status'], (c.get('gui') or {}).get('status')) for c in out['cases']}
         self.assertTrue(all(v[0] in ('CONTRACT_PASS', 'REFUSAL_PASS') for k, v in st.items() if k != 'ATA-209'), st)

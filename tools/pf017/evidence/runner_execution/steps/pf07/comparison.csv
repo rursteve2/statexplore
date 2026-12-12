@@ -1,0 +1,16 @@
+step,file,rule,status,mode,detail
+pf07,PF086_104/PF092_V15-PF07/PF07_data.csv,"""exact""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/PF07_full_truth.csv,"""exact""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/PF07_completions.csv,"""exact""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/expected_native.csv,"{""rel"": 1e-09, ""abs"": 1e-12}",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/expected_python.csv,"{""rel"": 1e-09, ""abs"": 1e-12}",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/expected.csv,"{""rel"": 1e-09, ""abs"": 1e-12}",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/logs/oracle_agreement.log,"""info""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/adverse.json,"""exact""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/adverse/AD1_failed_fit.csv,"""exact""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/adverse/AD2_sample.csv,"""exact""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/adverse/AD3_coding.csv,"""exact""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/adverse/AD4_sep_completions.csv,"""exact""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/adverse/AD4_sep_data.csv,"""exact""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/adverse/AD6_observed_changed.csv,"""exact""",PASS,bytes,byte-identical
+pf07,PF086_104/PF092_V15-PF07/adverse/AD7_exposure_changed.csv,"""exact""",PASS,bytes,byte-identical

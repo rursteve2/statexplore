@@ -1,0 +1,12 @@
+$ Rscript.exe --vanilla <OUT>/steps/pf07/work/v150/V15-PF07/oracle_native.R <OUT>/steps/pf07/work/v150/V15-PF07 <APPLIB> <REFLIB_R>
+exit: 0
+--- stdout
+rows: 1050 
+
+--- stderr
+Warning in pool.vector(w, dfcom = dfcom, custom.t = custom.t, rule = rule) :
+  Large sample assumed.
+Warning in pool.vector(w, dfcom = dfcom, custom.t = custom.t, rule = rule) :
+  Large sample assumed.
+Warning in pool.vector(w, dfcom = dfcom, custom.t = custom.t, rule = rule) :
+  Large sample assumed.

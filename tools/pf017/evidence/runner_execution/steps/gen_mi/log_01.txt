@@ -1,0 +1,5 @@
+$ python.exe -s -B <OUT>/steps/gen_mi/work/v150/mi_tools/generate_mi_fixtures.py <OUT>/steps/gen_mi/work/gen <OUT>/steps/gen_mi/work/parent/SX009_Missingness.csv
+exit: 0
+--- stdout
+
+--- stderr

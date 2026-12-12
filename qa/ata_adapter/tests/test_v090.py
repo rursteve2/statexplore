@@ -31,10 +31,12 @@ ARCHIVES_080 = {'af64af2613d05912b32b39267776ca2fd9c5ce11943c0ff20d673461341db74
 
 class Pure090(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((A.ADAPTER_VERSION, x18.VERSION, review.CONTRACT_VERSION), ('0.9.0', 'ATA-CONTRACT-1.8.0', 'ATA-CONTRACT-1.8.0'))
-        self.assertEqual(A.CANDIDATE_APP_VERSION, '1.4.0')
-        self.assertEqual(A.CANDIDATE_RULE, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
-                                            '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0'})
+        # adapter 0.10.0 (v1.5.0, test_v0100) moved 0.9.0 to --legacy: its candidate rule (1.4.0), contract (1.8.0) and its 39
+        # cases are kept; the current versions are pinned in test_v0100
+        self.assertEqual(x18.VERSION, 'ATA-CONTRACT-1.8.0'); self.assertEqual(review.LEGACY['0.9.0']['contract'], x18.VERSION)
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION},
+                         {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
+                          '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0'})
         self.assertEqual(A.IDS, A.IDS_18); self.assertEqual(len(A.IDS), 39)              # the 39 contract / refusal cases preserved
         self.assertEqual(sum(c in A.REFUSAL or c in x14.REFUSAL for c in A.IDS), 2)
         self.assertEqual(review._M090, review._M080)                                      # same run-manifest fields
@@ -81,15 +83,12 @@ class Pure090(unittest.TestCase):
         self.assertEqual(len(A.GUI_2XX), 10)
 
     def test_kit_texts(self):
+        # adapter 0.10.0: the kit texts / names are those of v1.5.0 (pinned in test_v0100); none names a beta any more
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
-        self.assertIn("'--candidate-runtime'", ps1); self.assertIn("$qaZip = 'StatExplore-1.4.0-portable'", ps1)
-        self.assertNotIn('beta.1', ps1)
+        self.assertIn("'--candidate-runtime'", ps1); self.assertNotIn('beta.1', ps1)
         kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('Application Testing Adapter v0.9.0, ATA-CONTRACT-1.8.0', kit); self.assertIn('39 cases', kit)
-        self.assertIn('StatExplore-1.4.0-portable.zip', kit); self.assertIn('StatExplore-1.4.0-ATA-Pilot-Kit.zip', kit)
         self.assertNotIn('1.4.0-beta.1', kit)
-        self.assertIn("KIT = 'StatExplore-1.4.0-ATA-Pilot-Kit'", (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))
-        self.assertIn('v0.9.0', (ROOT / 'README.md').read_text(encoding='utf-8').splitlines()[0])
+        self.assertIn('# StatExplore Application Testing Adapter v0.9.0', (ROOT / 'README.md').read_text(encoding='utf-8'))   # its section is kept
 
     def test_runtime_rule_unchanged(self):
         # no R package changed for Beta.2: the rule, inventory and pin of alpha.7 / beta.1 (not relabelled)

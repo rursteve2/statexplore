@@ -1,0 +1,11 @@
+step,file,rule,status,mode,detail
+pf08,PF086_104/PF093_V15-PF08/PF08_data.csv,"""exact""",PASS,bytes,byte-identical
+pf08,PF086_104/PF093_V15-PF08/PF08_full_truth.csv,"""exact""",PASS,bytes,byte-identical
+pf08,PF086_104/PF093_V15-PF08/PF08_completions.csv,"""exact""",PASS,bytes,byte-identical
+pf08,PF086_104/PF093_V15-PF08/expected_native.csv,"{""rel"": 1e-09, ""abs"": 1e-12}",PASS,bytes,byte-identical
+pf08,PF086_104/PF093_V15-PF08/expected_python.csv,"{""rel"": 1e-09, ""abs"": 1e-12}",PASS,bytes,byte-identical
+pf08,PF086_104/PF093_V15-PF08/expected.csv,"{""rel"": 1e-09, ""abs"": 1e-12}",PASS,bytes,byte-identical
+pf08,PF086_104/PF093_V15-PF08/logs/oracle_agreement.log,"""info""",PASS,bytes,byte-identical
+pf08,PF086_104/PF093_V15-PF08/adverse.json,"""exact""",PASS,bytes,byte-identical
+pf08,PF086_104/PF093_V15-PF08/adverse/AL_completions.csv,"""exact""",PASS,bytes,byte-identical
+pf08,PF086_104/PF093_V15-PF08/adverse/AL_data.csv,"""exact""",PASS,bytes,byte-identical

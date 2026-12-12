@@ -1,0 +1,6 @@
+$ Rscript.exe --vanilla <OUT>/steps/pf11/work/v150/V15-PF11/oracle_native.R <OUT>/steps/pf11/work/v150/V15-PF11 <APPLIB>
+exit: 0
+--- stdout
+ok
+
+--- stderr

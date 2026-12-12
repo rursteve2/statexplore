@@ -1,0 +1,9 @@
+$ Rscript.exe --vanilla <OUT>/steps/pf06/work/v150/V15-PF06/oracle_mice.R <OUT>/steps/pf06/work/v150/V15-PF06 <APPLIB> <REFLIB_R>
+exit: 0
+--- stdout
+rows: 721 
+
+--- stderr
+Warning in pool.vector(w, dfcom = dfcom, custom.t = custom.t, rule = rule) :
+  Large sample assumed.
+Warning in sqrt(d) : NaNs produced

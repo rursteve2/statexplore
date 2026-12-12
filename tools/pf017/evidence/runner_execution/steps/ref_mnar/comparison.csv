@@ -1,0 +1,2 @@
+step,file,rule,status,mode,detail
+ref_mnar,PF086_104/PF095-a_V15-PF10a/mnar_reference.json,"""exact""",PASS,bytes,byte-identical

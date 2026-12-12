@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit)
 F = ROOT / "docs" / "v1.4.0"
 B3 = ROOT / "docs" / "v1.4.0-beta.3"
 REGISTERS = ("defect_register_v1.4.0.csv", "capability_register_v1.4.0.csv", "requirements_traceability_v1.4.0.csv")
@@ -308,7 +309,7 @@ def test_f140_docs_kit_import_is_bound_to_the_build():
     assert man["kit"]["sha256"] == hashlib.sha256(g.B3.KIT.read_bytes()).hexdigest()
     assert man["kit"]["build"] == f"1.4.0 (commit {g.FINAL_COMMIT[:12]})" and man["kit"]["overall"] == "PASS"
     kit = {r["check_id"]: r["status"] for r in _read(g.B3.KIT)}
-    assert set(kit) == {c for v in contract.INVENTORY.values() for c in v} and len(kit) == 345
+    assert set(kit) == {c for k, v in contract.INVENTORY.items() if k not in V15 for c in v} and len(kit) == 345
     assert set(kit.values()) == {"PASS"}
     assert g.KIT_RESULT.startswith("Overall PASS 345/345")
     ev = g.Evidence()
@@ -325,6 +326,8 @@ def _kit_zip(path: Path, g, **env) -> Path:
     w = csv.writer(buf)
     w.writerow(["case", "check_id", "status"])
     for case, ids in contract.INVENTORY.items():
+        if case in V15:             # SX-ACC-1.5.0-1 cases: not part of the v1.4.0 kit evidence
+            continue
         for c in ids:
             w.writerow([case, c, "PASS"])
     with zipfile.ZipFile(path, "w") as z:

@@ -44,6 +44,24 @@ byte-identical to beta.1 / alpha.7 (no workstream changed the R library), so the
     If that equals INVENTORY_PIN below, nothing changes (expected). Otherwise review the difference: a changed runtime
     needs a NEW rule / file for the new candidate (do not overwrite the alpha.7 file: 0.7.0 / 0.8.0 archives replay
     against it); then rerun qa/ata_adapter/tests/test_x17.py, test_x18.py and test_v090.py.
+Adapter 0.10.0 (ATA-CONTRACT-1.9.0, candidate 1.5.0) adds the rule CANDIDATE_INVENTORY_1.5.0: r/packages.lock.json (the
+historical lock) is unchanged, but the shared R library now also holds mice 3.20.0, the only new runtime dependency of
+v1.5.0 (multiple imputation), so the v1.5.0 portable bundles 158 packages and its regenerated rlib/packages.lock.json
+names mice. The new rule = historical lock + Approved_R_Package_Additions_1.5.0.csv (the 13 alpha.6 additions, unchanged,
++ mice 3.20.0) + its own inventory Candidate_Runtime_Inventory_1.5.0.json, under the names *_150; RULE_CURRENT names it (what
+a current run writes and the reviewer accepts). The alpha.7 rule keeps its generic names, file and pin 622b2490 (inherited
+application tests pin them; 0.7.0 / 0.8.0 / 0.9.0 archives replay against it); the alpha.6 rule likewise.
+    PROVISIONAL BINDING (INVENTORY_BOUND_150 = False): no v1.5.0 portable existed when this rule was written. The committed
+    inventory was built (reference/runtime/build_inventory.py) from an EMULATED v1.5.0 runtime: the R/ and rlib/ of the
+    published v1.4.0 portable (the alpha.7 inventory, verified) + rlib/mice copied from the shared R library exactly as
+    packaging/build.py copies it (doc / tests / help / html excluded) + rlib/packages.lock.json regenerated with
+    build.py's own R command and JSON formatting. INVENTORY_PIN_150 is that file's SHA-256.
+    INTEGRATOR TODO (build time, before building the ATA kit; launcher/build_kit.py refuses while INVENTORY_BOUND_150 is False):
+        python reference/runtime/build_inventory.py <dist>/StatExplore
+    It writes reference/runtime/Candidate_Runtime_Inventory_1.5.0.json from the REAL build and prints its SHA-256.
+    If it equals INVENTORY_PIN_150: set INVENTORY_BOUND_150 = True (the file is then unchanged). Otherwise review the
+    difference (git diff of the JSON), commit the regenerated file, set INVENTORY_PIN_150 to the printed SHA-256 and INVENTORY_BOUND_150 =
+    True; rerun qa/ata_adapter/tests/test_v0100.py, test_x16.py ... test_x19.py (the controller digest changes).
 Standard library only.
 """
 import csv
@@ -54,30 +72,45 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / 'reference/runtime'
-CANDIDATE = '1.4.0-alpha.7'              # adapter 0.7.0 - 0.9.0: the current candidate runtime (beta.1 = beta.2 = alpha.7 runtime)
+CANDIDATE = '1.4.0-alpha.7'              # adapter 0.7.0 - 0.9.0: alpha.7 = beta.1 = beta.2 = v1.4.0 runtime (names kept: inherited pins)
 CANDIDATE_A6 = '1.4.0-alpha.6'           # adapter 0.6.0 archives (legacy replay)
+CANDIDATE_150 = '1.5.0'                  # adapter 0.10.0: the current candidate runtime (v1.5.0: + mice 3.20.0)
 SCHEMA = 'sx-ata-runtime-inventory/1'
 INVENTORY = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.7.json'
 INVENTORY_A6 = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.6.json'
-ADDITIONS = DIR / 'Approved_R_Package_Additions_1.4.0-alpha.6.csv'   # alpha.7: no new package; the same approved list
+INVENTORY_150 = DIR / 'Candidate_Runtime_Inventory_1.5.0.json'
+ADDITIONS = DIR / 'Approved_R_Package_Additions_1.4.0-alpha.6.csv'   # alpha.6 and alpha.7 rules (unchanged)
+ADDITIONS_150 = DIR / 'Approved_R_Package_Additions_1.5.0.csv'       # the alpha.6 additions + mice 3.20.0
 BASELINE_LOCK = ROOT / 'reference/Accepted_R_Package_Lock.json'
 # Trust pins (part of the controller digest). The historical lock is pinned for the first time here; its bytes are
 # unchanged since Alpha.2 (also compared with the pinned Alpha.2 portable at run time).
 BASELINE_LOCK_PIN = '812edbf6d075e952196c798ed40a95b10b3d622c147d68f8493621bee0c84823'
-ADDITIONS_PIN = '21ac8fef26b723c9178d4481c22f9add316e537867ef675adb6192ab0148461a'
-INVENTORY_PIN = '622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720'      # alpha.7 (see the integrator TODO above)
+ADDITIONS_PIN = '21ac8fef26b723c9178d4481c22f9add316e537867ef675adb6192ab0148461a'      # alpha.6 / alpha.7 additions, unchanged
+ADDITIONS_PIN_150 = '757d5909f360dfb07e01a212038e8abf90d2384212adfbf65fda27a08d32b936'  # 1.5.0 additions (14 rows)
+INVENTORY_PIN = '622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720'      # alpha.7, unchanged
 INVENTORY_PIN_A6 = '778cc861ad537edbff57e1b945c32725fb5045a0ad2fb9bfaa71cde2810fbadc'   # alpha.6, unchanged
+INVENTORY_PIN_150 = '51e78a3991b27e45f711e49cedd2cbd8b0794368a0e8a398c3650521a9006e66'  # 1.5.0 PROVISIONAL (emulated runtime, see above)
+INVENTORY_BOUND_150 = False                                                              # INTEGRATOR: True once bound to the real build
 RULE_ACCEPTED = 'ACCEPTED_ALPHA2_PORTABLE'
 RULE_CANDIDATE = 'CANDIDATE_INVENTORY_' + CANDIDATE
 RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6
-RULES = (RULE_ACCEPTED, RULE_CANDIDATE, RULE_CANDIDATE_A6)
-CANDIDATE_RULES = (RULE_CANDIDATE, RULE_CANDIDATE_A6)
+RULE_CANDIDATE_150 = 'CANDIDATE_INVENTORY_' + CANDIDATE_150
+RULE_CURRENT = RULE_CANDIDATE_150        # the candidate rule current (0.10.0) runs write and the reviewer accepts
+RULES = (RULE_ACCEPTED, RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150)
+CANDIDATE_RULES = (RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150)
 
 
 def rule_files(rule):
-    """(candidate version, inventory file, inventory pin) of a candidate rule, read from the module at call time."""
+    """(candidate version, inventory file, inventory pin, additions file, additions pin) of a candidate rule, read from the
+    module at call time."""
     require(rule in CANDIDATE_RULES, 'unknown candidate runtime rule ' + repr(rule))
-    return (CANDIDATE, INVENTORY, INVENTORY_PIN) if rule == RULE_CANDIDATE else (CANDIDATE_A6, INVENTORY_A6, INVENTORY_PIN_A6)
+    if rule == RULE_CANDIDATE_150:
+        return CANDIDATE_150, INVENTORY_150, INVENTORY_PIN_150, ADDITIONS_150, ADDITIONS_PIN_150
+    if rule == RULE_CANDIDATE:
+        return CANDIDATE, INVENTORY, INVENTORY_PIN, ADDITIONS, ADDITIONS_PIN
+    return CANDIDATE_A6, INVENTORY_A6, INVENTORY_PIN_A6, ADDITIONS, ADDITIONS_PIN
+
+
 LOCK_REL = 'rlib/packages.lock.json'
 ANCHOR_LOCK_MEMBER = 'StatExplore/rlib/packages.lock.json'
 OPTIONAL_RUNTIME = {'r/unins000.dat', 'r/unins000.exe'}   # the R installer's uninstall log (adapter 0.4.5, AUD22-06)
@@ -121,10 +154,12 @@ def baseline_lock():
     return load_json_bytes(b)
 
 
-def approved_additions():
-    """{package: version} of the approved additions (pinned CSV: package, version, approval)."""
-    b = ADDITIONS.read_bytes()
-    require(sha_bytes(b) == ADDITIONS_PIN, 'approved R package additions list differs from its pin')
+def approved_additions(rule=None):
+    """{package: version} of the approved additions of `rule` (default: the alpha.7 rule, the generic names; pinned CSV: package, version,
+    approval)."""
+    _c, _i, _p, path, pin = rule_files(rule or RULE_CANDIDATE)
+    b = path.read_bytes()
+    require(sha_bytes(b) == pin, 'approved R package additions list differs from its pin')
     rows = list(csv.DictReader(b.decode('utf-8').splitlines()))
     require(rows and all(set(r) == {'package', 'version', 'approval'} and r['package'] and r['version'] and r['approval']
                          for r in rows), 'approved additions list malformed')
@@ -133,9 +168,10 @@ def approved_additions():
     return {r['package']: r['version'] for r in rows}
 
 
-def expected_packages():
-    """The complete expected candidate lock: historical lock (unchanged versions) + approved additions."""
-    base = baseline_lock(); add = approved_additions()
+def expected_packages(rule=None):
+    """The complete expected candidate lock of `rule` (default: the alpha.7 rule): historical lock (unchanged versions) +
+    its approved additions."""
+    base = baseline_lock(); add = approved_additions(rule)
     clash = sorted(set(add) & set(base['packages']))
     require(not clash, 'an approved addition is a baseline package (a changed baseline version is not an addition): ' + ', '.join(clash))
     return {'R': base['R'], 'packages': {**base['packages'], **add}}
@@ -147,20 +183,21 @@ def pins_for(rule):
         return baseline_lock()
     require(rule in CANDIDATE_RULES, 'unknown runtime rule ' + repr(rule))
     inventory(rule)   # the pinned inventory must still be the one the rule names
-    return expected_packages()
+    return expected_packages(rule)
 
 
-def inventory(rule=RULE_CANDIDATE):
-    cand, path, pin = rule_files(rule)
+def inventory(rule=None):
+    rule = rule or RULE_CANDIDATE
+    cand, path, pin, _a, add_pin = rule_files(rule)
     b = path.read_bytes()
     require(sha_bytes(b) == pin, 'candidate runtime inventory differs from its pin')
     inv = load_json_bytes(b)
     require(set(inv) == {'schema', 'candidate', 'R', 'rscript_sha256', 'baseline_lock_sha256', 'approved_additions_sha256',
                          'candidate_lock_sha256', 'packages', 'files'}, 'candidate runtime inventory fields')
     require(inv['schema'] == SCHEMA and inv['candidate'] == cand, 'candidate runtime inventory schema / candidate')
-    require(inv['baseline_lock_sha256'] == BASELINE_LOCK_PIN and inv['approved_additions_sha256'] == ADDITIONS_PIN,
+    require(inv['baseline_lock_sha256'] == BASELINE_LOCK_PIN and inv['approved_additions_sha256'] == add_pin,
             'candidate runtime inventory was built from other trust files')
-    exp = expected_packages()
+    exp = expected_packages(rule)
     require(inv['R'] == exp['R'], 'candidate runtime inventory names another R version')
     require({k: v['version'] for k, v in inv['packages'].items()} == exp['packages'],
             'candidate runtime inventory package set is not historical lock + approved additions')
@@ -225,21 +262,23 @@ def describe(base, files):
     return out
 
 
-def build(base):
+def build(base, rule=None):
     """The inventory of the runtime at `base` (a folder holding R/ and rlib/); used by reference/runtime/build_inventory.py.
     It records what is on disk; `verify_candidate` then proves it against the trust anchors."""
+    cand, _i, _p, add_path, _ap = rule_files(rule or RULE_CANDIDATE)
     base = Path(base); files = scan(base)
     lock = load_json_bytes((base / LOCK_REL).read_bytes())
-    return {'schema': SCHEMA, 'candidate': CANDIDATE, 'R': lock['R'], 'rscript_sha256': files['R/bin/x64/Rscript.exe'],
-            'baseline_lock_sha256': sha_bytes(BASELINE_LOCK.read_bytes()), 'approved_additions_sha256': sha_bytes(ADDITIONS.read_bytes()),
+    return {'schema': SCHEMA, 'candidate': cand, 'R': lock['R'], 'rscript_sha256': files['R/bin/x64/Rscript.exe'],
+            'baseline_lock_sha256': sha_bytes(BASELINE_LOCK.read_bytes()), 'approved_additions_sha256': sha_bytes(add_path.read_bytes()),
             'candidate_lock_sha256': files[LOCK_REL], 'packages': describe(base, files), 'files': files}
 
 
-def verify_candidate(portable, rscript, rlib, rule=RULE_CANDIDATE):
+def verify_candidate(portable, rscript, rlib, rule=None):
     """Prove that the runtime used (rscript / rlib, siblings under one folder) is exactly the pinned candidate inventory
     of `rule` and that its baseline part is byte-identical to the accepted Alpha.2 portable (module text). Returns the
     number of files verified."""
-    inv = inventory(rule); exp = expected_packages(); add = approved_additions()
+    rule = rule or RULE_CANDIDATE
+    inv = inventory(rule); exp = expected_packages(rule); add = approved_additions(rule)
     base = Path(rlib).resolve().parent
     require(Path(rlib).resolve() == base / 'rlib' and Path(rscript).resolve() == base / 'R/bin/x64/Rscript.exe',
             'select exact portable R and rlib siblings')
@@ -291,7 +330,7 @@ def verify_candidate(portable, rscript, rlib, rule=RULE_CANDIDATE):
 
 
 def main(argv=None):
-    """Preflight for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
+    """Preflight (adapter 0.10.0: the current rule RULE_CURRENT) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
     R/ and rlib/>. Exit 0 = the runtime is exactly the pinned candidate inventory; 1 = refused (reason printed)."""
     import sys
     a = list(sys.argv[1:] if argv is None else argv)
@@ -299,10 +338,10 @@ def main(argv=None):
         print(main.__doc__); return 64
     base = Path(a[1])
     try:
-        n = verify_candidate(Path(a[0]), base / 'R/bin/x64/Rscript.exe', base / 'rlib')
+        n = verify_candidate(Path(a[0]), base / 'R/bin/x64/Rscript.exe', base / 'rlib', RULE_CURRENT)
     except (ValueError, OSError) as e:
         print('RUNTIME REFUSED:', e); return 1
-    print(f'RUNTIME VERIFIED: {n} files = {RULE_CANDIDATE} (inventory {INVENTORY_PIN})'); return 0
+    print(f'RUNTIME VERIFIED: {n} files = {RULE_CURRENT} (inventory {rule_files(RULE_CURRENT)[2]})'); return 0
 
 
 if __name__ == '__main__':

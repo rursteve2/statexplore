@@ -1,0 +1,71 @@
+[
+ {
+  "id": "AD1",
+  "file": "AD1_failed_fit.csv",
+  "config": "C08",
+  "what": "imputation 3: imputed count of row 7 = -1 (invalid count): the production Poisson body stops in that imputation",
+  "status": "failed",
+  "reason": "fit_failed",
+  "failed_imputations": [
+   3
+  ]
+ },
+ {
+  "id": "AD2",
+  "file": "AD2_sample.csv",
+  "config": "C05",
+  "what": "imputation 2 is incomplete (y of row 19 missing): a different analysed sample",
+  "status": "refused",
+  "reason": "incomplete_completed_data"
+ },
+ {
+  "id": "AD3",
+  "file": "AD3_coding.csv",
+  "config": "C07",
+  "what": "imputation 4: imputed ybin of row 5 = 2, a code outside the variable's categories (0 / 1)",
+  "status": "refused",
+  "reason": "invalid_category"
+ },
+ {
+  "id": "AD6",
+  "file": "AD6_observed_changed.csv",
+  "config": "C05",
+  "what": "imputation 1: OBSERVED y of row 1 changed by 1e-9",
+  "status": "refused",
+  "reason": "observed_changed"
+ },
+ {
+  "id": "AD7",
+  "file": "AD7_exposure_changed.csv",
+  "config": "C08",
+  "what": "imputation 2: exposure (time) of row 1 differs from the original (exposure is a design variable, never imputed)",
+  "status": "refused",
+  "reason": "observed_changed"
+ },
+ {
+  "id": "AD4",
+  "file": "AD4_sep_completions.csv",
+  "data": "AD4_sep_data.csv",
+  "config": "logistic ybin ~ x",
+  "what": "complete separation in imputation 1 only (detectseparation)",
+  "status": "nonestimable",
+  "reason": "separation",
+  "affected_imputations": [
+   1
+  ]
+ },
+ {
+  "id": "AD5",
+  "config": "C08 with an explicit offset() in the model formula and an exposure",
+  "what": "offset given twice",
+  "status": "refused",
+  "reason": "offset_twice"
+ },
+ {
+  "id": "AD8",
+  "config": "C05 with m = 1",
+  "what": "a single completed dataset",
+  "status": "refused",
+  "reason": "m_lt_2"
+ }
+]

@@ -137,7 +137,9 @@ def test_beta1_ata_02_case_inventory_and_gui_dispatch_cover_the_plan():
     assert "if c in x18gui.IDS:return x18gui.evaluate_gui" in src and "if c in x17gui.IDS:return x17gui.evaluate_gui" in src
     tests = (ATA / "tests/test_x16.py").read_text(encoding="utf-8")
     assert "s = A.evaluate_gui(c, d, self.refs, None, None)" in tests
-    assert review.CONTRACT_VERSION == x18.VERSION and review._M090 == review._M080
+    # v1.5.0 (WS kit): current archives carry ATA-CONTRACT-1.9.0; 0.9.0 archives keep 1.8.0 (legacy replay)
+    assert review.CONTRACT_VERSION == "ATA-CONTRACT-1.9.0" and review.LEGACY["0.9.0"]["contract"] == x18.VERSION \
+        and review._M090 == review._M080
     assert set(review._M080) - set(review._M031)                                 # a 0.8.0+ manifest is not a 0.3.1 one
 
 

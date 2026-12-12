@@ -30,6 +30,7 @@ B1_1_DIGEST = "71e100365d8576a397a3f1da5d30555fb8a5be2f55dcf075d0a46956bace8889"
 SXP = "beta2_multinomial_ill_scaled.sxp"
 SXP_SHA = "32987487fc74f6ba3fd6d04954f51a9842101242c2c3f26aab39da63ca028a35"
 GUIDE = ROOT / "docs" / "v1.4.0" / "manual_acceptance_v1.4.0.md"
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (tests/test_v150_kit.py)
 
 
 def _digest(contract, drop: tuple[str, ...]) -> str:
@@ -54,18 +55,20 @@ def test_stable_version_metadata_1_4_0_without_candidate_label():
 def test_acceptance_kit_f1_identity_with_unchanged_b3_inventory():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.4.0-1"
-    assert sum(len(v) for v in contract.INVENTORY.values()) == 345 and len(contract.INVENTORY["F1"]) == 15
-    assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and "F1" not in contract.MEASUREMENTS
+    # SX-ACC-1.4.0-1, or its successor SX-ACC-1.5.0-1 (= 1.4.0-1 unchanged + the v1.5.0 cases, tests/test_v150_kit.py)
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1")
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V15) == 345 and len(contract.INVENTORY["F1"]) == 15
+    assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in V15) == 12 and "F1" not in contract.MEASUREMENTS
     # every case, check id, measurement and pin of SX-ACC-1.4.0b3-1 unchanged (digest of the b3-1 tables) ...
-    assert _digest(contract, ("F1",)) == B3_1_DIGEST
+    assert _digest(contract, ("F1",) + V15) == B3_1_DIGEST
     # ... and therefore of b2-1, b1-1 (and through them a7-1 / a6-1 / a5-1, pinned by the older kit tests)
-    assert _digest(contract, ("B3", "F1")) == B2_1_DIGEST
-    assert _digest(contract, ("B2", "B3", "F1")) == B1_1_DIGEST
-    assert contract.CASE_ORDER[-4:] == ["B1", "B2", "B3", "F1"] and contract.CASE_FIXTURES["F1"] == []
+    assert _digest(contract, ("B3", "F1") + V15) == B2_1_DIGEST
+    assert _digest(contract, ("B2", "B3", "F1") + V15) == B1_1_DIGEST
+    assert [c for c in contract.CASE_ORDER if c not in V15][-4:] == ["B1", "B2", "B3", "F1"]
+    assert contract.CASE_FIXTURES["F1"] == []
     assert len(contract.PINNED_FIXTURES) == 10                         # the official fixture set is unchanged
     assert [k for k in contract.GENERATED_FIXTURES if k.startswith("f1_")] == ["f1_labels.csv"]
-    inherited = {k for c, v in contract.INVENTORY.items() if c != "F1" for k in v}
+    inherited = {k for c, v in contract.INVENTORY.items() if c not in ("F1",) + V15 for k in v}
     assert not inherited & set(contract.INVENTORY["F1"])              # F1 ids are new
     assert all(k.startswith("F1.") for k in contract.INVENTORY["F1"])
     assert contract.MANUAL_FIXTURES == {SXP: SXP_SHA}
@@ -158,7 +161,7 @@ def test_kit_builder_ships_the_manual_fixture_and_the_final_guide(tmp_path, monk
         assert hashlib.sha256(zf.read(top + "fixtures/" + SXP)).hexdigest() == SXP_SHA
         assert zf.read(top + "manual_acceptance_v1.4.0.md") == GUIDE.read_bytes()
         exp = json.loads(zf.read(top + "expected_build.json"))
-        assert exp["contract"] == "SX-ACC-1.4.0-1" and exp["version"] == "1.4.0"
+        assert exp["contract"] == contract.CONTRACT_VERSION and exp["version"] == "1.4.0"   # v1.5.0 kit: SX-ACC-1.5.0-1
         assert len([n for n in names if n.endswith("manual_acceptance_v1.4.0.md")]) == 1
     # a changed embedding is never shipped
     from statexplore.acceptance import b3_data

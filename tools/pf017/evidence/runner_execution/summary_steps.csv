@@ -1,0 +1,14 @@
+step,status,detail,exit_codes,warnings,compared,passed,byte_identical,informational
+gen_mi,PASS,all compared outputs reproduced,0,0,22,22,22,0
+ref_pf01,PASS,all compared outputs reproduced,0,0,1,1,1,0
+ref_pf02,PASS,all compared outputs reproduced,0,0,1,1,1,0
+ref_mice,PASS,all compared outputs reproduced,0,0,1,1,1,0
+pf06,REVIEW,2 R warning block(s) captured; inspect logs,0 0 0 0 0 0,2,8,8,8,2
+pf07,REVIEW,3 R warning block(s) captured; inspect logs,0 0 0 0 0,3,14,14,14,1
+pf08,PASS,all compared outputs reproduced,0 0 0 0 0,0,9,9,9,1
+pf10,PASS,all compared outputs reproduced,0 0,0,4,4,4,0
+ref_mnar,PASS,all compared outputs reproduced,0,0,1,1,1,0
+pf11,PASS,all compared outputs reproduced,0,0,1,1,1,0
+pf12,PASS,all compared outputs reproduced,0,0,1,1,1,0
+pf14_sim,PASS,all compared outputs reproduced,0,0,1,1,1,0
+pf14_examples,PASS,all compared outputs reproduced,0,0,1,1,1,0

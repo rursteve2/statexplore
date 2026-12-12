@@ -1,0 +1,29 @@
+$ Rscript.exe --vanilla <OUT>/steps/pf12/work/v150/V15-PF12/ignore_experiment.R <OUT>/steps/pf12/work/v150/V15-PF12 <APPLIB>
+exit: 0
+--- stdout
+   target_method
+1          y:pmm
+2         y:norm
+3     y:norm.nob
+4   y:midastouch
+5         y:cart
+6           y:rf
+7       y:sample
+8         y:mean
+9       b:logreg
+10        o:polr
+11     c:polyreg
+                                                                                                                  outcome
+1                                                                                                                isolated
+2                                                                                                                isolated
+3                                                                                                                isolated
+4                                                                                                                isolated
+5                                                                                                                isolated
+6  error: mice() stopped at iteration 1, imputation 1, variable 'y' (method 'rf'):\n  there is no package called 'ranger'
+7                                                                                                                isolated
+8                                                                                                                isolated
+9                                                                                                                isolated
+10                                                                                                                  LEAKS
+11                                                                                                                  LEAKS
+
+--- stderr

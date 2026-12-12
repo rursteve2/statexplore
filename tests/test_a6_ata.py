@@ -8,6 +8,8 @@ red / green record in the application's suite. R / runtime tests skip without th
 """
 from __future__ import annotations
 
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
+
 import hashlib
 import importlib.util
 import json
@@ -81,7 +83,8 @@ def test_ext_a5_07_new_contract_identity_and_versions():
     # alpha.7 (WS-K, intended): adapter 0.7.0 / ATA-CONTRACT-1.7.0 = 1.6.0 unchanged + ATA-210..213 (test_x17.py);
     # pre-beta (WS-KIT, intended): adapter 0.8.0 / ATA-CONTRACT-1.8.0 = 1.7.0 unchanged + ATA-214, ATA-215 (test_x18.py);
     # Beta.2 (intended): adapter 0.9.0 keeps ATA-CONTRACT-1.8.0 (test_v090.py, tests/test_b2_ata.py)
-    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.9.0", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
+    # v1.5.0 (WS kit): adapter 0.10.0 / ATA-CONTRACT-1.9.0 = 1.8.0 unchanged + v1.5 cases (qa/ata_adapter/tests/test_v0100.py)
+    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.10.0", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
     assert A.CANDIDATE_RULE["0.5.0"] == "1.4.0-alpha.5" and A.CANDIDATE_RULE["0.6.0"] == "1.4.0-alpha.6"
     assert A.IDS[:30] == A.IDS_15 and A.IDS[30:33] == x16.IDS and A.IDS_16 == A.IDS[:33]
     assert review.LEGACY["0.5.0"]["contract"] == x15.VERSION     # 0.5.0 archives replay under their own rules
@@ -120,16 +123,16 @@ def test_acceptance_kit_a6_identity_with_unchanged_inventory():
     # v1.4.0 final: SX-ACC-1.4.0-1 = b3-1 unchanged + case F1 (tests/test_f140_kit.py); F1 is left out as well
     assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a6-1", "SX-ACC-1.4.0a7-1", "SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1",
                                          "SX-ACC-1.4.0b3-1",
-                                         "SX-ACC-1.4.0-1")
-    a6 = {k: v for k, v in contract.INVENTORY.items() if k not in ("A7", "B1", "B2", "B3", "F1")}
+                                         "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1")
+    a6 = {k: v for k, v in contract.INVENTORY.items() if k not in ("A7", "B1", "B2", "B3", "F1") + V15}
     assert sum(len(v) for v in a6.values()) == 232 and len(contract.INVENTORY["A6"]) == 23
     # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (digest of the a5-1 tables without A6 / A7)
-    a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7", "B1", "B2", "B3", "F1")}          # noqa: E731
-    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_", "b2_", "b3_", "f1_"))}
-    digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), a5(contract.MEASUREMENTS), [c for c in contract.CASE_ORDER if c not in ("A6", "A7", "B1", "B2", "B3", "F1")],
+    a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7", "B1", "B2", "B3", "F1") + V15}          # noqa: E731
+    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_", "b2_", "b3_", "f1_", "g15_"))}
+    digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), a5(contract.MEASUREMENTS), [c for c in contract.CASE_ORDER if c not in ("A6", "A7", "B1", "B2", "B3", "F1") + V15],
                                         a5(contract.CASE_FIXTURES), contract.PINNED_FIXTURES, gen], sort_keys=True).encode()).hexdigest()
     assert digest == "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
-    assert [c for c in contract.CASE_ORDER if c not in ("A7", "B1", "B2", "B3", "F1")][-1] == "A6" and "A6" not in contract.MEASUREMENTS
+    assert [c for c in contract.CASE_ORDER if c not in ("A7", "B1", "B2", "B3", "F1") + V15][-1] == "A6" and "A6" not in contract.MEASUREMENTS
 
 
 def test_acceptance_case_a6_inventory_fixtures_and_embedded_data(tmp_path):

@@ -1,0 +1,2 @@
+step,file,rule,status,mode,detail
+ref_pf02,PF086_104/PF087_V15-PF02/expected.json,"{""rel"": 1e-12, ""abs"": 1e-12}",PASS,bytes,byte-identical

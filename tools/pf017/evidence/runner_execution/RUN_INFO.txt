@@ -1,0 +1,15 @@
+Runner: PF086_104/runner/run_fixtures_v0170.py (same bytes as in this archive), new family only (--family).
+Date: 2026-12-12. Mode: --execute (fresh work folder per step; compared outputs deleted before each run).
+Archive executed: pre-evidence build of v0.17.0, ZIP SHA-256 5b9917cc11110b712235bae40b09a1c374b7a839524fb3ae9baa4ddf0835b1d8. It differs from the published
+v0.17.0 ZIP only by PF086_104/evidence/runner_execution/, the texts derived from it (case and family READMEs,
+ROUTE_ORACLE_MAPPING_v0170.csv, ACCEPTANCE_v0170.md, the family file count in CHANGELOG_v0170.md) and the
+manifests; every input, script, expected file and
+runner file is byte-identical.
+Command: python run_fixtures_v0170.py <zip> --family --execute --rscript <R 4.6.2 bin/x64/Rscript.exe>
+  --applib <application R library> --reflib-r <reference-only R library> --reflib-py <reference-only Python path> --out <OUT>
+Environment: Windows; R 4.6.2 (ucrt); application library: mice 3.20.0, jsonlite 2.0.0, mitools, sandwich, ordinal,
+  emmeans (pinned application packages, unchanged); MASS and nnet from the R installation's recommended packages; reference-only R library: mitml 0.4-5 (+ pan, jomo,
+  haven, hms), norm 1.0-11.1, naniar 1.1.0 (+ dependencies); Python 3.11.1 with numpy 2.4.6, pandas 3.1.1,
+  scipy 1.17.1; reference-only mpmath 1.4.1. Nothing installed into the application library.
+Results: see summary_cases.csv / summary_steps.csv / comparisons.csv; per-step logs in steps/<step>/log_NN.txt.
+Captured R warnings (steps pf06, pf07) were reviewed: see ACCEPTANCE_v0170.md (warning dispositions).

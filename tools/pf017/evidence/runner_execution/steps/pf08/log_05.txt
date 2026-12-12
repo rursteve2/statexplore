@@ -1,0 +1,6 @@
+$ python.exe -s -B <OUT>/steps/pf08/work/v150/V15-PF08/gen_adverse.py
+exit: 0
+--- stdout
+ok
+
+--- stderr

@@ -1,0 +1,91 @@
+score (pre),score_post,grp:a,Größe,log(x),back`tick,event,rating,travel,days,falls,nb_count,cost,b1,b2,b3,"say ""hi"""
+53.081,57.032,therapy é,medium,0.4617,8.31,none,4,car,9.98,1,1,22.643,yes,yes,no,8.94
+48.819,43.84,control,medium,-0.0186,6.796,event,3,bike,25.99,1,3,8.517,no,no,yes,12.898
+52.776,55.185,control,medium,0.6644,2.59,event,2,car,29.0,1,0,18.076,no,no,yes,9.376
+,59.606,therapy é,small,0.7092,4.259,event,4,car,5.05,1,0,7.184,no,yes,no,12.094
+66.817,68.279,therapy é,medium,0.8984,3.55,event,4,bike,24.65,2,5,36.596,no,no,yes,6.571
+56.803,58.859,control,medium,1.5252,4.195,none,4,car,10.77,4,0,12.99,yes,yes,no,9.201
+51.675,49.851,control,large,-0.9199,4.942,event,4,bike,5.95,0,0,4.669,yes,no,yes,10.752
+63.661,69.538,therapy é,large,0.5847,5.914,none,2,car,19.03,3,2,4.113,no,no,no,6.855
+57.805,58.837,control,large,,7.708,none,1,bike,15.54,0,0,7.429,no,yes,no,9.204
+56.346,61.19,control,large,-0.045,4.596,none,1,car,7.41,1,0,9.076,no,no,no,8.317
+49.408,51.413,therapy é,medium,-0.8701,4.445,none,1,bus,25.44,0,0,8.808,no,yes,no,15.096
+49.738,50.08,control,large,0.547,5.181,event,4,car,23.03,6,2,19.067,no,no,no,11.272
+51.141,46.178,control,medium,0.0091,6.344,none,2,bike,20.25,0,0,8.673,no,no,yes,7.295
+59.078,55.51,therapy é,small,0.8586,6.338,event,4,car,18.28,1,1,7.961,no,yes,yes,11.29
+59.538,65.373,control,small,-2.1516,2.813,event,1,bike,27.95,0,0,21.384,no,yes,yes,8.181
+50.758,52.876,therapy é,small,0.4513,1.012,event,4,car,29.31,5,1,25.645,no,no,yes,10.054
+57.508,60.122,therapy é,medium,0.5031,4.709,none,4,car,28.17,1,3,4.745,yes,yes,yes,8.476
+,61.668,therapy é,large,1.6062,6.498,event,1,car,19.15,4,1,57.573,no,yes,yes,11.403
+61.589,63.154,therapy é,large,0.5879,2.614,none,1,car,20.16,6,6,43.462,no,yes,no,9.242
+69.253,67.88,therapy é,large,1.1804,8.65,event,3,car,14.66,2,1,26.542,no,yes,no,11.311
+55.993,57.771,control,small,0.7609,4.794,none,2,car,27.74,0,2,30.548,no,no,no,10.365
+63.658,60.085,therapy é,medium,1.0115,4.318,event,4,bike,23.67,2,1,61.783,yes,no,yes,13.363
+42.525,40.377,control,large,0.0202,3.445,event,4,bike,14.79,3,1,50.488,no,no,yes,10.363
+60.121,62.287,therapy é,medium,-0.2755,4.563,none,3,car,9.21,0,1,6.044,yes,yes,yes,11.67
+46.628,43.307,control,medium,-0.1798,5.628,event,2,car,28.63,3,2,27.619,no,no,yes,10.976
+61.207,63.874,therapy é,small,-2.1795,2.693,none,1,bike,15.34,0,0,15.329,yes,no,yes,11.498
+59.568,56.508,therapy é,small,0.574,7.397,event,1,bus,11.53,2,0,19.781,no,no,yes,11.196
+57.989,52.62,control,small,0.0493,6.774,event,1,bike,22.9,2,5,28.115,yes,yes,no,7.956
+47.892,46.747,therapy é,medium,-0.1035,0.338,event,2,car,18.67,0,0,5.709,yes,yes,no,10.208
+55.171,56.785,control,large,0.4617,3.448,event,4,car,16.23,2,0,21.628,no,yes,yes,12.132
+65.252,65.305,therapy é,large,-0.2389,5.927,event,1,car,10.62,2,0,24.197,no,no,no,6.806
+63.259,61.637,control,medium,-0.8296,8.212,none,1,bike,14.25,0,0,19.136,yes,yes,yes,11.396
+42.749,42.846,control,medium,-0.6694,5.989,event,3,car,18.04,2,0,14.443,yes,yes,yes,9.671
+44.517,50.813,control,small,0.8189,3.294,event,4,car,21.7,2,2,6.483,no,no,yes,10.312
+57.583,59.538,control,large,-0.1532,7.588,none,2,car,8.98,0,1,44.565,no,yes,no,10.422
+53.631,58.231,therapy é,medium,-0.2293,3.417,none,1,bike,8.74,1,0,5.694,no,yes,no,9.646
+62.512,66.43,therapy é,large,-0.5399,5.284,event,4,bike,8.22,1,1,7.368,no,yes,no,9.993
+76.39,76.128,therapy é,large,1.8003,4.813,event,3,car,22.57,10,1,31.051,no,yes,no,13.395
+45.001,46.91,control,medium,-0.5348,3.459,none,3,car,8.28,1,0,8.277,no,yes,yes,7.934
+50.118,48.855,therapy é,small,-1.5909,8.593,none,1,bike,25.08,4,2,19.525,no,no,no,11.173
+61.417,68.577,therapy é,large,0.5524,4.344,event,1,car,17.02,3,2,5.974,yes,no,no,11.897
+48.704,50.901,therapy é,small,0.4351,8.359,none,4,car,6.2,1,0,21.463,no,yes,yes,11.846
+49.564,53.28,therapy é,medium,-0.3424,6.307,none,1,bike,16.4,0,2,16.778,yes,no,no,8.758
+46.76,49.695,therapy é,large,1.2462,4.985,event,1,car,19.37,2,6,12.276,yes,no,yes,12.318
+44.757,47.475,therapy é,medium,0.0635,4.322,event,4,bike,15.31,3,1,3.32,yes,yes,no,8.989
+51.22,56.762,control,medium,-0.9882,5.448,none,1,bike,26.33,2,0,5.429,yes,yes,no,6.932
+58.17,58.643,control,large,-1.4621,5.118,event,1,bike,21.05,1,0,6.927,no,yes,yes,10.047
+47.737,46.646,therapy é,large,0.5543,5.336,none,4,car,24.98,7,0,6.694,no,no,yes,8.26
+48.217,53.589,therapy é,small,0.1959,7.103,event,1,bike,14.05,2,0,19.595,no,yes,yes,10.207
+60.239,63.194,control,medium,-0.4663,5.794,event,2,bike,19.56,1,1,14.199,no,yes,no,11.99
+61.535,63.695,control,large,0.7489,7.15,event,3,bus,24.14,2,4,25.23,no,no,yes,9.215
+60.03,62.223,therapy é,medium,-0.823,5.554,none,4,bike,14.92,2,0,27.526,yes,yes,yes,10.943
+54.694,54.726,control,small,-0.1513,4.514,event,3,bike,12.91,1,2,41.545,no,yes,yes,14.534
+47.064,46.348,therapy é,medium,-0.829,5.856,none,1,car,29.79,6,2,7.63,no,no,yes,11.727
+58.526,65.643,control,large,-1.1742,2.477,none,1,bike,28.28,4,0,11.275,no,yes,no,7.387
+48.033,48.611,control,medium,1.2693,3.516,none,4,car,9.12,0,0,5.706,no,yes,no,8.321
+52.372,57.035,control,medium,-0.3569,12.824,event,4,car,17.26,1,0,22.87,yes,yes,yes,7.327
+44.729,49.818,control,medium,1.911,2.063,event,4,car,25.82,6,5,40.071,yes,no,yes,9.437
+37.81,42.166,control,small,-0.6427,7.434,none,2,bike,16.63,0,0,10.519,no,no,yes,6.606
+46.449,47.251,control,small,-0.1214,3.244,event,4,car,12.49,1,2,17.802,yes,no,no,8.388
+49.79,50.727,control,small,-0.6598,5.105,none,4,car,20.57,3,1,3.439,yes,yes,no,11.672
+56.799,59.793,therapy é,medium,0.5799,9.909,none,4,bike,26.82,3,0,7.391,no,no,yes,11.974
+55.509,63.438,therapy é,large,-1.1717,3.52,none,1,bike,29.18,2,2,32.923,yes,no,yes,9.428
+57.533,61.807,therapy é,medium,1.8272,5.557,event,3,car,18.0,10,1,20.174,no,yes,no,6.126
+63.665,70.807,therapy é,small,0.7993,8.201,event,4,bus,26.11,5,3,29.972,yes,no,yes,10.537
+45.361,50.672,therapy é,small,0.3531,7.711,none,1,car,28.61,6,2,54.367,no,no,yes,8.834
+52.049,54.965,control,large,-0.7627,5.017,none,2,bus,24.76,1,1,9.103,yes,yes,yes,8.176
+53.819,51.508,therapy é,medium,-1.6083,2.759,none,2,bike,5.91,2,0,18.074,no,no,yes,12.712
+58.728,60.724,therapy é,large,2.566,5.037,event,1,car,8.47,0,0,5.74,yes,no,yes,12.175
+60.26,62.979,control,small,1.6117,5.627,event,3,car,29.61,5,1,29.745,no,yes,no,10.981
+59.435,64.027,therapy é,medium,0.4654,5.501,event,3,bike,11.17,0,1,14.725,no,yes,yes,13.829
+59.001,58.701,therapy é,large,0.8643,4.627,event,3,car,13.8,6,3,26.77,yes,yes,yes,11.13
+50.751,53.357,therapy é,medium,-0.2264,9.121,event,1,bike,14.68,3,0,21.442,no,no,yes,8.94
+54.142,55.369,therapy é,large,0.6498,2.669,event,4,bus,5.62,1,1,59.351,yes,yes,no,11.668
+46.996,53.085,therapy é,small,1.2145,0.807,none,4,bike,25.34,5,6,26.699,no,yes,no,8.214
+66.037,70.324,therapy é,small,-0.7234,4.799,event,4,bike,9.02,0,1,26.298,no,no,no,10.843
+61.629,60.43,control,medium,-0.6875,5.177,none,3,car,24.79,1,5,30.408,no,no,no,11.941
+52.194,55.43,therapy é,medium,-0.974,2.9,event,4,bike,26.05,2,1,0.395,no,yes,yes,11.627
+59.767,60.022,therapy é,medium,0.1675,2.276,none,3,car,6.83,2,0,116.281,no,yes,yes,9.459
+51.336,56.353,control,large,0.1331,4.052,none,2,car,29.53,1,1,32.379,no,no,yes,7.779
+52.901,57.385,control,medium,-0.5675,6.389,none,1,bike,15.03,2,0,24.355,no,yes,yes,8.186
+57.518,51.761,control,small,1.2092,4.452,none,3,car,18.91,4,1,5.265,no,yes,yes,10.686
+70.092,69.59,control,large,0.8341,6.882,event,3,car,10.69,2,1,11.272,no,yes,yes,6.253
+67.378,61.671,therapy é,medium,-0.8802,5.321,event,1,car,11.02,3,0,7.93,no,no,yes,8.976
+50.434,45.403,control,small,0.0819,7.267,event,3,car,8.29,0,0,12.476,no,no,yes,10.298
+74.241,74.332,therapy é,medium,1.6305,3.18,event,4,car,12.15,5,1,13.271,yes,no,no,7.831
+44.753,46.594,control,small,-0.5248,1.655,none,1,bike,20.02,1,1,12.721,yes,yes,no,9.16
+53.367,57.154,therapy é,large,-0.5617,6.949,none,2,bike,10.46,0,2,12.244,yes,yes,yes,9.251
+49.539,51.972,control,medium,-0.8867,5.512,none,3,car,21.92,1,2,19.193,no,no,no,11.333
+44.546,47.112,control,medium,-0.7183,2.732,none,2,car,29.22,7,1,16.206,yes,yes,no,10.984

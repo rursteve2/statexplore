@@ -1,0 +1,6 @@
+$ Rscript.exe --vanilla -e source("sim_reference.R")
+exit: 0
+--- stdout
+<stdout captured to V15-PF14/sim_reference.json>
+
+--- stderr
