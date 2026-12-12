@@ -63,7 +63,7 @@ def test_M13_display_uses_numfmt_and_keeps_raw_values(ds):
     view = REC.display(rec)
     assert view["pooled"]["columns"][:4] == ["term", "estimate", "SE", "95% CI"]
     row = view["pooled"]["rows"][1]
-    assert row[0] == "x" and row[6].startswith("log10 p") and row[6] != "0"
+    assert row[0] == "x" and "log10 p = -1669" in row[6] and row[6] != "0"   # numfmt A11 underflow form
     assert rec["terms"][1]["p"] == 0.0 and rec["terms"][1]["log_p"] < -690     # raw log tail kept in the record
     assert len(view["per_imputation"]["rows"]) == 3 and view["variance"]["rows"]
     assert any(r.startswith("mi.metric.r_squared") for r in view["refusals"])

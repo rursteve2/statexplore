@@ -220,6 +220,13 @@ def test_A08_builder_result_actions_show_ids_and_keyboard_runs_no_refused_action
 
 
 # ---- EDA / Code dialog ------------------------------------------------------------------------------------------------
+def _full_tab(dlg):
+    """v1.5 R01: the exact code views (and the bundle button) live on the 'Full reproducibility code' tab."""
+    from statexplore.gui.edu_code_panel import TAB_FULL
+    tabs = dlg.code_tabs
+    tabs.setCurrentIndex([tabs.tabText(i) for i in range(tabs.count())].index(TAB_FULL))
+
+
 def test_A08_code_dialog_bundle_and_view_refusals_are_visible_with_ids(qtbot, tmp_path):
     from statexplore.core.schema import Table
     from statexplore.gui.pages.eda import CodeDialog
@@ -229,6 +236,7 @@ def test_A08_code_dialog_bundle_and_view_refusals_are_visible_with_ids(qtbot, tm
     dlg = CodeDialog(comp, None, dataset=ds)
     qtbot.addWidget(dlg)
     _show(qtbot, dlg, (900, 700))
+    _full_tab(dlg)
     lab = _assert_refusal(qtbot, dlg, "UI-CODE-BUNDLE", "runs no R code of its own", [dlg._save_btn])
     assert dlg._save_btn.toolTip()                                      # the tooltip stays (kit / tests read it)
     QTest.keyClick(dlg._save_btn, Qt.Key_Space)                         # disabled: no bundle dialog / no write
@@ -240,6 +248,7 @@ def test_A08_code_dialog_bundle_and_view_refusals_are_visible_with_ids(qtbot, tm
     dlg2 = CodeDialog(res, None, dataset=ds)
     qtbot.addWidget(dlg2)
     _show(qtbot, dlg2, (900, 700))
+    _full_tab(dlg2)
     assert dlg2._save_btn.isEnabled()
     for rid in ("UI-CODE-BUNDLE", "UI-CODE-BUNDLE-VIEW", "UI-CODE-VIEW"):
         _none_visible(dlg2, rid)
