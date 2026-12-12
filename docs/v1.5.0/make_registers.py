@@ -131,6 +131,8 @@ A07, A08, A09, A10 = T.format("carry_a07"), T.format("carry_a08"), T.format("car
 PD, PP, PG, PV = T.format("prec_defects"), T.format("prec_policy"), T.format("prec_gui"), T.format("prec_v14_profile")
 KIT, KITC, PF017 = T.format("kit"), T.format("kit_cases"), T.format("kit_pf017")
 DOCS_T = T.format("docs")
+FIX_A08, FIX_EXPL, FIX_PF102, FIX_PUBLIC, FIX_STATE = (T.format("fix_a08"), T.format("fix_explorer"), T.format("fix_pf102"),
+                                                       T.format("fix_public"), T.format("fix_state"))
 
 
 def t(f: str, *fns: str) -> list[str]:
@@ -207,7 +209,10 @@ OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requir
      "The carried PF055_085 files that contain the owner's e-mail are published as a sanitized public derivative, "
      "verified against the private originals (the private v0.17.0 archive keeps the carried bytes, append-only).",
      "Alternative not taken: publish the carried bytes unchanged (privacy) or drop the files (breaks append-only "
-     "lineage).", "Q08", "V150-PF-01", TODO + "; docs/v1.5.0/KIT_PF017_NOTES.md section 7"),
+     "lineage). Implementation finding (fix workstream): the files contain the owner's account name in repository "
+     "URLs, not an e-mail address (the kit's scan matched the address's local part); the derivative replaces that "
+     "account name (public 6889fd97…, private 6ab3de15…); owner confirmation suggested.", "Q08", "V150-PF-01",
+     TODO + "; docs/v1.5.0/KIT_PF017_NOTES.md section 7; docs/v1.5.0/WS_FIX_NOTES.md item 2"),
 ]
 
 INTEGRATOR_DEFAULTS = [   # proposed defaults, OPEN for owner ratification
@@ -282,6 +287,23 @@ OTHER_DECISIONS = [   # id, date, kind, topic, decision, alternatives, reqs, def
      "is unchanged.",
      "Alternative: keep the README at 1.4.0 (would misstate the version shipped in the 1.5.0 portable).", "Q03", "",
      "tests/test_f140_docs.py, tests/test_b3_docs.py, docs/v1.4.0-beta.3/make_registers.py", "PROPOSED_PENDING_OWNER_RATIFICATION"),
+    ("INT-150-14", DATE, "INTEGRATOR_DEFAULT", "PF102 / V15-PF17 calibration design selection",
+     "The pinned design.json (500 replicates, m = 10, 3 DGPs including the misspecified-interaction adverse control) is "
+     "the PF102 design. Handoff 09 asks for 'selected justified DGPs' with adverse bias from 'misspecified/missing "
+     "interaction or leakage': the misspecified-interaction DGP covers the first; leakage is evidenced in PF097 "
+     "(V15-PF12, mice ignore= held-out perturbation experiment); MI-R04 / MI-R05 have no calibration DGP and rely on "
+     "their oracle cases (V15-PF07). The design was pinned (7cea45e) before any 500-replicate result.",
+     "Alternative: a new design version with a leakage variant and logistic / Poisson DGPs before the long run (never an "
+     "edit of the pinned design.json).", "M08,M09,M11", "V150-PF-02",
+     "docs/v1.5.0/WS_FIX_NOTES.md items 1.1, 1.3; tests/fixtures/v150/V15-PF17/design.json; handoff 09",
+     "PROPOSED_PENDING_OWNER_RATIFICATION"),
+    ("INT-150-15", DATE, "INTEGRATOR_DEFAULT", "Performance design for the new MI / education workloads",
+     "Scaling grid plus one large-n run; calibration 3 + 1 and timing 5 + 1 repetitions; at most 2.5 h per session; "
+     "absolute ceilings: Cancel <= 5 s, UI stall p95 <= 250 ms, peak commit <= 4 GB. Inherited benchmarks unchanged at "
+     "1 warm-up + 10 interleaved pairs with their thresholds. Predeclared before any result (handoff 11 section 5).",
+     "Alternative: the inherited 1 + 10 pair design for the new workloads (no v1.4 predecessor to pair with).",
+     "Q06,A06", "", "handoff 11 section 5; docs/v1.5.0/KIT_FQ150_NOTES.md (PERF new workloads)",
+     "PROPOSED_PENDING_OWNER_RATIFICATION"),
     ("INH-150-01", "2026-12-11", "INHERITED_OWNER_DECISION", "Deferred v1.8 scope",
      "Installed operation, installer / upgrade / rollback / uninstall, physical display scaling, accessibility and "
      "clean-machine / VM qualification stay deferred to v1.8 (handoff 01 section 2, 11 section 1); deferred, never PASS.",
@@ -339,8 +361,9 @@ REQ = {   # id -> dev_status, implementation_path, tests, evidence, stages, deci
             + t(MI_STORE, "test_M06_size_limits_checked", "test_M06_pf16_decompression_bound")
             + t(G_GUI, "test_M07_cancel_gives_explicitly_incomplete_set_and_pooling_is_refused")
             + t(TS, "test_T05_sim_cancel_returns_nothing")
-            + t(RA, "test_R06_V15_PF15_no_consent_large_export_and_cancellation"),
-            N.format("MI") + " section 3 (predeclared limits)", Q12 + ("PERF",), "",
+            + t(RA, "test_R06_V15_PF15_no_consent_large_export_and_cancellation") + t(FIX_STATE),
+            N.format("MI") + " section 3 (predeclared limits); " + N.format("FIX") + " item 4 (no R start after close)",
+            Q12 + ("PERF",), "INT-150-15",
             "MI / teaching performance budgets are placeholders to calibrate before candidate timing (KIT_FQ150_NOTES.md)"),
     "A07": ("implemented+tested", "analysis/model_terms.py design_map; core/effects.py TERM_EFFECTS; "
             "core/typed_adapters.py; core/typed_result.py verify_stored (read-time notice); analysis/interpret.py; "
@@ -350,11 +373,12 @@ REQ = {   # id -> dev_status, implementation_path, tests, evidence, stages, deci
             Q12 + ("KIT_FROZEN",), "", "lm_hierarchical records no design: its coefficients read 'not verified' (honest)"),
     "A08": ("implemented+tested", "visible 'Unavailable: <reason> [UI-...]' lines, ids declared once in "
             "core/registry.UI_REFUSALS; GUI pages and widgets (carry A08 list); MI workspace RefusalNote lines",
-            t(A08) + t(G_GUI, "test_A08_M05_refusals_are_visible_with_ids",
+            t(A08) + t(FIX_A08) + t(G_GUI, "test_A08_M05_refusals_are_visible_with_ids",
                        "test_A08_keyboard_reaches_refusals_and_actions_have_accessible_names"),
             "red " + SCR.format("carry") + "red_out\\a08_red_v140.txt (11 failed / 1 passed positive control); green "
             "green_out\\a08_green.txt (12 passed); kit C15.a08.*",
-            Q12 + ("KIT_FROZEN", "REAL_DISPLAY"), "", "two tooltip-only sites remain known open: V150-A08-01"),
+            Q12 + ("KIT_FROZEN", "REAL_DISPLAY"), "",
+            "the two remaining tooltip-only sites are corrected (V150-A08-01: UI-STUDIO-FAVOURITE, UI-TEACH-BACKEND)"),
     "A09": ("decided", "gui/pages/studio.py (every requested drawing ends visibly; redraw_log), acceptance/cases_a7.py "
             "(timeout diagnostics only; threshold 300 s unchanged)", t(A09),
             "red " + SCR.format("carry") + "red_out\\a09_red_v140.txt (4 failed); green green_out\\a09_green.txt "
@@ -372,7 +396,7 @@ REQ = {   # id -> dev_status, implementation_path, tests, evidence, stages, deci
     "A11": ("implemented+tested", "core/numfmt.py (one authority), gui/result_view.py, gui/models.py, "
             "gui/widgets/precision.py, analysis/reporting.py, export/exporters.py (v1.4 profile unless opted in), "
             "gui/pages/dataset_explorer.py (missing %)",
-            t(PP) + t(PG) + t(PV) + t(PD) + t(G_EXPL),
+            t(PP) + t(PG) + t(PV) + t(PD) + t(G_EXPL) + t(FIX_EXPL),
             "docs/v1.5.0/PRECISION_POLICY.md; V15-PREC01 golden (PF103); red " + SCR.format("prec")
             + "red_defects_v140.txt (6 failed on v1.4.0); migui red tests/fixtures/v150/migui/red_v140_explorer.txt; kit P15.*; ATA-219",
             Q12 + ("KIT_FROZEN", "ATA_CONFIGURED"), "INT-150-05; INT-150-06; INT-150-10",
@@ -504,7 +528,7 @@ REQ = {   # id -> dev_status, implementation_path, tests, evidence, stages, deci
     "Q05": ("not started", "qualification runner 1.0.0-F150.0 Q2 roster (26 stages)", [],
             "docs/v1.5.0/KIT_FQ150_NOTES.md", ("Q2",), "", ""),
     "Q06": ("not started", "PERF round (corrected v1.4 harness, 1 warm-up + 10 interleaved pairs, thresholds unchanged) "
-            "+ 11 new MI / teaching workloads", [], "docs/v1.5.0/KIT_FQ150_NOTES.md", ("PERF",), "OWN-150-02",
+            "+ 11 new MI / teaching workloads", [], "docs/v1.5.0/KIT_FQ150_NOTES.md", ("PERF",), "OWN-150-02; INT-150-15",
             "Q2-POWER-ENV (matched_power environment anchor) is expected to fail again; needs a fresh deviation disposition"),
     "Q07": ("not started", "real-display kit + N1 + operator steps (manual_acceptance_v1.5.0.md); OFFLINE firewall stage",
             t(A10, "test_A10_real_display_native_dialogs_accept_and_cancel"), "docs/v1.5.0/manual_acceptance_v1.5.0.md",
@@ -680,7 +704,7 @@ CARRIED = {   # v1.4.0 register id -> (v1.5 status, v1.5 severity, correction, t
                      "accessible, cleared on switch; ids declared once in core/registry.UI_REFUSALS", t(A08),
                      SCR.format("carry") + "red_out\\a08_red_v140.txt (11 failed / 1 passed positive control)",
                      SCR.format("carry") + "green_out\\a08_green.txt (12 passed); kit C15.a08.*", "",
-                     "two tooltip-only sites remain: V150-A08-01"),
+                     "the two remaining tooltip-only sites: V150-A08-01 (corrected)"),
     "F140-QUAL-01": ("ACCEPTED_DECISION", "P4 (monitoring; reclassified from P3 by the owner, 2026-12-12)",
                      "A09: the silent-loss mechanisms are fixed (stale versions / render replies and reply-handler "
                      "errors now end visibly; DROPPED_STATUS); redraw_log in the kit's A7 timeout diagnostics; threshold "
@@ -725,9 +749,15 @@ NEW_DEFECTS = [   # id, severity, origin, summary, correction, tests, red, green
      "An interval end was shown equal to its estimate although they differ.", "column / row expansion keeps them distinct",
      t(PD, "test_A11_result_page_interval_end_distinct_from_estimate"), SCR.format("prec") + "red_defects_v140.txt",
      "tests/test_v150_prec_defects.py", "CORRECTED_PENDING_VERIFICATION", "", ""),
-    ("V150-MIGUI-01", "P4 (proposed)", "workstream prec (open item) / migui (fix)",
-     "Dataset Explorer showed a tiny missing percentage as 0.0%.", "gui/pages/dataset_explorer.py through numfmt percent",
-     t(G_EXPL), "tests/fixtures/v150/migui/red_v140_explorer.txt (red on v1.4.0)", "tests/test_v150_migui_explorer.py 2 passed",
+    ("V150-MIGUI-01", "P4 (proposed)", "workstream prec (open item) / migui (fix) / fix (remaining defect)",
+     "Dataset Explorer showed a tiny missing percentage as 0.0%; after the migui fix a percentage below 100 (e.g. 99.95) "
+     "was still shown as 100.0%.",
+     "gui/pages/dataset_explorer.py through numfmt (migui fa5a46f); _pct1 uses kind 'percent' (fix workstream, "
+     + N.format("FIX") + " item 5)",
+     t(G_EXPL) + t(FIX_EXPL),
+     "tests/fixtures/v150/migui/red_v140_explorer.txt (red on v1.4.0); " + SCR.format("fix")
+     + "red\\fix_explorer_on_4da4a0a.txt (99.95 -> 100.0 red on v1.4.0 and on 4da4a0a)",
+     "tests/test_v150_migui_explorer.py 2 passed; tests/test_v150_fix_explorer.py 2 passed",
      "CORRECTED_PENDING_VERIFICATION", "", ""),
     ("V150-MI-01", "P2 (proposed; privacy, found before release)", "workstream migui review of the merged mi code",
      "Imputation set manifests recorded the setup script with the real local work folder path (inputs.setup_script); "
@@ -756,34 +786,54 @@ NEW_DEFECTS = [   # id, severity, origin, summary, correction, tests, red, green
      "The new Teaching Studio 2.0 page raised the main window minimum height to 861 px (geometry test at 6 screen sizes).",
      "Studio tabs / sidebar scrollable", t("tests/test_a6_gui.py"), "first run of tests/test_a6_gui.py on the teach branch "
      "(" + N.format("TEACH") + " section 8)", "test_a6_gui 22 passed", "CORRECTED_PENDING_VERIFICATION", "", ""),
-    ("V150-A08-01", "P4 (proposed)", "workstream carry (A08 audit)",
-     "Two refusal reasons remain tooltip-only: Studio favourite button on a recent plot; Teaching Studio flexplot "
-     "backend item (proposed ids UI-STUDIO-FAVOURITE / UI-TEACH-BACKEND).", "integrator fix workstream (running)", [],
-     "", "", "OPEN", "", "same class as F140-AUD-T01; must be fixed or dispositioned before freeze"),
-    ("V150-TEST-01", "P4 (proposed; pre-existing test ordering)", "workstream carry (regression)",
-     "tests/test_a7_studio.py::test_ext_a6_01_save_button_click_and_shortcut_open_the_name_dialog_and_save fails when "
-     "run after tests/test_a7_acceptance.py in one process (windows left by kit case A7); identical on v1.4.0.",
-     "integrator fix workstream (running): close the kit's AppStates or separate processes",
-     t("tests/test_a7_studio.py", "test_ext_a6_01_save_button_click_and_shortcut_open_the_name_dialog_and_save"),
-     SCR.format("carry") + "red_out\\pair_base.txt (same pair fails on v1.4.0)", "", "OPEN", "", "not an application defect"),
-    ("V150-PF-01", "P2 (proposed; privacy of a public asset)", "workstream kit (PF v0.17.0 privacy scan)",
+    ("V150-A08-01", "P4 (proposed)", "workstream carry (A08 audit) / fix (correction)",
+     "Two refusal reasons were tooltip-only (inherited from v1.4.0): Studio favourite button on a recent plot; Teaching "
+     "Studio flexplot backend item.",
+     "visible RefusalNote lines with ids UI-STUDIO-FAVOURITE / UI-TEACH-BACKEND declared in core/registry.UI_REFUSALS "
+     "(gui/pages/studio.py, gui/pages/teaching.py; " + N.format("FIX") + " item 3)", t(FIX_A08),
+     SCR.format("fix") + "red\\fix_gui_v140.txt (studio / teaching / registry tests fail on v1.4.0; positive control "
+     "passes)", "tests/test_v150_fix_a08.py 4 passed", "CORRECTED_PENDING_VERIFICATION", "",
+     "same class as F140-AUD-T01"),
+    ("V150-TEST-01", "P4 (proposed; inherited v1.4.0 defect)", "workstream carry (regression) / fix (root cause)",
+     "tests/test_a7_studio.py::test_ext_a6_01_save_button_click_and_shortcut_open_the_name_dialog_and_save failed when "
+     "run after tests/test_a7_acceptance.py in one process; reproduces on v1.4.0. Root cause: the R warm-up completion "
+     "of a closed MainWindow was delivered after AppState.cleanup() to deleted widgets (and a warm-up finishing after "
+     "cleanup could leave an unowned R process).",
+     "gui/state.py: cleanup() marks the state closed; completions of a closed state are dropped; r_session() refuses "
+     "to start R after close (" + N.format("FIX") + " item 4); no test reordered or skipped",
+     t(FIX_STATE) + t("tests/test_a7_studio.py", "test_ext_a6_01_save_button_click_and_shortcut_open_the_name_dialog_and_save"),
+     SCR.format("fix") + "red\\i4_v140_pair.txt (pair 1 failed / 34 passed on v1.4.0); test_v150_fix_state.py red on "
+     "v1.4.0 except the positive control", "tests/test_v150_fix_state.py 4 passed; pair test_a7_acceptance + "
+     "test_a7_studio 35 passed (" + SCR.format("fix") + "i4\\pair_after_fix.txt)", "CORRECTED_PENDING_VERIFICATION", "",
+     "an application lifecycle defect, not only test ordering"),
+    ("V150-PF-01", "P2 (proposed; privacy of a public asset)", "workstream kit (PF v0.17.0 privacy scan) / fix (derivative)",
      "Two carried v0.16.0 Permanent Fixtures files (PF055_085 planning document and its copy in a nested candidate ZIP) "
-     "contain the owner's e-mail address.",
-     "publish a sanitized public derivative verified against the private originals (integrator fix workstream, running)",
-     t(PF017, "test_PF017_new_files_have_no_private_paths"), "privacy scan of the v0.17.0 archive (2 hits in carried files)",
-     "", "OPEN", "OWN-150-08", "the private v0.17.0 archive keeps the carried bytes (append-only)"),
-    ("V150-PF-02", "P3 (proposed; documentation)", "workstream kit (PF v0.17.0)",
-     "V15-PF17 (PF102) design texts disagree: README (R = 2000, DGPs D1-D5, m = 20) vs design.json (R = 500, 3 DGPs, m = 10).",
-     "reconcile before the long run (integrator fix workstream, running)", [], "docs/v1.5.0/KIT_PF017_NOTES.md section 9",
-     "", "OPEN", "", "blocks PF17_500 evidence until reconciled"),
-    ("V150-PF-03", "P3 (proposed; release asset identity)", "docs workstream (run of tests/test_v150_kit_pf017.py on 4da4a0a)",
-     "The Permanent Fixtures v0.17.0 source pin predates the migui fixtures: tests/fixtures/v150/V15-PF15/mi_cases.json, "
-     "migui/red_mi_d79018e_store.txt and migui/red_v140_explorer.txt are unpinned, so the pin test fails (1 failed, 3 "
-     "dependent errors) and the v0.17.0 archive does not contain the V15-PF15 MI cases.",
-     "integrator: per KIT_PF017_NOTES.md section 9 build v0.18.0 (new pin, changelog) or record why v0.17.0 stays; never "
-     "rebuild v0.17.0 differently", t(PF017, "test_PF017_sources_match_pin_and_every_file_is_mapped"),
-     "tests/test_v150_kit_pf017.py on 4da4a0a: SystemExit 'source inputs differ from the v0.17.0 pin' (docs workstream run)",
-     "", "OPEN", "", "the public fixtures asset name (v0.17.0) depends on this"),
+     "contain the owner's account name in repository URLs (2 occurrences each); they contain no e-mail address. The "
+     "earlier 'e-mail' wording came from the kit's privacy scan, which matched the account name as the local part of "
+     "the owner's address. The account name is already public in the repository.",
+     "public sanitized derivative StatExplore_Permanent_Fixtures_v0.17.0.public-1.zip (SHA-256 6889fd97…, pin "
+     "tools/pf017/expected_public_zip.sha256), verified against the private archive (6ab3de15…; tools/make_public_fixtures.py "
+     "--verify); equal-length placeholders, 988 of 993 members byte-identical (" + N.format("FIX") + " item 2)",
+     t(FIX_PUBLIC) + t(PF017, "test_PF017_new_files_have_no_private_paths"),
+     "kit privacy scan of the v0.17.0 archive (2 hits in carried files, docs/v1.5.0/KIT_PF017_NOTES.md section 7)",
+     "tests/test_v150_fix_public.py 5 passed (real archives verified); independent scan of the public tree: 0 occurrences",
+     "CORRECTED_PENDING_VERIFICATION", "OWN-150-08",
+     "publish only the public ZIP; owner confirmation of sanitizing the account name in URLs suggested (WS_FIX_NOTES 7.2)"),
+    ("V150-PF-02", "P3 (proposed; documentation)", "workstream kit (PF v0.17.0) / fix (correction)",
+     "V15-PF17 (PF102) design texts disagreed: README (R = 2000, DGPs D1-D5, m = 20) vs design.json (R = 500, 3 DGPs, m = 10).",
+     "design.json (pinned first, read by the runner) is authoritative and unchanged; README rewritten from it with a "
+     "design-history paragraph; PF102 metadata routes MI-R01 / MI-R03 (" + N.format("FIX") + " item 1)",
+     t(FIX_PF102) + t(PF017, "test_PF017_sources_match_pin_and_every_file_is_mapped"),
+     "docs/v1.5.0/KIT_PF017_NOTES.md section 9 (the disagreement)", "tests/test_v150_fix_pf102.py 2 passed",
+     "CORRECTED_PENDING_VERIFICATION", "INT-150-14", "design scope (no leakage / logistic / Poisson DGP): INT-150-14"),
+    ("V150-PF-03", "P3 (proposed; release asset identity)", "docs workstream (run of tests/test_v150_kit_pf017.py on 4da4a0a) / fix",
+     "The Permanent Fixtures v0.17.0 source pin predated the migui fixtures: tests/fixtures/v150/V15-PF15/mi_cases.json, "
+     "migui/red_mi_d79018e_store.txt and migui/red_v140_explorer.txt were unpinned (1 failed, 3 dependent errors).",
+     "mi_cases.json mapped to PF100 (generator tests/v150_migui_data.py as a supplement); the red_*.txt run outputs "
+     "excluded through cases.json excluded_sources; re-pinned and rebuilt as v0.17.0 (never published), private "
+     "SHA-256 6ab3de15… (" + N.format("FIX") + " item 1)", t(PF017),
+     SCR.format("fix") + "kit_before.txt (SystemExit 'source inputs differ from the v0.17.0 pin' on 4da4a0a)",
+     "tests/test_v150_kit_pf017.py 10 passed", "CORRECTED_PENDING_VERIFICATION", "", ""),
     ("V150-TEACH-OBS-01", "P4 (proposed; observations outside teaching scope)", "workstream teach (authoring review)",
      "viz/predict.py docstring says 'No prediction intervals' although an opt-in PI exists; unreachable 'bar' branch in "
      "eda.py; screening.py comment names a non-existent SURVEY_CONFIG.", "not changed", [], "", "", "OPEN", "",
@@ -900,6 +950,7 @@ def sanitize(text: str) -> str:
     return text
 
 
+NOT_ADDRESSES = {"G@fit.params"}   # R slot access quoted in WS_FIX_NOTES.md (code, not an address)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 USERPATH = re.compile(r"(?i)(?:[A-Z]:[\\/]+Users[\\/]+(?!<user>)[^\\/\s\"'<>]+|/home/[A-Za-z]|/mnt/[a-z]/Users/)")
 
@@ -907,7 +958,7 @@ USERPATH = re.compile(r"(?i)(?:[A-Z]:[\\/]+Users[\\/]+(?!<user>)[^\\/\s\"'<>]+|/
 def privacy_problems(text: str, name: str) -> list[str]:
     out = []
     for m in EMAIL.finditer(text):
-        if not m.group(0).endswith(("@example.org", "@example.com")):
+        if not m.group(0).endswith(("@example.org", "@example.com", ".invalid")) and m.group(0) not in NOT_ADDRESSES:
             out.append(f"{name}: e-mail address")
     if USERPATH.search(text):
         out.append(f"{name}: user-profile path")
