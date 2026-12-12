@@ -36,6 +36,8 @@ class WorkedExample:
     title: str
     dataset: str
     surface: str                  # "registry" (analysis.builders key) | "power" | "mixed" | "survey" | "eda"
+    # (for mixed / survey / eda examples ``options`` holds the workspace specification: MixedSpec fields, the survey
+    # design + variables, or the EDA variables)
     key: str
     variables: dict[str, list[str]]
     options: dict[str, Any]
@@ -313,6 +315,46 @@ for _id, _title, _opts in (
     _add(_id, "power." + _id[3:], _title, "", "power", _opts["design"], {}, dict(_opts, alpha=0.05, target=0.8), _PW,
          "Prospective sample size under stated assumptions (alpha 0.05 two-sided, target power 0.80).")
 
+# ---- Mixed & Longitudinal, Survey and EDA workspaces ---------------------------------------------------------------
+_add("ex.C48", "method.C48", "Mobility trajectories: linear mixed model", "ds.mobility_long", "mixed", "lme4", {},
+     {"outcome": "mobility", "id": "patient", "time": "week", "predictors": ["group"]},
+     _steps("Mixed & Longitudinal Models.", "Outcome: mobility; ID: patient; time: week (continuous); predictor: group; "
+            "time x predictor interaction; random intercept; REML; Satterthwaite df.", "Fit."),
+     "Subject-specific model: average change per week in each group, with patient random intercepts.")
+_add("ex.C49", "method.C49", "Fatigue over weeks: logistic mixed model", "ds.mobility_long", "mixed", "glmer", {},
+     {"outcome": "fatigue", "id": "patient", "time": "week", "predictors": ["group"], "family": "binomial",
+      "interactions": "none"},
+     _steps("Mixed & Longitudinal Models.", "Outcome: fatigue (binary, event Yes); ID: patient; time: week; predictor: "
+            "group; family binomial; random intercept; Laplace.", "Fit; odds ratios are CONDITIONAL on the patient."),
+     "Conditional (subject-specific) odds ratios of fatigue per week and for the exercise group.")
+_add("ex.C50", "method.C50", "Mobility trajectories: GEE (population average)", "ds.mobility_long", "mixed", "geepack",
+     {}, {"outcome": "mobility", "id": "patient", "time": "week", "predictors": ["group"], "estimator": "gee",
+          "random": "none", "gee_corstr": "exchangeable"},
+     _steps("Mixed & Longitudinal Models > estimator GEE.", "Same variables as ex.C48; exchangeable working "
+            "correlation; robust (sandwich) SE.", "Fit."),
+     "Population-average change per week with robust standard errors.")
+_SD = {"weight": "weight", "psu": "hospital", "strata": "region"}
+_SST = _steps("Survey Analysis.", "Design: weights = weight, PSU = hospital, strata = region (nested PSUs).")
+_add("ex.C53", "method.C53", "Weighted mean burnout (design-based SE)", "ds.staff_survey", "survey", "mean", {},
+     {"design": _SD, "variables": ["burnout"], "outcome": None}, _SST + ("Analysis: weighted means of burnout.",),
+     "Population mean burnout with Taylor-linearised design-based standard error.")
+_add("ex.C54", "method.C54", "Survey-weighted regression of burnout", "ds.staff_survey", "survey", "linear", {},
+     {"design": _SD, "variables": ["role", "years"], "outcome": "burnout"},
+     _SST + ("Analysis: survey-weighted linear regression, outcome burnout, predictors role and years.",),
+     "Design-based coefficients with design degrees of freedom.")
+_add("ex.C55", "method.C55", "Role and intention to leave (Rao-Scott)", "ds.staff_survey", "survey", "crosstab", {},
+     {"design": _SD, "variables": ["role", "intent_leave"], "outcome": None},
+     _SST + ("Analysis: survey-adjusted cross-tabulation of role by intent_leave.",),
+     "Design-adjusted test of independence (Rao-Scott second-order F).")
+_add("ex.C56", "method.C56", "Burnout by role (design-based rank test)", "ds.staff_survey", "survey", "rank", {},
+     {"design": _SD, "variables": ["role"], "outcome": "burnout"},
+     _SST + ("Analysis: design-based rank test of burnout across role (Wilcoxon scores).",),
+     "Difference in mean rank score between roles, with a design-based t test.")
+_add("ex.C51", "method.C51", "Describing mobility and length of stay", "ds.wards", "eda", "describe", {},
+     {"variables": ["mobility", "stay_days"]},
+     _steps("Exploratory Data Analysis > Describe.", "Variables: mobility, stay_days.", "Run."),
+     "Centre, spread and shape of two outcomes before any test.")
+
 EXAMPLES: dict[str, WorkedExample] = {e.id: e for e in _E}
 
 
@@ -400,6 +442,28 @@ _CHECKS: dict[str, list[tuple]] = {
     "ex.P11": [("sample_size", None, "min_n", "min_n", "count"), ("counts", None, "recruited", "recruited", "count")],
     "ex.P12": [("sample_size", None, "min_n", "min_n", "count"), ("cluster", None, "design_effect", "design_effect"),
                ("cluster", None, "participants", "participants", "count")],
+    "ex.C48": [("Fixed effects", ("term", "week:group=Exercise"), "estimate", "b_int"),
+               ("Fixed effects", ("term", "week:group=Exercise"), "se", "se_int", "se"),
+               ("Fixed effects", ("term", "week:group=Exercise"), "df", "df_int", "df"),
+               ("Fixed effects", ("term", "week:group=Exercise"), "p", "p_int", "p"),
+               ("Random effects", 0, "variance_or_cov", "var_patient"),
+               ("Random effects", 1, "variance_or_cov", "var_resid")],
+    "ex.C49": [("Fixed effects", ("term", "week"), "log_odds", "b_week"), ("Fixed effects", ("term", "week"), "se", "se_week", "se"),
+               ("Random effects", 0, "variance_or_cov", "var_patient")],
+    "ex.C50": [("Coefficients (population-average)", ("term", "week:group=Exercise"), "estimate", "b_int"),
+               ("Coefficients (population-average)", ("term", "week:group=Exercise"), "robust_se", "se_int", "se"),
+               ("Working correlation", 0, "estimate", "alpha")],
+    "ex.C53": [("Weighted means", 0, "mean", "mean"), ("Weighted means", 0, "se", "se", "se"),
+               ("Weighted means", 0, "ci_low", "ci_low"), ("Weighted means", 0, "design_effect", "deff")],
+    "ex.C54": [("Survey-weighted coefficients", ("term", "role=RN"), "estimate", "b_rn"),
+               ("Survey-weighted coefficients", ("term", "role=RN"), "se", "se_rn", "se"),
+               ("Survey-weighted coefficients", ("term", "role=RN"), "p", "p_rn", "p")],
+    "ex.C55": [("Design-adjusted test of independence", 0, "F", "F", "stat"),
+               ("Design-adjusted test of independence", 0, "p", "p", "p")],
+    "ex.C56": [("Design-based rank test", 0, "estimate", "estimate"), ("Design-based rank test", 0, "t", "t", "stat"),
+               ("Design-based rank test", 0, "p", "p", "p")],
+    "ex.C51": [("describe", 0, "mean", "mean_mob"), ("describe", 0, "sd", "sd_mob", "se"),
+               ("describe", 0, "median", "median_mob"), ("describe", 1, "mean", "mean_stay")],
     "ex.C15": [("Pearson correlation", 0, "r", "r", "correlation"), ("Pearson correlation", 0, "statistic", "t", "stat"),
                ("Pearson correlation", 0, "ci_low", "ci_low", "correlation"),
                ("Pearson correlation", 0, "ci_high", "ci_high", "correlation")],
@@ -490,6 +554,8 @@ _CHECKS: dict[str, list[tuple]] = {
 # the app and a tighter-converged reference agree only to that precision (lessons.md: derive tolerance from the
 # declared configuration, never borrow one).
 TOLERANCE: dict[str, tuple[float, str]] = {
+    "ex.C49": (1e-5, "lme4::glmer Laplace fits stop at the optimiser's tolerance (nloptwrap / bobyqa); the reference "
+                     "refits with the same likelihood, so estimates agree to the optimiser precision"),
     "ex.C42": (1e-5, "nnet::multinom in the app stops at its default reltol 1e-8 on the deviance; the reference is "
                      "converged to reltol 1e-12, so coefficients agree to ~1e-6 relative"),
 }
@@ -497,6 +563,36 @@ TOLERANCE: dict[str, tuple[float, str]] = {
 
 def checks(example_id: str) -> tuple[Check, ...]:
     return tuple(Check(*c) for c in _CHECKS.get(example_id, ()))
+
+
+def run_example(e: WorkedExample, session: Any, folder: Any) -> Any:
+    """Run a worked example through its production route in a NEW synthetic dataset (never the user's project).
+    Returns the AnalysisResult (registry / mixed / survey / eda) or the power report dict."""
+    if e.surface == "power":
+        return power_report(e)
+    from .datasets import to_dataset
+
+    ds = to_dataset(e.dataset, folder)
+    if e.surface == "registry":
+        from ..analysis.builders import BY_KEY
+        from ..analysis.framework import run_analysis
+
+        return run_analysis(session, ds, BY_KEY[e.key], e.variables, dict(e.options))[0]
+    if e.surface == "mixed":
+        from ..analysis import mixed
+
+        return mixed.run(session, ds, mixed.MixedSpec(**e.options))[0]
+    if e.surface == "survey":
+        from ..analysis import survey
+
+        o = e.options
+        return survey.run(session, ds, survey.SurveyDesign(**o["design"]), e.key, list(o["variables"]),
+                          outcome=o["outcome"])[0]
+    if e.surface == "eda":
+        from ..analysis import eda
+
+        return eda.describe(session, ds, list(e.options["variables"]))
+    raise ValueError(f"unknown example surface {e.surface!r}")
 
 
 def power_report(e: WorkedExample) -> dict[str, Any]:

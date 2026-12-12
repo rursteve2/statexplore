@@ -70,8 +70,10 @@ def test_T06_example_checks_reference_expected_values(eid):
     assert e.steps and e.narrative
     if e.surface == "registry":
         assert e.key in BY_KEY and e.dataset in D.DATASETS and e.lesson.startswith("method.")
+    elif e.surface == "power":
+        assert e.lesson.startswith("power.") and e.dataset == ""
     else:
-        assert e.surface == "power" and e.lesson.startswith("power.") and e.dataset == ""
+        assert e.surface in ("mixed", "survey", "eda") and e.dataset in D.DATASETS and e.lesson.startswith("method.")
 
 
 @pytest.mark.parametrize("eid", sorted(k for k, e in X.EXAMPLES.items() if e.surface == "power"))
@@ -94,14 +96,12 @@ def test_T06_every_power_design_has_a_worked_example():
 
 
 @pytest.mark.r
-@pytest.mark.parametrize("eid", sorted(k for k, e in X.EXAMPLES.items() if e.surface == "registry"))
+@pytest.mark.parametrize("eid", sorted(k for k, e in X.EXAMPLES.items() if e.surface != "power"))
 def test_T06_V15_PF14_worked_example_matches_native_R(eid, r_session, tmp_path):
-    from statexplore.analysis.framework import run_analysis
     from statexplore.core.schema import Status
 
     e = X.EXAMPLES[eid]
-    ds = D.to_dataset(e.dataset, tmp_path)
-    res, _ = run_analysis(r_session, ds, BY_KEY[e.key], e.variables, dict(e.options))
+    res = X.run_example(e, r_session, tmp_path)
     assert res.status in (Status.OK, Status.WARNING), res.messages
     exp = X.expected()[eid]
     for c in X.checks(eid):
