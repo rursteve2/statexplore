@@ -131,6 +131,15 @@ code = QDialog(w)   # a dialog opened from ANOTHER modal dialog (the code window
 def inner():
     res["nested"] = QFileDialog.getExistingDirectory(code, "n", str(out)); res["d6"] = N.settle(); code.accept()
 QTimer.singleShot(200, inner); later(lambda d: N.accept(d, kind="folder", folder=out / "pick")); code.exec()
+# a PRESET file name (the code window's getSaveFileName(..., "analysis.R")) is replaced by the typed path
+later(lambda d: N.accept(d, kind="save", folder=out / "pick", name="analysis.R")); res["preset"] = QFileDialog.getSaveFileName(w, "s", "analysis.R", "R script (*.R)")[0]; res["d7"] = N.settle()
+# an existing file: Save raises the task dialog "Confirm Save As" (Yes / No); cancel answers No, then cancels the dialog
+def confirm(d):
+    res["a8"] = N.Driver("accept", "save", str(out / "pick" / "analysis.R"), timeout=5, workdir=out)
+    QTimer.singleShot(2500, lambda: N.DRIVERS.append(N.Driver("cancel", "save", workdir=out)))
+    QTimer.singleShot(8000, lambda: N.DRIVERS.append(N.Driver("cancel", "save", workdir=out)))
+(out / "pick" / "analysis.R").write_text("x"); later(confirm); res["confirm"] = QFileDialog.getSaveFileName(w, "s", str(out / "pick"), "R script (*.R)")[0]
+import time; time.sleep(3); res["d8"] = N.settle()
 print(json.dumps(res, default=str), flush=True); os._exit(0)
 '''
     env = dict(os.environ, QT_QPA_PLATFORM="windows")
@@ -138,8 +147,10 @@ print(json.dumps(res, default=str), flush=True); os._exit(0)
                        env=env)
     assert p.returncode == 0, (p.returncode, p.stderr[-2000:])
     res = json.loads(p.stdout.strip().splitlines()[-1])
-    assert res["platform"] == "windows" and res["native"] == [True] * 6
+    assert res["platform"] == "windows" and res["native"] == [True] * 8
     assert Path(res["folder"]) == tmp_path / "pick" and res["folder_cancel"] == ""
     assert Path(res["open"]) == tmp_path / "in.csv" and res["open_cancel"] == ""
     assert Path(res["save"]) == tmp_path / "new name.sxp" and Path(res["nested"]) == tmp_path / "pick"
-    assert all(r["ok"] for k in ("d1", "d2", "d3", "d4", "d5", "d6") for r in res[k])
+    assert all(r["ok"] for k in ("d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8") for r in res[k])
+    assert Path(res["preset"]) == tmp_path / "pick" / "analysis.R" and res["confirm"] == ""
+    assert [r["events"][0]["title"] for r in res["d8"]] == ["Confirm Save As", "s"]

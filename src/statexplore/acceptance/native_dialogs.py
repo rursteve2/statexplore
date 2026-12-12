@@ -9,7 +9,7 @@ it tore the native dialog down under its own message loop: 0xC0000005 in COMDLG3
 This module drives a native dialog the way a person does, from OUTSIDE the process: a separate PowerShell process (part
 of Windows; no Python dependency is added) finds the dialog window (class #32770) among the application's top-level
 windows - whichever window owns it, so a dialog opened from another modal dialog (the code window's Save) is found too -
-types the path into its file-name / folder box (WM_SETTEXT, read back and verified) and presses its own Open / Save /
+types the path into its file-name / folder box (WM_CHAR to that box only, read back and verified) and presses its own Open / Save /
 Select Folder or Cancel button (BM_CLICK).
 No keystroke is sent to the desktop: nothing can reach another program, and the dialog's own code path (the one a user
 triggers) returns the chosen path to the application.
@@ -53,6 +53,15 @@ public class SxW32 {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string l);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, StringBuilder l);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  // type `s` into the Edit `h` as a person does (select all, then one WM_CHAR per character, to that window only): the
+  // dialog sees its own edit notifications, so a preset name (getSaveFileName's "analysis.R") is really replaced -
+  // a bare WM_SETTEXT changes the text without the dialog noticing, and the dialog then returns its preset name
+  public static void Type(IntPtr h, string s) {
+    SendMessage(h, 0x00B1, IntPtr.Zero, (IntPtr)(-1));   // EM_SETSEL: all
+    SendMessage(h, 0x0303, IntPtr.Zero, IntPtr.Zero);    // WM_CLEAR
+    foreach (char c in s) SendMessage(h, 0x0102, (IntPtr)c, (IntPtr)1);   // WM_CHAR
+  }
   public static string Cls(IntPtr h) { var b = new StringBuilder(256); GetClassName(h, b, 256); return b.ToString(); }
   public static string Text(IntPtr h) { var b = new StringBuilder(4096); SendMessage(h, 0x000D, (IntPtr)4096, b); return b.ToString(); }
   public static List<IntPtr> Children(IntPtr p) { var r = new List<IntPtr>(); EnumChildWindows(p, (h, l) => { r.Add(h); return true; }, IntPtr.Zero); return r; }
@@ -99,14 +108,18 @@ try {
   Out @{ ok = $true; step = "found"; title = $title; hwnd = [int64]$dlg; controls = [SxW32]::Dump($dlg) }
   if ($Action -eq "cancel") {
     $btn = [SxW32]::Button($dlg, 2)
-    if ($btn -eq [IntPtr]::Zero) { Fail "cancel" "no Cancel button (control id 2)" }
-    [SxW32]::PostMessage($btn, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
-    Out @{ ok = $true; step = "pressed"; button = [SxW32]::Text($btn) }
+    if ($btn -ne [IntPtr]::Zero) {
+      [SxW32]::PostMessage($btn, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+      Out @{ ok = $true; step = "pressed"; button = [SxW32]::Text($btn) }
+    } else {   # a task dialog (e.g. "Confirm Save As": Yes / No, no Win32 Cancel button): its own No (TDM_CLICK_BUTTON)
+      [SxW32]::PostMessage($dlg, 0x0466, [IntPtr]7, [IntPtr]::Zero) | Out-Null
+      Out @{ ok = $true; step = "pressed"; button = "task dialog: No" }
+    }
   } else {
     $box = [IntPtr]::Zero
     foreach ($id in @(1148, 1152, 1001)) { $box = [SxW32]::Box($dlg, $id); if ($box -ne [IntPtr]::Zero) { break } }
     if ($box -eq [IntPtr]::Zero) { Fail "edit" "no file-name / folder box (control id 1148 / 1152 / 1001)" }
-    [SxW32]::SendMessage($box, 0x000C, [IntPtr]::Zero, $Path) | Out-Null
+    [SxW32]::Type($box, $Path)
     $got = [SxW32]::Text($box)
     if ($got -ne $Path) { Fail "edit" "the box holds '$got', not the requested text" }
     Out @{ ok = $true; step = "typed"; value = $got }
@@ -115,12 +128,13 @@ try {
     [SxW32]::PostMessage($btn, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
     Out @{ ok = $true; step = "pressed"; button = [SxW32]::Text($btn) }
   }
-  # done when the dialog window is gone; a folder picker may first navigate into a typed folder: press once more
+  # done when the dialog window is gone; a folder picker may first navigate into a typed folder: press once more (only a
+  # folder picker: a second Save on a file dialog that asked "Confirm Save As" would raise that question again)
   $pressed = Get-Date; $end = $pressed.AddSeconds($TimeoutSec); $again = $false
   while ((Get-Date) -lt $end) {
     if (-not [SxW32]::IsWindow($dlg)) { Out @{ ok = $true; step = "closed"; action = $Action; kind = $Kind; title = $title }; exit 0 }
     Start-Sleep -Milliseconds 300
-    if ($Action -ne "cancel" -and -not $again -and ((Get-Date) - $pressed).TotalSeconds -gt 2.5) {
+    if ($Action -ne "cancel" -and $Kind -eq "folder" -and -not $again -and ((Get-Date) - $pressed).TotalSeconds -gt 2.5) {
       $again = $true; $b2 = [SxW32]::Button($dlg, 1)
       if ($b2 -ne [IntPtr]::Zero) { Out @{ ok = $true; step = "pressed-again"; button = [SxW32]::Text($b2) }; [SxW32]::PostMessage($b2, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null }
     }
