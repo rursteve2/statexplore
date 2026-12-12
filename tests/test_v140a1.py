@@ -744,7 +744,9 @@ def test_aud136_03_inventory_is_static_unique_and_matches_case_source():
     from statexplore.acceptance import cases, contract
 
     ids = [k for c in contract.CASE_ORDER for k in contract.INVENTORY[c]]
-    assert len(ids) == len(set(ids)) == 345          # 170 + three AUD140A1-01 checks in case I (alpha.2) + 12 in A3 (alpha.3)
+    v15 = {"C15", "P15", "R15", "T15", "M15", "G15", "N1"}   # v1.5.0: SX-ACC-1.5.0-1 = SX-ACC-1.4.0-1 + 51 new checks
+    assert len(ids) == len(set(ids)) == 345 + 51
+    assert sum(len(contract.INVENTORY[c]) for c in contract.CASE_ORDER if c not in v15) == 345   # 170 + three AUD140A1-01 checks in case I (alpha.2) + 12 in A3 (alpha.3)
     #                                                  + 24 in A5 (alpha.5) + 23 in A6 (alpha.6) + 23 in A7 (alpha.7)
     #                                                  + 21 in B1 (beta.1, pre-beta WS-KIT, intended)
     #                                                  + 31 in B2 (beta.2, WS-KIT, intended)
