@@ -343,3 +343,16 @@ def test_M06_reproduction_script_replays_the_set_in_plain_rscript(tmp_path):
     alias = view.var("y_mar").alias
     for i, g in enumerate(got):
         assert [float.fromhex(x) for x in g[alias]] == s.imputed[i]["y_mar"].tolist()
+
+
+def test_M07_run_discarded_when_project_context_or_view_changed(tmp_path):
+    from statexplore.core.derive import FilterSpec
+
+    ds, view, plan = pf13(2)
+    with pytest.raises(MIRefusal) as e:
+        _run(plan, view, tmp_path / "a", is_current=lambda: False)               # project switched during the run
+    assert e.value.capability_id == "mi.engine.stale_context"
+    ds.add_filter(FilterSpec("x", ">", -5.0))
+    with pytest.raises(MIRefusal) as e:
+        _run(plan, view, tmp_path / "b", ds=ds)                                  # data view changed before the run
+    assert e.value.capability_id == "mi.view.stale"
