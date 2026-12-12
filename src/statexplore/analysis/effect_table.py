@@ -87,7 +87,7 @@ def effect_html(result: AnalysisResult, typed: dict[str, Any] | None = None) -> 
     own tables (and their frozen inventories) are the level-3 headings. Readability (alpha.6 reporting): the table keeps
     the estimate and the interval columns; the long texts (definition, interval method, the reason an interval is
     unavailable) are numbered notes under the table, word for word, and every column stays in the xlsx / docx export."""
-    from ..gui.result_view import fmt_cell
+    from ..gui.result_view import fmt_cell, interval_cells
 
     rows = effect_rows(result, typed)
     if not rows:
@@ -104,9 +104,12 @@ def effect_html(result: AnalysisResult, typed: dict[str, Any] | None = None) -> 
                     "reason": "interval not available:" if r["ci_status"] == "unavailable" else "note:"}
             notes.append(f"[{len(notes) + 1}] {r['effect']}: " + "; ".join(f"{what[k]} {v}" for k, v in long))
             ref = f"[{len(notes)}]"
+        iv = interval_cells(r["estimate"], r["ci_low"], r["ci_high"])     # A11: one expansion for the triple
         for c in shown:
             v = ref if c == "note" else r[c]
-            if c == "ci_level" and v is not None:
+            if iv is not None and c in iv:
+                txt = iv[c]
+            elif c == "ci_level" and v is not None:
                 txt = f"{v * 100:g}%"
             elif c in ("ci_low", "ci_high") and v is None:
                 txt = "not available" if r["ci_status"] == "unavailable" else "—"

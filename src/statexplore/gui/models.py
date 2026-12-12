@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import weakref
 from decimal import Decimal
 from typing import Any
 
@@ -10,6 +11,7 @@ import pandas as pd
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
 from PySide6.QtGui import QColor
 
+from ..core import numfmt
 from ..core.dataset import Dataset
 from ..core.schema import Table
 
@@ -43,11 +45,40 @@ def fmt(value: Any, digits: int = 3) -> str:
     return str(value)
 
 
+# A11: every live table model re-renders its text (DisplayRole only: sort, filter and selection untouched) when the
+# display policy or the exact view changes
+_LIVE_MODELS: "weakref.WeakSet[QAbstractTableModel]" = weakref.WeakSet()
+
+
+def _refresh_models() -> None:
+    for m in list(_LIVE_MODELS):
+        try:
+            m.display_changed()
+        except RuntimeError:          # the C++ model is gone
+            _LIVE_MODELS.discard(m)
+
+
+numfmt.subscribe(_refresh_models)
+
+# the data grid shows the user's own values: 6 decimals as before, never a nonzero value as 0, no exponent for large
+# numbers (A11; the stored data are untouched)
+DATA_POLICY = numfmt.Policy(mode="fixed", decimals=6, sci_large=1e300)
+
+
+def data_text(value: Any) -> str:
+    if numfmt.show_exact() and isinstance(value, (int, float, np.integer, np.floating)) and not isinstance(value, bool):
+        return numfmt.raw(value)
+    if isinstance(value, float) and math.isfinite(value) and not value.is_integer():
+        return numfmt.fmt_num(value, policy=DATA_POLICY)
+    return fmt(value, 6)
+
+
 class DataPreviewModel(QAbstractTableModel):
     """Spreadsheet-style view of the raw data; optional value-label display."""
 
     def __init__(self, ds: Dataset | None = None):
         super().__init__()
+        _LIVE_MODELS.add(self)
         self.ds = ds
         self.show_labels = False
         self._cols: list[str] = []
@@ -67,6 +98,11 @@ class DataPreviewModel(QAbstractTableModel):
 
     def refresh_headers(self) -> None:
         self.headerDataChanged.emit(Qt.Horizontal, 0, max(0, len(self._cols) - 1))
+
+    def display_changed(self) -> None:
+        if self.rowCount() and self.columnCount():
+            self.dataChanged.emit(self.index(0, 0), self.index(self.rowCount() - 1, self.columnCount() - 1),
+                                  [Qt.DisplayRole])
 
     def _reset_columns(self) -> None:
         self._cols = list(self.ds.variables) if self.ds else []
@@ -94,7 +130,7 @@ class DataPreviewModel(QAbstractTableModel):
             v = self.ds.variables[name]
             if self.show_labels and value in v.value_labels:
                 return v.value_labels[value]
-            return fmt(value, 6)
+            return data_text(plain(value) if isinstance(value, np.generic) else value)
         if self._keep is not None and not self._keep[index.row()]:
             if role == Qt.ForegroundRole:
                 return QColor("#9e9e9e")
@@ -200,8 +236,10 @@ class FrameModel(QAbstractTableModel):
 
     def __init__(self, frame: pd.DataFrame | None = None, digits: int = 3, p_columns: tuple[str, ...] = ()):
         super().__init__()
+        _LIVE_MODELS.add(self)
         self.frame = frame if frame is not None else pd.DataFrame()
-        self.digits = digits
+        self.digits = digits          # v1.4 fixed decimals; A11: display text now follows the display policy
+        self._fmt_cache: dict[str, tuple[str, int]] = {}
         self.p_columns = set(p_columns)
         self.log_twins: dict[str, np.ndarray] = {}    # p column -> natural-log p of each row (set by the owner)
         self.highlight: np.ndarray | None = None
@@ -210,7 +248,47 @@ class FrameModel(QAbstractTableModel):
         self.status_col: str | None = None       # column whose text comes from the row status
         self.status_text: list[str] | None = None
 
+    # ---- A11 display text --------------------------------------------------------------------------------------
+    EXPAND_MAX_ROWS = 5000      # columns up to this length get the common adaptive expansion of numfmt.fmt_many
+
+    def display_changed(self) -> None:
+        self._fmt_cache.clear()
+        if self.rowCount() and self.columnCount():
+            self.dataChanged.emit(self.index(0, 0), self.index(self.rowCount() - 1, self.columnCount() - 1),
+                                  [Qt.DisplayRole])
+
+    def _column_format(self, name: str) -> tuple[str, int]:
+        """(kind, expansion step) of a column under the current policy (cached until the frame or policy changes)."""
+        key = str(name)
+        if key not in self._fmt_cache:
+            kind = numfmt.kind_of_column(key)
+            extra = 0
+            if kind != "p" and len(self.frame) <= self.EXPAND_MAX_ROWS:
+                col = self.frame[name] if name in self.frame.columns else None
+                if col is not None and not isinstance(col, pd.DataFrame):
+                    vals = [plain(v) for v in col.tolist()]
+                    vals = [v for v in vals if isinstance(v, (int, float)) and not isinstance(v, bool)]
+                    extra = numfmt.expansion(vals, kind=kind) if vals else 0
+            self._fmt_cache[key] = (kind, extra)
+        return self._fmt_cache[key]
+
+    def display_text(self, name: str, value: Any, original: Any = None, log_p: float | None = None,
+                     p_col: bool = False) -> str:
+        """The cell text: '' for missing (None / NaN), exact repr in the exact view, else the display policy."""
+        o = original.item() if isinstance(original, np.generic) else original
+        if isinstance(o, float) and math.isinf(o):
+            return numfmt.raw(o) if numfmt.show_exact() else numfmt.fmt_num(o)
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            return fmt(value, self.digits)
+        if numfmt.show_exact():
+            return numfmt.raw(value)
+        if p_col:
+            return numfmt.fmt_p(value, log10_p=None if log_p is None else log_p / math.log(10))
+        kind, extra = self._column_format(name)
+        return numfmt.fmt_num(value, kind=kind, unit="", extra=extra)
+
     def set_frame(self, frame: pd.DataFrame, highlight=None, warning=None, tips: list[str] | None = None) -> None:
+        self._fmt_cache.clear()
         self.beginResetModel()
         self.frame = frame.reset_index(drop=True)
         self.highlight = None if highlight is None else np.asarray(highlight, bool)
@@ -251,15 +329,16 @@ class FrameModel(QAbstractTableModel):
             if role in (Qt.DisplayRole, Qt.UserRole):
                 return self.status_text[r] if r < len(self.status_text) else ""
             return None
-        value = plain(self.frame.iat[r, index.column()])
+        original = self.frame.iat[r, index.column()]
+        value = plain(original)
         if role == Qt.DisplayRole:
             name = self.frame.columns[index.column()]
             if name in self.p_columns and isinstance(value, (int, float)) \
                     and not isinstance(value, bool) and value == value:
                 tw = self.log_twins.get(name)
                 lp = float(tw[r]) if tw is not None and r < len(tw) else None
-                return fmt_p(value, lp)
-            return fmt(value, self.digits)
+                return self.display_text(name, value, original, lp, p_col=True)
+            return self.display_text(name, value, original)
         if role == Qt.ToolTipRole:   # full text of long cells (formulas, labels) that the column may truncate
             return value if isinstance(value, str) and len(value) > 24 else None
         if role == Qt.UserRole:  # raw (unrounded) value for sorting
@@ -298,6 +377,7 @@ class ResultFrameModel(FrameModel):
 
     # ---- data -------------------------------------------------------------------------
     def set_frame(self, frame: pd.DataFrame, highlight=None, warning=None, tips=None, lazy=None) -> None:
+        self._fmt_cache.clear()
         self.beginResetModel()
         self.frame = frame.reset_index(drop=True)
         self.highlight = None if highlight is None else np.asarray(highlight, bool)

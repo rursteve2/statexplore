@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import html
 import math
+import weakref
 from typing import Any
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QImage, QTextDocument
 from PySide6.QtWidgets import QTextBrowser
 
+from ..core import numfmt
 from ..core.schema import AnalysisResult, Status, Table
 from .models import fmt_p
 
@@ -27,7 +29,26 @@ def is_p_column(name: str) -> bool:
     return n in ("p", "p.value", "pr(>f)") or n.startswith("p_") or n.endswith("_p")
 
 
-def fmt_cell(value: Any, p_col: bool = False) -> str:
+def fmt_cell(value: Any, p_col: bool = False, *, kind: str | None = None, extra: int = 0) -> str:
+    """One result cell as escaped HTML text. View time: the display policy (core.numfmt, A11) or, with the exact view,
+    the exact value; inside numfmt.v14_profile() (stored / exported text): the v1.4 text, byte for byte."""
+    if numfmt.v14_active():
+        return _fmt_cell_v14(value, p_col)
+    if value is None:
+        return "—"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, (int, float)):
+        if numfmt.show_exact():
+            return html.escape(numfmt.raw(value))
+        if p_col:
+            return html.escape(numfmt.fmt_p(value))
+        return html.escape(numfmt.fmt_num(value, kind=kind or "estimate", unit="", group=True, extra=extra))
+    return html.escape(str(value))
+
+
+def _fmt_cell_v14(value: Any, p_col: bool = False) -> str:
+    """The v1.4.0 result cell text (kept byte-identical for stored / exported text; V15-PREC01 golden)."""
     if value is None:
         return "—"
     if isinstance(value, bool):
@@ -51,7 +72,114 @@ def fmt_cell(value: Any, p_col: bool = False) -> str:
 MAX_DISPLAY_ROWS = 30
 
 
+# interval columns (the reporting vocabulary): an estimate column and its interval ends share one expansion step (A11)
+_LOW = ("ci_low", "lower", "conf.low", "CI_low", "ci_lower", "lower.CL")
+_HIGH = ("ci_high", "upper", "conf.high", "CI_high", "ci_upper", "upper.CL")
+_EST = ("estimate", "difference", "mean_difference", "mean", "B", "log_odds", "r", "rho", "tau", "proportion",
+        "median_difference", "pseudo_median", "emmean", "predicted", "eta2")
+_RATIO = ("odds_ratio", "rate_ratio", "count_ratio", "mean_ratio", "IRR", "RRR", "risk_ratio", "ratio")
+_RLOW = ("ratio_ci_low", "or_ci_low", "rr_ci_low", "rrr_ci_low")
+_RHIGH = ("ratio_ci_high", "or_ci_high", "rr_ci_high", "rrr_ci_high")
+MERGED_NOTE = ("Some interval ends equal their estimate at the displayed precision although the stored values differ "
+               "(View > Exact values shows them).")
+
+
+def _first(cols: list[str], names: tuple[str, ...]) -> int | None:
+    return next((cols.index(c) for c in names if c in cols), None)
+
+
+def _column_groups(cols: list[str]) -> list[list[int]]:
+    """Column index groups formatted together: [estimate, ci_low, ci_high] (and the ratio triple); others alone."""
+    groups: list[set[int]] = []
+    for lo_n, hi_n, est_n in ((_LOW, _HIGH, _EST + _RATIO), (_RLOW, _RHIGH, _RATIO)):
+        lo, hi, est = _first(cols, lo_n), _first(cols, hi_n), _first(cols, est_n)
+        if lo is not None and hi is not None:
+            g = {lo, hi} | ({est} if est is not None else set())
+            for h in [h for h in groups if h & g]:
+                g |= h
+                groups.remove(h)
+            groups.append(g)
+    done = set().union(*groups) if groups else set()
+    return [sorted(g) for g in groups] + [[j] for j in range(len(cols)) if j not in done]
+
+
+def table_cells(columns: list[str], rows: list[list[Any]]) -> tuple[list[list[str]], bool]:
+    """Escaped cell texts of the displayed rows at view time: each column (and each estimate + interval group) gets the
+    common adaptive expansion that keeps distinct stored values distinct; ``False`` when an interval group still merges
+    distinct values (significant / fixed modes or beyond max_sig)."""
+    cols = [str(c) for c in columns]
+    out = [[""] * len(cols) for _ in rows]
+    p_cols = [is_p_column(c) for c in cols]
+    kinds = ["p" if pc else numfmt.kind_of_column(c) for c, pc in zip(cols, p_cols)]
+    merged = False
+    for g in _column_groups(cols):
+        cells = [(i, j) for j in g for i, row in enumerate(rows) if j < len(row)
+                 and isinstance(row[j], (int, float)) and not isinstance(row[j], bool)]
+        cellset = set(cells)
+        if cells and not numfmt.show_exact():
+            # each column: the common expansion of its values (adjacent estimates stay distinct)
+            col_k = {j: numfmt.expansion([rows[i][jj] for i, jj in cells if jj == j], kind=kinds[j]) for j in g}
+            if len(g) > 1:
+                # each row of an estimate + interval group: one expansion for its estimate and ends (fmt_interval)
+                for i in sorted({i for i, _j in cells}):
+                    js = [j for j in g if (i, j) in cellset]
+                    texts, ok = numfmt.fmt_group([rows[i][j] for j in js], [kinds[j] for j in js], unit="",
+                                                 group=True, extra=max(col_k[j] for j in js))
+                    merged |= not ok
+                    for j, t in zip(js, texts):
+                        out[i][j] = html.escape(t)
+            else:
+                j = g[0]
+                for i, _j in cells:
+                    v = rows[i][j]
+                    t = numfmt.fmt_p(v) if p_cols[j] else numfmt.fmt_num(v, kind=kinds[j], unit="", group=True,
+                                                                          extra=col_k[j])
+                    out[i][j] = html.escape(t)
+        for i, row in enumerate(rows):
+            for j in g:
+                if j < len(row) and ((i, j) not in cellset or numfmt.show_exact()):
+                    out[i][j] = fmt_cell(row[j], p_cols[j])
+    return out, not merged
+
+
+def interval_cells(est: Any, lo: Any, hi: Any) -> dict[str, str] | None:
+    """{'estimate', 'ci_low', 'ci_high'} escaped texts of one estimate with its interval (common expansion); None in
+    the v1.4 profile or the exact view (callers then use fmt_cell)."""
+    if numfmt.v14_active() or numfmt.show_exact():
+        return None
+    num = [isinstance(v, (int, float)) and not isinstance(v, bool) for v in (est, lo, hi)]
+    if not all(num):
+        return None
+    it = numfmt.fmt_interval(est, lo, hi)
+    return {"estimate": html.escape(it.estimate), "ci_low": html.escape(it.lower), "ci_high": html.escape(it.upper)}
+
+
 def table_html(t: Table) -> str:
+    if numfmt.v14_active():
+        return _table_html_v14(t)
+    head = "".join(f"<th>{html.escape(c)}</th>" for c in ([""] if t.row_names else []) + t.columns)
+    rows = t.rows[:MAX_DISPLAY_ROWS]
+    texts, ok = table_cells(t.columns, rows)
+    body = []
+    for i, row in enumerate(rows):
+        cells = []
+        if t.row_names:
+            cells.append(f"<td><b>{html.escape(t.row_names[i] if i < len(t.row_names) else '')}</b></td>")
+        for j, v in enumerate(row[:len(t.columns)]):
+            align = "right" if isinstance(v, (int, float)) and not isinstance(v, bool) else "left"
+            cells.append(f"<td align='{align}'>{texts[i][j]}</td>")
+        body.append("<tr>" + "".join(cells) + "</tr>")
+    more = (f"<p class='note'>Showing {MAX_DISPLAY_ROWS} of {len(t.rows):,} rows; the full table is kept "
+            "with the result (View Code reproduces it).</p>" if len(t.rows) > MAX_DISPLAY_ROWS else "")
+    notes = more + (f"<p class='note'>{html.escape(t.notes)}</p>" if t.notes else "")
+    if not ok:
+        notes += f"<p class='note'>{html.escape(MERGED_NOTE)}</p>"
+    return (f"<h3>{html.escape(t.name)}</h3><table cellspacing='0' cellpadding='4' border='1'>"
+            f"<tr>{head}</tr>{''.join(body)}</table>{notes}")
+
+
+def _table_html_v14(t: Table) -> str:
+    """The v1.4.0 table HTML (stored / exported text)."""
     p_cols = [is_p_column(c) for c in t.columns]
     head = "".join(f"<th>{html.escape(c)}</th>" for c in ([""] if t.row_names else []) + t.columns)
     body = []
@@ -70,11 +198,43 @@ def table_html(t: Table) -> str:
             f"<tr>{head}</tr>{''.join(body)}</table>{notes}")
 
 
+# A11: result views rendered here re-render in place when the display policy or the exact view changes, but only while
+# they still show exactly what was rendered (a page that cleared or replaced its view is never resurrected)
+_LIVE: "weakref.WeakKeyDictionary[QTextBrowser, tuple]" = weakref.WeakKeyDictionary()
+
+
 def render(view: QTextBrowser, result: AnalysisResult, artifacts: dict[str, bytes],
            plots_first: bool | None = None) -> None:
     """plots_first defaults to True for Teaching Studio graphs (the graph is the point)."""
     width = max(300, min(760, view.viewport().width() - 40))
     view.setHtml(build_html(view.document(), result, artifacts, width, plots_first))
+    _LIVE[view] = (result, artifacts, plots_first, hash(view.toPlainText()))
+
+
+def rendered_result(view) -> AnalysisResult | None:
+    """The result a view shows now (rendered by `render` and not replaced since), else None."""
+    entry = _LIVE.get(view)
+    try:
+        return entry[0] if entry and hash(view.toPlainText()) == entry[3] else None
+    except RuntimeError:          # the C++ view is gone
+        return None
+
+
+def rerender_all() -> None:
+    for view, (result, artifacts, plots_first, fp) in list(_LIVE.items()):
+        try:
+            if hash(view.toPlainText()) != fp:
+                _LIVE.pop(view, None)
+                continue
+            bar = view.verticalScrollBar()
+            pos = bar.value()
+            render(view, result, artifacts, plots_first)
+            bar.setValue(pos)
+        except RuntimeError:
+            _LIVE.pop(view, None)
+
+
+numfmt.subscribe(rerender_all)
 
 
 def sample_flow_text(result: AnalysisResult) -> str:
@@ -108,7 +268,14 @@ def eta2_interval_text(result: AnalysisResult) -> str:
     if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (eta, lo, hi)):
         why = sup.get("eta2_ci_method") or "computed before the eta² interval was added"
         return f"η² interval not available: {why}."
-    return (f"η² = {eta:.4g}, {conf:.0%} CI [{lo:.4g}, {hi:.4g}] ({sup.get('eta2_ci_method')}). The interval is for the "
+    if numfmt.v14_active():
+        e_t, lo_t, hi_t = f"{eta:.4g}", f"{lo:.4g}", f"{hi:.4g}"
+    elif numfmt.show_exact():
+        e_t, lo_t, hi_t = numfmt.raw(eta), numfmt.raw(lo), numfmt.raw(hi)
+    else:
+        it = numfmt.fmt_interval(eta, lo, hi, kind="probability")
+        e_t, lo_t, hi_t = it.estimate, it.lower, it.upper
+    return (f"η² = {e_t}, {conf:.0%} CI [{lo_t}, {hi_t}] ({sup.get('eta2_ci_method')}). The interval is for the "
             "population proportion of variance explained by the grouping.")
 
 
