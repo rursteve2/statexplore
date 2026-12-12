@@ -101,6 +101,9 @@ class AppState(QObject):
         self._busy = 0
         self._r_busy = 0
         self._cancel_requested = False
+        # cleanup() closes the session: a background task that completes afterwards (still running, or finished but
+        # its queued completion not yet delivered) must not call back into the closed owner's widgets or start R again
+        self._closed = False
 
     # ---- project ----------------------------------------------------
     @property
@@ -197,18 +200,25 @@ class AppState(QObject):
 
     def r_session(self) -> RSession:
         """Create the worker lazily (called on the R thread)."""
+        if self._closed:
+            raise RuntimeError("the session was closed: R is not started again")
         if self._session is None:
             worker = RWorker(find_rscript(self.rscript_setting() or None))
             worker.start()
+            if self._closed:            # closed while R was starting: never leave an unowned R process behind
+                worker.stop()
+                raise RuntimeError("the session was closed: R is not started again")
             self._worker = worker
             self._session = RSession(worker, self._workdir)
             self.r_status_changed.emit("R ready: " + worker.ready_info.get("r_version", ""))
         return self._session
 
     def cleanup(self) -> None:
-        """Stop R and delete this session's temporary work folder (exported data, plot files)."""
+        """Close the session: stop R and delete this session's temporary work folder (exported data, plot files).
+        Completions of background tasks arriving after this are dropped (no callbacks, no busy signals)."""
         import shutil
 
+        self._closed = True
         self.shutdown_r()
         shutil.rmtree(self._workdir, ignore_errors=True)
 
@@ -242,6 +252,9 @@ class AppState(QObject):
                 self._set_r_busy(-1)
 
         def failed(msg: str) -> None:
+            if self._closed:            # late completion after cleanup(): the owner and its widgets are gone
+                self._tasks.discard(task)
+                return
             cancelled = r and self._cancel_requested
             finish()        # the last R task to finish clears the cancel request
             if cancelled:
@@ -249,7 +262,14 @@ class AppState(QObject):
                        "R restarts on next use.")
             on_error(msg)
 
-        task.signals.done.connect(lambda out: (finish(), on_done(out)))
+        def done(out: Any) -> None:
+            if self._closed:            # late completion after cleanup(): the owner and its widgets are gone
+                self._tasks.discard(task)
+                return
+            finish()
+            on_done(out)
+
+        task.signals.done.connect(done)
         task.signals.failed.connect(failed)
         task.setAutoDelete(False)
         pool.start(task)
