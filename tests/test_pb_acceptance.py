@@ -9,7 +9,7 @@ checks while the other checks of the same step still pass.
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
 
 import hashlib
 import inspect

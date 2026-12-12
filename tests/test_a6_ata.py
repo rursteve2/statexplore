@@ -8,7 +8,7 @@ red / green record in the application's suite. R / runtime tests skip without th
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
 
 import hashlib
 import importlib.util
@@ -127,7 +127,7 @@ def test_acceptance_kit_a6_identity_with_unchanged_inventory():
     assert sum(len(v) for v in a6.values()) == 232 and len(contract.INVENTORY["A6"]) == 23
     # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (digest of the a5-1 tables without A6 / A7)
     a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7", "B1", "B2", "B3", "F1") + V15}          # noqa: E731
-    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_", "b2_", "b3_", "f1_"))}
+    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_", "b2_", "b3_", "f1_", "g15_"))}
     digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), a5(contract.MEASUREMENTS), [c for c in contract.CASE_ORDER if c not in ("A6", "A7", "B1", "B2", "B3", "F1") + V15],
                                         a5(contract.CASE_FIXTURES), contract.PINNED_FIXTURES, gen], sort_keys=True).encode()).hexdigest()
     assert digest == "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"

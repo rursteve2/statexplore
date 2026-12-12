@@ -34,9 +34,9 @@ If any of these differ, stop: this is not the candidate under qualification.
 
 ### 1.1 Acceptance kit `SX-ACC-1.5.0-1` on the real display
 
-`Run_Acceptance.cmd "<portable folder>\StatExplore\StatExplore.exe" -RealDisplay`. Contract `SX-ACC-1.5.0-1`: **385
+`Run_Acceptance.cmd "<portable folder>\StatExplore\StatExplore.exe" -RealDisplay`. Contract `SX-ACC-1.5.0-1`: **396
 mandatory checks and 12 measurements** = the 345 checks and 12 measurements of `SX-ACC-1.4.0-1` unchanged (every id,
-threshold and semantic) + the 40 checks of the v1.5.0 cases:
+threshold and semantic) + the 51 checks of the v1.5.0 cases:
 
 | Case | Checks | Covers |
 |---|---:|---|
@@ -45,9 +45,10 @@ threshold and semantic) + the 40 checks of the v1.5.0 cases:
 | R15 | 4 | educational R code: every key routed, default tab "Your analysis in R", no execution control, fresh-`Rscript` agreement |
 | T15 | 4 | Teaching Studio 2.0: library loads (pinned manifest), zero uncovered routes, simulation seed replay, sandbox never mutates the user project |
 | M15 | 11 | MCAR vs V15-PF02, plan, mice replay (V15-PF03), set save / reopen / tamper, Rubin pooling (V15-PF06), MI-R01..R05 (V15-PF07), refusals R18 / R19 / R22, sealed record |
+| G15 | 11 | the Missing Data & Imputation workspace through real widgets (MIGUI-K01..K10) |
 | N1 | 9 | native file dialogs: import / save as / open / export folder, each also cancelled (real display only) |
 
-Pass condition: exit code 0, **385 / 385 PASS**, and the summary line `File dialogs: ...` shows **0 Qt widget dialog
+Pass condition: exit code 0, **396 / 396 PASS**, and the summary line `File dialogs: ...` shows **0 Qt widget dialog
 interaction(s)** (a full run with any in-process widget dialog is a FAIL of the contract, F140-QUAL-04). Offscreen
 (without `-RealDisplay`) the nine N1 checks are BLOCKED and the run cannot pass: an offscreen run is never a substitute.
 Also run `Run_Acceptance.cmd "<exe>" -NativeDialogs` once (the standalone N1 suite, 9 / 9) and keep both result sets.
@@ -75,7 +76,7 @@ cannot show (window placement, real native dialogs, real input). Record PASS / F
 | 2.2 | Real result -> Teaching code copy / export | R15, `tests/test_v150_rcode_gui.py` | View Code -> "Your analysis in R" -> Copy code and Save .R; the saved bytes = the shown text |
 | 2.3 | Standalone lesson / exercise | T15, `tests/test_v150_teach_gui.py` | open a lesson without a project, answer an exercise, reveal / reset |
 | 2.4 | Simulation slider / cancel | T15.sim_seed_replay, `test_T05_*` | run SIM03, move a slider, cancel a long run: no partial result shown |
-| 2.5 | Missingness -> plan -> imputation -> pooled output -> report | M15 (API level); MI workspace GUI checks G15 (WS_KIT_NOTES §G15) | on the PF03 data: missingness view, recommended plan, run m = 5, pooled lm, report section |
+| 2.5 | Missingness -> plan -> imputation -> pooled output -> report | M15 (API level), G15 (real widgets, offscreen) | on the PF03 data: missingness view, recommended plan, run m = 5, pooled lm, report section |
 | 2.6 | MI set save / reopen / delete | M15.set.save_reopen | save project, reopen, set listed with its digest; delete asks about dependents |
 | 2.7 | Native file dialogs import / save / open / export / cancel | N1 (9 checks, automated real display) | none beyond §1.1 unless N1 is not 9 / 9 |
 | 2.8 | Stale context after a project switch | C15 (A08), B1 / B2 / B3 isolation cases | switch project during a Teaching / MI request: no stale output |
@@ -105,7 +106,7 @@ The v1.4 timeout / real-display / monitor-only waivers were build-specific and d
 | Item | Status (PASS / FAIL / BLOCKED / DEFERRED_OWNER_APPROVED) | Evidence file | Notes |
 |---|---|---|---|
 | §0 identity | | | |
-| §1.1 kit real display 385 / 385, 0 widget dialogs | | | |
+| §1.1 kit real display 396 / 396, 0 widget dialogs | | | |
 | §1.1 N1 standalone 9 / 9 | | | |
 | §1.2 ATA configured + frozen pilot | | | |
 | §2.1 – §2.13 | | | |

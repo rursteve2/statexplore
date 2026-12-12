@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 B3 = ROOT / "docs" / "v1.4.0-beta.3"
 B2 = ROOT / "docs" / "v1.4.0-beta.2"
 GUIDE = B3 / "manual_acceptance_v1.4.0.md"
-SUCCESSOR_CASES = ("F1", "C15", "P15", "R15", "T15", "M15", "N1")   # kit cases of SX-ACC-1.4.0-1 (F1) and SX-ACC-1.5.0-1: not part of the beta.3 (b3-1) evidence
+SUCCESSOR_CASES = ("F1", "C15", "P15", "R15", "T15", "M15", "G15", "N1")   # kit cases of SX-ACC-1.4.0-1 (F1) and SX-ACC-1.5.0-1: not part of the beta.3 (b3-1) evidence
 
 
 def _kit_tool():

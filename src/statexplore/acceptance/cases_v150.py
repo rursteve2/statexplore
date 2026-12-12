@@ -1452,5 +1452,7 @@ def case_n1(ctx) -> None:
             ctx.check(cid, name, "recorded by the native-dialog suite", why or "not recorded", ok=False)
 
 
+from .cases_g15 import case_g15  # noqa: E402  (the MI workspace GUI, MIGUI-K01..K10)
+
 CASES = [("C15", case_c15), ("P15", case_p15), ("R15", case_r15), ("T15", case_t15), ("M15", case_m15),
-         ("N1", case_n1)]
+         ("G15", case_g15), ("N1", case_n1)]

@@ -25,7 +25,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-V15 = ("C15", "P15", "R15", "T15", "M15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit)
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit)
 F = ROOT / "docs" / "v1.4.0"
 B3 = ROOT / "docs" / "v1.4.0-beta.3"
 REGISTERS = ("defect_register_v1.4.0.csv", "capability_register_v1.4.0.csv", "requirements_traceability_v1.4.0.csv")

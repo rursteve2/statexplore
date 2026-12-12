@@ -7,7 +7,7 @@ by monkeypatching) must fail exactly their own checks.
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
 
 import hashlib
 import inspect
@@ -35,7 +35,7 @@ def test_acceptance_kit_a7_identity_with_unchanged_a6_inventory():
     assert len(contract.INVENTORY["A7"]) == 23
     # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (the digest pinned by test_a6_ata.py)
     a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7", "B1", "B2", "B3", "F1") + V15}        # noqa: E731
-    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_", "b2_", "b3_", "f1_"))}
+    gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_", "b2_", "b3_", "f1_", "g15_"))}
     digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), a5(contract.MEASUREMENTS),
                                         [c for c in contract.CASE_ORDER if c not in ("A6", "A7", "B1", "B2", "B3", "F1") + V15],
                                         a5(contract.CASE_FIXTURES), contract.PINNED_FIXTURES, gen],

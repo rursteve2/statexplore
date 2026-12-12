@@ -1,5 +1,5 @@
 """v1.5.0 KIT: acceptance kit SX-ACC-1.5.0-1 = SX-ACC-1.4.0-1 unchanged (345 checks, 12 measurements) + cases C15, P15,
-R15, T15, M15 (WS carry / prec / rcode / teach / mi + pool) and N1 (native file dialogs, real display only).
+R15, T15, M15, G15 (WS carry / prec / rcode / teach / mi + pool / migui) and N1 (native file dialogs, real display only).
 
 Pure tests here (no R): contract identity (the digest of the published SX-ACC-1.4.0-1 tables), the new inventories
 against the case source, the embedded reference inputs re-derived from the committed fixtures, the shipped-content pins,
@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-V15 = ("C15", "P15", "R15", "T15", "M15", "N1")
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")
 ACC_140_1_DIGEST = "4262763eb6cf8ca1574d47b1fff1f69dc624c71a957d8a6bef115a483e9327f4"   # SX-ACC-1.4.0-1 at fa919a9
 
 
@@ -39,9 +39,9 @@ def test_KIT150_contract_identity_inherited_345_unchanged():
     assert _digest(contract, V15) == ACC_140_1_DIGEST                   # every inherited case / id / pin / order
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V15) == 345
     assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and not set(V15) & set(contract.MEASUREMENTS)
-    assert {c: len(contract.INVENTORY[c]) for c in V15} == {"C15": 7, "P15": 5, "R15": 4, "T15": 4, "M15": 11, "N1": 9}
-    assert sum(len(v) for v in contract.INVENTORY.values()) == 385
-    assert contract.CASE_ORDER[-6:] == list(V15) and contract.REAL_DISPLAY_CASES == ["N1"]
+    assert {c: len(contract.INVENTORY[c]) for c in V15} == {"C15": 7, "P15": 5, "R15": 4, "T15": 4, "M15": 11, "G15": 11, "N1": 9}
+    assert sum(len(v) for v in contract.INVENTORY.values()) == 396
+    assert contract.CASE_ORDER[-7:] == list(V15) and contract.REAL_DISPLAY_CASES == ["N1"]
     assert all(contract.CASE_FIXTURES[c] == [] for c in V15)
     assert len(contract.PINNED_FIXTURES) == 10 and contract.MANUAL_FIXTURES == {
         "beta2_multinomial_ill_scaled.sxp": "32987487fc74f6ba3fd6d04954f51a9842101242c2c3f26aab39da63ca028a35"}
@@ -51,7 +51,7 @@ def test_KIT150_contract_identity_inherited_345_unchanged():
         assert contract.verify([c], [], [], [c], [c])                  # an empty run never satisfies the contract
         assert contract.resolve({c}) == ([c], [], "targeted")
     # the docstring states the counts of the inventory
-    assert "(385 checks, 12 measurements)" in contract.__doc__ and "SX-ACC-1.5.0-1" in contract.__doc__
+    assert "(396 checks, 12 measurements)" in contract.__doc__ and "SX-ACC-1.5.0-1" in contract.__doc__
 
 
 def test_KIT150_inventories_are_the_case_source():
@@ -61,6 +61,10 @@ def test_KIT150_inventories_are_the_case_source():
     for c in ("C15", "P15", "R15", "T15", "M15"):
         assert contract.INVENTORY[c] == cases_v150.CHECK_IDS[c], c
     assert contract.INVENTORY["N1"] == [c for c, _ in native_suite.NATIVE_CHECKS]
+    from statexplore.acceptance import cases_g15
+
+    assert contract.INVENTORY["G15"] == cases_g15.CHECK_IDS
+    assert set(re.findall(r'check\(\s*"(G15\.[^"]+)"', inspect.getsource(cases_g15))) == set(cases_g15.CHECK_IDS)
     src = inspect.getsource(cases_v150)
     literal = set(re.findall(r'check\(\s*"((?:C15|P15|R15|T15|M15)\.[^"]+)"', src))
     assert literal == {k for c in ("C15", "P15", "R15", "T15", "M15") for k in contract.INVENTORY[c]}
@@ -95,6 +99,19 @@ def test_KIT150_embedded_input_changed_is_refused(monkeypatch):
     monkeypatch.setitem(v150_data.SHA256, "PF06_CASES_JSON", "0" * 64)
     with pytest.raises(ValueError, match="changed"):
         v150_data.load("PF06_CASES_JSON")
+
+
+def test_KIT150_G15_generated_data_is_the_migui_source_generator(tmp_path):
+    import sys
+
+    sys.path.insert(0, str(ROOT))
+    from statexplore.acceptance import cases_g15, contract
+    from tests import v150_migui_data as M
+
+    files = cases_g15.write_fixtures(tmp_path / "k")
+    assert files["g15_mi.csv"].read_bytes() == M.write_csv(tmp_path / "s.csv", 1555, 80).read_bytes()
+    assert {n: hashlib.sha256(p.read_bytes()).hexdigest() for n, p in files.items()} == \
+        {n: contract.GENERATED_FIXTURES[n] for n in files}
 
 
 def test_KIT150_teaching_manifest_and_simulation_pins():
@@ -156,7 +173,7 @@ def test_KIT150_full_run_with_an_in_process_widget_dialog_fails(tmp_path, widget
     (tmp_path / "fx" / "fixtures_SHA256SUMS.txt").write_text(f"{pins['stub.csv']}  stub.csv\n", encoding="utf-8")
     z, verdict = run(tmp_path / "fx", tmp_path / "out", None, quick=False, pins=pins,
                      cases_list=_stub_cases(contract, widget))
-    assert verdict["mode"] == "full" and verdict["checks"] == 385
+    assert verdict["mode"] == "full" and verdict["checks"] == 396
     if widget:
         assert verdict["overall"] == "FAIL"
         assert any("answered in-process as Qt widget dialogs" in e for e in verdict["coverage_errors"])
@@ -192,7 +209,7 @@ def test_KIT150_runtime_data_files_ship_in_wheel_and_frozen_build():
 def test_KIT150_kit_texts_name_the_v150_contract_and_the_real_display_rule():
     kit = ROOT / "packaging/acceptance_kit"
     readme = (kit / "README.md").read_text(encoding="utf-8")
-    assert "SX-ACC-1.5.0-1" in readme and "385 mandatory checks" in readme
+    assert "SX-ACC-1.5.0-1" in readme and "396 mandatory checks" in readme
     for c in V15:
         assert f"| {c} |" in readme, c
     assert "SX-ACC-1.4.0-1" in readme and "345 mandatory checks" in readme          # lineage kept

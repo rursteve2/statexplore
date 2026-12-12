@@ -9,7 +9,7 @@ of the whole case against the beta.1 tree itself is recorded by the workstream (
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
 
 import hashlib
 import inspect

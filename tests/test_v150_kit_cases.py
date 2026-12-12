@@ -68,6 +68,13 @@ def test_KIT150_M15_mi_pool_case_passes_on_this_tree(tmp_path):
     _all_pass(ctx, contract, "M15")
 
 
+@pytest.mark.r
+@pytest.mark.qt_no_exception_capture
+def test_KIT150_G15_mi_workspace_case_passes_on_this_tree(tmp_path):
+    ctx, contract = _run(tmp_path, "G15")
+    _all_pass(ctx, contract, "G15")
+
+
 # ---- red controls: a changed pin / a defect put back fails exactly its own check ---------------------------------------------
 def test_KIT150_red_teaching_pins_fail_their_checks(tmp_path, monkeypatch):
     from statexplore.acceptance import Ctx, contract

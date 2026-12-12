@@ -70,12 +70,14 @@ uncovered routes, a simulation seed replay (pinned `SIM_REPLAY_SHA256`), the san
 M15 (11: missing data / MI / pooling - Little's MCAR vs V15-PF02, plan recommendation, a small mice run replaying the
 native chains bit for bit (V15-PF03), set save / reopen checksums and a tampered blob refused, Rubin pooling vs V15-PF06,
 MI-R01..R05 vs V15-PF07, refused routes R18 / R19 / R22, the sealed pooled-record digest; reference inputs embedded in
-`v150_data` and pinned there) and N1 (9: the native Windows file dialogs of `native_suite.NATIVE_CHECKS`, A10 /
+`v150_data` and pinned there), G15 (11: the Missing Data & Imputation workspace through real widgets, MIGUI-K01..K10 of
+WS migui - plan confirmation, budget / m = 1 refusals, cancel -> incomplete, project switch discards, delete with
+dependents, export consent, sealed record across a format-3 reopen, V15-PF15 MI educational code in fresh R, delta-grid
+hash, refused-route ids; module `cases_g15`, data generated in the case and pinned in `GENERATED_FIXTURES`) and N1 (9: the native Windows file dialogs of `native_suite.NATIVE_CHECKS`, A10 /
 F140-QUAL-04). N1 is REAL-DISPLAY ONLY (`REAL_DISPLAY_CASES`): on an offscreen / minimal platform every N1 check is
 BLOCKED, so a full release acceptance of this contract can pass only on a real Windows display (Run_Acceptance
 -RealDisplay); a full run additionally fails when any file dialog was answered in-process as a Qt widget dialog
-(`acceptance.__init__.run`, rule F140-QUAL-04) (385 checks, 12 measurements). The MI workspace GUI checks (case G15,
-WS migui) are specified in docs/v1.5.0/WS_KIT_NOTES.md for the integrator and are NOT part of this inventory yet.
+(`acceptance.__init__.run`, rule F140-QUAL-04) (396 checks, 12 measurements).
 
 - `PINNED_FIXTURES`: the release pin of the official fixture set (names and SHA-256). It is part of this package, so
   the digests cannot be replaced together with the fixtures they protect.
@@ -95,7 +97,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-CONTRACT_VERSION = "SX-ACC-1.5.0-1"     # v1.5.0: SX-ACC-1.4.0-1 unchanged (345) + C15 / P15 / R15 / T15 / M15 / N1 (40)
+CONTRACT_VERSION = "SX-ACC-1.5.0-1"     # v1.5.0: SX-ACC-1.4.0-1 unchanged (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
 FIXTURE_SET = "StatExplore acceptance fixtures 2026-11-28 (10 files; v1.3.6 kit, unchanged)"
 
 PINNED_FIXTURES: dict[str, str] = {
@@ -162,6 +164,9 @@ GENERATED_FIXTURES: dict[str, str] = {
     "b3_iso_b.csv": "e9464dc4ef5d660f8071072db0ad864585038fc0e01a7361f8d55727735ca386",
     # F1 (v1.4.0 final): cases_f1.write_fixtures (+ the B1 / B2 / B3 files above, reused unchanged)
     "f1_labels.csv": "f05d2307a428cf42990e976640d92edb533cc9c9b278605ae2f8e787263331f1",
+    # G15 (SX-ACC-1.5.0-1): cases_g15.write_fixtures (= tests/v150_migui_data.mi_frame, seeds 1555 / 77)
+    "g15_mi.csv": "b87624751d203a52af34c213a69dffc20eb5e3fb0b2c7bf1f761248c82e75a6d",
+    "g15_other.csv": "37d2dd17419e3f63511fca81ab1b0be3c4375fcbea65ff413bdda54a6efe04f8",
 }
 
 # SX-ACC-1.4.0-1: shipped in the kit's fixtures folder for the owner's manual D03(2) step (the genuine beta.2 project of
@@ -267,6 +272,9 @@ INVENTORY: dict[str, list[str]] = {
     "M15": ["M15.fixtures", "M15.mcar.reference", "M15.mcar.categorical_refused", "M15.plan.recommend",
             "M15.pool.pf06_rubin", "M15.refused.r18_r19", "M15.refused.r22", "M15.engine.native_replay",
             "M15.set.save_reopen", "M15.pool.pf07_core", "M15.record.sealed"],
+    "G15": ["G15.fixtures", "G15.k01.unconfirmed", "G15.k02.budget_m_one", "G15.k03.cancel_incomplete",
+            "G15.k04.switch_discards", "G15.k05.delete_dependents", "G15.k06.export_consent", "G15.k07.sealed_reopen",
+            "G15.k08.pf15_fresh_r", "G15.k09.delta_hash", "G15.k10.refused_routes"],
     "N1": ["N1.native.platform", "N1.native.import_cancel", "N1.native.import_open", "N1.native.save_as",
            "N1.native.open_cancel", "N1.native.open_project", "N1.native.export_cancel", "N1.native.export_folder",
            "N1.native.drivers"],
@@ -278,11 +286,11 @@ MEASUREMENTS: dict[str, list[str]] = {
     "B1": ["B1.replay_direct_s", "B1.replay_source_s"],
 }
 CASE_ORDER = ["D", "I", "55", "56", "57", "58", "59", "60", "61", "A3", "A5", "A6", "A7", "B1", "B2", "B3", "F1",
-              "C15", "P15", "R15", "T15", "M15", "N1"]
+              "C15", "P15", "R15", "T15", "M15", "G15", "N1"]
 # SX-ACC-1.5.0-1: cases that only a REAL Windows display can satisfy (offscreen: every check BLOCKED, never a PASS)
 REAL_DISPLAY_CASES = ["N1"]
 # SX-ACC-1.5.0-1 pins of shipped content (re-derived from the source tree by tests/test_v150_kit.py)
-TEACHING_LIBRARY_MANIFEST = "563d60fc66da0984a22d352324f06b43bcf01e0719091ab7e4e184ff44516322"   # file_digest(manifest.json)
+TEACHING_LIBRARY_MANIFEST = "25ca19271260fa09655ca8f7db9874413a3884c88b47f6f63842f1623f70416f"   # file_digest(manifest.json)
 SIM_REPLAY_SHA256 = "a5faf641b2ce252df7257ff1d4036f09dd674a12c2f038d68beb1afc2d119717"   # cases_v150.sim_digest()
 # which pinned fixtures each case consumes (explicit policy): a run verifies and stages exactly the union for the
 # requested cases - all ten for a full run - and a case can only open a fixture that was verified and staged
@@ -309,6 +317,7 @@ CASE_FIXTURES: dict[str, list[str]] = {
     "R15": [],                                 # generated in the case
     "T15": [],                                 # the shipped teaching library (TEACHING_LIBRARY_MANIFEST)
     "M15": [],                                 # V15 reference inputs embedded in v150_data (pinned there)
+    "G15": [],                                 # generated in the case (GENERATED_FIXTURES) + embedded v150_data
     "N1": [],                                  # generated by native_suite on the real display
 }
 
