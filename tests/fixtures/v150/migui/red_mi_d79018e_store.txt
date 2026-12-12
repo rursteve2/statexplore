@@ -1,0 +1,79 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________ test_M06_set_with_non_alphabetical_visit_order_round_trips __________
+
+tmp_path = WindowsPath('E:/sx_tmp/v15migui_red2/test_M06_set_with_non_alphabet0')
+
+    def test_M06_set_with_non_alphabetical_visit_order_round_trips(tmp_path):
+        from statexplore.mi import engine, missingness, plan as PL, store
+    
+        ds = dataset(tmp_path)
+        view = missingness.freeze_view(ds, ["x", "g", "y", "expo"])
+        rec = PL.recommend(view, ["y", "x"], auxiliaries=["g", "expo"], seed=15102, maxit=2)
+        plan = rec.plan.with_m(2, recommended=rec.plan.m)
+        assert plan.visit_sequence() == ["y", "x"]                  # not alphabetical
+>       s = engine.run(plan, view, tmp_path / "run", ds=ds, journal=tmp_path / "journal.sxmi")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v150_migui_store.py:22: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+E:\sx_v15_mi\src\statexplore\mi\engine.py:429: in run
+    _write_journal(journal, plan, view, chains, engine_info, inputs, est, t0, base, lineage)
+E:\sx_v15_mi\src\statexplore\mi\engine.py:470: in _write_journal
+    s.save(path)
+E:\sx_v15_mi\src\statexplore\mi\store.py:324: in save
+    from_bytes(check, self.manifest_sha256, limits)          # read-back validation before replacing
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E:\sx_v15_mi\src\statexplore\mi\store.py:418: in from_bytes
+    return _assemble(mf, raw, limits)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+mf = {'actual': {'elapsed_s': 0.9689999995753169}, 'created_at': '2026-12-12T04:21:05', 'engine': {'flags_at_run': [{'capab...ement)', 'estimated_archive_bytes': 68816, 'estimated_seconds': 1.09024, 'imputed_cells_per_imputation': 25, ...}, ...}
+raw = {'chains.json': b'[{"elapsed_s": 0.6569999996572733, "iterations": 2, "logged_events": [], "methods_used": {"expo": ""...\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01\x00', ...}
+limits = ResourceLimits(max_m=500, max_cells_per_imputation=5000000, max_archive_bytes=536870912, max_member_uncompressed_bytes=1073741824, max_seconds=3600, max_project_mi_bytes=2147483648)
+
+    def _assemble(mf: dict[str, Any], raw: Mapping[str, bytes], limits: D.ResourceLimits) -> ImputationSet:
+        try:
+            if mf["status"] not in STATUSES:
+                raise MIRefusal("mi.store.integrity", f"status {mf['status']!r}")
+            recs = mf["imputations"]
+            expected = {"original.parquet", "states.bin", "where.json", "chains.json"} | {r["member"] for r in recs}
+            if set(raw) != expected:
+                raise MIRefusal("mi.store.integrity", "members do not match the imputation index")
+            if mf["m_completed"] != len(recs) or (mf["status"] == "complete" and (
+                    mf["m_completed"] != mf["m_planned"] or mf["m_failed"] != 0)):
+                raise MIRefusal("mi.store.integrity", "status and imputation counts disagree")
+            orig = pd.read_parquet(io.BytesIO(raw["original.parquet"]), engine="pyarrow")
+            names = [v["name"] for v in mf["variables"]]
+            if list(orig.columns) != ["row_id"] + names:
+                raise MIRefusal("mi.store.integrity", "original columns do not match the manifest")
+            orig = orig.set_index("row_id")
+            for v in mf["variables"]:
+                if v["levels"] is not None and _text_levels(v):
+                    orig[v["name"]] = orig[v["name"]].astype(object).where(orig[v["name"]].notna(), None)
+                elif not pd.api.types.is_float_dtype(orig[v["name"]]):
+                    orig[v["name"]] = orig[v["name"]].astype("float64")
+            n, p = len(orig), len(names)
+            if n != mf["n_rows"] or frame_sha256(orig) != mf["original_sha256"]:
+                raise MIRefusal("mi.store.integrity", "original data do not match the manifest")
+            st = np.frombuffer(raw["states.bin"], dtype="<i1")
+            if st.size != n * p:
+                raise MIRefusal("mi.store.integrity", "state matrix has the wrong size")
+            st = st.reshape(n, p).astype("int8")
+            where = {k: np.asarray(v, dtype="int64") for k, v in json.loads(raw["where.json"]).items()}
+            layout = mf["layout"]
+            if [x["name"] for x in layout] != list(where) or any(len(where[x["name"]]) != x["count"] for x in layout):
+>               raise MIRefusal("mi.store.integrity", "imputed cell layout does not match the positions")
+E               statexplore.mi.capabilities.MIRefusal: [mi.store.integrity] The imputation set archive failed its integrity check (checksum, inventory or manifest mismatch); no data are read from it. (imputed cell layout does not match the positions)
+
+E:\sx_v15_mi\src\statexplore\mi\store.py:452: MIRefusal
+============================== warnings summary ===============================
+tests\test_v150_migui_store.py:11
+  E:\sx_v150_work\migui\red2\tests\test_v150_migui_store.py:11: PytestUnknownMarkWarning: Unknown pytest.mark.r - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    pytestmark = pytest.mark.r
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_v150_migui_store.py::test_M06_set_with_non_alphabetical_visit_order_round_trips
+1 failed, 1 warning in 2.17s
