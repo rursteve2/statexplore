@@ -317,3 +317,29 @@ def test_M07_mice_predictor_removal_is_surfaced_and_needs_explicit_review(tmp_pa
     assert ok.status == "complete" and ok.eligible_for_pooling and ok.manifest_sha256 != s.manifest_sha256
     assert ok.manifest["review"]["events"] == s.manifest["review"]["events"]
     assert store.from_bytes(ok.to_bytes(), ok.manifest_sha256).eligible_for_pooling
+
+
+def test_M06_reproduction_script_replays_the_set_in_plain_rscript(tmp_path):
+    ds, view, rec, plan = pf03()
+    s = _run(plan, view, tmp_path)
+    d = tmp_path / "repro"
+    d.mkdir()
+    data, where = engine.data_files(plan, view)
+    (d / "data.csv").write_bytes(data)
+    (d / "where.csv").write_bytes(where)
+    assert s.manifest["inputs"]["data.csv"] == __import__("hashlib").sha256(data).hexdigest()
+    out = (d / "out.json").as_posix()
+    code = engine.reproduction_script(plan, view, d.as_posix(), s.manifest["streams"]) + \
+        f"jsonlite::write_json(lapply(sx_chains, function(c) c$values), {json.dumps(out)})\n"
+    (d / "repro.R").write_text(code, encoding="utf-8")
+    from statexplore.rbridge.locate import find_rscript, r_library
+
+    lib = str(r_library()).replace("\\", "/")
+    r = subprocess.run([str(find_rscript()), "--vanilla", "-e",
+                        f".libPaths({json.dumps(lib)}); source({json.dumps((d / 'repro.R').as_posix())})"],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    got = json.loads(Path(out).read_text())
+    alias = view.var("y_mar").alias
+    for i, g in enumerate(got):
+        assert [float.fromhex(x) for x in g[alias]] == s.imputed[i]["y_mar"].tolist()

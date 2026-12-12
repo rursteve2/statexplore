@@ -290,3 +290,19 @@ def _version(p: Path) -> int:
         return json.loads(con.execute("SELECT value FROM meta WHERE key = 'version'").fetchone()[0])
     finally:
         con.close()
+
+
+def test_M06_old_project_opens_unchanged_and_foreign_set_refused(made, tmp_path):
+    import shutil
+
+    ds, view, plan, s = made
+    old = tmp_path / "v1_0_project.sxp"
+    shutil.copyfile(Path(__file__).parent / "fixtures" / "v1_0_project.sxp", old)
+    before = old.read_bytes()
+    p = Project.open(old)
+    assert len(p.imputation_sets) == 0 and old.read_bytes() == before            # opened read-only, unchanged
+    with pytest.raises(MIRefusal) as e:
+        store.attach(p, s)                                                       # made from other data
+    assert e.value.capability_id == "mi.plan.view_mismatch"
+    p.save(tmp_path / "copy.sxp")
+    assert old.read_bytes() == before                                            # migration only on the copy
