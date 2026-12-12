@@ -315,5 +315,13 @@
   ],
   "notes": "rev1 card C53 field 'design' reads 'Existing eligible estimators; new design-based support 1.4.1.' and 'results' lists 'SE, df, CI': in StatExplore 1.5 the design df are reported but the CI for means and proportions uses the normal quantile z(1 - alpha/2), not t on the design df.",
   "reviewed": "2026-12-11",
-  "tests": []
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C53]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C53]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C53]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C53]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C53]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM08]"
+  ]
 }

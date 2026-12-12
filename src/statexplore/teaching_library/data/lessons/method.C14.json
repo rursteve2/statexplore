@@ -271,7 +271,16 @@
     "B x n above 2e8 (refused before R: choose fewer draws)",
     "Observations clustered within participants or sites resampled as independent rows"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C14]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C14]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C14]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C14]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C14]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM01]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM02]"
+  ],
   "references": [
     "efron_tibshirani_1993",
     "davison_hinkley_1997",

@@ -237,7 +237,13 @@
     "Displaying a nonzero p as 0 (never done)",
     "log10 of an underflowed Fisher p (unavailable, not computed from 0)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X14]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X14]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[crosscutting.X14]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[crosscutting.X14]"
+  ],
   "references": [
     "goldberg_1991",
     "ieee_754_2019",

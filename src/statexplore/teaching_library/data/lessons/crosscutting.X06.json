@@ -198,7 +198,10 @@
     "Pairing an old result's script with today's edited data (refused for historical exports)",
     "Expecting sensitivity code when no alternatives were run (reason shown)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X06]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X06]"
+  ],
   "references": [
     "peng_2011",
     "hoenig_heisey_2001",

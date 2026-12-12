@@ -199,7 +199,10 @@
   },
   "valid_cases": [],
   "invalid_cases": [],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[unsupported.zero_inflated]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[unsupported.zero_inflated]"
+  ],
   "references": [
     "lambert_1992",
     "mullahy_1986",

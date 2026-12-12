@@ -266,7 +266,15 @@
     "Text-coded ordinal categories with a numeric reference value: refused (no position on the category scale)",
     "Several measurements per person treated as independent values"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C28]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C28]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C28]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C28]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C28]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
   "references": [
     "dixon_mood_1946",
     "clopper_pearson_1934",

@@ -216,7 +216,11 @@
     "Treating a correlation matrix with pairwise deletion as describing one sample",
     "Concluding MAR from the observed patterns"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X04]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X04]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM10]"
+  ],
   "references": [
     "rubin_1976",
     "little_rubin_2019",

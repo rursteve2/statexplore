@@ -10,8 +10,38 @@
   "rev2_topic": null,
   "routes": [],
   "options": {},
-  "synonyms": ["model formula", "Wilkinson-Rogers notation", "formula syntax", "tilde", "interaction operator", "nesting operator", "crossing", "I()", "poly()", "ns()", "natural spline", "offset", "random effects syntax", "lme4 formula", "design matrix", "model.matrix", "terms"],
-  "browse": {"objective": ["concepts", "explain_outcome"], "variables": ["any"], "design": ["any"], "family": "Concepts"},
+  "synonyms": [
+    "model formula",
+    "Wilkinson-Rogers notation",
+    "formula syntax",
+    "tilde",
+    "interaction operator",
+    "nesting operator",
+    "crossing",
+    "I()",
+    "poly()",
+    "ns()",
+    "natural spline",
+    "offset",
+    "random effects syntax",
+    "lme4 formula",
+    "design matrix",
+    "model.matrix",
+    "terms"
+  ],
+  "browse": {
+    "objective": [
+      "concepts",
+      "explain_outcome"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
   "facts": {
     "estimand": "not applicable: a formula specifies the model's mean structure (columns of the design matrix X); the meaning of each coefficient follows from the formula and the contrast coding.",
     "null": "not applicable: each coefficient's t / z test has H0 coefficient = 0 for that column as coded; with interactions this is a conditional statement (e.g. a main-effect coefficient is the effect at the reference level / at 0 of the other variable).",
@@ -20,65 +50,216 @@
   },
   "levels": {
     "beginner": [
-      {"id": "idea", "heading": "Reading a formula", "text": "`y ~ x` reads 'model y using x'. On the right-hand side, `+` adds a predictor, `a:b` is an interaction (does the effect of a depend on b?), and `a * b` means 'a, b and their interaction'. R builds the model's columns from this description; for a factor (categorical variable) it makes one column per non-reference level."},
-      {"id": "interaction", "heading": "Interactions change what the main terms mean", "text": "In `y ~ group * x`, the coefficient of x is the slope of x in the reference group only, and the coefficient of the group is the group difference where x = 0. In the numeric example the slope of x is {{slope_ctl}} for controls and {{slope_trt}} for treated; the interaction coefficient {{trt_gx}} is their difference."},
-      {"id": "special", "heading": "Special helpers", "text": "- `I(x^2)` means 'compute x squared' (without `I()`, `^` would mean crossing).\n- `poly(x, 2)` and `ns(x, df = 3)` fit curves; their individual coefficients are not 'effects per unit of x'.\n- `offset(log(time))` includes a known exposure with coefficient fixed at 1 (rates in count models).\n- `(1 | id)` in mixed models gives each id its own intercept."}
+      {
+        "id": "idea",
+        "heading": "Reading a formula",
+        "text": "`y ~ x` reads 'model y using x'. On the right-hand side, `+` adds a predictor, `a:b` is an interaction (does the effect of a depend on b?), and `a * b` means 'a, b and their interaction'. R builds the model's columns from this description; for a factor (categorical variable) it makes one column per non-reference level."
+      },
+      {
+        "id": "interaction",
+        "heading": "Interactions change what the main terms mean",
+        "text": "In `y ~ group * x`, the coefficient of x is the slope of x in the reference group only, and the coefficient of the group is the group difference where x = 0. In the numeric example the slope of x is {{slope_ctl}} for controls and {{slope_trt}} for treated; the interaction coefficient {{trt_gx}} is their difference."
+      },
+      {
+        "id": "special",
+        "heading": "Special helpers",
+        "text": "- `I(x^2)` means 'compute x squared' (without `I()`, `^` would mean crossing).\n- `poly(x, 2)` and `ns(x, df = 3)` fit curves; their individual coefficients are not 'effects per unit of x'.\n- `offset(log(time))` includes a known exposure with coefficient fixed at 1 (rates in count models).\n- `(1 | id)` in mixed models gives each id its own intercept."
+      }
     ],
     "intermediate": [
-      {"id": "operators", "heading": "Operators and expansions (verified with terms())", "text": "- `a + b` -> a, b. `a - b` removes a term: `a * b - a` -> b, a:b.\n- `a * b` -> a, b, a:b. `a:b` -> only the interaction.\n- `(a + b + c)^2` -> a, b, c, a:b, a:c, b:c (all terms up to order 2; {{n_terms_sq}} terms), the same as `a * b * c - a:b:c`.\n- `a / b` (nesting) -> a, a:b; `b %in% a` -> the term labelled b:a. For a factor a and numeric x, `a / x` gives a separate slope of x in every level of a.\n- `0 +` or `- 1` removes the intercept; `.` means all other columns of the data frame.\n- `log(x)`, `factor(x)` and other functions are evaluated before modelling; `I()` protects arithmetic."},
-      {"id": "parametrization", "heading": "Same model, different parameters", "text": "`y ~ g * x` and `y ~ g / x` have identical fitted values; only the parameters differ. Treatment coding: intercept {{trt_int}} (control at x = 0), g {{trt_g}}, x {{trt_x}} (control slope), g:x {{trt_gx}} (slope difference). Nested: slopes {{slope_ctl}} and {{slope_trt}} directly. Sum-to-zero coding of g: x = {{sum_x}} is the average of the two group slopes, g1 = {{sum_g}} and g1:x = {{sum_gx}} are deviations of the control group from the averages."},
-      {"id": "polynomials", "heading": "poly() and ns()", "text": "`poly(x, 2)` uses ORTHOGONAL polynomials by default: its columns are uncorrelated and centred, so coefficients are not the a and b of a + b x + c x^2. `poly(x, 2, raw = TRUE)` gives the raw powers. Both give identical fitted values (here raw linear {{raw_lin}} versus orthogonal first coefficient {{orth_lin}}). `splines::ns(x, df = k)` builds a natural cubic spline basis; its k coefficients describe the curve only jointly - interpret through predicted values or plots, not per-unit slopes."},
-      {"id": "statexplore", "heading": "In StatExplore", "text": "Linear-model builders use treatment coding with the stated reference level; the interaction option gives none, all two-way (`(a + b + ...)^2`) or the full factorial (`a * b * ...`, at most 4 predictors); a nonlinear term is `poly(x, k, raw = TRUE)` or `splines::ns(x, df = k)`. Factorial ANOVA / ANCOVA use sum-to-zero contrasts with Type III tests by default. Mixed models write random terms as `(1 | id)`, `(1 + time | id)` or `(1 + time || id)`; flexplot plots use `y ~ x + g | panel`."}
+      {
+        "id": "operators",
+        "heading": "Operators and expansions (verified with terms())",
+        "text": "- `a + b` -> a, b. `a - b` removes a term: `a * b - a` -> b, a:b.\n- `a * b` -> a, b, a:b. `a:b` -> only the interaction.\n- `(a + b + c)^2` -> a, b, c, a:b, a:c, b:c (all terms up to order 2; {{n_terms_sq}} terms), the same as `a * b * c - a:b:c`.\n- `a / b` (nesting) -> a, a:b; `b %in% a` -> the term labelled b:a. For a factor a and numeric x, `a / x` gives a separate slope of x in every level of a.\n- `0 +` or `- 1` removes the intercept; `.` means all other columns of the data frame.\n- `log(x)`, `factor(x)` and other functions are evaluated before modelling; `I()` protects arithmetic."
+      },
+      {
+        "id": "parametrization",
+        "heading": "Same model, different parameters",
+        "text": "`y ~ g * x` and `y ~ g / x` have identical fitted values; only the parameters differ. Treatment coding: intercept {{trt_int}} (control at x = 0), g {{trt_g}}, x {{trt_x}} (control slope), g:x {{trt_gx}} (slope difference). Nested: slopes {{slope_ctl}} and {{slope_trt}} directly. Sum-to-zero coding of g: x = {{sum_x}} is the average of the two group slopes, g1 = {{sum_g}} and g1:x = {{sum_gx}} are deviations of the control group from the averages."
+      },
+      {
+        "id": "polynomials",
+        "heading": "poly() and ns()",
+        "text": "`poly(x, 2)` uses ORTHOGONAL polynomials by default: its columns are uncorrelated and centred, so coefficients are not the a and b of a + b x + c x^2. `poly(x, 2, raw = TRUE)` gives the raw powers. Both give identical fitted values (here raw linear {{raw_lin}} versus orthogonal first coefficient {{orth_lin}}). `splines::ns(x, df = k)` builds a natural cubic spline basis; its k coefficients describe the curve only jointly - interpret through predicted values or plots, not per-unit slopes."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "Linear-model builders use treatment coding with the stated reference level; the interaction option gives none, all two-way (`(a + b + ...)^2`) or the full factorial (`a * b * ...`, at most 4 predictors); a nonlinear term is `poly(x, k, raw = TRUE)` or `splines::ns(x, df = k)`. Factorial ANOVA / ANCOVA use sum-to-zero contrasts with Type III tests by default. Mixed models write random terms as `(1 | id)`, `(1 + time | id)` or `(1 + time || id)`; flexplot plots use `y ~ x + g | panel`."
+      }
     ],
     "advanced": [
-      {"id": "marginality", "heading": "Marginality", "text": "R's terms() keeps formulas hierarchical when expanding `*`, `^` and `/`, but `-` and `:` let you write non-hierarchical models (`y ~ a:b`, `y ~ a * x - x`). A model with an interaction but without a main effect changes the meaning of the remaining columns and depends on the coding of the omitted factor; tests of a main effect in the presence of its interaction (Type III) depend on the contrasts used."},
-      {"id": "aliasing", "heading": "Aliasing and rank", "text": "`y ~ a:b` for two factors with an intercept generates one column per cell plus the intercept, one more than the rank; lm reports one coefficient as NA (aliased). StatExplore's linear-regression route refuses such a model ('not identifiable (aliased coefficients)') rather than silently dropping coefficients."},
-      {"id": "random", "heading": "lme4 random-effect terms", "text": "`(1 | g)` random intercept; `(1 + x | g)` correlated random intercept and slope; `(1 + x || g)` expands to `(1 | g) + (0 + x | g)` (uncorrelated; for numeric x only); `(1 | a/b)` expands to `(1 | a) + (1 | a:b)` (nested); `(1 | a) + (1 | b)` crossed. Bates et al. (2015)."},
-      {"id": "offset", "heading": "Offsets", "text": "In `glm(y ~ x + offset(log(t)), family = poisson)` the coefficient of log(t) is fixed at 1, so exp(beta) are rate ratios per unit of t. An offset is not a predictor: it gets no coefficient or test."}
+      {
+        "id": "marginality",
+        "heading": "Marginality",
+        "text": "R's terms() keeps formulas hierarchical when expanding `*`, `^` and `/`, but `-` and `:` let you write non-hierarchical models (`y ~ a:b`, `y ~ a * x - x`). A model with an interaction but without a main effect changes the meaning of the remaining columns and depends on the coding of the omitted factor; tests of a main effect in the presence of its interaction (Type III) depend on the contrasts used."
+      },
+      {
+        "id": "aliasing",
+        "heading": "Aliasing and rank",
+        "text": "`y ~ a:b` for two factors with an intercept generates one column per cell plus the intercept, one more than the rank; lm reports one coefficient as NA (aliased). StatExplore's linear-regression route refuses such a model ('not identifiable (aliased coefficients)') rather than silently dropping coefficients."
+      },
+      {
+        "id": "random",
+        "heading": "lme4 random-effect terms",
+        "text": "`(1 | g)` random intercept; `(1 + x | g)` correlated random intercept and slope; `(1 + x || g)` expands to `(1 | g) + (0 + x | g)` (uncorrelated; for numeric x only); `(1 | a/b)` expands to `(1 | a) + (1 | a:b)` (nested); `(1 | a) + (1 | b)` crossed. Bates et al. (2015)."
+      },
+      {
+        "id": "offset",
+        "heading": "Offsets",
+        "text": "In `glm(y ~ x + offset(log(t)), family = poisson)` the coefficient of log(t) is fixed at 1, so exp(beta) are rate ratios per unit of t. An offset is not a predictor: it gets no coefficient or test."
+      }
     ],
     "mathematical": [
-      {"id": "notation", "heading": "Notation", "text": "Formula y ~ RHS, model matrix X = model.matrix(RHS, data), mean E(y) = X beta (or g(E(y)) = X beta + offset)."},
-      {"id": "estimand", "heading": "Coefficients depend on the coding", "text": "Two codings with X2 = X1 A for an invertible A give the same column space and fitted values; beta2 = A^(-1) beta1. Contrasts and orthogonal polynomials are such reparametrizations."},
-      {"id": "formulas", "heading": "Example algebra", "text": "y = b0 + b1 g + b2 x + b3 g x with g = 1 for treated (treatment coding): control slope b2, treated slope b2 + b3. With sum coding (g = +1 control, -1 treated): average slope b2', control slope b2' + b3', treated slope b2' - b3'. Orthogonal polynomials: P = [x - mean, ...] orthonormalized (QR), so X_raw = [1, P] A."},
-      {"id": "numeric", "heading": "Numeric example", "text": "Data: g = ctl / trt, x = 1..5 each, y = (2.1, 2.9, 4.2, 4.8, 6.1, 3.0, 4.9, 6.8, 9.1, 11.0). Treatment coding: {{trt_int}}, {{trt_g}}, {{trt_x}}, {{trt_gx}}. Sum coding: {{sum_int}}, {{sum_g}}, {{sum_x}}, {{sum_gx}}. Nested slopes {{slope_ctl}}, {{slope_trt}}. Quadratic in x: raw {{raw_lin}}, {{raw_quad}}; orthogonal {{orth_lin}}, {{orth_quad}}; identical fitted values (check = {{same_fit}})."}
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Formula y ~ RHS, model matrix X = model.matrix(RHS, data), mean E(y) = X beta (or g(E(y)) = X beta + offset)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Coefficients depend on the coding",
+        "text": "Two codings with X2 = X1 A for an invertible A give the same column space and fitted values; beta2 = A^(-1) beta1. Contrasts and orthogonal polynomials are such reparametrizations."
+      },
+      {
+        "id": "formulas",
+        "heading": "Example algebra",
+        "text": "y = b0 + b1 g + b2 x + b3 g x with g = 1 for treated (treatment coding): control slope b2, treated slope b2 + b3. With sum coding (g = +1 control, -1 treated): average slope b2', control slope b2' + b3', treated slope b2' - b3'. Orthogonal polynomials: P = [x - mean, ...] orthonormalized (QR), so X_raw = [1, P] A."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Data: g = ctl / trt, x = 1..5 each, y = (2.1, 2.9, 4.2, 4.8, 6.1, 3.0, 4.9, 6.8, 9.1, 11.0). Treatment coding: {{trt_int}}, {{trt_g}}, {{trt_x}}, {{trt_gx}}. Sum coding: {{sum_int}}, {{sum_g}}, {{sum_x}}, {{sum_gx}}. Nested slopes {{slope_ctl}}, {{slope_trt}}. Quadratic in x: raw {{raw_lin}}, {{raw_quad}}; orthogonal {{orth_lin}}, {{orth_quad}}; identical fitted values (check = {{same_fit}})."
+      }
     ]
   },
   "numeric_example": {
     "data": "g = factor(ctl x 5, trt x 5), x = 1..5 in each group, y = c(2.1, 2.9, 4.2, 4.8, 6.1, 3.0, 4.9, 6.8, 9.1, 11.0) (synthetic).",
     "r_check": "d <- data.frame(g = factor(rep(c(\"ctl\", \"trt\"), each = 5)), x = rep(1:5, 2), y = c(2.1, 2.9, 4.2, 4.8, 6.1, 3.0, 4.9, 6.8, 9.1, 11.0))\nft <- coef(lm(y ~ g * x, data = d)); fs <- coef(lm(y ~ g * x, data = d, contrasts = list(g = \"contr.sum\"))); fn <- coef(lm(y ~ g / x, data = d))\npr <- coef(lm(y ~ poly(x, 2, raw = TRUE), data = d)); po <- coef(lm(y ~ poly(x, 2), data = d))\nsame <- isTRUE(all.equal(fitted(lm(y ~ poly(x, 2, raw = TRUE), data = d)), fitted(lm(y ~ poly(x, 2), data = d))))\nc(trt_int = ft[[1]], trt_g = ft[[\"gtrt\"]], trt_x = ft[[\"x\"]], trt_gx = ft[[\"gtrt:x\"]],\n  sum_int = fs[[1]], sum_g = fs[[\"g1\"]], sum_x = fs[[\"x\"]], sum_gx = fs[[\"g1:x\"]],\n  slope_ctl = fn[[\"gctl:x\"]], slope_trt = fn[[\"gtrt:x\"]],\n  raw_lin = pr[[2]], raw_quad = pr[[3]], orth_lin = po[[2]], orth_quad = po[[3]], same_fit = as.numeric(same),\n  n_terms_sq = length(attr(terms(y ~ (a + b + c)^2), \"term.labels\")))",
-    "values": {"trt_int": 1.05, "trt_g": -0.15, "trt_x": 0.99, "trt_gx": 1.03, "sum_int": 0.975, "sum_g": 0.075, "sum_x": 1.505, "sum_gx": -0.515, "slope_ctl": 0.99, "slope_trt": 2.02, "raw_lin": 1.355, "raw_quad": 0.025, "orth_lin": 6.73056461227437, "orth_quad": 0.13228756555323, "same_fit": 1, "n_terms_sq": 6},
-    "kinds": {"n_terms_sq": "count", "same_fit": "count"},
+    "values": {
+      "trt_int": 1.05,
+      "trt_g": -0.15,
+      "trt_x": 0.99,
+      "trt_gx": 1.03,
+      "sum_int": 0.975,
+      "sum_g": 0.075,
+      "sum_x": 1.505,
+      "sum_gx": -0.515,
+      "slope_ctl": 0.99,
+      "slope_trt": 2.02,
+      "raw_lin": 1.355,
+      "raw_quad": 0.025,
+      "orth_lin": 6.73056461227437,
+      "orth_quad": 0.13228756555323,
+      "same_fit": 1,
+      "n_terms_sq": 6
+    },
+    "kinds": {
+      "n_terms_sq": "count",
+      "same_fit": "count"
+    },
     "text": "The same fit of y ~ g * x gives slope of x {{trt_x}} under treatment coding (control slope) but {{sum_x}} under sum coding (average slope); y ~ g / x reports the two slopes {{slope_ctl}} and {{slope_trt}} directly."
   },
-  "assumptions": ["Factor coding (contrasts and reference level) must be known to interpret coefficients."],
+  "assumptions": [
+    "Factor coding (contrasts and reference level) must be known to interpret coefficients."
+  ],
   "alternatives": [
-    {"lesson": "concept.contrast_coding", "when": "Treatment, sum and polynomial contrasts in detail."},
-    {"lesson": "method.C11", "when": "Linear regression with interactions and nonlinear terms."},
-    {"lesson": "method.C48", "when": "Random-effect terms in linear mixed models."},
-    {"lesson": "method.C43", "when": "Poisson models with an exposure offset."},
-    {"lesson": "crosscutting.X13", "when": "flexplot formulas with panels."}
+    {
+      "lesson": "concept.contrast_coding",
+      "when": "Treatment, sum and polynomial contrasts in detail."
+    },
+    {
+      "lesson": "method.C11",
+      "when": "Linear regression with interactions and nonlinear terms."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Random-effect terms in linear mixed models."
+    },
+    {
+      "lesson": "method.C43",
+      "when": "Poisson models with an exposure offset."
+    },
+    {
+      "lesson": "crosscutting.X13",
+      "when": "flexplot formulas with panels."
+    }
   ],
   "mistakes": [
-    {"wrong": "In y ~ group * age, the age coefficient is the effect of age.", "right": "In y ~ group * age with treatment coding, the age coefficient is the age slope in the reference group; the slope in another group adds the interaction.", "why": "Main-effect coefficients are conditional when an interaction is present."},
-    {"wrong": "y ~ x + x^2 fits a quadratic.", "right": "Use y ~ x + I(x^2) or y ~ poly(x, 2).", "why": "Inside a formula ^ is the crossing operator; x^2 expands to x alone."},
-    {"wrong": "The coefficient of ns(age, df = 3)2 means the outcome rises by that much per year.", "right": "Spline basis coefficients describe the curve jointly; report predicted values at chosen ages or a plot.", "why": "Basis coefficients are not per-unit effects."},
-    {"wrong": "poly(x, 2) coefficient 1 is the linear slope of x.", "right": "poly() is orthogonal by default; use raw = TRUE for raw-power coefficients, or interpret fitted values.", "why": "Orthogonal polynomial columns are centred and rescaled combinations of x and x^2."}
+    {
+      "wrong": "In y ~ group * age, the age coefficient is the effect of age.",
+      "right": "In y ~ group * age with treatment coding, the age coefficient is the age slope in the reference group; the slope in another group adds the interaction.",
+      "why": "Main-effect coefficients are conditional when an interaction is present."
+    },
+    {
+      "wrong": "y ~ x + x^2 fits a quadratic.",
+      "right": "Use y ~ x + I(x^2) or y ~ poly(x, 2).",
+      "why": "Inside a formula ^ is the crossing operator; x^2 expands to x alone."
+    },
+    {
+      "wrong": "The coefficient of ns(age, df = 3)2 means the outcome rises by that much per year.",
+      "right": "Spline basis coefficients describe the curve jointly; report predicted values at chosen ages or a plot.",
+      "why": "Basis coefficients are not per-unit effects."
+    },
+    {
+      "wrong": "poly(x, 2) coefficient 1 is the linear slope of x.",
+      "right": "poly() is orthogonal by default; use raw = TRUE for raw-power coefficients, or interpret fitted values.",
+      "why": "Orthogonal polynomial columns are centred and rescaled combinations of x and x^2."
+    }
   ],
-  "limitations": ["Formula conventions here are R's (stats, lme4); other software may expand or code factors differently."],
+  "limitations": [
+    "Formula conventions here are R's (stats, lme4); other software may expand or code factors differently."
+  ],
   "inputs": [],
   "outputs": [],
-  "code": {"method_id": null},
-  "examples": [],
-  "simulations": ["SIM06"],
-  "exercises": ["exr.formula.cube", "exr.formula.nesting", "exr.formula.interaction_coef", "exr.formula.mistake_power"],
-  "reporting": {
-    "what_to_report": ["The full model formula (or an equation)", "Coding of factors and reference levels", "Centring of continuous variables involved in interactions", "How nonlinear terms were parametrized (raw / orthogonal polynomial degree, spline type, df and knots)"],
-    "examples": {},
-    "not_to_write": ["'The main effect of age was significant' in a model with an age interaction, without saying it is the slope at the reference level.", "Individual spline-basis coefficients as per-unit effects."]
+  "code": {
+    "method_id": null
   },
-  "valid_cases": ["y ~ group * centred_age, with coefficients interpreted at the reference group and mean age"],
-  "invalid_cases": ["y ~ x + x^2 intended as quadratic", "Interpreting poly(x, 2) coefficients as raw slopes"],
-  "tests": [],
-  "references": ["wilkinson_rogers_1973", "chambers_hastie_1992", "venables_ripley_2002", "r_formula_doc", "bates_2015_lme4", "fife_2022_flexplot", "harrell_2015"],
+  "examples": [],
+  "simulations": [
+    "SIM06"
+  ],
+  "exercises": [
+    "exr.formula.cube",
+    "exr.formula.nesting",
+    "exr.formula.interaction_coef",
+    "exr.formula.mistake_power"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The full model formula (or an equation)",
+      "Coding of factors and reference levels",
+      "Centring of continuous variables involved in interactions",
+      "How nonlinear terms were parametrized (raw / orthogonal polynomial degree, spline type, df and knots)"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'The main effect of age was significant' in a model with an age interaction, without saying it is the slope at the reference level.",
+      "Individual spline-basis coefficients as per-unit effects."
+    ]
+  },
+  "valid_cases": [
+    "y ~ group * centred_age, with coefficients interpreted at the reference group and mean age"
+  ],
+  "invalid_cases": [
+    "y ~ x + x^2 intended as quadratic",
+    "Interpreting poly(x, 2) coefficients as raw slopes"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.formula_operators]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.formula_operators]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.formula_operators]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM06]"
+  ],
+  "references": [
+    "wilkinson_rogers_1973",
+    "chambers_hastie_1992",
+    "venables_ripley_2002",
+    "r_formula_doc",
+    "bates_2015_lme4",
+    "fife_2022_flexplot",
+    "harrell_2015"
+  ],
   "reviewed": "2026-12-11"
 }

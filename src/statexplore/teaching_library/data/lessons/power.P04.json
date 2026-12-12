@@ -265,7 +265,15 @@
     "p0 or p1 not strictly between 0 and 1, or p1 = p0 (refused)",
     "Expected counts below 5 at the null or alternative (warned; a minimum detectable proportion there is refused)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[power.P04]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[power.P04]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[power.P04]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[power.P04]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_power_example_matches_native_R[ex.P04]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
   "references": [
     "fleiss_2003",
     "chow_shao_wang_2008",

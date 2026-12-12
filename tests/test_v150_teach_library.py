@@ -377,3 +377,13 @@ def test_T09_markdown_export_self_contained(lid):
     for ds in D.DATASETS.values():          # never the generated rows (only dictionary-level text)
         rows = ds.csv_text().splitlines()[1:4]
         assert not any(r in md for r in rows)
+
+
+def test_T09_lesson_test_ids_name_existing_tests():
+    root = Path(__file__).resolve().parents[1]
+    for lid, les in LIB.lessons.items():
+        assert les["tests"], lid
+        for t in les["tests"]:
+            f, name = t.split("::")
+            fn = name.split("[")[0]
+            assert f"def {fn}(" in (root / f).read_text(encoding="utf-8"), (lid, t)

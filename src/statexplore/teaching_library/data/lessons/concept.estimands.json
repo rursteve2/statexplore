@@ -10,8 +10,30 @@
   "rev2_topic": null,
   "routes": [],
   "options": {},
-  "synonyms": ["estimand", "estimator", "estimate", "target parameter", "ICH E9(R1)", "intercurrent event", "treatment policy", "hypothetical strategy", "population-level summary", "target of inference"],
-  "browse": {"objective": ["concepts"], "variables": ["any"], "design": ["any"], "family": "Concepts"},
+  "synonyms": [
+    "estimand",
+    "estimator",
+    "estimate",
+    "target parameter",
+    "ICH E9(R1)",
+    "intercurrent event",
+    "treatment policy",
+    "hypothetical strategy",
+    "population-level summary",
+    "target of inference"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
   "facts": {
     "estimand": "Defined by: population, variable (outcome and time point), treatment or exposure conditions compared, handling of intercurrent events, and the population-level summary (difference of means, risk ratio, median, odds ratio, ...).",
     "null": "not applicable: an estimand is defined before any test; a test's null is a statement about it.",
@@ -20,57 +42,169 @@
   },
   "levels": {
     "beginner": [
-      {"id": "idea", "heading": "Three words", "text": "- Estimand: what you want to know, stated precisely (for example 'the difference in average pain at 12 weeks between patients offered drug A and drug B, whatever they actually took').\n- Estimator: the recipe that turns data into an answer (for example a t-test's mean difference).\n- Estimate: the number you get (for example 2.4 points).\nThe same data can answer different estimands, and different estimators can target the same estimand."},
-      {"id": "why", "heading": "Why it matters", "text": "Many disagreements about results are really disagreements about the question. 'Does the drug work if taken as prescribed?' and 'What happens when the drug is offered in practice?' have different answers. Write the question down before choosing the method."},
-      {"id": "examples", "heading": "Examples of estimands", "text": "- Mean difference in blood pressure (drug minus placebo) at week 8.\n- Median time to recovery (needs survival methods, not in StatExplore 1.5).\n- Population-averaged odds ratio of readmission (GEE) versus a hospital-specific odds ratio (mixed model)."}
+      {
+        "id": "idea",
+        "heading": "Three words",
+        "text": "- Estimand: what you want to know, stated precisely (for example 'the difference in average pain at 12 weeks between patients offered drug A and drug B, whatever they actually took').\n- Estimator: the recipe that turns data into an answer (for example a t-test's mean difference).\n- Estimate: the number you get (for example 2.4 points).\nThe same data can answer different estimands, and different estimators can target the same estimand."
+      },
+      {
+        "id": "why",
+        "heading": "Why it matters",
+        "text": "Many disagreements about results are really disagreements about the question. 'Does the drug work if taken as prescribed?' and 'What happens when the drug is offered in practice?' have different answers. Write the question down before choosing the method."
+      },
+      {
+        "id": "examples",
+        "heading": "Examples of estimands",
+        "text": "- Mean difference in blood pressure (drug minus placebo) at week 8.\n- Median time to recovery (needs survival methods, not in StatExplore 1.5).\n- Population-averaged odds ratio of readmission (GEE) versus a hospital-specific odds ratio (mixed model)."
+      }
     ],
     "intermediate": [
-      {"id": "attributes", "heading": "Attributes (ICH E9(R1))", "text": "The ICH E9(R1) addendum (2019) defines an estimand by: (1) the population, (2) the treatment condition(s), (3) the variable (endpoint), (4) how intercurrent events are handled, (5) the population-level summary. Outside trials the same logic applies: target population, exposure contrast, outcome and scale, and the summary measure."},
-      {"id": "intercurrent", "heading": "Intercurrent events", "text": "Events after randomization that affect interpretation or existence of the outcome (switching treatment, rescue medication, death). Strategies: treatment policy (use the outcome regardless), hypothetical (what would have happened had the event not occurred), composite (the event becomes part of the outcome), while-on-treatment (outcome before the event), principal stratum (the subpopulation in which the event would not occur). Each defines a different estimand; missing data are a separate problem of estimation."},
-      {"id": "scale", "heading": "Scale and orientation", "text": "The summary measure includes its scale and direction: A minus B, a ratio with B as reference, log odds, a conditional or marginal effect. StatExplore records orientation (e.g. 'first level minus second'), the reference level and whether an effect is conditional or population-averaged."},
-      {"id": "statexplore", "heading": "In StatExplore", "text": "Each method lesson states its estimand first (facts.estimand). The guided assistant recommends methods from your answers about the question and design (it never looks at p-values), and Compare Statistical Approaches shows side by side how methods differ in what they estimate; neither chooses an estimand for you."}
+      {
+        "id": "attributes",
+        "heading": "Attributes (ICH E9(R1))",
+        "text": "The ICH E9(R1) addendum (2019) defines an estimand by: (1) the population, (2) the treatment condition(s), (3) the variable (endpoint), (4) how intercurrent events are handled, (5) the population-level summary. Outside trials the same logic applies: target population, exposure contrast, outcome and scale, and the summary measure."
+      },
+      {
+        "id": "intercurrent",
+        "heading": "Intercurrent events",
+        "text": "Events after randomization that affect interpretation or existence of the outcome (switching treatment, rescue medication, death). Strategies: treatment policy (use the outcome regardless), hypothetical (what would have happened had the event not occurred), composite (the event becomes part of the outcome), while-on-treatment (outcome before the event), principal stratum (the subpopulation in which the event would not occur). Each defines a different estimand; missing data are a separate problem of estimation."
+      },
+      {
+        "id": "scale",
+        "heading": "Scale and orientation",
+        "text": "The summary measure includes its scale and direction: A minus B, a ratio with B as reference, log odds, a conditional or marginal effect. StatExplore records orientation (e.g. 'first level minus second'), the reference level and whether an effect is conditional or population-averaged."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "Each method lesson states its estimand first (facts.estimand). The guided assistant recommends methods from your answers about the question and design (it never looks at p-values), and Compare Statistical Approaches shows side by side how methods differ in what they estimate; neither chooses an estimand for you."
+      }
     ],
     "advanced": [
-      {"id": "nonparametric", "heading": "Estimands of rank methods", "text": "The Mann-Whitney test does not test a difference in medians in general: its estimand is P(X > Y) + 0.5 P(X = Y) (probability of superiority); the Hodges-Lehmann shift estimates a location shift only under a shift model. Choosing a rank test changes the estimand, not only the assumptions."},
-      {"id": "estimator_properties", "heading": "Estimator properties", "text": "Bias, variance, consistency and robustness are properties of an estimator for a given estimand under a data-generating model. A robust SE (sandwich) keeps the estimand of the model but changes the variance estimator; a GEE and a GLMM have different estimands."},
-      {"id": "missing", "heading": "Estimands and missing data", "text": "Missing data do not change the estimand; they change which estimators are valid under which assumptions (MAR for likelihood / MI, sensitivity under MNAR). In a hypothetical strategy, values after an intercurrent event are treated as missing by design and imputed under a stated model."},
-      {"id": "causal", "heading": "Causal estimands", "text": "Average treatment effect (ATE), effect in the treated (ATT) and conditional effects are different estimands; observational estimators of them require identification assumptions (see association versus causation)."}
+      {
+        "id": "nonparametric",
+        "heading": "Estimands of rank methods",
+        "text": "The Mann-Whitney test does not test a difference in medians in general: its estimand is P(X > Y) + 0.5 P(X = Y) (probability of superiority); the Hodges-Lehmann shift estimates a location shift only under a shift model. Choosing a rank test changes the estimand, not only the assumptions."
+      },
+      {
+        "id": "estimator_properties",
+        "heading": "Estimator properties",
+        "text": "Bias, variance, consistency and robustness are properties of an estimator for a given estimand under a data-generating model. A robust SE (sandwich) keeps the estimand of the model but changes the variance estimator; a GEE and a GLMM have different estimands."
+      },
+      {
+        "id": "missing",
+        "heading": "Estimands and missing data",
+        "text": "Missing data do not change the estimand; they change which estimators are valid under which assumptions (MAR for likelihood / MI, sensitivity under MNAR). In a hypothetical strategy, values after an intercurrent event are treated as missing by design and imputed under a stated model."
+      },
+      {
+        "id": "causal",
+        "heading": "Causal estimands",
+        "text": "Average treatment effect (ATE), effect in the treated (ATT) and conditional effects are different estimands; observational estimators of them require identification assumptions (see association versus causation)."
+      }
     ],
     "mathematical": [
-      {"id": "notation", "heading": "Notation", "text": "Population P, outcome Y, treatment A, potential outcomes Y^a, data D = (Y_i, A_i, X_i), estimator T(D)."},
-      {"id": "estimand", "heading": "Estimand as a functional", "text": "An estimand is a functional of the (full-data) distribution, theta = theta(P), e.g. theta = E_P[Y^1] - E_P[Y^0], or theta = P(X > Y) + 0.5 P(X = Y)."},
-      {"id": "formulas", "heading": "Estimator properties", "text": "Bias(T) = E[T(D)] - theta; MSE = Var(T) + Bias^2; consistency T(D) -> theta in probability as n -> infinity. A confidence interval C(D) for theta satisfies P(theta in C(D)) >= 1 - alpha under the assumed model."}
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Population P, outcome Y, treatment A, potential outcomes Y^a, data D = (Y_i, A_i, X_i), estimator T(D)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand as a functional",
+        "text": "An estimand is a functional of the (full-data) distribution, theta = theta(P), e.g. theta = E_P[Y^1] - E_P[Y^0], or theta = P(X > Y) + 0.5 P(X = Y)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Estimator properties",
+        "text": "Bias(T) = E[T(D)] - theta; MSE = Var(T) + Bias^2; consistency T(D) -> theta in probability as n -> infinity. A confidence interval C(D) for theta satisfies P(theta in C(D)) >= 1 - alpha under the assumed model."
+      }
     ]
   },
   "numeric_example": null,
-  "assumptions": ["The estimand is specified before analysis and drives the choice of estimator."],
+  "assumptions": [
+    "The estimand is specified before analysis and drives the choice of estimator."
+  ],
   "alternatives": [
-    {"lesson": "concept.conditional_marginal", "when": "Conditional versus population-averaged effects."},
-    {"lesson": "concept.association_causation", "when": "Causal estimands and their identification."},
-    {"lesson": "concept.missing_mechanisms", "when": "How missing data affect estimation of the chosen estimand."},
-    {"lesson": "method.C32", "when": "The probability-of-superiority estimand of the Mann-Whitney test."},
-    {"lesson": "crosscutting.X02", "when": "Comparing methods by what they estimate."}
+    {
+      "lesson": "concept.conditional_marginal",
+      "when": "Conditional versus population-averaged effects."
+    },
+    {
+      "lesson": "concept.association_causation",
+      "when": "Causal estimands and their identification."
+    },
+    {
+      "lesson": "concept.missing_mechanisms",
+      "when": "How missing data affect estimation of the chosen estimand."
+    },
+    {
+      "lesson": "method.C32",
+      "when": "The probability-of-superiority estimand of the Mann-Whitney test."
+    },
+    {
+      "lesson": "crosscutting.X02",
+      "when": "Comparing methods by what they estimate."
+    }
   ],
   "mistakes": [
-    {"wrong": "We used a Mann-Whitney test, which showed that the medians differ.", "right": "The Mann-Whitney test showed evidence that one group tends to have larger values (probability of superiority ...); medians are reported descriptively.", "why": "Without a shift model the test is not a test of medians."},
-    {"wrong": "Patients who stopped treatment were excluded so that we estimate the effect of the drug.", "right": "State the estimand (e.g. hypothetical: had all continued) and use an estimator valid for it; exclusion targets a different, selected population.", "why": "Excluding after an intercurrent event changes the population and can break randomization."},
-    {"wrong": "The GEE and mixed-model estimates differ, so the analysis is unreliable.", "right": "They target population-averaged and cluster-specific estimands; report the one that answers the question.", "why": "Different estimands, not a reliability problem."}
+    {
+      "wrong": "We used a Mann-Whitney test, which showed that the medians differ.",
+      "right": "The Mann-Whitney test showed evidence that one group tends to have larger values (probability of superiority ...); medians are reported descriptively.",
+      "why": "Without a shift model the test is not a test of medians."
+    },
+    {
+      "wrong": "Patients who stopped treatment were excluded so that we estimate the effect of the drug.",
+      "right": "State the estimand (e.g. hypothetical: had all continued) and use an estimator valid for it; exclusion targets a different, selected population.",
+      "why": "Excluding after an intercurrent event changes the population and can break randomization."
+    },
+    {
+      "wrong": "The GEE and mixed-model estimates differ, so the analysis is unreliable.",
+      "right": "They target population-averaged and cluster-specific estimands; report the one that answers the question.",
+      "why": "Different estimands, not a reliability problem."
+    }
   ],
-  "limitations": ["Some estimands (e.g. hypothetical ones) need untestable assumptions to estimate."],
+  "limitations": [
+    "Some estimands (e.g. hypothetical ones) need untestable assumptions to estimate."
+  ],
   "inputs": [],
   "outputs": [],
-  "code": {"method_id": null},
+  "code": {
+    "method_id": null
+  },
   "examples": [],
   "simulations": [],
-  "exercises": ["exr.estimands.parts"],
+  "exercises": [
+    "exr.estimands.parts"
+  ],
   "reporting": {
-    "what_to_report": ["Population, outcome and time point, contrast, summary measure and scale", "Handling of intercurrent events (trials)", "Estimator and its assumptions", "Estimate with CI"],
+    "what_to_report": [
+      "Population, outcome and time point, contrast, summary measure and scale",
+      "Handling of intercurrent events (trials)",
+      "Estimator and its assumptions",
+      "Estimate with CI"
+    ],
     "examples": {},
-    "not_to_write": ["'We tested whether the treatment works' without stating the estimand.", "Excluding post-randomization events without stating the resulting estimand."]
+    "not_to_write": [
+      "'We tested whether the treatment works' without stating the estimand.",
+      "Excluding post-randomization events without stating the resulting estimand."
+    ]
   },
-  "valid_cases": ["Treatment-policy estimand analysed by intention to treat"],
-  "invalid_cases": ["Choosing the estimand after seeing which analysis is significant"],
-  "tests": [],
-  "references": ["ich_e9r1_2019", "hernan_robins_2020", "little_rubin_2019", "greenland_2016", "zeger_liang_albert_1988"],
+  "valid_cases": [
+    "Treatment-policy estimand analysed by intention to treat"
+  ],
+  "invalid_cases": [
+    "Choosing the estimand after seeing which analysis is significant"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.estimands]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.estimands]"
+  ],
+  "references": [
+    "ich_e9r1_2019",
+    "hernan_robins_2020",
+    "little_rubin_2019",
+    "greenland_2016",
+    "zeger_liang_albert_1988"
+  ],
   "reviewed": "2026-12-11"
 }

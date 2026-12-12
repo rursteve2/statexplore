@@ -231,7 +231,14 @@
     "Binary eligibility / structural indicator imputed (refused)",
     "Silent switch to another method after a failed fit (not allowed)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[mi.MI04]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[mi.MI04]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[mi.MI04]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[mi.MI04]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM10]"
+  ],
   "references": [
     "rubin_1987",
     "vanbuuren_2018",

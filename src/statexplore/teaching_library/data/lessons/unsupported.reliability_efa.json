@@ -213,7 +213,10 @@
   },
   "valid_cases": [],
   "invalid_cases": [],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[unsupported.reliability_efa]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[unsupported.reliability_efa]"
+  ],
   "references": [
     "cronbach_1951",
     "mcdonald_1999",

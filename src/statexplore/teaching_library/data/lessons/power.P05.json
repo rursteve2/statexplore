@@ -271,7 +271,15 @@
     "p1 = p2, or a proportion not strictly between 0 and 1 (refused)",
     "Paired binary outcomes (McNemar) planned with this independent-groups model"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[power.P05]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[power.P05]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[power.P05]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[power.P05]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_power_example_matches_native_R[ex.P05]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
   "references": [
     "fleiss_2003",
     "chow_shao_wang_2008",

@@ -10,8 +10,33 @@
   "rev2_topic": null,
   "routes": [],
   "options": {},
-  "synonyms": ["correlation is not causation", "confounding", "confounder", "collider", "collider bias", "mediator", "Simpson's paradox", "DAG", "directed acyclic graph", "causal inference", "reverse causation", "observational study"],
-  "browse": {"objective": ["concepts"], "variables": ["any"], "design": ["observational", "experimental"], "family": "Concepts"},
+  "synonyms": [
+    "correlation is not causation",
+    "confounding",
+    "confounder",
+    "collider",
+    "collider bias",
+    "mediator",
+    "Simpson's paradox",
+    "DAG",
+    "directed acyclic graph",
+    "causal inference",
+    "reverse causation",
+    "observational study"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "observational",
+      "experimental"
+    ],
+    "family": "Concepts"
+  },
   "facts": {
     "estimand": "Association: a contrast of the observed distributions, e.g. P(Y=1 | A=1) - P(Y=1 | A=0). Causal: a contrast of potential outcomes, e.g. E[Y^(a=1)] - E[Y^(a=0)] in a stated population.",
     "null": "not applicable: the distinction concerns which estimand a number can represent, not a test.",
@@ -20,64 +45,205 @@
   },
   "levels": {
     "beginner": [
-      {"id": "idea", "heading": "The idea", "text": "Two things can go together without one causing the other. Ice-cream sales and drowning both rise in summer; hot weather drives both. A study that only observes people cannot rule out such 'third factors' (confounders) the way a randomized experiment can."},
-      {"id": "simpson", "heading": "Example: the direction can flip", "text": "In the numeric example a treatment looks worse overall (risk difference in recovery {{rd_crude}}) but better within both mild ({{rd_mild}}) and severe ({{rd_severe}}) patients. The reason: treated patients were mostly severe cases, who recover less often anyway. Severity confounds the crude comparison."},
-      {"id": "words", "heading": "Choosing words", "text": "From observational data write 'was associated with', 'was higher among'. Words such as 'caused', 'led to', 'reduced' or 'the effect of' imply causation and need a design or assumptions that justify them."}
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "Two things can go together without one causing the other. Ice-cream sales and drowning both rise in summer; hot weather drives both. A study that only observes people cannot rule out such 'third factors' (confounders) the way a randomized experiment can."
+      },
+      {
+        "id": "simpson",
+        "heading": "Example: the direction can flip",
+        "text": "In the numeric example a treatment looks worse overall (risk difference in recovery {{rd_crude}}) but better within both mild ({{rd_mild}}) and severe ({{rd_severe}}) patients. The reason: treated patients were mostly severe cases, who recover less often anyway. Severity confounds the crude comparison."
+      },
+      {
+        "id": "words",
+        "heading": "Choosing words",
+        "text": "From observational data write 'was associated with', 'was higher among'. Words such as 'caused', 'led to', 'reduced' or 'the effect of' imply causation and need a design or assumptions that justify them."
+      }
     ],
     "intermediate": [
-      {"id": "roles", "heading": "Roles of a third variable", "text": "- Confounder: a common cause of exposure and outcome; adjusting for it removes bias.\n- Mediator: on the path from exposure to outcome; adjusting for it removes part of the effect you may want to estimate.\n- Collider: a common effect of exposure and outcome (or of their causes); adjusting for it, or selecting on it, creates a spurious association.\nThe same variable can play different roles in different questions; the roles come from subject knowledge, often drawn as a directed acyclic graph (Pearl 2009; Hernan & Robins 2020)."},
-      {"id": "assumptions", "heading": "Identifying assumptions", "text": "A causal effect is identified from observational data if: exchangeability (no unmeasured confounding given the adjustment set), positivity (every covariate pattern has a chance of each exposure level), consistency (a well-defined exposure), and no selection or measurement bias. None of these can be verified from the data alone."},
-      {"id": "randomization", "heading": "Randomization", "text": "Random assignment makes exchangeability hold by design (in expectation), so the difference between arms estimates the causal effect of assignment. Losses to follow-up, non-adherence and missing outcomes can reintroduce bias."},
-      {"id": "statexplore", "heading": "In StatExplore", "text": "Regression, screening and model discovery results are labelled as associations. Adding a covariate is adjustment, not proof of causal effect; StatExplore does not decide whether a variable is a confounder, mediator or collider - that is the analyst's design decision. Mediation (method.C47) reports model-based indirect effects whose causal reading needs extra assumptions. Propensity-score, weighting and g-computation methods are not in 1.5 (unsupported.causal_adjustment)."}
+      {
+        "id": "roles",
+        "heading": "Roles of a third variable",
+        "text": "- Confounder: a common cause of exposure and outcome; adjusting for it removes bias.\n- Mediator: on the path from exposure to outcome; adjusting for it removes part of the effect you may want to estimate.\n- Collider: a common effect of exposure and outcome (or of their causes); adjusting for it, or selecting on it, creates a spurious association.\nThe same variable can play different roles in different questions; the roles come from subject knowledge, often drawn as a directed acyclic graph (Pearl 2009; Hernan & Robins 2020)."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Identifying assumptions",
+        "text": "A causal effect is identified from observational data if: exchangeability (no unmeasured confounding given the adjustment set), positivity (every covariate pattern has a chance of each exposure level), consistency (a well-defined exposure), and no selection or measurement bias. None of these can be verified from the data alone."
+      },
+      {
+        "id": "randomization",
+        "heading": "Randomization",
+        "text": "Random assignment makes exchangeability hold by design (in expectation), so the difference between arms estimates the causal effect of assignment. Losses to follow-up, non-adherence and missing outcomes can reintroduce bias."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "Regression, screening and model discovery results are labelled as associations. Adding a covariate is adjustment, not proof of causal effect; StatExplore does not decide whether a variable is a confounder, mediator or collider - that is the analyst's design decision. Mediation (method.C47) reports model-based indirect effects whose causal reading needs extra assumptions. Propensity-score, weighting and g-computation methods are not in 1.5 (unsupported.causal_adjustment)."
+      }
     ],
     "advanced": [
-      {"id": "adjustment_set", "heading": "Choosing an adjustment set", "text": "Do not select confounders by p-values or by change in estimate alone. Use the backdoor criterion on a causal diagram, or a pragmatic rule such as adjusting for pre-exposure causes of exposure or outcome while excluding instruments and colliders (VanderWeele 2019). Adjusting for everything available can introduce collider or M-bias and amplify bias from instruments."},
-      {"id": "table2", "heading": "The 'Table 2 fallacy'", "text": "In a model adjusted for the confounders of A, the coefficients of the confounders themselves are generally not their total causal effects, because the model may adjust for their mediators. Interpret only the coefficient of the exposure the model was built for."},
-      {"id": "hill", "heading": "Evidence beyond one study", "text": "Hill (1965) listed considerations (strength, consistency, specificity, temporality, dose-response, plausibility, coherence, experiment, analogy) for judging causation from observational evidence; only temporality is necessary, and none is sufficient."},
-      {"id": "noncollapse", "heading": "Do not confuse with non-collapsibility", "text": "A change in an odds ratio after adjustment is not by itself evidence of confounding (see conditional versus marginal); compare collapsible measures or use the design."}
+      {
+        "id": "adjustment_set",
+        "heading": "Choosing an adjustment set",
+        "text": "Do not select confounders by p-values or by change in estimate alone. Use the backdoor criterion on a causal diagram, or a pragmatic rule such as adjusting for pre-exposure causes of exposure or outcome while excluding instruments and colliders (VanderWeele 2019). Adjusting for everything available can introduce collider or M-bias and amplify bias from instruments."
+      },
+      {
+        "id": "table2",
+        "heading": "The 'Table 2 fallacy'",
+        "text": "In a model adjusted for the confounders of A, the coefficients of the confounders themselves are generally not their total causal effects, because the model may adjust for their mediators. Interpret only the coefficient of the exposure the model was built for."
+      },
+      {
+        "id": "hill",
+        "heading": "Evidence beyond one study",
+        "text": "Hill (1965) listed considerations (strength, consistency, specificity, temporality, dose-response, plausibility, coherence, experiment, analogy) for judging causation from observational evidence; only temporality is necessary, and none is sufficient."
+      },
+      {
+        "id": "noncollapse",
+        "heading": "Do not confuse with non-collapsibility",
+        "text": "A change in an odds ratio after adjustment is not by itself evidence of confounding (see conditional versus marginal); compare collapsible measures or use the design."
+      }
     ],
     "mathematical": [
-      {"id": "notation", "heading": "Notation", "text": "Exposure A, outcome Y, covariates L, potential outcomes Y^a."},
-      {"id": "estimand", "heading": "Estimands", "text": "Average causal effect: E[Y^1] - E[Y^0]. Associational contrast: E[Y | A=1] - E[Y | A=0]. They are equal under exchangeability Y^a independent of A."},
-      {"id": "formulas", "heading": "Identification by standardization", "text": "Under conditional exchangeability given L, positivity and consistency: E[Y^a] = sum_l E[Y | A=a, L=l] P(L=l) (g-formula; Robins 1986). Collider bias: if A and Y are independent but both affect C, then A and Y are generally dependent given C."},
-      {"id": "numeric", "heading": "Numeric example", "text": "Recovery: mild - treated 18/20, control 68/80; severe - treated 40/80, control 9/20. Crude risk difference {{rd_crude}}; stratum-specific {{rd_mild}} (mild) and {{rd_severe}} (severe); standardized to the combined population (100 mild, 100 severe): {{rd_std}}. If severity is the only confounder (an assumption), the standardized value estimates the causal risk difference."}
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Exposure A, outcome Y, covariates L, potential outcomes Y^a."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimands",
+        "text": "Average causal effect: E[Y^1] - E[Y^0]. Associational contrast: E[Y | A=1] - E[Y | A=0]. They are equal under exchangeability Y^a independent of A."
+      },
+      {
+        "id": "formulas",
+        "heading": "Identification by standardization",
+        "text": "Under conditional exchangeability given L, positivity and consistency: E[Y^a] = sum_l E[Y | A=a, L=l] P(L=l) (g-formula; Robins 1986). Collider bias: if A and Y are independent but both affect C, then A and Y are generally dependent given C."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Recovery: mild - treated 18/20, control 68/80; severe - treated 40/80, control 9/20. Crude risk difference {{rd_crude}}; stratum-specific {{rd_mild}} (mild) and {{rd_severe}} (severe); standardized to the combined population (100 mild, 100 severe): {{rd_std}}. If severity is the only confounder (an assumption), the standardized value estimates the causal risk difference."
+      }
     ]
   },
   "numeric_example": {
     "data": "Recovery counts by severity: mild treated 18/20, mild control 68/80, severe treated 40/80, severe control 9/20 (synthetic Simpson's paradox).",
     "r_check": "rec <- c(mt = 18, mc = 68, st = 40, sc = 9); n <- c(mt = 20, mc = 80, st = 80, sc = 20)\nrd_mild <- rec[[\"mt\"]] / n[[\"mt\"]] - rec[[\"mc\"]] / n[[\"mc\"]]; rd_sev <- rec[[\"st\"]] / n[[\"st\"]] - rec[[\"sc\"]] / n[[\"sc\"]]\nw_mild <- (n[[\"mt\"]] + n[[\"mc\"]]) / sum(n)\nc(rd_crude = (rec[[\"mt\"]] + rec[[\"st\"]]) / 100 - (rec[[\"mc\"]] + rec[[\"sc\"]]) / 100, rd_mild = rd_mild, rd_severe = rd_sev, rd_std = w_mild * rd_mild + (1 - w_mild) * rd_sev)",
-    "values": {"rd_crude": -0.19, "rd_mild": 0.05, "rd_severe": 0.05, "rd_std": 0.05},
-    "kinds": {"rd_crude": "estimate", "rd_mild": "estimate", "rd_severe": "estimate", "rd_std": "estimate"},
+    "values": {
+      "rd_crude": -0.19,
+      "rd_mild": 0.05,
+      "rd_severe": 0.05,
+      "rd_std": 0.05
+    },
+    "kinds": {
+      "rd_crude": "estimate",
+      "rd_mild": "estimate",
+      "rd_severe": "estimate",
+      "rd_std": "estimate"
+    },
     "text": "Crude risk difference {{rd_crude}} reverses to {{rd_mild}} (mild) and {{rd_severe}} (severe) within strata; the severity-standardized difference is {{rd_std}}."
   },
-  "assumptions": ["Causal interpretation requires exchangeability, positivity, consistency and absence of selection / measurement bias, justified from the design and subject knowledge."],
+  "assumptions": [
+    "Causal interpretation requires exchangeability, positivity, consistency and absence of selection / measurement bias, justified from the design and subject knowledge."
+  ],
   "alternatives": [
-    {"lesson": "concept.estimands", "when": "To define the causal or descriptive quantity of interest first."},
-    {"lesson": "concept.conditional_marginal", "when": "When adjusted and unadjusted odds ratios differ."},
-    {"lesson": "method.C47", "when": "Mediation models (indirect effects) and their assumptions."},
-    {"lesson": "unsupported.causal_adjustment", "when": "Propensity scores, weighting, g-computation, DiD (not in 1.5)."},
-    {"lesson": "concept.method_choice", "when": "Why screening p-values should not choose adjustment variables."}
+    {
+      "lesson": "concept.estimands",
+      "when": "To define the causal or descriptive quantity of interest first."
+    },
+    {
+      "lesson": "concept.conditional_marginal",
+      "when": "When adjusted and unadjusted odds ratios differ."
+    },
+    {
+      "lesson": "method.C47",
+      "when": "Mediation models (indirect effects) and their assumptions."
+    },
+    {
+      "lesson": "unsupported.causal_adjustment",
+      "when": "Propensity scores, weighting, g-computation, DiD (not in 1.5)."
+    },
+    {
+      "lesson": "concept.method_choice",
+      "when": "Why screening p-values should not choose adjustment variables."
+    }
   ],
   "mistakes": [
-    {"wrong": "Coffee drinking reduced the risk of depression (cohort study, adjusted OR 0.8).", "right": "Coffee drinking was associated with lower odds of depression after adjustment for the measured covariates (adjusted OR 0.8, 95% CI ...).", "why": "Adjustment for measured covariates does not remove unmeasured confounding."},
-    {"wrong": "We adjusted for all variables that were significantly associated with the outcome.", "right": "Adjustment variables were chosen from a causal diagram as pre-exposure common causes of exposure and outcome.", "why": "Significance-based selection can include mediators and colliders and omit important confounders."},
-    {"wrong": "Among hospitalized patients, smoking was associated with lower severity, so smoking is protective.", "right": "Selection on hospitalization (a collider) can induce a spurious association.", "why": "Conditioning on a common effect creates bias."}
+    {
+      "wrong": "Coffee drinking reduced the risk of depression (cohort study, adjusted OR 0.8).",
+      "right": "Coffee drinking was associated with lower odds of depression after adjustment for the measured covariates (adjusted OR 0.8, 95% CI ...).",
+      "why": "Adjustment for measured covariates does not remove unmeasured confounding."
+    },
+    {
+      "wrong": "We adjusted for all variables that were significantly associated with the outcome.",
+      "right": "Adjustment variables were chosen from a causal diagram as pre-exposure common causes of exposure and outcome.",
+      "why": "Significance-based selection can include mediators and colliders and omit important confounders."
+    },
+    {
+      "wrong": "Among hospitalized patients, smoking was associated with lower severity, so smoking is protective.",
+      "right": "Selection on hospitalization (a collider) can induce a spurious association.",
+      "why": "Conditioning on a common effect creates bias."
+    }
   ],
-  "limitations": ["Unmeasured confounding cannot be detected from the observed data alone; sensitivity analyses can bound it under assumptions."],
+  "limitations": [
+    "Unmeasured confounding cannot be detected from the observed data alone; sensitivity analyses can bound it under assumptions."
+  ],
   "inputs": [],
   "outputs": [],
-  "code": {"method_id": null},
-  "examples": [],
-  "simulations": ["SIM05", "SIM04"],
-  "exercises": ["exr.association_causation.simpson", "exr.association_causation.collider"],
-  "reporting": {
-    "what_to_report": ["Design (randomized or observational) and how confounding was addressed", "Rationale for the adjustment set (causal diagram or explicit criteria)", "Associational wording unless causal assumptions are stated and justified", "Limitations: unmeasured confounding, selection, measurement error"],
-    "examples": {},
-    "not_to_write": ["'X caused Y' from a cross-sectional association.", "'After adjustment, the effect of X is causal.'", "Interpreting every coefficient in an adjusted model as a causal effect."]
+  "code": {
+    "method_id": null
   },
-  "valid_cases": ["Randomized comparison of arms", "Observational association reported with stated adjustment set and associational wording"],
-  "invalid_cases": ["Causal language for an unadjusted observational correlation", "Adjusting for a mediator when the total effect is wanted"],
-  "tests": [],
-  "references": ["hernan_robins_2020", "pearl_2009", "greenland_robins_pearl_1999", "hill_1965", "simpson_1951", "vanderweele_2019", "robins_1986", "rothman_greenland_lash_2008", "vonelm_2007"],
+  "examples": [],
+  "simulations": [
+    "SIM05",
+    "SIM04"
+  ],
+  "exercises": [
+    "exr.association_causation.simpson",
+    "exr.association_causation.collider"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Design (randomized or observational) and how confounding was addressed",
+      "Rationale for the adjustment set (causal diagram or explicit criteria)",
+      "Associational wording unless causal assumptions are stated and justified",
+      "Limitations: unmeasured confounding, selection, measurement error"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'X caused Y' from a cross-sectional association.",
+      "'After adjustment, the effect of X is causal.'",
+      "Interpreting every coefficient in an adjusted model as a causal effect."
+    ]
+  },
+  "valid_cases": [
+    "Randomized comparison of arms",
+    "Observational association reported with stated adjustment set and associational wording"
+  ],
+  "invalid_cases": [
+    "Causal language for an unadjusted observational correlation",
+    "Adjusting for a mediator when the total effect is wanted"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.association_causation]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.association_causation]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.association_causation]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM05]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM04]"
+  ],
+  "references": [
+    "hernan_robins_2020",
+    "pearl_2009",
+    "greenland_robins_pearl_1999",
+    "hill_1965",
+    "simpson_1951",
+    "vanderweele_2019",
+    "robins_1986",
+    "rothman_greenland_lash_2008",
+    "vonelm_2007"
+  ],
   "reviewed": "2026-12-11"
 }

@@ -216,7 +216,12 @@
     "flexplot for a bar plot (no route)",
     "A flexplot version other than 0.27.0 (refused)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X13]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X13]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[crosscutting.X13]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R"
+  ],
   "references": [
     "fife_2022_flexplot",
     "hyndman_fan_1996",

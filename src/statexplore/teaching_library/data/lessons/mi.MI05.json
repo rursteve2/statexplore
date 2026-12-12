@@ -219,7 +219,14 @@
     "A category with no observed rows (flagged; cannot be imputed)",
     "Structural not-applicable category cells imputed (refused)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[mi.MI05]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[mi.MI05]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[mi.MI05]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[mi.MI05]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM10]"
+  ],
   "references": [
     "vanbuuren_2018",
     "vanbuuren_2011_mice",

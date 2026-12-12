@@ -284,7 +284,16 @@
     "A target not reached below n = 100,000 (refused: the effect is too small for this design)",
     "k < 1, f^2 <= 0 or f^2 > 100 (refused)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[power.P08]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[power.P08]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[power.P08]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[power.P08]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_power_example_matches_native_R[ex.P08]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM04]"
+  ],
   "references": [
     "cohen_1988",
     "faul_2007",

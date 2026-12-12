@@ -214,7 +214,11 @@
     "Averaged p-values or AIC for selection (refused)",
     "Imputation method whose fit isolation cannot be shown (refused)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[mi.MI13]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[mi.MI13]",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[mi.MI13]"
+  ],
   "references": [
     "g_wahl_2016",
     "vanbuuren_2018",

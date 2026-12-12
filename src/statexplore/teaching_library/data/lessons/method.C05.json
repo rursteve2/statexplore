@@ -266,7 +266,16 @@
     "Zero residual variance (refused as not estimable)",
     "Strongly unequal variances with unequal group sizes (use Welch's ANOVA)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C05]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C05]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C05]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C05]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C05]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM09]"
+  ],
   "references": [
     "fisher_1925",
     "maxwell_delaney_kelley_2018",

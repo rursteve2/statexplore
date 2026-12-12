@@ -204,7 +204,10 @@
   },
   "valid_cases": [],
   "invalid_cases": [],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[unsupported.diagnostic_accuracy]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[unsupported.diagnostic_accuracy]"
+  ],
   "references": [
     "hanley_mcneil_1982",
     "delong_1988",

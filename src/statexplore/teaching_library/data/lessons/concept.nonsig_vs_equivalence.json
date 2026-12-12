@@ -10,8 +10,29 @@
   "rev2_topic": null,
   "routes": [],
   "options": {},
-  "synonyms": ["absence of evidence", "no significant difference", "equivalence testing", "TOST", "two one-sided tests", "smallest effect size of interest", "equivalence margin", "negative result"],
-  "browse": {"objective": ["concepts", "equivalence"], "variables": ["any"], "design": ["any"], "family": "Concepts"},
+  "synonyms": [
+    "absence of evidence",
+    "no significant difference",
+    "equivalence testing",
+    "TOST",
+    "two one-sided tests",
+    "smallest effect size of interest",
+    "equivalence margin",
+    "negative result"
+  ],
+  "browse": {
+    "objective": [
+      "concepts",
+      "equivalence"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
   "facts": {
     "estimand": "The effect (for example a mean difference A minus B) compared with a prespecified equivalence region (-Delta, Delta).",
     "null": "Difference test: H0 effect = 0. Equivalence (TOST): H0 effect <= -Delta or effect >= Delta, against H1 -Delta < effect < Delta.",
@@ -20,66 +41,206 @@
   },
   "levels": {
     "beginner": [
-      {"id": "idea", "heading": "The idea", "text": "'We found no significant difference' is often misread as 'the groups are the same'. A small study can easily miss a real difference, so a non-significant result may only mean the study was too imprecise. Absence of evidence is not evidence of absence."},
-      {"id": "how", "heading": "How to show similarity", "text": "First decide, before the study, how large a difference would still be unimportant (the equivalence margin, for example 0.5 points). Then check whether the confidence interval for the difference lies completely within plus or minus that margin. Only then can you say the groups are equivalent within the margin."},
-      {"id": "example", "heading": "Example", "text": "In the numeric example the difference is {{diff}} with p = {{p}} (not significant), but the 90% interval [{{lo90}}, {{hi90}}] reaches outside the margin of plus or minus 0.5, so equivalence is not shown either. The result is inconclusive."}
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "'We found no significant difference' is often misread as 'the groups are the same'. A small study can easily miss a real difference, so a non-significant result may only mean the study was too imprecise. Absence of evidence is not evidence of absence."
+      },
+      {
+        "id": "how",
+        "heading": "How to show similarity",
+        "text": "First decide, before the study, how large a difference would still be unimportant (the equivalence margin, for example 0.5 points). Then check whether the confidence interval for the difference lies completely within plus or minus that margin. Only then can you say the groups are equivalent within the margin."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "In the numeric example the difference is {{diff}} with p = {{p}} (not significant), but the 90% interval [{{lo90}}, {{hi90}}] reaches outside the margin of plus or minus 0.5, so equivalence is not shown either. The result is inconclusive."
+      }
     ],
     "intermediate": [
-      {"id": "three", "heading": "Four possible outcomes", "text": "Compare the CI of the difference with 0 and with the margin (-Delta, Delta):\n- excludes 0, inside the margin: statistically different but practically equivalent (possible with large n);\n- excludes 0, extends past the margin: a difference that may be important;\n- includes 0, inside the margin: equivalent within Delta;\n- includes 0, extends past the margin: inconclusive - the usual result of a small study."},
-      {"id": "tost", "heading": "TOST", "text": "Schuirmann's (1987) two one-sided tests: test H0a effect <= -Delta with a 'greater' test and H0b effect >= Delta with a 'less' test, each at alpha. Equivalence is concluded if both reject; p_TOST = max(p_L, p_U). This is identical to the 90% CI lying inside (-Delta, Delta) for alpha = 0.05. No multiplicity adjustment is needed because both must reject (Lakens 2017)."},
-      {"id": "margin", "heading": "Choosing the margin", "text": "The margin is a scientific or clinical judgement made before the data are seen: a minimal important difference, a regulatory standard (for example 80% to 125% for bioequivalence ratios), or a smallest effect size of interest (Lakens et al. 2018). Choosing it after seeing the interval defeats the purpose."},
-      {"id": "statexplore", "heading": "In StatExplore", "text": "Equivalence (TOST) and noninferiority are separate analyses (method.C38, method.C39) with a user-supplied margin; power and sample size for them are in power.EQ. A difference test's non-significant result is never labelled 'equivalent'."}
+      {
+        "id": "three",
+        "heading": "Four possible outcomes",
+        "text": "Compare the CI of the difference with 0 and with the margin (-Delta, Delta):\n- excludes 0, inside the margin: statistically different but practically equivalent (possible with large n);\n- excludes 0, extends past the margin: a difference that may be important;\n- includes 0, inside the margin: equivalent within Delta;\n- includes 0, extends past the margin: inconclusive - the usual result of a small study."
+      },
+      {
+        "id": "tost",
+        "heading": "TOST",
+        "text": "Schuirmann's (1987) two one-sided tests: test H0a effect <= -Delta with a 'greater' test and H0b effect >= Delta with a 'less' test, each at alpha. Equivalence is concluded if both reject; p_TOST = max(p_L, p_U). This is identical to the 90% CI lying inside (-Delta, Delta) for alpha = 0.05. No multiplicity adjustment is needed because both must reject (Lakens 2017)."
+      },
+      {
+        "id": "margin",
+        "heading": "Choosing the margin",
+        "text": "The margin is a scientific or clinical judgement made before the data are seen: a minimal important difference, a regulatory standard (for example 80% to 125% for bioequivalence ratios), or a smallest effect size of interest (Lakens et al. 2018). Choosing it after seeing the interval defeats the purpose."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "Equivalence (TOST) and noninferiority are separate analyses (method.C38, method.C39) with a user-supplied margin; power and sample size for them are in power.EQ. A difference test's non-significant result is never labelled 'equivalent'."
+      }
     ],
     "advanced": [
-      {"id": "power", "heading": "Power for equivalence", "text": "Equivalence needs the whole interval inside the margin, so it needs more data than detecting a difference of the same size. When the true difference is exactly 0, the power of TOST rises with n; when it is near the margin, equivalence is hard to show at any practical n."},
-      {"id": "post_hoc", "heading": "Do not use observed power", "text": "'The test was non-significant and the observed power was high, so there is no effect' is invalid: observed power is a function of the p-value (Hoenig & Heisey 2001). Use the CI against the margin instead."},
-      {"id": "noninf", "heading": "Noninferiority", "text": "Noninferiority tests one side only: H0 effect <= -Delta (new treatment worse by at least Delta) against H1 effect > -Delta. Orientation and margin direction must be stated; analysis-population choices (ITT vs per-protocol) matter more than in superiority trials."}
+      {
+        "id": "power",
+        "heading": "Power for equivalence",
+        "text": "Equivalence needs the whole interval inside the margin, so it needs more data than detecting a difference of the same size. When the true difference is exactly 0, the power of TOST rises with n; when it is near the margin, equivalence is hard to show at any practical n."
+      },
+      {
+        "id": "post_hoc",
+        "heading": "Do not use observed power",
+        "text": "'The test was non-significant and the observed power was high, so there is no effect' is invalid: observed power is a function of the p-value (Hoenig & Heisey 2001). Use the CI against the margin instead."
+      },
+      {
+        "id": "noninf",
+        "heading": "Noninferiority",
+        "text": "Noninferiority tests one side only: H0 effect <= -Delta (new treatment worse by at least Delta) against H1 effect > -Delta. Orientation and margin direction must be stated; analysis-population choices (ITT vs per-protocol) matter more than in superiority trials."
+      }
     ],
     "mathematical": [
-      {"id": "notation", "heading": "Notation", "text": "Estimated difference d with SE and df nu; margin Delta > 0; level alpha."},
-      {"id": "estimand", "heading": "Hypotheses", "text": "H0: |delta| >= Delta against H1: |delta| < Delta (an intersection-union test)."},
-      {"id": "formulas", "heading": "Formulas", "text": "t_L = (d + Delta)/SE, p_L = P(T_nu >= t_L); t_U = (d - Delta)/SE, p_U = P(T_nu <= t_U); p_TOST = max(p_L, p_U). Equivalent rule: d - t_{1-alpha, nu} SE > -Delta and d + t_{1-alpha, nu} SE < Delta."},
-      {"id": "numeric", "heading": "Numeric example", "text": "Two groups of 8 (Welch), difference A minus B = {{diff}}, Welch df {{df}}: two-sided p = {{p}}, 95% CI [{{lo95}}, {{hi95}}]. With Delta = 0.5: p_L = {{p_lower}}, p_U = {{p_upper}}, p_TOST = {{p_tost}}; 90% CI [{{lo90}}, {{hi90}}] is not inside (-0.5, 0.5). Neither a difference nor equivalence is shown."}
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Estimated difference d with SE and df nu; margin Delta > 0; level alpha."
+      },
+      {
+        "id": "estimand",
+        "heading": "Hypotheses",
+        "text": "H0: |delta| >= Delta against H1: |delta| < Delta (an intersection-union test)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "t_L = (d + Delta)/SE, p_L = P(T_nu >= t_L); t_U = (d - Delta)/SE, p_U = P(T_nu <= t_U); p_TOST = max(p_L, p_U). Equivalent rule: d - t_{1-alpha, nu} SE > -Delta and d + t_{1-alpha, nu} SE < Delta."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Two groups of 8 (Welch), difference A minus B = {{diff}}, Welch df {{df}}: two-sided p = {{p}}, 95% CI [{{lo95}}, {{hi95}}]. With Delta = 0.5: p_L = {{p_lower}}, p_U = {{p_upper}}, p_TOST = {{p_tost}}; 90% CI [{{lo90}}, {{hi90}}] is not inside (-0.5, 0.5). Neither a difference nor equivalence is shown."
+      }
     ]
   },
   "numeric_example": {
     "data": "a = c(5.1, 6.3, 4.8, 5.9, 6.6, 5.4, 4.9, 6.1), b = c(5.6, 5.0, 6.8, 5.2, 6.4, 5.8, 6.9, 5.5); Welch t; margin 0.5 (synthetic).",
     "r_check": "a <- c(5.1, 6.3, 4.8, 5.9, 6.6, 5.4, 4.9, 6.1); b <- c(5.6, 5.0, 6.8, 5.2, 6.4, 5.8, 6.9, 5.5)\nw <- t.test(a, b); w90 <- t.test(a, b, conf.level = 0.90)\npl <- t.test(a, b, mu = -0.5, alternative = \"greater\")$p.value\npu <- t.test(a, b, mu = 0.5, alternative = \"less\")$p.value\nc(diff = mean(a) - mean(b), df = unname(w$parameter), p = w$p.value, lo95 = w$conf.int[1], hi95 = w$conf.int[2], lo90 = w90$conf.int[1], hi90 = w90$conf.int[2], p_lower = pl, p_upper = pu, p_tost = max(pl, pu))",
-    "values": {"diff": -0.2625, "df": 13.9568761048356, "p": 0.465670614458622, "lo95": -1.01332458452447, "hi95": 0.488324584524469, "lo90": -0.879036985040566, "hi90": 0.354036985040566, "p_lower": 0.254233690769924, "p_upper": 0.0234927299757466, "p_tost": 0.254233690769924},
-    "kinds": {"df": "df", "p": "p", "p_lower": "p", "p_upper": "p", "p_tost": "p"},
+    "values": {
+      "diff": -0.2625,
+      "df": 13.9568761048356,
+      "p": 0.465670614458622,
+      "lo95": -1.01332458452447,
+      "hi95": 0.488324584524469,
+      "lo90": -0.879036985040566,
+      "hi90": 0.354036985040566,
+      "p_lower": 0.254233690769924,
+      "p_upper": 0.0234927299757466,
+      "p_tost": 0.254233690769924
+    },
+    "kinds": {
+      "df": "df",
+      "p": "p",
+      "p_lower": "p",
+      "p_upper": "p",
+      "p_tost": "p"
+    },
     "text": "Difference {{diff}} (p = {{p}}) is not significant, and with margin 0.5 the TOST p = {{p_tost}} (90% CI [{{lo90}}, {{hi90}}]) does not show equivalence: the result is inconclusive."
   },
-  "assumptions": ["The equivalence margin is fixed before the data are seen and justified on substantive grounds."],
+  "assumptions": [
+    "The equivalence margin is fixed before the data are seen and justified on substantive grounds."
+  ],
   "alternatives": [
-    {"lesson": "method.C38", "when": "To test equivalence of two means (TOST) in StatExplore."},
-    {"lesson": "method.C39", "when": "To test noninferiority with a one-sided margin."},
-    {"lesson": "power.EQ", "when": "To plan the sample size of an equivalence or noninferiority study."},
-    {"lesson": "concept.clinical_vs_statistical", "when": "To set a margin from a minimal important difference."}
+    {
+      "lesson": "method.C38",
+      "when": "To test equivalence of two means (TOST) in StatExplore."
+    },
+    {
+      "lesson": "method.C39",
+      "when": "To test noninferiority with a one-sided margin."
+    },
+    {
+      "lesson": "power.EQ",
+      "when": "To plan the sample size of an equivalence or noninferiority study."
+    },
+    {
+      "lesson": "concept.clinical_vs_statistical",
+      "when": "To set a margin from a minimal important difference."
+    }
   ],
   "mistakes": [
-    {"wrong": "There was no significant difference between the drugs (p = 0.47), so they are equally effective.", "right": "The difference was d (95% CI L to U), an interval containing both 0 and values beyond the margin of 0.5; the study can neither confirm nor exclude a difference of 0.5.", "why": "A non-significant test does not establish equivalence; the CI shows which differences remain compatible."},
-    {"wrong": "We chose a margin of 1.1 because the 90% CI ended at 1.05.", "right": "The margin of 0.5 was specified in the protocol from the minimal important difference.", "why": "A data-driven margin guarantees 'equivalence'."},
-    {"wrong": "Equivalence was shown because the 95% CI included 0.", "right": "Equivalence requires the 90% CI (alpha = 0.05 TOST) to lie inside the margin.", "why": "Including 0 says nothing about excluding important differences."}
+    {
+      "wrong": "There was no significant difference between the drugs (p = 0.47), so they are equally effective.",
+      "right": "The difference was d (95% CI L to U), an interval containing both 0 and values beyond the margin of 0.5; the study can neither confirm nor exclude a difference of 0.5.",
+      "why": "A non-significant test does not establish equivalence; the CI shows which differences remain compatible."
+    },
+    {
+      "wrong": "We chose a margin of 1.1 because the 90% CI ended at 1.05.",
+      "right": "The margin of 0.5 was specified in the protocol from the minimal important difference.",
+      "why": "A data-driven margin guarantees 'equivalence'."
+    },
+    {
+      "wrong": "Equivalence was shown because the 95% CI included 0.",
+      "right": "Equivalence requires the 90% CI (alpha = 0.05 TOST) to lie inside the margin.",
+      "why": "Including 0 says nothing about excluding important differences."
+    }
   ],
-  "limitations": ["Equivalence is always relative to the chosen margin.", "Equivalence studies need larger samples than difference studies for the same effect scale."],
+  "limitations": [
+    "Equivalence is always relative to the chosen margin.",
+    "Equivalence studies need larger samples than difference studies for the same effect scale."
+  ],
   "inputs": [],
   "outputs": [],
-  "code": {"method_id": null},
+  "code": {
+    "method_id": null
+  },
   "examples": [],
-  "simulations": ["SIM11", "SIM03"],
-  "exercises": ["exr.nonsig_equiv.outcomes", "exr.nonsig_equiv.mistake"],
+  "simulations": [
+    "SIM11",
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.nonsig_equiv.outcomes",
+    "exr.nonsig_equiv.mistake"
+  ],
   "reporting": {
-    "what_to_report": ["The margin, its justification and when it was fixed", "Estimated difference with 90% CI (for TOST) and 95% CI", "Both one-sided p-values or p_TOST", "Conclusion relative to the margin"],
+    "what_to_report": [
+      "The margin, its justification and when it was fixed",
+      "Estimated difference with 90% CI (for TOST) and 95% CI",
+      "Both one-sided p-values or p_TOST",
+      "Conclusion relative to the margin"
+    ],
     "examples": {
       "apa7": "The mean difference was {{diff}}, 95% CI [{{lo95}}, {{hi95}}], p = {{p}}. Equivalence within the prespecified margin of 0.5 was not established (TOST p = {{p_tost}}; 90% CI [{{lo90}}, {{hi90}}]).",
       "clinical": "Difference A minus B {{diff}} (95% CI {{lo95}} to {{hi95}}; p = {{p}}); the 90% CI {{lo90}} to {{hi90}} extends beyond the equivalence margin of 0.5 (TOST p = {{p_tost}}), so the result is inconclusive.",
       "general": "Welch difference {{diff}}, 95% CI {{lo95}} to {{hi95}}, two-sided p = {{p}}; TOST with margin 0.5: p = {{p_tost}}, 90% CI {{lo90}} to {{hi90}}; equivalence not shown."
     },
-    "not_to_write": ["'No significant difference, therefore equivalent.'", "'The groups did not differ (p = .47).' without an interval.", "'Equivalent' with a margin chosen after seeing the data."]
+    "not_to_write": [
+      "'No significant difference, therefore equivalent.'",
+      "'The groups did not differ (p = .47).' without an interval.",
+      "'Equivalent' with a margin chosen after seeing the data."
+    ]
   },
-  "valid_cases": ["TOST with a margin from a protocol", "Reporting an inconclusive result with its CI"],
-  "invalid_cases": ["Claiming equivalence from a non-significant difference test", "Claiming equivalence from high observed power"],
-  "tests": [],
-  "references": ["altman_bland_1995", "schuirmann_1987", "lakens_2017", "lakens_scheel_isager_2018", "hoenig_heisey_2001", "greenland_2016"],
+  "valid_cases": [
+    "TOST with a margin from a protocol",
+    "Reporting an inconclusive result with its CI"
+  ],
+  "invalid_cases": [
+    "Claiming equivalence from a non-significant difference test",
+    "Claiming equivalence from high observed power"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.nonsig_vs_equivalence]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.nonsig_vs_equivalence]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.nonsig_vs_equivalence]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[concept.nonsig_vs_equivalence]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM11]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "altman_bland_1995",
+    "schuirmann_1987",
+    "lakens_2017",
+    "lakens_scheel_isager_2018",
+    "hoenig_heisey_2001",
+    "greenland_2016"
+  ],
   "reviewed": "2026-12-11"
 }

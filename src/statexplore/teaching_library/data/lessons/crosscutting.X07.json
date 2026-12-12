@@ -194,7 +194,10 @@
     "Confidence level outside the allowed range (refused)",
     "AMD validation of a GLMM (refused with stable id amd.validation.family.glmm: scope deferral)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X07]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X07]"
+  ],
   "references": [
     "ich_e9r1_2019",
     "welch_1947",

@@ -263,7 +263,15 @@
     "Ratio effect with an estimate <= 0 (refused)",
     "Fisher z interval when |r| = 1"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X03]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X03]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[crosscutting.X03]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[crosscutting.X03]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM01]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM02]"
+  ],
   "references": [
     "cohen_1988",
     "hedges_olkin_1985",

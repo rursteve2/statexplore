@@ -10,8 +10,33 @@
   "rev2_topic": null,
   "routes": [],
   "options": {},
-  "synonyms": ["multiple comparisons", "multiplicity adjustment", "p-value adjustment", "Bonferroni", "Holm", "Benjamini-Hochberg", "BH", "FDR", "FWER", "family-wise error rate", "false discovery rate", "post hoc correction", "p.adjust"],
-  "browse": {"objective": ["concepts"], "variables": ["any"], "design": ["any"], "family": "Concepts"},
+  "synonyms": [
+    "multiple comparisons",
+    "multiplicity adjustment",
+    "p-value adjustment",
+    "Bonferroni",
+    "Holm",
+    "Benjamini-Hochberg",
+    "BH",
+    "FDR",
+    "FWER",
+    "family-wise error rate",
+    "false discovery rate",
+    "post hoc correction",
+    "p.adjust"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
   "facts": {
     "estimand": "not applicable: multiplicity concerns error rates over a family of m hypotheses, not a single parameter.",
     "null": "Each hypothesis H0_i of the family; FWER and FDR are defined over the set of true nulls.",
@@ -20,63 +45,218 @@
   },
   "levels": {
     "beginner": [
-      {"id": "idea", "heading": "The idea", "text": "Each test at the 5% level has a 5% chance of a false positive when there is no effect. Run 20 independent tests on pure noise and you expect about one 'significant' result - and the chance of at least one is about 64%. Multiplicity adjustments make the threshold stricter when you test many things."},
-      {"id": "two", "heading": "Two goals", "text": "- Family-wise error rate (FWER): the chance of even one false positive in the whole family. Bonferroni and Holm control it.\n- False discovery rate (FDR): the expected share of false positives among the results you call significant. Benjamini-Hochberg controls it and is less strict, suited to exploratory screening."},
-      {"id": "family", "heading": "Define the family first", "text": "Decide before the analysis which tests belong together (for example 'all pairwise group comparisons' or 'all 30 screened predictors'). An adjustment cannot repair a family chosen after seeing which results look interesting."}
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "Each test at the 5% level has a 5% chance of a false positive when there is no effect. Run 20 independent tests on pure noise and you expect about one 'significant' result - and the chance of at least one is about 64%. Multiplicity adjustments make the threshold stricter when you test many things."
+      },
+      {
+        "id": "two",
+        "heading": "Two goals",
+        "text": "- Family-wise error rate (FWER): the chance of even one false positive in the whole family. Bonferroni and Holm control it.\n- False discovery rate (FDR): the expected share of false positives among the results you call significant. Benjamini-Hochberg controls it and is less strict, suited to exploratory screening."
+      },
+      {
+        "id": "family",
+        "heading": "Define the family first",
+        "text": "Decide before the analysis which tests belong together (for example 'all pairwise group comparisons' or 'all 30 screened predictors'). An adjustment cannot repair a family chosen after seeing which results look interesting."
+      }
     ],
     "intermediate": [
-      {"id": "methods", "heading": "Methods", "text": "- Bonferroni: p_adj = min(1, m p). Controls FWER under any dependence; conservative.\n- Holm (1979): step-down; sort p ascending, p_adj(i) = max over j <= i of min(1, (m - j + 1) p_(j)). Controls FWER under any dependence and is uniformly more powerful than Bonferroni, so there is little reason to use Bonferroni instead.\n- Tukey HSD: simultaneous all-pairwise comparisons of means (studentized range).\n- Benjamini-Hochberg (1995): step-up; p_adj(i) = min over j >= i of min(1, m p_(j) / j). Controls FDR under independence or positive regression dependence (PRDS).\n- Benjamini-Yekutieli (2001): BH times sum 1/h; controls FDR under any dependence."},
-      {"id": "example", "heading": "Worked example", "text": "Six raw p-values 0.001, 0.008, 0.012, 0.030, 0.041, 0.20. Holm-adjusted: {{holm1}}, {{holm2}}, {{holm3}}, {{holm4}}, {{holm5}}, {{holm6}} (three below 0.05). BH-adjusted: {{bh1}}, {{bh2}}, {{bh3}}, {{bh4}}, {{bh5}}, {{bh6}} (five below 0.05). Bonferroni-adjusted fourth p: {{bonf4}}."},
-      {"id": "when", "heading": "When to adjust", "text": "Adjust when a conclusion depends on 'at least one' of several tests (several primary outcomes, all pairwise comparisons, screening many predictors). A single prespecified primary hypothesis with secondary outcomes reported as exploratory may not need adjustment, but say so (Rothman 1990 argues against routine adjustment; the key is transparent reporting of how many tests were run)."},
-      {"id": "statexplore", "heading": "In StatExplore", "text": "Post-hoc and pairwise routes offer an explicit adjust option: Holm, Bonferroni and none throughout; Tukey for the ANOVA / ANCOVA / repeated-measures post-hoc families; Benjamini-Hochberg for Welch ANOVA pairwise tests, Dunn, pairwise Wilcoxon and Cochran's Q pairwise families; correlation matrices offer Holm, Bonferroni, BH or none over the matrix. Statistical Screening adjusts over a family declared before the run (BH by default; BY, Holm, Bonferroni or none on request), records the denominator m and never assigns p = 1 to failed tests."}
+      {
+        "id": "methods",
+        "heading": "Methods",
+        "text": "- Bonferroni: p_adj = min(1, m p). Controls FWER under any dependence; conservative.\n- Holm (1979): step-down; sort p ascending, p_adj(i) = max over j <= i of min(1, (m - j + 1) p_(j)). Controls FWER under any dependence and is uniformly more powerful than Bonferroni, so there is little reason to use Bonferroni instead.\n- Tukey HSD: simultaneous all-pairwise comparisons of means (studentized range).\n- Benjamini-Hochberg (1995): step-up; p_adj(i) = min over j >= i of min(1, m p_(j) / j). Controls FDR under independence or positive regression dependence (PRDS).\n- Benjamini-Yekutieli (2001): BH times sum 1/h; controls FDR under any dependence."
+      },
+      {
+        "id": "example",
+        "heading": "Worked example",
+        "text": "Six raw p-values 0.001, 0.008, 0.012, 0.030, 0.041, 0.20. Holm-adjusted: {{holm1}}, {{holm2}}, {{holm3}}, {{holm4}}, {{holm5}}, {{holm6}} (three below 0.05). BH-adjusted: {{bh1}}, {{bh2}}, {{bh3}}, {{bh4}}, {{bh5}}, {{bh6}} (five below 0.05). Bonferroni-adjusted fourth p: {{bonf4}}."
+      },
+      {
+        "id": "when",
+        "heading": "When to adjust",
+        "text": "Adjust when a conclusion depends on 'at least one' of several tests (several primary outcomes, all pairwise comparisons, screening many predictors). A single prespecified primary hypothesis with secondary outcomes reported as exploratory may not need adjustment, but say so (Rothman 1990 argues against routine adjustment; the key is transparent reporting of how many tests were run)."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "Post-hoc and pairwise routes offer an explicit adjust option: Holm, Bonferroni and none throughout; Tukey for the ANOVA / ANCOVA / repeated-measures post-hoc families; Benjamini-Hochberg for Welch ANOVA pairwise tests, Dunn, pairwise Wilcoxon and Cochran's Q pairwise families; correlation matrices offer Holm, Bonferroni, BH or none over the matrix. Statistical Screening adjusts over a family declared before the run (BH by default; BY, Holm, Bonferroni or none on request), records the denominator m and never assigns p = 1 to failed tests."
+      }
     ],
     "advanced": [
-      {"id": "dependence", "heading": "Dependence", "text": "Bonferroni and Holm hold under arbitrary dependence. BH is valid under independence and PRDS (common for positively correlated one-sided statistics); for arbitrary dependence BY is guaranteed at a cost in power. Positively correlated tests make Bonferroni conservative."},
-      {"id": "denominator", "heading": "The denominator m", "text": "m is the number of hypotheses in the declared family, including tests that failed or were refused if they were planned. Dropping failed tests from m, or adding tests later, changes the error guarantee."},
-      {"id": "gatekeeping", "heading": "Structured families", "text": "Hierarchical (fixed-sequence) testing, gatekeeping and graphical procedures control FWER while testing a prespecified order; they are common in confirmatory trials but are not offered in StatExplore 1.5."},
-      {"id": "selection", "heading": "Selective inference", "text": "Adjustment controls error rates for the declared family; it does not correct effect estimates of the 'winners', which remain biased away from zero. Confirm selected findings in new data."}
+      {
+        "id": "dependence",
+        "heading": "Dependence",
+        "text": "Bonferroni and Holm hold under arbitrary dependence. BH is valid under independence and PRDS (common for positively correlated one-sided statistics); for arbitrary dependence BY is guaranteed at a cost in power. Positively correlated tests make Bonferroni conservative."
+      },
+      {
+        "id": "denominator",
+        "heading": "The denominator m",
+        "text": "m is the number of hypotheses in the declared family, including tests that failed or were refused if they were planned. Dropping failed tests from m, or adding tests later, changes the error guarantee."
+      },
+      {
+        "id": "gatekeeping",
+        "heading": "Structured families",
+        "text": "Hierarchical (fixed-sequence) testing, gatekeeping and graphical procedures control FWER while testing a prespecified order; they are common in confirmatory trials but are not offered in StatExplore 1.5."
+      },
+      {
+        "id": "selection",
+        "heading": "Selective inference",
+        "text": "Adjustment controls error rates for the declared family; it does not correct effect estimates of the 'winners', which remain biased away from zero. Confirm selected findings in new data."
+      }
     ],
     "mathematical": [
-      {"id": "notation", "heading": "Notation", "text": "Hypotheses H_1..H_m, ordered p_(1) <= ... <= p_(m); V = number of false rejections, R = number of rejections."},
-      {"id": "estimand", "heading": "Error rates", "text": "FWER = P(V >= 1). FDR = E[V / max(R, 1)]. For m independent true nulls each at alpha, FWER = 1 - (1 - alpha)^m, for m = 20 and alpha = 0.05 equal to {{fwer20}}."},
-      {"id": "formulas", "heading": "Adjusted p-values", "text": "Bonferroni: min(1, m p_i). Holm: adj_(i) = max_{j <= i} min(1, (m - j + 1) p_(j)). BH: adj_(i) = min_{j >= i} min(1, m p_(j) / j). BY: BH x sum_{h=1}^{m} 1/h. These match R's p.adjust."},
-      {"id": "numeric", "heading": "Numeric example", "text": "p = (0.001, 0.008, 0.012, 0.030, 0.041, 0.20), m = 6. Holm: {{holm1}}, {{holm2}}, {{holm3}}, {{holm4}}, {{holm5}}, {{holm6}}. BH: {{bh1}}, {{bh2}}, {{bh3}}, {{bh4}}, {{bh5}}, {{bh6}}."}
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Hypotheses H_1..H_m, ordered p_(1) <= ... <= p_(m); V = number of false rejections, R = number of rejections."
+      },
+      {
+        "id": "estimand",
+        "heading": "Error rates",
+        "text": "FWER = P(V >= 1). FDR = E[V / max(R, 1)]. For m independent true nulls each at alpha, FWER = 1 - (1 - alpha)^m, for m = 20 and alpha = 0.05 equal to {{fwer20}}."
+      },
+      {
+        "id": "formulas",
+        "heading": "Adjusted p-values",
+        "text": "Bonferroni: min(1, m p_i). Holm: adj_(i) = max_{j <= i} min(1, (m - j + 1) p_(j)). BH: adj_(i) = min_{j >= i} min(1, m p_(j) / j). BY: BH x sum_{h=1}^{m} 1/h. These match R's p.adjust."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "p = (0.001, 0.008, 0.012, 0.030, 0.041, 0.20), m = 6. Holm: {{holm1}}, {{holm2}}, {{holm3}}, {{holm4}}, {{holm5}}, {{holm6}}. BH: {{bh1}}, {{bh2}}, {{bh3}}, {{bh4}}, {{bh5}}, {{bh6}}."
+      }
     ]
   },
   "numeric_example": {
     "data": "Six raw p-values from a prespecified family: 0.001, 0.008, 0.012, 0.030, 0.041, 0.20 (synthetic).",
     "r_check": "p <- c(0.001, 0.008, 0.012, 0.030, 0.041, 0.20)\nh <- p.adjust(p, \"holm\"); b <- p.adjust(p, \"BH\"); bf <- p.adjust(p, \"bonferroni\")\nc(holm1 = h[1], holm2 = h[2], holm3 = h[3], holm4 = h[4], holm5 = h[5], holm6 = h[6], bh1 = b[1], bh2 = b[2], bh3 = b[3], bh4 = b[4], bh5 = b[5], bh6 = b[6], bonf4 = bf[4], fwer20 = 1 - 0.95^20)",
-    "values": {"holm1": 0.006, "holm2": 0.04, "holm3": 0.048, "holm4": 0.09, "holm5": 0.09, "holm6": 0.2, "bh1": 0.006, "bh2": 0.024, "bh3": 0.024, "bh4": 0.045, "bh5": 0.0492, "bh6": 0.2, "bonf4": 0.18, "fwer20": 0.641514077591458},
-    "kinds": {"holm1": "p", "holm2": "p", "holm3": "p", "holm4": "p", "holm5": "p", "holm6": "p", "bh1": "p", "bh2": "p", "bh3": "p", "bh4": "p", "bh5": "p", "bh6": "p", "bonf4": "p", "fwer20": "probability"},
+    "values": {
+      "holm1": 0.006,
+      "holm2": 0.04,
+      "holm3": 0.048,
+      "holm4": 0.09,
+      "holm5": 0.09,
+      "holm6": 0.2,
+      "bh1": 0.006,
+      "bh2": 0.024,
+      "bh3": 0.024,
+      "bh4": 0.045,
+      "bh5": 0.0492,
+      "bh6": 0.2,
+      "bonf4": 0.18,
+      "fwer20": 0.641514077591458
+    },
+    "kinds": {
+      "holm1": "p",
+      "holm2": "p",
+      "holm3": "p",
+      "holm4": "p",
+      "holm5": "p",
+      "holm6": "p",
+      "bh1": "p",
+      "bh2": "p",
+      "bh3": "p",
+      "bh4": "p",
+      "bh5": "p",
+      "bh6": "p",
+      "bonf4": "p",
+      "fwer20": "probability"
+    },
     "text": "For six p-values, Holm leaves three below 0.05 (largest {{holm3}}) while BH leaves five (largest {{bh5}}); with 20 independent null tests the chance of at least one p < 0.05 is {{fwer20}}."
   },
-  "assumptions": ["The family is defined before the results are seen.", "BH requires independence or positive regression dependence; Bonferroni / Holm / BY do not."],
+  "assumptions": [
+    "The family is defined before the results are seen.",
+    "BH requires independence or positive regression dependence; Bonferroni / Holm / BY do not."
+  ],
   "alternatives": [
-    {"lesson": "method.C10", "when": "For ANOVA contrasts and post-hoc comparisons with adjust options."},
-    {"lesson": "crosscutting.X08", "when": "For Statistical Screening with a declared family and FDR control."},
-    {"lesson": "method.C15", "when": "For correlation matrices with adjusted p-values."},
-    {"lesson": "concept.method_choice", "when": "For why screening results are not a model selection procedure."}
+    {
+      "lesson": "method.C10",
+      "when": "For ANOVA contrasts and post-hoc comparisons with adjust options."
+    },
+    {
+      "lesson": "crosscutting.X08",
+      "when": "For Statistical Screening with a declared family and FDR control."
+    },
+    {
+      "lesson": "method.C15",
+      "when": "For correlation matrices with adjusted p-values."
+    },
+    {
+      "lesson": "concept.method_choice",
+      "when": "For why screening results are not a model selection procedure."
+    }
   ],
   "mistakes": [
-    {"wrong": "We ran 15 correlations and report the three with p < .05.", "right": "We ran 15 correlations (all reported); with Holm adjustment over the 15, one remained below .05.", "why": "Reporting only significant tests from an undisclosed family hides multiplicity."},
-    {"wrong": "After BH adjustment the 'significant' predictors are confirmed effects.", "right": "BH-significant predictors are candidates with an expected false discovery proportion of at most 5% in such lists.", "why": "FDR control is about the list, not proof for any single item."},
-    {"wrong": "We used Bonferroni because Holm is less conservative.", "right": "Holm controls the same FWER and is never less powerful than Bonferroni.", "why": "Holm dominates Bonferroni."}
+    {
+      "wrong": "We ran 15 correlations and report the three with p < .05.",
+      "right": "We ran 15 correlations (all reported); with Holm adjustment over the 15, one remained below .05.",
+      "why": "Reporting only significant tests from an undisclosed family hides multiplicity."
+    },
+    {
+      "wrong": "After BH adjustment the 'significant' predictors are confirmed effects.",
+      "right": "BH-significant predictors are candidates with an expected false discovery proportion of at most 5% in such lists.",
+      "why": "FDR control is about the list, not proof for any single item."
+    },
+    {
+      "wrong": "We used Bonferroni because Holm is less conservative.",
+      "right": "Holm controls the same FWER and is never less powerful than Bonferroni.",
+      "why": "Holm dominates Bonferroni."
+    }
   ],
-  "limitations": ["Adjustments control error rates but do not correct winners' effect estimates.", "Results depend on the declared family and its size."],
+  "limitations": [
+    "Adjustments control error rates but do not correct winners' effect estimates.",
+    "Results depend on the declared family and its size."
+  ],
   "inputs": [],
   "outputs": [],
-  "code": {"method_id": null},
-  "examples": [],
-  "simulations": ["SIM09"],
-  "exercises": ["exr.multiplicity.holm", "exr.multiplicity.bh_numeric"],
-  "reporting": {
-    "what_to_report": ["The family and its size m, defined in advance", "The adjustment method and error rate controlled (FWER / FDR)", "Raw and adjusted p-values", "Any unadjusted exploratory analyses, labelled as such"],
-    "examples": {},
-    "not_to_write": ["Only the significant tests from an unstated number of tests.", "'Bonferroni-corrected' without stating m.", "'FDR-significant, therefore true.'"]
+  "code": {
+    "method_id": null
   },
-  "valid_cases": ["All pairwise post-hoc comparisons with Tukey or Holm", "Screening 40 predictors with BH over the declared family"],
-  "invalid_cases": ["Adjusting only over tests chosen after seeing results", "Dropping failed tests from m to make adjustments milder"],
-  "tests": [],
-  "references": ["holm_1979", "benjamini_hochberg_1995", "benjamini_yekutieli_2001", "rothman_1990", "greenland_2016", "r_core_2026"],
+  "examples": [],
+  "simulations": [
+    "SIM09"
+  ],
+  "exercises": [
+    "exr.multiplicity.holm",
+    "exr.multiplicity.bh_numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The family and its size m, defined in advance",
+      "The adjustment method and error rate controlled (FWER / FDR)",
+      "Raw and adjusted p-values",
+      "Any unadjusted exploratory analyses, labelled as such"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "Only the significant tests from an unstated number of tests.",
+      "'Bonferroni-corrected' without stating m.",
+      "'FDR-significant, therefore true.'"
+    ]
+  },
+  "valid_cases": [
+    "All pairwise post-hoc comparisons with Tukey or Holm",
+    "Screening 40 predictors with BH over the declared family"
+  ],
+  "invalid_cases": [
+    "Adjusting only over tests chosen after seeing results",
+    "Dropping failed tests from m to make adjustments milder"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.multiplicity]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.multiplicity]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.multiplicity]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM09]"
+  ],
+  "references": [
+    "holm_1979",
+    "benjamini_hochberg_1995",
+    "benjamini_yekutieli_2001",
+    "rothman_1990",
+    "greenland_2016",
+    "r_core_2026"
+  ],
   "reviewed": "2026-12-11"
 }

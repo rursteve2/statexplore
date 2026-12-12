@@ -206,7 +206,11 @@
     "Survey ordinal regression (refused)",
     "Count outcome compared with a single reference rate (refused)"
   ],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[crosscutting.X10]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[crosscutting.X10]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
   "references": [
     "welch_1947",
     "zimmerman_2004_pretest",

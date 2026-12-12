@@ -10,8 +10,32 @@
   "rev2_topic": null,
   "routes": [],
   "options": {},
-  "synonyms": ["choosing a statistical test", "which test should I use", "p-hacking", "analytic flexibility", "garden of forking paths", "stepwise selection", "variable selection", "bivariable screening", "explanatory versus predictive modelling", "prespecification", "statistical analysis plan"],
-  "browse": {"objective": ["concepts", "model_selection"], "variables": ["any"], "design": ["any"], "family": "Concepts"},
+  "synonyms": [
+    "choosing a statistical test",
+    "which test should I use",
+    "p-hacking",
+    "analytic flexibility",
+    "garden of forking paths",
+    "stepwise selection",
+    "variable selection",
+    "bivariable screening",
+    "explanatory versus predictive modelling",
+    "prespecification",
+    "statistical analysis plan"
+  ],
+  "browse": {
+    "objective": [
+      "concepts",
+      "model_selection"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
   "facts": {
     "estimand": "Fixed by the research question before the method is chosen; different methods (t-test, Mann-Whitney, regression with covariates) can target different estimands.",
     "null": "not applicable: this lesson concerns how analyses are chosen, which determines whether any reported null-hypothesis test keeps its error rate.",
@@ -20,65 +44,206 @@
   },
   "levels": {
     "beginner": [
-      {"id": "idea", "heading": "The idea", "text": "Pick the method because it answers your question and fits how the data were collected - not because it gives the smallest p-value. If you try a t-test, a Welch test and a Mann-Whitney test and report whichever is significant, you will 'find' effects that are not there more often than 5% of the time."},
-      {"id": "example", "heading": "Example", "text": "In a simulation with no true difference, each test alone was significant in about {{rate_t}} (Student t) and {{rate_w}} (Mann-Whitney) of samples, but reporting the smallest of three p-values gave {{rate_min}}."},
-      {"id": "how", "heading": "How to choose", "text": "Ask: What is the outcome type? How many groups, paired or independent, clustered? Which quantity do I want (a mean difference, a probability, an odds ratio)? Write the plan before analysing, and report any change with its reason."}
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "Pick the method because it answers your question and fits how the data were collected - not because it gives the smallest p-value. If you try a t-test, a Welch test and a Mann-Whitney test and report whichever is significant, you will 'find' effects that are not there more often than 5% of the time."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "In a simulation with no true difference, each test alone was significant in about {{rate_t}} (Student t) and {{rate_w}} (Mann-Whitney) of samples, but reporting the smallest of three p-values gave {{rate_min}}."
+      },
+      {
+        "id": "how",
+        "heading": "How to choose",
+        "text": "Ask: What is the outcome type? How many groups, paired or independent, clustered? Which quantity do I want (a mean difference, a probability, an odds ratio)? Write the plan before analysing, and report any change with its reason."
+      }
     ],
     "intermediate": [
-      {"id": "three_tasks", "heading": "Three different tasks", "text": "- Screening (crosscutting.X08): a list of unadjusted one-predictor associations over a declared family with multiplicity adjustment; exploratory, not variable selection and not evidence of independent effects.\n- Adjusted / explanatory analysis: a prespecified model whose adjustment set comes from subject knowledge (causal diagram), estimating one exposure's association; covariates are not chosen by p-values (Sun et al. 1996; VanderWeele 2019).\n- Predictive selection: choosing among models by out-of-sample performance (cross-validation, crosscutting.VAL; model discovery, crosscutting.X09); coefficients of the chosen model are not causal effects and their naive p-values and CIs ignore the selection (Shmueli 2010)."},
-      {"id": "stepwise", "heading": "Why stepwise selection is a problem", "text": "Selecting predictors by significance (forward, backward, stepwise) gives biased coefficients (away from zero), SEs and CIs that are too small, p-values that are too small, and unstable models (Harrell 2015; Heinze et al. 2018). For explanation use subject-matter specification; for prediction use penalization or validation-based selection with honest performance estimates."},
-      {"id": "alternatives", "heading": "Legitimate alternatives", "text": "Prespecify a primary analysis and declare sensitivity analyses (e.g. Welch plus bootstrap; complete-case plus MI). Report all of them; agreement strengthens conclusions, disagreement is informative. Compare Statistical Approaches in StatExplore fits approaches side by side on a common sample and ranks nothing by p."},
-      {"id": "statexplore", "heading": "In StatExplore", "text": "The guided assistant recommends from your answers about question and design, never from data or p-values. Screening never selects variables; model discovery (AMD) and validation report predictive criteria with their provenance; a model they suggest needs confirmation, ideally in new data."}
+      {
+        "id": "three_tasks",
+        "heading": "Three different tasks",
+        "text": "- Screening (crosscutting.X08): a list of unadjusted one-predictor associations over a declared family with multiplicity adjustment; exploratory, not variable selection and not evidence of independent effects.\n- Adjusted / explanatory analysis: a prespecified model whose adjustment set comes from subject knowledge (causal diagram), estimating one exposure's association; covariates are not chosen by p-values (Sun et al. 1996; VanderWeele 2019).\n- Predictive selection: choosing among models by out-of-sample performance (cross-validation, crosscutting.VAL; model discovery, crosscutting.X09); coefficients of the chosen model are not causal effects and their naive p-values and CIs ignore the selection (Shmueli 2010)."
+      },
+      {
+        "id": "stepwise",
+        "heading": "Why stepwise selection is a problem",
+        "text": "Selecting predictors by significance (forward, backward, stepwise) gives biased coefficients (away from zero), SEs and CIs that are too small, p-values that are too small, and unstable models (Harrell 2015; Heinze et al. 2018). For explanation use subject-matter specification; for prediction use penalization or validation-based selection with honest performance estimates."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Legitimate alternatives",
+        "text": "Prespecify a primary analysis and declare sensitivity analyses (e.g. Welch plus bootstrap; complete-case plus MI). Report all of them; agreement strengthens conclusions, disagreement is informative. Compare Statistical Approaches in StatExplore fits approaches side by side on a common sample and ranks nothing by p."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "The guided assistant recommends from your answers about question and design, never from data or p-values. Screening never selects variables; model discovery (AMD) and validation report predictive criteria with their provenance; a model they suggest needs confirmation, ideally in new data."
+      }
     ],
     "advanced": [
-      {"id": "forking", "heading": "Forking paths", "text": "Analytic flexibility need not be deliberate: choices of exclusions, transformations, covariates, outcome definitions and subgroups made after seeing data create many potential analyses (Simmons et al. 2011). Prespecification, registered analysis plans and multiverse / sensitivity reporting address this."},
-      {"id": "post_selection", "heading": "Post-selection inference", "text": "When the model is selected using the data, the sampling distribution of the reported estimate is a mixture over selected models; standard SEs condition on the selected model as if it were fixed. Sample splitting (select on one part, estimate on the other), or selective-inference methods, give valid intervals; StatExplore's temporal / grouped validation keeps evaluation data out of selection."},
-      {"id": "leakage", "heading": "Leakage in prediction", "text": "Any step that uses outcome information (variable screening, imputation using the outcome, tuning) must happen inside each training fold; otherwise cross-validated performance is optimistic (Hastie et al. 2009)."},
-      {"id": "estimand_change", "heading": "Switching tests changes the question", "text": "Replacing a t-test with Mann-Whitney after seeing skew changes the estimand from a mean difference to a probability of superiority; choose by the estimand, and if robustness is the concern, keep the estimand (bootstrap, robust SEs)."}
+      {
+        "id": "forking",
+        "heading": "Forking paths",
+        "text": "Analytic flexibility need not be deliberate: choices of exclusions, transformations, covariates, outcome definitions and subgroups made after seeing data create many potential analyses (Simmons et al. 2011). Prespecification, registered analysis plans and multiverse / sensitivity reporting address this."
+      },
+      {
+        "id": "post_selection",
+        "heading": "Post-selection inference",
+        "text": "When the model is selected using the data, the sampling distribution of the reported estimate is a mixture over selected models; standard SEs condition on the selected model as if it were fixed. Sample splitting (select on one part, estimate on the other), or selective-inference methods, give valid intervals; StatExplore's temporal / grouped validation keeps evaluation data out of selection."
+      },
+      {
+        "id": "leakage",
+        "heading": "Leakage in prediction",
+        "text": "Any step that uses outcome information (variable screening, imputation using the outcome, tuning) must happen inside each training fold; otherwise cross-validated performance is optimistic (Hastie et al. 2009)."
+      },
+      {
+        "id": "estimand_change",
+        "heading": "Switching tests changes the question",
+        "text": "Replacing a t-test with Mann-Whitney after seeing skew changes the estimand from a mean difference to a probability of superiority; choose by the estimand, and if robustness is the concern, keep the estimand (bootstrap, robust SEs)."
+      }
     ],
     "mathematical": [
-      {"id": "notation", "heading": "Notation", "text": "k candidate tests with p-values p_1..p_k computed on the same data; the reported p* = min_j p_j."},
-      {"id": "estimand", "heading": "Error rate of min-p reporting", "text": "If each test has size alpha under H0, P(p* <= alpha) = P(union_j {p_j <= alpha}) >= max_j P(p_j <= alpha) = alpha, with equality only if the rejection regions are nested; for independent tests it equals 1 - (1 - alpha)^k."},
-      {"id": "formulas", "heading": "Bound", "text": "Bonferroni: P(p* <= alpha) <= k alpha. Correlated tests (t-test and Mann-Whitney on the same data) fall between alpha and 1 - (1 - alpha)^k."},
-      {"id": "numeric", "heading": "Numeric example", "text": "4000 simulated null datasets (two groups of 15 from the same exponential distribution, seed 20261211): rejection rates Student t {{rate_t}}, Mann-Whitney {{rate_w}}, smallest of Student / Welch / Mann-Whitney {{rate_min}} (Monte Carlo SE about 0.004)."}
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "k candidate tests with p-values p_1..p_k computed on the same data; the reported p* = min_j p_j."
+      },
+      {
+        "id": "estimand",
+        "heading": "Error rate of min-p reporting",
+        "text": "If each test has size alpha under H0, P(p* <= alpha) = P(union_j {p_j <= alpha}) >= max_j P(p_j <= alpha) = alpha, with equality only if the rejection regions are nested; for independent tests it equals 1 - (1 - alpha)^k."
+      },
+      {
+        "id": "formulas",
+        "heading": "Bound",
+        "text": "Bonferroni: P(p* <= alpha) <= k alpha. Correlated tests (t-test and Mann-Whitney on the same data) fall between alpha and 1 - (1 - alpha)^k."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "4000 simulated null datasets (two groups of 15 from the same exponential distribution, seed 20261211): rejection rates Student t {{rate_t}}, Mann-Whitney {{rate_w}}, smallest of Student / Welch / Mann-Whitney {{rate_min}} (Monte Carlo SE about 0.004)."
+      }
     ]
   },
   "numeric_example": {
     "data": "Simulation: 4000 null datasets, two groups of 15 from Exp(1), set.seed(20261211); Student t, Welch t and Mann-Whitney (normal approximation) on each.",
     "r_check": "set.seed(20261211)\nR <- 4000; pt <- pw <- pwe <- numeric(R)\nfor (i in seq_len(R)) { x <- rexp(15); y <- rexp(15)\n  pt[i] <- t.test(x, y, var.equal = TRUE)$p.value; pwe[i] <- t.test(x, y)$p.value; pw[i] <- wilcox.test(x, y, exact = FALSE)$p.value }\nc(rate_t = mean(pt < 0.05), rate_w = mean(pw < 0.05), rate_min = mean(pmin(pt, pwe, pw) < 0.05))",
-    "values": {"rate_t": 0.04925, "rate_w": 0.05625, "rate_min": 0.07125},
-    "kinds": {"rate_t": "probability", "rate_w": "probability", "rate_min": "probability"},
+    "values": {
+      "rate_t": 0.04925,
+      "rate_w": 0.05625,
+      "rate_min": 0.07125
+    },
+    "kinds": {
+      "rate_t": "probability",
+      "rate_w": "probability",
+      "rate_min": "probability"
+    },
     "text": "With no true difference, reporting the smallest of three p-values rejected in {{rate_min}} of simulated studies, against {{rate_t}} for the prespecified t-test."
   },
-  "assumptions": ["The analysis plan (estimand, method, covariates, sensitivity analyses) is fixed before results are seen, or changes are reported."],
+  "assumptions": [
+    "The analysis plan (estimand, method, covariates, sensitivity analyses) is fixed before results are seen, or changes are reported."
+  ],
   "alternatives": [
-    {"lesson": "crosscutting.X02", "when": "Comparing approaches side by side without ranking by p."},
-    {"lesson": "crosscutting.X08", "when": "Exploratory screening with a declared family."},
-    {"lesson": "crosscutting.X09", "when": "Automated model discovery for prediction."},
-    {"lesson": "crosscutting.VAL", "when": "Honest out-of-sample performance of a selected model."},
-    {"lesson": "crosscutting.X10", "when": "Guided method recommendation from question and design."},
-    {"lesson": "concept.estimands", "when": "Defining the target quantity first."}
+    {
+      "lesson": "crosscutting.X02",
+      "when": "Comparing approaches side by side without ranking by p."
+    },
+    {
+      "lesson": "crosscutting.X08",
+      "when": "Exploratory screening with a declared family."
+    },
+    {
+      "lesson": "crosscutting.X09",
+      "when": "Automated model discovery for prediction."
+    },
+    {
+      "lesson": "crosscutting.VAL",
+      "when": "Honest out-of-sample performance of a selected model."
+    },
+    {
+      "lesson": "crosscutting.X10",
+      "when": "Guided method recommendation from question and design."
+    },
+    {
+      "lesson": "concept.estimands",
+      "when": "Defining the target quantity first."
+    }
   ],
   "mistakes": [
-    {"wrong": "The t-test was not significant, so we used the Mann-Whitney test, which was (p = .03).", "right": "The prespecified Welch t-test gave p = .08; a Mann-Whitney test was a planned sensitivity analysis targeting a different estimand (p = .03).", "why": "Choosing the test by its result inflates Type I error and changes the estimand silently."},
-    {"wrong": "Variables with p < .20 in univariable screening were entered into the multivariable model, then removed stepwise until all p < .05.", "right": "Covariates were prespecified from a causal diagram; screening results were reported as exploratory.", "why": "Significance-based selection biases estimates and invalidates p-values and CIs."},
-    {"wrong": "The model chosen by AMD shows that these five predictors cause the outcome.", "right": "The model chosen for prediction had the best cross-validated performance; its coefficients are associations conditional on the selected set.", "why": "Predictive selection does not identify causal effects."}
+    {
+      "wrong": "The t-test was not significant, so we used the Mann-Whitney test, which was (p = .03).",
+      "right": "The prespecified Welch t-test gave p = .08; a Mann-Whitney test was a planned sensitivity analysis targeting a different estimand (p = .03).",
+      "why": "Choosing the test by its result inflates Type I error and changes the estimand silently."
+    },
+    {
+      "wrong": "Variables with p < .20 in univariable screening were entered into the multivariable model, then removed stepwise until all p < .05.",
+      "right": "Covariates were prespecified from a causal diagram; screening results were reported as exploratory.",
+      "why": "Significance-based selection biases estimates and invalidates p-values and CIs."
+    },
+    {
+      "wrong": "The model chosen by AMD shows that these five predictors cause the outcome.",
+      "right": "The model chosen for prediction had the best cross-validated performance; its coefficients are associations conditional on the selected set.",
+      "why": "Predictive selection does not identify causal effects."
+    }
   ],
-  "limitations": ["Prespecification cannot anticipate everything; transparent reporting of deviations is the remedy."],
+  "limitations": [
+    "Prespecification cannot anticipate everything; transparent reporting of deviations is the remedy."
+  ],
   "inputs": [],
   "outputs": [],
-  "code": {"method_id": null},
-  "examples": [],
-  "simulations": ["SIM03", "SIM09"],
-  "exercises": ["exr.method_choice.minp", "exr.method_choice.tasks"],
-  "reporting": {
-    "what_to_report": ["The prespecified primary analysis and its rationale", "All analyses performed, including sensitivity analyses", "How covariates were chosen", "For predictive models: selection procedure and validation scheme"],
-    "examples": {},
-    "not_to_write": ["'Because the data were not normal, we used the Mann-Whitney test, which was significant.' (after trying the t-test first)", "'Significant predictors from screening were retained as independent risk factors.'", "'Stepwise selection identified the important variables.'"]
+  "code": {
+    "method_id": null
   },
-  "valid_cases": ["Prespecified Welch t-test with bootstrap sensitivity analysis", "Predictive model selected by cross-validation and validated on later data"],
-  "invalid_cases": ["Reporting the smallest p among several tests", "Bivariable screening followed by stepwise selection presented as explanatory"],
-  "tests": [],
-  "references": ["simmons_2011", "harrell_2015", "heinze_2018", "sun_shook_kay_1996", "shmueli_2010", "hastie_tibshirani_friedman_2009", "vanderweele_2019", "greenland_2016"],
+  "examples": [],
+  "simulations": [
+    "SIM03",
+    "SIM09"
+  ],
+  "exercises": [
+    "exr.method_choice.minp",
+    "exr.method_choice.tasks"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The prespecified primary analysis and its rationale",
+      "All analyses performed, including sensitivity analyses",
+      "How covariates were chosen",
+      "For predictive models: selection procedure and validation scheme"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'Because the data were not normal, we used the Mann-Whitney test, which was significant.' (after trying the t-test first)",
+      "'Significant predictors from screening were retained as independent risk factors.'",
+      "'Stepwise selection identified the important variables.'"
+    ]
+  },
+  "valid_cases": [
+    "Prespecified Welch t-test with bootstrap sensitivity analysis",
+    "Predictive model selected by cross-validation and validated on later data"
+  ],
+  "invalid_cases": [
+    "Reporting the smallest p among several tests",
+    "Bivariable screening followed by stepwise selection presented as explanatory"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.method_choice]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.method_choice]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.method_choice]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM09]"
+  ],
+  "references": [
+    "simmons_2011",
+    "harrell_2015",
+    "heinze_2018",
+    "sun_shook_kay_1996",
+    "shmueli_2010",
+    "hastie_tibshirani_friedman_2009",
+    "vanderweele_2019",
+    "greenland_2016"
+  ],
   "reviewed": "2026-12-11"
 }

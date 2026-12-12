@@ -292,5 +292,12 @@
   ],
   "notes": "rev1 card C56 is outdated for this route: its 'design' reads 'Only supported design-adjusted rank method.', 'r_pattern' reads '# Deferred pending verified method and package contract' and 'math' reads 'No universal weighted-rank variance formula; method-specific design scores and df needed.' The route is now implemented (survey::svyranktest) and teaching supplement S1 (TRL-rev1-S1, owner decision 3 of 2026-12-05) is authoritative; this lesson follows S1.",
   "reviewed": "2026-12-11",
-  "tests": []
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C56]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C56]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.C56]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.C56]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.C56]"
+  ]
 }

@@ -229,7 +229,11 @@
   },
   "valid_cases": [],
   "invalid_cases": [],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[unsupported.causal_adjustment]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[unsupported.causal_adjustment]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM05]"
+  ],
   "references": [
     "hernan_robins_2020",
     "pearl_2009",

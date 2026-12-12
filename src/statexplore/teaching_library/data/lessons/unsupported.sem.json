@@ -206,7 +206,11 @@
   },
   "valid_cases": [],
   "invalid_cases": [],
-  "tests": [],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[unsupported.sem]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[unsupported.sem]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM07]"
+  ],
   "references": [
     "bollen_1989",
     "kline_2016",

@@ -10,8 +10,28 @@
   "rev2_topic": null,
   "routes": [],
   "options": {},
-  "synonyms": ["practical significance", "clinical relevance", "minimal clinically important difference", "MCID", "minimal important difference", "MID", "smallest effect size of interest", "substantive significance"],
-  "browse": {"objective": ["concepts"], "variables": ["any"], "design": ["any"], "family": "Concepts"},
+  "synonyms": [
+    "practical significance",
+    "clinical relevance",
+    "minimal clinically important difference",
+    "MCID",
+    "minimal important difference",
+    "MID",
+    "smallest effect size of interest",
+    "substantive significance"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Concepts"
+  },
   "facts": {
     "estimand": "The effect in its original units (or as a risk difference, ratio, number needed to treat) compared with an externally justified importance threshold.",
     "null": "Statistical significance tests H0: effect = 0; practical importance compares the effect and its CI with a threshold, which is not a statistical null.",
@@ -20,66 +40,194 @@
   },
   "levels": {
     "beginner": [
-      {"id": "idea", "heading": "The idea", "text": "'Statistically significant' only means the data are hard to explain if the true effect were exactly zero. With thousands of participants even a tiny, unimportant difference can be significant; with a few participants an important difference can be non-significant. Whether a difference matters for patients or practice is a separate question."},
-      {"id": "how", "heading": "How to judge importance", "text": "Look at the size of the effect in real units (points on a scale, percentage points, days) and at its confidence interval, and compare them with a threshold that experts agree is meaningful - for example the smallest change patients notice."},
-      {"id": "example", "heading": "Example", "text": "A trial with 5000 people per group finds a difference of 0.5 points on a 100-point pain scale, p = {{p}}. It is statistically significant, but if a change of 5 points is the smallest one patients notice, the whole interval [{{lo}}, {{hi}}] is far below what matters."}
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "'Statistically significant' only means the data are hard to explain if the true effect were exactly zero. With thousands of participants even a tiny, unimportant difference can be significant; with a few participants an important difference can be non-significant. Whether a difference matters for patients or practice is a separate question."
+      },
+      {
+        "id": "how",
+        "heading": "How to judge importance",
+        "text": "Look at the size of the effect in real units (points on a scale, percentage points, days) and at its confidence interval, and compare them with a threshold that experts agree is meaningful - for example the smallest change patients notice."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "A trial with 5000 people per group finds a difference of 0.5 points on a 100-point pain scale, p = {{p}}. It is statistically significant, but if a change of 5 points is the smallest one patients notice, the whole interval [{{lo}}, {{hi}}] is far below what matters."
+      }
     ],
     "intermediate": [
-      {"id": "mcid", "heading": "Minimal important difference", "text": "The minimal clinically important difference (MCID) is 'the smallest difference in score which patients perceive as beneficial' (Jaeschke et al. 1989). It is set from anchor-based or consensus methods, not from the trial's own data. Other fields use a smallest effect size of interest (SESOI) for the same role."},
-      {"id": "regions", "heading": "Reading the CI against the threshold", "text": "- Whole CI above the threshold: the effect is likely important.\n- CI excludes 0 but lies below the threshold: a real but likely unimportant effect.\n- CI includes 0 and reaches above the threshold: inconclusive.\n- CI inside (-threshold, threshold): practically equivalent (formally, use TOST with the threshold as margin)."},
-      {"id": "absolute", "heading": "Absolute and relative effects", "text": "For binary outcomes report absolute effects (risk difference, number needed to treat) as well as relative ones (risk ratio, odds ratio): a risk ratio of 0.5 means very different things for a baseline risk of 20% and of 0.02%."},
-      {"id": "statexplore", "heading": "In StatExplore", "text": "StatExplore never labels an effect 'clinically important' or 'large' on its own: there are no universal small / medium / large labels, and an importance claim requires a threshold you supply and justify. The clinical report style puts the estimate with its CI in original units first."}
+      {
+        "id": "mcid",
+        "heading": "Minimal important difference",
+        "text": "The minimal clinically important difference (MCID) is 'the smallest difference in score which patients perceive as beneficial' (Jaeschke et al. 1989). It is set from anchor-based or consensus methods, not from the trial's own data. Other fields use a smallest effect size of interest (SESOI) for the same role."
+      },
+      {
+        "id": "regions",
+        "heading": "Reading the CI against the threshold",
+        "text": "- Whole CI above the threshold: the effect is likely important.\n- CI excludes 0 but lies below the threshold: a real but likely unimportant effect.\n- CI includes 0 and reaches above the threshold: inconclusive.\n- CI inside (-threshold, threshold): practically equivalent (formally, use TOST with the threshold as margin)."
+      },
+      {
+        "id": "absolute",
+        "heading": "Absolute and relative effects",
+        "text": "For binary outcomes report absolute effects (risk difference, number needed to treat) as well as relative ones (risk ratio, odds ratio): a risk ratio of 0.5 means very different things for a baseline risk of 20% and of 0.02%."
+      },
+      {
+        "id": "statexplore",
+        "heading": "In StatExplore",
+        "text": "StatExplore never labels an effect 'clinically important' or 'large' on its own: there are no universal small / medium / large labels, and an importance claim requires a threshold you supply and justify. The clinical report style puts the estimate with its CI in original units first."
+      }
     ],
     "advanced": [
-      {"id": "individual", "heading": "Average versus individual", "text": "An average effect above the MCID does not mean every patient improves by the MCID, and an average below it does not mean nobody benefits. 'Responder' analyses dichotomize change at the MCID; they lose information and depend on the measurement error of the change score."},
-      {"id": "standardized", "heading": "Standardized effects are not importance", "text": "Cohen's benchmarks (d = 0.2, 0.5, 0.8) were offered as a last resort when nothing better is known (Cohen 1988); they are not measures of practical importance, which depends on the outcome, the context and the costs."},
-      {"id": "large_n", "heading": "Large samples", "text": "As n grows, the SE shrinks and any nonzero difference becomes significant; with registry or survey data the question of importance (and of bias, which does not shrink with n) dominates."}
+      {
+        "id": "individual",
+        "heading": "Average versus individual",
+        "text": "An average effect above the MCID does not mean every patient improves by the MCID, and an average below it does not mean nobody benefits. 'Responder' analyses dichotomize change at the MCID; they lose information and depend on the measurement error of the change score."
+      },
+      {
+        "id": "standardized",
+        "heading": "Standardized effects are not importance",
+        "text": "Cohen's benchmarks (d = 0.2, 0.5, 0.8) were offered as a last resort when nothing better is known (Cohen 1988); they are not measures of practical importance, which depends on the outcome, the context and the costs."
+      },
+      {
+        "id": "large_n",
+        "heading": "Large samples",
+        "text": "As n grows, the SE shrinks and any nonzero difference becomes significant; with registry or survey data the question of importance (and of bias, which does not shrink with n) dominates."
+      }
     ],
     "mathematical": [
-      {"id": "notation", "heading": "Notation", "text": "Effect theta with estimate theta_hat and SE; importance threshold M > 0 set externally."},
-      {"id": "estimand", "heading": "Two different questions", "text": "Statistical: is theta = 0 compatible with the data? Practical: where is theta relative to M? The second needs M, which no test supplies."},
-      {"id": "formulas", "heading": "Formulas", "text": "For a two-group mean difference with known SD sigma and n per group: SE = sigma sqrt(2/n), z = theta_hat / SE. For fixed theta_hat > 0, z grows like sqrt(n), so p -> 0 as n increases while theta_hat (and its relation to M) does not change."},
-      {"id": "numeric", "heading": "Numeric example", "text": "theta_hat = 0.5, sigma = 10, n = 5000 per group: SE = {{se}}, z = {{z}}, p = {{p}}, 95% CI [{{lo}}, {{hi}}]; the upper limit is far below M = 5."}
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Effect theta with estimate theta_hat and SE; importance threshold M > 0 set externally."
+      },
+      {
+        "id": "estimand",
+        "heading": "Two different questions",
+        "text": "Statistical: is theta = 0 compatible with the data? Practical: where is theta relative to M? The second needs M, which no test supplies."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "For a two-group mean difference with known SD sigma and n per group: SE = sigma sqrt(2/n), z = theta_hat / SE. For fixed theta_hat > 0, z grows like sqrt(n), so p -> 0 as n increases while theta_hat (and its relation to M) does not change."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "theta_hat = 0.5, sigma = 10, n = 5000 per group: SE = {{se}}, z = {{z}}, p = {{p}}, 95% CI [{{lo}}, {{hi}}]; the upper limit is far below M = 5."
+      }
     ]
   },
   "numeric_example": {
     "data": "Two groups of 5000, observed mean difference 0.5 points, known SD 10 (normal approximation); importance threshold 5 points (synthetic).",
     "r_check": "se <- 10 * sqrt(2 / 5000); z <- 0.5 / se; zc <- qnorm(0.975)\nc(se = se, z = z, p = 2 * pnorm(-z), lo = 0.5 - zc * se, hi = 0.5 + zc * se)",
-    "values": {"se": 0.2, "z": 2.5, "p": 0.0124193306515523, "lo": 0.108007203091989, "hi": 0.891992796908011},
-    "kinds": {"se": "se", "z": "stat", "p": "p"},
+    "values": {
+      "se": 0.2,
+      "z": 2.5,
+      "p": 0.0124193306515523,
+      "lo": 0.108007203091989,
+      "hi": 0.891992796908011
+    },
+    "kinds": {
+      "se": "se",
+      "z": "stat",
+      "p": "p"
+    },
     "text": "A difference of 0.5 points with 5000 per group gives p = {{p}} and 95% CI [{{lo}}, {{hi}}], entirely below a 5-point minimal important difference."
   },
-  "assumptions": ["The importance threshold is justified independently of the data being analysed."],
+  "assumptions": [
+    "The importance threshold is justified independently of the data being analysed."
+  ],
   "alternatives": [
-    {"lesson": "concept.effect_sizes", "when": "To choose and interpret an effect measure."},
-    {"lesson": "concept.nonsig_vs_equivalence", "when": "To formally show that an effect is below a threshold (TOST)."},
-    {"lesson": "method.C27", "when": "For risk difference, risk ratio and odds ratio from a 2x2 table."},
-    {"lesson": "crosscutting.X03", "when": "For the effect measures and intervals StatExplore reports."}
+    {
+      "lesson": "concept.effect_sizes",
+      "when": "To choose and interpret an effect measure."
+    },
+    {
+      "lesson": "concept.nonsig_vs_equivalence",
+      "when": "To formally show that an effect is below a threshold (TOST)."
+    },
+    {
+      "lesson": "method.C27",
+      "when": "For risk difference, risk ratio and odds ratio from a 2x2 table."
+    },
+    {
+      "lesson": "crosscutting.X03",
+      "when": "For the effect measures and intervals StatExplore reports."
+    }
   ],
   "mistakes": [
-    {"wrong": "The difference was highly significant (p < .001), so the treatment is clinically important.", "right": "The difference was 0.5 points, and the whole 95% CI lies well below the 5-point MCID.", "why": "p reflects n as well as effect size; importance needs a threshold."},
-    {"wrong": "d = 0.25, a small and therefore unimportant effect.", "right": "With an SD of 10 points, d = 0.25 corresponds to 2.5 points; compare it with the MCID for this scale.", "why": "Universal effect-size labels do not measure importance in a given context."},
-    {"wrong": "The risk ratio was 0.5, so the treatment halves risk and should be used.", "right": "Report the risk ratio together with the absolute risk difference and baseline risk.", "why": "Relative effects alone hide the absolute benefit."}
+    {
+      "wrong": "The difference was highly significant (p < .001), so the treatment is clinically important.",
+      "right": "The difference was 0.5 points, and the whole 95% CI lies well below the 5-point MCID.",
+      "why": "p reflects n as well as effect size; importance needs a threshold."
+    },
+    {
+      "wrong": "d = 0.25, a small and therefore unimportant effect.",
+      "right": "With an SD of 10 points, d = 0.25 corresponds to 2.5 points; compare it with the MCID for this scale.",
+      "why": "Universal effect-size labels do not measure importance in a given context."
+    },
+    {
+      "wrong": "The risk ratio was 0.5, so the treatment halves risk and should be used.",
+      "right": "Report the risk ratio together with the absolute risk difference and baseline risk.",
+      "why": "Relative effects alone hide the absolute benefit."
+    }
   ],
-  "limitations": ["MCIDs are themselves estimates and depend on population and anchor method."],
+  "limitations": [
+    "MCIDs are themselves estimates and depend on population and anchor method."
+  ],
   "inputs": [],
   "outputs": [],
-  "code": {"method_id": null},
+  "code": {
+    "method_id": null
+  },
   "examples": [],
-  "simulations": ["SIM03"],
-  "exercises": ["exr.clinical.large_n"],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.clinical.large_n"
+  ],
   "reporting": {
-    "what_to_report": ["Effect in original units with CI", "The importance threshold and its source", "Absolute and relative effects for binary outcomes", "Interpretation of the whole CI relative to the threshold"],
+    "what_to_report": [
+      "Effect in original units with CI",
+      "The importance threshold and its source",
+      "Absolute and relative effects for binary outcomes",
+      "Interpretation of the whole CI relative to the threshold"
+    ],
     "examples": {
       "apa7": "The mean difference of 0.5 points, 95% CI [{{lo}}, {{hi}}], was statistically significant, z = {{z}}, p = {{p}}, but the entire interval lies below the minimal important difference of 5 points.",
       "clinical": "Pain improved by 0.5 points more with treatment (95% CI {{lo}} to {{hi}}; p = {{p}}, z = {{z}}); the upper confidence limit is well below the 5-point minimal clinically important difference.",
       "general": "Difference 0.5, z = {{z}}, p = {{p}}, 95% CI {{lo}} to {{hi}}; importance threshold 5 points (external)."
     },
-    "not_to_write": ["'Highly significant, therefore clinically important.'", "'A medium effect (d = 0.5)' as a statement of importance.", "Relative risk reductions without absolute risks."]
+    "not_to_write": [
+      "'Highly significant, therefore clinically important.'",
+      "'A medium effect (d = 0.5)' as a statement of importance.",
+      "Relative risk reductions without absolute risks."
+    ]
   },
-  "valid_cases": ["Comparing a CI with a prespecified MCID"],
-  "invalid_cases": ["Deriving the MCID from the same trial's results", "Labelling an effect important from p alone"],
-  "tests": [],
-  "references": ["jaeschke_1989", "cohen_1988", "greenland_2016", "wasserstein_lazar_2016", "lakens_scheel_isager_2018", "cumming_2014"],
+  "valid_cases": [
+    "Comparing a CI with a prespecified MCID"
+  ],
+  "invalid_cases": [
+    "Deriving the MCID from the same trial's results",
+    "Labelling an effect important from p alone"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[concept.clinical_vs_statistical]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[concept.clinical_vs_statistical]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[concept.clinical_vs_statistical]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[concept.clinical_vs_statistical]",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM03]"
+  ],
+  "references": [
+    "jaeschke_1989",
+    "cohen_1988",
+    "greenland_2016",
+    "wasserstein_lazar_2016",
+    "lakens_scheel_isager_2018",
+    "cumming_2014"
+  ],
   "reviewed": "2026-12-11"
 }
