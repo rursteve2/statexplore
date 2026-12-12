@@ -1,0 +1,2680 @@
+{
+ "fixture": "V15-PF15",
+ "schema": 1,
+ "cases": [
+  {
+   "case_id": "V15-PF15-C01",
+   "kind": "builder",
+   "key": "t_one_sample",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ]
+   },
+   "opts": {
+    "mu": 50,
+    "alternative": "greater",
+    "conf": 0.9
+   },
+   "compare": [
+    [
+     "t",
+     "One-sample",
+     "t",
+     0,
+     "test$statistic"
+    ],
+    [
+     "df",
+     "One-sample",
+     "df",
+     0,
+     "test$parameter"
+    ],
+    [
+     "p",
+     "One-sample",
+     "p",
+     0,
+     "test$p.value"
+    ],
+    [
+     "lo",
+     "One-sample",
+     "ci_low",
+     0,
+     "test$conf.int[1]"
+    ],
+    [
+     "d",
+     "Effect size",
+     "estimate",
+     0,
+     "cohens_d"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-t_independent",
+   "kind": "builder",
+   "key": "t_independent",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "group": [
+     "grp:a"
+    ]
+   },
+   "opts": {
+    "conf": 0.95
+   },
+   "compare": [
+    [
+     "t",
+     "",
+     "t",
+     0,
+     "test$statistic"
+    ],
+    [
+     "df",
+     "",
+     "df",
+     0,
+     "test$parameter"
+    ],
+    [
+     "p",
+     "",
+     "p",
+     0,
+     "test$p.value"
+    ],
+    [
+     "lo",
+     "",
+     "ci_low",
+     0,
+     "test$conf.int[1]"
+    ],
+    [
+     "hi",
+     "",
+     "ci_high",
+     0,
+     "test$conf.int[2]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-t_welch",
+   "kind": "builder",
+   "key": "t_welch",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "group": [
+     "grp:a"
+    ]
+   },
+   "opts": {
+    "conf": 0.95
+   },
+   "compare": [
+    [
+     "t",
+     "",
+     "t",
+     0,
+     "test$statistic"
+    ],
+    [
+     "df",
+     "",
+     "df",
+     0,
+     "test$parameter"
+    ],
+    [
+     "p",
+     "",
+     "p",
+     0,
+     "test$p.value"
+    ],
+    [
+     "lo",
+     "",
+     "ci_low",
+     0,
+     "test$conf.int[1]"
+    ],
+    [
+     "hi",
+     "",
+     "ci_high",
+     0,
+     "test$conf.int[2]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C04",
+   "kind": "builder",
+   "key": "t_paired",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "first": [
+     "score (pre)"
+    ],
+    "second": [
+     "score_post"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "t",
+     "Paired",
+     "t",
+     0,
+     "test$statistic"
+    ],
+    [
+     "p",
+     "Paired",
+     "p",
+     0,
+     "test$p.value"
+    ],
+    [
+     "lo",
+     "Paired",
+     "ci_low",
+     0,
+     "test$conf.int[1]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C05",
+   "kind": "builder",
+   "key": "anova_oneway",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "factors": [
+     "Größe"
+    ]
+   },
+   "opts": {
+    "adjust": "holm"
+   },
+   "compare": [
+    [
+     "F",
+     "ANOVA table",
+     "F",
+     0,
+     "fit$anova_table$F"
+    ],
+    [
+     "p",
+     "ANOVA table",
+     "p",
+     0,
+     "fit$anova_table[['Pr(>F)']]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C06",
+   "kind": "builder",
+   "key": "anova_welch",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "factor": [
+     "Größe"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "F",
+     "Welch one-way",
+     "F",
+     0,
+     "test$statistic"
+    ],
+    [
+     "df2",
+     "Welch one-way",
+     "df2",
+     0,
+     "test$parameter[2]"
+    ],
+    [
+     "padj",
+     "Pairwise Welch",
+     "p_adjusted",
+     0,
+     "pw$p_adjusted[1]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C07",
+   "kind": "builder",
+   "key": "anova_factorial",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "factors": [
+     "grp:a",
+     "Größe"
+    ]
+   },
+   "opts": {
+    "ss_type": "3"
+   },
+   "compare": [
+    [
+     "F1",
+     "ANOVA table",
+     "F",
+     0,
+     "fit$anova_table$F[1]"
+    ],
+    [
+     "F3",
+     "ANOVA table",
+     "F",
+     2,
+     "fit$anova_table$F[3]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C07b",
+   "kind": "builder",
+   "key": "anova_factorial",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "factors": [
+     "grp:a",
+     "Größe"
+    ]
+   },
+   "opts": {
+    "ss_type": "1"
+   },
+   "compare": [
+    [
+     "F1",
+     "ANOVA table",
+     "F",
+     0,
+     "anova(fit)$F[1]"
+    ],
+    [
+     "F2",
+     "ANOVA table",
+     "F",
+     1,
+     "anova(fit)$F[2]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C08",
+   "kind": "builder",
+   "key": "ancova",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "factors": [
+     "grp:a"
+    ],
+    "covariates": [
+     "log(x)"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "F1",
+     "ANOVA table",
+     "F",
+     0,
+     "fit$anova_table$F[1]"
+    ],
+    [
+     "F2",
+     "ANOVA table",
+     "F",
+     1,
+     "fit$anova_table$F[2]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C09",
+   "kind": "builder",
+   "key": "anova_rm",
+   "data": "long",
+   "measures": {
+    "comfort": "ordinal"
+   },
+   "vars": {
+    "dependent": [
+     "pain"
+    ],
+    "id": [
+     "patient id"
+    ],
+    "within": [
+     "cond"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "F",
+     "ANOVA table",
+     "F",
+     0,
+     "fit$anova_table$F[1]"
+    ],
+    [
+     "p",
+     "ANOVA table",
+     "p",
+     0,
+     "fit$anova_table[['Pr(>F)']][1]"
+    ]
+   ],
+   "rel": 1e-07
+  },
+  {
+   "case_id": "V15-PF15-C09b",
+   "kind": "builder",
+   "key": "anova_mixed",
+   "data": "long",
+   "measures": {
+    "comfort": "ordinal"
+   },
+   "vars": {
+    "dependent": [
+     "pain"
+    ],
+    "id": [
+     "patient id"
+    ],
+    "within": [
+     "cond"
+    ],
+    "between": [
+     "arm"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "F1",
+     "ANOVA table",
+     "F",
+     0,
+     "fit$anova_table$F[1]"
+    ],
+    [
+     "F3",
+     "ANOVA table",
+     "F",
+     2,
+     "fit$anova_table$F[3]"
+    ]
+   ],
+   "rel": 1e-07
+  },
+  {
+   "case_id": "V15-PF15-C11",
+   "kind": "builder",
+   "key": "lm",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "predictors": [
+     "grp:a",
+     "log(x)",
+     "back`tick"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "b1",
+     "Coefficients",
+     "estimate",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se3",
+     "Coefficients",
+     "se",
+     3,
+     "summary(fit)$coefficients[4, 2]"
+    ],
+    [
+     "lo2",
+     "Coefficients",
+     "ci_low",
+     2,
+     "confint(fit)[3, 1]"
+    ],
+    [
+     "r2",
+     "Model fit",
+     "R2",
+     0,
+     "summary(fit)$r.squared"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C11b",
+   "kind": "builder",
+   "key": "lm",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "predictors": [
+     "Größe",
+     "log(x)"
+    ],
+    "nonlinear": [
+     "back`tick"
+    ]
+   },
+   "opts": {
+    "interactions": "two_way",
+    "nl_degree": 2
+   },
+   "compare": [
+    [
+     "b_last",
+     "Coefficients",
+     "estimate",
+     -1,
+     "tail(coef(fit), 1)"
+    ],
+    [
+     "n",
+     "Model fit",
+     "n",
+     0,
+     "nobs(fit)"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C12",
+   "kind": "builder",
+   "key": "lm_hierarchical",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "block1": [
+     "log(x)"
+    ],
+    "block2": [
+     "grp:a",
+     "back`tick"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "F2",
+     "Hierarchical steps",
+     "F_change",
+     1,
+     "anova(m1, m2)$F[2]"
+    ],
+    [
+     "R2",
+     "Hierarchical steps",
+     "R2",
+     1,
+     "summary(m2)$r.squared"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C13",
+   "kind": "builder",
+   "key": "lm_robust",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "predictors": [
+     "grp:a",
+     "log(x)"
+    ]
+   },
+   "opts": {
+    "hc_type": "HC3"
+   },
+   "compare": [
+    [
+     "se2",
+     "",
+     "robust_se",
+     1,
+     "sqrt(diag(V))[2]"
+    ],
+    [
+     "t3",
+     "",
+     "t",
+     2,
+     "lmtest::coeftest(fit, vcov. = V, df = df.residual(fit))[3, 3]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-boot_mean",
+   "kind": "builder",
+   "key": "boot_mean",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ]
+   },
+   "opts": {
+    "boot_draws": 1000,
+    "seed": 7
+   },
+   "compare": [
+    [
+     "lo",
+     "",
+     "ci_low",
+     0,
+     "quantile(draws, 0.025, type = 7)"
+    ],
+    [
+     "hi",
+     "",
+     "ci_high",
+     0,
+     "quantile(draws, 0.975, type = 7)"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-boot_paired",
+   "kind": "builder",
+   "key": "boot_paired",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "first": [
+     "score (pre)"
+    ],
+    "second": [
+     "score_post"
+    ]
+   },
+   "opts": {
+    "boot_draws": 1000,
+    "seed": 7
+   },
+   "compare": [
+    [
+     "lo",
+     "",
+     "ci_low",
+     0,
+     "quantile(draws, 0.025, type = 7)"
+    ],
+    [
+     "hi",
+     "",
+     "ci_high",
+     0,
+     "quantile(draws, 0.975, type = 7)"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-boot_two_group",
+   "kind": "builder",
+   "key": "boot_two_group",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "group": [
+     "grp:a"
+    ]
+   },
+   "opts": {
+    "boot_draws": 1000,
+    "seed": 7
+   },
+   "compare": [
+    [
+     "lo",
+     "",
+     "ci_low",
+     0,
+     "quantile(draws, 0.025, type = 7)"
+    ],
+    [
+     "hi",
+     "",
+     "ci_high",
+     0,
+     "quantile(draws, 0.975, type = 7)"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-cor-pearson",
+   "kind": "builder",
+   "key": "cor_pair",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "x": [
+     "score (pre)"
+    ],
+    "y": [
+     "log(x)"
+    ]
+   },
+   "opts": {
+    "method": "pearson"
+   },
+   "compare": [
+    [
+     "r",
+     "",
+     "r",
+     0,
+     "test$estimate"
+    ],
+    [
+     "p",
+     "",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-cor-spearman",
+   "kind": "builder",
+   "key": "cor_pair",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "x": [
+     "score (pre)"
+    ],
+    "y": [
+     "log(x)"
+    ]
+   },
+   "opts": {
+    "method": "spearman"
+   },
+   "compare": [
+    [
+     "r",
+     "",
+     "r",
+     0,
+     "test$estimate"
+    ],
+    [
+     "p",
+     "",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-cor-kendall",
+   "kind": "builder",
+   "key": "cor_pair",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "x": [
+     "score (pre)"
+    ],
+    "y": [
+     "log(x)"
+    ]
+   },
+   "opts": {
+    "method": "kendall"
+   },
+   "compare": [
+    [
+     "r",
+     "",
+     "r",
+     0,
+     "test$estimate"
+    ],
+    [
+     "p",
+     "",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-cor-ord",
+   "kind": "builder",
+   "key": "cor_pair",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "x": [
+     "rating"
+    ],
+    "y": [
+     "log(x)"
+    ]
+   },
+   "opts": {
+    "method": "spearman"
+   },
+   "compare": [
+    [
+     "r",
+     "",
+     "r",
+     0,
+     "test$estimate"
+    ],
+    [
+     "p",
+     "",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C17",
+   "kind": "builder",
+   "key": "cor_partial",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "x": [
+     "score (pre)"
+    ],
+    "y": [
+     "log(x)"
+    ],
+    "controls": [
+     "back`tick"
+    ]
+   },
+   "opts": {
+    "method": "pearson"
+   },
+   "compare": [
+    [
+     "r",
+     "Partial",
+     "r_partial",
+     0,
+     "test$estimate"
+    ],
+    [
+     "p",
+     "Partial",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-cor_matrix",
+   "kind": "builder",
+   "key": "cor_matrix",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "variables": [
+     "score (pre)",
+     "log(x)",
+     "back`tick"
+    ]
+   },
+   "opts": {
+    "method": "pearson"
+   },
+   "compare": [
+    [
+     "r",
+     "Correlation matrix",
+     "r",
+     0,
+     "ct$r[1, 2]"
+    ],
+    [
+     "padj",
+     "Correlation matrix",
+     "p_adjusted",
+     0,
+     "ct$p[1, 2]"
+    ],
+    [
+     "n",
+     "Correlation matrix",
+     "n",
+     0,
+     "ct$n[1, 2]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C19",
+   "kind": "builder",
+   "key": "prop_one",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "outcome": [
+     "event"
+    ]
+   },
+   "opts": {
+    "event": "event",
+    "p0": 0.4
+   },
+   "compare": [
+    [
+     "p",
+     "",
+     "p",
+     0,
+     "test$p.value"
+    ],
+    [
+     "lo",
+     "",
+     "ci_low",
+     0,
+     "test$conf.int[1]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C21",
+   "kind": "builder",
+   "key": "binom_exact",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "outcome": [
+     "event"
+    ]
+   },
+   "opts": {
+    "event": "event",
+    "p0": 0.4
+   },
+   "compare": [
+    [
+     "p",
+     "",
+     "p",
+     0,
+     "test$p.value"
+    ],
+    [
+     "hi",
+     "",
+     "ci_high",
+     0,
+     "test$conf.int[2]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C20",
+   "kind": "builder",
+   "key": "prop_two",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "outcome": [
+     "event"
+    ],
+    "group": [
+     "grp:a"
+    ]
+   },
+   "opts": {
+    "event": "event"
+   },
+   "compare": [
+    [
+     "chi",
+     "Two-proportion",
+     "chi_square",
+     0,
+     "test$statistic"
+    ],
+    [
+     "p",
+     "Two-proportion",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C22",
+   "kind": "builder",
+   "key": "gof_chisq",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "variable": [
+     "Größe"
+    ]
+   },
+   "opts": {
+    "probs": ""
+   },
+   "compare": [
+    [
+     "chi",
+     "Chi-square goodness",
+     "chi_square",
+     0,
+     "test$statistic"
+    ],
+    [
+     "p",
+     "Chi-square goodness",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C23",
+   "kind": "builder",
+   "key": "assoc_table",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "row": [
+     "grp:a"
+    ],
+    "col": [
+     "Größe"
+    ]
+   },
+   "opts": {
+    "test": "chisq"
+   },
+   "compare": [
+    [
+     "chi",
+     "Test of independence",
+     "statistic",
+     0,
+     "test$statistic"
+    ],
+    [
+     "p",
+     "Test of independence",
+     "p",
+     0,
+     "test$p.value"
+    ],
+    [
+     "V",
+     "Association measures",
+     "estimate",
+     0,
+     "sqrt(unname(chisq.test(tab, correct = FALSE)$statistic) / (sum(tab) * (min(dim(tab)) - 1)))"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C24",
+   "kind": "builder",
+   "key": "assoc_table",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "row": [
+     "grp:a"
+    ],
+    "col": [
+     "event"
+    ]
+   },
+   "opts": {
+    "test": "fisher"
+   },
+   "compare": [
+    [
+     "p",
+     "Test of independence",
+     "p",
+     0,
+     "fisher$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C25",
+   "kind": "builder",
+   "key": "mcnemar",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "first": [
+     "b1"
+    ],
+    "second": [
+     "b2"
+    ]
+   },
+   "opts": {
+    "event": "yes",
+    "method": "exact"
+   },
+   "compare": [
+    [
+     "p",
+     "McNemar test",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C26",
+   "kind": "builder",
+   "key": "cochran_q",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "conditions": [
+     "b1",
+     "b2",
+     "b3"
+    ]
+   },
+   "opts": {
+    "event": "yes"
+   },
+   "compare": [
+    [
+     "Q",
+     "Cochran",
+     "Q",
+     0,
+     "Q"
+    ],
+    [
+     "p",
+     "Cochran",
+     "p",
+     0,
+     "p"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C27",
+   "kind": "builder",
+   "key": "assoc_2x2",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "outcome": [
+     "event"
+    ],
+    "group": [
+     "grp:a"
+    ]
+   },
+   "opts": {
+    "event": "event",
+    "outcome_ref": "none",
+    "exposed": "therapy é",
+    "comparison": "control",
+    "test": "fisher"
+   },
+   "compare": [
+    [
+     "or",
+     "Effect measures",
+     "estimate",
+     0,
+     "or"
+    ],
+    [
+     "lo",
+     "Effect measures",
+     "ci_low",
+     0,
+     "exp(log(or) - qnorm(0.975) * se_or)"
+    ],
+    [
+     "p",
+     "Test",
+     "p",
+     0,
+     "fisher.test(tab)$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C28",
+   "kind": "builder",
+   "key": "sign_one_sample",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ]
+   },
+   "opts": {
+    "mu": 52
+   },
+   "compare": [
+    [
+     "p",
+     "Sign test",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C29",
+   "kind": "builder",
+   "key": "sign_paired",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "first": [
+     "score (pre)"
+    ],
+    "second": [
+     "score_post"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "p",
+     "Sign test",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C30",
+   "kind": "builder",
+   "key": "wilcoxon_one_sample",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ]
+   },
+   "opts": {
+    "mu": 52
+   },
+   "compare": [
+    [
+     "V",
+     "Wilcoxon",
+     "V",
+     0,
+     "test$statistic"
+    ],
+    [
+     "p",
+     "Wilcoxon",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C31",
+   "kind": "builder",
+   "key": "wilcoxon_paired",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "first": [
+     "score (pre)"
+    ],
+    "second": [
+     "score_post"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "V",
+     "Wilcoxon",
+     "V",
+     0,
+     "test$statistic"
+    ],
+    [
+     "p",
+     "Wilcoxon",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C32",
+   "kind": "builder",
+   "key": "mann_whitney",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "group": [
+     "grp:a"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "U",
+     "Mann-Whitney",
+     "U",
+     0,
+     "test$statistic"
+    ],
+    [
+     "p",
+     "Mann-Whitney",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C33",
+   "kind": "builder",
+   "key": "kruskal_wallis",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "group": [
+     "Größe"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "H",
+     "Kruskal-Wallis",
+     "H",
+     0,
+     "test$statistic"
+    ],
+    [
+     "p",
+     "Kruskal-Wallis",
+     "p",
+     0,
+     "test$p.value"
+    ],
+    [
+     "e2",
+     "Kruskal-Wallis",
+     "epsilon_squared",
+     0,
+     "(H - k + 1) / (n - k)"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C34",
+   "kind": "builder",
+   "key": "friedman",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "conditions": [
+     "score (pre)",
+     "score_post",
+     "say \"hi\""
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "Q",
+     "Friedman test",
+     "Q",
+     0,
+     "test$statistic"
+    ],
+    [
+     "W",
+     "Friedman test",
+     "kendalls_W",
+     0,
+     "unname(test$statistic) / (nrow(M) * (ncol(M) - 1))"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C35",
+   "kind": "builder",
+   "key": "ks_two_sample",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "group": [
+     "grp:a"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "D",
+     "Two-sample",
+     "D",
+     0,
+     "test$statistic"
+    ],
+    [
+     "p",
+     "Two-sample",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C36",
+   "kind": "builder",
+   "key": "dunn",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "group": [
+     "Größe"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "z",
+     "Dunn pairwise",
+     "z",
+     0,
+     "dunn$z[1]"
+    ],
+    [
+     "pa",
+     "Dunn pairwise",
+     "p_adjusted",
+     0,
+     "dunn$p_adjusted[1]"
+    ],
+    [
+     "pa3",
+     "Dunn pairwise",
+     "p_adjusted",
+     2,
+     "dunn$p_adjusted[3]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C37",
+   "kind": "builder",
+   "key": "pairwise_wilcoxon",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "group": [
+     "Größe"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "U",
+     "Pairwise Wilcoxon",
+     "U",
+     0,
+     "res$W[1]"
+    ],
+    [
+     "p",
+     "Pairwise Wilcoxon",
+     "p",
+     0,
+     "res$p[1]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C38",
+   "kind": "builder",
+   "key": "equivalence_tost",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "group": [
+     "grp:a"
+    ]
+   },
+   "opts": {
+    "design": "welch",
+    "lower": -6,
+    "upper": 6
+   },
+   "compare": [
+    [
+     "pl",
+     "Equivalence",
+     "p_lower",
+     0,
+     "p_lower"
+    ],
+    [
+     "pu",
+     "Equivalence",
+     "p_upper",
+     0,
+     "p_upper"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C39",
+   "kind": "builder",
+   "key": "noninferiority",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "first": [
+     "score_post"
+    ],
+    "second": [
+     "score (pre)"
+    ]
+   },
+   "opts": {
+    "design": "paired",
+    "margin": -1,
+    "direction": "higher_better"
+   },
+   "compare": [
+    [
+     "p",
+     "Noninferiority",
+     "p",
+     0,
+     "test$p.value"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C40",
+   "kind": "builder",
+   "key": "logistic",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "event"
+    ],
+    "predictors": [
+     "log(x)",
+     "grp:a"
+    ]
+   },
+   "opts": {
+    "event": "event"
+   },
+   "compare": [
+    [
+     "b1",
+     "Coefficients",
+     "B",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se2",
+     "Coefficients",
+     "se",
+     2,
+     "summary(fit)$coefficients[3, 2]"
+    ],
+    [
+     "orlo",
+     "Coefficients",
+     "or_ci_low",
+     1,
+     "exp(ci[2, 1])"
+    ]
+   ],
+   "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C41",
+   "kind": "builder",
+   "key": "ordinal_reg",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "rating"
+    ],
+    "predictors": [
+     "log(x)",
+     "grp:a"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "b",
+     "Coefficients (cumulative",
+     "B",
+     0,
+     "fit$beta[1]"
+    ],
+    [
+     "se",
+     "Coefficients (cumulative",
+     "se",
+     0,
+     "summary(fit)$coefficients[names(fit$beta)[1], 2]"
+    ],
+    [
+     "th",
+     "Thresholds",
+     "estimate",
+     0,
+     "fit$alpha[1]"
+    ]
+   ],
+   "rel": 1e-06
+  },
+  {
+   "case_id": "V15-PF15-C41b",
+   "kind": "builder",
+   "key": "likert_sensitivity",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "rating"
+    ],
+    "predictors": [
+     "log(x)"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "gb",
+     "Gaussian vs ordinal",
+     "gaussian_B",
+     0,
+     "coef(gaussian)[2]"
+    ],
+    [
+     "ob",
+     "Gaussian vs ordinal",
+     "ordinal_log_odds",
+     0,
+     "ordinal_fit$beta[1]"
+    ]
+   ],
+   "rel": 1e-06
+  },
+  {
+   "case_id": "V15-PF15-C42",
+   "kind": "builder",
+   "key": "multinom_reg",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "travel"
+    ],
+    "predictors": [
+     "log(x)"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "b",
+     "Coefficients (baseline",
+     "B",
+     0,
+     "coef(fit)[1, 1]"
+    ],
+    [
+     "b2",
+     "Coefficients (baseline",
+     "B",
+     1,
+     "coef(fit)[1, 2]"
+    ],
+    [
+     "se2",
+     "Coefficients (baseline",
+     "se",
+     1,
+     "se[1, 2]"
+    ],
+    [
+     "b4",
+     "Coefficients (baseline",
+     "B",
+     3,
+     "coef(fit)[2, 2]"
+    ]
+   ],
+   "rel": 1e-05
+  },
+  {
+   "case_id": "V15-PF15-C43",
+   "kind": "builder",
+   "key": "glm_poisson",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "falls"
+    ],
+    "predictors": [
+     "log(x)",
+     "grp:a"
+    ],
+    "exposure": [
+     "days"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "b",
+     "Coefficients",
+     "B",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se",
+     "Coefficients",
+     "se",
+     1,
+     "sqrt(diag(vcov(fit)))[2]"
+    ],
+    [
+     "lo",
+     "Coefficients",
+     "ci_low",
+     1,
+     "ci[2, 1]"
+    ]
+   ],
+   "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C44",
+   "kind": "builder",
+   "key": "glm_nb2",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "nb_count"
+    ],
+    "predictors": [
+     "log(x)"
+    ],
+    "exposure": [
+     "days"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "b",
+     "Coefficients",
+     "B",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se",
+     "Coefficients",
+     "se",
+     1,
+     "sqrt(diag(vcov(fit)))[2]"
+    ]
+   ],
+   "rel": 1e-06
+  },
+  {
+   "case_id": "V15-PF15-C45",
+   "kind": "builder",
+   "key": "glm_quasipoisson",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "falls"
+    ],
+    "predictors": [
+     "log(x)"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "b",
+     "Coefficients",
+     "B",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se",
+     "Coefficients",
+     "se",
+     1,
+     "se[2]"
+    ],
+    [
+     "lo",
+     "Coefficients",
+     "ci_low",
+     1,
+     "ci[2, 1]"
+    ]
+   ],
+   "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C46",
+   "kind": "builder",
+   "key": "glm_gamma",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "cost"
+    ],
+    "predictors": [
+     "log(x)"
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "b",
+     "Coefficients",
+     "B",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se",
+     "Coefficients",
+     "se",
+     1,
+     "se[2]"
+    ],
+    [
+     "lo",
+     "Coefficients",
+     "ci_low",
+     1,
+     "ci[2, 1]"
+    ]
+   ],
+   "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C47",
+   "kind": "builder",
+   "key": "mediation",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "x": [
+     "log(x)"
+    ],
+    "mediator": [
+     "back`tick"
+    ],
+    "dependent": [
+     "score (pre)"
+    ]
+   },
+   "opts": {
+    "boot": 1000,
+    "seed": 3
+   },
+   "compare": [
+    [
+     "ind",
+     "Summary",
+     "indirect",
+     0,
+     "indirect"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C52",
+   "kind": "builder",
+   "key": "alpha",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "items": [
+     "score (pre)",
+     "score_post",
+     "say \"hi\""
+    ]
+   },
+   "opts": {},
+   "compare": [
+    [
+     "a",
+     "Reliability",
+     "raw_alpha",
+     0,
+     "rel$total$raw_alpha"
+    ],
+    [
+     "s",
+     "Reliability",
+     "std_alpha",
+     0,
+     "rel$total$std.alpha"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C48",
+   "kind": "mixed",
+   "data": "long",
+   "measures": {
+    "comfort": "ordinal"
+   },
+   "spec": {
+    "outcome": "pain",
+    "id": "patient id",
+    "time": "time",
+    "predictors": [
+     "arm"
+    ],
+    "random": "slope"
+   },
+   "compare": [
+    [
+     "b",
+     "Fixed effects",
+     "estimate",
+     1,
+     "lme4::fixef(fit)[2]"
+    ],
+    [
+     "se",
+     "Fixed effects",
+     "se",
+     1,
+     "sqrt(diag(as.matrix(vcov(fit))))[2]"
+    ],
+    [
+     "df",
+     "Fixed effects",
+     "df",
+     1,
+     "summary(fit)$coefficients[2, 'df']"
+    ]
+   ],
+   "rel": 1e-06
+  },
+  {
+   "case_id": "V15-PF15-C48b",
+   "kind": "mixed",
+   "data": "long",
+   "measures": {
+    "comfort": "ordinal"
+   },
+   "spec": {
+    "outcome": "pain",
+    "id": "patient id",
+    "time": "time",
+    "predictors": [
+     "arm"
+    ],
+    "random": "intercept",
+    "residual": "ar1"
+   },
+   "compare": [
+    [
+     "b",
+     "Fixed effects",
+     "estimate",
+     1,
+     "nlme::fixef(fit)[2]"
+    ],
+    [
+     "phi",
+     "Residual autocorrelation",
+     "phi",
+     0,
+     "coef(fit$modelStruct$corStruct, unconstrained = FALSE)"
+    ]
+   ],
+   "rel": 1e-06
+  },
+  {
+   "case_id": "V15-PF15-C49",
+   "kind": "mixed",
+   "data": "long",
+   "measures": {
+    "comfort": "ordinal"
+   },
+   "spec": {
+    "outcome": "high_pain",
+    "id": "patient id",
+    "time": "time",
+    "predictors": [
+     "arm"
+    ],
+    "family": "binomial",
+    "random": "intercept",
+    "event": "high"
+   },
+   "compare": [
+    [
+     "b",
+     "Fixed effects",
+     "log_odds",
+     1,
+     "lme4::fixef(fit)[2]"
+    ],
+    [
+     "se",
+     "Fixed effects",
+     "se",
+     1,
+     "sqrt(diag(as.matrix(vcov(fit))))[2]"
+    ]
+   ],
+   "rel": 1e-05
+  },
+  {
+   "case_id": "V15-PF15-C50",
+   "kind": "mixed",
+   "data": "long",
+   "measures": {
+    "comfort": "ordinal"
+   },
+   "spec": {
+    "outcome": "pain",
+    "id": "patient id",
+    "time": "time",
+    "predictors": [
+     "arm"
+    ],
+    "estimator": "gee",
+    "random": "none",
+    "gee_corstr": "exchangeable"
+   },
+   "compare": [
+    [
+     "b",
+     "Coefficients (population",
+     "estimate",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se",
+     "Coefficients (population",
+     "robust_se",
+     1,
+     "sqrt(diag(fit$geese$vbeta))[2]"
+    ]
+   ],
+   "rel": 1e-06
+  },
+  {
+   "case_id": "V15-PF15-C53",
+   "kind": "survey",
+   "data": "survey",
+   "measures": {},
+   "survey": {
+    "design": {
+     "weight": "wt",
+     "psu": "psu",
+     "strata": "stratum"
+    },
+    "analysis": "mean",
+    "variables": [
+     "bmi",
+     "age"
+    ],
+    "outcome": null
+   },
+   "compare": [
+    [
+     "m",
+     "Weighted means",
+     "mean",
+     0,
+     "coef(svymean(~bmi, sub))"
+    ],
+    [
+     "se",
+     "Weighted means",
+     "se",
+     0,
+     "SE(svymean(~bmi, sub))"
+    ]
+   ],
+   "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C53b",
+   "kind": "survey",
+   "data": "survey",
+   "measures": {},
+   "survey": {
+    "design": {
+     "weight": "wt",
+     "psu": "psu",
+     "strata": "stratum"
+    },
+    "analysis": "proportion",
+    "variables": [
+     "sex"
+    ],
+    "outcome": null
+   },
+   "compare": [
+    [
+     "p",
+     "Weighted proportions",
+     "proportion",
+     0,
+     "coef(svymean(~sex, sub))[1]"
+    ],
+    [
+     "se",
+     "Weighted proportions",
+     "se",
+     0,
+     "SE(svymean(~sex, sub))[1]"
+    ]
+   ],
+   "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C54",
+   "kind": "survey",
+   "data": "survey",
+   "measures": {},
+   "survey": {
+    "design": {
+     "weight": "wt",
+     "psu": "psu",
+     "strata": "stratum"
+    },
+    "analysis": "linear",
+    "variables": [
+     "age",
+     "sex"
+    ],
+    "outcome": "bmi"
+   },
+   "compare": [
+    [
+     "b",
+     "Survey-weighted",
+     "estimate",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se",
+     "Survey-weighted",
+     "se",
+     1,
+     "SE(fit)[2]"
+    ],
+    [
+     "F",
+     "Term tests",
+     "F",
+     0,
+     "regTermTest(fit, ~age)$Ftest"
+    ]
+   ],
+   "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C54b",
+   "kind": "survey",
+   "data": "survey",
+   "measures": {},
+   "survey": {
+    "design": {
+     "weight": "wt",
+     "psu": "psu",
+     "strata": "stratum"
+    },
+    "analysis": "logistic",
+    "variables": [
+     "age",
+     "sex"
+    ],
+    "outcome": "obese"
+   },
+   "compare": [
+    [
+     "b",
+     "Survey-weighted",
+     "estimate",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se",
+     "Survey-weighted",
+     "se",
+     1,
+     "SE(fit)[2]"
+    ],
+    [
+     "F",
+     "Term tests",
+     "F",
+     0,
+     "regTermTest(fit, ~age)$Ftest"
+    ]
+   ],
+   "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C54r",
+   "kind": "survey",
+   "data": "survey",
+   "measures": {},
+   "survey": {
+    "design": {
+     "weight": "wt",
+     "replicate_weights": [
+      "rw1",
+      "rw2",
+      "rw3",
+      "rw4",
+      "rw5",
+      "rw6",
+      "rw7",
+      "rw8"
+     ],
+     "replicate_type": "JK1"
+    },
+    "analysis": "linear",
+    "variables": [
+     "age"
+    ],
+    "outcome": "bmi"
+   },
+   "compare": [
+    [
+     "b",
+     "Survey-weighted",
+     "estimate",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se",
+     "Survey-weighted",
+     "se",
+     1,
+     "SE(fit)[2]"
+    ]
+   ],
+   "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C55",
+   "kind": "survey",
+   "data": "survey",
+   "measures": {},
+   "survey": {
+    "design": {
+     "weight": "wt",
+     "psu": "psu",
+     "strata": "stratum"
+    },
+    "analysis": "crosstab",
+    "variables": [
+     "sex",
+     "obese"
+    ],
+    "outcome": null
+   },
+   "compare": [
+    [
+     "F",
+     "Design-adjusted",
+     "F",
+     0,
+     "svychisq(~sex + obese, sub, statistic = 'F')$statistic"
+    ]
+   ],
+   "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C56",
+   "kind": "survey",
+   "data": "survey",
+   "measures": {},
+   "survey": {
+    "design": {
+     "weight": "wt",
+     "psu": "psu",
+     "strata": "stratum"
+    },
+    "analysis": "rank",
+    "variables": [
+     "sex"
+    ],
+    "outcome": "bmi"
+   },
+   "compare": [
+    [
+     "t",
+     "Design-based rank",
+     "t",
+     0,
+     "test$statistic"
+    ],
+    [
+     "est",
+     "Design-based rank",
+     "estimate",
+     0,
+     "test$estimate"
+    ]
+   ],
+   "rel": 1e-08
+  }
+ ]
+}
