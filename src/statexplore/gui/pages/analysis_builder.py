@@ -588,26 +588,27 @@ class AnalysisBuilderPage(QWidget):
         """B-09: every result action is either available or disabled with its reason."""
         cur = self.current[0] if self.current else None
         none = "no result yet: run an analysis or pick one from the results history"
-        self.actions.set_state("code", cur is not None, none)
+        self.actions.set_state("code", cur is not None, none, "UI-RESULT-EMPTY")
         if cur is None:
             for k in ("copy", "tables", "report", "compare", "plots"):
-                self.actions.set_state(k, False, none)
+                self.actions.set_state(k, False, none, "UI-RESULT-EMPTY")
             return
         self.actions.set_state("report", True)
         from ...analysis import plots as std
 
         ok = std.has_panels(cur)              # lazy: panels are built only when the Plots window opens
-        self.actions.set_state("plots", ok, "" if ok else "; ".join(std.unavailable(cur)) or "no plot data")
+        self.actions.set_state("plots", ok, "" if ok else "; ".join(std.unavailable(cur)) or "no plot data",
+                               "UI-RESULT-PLOTS")
         from ...analysis.approaches import refusal as compare_refusal
 
         why = (f"the result did not complete (status {cur.status.value.upper()})"
                if cur.status not in (Status.OK, Status.WARNING) else compare_refusal(cur.kind, cur.inputs.get("options")))
         if cur.kind == "approach_comparison":
             why = "this is already a comparison; open its source result to compare again"
-        self.actions.set_state("compare", not why, why)
+        self.actions.set_state("compare", not why, why, "UI-RESULT-COMPARE")
         no_tables = f"this result has no tables (status {cur.status.value.upper()})"
-        self.actions.set_state("copy", bool(cur.tables), no_tables)
-        self.actions.set_state("tables", bool(cur.tables), no_tables)
+        self.actions.set_state("copy", bool(cur.tables), no_tables, "UI-RESULT-TABLES")
+        self.actions.set_state("tables", bool(cur.tables), no_tables, "UI-RESULT-TABLES")
 
     def _view_code(self) -> None:
         if self.current and self.code_btn.isEnabled():
@@ -700,7 +701,7 @@ class AnalysisBuilderPage(QWidget):
 
         from ...analysis.interpret import tables_tsv
 
-        if self.current:
+        if self.current and self.copy_btn.isEnabled():     # A08: Ctrl+Shift+C never runs a refused (disabled) action
             QApplication.clipboard().setText(tables_tsv(self.current[0]))
             self.status_note.setText(f"Copied {len(self.current[0].tables)} table(s) of '{self.current[0].title}'.")
 

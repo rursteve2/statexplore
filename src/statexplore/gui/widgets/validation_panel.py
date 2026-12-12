@@ -134,12 +134,20 @@ class ValidationPanel(QWidget):
                          ("Selection rule (pipeline)", self.rule),
                          ("Modes", modes), ("Settings", nums)):
             form.addRow(label, w)
+        from .refusal_note import RefusalNote
+
+        # A08: targets this search refuses are listed visibly with their id (not only as disabled-item tooltips)
+        self.target_note = RefusalNote("Prediction target")
+        form.insertRow(1, self.target_note)
         lay.addLayout(form)
         self.auto = QCheckBox("Run this validation automatically when the search finishes")
         lay.addWidget(self.auto)
         self.feas = QLabel()
         self.feas.setWordWrap(True)
-        self.feas.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        # A08: the reasons Run / Preview are disabled are read here: keyboard reachable and named
+        self.feas.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+        self.feas.setFocusPolicy(Qt.StrongFocus)
+        self.feas.setAccessibleName("Validation feasibility and refusal reasons")
         lay.addWidget(self.feas)
         row = QHBoxLayout()
         self.preview_btn = QPushButton("Preview split")
@@ -274,14 +282,22 @@ class ValidationPanel(QWidget):
             i = self.time_var.findData(keep_t)
             self.time_var.setCurrentIndex(i if i >= 0 else 0)
         self.time_var.blockSignals(False)
+        # A08: every set_run (also None: no search) replaces the previous run's refused targets and their reasons
+        allowed = V.allowed_targets(run) if run is not None else {}
+        model = self.target.model()
+        refused = []
+        for i in range(self.target.count()):
+            why = allowed.get(self.target.itemData(i), "")
+            item = model.item(i)
+            item.setEnabled(not why)
+            item.setToolTip(why)
+            if why:
+                refused.append(f"{self.target.itemText(i)}: {why}")
+        if refused:
+            self.target_note.refuse("UI-VAL-TARGET", "; ".join(refused), self.target)
+        else:
+            self.target_note.allow(self.target)
         if run is not None:
-            allowed = V.allowed_targets(run)
-            model = self.target.model()
-            for i in range(self.target.count()):
-                why = allowed.get(self.target.itemData(i), "")
-                item = model.item(i)
-                item.setEnabled(not why)
-                item.setToolTip(why)
             if allowed.get(self.target.currentData()):
                 self.target.setCurrentIndex(self.target.findData(V.default_target(run)))
             if run.settings.workflow == "structure":
@@ -323,6 +339,8 @@ class ValidationPanel(QWidget):
         self.prefix_n.setEnabled(not fixed and self.scope.currentData() == "prefix")
         self.run_btn.setToolTip("")
         self.preview_btn.setToolTip("")
+        self.run_btn.setAccessibleDescription("")
+        self.preview_btn.setAccessibleDescription("")
         if run is None or ds is None:
             self.feas.setText("Configure now; validation runs on a completed search (or automatically when it finishes "
                               "if ticked above).")
@@ -359,6 +377,9 @@ class ValidationPanel(QWidget):
         why = "\n".join(f"[{c}] {V.VALIDATION_CAPABILITIES[c]}" for c in V.deferred(run, self.config()))
         self.run_btn.setToolTip(why)
         self.preview_btn.setToolTip(why)
+        desc = "Unavailable: " + "; ".join(info["problems"]) if info["problems"] else ""   # A08: named for screen readers
+        self.run_btn.setAccessibleDescription(desc)
+        self.preview_btn.setAccessibleDescription(desc)
 
     def preview(self) -> None:
         run, ds = self.get_run(), self.get_dataset()

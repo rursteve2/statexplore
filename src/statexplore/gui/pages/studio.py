@@ -1121,9 +1121,27 @@ class StudioPage(QWidget):
     def _update_actions(self) -> None:
         if self._loading:
             return
-        ok = bool(self.last) and not self.snapshot_problem(deep=False)
+        why = self.snapshot_problem(deep=False) if self.last else ""
+        ok = bool(self.last) and not why
         self.export_btn.setEnabled(ok)
         self.save_btn.setEnabled(ok and self.state.project is not None)
+        note = self._actions_note()           # A08: the reason Export / Save are refused, visible with its id
+        note.reset()
+        if why:
+            for btn in (self.export_btn, self.save_btn):
+                note.refuse("UI-STUDIO-SNAPSHOT", why, btn)
+        elif ok and self.state.project is None:
+            note.refuse("UI-STUDIO-NO-PROJECT", "no project is open (Export still works)", self.save_btn)
+
+    def _actions_note(self):
+        """A08: the Export / Save refusal line under their button row (created on first use)."""
+        note = getattr(self, "_actions_refusal", None)
+        if note is None:
+            from ..widgets.refusal_note import RefusalNote, place_below
+
+            note = self._actions_refusal = RefusalNote("Export and Save plot")
+            place_below(self.export_btn, note)
+        return note
 
     def _invalidate(self, why: str, project: bool = False) -> None:
         """A project / data change: in-flight drawings become stale, the drawing on screen is withdrawn, preview

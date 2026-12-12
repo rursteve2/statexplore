@@ -178,9 +178,10 @@ class CodeDialog(QDialog):
                              "fit. Sensitivity: explicit alternative fits. Research design: power / sample size.\n"
                              "A view that does not apply says why.")
         lay.addWidget(self.mode)
-        self.view_note = QLabel("")
-        self.view_note.setObjectName("hint")
-        self.view_note.setWordWrap(True)
+        from ..widgets.refusal_note import RefusalNote
+
+        # A08: a refused view / bundle is stated visibly with its stable id (not in a disabled button's tooltip only)
+        self.view_note = RefusalNote("Code view", lead="Not available")
         lay.addWidget(self.view_note)
         text = QPlainTextEdit(script)
         text.setReadOnly(True)
@@ -230,6 +231,8 @@ class CodeDialog(QDialog):
             save.clicked.connect(self._save)
         btns.rejected.connect(self.reject)
         lay.addWidget(btns)
+        self.bundle_note = RefusalNote("Save reproducibility bundle")
+        lay.addWidget(self.bundle_note)
         self._save_btn = save if dataset is not None else None
         from ...export.exporters import code_refusal
 
@@ -245,15 +248,27 @@ class CodeDialog(QDialog):
         view = self.views.get(key)
         self.text.setPlainText(self.scripts.get(key) or "")
         why = "" if key in self.scripts else (view.reason if view is not None and view.reason else "not available")
-        self.view_note.setText(f"Not available: {why}" if why else "")
+        self.view_note.reset()
         for b, tip in ((self.copy_btn, "Copy the whole view (select text and Ctrl+C for a part)"),
                        (self.export_btn, "Save the code shown (this view only) as a plain .R file. For a "
                                          "self-checking runnable folder with the data, use 'Save reproducibility "
                                          "bundle'.")):
             b.setEnabled(not why)
             b.setToolTip(f"Unavailable: {why}" if why else tip)
+            if why:
+                self.view_note.refuse("UI-CODE-VIEW", why, b)
         if self._save_btn is not None:     # a bundle holds the exact script, or the visualization built on it (AUD9-09)
             self._save_btn.setEnabled(key in ("complete", "visualization") and not self._code_refusal and not why)
+            self.bundle_note.reset()
+            self._save_btn.setAccessibleDescription("")
+            if self._code_refusal:          # W1-AUD-06: the registry's reason, visible with its id
+                self.bundle_note.refuse("UI-CODE-BUNDLE", self._code_refusal, self._save_btn)
+            elif why:                        # the view's own reason is stated (with its id) on the line above
+                self._save_btn.setAccessibleDescription(self.view_note.text())
+            elif key not in ("complete", "visualization"):
+                self.bundle_note.refuse("UI-CODE-BUNDLE-VIEW", "a reproducibility bundle holds the exact script (or the "
+                                        "visualization built on it): choose the Exact or Visualization view",
+                                        self._save_btn)
 
     def _save_r(self, path: str | None = None) -> None:
         from pathlib import Path

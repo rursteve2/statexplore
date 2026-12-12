@@ -994,3 +994,38 @@ def configured(production_key: str, options: Mapping[str, Any]) -> Capability:
 
         cap = replace(cap, variant=",".join(parts), **over)
     return cap
+
+
+# ---- v1.5.0 A08 (F140-AUD-T01): stable ids of GUI refusals ----------------------------------------------------------
+# Every control that is disabled because something is refused / unavailable shows a visible line "Unavailable: <reason>
+# [<ID>]" next to it (gui/widgets/refusal_note.py). The ids are declared ONLY here (id -> what is refused); pages never
+# invent their own. The human reason shown with an id is the specific one of the moment (often a registry / route text,
+# e.g. refusal() above); the id stays stable across wordings. Studio prediction refusals keep their PRED-* ids
+# (viz.predict) and the AMD validation deferrals their amd.validation.* ids (AMD_VALIDATION_DEFERRED).
+UI_REFUSALS: Mapping[str, str] = MappingProxyType({
+    "UI-RESULT-EMPTY": "result action: no result is shown yet",
+    "UI-RESULT-TABLES": "result action: the result has no tables",
+    "UI-RESULT-PLOTS": "result action: no standard plots from stored plot data for this result",
+    "UI-RESULT-COMPARE": "result action: approach comparison is not available for this result",
+    "UI-CODE-VIEW": "code window: the selected code view does not apply to this result",
+    "UI-CODE-BUNDLE": "code window: the capability registry does not offer a reproducibility bundle for this analysis",
+    "UI-CODE-BUNDLE-VIEW": "code window: a bundle holds the exact script or its visualization, not the selected view",
+    "UI-MIXED-COMPARE": "mixed models: the mixed vs GEE approach comparison is refused for this fit",
+    "UI-STUDIO-ROUTE": "survey / validation: no Visualization Studio route for this result",
+    "UI-STUDIO-SNAPSHOT": "Visualization Studio: export / save refused, the drawn plot is out of date",
+    "UI-STUDIO-NO-PROJECT": "Visualization Studio: save refused, no project is open",
+    "UI-SCREEN-SEND": "screening: the stored record cannot be sent to Automated Model Discovery",
+    "UI-VAL-TARGET": "AMD validation: a prediction target is not available for this search",
+    "UI-DISC-STRUCTURE": "AMD: a covariance / random-effect structure is not offered with a higher-level cluster",
+    "UI-DISC-WORKFLOW-B": "AMD: search settings not used by workflow B (the fixed part is locked)",
+    "UI-VIEW-OPTIONS": "main window: this page has no separate list / options pane",
+    "UI-R-START": "main window: R could not be started",
+})
+
+
+def ui_refusal(ref_id: str) -> str:
+    """What the GUI refusal id `ref_id` refuses (A08); RegistryError for an id not declared in UI_REFUSALS."""
+    try:
+        return UI_REFUSALS[ref_id]
+    except KeyError:
+        raise RegistryError(f"unknown GUI refusal id {ref_id!r}: not declared in registry.UI_REFUSALS") from None

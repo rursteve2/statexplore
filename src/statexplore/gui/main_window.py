@@ -180,6 +180,9 @@ class MainWindow(QMainWindow):
         self._build_view_menu()
         self.sidebar.currentRowChanged.connect(self._page_changed)
         self.r_label = QLabel("Starting R…")
+        self.r_label.setAccessibleName("R status")
+        self.r_label.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+        self.r_label.setFocusPolicy(Qt.TabFocus)       # A08: a start failure (with its id) is reachable by keyboard
         self.statusBar().addPermanentWidget(self.r_label)
         self.state.r_status_changed.connect(self.r_label.setText)
         # Start R in the background now, so the first analysis is fast and the status bar shows
@@ -260,6 +263,11 @@ class MainWindow(QMainWindow):
             b.setAutoRaise(True)
             cl.addWidget(b)
             self.toggle_buttons[key] = b
+        from .widgets.refusal_note import RefusalNote
+
+        self.options_note = RefusalNote("Options pane toggle")   # A08: the disabled toggle's reason, visible
+        self.options_note.setWordWrap(False)
+        cl.insertWidget(0, self.options_note)
         self.view_corner = corner        # kept referenced: PySide does not take ownership of a corner widget
         self.menuBar().setCornerWidget(corner, Qt.TopRightCorner)
         self._sync_view_actions()
@@ -285,6 +293,11 @@ class MainWindow(QMainWindow):
         self.act_options.setEnabled(p is not None)
         self.act_options.setToolTip("Show / hide this page's list and options panes (Ctrl+Shift+O)" if p is not None
                                     else "Unavailable: this page has no separate list / options pane")
+        if p is None:
+            self.options_note.refuse("UI-VIEW-OPTIONS", "Options - this page has no separate list / options pane",
+                                     self.toggle_buttons["options"])
+        else:
+            self.options_note.allow(self.toggle_buttons["options"], description="")
 
     def _set_sidebar(self, on: bool) -> None:
         self.sidebar.setVisible(on)
@@ -361,10 +374,18 @@ class MainWindow(QMainWindow):
     def _warm_up_r(self) -> None:
         def ok(info) -> None:
             self.r_label.setText(f"R ready: {info.get('r_version', '')}")
+            self.r_label.setToolTip("")
+            self.r_label.setAccessibleDescription("")
 
         def failed(msg: str) -> None:
-            self.r_label.setText("R not available — see Settings")
+            # A08: the start failure is stated in the status bar itself (stable id + first line), not only as a tooltip
+            from .widgets.refusal_note import refusal_text
+
+            first = next((ln.strip() for ln in str(msg).splitlines() if ln.strip()), "unknown error")
+            first = first if len(first) <= 160 else first[:157] + "..."
+            self.r_label.setText(refusal_text("UI-R-START", first, lead="R not available") + " — see Settings")
             self.r_label.setToolTip(msg)
+            self.r_label.setAccessibleDescription(str(msg))
 
         self.state.run_r(lambda s: s.worker.ready_info, ok, failed)
 
