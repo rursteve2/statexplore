@@ -570,7 +570,10 @@ def test_REQ_12_research_design_page_shows_the_proportion_mde_and_planned_counts
     page.calc.click()
     txt = page.out.toPlainText()
     m, _ = design_mde(DesignSpec("two_prop", 0.35, p0=0.5, ratio=2.0, attrition=0.1), 100)
-    assert f"{m:.6f}" in txt and "not available" not in txt
+    from statexplore.core.numfmt import fmt_num        # A11 (v1.5): the MDE is shown in the display precision
+    shown = fmt_num(m)
+    assert shown in txt and "not available" not in txt
+    assert abs(float(shown) - m) <= 0.5 * 10.0 ** -len(shown.split(".")[1])   # the shown digits are m's own
     assert "Recruit for the planned n" in txt and str(math.ceil(100 / 0.9) + math.ceil(200 / 0.9)) in txt
     assert "check(\"MDE\"" in page.last["r_code"]
 

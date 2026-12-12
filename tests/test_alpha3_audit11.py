@@ -118,8 +118,8 @@ def test_aud11_01_log_named_and_superiority_measures():
         return rp.render(r).sections["Interpretation"]
     assert "includes the null value 0" in one("Log odds ratio", 0.4, -0.1, 0.9)        # latent case: log scale
     assert "includes the null value 0" in one("Difference in log odds", 0.4, -0.1, 0.9)
-    assert "includes the null value 0.500" in one("Probability of superiority", 0.6, 0.45, 0.75)   # N11
-    assert "positive (above 0.500)" in one("Probability of superiority", 0.65, 0.55, 0.8)
+    assert "includes the null value 0.5000" in one("Probability of superiority", 0.6, 0.45, 0.75)   # N11
+    assert "positive (above 0.5000)" in one("Probability of superiority", 0.65, 0.55, 0.8)   # A11 (v1.5) display precision
 
 
 # ---- AUD11-02 (P2): Kenward-Roger sources ------------------------------------------------------------------------------------
