@@ -12,7 +12,7 @@ Status: PROPOSED / pinned reference (v1.5.0 `pool` workstream). Pinned BEFORE th
   SHA256SUMS.txt); `inputs/PF043_expected_v0160.csv`: the 74 accepted PF043 expected rows (columns campaign, key,
   expected, atol, rtol) — the inherited anchor (V04 / V05 reuse its five lm fits).
 
-## Oracles (two, independent)
+## Oracles (three, independent)
 1. `oracle_mice.R` — native: mice 3.20.0 `pool.scalar`, `pool(as.mira(lm fits))`, `D1`, internal `D2.chisq`;
    mitml 0.4-5 `.D1` / `.D2` (what `mice::D1` / `D2` delegate to; installed in a separate reference library, never
    in the application's library); mitools `MIcombine` (full pooled covariance); stats `pbeta` / `pnorm` (log tails),
@@ -22,6 +22,14 @@ Status: PROPOSED / pinned reference (v1.5.0 `pool` workstream). Pinned BEFORE th
 2. `oracle_exact.py` — exact rational arithmetic (`fractions.Fraction`; inputs converted from doubles exactly) for
    every rational quantity (qbar, ubar, b, t, riv, lambda, Barnard–Rubin df, FMI, full T, D1 F / df2 / riv incl.
    Reiter 2007 df); 60-digit decimals for SE and D2. Standard library only. Writes `expected_exact.csv`.
+
+3. `oracle_tail_mpmath.py` — p and natural-log p at 60 digits (mpmath 1.4.1, reference-only environment) evaluated
+   at the EXACT statistic and df of oracle 2 (incomplete beta; density quadrature for df > 1e7, the two agree to all
+   25 checked digits, `logs/oracle_tail_selfcheck.txt`). It is the reference for every p / log p key: R's tails
+   receive x = df/(df + t^2) already rounded to double (S08, df ~ 1.8e36: R's log p is 0, true −1.1479) and R's
+   pbeta loses ~5e-13 relative at df 4e11 (S12), both disclosed in `logs/oracle_agreement.log`.
+   `tail_grid_mpmath.py` writes `tail_grid.csv`: 132 log upper tails (t: df 2.1e-11 … 1.8e36, |t| 0.01 … 5000;
+   F: df1 1/2/5, df2 3.5 … 1e9) at 100 digits, the reference for the tail functions across their whole range.
 
 `build_expected.py` compares the oracles on every shared key, checks cross-route identities (mice::pool vs
 pool.scalar, mice::D1 vs mitml .D1, L'TL from the vector covariance vs scalar pooling of the contrast) and writes
@@ -56,7 +64,8 @@ Log: `logs/oracle_agreement.log` (0 disagreements; worst exact-vs-native relativ
 |---|---|---|
 | alg | relative 1e-12 | pooled algebra of well-conditioned inputs (oracle agreement measured: 4.5e-16) |
 | cond | relative 1e-6 | b and quantities derived from it in S08 / S09 / S12 / S13 / V06 (variance of doubles agreeing to 9–10 digits: any double evaluation has relative error ~ eps·|Q|/sd(Q) ≈ 1e-7) |
-| tail | relative 1e-10, absolute 1e-300 | log p (natural log), p, CI bounds |
+| tail | relative 1e-10, absolute 1e-14 | log p (natural log); the absolute floor is the double precision of p itself when p is near 1 (log p near 0) |
+| tailp | relative 1e-10, absolute 1e-300 | p, CI bounds |
 | status | exact string | predeclared status / reason ids of adverse cases |
 
 Disclosed oracle-agreement exception: S10 (lambda = 1 − 7.5e-13): mice's df forms 1 − lambda by subtraction, relative

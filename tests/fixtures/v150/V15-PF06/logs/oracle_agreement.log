@@ -1,5 +1,8 @@
 EXCEPTION (disclosed native cancellation) ('S10', 'df') exact=2.113636363612441e-11 native=2.1138242671176065e-11 rel=8.89e-05
+EXCEPTION (disclosed native tail limitation) ('S08', 'p') mpmath=0.317310507862914085242730413344 native=1
+EXCEPTION (disclosed native tail limitation) ('S08', 'logp') mpmath=-1.14787446444931825177813998867 native=0
+EXCEPTION (disclosed native tail limitation) ('S10', 'logp') mpmath=-2.71376520004981347890271398608e-10 native=-2.7139970597656012e-10
 EXCEPTION (disclosed native limitation) ('V05.D1[x,group]', 'df2_mice_D1'): native NaN; mice::D1(dfcom = Inf) -> NaN df2 (native limitation)
-shared keys compared: exact vs native; worst relative disagreement per class: {'alg': 4.467478242180107e-16, 'cond': 3.935305831012579e-15}
+shared keys compared: exact vs native; worst relative disagreement per class: {'alg': 4.467478242180107e-16, 'cond': 3.935305831012579e-15, 'tail(native vs mpmath)': 5.312425591706102e-13}
 cross-route identities checked: 33
-expected.csv rows: 639; disagreements: 0
+expected.csv rows: 643; disagreements: 0
