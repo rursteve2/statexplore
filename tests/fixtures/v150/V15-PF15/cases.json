@@ -2675,6 +2675,105 @@
     ]
    ],
    "rel": 1e-08
+  },
+  {
+   "case_id": "V15-PF15-C51",
+   "kind": "eda",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "eda": {
+    "fn": "describe",
+    "variables": [
+     "score (pre)",
+     "log(x)"
+    ]
+   },
+   "compare": [
+    [
+     "m",
+     "describe",
+     "mean",
+     0,
+     "psych::describe(your_data[, c('score (pre)', 'log(x)')])$mean[1]"
+    ],
+    [
+     "sd",
+     "describe",
+     "sd",
+     1,
+     "psych::describe(your_data[, c('score (pre)', 'log(x)')])$sd[2]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C51b",
+   "kind": "eda",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "eda": {
+    "fn": "frequencies",
+    "variables": [
+     "Größe"
+    ]
+   },
+   "compare": [
+    [
+     "n",
+     "Frequencies",
+     "n",
+     0,
+     "tab[[1]]"
+    ],
+    [
+     "vp",
+     "Frequencies",
+     "valid_percent",
+     0,
+     "100 * prop.table(table(your_data[[2]]))[[1]]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C51c",
+   "kind": "eda",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "eda": {
+    "fn": "crosstab",
+    "row": "grp:a",
+    "col": "Größe"
+   },
+   "compare": [
+    [
+     "n11",
+     "Observed counts",
+     "large",
+     0,
+     "tab[1, 1]"
+    ],
+    [
+     "rp",
+     "Row percentages",
+     "medium",
+     0,
+     "100 * prop.table(tab, 1)[1, 2]"
+    ]
+   ],
+   "rel": 1e-09
   }
  ]
 }
