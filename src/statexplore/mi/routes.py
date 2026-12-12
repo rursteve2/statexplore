@@ -547,6 +547,48 @@ sx_mi_extract <- function(e, kind, obj, df_inf) {
 """
 
 
+PRED_KEYS = ("lm", "lm_robust", "logistic", "glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma")
+_LINK = {"lm": "identity", "lm_robust": "identity", "logistic": "logit"}   # every glm_* key: log
+
+
+def grid_lines(ds: Any, spec: "MIAnalysisSpec") -> list[str]:
+    """R code of the explicit prediction grid (MI-R17) with the ORIGINAL coding; NULL when no grid."""
+    from ..rbridge.codegen import alias, level_labels, r_num, r_str, r_vec
+
+    if not spec.prediction_grid:
+        return ["sx_mi_grid <- NULL"]
+    cols = sorted({k for row in spec.prediction_grid for k in row})
+    L = ["sx_mi_grid <- data.frame("]
+    parts = []
+    for n in cols:
+        v = ds.var(n)
+        a = alias(v.alias)
+        vals = [row[n] for row in spec.prediction_grid]
+        if v.is_categorical:
+            levels = ds.levels(n)
+            labels = level_labels(ds, n, levels)
+            parts.append(f"  {a} = factor({r_vec(vals)}, levels = {r_vec(levels)}, labels = {r_vec(labels)})")
+        else:
+            parts.append(f"  {a} = c({', '.join(r_num(x) for x in vals)})")
+    L.append(",\n".join(parts))
+    L.append(")")
+    for n in cols:
+        v = ds.var(n)
+        if v.is_categorical and v.reference_level is not None and v.reference_level in ds.levels(n):
+            labels = level_labels(ds, n, ds.levels(n))
+            L.append(f"sx_mi_grid${alias(v.alias)} <- stats::relevel(sx_mi_grid${alias(v.alias)}, "
+                     f"ref = {r_str(labels[ds.levels(n).index(v.reference_level)])})")
+    L += [
+        "sx_mi_pred <- function(fit) {",
+        "  tt <- stats::delete.response(stats::terms(fit))",
+        "  mf <- stats::model.frame(tt, sx_mi_grid, xlev = fit$xlevels)",
+        "  X <- stats::model.matrix(tt, mf, contrasts.arg = fit$contrasts)",
+        "  off <- stats::model.offset(mf)",
+        "  list(X = sx_mi_mat(X), coef = I(colnames(X)), offset = if (is.null(off)) NULL else I(as.numeric(off))) }",
+    ]
+    return L
+
+
 def build_script(ds: Any, spec: MIAnalysisSpec, body: str, names: Sequence[str], csv_path: str, m: int,
                  extract: tuple[str, str], df_inf: bool, df_rule: str) -> str:
     from ..rbridge.codegen import R_HELPERS, alias, r_str, r_vec_lines
@@ -569,6 +611,7 @@ def build_script(ds: Any, spec: MIAnalysisSpec, body: str, names: Sequence[str],
         "})",
         _EXTRACT_R,
         f"sx_mi_emm <- {'TRUE' if spec.production_key in ('anova_oneway', 'anova_factorial') else 'FALSE'}",
+        *grid_lines(ds, spec),
         "sx_mi_fits <- list()",
         f"for (sx_mi_i in seq_len({int(m)})) {{",
         "  dat <- sx_mi_all[sx_mi_all$sx_imp == sx_mi_i, -(1:2), drop = FALSE]",
@@ -579,7 +622,9 @@ def build_script(ds: Any, spec: MIAnalysisSpec, body: str, names: Sequence[str],
         "  sx_mi_w <- character()",
         "  sx_mi_r <- withCallingHandlers(tryCatch({",
         "    eval(sx_mi_body, envir = sx_mi_e)",
-        f"    c(list(status = \"ok\"), sx_mi_extract(sx_mi_e, {r_str(kind)}, {r_str(obj)}, {'TRUE' if df_inf else 'FALSE'}))",
+        f"    sx_mi_x <- c(list(status = \"ok\"), sx_mi_extract(sx_mi_e, {r_str(kind)}, {r_str(obj)}, {'TRUE' if df_inf else 'FALSE'}))",
+        f"    if (!is.null(sx_mi_grid)) sx_mi_x$pred <- sx_mi_pred(get({r_str(obj or 'sx_fit')}, envir = sx_mi_e))",
+        "    sx_mi_x",
         "  }, error = function(e) list(status = \"failed\", error = conditionMessage(e))),",
         "  warning = function(w) { sx_mi_w <<- c(sx_mi_w, conditionMessage(w)); invokeRestart(\"muffleWarning\") })",
         "  sx_mi_r$warnings <- I(unique(sx_mi_w))",
@@ -661,6 +706,8 @@ def prepare(ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataFrame] | N
         raise RouteRefusal("refused", "offset_twice", METRIC_REFUSALS["mi.option.offset_twice"],
                            "mi.option.offset_twice")
     names = _used_names(ds, spec_obj, spec.variables)
+    if spec.prediction_grid:
+        check_grid(ds, spec, names)
     design_vars = list(spec.variables.get("exposure", []))
     if completed is None:
         frames = [ds.analysis_frame(list(names))]
@@ -974,6 +1021,12 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
         base["marginal_means"] = emm
     if kind == "margin":
         base["margin_test"] = margin_test(spec, vp.scalars[0])
+    if spec.prediction_grid:
+        preds = predictions(ds, spec, fits, vp)
+        if isinstance(preds, str):
+            base.update(status="refused", reason="prediction_grid", message=preds)
+            return base
+        base["predictions"] = preds
     status = "ok" if vp.ok else "nonestimable"
     warn = [p["imputation"] for p in per if p["warnings"] or p["checks"]]
     if status == "ok" and warn:
@@ -1213,3 +1266,70 @@ def complete_case(worker: Any, ds: Any, spec: MIAnalysisSpec, *, workdir: str | 
                warnings=[_display(ds, str(w)) for w in _as_list(f.get("warnings"))])
     rec["sample"]["analysed"] = f.get("n")
     return rec
+
+
+def check_grid(ds: Any, spec: MIAnalysisSpec, names: Sequence[str]) -> None:
+    """MI-R17 grid validation (before R): only coefficient routes; every model predictor (and the exposure) given an
+    explicit finite value / valid category in every row; nothing data-dependent (no 'mean', no missing value)."""
+    if spec.production_key not in PRED_KEYS:
+        raise RouteRefusal("refused", "prediction_route", "Pooled predictions (MI-R17) are available only for linear, "
+                           "logistic and log-link count / Gamma regressions; not for this analysis.",
+                           "mi.plot.pooled_prediction_band")
+    preds = [n for slot in ("predictors", "nonlinear", "exposure") for n in spec.variables.get(slot, [])]
+    for i, row in enumerate(spec.prediction_grid, start=1):
+        missing = [n for n in preds if n not in row]
+        if missing:
+            raise RouteRefusal("refused", "prediction_grid", f"Prediction grid row {i} gives no value for "
+                               f"{', '.join(missing)}: every predictor needs an explicit value (no data-dependent "
+                               "defaults such as means of completed data).")
+        for n, x in row.items():
+            if n not in preds:
+                raise RouteRefusal("refused", "prediction_grid", f"Prediction grid row {i}: {n} is not a predictor.")
+            v = ds.var(n)
+            if v.is_categorical:
+                if x not in ds.levels(n):
+                    raise RouteRefusal("refused", "prediction_grid", f"Prediction grid row {i}: {x!r} is not a "
+                                       f"category of {v.display_name} (stale grid?).")
+            elif not isinstance(x, (int, float)) or isinstance(x, bool) or not math.isfinite(float(x)):
+                raise RouteRefusal("refused", "prediction_grid", f"Prediction grid row {i}: {n} must be a finite "
+                                   "number.")
+            elif n in spec.variables.get("exposure", []) and not float(x) > 0:
+                raise RouteRefusal("refused", "prediction_grid", f"Prediction grid row {i}: the exposure must be > 0.")
+
+
+def predictions(ds: Any, spec: MIAnalysisSpec, fits: list[dict[str, Any]], vp: P.VectorPool
+                ) -> list[dict[str, Any]] | str:
+    """Pooled linear predictor x0'beta per grid row from the SAME per-imputation coefficients and covariances
+    (within-imputation variance x0'U_i x0), on the link scale; the offset log(exposure) is added as a constant; bounds
+    on the response scale are the inverse link of the pooled link-scale bounds."""
+    first = fits[0].get("pred")
+    for i, f in enumerate(fits[1:], start=2):
+        if f.get("pred") != first:
+            return f"Completed dataset {i} builds different design rows for the prediction grid (coding differs)."
+    if not isinstance(first, dict):
+        return "The prediction grid could not be evaluated."
+    coef = [str(c) for c in _as_list(first["coef"])]
+    if sorted(coef) != sorted(vp.terms):
+        return "The prediction design columns do not match the pooled coefficients."
+    order = [coef.index(t) for t in vp.terms]
+    X = [[float(x) for x in _as_list(r)] for r in _as_list(first["X"])]
+    off = [float(x) for x in _as_list(first.get("offset"))] if first.get("offset") is not None else [0.0] * len(X)
+    link = _LINK.get(spec.production_key, "log")
+    inv = {"identity": (lambda x: x), "logit": (lambda x: 1.0 / (1.0 + math.exp(-x)) if x >= 0 else
+                                                math.exp(x) / (1.0 + math.exp(x))),
+           "log": (lambda x: math.exp(x) if x < 709 else math.inf)}[link]
+    out = []
+    for row, x, o in zip(spec.prediction_grid, X, off):
+        s = P.contrast(vp, np.asarray(x)[order])
+        rec = {"values": dict(row), "link": link, "offset": o, **s.to_dict()}
+        if s.ok:
+            lo = s.ci_low + o
+            hi = s.ci_high + o
+            rec["link_estimate"] = s.qbar + o
+            rec["response"] = {"estimate": inv(s.qbar + o), "ci_low": inv(lo) if math.isfinite(lo) else
+                               (0.0 if link != "identity" else -math.inf), "ci_high": inv(hi) if math.isfinite(hi)
+                               else math.inf,
+                               "method": "inverse link of the pooled link-scale estimate and bounds (never an "
+                                         "average of per-imputation predicted values or intervals)"}
+        out.append(rec)
+    return out
