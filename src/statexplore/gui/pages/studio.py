@@ -327,6 +327,10 @@ class StudioPage(QWidget):
         for b in (ob, self.fav_btn, db):
             srow.addWidget(b)
         sl.addLayout(srow)
+        from ..widgets.refusal_note import RefusalNote
+
+        self.fav_note = RefusalNote("Favourite")      # A08: the refusal is visible, not only the button's tooltip
+        sl.addWidget(self.fav_note)
         ll.addWidget(sbox)
         ll.addStretch()
 
@@ -1587,6 +1591,11 @@ class StudioPage(QWidget):
         self.fav_btn.setEnabled(not recent)
         self.fav_btn.setToolTip("Unavailable: recent plots cannot be favourites; save the plot first (Ctrl+Shift+S)"
                                 if recent else "Mark / unmark the selected saved plot as a favourite (Ctrl+D)")
+        if recent:
+            self.fav_note.refuse("UI-STUDIO-FAVOURITE", "recent plots cannot be favourites; save the plot first "
+                                 "(Ctrl+Shift+S)", self.fav_btn)
+        else:
+            self.fav_note.allow(self.fav_btn)
 
     def _record(self, name: str) -> dict[str, Any]:
         """The saved settings of the SNAPSHOT on screen (EXT-A4-16: never the controls as edited since)."""

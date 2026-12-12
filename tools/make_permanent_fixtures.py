@@ -92,8 +92,11 @@ def iter_files(root: Path):
 
 
 def load_sources(fixtures: Path, repo: Path, spec: dict) -> dict[str, bytes]:
-    """Source key -> bytes. Keys: 'fixtures/<path under tests/fixtures/v150>' and 'repo/<supplement path>'."""
-    src = {"fixtures/" + p.relative_to(fixtures).as_posix(): p.read_bytes() for p in iter_files(fixtures)}
+    """Source key -> bytes. Keys: 'fixtures/<path under tests/fixtures/v150>' and 'repo/<supplement path>'. Top-level
+    folders listed in cases.json `excluded_sources` (with the reason) are not library inputs."""
+    excluded = spec.get("excluded_sources", {})
+    src = {"fixtures/" + p.relative_to(fixtures).as_posix(): p.read_bytes() for p in iter_files(fixtures)
+           if p.relative_to(fixtures).parts[0] not in excluded}
     for rel, _ in spec["supplements"]:
         p = repo / rel
         if not p.is_file():
@@ -146,6 +149,8 @@ def scan_tests(tests_dir: Path, spec: dict) -> dict[str, list[str]]:
         alts = [re.escape(t) + (r"(?![0-9a-z])" if re.fullmatch(r"V15[-_]PF\d+", t) else "") for t in c["test_tokens"]]
         pats[c["pf"]] = re.compile("|".join(alts))
     for path in sorted(tests_dir.glob("test_v150_*.py")):
+        if path.name == "test_v150_kit_pf017.py":       # the builder's own tests (synthetic ids) consume no case
+            continue
         text = path.read_text(encoding="utf-8")
         tree = ast.parse(text)
         defs: dict[str, ast.AST] = {}
@@ -305,8 +310,9 @@ Byte copies of the provisional files; provisional ids inside them are kept uncha
 SUPPLEMENT_README = """# Supplement
 
 `tests/v150_rcode_data.py`: byte copy of the repository helper that generates the PF100 synthetic datasets (seeds 1501,
-1502, 1503; numpy + pandas). PF100 has no archived numeric expected values: its comparisons pair the application result
-with the exported educational R script in a fresh R process at test time.
+1502, 1503; numpy + pandas). `tests/v150_migui_data.py`: byte copy of the helper that generates the data of the PF100
+MI cases (`mi_cases.json`, `mi_frame`, seed 1555). PF100 has no archived numeric expected values: its comparisons pair
+the application result with the exported educational R script in a fresh R process at test time.
 """
 
 
@@ -382,8 +388,8 @@ def acceptance(spec: dict, refs: dict[str, str], n_parent: int, ev_cases: dict, 
                  [f"- {d}" for d in disp]
     lines += ["", f"Route / oracle mapping: PF086_104/ROUTE_ORACLE_MAPPING_{TAG}.csv. Runner evidence: "
               "PF086_104/evidence/runner_execution/ (summary_cases.csv, summary_steps.csv, comparisons.csv, per-step logs).",
-              "", "Open items: PF102 has two differing design texts (README R = 2000 / D1-D5 vs design.json R = 500 / "
-              "3 DGPs) to reconcile before the long run; PF099 datasets are produced by application code (not "
+              "", "Open items: PF102 is a design (design.json authoritative: R = 500, m = 10, 3 DGPs; README reconciled to "
+              "it) whose long run is pending; PF099 datasets are produced by application code (not "
               "regenerated here); PF103 / PF104 regenerate only with the v1.4.0 tree.", ""]
     if run_info:
         lines += ["Runner execution record:", "", "```", run_info, "```", ""]

@@ -121,7 +121,7 @@ reused): PASS PF086-090, PF093, PF095, PF095-a, PF096-099; REVIEW (outputs byte-
 PF092; NOT_RUN with reason PF094, PF100, PF101, PF102, PF103, PF104. Application status of every new case
 PROPOSED / NOT_RUN. `tests/test_v150_kit_pf017.py` 10 passed. Privacy: new files clean; two carried v0.16.0 files
 (PF055_085 planning doc and its copy in a nested candidate ZIP) contain the owner's e-mail - flag for publication review.
-Open: PF102 design texts disagree (README R 2000 / m 20 vs design.json R 500 / m 10).
+Open: PF102 design texts disagree (README R 2000 / m 20 vs design.json R 500 / m 10). Resolved by the fix workstream (re-derived archive and public derivative: `docs/v1.5.0/WS_FIX_NOTES.md` items 1-2).
 
 ## 6. Qualification runner 1.0.0-F150.0 (detail: KIT_FQ150_NOTES.md)
 
