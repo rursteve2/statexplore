@@ -24,7 +24,10 @@ ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / "docs" / "v1.5.0"
 REGS = ["requirements_traceability_v1.5.0.csv", "method_coverage_v1.5.0.csv", "mi_route_matrix_v1.5.0.csv",
         "defect_register_v1.5.0.csv", "decision_register_v1.5.0.csv", "Gate_Register_v1.5.0.csv",
-        "Test_Register_v1.5.0.csv"]
+        "Test_Register_v1.5.0.csv", "capability_register_v1.5.0.csv", "Run_Register_v1.5.0.csv",
+        *(f"rev4/{n}" for n in ("rev4_capability_crosswalk.csv", "rev4_acceptance_groups_crosswalk.csv",
+                                "rev4_decision_execution_crosswalk.csv", "rev4_inherited_gaps_crosswalk.csv",
+                                "nc_ata_w_crosswalk.csv"))]
 RECORDS = ["RELEASE_NOTES_v1.5.0.md", "Final_Acceptance_Record_v1.5.0.md", "Final_Release_Acceptance_Checklist_v1.5.0.md"]
 
 
@@ -48,6 +51,7 @@ def g():
 # ---- reproducibility and test references --------------------------------------------------------------------------
 def test_Q02_docs_registers_are_reproducible(g):
     built = g.build()
+    assert sorted(built) == sorted(REGS)
     for name in REGS:
         assert (D / name).read_text(encoding="utf-8") == built[name], f"{name}: regenerate with make_registers.py"
 
@@ -68,7 +72,7 @@ def test_Q02_docs_every_cited_test_node_exists(g):
     assert len(refs) > 200
     problems = [p for p in (g.ref_problem(r) for r in sorted(refs)) if p]
     assert not problems, problems
-    param = sorted(r for r in refs if "[" in r)
+    param = sorted(r for r in refs if "[" in r and not r.endswith("[*]") and r.startswith("tests/"))
     files = sorted({r.split("::")[0] for r in param})
     if files:
         out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", *files],
@@ -92,20 +96,20 @@ def test_Q02_docs_reference_checker_refuses_what_does_not_exist(g):
 
 
 # ---- no PASS without evidence -------------------------------------------------------------------------------------
-STATUS_COLS = {"requirements_traceability_v1.5.0.csv": "status", "method_coverage_v1.5.0.csv": "status",
-               "mi_route_matrix_v1.5.0.csv": "qualification_status", "Gate_Register_v1.5.0.csv": "raw_status"}
-
-
 def test_Q08_docs_no_pass_without_evidence(g):
     pending = [s for s, v in g.QUAL.items() if v == g.PENDING]
-    for name, col in STATUS_COLS.items():
+    assert set(g.STATUS_KEYS) >= {"requirements_traceability_v1.5.0.csv", "capability_register_v1.5.0.csv",
+                                  "Run_Register_v1.5.0.csv", "rev4/rev4_capability_crosswalk.csv"}
+    for name, cols in g.STATUS_KEYS.items():
         for r in _read(name):
-            st = r[col]
+            st = r[cols[0]]
             assert st.split(" ", 1)[0] in g.STATUS_VOCAB, (name, st)
             if st.startswith("PASS"):
                 assert r["qualification_pending"] == "none", (name, r)
             if r["qualification_pending"] != "none":
                 assert st in ("NOT_RUN", "BLOCKED") and "PENDING:" in r["qualification_pending"], (name, r)
+            if st.startswith("NOT_APPLICABLE"):
+                assert r.get("v150_disposition", "").startswith("NOT_IN_V1_5_SCOPE"), (name, r)
     for r in _read("Gate_Register_v1.5.0.csv"):
         assert not r["raw_status"].startswith("PASS")
         if r["qualification_pending"] != "none":
@@ -324,3 +328,55 @@ def test_Q08_docs_privacy_no_user_paths_or_e_mails(g):
     for p in files:
         problems += g.privacy_problems(p.read_text(encoding="utf-8", errors="replace"), str(p.relative_to(ROOT)))
     assert not problems, problems
+
+
+# ---- capability register, Rev4 crosswalks, run register -----------------------------------------------------------
+def test_A03_docs_capability_register_has_every_live_registry_id():
+    from statexplore.core import registry as R
+    from statexplore.export import edu_code_routes as E
+    from statexplore.mi.capabilities import MI_CAPABILITIES
+    from statexplore.mi.route_capabilities import METRIC_REFUSALS, ROUTE_IDS, ROUTE_REFUSAL_IDS
+
+    caps = {r["id"]: r for r in _read("capability_register_v1.5.0.csv")}
+    want = (set(R.UI_REFUSALS) | set(MI_CAPABILITIES) | set(METRIC_REFUSALS) | set(ROUTE_IDS.values())
+            | set(ROUTE_REFUSAL_IDS.values()) | {f"mi_pool:{k}" for k in R.registry()}
+            | {r.route_id for r in E.routes().values() if r.status == "NOT_AVAILABLE"})
+    assert len(want) > 150 and not want - set(caps), sorted(want - set(caps))
+    assert all(R.refusal_id(i) for i in set(R.UI_REFUSALS) | set(MI_CAPABILITIES) | set(METRIC_REFUSALS)
+               | set(ROUTE_REFUSAL_IDS.values()))
+    for k in R.registry():
+        cid, _ = R.mi_pool_refusal(k)
+        st = caps[f"mi_pool:{k}"]["status"]
+        assert st == (f"REFUSAL ({cid})" if cid else "AVAILABLE"), (k, st)
+    for i, c in MI_CAPABILITIES.items():
+        assert caps[i]["capability"] == c.reason and caps[i]["status"] == c.kind.upper(), i
+    # the v1.4.0 register is carried unchanged, field by field
+    old = list(csv.DictReader((ROOT / "docs" / "v1.4.0" / "capability_register_v1.4.0.csv").open(encoding="utf-8")))
+    for r in old:
+        assert {k: caps[r["id"]][k] for k in r} == r, r["id"]
+        assert caps[r["id"]]["v150_kind"] == "CARRIED_V140"
+
+
+def test_Q03_docs_rev4_crosswalks_carried_with_v150_status():
+    for p in sorted((ROOT / "docs" / "v1.4.0" / "rev4").glob("*.csv")):
+        old = list(csv.DictReader(p.open(encoding="utf-8")))
+        new = _read(f"rev4/{p.name}")
+        assert [r["rev4_id"] for r in new] == [r["rev4_id"] for r in old], p.name
+        for o, n in zip(old, new):
+            assert {k: n[k] for k in o} == o, (p.name, o["rev4_id"])
+            if o["f140_disposition"] == "NOT_IN_V1_4_SCOPE":
+                assert n["v150_status"].startswith("NOT_APPLICABLE")
+            else:
+                assert n["v150_disposition"].startswith("CARRIED_") and (
+                    n["v150_status"] == "NOT_RUN") == ("PENDING:FULL_SUITE" in n["qualification_pending"])
+
+
+def test_Q04_docs_run_register_has_every_qualification_run(g):
+    runs = {r["run_key"]: r for r in _read("Run_Register_v1.5.0.csv")}
+    assert set(runs) == {"FULL_SUITE", "KIT_FROZEN", "ATA_CONFIGURED", "ATA_PILOT", "Q1", "Q2", "PERF", "OFFLINE",
+                         "REAL_DISPLAY", "PF17_500", "AI_REVIEW"}
+    for k, r in runs.items():
+        filled = all(r[f] != g.PENDING for f in g.RUN_FIELDS)
+        assert r["status"] == ("REVIEW_REQUIRED" if filled else "NOT_RUN"), k
+        if g.QUAL.get(k, g.PENDING) != g.PENDING:   # a stage with evidence must have its run recorded
+            assert filled, k
