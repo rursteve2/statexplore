@@ -60,6 +60,7 @@ evidence; an unticked box is not done.
 - [ ] v1.8 deferrals recorded as deferred, never PASS (INH-150-01); v1.4 waivers not reused (INH-150-02). — `decision_register_v1.5.0.csv`
 
 ## G. Acceptance and release
+- [ ] Run register filled for every run (`RUNS`); capability register and `rev4/` crosswalks re-verified by the full run of record (PENDING:FULL_SUITE until then). — @@PENDING:run_register
 - [ ] Registers complete and regenerated with the imported evidence (`python docs/v1.5.0/make_registers.py --junit … --label …` after filling `QUAL`); release gate row REL-G1 not BLOCKED; zero open P0–P2; no unapproved P3. — @@PENDING:registers_final
 - [ ] Technical GO by the AI agents working for the developer on the exact immutable candidate (no independent human reviewer); delegated authorization under OD18 / OD26 recorded in `Final_Acceptance_Record_v1.5.0.md` §6 (no owner signature). If not satisfied: HOLD. — @@PENDING:technical_recommendation
 - [ ] Publish exactly the accepted portable and the source / tag / kits / runner / fixtures / evidence / `SHA256SUMS.txt`; no rebuild, repack or metadata edit; verify the downloaded public portable SHA-256 against the accepted hash and the tag against the build commit. — @@PENDING:public_hash_match

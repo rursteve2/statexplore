@@ -11,7 +11,8 @@ work as PASS. Source authority: handoff 00–13 (revision 1.0, 2026-12-11), the 
 2026-12-12 (`decision_register_v1.5.0.csv`), the accepted Rev4 / ATA requirements and the v1.4.0 records. Attachments:
 `Final_Release_Acceptance_Checklist_v1.5.0.md`, `Gate_Register_v1.5.0.csv`, `Test_Register_v1.5.0.csv`,
 `requirements_traceability_v1.5.0.csv`, `method_coverage_v1.5.0.csv`, `mi_route_matrix_v1.5.0.csv`,
-`defect_register_v1.5.0.csv`, `decision_register_v1.5.0.csv`.
+`defect_register_v1.5.0.csv`, `decision_register_v1.5.0.csv`, `capability_register_v1.5.0.csv`,
+`Run_Register_v1.5.0.csv`, `rev4/*.csv`.
 
 ## 1. Candidate freeze and provenance
 | Field | Actual verified value / evidence |
