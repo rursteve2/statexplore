@@ -28,6 +28,7 @@ from typing import Any, Iterable
 import numpy as np
 
 from ..core.variables import Measure, Storage
+from ..core.numfmt import fmt_num
 from . import defaults as D
 from .capabilities import MIRefusal
 from .missingness import CellState, FrozenView
@@ -140,7 +141,7 @@ def em_mvn(X: np.ndarray, tol: float = D.EM_TOL, max_iter: int = D.EM_MAX_ITER) 
         ev = np.linalg.eigvalsh(sigma)
         if not ev[-1] > 0 or ev[0] / ev[-1] < D.SINGULAR_REL_EIGEN:
             raise MIRefusal("mi.mcar.singular_covariance",
-                            f"smallest / largest eigenvalue {ev[0] / ev[-1] if ev[-1] > 0 else 0:.3g} at EM iteration {it}")
+                            f"smallest / largest eigenvalue {fmt_num(ev[0] / ev[-1] if ev[-1] > 0 else 0.0)} at EM iteration {it}")
         if change < tol:
             return EMEstimate(mu, sigma, it, True, change)
     return EMEstimate(mu, sigma, max_iter, False, change)
@@ -216,7 +217,7 @@ def _run(view: FrozenView, names: list[str], res: MCARResult) -> None:
         raise MIRefusal("mi.mcar.too_few_patterns", f"df = {df}")
     em = em_mvn(Xu)
     if not em.converged:
-        raise MIRefusal("mi.mcar.nonconvergence", f"{em.iterations} iterations, last change {em.max_change:.3g}")
+        raise MIRefusal("mi.mcar.nonconvergence", f"{em.iterations} iterations, last change {fmt_num(em.max_change)}")
     stat = little_statistic(Xu, em.mu, em.sigma)
     d2 = stat["statistic"]
     if not math.isfinite(d2):

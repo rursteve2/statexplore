@@ -26,6 +26,7 @@ import numpy as np
 
 from ..core.identity import canonical, digest
 from ..core.variables import Measure
+from ..core.numfmt import fmt_num
 from . import defaults as D
 from .capabilities import MIRefusal, capability
 from .missingness import CellState, FrozenView
@@ -494,9 +495,9 @@ def assess(plan: ImputationPlan, view: FrozenView, limits: D.ResourceLimits | No
 
 
 def _budget_text(est: Mapping[str, Any], limits: D.ResourceLimits) -> str:
-    return (f"estimated {est['imputed_cells_per_imputation']:,} imputed cells per imputation (limit "
-            f"{limits.max_cells_per_imputation:,}), {est['estimated_archive_bytes']:,} bytes (limit "
-            f"{limits.max_archive_bytes:,}), {est['estimated_seconds']:.0f} s (limit {limits.max_seconds:.0f} s)")
+    return (f"estimated {fmt_num(est['imputed_cells_per_imputation'], kind='count')} imputed cells per imputation (limit "
+            f"{fmt_num(limits.max_cells_per_imputation, kind='count')}), {fmt_num(est['estimated_archive_bytes'], kind='count')} bytes (limit "
+            f"{fmt_num(limits.max_archive_bytes, kind='count')}), {fmt_num(est['estimated_seconds'])} s (limit {fmt_num(limits.max_seconds)} s)")
 
 
 def _bounds_flags(t: TargetSpec, view: FrozenView) -> list[Flag]:
@@ -613,7 +614,7 @@ def _predictor_flags(plan: ImputationPlan, view: FrozenView) -> list[Flag]:
                     continue
                 r = float(np.corrcoef(a, b)[0, 1])
                 if math.isfinite(r) and abs(r) > D.COLLINEAR_ABS_R:
-                    out.append(_flag("mi.plan.collinearity", num[i], f"|r({num[i]}, {num[j]})| = {abs(r):.6f}"))
+                    out.append(_flag("mi.plan.collinearity", num[i], f"|r({num[i]}, {num[j]})| = {fmt_num(abs(r), kind='correlation')}"))
         cc = ~np.isnan(X).any(axis=1)
         if cc.sum() > len(num):
             Xc = X[cc]

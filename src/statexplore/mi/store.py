@@ -38,6 +38,7 @@ import numpy as np
 import pandas as pd
 
 from ..core.identity import _column_bytes, canonical
+from ..core.numfmt import fmt_num
 from . import defaults as D
 from .capabilities import MIRefusal
 from .missingness import CellState, FrozenView
@@ -292,7 +293,7 @@ class ImputationSet:
                 z.writestr(_info(k), members[k])
         data = buf.getvalue()
         if len(data) > limits.max_archive_bytes:
-            raise MIRefusal("mi.store.size_limit", f"archive {len(data):,} bytes > {limits.max_archive_bytes:,}")
+            raise MIRefusal("mi.store.size_limit", f"archive {fmt_num(len(data), kind='count')} bytes > {fmt_num(limits.max_archive_bytes, kind='count')}")
         return data
 
     def _members(self) -> dict[str, bytes]:
@@ -369,11 +370,11 @@ def _require_consent(consent: ExportConsent | None) -> None:
 
 def _read_member(z: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> bytes:
     if info.file_size > limit:
-        raise MIRefusal("mi.store.size_limit", f"{info.filename}: declared {info.file_size:,} bytes > {limit:,}")
+        raise MIRefusal("mi.store.size_limit", f"{info.filename}: declared {fmt_num(info.file_size, kind='count')} bytes > {fmt_num(limit, kind='count')}")
     with z.open(info) as f:
         data = f.read(limit + 1)
     if len(data) > limit:
-        raise MIRefusal("mi.store.size_limit", f"{info.filename}: more than {limit:,} bytes when decompressed")
+        raise MIRefusal("mi.store.size_limit", f"{info.filename}: more than {fmt_num(limit, kind='count')} bytes when decompressed")
     return data
 
 
@@ -383,7 +384,7 @@ def from_bytes(data: bytes, expected_manifest_sha256: str | None = None,
     archive (project table, creation result); without it the archive is only self-consistent."""
     limits = limits or D.ResourceLimits()
     if len(data) > limits.max_archive_bytes:
-        raise MIRefusal("mi.store.size_limit", f"archive {len(data):,} bytes")
+        raise MIRefusal("mi.store.size_limit", f"archive {fmt_num(len(data), kind='count')} bytes")
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as e:
@@ -487,7 +488,7 @@ def load(path: str | os.PathLike, expected_manifest_sha256: str | None = None,
     limits = limits or D.ResourceLimits()
     p = Path(path)
     if p.stat().st_size > limits.max_archive_bytes:
-        raise MIRefusal("mi.store.size_limit", f"{p.stat().st_size:,} bytes")
+        raise MIRefusal("mi.store.size_limit", f"{fmt_num(p.stat().st_size, kind='count')} bytes")
     return from_bytes(p.read_bytes(), expected_manifest_sha256, limits)
 
 

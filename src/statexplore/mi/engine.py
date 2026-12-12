@@ -31,6 +31,7 @@ from typing import Any, Callable, Iterable
 import numpy as np
 
 from ..rbridge.codegen import r_str
+from ..core.numfmt import fmt_num
 from . import defaults as D
 from . import store
 from .capabilities import MIRefusal, reason
@@ -389,7 +390,7 @@ def run(plan: ImputationPlan, view: FrozenView, workdir: str | Path, *, ds: Any 
                 status, why = "incomplete", reason("mi.engine.cancelled")
                 break
             if time.monotonic() - t0 > options.limits.max_seconds:
-                status, why = "incomplete", f"time budget {options.limits.max_seconds:.0f} s reached (not lowered silently)"
+                status, why = "incomplete", f"time budget {fmt_num(options.limits.max_seconds)} s reached (not lowered silently)"
                 break
             t1 = time.monotonic()
             try:

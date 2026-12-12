@@ -33,6 +33,7 @@ import pandas as pd
 
 from ..core.identity import canonical, content_id, digest, view_id
 from ..core.variables import CATEGORICAL, Measure, Role, Storage
+from ..core.numfmt import fmt_num
 from . import defaults as D
 from .capabilities import MIRefusal
 
@@ -638,7 +639,7 @@ def heatmap_payload(view: FrozenView, cap: int = D.HEATMAP_ROW_CAP, seed: int = 
                                  if view.states[i, j] != CellState.OBSERVED)), n_plotted=len(xs))
     notes = [MECHANISM_CAVEAT]
     if len(rows) < n:
-        notes.insert(0, f"Display sample: {len(rows):,} of {n:,} rows (deterministic, seed {seed}); every count and "
+        notes.insert(0, f"Display sample: {fmt_num(len(rows), kind='count')} of {fmt_num(n, kind='count')} rows (deterministic, seed {seed}); every count and "
                         "pattern uses all rows.")
     return Payload(plot_type="mi_missing_map", mode="mi", title="Missingness map",
                    source={"view_hash": view.view_hash, "view_id": view.view_id},
