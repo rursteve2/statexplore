@@ -265,4 +265,39 @@ E$ex.P10 <- search(function(n) pchisq(qchisq(0.95, 2), 2, ncp = n * 0.09, lower.
 E$ex.P11 <- list(min_n = E$ex.P03$min_n, recruited = 2 * ceiling(E$ex.P03$min_n / 0.85))
 de <- 1 + (10 - 1) * 0.05
 E$ex.P12 <- list(min_n = E$ex.P03$min_n, design_effect = de, participants = 2 * ceiling(E$ex.P03$min_n * de / 10) * 10)
+# ---- C48-C50 longitudinal (lme4 / lmerTest Satterthwaite, glmer Laplace, geepack exchangeable) ----------------------
+ml2 <- rd("ds.mobility_long"); ml2$patient <- factor(ml2$patient)
+suppressMessages({library(lmerTest)})
+m48 <- lmerTest::lmer(mobility ~ week * group + (1 | patient), data = ml2, REML = TRUE)
+c48 <- summary(m48, ddf = "Satterthwaite")$coefficients; vc <- as.data.frame(VarCorr(m48))
+E$ex.C48 <- list(b_int = c48["week:groupExercise", "Estimate"], se_int = c48["week:groupExercise", "Std. Error"],
+                 df_int = c48["week:groupExercise", "df"], p_int = c48["week:groupExercise", "Pr(>|t|)"],
+                 var_patient = vc$vcov[vc$grp == "patient"], var_resid = vc$vcov[vc$grp == "Residual"])
+# read.csv reads the empty fatigue cells as ""
+d49 <- ml2[!is.na(ml2$fatigue) & ml2$fatigue != "", ]; d49$ev <- as.integer(d49$fatigue == "Yes")
+m49 <- lme4::glmer(ev ~ week + group + (1 | patient), data = d49, family = binomial)
+c49 <- summary(m49)$coefficients
+E$ex.C49 <- list(b_week = c49["week", 1], se_week = c49["week", 2], var_patient = as.data.frame(VarCorr(m49))$vcov[1])
+m50 <- geepack::geeglm(mobility ~ week * group, id = patient, data = ml2[order(ml2$patient, ml2$week), ],
+                       corstr = "exchangeable", family = gaussian)
+c50 <- summary(m50)$coefficients
+E$ex.C50 <- list(b_int = c50["week:groupExercise", "Estimate"], se_int = c50["week:groupExercise", "Std.err"],
+                 alpha = unname(summary(m50)$corr$Estimate[1]))
+# ---- C53-C56 survey (Taylor linearisation, strata region, PSU hospital nested, weights) -------------------------------
+st <- rd("ds.staff_survey")
+des <- survey::svydesign(ids = ~hospital, strata = ~region, weights = ~weight, nest = TRUE, data = st)
+mm <- survey::svymean(~burnout, des, deff = "replace")  # design effect vs SRS with replacement
+se53 <- as.numeric(survey::SE(mm))
+E$ex.C53 <- list(mean = unname(coef(mm)), se = se53,
+                 ci_low = unname(coef(mm)) - qnorm(0.975) * se53,  # survey's confint() for svymean: normal quantile
+                 deff = as.numeric(survey::deff(mm)), mean_formula = sum(st$weight * st$burnout) / sum(st$weight))
+g54 <- survey::svyglm(burnout ~ role + years, design = des); c54 <- summary(g54)$coefficients
+E$ex.C54 <- list(b_rn = c54["roleRN", 1], se_rn = c54["roleRN", 2], p_rn = c54["roleRN", 4])
+x55 <- survey::svychisq(~role + intent_leave, des, statistic = "F")
+E$ex.C55 <- list(F = unname(x55$statistic), p = x55$p.value)
+x56 <- survey::svyranktest(burnout ~ role, des, test = "wilcoxon")
+E$ex.C56 <- list(estimate = unname(x56$estimate), t = unname(x56$statistic), p = x56$p.value)
+# ---- C51 descriptives ------------------------------------------------------------------------------------------------
+E$ex.C51 <- list(mean_mob = mean(w$mobility), sd_mob = sd(w$mobility), median_mob = median(w$mobility),
+                 mean_stay = mean(w$stay_days))
 cat(jsonlite::toJSON(E, digits = I(17), auto_unbox = TRUE, pretty = TRUE))
