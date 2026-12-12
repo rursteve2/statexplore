@@ -1,0 +1,14 @@
+A07 (F140-OD-01) fixtures, synthetic data only.
+
+v140_a07_d10.sxp   sha256 14ba3ed66f3fef6ed175cfb0b4b503845a47203030202c6251ca3bb0e674c0e0
+v140_a07_slot.sxp  sha256 2fa81ade4cd9af4f5a8ebd11c5d579f7c8ca37dcb475e16d8afe678205e2f636
+  Built with the EXACT published v1.4.0 build tree (fa919a9; its src on PYTHONPATH, R 4.6.2, the pinned r/library) by
+  build_v140_fixture.py, so the stored typed records (schema sx-typed-result/0.11-provisional) carry the coefficient
+  descriptions v1.4.0 wrote: the generic "OLS coefficient B (change in the mean outcome per unit / vs the reference
+  level, other terms fixed)" on every coef.ols row and the generic odds-ratio text on every logistic row.
+  - d10: b1_d10.csv (acceptance-kit generator): lm y ~ g + splines::ns(x, df = 2) (beb5d73842f3) and
+    y ~ g + poly(x, 2, raw = TRUE) (d21344dec251): basis rows described per unit.
+  - slot: 150 rows, factor slot with levels 09:00 / 10:00 / 11:30 (':' inside the level labels): two-way lm
+    (013b6278b0ec) and two-way logistic (2b485b6f99e9): interaction rows and conditional main effects described per
+    unit; additive lm y ~ x + z (848028634daa) is the control (plain per-unit slopes, correct generic text).
+  The projects embed the scratch path of their data files (E:\sx_v150_work\carry\a07\hist\data; no user path).
