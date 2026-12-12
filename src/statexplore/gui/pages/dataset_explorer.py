@@ -22,14 +22,15 @@ from .measurement_review import MeasurementReviewWidget
 
 
 # v1.5.0 (A11 open item, WS_PREC_NOTES): one decimal as before, but a nonzero percentage is never shown as 0.0
-# (numfmt fixed mode switches to scientific notation instead); unrounded values stay in the data.
+# (numfmt fixed mode switches to scientific notation instead) and a percentage below 100 never as 100.0 (kind
+# "percent": bounds 0 and 100, extra digits instead); unrounded values stay in the data. The caller adds "%".
 _PCT1 = numfmt.Policy(mode="fixed", decimals=1)
 
 
 def _pct1(v: float) -> str:
     if not math.isfinite(v) or float(v).is_integer():
         return f"{v:.1f}"                      # unchanged text for whole and non-finite values
-    return numfmt.fmt_num(v, kind="estimate", policy=_PCT1)
+    return numfmt.fmt_num(v, kind="percent", policy=_PCT1, unit="")
 
 OVERVIEW_COLUMNS = {
     "display_name": "Variable", "label": "Label", "storage": "Type", "measure": "Measure",
