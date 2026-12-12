@@ -9,17 +9,51 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**Current version: 1.4.0** (December 2026), stable, for Windows x64, distributed as a portable ZIP (no installer).
+**Current version: 1.5.0** (December 2026), stable, for Windows x64, distributed as a portable ZIP (no installer).
 
-- [Release notes of 1.4.0](docs/v1.4.0/RELEASE_NOTES_v1.4.0.md): corrections, the final qualification, known
-  limitations and residual items.
-- [Registers, crosswalks, qualification records and the manual acceptance plan](docs/v1.4.0/)
-  ([manual_acceptance_v1.4.0.md](docs/v1.4.0/manual_acceptance_v1.4.0.md)).
+- [Release notes of 1.5.0](docs/v1.5.0/RELEASE_NOTES_v1.5.0.md): new features, compatibility, known limitations and
+  refusals, decisions and the qualification.
+- [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
+  ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The program reports version **1.4.0** (window title `StatExplore 1.4.0`); its build metadata carries no candidate label
-(`_build.json`: `"candidate": null`). A stable 1.4 is distributed **portable-only**; the installer is not published.
+The program reports version **1.5.0** (window title `StatExplore 1.5.0`); its build metadata carries no candidate label
+(`_build.json`: `"candidate": null`). A stable 1.5 is distributed **portable-only**; the installer is not published.
 Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
 to v1.8 (owner-approved).
+
+**New in 1.5.0.** One consolidated feature release: missing data and multiple imputation, Teaching Studio 2.0,
+practical R code you can run in RStudio, adaptive number display and the corrections carried over from 1.4.0.
+
+- **Missing Data & Imputation** (new section). Look at what is missing (per variable, per row, patterns, a missingness
+  map, observed-vs-missing comparisons) and run Little's MCAR test where it is valid. Build an imputation plan from a
+  recommendation (predictive mean matching, logistic, multinomial and ordinal imputation, passive variables,
+  structural "not applicable" cells, an adaptive number of imputations) that you can adjust and must confirm before
+  anything runs. Imputation sets are stored separately from your data (compressed, checksummed, with size limits); the
+  original data never change. Pooled analyses use Rubin's rules (with the individual estimates and the
+  between-imputation variability on view) for t-tests, linear, logistic, Poisson and other models listed in the
+  release notes; sensitivity analyses compare complete cases, an alternative plan and delta-adjusted "missing not at
+  random" scenarios with a tipping table. Combinations that cannot be pooled validly (for example multilevel or survey
+  imputation, or model discovery on imputed data) are refused with a reason and an identifier.
+- **Teaching Studio 2.0** (new section; the earlier Teaching Studio stays). A lesson for every supported method at four
+  levels (beginner, intermediate, advanced, mathematical), worked examples on synthetic nursing, clinical and general
+  datasets, seeded interactive simulations, optional exercises, a glossary and reporting examples in APA 7, clinical
+  and general style. Every result has a **Learn about this…** button that opens the lesson for that exact result.
+- **Your analysis in R.** The **View Code** window opens on a short, runnable R script for your analysis (setup, fit,
+  results, diagnostics, plots) with brief explanations; a general template and the full reproducibility code are in
+  the other tabs. You copy or save the code and run it in R / RStudio; StatExplore never runs it. The data file is
+  exported only when you agree.
+- **Adaptive number display.** Numbers show enough digits to tell close values and interval ends apart, a p value is
+  never shown as 0, and you can view and copy the exact values (View ▸ Exact values). Settings ▸ Display precision
+  changes the style; stored results and exports stay exactly as before unless you opt in.
+- **Carried corrections.** Spline, polynomial, interaction and reference-level coefficients are described correctly in
+  typed results (older saved results get a notice, never a rewrite); unavailable buttons say why next to the control,
+  with an identifier; a Studio drawing that cannot be made says so instead of waiting; the acceptance kit drives native
+  Windows file dialogs from a separate process.
+- **Compatibility.** Projects without imputation sets are saved in the 1.4 format; a project that holds imputation sets
+  is saved as format 3, which 1.4 refuses to open rather than silently dropping the sets. Projects of 1.4 and earlier
+  open unchanged.
+- **Testing:** acceptance kit `SX-ACC-1.5.0-1` (396 checks = the 345 of 1.4.0 unchanged + 51 new), testing adapter
+  0.10.0, Permanent Fixtures v0.17.0. The results of the final qualification are in the release notes.
 
 **New in 1.4.0 final corrections.** Corrects the four findings of the beta.3 HOLD; it adds no new features.
 
@@ -102,9 +136,12 @@ features.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
 
-**Download:** the [Releases page](https://github.com/rursteve2/statexplore/releases) (release 1.4.0):
-`StatExplore-1.4.0-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
-zip, the acceptance kit, the ATA pilot kit and the qualification evidence.
+**Download (1.5.0):** the [release v1.5.0](https://github.com/rursteve2/statexplore/releases/tag/v1.5.0):
+`StatExplore-1.5.0-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
+`statexplore-1.5.0-source.zip`, the acceptance kit `StatExplore-1.5.0-Acceptance-Kit.zip`, the ATA pilot kit
+`StatExplore-1.5.0-ATA-Pilot-Kit.zip`, the Permanent Fixtures v0.17.0, the qualification runner and the qualification
+evidence `StatExplore-1.5.0-Evidence.zip`. Earlier releases (1.4.0 and before) stay on the
+[Releases page](https://github.com/rursteve2/statexplore/releases).
 
 The installer is kept privately and is not published (owner decision 45A-07).
 
@@ -295,8 +332,9 @@ yourself (see 2B).
 ## 2. Installing and starting StatExplore
 
 ### Download it (for most people)
-1. Go to the **[Releases page](https://github.com/rursteve2/statexplore/releases)**. The stable release is
-   **1.4.0** ("Latest"). It is distributed as a portable zip only; the installer is not published.
+1. Go to the **[release v1.5.0](https://github.com/rursteve2/statexplore/releases/tag/v1.5.0)** (all versions: the
+   [Releases page](https://github.com/rursteve2/statexplore/releases)). The stable release is **1.5.0**. It is
+   distributed as a portable zip only; the installer is not published.
 2. Under **Assets**, download **one** of:
    - **`StatExplore-<version>-portable.zip`**: no installation (the primary way to use StatExplore). Right-click ▸
      *Extract All…* into, for example, your Documents folder, open the extracted `StatExplore` folder and
@@ -478,12 +516,14 @@ In **Validation & Uncertainty**:
 | **Guided Assistant** | Answers a few questions (objective, outcome type, design, dependence, survey) and recommends compatible analyses with reasons, estimands, limitations and alternatives; asks for clarification on contradictory or unknown answers and says when a combination is unsupported. Opens the chosen analysis preselected after you confirm — it never fits anything itself. Offline, deterministic rules (versioned rules). Since 1.4.0-alpha.5 (rules `c07-2`) survey comparisons also ask the number of groups and the pairing; a paired survey comparison and a clustered one-sample question are refused with a reason, and an ordinal paired outcome gets the sign test. |
 | **Visualization Studio** | Raw-data plots (scatter with optional descriptive trend, histogram, box, means with intervals, counts), plots of any stored analysis result (never refitted) and two renderers side by side. ggplot2, Base R and flexplot (raw exploratory plots; its own summaries, labelled). Themes, palettes, labels, sizes, zoom ranges and saved style defaults; Plot data, Teaching, R code and Audit tabs; a check that every drawn coordinate equals the plot data; PNG / TIFF (300 / 600 dpi), SVG and PDF export with replay script and checksums (row-level plot data only with consent). Since 1.4.0-alpha.5: favourites and recent plots, keyboard navigation, zoom / pan and tooltips (view only), **Compare models** for fitted lines with identical identities, an editable **prediction grid** with marginal effects and contrasts (one linear numeric predictor; since 1.4.0-alpha.6 several predictors, factors, polynomials, interactions, standardized predictions and exposure for single-level lm / glm; since 1.4.0-alpha.7 also spline terms, mixed models with random effects at zero, GEE, survey-weighted regression, ordinal / multinomial class probabilities and opt-in prediction intervals for linear regression; since 1.4.0-beta.1 standardized targets, contrasts and slopes on those routes, MMRM, and CLMM / mblogit class probabilities), Survey and Validation results open in the Studio, and every drawing / export is checked against the exact result it came from (a stale or unbound drawing is not exported). |
 | **Analysis Builder** | Standard tests and regressions with effect sizes, confidence intervals, assumption checks and diagnostic plots. **Categorical Association**: chi-square / Fisher's exact (r × c, Cramér's V) and the **2 × 2 table** (you choose the event and reference outcome categories and the exposed and comparison groups; the table is shown before anything is computed; odds ratio, risk ratio, risk difference with labelled CI methods, phi). **Ordinal** and **multinomial** logistic regression, a **Likert sensitivity** comparison (Gaussian on the codes vs ordinal), **Mediation** and **Scale reliability**. **Copy tables** pastes the results into Word or Excel. |
+| **Missing Data & Imputation** | New in 1.5.0. Tabs: Overview (missing values per variable and per row with both denominators, observed-vs-missing comparisons), Patterns (pattern table, missingness map), Diagnostics / MCAR (Little's test for continuous variables; a non-significant result does not prove MCAR), Imputation Plan (recommended plan you adjust and confirm; adaptive number of imputations; size and time estimate), Run & Diagnostics (progress, cancel, trace and distribution plots, donors, events), Imputation Sets (inspect, export with consent, add imputations, delete), Pooled Analyses (Rubin's rules with per-imputation estimates, variance components, joint tests, predictions), Sensitivity (complete cases, alternative plan, delta-adjusted MNAR scenarios with a locked scenario set and a tipping table) and Code & Audit (plan, exact R code, educational code). Refused combinations show their reason and identifier. |
 | **Statistical Screening** | One-predictor association tests for one outcome (Pearson / Spearman / Kendall, Welch / Student t, Mann–Whitney, one-way / Welch ANOVA, Kruskal–Wallis, chi-square / Fisher, unadjusted logistic). You preview and confirm the plan; each test shows n, missing, effect, interval, statistic, df, p and log p, with Benjamini–Hochberg (default), BY, Holm, Bonferroni or no adjustment in the log domain. Exploratory: unadjusted associations, not independent effects. Chosen predictors can be sent to Automated Model Discovery. Since 1.4.0-alpha.5: declared count outcomes (Poisson / NB2 / quasi-Poisson) and design-adjusted survey screening; each hypothesis and family has an exact identity and incomplete or duplicate results are refused before adjustment. |
 | **Automated Model Discovery** | Systematic search over main effects and interactions (see Step 6). You must confirm the **outcome model family** (Gaussian, binary logistic, ordinal logistic or multinomial logistic; a suggestion is shown); every hypothesis is tested with the family's own nested-model test. Longitudinal searches lock one random-effect / covariance structure (workflow A) or compare structures with the fixed part locked (workflow B, REML). Modes: *Exhaustive* tests everything in the defined space; *First significant* / *Target number* stop early (labelled incomplete); *Budget-limited* stops after a set number of models or minutes. Profiles Fast / Balanced / Thorough set sensible budgets. You can **Cancel** and later **Resume**. Since 1.4.0-alpha.5 the families also include Poisson, negative binomial (NB2), quasi-Poisson and Gamma (single-level; quasi families are never ranked by AIC/BIC), and the multiplicity correction can be BH, Holm, BY or Bonferroni. Since 1.4.0-alpha.6 count searches accept an exposure (offset) that is carried to the full analysis, and validation splits are verified against the rows R actually used. |
 | **Model Comparison** | Put models side by side (AIC, BIC, R²). Models that contain one another get a formal test. **Edit a copy** changes a model without losing the original. |
 | **Validation & Uncertainty** | Holdout, cross-validation, stability, full-procedure CV, prediction intervals (see Step 8). Since 1.4.0-alpha.5: count and Gamma deviance metrics, a failure-accounting table, and **time-ordered forecast** validation (fit on earlier occasions, score later ones). Since 1.4.0-alpha.7: ordinal and multinomial outcomes (log loss, Brier, ranked probability score, per-class tables). Since 1.4.0-beta.1: validation of GLMM, CLMM, mmrm and survey-design searches is deferred from v1.4 (refused with a reason). Since 1.4.0-beta.2: multinomial validation states that category-specific bootstrap coefficient summaries are unavailable (`amd.validation.estimand.multinomial_coefficients`). |
 | **Mixed & Longitudinal Models** | For repeated measurements. **Detect structure** suggests the ID and time variables; **Wide → long** converts one-row-per-person data. The **preflight** panel shows, before fitting, how many records, participants and observed values each time point has (e.g. `R_LTACTX` is not asked in HRS waves 1–6, so the analysis range is waves 7–16). Outcome families: **Gaussian** (random intercepts or slopes, AR(1), unstructured; inference by Satterthwaite, Kenward–Roger or likelihood-ratio tests), **binary logistic** (glmer: odds ratios, conditional *and* population-average predicted probabilities), **ordinal** (clmm) and **multinomial** (mblogit, an approximate PQL method — limitations are shown). **GEE** fits population-average models with robust standard errors. |
 | **Survey Analysis** | Declare the sampling weight, PSUs, strata (and optionally a finite population correction or replicate weights); then weighted means, proportions and frequency tables, survey-adjusted cross-tabs (Rao–Scott), and survey-weighted linear / logistic regression. StatExplore never guesses design variables (in HRS extracts, `R_WEIGHT` is body weight, not a survey weight). Since 1.4.0-alpha.5: a design-based rank test (Wilcoxon, van der Waerden or median scores; paired, calibrated / PPS and JKn/Fay designs are refused). |
+| **Teaching Studio 2.0** | New in 1.5.0. Library of lessons for every supported method (search, browse, favourites), four levels, worked examples on synthetic datasets (open one as a sandbox project; your project is never changed), simulations with seed, cancel and replay, exercises, reporting examples (APA 7, clinical, general), glossary and formula operators, and the R code of the lesson (copy / save only). Opened directly from any result with **Learn about this…**. |
 | **Teaching Studio** | Interaction graphs with interpretations (see Step 7). **Find teaching examples** lists analyses already run that illustrate a point (significant after adjustment, significant only before adjustment, unstable estimates, assumption problems, Gaussian vs ordinal disagreement, GLMM vs GEE). |
 | **R Console** | Run your own R code on a copy of the data (`my_data`). Each run starts a clean R session unless you switch on *Persistent session*. Output, warnings, errors and plots are shown separately; scripts can be opened and saved. Changes to `my_data` reach the project only through **Import resulting dataset**, which shows what will change and saves a recoverable snapshot first. **Your code runs with your Windows permissions: the console is not a sandbox.** **Package Manager** installs R packages from files on your computer (never downloads), into a separate library that cannot replace StatExplore's own packages. |
 | **Reports** | Export selected analyses and searches. |
@@ -672,6 +712,14 @@ undoable setting.
 
 ## 10. What is not finished yet
 
+- **New in 1.5.0, limits by design** (details and identifiers in the
+  [1.5.0 release notes](docs/v1.5.0/RELEASE_NOTES_v1.5.0.md)): multilevel, longitudinal and survey analyses cannot be
+  pooled from imputations (no verified design-aware imputation); model discovery and validation on imputed data are
+  refused; some pooled routes support only part of their options (for example ANOVA Type III only, Pearson
+  correlation only, predictions at explicit grids only); "missing not at random" scenarios exist for continuous and
+  binary variables only; the short R code is not available for every analysis (the full reproducibility code always
+  is); custom contrasts for pooled analyses are not yet editable in the window.
+
 - **Testing on other computers:** releases are built and checked on the development computer. They
   haven't yet been tried on a freshly installed Windows 10/11 machine; please report any problem via
   GitHub **Issues**.
@@ -853,6 +901,9 @@ traceability, test evidence, limitations): **[docs/spec-compliance-v1.3.md](docs
 [1.4.0-alpha.1](docs/v1.4.0-alpha.1/evidence_report_v1.4.0-alpha.1.md),
 [1.4.0-alpha.2](docs/v1.4.0-alpha.2/evidence_report_v1.4.0-alpha.2.md) (defect register,
 traceability with exact test ids, benchmark, acceptance guide in the same folder).
+1.5.0: [release notes](docs/v1.5.0/RELEASE_NOTES_v1.5.0.md), [workstream notes, registers (generated by
+`docs/v1.5.0/make_registers.py`) and the manual acceptance plan](docs/v1.5.0/) (the manual plan is
+[manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 1.4.0: [release notes](docs/v1.4.0/RELEASE_NOTES_v1.4.0.md), [notes, registers, crosswalks and the
 final manual acceptance plan](docs/v1.4.0/) (the manual plan is
 [manual_acceptance_v1.4.0.md](docs/v1.4.0/manual_acceptance_v1.4.0.md)); beta.3 candidate:

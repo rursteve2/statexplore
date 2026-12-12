@@ -397,7 +397,7 @@ def test_f140_docs_beta3_record_reads_the_successor_readme_as_done():
     spec.loader.exec_module(b3)
     assert b3.readme_state() == "done"
     readme = re.sub(r"<!--.*?-->", "", (ROOT / "README.md").read_text(encoding="utf-8"), flags=re.S)
-    assert b3.SUCCESSOR_README in readme and "New in 1.4.0-beta.3" in readme
+    assert any(x in readme for x in b3.SUCCESSOR_READMES) and "New in 1.4.0-beta.3" in readme   # v1.5.0: INT-150-13
 
 
 def test_f140_docs_readme_and_notes_state_the_private_candidate_honestly():
@@ -409,7 +409,8 @@ def test_f140_docs_readme_and_notes_state_the_private_candidate_honestly():
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     notes = (F / "RELEASE_NOTES_v1.4.0.md").read_text(encoding="utf-8")
-    assert "**Current version: 1.4.0**" in readme
+    # v1.5.0 (INT-150-13): the stable successor's README names 1.5.0 and keeps the 1.4.0 entry below
+    assert "**Current version: 1.4.0**" in readme or "**Current version: 1.5.0**" in readme
     for stale in ("private stable candidate", "1.3.6 remains the latest", "not published yet", "candidate beta.3) is"):
         assert stale not in readme, stale
     assert "New in 1.4.0 final corrections" in readme and "docs/v1.4.0/RELEASE_NOTES_v1.4.0.md" in readme
