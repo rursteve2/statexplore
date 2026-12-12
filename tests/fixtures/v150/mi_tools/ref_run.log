@@ -5,3 +5,5 @@ ok
 == Rscript ref_mice_cases.R tests/fixtures/v150
 ok
 R version 4.6.2 (2026-10-29 ucrt); mice 3.20.0; norm 1.0-11.1; naniar 1.1.0
+== Rscript ref_mnar.R tests/fixtures/v150
+ok
