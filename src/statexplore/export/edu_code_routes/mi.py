@@ -46,7 +46,7 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
              data_file: str = DATA_FILE) -> Script:
     """`columns`: original column name -> 'numeric' | 'character' (factor levels in plan['levels'][name])."""
     names = list(columns)
-    nm = Names(names)
+    nm = Names(names, syntactic_only=True)      # mice builds formulas from column names: plain names only
     methods = dict(plan.get("methods") or {})
     for v, m in methods.items():
         if v not in columns:

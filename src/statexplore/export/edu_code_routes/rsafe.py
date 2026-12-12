@@ -58,11 +58,12 @@ def comment_text(text: object, limit: int = 160) -> str:
 class Names:
     """R column names for the original variable names of one script (stable, collision-free aliases)."""
 
-    def __init__(self, names: list[str]):
+    def __init__(self, names: list[str], *, syntactic_only: bool = False):
+        self.syntactic_only = syntactic_only     # packages that build formulas from column names (mice)
         self.original: list[str] = []
         self.r: dict[str, str] = {}        # original name -> R column name (as used in data frames)
         self.sym: dict[str, str] = {}      # original name -> R symbol (bare or backticked)
-        taken = {n for n in names if symbol(n) is not None}
+        taken = {n for n in names if self._sym(n) is not None}
         for n in names:
             self.add(n, taken)
 
@@ -70,7 +71,7 @@ class Names:
         if name in self.r:
             return
         taken = taken if taken is not None else set(self.r.values())
-        s = symbol(name)
+        s = self._sym(name)
         if s is not None:
             self.r[name], self.sym[name] = name, s
         else:
@@ -84,6 +85,11 @@ class Names:
             self.r[name], self.sym[name] = cand, cand
         self.original.append(name)
         taken.add(self.r[name])
+
+    def _sym(self, name: str) -> str | None:
+        if self.syntactic_only:
+            return name if is_syntactic(name) else None
+        return symbol(name)
 
     @property
     def aliased(self) -> list[tuple[str, str]]:

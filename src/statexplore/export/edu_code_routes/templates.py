@@ -418,3 +418,7 @@ _t("MI13", "Model selection with MI (concept)", ("mice",), EXM, """
 imp <- mice::mice(my_data, m = 10, seed = 1501, printFlag = FALSE)
 full <- summary(mice::pool(with(imp, lm(y ~ age + treatment))))   # pooled coefficients of the candidate model
 full""", ("pool()", "Compare candidate models on pooled estimates; a joint test (D1) needs the package mitml."))
+
+# matrix ids that share another method's template (same R workflow)
+for _alias, _base in (("C29", "C28"), ("C31", "C30"), ("X03", "C11"), ("X01", "C11"), ("X11", "C11")):
+    T[_alias] = T[_base]
