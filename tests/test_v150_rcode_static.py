@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-HANDOFF_06 = Path(r"E:\sx_v150_work\in\StatExplore_v1.5.0_Consolidated_Developer_Handoff\06_Statistical_Method_Coverage_Matrix.csv")
+HANDOFF_06 = Path(os.environ.get("SX_HANDOFF_06", "06_Statistical_Method_Coverage_Matrix.csv"))  # optional cross-check
 
 
 def test_R01_every_production_builder_key_has_a_route_with_a_status():
