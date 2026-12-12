@@ -6,10 +6,11 @@ handle. The v1.4 kit accepted every file dialog from INSIDE the process (`dlg.se
 timer running in the dialog's own modal loop). With Qt's widget dialog (offscreen) that is fine; with the native dialog
 it tore the native dialog down under its own message loop: 0xC0000005 in COMDLG32.dll (3 of 3 real-display runs).
 
-This module drives a native dialog the way a person does, from OUTSIDE the process: a separate PowerShell process uses
-Windows UI Automation (.NET System.Windows.Automation, part of Windows; no Python dependency is added) to find the
-dialog window (class #32770) of the application's process, type the path into its file-name / folder box (UIA
-ValuePattern, read back and verified) and press its own Open / Save / Select Folder or Cancel button (UIA InvokePattern).
+This module drives a native dialog the way a person does, from OUTSIDE the process: a separate PowerShell process (part
+of Windows; no Python dependency is added) finds the dialog window (class #32770) among the application's top-level
+windows - whichever window owns it, so a dialog opened from another modal dialog (the code window's Save) is found too -
+types the path into its file-name / folder box (WM_SETTEXT, read back and verified) and presses its own Open / Save /
+Select Folder or Cancel button (BM_CLICK).
 No keystroke is sent to the desktop: nothing can reach another program, and the dialog's own code path (the one a user
 triggers) returns the chosen path to the application.
 
@@ -36,12 +37,13 @@ ROUTES: list[dict[str, Any]] = []      # every dialog interaction of this proces
 DRIVER_PS1 = r"""
 param([int]$ProcId, [string]$Action, [string]$Kind, [string]$Path = "", [string]$Log, [int]$TimeoutSec = 30)
 $ErrorActionPreference = "Stop"
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @"
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public class SxW32 {
   public delegate bool EnumProc(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder b, int n);
   [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr h);
@@ -66,6 +68,14 @@ public class SxW32 {
     foreach (var h in Children(dlg)) if (Cls(h) == "Button" && GetDlgCtrlID(h) == id && IsWindowVisible(h)) return h;
     return IntPtr.Zero;
   }
+  // every visible top-level dialog window (class #32770) of process `pid`, whichever window owns it: a dialog opened
+  // from another modal dialog is owned by that dialog, and UI Automation nests it below its owner's owner
+  public static IntPtr Dialog(uint pid) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p);
+      if (p == pid && IsWindowVisible(h) && Cls(h) == "#32770") { found = h; return false; } return true; }, IntPtr.Zero);
+    return found;
+  }
   public static string Dump(IntPtr dlg) {
     var sb = new StringBuilder();
     foreach (var h in Children(dlg)) if (IsWindowVisible(h)) sb.Append(Cls(h) + "#" + GetDlgCtrlID(h) + "; ");
@@ -73,21 +83,14 @@ public class SxW32 {
   }
 }
 "@
-$AE = [System.Windows.Automation.AutomationElement]; $TS = [System.Windows.Automation.TreeScope]
 function Cond($p, $v) { New-Object System.Windows.Automation.PropertyCondition($p, $v) }
 function Out($o) { ($o | ConvertTo-Json -Compress -Depth 4) | Out-File -Append -Encoding utf8 -FilePath $Log }
 function Fail($step, $msg) { Out @{ ok = $false; step = $step; error = $msg; action = $Action; kind = $Kind }; exit 2 }
-# UI Automation finds the application's dialog window (class #32770, this process only); the text and the button press
-# go to the dialog's own Win32 controls (WM_SETTEXT to its name / folder box, BM_CLICK posted to its Open / Save /
-# Select Folder / Cancel button): the messages the dialog gets from typing and clicking, without any desktop keystroke.
-function FindDialog() {
-  foreach ($w in $AE::RootElement.FindAll($TS::Children, (Cond $AE::ProcessIdProperty $ProcId))) {
-    if ($w.Current.ClassName -eq "#32770") { return [IntPtr]$w.Current.NativeWindowHandle }
-    $sub = $w.FindFirst($TS::Children, (Cond $AE::ClassNameProperty "#32770"))
-    if ($sub) { return [IntPtr]$sub.Current.NativeWindowHandle }
-  }
-  return [IntPtr]::Zero
-}
+# The application's dialog window (class #32770, this process only) is found among the top-level windows (Win32
+# EnumWindows: any owner, any depth of modal nesting); the text and the button press go to the dialog's own Win32
+# controls (WM_SETTEXT to its name / folder box, BM_CLICK posted to its Open / Save / Select Folder / Cancel button): the
+# messages the dialog gets from typing and clicking, without any desktop keystroke.
+function FindDialog() { return [SxW32]::Dialog([uint32]$ProcId) }
 try {
   $end = (Get-Date).AddSeconds($TimeoutSec); $dlg = [IntPtr]::Zero
   while ($dlg -eq [IntPtr]::Zero -and (Get-Date) -lt $end) { $dlg = FindDialog; if ($dlg -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 150 } }

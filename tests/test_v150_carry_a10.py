@@ -126,15 +126,20 @@ later(lambda d: N.cancel(d, kind="folder")); res["folder_cancel"] = QFileDialog.
 later(lambda d: N.accept(d, kind="open", folder=out, name="in.csv")); res["open"] = QFileDialog.getOpenFileName(w, "o", str(out))[0]; res["d3"] = N.settle()
 later(lambda d: N.cancel(d, kind="open")); res["open_cancel"] = QFileDialog.getOpenFileName(w, "o", str(out))[0]; res["d4"] = N.settle()
 later(lambda d: N.accept(d, kind="save", folder=out, name="new name.sxp")); res["save"] = QFileDialog.getSaveFileName(w, "s", str(out))[0]; res["d5"] = N.settle()
-print(json.dumps(res, default=str)); os._exit(0)
+from PySide6.QtWidgets import QDialog
+code = QDialog(w)   # a dialog opened from ANOTHER modal dialog (the code window's bundle Save): owned by that dialog
+def inner():
+    res["nested"] = QFileDialog.getExistingDirectory(code, "n", str(out)); res["d6"] = N.settle(); code.accept()
+QTimer.singleShot(200, inner); later(lambda d: N.accept(d, kind="folder", folder=out / "pick")); code.exec()
+print(json.dumps(res, default=str), flush=True); os._exit(0)
 '''
     env = dict(os.environ, QT_QPA_PLATFORM="windows")
     p = subprocess.run([sys.executable, "-c", code, str(tmp_path)], capture_output=True, text=True, timeout=180,
                        env=env)
     assert p.returncode == 0, (p.returncode, p.stderr[-2000:])
     res = json.loads(p.stdout.strip().splitlines()[-1])
-    assert res["platform"] == "windows" and res["native"] == [True] * 5
+    assert res["platform"] == "windows" and res["native"] == [True] * 6
     assert Path(res["folder"]) == tmp_path / "pick" and res["folder_cancel"] == ""
     assert Path(res["open"]) == tmp_path / "in.csv" and res["open_cancel"] == ""
-    assert Path(res["save"]) == tmp_path / "new name.sxp"
-    assert all(r["ok"] for k in ("d1", "d2", "d3", "d4", "d5") for r in res[k])
+    assert Path(res["save"]) == tmp_path / "new name.sxp" and Path(res["nested"]) == tmp_path / "pick"
+    assert all(r["ok"] for k in ("d1", "d2", "d3", "d4", "d5", "d6") for r in res[k])
