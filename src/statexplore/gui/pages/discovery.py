@@ -680,6 +680,11 @@ class DiscoveryPage(QWidget):
                 of.addRow(label, w)
             else:
                 of.addRow(w)
+        from ..widgets.refusal_note import RefusalNote
+
+        # A08: settings workflow B does not use are disabled with a visible reason and id (not only a status tip)
+        self.wfb_note = RefusalNote("Search settings not used by workflow B")
+        of.insertRow(0, self.wfb_note)
         for w in (self.max_pred, self.min_pred, self.order, self.cov_mode, self.sample, self.mode, self.max_models,
                   self.strategy, self.min_obs):
             sig = getattr(w, "valueChanged", None) or w.currentIndexChanged
@@ -992,6 +997,11 @@ class DiscoveryPage(QWidget):
                 f.addRow(label, w)
             else:
                 f.addRow(w)
+        from ..widgets.refusal_note import RefusalNote
+
+        # A08: structures refused with a higher-level cluster are named visibly with their id (never dropped silently)
+        self.struct_note = RefusalNote("Structures")
+        f.insertRow(f.getWidgetPosition(self.structures_list)[0] + 1, self.struct_note)
         layout.addWidget(box)
         for w in (self.study, self.participant, self.time_combo, self.time_type, self.workflow, self.structure,
                   self.cluster_combo, self.id_policy):
@@ -1031,6 +1041,16 @@ class DiscoveryPage(QWidget):
         self.structure.setCurrentIndex(max(0, self.structure.findData(keep)))
         self.structure.blockSignals(False)
         self.structures_list.blockSignals(False)
+        note = getattr(self, "struct_note", None)
+        if note is not None:
+            dropped = [STRUCTURES[k][0] for k in structures_for(fam) if clustered and k not in GAUSSIAN_STRUCTURES]
+            if dropped:
+                why = ("with a higher-level cluster only the Gaussian random-effect x residual structures are part of "
+                       "this release; not offered: " + "; ".join(dropped))
+                for w in (self.structure, self.structures_list):
+                    note.refuse("UI-DISC-STRUCTURE", why, w)
+            else:
+                note.reset()
 
     def _checked_structures(self) -> list[str]:
         lst = self.structures_list
@@ -1054,6 +1074,13 @@ class DiscoveryPage(QWidget):
         for w in (self.min_pred, self.strategy, self.order, self.include_main):
             w.setEnabled(not wf_b)
         self.min_pred.setStatusTip("Not used by workflow B: the fixed part is locked." if wf_b else "")
+        if wf_b:
+            why = ("search strategy, main-effects-only models, minimum candidate predictors and interaction order are "
+                   "not used by workflow B: the fixed part is locked")
+            for w in (self.min_pred, self.strategy, self.order, self.include_main):
+                self.wfb_note.refuse("UI-DISC-WORKFLOW-B", why, w)
+        else:
+            self.wfb_note.reset()
         if not wf_b:
             self._strategy_changed()
 

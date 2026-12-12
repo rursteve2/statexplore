@@ -58,6 +58,9 @@ def _item(text: str, sort: Any) -> QStandardItem:
 
 
 class ScreeningPage(QWidget):
+    SEND_TIP = ("Hands over the predictors you ticked (your choice, not a rule) with the provenance of this screening "
+                "run. Nothing is fitted.")
+
     def __init__(self, state: AppState):
         super().__init__()
         self.state = state
@@ -216,13 +219,16 @@ class ScreeningPage(QWidget):
         rl.addWidget(self.table, 3)
         trow = QHBoxLayout()
         self.send_btn = QPushButton("Send selected to Automated Model Discovery")
-        self.send_btn.setToolTip("Hands over the predictors you ticked (your choice, not a rule) with the provenance "
-                                 "of this screening run. Nothing is fitted.")
+        self.send_btn.setToolTip(self.SEND_TIP)
         self.send_btn.setEnabled(False)
         self.send_btn.clicked.connect(self._send)
         trow.addWidget(self.send_btn)
         trow.addStretch()
         rl.addLayout(trow)
+        from ..widgets.refusal_note import RefusalNote
+
+        self.send_note = RefusalNote("Send to Automated Model Discovery")   # A08: why the record is not sent, visible
+        rl.addWidget(self.send_note)
         self.output = QTextBrowser()
         rl.addWidget(self.output, 2)
         split = QSplitter()
@@ -255,6 +261,8 @@ class ScreeningPage(QWidget):
         self.output.clear()
         self.code_btn.setEnabled(False)
         self.send_btn.setEnabled(False)
+        self.send_btn.setToolTip(self.SEND_TIP)         # A08: no stale reason after a switch / cleared output
+        self.send_note.reset()
 
     def _shown(self) -> bool:
         return self.current is not None and live(self.state, self._ctx)
@@ -472,9 +480,14 @@ class ScreeningPage(QWidget):
             self.model.appendRow(row)
         self.table.resizeColumnsToContents()
         self.send_btn.setEnabled(self.model.rowCount() > 0 and not problems)
-        self.send_btn.setToolTip("Record not consistent: " + "; ".join(problems) if problems else
-                                 "Hands over the predictors you ticked (your choice, not a rule) with the provenance "
-                                 "of this screening run. Nothing is fitted.")
+        self.send_btn.setToolTip("Record not consistent: " + "; ".join(problems) if problems else self.SEND_TIP)
+        if problems:
+            self.send_note.refuse("UI-SCREEN-SEND", "the stored screening record is not consistent: "
+                                  + "; ".join(problems), self.send_btn)
+        elif not self.model.rowCount():
+            self.send_note.refuse("UI-SCREEN-SEND", "this result has no screened predictors to send", self.send_btn)
+        else:
+            self.send_note.allow(self.send_btn, description=self.SEND_TIP)
 
     def checked_predictors(self) -> list[str]:
         return [self.model.item(i, 0).data(Qt.UserRole) for i in range(self.model.rowCount())

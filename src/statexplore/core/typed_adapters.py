@@ -391,6 +391,61 @@ def _anova_welch(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: d
 
 # ------------------------------------------------------------------------------------------- C11 / C12 regression
 
+def _describe_terms(result: AnalysisResult, rows: list[dict], effs: list[dict], key: Callable[[dict], str],
+                    block: Callable[[dict], Any] = lambda r: None) -> None:
+    """v1.5 (A07, F140-OD-01): the description texts of every coefficient effect from the VERIFIED role of its design
+    column (analysis.model_terms.coefficient_columns; core.effects.term_wording). Rows of several blocks (a multinomial
+    model: one block per comparison category) must list the same terms. Descriptions only: numbers, effect ids and
+    the record layout are unchanged."""
+    try:
+        by_label = _term_infos(result, rows, block)
+    except (ValueError, TypeError, KeyError, AttributeError, IndexError) as e:   # never costs the record: no claim
+        by_label = {str(r.get("term")): {"verified": False, "label": str(r.get("term")),
+                                         "reason": f"the stored term structure could not be read ({type(e).__name__})"}
+                    for r in rows}
+    keymap = {key(r): by_label.get(str(r.get("term"))) for r in rows}
+    for e in effs:
+        info = keymap.get(e.get("hypothesis"))
+        if info is not None and e.get("effect_id") in fx.TERM_EFFECTS:
+            e.update(fx.term_wording(e["effect_id"], info))
+
+
+def _term_infos(result: AnalysisResult, rows: list[dict], block: Callable[[dict], Any]) -> dict[str, dict[str, Any]]:
+    from statexplore.analysis import model_terms as MT
+
+    blocks: dict[Any, list[str]] = {}
+    for r in rows:
+        blocks.setdefault(block(r), []).append(str(r.get("term")))
+    seqs = list(blocks.values())
+    labels = seqs[0] if seqs else []
+    cols, why = (None, "the coefficient blocks list different terms") if any(s != labels for s in seqs) else \
+        MT.coefficient_columns(result, labels)
+    by_label: dict[str, dict[str, Any]] = {}
+    if cols is None:
+        info0 = {"verified": False, "reason": why}
+        by_label = {lab: {**info0, "label": lab} for lab in labels}
+    else:
+        disp: dict[str, str] = {}
+        aliases = MT.result_aliases(result)
+        aligned = [(lab, c, MT.display_parts(lab, c, aliases)) for lab, c in zip(labels, cols)]
+        at: dict[str, str] = {}
+        for lab, c, dp in aligned:
+            for p, d in zip(c.parts, dp):
+                disp.setdefault(p.expr, d)
+                at.setdefault(p.expr, f"{d} is at its reference level {p.reference}" if p.reference is not None else
+                              f"{d} is 0" if p.kind == "numeric" else f"every column of {d} is 0")
+        for lab, c, dp in aligned:
+            others = [disp.get(v, "") for v in c.conditional_on]
+            ok = all(others)
+            by_label[lab] = {
+                "verified": True, "role": c.role, "label": lab, "source": why,
+                "conditional_on": others if ok else (["the interacting variable(s)"] if others else []),
+                "conditional_at": [at[v] for v in c.conditional_on] if ok else [],
+                "parts": [{"role": p.role, "name": d, "level": p.level, "reference": p.reference, "column": p.column,
+                           "columns": p.columns} for p, d in zip(c.parts, dp)]}
+    return by_label
+
+
 def _coefficients(result: AnalysisResult, cap: reg.Capability, table: str, conf: float, df: float | None,
                   std: bool) -> tuple[list[dict], list[dict], dict[str, float | None]]:
     d = _defs(cap)
@@ -409,6 +464,7 @@ def _coefficients(result: AnalysisResult, cap: reg.Capability, table: str, conf:
         if std and term != "(Intercept)":
             effs.append(fx.typed_effect(d["coef.std_beta"], r.get("std_beta"), level=conf, hypothesis=key,
                                         reason="the standardized refit was not available for this term"))
+    _describe_terms(result, _table(result, table), effs, lambda r: f"coef:{r.get('term')}")
     return hyps, effs, coefs
 
 
@@ -589,7 +645,8 @@ def _cor_partial(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: d
 
 def _ratio_rows(result: AnalysisResult, d: fx.EffectDef, rows: list[dict], conf: float, *, est: str, lo: str,
                 hi: str, key: Callable[[dict], str], label: Callable[[dict], str], method_label: str,
-                nonestimable: set[str] = frozenset()) -> tuple[list[dict], list[dict]]:
+                nonestimable: set[str] = frozenset(), block: Callable[[dict], Any] = lambda r: None
+                ) -> tuple[list[dict], list[dict]]:
     hyps, effs = [], []
     for r in rows:
         k = key(r)
@@ -608,6 +665,7 @@ def _ratio_rows(result: AnalysisResult, d: fx.EffectDef, rows: list[dict], conf:
             continue                  # an intercept is a baseline log odds, not a ratio effect
         effs.append(fx.typed_effect(d, r.get(est), r.get(lo), r.get(hi), level=conf, hypothesis=k,
                                     method_label=method_label))
+    _describe_terms(result, rows, effs, key, block)
     return hyps, effs
 
 
@@ -728,7 +786,7 @@ def _multinom(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict
     hyps, effs = _ratio_rows(result, d["ratio.rrr.multinomial"], rows, conf, est="RRR", lo="ci_low", hi="ci_high",
                              key=lambda r: f"coef:{r.get('comparison_category')}:{r.get('term')}",
                              label=lambda r: f"{r.get('comparison_category')} vs {ref}, {r.get('term')}: B = 0",
-                             method_label="Wald (Hessian)")
+                             method_label="Wald (Hessian)", block=lambda r: r.get("comparison_category"))
     (fit,) = _table(result, "Model fit")
     hyps.insert(0, _hyp("model", "all slopes = 0 (likelihood ratio vs intercept-only)", stat_name="LR chi2",
                         stat=fit.get("LR_chi2"), dist="chi-square", df=fit.get("df"), p=fit.get("p"),
@@ -888,6 +946,7 @@ def _glm(result: AnalysisResult, cap: reg.Capability, rec: dict, opts: dict) -> 
             if low is None or log_low is None or not _close(low, log_low):
                 raise TypedResultError(f"{result.kind}: ratio interval is not exp of the log-scale interval")
             effs.append(x)
+    _describe_terms(result, _table(result, "Coefficients"), effs, lambda r: f"coef:{r.get('term')}")
     for name in ("Term tests (likelihood-ratio)", "Term tests (deviance F)"):
         for r in _maybe(result, name) or []:
             lr = "LR_chi2" in r

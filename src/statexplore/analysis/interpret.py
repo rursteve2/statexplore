@@ -37,6 +37,8 @@ def _limitation(result: AnalysisResult) -> str:
     return "This is an association in observed data, not evidence of cause and effect."
 
 
+UNVERIFIED_STRUCTURE_NOTE = ("The model's term structure was not recorded with this result: if it contains "
+                             "interactions, main-effect coefficients are conditional effects, not overall effects.")
 INTERACTION_NOTE = ("The model contains interactions, so main-effect coefficients are conditional effects at the "
                     "reference level (or zero) of the interacting variables, not overall effects.")
 
@@ -123,8 +125,10 @@ def brief(result: AnalysisResult, alpha: float = 0.05, terms: Iterable[str] | No
     # P1-05: the smallest p-value is not "the strongest predictor"; with interactions, lower-order terms are
     # conditional effects at the reference level (or zero) of the interacting variables
     lead = "Term with the smallest p-value" if n_terms > 1 else "Tested term"
-    # B3-MAN-02: from the model's term structure, never from a ':' in a label (splines::ns, level '09:00')
-    cond = " " + INTERACTION_NOTE if structure.has_interaction else ""
+    # B3-MAN-02: from the model's term structure, never from a ':' in a label (splines::ns, level '09:00'); v1.5 (A07):
+    # without a verified structure no interaction claim is made either way
+    cond = (" " + INTERACTION_NOTE if structure.has_interaction else "") if structure.verified else \
+        " " + UNVERIFIED_STRUCTURE_NOTE
     return f"{lead}: {term} — {sig} ({_p(p)}; {effect}).{cond} {_limitation(result)}"
 
 
@@ -164,7 +168,14 @@ def linear_summary(result: AnalysisResult, coef: Table, structure: model_terms.T
     rows = [dict(zip(c, r)) for r in coef.rows if str(r[c.index("term")]) != "(Intercept)"]
     if structure is None:
         structure = model_terms.of_result(result, None, [str(r["term"]) for r in rows])
-    basis = model_terms.transformed_labels(str(r["term"]) for r in rows) if structure.has_transformed else []
+    # v1.5 (A07, F140-OD-01): which rows are basis / transformed columns comes from the fit's verified design columns
+    # (model_terms.coefficient_columns), never from the label's text; without them no per-unit reading is stated
+    roles = coefficient_roles(result, [str(r[c.index("term")]) for r in coef.rows])
+    basis: list[str] = []
+    for lab, (col, names) in (roles or {}).items():
+        for p, nm in zip(col.parts, names):
+            if p.role in (model_terms.ROLE_BASIS, model_terms.ROLE_TRANSFORMED) and nm not in basis:
+                basis.append(nm)
     parts = []
     for r in rows[:MAX_TERMS]:
         b, lo, hi = _num(r.get(est)), _num(r.get("ci_low")), _num(r.get("ci_high"))
@@ -176,7 +187,8 @@ def linear_summary(result: AnalysisResult, coef: Table, structure: model_terms.T
             continue
         way = ("positive, the interval excludes 0" if lo > 0 else "negative, the interval excludes 0" if hi < 0
                else "direction not established, the interval includes 0")
-        if basis and model_terms.is_transformed_row(str(r["term"])):
+        col = (roles or {}).get(str(r["term"]), (None, []))[0]
+        if col is not None and any(p.role in (model_terms.ROLE_BASIS, model_terms.ROLE_TRANSFORMED) for p in col.parts):
             way = "a basis / transformed-column coefficient, not an effect per unit of the predictor"   # B3-MAN-02
         parts.append(f"{r['term']}: {fmt_number(b)} ({lvl} CI {fmt_number(lo)} to {fmt_number(hi)}; {way})")
     if parts:
@@ -184,19 +196,40 @@ def linear_summary(result: AnalysisResult, coef: Table, structure: model_terms.T
                  + "; ".join(parts) + ".")
     if len(rows) > MAX_TERMS:
         s.append(f"{len(rows) - MAX_TERMS} further term(s) are in the '{coef.name}' table.")
-    if structure.has_interaction:
+    if roles is not None and any(col.role == model_terms.ROLE_INTERACTION for col, _n in roles.values()):
         s.append(INTERACTION_NOTE)
-    s.append("Coefficients are in the outcome's units per unit of the predictor (a factor level: the difference from "
-             "the reference level)" + (
-                 "; the exceptions are the coefficients of " + ", ".join(basis) + ": they belong to transformed or "
-                 "basis columns of a predictor (e.g. spline or polynomial terms) and are not effects per unit of that "
-                 "predictor, whose relationship with the outcome is described by predictions and slopes" if basis
-                 else "") + ". Limitations: associations in the analysed data, not causal effects; an interval "
-             "that includes 0 is not evidence of no effect; check the diagnostics.")
+    elif roles is None and not structure.verified:
+        s.append(UNVERIFIED_STRUCTURE_NOTE)
+    elif roles is None and structure.has_interaction:
+        s.append(INTERACTION_NOTE)
+    if roles is None:
+        s.append("How each coefficient is read (per unit of a predictor, a level against its reference level, a basis or "
+                 "transformed column) could not be verified from the design stored with this result; see the table. "
+                 "Limitations: associations in the analysed data, not causal effects; an interval that includes 0 is "
+                 "not evidence of no effect; check the diagnostics.")
+    else:
+        s.append("Coefficients are in the outcome's units per unit of the predictor (a factor level: the difference "
+                 "from the reference level)" + (
+                     "; the exceptions are the coefficients of " + ", ".join(basis) + ": they belong to transformed or "
+                     "basis columns of a predictor (e.g. spline or polynomial terms) and are not effects per unit of "
+                     "that predictor, whose relationship with the outcome is described by predictions and slopes"
+                     if basis else "") + ". Limitations: associations in the analysed data, not causal effects; an "
+                 "interval that includes 0 is not evidence of no effect; check the diagnostics.")
     lim = _limitation(result)
     if not lim.startswith("This is an association"):
         s.append(lim)
     return " ".join(s)
+
+
+def coefficient_roles(result: AnalysisResult, labels: list[str]) -> dict[str, tuple[Any, list[str]]] | None:
+    """v1.5 (A07): {row label: (verified design column, displayed component names)} of one coefficient block, or None
+    when the fit's design metadata is missing or does not reproduce R's design columns (model_terms)."""
+    cols, _why = model_terms.coefficient_columns(result, labels)
+    if cols is None:
+        return None
+    aliases = model_terms.result_aliases(result)
+    return {lab: (col, model_terms.display_parts(lab, col, aliases)) for lab, col in zip(labels, cols)
+            if col.term is not None}
 
 
 def tables_tsv(result: AnalysisResult) -> str:
@@ -259,13 +292,20 @@ def _historical_interpretation_notice(result: AnalysisResult) -> str:
     found: list[str] = []
     structure = _stored_structure(result, labels)
     if "The model contains interactions" in text:
-        if structure.terms and not structure.has_interaction:
+        if structure.terms and structure.verified and not structure.has_interaction:
             found.append("It says the model contains interactions and calls the main-effect coefficients conditional "
                          "effects, but this model has no interaction term (term structure: " + structure.source
                          + "): each coefficient is adjusted for the other terms, not conditional on an interaction.")
     # FAUD-01: exactly as the writer (linear_summary): basis rows exist only when the model's own term structure has a
     # transformed term - a predictor whose display NAME looks like a call ('height(cm)') is an ordinary column
-    basis = model_terms.transformed_labels(labels) if structure.has_transformed else []
+    # v1.5 (A07): the basis / transformed columns from the verified design columns (never from the label's text)
+    all_labels = [str(r[t.columns.index("term")]) for r in t.rows] if t is not None and "term" in t.columns else []
+    roles = coefficient_roles(result, all_labels) if all_labels else None
+    basis: list[str] = []
+    for col, names in (roles or {}).values():
+        for p, nm in zip(col.parts, names):
+            if p.role in (model_terms.ROLE_BASIS, model_terms.ROLE_TRANSFORMED) and nm not in basis:
+                basis.append(nm)
     if basis and HISTORICAL_PER_UNIT in text and _EXCEPTIONS not in text:
         found.append("It describes the coefficients as effects per unit of the predictor, but the coefficients of "
                      + ", ".join(basis) + " belong to basis / transformed columns (e.g. spline or polynomial terms) "

@@ -267,6 +267,10 @@ def run(fixtures: Path, out: Path, only: set[str] | None = None, quick: bool = F
     case_fns = dict(cases.CASES if cases_list is None else cases_list)
     stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
     work = Path(tempfile.mkdtemp(prefix=f"sx_acceptance_{stamp}_"))
+    from . import native_dialogs as ND
+
+    ND.ROUTES.clear()                 # v1.5 (A10): the file-dialog route of every scripted dialog step of this run
+    ND.set_workdir(work)
     requested, unknown, mode = contract.resolve(only)
     if quick:
         mode = "quick" if mode == "full" else mode + "+quick"
@@ -322,6 +326,9 @@ def run(fixtures: Path, out: Path, only: set[str] | None = None, quick: bool = F
         ctx.case = "env"
         for e in errors:
             ctx.log("NOT RUN: " + e)
+    (work / "dialog_routes.json").write_text(json.dumps(ND.ROUTES, indent=1, default=str), encoding="utf-8")
+    ctx.case = "env"
+    ctx.log(ND.routes_summary())
     coverage = contract.verify(requested, ctx.rows, ctx.measures, attempted, completed) if not errors else \
         ["no case was run: " + "; ".join(errors)]
     verdict = {"contract": contract.CONTRACT_VERSION, "mode": mode, "full_release_acceptance": mode == "full",
@@ -343,6 +350,12 @@ def run(fixtures: Path, out: Path, only: set[str] | None = None, quick: bool = F
         verdict["errors"].append(f"evidence packaging failed (see {err.name})")
         return err, verdict
     return z, verdict
+
+
+def _dialog_line() -> str:
+    from . import native_dialogs as ND
+
+    return ND.routes_summary()
 
 
 def _package(ctx: Ctx, out: Path, stamp: str, env: dict[str, Any], timings: dict[str, float],
@@ -381,7 +394,7 @@ def _package(ctx: Ctx, out: Path, stamp: str, env: dict[str, Any], timings: dict
              f"{(env.get('r') or {}).get('r_version') if isinstance(env.get('r'), dict) else env.get('r')}", "",
              f"**Overall: {verdict['overall']}** - {tot['PASS']} PASS, {tot['FAIL']} FAIL, {tot['BLOCKED']} BLOCKED of "
              f"{verdict['declared']} declared mandatory checks; cases requested {verdict['requested']}, completed "
-             f"{verdict['completed']}", "",
+             f"{verdict['completed']}", "", _dialog_line(), "",
              "| Case | declared | PASS | FAIL | BLOCKED | seconds |", "|---|---:|---:|---:|---:|---:|"]
     for c in verdict["requested"]:
         v = by.get(c, {"PASS": 0, "FAIL": 0, "BLOCKED": 0})
@@ -426,6 +439,11 @@ def _package(ctx: Ctx, out: Path, stamp: str, env: dict[str, Any], timings: dict
 
 
 def main(argv: list[str]) -> int:
+    if "--native-dialogs" in argv:      # v1.5 (A10): the native file-dialog checks on a real display (native_suite)
+        from .native_suite import main as native_main
+
+        return native_main(argv)
+
     def opt(name: str, default: str | None = None) -> str | None:
         return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else default
     here = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path.cwd()

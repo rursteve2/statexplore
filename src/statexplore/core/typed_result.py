@@ -458,6 +458,15 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     # The facts are the stored ones (identical); the descriptions are the registry's CURRENT ones. Returning the stored
     # copy verbatim would let an edited status / method / limitation claim (not compared above) reach displays and
     # exports (AUD-A3-03).
+    # v1.5 (A07, F140-OD-01): a stored coefficient description that the result's own term structure contradicts is
+    # disclosed next to the current one (read-time notice; the stored record is unchanged).
+    stored_fx = {(e.get("effect_id"), e.get("hypothesis")): e for e in record.get("effects") or [] if isinstance(e, dict)}
+    for new in fresh.get("effects") or []:
+        old = stored_fx.get((new.get("effect_id"), new.get("hypothesis")))
+        if old is not None and new.get("effect_id") in fx.TERM_EFFECTS:
+            note = fx.term_note(new, str(old.get("estimand") or ""), str(schema))
+            if note:
+                new["notes"] = list(new.get("notes") or []) + [note]
     return fresh
 
 

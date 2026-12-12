@@ -329,6 +329,11 @@ class MixedPage(QWidget):
         self.approaches_btn.clicked.connect(self._compare_approaches)
         crow.addWidget(self.approaches_btn)
         ll.addLayout(crow)
+        from ..widgets.refusal_note import RefusalNote
+
+        # A08: refused plots / approach comparison of the fit shown, visible with stable ids (not tooltip-only)
+        self.refusal_note = RefusalNote("Mixed model result actions")
+        ll.addWidget(self.refusal_note)
         ll.addStretch()
         scroll = section_scroll(left, 440)
         self.output = QTextBrowser()
@@ -709,6 +714,7 @@ class MixedPage(QWidget):
         for b in (self.plots_btn, self.approaches_btn):
             b.setEnabled(False)
             b.setToolTip("Unavailable: fit a model first")
+        self.refusal_note.reset()               # A08: the previous project's reasons go with its fit
         close_dialogs(getattr(self, "plots_dialog", None))
         self.plots_dialog = None
         self.draft = None
@@ -958,6 +964,10 @@ class MixedPage(QWidget):
             why = "this result is not a single fitted model"
         self.approaches_btn.setEnabled(not why)
         self.approaches_btn.setToolTip(f"Unavailable: {why}" if why else cm.CAUTION)
+        if why and res is not None:          # "fit a model first" is the empty state, not a refusal
+            self.refusal_note.refuse("UI-MIXED-COMPARE", why, self.approaches_btn, prefix="Approaches: mixed vs GEE")
+        else:
+            self.refusal_note.allow(self.approaches_btn, description="" if why else cm.CAUTION)
 
     def _fit_done(self, out, s: "mixed.MixedSpec") -> None:
         from copy import deepcopy
@@ -981,6 +991,11 @@ class MixedPage(QWidget):
         self.plots_btn.setEnabled(ok)
         self.plots_btn.setToolTip("Standard plots from the plot data stored with this fit" if ok else
                                   "Unavailable: " + ("; ".join(std.unavailable(result)) or "no plot data"))
+        if ok:
+            self.refusal_note.allow(self.plots_btn, description=self.plots_btn.toolTip())
+        else:
+            self.refusal_note.refuse("UI-RESULT-PLOTS", "; ".join(std.unavailable(result)) or "no plot data",
+                                     self.plots_btn, prefix="Plots")
 
     def _detect(self) -> None:
         ds = self.state.dataset

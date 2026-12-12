@@ -20,6 +20,9 @@ from ..widgets.searchable import make_searchable
 
 
 class SurveyPage(QWidget):
+    STUDIO_TIP = ("Draw this result's stored estimates in the Visualization Studio (REQ-11: bound to this result and its "
+                  "stored table; nothing is refitted)")
+
     def __init__(self, state: AppState):
         super().__init__()
         self.state = state
@@ -90,13 +93,16 @@ class SurveyPage(QWidget):
         brow.addWidget(self.run_btn)
         brow.addWidget(self.code_btn)
         self.studio_btn = QPushButton("Open in Visualization Studio")
-        self.studio_btn.setToolTip("Draw this result's stored estimates in the Visualization Studio (REQ-11: bound to "
-                                   "this result and its stored table; nothing is refitted)")
+        self.studio_btn.setToolTip(self.STUDIO_TIP)
         self.studio_btn.setEnabled(False)
         self.studio_btn.clicked.connect(lambda: self._shown() and self.state.show_in_studio.emit(self.current))
         brow.addWidget(self.studio_btn)
         brow.addWidget(self.copy_btn)
         ll.addLayout(brow)
+        from ..widgets.refusal_note import RefusalNote
+
+        self.studio_note = RefusalNote("Open in Visualization Studio")    # A08: the refused route, visible with its id
+        ll.addWidget(self.studio_note)
         ll.addStretch()
         scroll = section_scroll(left, 440)
         self.output = QTextBrowser()
@@ -126,6 +132,8 @@ class SurveyPage(QWidget):
         self.output.clear()
         for b in (self.code_btn, self.studio_btn):
             b.setEnabled(False)
+        self.studio_btn.setToolTip(self.STUDIO_TIP)       # A08: no stale reason after a switch / cleared output
+        self.studio_note.reset()
 
     def _shown(self) -> bool:
         return self.current is not None and live(self.state, self._ctx)
@@ -223,6 +231,11 @@ class SurveyPage(QWidget):
         self.studio_btn.setEnabled(_TB.has_table_panels(result))
         self.studio_btn.setToolTip("Draw this result's stored estimates in the Visualization Studio" if
                                    self.studio_btn.isEnabled() else "No Studio route: " + _TB.unavailable_reason(result))
+        if self.studio_btn.isEnabled():
+            self.studio_note.allow(self.studio_btn, description=self.studio_btn.toolTip())
+        else:
+            self.studio_note.refuse("UI-STUDIO-ROUTE", "no Studio route: " + _TB.unavailable_reason(result),
+                                    self.studio_btn)
         render(self.output, result, artifacts)
 
     def _copy_tables(self) -> None:

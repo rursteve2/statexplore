@@ -1063,26 +1063,25 @@ def _accept_dir(folder: Path):
     def act():
         from PySide6.QtWidgets import QFileDialog
 
+        from . import native_dialogs as ND
+
         dlg = _modal(QFileDialog)
         if dlg is None:
             raise RuntimeError("no file dialog open")
-        dlg.setDirectory(str(folder))
-        dlg.selectFile("")
-        dlg.accept()
+        ND.accept(dlg, kind="folder", folder=Path(folder))   # v1.5 (A10): native dialog from outside the process
     return act
 
 
 def _accept_name(path: Path):
     def act():
-        from PySide6.QtWidgets import QFileDialog, QLineEdit
+        from PySide6.QtWidgets import QFileDialog
+
+        from . import native_dialogs as ND
 
         dlg = _modal(QFileDialog)
         if dlg is None:
             raise RuntimeError("no file dialog open")
-        dlg.setDirectory(str(path.parent))
-        edit = dlg.findChild(QLineEdit, "fileNameEdit") or dlg.findChild(QLineEdit)
-        edit.setText(path.name)
-        dlg.accept()
+        ND.accept(dlg, kind="save", folder=path.parent, name=path.name)   # v1.5 (A10): see native_dialogs
     return act
 
 

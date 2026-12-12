@@ -326,8 +326,10 @@ class _Script:
             m = QApplication.activeModalWidget()
             if m is None:
                 break
-            m.reject() if isinstance(m, QDialog) else m.close()
+            _dismiss(m)
             QApplication.processEvents()
+            if QApplication.activeModalWidget() is m:     # a native dialog closes asynchronously (its own Cancel)
+                break
 
     def _tick(self) -> None:
         from PySide6.QtCore import QTimer
@@ -369,8 +371,13 @@ class _Script:
             QApplication.processEvents()
             time.sleep(0.005)
         self.timer.stop()
-        return self.errors + ([f"steps not reached: {[s[2] for s in self.steps]} (done: {self.log})"]
-                              if self.steps else [])
+        from . import native_dialogs as ND
+
+        native = [f"native dialog {r['events'][-1].get('step') if r['events'] else 'driver'}: "
+                  f"{next((e.get('error') for e in r['events'] if e.get('error')), 'not completed')}"
+                  for r in ND.settle() if not r["ok"]]          # A10: every external interaction must have succeeded
+        return self.errors + native + ([f"steps not reached: {[s[2] for s in self.steps]} (done: {self.log})"]
+                                       if self.steps else [])
 
     def require(self) -> None:
         bad = self.done()
@@ -413,14 +420,31 @@ def _accept_folder(path):
     def act():
         from PySide6.QtWidgets import QFileDialog
 
+        from . import native_dialogs as ND
+
         dlg = _modal(QFileDialog)
         if dlg is None:
             raise RuntimeError("no file dialog open")
         Path(path).mkdir(parents=True, exist_ok=True)      # a missing folder would leave the dialog elsewhere
-        dlg.setDirectory(str(path))
-        dlg.selectFile("")
-        dlg.accept()
+        # v1.5 (A10, F140-QUAL-04): a NATIVE dialog (real Windows display) is driven from a separate UI Automation
+        # process, never accepted from inside its own modal loop (COMDLG32 0xC0000005); Qt's widget dialog
+        # (offscreen) is accepted in-process exactly as before. The route is recorded (native_dialogs.ROUTES).
+        ND.accept(dlg, kind="folder", folder=Path(path))
     return act
+
+
+def _dismiss(m) -> None:
+    """Reject the modal dialog `m`: a native file dialog through its own Cancel button from outside the process."""
+    from PySide6.QtWidgets import QDialog, QFileDialog
+
+    from . import native_dialogs as ND
+
+    if isinstance(m, QFileDialog) and ND.native_active(m):
+        ND.cancel(m)
+    elif isinstance(m, QDialog):
+        m.reject()
+    else:
+        m.close()
 
 
 class _Watch:
@@ -448,7 +472,7 @@ class _Watch:
         if time.monotonic() - self._seen[1] > self.limit:
             self.unexpected.append(m.windowTitle() + ": " + (m.text()[:200] if isinstance(m, QMessageBox) else ""))
             self._seen = None
-            m.reject() if isinstance(m, QDialog) else m.close()
+            _dismiss(m)
 
 
 class _Win:

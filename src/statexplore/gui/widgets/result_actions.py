@@ -32,9 +32,9 @@ class ResultActions(QWidget):
 
         self.row = FlowLayout()       # EXT-A5-05: the buttons wrap onto a second line in a narrow panel
         lay.addLayout(self.row)
-        self.reasons = QLabel("")
-        self.reasons.setObjectName("hint")
-        self.reasons.setWordWrap(True)
+        from .refusal_note import RefusalNote
+
+        self.reasons = RefusalNote("Result actions")       # A08: visible, focusable reasons with stable ids
         lay.addWidget(self.reasons)
         self.buttons: dict[str, QPushButton] = {}
         self.help: dict[str, str] = {}
@@ -51,32 +51,23 @@ class ResultActions(QWidget):
         self.set_state(key, True)
         return btn
 
-    def set_state(self, key: str, enabled: bool, reason: str = "") -> None:
-        """Enable `key`, or disable it with the reason it is unavailable (never a silent grey button)."""
+    def set_state(self, key: str, enabled: bool, reason: str = "", ref_id: str = "") -> None:
+        """Enable `key`, or disable it with the reason it is unavailable and its stable refusal id (A08: registry
+        UI_REFUSALS) - never a silent grey button."""
         btn = self.buttons[key]
-        if not enabled and not reason:
-            raise ValueError(f"action {key!r} disabled without a reason")
+        if not enabled and not (reason and ref_id):
+            raise ValueError(f"action {key!r} disabled without a reason and refusal id")
         btn.setEnabled(enabled)
         self.why[key] = "" if enabled else reason
         tip = self.help[key] if enabled else f"Unavailable: {reason}"
         btn.setToolTip(tip)
-        btn.setAccessibleDescription(tip)
-        self._sync_reasons()
+        if enabled:
+            self.reasons.allow(btn, description=tip)
+        else:
+            self.reasons.refuse(ref_id, reason, btn, prefix=btn.text().rstrip("…"))
 
     def reason(self, key: str) -> str:
         return self.why.get(key, "")
-
-    def _sync_reasons(self) -> None:
-        lines = [f"{self.buttons[k].text().rstrip('…')}: {w}" for k, w in self.why.items() if w]
-        # identical reasons (e.g. "no result yet") are stated once
-        seen: list[str] = []
-        for k, w in self.why.items():
-            if w and w not in seen:
-                seen.append(w)
-        if len(seen) == 1 and len(lines) > 1:
-            self.reasons.setText("Unavailable: " + seen[0])
-        else:
-            self.reasons.setText("\n".join(lines))
 
 
 def table_frame(t: Table) -> pd.DataFrame:
