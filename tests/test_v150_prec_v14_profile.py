@@ -111,6 +111,7 @@ def test_A11_pdf_export_uses_v14_html(qapp, tmp_path, monkeypatch):
     from statexplore.export import exporters
     from statexplore.gui import result_view
 
+    nf.set_policy(Policy(mode="fixed", decimals=1))     # first: a policy change re-renders other live views
     seen = []
     real = result_view.build_html
 
@@ -119,6 +120,5 @@ def test_A11_pdf_export_uses_v14_html(qapp, tmp_path, monkeypatch):
         return real(*a, **k)
 
     monkeypatch.setattr(result_view, "build_html", spy)
-    nf.set_policy(Policy(mode="fixed", decimals=1))
     exporters.write_pdf(_synthetic(), {}, tmp_path / "x.pdf")
     assert seen == [True, True]
