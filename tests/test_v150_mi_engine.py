@@ -329,6 +329,8 @@ def test_M06_reproduction_script_replays_the_set_in_plain_rscript(tmp_path):
     (d / "data.csv").write_bytes(data)
     (d / "where.csv").write_bytes(where)
     assert s.manifest["inputs"]["data.csv"] == __import__("hashlib").sha256(data).hexdigest()
+    assert str(tmp_path.as_posix()) not in json.dumps(s.manifest)                   # no local path in the manifest
+    assert s.manifest["inputs"]["setup_script"] == engine.setup_script(plan, view, engine.DATA_DIR_PLACEHOLDER)
     out = (d / "out.json").as_posix()
     code = engine.reproduction_script(plan, view, d.as_posix(), s.manifest["streams"]) + \
         f"jsonlite::write_json(lapply(sx_chains, function(c) c$values), {json.dumps(out)})\n"

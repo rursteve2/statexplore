@@ -39,6 +39,7 @@ from .missingness import CellState, FrozenView
 from .plan import ImputationPlan, estimate, require_runnable
 
 ENGINE_SCHEMA = "sx-mi-engine/1"
+DATA_DIR_PLACEHOLDER = "<folder with data.csv and where.csv>"
 
 
 # ---- data files ---------------------------------------------------------------------------------------------------------
@@ -347,9 +348,12 @@ def run(plan: ImputationPlan, view: FrozenView, workdir: str | Path, *, ds: Any 
     (workdir / "data.csv").write_bytes(data)
     (workdir / "where.csv").write_bytes(where)
     setup = setup_script(plan, view, workdir.as_posix())
-    inputs = {"data.csv": _sha(data), "where.csv": _sha(where), "setup_script_sha256": _sha(setup.encode()),
-              "chain_function_sha256": _sha(CHAIN_FUNCTION.encode()), "setup_script": setup,
-              "chain_function": CHAIN_FUNCTION}
+    # the RECORDED script names the data folder neutrally (never a local / profile path in a stored manifest); it is
+    # the executed script with only that one string literal replaced
+    recorded = setup_script(plan, view, DATA_DIR_PLACEHOLDER)
+    inputs = {"data.csv": _sha(data), "where.csv": _sha(where), "setup_script_sha256": _sha(recorded.encode()),
+              "chain_function_sha256": _sha(CHAIN_FUNCTION.encode()), "setup_script": recorded,
+              "data_dir": DATA_DIR_PLACEHOLDER, "chain_function": CHAIN_FUNCTION}
     est = estimate(plan, view)
     ks = list(streams) if streams is not None else list(range(1, plan.m + 1))
     if base is not None and set(ks) & set(base.manifest["streams"]):
