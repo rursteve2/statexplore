@@ -1,0 +1,15 @@
+[
+ {
+  "id": "AL",
+  "config": "lm y ~ x1 + x2",
+  "data": "AL_data.csv",
+  "file": "AL_completions.csv",
+  "what": "exact aliasing (x2 = 2 x1) in completed dataset 1 only",
+  "status": "failed",
+  "reason": "fit_failed",
+  "failed_imputations": [
+   1
+  ],
+  "error_contains": "not identifiable"
+ }
+]
