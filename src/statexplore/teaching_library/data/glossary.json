@@ -1,0 +1,1698 @@
+[
+  {
+    "term": "p-value",
+    "definition": "The probability, computed under the null hypothesis and all model assumptions, of obtaining a test statistic at least as extreme as the one observed. It is not the probability that the null hypothesis is true, and it does not measure the size or importance of an effect.",
+    "synonyms": [
+      "p value",
+      "P",
+      "observed significance level"
+    ],
+    "see": [
+      "concept.pvalue",
+      "concept.sidedness",
+      "concept.clinical_vs_statistical"
+    ]
+  },
+  {
+    "term": "Confidence interval",
+    "definition": "An interval computed by a procedure that, under the model, contains the true parameter in a stated proportion (e.g. 95%) of repeated samples. The values inside are those compatible with the data under the model; the 95% describes the procedure, not a probability for one computed interval.",
+    "synonyms": [
+      "CI",
+      "interval estimate",
+      "compatibility interval"
+    ],
+    "see": [
+      "concept.ci",
+      "crosscutting.X03"
+    ]
+  },
+  {
+    "term": "Null hypothesis",
+    "definition": "The reference statement a test is computed under, usually 'no difference' or 'no association' (e.g. H0: mu1 - mu2 = 0). Failing to reject it does not show that it is true.",
+    "synonyms": [
+      "H0"
+    ],
+    "see": [
+      "concept.pvalue",
+      "concept.nonsig_vs_equivalence"
+    ]
+  },
+  {
+    "term": "Alternative hypothesis",
+    "definition": "The statement a test is designed to detect departures towards, e.g. H1: mu1 != mu2 (two-sided) or mu1 > mu2 (one-sided). Its direction must be fixed before the data are seen.",
+    "synonyms": [
+      "H1",
+      "Ha"
+    ],
+    "see": [
+      "concept.pvalue",
+      "concept.sidedness"
+    ]
+  },
+  {
+    "term": "Two-sided test",
+    "definition": "A test whose alternative allows a difference in either direction; its p-value counts extreme results in both tails, and the matching confidence interval has two finite limits.",
+    "synonyms": [
+      "two-tailed test"
+    ],
+    "see": [
+      "concept.sidedness"
+    ]
+  },
+  {
+    "term": "One-sided test",
+    "definition": "A test whose alternative specifies one direction (less or greater), chosen before seeing the data. Its p-value uses one tail and its matching interval is a one-sided bound; it cannot detect an effect in the opposite direction.",
+    "synonyms": [
+      "one-tailed test",
+      "directional test"
+    ],
+    "see": [
+      "concept.sidedness",
+      "method.C01",
+      "method.C39"
+    ]
+  },
+  {
+    "term": "Significance level",
+    "definition": "The Type I error rate alpha fixed in advance (often 0.05) against which a p-value is compared. It is a convention for a decision rule, not a threshold of scientific importance.",
+    "synonyms": [
+      "alpha level",
+      "alpha"
+    ],
+    "see": [
+      "concept.pvalue",
+      "power.P03"
+    ]
+  },
+  {
+    "term": "Type I error",
+    "definition": "Rejecting a null hypothesis that is true (a false positive). Its long-run rate is controlled at alpha by a valid test when the assumptions hold.",
+    "synonyms": [
+      "false positive",
+      "alpha error"
+    ],
+    "see": [
+      "concept.pvalue",
+      "concept.multiplicity",
+      "concept.power_planning"
+    ]
+  },
+  {
+    "term": "Type II error",
+    "definition": "Failing to reject a null hypothesis that is false (a false negative). Its probability beta depends on the true effect, the sample size, the variability and alpha.",
+    "synonyms": [
+      "false negative",
+      "beta error"
+    ],
+    "see": [
+      "concept.power_planning",
+      "concept.nonsig_vs_equivalence"
+    ]
+  },
+  {
+    "term": "Statistical power",
+    "definition": "The probability that a test rejects the null hypothesis when a specified alternative (effect size) is true, equal to 1 - beta. Power is a design property computed prospectively from assumed values.",
+    "synonyms": [
+      "power",
+      "1 - beta"
+    ],
+    "see": [
+      "concept.power_planning",
+      "power.P01",
+      "power.P03",
+      "power.P07"
+    ]
+  },
+  {
+    "term": "Post hoc power",
+    "definition": "Power computed by plugging the observed effect into a power formula after the analysis. It is a one-to-one function of the observed p-value and adds no information about the result; confidence intervals are the appropriate tool after data collection.",
+    "synonyms": [
+      "observed power",
+      "retrospective power"
+    ],
+    "see": [
+      "concept.power_planning"
+    ]
+  },
+  {
+    "term": "Effect size",
+    "definition": "A number describing the magnitude of an effect, either in the outcome's own units (mean difference, risk difference) or standardized (d, r, odds ratio). Whether a magnitude matters depends on context, not on universal thresholds.",
+    "synonyms": [
+      "magnitude of effect"
+    ],
+    "see": [
+      "concept.effect_sizes",
+      "crosscutting.X03",
+      "concept.clinical_vs_statistical"
+    ]
+  },
+  {
+    "term": "Cohen's d",
+    "definition": "A standardized mean difference: the mean difference divided by a standard deviation, whose choice (pooled, one group, or difference scores) must be stated. Its interval is obtained by inverting the noncentral t distribution.",
+    "synonyms": [
+      "standardized mean difference",
+      "SMD",
+      "d"
+    ],
+    "see": [
+      "concept.effect_sizes",
+      "method.C01",
+      "method.C02",
+      "method.C04"
+    ]
+  },
+  {
+    "term": "Hedges' g",
+    "definition": "Cohen's d multiplied by a small-sample bias correction factor J(df), which shrinks it slightly towards zero.",
+    "synonyms": [
+      "bias-corrected d",
+      "g"
+    ],
+    "see": [
+      "concept.effect_sizes",
+      "method.C01",
+      "method.C02"
+    ]
+  },
+  {
+    "term": "Eta squared",
+    "definition": "In ANOVA, the proportion of total sum of squares attributed to an effect (SS_effect / SS_total); partial eta squared uses SS_effect / (SS_effect + SS_error). Both are biased upwards in samples.",
+    "synonyms": [
+      "eta^2",
+      "partial eta squared"
+    ],
+    "see": [
+      "concept.effect_sizes",
+      "method.C05",
+      "method.C07"
+    ]
+  },
+  {
+    "term": "Omega squared",
+    "definition": "A less biased estimator of the proportion of variance explained by an ANOVA effect; it can be negative in a sample, and StatExplore reports a negative estimate as computed rather than truncating it at zero.",
+    "synonyms": [
+      "omega^2"
+    ],
+    "see": [
+      "concept.effect_sizes",
+      "method.C05",
+      "crosscutting.X03"
+    ]
+  },
+  {
+    "term": "Clinically important difference",
+    "definition": "The smallest difference in an outcome that patients or experts judge to matter, fixed from external evidence before analysis. Statistical significance does not establish clinical importance.",
+    "synonyms": [
+      "minimal clinically important difference",
+      "MCID",
+      "smallest effect size of interest",
+      "SESOI"
+    ],
+    "see": [
+      "concept.clinical_vs_statistical",
+      "concept.nonsig_vs_equivalence",
+      "method.C38"
+    ]
+  },
+  {
+    "term": "Equivalence test",
+    "definition": "A test whose alternative is that the true effect lies inside a prespecified margin (-delta, +delta); with TOST equivalence is claimed when both one-sided tests reject, i.e. when the 1 - 2alpha interval lies inside the margin.",
+    "synonyms": [
+      "TOST",
+      "two one-sided tests"
+    ],
+    "see": [
+      "method.C38",
+      "concept.nonsig_vs_equivalence",
+      "power.EQ"
+    ]
+  },
+  {
+    "term": "Noninferiority test",
+    "definition": "A one-sided test of whether a new treatment is not worse than a comparator by more than a prespecified margin. The margin and the direction of 'worse' must be justified in advance.",
+    "synonyms": [
+      "non-inferiority",
+      "NI test"
+    ],
+    "see": [
+      "method.C39",
+      "power.EQ",
+      "concept.sidedness"
+    ]
+  },
+  {
+    "term": "Equivalence margin",
+    "definition": "The prespecified range of differences (e.g. -delta to +delta) regarded as practically negligible; equivalence conclusions are only as meaningful as the margin's justification.",
+    "synonyms": [
+      "equivalence bound",
+      "noninferiority margin",
+      "delta"
+    ],
+    "see": [
+      "method.C38",
+      "method.C39",
+      "concept.nonsig_vs_equivalence"
+    ]
+  },
+  {
+    "term": "Multiplicity",
+    "definition": "The inflation of the chance of at least one false positive when many hypotheses are tested. Adjustment applies to a family of hypotheses that must be defined before looking at the results.",
+    "synonyms": [
+      "multiple comparisons",
+      "multiple testing"
+    ],
+    "see": [
+      "concept.multiplicity",
+      "method.C10",
+      "crosscutting.X08"
+    ]
+  },
+  {
+    "term": "Family-wise error rate",
+    "definition": "The probability of at least one Type I error in a family of tests. Bonferroni and Holm control it under any dependence between the tests.",
+    "synonyms": [
+      "FWER",
+      "familywise error"
+    ],
+    "see": [
+      "concept.multiplicity",
+      "method.C10"
+    ]
+  },
+  {
+    "term": "False discovery rate",
+    "definition": "The expected proportion of false positives among the rejected hypotheses (zero when nothing is rejected). Benjamini-Hochberg controls it under independence or positive dependence; Benjamini-Yekutieli under any dependence.",
+    "synonyms": [
+      "FDR"
+    ],
+    "see": [
+      "concept.multiplicity",
+      "crosscutting.X08",
+      "method.C15"
+    ]
+  },
+  {
+    "term": "Bonferroni correction",
+    "definition": "Multiplies each p-value by the number of tests m (capped at 1), controlling the family-wise error rate; simple but conservative.",
+    "synonyms": [
+      "Bonferroni adjustment"
+    ],
+    "see": [
+      "concept.multiplicity",
+      "method.C10"
+    ]
+  },
+  {
+    "term": "Holm procedure",
+    "definition": "A step-down version of Bonferroni: the ordered p-values are compared with alpha/m, alpha/(m-1), ...; it controls the family-wise error rate and is uniformly at least as powerful as Bonferroni.",
+    "synonyms": [
+      "Holm-Bonferroni",
+      "sequentially rejective Bonferroni"
+    ],
+    "see": [
+      "concept.multiplicity",
+      "method.C10",
+      "method.C37"
+    ]
+  },
+  {
+    "term": "Benjamini-Hochberg procedure",
+    "definition": "A step-up procedure controlling the false discovery rate: with sorted p-values p_(i), reject all hypotheses up to the largest i with p_(i) <= i alpha / m. It is the default adjustment in StatExplore's statistical screening.",
+    "synonyms": [
+      "BH",
+      "FDR adjustment"
+    ],
+    "see": [
+      "concept.multiplicity",
+      "crosscutting.X08"
+    ]
+  },
+  {
+    "term": "Tukey HSD",
+    "definition": "Tukey's honestly significant difference: all pairwise comparisons of group means using the studentized range distribution, controlling the family-wise error rate for that family.",
+    "synonyms": [
+      "Tukey's test",
+      "Tukey-Kramer"
+    ],
+    "see": [
+      "method.C10",
+      "concept.multiplicity"
+    ]
+  },
+  {
+    "term": "Estimand",
+    "definition": "The precise quantity a study aims to estimate: population, variables, the summary measure (e.g. difference in means, odds ratio), and how intercurrent events and missing data are handled. It must be defined before choosing the estimator.",
+    "synonyms": [
+      "target parameter",
+      "quantity of interest"
+    ],
+    "see": [
+      "concept.estimands",
+      "concept.missing_mechanisms"
+    ]
+  },
+  {
+    "term": "Estimator",
+    "definition": "The rule or algorithm that turns data into an estimate of the estimand (e.g. the sample mean, OLS, maximum likelihood). Different estimators can target the same estimand with different bias and precision.",
+    "synonyms": [
+      "estimation method"
+    ],
+    "see": [
+      "concept.estimands",
+      "crosscutting.X07"
+    ]
+  },
+  {
+    "term": "Standard error",
+    "definition": "The estimated standard deviation of an estimator's sampling distribution; it measures precision of the estimate, not variability of individual observations.",
+    "synonyms": [
+      "SE"
+    ],
+    "see": [
+      "concept.ci",
+      "method.C01"
+    ]
+  },
+  {
+    "term": "Degrees of freedom",
+    "definition": "The number of independent pieces of information available to estimate variability, which sets the reference t, F or chi-square distribution (e.g. n - 1 for a one-sample t-test).",
+    "synonyms": [
+      "df"
+    ],
+    "see": [
+      "method.C01",
+      "method.C03"
+    ]
+  },
+  {
+    "term": "Confounder",
+    "definition": "A variable that influences both the exposure and the outcome (a common cause), so that their crude association mixes the effect of interest with the confounder's effects. Adjustment needs subject-matter knowledge, typically a causal diagram.",
+    "synonyms": [
+      "confounding variable",
+      "common cause"
+    ],
+    "see": [
+      "concept.association_causation",
+      "unsupported.causal_adjustment",
+      "method.C12"
+    ]
+  },
+  {
+    "term": "Collider",
+    "definition": "A variable caused by two other variables; conditioning on it (by adjustment, stratification or selection) can create a spurious association between its causes.",
+    "synonyms": [
+      "collider bias",
+      "selection bias variable"
+    ],
+    "see": [
+      "concept.association_causation",
+      "unsupported.causal_adjustment"
+    ]
+  },
+  {
+    "term": "Mediator",
+    "definition": "A variable on the pathway from exposure to outcome. Adjusting for it removes part of the total effect; mediation analysis separates direct and indirect components under strong no-confounding assumptions.",
+    "synonyms": [
+      "intermediate variable",
+      "intervening variable"
+    ],
+    "see": [
+      "method.C47",
+      "concept.association_causation"
+    ]
+  },
+  {
+    "term": "Moderator",
+    "definition": "A variable that changes the size or direction of the association between another predictor and the outcome, modelled as an interaction term.",
+    "synonyms": [
+      "effect modifier"
+    ],
+    "see": [
+      "concept.formula_operators",
+      "crosscutting.X05",
+      "method.C11"
+    ]
+  },
+  {
+    "term": "Interaction",
+    "definition": "A term (x:z in an R formula) allowing the effect of one predictor to depend on another. When present, main-effect coefficients are conditional effects at the reference level or at zero of the other variable.",
+    "synonyms": [
+      "interaction effect",
+      "product term"
+    ],
+    "see": [
+      "concept.formula_operators",
+      "concept.contrast_coding",
+      "method.C07",
+      "crosscutting.X05"
+    ]
+  },
+  {
+    "term": "Simple slope",
+    "definition": "The slope of the outcome on a predictor at a specified value or level of a moderator, computed from a model with an interaction.",
+    "synonyms": [
+      "conditional slope",
+      "conditional effect"
+    ],
+    "see": [
+      "crosscutting.X05",
+      "method.C11"
+    ]
+  },
+  {
+    "term": "Conditional effect",
+    "definition": "An effect defined within levels of other covariates or for a given cluster (e.g. an adjusted odds ratio, or a subject-specific effect in a mixed model).",
+    "synonyms": [
+      "adjusted effect",
+      "subject-specific effect",
+      "cluster-specific effect"
+    ],
+    "see": [
+      "concept.conditional_marginal",
+      "method.C49"
+    ]
+  },
+  {
+    "term": "Marginal effect",
+    "definition": "An effect averaged over the distribution of other covariates or clusters (e.g. a population-averaged effect from GEE or a standardized risk difference). For nonlinear links such as logit, it generally differs from the conditional effect even without confounding.",
+    "synonyms": [
+      "population-averaged effect",
+      "average effect"
+    ],
+    "see": [
+      "concept.conditional_marginal",
+      "method.C50"
+    ]
+  },
+  {
+    "term": "Noncollapsibility",
+    "definition": "The property of some effect measures (odds ratio, hazard ratio) that the marginal value differs from the common conditional value even when the covariate is not a confounder.",
+    "synonyms": [
+      "non-collapsibility"
+    ],
+    "see": [
+      "concept.conditional_marginal",
+      "method.C40"
+    ]
+  },
+  {
+    "term": "Simpson's paradox",
+    "definition": "A reversal or change of an association when data are combined over, or split by, a third variable. Which analysis is appropriate depends on the causal structure, not on the data alone.",
+    "synonyms": [
+      "Yule-Simpson effect",
+      "aggregation reversal"
+    ],
+    "see": [
+      "concept.association_causation",
+      "concept.conditional_marginal"
+    ]
+  },
+  {
+    "term": "Randomization",
+    "definition": "Allocation of units to conditions by a chance mechanism, which makes groups comparable in expectation on measured and unmeasured factors and supports causal interpretation of the difference.",
+    "synonyms": [
+      "random assignment"
+    ],
+    "see": [
+      "concept.association_causation",
+      "concept.estimands"
+    ]
+  },
+  {
+    "term": "Pseudoreplication",
+    "definition": "Treating repeated or clustered measurements as if they were independent replicates, which understates standard errors and inflates Type I error.",
+    "synonyms": [
+      "unit-of-analysis error"
+    ],
+    "see": [
+      "concept.repeated_data",
+      "method.C48"
+    ]
+  },
+  {
+    "term": "Repeated measures",
+    "definition": "Several measurements of the same unit (over time or conditions). They are correlated, so analyses must account for the within-unit dependence (paired tests, RM ANOVA, mixed models, GEE).",
+    "synonyms": [
+      "within-subject design",
+      "longitudinal data"
+    ],
+    "see": [
+      "concept.repeated_data",
+      "method.C04",
+      "method.C09",
+      "method.C48"
+    ]
+  },
+  {
+    "term": "Intraclass correlation",
+    "definition": "The correlation between two observations from the same cluster, equal in a random-intercept model to the between-cluster variance over the total variance. Rater-agreement ICC forms (Shrout-Fleiss / McGraw-Wong) are not available in StatExplore 1.5.",
+    "synonyms": [
+      "ICC"
+    ],
+    "see": [
+      "concept.repeated_data",
+      "method.C48",
+      "power.P12",
+      "unsupported.reliability_efa"
+    ]
+  },
+  {
+    "term": "Design effect",
+    "definition": "The ratio of an estimator's variance under the actual design (clustering, weighting) to its variance under simple random sampling of the same size; for equal clusters of size m, about 1 + (m - 1) ICC.",
+    "synonyms": [
+      "DEFF",
+      "variance inflation from clustering"
+    ],
+    "see": [
+      "power.P12",
+      "method.C53",
+      "concept.repeated_data"
+    ]
+  },
+  {
+    "term": "Missing completely at random",
+    "definition": "MCAR: the probability of missingness does not depend on observed or unobserved data. Under MCAR complete-case analysis is unbiased but loses precision.",
+    "synonyms": [
+      "MCAR"
+    ],
+    "see": [
+      "concept.missing_mechanisms",
+      "mi.MI01",
+      "mi.MI02"
+    ]
+  },
+  {
+    "term": "Missing at random",
+    "definition": "MAR: given the observed data, missingness does not depend on the unobserved values. MAR cannot be distinguished from MNAR using the observed data alone; it is an assumption justified by design and subject knowledge.",
+    "synonyms": [
+      "MAR"
+    ],
+    "see": [
+      "concept.missing_mechanisms",
+      "mi.MI01",
+      "crosscutting.X04"
+    ]
+  },
+  {
+    "term": "Missing not at random",
+    "definition": "MNAR: missingness depends on the unobserved values themselves even after conditioning on observed data. Results then depend on untestable assumptions, explored by sensitivity analyses such as delta adjustment.",
+    "synonyms": [
+      "MNAR",
+      "nonignorable missingness"
+    ],
+    "see": [
+      "concept.missing_mechanisms",
+      "mi.MI11"
+    ]
+  },
+  {
+    "term": "Little's MCAR test",
+    "definition": "A likelihood-ratio type test comparing means across missingness patterns. Rejection is evidence against MCAR; non-rejection does not establish MCAR and says nothing about MAR versus MNAR.",
+    "synonyms": [
+      "MCAR test"
+    ],
+    "see": [
+      "mi.MI02",
+      "concept.missing_mechanisms"
+    ]
+  },
+  {
+    "term": "Complete-case analysis",
+    "definition": "Analysis restricted to rows with no missing values in the variables used (listwise deletion). Unbiased under MCAR and in some MAR settings for regression, but generally biased under MAR or MNAR.",
+    "synonyms": [
+      "listwise deletion",
+      "available-case analysis"
+    ],
+    "see": [
+      "concept.missing_mechanisms",
+      "crosscutting.X04",
+      "mi.MI01"
+    ]
+  },
+  {
+    "term": "Multiple imputation",
+    "definition": "Replacing each missing value with m > 1 plausible draws from a predictive distribution, analysing each completed data set, and combining results with Rubin's rules so that uncertainty about the missing values is reflected.",
+    "synonyms": [
+      "MI"
+    ],
+    "see": [
+      "mi.MI01",
+      "mi.MI08",
+      "mi.MI09",
+      "concept.missing_mechanisms"
+    ]
+  },
+  {
+    "term": "Rubin's rules",
+    "definition": "Combining rules for multiple imputation: the pooled estimate is the mean of the m estimates; total variance T = W + (1 + 1/m) B, where W is the mean within-imputation variance and B the between-imputation variance.",
+    "synonyms": [
+      "MI pooling rules",
+      "pooling"
+    ],
+    "see": [
+      "mi.MI08",
+      "mi.MI09"
+    ]
+  },
+  {
+    "term": "Fraction of missing information",
+    "definition": "The share of the information about a parameter lost because of missing data, estimated from the between- and within-imputation variances and the degrees of freedom. It differs from lambda = (1 + 1/m) B / T, which ignores the df correction.",
+    "synonyms": [
+      "FMI",
+      "gamma"
+    ],
+    "see": [
+      "mi.MI08",
+      "mi.MI10"
+    ]
+  },
+  {
+    "term": "Lambda (MI)",
+    "definition": "The proportion of total MI variance attributable to the missing data, lambda = (1 + 1/m) B / T. It is related to, but not the same as, the fraction of missing information.",
+    "synonyms": [
+      "proportion of variance due to missingness"
+    ],
+    "see": [
+      "mi.MI08"
+    ]
+  },
+  {
+    "term": "Barnard-Rubin degrees of freedom",
+    "definition": "A small-sample adjustment of the degrees of freedom for a pooled multiple-imputation estimate that combines Rubin's large-sample df with the complete-data df, so the pooled df never exceed the complete-data df.",
+    "synonyms": [
+      "adjusted MI df",
+      "small-sample MI df"
+    ],
+    "see": [
+      "mi.MI08",
+      "mi.MI09"
+    ]
+  },
+  {
+    "term": "Predictive mean matching",
+    "definition": "An imputation method that predicts each missing value from a regression, finds observed cases with the closest predicted means, and imputes the observed value of a randomly chosen donor, so imputations stay within the observed values.",
+    "synonyms": [
+      "PMM"
+    ],
+    "see": [
+      "mi.MI03"
+    ]
+  },
+  {
+    "term": "Passive imputation",
+    "definition": "Deriving a variable (e.g. a sum score, ratio or BMI) from its imputed components inside each imputation iteration so that derived and component values stay consistent.",
+    "synonyms": [
+      "derived-variable imputation"
+    ],
+    "see": [
+      "mi.MI07"
+    ]
+  },
+  {
+    "term": "Delta adjustment",
+    "definition": "An MNAR sensitivity analysis that shifts imputed values by a specified amount delta (or multiplies them) to see how conclusions change if missing values differ systematically from MAR predictions.",
+    "synonyms": [
+      "delta-adjusted imputation",
+      "tipping-point analysis"
+    ],
+    "see": [
+      "mi.MI11",
+      "concept.missing_mechanisms"
+    ]
+  },
+  {
+    "term": "Reference level",
+    "definition": "The level of a factor against which the other levels are compared under treatment (dummy) coding; its mean is absorbed into the intercept. In R it is the first factor level unless changed with relevel().",
+    "synonyms": [
+      "baseline category",
+      "reference category"
+    ],
+    "see": [
+      "concept.contrast_coding",
+      "method.C11",
+      "method.C40"
+    ]
+  },
+  {
+    "term": "Treatment contrasts",
+    "definition": "Dummy coding (contr.treatment, R's default for unordered factors): each coefficient is the difference between a level and the reference level, holding other terms at their reference or zero values.",
+    "synonyms": [
+      "dummy coding",
+      "contr.treatment",
+      "indicator coding"
+    ],
+    "see": [
+      "concept.contrast_coding",
+      "method.C11"
+    ]
+  },
+  {
+    "term": "Sum contrasts",
+    "definition": "Effect coding (contr.sum): coefficients are deviations of level means from the unweighted mean of the level means, and the last level's deviation is minus the sum of the others. StatExplore's factorial ANOVA and ANCOVA use sum-to-zero contrasts for Type III tests.",
+    "synonyms": [
+      "effect coding",
+      "deviation coding",
+      "contr.sum"
+    ],
+    "see": [
+      "concept.contrast_coding",
+      "method.C07",
+      "method.C08"
+    ]
+  },
+  {
+    "term": "Polynomial contrasts",
+    "definition": "Orthogonal contrasts for an ordered factor (contr.poly, R's default for ordered factors) giving linear, quadratic, ... trend components across equally spaced levels.",
+    "synonyms": [
+      "contr.poly",
+      "orthogonal polynomial contrasts",
+      "trend contrasts"
+    ],
+    "see": [
+      "concept.contrast_coding"
+    ]
+  },
+  {
+    "term": "Design matrix",
+    "definition": "The numeric matrix X built from a model formula (model.matrix in R): one column per coefficient, including the intercept, dummy or contrast columns for factors, interactions and basis functions.",
+    "synonyms": [
+      "model matrix",
+      "X matrix"
+    ],
+    "see": [
+      "concept.formula_operators",
+      "concept.contrast_coding"
+    ]
+  },
+  {
+    "term": "Model formula",
+    "definition": "R's symbolic description of a model (y ~ terms), following Wilkinson-Rogers notation: + adds terms, : forms interactions, * expands to main effects plus interactions, - removes terms.",
+    "synonyms": [
+      "R formula",
+      "Wilkinson-Rogers notation"
+    ],
+    "see": [
+      "concept.formula_operators"
+    ]
+  },
+  {
+    "term": "Offset",
+    "definition": "A term with coefficient fixed at 1, typically log(exposure) in a Poisson or negative binomial model, so that the model describes rates per unit of exposure.",
+    "synonyms": [
+      "offset(log(exposure))",
+      "exposure term"
+    ],
+    "see": [
+      "concept.formula_operators",
+      "method.C43",
+      "method.C44"
+    ]
+  },
+  {
+    "term": "Orthogonal polynomial",
+    "definition": "The basis created by poly(x, k) in R (default raw = FALSE): mutually orthogonal centred columns spanning the same space as x, x^2, ... . Fitted values equal those of raw polynomials but the coefficients are not per-unit slopes.",
+    "synonyms": [
+      "poly()",
+      "orthogonal polynomial basis"
+    ],
+    "see": [
+      "concept.formula_operators",
+      "method.C11"
+    ]
+  },
+  {
+    "term": "Natural spline",
+    "definition": "A piecewise cubic polynomial with continuity constraints that is linear beyond the boundary knots (splines::ns in R). Its coefficients belong to basis functions and have no per-unit interpretation; interpret the fitted curve instead.",
+    "synonyms": [
+      "ns()",
+      "restricted cubic spline"
+    ],
+    "see": [
+      "concept.formula_operators",
+      "method.C11"
+    ]
+  },
+  {
+    "term": "Coefficient of determination",
+    "definition": "R squared: the proportion of variance in the outcome explained by a linear model in the sample; adjusted R squared penalizes the number of predictors. A high R squared does not show that a model is correct or causal.",
+    "synonyms": [
+      "R squared",
+      "R^2",
+      "adjusted R squared"
+    ],
+    "see": [
+      "method.C11",
+      "method.C12"
+    ]
+  },
+  {
+    "term": "Multicollinearity",
+    "definition": "Strong correlation among predictors, which inflates standard errors of individual coefficients and makes them unstable; the variance inflation factor (VIF) summarizes it.",
+    "synonyms": [
+      "collinearity",
+      "VIF"
+    ],
+    "see": [
+      "method.C11",
+      "crosscutting.X01"
+    ]
+  },
+  {
+    "term": "Residual",
+    "definition": "The difference between an observed outcome and the model's fitted value; residual plots are the main tools for assessing linearity, constant variance and outliers.",
+    "synonyms": [
+      "error estimate",
+      "raw residual"
+    ],
+    "see": [
+      "crosscutting.X01",
+      "method.C11"
+    ]
+  },
+  {
+    "term": "Heteroscedasticity",
+    "definition": "Non-constant residual variance across fitted values or predictors. It leaves OLS coefficients unbiased but makes classical standard errors wrong; robust (sandwich) standard errors or other models address it.",
+    "synonyms": [
+      "heteroskedasticity",
+      "non-constant variance"
+    ],
+    "see": [
+      "method.C13",
+      "crosscutting.X01"
+    ]
+  },
+  {
+    "term": "Robust standard error",
+    "definition": "A sandwich (Huber-White) variance estimator that remains consistent for the coefficients' variance when the residual variance is not constant (HC types) or, with clustering, when observations are correlated within clusters.",
+    "synonyms": [
+      "sandwich estimator",
+      "heteroscedasticity-consistent SE",
+      "HC3"
+    ],
+    "see": [
+      "method.C13",
+      "method.C50"
+    ]
+  },
+  {
+    "term": "Hierarchical regression",
+    "definition": "Entering predictors in prespecified blocks and testing the change in R squared (an F test of nested models) for each added block.",
+    "synonyms": [
+      "blockwise regression",
+      "incremental R squared"
+    ],
+    "see": [
+      "method.C12",
+      "power.P09"
+    ]
+  },
+  {
+    "term": "Type III sums of squares",
+    "definition": "Tests of each term adjusted for all other terms including interactions, meaningful only with sum-to-zero (or other orthogonal) contrasts; Type II tests respect marginality and Type I is sequential.",
+    "synonyms": [
+      "Type III SS",
+      "marginal sums of squares"
+    ],
+    "see": [
+      "method.C07",
+      "method.C08",
+      "concept.contrast_coding"
+    ]
+  },
+  {
+    "term": "Estimated marginal means",
+    "definition": "Model-predicted means of each level of a factor, averaged over the other factors with equal weights (or at covariate means); used for post hoc contrasts.",
+    "synonyms": [
+      "EMMs",
+      "least-squares means",
+      "LS means",
+      "emmeans"
+    ],
+    "see": [
+      "method.C10",
+      "method.C08"
+    ]
+  },
+  {
+    "term": "ANCOVA",
+    "definition": "Analysis of covariance: comparing group means adjusted for one or more continuous covariates, assuming (unless modelled) a common covariate slope across groups.",
+    "synonyms": [
+      "analysis of covariance"
+    ],
+    "see": [
+      "method.C08"
+    ]
+  },
+  {
+    "term": "Link function",
+    "definition": "The function g in a generalized linear model relating the mean to the linear predictor, g(mu) = X beta: logit for binary outcomes, log for counts, identity for normal outcomes.",
+    "synonyms": [
+      "link"
+    ],
+    "see": [
+      "method.C40",
+      "method.C43",
+      "method.C46"
+    ]
+  },
+  {
+    "term": "Odds ratio",
+    "definition": "The ratio of the odds of an event in one group to the odds in another; exp(beta) in logistic regression. It approximates the risk ratio only when the outcome is rare, and it is noncollapsible.",
+    "synonyms": [
+      "OR"
+    ],
+    "see": [
+      "method.C40",
+      "method.C27",
+      "concept.conditional_marginal"
+    ]
+  },
+  {
+    "term": "Risk ratio",
+    "definition": "The ratio of event probabilities (risks) in two groups; also called relative risk.",
+    "synonyms": [
+      "relative risk",
+      "RR"
+    ],
+    "see": [
+      "method.C27",
+      "method.C20",
+      "concept.effect_sizes"
+    ]
+  },
+  {
+    "term": "Risk difference",
+    "definition": "The difference of event probabilities in two groups, an absolute measure often more interpretable for decisions than a ratio.",
+    "synonyms": [
+      "absolute risk difference",
+      "RD"
+    ],
+    "see": [
+      "method.C20",
+      "method.C27",
+      "concept.effect_sizes"
+    ]
+  },
+  {
+    "term": "Incidence rate ratio",
+    "definition": "The ratio of event rates per unit of exposure, exp(beta) in a Poisson or negative binomial regression with a log link (and an offset for exposure).",
+    "synonyms": [
+      "IRR",
+      "rate ratio"
+    ],
+    "see": [
+      "method.C43",
+      "method.C44",
+      "method.C45"
+    ]
+  },
+  {
+    "term": "Overdispersion",
+    "definition": "Count-data variance larger than the Poisson model implies (Var > mean). Ignoring it understates standard errors; negative binomial or quasi-Poisson models allow for it.",
+    "synonyms": [
+      "extra-Poisson variation"
+    ],
+    "see": [
+      "method.C43",
+      "method.C44",
+      "method.C45"
+    ]
+  },
+  {
+    "term": "Negative binomial regression",
+    "definition": "A count model with Var(Y) = mu + mu^2 / theta (NB2), adding a dispersion parameter to the Poisson model.",
+    "synonyms": [
+      "NB2",
+      "glm.nb"
+    ],
+    "see": [
+      "method.C44",
+      "unsupported.zero_inflated"
+    ]
+  },
+  {
+    "term": "Quasi-Poisson",
+    "definition": "A count model keeping the Poisson mean structure but estimating a dispersion multiplier phi so that Var(Y) = phi mu; it has no full likelihood (no AIC).",
+    "synonyms": [
+      "quasipoisson"
+    ],
+    "see": [
+      "method.C45"
+    ]
+  },
+  {
+    "term": "Zero inflation",
+    "definition": "More zero counts than a Poisson or negative binomial model predicts, sometimes modelled as a mixture of a structural-zero process and a count process. Zero-inflated and hurdle models are not available in StatExplore 1.5.",
+    "synonyms": [
+      "excess zeros",
+      "zero-inflated model",
+      "hurdle model"
+    ],
+    "see": [
+      "unsupported.zero_inflated",
+      "method.C44"
+    ]
+  },
+  {
+    "term": "Proportional odds",
+    "definition": "The assumption of the cumulative logit (ordinal) model that each predictor has the same odds ratio across all cut-points of the ordered outcome.",
+    "synonyms": [
+      "parallel lines assumption",
+      "cumulative logit"
+    ],
+    "see": [
+      "method.C41",
+      "method.C41L"
+    ]
+  },
+  {
+    "term": "Separation",
+    "definition": "In logistic regression, a predictor (or combination) that perfectly predicts the outcome, so maximum likelihood estimates diverge to infinity and Wald inference fails.",
+    "synonyms": [
+      "complete separation",
+      "quasi-complete separation"
+    ],
+    "see": [
+      "method.C40"
+    ]
+  },
+  {
+    "term": "Pearson correlation",
+    "definition": "A measure of linear association between two continuous variables, r = covariance / (s_x s_y), between -1 and 1. A correlation describes association, not causation, and can miss nonlinear relationships.",
+    "synonyms": [
+      "Pearson r",
+      "product-moment correlation"
+    ],
+    "see": [
+      "method.C15",
+      "power.P06"
+    ]
+  },
+  {
+    "term": "Spearman correlation",
+    "definition": "The Pearson correlation of the ranks, measuring monotonic association.",
+    "synonyms": [
+      "Spearman rho",
+      "rank correlation"
+    ],
+    "see": [
+      "method.C16"
+    ]
+  },
+  {
+    "term": "Kendall's tau",
+    "definition": "A rank correlation based on the difference between proportions of concordant and discordant pairs (tau-b corrects for ties).",
+    "synonyms": [
+      "Kendall tau",
+      "tau-b"
+    ],
+    "see": [
+      "method.C18"
+    ]
+  },
+  {
+    "term": "Partial correlation",
+    "definition": "The correlation between two variables after the linear effects of one or more other variables are removed from both.",
+    "synonyms": [
+      "partial r"
+    ],
+    "see": [
+      "method.C17"
+    ]
+  },
+  {
+    "term": "Chi-square test of independence",
+    "definition": "A test comparing observed counts in a contingency table with those expected if the row and column variables were independent; it needs adequately large expected counts.",
+    "synonyms": [
+      "Pearson chi-square test",
+      "chi-squared test"
+    ],
+    "see": [
+      "method.C23",
+      "method.C22",
+      "power.P10"
+    ]
+  },
+  {
+    "term": "Fisher's exact test",
+    "definition": "A test of association in a contingency table that conditions on the margins and uses the exact hypergeometric distribution; useful when expected counts are small.",
+    "synonyms": [
+      "Fisher exact test"
+    ],
+    "see": [
+      "method.C24",
+      "method.C27"
+    ]
+  },
+  {
+    "term": "McNemar's test",
+    "definition": "A test for paired binary outcomes comparing the two discordant cell counts of a 2x2 table.",
+    "synonyms": [
+      "McNemar test"
+    ],
+    "see": [
+      "method.C25",
+      "method.C26"
+    ]
+  },
+  {
+    "term": "Rank-based test",
+    "definition": "A test applied to the ranks of the data (e.g. Mann-Whitney, Wilcoxon signed-rank, Kruskal-Wallis). It does not test means; its estimand is a location shift, pseudo-median or stochastic dominance probability, depending on the test.",
+    "synonyms": [
+      "nonparametric test",
+      "distribution-free test"
+    ],
+    "see": [
+      "method.C32",
+      "method.C30",
+      "method.C33"
+    ]
+  },
+  {
+    "term": "Mann-Whitney U test",
+    "definition": "A rank test comparing two independent groups; it estimates P(X > Y) + 0.5 P(X = Y) and corresponds to a median shift only if the two distributions have the same shape.",
+    "synonyms": [
+      "Wilcoxon rank-sum test",
+      "Mann-Whitney-Wilcoxon"
+    ],
+    "see": [
+      "method.C32",
+      "method.C37"
+    ]
+  },
+  {
+    "term": "Wilcoxon signed-rank test",
+    "definition": "A rank test for one sample or paired differences assuming a symmetric distribution of differences; its estimand is the pseudo-median (Hodges-Lehmann estimate).",
+    "synonyms": [
+      "signed-rank test"
+    ],
+    "see": [
+      "method.C30",
+      "method.C31"
+    ]
+  },
+  {
+    "term": "Kruskal-Wallis test",
+    "definition": "A rank-based comparison of three or more independent groups, followed if needed by Dunn's pairwise tests with a multiplicity adjustment.",
+    "synonyms": [
+      "Kruskal-Wallis H"
+    ],
+    "see": [
+      "method.C33",
+      "method.C36"
+    ]
+  },
+  {
+    "term": "Bootstrap",
+    "definition": "Resampling the observed data with replacement many times to approximate an estimator's sampling distribution, from which standard errors and percentile or BCa intervals are formed.",
+    "synonyms": [
+      "bootstrap resampling",
+      "percentile interval",
+      "BCa"
+    ],
+    "see": [
+      "method.C14"
+    ]
+  },
+  {
+    "term": "Linear mixed model",
+    "definition": "A regression with fixed effects and random effects (e.g. random intercepts per participant) that represent correlation within clusters or repeated measures.",
+    "synonyms": [
+      "LMM",
+      "multilevel model",
+      "hierarchical linear model",
+      "random-effects model"
+    ],
+    "see": [
+      "method.C48",
+      "concept.repeated_data"
+    ]
+  },
+  {
+    "term": "Random effect",
+    "definition": "A cluster-specific deviation (intercept or slope) treated as drawn from a distribution, usually normal with mean 0 and an estimated variance.",
+    "synonyms": [
+      "random intercept",
+      "random slope"
+    ],
+    "see": [
+      "method.C48",
+      "concept.formula_operators"
+    ]
+  },
+  {
+    "term": "REML",
+    "definition": "Restricted maximum likelihood: estimates variance components from a likelihood that accounts for the estimated fixed effects, reducing their downward bias. Likelihoods from REML fits are comparable only between models with identical fixed effects.",
+    "synonyms": [
+      "restricted maximum likelihood",
+      "residual maximum likelihood"
+    ],
+    "see": [
+      "method.C48"
+    ]
+  },
+  {
+    "term": "Satterthwaite degrees of freedom",
+    "definition": "An approximation of the denominator df for t and F tests in mixed models, based on matching moments of the variance estimate.",
+    "synonyms": [
+      "Satterthwaite approximation"
+    ],
+    "see": [
+      "method.C48",
+      "method.C03"
+    ]
+  },
+  {
+    "term": "Kenward-Roger method",
+    "definition": "A small-sample correction for mixed models that adjusts both the fixed-effect covariance matrix and the denominator df.",
+    "synonyms": [
+      "Kenward-Roger df",
+      "KR"
+    ],
+    "see": [
+      "method.C48"
+    ]
+  },
+  {
+    "term": "Generalized estimating equations",
+    "definition": "A method for marginal (population-averaged) models of correlated data that specifies the mean model and a working correlation structure and uses sandwich standard errors, which remain consistent if the working correlation is wrong.",
+    "synonyms": [
+      "GEE",
+      "population-averaged model"
+    ],
+    "see": [
+      "method.C50",
+      "concept.conditional_marginal"
+    ]
+  },
+  {
+    "term": "Working correlation",
+    "definition": "The assumed within-cluster correlation structure in GEE (independence, exchangeable, AR(1), unstructured). It affects efficiency, while sandwich standard errors protect validity when it is misspecified.",
+    "synonyms": [
+      "working correlation structure",
+      "corstr"
+    ],
+    "see": [
+      "method.C50"
+    ]
+  },
+  {
+    "term": "Survey weight",
+    "definition": "The inverse of a unit's probability of selection (often adjusted for nonresponse), used so estimates represent the target population; with clusters and strata it requires design-based variance estimation.",
+    "synonyms": [
+      "sampling weight",
+      "design weight"
+    ],
+    "see": [
+      "method.C53",
+      "method.C54"
+    ]
+  },
+  {
+    "term": "Replicate weights",
+    "definition": "Sets of modified survey weights (jackknife, BRR, Fay, bootstrap) used to estimate design-based variances when the design's strata and clusters are not released or are complex.",
+    "synonyms": [
+      "JK1",
+      "BRR",
+      "Fay"
+    ],
+    "see": [
+      "method.C53"
+    ]
+  },
+  {
+    "term": "Rao-Scott correction",
+    "definition": "A design-based adjustment of the Pearson chi-square statistic for complex survey data, reported as an F statistic.",
+    "synonyms": [
+      "Rao-Scott F",
+      "design-adjusted chi-square"
+    ],
+    "see": [
+      "method.C55"
+    ]
+  },
+  {
+    "term": "Cronbach's alpha",
+    "definition": "An internal-consistency coefficient for a sum score, alpha = k/(k-1) [1 - sum of item variances / variance of total]. A high alpha does not establish unidimensionality or validity; it is available in StatExplore (C52).",
+    "synonyms": [
+      "coefficient alpha",
+      "alpha reliability"
+    ],
+    "see": [
+      "method.C52",
+      "unsupported.reliability_efa"
+    ]
+  },
+  {
+    "term": "McDonald's omega",
+    "definition": "A model-based reliability coefficient computed from factor loadings and residual variances of a factor model. Not available in StatExplore 1.5.",
+    "synonyms": [
+      "omega total",
+      "omega"
+    ],
+    "see": [
+      "unsupported.reliability_efa",
+      "method.C52"
+    ]
+  },
+  {
+    "term": "Cohen's kappa",
+    "definition": "A chance-corrected agreement statistic for categorical ratings, kappa = (p_o - p_e) / (1 - p_e); weighted kappa credits partial agreement on ordered categories. Not available in StatExplore 1.5.",
+    "synonyms": [
+      "kappa",
+      "weighted kappa"
+    ],
+    "see": [
+      "unsupported.reliability_efa"
+    ]
+  },
+  {
+    "term": "Exploratory factor analysis",
+    "definition": "A model explaining correlations among items by a smaller number of latent common factors, Sigma = Lambda Phi Lambda' + Psi. Not available in StatExplore 1.5.",
+    "synonyms": [
+      "EFA",
+      "factor analysis"
+    ],
+    "see": [
+      "unsupported.reliability_efa",
+      "unsupported.sem"
+    ]
+  },
+  {
+    "term": "Structural equation model",
+    "definition": "A multivariate model combining latent-variable measurement models and paths among variables, fitted to the covariance matrix. Not available in StatExplore 1.5.",
+    "synonyms": [
+      "SEM",
+      "path analysis",
+      "confirmatory factor analysis",
+      "CFA"
+    ],
+    "see": [
+      "unsupported.sem",
+      "method.C47"
+    ]
+  },
+  {
+    "term": "Item response theory",
+    "definition": "Models for the probability of an item response as a function of a latent trait and item parameters (Rasch, 2PL, 3PL, graded response). Not available in StatExplore 1.5.",
+    "synonyms": [
+      "IRT",
+      "Rasch model",
+      "2PL"
+    ],
+    "see": [
+      "unsupported.irt"
+    ]
+  },
+  {
+    "term": "Indirect effect",
+    "definition": "In mediation analysis, the part of an exposure-outcome association transmitted through a mediator (a x b in linear models). A causal reading requires no unmeasured confounding of each path.",
+    "synonyms": [
+      "mediated effect",
+      "a*b"
+    ],
+    "see": [
+      "method.C47"
+    ]
+  },
+  {
+    "term": "Exploratory data analysis",
+    "definition": "Descriptive summaries and plots to understand distributions, patterns, outliers and missing data before modelling; findings are hypothesis-generating.",
+    "synonyms": [
+      "EDA",
+      "descriptive statistics"
+    ],
+    "see": [
+      "method.C51",
+      "crosscutting.X11"
+    ]
+  },
+  {
+    "term": "Hazard",
+    "definition": "The instantaneous event rate at time t among those still at risk; a hazard ratio compares hazards between groups and is not a ratio of risks by a fixed time. Survival analysis is not available in StatExplore 1.5.",
+    "synonyms": [
+      "hazard rate",
+      "hazard ratio",
+      "HR"
+    ],
+    "see": [
+      "unsupported.survival"
+    ]
+  },
+  {
+    "term": "Censoring",
+    "definition": "Incomplete observation of an event time, e.g. a participant still event-free at study end (right censoring). Survival methods use censored times correctly; treating them as events or dropping them biases results.",
+    "synonyms": [
+      "right censoring",
+      "censored observation"
+    ],
+    "see": [
+      "unsupported.survival"
+    ]
+  },
+  {
+    "term": "Kaplan-Meier estimator",
+    "definition": "The product-limit estimate of the survival function from right-censored data, S(t) = product over event times of (1 - d_j / n_j). Not available in StatExplore 1.5.",
+    "synonyms": [
+      "product-limit estimator",
+      "KM curve"
+    ],
+    "see": [
+      "unsupported.survival"
+    ]
+  },
+  {
+    "term": "Sensitivity and specificity",
+    "definition": "Sensitivity = proportion of true cases classified positive; specificity = proportion of non-cases classified negative, both relative to a reference standard at a stated threshold. Diagnostic-accuracy analysis is not available in StatExplore 1.5.",
+    "synonyms": [
+      "true positive rate",
+      "true negative rate"
+    ],
+    "see": [
+      "unsupported.diagnostic_accuracy"
+    ]
+  },
+  {
+    "term": "ROC curve",
+    "definition": "A plot of sensitivity against 1 - specificity over all thresholds of a score; the area under it (AUC) is the probability that a random case scores higher than a random non-case (ties counted half). AUC is not calibration. Not available in StatExplore 1.5.",
+    "synonyms": [
+      "receiver operating characteristic",
+      "AUC",
+      "c statistic"
+    ],
+    "see": [
+      "unsupported.diagnostic_accuracy",
+      "crosscutting.VAL"
+    ]
+  },
+  {
+    "term": "Meta-analysis",
+    "definition": "Statistical synthesis of effect estimates from several studies, using inverse-variance weights under a common-effect or random-effects model with between-study variance tau^2. Not available in StatExplore 1.5.",
+    "synonyms": [
+      "random-effects meta-analysis",
+      "pooled estimate",
+      "I squared"
+    ],
+    "see": [
+      "unsupported.meta_analysis"
+    ]
+  },
+  {
+    "term": "Propensity score",
+    "definition": "The probability of receiving the exposure given measured pre-exposure covariates, used for matching, weighting or stratification. It balances only measured covariates. Not available in StatExplore 1.5.",
+    "synonyms": [
+      "PS",
+      "inverse probability weighting",
+      "IPTW"
+    ],
+    "see": [
+      "unsupported.causal_adjustment",
+      "concept.association_causation"
+    ]
+  },
+  {
+    "term": "Positivity",
+    "definition": "The causal-inference condition that every covariate pattern in the target population has a nonzero probability of each exposure level.",
+    "synonyms": [
+      "overlap",
+      "common support"
+    ],
+    "see": [
+      "unsupported.causal_adjustment",
+      "concept.association_causation"
+    ]
+  },
+  {
+    "term": "Exchangeability",
+    "definition": "The condition that exposed and unexposed groups would have the same potential-outcome distribution (possibly within covariate levels), i.e. no unmeasured confounding; randomization achieves it in expectation.",
+    "synonyms": [
+      "no unmeasured confounding",
+      "ignorability"
+    ],
+    "see": [
+      "concept.association_causation",
+      "unsupported.causal_adjustment"
+    ]
+  },
+  {
+    "term": "Sample size calculation",
+    "definition": "Prospective determination of the number of units needed to achieve a target power (or interval precision) for a stated effect, variability, alpha and sidedness, inflated for expected attrition or clustering.",
+    "synonyms": [
+      "a priori power analysis",
+      "sample size planning"
+    ],
+    "see": [
+      "concept.power_planning",
+      "power.P03",
+      "power.P11",
+      "power.P12"
+    ]
+  },
+  {
+    "term": "Attrition",
+    "definition": "Loss of participants after enrolment; planned sample sizes are inflated by 1 / (1 - expected dropout proportion), which does not address bias from informative dropout.",
+    "synonyms": [
+      "dropout",
+      "loss to follow-up"
+    ],
+    "see": [
+      "power.P11",
+      "concept.missing_mechanisms"
+    ]
+  },
+  {
+    "term": "Cross-validation",
+    "definition": "Estimating out-of-sample predictive performance by repeatedly fitting on part of the data and evaluating on the held-out part (k-fold, grouped, temporal). All data-driven steps, including imputation and selection, must be repeated inside each fold to avoid leakage.",
+    "synonyms": [
+      "k-fold cross-validation",
+      "out-of-sample validation"
+    ],
+    "see": [
+      "crosscutting.VAL",
+      "mi.MI13"
+    ]
+  },
+  {
+    "term": "Overfitting",
+    "definition": "A model fitting noise in the sample, so apparent performance exceeds performance in new data; it grows with model flexibility and data-driven selection relative to sample size.",
+    "synonyms": [
+      "optimism"
+    ],
+    "see": [
+      "crosscutting.VAL",
+      "concept.method_choice",
+      "crosscutting.X09"
+    ]
+  },
+  {
+    "term": "Statistical screening",
+    "definition": "StatExplore's exploratory list of one-predictor associations with an outcome over a prospectively declared family, with a multiplicity adjustment (BH by default). It does not select variables and its results are not adjusted effects.",
+    "synonyms": [
+      "univariable screening",
+      "bivariable screening"
+    ],
+    "see": [
+      "crosscutting.X08",
+      "concept.method_choice",
+      "concept.multiplicity"
+    ]
+  },
+  {
+    "term": "Automated model discovery",
+    "definition": "StatExplore's AMD search over a declared set of candidate model structures, ranked by stated criteria. Selected models are exploratory: inference after data-driven selection is optimistic and needs validation.",
+    "synonyms": [
+      "AMD",
+      "model search"
+    ],
+    "see": [
+      "crosscutting.X09",
+      "concept.method_choice",
+      "crosscutting.VAL"
+    ]
+  },
+  {
+    "term": "Assumption diagnostics",
+    "definition": "Plots and screening tests (Q-Q plots, residual plots, Levene, Shapiro-Wilk) that provide evidence about model assumptions. A non-significant diagnostic test does not establish that an assumption holds.",
+    "synonyms": [
+      "assumption checks",
+      "model diagnostics"
+    ],
+    "see": [
+      "concept.assumption_checks",
+      "crosscutting.X01"
+    ]
+  },
+  {
+    "term": "Normality test",
+    "definition": "A test such as Shapiro-Wilk of the null that data or residuals come from a normal distribution. Small samples give little power to detect departures and large samples flag trivial ones, so plots are usually more informative.",
+    "synonyms": [
+      "Shapiro-Wilk test"
+    ],
+    "see": [
+      "concept.assumption_checks",
+      "crosscutting.X01"
+    ]
+  },
+  {
+    "term": "Levene's test",
+    "definition": "A test of equal variances across groups based on absolute deviations from the group centres (the Brown-Forsythe variant uses medians). Welch methods avoid relying on its outcome.",
+    "synonyms": [
+      "Brown-Forsythe test",
+      "homogeneity of variance test"
+    ],
+    "see": [
+      "concept.assumption_checks",
+      "method.C03",
+      "method.C06"
+    ]
+  },
+  {
+    "term": "Welch correction",
+    "definition": "Tests (Welch t, Welch ANOVA) that do not assume equal group variances, using Satterthwaite-type degrees of freedom.",
+    "synonyms": [
+      "Welch-Satterthwaite",
+      "unequal variances t-test"
+    ],
+    "see": [
+      "method.C03",
+      "method.C06"
+    ]
+  },
+  {
+    "term": "Sphericity",
+    "definition": "The repeated-measures ANOVA assumption that variances of all pairwise differences between conditions are equal; violations are handled by Greenhouse-Geisser or Huynh-Feldt corrections or by mixed models.",
+    "synonyms": [
+      "Mauchly's test",
+      "Greenhouse-Geisser correction"
+    ],
+    "see": [
+      "method.C09",
+      "concept.repeated_data"
+    ]
+  },
+  {
+    "term": "Post hoc test",
+    "definition": "Comparisons chosen after an omnibus test (e.g. all pairs of groups), requiring a multiplicity adjustment for the family of comparisons performed.",
+    "synonyms": [
+      "pairwise comparisons",
+      "follow-up test"
+    ],
+    "see": [
+      "method.C10",
+      "method.C36",
+      "concept.multiplicity"
+    ]
+  },
+  {
+    "term": "Planned contrast",
+    "definition": "A comparison among group means specified before seeing the data from the research question (e.g. treatment vs average of controls).",
+    "synonyms": [
+      "a priori contrast",
+      "custom contrast"
+    ],
+    "see": [
+      "method.C10",
+      "concept.contrast_coding"
+    ]
+  }
+]

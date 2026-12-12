@@ -1,0 +1,186 @@
+{
+  "nelder_wedderburn_1972": {
+    "kind": "primary",
+    "citation": "Nelder, J. A., & Wedderburn, R. W. M. (1972). Generalized linear models. Journal of the Royal Statistical Society: Series A (General), 135(3), 370-384.",
+    "doi": "10.2307/2344614"
+  },
+  "mccullagh_nelder_1989": {
+    "kind": "textbook",
+    "citation": "McCullagh, P., & Nelder, J. A. (1989). Generalized Linear Models (2nd ed.). Chapman and Hall."
+  },
+  "wedderburn_1974": {
+    "kind": "primary",
+    "citation": "Wedderburn, R. W. M. (1974). Quasi-likelihood functions, generalized linear models, and the Gauss-Newton method. Biometrika, 61(3), 439-447.",
+    "doi": "10.1093/biomet/61.3.439"
+  },
+  "cameron_trivedi_2013": {
+    "kind": "textbook",
+    "citation": "Cameron, A. C., & Trivedi, P. K. (2013). Regression Analysis of Count Data (2nd ed.). Cambridge University Press."
+  },
+  "hilbe_2011": {
+    "kind": "textbook",
+    "citation": "Hilbe, J. M. (2011). Negative Binomial Regression (2nd ed.). Cambridge University Press."
+  },
+  "ver_hoef_boveng_2007": {
+    "kind": "primary",
+    "citation": "Ver Hoef, J. M., & Boveng, P. L. (2007). Quasi-Poisson vs. negative binomial regression: How should we model overdispersed count data? Ecology, 88(11), 2766-2772."
+  },
+  "baron_kenny_1986": {
+    "kind": "primary",
+    "citation": "Baron, R. M., & Kenny, D. A. (1986). The moderator-mediator variable distinction in social psychological research: Conceptual, strategic, and statistical considerations. Journal of Personality and Social Psychology, 51(6), 1173-1182.",
+    "doi": "10.1037/0022-3514.51.6.1173"
+  },
+  "preacher_hayes_2008": {
+    "kind": "primary",
+    "citation": "Preacher, K. J., & Hayes, A. F. (2008). Asymptotic and resampling strategies for assessing and comparing indirect effects in multiple mediator models. Behavior Research Methods, 40(3), 879-891.",
+    "doi": "10.3758/BRM.40.3.879"
+  },
+  "mackinnon_2008": {
+    "kind": "textbook",
+    "citation": "MacKinnon, D. P. (2008). Introduction to Statistical Mediation Analysis. Lawrence Erlbaum Associates."
+  },
+  "hayes_2022": {
+    "kind": "textbook",
+    "citation": "Hayes, A. F. (2022). Introduction to Mediation, Moderation, and Conditional Process Analysis: A Regression-Based Approach (3rd ed.). Guilford Press."
+  },
+  "vanderweele_2015": {
+    "kind": "textbook",
+    "citation": "VanderWeele, T. J. (2015). Explanation in Causal Inference: Methods for Mediation and Interaction. Oxford University Press."
+  },
+  "imai_keele_tingley_2010": {
+    "kind": "primary",
+    "citation": "Imai, K., Keele, L., & Tingley, D. (2010). A general approach to causal mediation analysis. Psychological Methods, 15(4), 309-334.",
+    "doi": "10.1037/a0020761"
+  },
+  "laird_ware_1982": {
+    "kind": "primary",
+    "citation": "Laird, N. M., & Ware, J. H. (1982). Random-effects models for longitudinal data. Biometrics, 38(4), 963-974."
+  },
+  "kuznetsova_2017_lmertest": {
+    "kind": "software",
+    "citation": "Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017). lmerTest package: Tests in linear mixed effects models. Journal of Statistical Software, 82(13), 1-26. (lmerTest 3.2.1 in StatExplore's pinned R library.)",
+    "doi": "10.18637/jss.v082.i13"
+  },
+  "halekoh_hojsgaard_2014_pbkrtest": {
+    "kind": "software",
+    "citation": "Halekoh, U., & Hojsgaard, S. (2014). A Kenward-Roger approximation and parametric bootstrap methods for tests in linear mixed models - the R package pbkrtest. Journal of Statistical Software, 59(9), 1-32.",
+    "doi": "10.18637/jss.v059.i09"
+  },
+  "kenward_roger_1997": {
+    "kind": "primary",
+    "citation": "Kenward, M. G., & Roger, J. H. (1997). Small sample inference for fixed effects from restricted maximum likelihood. Biometrics, 53(3), 983-997."
+  },
+  "satterthwaite_1946": {
+    "kind": "primary",
+    "citation": "Satterthwaite, F. E. (1946). An approximate distribution of estimates of variance components. Biometrics Bulletin, 2(6), 110-114.",
+    "doi": "10.2307/3002019"
+  },
+  "pinheiro_bates_2000": {
+    "kind": "textbook",
+    "citation": "Pinheiro, J. C., & Bates, D. M. (2000). Mixed-Effects Models in S and S-PLUS. Springer."
+  },
+  "diggle_2002": {
+    "kind": "textbook",
+    "citation": "Diggle, P. J., Heagerty, P., Liang, K.-Y., & Zeger, S. L. (2002). Analysis of Longitudinal Data (2nd ed.). Oxford University Press."
+  },
+  "nakagawa_schielzeth_2013": {
+    "kind": "primary",
+    "citation": "Nakagawa, S., & Schielzeth, H. (2013). A general and simple method for obtaining R2 from generalized linear mixed-effects models. Methods in Ecology and Evolution, 4(2), 133-142.",
+    "doi": "10.1111/j.2041-210x.2012.00261.x"
+  },
+  "mmrm_pkg": {
+    "kind": "software",
+    "citation": "Sabanes Bove, D., et al. mmrm: Mixed Models for Repeated Measures. R package version 0.3.19 (the version pinned in StatExplore's R library)."
+  },
+  "breslow_clayton_1993": {
+    "kind": "primary",
+    "citation": "Breslow, N. E., & Clayton, D. G. (1993). Approximate inference in generalized linear mixed models. Journal of the American Statistical Association, 88(421), 9-25.",
+    "doi": "10.1080/01621459.1993.10594284"
+  },
+  "ordinal_pkg": {
+    "kind": "software",
+    "citation": "Christensen, R. H. B. ordinal: Regression Models for Ordinal Data. R package version 2026.7.26 (the version pinned in StatExplore's R library); function clmm."
+  },
+  "mclogit_pkg": {
+    "kind": "software",
+    "citation": "Elff, M. mclogit: Multinomial Logit Models, with or without Random Effects or Overdispersion. R package version 0.9.15 (the version pinned in StatExplore's R library); function mblogit."
+  },
+  "halekoh_2006_geepack": {
+    "kind": "software",
+    "citation": "Halekoh, U., Hojsgaard, S., & Yan, J. (2006). The R package geepack for generalized estimating equations. Journal of Statistical Software, 15(2), 1-11. (geepack 1.3.13 in StatExplore's pinned R library.)",
+    "doi": "10.18637/jss.v015.i02"
+  },
+  "pan_2001_qic": {
+    "kind": "primary",
+    "citation": "Pan, W. (2001). Akaike's information criterion in generalized estimating equations. Biometrics, 57(1), 120-125.",
+    "doi": "10.1111/j.0006-341X.2001.00120.x"
+  },
+  "mancl_derouen_2001": {
+    "kind": "primary",
+    "citation": "Mancl, L. A., & DeRouen, T. A. (2001). A covariance estimator for GEE with improved small-sample properties. Biometrics, 57(1), 126-134."
+  },
+  "pepe_anderson_1994": {
+    "kind": "primary",
+    "citation": "Pepe, M. S., & Anderson, G. L. (1994). A cautionary note on inference for marginal regression models with longitudinal data and general correlated response data. Communications in Statistics - Simulation and Computation, 23(4), 939-951."
+  },
+  "tukey_1977": {
+    "kind": "textbook",
+    "citation": "Tukey, J. W. (1977). Exploratory Data Analysis. Addison-Wesley."
+  },
+  "joanes_gill_1998": {
+    "kind": "primary",
+    "citation": "Joanes, D. N., & Gill, C. A. (1998). Comparing measures of sample skewness and kurtosis. Journal of the Royal Statistical Society: Series D (The Statistician), 47(1), 183-189.",
+    "doi": "10.1111/1467-9884.00122"
+  },
+  "sijtsma_2009": {
+    "kind": "primary",
+    "citation": "Sijtsma, K. (2009). On the use, the misuse, and the very limited usefulness of Cronbach's alpha. Psychometrika, 74(1), 107-120.",
+    "doi": "10.1007/s11336-008-9101-0"
+  },
+  "cortina_1993": {
+    "kind": "primary",
+    "citation": "Cortina, J. M. (1993). What is coefficient alpha? An examination of theory and applications. Journal of Applied Psychology, 78(1), 98-104.",
+    "doi": "10.1037/0021-9010.78.1.98"
+  },
+  "lumley_2004": {
+    "kind": "software",
+    "citation": "Lumley, T. (2004). Analysis of complex survey samples. Journal of Statistical Software, 9(8), 1-19.",
+    "doi": "10.18637/jss.v009.i08"
+  },
+  "lumley_2010": {
+    "kind": "textbook",
+    "citation": "Lumley, T. (2010). Complex Surveys: A Guide to Analysis Using R. Wiley."
+  },
+  "lumley_survey_pkg": {
+    "kind": "software",
+    "citation": "Lumley, T. survey: Analysis of Complex Survey Samples. R package version 4.5 (the version pinned in StatExplore's R library); functions svydesign, svrepdesign, svymean, svyglm, regTermTest, svychisq, svyranktest."
+  },
+  "lumley_scott_2013": {
+    "kind": "primary",
+    "citation": "Lumley, T., & Scott, A. J. (2013). Two-sample rank tests under complex sampling. Biometrika, 100(4), 831-842."
+  },
+  "rao_scott_1981": {
+    "kind": "primary",
+    "citation": "Rao, J. N. K., & Scott, A. J. (1981). The analysis of categorical data from complex sample surveys: Chi-squared tests for goodness of fit and independence in two-way tables. Journal of the American Statistical Association, 76(374), 221-230."
+  },
+  "rao_scott_1984": {
+    "kind": "primary",
+    "citation": "Rao, J. N. K., & Scott, A. J. (1984). On chi-squared tests for multiway contingency tables with cell proportions estimated from survey data. The Annals of Statistics, 12(1), 46-60."
+  },
+  "binder_1983": {
+    "kind": "primary",
+    "citation": "Binder, D. A. (1983). On the variances of asymptotically normal estimators from complex surveys. International Statistical Review, 51(3), 279-292."
+  },
+  "wolter_2007": {
+    "kind": "textbook",
+    "citation": "Wolter, K. M. (2007). Introduction to Variance Estimation (2nd ed.). Springer."
+  },
+  "kish_1965": {
+    "kind": "textbook",
+    "citation": "Kish, L. (1965). Survey Sampling. Wiley."
+  },
+  "teaching_supplement_s1": {
+    "kind": "internal",
+    "citation": "StatExplore Teaching and Reporting Library rev1, supplement S1 (TRL-rev1-S1): C56 design-based survey rank test, owner decision 3 of 2026-12-05 (analysis/teaching_supplement.py; content SHA-256 8de87456c46e9964dda1d652516a44592b9876ca0ad9fd5041005611ae48e498)."
+  }
+}

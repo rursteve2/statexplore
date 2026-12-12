@@ -1,0 +1,375 @@
+{
+  "id": "crosscutting.X09",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "AMD expansion (Automated Model Discovery)",
+  "summary": "Automated Model Discovery fits many candidate models, tests planned terms with multiplicity adjustment within each test family, and offers information-criterion comparison and optional honest validation - and why everything it finds is exploratory (post-selection inference).",
+  "matrix_ids": [
+    "X09"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X09",
+    "amd:family=gaussian",
+    "amd:family=binomial",
+    "amd:family=ordinal",
+    "amd:family=multinomial",
+    "amd:family=poisson",
+    "amd:family=nb2",
+    "amd:family=quasipoisson",
+    "amd:family=gamma",
+    "amd:long=lmm",
+    "amd:long=glmm",
+    "amd:long=clmm",
+    "amd:long=gee",
+    "amd:structure=ri",
+    "amd:structure=rs",
+    "amd:structure=rs_uncorr",
+    "amd:structure=nlme_ri",
+    "amd:structure=nlme_rs",
+    "amd:structure=ar1",
+    "amd:structure=car1",
+    "amd:structure=nlme_diag",
+    "amd:structure=diag_ar1",
+    "amd:structure=rs_ar1",
+    "amd:structure=diag_car1",
+    "amd:structure=rs_car1",
+    "amd:structure=mmrm_us",
+    "amd:structure=mmrm_cs",
+    "amd:structure=mmrm_ar1",
+    "amd:structure=glmer_ri",
+    "amd:structure=glmer_rs",
+    "amd:structure=clmm_ri",
+    "amd:structure=clmm_rs",
+    "amd:structure=gee_exch",
+    "amd:structure=gee_ar1",
+    "amd:structure=gee_ind",
+    "amd:strategy=combinations",
+    "amd:strategy=focal",
+    "amd:strategy=factorial",
+    "amd:strategy=main",
+    "amd:strategy=time",
+    "amd:model_type=main",
+    "amd:model_type=one",
+    "amd:model_type=multi",
+    "amd:model_type=factorial",
+    "amd:model_type=focal",
+    "amd:model_type=focal_cov",
+    "amd:model_type=all_two_way"
+  ],
+  "options": {
+    "amd:family=gaussian": "Gaussian outcome: linear regression (stats::lm); terms tested by nested F tests; AIC/BIC in the model-comparison table.",
+    "amd:family=binomial": "Binary outcome: logistic regression (stats::glm); likelihood-ratio tests.",
+    "amd:family=ordinal": "Ordinal outcome (3-15 approved ordered categories): cumulative-logit proportional-odds model (ordinal::clm); LR tests.",
+    "amd:family=multinomial": "Nominal outcome (3-15 categories): multinomial logistic (nnet::multinom); LR tests.",
+    "amd:family=poisson": "Count outcome (whole numbers >= 0): Poisson log-link GLM, optional log(exposure) offset; LR tests.",
+    "amd:family=nb2": "Count outcome: negative binomial NB2 (MASS::glm.nb), theta re-estimated in each fit; LR tests; optional offset.",
+    "amd:family=quasipoisson": "Count outcome with overdispersion: quasi-Poisson; deviance F tests (Pearson dispersion of the larger model); no likelihood, so no AIC/BIC ranking and no 'best' model.",
+    "amd:family=gamma": "Positive continuous outcome (y > 0, never shifted): Gamma log-link GLM; deviance F tests; likelihood criteria are outside the approved scope, so no AIC/BIC ranking.",
+    "amd:long=lmm": "Longitudinal Gaussian (participant ID set): linear mixed model or marginal mmrm; fixed-effect tests by LR with ML fits (REML only to compare covariance structures with a locked fixed part).",
+    "amd:long=glmm": "Longitudinal binary: logistic mixed model (lme4::glmer, Laplace ML); LR tests; conditional (subject-specific) effects.",
+    "amd:long=clmm": "Longitudinal ordinal: cumulative-logit mixed model (ordinal::clmm); LR tests.",
+    "amd:long=gee": "Longitudinal Gaussian or binary: GEE (geepack::geeglm), marginal (population-average) effects; robust (sandwich) Wald tests; QIC/QICu/CIC instead of AIC.",
+    "amd:structure=ri": "Random intercept (1 | ID) - lme4. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=rs": "Random intercept + time slope, correlated (time | ID) - lme4. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=rs_uncorr": "Random intercept + time slope, uncorrelated (time || ID) - lme4. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=nlme_ri": "Random intercept, independent residuals - nlme. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=nlme_rs": "Random intercept + time slope, independent residuals - nlme. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=ar1": "Random intercept + AR(1) residuals over the observed-occasion index - nlme corAR1. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=car1": "Random intercept + continuous-time AR(1) residuals (actual time differences) - nlme corCAR1. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=nlme_diag": "Random intercept + time slope, uncorrelated, independent residuals - nlme. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=diag_ar1": "Random intercept + uncorrelated time slope + AR(1) residuals (occasion index) - nlme. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=rs_ar1": "Random intercept + correlated time slope + AR(1) residuals (occasion index) - nlme. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=diag_car1": "Random intercept + uncorrelated time slope + continuous-time AR(1) residuals - nlme. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=rs_car1": "Random intercept + correlated time slope + continuous-time AR(1) residuals - nlme. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=mmrm_us": "Marginal model, unstructured covariance - mmrm (no random effects). Marginal covariance model without random effects.",
+    "amd:structure=mmrm_cs": "Marginal model, compound-symmetry covariance - mmrm (no random effects). Marginal covariance model without random effects.",
+    "amd:structure=mmrm_ar1": "Marginal model, AR(1) covariance - mmrm (no random effects). Marginal covariance model without random effects.",
+    "amd:structure=glmer_ri": "Binary logistic mixed model, random intercept - lme4::glmer. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=glmer_rs": "Binary logistic mixed model, random intercept + time slope - lme4::glmer. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=clmm_ri": "Ordinal cumulative-logit mixed model, random intercept - ordinal::clmm. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=clmm_rs": "Ordinal cumulative-logit mixed model, random intercept + time slope - ordinal::clmm. Conditional (subject-specific) model; AR(1)/CAR(1) and random-slope variants change the assumed within-participant correlation.",
+    "amd:structure=gee_exch": "GEE, exchangeable working correlation - geepack (population-average). Population-average (marginal) model; compared by QIC only within GEE.",
+    "amd:structure=gee_ar1": "GEE, AR(1) working correlation - geepack (population-average). Population-average (marginal) model; compared by QIC only within GEE.",
+    "amd:structure=gee_ind": "GEE, independence working correlation - geepack (population-average). Population-average (marginal) model; compared by QIC only within GEE.",
+    "amd:strategy=combinations": "All eligible interaction combinations (every hierarchical set of interactions). Every hierarchical set of interaction terms (up to the maximum order) on every predictor subset; many models, so many tests.",
+    "amd:strategy=focal": "Single focal interaction (+ optional covariates). One prespecified focal interaction, optionally with covariates; the reduced model drops only the focal term (the most confirmatory-like strategy).",
+    "amd:strategy=factorial": "Full factorial model per predictor subset. The full hierarchical factorial model on each predictor subset of size >= 2.",
+    "amd:strategy=main": "Main effects only. Main effects only on each subset.",
+    "amd:strategy=time": "Time x each eligible predictor (longitudinal). Longitudinal only: time x each eligible predictor.",
+    "amd:model_type=main": "Model type label 'Main effects only': candidate contains no interaction terms; used to group and filter candidates (and their test families) in the results.",
+    "amd:model_type=one": "Model type label 'One interaction': candidate contains exactly one interaction term; used to group and filter candidates (and their test families) in the results.",
+    "amd:model_type=multi": "Model type label 'Multiple interactions': candidate contains more than one interaction term; used to group and filter candidates (and their test families) in the results.",
+    "amd:model_type=factorial": "Model type label 'Full factorial': candidate contains the full factorial of its subset; used to group and filter candidates (and their test families) in the results.",
+    "amd:model_type=focal": "Model type label 'Single focal interaction': candidate contains a focal interaction without covariates; used to group and filter candidates (and their test families) in the results.",
+    "amd:model_type=focal_cov": "Model type label 'Focal interaction + covariates': candidate contains a focal interaction with covariates; used to group and filter candidates (and their test families) in the results.",
+    "amd:model_type=all_two_way": "Model type label 'All two-way interactions': candidate contains all two-way interactions of a subset of size >= 3, tested jointly; used to group and filter candidates (and their test families) in the results."
+  },
+  "synonyms": [
+    "automated model discovery",
+    "AMD",
+    "model search",
+    "interaction search",
+    "stepwise",
+    "model selection",
+    "AIC ranking",
+    "QIC",
+    "post-selection inference",
+    "selection bias",
+    "garden of forking paths",
+    "cross-validation of selection"
+  ],
+  "browse": {
+    "objective": [
+      "model_selection",
+      "explain_outcome"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "observational",
+      "longitudinal",
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "Per candidate test: the contribution of planned terms (an interaction, a joint set of interactions, the whole model, or a main term) in that candidate model; these are conditional on the candidate model and, after selection, on having been selected.",
+    "null": "Per test: the dropped terms have zero coefficients (reduced nested model adequate), e.g. focal interaction = 0.",
+    "statistic": "Nested F (Gaussian), likelihood-ratio chi-square with ML fits (binomial, ordinal, multinomial, Poisson, NB2, LMM, GLMM, CLMM), deviance F (quasi-Poisson, Gamma), robust Wald (GEE); p-values adjusted within each test family by BH (default), Holm, BY or Bonferroni on the log scale; AIC/BIC (QIC for GEE) only in the model-comparison table.",
+    "interval": "Each candidate's intervals are the ordinary model intervals, which do not account for the search; naive intervals after selection are not valid confirmatory intervals. Validation reports out-of-sample metrics and bootstrap percentiles without t-based CIs across folds."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does it do?",
+        "text": "Automated Model Discovery (AMD) tries many models for an outcome - different predictor combinations and interactions - and tests the planned terms in each. It is a tool for generating hypotheses: which interactions might be worth studying in new data?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the results",
+        "text": "Results are tested hypotheses ranked by p-value, with p-values adjusted for the number of tests of each type. Tier A means significant after adjustment with clean diagnostics; B significant only before adjustment; C flagged by diagnostics; D not significant. Even tier A is labelled 'Still exploratory: check stability and new data.'"
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "When you search many models, some will look good by chance. The p-values and intervals of a selected model do not account for that search, so they are too optimistic. A discovered association is not evidence of cause, and 'not significant' is not proof that there is no difference."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "space",
+        "heading": "The search space",
+        "text": "You choose the outcome family, candidate predictors (up to 40 variables), required covariates, a strategy (focal interaction, all combinations, factorial, main effects, time interactions), the maximum predictors per model (up to 6) and interaction order (2 or 3). Marginality is respected: a main effect inside an interaction is never tested alone and lower-order terms are never dropped alone. Speed profiles cap the number of models and time; stopping modes A/B stop at the first or a target number of raw-significant results, C is exhaustive, D budget-limited; partial runs are labelled provisional."
+      },
+      {
+        "id": "tests",
+        "heading": "Tests and multiplicity",
+        "text": "Each candidate gets its planned tests (focal interaction, joint interaction, interaction term, overall model, main term). Each test type is its own family, adjusted by BH (default), Holm, BY or Bonferroni. Ranking is by p (log scale), within test type when sorting on adjusted p."
+      },
+      {
+        "id": "ic",
+        "heading": "Information criteria",
+        "text": "A separate model-comparison table ranks candidates by AIC (with Delta AIC and Delta BIC) only if every model used exactly the same rows (row fingerprints, not just equal n) and outcome values; otherwise no 'best' model is named. Quasi-Poisson and Gamma have no likelihood ranking; GEE shows QIC, QICu and CIC, none of which is an AIC. ML is used for fixed-effect comparisons; REML only to compare covariance structures with a locked fixed part. Note: 'Delta AIC < 2 is usually not a meaningful difference. Information criteria are not p-values, and a model chosen from many is optimistic.'"
+      },
+      {
+        "id": "validation",
+        "heading": "Optional validation",
+        "text": "Validation splits the data (holdout, grouped K-fold CV, bootstrap, time-ordered) before anything is fitted, using a seeded generator (default seed 133). Validating the WHOLE pipeline - re-running the search and a prespecified selection rule (smallest training p or lowest training AIC) inside each training set - evaluates the search honestly; validating a fixed candidate chosen on all data is only a conditional assessment. Metrics: RMSE, MAE, out-of-sample R^2 (Gaussian); log loss, Brier, AUC (binary); deviance-based metrics for counts and Gamma; ranked probability score for ordinal."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "psi",
+        "heading": "Post-selection inference",
+        "text": "If a model is chosen because its test is significant, its reported p-value is computed as if the model had been fixed in advance. Conditional on selection the null distribution of the statistic is not the nominal one, so p-values are too small and intervals too narrow (Berk et al. 2013). Adjusting within a test family addresses the number of tests of that type but not the data-dependent choice of family, strategy or model."
+      },
+      {
+        "id": "stability",
+        "heading": "Stability and new data",
+        "text": "Bootstrap selection frequencies show how often a candidate would be selected in resampled data; they are 'not probabilities that a hypothesis is true'. Sign stability and percentile ranges are computed only among draws that selected the candidate and are 'not a post-selection confidence interval'. Confirmation requires new data with the hypothesis prespecified."
+      },
+      {
+        "id": "dependence",
+        "heading": "Dependence and structure",
+        "text": "Repeated rows without a participant ID make every p-value too small; set the ID so longitudinal families are used. Structure comparisons (random slopes, AR(1), CAR(1), unstructured) describe within-participant dependence, not predictors; nested structure LR tests use a 50:50 chi-square mixture for boundary variance components, and AR(1) vs CAR(1) (not nested) are compared by AIC/BIC only. Mixed and GEE structures estimate different things and are never ranked together."
+      },
+      {
+        "id": "leakage",
+        "heading": "Honest partitions",
+        "text": "Validation checks that no participant or cluster is in both training and test data, that forecast training rows precede test rows, and that selection ran on training rows only; any violation refuses the result rather than repairing it."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Candidates M_1..M_K with maximized log-likelihoods l_k and k_k estimated parameters, all fitted to the same n rows; for each test type a family of m tests with p-values p_j."
+      },
+      {
+        "id": "estimand",
+        "heading": "Criteria and selection",
+        "text": "AIC_k = -2 l_k + 2 k_k, BIC_k = -2 l_k + k_k ln n, Delta_k = IC_k - min IC. Selection event S = {the procedure picks model M}; valid post-selection inference concerns the distribution of the statistic conditional on S, which differs from its unconditional distribution."
+      },
+      {
+        "id": "formulas",
+        "heading": "Why searching inflates false positives",
+        "text": "For m independent tests of true nulls at level alpha, P(at least one p < alpha) = 1 - (1 - alpha)^m. The max of K independent chi-square statistics grows like 2 ln K, so the best of many models looks impressive even under the null. Out-of-sample R^2 = 1 - Σ (y_i - yhat_i)^2 / Σ (y_i - ybar_train)^2 over test rows."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example (R's mtcars data)",
+        "text": "Three Gaussian candidates for mpg on the same 32 rows: AIC {{aic1}} (wt), {{aic2}} (wt + hp), {{aic3}} (wt * hp). Delta AIC of the first two relative to the interaction model: {{d1}} and {{d2}} (Delta BIC {{bic_d1}} and {{bic_d2}}). With 20 independent null tests at alpha = .05, P(at least one significant) = {{fwer20}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "R's built-in mtcars data (32 rows) for the AIC example; alpha = .05 and m = 20 for the family-wise example",
+    "r_check": "m1 <- lm(mpg ~ wt, data = mtcars); m2 <- lm(mpg ~ wt + hp, data = mtcars); m3 <- lm(mpg ~ wt * hp, data = mtcars)\na <- c(AIC(m1), AIC(m2), AIC(m3)); b <- c(BIC(m1), BIC(m2), BIC(m3))\nc(aic1 = a[1], aic2 = a[2], aic3 = a[3], d1 = a[1] - min(a), d2 = a[2] - min(a), bic_d1 = b[1] - min(b), bic_d2 = b[2] - min(b), fwer20 = 1 - 0.95^20)",
+    "values": {
+      "aic1": 166.029428991876,
+      "aic2": 156.652338825641,
+      "aic3": 145.610857548136,
+      "d1": 20.4185714437403,
+      "d2": 11.0414812775055,
+      "bic_d1": 17.4870996381409,
+      "bic_d2": 9.57574537470575,
+      "fwer20": 0.641514077591458
+    },
+    "kinds": {
+      "fwer20": "probability"
+    },
+    "text": "AIC of three nested candidates: {{aic1}}, {{aic2}}, {{aic3}}; with 20 null tests the chance of at least one p < .05 is {{fwer20}}."
+  },
+  "assumptions": [
+    "Candidates compared by AIC/BIC are fitted to identical rows and outcome values.",
+    "Rows are independent unless a participant ID declares the longitudinal structure.",
+    "Each candidate model's own assumptions (family, link, covariance structure).",
+    "Selection rule and validation scheme fixed before looking at validation results."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.method_choice",
+      "when": "Screening vs adjusted analysis vs predictive selection."
+    },
+    {
+      "lesson": "crosscutting.VAL",
+      "when": "Predictive validation schemes (holdout, grouped, temporal) in detail."
+    },
+    {
+      "lesson": "crosscutting.X08",
+      "when": "Statistical Screening of one-predictor associations."
+    },
+    {
+      "lesson": "crosscutting.X02",
+      "when": "Comparing a few prespecified models."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "AMD found a significant age x treatment interaction (adjusted p = .01), so treatment works better in older patients.",
+      "right": "The search flagged an age x treatment interaction (BH-adjusted p = .01 among k focal tests); this is exploratory and needs confirmation in new data.",
+      "why": "Selected results are optimistic and observational associations are not causal."
+    },
+    {
+      "wrong": "The best model by AIC is the true model.",
+      "right": "The model with the lowest AIC among the candidates on the same rows had Delta AIC = 0; others within about 2 fit similarly.",
+      "why": "AIC compares candidates relative to each other, not to the truth, and a model chosen from many is optimistic."
+    },
+    {
+      "wrong": "Reporting the selected model's p-values and CIs as confirmatory.",
+      "right": "Report them as post-selection (exploratory) and validate the whole selection pipeline or use new data.",
+      "why": "Naive intervals after selection are not valid confirmatory intervals."
+    },
+    {
+      "wrong": "Cross-validating the final model chosen on all data and calling it unbiased validation.",
+      "right": "Validate the whole pipeline (search and selection inside each training fold).",
+      "why": "A fixed candidate chosen on all data gives only a conditional (post-selection) assessment."
+    }
+  ],
+  "limitations": [
+    "At most 40 variables and 6 predictors per model.",
+    "No AICc, QAIC or Akaike weights.",
+    "Quasi-Poisson and Gamma searches have no likelihood ranking.",
+    "Validation of GLMM, CLMM, mmrm and survey designs is deferred in this release (stable refusal ids).",
+    "Multinomial and count/Gamma longitudinal searches are refused.",
+    "Stopping modes A and B make the search incomplete and adjusted p-values provisional."
+  ],
+  "inputs": [
+    "Outcome and family",
+    "Candidate predictors and required covariates",
+    "Strategy, max predictors, max order, covariate mode",
+    "Optional participant ID and time (longitudinal), structure(s), exposure",
+    "Correction method, alpha, stopping mode, speed profile, sample policy (shared / per model)",
+    "Optional validation configuration"
+  ],
+  "outputs": [
+    "Discovery significance ranking with raw and adjusted p, tiers and plain-language sentences",
+    "Model comparison table (AIC/BIC or QIC) when comparable",
+    "Structure comparisons (workflow B)",
+    "Validation metrics, selection frequencies and stability"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM09",
+    "SIM06"
+  ],
+  "exercises": [
+    "exr.X09.posts",
+    "exr.X09.fwer_numeric",
+    "exr.X09.pipeline"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The full search space (variables, strategy, limits) and how many models and tests were run",
+      "Correction method and test families",
+      "Selection rule and that results are exploratory",
+      "Validation scheme (pipeline vs fixed candidate), seed and metrics",
+      "That new data are needed for confirmation"
+    ],
+    "examples": {
+      "apa7": "In an exploratory search of three nested candidates, the interaction model had the lowest AIC ({{aic3}}, versus {{aic1}} and {{aic2}}; Delta AIC {{d1}} and {{d2}} for the simpler models, Delta BIC {{bic_d1}} and {{bic_d2}}). Without correction, 20 null tests would yield at least one p < .05 with probability {{fwer20}}.",
+      "clinical": "Exploratory model search (not confirmatory): AIC {{aic1}}, {{aic2}}, {{aic3}} (differences {{d1}}, {{d2}}; BIC differences {{bic_d1}}, {{bic_d2}}); chance of a false positive among 20 unadjusted null tests {{fwer20}}.",
+      "general": "Candidates fitted to identical rows (n = 32): AIC = {{aic1}}, {{aic2}}, {{aic3}}; Delta AIC = {{d1}}, {{d2}}, 0; Delta BIC = {{bic_d1}}, {{bic_d2}}, 0. FWER for 20 independent tests at alpha = .05: {{fwer20}}."
+    },
+    "not_to_write": [
+      "'The automated search identified the predictors of the outcome.'",
+      "'The selected model's 95% CI shows the true effect lies between ...'",
+      "Reporting only the significant candidates without the number of models searched."
+    ]
+  },
+  "valid_cases": [
+    "Focal interaction search with prespecified covariates and BH adjustment",
+    "Workflow B comparison of covariance structures with the fixed part locked (REML)",
+    "Whole-pipeline grouped 5-fold cross-validation with seed recorded"
+  ],
+  "invalid_cases": [
+    "Repeated rows without a participant ID (warned: p-values too small)",
+    "Multinomial longitudinal search (refused: no valid LR test for the approximate engine)",
+    "Gamma or count longitudinal search (refused)",
+    "AIC ranking of models fitted to different rows (no Delta, no best model)",
+    "AIC selection rule for quasi families or GEE in validation (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "akaike_1974_ic",
+    "schwarz_1978_bic",
+    "burnham_anderson_2002_ms",
+    "berk_2013_posi",
+    "harrell_2015",
+    "hastie_tibshirani_friedman_2009",
+    "pan_2001_qic",
+    "self_liang_1987_boundary",
+    "simmons_2011",
+    "benjamini_hochberg_1995",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

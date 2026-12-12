@@ -1,0 +1,84 @@
+{
+  "id": "concept.missing_mechanisms",
+  "version": 1,
+  "kind": "concept",
+  "status": "generic",
+  "title": "Missing-data mechanisms: MCAR, MAR and MNAR",
+  "summary": "Rubin's classification describes how the probability of missingness relates to the data. It decides which analyses are valid, but MAR and MNAR cannot be distinguished from the observed data alone; the mechanism is an assumption to justify and probe with sensitivity analyses.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [],
+  "options": {},
+  "synonyms": ["missing completely at random", "missing at random", "missing not at random", "MCAR", "MAR", "MNAR", "NMAR", "ignorable missingness", "nonignorable missingness", "missingness mechanism", "Little's test", "complete-case analysis"],
+  "browse": {"objective": ["concepts", "missing_data"], "variables": ["any"], "design": ["any"], "family": "Concepts"},
+  "facts": {
+    "estimand": "not applicable: the mechanism is an assumption about P(R | Y_obs, Y_mis, X), where R indicates which values are observed; it determines whether an analysis targets the intended full-data estimand.",
+    "null": "Little's test has H0: MCAR (for the multivariate-normal mean structure); rejecting it is evidence against MCAR, not evidence for MAR, and not rejecting it does not establish MCAR.",
+    "statistic": "not applicable: there is no test that distinguishes MAR from MNAR using the observed data alone.",
+    "interval": "not applicable: intervals of an analysis are valid only under the mechanism it assumes; sensitivity analyses show how results move under departures."
+  },
+  "levels": {
+    "beginner": [
+      {"id": "idea", "heading": "Why values are missing matters", "text": "If the people who skipped a question are different from those who answered, analysing only the answers can mislead. Rubin's three categories describe this:\n- MCAR (completely at random): missingness has nothing to do with the data, like a lost form.\n- MAR (at random): missingness depends only on things you observed, e.g. older people skip a question more often, and you know their age.\n- MNAR (not at random): missingness depends on the missing value itself, e.g. people with very high incomes do not report income."},
+      {"id": "cannot", "heading": "What you cannot learn from the data", "text": "You can see who is missing, and you can sometimes show that missingness is related to observed variables (so it is not MCAR). You cannot tell from the data whether it also depends on the unseen values (MNAR). That needs knowledge of how the data were collected, and sensitivity analyses."},
+      {"id": "example", "heading": "Example", "text": "In the numeric example, scores are missing more often in one group. Dropping incomplete rows gives a mean of {{cc_mean}}, while the true full-data mean is {{full_mean}}. Because missingness depends only on the observed group (MAR), using the group information recovers {{mar_mean}}."}
+    ],
+    "intermediate": [
+      {"id": "definitions", "heading": "Definitions (Rubin 1976)", "text": "Let R indicate observed values. MCAR: P(R | Y_obs, Y_mis) = P(R). MAR: P(R | Y_obs, Y_mis) = P(R | Y_obs). MNAR: P(R) depends on Y_mis even given Y_obs. Under MAR and distinct parameters, likelihood-based and Bayesian inference can ignore the missingness model ('ignorable'). Seaman et al. (2013) distinguish 'realised' MAR (for the data at hand) from 'everywhere' MAR (needed for repeated-sampling frequentist properties)."},
+      {"id": "consequences", "heading": "What each implies", "text": "- Complete-case analysis is unbiased under MCAR (but loses precision). For regression it is also unbiased when missingness depends only on the covariates in the model, not on the outcome.\n- Under MAR, maximum likelihood (e.g. mixed models with all available data) and multiple imputation with an appropriate imputation model are valid; complete-case analysis may be biased.\n- Under MNAR, none of these is guaranteed; use a model for the mechanism or sensitivity analyses (e.g. delta adjustment)."},
+      {"id": "testing", "heading": "Testing the mechanism", "text": "Little's (1988) test can reject MCAR; it has low power in small samples, assumes a multivariate-normal mean structure, and its non-rejection does not establish MCAR. Comparing observed characteristics of complete and incomplete cases also shows only departures from MCAR. Molenberghs et al. (2008) showed that every MNAR model has a MAR counterpart with exactly the same fit to the observed data, so MAR versus MNAR is not identifiable from the data."},
+      {"id": "statexplore", "heading": "In StatExplore", "text": "Every analysis reports the rows it excluded and its sample policy (crosscutting.X04). The missing-data workspace (mi.MI01 onward) offers pattern diagnostics, Little's test with these limits stated, multiple imputation that assumes MAR given the imputation model, and MNAR delta-adjustment sensitivity, where available in this build. No StatExplore output states that the mechanism has been established."}
+    ],
+    "advanced": [
+      {"id": "auxiliary", "heading": "Making MAR more plausible", "text": "MAR is relative to the variables used. Including auxiliary variables that predict missingness and the incomplete values in the imputation model (even if not in the analysis model) makes MAR more plausible and recovers information (van Buuren 2018)."},
+      {"id": "outcome", "heading": "Missing outcomes versus covariates", "text": "If only the outcome is missing and missingness depends on covariates in the model, complete-case regression is valid, and MI adds little unless auxiliary variables are used. If missingness depends on the outcome itself (MNAR for Y), both complete-case analysis and standard MI are biased."},
+      {"id": "sensitivity", "heading": "Sensitivity analysis", "text": "Delta adjustment (pattern-mixture): impute under MAR, then shift imputed values by delta (or multiply by a factor) to represent 'missing people are worse by delta', and report how the conclusion changes across a range of plausible delta values. Tipping-point analysis finds the delta that changes the conclusion. Selection models specify P(R | Y) directly but rely on untestable distributional assumptions."},
+      {"id": "longitudinal", "heading": "Dropout", "text": "In longitudinal studies, dropout that depends on earlier observed outcomes is MAR; dropout depending on the unobserved current outcome is MNAR. Last observation carried forward is not justified by MAR and generally biased."}
+    ],
+    "mathematical": [
+      {"id": "notation", "heading": "Notation", "text": "Full data Y = (Y_obs, Y_mis), indicator R, data model f(Y | theta), mechanism f(R | Y, psi)."},
+      {"id": "estimand", "heading": "Mechanisms", "text": "MCAR: f(R | Y, psi) = f(R | psi). MAR: f(R | Y, psi) = f(R | Y_obs, psi). MNAR: otherwise."},
+      {"id": "formulas", "heading": "Ignorability", "text": "Observed-data likelihood: L(theta, psi) = integral f(Y_obs, Y_mis | theta) f(R | Y_obs, Y_mis, psi) dY_mis. Under MAR this factorizes as f(R | Y_obs, psi) x f(Y_obs | theta), so if theta and psi are distinct, inference on theta can use f(Y_obs | theta) alone. Under MNAR the integral does not factorize, and f(Y_mis | Y_obs, R = 0) is not identified without untestable assumptions."},
+      {"id": "numeric", "heading": "Numeric example", "text": "Group 0 scores 2, 3, 4, 5 (all observed); group 1 scores 6, 7, 8, 9 with 7 and 8 missing (missingness depends only on group). Full-data mean {{full_mean}}; complete-case mean {{cc_mean}}; group means of observed values weighted by the known group shares (0.5 each) give {{mar_mean}}, recovering the full-data mean as MAR given group implies."}
+    ]
+  },
+  "numeric_example": {
+    "data": "Group 0: y = 2, 3, 4, 5 (observed); group 1: y = 6, 7, 8, 9 with 7 and 8 missing (synthetic; missingness depends on group only).",
+    "r_check": "g <- rep(0:1, each = 4); y <- c(2, 3, 4, 5, 6, 7, 8, 9); obs <- !(y %in% c(7, 8))\nm_g <- tapply(y[obs], g[obs], mean); share <- tapply(g, g, length) / length(g)\nc(full_mean = mean(y), cc_mean = mean(y[obs]), mar_mean = sum(m_g * share))",
+    "values": {"full_mean": 5.5, "cc_mean": 4.83333333333333, "mar_mean": 5.5},
+    "kinds": {"full_mean": "estimate", "cc_mean": "estimate", "mar_mean": "estimate"},
+    "text": "Missingness that depends on group (MAR) biases the complete-case mean ({{cc_mean}} versus {{full_mean}}); using the observed group recovers {{mar_mean}}."
+  },
+  "assumptions": ["The mechanism is an assumption about unobserved values; it is justified from the data-collection process and subject knowledge, not established by a test."],
+  "alternatives": [
+    {"lesson": "crosscutting.X04", "when": "How StatExplore reports exclusions and missingness for every analysis."},
+    {"lesson": "mi.MI01", "when": "Missingness patterns and diagnostics."},
+    {"lesson": "mi.MI02", "when": "Little's MCAR test and its limits."},
+    {"lesson": "mi.MI08", "when": "Pooling multiply imputed analyses with Rubin's rules."},
+    {"lesson": "mi.MI11", "when": "MNAR sensitivity (delta adjustment)."},
+    {"lesson": "method.C48", "when": "Likelihood-based mixed models that use all available repeated measurements under MAR."}
+  ],
+  "mistakes": [
+    {"wrong": "Little's test was not significant (p = 0.31), so the data are MCAR and complete-case analysis is unbiased.", "right": "Little's test did not reject MCAR (p = 0.31); this does not establish MCAR, and the analysis assumptions are stated with a sensitivity analysis.", "why": "Non-rejection is not evidence of MCAR, and the test cannot address MNAR."},
+    {"wrong": "Missingness was related to age, so the data are MAR.", "right": "Missingness was related to age, so MCAR is implausible; MAR given age and the other imputation variables is assumed, and MNAR cannot be excluded.", "why": "Observed predictors of missingness show departure from MCAR but cannot separate MAR from MNAR."},
+    {"wrong": "We used multiple imputation, so the missing data no longer bias the results.", "right": "Multiple imputation is valid under MAR given the imputation model; results under plausible MNAR departures are reported as sensitivity analyses.", "why": "MI does not remove MNAR bias."}
+  ],
+  "limitations": ["MAR and MNAR are not distinguishable from the observed data.", "Validity of any method depends on an untestable assumption about the mechanism."],
+  "inputs": [],
+  "outputs": [],
+  "code": {"method_id": null},
+  "examples": [],
+  "simulations": ["SIM10"],
+  "exercises": ["exr.missing_mechanisms.classify", "exr.missing_mechanisms.little"],
+  "reporting": {
+    "what_to_report": ["Amount and pattern of missing data per variable", "Assumed mechanism and its justification", "Handling method (complete case, likelihood, MI with details)", "Sensitivity analyses for departures from MAR"],
+    "examples": {},
+    "not_to_write": ["'The data were missing at random (Little's test p > .05).'", "'Multiple imputation corrected for the missing data.'", "'Missingness was ignorable' without stating the assumption."]
+  },
+  "valid_cases": ["MI under MAR with auxiliary variables plus a delta-adjustment sensitivity analysis"],
+  "invalid_cases": ["Declaring MAR established from the data", "Using LOCF as a MAR method"],
+  "tests": [],
+  "references": ["rubin_1976", "little_rubin_2019", "seaman_2013", "molenberghs_2008", "little_1988", "vanbuuren_2018", "sterne_2009", "rubin_1987"],
+  "reviewed": "2026-12-11"
+}

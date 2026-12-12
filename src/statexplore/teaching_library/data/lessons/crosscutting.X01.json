@@ -1,0 +1,264 @@
+{
+  "id": "crosscutting.X01",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Assumption assessment",
+  "summary": "How StatExplore reports diagnostic checks for a result: what each check tests, the seven status words, and why a non-significant diagnostic never proves an assumption.",
+  "matrix_ids": [
+    "X01"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X01"
+  ],
+  "options": {},
+  "synonyms": [
+    "assumption checks",
+    "diagnostics",
+    "normality test",
+    "Shapiro-Wilk",
+    "Levene test",
+    "Brown-Forsythe",
+    "Mauchly sphericity",
+    "Breusch-Pagan",
+    "Cook's distance",
+    "VIF",
+    "separation",
+    "no detected concern"
+  ],
+  "browse": {
+    "objective": [
+      "concepts",
+      "explain_outcome"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "not applicable: the assessment does not estimate a population quantity; each check tests or describes one assumption of the analysed model (e.g. the null of normal residuals, equal spread, sphericity).",
+    "null": "Per check: e.g. Shapiro-Wilk H0 the values (or residuals) come from a normal distribution; Brown-Forsythe/Levene H0 equal population spread across groups; Breusch-Pagan H0 constant residual variance; Mauchly H0 sphericity.",
+    "statistic": "Per check: Shapiro-Wilk W; Levene F on absolute deviations from the group MEDIAN (Brown-Forsythe, car::leveneTest center = median); studentized Breusch-Pagan n R^2 (chi-square); Mauchly W; descriptive values (largest Cook's distance, largest hat value, VIF, events per parameter).",
+    "interval": "not applicable: diagnostics report statistics, p-values and status words, not confidence intervals."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does it do?",
+        "text": "Every statistical method rests on assumptions, for example that observations are independent or that residuals are roughly normal. After an analysis StatExplore lists checks of those assumptions, each with a status: **no detected concern**, **review recommended**, **serious concern**, **not assessable**, **not applicable**, **unavailable** or **failed**."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read it",
+        "text": "A diagnostic test with p < .05 says the data show a departure worth looking at (review recommended). A larger p only means no departure was detected: it does not show that the assumption holds, because small samples rarely detect anything and very large samples flag trivial departures.\n\nSome assumptions cannot be checked from data at all. Independence is a property of how the data were collected, so StatExplore always lists it as design knowledge, never as tested."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it does not do",
+        "text": "The assessment never changes your analysis: it does not switch methods, drop outliers or transform data. It also does not choose a method for you. Use the checks together with plots and subject knowledge."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "statuses",
+        "heading": "Status words and the p rule",
+        "text": "Every check has one kind (eligibility, assumption, diagnostic, design knowledge, native warning) and one of seven statuses. For a diagnostic test the rule is fixed: p < .05 at that test gives review recommended; a larger p gives no detected concern, 'not proof'. A missing p gives not assessable. Unavailable means the analysis did not compute the check; not applicable means the method does not assume it (e.g. equal variances for Welch); failed means the computation was tried and failed. Each non-result status carries a reason."
+      },
+      {
+        "id": "checks",
+        "heading": "What each check tests",
+        "text": "- Normality: Shapiro-Wilk (`stats::shapiro.test`, only for 3 to 5000 non-constant values) on the analysed values (one-sample t), on the paired differences (paired t), within each group (two-group t tests) or on the model residuals (ANOVA, ANCOVA, linear model).\n- Equal spread: Brown-Forsythe version of Levene's test (absolute deviations from group medians); for Welch t and Welch ANOVA it is not applicable.\n- Sphericity (repeated measures): Mauchly's test per within effect; the Greenhouse-Geisser correction is applied by default whatever Mauchly shows.\n- Linear model: studentized Breusch-Pagan (constant variance), largest Cook's distance, largest studentized residual, largest hat value, VIF, rank.\n- Logistic: separation (`detectseparation`), convergence, events per parameter.\n- Ordinal: proportional-odds likelihood-ratio test per term.\n- Mixed / GEE: singular fit, boundary variances, number of groups or clusters.\n- Native R warnings are always shown."
+      },
+      {
+        "id": "heuristics",
+        "heading": "Cut-offs are heuristics",
+        "text": "Cook's distance > 1, VIF > 10, fewer than 10 events per parameter, fewer than 40 GEE clusters and fewer than 5 random-effect groups are inherited rules of thumb that trigger 'review recommended'. They are not universal thresholds; StatExplore labels them as heuristics."
+      },
+      {
+        "id": "use",
+        "heading": "How to use the assessment",
+        "text": "Read the checks as evidence about how much to trust the chosen model, alongside residual plots (Visualization Studio) and design knowledge. If a concern is real, choose an analysis whose assumptions fit the question (e.g. Welch instead of Student t, a robust-SE linear model), decided on substantive grounds, not by rerunning until p looks better."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "power",
+        "heading": "Diagnostic tests have power too",
+        "text": "A diagnostic test is a hypothesis test with its own Type II error. With n = 10 Shapiro-Wilk will usually miss substantial skew; with n = 4000 it flags departures that are irrelevant for a t-test, whose validity depends on the sampling distribution of the mean, not on the raw values. The status therefore depends on n as much as on the departure."
+      },
+      {
+        "id": "pretest",
+        "heading": "Conditional (pre-test) procedures",
+        "text": "Choosing between Student and Welch, or between t and a rank test, according to a preliminary test changes the error rates of the final test: the two-stage procedure is not the procedure whose nominal alpha is printed. StatExplore never switches automatically; when equal variances are doubtful, Welch is a design-stage default rather than a reaction to Levene."
+      },
+      {
+        "id": "multiplicity",
+        "heading": "Many checks, no adjustment",
+        "text": "Each check uses alpha = .05 at its own test with no multiplicity adjustment (except rows the analysis itself declares as Bonferroni, such as the largest studentized residual). With many checks, some 'review recommended' statuses are expected by chance."
+      },
+      {
+        "id": "history",
+        "heading": "Older results",
+        "text": "Rows an older version did not compute are shown as unavailable with 'not computed by the version that produced this result'; the stored result is not recomputed."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Groups j = 1..k with values y_ij, group medians m_j, n = total size. Residuals e_i of a fitted linear model with design matrix X (p columns) and hat matrix H = X (X'X)^-1 X'."
+      },
+      {
+        "id": "estimand",
+        "heading": "What is tested",
+        "text": "Brown-Forsythe: z_ij = |y_ij - m_j|; H0 equal means of z across groups, tested by the one-way ANOVA F of z on k - 1 and n - k df. Shapiro-Wilk: W = (Σ a_i y_(i))^2 / Σ (y_i - ybar)^2 with coefficients a_i from normal order statistics; small W is evidence against normality. Breusch-Pagan (Koenker): regress e_i^2 on the regressors; LM = n R^2 is approximately chi-square with p - 1 df under constant variance."
+      },
+      {
+        "id": "formulas",
+        "heading": "Influence formulas",
+        "text": "Leverage h_ii (diagonal of H). Cook's distance D_i = e_i^2 h_ii / (p s^2 (1 - h_ii)^2). VIF_j = 1 / (1 - R_j^2) where R_j^2 is from regressing predictor j on the others (GVIF^(1/(2 df)) squared for multi-df terms)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Group A (8 values) and group B (8 values, much wider spread): Shapiro-Wilk W = {{sw1_W}} (p = {{sw1_p}}) and W = {{sw2_W}} (p = {{sw2_p}}): no detected concern for normality, which with n = 8 is weak information. Brown-Forsythe F({{bf_df1}}, {{bf_df2}}) = {{bf_F}}, p = {{bf_p}}: review recommended for equal spread, a reason to prefer Welch's t, which does not assume it."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "A = c(4.1, 5.3, 6.0, 5.5, 4.8, 7.2, 5.9, 6.4); B = c(3.2, 6.8, 8.1, 2.9, 7.5, 4.4, 9.0, 5.1) (synthetic)",
+    "r_check": "g1 <- c(4.1, 5.3, 6.0, 5.5, 4.8, 7.2, 5.9, 6.4); g2 <- c(3.2, 6.8, 8.1, 2.9, 7.5, 4.4, 9.0, 5.1)\ns1 <- shapiro.test(g1); s2 <- shapiro.test(g2)\ny <- c(g1, g2); g <- factor(rep(c(\"A\", \"B\"), each = 8))\nlv <- car::leveneTest(y ~ g, center = median)\nc(sw1_W = unname(s1$statistic), sw1_p = s1$p.value, sw2_W = unname(s2$statistic), sw2_p = s2$p.value, bf_F = lv[1, \"F value\"], bf_df1 = lv[1, \"Df\"], bf_df2 = lv[2, \"Df\"], bf_p = lv[1, \"Pr(>F)\"])",
+    "values": {
+      "sw1_W": 0.994617530763752,
+      "sw1_p": 0.999354701884608,
+      "sw2_W": 0.934448305765634,
+      "sw2_p": 0.557411832796452,
+      "bf_F": 10.8426270136307,
+      "bf_df1": 1,
+      "bf_df2": 14,
+      "bf_p": 0.00533806146310264
+    },
+    "kinds": {
+      "sw1_W": "stat",
+      "sw2_W": "stat",
+      "sw1_p": "p",
+      "sw2_p": "p",
+      "bf_F": "stat",
+      "bf_df1": "df",
+      "bf_df2": "df",
+      "bf_p": "p"
+    },
+    "text": "Brown-Forsythe test of equal spread for two groups of 8: F({{bf_df1}}, {{bf_df2}}) = {{bf_F}}, p = {{bf_p}}; Shapiro-Wilk p = {{sw1_p}} and {{sw2_p}}."
+  },
+  "assumptions": [
+    "Each diagnostic test has its own assumptions (e.g. Brown-Forsythe assumes independent observations).",
+    "Independence is judged from the design, not tested."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.assumption_checks",
+      "when": "The general principle: diagnostics are evidence, not proof."
+    },
+    {
+      "lesson": "method.C03",
+      "when": "Unequal spread between two groups: Welch's t does not assume equal variances."
+    },
+    {
+      "lesson": "method.C13",
+      "when": "Non-constant residual variance in a linear model: heteroskedasticity-consistent SEs."
+    },
+    {
+      "lesson": "crosscutting.X12",
+      "when": "Residual and Q-Q plots usually say more than a diagnostic p-value."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Shapiro-Wilk p = .40, so the data are normal.",
+      "right": "Shapiro-Wilk detected no departure from normality (W = ..., p = .40); with n = 12 the test has little power, and the Q-Q plot shows ...",
+      "why": "A non-significant diagnostic is 'no detected concern', not evidence that the assumption holds."
+    },
+    {
+      "wrong": "Levene was significant, so we reran the analysis with Mann-Whitney.",
+      "right": "Unequal spread was expected, so Welch's t (same mean-difference estimand) was prespecified.",
+      "why": "Switching method on a pre-test changes the error rates and, for Mann-Whitney, the estimand."
+    },
+    {
+      "wrong": "Independence was checked and met.",
+      "right": "Observations were independent by design (one measurement per participant).",
+      "why": "No test can establish independence; StatExplore lists it as design knowledge."
+    }
+  ],
+  "limitations": [
+    "Diagnostic tests use alpha = .05 each, without multiplicity adjustment.",
+    "Shapiro-Wilk is computed only for 3 to 5000 non-constant values.",
+    "Some checks are unavailable for some analyses (e.g. linearity on the logit scale, Box's M, normality within groups for Welch ANOVA) and are listed as such with a reason.",
+    "Rule-of-thumb cut-offs (Cook's D > 1, VIF > 10, events per parameter < 10) are heuristics."
+  ],
+  "inputs": [
+    "A completed analysis result (the assessment is derived from it)"
+  ],
+  "outputs": [
+    "One row per check: kind, status, algorithm, rule, statistic, df, p, log10 p, value, n, reason, limitations",
+    "Native R warnings as review-recommended rows"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.X01.status",
+    "exr.X01.independence"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Which assumptions were checked and how (test or plot)",
+      "The diagnostic statistics and p-values where used, worded as 'no detected concern' or 'departure detected'",
+      "Design reasons for independence",
+      "What was decided in advance if an assumption was doubtful"
+    ],
+    "examples": {
+      "apa7": "Equality of spread was examined with the Brown-Forsythe test, F({{bf_df1}}, {{bf_df2}}) = {{bf_F}}, p = {{bf_p}}; Shapiro-Wilk tests detected no departure from normality (p = {{sw1_p}} and p = {{sw2_p}}), which is weak information with n = 8 per group.",
+      "clinical": "Spread differed between groups (Brown-Forsythe F = {{bf_F}}, df {{bf_df1}} and {{bf_df2}}, p = {{bf_p}}); normality checks showed no detected concern (Shapiro-Wilk p = {{sw1_p}}, {{sw2_p}}; small samples).",
+      "general": "Brown-Forsythe (median-centred Levene) F = {{bf_F}} on {{bf_df1}} and {{bf_df2}} df, p = {{bf_p}}; Shapiro-Wilk p = {{sw1_p}} (group A) and {{sw2_p}} (group B)."
+    },
+    "not_to_write": [
+      "'Normality was confirmed by the Shapiro-Wilk test (p = .56).'",
+      "'Independence was tested and satisfied.'",
+      "'Because Levene was significant we used a different test' without saying the choice was data-driven."
+    ]
+  },
+  "valid_cases": [
+    "Reviewing residual normality and Breusch-Pagan after a linear model, together with residual plots",
+    "Reporting Mauchly's test while relying on the default Greenhouse-Geisser correction",
+    "Noting separation flagged in a logistic regression"
+  ],
+  "invalid_cases": [
+    "Shapiro-Wilk with n < 3, n > 5000 or constant values: not computed (reason shown)",
+    "Equal-variance check for Welch t: not applicable",
+    "Studentized residuals when a point has leverage 1: undefined (reason shown)"
+  ],
+  "tests": [],
+  "references": [
+    "shapiro_wilk_1965_w",
+    "brown_forsythe_1974_levene",
+    "breusch_pagan_1979_bp",
+    "koenker_1981_bp",
+    "cook_1977_influence",
+    "mauchly_1940_sphericity",
+    "zimmerman_2004_pretest",
+    "r_core_2026",
+    "fox_weisberg_2019_car"
+  ],
+  "reviewed": "2026-12-11"
+}

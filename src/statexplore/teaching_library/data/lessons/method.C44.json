@@ -1,0 +1,293 @@
+{
+  "id": "method.C44",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Negative binomial (NB2) regression",
+  "summary": "Log-link count regression whose variance mu + mu^2/theta allows overdispersion; theta is estimated by maximum likelihood.",
+  "matrix_ids": [
+    "C44"
+  ],
+  "rev1_card": "C44",
+  "rev2_topic": null,
+  "routes": [
+    "registry:glm_nb2",
+    "registry:glm_nb2?interactions=none",
+    "registry:glm_nb2?interactions=two_way",
+    "registry:glm_nb2?interactions=full"
+  ],
+  "options": {
+    "registry:glm_nb2?interactions=none": "Main effects only (default): each predictor enters additively on the log scale, so exp(B) is a rate (or count) ratio that is the same at every value of the other predictors. Choose it unless an interaction is part of the question.",
+    "registry:glm_nb2?interactions=two_way": "All two-way products of the chosen predictors are added (formula (a + b + c)^2). A main-effect exp(B) then refers to the reference level / value 0 of the interacting predictors, and each interaction is a ratio of rate (or count) ratios. Choose it when effect modification is prespecified.",
+    "registry:glm_nb2?interactions=full": "Full factorial a * b * c (all products up to the highest order; refused with more than 4 predictors). Higher-order terms multiply the parameters and sparse cells; the term tests respect marginality (a main effect inside an interaction is not dropped on its own)."
+  },
+  "synonyms": [
+    "negative binomial regression",
+    "NB2",
+    "glm.nb",
+    "overdispersed count regression",
+    "gamma-Poisson regression"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "prediction"
+    ],
+    "variables": [
+      "count"
+    ],
+    "design": [
+      "observational",
+      "experimental",
+      "independent_groups"
+    ],
+    "family": "Generalized linear models"
+  },
+  "facts": {
+    "estimand": "Coefficients B of log E(Y | X) = X B (+ log exposure); exp(B) = ratio of expected counts or rates; plus the dispersion theta (alpha = 1/theta) of Var(Y | X) = mu + mu^2 / theta.",
+    "null": "H0: B = 0 (ratio = 1); term tests compare the model with and without the term, each with its own estimated theta.",
+    "statistic": "Wald z = B / SE(B), covariance conditional on the estimated theta; term tests: likelihood-ratio chi-square 2(logL_full - logL_reduced), the reduced model refitted with its own theta on the same rows.",
+    "interval": "Wald interval on the log scale (B +/- z x SE), exponentiated; theta is reported with its SE (no interval)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Same question as Poisson regression - how the expected count or rate changes with the predictors - for counts that vary much more than a Poisson model allows (some units have many events, many have few or none)."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "exp(B) is a count or rate ratio, read exactly as in Poisson regression. The extra number theta describes how spread out the counts are: small theta means strong overdispersion; very large theta means the counts behave almost like Poisson counts. Because the extra variation is modelled, the confidence intervals are usually wider - and more honest - than Poisson intervals for the same data."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A good NB2 fit does not explain why the counts are overdispersed, and it does not handle clustered data or a separate excess-zero process."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model and estimand",
+        "text": "log mu = X B (+ log exposure as offset, coefficient 1). Var(Y | X) = mu + alpha mu^2 with alpha = 1/theta (the NB2 parameterization, MASS::glm.nb). The mean model and the meaning of exp(B) are those of Poisson regression; only the variance differs. Treatment coding: factor levels versus the reference level."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and refusals",
+        "text": "As for Poisson: complete cases, counts finite whole numbers >= 0, exposure > 0, missing exposure on a complete row refused, all-zero outcome or all-zero category refused (infinite estimate). In addition the Poisson boundary is refused: if theta has no finite SE, or the NB2 log-likelihood exceeds the Poisson log-likelihood of the same data by no more than 1e-6, theta is diverging (no overdispersion) and StatExplore tells you to use Poisson regression."
+      },
+      {
+        "id": "inference",
+        "heading": "Tests and intervals",
+        "text": "Wald z tests and CIs for B (the covariance is conditional on the estimated theta, as MASS reports it). Term tests are likelihood-ratio tests in which the reduced model re-estimates its own theta - never a deviance difference at a fixed theta. logLik / AIC / BIC include theta."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent units; log-linear mean.\n- Quadratic mean-variance relation mu + mu^2/theta (a modelling choice: quasi-Poisson assumes phi x mu instead).\n- The assessment table compares observed zeros with the zeros expected under the fitted NB2 (theta/(theta + mu))^theta. Checks warn when theta's iteration limit is reached or theta is weakly identified (SE > theta)."
+      },
+      {
+        "id": "choice",
+        "heading": "NB2 or quasi-Poisson?",
+        "text": "Both keep the log-mean model. NB2 gives more weight to small counts and has a likelihood (AIC, LR tests); quasi-Poisson inflates every SE by the same factor sqrt(phi) and has no likelihood. Decide by the plausible variance shape (for example a residual-versus-mean plot), not by which gives smaller p (Ver Hoef and Boveng 2007)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "estimation",
+        "heading": "Estimation",
+        "text": "MASS::glm.nb alternates IRLS for B at fixed theta with a Newton-type maximization of the profile likelihood in theta, under MASS's default control (iteration limit 25 for the alternation). Non-convergence and the theta iteration-limit warning become typed checks; the fit is never silently replaced."
+      },
+      {
+        "id": "boundary",
+        "heading": "The Poisson boundary",
+        "text": "Poisson is the limit theta -> infinity, on the boundary of the NB2 parameter space. The LR statistic for Poisson versus NB2 then does not have an ordinary chi-square(1) null distribution (it is approximately a 50:50 mixture of a point mass at 0 and chi-square(1)), so StatExplore does not offer that test. Whether a theta is 'large' depends on the mean, so the boundary is detected by the likelihood gain, not by a threshold on theta."
+      },
+      {
+        "id": "conditional_cov",
+        "heading": "SEs conditional on theta",
+        "text": "The coefficient covariance treats theta as known. In small samples this understates uncertainty somewhat; likelihood-ratio term tests that refit theta are usually preferable to Wald tests for terms with several coefficients."
+      },
+      {
+        "id": "other",
+        "heading": "Other variance forms",
+        "text": "NB1 (variance proportional to mu), generalized Poisson, zero-inflated or hurdle NB and mixed NB models are not available in this release. A dispersion that varies by group (heterogeneous theta) is not modelled."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Y_i counts, x_i design row, t_i exposure (1 if none), mu_i = t_i exp(x_i'B), theta > 0, alpha = 1/theta."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "exp(B_j): multiplicative change in the expected count / rate per unit of x_j. Var(Y_i) = mu_i + mu_i^2 / theta. Wald H0: B_j = 0; LR H0: one term's coefficients are 0 (theta free under both models)."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Likelihood and algorithm",
+        "text": "logL(B, theta) = sum_i [ log Gamma(y_i + theta) - log Gamma(theta) - log(y_i!) + theta log(theta / (theta + mu_i)) + y_i log(mu_i / (theta + mu_i)) ]. No closed form: B and theta are found numerically by alternating IRLS (B given theta) and a one-dimensional maximization in theta until both stabilise. Wald SEs from the inverse information for B at the final theta; SE(theta) from the profile information."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "10 control and 10 treated counts (synthetic). A Poisson fit gives X2/df = {{pois_X2_df}} (strong overdispersion; Poisson SE of the group coefficient {{pois_se}}). NB2: theta = {{theta}} (SE {{theta_se}}; alpha = {{alpha}}), B = {{b}}, SE {{se}}, z = {{z}}, p = {{p}}; count ratio {{rr}} (95% CI {{rr_low}} to {{rr_high}}). LR test of group with theta refitted (reduced-model theta {{theta0}}): chi-square {{lr}} on 1 df, p = {{p_lr}}. Log-likelihood gain over Poisson {{gain}}; AIC NB2 {{aic_nb}} vs Poisson {{aic_pois}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "20 synthetic counts, 10 control and 10 treated, no exposure.",
+    "r_check": "d <- data.frame(group = factor(rep(c('control', 'treated'), each = 10)),\n  count = c(0, 1, 0, 3, 7, 2, 12, 0, 5, 1, 9, 15, 2, 4, 20, 1, 0, 6, 3, 11))\nnb <- MASS::glm.nb(count ~ group, data = d, link = log, control = glm.control(maxit = 25))\nnb0 <- MASS::glm.nb(count ~ 1, data = d, link = log, control = glm.control(maxit = 25))\npo <- glm(count ~ group, family = poisson(link = 'log'), data = d, control = glm.control(epsilon = 1e-11, maxit = 200))\nb <- unname(coef(nb)[2]); se <- unname(sqrt(diag(vcov(nb)))[2]); z <- b / se\nlr <- 2 * (as.numeric(logLik(nb)) - as.numeric(logLik(nb0)))\nc(theta = nb$theta, theta_se = nb$SE.theta, alpha = 1 / nb$theta, b = b, se = se, z = z, p = 2 * pnorm(-abs(z)),\n  rr = exp(b), rr_low = exp(b - qnorm(0.975) * se), rr_high = exp(b + qnorm(0.975) * se), lr = lr,\n  p_lr = pchisq(lr, 1, lower.tail = FALSE), theta0 = nb0$theta,\n  gain = as.numeric(logLik(nb)) - as.numeric(logLik(po)), pois_X2_df = sum(residuals(po, type = 'pearson')^2) / df.residual(po),\n  pois_se = unname(sqrt(diag(vcov(po)))[2]), aic_nb = AIC(nb), aic_pois = AIC(po))",
+    "values": {
+      "theta": 0.985353078029728,
+      "theta_se": 0.412081189350847,
+      "alpha": 1.01486464323992,
+      "b": 0.828692672556169,
+      "se": 0.499315030948735,
+      "z": 1.65965897517964,
+      "p": 0.0969830768508841,
+      "rr": 2.29032258064516,
+      "rr_low": 0.860753762966775,
+      "rr_high": 6.09416740199088,
+      "lr": 2.52511520499527,
+      "p_lr": 0.112046597207438,
+      "theta0": 0.827693918731559,
+      "gain": 23.2751761964494,
+      "pois_X2_df": 5.49644101166137,
+      "pois_se": 0.215273248415476,
+      "aic_nb": 112.101275583927,
+      "aic_pois": 156.651627976826
+    },
+    "kinds": {
+      "p": "p",
+      "p_lr": "p",
+      "z": "stat",
+      "lr": "stat",
+      "se": "se",
+      "theta_se": "se",
+      "pois_se": "se",
+      "rr": "ratio",
+      "rr_low": "ratio",
+      "rr_high": "ratio",
+      "pois_X2_df": "ratio"
+    },
+    "text": "NB2: theta = {{theta}}, count ratio treated vs control {{rr}} (95% CI {{rr_low}} to {{rr_high}}), z = {{z}}, p = {{p}}; LR chi-square {{lr}}, p = {{p_lr}}."
+  },
+  "assumptions": [
+    "Independent units.",
+    "Log-linear mean; offset coefficient 1 when exposure is given.",
+    "Var(Y | X) = mu + mu^2/theta with one theta for all units.",
+    "Counts are whole numbers >= 0; exposure > 0."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C43",
+      "when": "No overdispersion (StatExplore refuses NB2 at the Poisson boundary)."
+    },
+    {
+      "lesson": "method.C45",
+      "when": "Variance proportional to the mean is more plausible, or no distributional assumption beyond mean and variance is wanted."
+    },
+    {
+      "lesson": "unsupported.zero_inflated",
+      "when": "A separate process generates structural zeros (not in this release)."
+    },
+    {
+      "lesson": "unsupported.advanced_multilevel",
+      "when": "Counts are clustered or repeated (count mixed models are not in this release)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Testing Poisson against NB2 with an ordinary LR chi-square(1) p-value.",
+      "right": "Describe the overdispersion (X2/df under Poisson, theta and its SE) and choose the variance model on substantive grounds.",
+      "why": "theta = infinity is on the parameter boundary, so the ordinary chi-square reference is wrong; StatExplore does not offer this test."
+    },
+    {
+      "wrong": "Reporting theta as 'the overdispersion' without saying which parameterization.",
+      "right": "State Var = mu + mu^2/theta (alpha = 1/theta), as MASS::glm.nb estimates it.",
+      "why": "Software differs (theta, alpha, NB1); the number means nothing without the convention."
+    },
+    {
+      "wrong": "Comparing a term's deviance difference with theta held at the full-model value.",
+      "right": "Refit the reduced model with its own theta and compare log-likelihoods (what StatExplore's term tests do).",
+      "why": "Holding theta fixed is not a likelihood-ratio test of the NB2 model."
+    }
+  ],
+  "limitations": [
+    "Theta at the Poisson boundary is refused (no finite SE of theta, or no log-likelihood gain over Poisson beyond 1e-6).",
+    "No Poisson-versus-NB2 boundary test.",
+    "Log link only; one common theta; no zero-inflation or random effects.",
+    "Coefficient SEs are conditional on the estimated theta."
+  ],
+  "inputs": [
+    "Count outcome",
+    "1-10 predictors",
+    "Optional exposure (> 0, log offset)",
+    "Interactions",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients with rate / count ratios and Wald CIs",
+    "Coefficient covariance",
+    "Model fit incl. theta, SE(theta), alpha, logLik, AIC, BIC, Pearson X2/df",
+    "Term tests (likelihood-ratio, theta refitted)",
+    "Predicted means",
+    "Assumption assessment: zeros under NB2"
+  ],
+  "code": {
+    "method_id": "glm_nb2"
+  },
+  "examples": [
+    "ex.C44"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.C44.boundary",
+    "exr.C44.variance_numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Why NB2 (evidence of overdispersion and the variance form)",
+      "Offset, coding and n",
+      "Rate / count ratios with CIs",
+      "theta (and its parameterization) with SE",
+      "Test type (Wald or LR with theta refitted)"
+    ],
+    "examples": {
+      "apa7": "A negative binomial (NB2) regression (theta = {{theta}}) estimated a count ratio of {{rr}} for treated versus control units, 95% CI [{{rr_low}}, {{rr_high}}], z = {{z}}, p = {{p}}; likelihood-ratio chi2(1) = {{lr}}, p = {{p_lr}}.",
+      "clinical": "Treated units had {{rr}} times the expected count of control units (95% CI {{rr_low}} to {{rr_high}}; negative binomial regression, theta = {{theta}}; Wald z = {{z}}, p = {{p}}; LR chi-square {{lr}}, p = {{p_lr}}).",
+      "general": "NB2 GLM (MASS::glm.nb, log link), theta = {{theta}}: count ratio treated/control = {{rr}}, 95% Wald CI {{rr_low}} to {{rr_high}}; z = {{z}}, p = {{p}}; LR test (theta refitted) chi-square = {{lr}}, 1 df, p = {{p_lr}}."
+    },
+    "not_to_write": [
+      "'NB2 fitted significantly better than Poisson (LR chi-square p < .001)' using the ordinary chi-square reference.",
+      "'The treatment had no effect (p = .11).'",
+      "'alpha = 0.99' without stating that alpha = 1/theta in Var = mu + alpha mu^2."
+    ]
+  },
+  "valid_cases": [
+    "Hospital visits per year with many zeros and a few heavy users",
+    "Species counts per plot with plot area as exposure",
+    "Defects per batch by machine type"
+  ],
+  "invalid_cases": [
+    "Counts with no overdispersion (theta diverges: refused, use Poisson)",
+    "Non-integer or negative outcomes (refused)",
+    "Repeated counts of the same people treated as independent",
+    "A category with only zero counts (refused: infinite estimate)"
+  ],
+  "references": [
+    "venables_ripley_2002",
+    "hilbe_2011",
+    "cameron_trivedi_2013",
+    "ver_hoef_boveng_2007",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11",
+  "tests": []
+}

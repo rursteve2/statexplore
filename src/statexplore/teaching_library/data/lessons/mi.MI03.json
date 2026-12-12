@@ -1,0 +1,276 @@
+{
+  "id": "mi.MI03",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Continuous imputation: predictive mean matching (PMM) and alternatives",
+  "summary": "Chained-equations imputation of a continuous variable by predictive mean matching: each missing value is replaced by an observed value from a donor whose predicted mean is close to a draw for the missing case.",
+  "matrix_ids": [
+    "MI03"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI03"
+  ],
+  "options": {},
+  "synonyms": [
+    "PMM",
+    "predictive mean matching",
+    "mice pmm",
+    "donor imputation",
+    "chained equations",
+    "FCS",
+    "fully conditional specification",
+    "Bayesian linear regression imputation",
+    "norm"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "continuous",
+      "count"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "not applicable: imputation creates m completed data sets; the scientific estimand is defined by the analysis model fitted later (MI09) and pooled by Rubin's rules (MI08).",
+    "null": "not applicable: imputation tests no hypothesis.",
+    "statistic": "Imputation step: draw (sigma_dot, beta_dot) from the approximate posterior of the linear model y ~ X fitted to observed rows; select the d observed cases whose predicted means X_i beta_hat are closest to X_mis beta_dot; impute the observed y of one randomly chosen donor.",
+    "interval": "not applicable: uncertainty is carried by between-imputation variation and pooled later."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does it do?",
+        "text": "It fills each missing value with a real value borrowed from a similar participant (a 'donor') whose predicted value is close. It does this several times (m completed data sets), each time with a slightly different model draw, so the uncertainty about the missing values is kept."
+      },
+      {
+        "id": "why",
+        "heading": "Why borrow observed values?",
+        "text": "Imputed values are always values that occur in the data: no impossible negative ages or fractional counts, and skewed variables keep their shape. But PMM cannot create values outside the observed range."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it cannot do",
+        "text": "It does not recover the true missing values, and it is only as good as the variables used to predict. A single filled-in data set is not multiple imputation.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "fcs",
+        "heading": "Chained equations (FCS)",
+        "text": "Each incomplete variable gets its own conditional model given the others (PMM for continuous, logistic / polytomous / proportional-odds for categorical: MI04-MI06). One iteration cycles through all incomplete variables in the visit order; several iterations let the chain stabilise; the whole procedure is run m times with independent random streams."
+      },
+      {
+        "id": "plan",
+        "heading": "The plan you confirm",
+        "text": "StatExplore recommends and shows a plan before running: m, iterations, seed, per-target method, predictor matrix, donors (mice default 5), visit order, where / structural masks, auxiliary roles and passive variables. The imputation model should include the analysis outcome and predictors (and needed interactions / nonlinear terms) plus auxiliaries related to missingness or to the incomplete variables. Nothing is silently dropped or switched: mice logged events (e.g. a predictor removed for near-collinearity) are surfaced for review."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives to PMM",
+        "text": "Bayesian linear regression imputation (`norm`) draws from a normal predictive distribution: appropriate when the conditional normal model holds; it can produce out-of-range values, which must not be rounded or clamped afterwards without a validated method. No silent fallback from one method to another is allowed."
+      },
+      {
+        "id": "diagnostics",
+        "heading": "Diagnostics",
+        "text": "Trace plots of chain means and SDs across iterations, observed vs imputed densities, and donor plausibility (MI10). Differences between observed and imputed distributions are expected under MAR and are not by themselves errors."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "donors",
+        "heading": "Donor pool size and matching type",
+        "text": "mice uses type-1 matching by default: observed predicted means use beta_hat, the missing case uses the drawn beta_dot. d = 1 underestimates variability (the same donor is reused); 3-10 donors work well in simulations (Morris et al. 2014). With few observed cases close to the missing case, donors repeat and between-imputation variance is understated; StatExplore flags too few donors."
+      },
+      {
+        "id": "limits",
+        "heading": "Failure modes",
+        "text": "PMM cannot extrapolate (missing values in a region with no observed data are imputed from the nearest edge); heavy missingness in one tail biases results. Interactions and squares must be in the imputation model if they are in the analysis model (congeniality); otherwise those effects are attenuated towards zero."
+      },
+      {
+        "id": "version",
+        "heading": "Pinned-version detail",
+        "text": "Since mice 3.19.12 ties among candidate donors are broken independently per target case; earlier versions broke ties once per imputed data set, which inflated between-imputation variance. Results therefore depend on the pinned version, which the set manifest records."
+      },
+      {
+        "id": "structure",
+        "heading": "What PMM does not handle by itself",
+        "text": "Clustered or longitudinal data need design-aware imputation (MI12); deterministic functions of other variables need passive imputation (MI07); identifiers, weights and design keys are not imputed by default."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Incomplete y; observed rows (y_obs, X_obs) with n_1 cases; missing rows X_mis (n_0 cases); predictors include an intercept and the current values of other variables in the chain."
+      },
+      {
+        "id": "estimand",
+        "heading": "Target of the imputation",
+        "text": "Draws from an approximation to the posterior predictive distribution p(y_mis | y_obs, X) under MAR; the scientific estimand is defined later by the analysis model."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm (one PMM step, mice type-1 matching)",
+        "text": "1. beta_hat = (X_obs'X_obs)^(-1) X_obs'y_obs by least squares (QR); mice adds a small ridge penalty only if X'X cannot be inverted, and logs it.\n2. sigma_dot² = RSS / g with g ~ chi-square(n_1 - q); beta_dot = beta_hat + sigma_dot V^(1/2) z, z ~ N(0, I).\n3. For each missing case j: distances |X_obs,i beta_hat - X_mis,j beta_dot| for all observed i.\n4. Take the d closest observed cases (ties broken at random) and impute y of one of them chosen with equal probability.\nThe chain repeats this for every incomplete variable for the set number of iterations; m independent chains give the m completed data sets. There is no closed form; the result is a stochastic draw."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example (one step, fixed draw)",
+        "text": "Ten observed (x, y) pairs give beta_hat = ({{b0}}, {{b1}}). For a missing case with x = 4.0 and an illustrative fixed draw beta_dot = (1.10, 1.70), the drawn predicted mean is {{eta_mis}}. The three closest predicted means (d = 3; mice's default is 5) belong to donors with observed y = {{donor1}}, {{donor2}} and {{donor3}} (closest distance {{dist1}}, third {{dist3}}); one is drawn with probability 1/3 each (donor-pool mean {{pool_mean}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = (2.0, 2.5, 3.0, 3.4, 3.9, 4.3, 4.8, 5.2, 5.9, 6.5), y = (5.1, 6.3, 6.0, 7.4, 8.1, 8.0, 9.6, 9.9, 11.8, 12.4); missing case x0 = 4.0; fixed illustrative draw beta_dot = (1.10, 1.70) (synthetic)",
+    "r_check": "x <- c(2.0, 2.5, 3.0, 3.4, 3.9, 4.3, 4.8, 5.2, 5.9, 6.5)\ny <- c(5.1, 6.3, 6.0, 7.4, 8.1, 8.0, 9.6, 9.9, 11.8, 12.4)\nfit <- lm(y ~ x); bh <- unname(coef(fit))\nbdot <- c(1.10, 1.70)  # one fixed illustrative posterior draw (beta-dot)\nx0 <- 4.0\nyhat_obs <- bh[1] + bh[2] * x; eta_mis <- bdot[1] + bdot[2] * x0\ndist <- abs(yhat_obs - eta_mis); o <- order(dist)\nc(b0 = bh[1], b1 = bh[2], eta_mis = eta_mis, donor1 = y[o[1]], donor2 = y[o[2]], donor3 = y[o[3]],\n  dist1 = dist[o[1]], dist3 = dist[o[3]], pool_mean = mean(y[o[1:3]]))",
+    "values": {
+      "b0": 1.66831402831403,
+      "b1": 1.63655083655084,
+      "eta_mis": 7.9,
+      "donor1": 8.1,
+      "donor2": 7.4,
+      "donor3": 8,
+      "dist1": 0.150862290862291,
+      "dist3": 0.805482625482625,
+      "pool_mean": 7.83333333333333
+    },
+    "kinds": {
+      "b0": "estimate",
+      "b1": "estimate",
+      "eta_mis": "estimate",
+      "donor1": "estimate",
+      "donor2": "estimate",
+      "donor3": "estimate",
+      "dist1": "estimate",
+      "dist3": "estimate",
+      "pool_mean": "estimate"
+    },
+    "text": "With beta_dot = (1.10, 1.70) the missing case's drawn mean is {{eta_mis}}; donors have y = {{donor1}}, {{donor2}}, {{donor3}}."
+  },
+  "assumptions": [
+    "MAR given the variables in the imputation model (an untestable assumption).",
+    "The linear predictor ranks cases sensibly (relevant predictors, needed transformations and interactions included).",
+    "Enough observed donors near each missing case.",
+    "The chain has stabilised after the chosen number of iterations."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI04",
+      "when": "The incomplete variable is binary."
+    },
+    {
+      "lesson": "mi.MI07",
+      "when": "The variable is a deterministic function of others (e.g. BMI, sum scores)."
+    },
+    {
+      "lesson": "mi.MI12",
+      "when": "Clustered, longitudinal or survey data need design-aware imputation."
+    },
+    {
+      "lesson": "mi.MI11",
+      "when": "Missingness may depend on the unobserved values (MNAR sensitivity)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Running one PMM imputation and analysing the completed data set as if it were complete.",
+      "right": "Create m >= 2 completed sets (usually 20 or more), fit the analysis in each, pool with Rubin's rules.",
+      "why": "A single imputation ignores imputation uncertainty; StatExplore refuses m = 1 as pooled MI."
+    },
+    {
+      "wrong": "Leaving the outcome out of the imputation model for covariates.",
+      "right": "Include the analysis outcome and all analysis predictors in the imputation model.",
+      "why": "Omitting the outcome biases its associations with imputed covariates towards zero."
+    },
+    {
+      "wrong": "Using donors = 1 for 'more accurate' imputations.",
+      "right": "Use the default 5 (or 3-10) donors.",
+      "why": "A single closest donor underestimates between-imputation variability."
+    }
+  ],
+  "limitations": [
+    "Cannot impute values outside the observed range.",
+    "Relies on MAR given the imputation model.",
+    "Understates uncertainty when donors are scarce.",
+    "Results depend on the pinned mice version (tie handling)."
+  ],
+  "inputs": [
+    "Incomplete continuous target(s) and predictor matrix",
+    "m, iterations, seed, donors, visit order",
+    "Auxiliary variables and structural masks"
+  ],
+  "outputs": [
+    "Imputation plan and manifest",
+    "m completed data sets (stored separately from the original)",
+    "Trace plots and observed-vs-imputed distributions",
+    "Logged events and warnings"
+  ],
+  "code": {
+    "method_id": "mi:MI03"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.MI03.pmm_values",
+    "exr.MI03.single"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Imputation method per variable (PMM, donors)",
+      "Variables in the imputation model, including outcome and auxiliaries",
+      "m, iterations, seed, software and version",
+      "Convergence and distribution diagnostics",
+      "Logged events and any method changes"
+    ],
+    "examples": {
+      "apa7": "Missing values of the continuous variables were imputed by predictive mean matching (5 donors) in mice 3.20.0 using chained equations; the imputation model included the outcome, all analysis predictors and auxiliary variables.",
+      "clinical": "Missing continuous measurements were multiply imputed by predictive mean matching (mice 3.20.0, 5 donors), conditioning on the outcome, treatment, baseline covariates and auxiliary variables, under a missing-at-random assumption.",
+      "general": "Imputation: FCS with PMM (type-1 matching, d = 5) for continuous targets; predictors: outcome, analysis covariates, auxiliaries; m, iterations and seed reported with the pooled result; MAR assumed."
+    },
+    "not_to_write": [
+      "'Missing values were replaced by PMM' without m, iterations and the pooling method.",
+      "'Imputation removed the bias due to missing data.'",
+      "Reporting imputed values as observed data."
+    ]
+  },
+  "valid_cases": [
+    "Skewed continuous symptom score imputed by PMM with outcome and auxiliaries as predictors",
+    "Bounded laboratory value where imputations must stay within the observed range"
+  ],
+  "invalid_cases": [
+    "m = 1 used as pooled MI (refused)",
+    "Imputing an identifier, cluster key or survey weight by default (refused)",
+    "Too few observed donors for the target (flagged / refused)",
+    "Silent fallback from PMM to another method (not allowed; must be logged and confirmed)"
+  ],
+  "tests": [],
+  "references": [
+    "rubin_1987",
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "g_little_1988_pmm",
+    "g_morris_2014",
+    "g_white_royston_wood_2011",
+    "g_collins_2001",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

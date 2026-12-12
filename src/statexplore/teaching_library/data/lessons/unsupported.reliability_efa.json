@@ -1,0 +1,231 @@
+{
+  "id": "unsupported.reliability_efa",
+  "version": 1,
+  "kind": "unsupported",
+  "status": "unsupported",
+  "title": "Reliability beyond alpha, agreement and exploratory factor analysis (not in 1.5)",
+  "summary": "Omega, kappa, ICC, Bland-Altman agreement and exploratory factor analysis: what they estimate and why StatExplore 1.5 does not compute them (Cronbach's alpha is supported).",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": "T03",
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "omega",
+    "McDonald's omega",
+    "Cohen's kappa",
+    "weighted kappa",
+    "intraclass correlation",
+    "ICC",
+    "Bland-Altman",
+    "limits of agreement",
+    "inter-rater reliability",
+    "exploratory factor analysis",
+    "EFA",
+    "parallel analysis",
+    "factor rotation",
+    "PCA"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "nominal"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Not supported in this release"
+  },
+  "facts": {
+    "estimand": "Not computed by StatExplore 1.5. Omega: proportion of total-score variance attributable to a common factor under a stated factor model; kappa: chance-corrected agreement between raters; ICC: ratio of between-subject variance to total variance for a declared rater design; Bland-Altman: mean difference (bias) and the range containing about 95% of differences; EFA: loadings and uniquenesses of a common-factor model.",
+    "null": "Not applicable: StatExplore 1.5 runs no test for these topics. Agreement and reliability are usually estimated with intervals rather than tested against zero agreement, which is rarely an interesting null.",
+    "statistic": "Not computed by StatExplore 1.5. kappa = (p_o - p_e) / (1 - p_e); ICC from ANOVA mean squares or variance components; limits of agreement = mean difference +/- 1.96 x SD of differences; EFA by maximum likelihood or other extraction followed by rotation.",
+    "interval": "Not computed by StatExplore 1.5. Kappa and ICC intervals depend on the design and method (asymptotic, F-based or bootstrap); limits of agreement have their own sampling uncertainty, distinct from the CI of the mean bias."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. Cronbach's alpha IS available (lesson method.C52)."
+      },
+      {
+        "id": "idea",
+        "heading": "What these methods are for",
+        "text": "Reliability asks how consistently a set of questionnaire items measures one thing. Agreement asks whether two raters, or two measuring methods, give the same values for the same people. Exploratory factor analysis looks for a small number of underlying dimensions that could explain why items are correlated."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "Two nurses score agitation for the same 40 patients. If one nurse always scores two points higher, their scores can be almost perfectly correlated and still disagree. Agreement methods look at the differences themselves, not only at whether the scores move together."
+      },
+      {
+        "id": "now",
+        "heading": "What you can do in StatExplore now",
+        "text": "- Cronbach's alpha for a set of items (method.C52).\n- Correlations between items or raters (method.C15, method.C16) describe association, not agreement.\n- For two raters' yes/no decisions, the 2x2 table lesson (method.C27) and McNemar's test (method.C25) describe the table and whether disagreements are lopsided, but neither is a kappa."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. Cronbach's alpha IS available (lesson method.C52)."
+      },
+      {
+        "id": "omega",
+        "heading": "Alpha and omega",
+        "text": "Cronbach's alpha = k/(k - 1) x [1 - sum of item variances / variance of the total]. It equals the reliability of the total score when items are essentially tau-equivalent (equal loadings) with uncorrelated errors; with unequal loadings and uncorrelated errors it is a lower bound. Omega total uses the loadings of a fitted one-factor model: (sum of loadings)^2 / [(sum of loadings)^2 + sum of error variances]. Neither coefficient shows that the items are unidimensional or valid, and neither reverses negatively worded items for you."
+      },
+      {
+        "id": "agreement",
+        "heading": "Agreement: kappa, ICC and Bland-Altman",
+        "text": "- Cohen's kappa corrects observed agreement for agreement expected from the raters' margins; weighted kappa gives partial credit to near misses on an ordinal scale, and the weights must be declared.\n- The ICC has several forms (one-way or two-way; raters random or fixed; consistency or absolute agreement; single rating or average of k ratings). The form must match the design and the question; values from different forms are not interchangeable.\n- Bland-Altman analysis reports the mean difference (systematic bias) and the limits within which about 95% of differences fall, judged against a clinically acceptable difference chosen in advance."
+      },
+      {
+        "id": "efa",
+        "heading": "Exploratory factor analysis",
+        "text": "EFA models item correlations through a few common factors plus item-specific (unique) variance; PCA instead summarizes total variance and is not a factor model. Results depend on extraction method, number of factors, rotation (orthogonal or oblique) and the correlation type (Pearson or polychoric for ordinal items). Parallel analysis compares observed eigenvalues with those from random data of the same size as one retention guide."
+      },
+      {
+        "id": "now",
+        "heading": "What to do now",
+        "text": "Use method.C52 for alpha and report item count, n and the alpha metric. Report rater correlations only as association. For agreement or factor structure, use dedicated software outside StatExplore 1.5 and report the exact form, design and estimator used."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. Cronbach's alpha IS available (lesson method.C52)."
+      },
+      {
+        "id": "reliability",
+        "heading": "Model-based reliability",
+        "text": "Omega requires a fitted measurement model, so it inherits that model's assumptions: number of factors, uncorrelated residuals, the metric (raw or standardized) and, for ordinal items, the correlation basis. Omega hierarchical (general-factor share in a bifactor model) and omega total answer different questions. Interval estimates usually require bootstrap or delta methods and should be labelled as such."
+      },
+      {
+        "id": "agreement",
+        "heading": "Agreement design choices",
+        "text": "Kappa depends on prevalence and on marginal imbalance: two tables with the same observed agreement can give very different kappa values. ICC(agreement) penalizes a systematic rater offset; ICC(consistency) does not. Bland-Altman limits assume roughly constant bias and spread across the measurement range; a trend of differences against means suggests proportional bias, which can be modelled by regression of differences on means or a log transformation. The CI of the mean bias is not the limits of agreement."
+      },
+      {
+        "id": "efa",
+        "heading": "EFA identification and indeterminacy",
+        "text": "Loadings are identified only up to rotation; factor sign and order are arbitrary. Heywood cases (uniqueness at or below 0) signal over-extraction, small n or misspecification. Retention rules (eigenvalue > 1, scree, parallel analysis, fit indices) can disagree; parallel analysis based on PCA eigenvalues is not the same rule as one based on reduced (common-factor) eigenvalues. EFA and a subsequent CFA should use different samples."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. Cronbach's alpha IS available (lesson method.C52)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "- Alpha: alpha = k/(k - 1) x [1 - Σ var(item_i) / var(Σ item_i)].\n- One-factor congeneric model x_i = μ_i + λ_i F + e_i, var(F) = 1, var(e_i) = ψ_i, errors uncorrelated: omega = (Σ λ_i)^2 / [(Σ λ_i)^2 + Σ ψ_i]; alpha ≤ omega, with equality when all λ_i are equal.\n- Cohen's kappa: κ = (p_o - p_e) / (1 - p_e), p_e = Σ_k p_k. p_.k (product of the raters' marginal proportions).\n- Bland-Altman: d_i = rater1_i - rater2_i; limits = dbar ± 1.96 SD(d).\n- Two-way random, absolute agreement, single rating (Shrout-Fleiss ICC(2,1)): (MS_R - MS_E) / [MS_R + (k - 1) MS_E + k (MS_C - MS_E) / n], with MS_R rows (subjects), MS_C columns (raters), MS_E residual, k raters, n subjects."
+      },
+      {
+        "id": "efa",
+        "heading": "Factor model",
+        "text": "Σ = Λ Φ Λᵀ + Ψ, with Λ the p x m loading matrix, Φ the factor correlation matrix and Ψ diagonal uniquenesses. For orthogonal factors (Φ = I) and any orthogonal T, Λ T gives the same Λ Λᵀ, which is why rotation is needed for interpretation. Maximum-likelihood extraction minimizes log|Σ| + tr(S Σ⁻¹) - log|S| - p numerically; there is no closed form."
+      }
+    ]
+  },
+  "assumptions": [
+    "Not applicable in StatExplore 1.5 (not implemented)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C52",
+      "when": "Internal consistency of a set of items with Cronbach's alpha (supported in 1.5)."
+    },
+    {
+      "lesson": "method.C15",
+      "when": "Linear association between two raters or methods (association only, not agreement)."
+    },
+    {
+      "lesson": "method.C16",
+      "when": "Monotone association between ordinal ratings (association only, not agreement)."
+    },
+    {
+      "lesson": "method.C25",
+      "when": "Two raters' paired binary decisions: whether the discordant cells are balanced (not a kappa)."
+    },
+    {
+      "lesson": "method.C27",
+      "when": "Describe a 2x2 table of two binary ratings with its cell counts."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The two methods agree well: r = 0.95.",
+      "right": "The two methods are strongly correlated (r = 0.95); agreement needs the mean difference and limits of agreement.",
+      "why": "A constant or proportional offset leaves the correlation unchanged while the methods disagree (Bland & Altman 1986)."
+    },
+    {
+      "wrong": "Alpha = 0.90, so the scale is unidimensional and valid.",
+      "right": "Alpha = 0.90 for the k items; dimensionality and validity were assessed separately (or not at all).",
+      "why": "Alpha rises with the number of items and with correlated multidimensional items; it is not evidence of a single factor or of validity (Cronbach 1951)."
+    },
+    {
+      "wrong": "ICC = 0.80 (form not stated).",
+      "right": "ICC(2,1), two-way random, absolute agreement, single rating = 0.80.",
+      "why": "Different ICC forms give different values for the same data (McGraw & Wong 1996)."
+    },
+    {
+      "wrong": "Retain every principal component with eigenvalue above 1 and call them factors.",
+      "right": "State the extraction, rotation and retention rule; components from PCA are not common factors.",
+      "why": "PCA analyzes total variance and EFA common variance; the eigenvalue-above-1 rule often over- or under-extracts (Fabrigar et al. 1999)."
+    }
+  ],
+  "limitations": [
+    "StatExplore 1.5 computes none of omega, kappa, ICC, Bland-Altman limits, EFA, PCA loadings or parallel analysis.",
+    "Correlation output from StatExplore must not be relabelled as agreement or reliability.",
+    "Roadmap timing (1.6) is provisional and not an implementation commitment."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.reliability_efa.quiz"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "For alpha (supported): number of items, n, raw or standardized alpha, item coding and reversal decisions",
+      "For agreement (outside StatExplore): statistic and its exact form, rater design, weights, bias and limits of agreement, intervals and their method",
+      "For EFA (outside StatExplore): correlation basis, extraction, rotation, retention rule, loadings, uniquenesses and factor correlations"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'Inter-rater agreement was excellent (r = .92).'",
+      "'The scale was shown to be unidimensional (alpha = .88).'",
+      "'StatExplore computed the ICC.' - it does not in version 1.5."
+    ]
+  },
+  "valid_cases": [],
+  "invalid_cases": [],
+  "tests": [],
+  "references": [
+    "cronbach_1951",
+    "mcdonald_1999",
+    "cohen_1960",
+    "cohen_1968",
+    "shrout_fleiss_1979",
+    "mcgraw_wong_1996",
+    "bland_altman_1986",
+    "horn_1965",
+    "fabrigar_1999",
+    "teaching_library_rev2",
+    "statexplore_roadmap_v150"
+  ],
+  "reviewed": "2026-12-11"
+}

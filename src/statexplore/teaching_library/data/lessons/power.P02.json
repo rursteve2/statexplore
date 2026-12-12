@@ -1,0 +1,294 @@
+{
+  "id": "power.P02",
+  "version": 1,
+  "kind": "power",
+  "status": "supported",
+  "title": "Power and sample size: paired t test",
+  "summary": "Prospective power and minimal number of pairs for a paired t test, planned with d_z = mean difference / SD of the differences.",
+  "matrix_ids": [
+    "P02"
+  ],
+  "rev1_card": "P02",
+  "rev2_topic": null,
+  "routes": [
+    "power:paired_t"
+  ],
+  "options": {},
+  "synonyms": [
+    "paired t test power",
+    "pre post sample size",
+    "repeated measures two time points power",
+    "d_z",
+    "matched pairs power",
+    "power.t.test paired"
+  ],
+  "browse": {
+    "objective": [
+      "plan_study",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "planning",
+      "paired"
+    ],
+    "family": "Study planning (power)"
+  },
+  "facts": {
+    "estimand": "Planning quantity: the smallest number of PAIRS n whose power reaches the target for the declared d_z = mean of the paired differences / SD of the paired differences.",
+    "null": "The planned test's H0: mean difference = 0 (two-sided), or the one-sided null in the direction of the entered d_z.",
+    "statistic": "Paired t = mean difference / (SD_diff / sqrt(n)); under the alternative noncentral t with df = n - 1 and noncentrality d_z sqrt(n).",
+    "interval": "not applicable: a prospective power calculation produces no confidence interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How many participants do I need when each is measured twice (before and after, or under two conditions), so that a paired t test has the target chance of detecting a true average change of the size I assume?"
+      },
+      {
+        "id": "inputs",
+        "heading": "The effect you enter",
+        "text": "d_z = average change / SD of the individual changes. The SD of the changes is usually smaller than the SD of single measurements when the two measurements are strongly correlated, which is why pairing saves participants. n counts participants (pairs), not rows of data."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The result is the smallest number of pairs that reaches the target power, with the power of one pair fewer for comparison. If you are unsure of the correlation between the two measurements, look at several values: the required n changes a lot."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Reaching the planned n does not guarantee a significant result: with 80% power, one in five such studies misses a true effect of the assumed size. The calculation does not make the assumed effect true, and after the study the estimate and its confidence interval, not the power, describe what was found."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Planning model",
+        "text": "The paired t test is a one-sample t test of the differences, so the power model is the noncentral t with df = n - 1 and noncentrality d_z sqrt(n), where n is the number of pairs. Two-sided power includes both rejection tails; for a one-sided test the sign of d_z sets the direction."
+      },
+      {
+        "id": "sd_diff",
+        "heading": "From raw SDs to d_z",
+        "text": "StatExplore takes d_z directly. If you know the raw mean change delta, the SDs at both occasions and their correlation rho: SD_diff = sqrt(SD_1^2 + SD_2^2 - 2 rho SD_1 SD_2) and d_z = delta / SD_diff. With equal SDs, d_z = d / sqrt(2 (1 - rho)), so d_z is larger than the between-subject d when rho > 0.5 and smaller when rho < 0.5."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- Pairs are independent of each other.\n- Differences approximately normal.\n- rho and the SDs come from prior data; rho is often the most uncertain input, so do a sensitivity analysis."
+      },
+      {
+        "id": "search",
+        "heading": "Integer n and outputs",
+        "text": "The search starts at 4 pairs and returns the first n reaching the target and the power at n - 1. Attrition inflates the number of participants (a participant lost at either occasion is a lost pair). MDE and power at a planned n are on the d_z scale."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report d_z with the raw change, SD_diff (or SDs and rho) and their source, sidedness, alpha, target power, number of pairs and the recruitment target."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "which_d",
+        "heading": "d_z versus other paired effect sizes",
+        "text": "Published 'd' for within-subject designs may be d_z, d_av (mean change / average SD) or d_rm. Entering a d_av where d_z is required mis-sizes the study unless rho = 0.5. Convert explicitly."
+      },
+      {
+        "id": "crossover",
+        "heading": "Crossover and period effects",
+        "text": "In a two-period crossover the planned analysis may include period and sequence; this simple model ignores them. Carry-over effects are not modelled."
+      },
+      {
+        "id": "sensitivity",
+        "heading": "Sensitivity to rho",
+        "text": "With fixed SDs, SD_diff falls as rho rises; required n falls roughly in proportion to 1 - rho. Plan with a conservative (lower) rho if it is uncertain."
+      },
+      {
+        "id": "simulation",
+        "heading": "Checking a plan by simulation",
+        "text": "When the planned analysis departs from the planning model (skewed outcome, outliers, unequal variances, a robust or nonparametric test), simulate data under the assumed scenario, analyse each data set exactly as planned and count rejections. The power simulation in the Teaching Studio (SIM03) shows the same logic for Type I and Type II errors."
+      },
+      {
+        "id": "input_uncertainty",
+        "heading": "Uncertain planning inputs",
+        "text": "An SD or effect taken from a small pilot is itself uncertain. Common safeguards: plan with a conservative value (e.g. an upper confidence limit for the SD), present n for a range of values, or plan for the smallest effect of practical interest rather than the expected effect."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "n pairs, differences D_i = Y_2i - Y_1i with mean delta and SD sigma_D; d_z = delta / sigma_D; df = n - 1; q = t_{1 - alpha/s, df}."
+      },
+      {
+        "id": "estimand",
+        "heading": "Planning target",
+        "text": "Minimal n = min{ n >= 4 : power(n) >= 1 - beta } with power(n) = P(T' > q) + P(T' < -q) (two-sided), T' ~ noncentral t(n - 1, d_z sqrt(n))."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "sigma_D^2 = sigma_1^2 + sigma_2^2 - 2 rho sigma_1 sigma_2. lambda = d_z sqrt(n). One-sided: the tail in the direction of d_z."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "delta = 3, SD 10 at both occasions, rho = 0.6: SD_diff = {{sd_diff}}, d_z = {{dz}}; minimal n = {{n}} pairs (power {{power}}; {{n_prev}} pairs: {{power_prev}}); `power.t.test(type = \"paired\", strict = TRUE)` gives {{power_native}}. With rho = 0.4: SD_diff = {{sd_diff_04}}, d_z = {{dz_04}}, n = {{n_04}} pairs."
+      },
+      {
+        "id": "search",
+        "heading": "Integer search and MDE (algorithm)",
+        "text": "Power is evaluated at whole numbers only. StatExplore gallops (doubling steps) from the smallest valid n until the target is reached, bisects to the FIRST reaching n, and then verifies that the preceding feasible n is below the target (an internal check that would expose a non-monotone model). The MDE at a planned n is found by growing a bracket from a small effect and refining the root of power(effect) - target with Brent's method; the R script repeats the same steps with `uniroot()`."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Assumed mean change 3, SD 10 at both occasions, correlation 0.6 (sensitivity 0.4); alpha 0.05 two-sided, target 0.80 (no data).",
+    "kinds": {
+      "n": "count",
+      "n_prev": "count",
+      "n_04": "count",
+      "power": "probability",
+      "power_prev": "probability",
+      "power_native": "probability",
+      "sd_diff": "estimate",
+      "sd_diff_04": "estimate",
+      "dz": "estimate",
+      "dz_04": "estimate"
+    },
+    "text": "With d_z = {{dz}} (rho = 0.6), {{n}} pairs give power {{power}}; with rho = 0.4, {{n_04}} pairs are needed.",
+    "r_check": "alpha <- 0.05; target <- 0.80; delta <- 3; sd_pre <- 10; sd_post <- 10\nsdd <- function(rho) sqrt(sd_pre^2 + sd_post^2 - 2 * rho * sd_pre * sd_post)\npw <- function(n, dz) { df <- n - 1; ncp <- dz * sqrt(n); q <- qt(alpha / 2, df, lower.tail = FALSE)\n  pt(q, df, ncp = ncp, lower.tail = FALSE) + pt(-q, df, ncp = ncp) }\nnmin <- function(dz) { n <- 4; while (pw(n, dz) < target) n <- n + 1; n }\ndz <- delta / sdd(0.6); n <- nmin(dz); dz4 <- delta / sdd(0.4)\nc(sd_diff = sdd(0.6), dz = dz, n = n, power = pw(n, dz), n_prev = n - 1, power_prev = pw(n - 1, dz),\n  power_native = power.t.test(n = n, delta = delta, sd = sdd(0.6), type = \"paired\", strict = TRUE)$power,\n  sd_diff_04 = sdd(0.4), dz_04 = dz4, n_04 = nmin(dz4))",
+    "values": {
+      "sd_diff": 8.94427190999916,
+      "dz": 0.335410196624968,
+      "n": 72,
+      "power": 0.801612972703047,
+      "n_prev": 71,
+      "power_prev": 0.795962291075431,
+      "power_native": 0.801612972703047,
+      "sd_diff_04": 10.9544511501033,
+      "dz_04": 0.273861278752583,
+      "n_04": 107
+    }
+  },
+  "assumptions": [
+    "Independent pairs.",
+    "Approximately normal paired differences.",
+    "d_z (or the raw change, SDs and correlation) justified before the study."
+  ],
+  "alternatives": [
+    {
+      "lesson": "power.P01",
+      "when": "Only one measurement per unit compared with a fixed value."
+    },
+    {
+      "lesson": "power.P03",
+      "when": "Two independent groups rather than repeated measurements."
+    },
+    {
+      "lesson": "power.EQ",
+      "when": "The aim is to show the change lies within an equivalence margin (paired TOST) or is not worse than a margin."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Entering the between-subject d (mean change / SD of one occasion) as d_z.",
+      "right": "Compute d_z = mean change / SD of the differences, using the expected correlation.",
+      "why": "d_z depends on rho; d and d_z coincide only when rho = 0.5 with equal SDs."
+    },
+    {
+      "wrong": "Counting 2n data rows as the sample size.",
+      "right": "n is the number of participants (pairs).",
+      "why": "The paired test has n - 1 df from n differences."
+    },
+    {
+      "wrong": "The study found p = .21; the observed power was only 0.24, so the study was underpowered and the null is likely true.",
+      "right": "Report the effect estimate with its confidence interval; the prospective power calculation (stated before data collection) is what the methods section reports.",
+      "why": "Observed power is a one-to-one function of the p-value and adds no information (Hoenig & Heisey 2001); StatExplore never computes it."
+    }
+  ],
+  "limitations": [
+    "Plans the paired t test only (not Wilcoxon signed-rank or mixed models).",
+    "Correlation between occasions must be assumed; required n is sensitive to it.",
+    "Period and carry-over effects of crossover designs are not modelled."
+  ],
+  "inputs": [
+    "Cohen's d_z = mean difference / SD of the differences (sign sets the one-sided direction)",
+    "Test: two-sided or one-sided",
+    "Significance level alpha (0 < alpha < 0.5)",
+    "Target power (above alpha, below 1)",
+    "Optional planned analysable n (evaluates power and the minimum detectable effect at that n)",
+    "Expected attrition proportion (0 <= a < 1)",
+    "Cluster size m and ICC (m = 1: no clusters)"
+  ],
+  "outputs": [
+    "Minimal analysable n and the power at it",
+    "Power at the previous feasible n (always below the target)",
+    "Recruitment count after attrition (rounded up per arm)",
+    "Clusters, participants and design effect when m > 1 (approximation)",
+    "Power and minimum detectable effect at a planned n (if requested)",
+    "Power curve against analysable n",
+    "A base-R script reproducing every number, with a self-check"
+  ],
+  "code": {
+    "method_id": "power:paired_t"
+  },
+  "examples": [
+    "ex.P02"
+  ],
+  "simulations": [
+    "SIM03",
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.P02.dz",
+    "exr.P02.pairs"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "d_z with the raw change, SD of differences (or SDs and correlation) and source",
+      "Sidedness, alpha, target power",
+      "Number of pairs and achieved power",
+      "Sensitivity to the assumed correlation",
+      "Recruitment after attrition"
+    ],
+    "examples": {
+      "apa7": "A priori power analysis for a two-sided paired t test (alpha = .05): a mean change of 3 points with SD of the differences {{sd_diff}} (d_z = {{dz}}) requires {{n}} participants for power {{power}}.",
+      "clinical": "Assuming a mean change of 3 points (SD 10 at each visit, correlation 0.6; SD of change {{sd_diff}}, d_z = {{dz}}), {{n}} participants give {{power}} power at two-sided alpha 0.05.",
+      "general": "Paired t test planning (noncentral t, df = n - 1): d_z = {{dz}} (SD_diff = {{sd_diff}}), two-sided alpha = 0.05, target 0.80: n = {{n}} pairs, power {{power}}."
+    },
+    "not_to_write": [
+      "Calling the number of data rows (two per participant) the sample size.",
+      "Reporting d_z without the correlation or SD of the differences it rests on."
+    ]
+  },
+  "valid_cases": [
+    "Pre-post change in a single group with an external estimate of the correlation",
+    "Two conditions measured on every participant (within-subject design)"
+  ],
+  "invalid_cases": [
+    "Observed (post hoc) power from the effect estimated in the study's own data (never computed by StatExplore)",
+    "alpha outside (0, 0.5) or target power not between alpha and 1 (refused with a reason)",
+    "A target not reached below n = 100,000 (refused: the effect is too small for this design)",
+    "Using the paired model for two independent groups",
+    "d_z = 0 (refused) or |d_z| > 10 (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "cohen_1988",
+    "student_1908",
+    "lenth_2001",
+    "hoenig_heisey_2001",
+    "faul_2007",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020",
+    "schulz_2010"
+  ],
+  "reviewed": "2026-12-11"
+}

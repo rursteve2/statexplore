@@ -1,0 +1,285 @@
+{
+  "id": "power.P01",
+  "version": 1,
+  "kind": "power",
+  "status": "supported",
+  "title": "Power and sample size: one-sample t test",
+  "summary": "Prospective power, minimal integer n and minimum detectable effect for a one-sample t test of a mean against a fixed value (noncentral t).",
+  "matrix_ids": [
+    "P01"
+  ],
+  "rev1_card": "P01",
+  "rev2_topic": null,
+  "routes": [
+    "power:one_t"
+  ],
+  "options": {},
+  "synonyms": [
+    "one sample t test power",
+    "sample size for one mean",
+    "a priori power analysis one sample",
+    "minimum detectable effect one sample",
+    "power.t.test one.sample"
+  ],
+  "browse": {
+    "objective": [
+      "plan_study"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "planning",
+      "one_sample"
+    ],
+    "family": "Study planning (power)"
+  },
+  "facts": {
+    "estimand": "Planning quantity: the smallest whole number of observations n whose power reaches the target for a declared standardized effect d = (mu - mu0) / sigma (and, at a planned n, the smallest d reaching the target).",
+    "null": "The planned test's H0: mu = mu0 (two-sided), or the one-sided null in the direction of the entered effect.",
+    "statistic": "Under the alternative the one-sample t statistic follows a noncentral t distribution with df = n - 1 and noncentrality d sqrt(n).",
+    "interval": "not applicable: a prospective power calculation produces no confidence interval; it uses assumed values, not data."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Before collecting data: how many measurements do I need so that a one-sample t test has a good chance (the power, for example 80%) of detecting a mean difference from a fixed reference value, if that difference is really as large as I assume?"
+      },
+      {
+        "id": "inputs",
+        "heading": "What you enter",
+        "text": "The assumed difference expressed as Cohen's d = (true mean - test value) / SD, the significance level alpha, the target power and whether the test is two-sided. If you know the difference in raw units (for example 5 points) and the SD (10 points), d = 5 / 10 = 0.5."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "StatExplore reports the smallest whole n that reaches the target and the power of one observation fewer, which is always below the target. It can also show the power of a planned n and the smallest effect that n can detect.\n\nPower is a property of the planned design under assumed values. It does not say how likely your hypothesis is, and it is never computed from the results of a finished study."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Planning model",
+        "text": "The planned analysis is the one-sample t test of mean - mu0. Power is P(reject H0) when the true standardized difference is d: T follows a noncentral t with df = n - 1 and noncentrality d sqrt(n). Two-sided power adds both rejection tails (like `power.t.test(..., strict = TRUE)`; R's default `strict = FALSE` drops the opposite tail). For a one-sided test the side follows the sign of the entered d: positive d is the 'greater' alternative, negative d is 'less'."
+      },
+      {
+        "id": "search",
+        "heading": "Integer sample size",
+        "text": "StatExplore searches whole numbers from n = 4 and returns the FIRST n whose power reaches the target, together with the power at n - 1 (checked to be below the target). `power.t.test(power = ...)` instead returns a fractional n that must be rounded up."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- Independent observations, approximately normal (or n large enough for the t approximation).\n- The assumed d is justified from outside the planned study: a pilot, the literature or the smallest difference that matters. Pilot estimates of d are noisy, so a sensitivity range is better than one value.\n- The SD in d is the SD of individual observations."
+      },
+      {
+        "id": "outputs",
+        "heading": "MDE and curve",
+        "text": "At a planned n the minimum detectable effect (MDE) is the smallest d with power equal to the target, found by root finding on the same power function. The power curve shows power against n for the entered d."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "State the test, sidedness, alpha, target power, the assumed d with its source and raw-unit meaning, the resulting n, attrition inflation and the software. Do not report 'observed power' after the study."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "sensitivity",
+        "heading": "Sensitivity to the assumed effect",
+        "text": "Required n scales roughly with 1 / d^2: halving d about quadruples n. Plan with a range of plausible d (or of SD values for a fixed raw difference) and report it."
+      },
+      {
+        "id": "sidedness",
+        "heading": "One-sided planning",
+        "text": "A one-sided test needs fewer observations for the same power but has no power in the other direction; choose it only when the opposite direction is of no interest and fix it before seeing data. With alpha = 0.05 one-sided, the critical value equals that of a two-sided test at 0.10."
+      },
+      {
+        "id": "numerics",
+        "heading": "Numerical details",
+        "text": "For large noncentrality StatExplore evaluates the noncentral t tail by the exact identity P(T <= x) = E[Phi(x sqrt(V / df) - ncp)], V ~ chi-square(df), with numerical integration where the library function is not finite; the R script uses `pt()` up to ncp 37.62 and the same integral beyond. |d| above 10 is refused (any target is reached at the smallest n)."
+      },
+      {
+        "id": "limits",
+        "heading": "What the calculation ignores",
+        "text": "Non-normal outcomes, outliers, clustering and repeated observations of the same unit. A planned robust or nonparametric analysis has different power; this model plans the t test only."
+      },
+      {
+        "id": "input_uncertainty",
+        "heading": "Uncertain planning inputs",
+        "text": "An SD or effect taken from a small pilot is itself uncertain. Common safeguards: plan with a conservative value (e.g. an upper confidence limit for the SD), present n for a range of values, or plan for the smallest effect of practical interest rather than the expected effect."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "n observations, alpha, target power 1 - beta, standardized effect d = (mu - mu0) / sigma, df = n - 1, q = t_{1 - alpha/s, df} the central t critical value for s sides, T' ~ noncentral t(df, lambda) with lambda = d sqrt(n)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Planning target",
+        "text": "power(n, d) = P(reject H0 | d). Minimal n = min{ n >= 4 : power(n, d) >= 1 - beta }. MDE at fixed n: the d solving power(n, d) = 1 - beta."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Two-sided: power = P(T' > q) + P(T' < -q). One-sided: power = P(T' > q) for d > 0, P(T' < -q) for d < 0. In R: `pt(q, df, ncp = d * sqrt(n), lower.tail = FALSE) + pt(-q, df, ncp = d * sqrt(n))`."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "d = 0.5 (5 points with SD 10), alpha = 0.05 two-sided, target 0.80: minimal n = {{n}} (df {{df}}, lambda = {{ncp}}) with power {{power}}; n = {{n_prev}} gives {{power_prev}}. `power.t.test(n = {{n}}, ..., strict = TRUE)` returns the same power {{power_native}}; `power.t.test(power = 0.8)` returns the fractional n = {{n_continuous}}. A planned n = 20 has power {{power_N}} and MDE d = {{mde_N}} ({{mde_raw}} points with SD 10)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Assumed d = 0.5, alpha = 0.05 two-sided, target power 0.80; planned n = 20 for the MDE (no data).",
+    "kinds": {
+      "n": "count",
+      "n_prev": "count",
+      "df": "df",
+      "power": "probability",
+      "power_prev": "probability",
+      "power_native": "probability",
+      "power_N": "probability",
+      "ncp": "stat",
+      "n_continuous": "estimate",
+      "mde_N": "estimate",
+      "mde_raw": "estimate"
+    },
+    "text": "For d = 0.5 at two-sided alpha = 0.05, n = {{n}} gives power {{power}} (n = {{n_prev}}: {{power_prev}}).",
+    "r_check": "alpha <- 0.05; target <- 0.80; d <- 0.5\npw <- function(n, e = d) { df <- n - 1; ncp <- e * sqrt(n); q <- qt(alpha / 2, df, lower.tail = FALSE)\n  pt(q, df, ncp = ncp, lower.tail = FALSE) + pt(-q, df, ncp = ncp) }\nn <- 4; while (pw(n) < target) n <- n + 1\nN <- 20; hi <- 0.05; while (pw(N, hi) < target) hi <- 2 * hi\nmde <- uniroot(function(e) pw(N, e) - target, c(1e-9, hi), tol = 1e-13)$root\nc(n = n, power = pw(n), n_prev = n - 1, power_prev = pw(n - 1), df = n - 1, ncp = d * sqrt(n),\n  power_native = power.t.test(n = n, delta = d, sd = 1, type = \"one.sample\", strict = TRUE)$power,\n  n_continuous = power.t.test(delta = d, sd = 1, power = target, type = \"one.sample\", strict = TRUE)$n,\n  power_N = pw(N), mde_N = mde, mde_raw = mde * 10)",
+    "values": {
+      "n": 34,
+      "power": 0.80777750127944,
+      "n_prev": 33,
+      "power_prev": 0.795365841487634,
+      "df": 33,
+      "ncp": 2.91547594742265,
+      "power_native": 0.80777750127944,
+      "n_continuous": 33.3671291039066,
+      "power_N": 0.564504418439084,
+      "mde_N": 0.660441654622831,
+      "mde_raw": 6.60441654622831
+    }
+  },
+  "assumptions": [
+    "Independent observations from one population.",
+    "Approximately normal outcome (or n large enough for the t approximation).",
+    "The assumed d (or raw difference and SD) is justified from external information before the study.",
+    "The test value mu0 is fixed in advance."
+  ],
+  "alternatives": [
+    {
+      "lesson": "power.P02",
+      "when": "Each participant is measured twice (pre/post): plan with the SD of the differences."
+    },
+    {
+      "lesson": "power.EQ",
+      "when": "The aim is to show the mean lies within a margin of the reference (equivalence) rather than that it differs."
+    },
+    {
+      "lesson": "concept.power_planning",
+      "when": "Background on prospective versus post hoc power."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The study found p = .21; the observed power was only 0.24, so the study was underpowered and the null is likely true.",
+      "right": "Report the effect estimate with its confidence interval; the prospective power calculation (stated before data collection) is what the methods section reports.",
+      "why": "Observed power is a one-to-one function of the p-value and adds no information (Hoenig & Heisey 2001); StatExplore never computes it."
+    },
+    {
+      "wrong": "Using a pilot study's d = 0.8 from 10 participants as if it were known.",
+      "right": "Use a justified smallest difference of interest or a conservative value, and show n over a range of d.",
+      "why": "Small pilots give very imprecise and often inflated effect estimates; n scales with 1 / d^2."
+    },
+    {
+      "wrong": "Planning one-sided to halve the sample, then reporting a two-sided test.",
+      "right": "Plan and analyse with the same, prespecified sidedness.",
+      "why": "A two-sided analysis of a one-sided plan has less power than planned."
+    }
+  ],
+  "limitations": [
+    "Plans the one-sample t test only (not Wilcoxon, sign test or bootstrap analyses).",
+    "Power depends entirely on the assumed d; it is not a property of the data.",
+    "Ignores clustering unless the cluster design effect is entered (approximation)."
+  ],
+  "inputs": [
+    "Cohen's d = (mean - test value) / SD (sign sets the one-sided direction)",
+    "Test: two-sided or one-sided",
+    "Significance level alpha (0 < alpha < 0.5)",
+    "Target power (above alpha, below 1)",
+    "Optional planned analysable n (evaluates power and the minimum detectable effect at that n)",
+    "Expected attrition proportion (0 <= a < 1)",
+    "Cluster size m and ICC (m = 1: no clusters)"
+  ],
+  "outputs": [
+    "Minimal analysable n and the power at it",
+    "Power at the previous feasible n (always below the target)",
+    "Recruitment count after attrition (rounded up per arm)",
+    "Clusters, participants and design effect when m > 1 (approximation)",
+    "Power and minimum detectable effect at a planned n (if requested)",
+    "Power curve against analysable n",
+    "A base-R script reproducing every number, with a self-check"
+  ],
+  "code": {
+    "method_id": "power:one_t"
+  },
+  "examples": [
+    "ex.P01"
+  ],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.P01.numeric",
+    "exr.P01.posthoc"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Planned test and sidedness",
+      "alpha and target power",
+      "Assumed d with its raw-unit meaning and source",
+      "Minimal analysable n and its achieved power",
+      "Recruitment target after attrition",
+      "Software and version"
+    ],
+    "examples": {
+      "apa7": "An a priori power analysis for a two-sided one-sample t test (alpha = .05) showed that n = {{n}} participants give a power of {{power}} to detect d = 0.5 (a 5-point difference with SD 10).",
+      "clinical": "To detect a mean difference of 5 points from the reference value (assumed SD 10; d = 0.5) with 80% power at two-sided alpha 0.05, {{n}} participants are required (achieved power {{power}}).",
+      "general": "One-sample t test planning (noncentral t, two-sided alpha = 0.05, target 0.80): d = 0.5 requires n = {{n}} (power {{power}})."
+    },
+    "not_to_write": [
+      "'Post hoc power was 0.35, so the non-significant result is inconclusive.'",
+      "'With the planned n the study will detect the effect.' (power is a probability, not a guarantee)",
+      "'A medium effect of d = 0.5 was assumed' without a substantive justification of that value."
+    ]
+  },
+  "valid_cases": [
+    "Planning a study comparing a mean with a published norm, d from the smallest clinically relevant difference",
+    "Computing the MDE of a fixed available sample (e.g. n = 20)"
+  ],
+  "invalid_cases": [
+    "Observed (post hoc) power from the effect estimated in the study's own data (never computed by StatExplore)",
+    "alpha outside (0, 0.5) or target power not between alpha and 1 (refused with a reason)",
+    "A target not reached below n = 100,000 (refused: the effect is too small for this design)",
+    "d = 0 (refused: nothing to detect) or |d| > 10 (refused: outside the supported range)"
+  ],
+  "tests": [],
+  "references": [
+    "cohen_1988",
+    "student_1908",
+    "lenth_2001",
+    "hoenig_heisey_2001",
+    "faul_2007",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020",
+    "schulz_2010"
+  ],
+  "reviewed": "2026-12-11"
+}

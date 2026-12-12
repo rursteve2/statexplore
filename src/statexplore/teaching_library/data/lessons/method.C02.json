@@ -1,0 +1,295 @@
+{
+  "id": "method.C02",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Independent-samples t-test (Student, pooled variance)",
+  "summary": "Compares the means of two independent groups assuming a common population variance (pooled SD, df = n1 + n2 - 2).",
+  "matrix_ids": [
+    "C02"
+  ],
+  "rev1_card": "C02",
+  "rev2_topic": null,
+  "routes": [
+    "registry:t_independent",
+    "registry:t_independent?alternative=two.sided",
+    "registry:t_independent?alternative=less",
+    "registry:t_independent?alternative=greater"
+  ],
+  "options": {
+    "registry:t_independent?alternative=two.sided": "Two-sided (default): H1 is mu1 - mu2 != 0 (first factor level minus second). The confidence interval for the difference has two finite ends.",
+    "registry:t_independent?alternative=less": "One-sided 'less': H1 is mu1 - mu2 < 0, i.e. the FIRST factor level has the lower mean. The interval for the difference becomes (-infinity, upper bound]. Check the level order before choosing the side; the side must be fixed before seeing the data.",
+    "registry:t_independent?alternative=greater": "One-sided 'greater': H1 is mu1 - mu2 > 0, i.e. the FIRST factor level has the higher mean. The interval becomes [lower bound, +infinity). The Cohen's d / Hedges' g intervals stay two-sided at the chosen level."
+  },
+  "synonyms": [
+    "Student t test",
+    "two-sample t test",
+    "pooled t test",
+    "independent t test equal variances",
+    "t.test var.equal = TRUE",
+    "unpaired t test"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means"
+    ],
+    "variables": [
+      "continuous",
+      "binary"
+    ],
+    "design": [
+      "independent_groups",
+      "experimental",
+      "observational"
+    ],
+    "family": "t-tests"
+  },
+  "facts": {
+    "estimand": "The difference of population means mu1 - mu2, where group 1 is the FIRST level of the grouping factor and group 2 the second (factor level order, not 'treatment minus control' unless the levels are ordered that way).",
+    "null": "H0: mu1 - mu2 = 0 (two-sided); one-sided: H0 mu1 - mu2 >= 0 ('less') or <= 0 ('greater').",
+    "statistic": "t = (ybar1 - ybar2) / (s_p sqrt(1/n1 + 1/n2)) with pooled SD s_p, on n1 + n2 - 2 degrees of freedom.",
+    "interval": "Pooled-variance t interval for mu1 - mu2: (ybar1 - ybar2) +/- t(1 - alpha/2; n1 + n2 - 2) x SE; one-sided alternatives give a one-sided bound. d and g carry two-sided noncentral-t intervals."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Do two separate groups (different people, animals or units in each group) have different average values on a numeric outcome? Example: exam scores of students taught with a new method versus the standard method."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The estimate is the difference between the two group means, in the outcome's units, computed as the first group minus the second group (StatExplore states which is which). The confidence interval gives the range of population differences compatible with the data under the model. The p-value says how surprising a difference at least this large would be if the true means were equal.\n\nThis version assumes the two groups have the same spread (variance). If that is doubtful, the Welch t-test is the safer choice."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A non-significant result does not show that the groups are equal. In an observational comparison, a difference does not show that group membership caused it."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "Estimand: mu1 - mu2, the difference of the two population means. H0: mu1 - mu2 = 0. Group 1 is the first level of the grouping factor in its level order (alphabetical for text codes unless the levels were reordered); the result table states 'Difference = <level 1> minus <level 2>'. A negative difference therefore means the second level has the higher mean."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "StatExplore uses complete cases of the outcome and the grouping variable (at least 3 rows) and requires exactly 2 groups with data; otherwise the analysis is refused. Each unit must appear in one group only. If the same participants are measured twice, use the paired t-test instead."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent observations within and between groups (design).\n- Approximately normal sampling distribution of each group mean.\n- Equal population variances: the pooled SD estimates a single common sigma. With unequal variances AND unequal group sizes the Type I error rate can be far from nominal.\n\nStatExplore reports group SDs, Shapiro-Wilk per group and Levene's test (median-centred, i.e. Brown-Forsythe). These are descriptive aids: a non-significant Levene test does not establish equal variances, and choosing Student versus Welch from a preliminary variance test distorts error rates."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes",
+        "text": "Cohen's d = (ybar1 - ybar2) / s_p, standardized by the pooled SD; Hedges' g = d x J(n1 + n2 - 2) with the exact gamma-ratio correction. Both carry two-sided confidence intervals from exact inversion of the noncentral t distribution (not d +/- 1.96 SE)."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Welch's t-test drops the equal-variance assumption and is a common default. The Mann-Whitney test addresses a different estimand (stochastic superiority / location shift). The bootstrap two-group interval keeps the mean difference as estimand without the t approximation. Choose before looking at results, never by the smallest p."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "pooling",
+        "heading": "When pooling matters",
+        "text": "With n1 = n2 the pooled and Welch statistics are identical (only the df differ), so pooling is fairly harmless. When the smaller group has the larger variance the pooled SE is too small and the test is liberal; when the larger group has the larger variance it is conservative. This is why many authors recommend Welch by default (Delacre, Lakens and Leys 2017)."
+      },
+      {
+        "id": "sidedness",
+        "heading": "Sidedness and orientation",
+        "text": "One-sided alternatives refer to mu1 - mu2 in factor level order. Re-leveling the factor flips the sign of the estimate, t and the interval; 'less' then means the opposite substantive claim. The effect-size intervals remain two-sided at the confidence level even for one-sided tests."
+      },
+      {
+        "id": "effect_ci",
+        "heading": "Noncentral-t intervals for d",
+        "text": "Under normality with equal variances, t follows a noncentral t with df = n1 + n2 - 2 and noncentrality delta / sqrt(1/n1 + 1/n2), where delta = (mu1 - mu2) / sigma. StatExplore finds the noncentrality values at which the observed t sits at the 1 - alpha/2 and alpha/2 quantiles (numerically integrated CDF, exact also for large noncentrality), multiplies by sqrt(1/n1 + 1/n2) for d, and by J for g."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes and refusals",
+        "text": "Clustered data (pupils in classes), repeated rows per person, a group variable with more than two observed levels, a non-finite t (constant data or astronomically large values) are refused or invalid. A one-observation group is accepted by the pooled test (it contributes no variance information) but makes Welch impossible; inferences then rest entirely on the equal-variance assumption."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Group j = 1, 2 (factor level order) has n_j independent observations with mean ybar_j and SD s_j. Common variance sigma^2 under the model."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Estimand mu1 - mu2. H0: mu1 - mu2 = 0. Under H0, normality and equal variances, T = (ybar1 - ybar2) / SE has a Student t distribution with n1 + n2 - 2 df (Student 1908; Fisher 1925)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "s_p^2 = ((n1 - 1) s1^2 + (n2 - 1) s2^2) / (n1 + n2 - 2). SE = s_p sqrt(1/n1 + 1/n2). Two-sided p = 2 P(T_{n1+n2-2} >= |t|). CI: (ybar1 - ybar2) +/- t_{1-alpha/2, n1+n2-2} SE. d = (ybar1 - ybar2) / s_p; g = J(m) d with m = n1 + n2 - 2 and J(m) = Gamma(m/2) / (sqrt(m/2) Gamma((m - 1)/2))."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Group 'new' (n = 6): 23.1, 25.4, 21.8, 24.9, 26.2, 22.7; group 'standard' (n = 8): 21.5, 23.8, 19.2, 22.9, 20.6, 21.3, 24.4, 20.0. Means {{mean1}} and {{mean2}}, SDs {{sd1}} and {{sd2}}, s_p = {{sp}}. Difference (new minus standard) = {{diff}}, SE = {{se}}, t({{df}}) = {{t}}, two-sided p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}]. d = {{d}} (95% CI {{d_low}} to {{d_high}}), g = {{g}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "new = c(23.1, 25.4, 21.8, 24.9, 26.2, 22.7); standard = c(21.5, 23.8, 19.2, 22.9, 20.6, 21.3, 24.4, 20.0) (synthetic; factor levels new, standard)",
+    "r_check": "a <- c(23.1, 25.4, 21.8, 24.9, 26.2, 22.7); b <- c(21.5, 23.8, 19.2, 22.9, 20.6, 21.3, 24.4, 20.0)\ny <- c(a, b); grp <- factor(rep(c(\"new\", \"standard\"), c(6, 8)))\ntt <- t.test(y ~ grp, var.equal = TRUE)\nn1 <- length(a); n2 <- length(b); df <- n1 + n2 - 2\nsp <- sqrt(((n1 - 1) * var(a) + (n2 - 1) * var(b)) / df); hn <- 1 / n1 + 1 / n2\ndiff <- mean(a) - mean(b); tobs <- unname(tt$statistic)\nlo <- suppressWarnings(uniroot(function(nc) pt(tobs, df, nc) - 0.975, c(-10, 10), tol = 1e-12)$root) * sqrt(hn)\nhi <- suppressWarnings(uniroot(function(nc) pt(tobs, df, nc) - 0.025, c(-10, 10), tol = 1e-12)$root) * sqrt(hn)\nJ <- exp(lgamma(df / 2) - log(sqrt(df / 2)) - lgamma((df - 1) / 2))\nc(mean1 = mean(a), mean2 = mean(b), sd1 = sd(a), sd2 = sd(b), sp = sp, diff = diff, se = sp * sqrt(hn), t = tobs, df = df, p = tt$p.value, ci_low = tt$conf.int[1], ci_high = tt$conf.int[2], d = diff / sp, g = J * diff / sp, d_low = lo, d_high = hi)",
+    "values": {
+      "mean1": 24.0166666666667,
+      "mean2": 21.7125,
+      "sd1": 1.72906525807057,
+      "sd2": 1.83959428756918,
+      "sp": 1.79436811843179,
+      "diff": 2.30416666666667,
+      "se": 0.969069541087203,
+      "t": 2.37771033860131,
+      "df": 12,
+      "p": 0.0349080467661101,
+      "ci_low": 0.192745517706136,
+      "ci_high": 4.4155878156272,
+      "d": 1.28411034669989,
+      "g": 1.20185257870336,
+      "d_low": 0.0884752093500796,
+      "d_high": 2.43675060821019
+    },
+    "kinds": {
+      "p": "p",
+      "df": "df",
+      "t": "stat",
+      "se": "se"
+    },
+    "text": "Two synthetic groups (new n = 6, standard n = 8): difference {{diff}}, t({{df}}) = {{t}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}], d = {{d}}."
+  },
+  "assumptions": [
+    "Independent observations; each unit in exactly one group.",
+    "Approximately normal sampling distribution of each group mean.",
+    "Equal population variances in the two groups (pooled SD)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C03",
+      "when": "Variances may differ, especially with unequal group sizes (Welch-Satterthwaite df)."
+    },
+    {
+      "lesson": "method.C32",
+      "when": "Ordinal outcome or a question about stochastic superiority rather than means."
+    },
+    {
+      "lesson": "method.C14",
+      "when": "Mean difference remains the estimand but the t approximation is doubtful (bootstrap interval, resampling within groups)."
+    },
+    {
+      "lesson": "method.C04",
+      "when": "The same units were measured twice (paired design)."
+    },
+    {
+      "lesson": "method.C38",
+      "when": "The goal is to show the means are similar within a prespecified margin (equivalence)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Reporting 'treatment minus control' when the factor's first level is 'control'.",
+      "right": "State the direction exactly as computed: 'difference = control minus treatment = -2.1'.",
+      "why": "StatExplore orients the difference by factor level order; the sign depends on it."
+    },
+    {
+      "wrong": "Levene's test was non-significant, so the variances are equal and Student's t is valid.",
+      "right": "Group SDs were 1.7 and 2.3; we prespecified the pooled test / we report Welch's test, which does not assume equal variances.",
+      "why": "A preliminary test cannot establish equality and two-stage selection distorts the error rate."
+    },
+    {
+      "wrong": "p = .07, so the two teaching methods work equally well.",
+      "right": "The difference was 1.9 points (95% CI -0.2 to 4.0); the data are compatible with no difference and with a moderate advantage.",
+      "why": "Non-significance is not equivalence."
+    }
+  ],
+  "limitations": [
+    "Assumes equal variances; liberal when the smaller group has the larger variance.",
+    "Compares means only; sensitive to outliers.",
+    "Requires independence; clustered or repeated data need other methods."
+  ],
+  "inputs": [
+    "Continuous outcome",
+    "Grouping variable with exactly 2 observed levels",
+    "Alternative (two-sided / less / greater)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Difference (first level minus second), t, df, p, CI",
+    "Group descriptives with Shapiro-Wilk per group",
+    "Cohen's d and Hedges' g (pooled SD) with noncentral-t intervals",
+    "Levene's test (median-centred)",
+    "n used and excluded rows"
+  ],
+  "code": {
+    "method_id": "t_independent"
+  },
+  "examples": [
+    "ex.C02"
+  ],
+  "simulations": [
+    "SIM01",
+    "SIM02",
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C02.direction",
+    "exr.C02.pooled_sd"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Group n, means and SDs",
+      "Direction of the difference (which group minus which)",
+      "Mean difference with CI and level",
+      "t, df (n1 + n2 - 2) and exact p, sidedness",
+      "That equal variances were assumed and why",
+      "d or g with its CI, naming the pooled SD"
+    ],
+    "examples": {
+      "apa7": "Scores were higher with the new method (M = {{mean1}}, SD = {{sd1}}) than with the standard method (M = {{mean2}}, SD = {{sd2}}), t({{df}}) = {{t}}, p = {{p}}, mean difference = {{diff}}, 95% CI [{{ci_low}}, {{ci_high}}], d = {{d}}, 95% CI [{{d_low}}, {{d_high}}]; equal variances were assumed (pooled SD).",
+      "clinical": "Mean score was {{mean1}} (SD {{sd1}}) with the new method and {{mean2}} (SD {{sd2}}) with the standard method; difference {{diff}} points (95% CI {{ci_low}} to {{ci_high}}; pooled-variance t = {{t}}, df = {{df}}, p = {{p}}; d = {{d}}, 95% CI {{d_low}} to {{d_high}}).",
+      "general": "Student's t-test (equal variances assumed): new mean {{mean1}} (SD {{sd1}}), standard mean {{mean2}} (SD {{sd2}}); difference (new minus standard) {{diff}}, t = {{t}} on {{df}} df, two-sided p = {{p}}; 95% CI {{ci_low}} to {{ci_high}}; Cohen's d = {{d}} (95% CI {{d_low}} to {{d_high}})."
+    },
+    "not_to_write": [
+      "'The new method had no effect (p > .05).'",
+      "'Variances were equal (Levene p = .40).'",
+      "A d labelled 'large' by Cohen's benchmarks without a substantive justification."
+    ]
+  },
+  "valid_cases": [
+    "Randomized two-arm trial with one outcome measurement per participant",
+    "Two independent samples with similar spreads and a prespecified pooled analysis",
+    "Group sizes equal or nearly equal (pooling is then robust)"
+  ],
+  "invalid_cases": [
+    "Pre/post measurements of the same people (paired design)",
+    "Grouping variable with 3 or more observed levels (refused: exactly 2 groups required)",
+    "Fewer than 3 complete cases or a non-finite t statistic (refused)",
+    "Pupils clustered in classes analysed as independent units"
+  ],
+  "tests": [],
+  "references": [
+    "student_1908",
+    "fisher_1925",
+    "delacre_2017",
+    "brown_forsythe_1974",
+    "hedges_olkin_1985",
+    "steiger_fouladi_1997",
+    "greenland_2016",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C02 safeguard says 'Direction is group 1 minus group 0.' StatExplore computes the FIRST factor level minus the SECOND (for a 0/1 code with levels '0','1' that is 0 minus 1, the opposite of the card). The lesson states the production orientation."
+}

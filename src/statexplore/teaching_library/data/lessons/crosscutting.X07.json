@@ -1,0 +1,204 @@
+{
+  "id": "crosscutting.X07",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Capability registry",
+  "summary": "The capability registry records, for every analysis, exactly what is estimated and how (estimand, orientation, estimator, engine, df rule, interval, sample policy, limitations), separates a method's feature status from a result's execution status, and refuses unknown configurations instead of guessing.",
+  "matrix_ids": [
+    "X07"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X07"
+  ],
+  "options": {},
+  "synonyms": [
+    "capability registry",
+    "method record",
+    "feature status",
+    "execution status",
+    "refusal",
+    "fail closed",
+    "configuration id",
+    "estimand record",
+    "unsupported configuration"
+  ],
+  "browse": {
+    "objective": [
+      "concepts"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "Recorded per capability (e.g. Welch t: 'mean(level 1) - mean(level 2), factor level order'; orientation 'first level minus second level'); the registry describes estimands, it does not estimate anything.",
+    "null": "Recorded per capability (null value and declared alternatives, e.g. two.sided / less / greater).",
+    "statistic": "Recorded per capability as the inference rule (e.g. 'Welch t, Welch-Satterthwaite df'; 'score chi-square (1 df)'; 'exact binomial').",
+    "interval": "Recorded per capability and per effect (e.g. 'Wilson score', 'Clopper-Pearson exact', noncentral-t), each effect interval with a status: implemented, proposed (method not established) or unsupported (with a reason)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What is it?",
+        "text": "Behind every analysis in StatExplore is a written record that says exactly what the method estimates (for example 'mean of group 1 minus mean of group 2'), how the p-value and interval are computed, which rows are used and what its known limitations are. The teaching pages, reports and checks all read from this one record."
+      },
+      {
+        "id": "status",
+        "heading": "Two kinds of status",
+        "text": "A method has a **feature status** (is the method implemented, verified, only proposed, retained from an older version, or unsupported?). A single result has an **execution status** (did this run complete without problems, with warnings, was it rejected before fitting, did it fail, or was it cancelled?). A method can be implemented while a particular run fails, for example because a variable is constant."
+      },
+      {
+        "id": "refusal",
+        "heading": "Refusals",
+        "text": "If you ask for something the registry does not know (an option value that was never declared, a confidence level outside the allowed range), StatExplore refuses with a reason rather than guessing what you meant or silently using another method."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "fields",
+        "heading": "What a record contains",
+        "text": "Capability id and production key, design, variable roles and scales, estimator, engine (the R call), inference (distribution and df rule), interval method, null value and alternatives, estimand, orientation, effect definitions, sample policy (e.g. 'complete cases of the assigned variables (>= 3 required); excluded rows counted'), packages, eligible operations (ordinary, AMD, screening, diagnostics, comparison, code, plot, prediction), limitations and variants."
+      },
+      {
+        "id": "why",
+        "heading": "Why the details matter statistically",
+        "text": "Two programs can both say 't-test' and differ in pooled versus Welch SE, df, sidedness, which group is subtracted from which, or how missing rows are handled. Recording these makes the estimand explicit, so the sign of a difference, the meaning of an odds ratio (which category is the event) and the interval method are never ambiguous."
+      },
+      {
+        "id": "feature",
+        "heading": "Feature statuses",
+        "text": "proposed (e.g. the Welch d interval, whose method is not established), implemented but unverified (the typed analyses in this release), verified-supported (reserved for methods that passed the formal verification gate; none are labelled so in this release), retained legacy (older behaviour without a full typed contract, e.g. the general contingency-table analysis), unsupported. An available operation is not a verified one."
+      },
+      {
+        "id": "execution",
+        "heading": "Execution statuses",
+        "text": "ok, warning (shown with the result), invalid (rejected before fitting), failed (engine error) and cancelled. A failed result whose message shows a mathematical cause is classified as not estimable, e.g. 'zero variance: the t statistic and the standardized effects are not estimable' - never shown as p = 0 or an effect of 0."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "variants",
+        "heading": "Configuration variants and ids",
+        "text": "Options that change the estimand (sum-of-squares type, marginal-mean weights, correlation method) are declared variants. The configuration id 'capability:key:cfg<version>[:variant]' changes only when the statistical configuration changes (estimand, CI, df, sample), not when wording changes, so a stored result's meaning can be checked later."
+      },
+      {
+        "id": "failclosed",
+        "heading": "Fail closed",
+        "text": "Unknown keys raise 'not in the capability registry'; undeclared options, alternatives or choices are refused ('... is not a declared choice'); a confidence level outside the allowed range or a non-finite test value is refused. One eligibility check governs every surface: an operation not available for an analysis is refused with \"'<operation>' is not an available operation for '<key>'\". Scope deferrals carry stable ids, e.g. amd.validation.family.glmm, with text saying they are 'a scope deferral, not a verified result and not a failed test'."
+      },
+      {
+        "id": "distinct",
+        "heading": "Unavailable is not zero",
+        "text": "An unavailable estimand or interval is reported as unavailable with a reason; it is never a failed draw, missing data or an estimate of zero. This prevents a common error in which a missing value silently enters a table or meta-analysis as 0."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "A capability c maps a request (data D, roles, options o) to an estimand theta(c, o), an estimator theta_hat, an inference rule (reference distribution, df) and an interval procedure; a configuration id k(c, o) identifies the statistical content."
+      },
+      {
+        "id": "estimand",
+        "heading": "Orientation as part of the estimand",
+        "text": "For two groups with factor levels (L1, L2) the Welch estimand is theta = mu(L1) - mu(L2); reversing the level order changes theta to -theta, the CI to its negative, and a one-sided alternative to its opposite. For a binary outcome, the odds ratio refers to the declared event category; recoding the event inverts it (OR -> 1/OR)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Example inference rule",
+        "text": "Welch: t = (ybar1 - ybar2) / sqrt(s1^2/n1 + s2^2/n2), df = (s1^2/n1 + s2^2/n2)^2 / ( (s1^2/n1)^2/(n1 - 1) + (s2^2/n2)^2/(n2 - 1) ). The registry records this rule ('Welch t, Welch-Satterthwaite df') so that reports and teaching text state the df convention actually used."
+      }
+    ]
+  },
+  "assumptions": [],
+  "alternatives": [
+    {
+      "lesson": "concept.estimands",
+      "when": "What an estimand is and why orientation matters."
+    },
+    {
+      "lesson": "crosscutting.X14",
+      "when": "How stored results are kept immutable and checked against their configuration."
+    },
+    {
+      "lesson": "method.C03",
+      "when": "An example capability record in use (Welch t)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The method is in the menu, so it is verified.",
+      "right": "The method is implemented (feature status implemented_unverified) and this run completed (execution status ok).",
+      "why": "Availability, implementation and verification are different statuses."
+    },
+    {
+      "wrong": "The analysis failed, so the effect is 0.",
+      "right": "The effect is not estimable (e.g. zero variance) and is reported as unavailable with its reason.",
+      "why": "Not estimable is never zero."
+    },
+    {
+      "wrong": "Reporting 'difference = 2.1' without saying which group was subtracted.",
+      "right": "Mean(level A) - mean(level B) = 2.1 (95% CI ...).",
+      "why": "The orientation is part of the estimand."
+    }
+  ],
+  "limitations": [
+    "Analyses outside the registry (mixed models, survey, comparisons, descriptives) are not yet governed by its eligibility check and keep their own validation.",
+    "No record is labelled verified-supported in this release.",
+    "Retained-legacy analyses have no typed configuration."
+  ],
+  "inputs": [
+    "An analysis key and its options (internally, for every surface)"
+  ],
+  "outputs": [
+    "Capability record shown in method information and teaching pages",
+    "Feature status of the method and its effect intervals",
+    "Execution status of each result",
+    "Refusal messages for undeclared configurations"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.X07.status",
+    "exr.X07.orientation"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The exact method (estimator, df rule, interval method) as recorded",
+      "Orientation of differences and the event category of ratios",
+      "Any not-estimable quantities with reasons"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'p = 0.000' or 'd = 0' for a not-estimable result.",
+      "'A t-test was used' without stating Welch or pooled."
+    ]
+  },
+  "valid_cases": [
+    "Reading the Welch record to state 'Welch-Satterthwaite df' in a report",
+    "A configuration with a declared variant (e.g. Spearman correlation)"
+  ],
+  "invalid_cases": [
+    "An undeclared option value (refused: not a declared choice)",
+    "Confidence level outside the allowed range (refused)",
+    "AMD validation of a GLMM (refused with stable id amd.validation.family.glmm: scope deferral)"
+  ],
+  "tests": [],
+  "references": [
+    "ich_e9r1_2019",
+    "welch_1947",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

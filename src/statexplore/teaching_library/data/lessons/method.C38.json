@@ -1,0 +1,297 @@
+{
+  "id": "method.C38",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Equivalence test (TOST, raw-unit margins)",
+  "summary": "Two one-sided t tests of whether a mean difference lies inside prespecified lower and upper margins in outcome units; equivalence requires both tests to reject, matching a (1 - 2 alpha) interval inside the margins.",
+  "matrix_ids": [
+    "C38"
+  ],
+  "rev1_card": "C38",
+  "rev2_topic": null,
+  "routes": [
+    "registry:equivalence_tost",
+    "registry:equivalence_tost?design=one_sample",
+    "registry:equivalence_tost?design=paired",
+    "registry:equivalence_tost?design=welch"
+  ],
+  "options": {
+    "registry:equivalence_tost?design=one_sample": "One sample: d = mean(Y) - reference value; SE = s / sqrt(n); df = n - 1. Use when a single group is compared with a fixed external value (e.g. a calibration target).",
+    "registry:equivalence_tost?design=paired": "Paired: d = mean(first - second) over complete pairs; SE = sd(first - second) / sqrt(n); df = n - 1. Use for crossover or before / after designs on the same units.",
+    "registry:equivalence_tost?design=welch": "Two independent groups (Welch): d = mean(first group) - mean(second group); SE = sqrt(s1^2/n1 + s2^2/n2) with Welch-Satterthwaite df (unequal variances allowed). Choose the first and second groups explicitly (or category order when there are exactly two)."
+  },
+  "synonyms": [
+    "TOST",
+    "two one-sided tests",
+    "equivalence testing",
+    "bioequivalence-type test",
+    "Schuirmann test",
+    "test of practical equivalence"
+  ],
+  "browse": {
+    "objective": [
+      "equivalence",
+      "compare_means"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "one_sample",
+      "paired",
+      "independent_groups"
+    ],
+    "family": "Equivalence / noninferiority"
+  },
+  "facts": {
+    "estimand": "The mean difference d (mean - reference; mean(first - second); mean(first group) - mean(second group)) compared with prespecified raw-unit margins L < U (asymmetric margins allowed).",
+    "null": "H0: d <= L or d >= U (not equivalent). H1: L < d < U. Equivalence is concluded only if both one-sided nulls are rejected at alpha.",
+    "statistic": "t_lower = (d_hat - L) / SE with p_lower = P(T_df >= t_lower); t_upper = (d_hat - U) / SE with p_upper = P(T_df <= t_upper); df = n - 1 (one-sample, paired) or Welch-Satterthwaite. Reported TOST p = max(p_lower, p_upper); decision strict p < alpha.",
+    "interval": "Two-sided (1 - 2 alpha) t interval d_hat +/- t(1 - alpha; df) SE (90% for alpha = 0.05); each limit is a one-sided (1 - alpha) bound. Equivalence iff the interval lies strictly inside (L, U)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Is a difference small enough to be unimportant, within limits you fixed in advance? Example: is a new, cheaper measurement method within plus or minus 1.5 points of the standard one on average? A usual t-test cannot show this: failing to find a difference is not the same as showing there is no important difference."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "You state a lower margin L and an upper margin U in the outcome's units. StatExplore runs two one-sided tests: is the difference above L, and is it below U? Only if both are clearly supported (both p < alpha) is equivalence concluded. Equivalently, the 90% confidence interval (for alpha = 0.05) must lie entirely between L and U. A conventional test of 'no difference' is shown for context only."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "If equivalence is not demonstrated, the difference is not shown to be important - the data may simply be too imprecise. Equivalence is only as meaningful as the margins, which must be justified before seeing the data."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and margins",
+        "text": "H0: d <= L or d >= U; H1: L < d < U. Margins are raw outcome units (no standardized, proportion or ratio margins), may be asymmetric, and must satisfy L < U - otherwise the analysis is refused (invalid_margin) and the margins are never reordered or mirrored. A margin rationale can be recorded with the result; the software does not verify it."
+      },
+      {
+        "id": "design",
+        "heading": "Designs",
+        "text": "The design is an explicit option, never inferred from the variables: one sample (mean minus reference value), paired (mean of first minus second over complete pairs) or two independent groups (first group minus second group, Welch standard error and Welch-Satterthwaite df). Unused slots must be empty. At least 2 observations (per group) are needed; a standard error of exactly 0 is refused (zero_se)."
+      },
+      {
+        "id": "decision",
+        "heading": "Decision rule",
+        "text": "Each one-sided test is at level alpha (default 0.05, allowed 0.001 to 0.25). Equivalence requires p_lower < alpha AND p_upper < alpha; the TOST p is the larger of the two. A component p within a relative 1e-9 of alpha is reported as 'boundary' and is not a rejection. The matching interval is the (1 - 2 alpha) CI, which lies strictly inside (L, U) exactly when both tests reject."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "Those of the corresponding t-test: independent units (pairs), approximately normal sampling distribution of the mean difference; Welch allows unequal variances. Margins fixed in advance on clinical / practical grounds."
+      },
+      {
+        "id": "reporting",
+        "heading": "What the output shows",
+        "text": "Estimate, SE, df, margins, both t statistics and p-values (with log10 p), TOST p, the (1 - 2 alpha) CI and whether it is inside the margins, the decision, descriptives and a conventional two-sided test of d = 0 labelled 'context only'. Every p is cross-checked against the shifted native stats::t.test."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "ci_level",
+        "heading": "Why a (1 - 2 alpha) interval",
+        "text": "TOST at alpha corresponds to the 90% (not 95%) CI for alpha = 0.05, because each bound is used once, one-sidedly. Reporting the 95% CI with a TOST decision at alpha = 0.05 mixes two error rates; if you want both, label them."
+      },
+      {
+        "id": "power",
+        "heading": "Power and sample size",
+        "text": "Power depends on the true difference, the SE and the margin width. With a small sample the (1 - 2 alpha) interval can be wider than U - L, and equivalence can never be demonstrated however close d_hat is to 0. Plan the sample size for equivalence (power.EQ), not for a superiority test."
+      },
+      {
+        "id": "asymmetric",
+        "heading": "Asymmetric margins",
+        "text": "Asymmetric margins (e.g. L = -1, U = 2) are allowed and common when harms and benefits differ in importance. They must be fixed before the data are seen; choosing margins after seeing the interval invalidates the test."
+      },
+      {
+        "id": "welch",
+        "heading": "Welch df",
+        "text": "For two groups the SE is unpooled and df is the Welch-Satterthwaite value (non-integer). Pooled-variance TOST (Student df) is not offered."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Margins chosen post hoc or by convention without justification; standardized margins (e.g. d = 0.3) converted after the fact; concluding equivalence from a non-significant conventional test; analysing a crossover trial with the Welch design (ignores pairing)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Estimate d_hat with standard error SE and df nu (n - 1, or Welch: nu = SE^4 / [(s1^2/n1)^2/(n1 - 1) + (s2^2/n2)^2/(n2 - 1)]). Margins L < U; one-sided level alpha."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Estimand d. H0: d <= L or d >= U, an intersection-union null; H1: L < d < U. The intersection-union test that rejects when both one-sided tests reject has size at most alpha without multiplicity correction."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "t_L = (d_hat - L)/SE, p_L = 1 - F_nu(t_L); t_U = (d_hat - U)/SE, p_U = F_nu(t_U); p_TOST = max(p_L, p_U). CI_(1 - 2 alpha) = d_hat +/- t_(1 - alpha, nu) SE. Equivalent decisions: max(p_L, p_U) < alpha iff L < d_hat - t_(1 - alpha, nu) SE and d_hat + t_(1 - alpha, nu) SE < U."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Two synthetic groups (n = 10 and 12), margins L = -1.5, U = 1.5, alpha = 0.05 (Welch design): d_hat = {{est}}, SE = {{se}}, df = {{df}}; t_lower = {{t_lower}}, p_lower = {{p_lower}}; t_upper = {{t_upper}}, p_upper = {{p_upper}}; TOST p = {{p_tost}}; 90% CI [{{ci_low}}, {{ci_high}}], inside the margins. The conventional test of d = 0 gives p = {{p_conventional}} (context only)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "first group = c(20.1, 22.4, 19.8, 21.5, 23.0, 20.7, 21.9, 22.2, 20.4, 21.1), second group = c(21.0, 20.2, 22.8, 21.7, 19.9, 22.5, 21.3, 20.8, 23.1, 21.6, 22.0, 20.5); margins L = -1.5, U = 1.5; alpha = 0.05 (synthetic)",
+    "kinds": {
+      "est": "estimate",
+      "se": "se",
+      "df": "df",
+      "t_lower": "stat",
+      "t_upper": "stat",
+      "p_lower": "p",
+      "p_upper": "p",
+      "p_tost": "p",
+      "ci_low": "estimate",
+      "ci_high": "estimate",
+      "p_conventional": "p"
+    },
+    "text": "Welch TOST with margins -1.5 and 1.5: difference {{est}}, 90% CI [{{ci_low}}, {{ci_high}}], p_lower = {{p_lower}}, p_upper = {{p_upper}}, TOST p = {{p_tost}}.",
+    "r_check": "a <- c(20.1, 22.4, 19.8, 21.5, 23.0, 20.7, 21.9, 22.2, 20.4, 21.1)\nb <- c(21.0, 20.2, 22.8, 21.7, 19.9, 22.5, 21.3, 20.8, 23.1, 21.6, 22.0, 20.5)\nL <- -1.5; U <- 1.5; alpha <- 0.05\nn1 <- length(a); n2 <- length(b); v1 <- var(a); v2 <- var(b)\nest <- mean(a) - mean(b); se <- sqrt(v1 / n1 + v2 / n2)\ndf <- se^4 / ((v1 / n1)^2 / (n1 - 1) + (v2 / n2)^2 / (n2 - 1))\ntl <- (est - L) / se; tu <- (est - U) / se\npl <- pt(tl, df, lower.tail = FALSE); pu <- pt(tu, df)\nstopifnot(abs(pl - t.test(a, b, mu = L, alternative = \"greater\")$p.value) < 1e-12,\n          abs(pu - t.test(a, b, mu = U, alternative = \"less\")$p.value) < 1e-12)\nci <- est + c(-1, 1) * qt(1 - alpha, df) * se\nc(est = est, se = se, df = df, t_lower = tl, t_upper = tu, p_lower = pl, p_upper = pu, p_tost = max(pl, pu),\n  ci_low = ci[1], ci_high = ci[2], p_conventional = t.test(a, b)$p.value)",
+    "values": {
+      "est": -0.140000000000001,
+      "se": 0.448255879307046,
+      "df": 18.9933435101658,
+      "t_lower": 3.03398139942394,
+      "t_upper": -3.6586246287171,
+      "p_lower": 0.00341473893356279,
+      "p_upper": 0.000835393082925141,
+      "p_tost": 0.00341473893356279,
+      "ci_low": -0.915107853861419,
+      "ci_high": 0.635107853861418,
+      "p_conventional": 0.758199063607215
+    }
+  },
+  "assumptions": [
+    "Margins L < U in outcome units, fixed before the data are seen and justified on practical grounds.",
+    "Independent units (pairs); approximately normal sampling distribution of the mean difference.",
+    "Design chosen to match the data (one sample, paired, independent groups)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C39",
+      "when": "Only one direction matters (the new treatment must not be worse by more than a margin)."
+    },
+    {
+      "lesson": "method.C03",
+      "when": "The question is whether the means differ (superiority), not whether they are close."
+    },
+    {
+      "lesson": "power.EQ",
+      "when": "Planning the sample size for an equivalence or noninferiority study."
+    },
+    {
+      "lesson": "concept.nonsig_vs_equivalence",
+      "when": "Why a non-significant difference is not evidence of equivalence."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The t-test was not significant (p > .05), so the groups are equivalent.",
+      "right": "Equivalence within +/-1.5 points was demonstrated by TOST (p_lower = ..., p_upper = ...; 90% CI [..., ...] inside the margins).",
+      "why": "Absence of evidence is not evidence of absence; equivalence needs a margin and a test against it."
+    },
+    {
+      "wrong": "Reporting the 95% CI and concluding equivalence because it lies inside the margins, with TOST at alpha = .05.",
+      "right": "Report the 90% CI that corresponds to TOST at alpha = .05 (or state both intervals with their roles).",
+      "why": "The TOST decision corresponds to the (1 - 2 alpha) interval."
+    },
+    {
+      "wrong": "Choosing the margins after seeing that the CI reaches 1.2.",
+      "right": "Fix and justify the margins before analysis (e.g. in the protocol); record the rationale.",
+      "why": "Post hoc margins make the test meaningless."
+    }
+  ],
+  "limitations": [
+    "Raw-unit margins only: no standardized, proportion or ratio equivalence.",
+    "t-based (normal-theory) inference only.",
+    "Margin rationale is recorded but not verified; no separate specification timestamp and no CI-versus-margins plot yet."
+  ],
+  "inputs": [
+    "Design (one sample / paired / Welch)",
+    "Outcome, or first and second measurements, or outcome and group with first / second group",
+    "Reference value (one sample)",
+    "Lower and upper margins (outcome units)",
+    "Alpha (one-sided level of each test)",
+    "Margin rationale (text)"
+  ],
+  "outputs": [
+    "Estimate, SE, df, margins",
+    "t and p for each one-sided test, TOST p, decision (including 'boundary')",
+    "(1 - 2 alpha) CI and whether it lies inside the margins",
+    "Descriptives",
+    "Conventional test of d = 0 (context only)",
+    "Cross-check message if formula p and native t.test p disagree"
+  ],
+  "code": {
+    "method_id": "equivalence_tost"
+  },
+  "examples": [
+    "ex.C38"
+  ],
+  "simulations": [
+    "SIM11"
+  ],
+  "exercises": [
+    "exr.C38.ci",
+    "exr.C38.nonsig"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Margins, their units and justification, and when they were fixed",
+      "Design and direction of the difference",
+      "Estimate with the (1 - 2 alpha) CI",
+      "Both one-sided p-values (or the TOST p) and alpha",
+      "Decision",
+      "Descriptives per group / measurement"
+    ],
+    "examples": {
+      "apa7": "Equivalence was tested with two one-sided Welch t tests against margins of -1.5 and 1.5 points. The mean difference was {{est}}, 90% CI [{{ci_low}}, {{ci_high}}]; both one-sided tests were significant, t({{df}}) = {{t_lower}}, p = {{p_lower}}, and t({{df}}) = {{t_upper}}, p = {{p_upper}}, so the difference lay within the equivalence bounds.",
+      "clinical": "The mean difference between methods was {{est}} points (90% CI {{ci_low}} to {{ci_high}}), entirely within the prespecified equivalence margins of -1.5 to 1.5 points (TOST, Welch df = {{df}}; t = {{t_lower}}, p = {{p_lower}}; t = {{t_upper}}, p = {{p_upper}}).",
+      "general": "TOST (Welch, alpha = 0.05 per test), margins [-1.5, 1.5]: d = {{est}}, df = {{df}}, t_lower = {{t_lower}} (p = {{p_lower}}), t_upper = {{t_upper}} (p = {{p_upper}}); 90% CI {{ci_low}} to {{ci_high}}; equivalence demonstrated."
+    },
+    "not_to_write": [
+      "'No significant difference, therefore equivalent.'",
+      "'Equivalent (95% CI within the margins)' when the decision used TOST at alpha = 0.05 without saying so.",
+      "Margins described as 'standard' without a substantive justification."
+    ]
+  },
+  "valid_cases": [
+    "Method-comparison study with margins from a clinical guideline",
+    "Crossover trial (paired design) with asymmetric margins",
+    "One-sample check of a calibration mean against a target with tolerance limits"
+  ],
+  "invalid_cases": [
+    "L >= U: refused before R (invalid_margin), never reordered",
+    "Fewer than 2 observations (or per group): not estimable (insufficient_n)",
+    "SE = 0: not estimable (zero_se)",
+    "A slot filled that the chosen design does not use: refused"
+  ],
+  "tests": [],
+  "references": [
+    "schuirmann_1987",
+    "wellek_2010",
+    "lakens_2017",
+    "piaggio_2012",
+    "welch_1947",
+    "altman_bland_1995",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

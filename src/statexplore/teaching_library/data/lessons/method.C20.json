@@ -1,0 +1,323 @@
+{
+  "id": "method.C20",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Two independent proportions",
+  "summary": "Compares the event proportion between two independent groups with the pooled score (chi-square) test and reports the risk difference (Wald and Newcombe intervals), risk ratio and odds ratio.",
+  "matrix_ids": [
+    "C20"
+  ],
+  "rev1_card": "C20",
+  "rev2_topic": null,
+  "routes": [
+    "registry:prop_two",
+    "registry:prop_two?alternative=two.sided",
+    "registry:prop_two?alternative=less",
+    "registry:prop_two?alternative=greater",
+    "registry:prop_two?correct=true",
+    "registry:prop_two?correct=false"
+  ],
+  "options": {
+    "registry:prop_two?alternative=two.sided": "Two-sided (default): H1 p1 != p2; p from the 1-df pooled chi-square.",
+    "registry:prop_two?alternative=less": "One-sided 'less': H1 p1 < p2 (first group lower); p from the lower tail of the signed root of the chi-square. The reported RD / RR / OR intervals remain TWO-SIDED at the chosen level.",
+    "registry:prop_two?alternative=greater": "One-sided 'greater': H1 p1 > p2; upper tail of the signed root. Intervals stay two-sided.",
+    "registry:prop_two?correct=true": "Yates continuity correction applied to the pooled chi-square test only (more conservative p). The Wald and Newcombe risk-difference intervals, RR and OR intervals are NOT continuity-corrected. Use only if prespecified.",
+    "registry:prop_two?correct=false": "No continuity correction (default, owner decision A-02): the plain pooled score test."
+  },
+  "synonyms": [
+    "two-sample proportion test",
+    "difference between two proportions",
+    "prop.test two groups",
+    "risk difference",
+    "Newcombe interval",
+    "chi-square test for two proportions",
+    "z test for two proportions"
+  ],
+  "browse": {
+    "objective": [
+      "compare_proportions"
+    ],
+    "variables": [
+      "binary",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups"
+    ],
+    "family": "Categorical and proportions"
+  },
+  "facts": {
+    "estimand": "Risk difference P(event | group 1) - P(event | group 2) (first group minus second group); also the risk ratio p1 / p2 and the odds ratio [p1/(1 - p1)] / [p2/(1 - p2)].",
+    "null": "H0: p1 = p2 (two-sided), or the one-sided version chosen in advance.",
+    "statistic": "Pooled score chi-square X2 = (p1 - p2)^2 / (pbar(1 - pbar)(1/n1 + 1/n2)) on 1 df (Yates-corrected if chosen); one-sided p from the signed root.",
+    "interval": "Two-sided intervals at the chosen level: RD by Wald (unpooled SE) AND by Newcombe's hybrid score method (Wilson limits, method 10), labelled separately; RR by the Katz log method; OR by the Woolf log method."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Is the share of an outcome different between two separate groups? Example: 18 of 40 treated patients improved versus 10 of 40 controls. You choose the event category and which group is first."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The risk difference (first minus second) is in percentage points; the risk ratio and odds ratio compare the groups as ratios (1 = no difference). Each has a confidence interval. The p-value tests whether the two proportions are equal.\n\nA risk ratio and an odds ratio are different numbers; the odds ratio is further from 1 when the event is common."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "In an observational comparison the difference may be due to other differences between the groups. A non-significant result does not show the groups are the same."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "Primary estimand: RD = p1 - p2 with the first group as chosen (or the first category of a 2-category variable). H0: p1 = p2. The test uses the pooled proportion pbar under H0."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "Row-level data, complete cases; rows in other groups are excluded and counted. The event category is chosen explicitly; other outcome categories count as non-event. Refusals: a chosen group with no rows, or no outcome variation (all events or no events)."
+      },
+      {
+        "id": "intervals",
+        "heading": "Which intervals",
+        "text": "- RD, Wald: p1 - p2 ± z sqrt(p1(1 - p1)/n1 + p2(1 - p2)/n2) (unavailable when this SE is 0).\n- RD, Newcombe hybrid score: built from the two Wilson intervals; better coverage with small or extreme proportions.\n- RR: Katz log interval; OR: Woolf log interval. Either is unavailable (typed, with the reason) when a zero cell makes the ratio 0 or infinite; no 0.5 correction is added here.\nAll intervals are two-sided even when the test is one-sided."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and checks",
+        "text": "Independent groups and independent cases. If any expected count is below 5 StatExplore warns and points to Fisher's exact test in the 2 x 2 table analysis; it does not switch."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report events / n per group, the group order (which group is first), the risk difference with the named interval (Newcombe or Wald), at least one ratio with its interval, X2, df, p and sidedness, and whether the continuity correction was on. Absolute measures (RD) are usually easier for readers than ratios; give both when the baseline risk matters."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "2 x 2 table analysis (Fisher's exact test, conditional OR, optional Haldane correction); McNemar for paired data; logistic regression to adjust for covariates."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "test_vs_interval",
+        "heading": "Test and interval are different procedures",
+        "text": "The pooled score test uses the null variance; the Wald RD interval uses the unpooled variance and Newcombe uses Wilson limits. They need not agree at the boundary: p can be just above 0.05 while the Wald interval just excludes 0, or vice versa. Report which interval you use; do not choose after seeing which one excludes 0."
+      },
+      {
+        "id": "newcombe",
+        "heading": "Newcombe hybrid score",
+        "text": "With Wilson limits (l1, u1) and (l2, u2): lower = RD - sqrt((p1 - l1)^2 + (u2 - p2)^2), upper = RD + sqrt((u1 - p1)^2 + (p2 - l2)^2). It respects the [-1, 1] range and stays defined when a proportion is 0 or 1."
+      },
+      {
+        "id": "ratios",
+        "heading": "Ratios and zero cells",
+        "text": "Katz: SE(log RR) = sqrt(1/e1 - 1/n1 + 1/e2 - 1/n2). Woolf: SE(log OR) = sqrt(1/a + 1/b + 1/c + 1/d). With zero events in a group, RR is typed unavailable; with any zero cell, OR is unavailable. The 2 x 2 table analysis offers an explicit Haldane-Anscombe option."
+      },
+      {
+        "id": "prop_test_ci",
+        "heading": "prop.test's own interval",
+        "text": "R's prop.test also returns a Wald interval (continuity-corrected when correct = TRUE). StatExplore reports its own uncorrected Wald interval, which equals prop.test's interval without correction."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Paired or clustered data analysed as independent groups; choosing the event or the group order after seeing results; interpreting an OR as a RR when the event is common."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Group j = 1, 2: e_j events in n_j cases, f_j = n_j - e_j, p_j = e_j / n_j; pbar = (e1 + e2)/(n1 + n2); z = z_(1-alpha/2)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "RD = pi1 - pi2, RR = pi1/pi2, OR = pi1(1 - pi2)/(pi2(1 - pi1)). H0: pi1 = pi2."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "X2 = (p1 - p2)^2 / (pbar(1 - pbar)(1/n1 + 1/n2)), p = P(chi2_1 >= X2). Wald: RD ± z sqrt(Σ p_j(1 - p_j)/n_j). Newcombe: see Advanced. RR CI = exp(log RR ± z sqrt(1/e1 - 1/n1 + 1/e2 - 1/n2)); OR = e1 f2/(f1 e2), CI = exp(log OR ± z sqrt(1/e1 + 1/f1 + 1/e2 + 1/f2))."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "18/40 vs 10/40: p1 = {{p1}}, p2 = {{p2}}, RD = {{rd}}; X2 = {{chisq}}, p = {{p}} (with Yates correction p = {{p_cc}}). 95% RD intervals: Wald [{{wald_low}}, {{wald_high}}], Newcombe [{{new_low}}, {{new_high}}]. RR = {{rr}} [{{rr_low}}, {{rr_high}}]; OR = {{or}} [{{or_low}}, {{or_high}}]."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Group 1: 18 events in 40; group 2: 10 events in 40 (synthetic)",
+    "r_check": "e <- c(18, 10); n <- c(40, 40); f <- n - e; p <- e / n; z <- qnorm(0.975)\npt <- prop.test(e, n, correct = FALSE)\nrd <- p[1] - p[2]; se <- sqrt(sum(p * (1 - p) / n))\nw <- lapply(1:2, function(i) prop.test(e[i], n[i], correct = FALSE)$conf.int)\nnw <- c(rd - sqrt((p[1] - w[[1]][1])^2 + (w[[2]][2] - p[2])^2), rd + sqrt((w[[1]][2] - p[1])^2 + (p[2] - w[[2]][1])^2))\nrr <- p[1] / p[2]; rr_se <- sqrt(1 / e[1] - 1 / n[1] + 1 / e[2] - 1 / n[2])\nor <- (e[1] * f[2]) / (f[1] * e[2]); or_se <- sqrt(sum(1 / c(e, f)))\nc(p1 = p[1], p2 = p[2], rd = rd, chisq = unname(pt$statistic), p = pt$p.value,\n  wald_low = rd - z * se, wald_high = rd + z * se, new_low = nw[1], new_high = nw[2],\n  rr = rr, rr_low = exp(log(rr) - z * rr_se), rr_high = exp(log(rr) + z * rr_se),\n  or = or, or_low = exp(log(or) - z * or_se), or_high = exp(log(or) + z * or_se),\n  p_cc = prop.test(e, n, correct = TRUE)$p.value)",
+    "values": {
+      "p1": 0.45,
+      "p2": 0.25,
+      "rd": 0.2,
+      "chisq": 3.51648351648352,
+      "p": 0.0607612366638979,
+      "wald_low": -0.00439144961335489,
+      "wald_high": 0.404391449613355,
+      "new_low": -0.00861320390540071,
+      "new_high": 0.386299452218789,
+      "rr": 1.8,
+      "rr_low": 0.95218855885158,
+      "rr_high": 3.40268738778768,
+      "or": 2.45454545454545,
+      "or_low": 0.950413627266407,
+      "or_high": 6.3391277393174,
+      "p_cc": 0.100833683139477
+    },
+    "kinds": {
+      "p1": "probability",
+      "p2": "probability",
+      "rd": "estimate",
+      "chisq": "stat",
+      "p": "p",
+      "wald_low": "estimate",
+      "wald_high": "estimate",
+      "new_low": "estimate",
+      "new_high": "estimate",
+      "rr": "ratio",
+      "rr_low": "ratio",
+      "rr_high": "ratio",
+      "or": "ratio",
+      "or_low": "ratio",
+      "or_high": "ratio",
+      "p_cc": "p"
+    },
+    "text": "18/40 vs 10/40: RD = {{rd}} (Newcombe 95% CI [{{new_low}}, {{new_high}}]), X2(1) = {{chisq}}, p = {{p}}; RR = {{rr}}, OR = {{or}}."
+  },
+  "assumptions": [
+    "Two independent groups of independent cases.",
+    "Common event probability within each group.",
+    "Expected counts not too small for the chi-square approximation.",
+    "Event category and group order fixed in advance."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C27",
+      "when": "Small expected counts (Fisher's exact test), the conditional odds ratio, or a prespecified zero-cell correction."
+    },
+    {
+      "lesson": "method.C25",
+      "when": "The two proportions come from the same cases measured twice (paired)."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Adjustment for covariates (adjusted odds ratios)."
+    },
+    {
+      "lesson": "method.C23",
+      "when": "More than two groups or outcome categories (r x c independence test)."
+    },
+    {
+      "lesson": "power.P05",
+      "when": "Planning the sample size for comparing two proportions."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "An odds ratio of 3.0 means the treated group was 3 times as likely to improve.",
+      "right": "The odds of improvement were 3 times higher; the risk ratio (reported separately) is closer to 1 when improvement is common.",
+      "why": "OR and RR differ when the event is common."
+    },
+    {
+      "wrong": "Reporting whichever RD interval excludes 0.",
+      "right": "Prespecify one interval (Newcombe is preferred for small samples) and report its label.",
+      "why": "Selecting a method by its result inflates error rates."
+    },
+    {
+      "wrong": "p = .06, so the treatment has no effect.",
+      "right": "The difference (RD with its 95% CI) was not statistically clear; the interval includes 0 but also large benefits.",
+      "why": "Non-significance is not evidence of no effect."
+    },
+    {
+      "wrong": "Analysing before-after responses of the same patients with this test.",
+      "right": "Use McNemar's test for paired binary data.",
+      "why": "The groups are not independent."
+    }
+  ],
+  "limitations": [
+    "Unadjusted comparison only.",
+    "No zero-cell correction (ratios unavailable with zero cells).",
+    "Approximate test; intervals two-sided only.",
+    "Two groups only."
+  ],
+  "inputs": [
+    "Categorical outcome and event category",
+    "Group variable and the two groups (first / second)",
+    "Alternative",
+    "Confidence level",
+    "Continuity correction (default off)"
+  ],
+  "outputs": [
+    "Group n, events, proportions",
+    "Pooled chi-square, df = 1, p (and log10 p)",
+    "RD with Wald and Newcombe intervals, RR (Katz), OR (Woolf), each with status",
+    "Small expected-count warning"
+  ],
+  "code": {
+    "method_id": "prop_two"
+  },
+  "examples": [
+    "ex.C20"
+  ],
+  "simulations": [
+    "SIM02",
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C20.newcombe",
+    "exr.C20.onesided"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Event definition and group order",
+      "Events / n and proportions per group",
+      "RD with the named CI method, and RR or OR with CI",
+      "X2, df, p, sidedness and any continuity correction"
+    ],
+    "examples": {
+      "apa7": "Improvement occurred in {{p1}} of the treated and {{p2}} of the control participants, a difference of {{rd}}, 95% CI [{{new_low}}, {{new_high}}] (Newcombe), X2(1, N = 80) = {{chisq}}, p = {{p}}; RR = {{rr}}, 95% CI [{{rr_low}}, {{rr_high}}].",
+      "clinical": "Improvement: 18/40 ({{p1}}) vs 10/40 ({{p2}}); risk difference {{rd}} (95% CI {{new_low}} to {{new_high}}, Newcombe); risk ratio {{rr}} (95% CI {{rr_low}} to {{rr_high}}); chi-square {{chisq}}, p = {{p}}.",
+      "general": "p1 = {{p1}}, p2 = {{p2}}; RD (first minus second) = {{rd}}, 95% Newcombe hybrid score CI {{new_low}} to {{new_high}}; Katz RR = {{rr}} ({{rr_low}} to {{rr_high}}); pooled score chi-square = {{chisq}}, 1 df, two-sided p = {{p}}, no continuity correction."
+    },
+    "not_to_write": [
+      "'Treatment doubled the chance of improvement (OR = 3.0).'",
+      "'The groups did not differ (p = .06).'",
+      "An RD interval without naming Wald or Newcombe."
+    ]
+  },
+  "valid_cases": [
+    "Response in two randomised arms",
+    "Prevalence of an attribute in two independent samples",
+    "One-sided superiority question with the side fixed in the protocol"
+  ],
+  "invalid_cases": [
+    "The same participants before and after (paired: use McNemar)",
+    "A group with no complete rows (refused)",
+    "No event or only events in the analysed rows (refused: no outcome variation)",
+    "Zero events in one group: RR and OR typed unavailable (use the 2 x 2 analysis with Haldane if prespecified)"
+  ],
+  "tests": [],
+  "references": [
+    "newcombe_1998_difference",
+    "wilson_1927",
+    "katz_1978",
+    "woolf_1955",
+    "agresti_2013",
+    "fagerland_lydersen_laake_2017",
+    "yates_1934",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

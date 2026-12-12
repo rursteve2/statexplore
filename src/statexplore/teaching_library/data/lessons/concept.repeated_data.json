@@ -1,0 +1,84 @@
+{
+  "id": "concept.repeated_data",
+  "version": 1,
+  "kind": "concept",
+  "status": "generic",
+  "title": "Repeated, paired and clustered data",
+  "summary": "Observations from the same person, cluster or time series are correlated; analyses that treat them as independent give standard errors that are usually too small. Use paired, repeated-measures, mixed, GEE or survey methods that match the design.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [],
+  "options": {},
+  "synonyms": ["non-independence", "clustered data", "pseudoreplication", "repeated measures", "longitudinal data", "intraclass correlation", "ICC", "design effect", "multilevel data", "nested data", "paired data", "within-subject"],
+  "browse": {"objective": ["concepts", "repeated_change"], "variables": ["any"], "design": ["paired", "repeated_measures", "clustered", "longitudinal", "survey"], "family": "Concepts"},
+  "facts": {
+    "estimand": "Depends on the model: within-subject change, a cluster-specific effect (mixed model) or a population-averaged effect (GEE); the unit of inference must be stated.",
+    "null": "not applicable: the concept concerns the dependence structure that every test must respect.",
+    "statistic": "Design effect for equal cluster size m and intraclass correlation rho: DEFF = 1 + (m - 1) rho; effective sample size n / DEFF.",
+    "interval": "Valid intervals use an SE that accounts for the dependence (paired differences, random effects, cluster-robust or design-based variance)."
+  },
+  "levels": {
+    "beginner": [
+      {"id": "idea", "heading": "The idea", "text": "Ten blood-pressure readings from one person are not ten independent people: they share that person's level. Students in one class, patients in one ward and repeated visits of one participant are similar to each other. Treating such observations as independent makes the study look larger and more precise than it is."},
+      {"id": "consequence", "heading": "Why it matters", "text": "Standard errors that ignore the dependence are usually too small, so p-values are too small and intervals too narrow. In the numeric example, 200 measurements in clusters of 10 with a modest within-cluster correlation of 0.05 carry the information of only about {{neff}} independent observations."},
+      {"id": "what", "heading": "What to do", "text": "Identify the unit that was independently sampled or randomized (person, class, ward) and use a method for that design: paired tests for two measurements per person, repeated-measures ANOVA or mixed models for several, GEE for population-averaged questions, survey methods for cluster samples."}
+    ],
+    "intermediate": [
+      {"id": "icc", "heading": "Intraclass correlation and design effect", "text": "The intraclass correlation (ICC) rho is the share of the total variance that lies between clusters. With clusters of size m the variance of a mean is inflated by DEFF = 1 + (m - 1) rho. With m = 10 and rho = 0.05, DEFF = {{deff}} and SEs are {{se_ratio}} times larger than naive ones. Even a small ICC matters when clusters are large."},
+      {"id": "unit", "heading": "Unit of randomization", "text": "When whole clusters receive the intervention (cluster-randomized trial), the effective n is closer to the number of clusters than to the number of individuals. Analysing individuals as independent is pseudoreplication (Hurlbert 1984)."},
+      {"id": "methods", "heading": "Methods in StatExplore", "text": "- Two measurements per unit: paired t-test, Wilcoxon signed-rank, sign test, McNemar (method.C04, C31, C29, C25).\n- Several occasions: repeated-measures / mixed ANOVA (C09), Friedman (C34), Cochran's Q (C26).\n- Unbalanced or continuous time, covariates: linear mixed models (C48), non-Gaussian mixed models (C49), GEE (C50).\n- Complex survey samples with clusters and strata: survey methods (C53-C56).\n- Power for clustered designs: power.P12."},
+      {"id": "sign", "heading": "Not always conservative", "text": "Ignoring pairing usually loses power when within-unit correlation is positive (the paired test is more precise). Ignoring clustering of the treatment assignment overstates precision. Either way the stated error rates are wrong."}
+    ],
+    "advanced": [
+      {"id": "within_between", "heading": "Within and between effects", "text": "A predictor that varies both within and between clusters (e.g. workload per shift and per nurse) carries two potentially different associations. A single coefficient in a random-intercept model blends them; separating them needs cluster-mean centring (planned for a later release, see unsupported.advanced_multilevel)."},
+      {"id": "covariance", "heading": "Covariance structures", "text": "Mixed models represent dependence through random effects and residual correlation (AR(1), unstructured); GEE uses a working correlation with robust (sandwich) SEs that remain consistent if the working structure is wrong, provided the number of clusters is large. Few clusters make sandwich SEs unreliable."},
+      {"id": "time", "heading": "Serial dependence", "text": "Measurements close in time are often more alike than distant ones. Compound symmetry (all pairs equally correlated) is an assumption; sphericity in repeated-measures ANOVA is a related one, handled by Greenhouse-Geisser or Huynh-Feldt corrections."},
+      {"id": "missing", "heading": "Dropout", "text": "Likelihood-based mixed models use all available observations and are valid under MAR given the modelled outcomes and covariates; complete-case repeated-measures ANOVA discards every participant with a missing occasion."}
+    ],
+    "mathematical": [
+      {"id": "notation", "heading": "Notation", "text": "y_ij for unit j = 1..J, occasion / member i = 1..m; random-intercept model y_ij = mu + u_j + e_ij, u_j ~ N(0, tau^2), e_ij ~ N(0, sigma^2)."},
+      {"id": "estimand", "heading": "Correlation", "text": "Corr(y_ij, y_i'j) = rho = tau^2 / (tau^2 + sigma^2) for i != i'."},
+      {"id": "formulas", "heading": "Formulas", "text": "Var(overall mean) = (tau^2 + sigma^2) [1 + (m - 1) rho] / (J m). DEFF = 1 + (m - 1) rho; n_eff = J m / DEFF; SE inflation sqrt(DEFF). Paired differences: Var(y1 - y2) = sigma1^2 + sigma2^2 - 2 rho12 sigma1 sigma2, smaller than the independent-groups variance when rho12 > 0."},
+      {"id": "numeric", "heading": "Numeric example", "text": "J = 20 clusters of m = 10 (200 observations), rho = 0.05: DEFF = {{deff}}, n_eff = {{neff}}, SE ratio {{se_ratio}}."}
+    ]
+  },
+  "numeric_example": {
+    "data": "20 clusters of 10 observations (n = 200), intraclass correlation 0.05 (synthetic planning values).",
+    "r_check": "m <- 10; icc <- 0.05; n <- 200\ndeff <- 1 + (m - 1) * icc\nc(deff = deff, neff = n / deff, se_ratio = sqrt(deff))",
+    "values": {"deff": 1.45, "neff": 137.931034482759, "se_ratio": 1.20415945787923},
+    "kinds": {"deff": "ratio", "neff": "count", "se_ratio": "ratio"},
+    "text": "With clusters of 10 and ICC 0.05 the design effect is {{deff}}: 200 observations are worth about {{neff}} independent ones."
+  },
+  "assumptions": ["The analysis unit and the dependence structure follow from the design (who was sampled or randomized, and how often measured)."],
+  "alternatives": [
+    {"lesson": "method.C04", "when": "Two measurements per unit, continuous outcome."},
+    {"lesson": "method.C09", "when": "Balanced repeated measures with within-subject factors."},
+    {"lesson": "method.C48", "when": "Linear mixed or longitudinal models."},
+    {"lesson": "method.C50", "when": "Population-averaged effects with GEE."},
+    {"lesson": "power.P12", "when": "Planning a clustered study (design effect)."},
+    {"lesson": "unsupported.advanced_multilevel", "when": "Within / between decomposition and cross-classified models (later release)."}
+  ],
+  "mistakes": [
+    {"wrong": "We compared 300 measurements (30 patients x 10 visits) between treatments with an independent t-test.", "right": "We fitted a linear mixed model with a random intercept per patient (or analysed per-patient summaries).", "why": "Visits of the same patient are correlated; the t-test treats them as 300 independent units."},
+    {"wrong": "The ICC is only 0.02, so clustering can be ignored.", "right": "With clusters of 50 the design effect is 1 + 49 x 0.02 = 1.98; clustering roughly halves the effective sample size.", "why": "The design effect depends on cluster size as well as the ICC."},
+    {"wrong": "Wards were randomized, and we analysed 800 patients as independent.", "right": "The analysis accounts for clustering by ward (mixed model, GEE, or cluster-level analysis) and reports the number of wards.", "why": "Cluster randomization makes the cluster the unit of inference."}
+  ],
+  "limitations": ["With few clusters, both mixed-model variance estimates and sandwich SEs are unstable."],
+  "inputs": [],
+  "outputs": [],
+  "code": {"method_id": null},
+  "examples": [],
+  "simulations": ["SIM08"],
+  "exercises": ["exr.repeated_data.design", "exr.repeated_data.deff"],
+  "reporting": {
+    "what_to_report": ["Number of units / clusters and observations per unit", "How dependence was handled (pairing, random effects, GEE working correlation, survey design)", "ICC or variance components where relevant", "Number of clusters for cluster-randomized designs"],
+    "examples": {},
+    "not_to_write": ["'n = 300' when 300 observations came from 30 people.", "An independent-samples test for repeated measurements."]
+  },
+  "valid_cases": ["Paired t-test for pre / post on the same participants", "Mixed model for repeated visits"],
+  "invalid_cases": ["Independent-groups test on repeated observations", "Individual-level analysis of a cluster-randomized trial without accounting for clusters"],
+  "tests": [],
+  "references": ["hurlbert_1984", "fitzmaurice_2011", "liang_zeger_1986", "snijders_bosker_2012", "gelman_hill_2007", "bates_2015_lme4"],
+  "reviewed": "2026-12-11"
+}

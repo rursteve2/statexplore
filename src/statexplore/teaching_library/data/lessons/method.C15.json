@@ -1,0 +1,314 @@
+{
+  "id": "method.C15",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Pearson correlation (pair and matrix)",
+  "summary": "Measures the strength and direction of the linear association between two numeric variables; the matrix version reports every pair with multiplicity-adjusted p-values.",
+  "matrix_ids": [
+    "C15"
+  ],
+  "rev1_card": "C15",
+  "rev2_topic": null,
+  "routes": [
+    "registry:cor_pair",
+    "registry:cor_pair?method=pearson",
+    "registry:cor_matrix",
+    "registry:cor_matrix?method=pearson",
+    "registry:cor_matrix?adjust=holm",
+    "registry:cor_matrix?adjust=BH",
+    "registry:cor_matrix?adjust=bonferroni",
+    "registry:cor_matrix?adjust=none"
+  ],
+  "options": {
+    "registry:cor_pair?method=pearson": "Pearson (default) for the two-variable analysis: r of the complete pairs, t test on n - 2 df, and a Fisher-z confidence interval at the confidence level you choose. Both variables must be interval-scaled; an ordinal variable is refused unless you tick 'treat as continuous'. Choose Spearman or Kendall when only the order of the values is meaningful or the relation is monotone but not linear.",
+    "registry:cor_matrix?method=pearson": "Pearson (default) for the correlation matrix (psych::corr.test, 2-15 variables, pairwise deletion): every pair gets r, its own n, a raw and an adjusted p (t on n_pair - 2 df) and a fixed 95% Fisher-z interval (only when n_pair > 3).",
+    "registry:cor_matrix?adjust=holm": "Holm (default): step-down adjustment of the p-values over ALL p(p - 1)/2 pairs of the matrix; controls the familywise error rate under any dependence and is uniformly more powerful than Bonferroni. Use it when the matrix answers confirmatory questions.",
+    "registry:cor_matrix?adjust=BH": "Benjamini-Hochberg: controls the false discovery rate (expected share of false positives among the pairs called significant) over all pairs. Suited to exploratory screening of many correlations; it does not control the familywise error rate.",
+    "registry:cor_matrix?adjust=bonferroni": "Bonferroni: each raw p multiplied by the number of pairs (capped at 1). Controls the familywise error rate but is more conservative than Holm; mainly for comparison with published analyses that used it.",
+    "registry:cor_matrix?adjust=none": "None: p_adjusted equals p_raw. Only defensible when a single prespecified pair is of interest or the matrix is purely descriptive; with m pairs, about m x alpha pairs are expected to be 'significant' when no correlation exists."
+  },
+  "synonyms": [
+    "Pearson r",
+    "product-moment correlation",
+    "correlation coefficient",
+    "cor.test pearson",
+    "correlation matrix",
+    "corr.test",
+    "linear association"
+  ],
+  "browse": {
+    "objective": [
+      "association"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "observational",
+      "one_sample"
+    ],
+    "family": "Correlation"
+  },
+  "facts": {
+    "estimand": "The population Pearson correlation rho between X and Y (symmetric; no outcome / predictor roles); for the matrix, rho of every pair of variables.",
+    "null": "H0: rho = 0 (two-sided only).",
+    "statistic": "t = r sqrt((n - 2) / (1 - r^2)) on n - 2 df (n = complete pairs; for the matrix, n_pair of that pair).",
+    "interval": "Fisher-z interval tanh(atanh(r) +/- z_(1 - alpha/2) / sqrt(n - 3)) at the chosen level for the pair analysis (none when |r| = 1 or n = 3); the matrix reports a fixed 95% Fisher-z interval per pair when n_pair > 3."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Do two numeric measurements tend to rise and fall together in a straight-line way, and how strongly? Examples: hours of practice and test score, or height and weight measured on the same people."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "r runs from -1 to +1. A positive r means larger X values go with larger Y values; a negative r means larger X goes with smaller Y; r near 0 means no straight-line trend. The confidence interval gives the range of population correlations compatible with the data. The p-value tests whether the population correlation is zero.\n\nAlways look at the scatterplot: one outlier or a curved pattern can make r misleading."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A correlation does not show that X causes Y, and it does not show that the two measurements agree (two scales can correlate perfectly and still differ by 10 points). A small r does not rule out a strong curved relationship."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "The estimand is the population correlation rho = cov(X, Y) / (sd(X) sd(Y)). StatExplore tests H0 rho = 0 against a two-sided alternative only (no one-sided option). The correlation is symmetric: swapping X and Y gives the same r, t and p."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample",
+        "text": "Two-variable analysis: complete pairs only (at least 3); excluded rows are counted. A constant variable is refused before R because r is undefined. Matrix (psych::corr.test, 2-15 variables): **pairwise deletion**, so each pair uses every row complete on that pair and has its own n; different pairs can rest on different rows. An ordinal variable is refused for Pearson unless you explicitly treat it as continuous."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent pairs (one pair per unit).\n- The relation is approximately linear; r summarises only the linear part.\n- For the t test and the Fisher-z interval: bivariate normality (or a large n); the interval is more sensitive to non-normality than the test of rho = 0.\n- No influential outliers. Inspect the scatterplot; a test of normality cannot establish normality."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Effect size and interpretation",
+        "text": "r itself is the standardized effect size; r^2 is the share of the variance of one variable linearly accounted for by the other. Report r with its CI. Whether an r is 'large' depends on the field and the measurement reliability; no universal threshold applies."
+      },
+      {
+        "id": "matrix",
+        "heading": "Correlation matrix and multiplicity",
+        "text": "With p variables there are m = p(p - 1)/2 pairs. StatExplore shows p_raw and p_adjusted for each pair; the adjustment (Holm by default, Benjamini-Hochberg, Bonferroni or none) is applied over all m pairs. The matrix CI level is fixed at 95% and is not multiplicity-adjusted."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Spearman or Kendall correlations for monotone or ordinal relations; partial correlation to hold other variables fixed; linear regression when one variable is the outcome and you need slope units. For agreement between two methods use a Bland-Altman analysis rather than r."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "fisherz",
+        "heading": "Fisher-z interval",
+        "text": "atanh(r) is approximately normal with SE 1 / sqrt(n - 3) under bivariate normality. The interval is computed on the z scale and back-transformed, so it is asymmetric around r and stays inside (-1, 1). It is an approximation: with heavy tails or outliers the coverage can be poor even when n is large; a bootstrap interval of r (not offered by this analysis) is an option outside the app."
+      },
+      {
+        "id": "degenerate",
+        "heading": "Boundary and refusal cases",
+        "text": "|r| = 1 (up to rounding): the t statistic is infinite, the test is degenerate, and StatExplore reports no interval with a warning. n = 3: R's cor.test gives no Fisher-z interval (n - 3 = 0). A constant variable is refused. These are never reported as p = 0."
+      },
+      {
+        "id": "matrix_details",
+        "heading": "Matrix details",
+        "text": "psych::corr.test computes each r and its t test on n_pair - 2 df; StatExplore adds the Fisher-z 95% interval with n_pair - 3 per pair. Because pairs can use different rows under pairwise deletion, the matrix need not be positive semi-definite and should not be fed into a multivariate model as if it came from one sample. Holm and Bonferroni control the familywise error over the m pairs; BH controls the false discovery rate and assumes positive dependence for its guarantee."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Restriction of range attenuates r; combining heterogeneous subgroups can create or reverse a correlation (Simpson-type effects); measurement error attenuates r towards 0; aggregated (ecological) correlations do not describe individuals. Choosing the pair with the smallest p from a matrix and reporting it unadjusted inflates false positives."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Pairs (x_i, y_i), i = 1..n, independent. xbar, ybar sample means; s_x, s_y sample SDs; level 1 - alpha; z_q standard normal quantile."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "rho = cov(X, Y) / (sigma_X sigma_Y). H0: rho = 0. Under bivariate normality and H0, T = r sqrt((n - 2) / (1 - r^2)) has a t distribution with n - 2 df (exact)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "r = Σ (x_i - xbar)(y_i - ybar) / sqrt( Σ (x_i - xbar)^2 Σ (y_i - ybar)^2 ). Two-sided p = 2 P(T_(n-2) >= |t|). Fisher z = atanh(r) = 0.5 log((1 + r) / (1 - r)), SE_z = 1 / sqrt(n - 3); CI = tanh( z ± z_(1-alpha/2) SE_z ). Matrix: the same per pair with n = n_pair; Holm adjusted p_(i) = max over j <= i of min(1, (m - j + 1) p_(j)) for ordered raw p-values."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For the 10 pairs of the example: r = {{r}}, t({{df}}) = {{t}}, p = {{p}}. Fisher z = {{z}} with SE {{se_z}}, giving the 95% CI [{{ci_low}}, {{ci_high}}] after back-transformation; r^2 = {{r2}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = c(2.1, 3.4, 1.8, 4.6, 5.0, 3.9, 2.7, 4.2, 5.5, 3.1), y = c(10.2, 12.9, 9.8, 13.1, 15.4, 12.0, 11.5, 14.8, 15.1, 11.0) (synthetic, n = 10 pairs)",
+    "r_check": "x <- c(2.1, 3.4, 1.8, 4.6, 5.0, 3.9, 2.7, 4.2, 5.5, 3.1)\ny <- c(10.2, 12.9, 9.8, 13.1, 15.4, 12.0, 11.5, 14.8, 15.1, 11.0)\nct <- cor.test(x, y, method = \"pearson\", conf.level = 0.95)\nn <- length(x); r <- unname(ct$estimate)\nc(r = r, t = unname(ct$statistic), df = unname(ct$parameter), p = ct$p.value,\n  ci_low = ct$conf.int[1], ci_high = ct$conf.int[2], z = atanh(r), se_z = 1 / sqrt(n - 3), r2 = r^2)",
+    "values": {
+      "r": 0.92217578619902,
+      "t": 6.74380161631372,
+      "df": 8,
+      "p": 0.000145978918290514,
+      "ci_low": 0.69758634417225,
+      "ci_high": 0.981764162021745,
+      "z": 1.60338021562608,
+      "se_z": 0.377964473009227,
+      "r2": 0.850408180651781
+    },
+    "kinds": {
+      "r": "correlation",
+      "t": "stat",
+      "df": "df",
+      "p": "p",
+      "ci_low": "correlation",
+      "ci_high": "correlation",
+      "z": "estimate",
+      "se_z": "se",
+      "r2": "estimate"
+    },
+    "text": "Ten synthetic pairs: r = {{r}}, t({{df}}) = {{t}}, p = {{p}}, 95% Fisher-z CI [{{ci_low}}, {{ci_high}}]."
+  },
+  "assumptions": [
+    "Independent pairs (one pair per unit).",
+    "Approximately linear relation without influential outliers.",
+    "Bivariate normality (or large n) for the t test and the Fisher-z interval.",
+    "Matrix: missingness unrelated to the values if pairwise deletion is to give comparable pairs."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C16",
+      "when": "Monotone but non-linear relation, ordinal variables, or outliers: Spearman's rank correlation."
+    },
+    {
+      "lesson": "method.C18",
+      "when": "Small samples with ties or an interest in concordance probabilities: Kendall's tau-b."
+    },
+    {
+      "lesson": "method.C17",
+      "when": "The association should be assessed with other variables held fixed."
+    },
+    {
+      "lesson": "method.C11",
+      "when": "One variable is an outcome and the slope in original units (or adjustment for covariates) is needed."
+    },
+    {
+      "lesson": "power.P06",
+      "when": "Planning the sample size for detecting a correlation."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "r = 0.80, so X causes Y.",
+      "right": "X and Y were strongly positively correlated (r = 0.80, 95% CI ...); the design does not identify a causal effect.",
+      "why": "Correlation is symmetric and observational association can arise from confounding or reverse causation."
+    },
+    {
+      "wrong": "The two methods agree well because r = 0.95.",
+      "right": "Agreement was assessed with the mean difference and limits of agreement; r only shows that the methods rank subjects similarly.",
+      "why": "Two measures can correlate perfectly while one is systematically higher."
+    },
+    {
+      "wrong": "r = 0.05 (p = .70): the variables are unrelated.",
+      "right": "No clear linear association was found (r = 0.05, 95% CI ...); a non-linear relation or a small correlation compatible with the CI is not excluded.",
+      "why": "Non-significance is not evidence of no relation, and r captures only the linear part."
+    },
+    {
+      "wrong": "Reporting the two most significant pairs of a 10-variable matrix with their raw p-values.",
+      "right": "Report all pairs, or state the adjustment over all 45 pairs (Holm-adjusted p).",
+      "why": "Selecting the smallest p-values from many tests inflates false positives."
+    }
+  ],
+  "limitations": [
+    "Captures only linear association.",
+    "Sensitive to outliers, restriction of range and measurement error.",
+    "Two-sided test only; no one-sided option.",
+    "Matrix interval level fixed at 95%, not multiplicity-adjusted; pairwise deletion means pairs may use different rows."
+  ],
+  "inputs": [
+    "Two numeric variables X and Y (pair analysis) or 2-15 variables (matrix)",
+    "Method: Pearson",
+    "Confidence level (pair analysis only)",
+    "p-value adjustment (matrix: Holm, BH, Bonferroni, none)"
+  ],
+  "outputs": [
+    "n complete pairs and excluded rows",
+    "r, t, df, two-sided p, p-method label",
+    "Fisher-z confidence interval (pair) or fixed 95% interval per pair (matrix)",
+    "Matrix: per-pair n, raw and adjusted p",
+    "Warning and no interval at |r| = 1"
+  ],
+  "code": {
+    "method_id": "cor_pair"
+  },
+  "examples": [
+    "ex.C15"
+  ],
+  "simulations": [
+    "SIM04",
+    "SIM02",
+    "SIM09"
+  ],
+  "exercises": [
+    "exr.C15.fisherz",
+    "exr.C15.matrix_adjust"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Which variables, n of complete pairs (per pair for a matrix) and exclusions",
+      "r with its CI and level, naming the Fisher-z method",
+      "t, df and exact two-sided p",
+      "For a matrix: the number of pairs and the adjustment method",
+      "The scatterplot or a statement that it was inspected for linearity and outliers"
+    ],
+    "examples": {
+      "apa7": "Practice hours and test score were positively correlated, r = {{r}}, 95% CI [{{ci_low}}, {{ci_high}}], t({{df}}) = {{t}}, p = {{p}}.",
+      "clinical": "Pearson correlation between practice hours and test score was {{r}} (95% CI {{ci_low}} to {{ci_high}}; t = {{t}}, df = {{df}}, two-sided p = {{p}}; n = 10 complete pairs).",
+      "general": "Pearson r = {{r}} (n = 10 complete pairs); t = {{t}} on {{df}} df, two-sided p = {{p}}; 95% confidence interval (Fisher z) {{ci_low}} to {{ci_high}}."
+    },
+    "not_to_write": [
+      "'Practice causes higher scores (r = .80).'",
+      "'The correlation was highly significant (p = 0.000).'",
+      "'Variables A and B were unrelated (p > .05).'",
+      "A matrix of 45 correlations with stars from unadjusted p-values and no statement of the adjustment."
+    ]
+  },
+  "valid_cases": [
+    "Two continuous measurements on the same units with a roughly linear scatter",
+    "Exploratory correlation matrix of 8 questionnaire totals with Holm-adjusted p-values",
+    "Correlation of an ordinal variable explicitly treated as continuous, with that choice reported"
+  ],
+  "invalid_cases": [
+    "An ordinal variable without the 'treat as continuous' choice (refused: choose Spearman)",
+    "A constant variable (refused: r undefined)",
+    "|r| = 1 (degenerate test; no interval, warning)",
+    "Repeated measurements of the same people pooled as independent pairs",
+    "Fewer than 3 complete pairs (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "pearson_1896",
+    "fisher_1921_z",
+    "holm_1979",
+    "benjamini_hochberg_1995",
+    "revelle_psych",
+    "cohen_1988",
+    "greenland_2016",
+    "altman_bland_1995",
+    "bland_altman_1986",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C15 matches the pair route. Additions not on the card: the correlation-matrix route (psych::corr.test, pairwise deletion, Holm default) reports a fixed 95% Fisher-z interval per pair (no confidence option) and adjusts p over all pairs."
+}

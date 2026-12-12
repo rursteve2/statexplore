@@ -1,0 +1,88 @@
+{
+  "id": "concept.contrast_coding",
+  "version": 1,
+  "kind": "concept",
+  "status": "generic",
+  "title": "Contrast coding of factors: treatment, sum and polynomial",
+  "summary": "A factor with k levels enters a model as k - 1 coded columns. The coding (treatment / dummy with a reference level, sum-to-zero, polynomial, Helmert) does not change the fitted values or the overall test of the factor, but it changes what each coefficient means - and, with interactions, what 'main effects' and Type III tests mean.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [],
+  "options": {},
+  "synonyms": ["dummy coding", "treatment contrasts", "contr.treatment", "reference level", "baseline category", "effect coding", "deviation coding", "sum-to-zero contrasts", "contr.sum", "polynomial contrasts", "contr.poly", "Helmert contrasts", "relevel", "Type III sums of squares", "factor coding"],
+  "browse": {"objective": ["concepts", "explain_outcome", "compare_means"], "variables": ["nominal", "ordinal"], "design": ["any"], "family": "Concepts"},
+  "facts": {
+    "estimand": "Under treatment coding each coefficient is mean(level) - mean(reference) (conditional on other terms); under sum coding it is mean(level) - unweighted mean of the level means; polynomial coefficients are orthonormal linear / quadratic / ... trends across ordered levels.",
+    "null": "Each coefficient's H0 is that its contrast is 0; the joint test that all k - 1 coefficients are 0 is the same under every full-rank coding (main-effects model).",
+    "statistic": "The overall F (or likelihood-ratio / Wald chi-square) for the factor is invariant to the coding when the factor is not in an interaction.",
+    "interval": "Intervals are for the coded contrasts; differences between non-reference levels need an explicit contrast (e.g. emmeans), not a coefficient."
+  },
+  "levels": {
+    "beginner": [
+      {"id": "idea", "heading": "The idea", "text": "A category such as 'low / mid / high' cannot go into a regression as text. R turns it into number columns. The usual way (treatment or dummy coding) picks one reference level; every coefficient then compares one level with that reference."},
+      {"id": "example", "heading": "Example", "text": "Group means are low {{m_low}}, mid {{m_mid}}, high {{m_high}}. With 'low' as reference the intercept is {{trt_int}} (the low mean), 'mid' is {{trt_mid}} and 'high' is {{trt_high}} (differences from low). Make 'high' the reference and the coefficients become {{ref_high_low}} (low minus high) and {{ref_high_mid}} (mid minus high). Same data, same fitted means; different questions answered by each number."},
+      {"id": "rule", "heading": "What to report", "text": "Always say which level is the reference and the direction (level minus reference). The overall test of 'does the factor matter?' does not depend on the choice (F = {{F_trt}} either way here)."}
+    ],
+    "intermediate": [
+      {"id": "codings", "heading": "Common codings (R)", "text": "- Treatment (`contr.treatment`, R default for unordered factors): reference level = first level (alphabetical unless levels are set; change with `relevel()` or `factor(levels = )`). Intercept = reference mean.\n- Sum (`contr.sum`): coefficients are deviations of each level (except the last) from the unweighted mean of level means; the last level's deviation is minus the sum of the others. Intercept = unweighted grand mean of the level means.\n- Polynomial (`contr.poly`, R default for ordered factors): orthonormal linear, quadratic, ... trends assuming equally spaced levels.\n- Helmert: each level versus the mean of the preceding levels."},
+      {"id": "numbers", "heading": "Same data, three codings", "text": "Unbalanced groups (3, 4, 3). Sum coding: intercept {{sum_int}} - the unweighted mean of the three level means, not the overall mean {{grand}}; deviations low {{sum_low}}, mid {{sum_mid}} and high {{sum_high}} (implied). Polynomial: linear {{poly_L}} = (high - low) / sqrt(2), quadratic {{poly_Q}} = (low - 2 mid + high) / sqrt(6). F for the factor: treatment {{F_trt}}, sum {{F_sum}}."},
+      {"id": "interactions", "heading": "Codings matter with interactions", "text": "In `y ~ a * b`, the coefficient of a under treatment coding is the effect of a at the reference level of b (a simple effect); under sum coding it is the effect averaged over the levels of b (a main effect). Type III tests of main effects are meaningful only with sum-to-zero (or other orthogonal) contrasts; with treatment coding they test simple effects at the reference level."},
+      {"id": "statexplore", "heading": "In StatExplore", "text": "Regression and GLM routes use treatment coding and state the reference level (each coefficient: level minus reference); logistic and multinomial outcomes also state the reference outcome category. Factorial ANOVA and ANCOVA fit with sum-to-zero contrasts and report Type III tests by default (Type II and Type I on request). Pairwise comparisons between any two levels come from estimated marginal means, not from coefficients."}
+    ],
+    "advanced": [
+      {"id": "hypothesis_matrix", "heading": "Contrast matrix versus hypothesis matrix", "text": "The columns of a contrast matrix C are not directly the comparisons tested; the hypotheses are the rows of the generalized inverse of [1, C] (Schad et al. 2020). For treatment coding the two coincide in a simple way; for custom contrasts compute the hypothesis matrix before interpreting coefficients."},
+      {"id": "unbalanced", "heading": "Unbalanced data", "text": "Sum coding targets unweighted means of cell means; with unequal n these differ from sample-size-weighted means. Type I (sequential), II and III sums of squares then differ; the choice should follow the hypothesis (main effect averaged equally over cells versus weighted)."},
+      {"id": "ordered", "heading": "Ordered factors", "text": "Polynomial contrasts assume equal spacing; with unequal spacing use the numeric score or `contr.poly(k, scores = ...)`. A significant quadratic term means curvature across the ordered levels, not a 'U shape' necessarily."},
+      {"id": "glm", "heading": "In GLMs and mixed models", "text": "The same coding rules apply on the link scale: a logistic coefficient under treatment coding is a log odds ratio versus the reference level. Random-effect terms with factors (e.g. `(0 + a | id)`) also depend on coding."}
+    ],
+    "mathematical": [
+      {"id": "notation", "heading": "Notation", "text": "Factor with k levels, cell means mu_1..mu_k, contrast matrix C (k x (k - 1)), model mu = 1 b0 + C b."},
+      {"id": "estimand", "heading": "What the coefficients are", "text": "Treatment: b0 = mu_1, b_j = mu_{j+1} - mu_1. Sum: b0 = (1/k) sum mu_j, b_j = mu_j - b0 (j < k), mu_k - b0 = -sum b_j. Polynomial (k = 3): b_L = (mu_3 - mu_1)/sqrt(2), b_Q = (mu_1 - 2 mu_2 + mu_3)/sqrt(6)."},
+      {"id": "formulas", "heading": "Invariance", "text": "[1, C1] and [1, C2] span the same space when both are full rank, so fitted values, residuals and the F test of the factor are identical; b2 = A^(-1) b1 for the linear map A between parametrizations. The hypotheses tested by individual coefficients are the rows of [1, C]^(-1) (for square full-rank designs)."},
+      {"id": "numeric", "heading": "Numeric example", "text": "y: low (4, 6, 5), mid (7, 9, 8, 9), high (12, 10, 11). Means {{m_low}}, {{m_mid}}, {{m_high}}; overall mean {{grand}}. Treatment (ref low): {{trt_int}}, {{trt_mid}}, {{trt_high}}. Ref high: {{ref_high_low}}, {{ref_high_mid}}. Sum: {{sum_int}}, {{sum_low}}, {{sum_mid}} (high {{sum_high}}). Polynomial: {{poly_int}}, {{poly_L}}, {{poly_Q}}. F = {{F_trt}} (treatment) = {{F_sum}} (sum)."}
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(4, 6, 5, 7, 9, 8, 9, 12, 10, 11); factor a with levels low (3), mid (4), high (3) in that order (synthetic).",
+    "r_check": "d <- data.frame(y = c(4, 6, 5, 7, 9, 8, 9, 12, 10, 11), a = factor(rep(c(\"low\", \"mid\", \"high\"), c(3, 4, 3)), levels = c(\"low\", \"mid\", \"high\")))\nm <- tapply(d$y, d$a, mean)\nft <- coef(lm(y ~ a, data = d)); fs <- coef(lm(y ~ a, data = d, contrasts = list(a = \"contr.sum\")))\nfp <- coef(lm(y ~ a, data = d, contrasts = list(a = \"contr.poly\"))); fr <- coef(lm(y ~ relevel(a, ref = \"high\"), data = d))\nFt <- anova(lm(y ~ a, data = d))$`F value`[1]; Fs <- anova(lm(y ~ a, data = d, contrasts = list(a = \"contr.sum\")))$`F value`[1]\nc(m_low = m[[\"low\"]], m_mid = m[[\"mid\"]], m_high = m[[\"high\"]], grand = mean(d$y),\n  trt_int = ft[[1]], trt_mid = ft[[2]], trt_high = ft[[3]], sum_int = fs[[1]], sum_low = fs[[2]], sum_mid = fs[[3]], sum_high = -fs[[2]] - fs[[3]],\n  poly_int = fp[[1]], poly_L = fp[[2]], poly_Q = fp[[3]], ref_high_low = fr[[2]], ref_high_mid = fr[[3]], F_trt = Ft, F_sum = Fs)",
+    "values": {"m_low": 5, "m_mid": 8.25, "m_high": 11, "grand": 8.1, "trt_int": 5, "trt_mid": 3.25, "trt_high": 6, "sum_int": 8.08333333333333, "sum_low": -3.08333333333333, "sum_mid": 0.166666666666667, "sum_high": 2.91666666666667, "poly_int": 8.08333333333333, "poly_L": 4.24264068711929, "poly_Q": -0.204124145231931, "ref_high_low": -6, "ref_high_mid": -2.75, "F_trt": 28.0777777777778, "F_sum": 28.0777777777778},
+    "kinds": {"F_trt": "stat", "F_sum": "stat"},
+    "text": "With 'low' as reference the 'high' coefficient is {{trt_high}}; under sum coding it is a deviation {{sum_high}} from the unweighted mean {{sum_int}}; the factor's F = {{F_trt}} is unchanged."
+  },
+  "assumptions": ["The reference level and coding are chosen for the question and reported; polynomial contrasts assume ordered, equally spaced levels."],
+  "alternatives": [
+    {"lesson": "concept.formula_operators", "when": "How formulas build the model columns."},
+    {"lesson": "method.C11", "when": "Regression coefficients of factors (treatment coding)."},
+    {"lesson": "method.C07", "when": "Factorial ANOVA with sum-to-zero contrasts and Type III tests."},
+    {"lesson": "method.C10", "when": "Pairwise comparisons and contrasts via estimated marginal means."},
+    {"lesson": "method.C40", "when": "Odds ratios relative to a reference level."}
+  ],
+  "mistakes": [
+    {"wrong": "The coefficient for 'mid' (b = ..., p < .01) shows that mid differs from the other groups.", "right": "Under treatment coding the 'mid' coefficient compares mid with the reference level 'low' only.", "why": "Each treatment-coded coefficient is a comparison with the reference."},
+    {"wrong": "Mid and high do not differ because their coefficients have overlapping CIs.", "right": "Estimate the mid minus high contrast directly (estimated marginal means or relevel).", "why": "Coefficient CIs refer to comparisons with the reference, not with each other."},
+    {"wrong": "Type III test of A was not significant (treatment coding, interaction in model), so A has no main effect.", "right": "With treatment coding the 'Type III' test of A is the effect of A at the reference level of B; use sum-to-zero contrasts for main effects.", "why": "Type III tests depend on the contrasts when interactions are present."},
+    {"wrong": "The sum-coded intercept is the overall mean of the data.", "right": "It is the unweighted mean of the level means; it equals the overall mean only with equal group sizes.", "why": "Sum coding weights levels equally."}
+  ],
+  "limitations": ["Coefficient-level interpretation needs the coding; joint tests and fitted values do not."],
+  "inputs": [],
+  "outputs": [],
+  "code": {"method_id": null},
+  "examples": [],
+  "simulations": [],
+  "exercises": ["exr.contrast_coding.reference", "exr.contrast_coding.sum_intercept"],
+  "reporting": {
+    "what_to_report": ["Coding scheme and reference level for each factor", "Direction of each coefficient (level minus reference)", "Type of sums of squares and contrasts for ANOVA with interactions", "Pairwise contrasts with their adjustment when needed"],
+    "examples": {
+      "apa7": "With 'low' as the reference level, the high group scored higher, b = {{trt_high}}; the factor was associated with the outcome overall, F(2, 7) = {{F_trt}}.",
+      "clinical": "Compared with the low group (reference), mean score was higher by {{trt_high}} points in the high group (overall test F = {{F_trt}}, df 2 and 7).",
+      "general": "Treatment coding (reference = low): high minus low {{trt_high}}; overall F(2, 7) = {{F_trt}}."
+    },
+    "not_to_write": ["A factor coefficient without its reference level.", "'Main effect of A' from a treatment-coded model with an A x B interaction."]
+  },
+  "valid_cases": ["Treatment coding with a clinically meaningful reference (e.g. usual care)", "Sum coding with Type III tests in a factorial design"],
+  "invalid_cases": ["Reading non-reference coefficient differences as pairwise tests", "Type III main effects with treatment coding and interactions"],
+  "tests": [],
+  "references": ["venables_ripley_2002", "chambers_hastie_1992", "schad_2020", "r_formula_doc", "wilkinson_rogers_1973"],
+  "reviewed": "2026-12-11"
+}

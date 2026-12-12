@@ -1,0 +1,230 @@
+{
+  "id": "crosscutting.X04",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Missingness",
+  "summary": "What StatExplore reports about missing values (per-variable counts, patterns, usable n per model, the sample flow, the missing-data plot), which rows each analysis uses, and what complete-case analysis assumes.",
+  "matrix_ids": [
+    "X04"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X04"
+  ],
+  "options": {},
+  "synonyms": [
+    "missing data",
+    "missing values",
+    "missingness pattern",
+    "complete cases",
+    "listwise deletion",
+    "pairwise deletion",
+    "available-case",
+    "sample flow",
+    "user-missing codes",
+    "MCAR MAR MNAR"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data",
+      "describe"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "not applicable: the missingness summaries describe the analysed data (counts and proportions of missing values, patterns, rows used); they do not estimate a population parameter.",
+    "null": "not applicable: no test of a missingness mechanism is computed by these summaries (no MCAR test here); MAR versus MNAR cannot be decided from the observed data.",
+    "statistic": "Per variable: missing count and percent of rows (system-missing or declared user-missing), user-missing code count; per pattern: rows and percent; per model: complete-case n and its difference from the largest; sample flow: sequential exclusion counts.",
+    "interval": "not applicable: descriptive counts and percentages only."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does it show?",
+        "text": "Real data have gaps. Before analysing, StatExplore shows how many values are missing in each variable, which combinations of variables tend to be missing together (patterns), and how many rows each model can actually use. Values you declared as missing codes (such as 99 = 'no answer') count as missing."
+      },
+      {
+        "id": "rows",
+        "heading": "Which rows an analysis uses",
+        "text": "Most analyses use **complete cases**: a row is used only if every variable in that analysis is present. Nothing is filled in automatically. The result reports how many rows were excluded and why (the sample flow)."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Knowing how much is missing does not tell you why it is missing. If people with worse outcomes were more likely to skip a question, complete-case results can be biased, and no table of counts can show this."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "summaries",
+        "heading": "The summaries",
+        "text": "- Missing values by variable: count, percent of rows, number of user-missing codes, sorted by count.\n- Most common missingness patterns (X = missing), up to 15 patterns over the most-missing variables.\n- Usable observations per model (complete cases) with the difference from the largest; 'Models fitted to different rows are not directly comparable.'\n- Missing-data plot: percent missing per variable (all rows after filters).\n- Sample flow of an analysis: imported rows, then each filter, the holdout, then each analysis variable's missing values in analysis order, each step counting only newly excluded rows."
+      },
+      {
+        "id": "policies",
+        "heading": "Row policies differ by surface",
+        "text": "Registry analyses: complete cases of the assigned variables (at least 3), excluded rows counted; paired tests use complete pairs. Descriptives: each variable uses its own non-missing values (available-case). Correlation matrices and scatterplot matrices: pairwise deletion, so each r can use different rows. Mixed models: all available occasions of each participant (valid under MAR given the model). Nothing is imputed automatically; multiple imputation is a separate, explicit workflow."
+      },
+      {
+        "id": "mechanisms",
+        "heading": "What complete-case analysis assumes",
+        "text": "Complete-case estimates are unbiased if missingness is completely at random (MCAR). For regression coefficients they remain unbiased more generally when missingness depends only on the covariates in the model, not on the outcome. When missingness depends on the outcome, complete-case results can be biased. Under MAR, likelihood-based mixed models or multiple imputation can use the partial information; under MNAR only sensitivity analyses help."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report the number missing for each analysed variable, the n analysed, how missing values were handled, and a reasoned statement about the plausible mechanism."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "pairwise",
+        "heading": "Pairwise deletion",
+        "text": "A pairwise correlation matrix combines coefficients from different subsamples: it need not be positive semidefinite, and its entries describe different populations if missingness is selective. StatExplore labels such plots 'each r uses all rows complete on that pair'."
+      },
+      {
+        "id": "comparability",
+        "heading": "Comparing models",
+        "text": "Models fitted to different complete-case samples have likelihoods, AIC values and R^2 that are not comparable. Model Comparison and Compare Approaches therefore offer a common sample (rows complete on every compared model's variables) and refuse criterion differences across different rows."
+      },
+      {
+        "id": "identifiability",
+        "heading": "Mechanisms are not identifiable",
+        "text": "Patterns and per-variable rates are compatible with MCAR, MAR and MNAR alike. A test such as Little's can reject MCAR, but failing to reject does not establish it, and no observed-data test separates MAR from MNAR. Auxiliary variables related to both missingness and the outcome make MAR more plausible."
+      },
+      {
+        "id": "efficiency",
+        "heading": "Efficiency loss",
+        "text": "With several variables each missing a little, the complete-case n can shrink much more than any single rate suggests; the usable-n table shows this directly."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Data Y = (Y_obs, Y_mis), missingness indicators R (R_ij = 1 if y_ij is missing), parameters theta of the data model and psi of the missingness model."
+      },
+      {
+        "id": "estimand",
+        "heading": "Mechanisms (Rubin 1976)",
+        "text": "MCAR: P(R | Y_obs, Y_mis, psi) = P(R | psi). MAR: P(R | Y_obs, Y_mis, psi) = P(R | Y_obs, psi). MNAR: P(R | Y) depends on Y_mis. Under MAR with distinct theta and psi, the missingness mechanism is ignorable for likelihood inference about theta."
+      },
+      {
+        "id": "formulas",
+        "heading": "Complete-case regression",
+        "text": "For a regression of Y on X fitted to complete cases (C = 1), the estimator is consistent for the full-data coefficients when P(C = 1 | X, Y) = P(C = 1 | X): conditioning on X leaves E(Y | X, C = 1) = E(Y | X). Missing percent for variable j = 100 x Σ_i R_ij / n. Complete-case n = Σ_i Π_j (1 - R_ij) over the model's variables."
+      }
+    ]
+  },
+  "assumptions": [
+    "Declared user-missing codes are correct (they are counted as missing).",
+    "Complete-case inference is valid only under the conditions in the mathematical level (MCAR, or missingness independent of the outcome given the model covariates for regression)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.missing_mechanisms",
+      "when": "MCAR, MAR, MNAR and why they cannot be distinguished from observed data."
+    },
+    {
+      "lesson": "mi.MI01",
+      "when": "Missingness overview and pattern diagnostics in the multiple-imputation workspace (where available)."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Longitudinal outcomes: mixed models use all available occasions under MAR."
+    },
+    {
+      "lesson": "crosscutting.X11",
+      "when": "The missing-data plot among the standard plots."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Only 5% of values were missing, so missing data cannot bias the results.",
+      "right": "5% of values were missing per variable, leaving n = ... complete cases; bias depends on why values are missing, which these counts cannot show.",
+      "why": "The amount of missingness does not determine bias; the mechanism does."
+    },
+    {
+      "wrong": "Little's test was not significant, so the data are MCAR.",
+      "right": "There was no evidence against MCAR in Little's test; MAR or MNAR remain possible.",
+      "why": "Failing to reject a hypothesis does not establish it."
+    },
+    {
+      "wrong": "Comparing AIC of two models fitted on their own complete cases.",
+      "right": "Fit both models on the common sample before comparing criteria.",
+      "why": "Likelihoods on different rows are not comparable."
+    }
+  ],
+  "limitations": [
+    "No MCAR test or mechanism diagnosis in these summaries.",
+    "Patterns list at most 15 combinations of the most-missing variables.",
+    "The missing-data plot shows percent per variable only, not patterns.",
+    "Nothing is imputed automatically."
+  ],
+  "inputs": [
+    "Dataset (after filters and holdout)",
+    "Declared user-missing codes",
+    "Variables of the analysis or models"
+  ],
+  "outputs": [
+    "Missing values by variable",
+    "Most common missingness patterns",
+    "Usable observations per model",
+    "Sample flow of each analysis (n excluded per step, unique participants when an ID exists)",
+    "Missing-data bar chart"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.X04.cc_bias",
+    "exr.X04.pairwise"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Number and percent missing for each analysed variable",
+      "Analysed n and exclusions per step (sample flow)",
+      "The handling method (complete cases, all available occasions, imputation)",
+      "Plausible mechanism and its justification",
+      "Sensitivity analysis if MNAR is plausible"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'Missing data were random.' without justification.",
+      "'Cases with missing data were excluded' without counts.",
+      "'Missingness was MAR as shown by the data.'"
+    ]
+  },
+  "valid_cases": [
+    "Reporting the sample flow of a t-test: 120 imported, 4 filtered, 9 missing outcome, 107 analysed",
+    "Using the usable-n table to choose a common sample before comparing models"
+  ],
+  "invalid_cases": [
+    "Treating a correlation matrix with pairwise deletion as describing one sample",
+    "Concluding MAR from the observed patterns"
+  ],
+  "tests": [],
+  "references": [
+    "rubin_1976",
+    "little_rubin_2019",
+    "little_1988",
+    "vanbuuren_2018",
+    "seaman_2013",
+    "sterne_2009",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

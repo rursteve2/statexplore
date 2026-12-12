@@ -1,0 +1,286 @@
+{
+  "id": "method.C21",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Exact binomial test",
+  "summary": "Tests a single event proportion against p0 using the binomial distribution itself, with a Clopper-Pearson exact interval; valid for any n, including 0 or n events.",
+  "matrix_ids": [
+    "C21"
+  ],
+  "rev1_card": "C21",
+  "rev2_topic": null,
+  "routes": [
+    "registry:binom_exact",
+    "registry:binom_exact?alternative=two.sided",
+    "registry:binom_exact?alternative=less",
+    "registry:binom_exact?alternative=greater"
+  ],
+  "options": {
+    "registry:binom_exact?alternative=two.sided": "Two-sided (default): p = sum of the probabilities of all counts that are no more likely than the observed count under p0 (R's probability-ordering rule, relative tolerance 1e-7); two-sided Clopper-Pearson interval.",
+    "registry:binom_exact?alternative=less": "One-sided 'less': H1 p < p0; p = P(X <= k); one-sided upper Clopper-Pearson bound [0, U].",
+    "registry:binom_exact?alternative=greater": "One-sided 'greater': H1 p > p0; p = P(X >= k); one-sided lower Clopper-Pearson bound [L, 1]. Choose the side before seeing the data."
+  },
+  "synonyms": [
+    "binomial test",
+    "exact test for a proportion",
+    "binom.test",
+    "Clopper-Pearson interval",
+    "exact binomial confidence interval",
+    "sign test for proportions"
+  ],
+  "browse": {
+    "objective": [
+      "compare_proportions"
+    ],
+    "variables": [
+      "binary",
+      "nominal"
+    ],
+    "design": [
+      "one_sample"
+    ],
+    "family": "Categorical and proportions"
+  },
+  "facts": {
+    "estimand": "The population probability p of the chosen event category (other categories pooled as non-event), compared with the prespecified p0.",
+    "null": "H0: p = p0 (two-sided), or p >= p0 / p <= p0 for 'less' / 'greater'.",
+    "statistic": "The number of events k, referred to Binomial(n, p0); no approximation.",
+    "interval": "Clopper-Pearson exact interval: [qbeta(alpha/2; k, n - k + 1), qbeta(1 - alpha/2; k + 1, n - k)] (0 and 1 at the boundaries k = 0, k = n); one-sided bounds for one-sided alternatives."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "The same question as the one-proportion test (is the share of an event different from a fixed value?), but the p-value is computed exactly from the binomial distribution, so it works for small samples. Example: 7 of 20 parts failed; is the failure rate different from 15%?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The estimate is k / n with an exact (Clopper-Pearson) confidence interval. The p-value is the probability, if the true rate were p0, of a count as unlikely as the one observed or more so."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "'Exact' means the p-value does not rely on a large-sample approximation; it does not make the result certain, and the interval tends to be wider than needed (conservative). A large p does not show that p = p0."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "Estimand: P(event), event category chosen explicitly. H0: p = p0. Two- or one-sided alternatives chosen in advance."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample",
+        "text": "Row-level data, one row per case, complete cases. 0 events or n events are valid. An event category that was never observed can be chosen only if it is a labelled category of the variable."
+      },
+      {
+        "id": "twosided",
+        "heading": "How the two-sided p is defined",
+        "text": "stats::binom.test sums P(X = j) over every j with P(X = j) <= P(X = k) x (1 + 1e-7). This is not the same as doubling the one-sided p. In the example below no count below the expectation is as unlikely as k = 7, so the two-sided p equals the upper-tail p."
+      },
+      {
+        "id": "interval",
+        "heading": "Clopper-Pearson interval",
+        "text": "The interval inverts two one-sided exact tests (each at alpha/2). Its coverage is at least nominal for every p, so it is conservative. Because it is based on a different tail rule than the two-sided p-value, the two can occasionally disagree near alpha."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "Independent cases with a common event probability. No minimum expected count is needed."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report k, n, the proportion with its Clopper-Pearson interval, p0 and its source, the exact p with its sidedness, and the two-sided rule if a comparison with other software matters. For zero events, the two-sided 95% interval runs from 0 to the Clopper-Pearson upper limit; report it rather than 'no risk'."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "The score test with a Wilson interval (shorter on average, approximate); the two-proportion analysis for a comparison with another group."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "conservative",
+        "heading": "Discreteness and conservativeness",
+        "text": "Because X is discrete, the actual size of the exact test at nominal 0.05 is usually below 0.05, and Clopper-Pearson coverage is above 95%. Mid-p versions (half the probability of the observed count) are less conservative but are not offered in StatExplore."
+      },
+      {
+        "id": "tail_rules",
+        "heading": "Two-sided conventions",
+        "text": "Other software may use 'twice the smaller tail' or central (equal-tailed) definitions. StatExplore uses R's probability-ordering rule. State the rule when comparing with other programs."
+      },
+      {
+        "id": "logp",
+        "heading": "Very small p-values",
+        "text": "log10_p is log10 of the exact p; when p underflows to 0 in double precision it is reported as missing rather than a false number. Never report p = 0."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Dependent cases (clusters, repeated measures); a p0 or event category chosen after looking at the data; using the exact test as an automatic fallback only when the score test is 'not significant'."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "X ~ Binomial(n, p); observed k; f(j) = C(n, j) p0^j (1 - p0)^(n - j)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Estimand p. H0: p = p0. Under H0, X ~ Binomial(n, p0) exactly."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "'greater': p = Σ_{j >= k} f(j); 'less': p = Σ_{j <= k} f(j); two-sided: p = Σ_{j: f(j) <= f(k)(1 + 1e-7)} f(j). Clopper-Pearson: L = Beta quantile(alpha/2; k, n - k + 1) (L = 0 if k = 0), U = Beta quantile(1 - alpha/2; k + 1, n - k) (U = 1 if k = n)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "k = 7, n = 20, p0 = 0.15: phat = {{phat}}, P(X = 7) = {{prob_obs}}. Two-sided exact p = {{p}} (equal to the 'greater' p = {{p_greater}}, because every count below 7 is more likely than 7). 95% Clopper-Pearson [{{ci_low}}, {{ci_high}}] (beta quantiles {{cp_low}}, {{cp_high}}); one-sided 95% lower bound {{ci_low_greater}}. The score test would give p = {{p_score}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "k = 7 events among n = 20 cases, p0 = 0.15 (synthetic)",
+    "r_check": "k <- 7; n <- 20; p0 <- 0.15\nbt <- binom.test(k, n, p = p0)\nbg <- binom.test(k, n, p = p0, alternative = \"greater\")\nc(phat = k / n, p = bt$p.value, ci_low = bt$conf.int[1], ci_high = bt$conf.int[2],\n  p_greater = bg$p.value, ci_low_greater = bg$conf.int[1], prob_obs = dbinom(k, n, p0),\n  p_score = prop.test(k, n, p = p0, correct = FALSE)$p.value,\n  cp_low = qbeta(0.025, k, n - k + 1), cp_high = qbeta(0.975, k + 1, n - k))",
+    "values": {
+      "phat": 0.35,
+      "p": 0.0219351008568451,
+      "ci_low": 0.153909204784541,
+      "ci_high": 0.592188534532828,
+      "p_greater": 0.0219351008568451,
+      "ci_low_greater": 0.177310917574449,
+      "prob_obs": 0.0160139552925632,
+      "p_score": 0.0122487000383865,
+      "cp_low": 0.153909204784541,
+      "cp_high": 0.592188534532828
+    },
+    "kinds": {
+      "phat": "probability",
+      "p": "p",
+      "ci_low": "probability",
+      "ci_high": "probability",
+      "p_greater": "p",
+      "ci_low_greater": "probability",
+      "prob_obs": "probability",
+      "p_score": "p",
+      "cp_low": "probability",
+      "cp_high": "probability"
+    },
+    "text": "7 events in 20 cases tested against p0 = 0.15: proportion {{phat}}, exact two-sided p = {{p}}, 95% Clopper-Pearson CI [{{ci_low}}, {{ci_high}}]."
+  },
+  "assumptions": [
+    "Independent cases.",
+    "Common event probability.",
+    "p0 and the event category fixed in advance."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C19",
+      "when": "Larger samples where an approximate test with the shorter Wilson interval is acceptable."
+    },
+    {
+      "lesson": "method.C20",
+      "when": "Comparison with a second independent group."
+    },
+    {
+      "lesson": "method.C28",
+      "when": "Signs of differences from a median value (the sign test is a binomial test with p0 = 0.5)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The two-sided exact p is twice the one-sided p.",
+      "right": "StatExplore's two-sided p sums the probabilities of all counts no more likely than the observed one.",
+      "why": "Doubling is a different convention and can give a different value."
+    },
+    {
+      "wrong": "The exact test gives the exact probability that the null is true.",
+      "right": "The exact p is the probability under p0 of a result at least as unlikely as observed.",
+      "why": "'Exact' refers to the null distribution, not to a probability of H0."
+    },
+    {
+      "wrong": "Running the score test, then the exact test, and reporting the one with p < .05.",
+      "right": "Choose the test in the analysis plan (exact for small expected counts).",
+      "why": "Choosing by p-value inflates the Type I error."
+    }
+  ],
+  "limitations": [
+    "Conservative (coverage and size not exactly nominal).",
+    "No mid-p option.",
+    "Fixed p0 only."
+  ],
+  "inputs": [
+    "Categorical outcome (row-level)",
+    "Event category",
+    "Null proportion p0",
+    "Alternative",
+    "Confidence level"
+  ],
+  "outputs": [
+    "n, events, proportion, p0",
+    "Exact p and log10 p",
+    "Clopper-Pearson interval (one-sided for one-sided alternatives)"
+  ],
+  "code": {
+    "method_id": "binom_exact"
+  },
+  "examples": [
+    "ex.C21"
+  ],
+  "simulations": [
+    "SIM02",
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C21.tail",
+    "exr.C21.twosided"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Event definition, n and events",
+      "p0 and its source",
+      "Proportion with Clopper-Pearson CI",
+      "Exact p, sidedness and the two-sided rule"
+    ],
+    "examples": {
+      "apa7": "The failure rate was {{phat}}, 95% CI [{{ci_low}}, {{ci_high}}] (Clopper-Pearson), higher than the specified 15%, exact binomial p = {{p}}.",
+      "clinical": "Failures: 7 of 20 ({{phat}}; exact 95% CI {{ci_low}} to {{ci_high}}) against a specification of 0.15 (exact binomial test, two-sided p = {{p}}).",
+      "general": "Proportion = {{phat}} (k = 7, n = 20); exact binomial test of p0 = 0.15, two-sided p (probability-ordering rule) = {{p}}; 95% Clopper-Pearson interval {{ci_low}} to {{ci_high}}."
+    },
+    "not_to_write": [
+      "'The exact test proves the failure rate exceeds 15%.'",
+      "'p = 0.000'.",
+      "'Exact 95% CI' computed by the Wald formula."
+    ]
+  },
+  "valid_cases": [
+    "7 failures in 20 parts vs a 15% specification",
+    "0 adverse events in 30 patients: upper Clopper-Pearson bound for the event rate",
+    "One-sided test against a regulatory maximum"
+  ],
+  "invalid_cases": [
+    "Counts aggregated over clusters as if independent",
+    "p0 outside (0, 1) (not allowed)",
+    "An event category that is not a category of the variable"
+  ],
+  "tests": [],
+  "references": [
+    "clopper_pearson_1934",
+    "agresti_coull_1998",
+    "brown_cai_dasgupta_2001",
+    "agresti_2013",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

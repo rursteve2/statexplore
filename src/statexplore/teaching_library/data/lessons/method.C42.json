@@ -1,0 +1,314 @@
+{
+  "id": "method.C42",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Multinomial logistic regression",
+  "summary": "Baseline-category logit model for an unordered outcome with 3+ categories (nnet::multinom polished to the maximum likelihood): one set of coefficients per non-reference category, relative risk ratios with Wald intervals, Type II likelihood-ratio term tests, convergence and separation checks.",
+  "matrix_ids": [
+    "C42"
+  ],
+  "rev1_card": "C42",
+  "rev2_topic": null,
+  "routes": [
+    "registry:multinom_reg",
+    "registry:multinom_reg?interactions=none",
+    "registry:multinom_reg?interactions=two_way",
+    "registry:multinom_reg?interactions=full"
+  ],
+  "options": {
+    "registry:multinom_reg?interactions=none": "None (default): main effects only (y ~ a + b + ...). Each coefficient is the effect of that predictor holding the others fixed, assuming the same effect at every value of the others (on the model's link scale).",
+    "registry:multinom_reg?interactions=two_way": "All two-way: every pairwise product term is added ((a + b + c)^2). Main-effect coefficients then become conditional effects at the reference level / zero of the interacting predictor; centre continuous predictors if zero is not meaningful.",
+    "registry:multinom_reg?interactions=full": "Full factorial: all interactions up to the highest order (a * b * c * d), limited to 4 predictors. Many parameters per event: check sparse cells and convergence; main effects are conditional on reference levels of every interacting predictor."
+  },
+  "synonyms": [
+    "multinomial logit",
+    "baseline-category logit model",
+    "polytomous logistic regression",
+    "nnet::multinom",
+    "generalized logit model"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "prediction",
+      "association"
+    ],
+    "variables": [
+      "nominal"
+    ],
+    "design": [
+      "observational",
+      "experimental",
+      "independent_groups"
+    ],
+    "family": "Regression"
+  },
+  "facts": {
+    "estimand": "For each non-reference category j: log[P(Y = j | x) / P(Y = ref | x)] = x'B_j. exp(B_jk) is the relative risk ratio (RRR): the multiplicative change in the odds of category j versus the reference category per unit / versus the reference level of predictor k.",
+    "null": "Per category coefficient H0: B_jk = 0 (Wald z, Hessian SE); per term H0: the term is zero for all categories jointly (Type II likelihood-ratio test, car::Anova's definition); model H0: all slopes 0 (LR against intercept-only).",
+    "statistic": "Wald z = B / SE; LR chi-square = deviance difference with df = (K - 1) x (term columns).",
+    "interval": "Wald intervals B +/- z SE on the log scale, exponentiated (RRR)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How do predictors relate to an outcome with three or more categories that have no natural order, such as how people commute: bus, car or bike?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "One category is the reference (by default the first; you can choose it). Every other category gets its own coefficient for each predictor, comparing that category with the reference. A relative risk ratio (RRR) of 3 for 'car' per unit of x means the odds of car rather than bus triple per unit of x. Predicted probabilities of all categories (summing to 1) translate the model into plain terms."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "An RRR for car vs bus says nothing directly about car vs bike, and it is not a ratio of the probabilities of choosing car. Associations in observational data are not causal effects."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model and reference category",
+        "text": "log(P_j / P_ref) = x'B_j for each of the K - 1 non-reference categories. Choose the reference that answers your question (a common or natural baseline); the default is the first category in category order. Changing the reference does not change the fitted probabilities, only which comparisons are printed. Categories not observed in the analysed rows are dropped (noted); at least 3 observed categories are needed. Categorical predictors use R's default treatment (dummy) coding: the first category in the variable's category order is the reference level, and each coefficient compares one level with it. Continuous predictors enter linearly (per one unit). Complete cases of outcome and predictors are used (at least 3)."
+      },
+      {
+        "id": "fitting",
+        "heading": "Fitting to the maximum likelihood",
+        "text": "nnet::multinom gives a start; StatExplore then runs Newton-Raphson on the exact log-likelihood and checks stationarity (Newton decrement <= 1e-6 standard errors). A fit that does not reach the maximum is flagged [multinom.fit.not_at_mle]; complete or quasi-complete separation (no finite maximum) is detected by a verified linear-programming check and flagged [multinom.fit.separation]; neither is presented as converged. A singular information matrix is refused (not estimable)."
+      },
+      {
+        "id": "inference",
+        "heading": "Tests and intervals",
+        "text": "Coefficient table: one block per comparison category - B, SE, Wald z, p, RRR and Wald CI. Type II likelihood-ratio term tests give one joint test per predictor across all categories (each reduced model fitted by the same rule). Model fit: deviance, logLik, AIC, BIC, LR chi-square vs intercept-only with df and p, McFadden R2."
+      },
+      {
+        "id": "checks",
+        "heading": "Warnings",
+        "text": "Smallest outcome category below 10 rows; very large standard errors (possible separation); failed term tests are flagged."
+      },
+      {
+        "id": "iia",
+        "heading": "Independence of irrelevant alternatives",
+        "text": "The baseline-category logit model implies that the odds between two categories do not depend on which other categories exist (IIA). Whether that is plausible is a substantive question; no IIA test is run."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "rule2",
+        "heading": "Why the polishing step matters",
+        "text": "nnet's default stopping rule can stop far from the maximum when predictors have very different scales (up to about one standard error off in StatExplore's investigations). Newton polishing is affine invariant, so predictor scale does not matter, and the stationarity bound guarantees every coefficient is within 1e-6 SE of the maximum."
+      },
+      {
+        "id": "separation",
+        "heading": "Separation",
+        "text": "If a category never (or always) occurs over a range of a predictor, its coefficients diverge and no MLE exists. StatExplore keeps the nnet estimate and flags separation; it applies no penalisation. Combine sparse categories or simplify the model."
+      },
+      {
+        "id": "ordinal",
+        "heading": "Ordered outcomes",
+        "text": "With ordered categories a multinomial model uses (K - 1) times more parameters than a proportional-odds model; it is a useful check or fallback when proportional odds fails, at the cost of power."
+      },
+      {
+        "id": "probabilities",
+        "heading": "Interpreting effects",
+        "text": "The sign of B_j does not determine the direction of the change in P(Y = j): a category's probability can fall as x rises even when B_j > 0, if another category's odds rise faster. Use the predicted-probability table for marginal statements."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Too many parameters for small categories; reading RRRs as probability ratios; changing the reference category to obtain significant comparisons; ignoring not_at_mle or separation flags."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Y_i in {1..K} with reference r; design row x_i (with intercept); eta_ij = x_i'B_j for j != r, eta_ir = 0; P_ij = exp(eta_ij) / sum_l exp(eta_il)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "B_j (p-vector per non-reference category); RRR_jk = exp(B_jk). H0: B_jk = 0; term H0: B_jk = 0 for all j."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm",
+        "text": "Log-likelihood l(B) = sum_i [sum_j y_ij eta_ij - log sum_l exp(eta_il)], concave; no closed form. Score g = sum_i x_i (y_ij - P_ij) per category block; observed information I with blocks sum_i P_ij (1(j = l) - P_il) x_i x_i'. Newton step B <- B + I^-1 g (with step halving) from the nnet start; converged when the Newton decrement sqrt(g'I^-1 g) <= 1e-6. SE = sqrt(diag(I^-1)); Wald z; CI exp(B +/- z SE)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Simulated n = 180 (seed 42), commute = bus (reference, {{n_bus}}), car ({{n_car}}), bike ({{n_bike}}), predictor x: car vs bus B = {{B_car_x}}, SE = {{se_car_x}}, z = {{z_car_x}}, p = {{p_car_x}}, RRR = {{rrr_car_x}} [{{rrr_car_lo}}, {{rrr_car_hi}}]; bike vs bus B = {{B_bike_x}}, SE = {{se_bike_x}}, p = {{p_bike_x}}, RRR = {{rrr_bike_x}} [{{rrr_bike_lo}}, {{rrr_bike_hi}}]. Intercepts {{B_car_int}} (car) and {{B_bike_int}} (bike). Model LR = {{lr}} on 2 df, McFadden R2 = {{mcfadden}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "set.seed(42); n = 180; x ~ round(N(0, 1), 2); true logits car vs bus 0.2 + 0.9 x, bike vs bus -0.4 - 0.7 x; outcome levels bus (reference) < car < bike; Newton-polished maximum likelihood",
+    "kinds": {
+      "n_bus": "count",
+      "n_car": "count",
+      "n_bike": "count",
+      "B_car_x": "estimate",
+      "se_car_x": "se",
+      "z_car_x": "stat",
+      "p_car_x": "p",
+      "rrr_car_x": "ratio",
+      "rrr_car_lo": "ratio",
+      "rrr_car_hi": "ratio",
+      "B_bike_x": "estimate",
+      "se_bike_x": "se",
+      "p_bike_x": "p",
+      "rrr_bike_x": "ratio",
+      "rrr_bike_lo": "ratio",
+      "rrr_bike_hi": "ratio",
+      "B_car_int": "estimate",
+      "B_bike_int": "estimate",
+      "lr": "stat",
+      "mcfadden": "estimate"
+    },
+    "text": "Simulated commute data (reference bus): car RRR per unit x = {{rrr_car_x}} (95% CI {{rrr_car_lo}} to {{rrr_car_hi}}), bike RRR = {{rrr_bike_x}} (95% CI {{rrr_bike_lo}} to {{rrr_bike_hi}}).",
+    "r_check": "set.seed(42)\nn <- 180; x <- round(rnorm(n, 0, 1), 2)\neta2 <- 0.2 + 0.9 * x; eta3 <- -0.4 - 0.7 * x\npr <- cbind(1, exp(eta2), exp(eta3)); pr <- pr / rowSums(pr)\ny <- factor(apply(pr, 1, function(p) sample(c(\"bus\", \"car\", \"bike\"), 1, prob = p)), levels = c(\"bus\", \"car\", \"bike\"))\nX <- cbind(1, x); Y <- sapply(levels(y), function(l) as.integer(y == l))\nnll <- function(b) { B <- matrix(b, 2, byrow = TRUE); eta <- cbind(0, X %*% t(B))\n  -sum(Y * eta) + sum(log(rowSums(exp(eta)))) }\nB <- coef(nnet::multinom(y ~ x, trace = FALSE, maxit = 1000))\nfor (it in 1:30) { eta <- cbind(0, X %*% t(B)); P <- exp(eta) / rowSums(exp(eta))\n  g <- as.vector(t(crossprod(Y[, -1] - P[, -1], X)))\n  I <- matrix(0, 4, 4)\n  for (k in 1:2) for (l in 1:2) I[(k - 1) * 2 + 1:2, (l - 1) * 2 + 1:2] <- crossprod(X, X * (P[, k + 1] * ((k == l) - P[, l + 1])))\n  B <- B + matrix(solve(I, g), 2, byrow = TRUE) }\nse <- matrix(sqrt(diag(solve(I))), 2, byrow = TRUE); zq <- qnorm(0.975)\nll <- -nll(as.vector(t(B))); ll0 <- sum(colSums(Y) * log(colMeans(Y)))\nc(n_bus = sum(y == \"bus\"), n_car = sum(y == \"car\"), n_bike = sum(y == \"bike\"),\n  B_car_x = B[1, 2], se_car_x = se[1, 2], z_car_x = B[1, 2] / se[1, 2], p_car_x = 2 * pnorm(-abs(B[1, 2] / se[1, 2])),\n  rrr_car_x = exp(B[1, 2]), rrr_car_lo = exp(B[1, 2] - zq * se[1, 2]), rrr_car_hi = exp(B[1, 2] + zq * se[1, 2]),\n  B_bike_x = B[2, 2], se_bike_x = se[2, 2], p_bike_x = 2 * pnorm(-abs(B[2, 2] / se[2, 2])),\n  rrr_bike_x = exp(B[2, 2]), rrr_bike_lo = exp(B[2, 2] - zq * se[2, 2]), rrr_bike_hi = exp(B[2, 2] + zq * se[2, 2]),\n  B_car_int = B[1, 1], B_bike_int = B[2, 1],\n  lr = 2 * (ll - ll0), mcfadden = 1 - ll / ll0)",
+    "values": {
+      "n_bus": 39,
+      "n_car": 81,
+      "n_bike": 60,
+      "B_car_x": 1.10578262122912,
+      "se_car_x": 0.274890846661207,
+      "z_car_x": 4.02262437858457,
+      "p_car_x": 5.75532436362427e-05,
+      "rrr_car_x": 3.02158830284404,
+      "rrr_car_lo": 1.76298159204489,
+      "rrr_car_hi": 5.17872444787923,
+      "B_bike_x": -0.749909667237703,
+      "se_bike_x": 0.269743569084341,
+      "p_bike_x": 0.00543449092971597,
+      "rrr_bike_x": 0.472409224843856,
+      "rrr_bike_lo": 0.278427563748833,
+      "rrr_bike_hi": 0.801538729545085,
+      "B_car_int": 0.53208893715136,
+      "B_bike_int": 0.110686604412776,
+      "lr": 65.3522889932006,
+      "mcfadden": 0.171760691570758
+    }
+  },
+  "assumptions": [
+    "Independent observations.",
+    "Unordered outcome categories (or order deliberately ignored).",
+    "Independence of irrelevant alternatives (substantive).",
+    "Linearity on each log-odds scale; enough observations per category; no separation."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C41",
+      "when": "The categories are ordered and proportional odds is plausible (fewer parameters)."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Only one category versus all others matters (binary outcome)."
+    },
+    {
+      "lesson": "method.C23",
+      "when": "A single categorical predictor and no adjustment (chi-square test of independence)."
+    },
+    {
+      "lesson": "method.C49",
+      "when": "Clustered multinomial outcomes (mixed baseline-category logit)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "RRR = 3.0 for car: people with one unit higher x are three times as likely to commute by car.",
+      "right": "Per unit of x, the odds of car rather than bus are multiplied by 3.0 (95% CI ...); see predicted probabilities for absolute changes.",
+      "why": "The RRR compares a category with the reference, on the odds scale."
+    },
+    {
+      "wrong": "Car vs bike can be read off by comparing their p-values against bus.",
+      "right": "Compute the car vs bike contrast (B_car - B_bike) or refit with bike as reference.",
+      "why": "Each printed comparison is against the reference category only."
+    },
+    {
+      "wrong": "Reporting estimates from a fit flagged multinom.fit.not_at_mle as converged results.",
+      "right": "Report the flag; rescale or simplify the model until it converges, or treat the estimates as unreliable.",
+      "why": "The estimates are not maximum-likelihood estimates."
+    }
+  ],
+  "limitations": [
+    "Wald intervals only.",
+    "No IIA test, no penalised estimation for separation.",
+    "Many parameters: K - 1 per predictor column.",
+    "Unweighted, independent observations."
+  ],
+  "inputs": [
+    "Categorical outcome (3+ observed categories)",
+    "Reference category (default: first)",
+    "1-10 predictors",
+    "Interactions",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients by comparison category: B, SE, z, p, RRR with Wald CI",
+    "Model fit: n, categories, deviance, logLik, AIC, BIC, LR chi-square, df, p, McFadden R2, converged",
+    "Type II likelihood-ratio term tests",
+    "Predicted category probabilities",
+    "Convergence / separation flags with stable identifiers"
+  ],
+  "code": {
+    "method_id": "multinom_reg"
+  },
+  "examples": [
+    "ex.C42"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.C42.ref",
+    "exr.C42.numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Reference category and why",
+      "n per outcome category",
+      "RRRs with CIs for each comparison, and joint term tests",
+      "Predicted probabilities for key profiles",
+      "Convergence / separation status",
+      "Software and fitting rule"
+    ],
+    "examples": {
+      "apa7": "A multinomial logistic regression with bus as the reference category showed that higher x was associated with higher odds of commuting by car, RRR = {{rrr_car_x}}, 95% CI [{{rrr_car_lo}}, {{rrr_car_hi}}], z = {{z_car_x}}, p = {{p_car_x}}, and lower odds of cycling, RRR = {{rrr_bike_x}}, 95% CI [{{rrr_bike_lo}}, {{rrr_bike_hi}}], p = {{p_bike_x}}; model chi-square(2) = {{lr}}.",
+      "clinical": "Relative to bus, each unit of x multiplied the odds of car by {{rrr_car_x}} (95% CI {{rrr_car_lo}} to {{rrr_car_hi}}; p = {{p_car_x}}, z = {{z_car_x}}) and the odds of bike by {{rrr_bike_x}} (95% CI {{rrr_bike_lo}} to {{rrr_bike_hi}}; p = {{p_bike_x}}); likelihood-ratio chi-square {{lr}}, 2 df.",
+      "general": "Baseline-category logit (reference = bus; maximum likelihood, Wald CIs): car vs bus RRR {{rrr_car_x}} ({{rrr_car_lo}}-{{rrr_car_hi}}), z = {{z_car_x}}, p = {{p_car_x}}; bike vs bus RRR {{rrr_bike_x}} ({{rrr_bike_lo}}-{{rrr_bike_hi}}), p = {{p_bike_x}}; LR chi-square {{lr}} (2 df)."
+    },
+    "not_to_write": [
+      "'x made car use three times more likely.'",
+      "'Bike and car did not differ' based on their separate comparisons with bus.",
+      "Estimates from a flagged non-converged or separated fit without the flag."
+    ]
+  },
+  "valid_cases": [
+    "Commute mode (3-5 categories) by age, income and region",
+    "Diagnostic category (unordered) with a chosen clinically natural reference",
+    "Ordered outcome as a sensitivity check when proportional odds fails"
+  ],
+  "invalid_cases": [
+    "Fewer than 3 observed categories: refused",
+    "Reference category not observed in the analysed rows: refused",
+    "Singular information matrix (sparse categories or separation): refused as not estimable",
+    "Full factorial with more than 4 predictors: refused"
+  ],
+  "tests": [],
+  "references": [
+    "agresti_2013",
+    "hosmer_2013",
+    "venables_ripley_2002_nnet",
+    "fox_weisberg_2019",
+    "konis_2007",
+    "mcfadden_1974",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C42 'r_pattern' is 'nnet::multinom(category~x,data=d)'; StatExplore uses nnet::multinom only as a starting point and then polishes to the maximum likelihood by Newton-Raphson with a stationarity and separation check (multinomial fitting rule 2), so estimates can differ from a plain multinom() call in the later digits or, with badly scaled predictors, more."
+}

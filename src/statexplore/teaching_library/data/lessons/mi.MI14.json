@@ -1,0 +1,248 @@
+{
+  "id": "mi.MI14",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Pooled predictions, margins and effects (incl. mediation)",
+  "summary": "Predictions, standardized margins, contrasts, slopes, effect sizes and indirect effects after MI: compute the target and its variance within each completed set on a common grid and scale, then pool; otherwise show labelled per-imputation results.",
+  "matrix_ids": [
+    "MI14"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI14",
+    "mi:MI-R15",
+    "mi:MI-R17"
+  ],
+  "options": {},
+  "synonyms": [
+    "pooled predictions",
+    "predicted probability after MI",
+    "marginal effects after MI",
+    "emmeans after MI",
+    "standardized effect after MI",
+    "mediation after MI",
+    "indirect effect MI",
+    "pool on the link scale"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data",
+      "prediction",
+      "explain_outcome"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "A derived quantity of the fixed analysis model (prediction at stated covariate values, standardized margin, contrast, slope, effect size or indirect effect), defined identically in every completed set.",
+    "null": "As defined for the derived quantity (e.g. contrast = 0); none for a prediction.",
+    "statistic": "Per-set estimate and variance of the target on an approximately normal scale (e.g. link scale), Rubin-pooled, then back-transformed.",
+    "interval": "Pooled CI on the working scale with Barnard-Rubin df, endpoints back-transformed (e.g. inverse logit)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does this cover?",
+        "text": "Things computed from a fitted model: the predicted risk for a typical patient, an average treatment effect on the probability scale, a slope, a standardized effect size or a mediation (indirect) effect. After imputation, each of these is computed in every completed data set and then combined."
+      },
+      {
+        "id": "rule",
+        "heading": "Combine on the right scale",
+        "text": "For a predicted probability, combine on the log-odds scale and convert back; the plain average of the probabilities is not a valid interval-ready summary."
+      },
+      {
+        "id": "cannot",
+        "heading": "What is refused",
+        "text": "Averaging confidence intervals, or building an indirect effect by multiplying pooled coefficients without a valid variance, is refused.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "r17",
+        "heading": "MI-R17: predictions, margins, contrasts, slopes",
+        "text": "Requires the same target, grid (covariate values), scale and covariates in every set; the variance of the target is computed within each fit (e.g. delta method for a link-scale prediction) and pooled. A pooled link-scale prediction and a pooled mean response (average of predicted probabilities over the sample) are different estimands. Standardized or marginal quantities are offered only where their within-fit variance and pooling are verified; otherwise individual results are shown, labelled, without an inferential CI."
+      },
+      {
+        "id": "r15",
+        "heading": "MI-R15: mediation and nonlinear effect sizes",
+        "text": "An indirect effect needs its own estimator and variance in each set (or a verified nesting of MI and bootstrap). The product of pooled a and b coefficients is not a generic indirect-effect estimator with valid uncertainty. Causal limitations of mediation (sequential ignorability) are unchanged by imputation. Standardized effect sizes depend on SDs that differ across sets; they are pooled only with a verified rule."
+      },
+      {
+        "id": "plots",
+        "heading": "Plots",
+        "text": "A plot of pooled predictions uses the exact pooled values and their pooled intervals."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "scale",
+        "heading": "Why pool on the link scale",
+        "text": "Rubin's rules rely on approximate normality of the per-set estimates. Probabilities near 0 or 1 are bounded and skewed; logits are closer to normal (Marshall et al. 2009). The average of per-set probabilities differs slightly from the inverse logit of the pooled logit (Jensen)."
+      },
+      {
+        "id": "bootstrap",
+        "heading": "MI and bootstrap",
+        "text": "For quantities without an analytic variance, bootstrap within each imputation and pool, or impute within each bootstrap sample; both orderings have been studied and only the verified one is enabled. Bootstrap percentile intervals are not averaged across sets."
+      },
+      {
+        "id": "survey",
+        "heading": "Survey margins",
+        "text": "A coefficient-only standardization cannot replace a full design-based margin; survey margins follow MI12."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Target theta = g(beta, x*) at grid x*; in set i: eta_i = x*' beta_i (link scale) with variance U_i = x*' V_i x*; inverse link h (e.g. plogis)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "theta = h(x*' beta): the model-based prediction at covariate profile x* (conditional on x*)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Pool eta_i with Rubin's rules: etabar, T, nu (MI08). CI on the link scale etabar ± t(nu) sqrt(T); prediction h(etabar) with CI [h(lower), h(upper)]. The mean of h(eta_i) is not h(etabar) in general."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example (predicted probability)",
+        "text": "Per-set logits (-0.85, -0.70, -0.95, -0.78, -0.62) with SEs (0.21, 0.22, 0.20, 0.21, 0.23), nu_com = infinity: pooled logit {{qbar}} (SE {{se}}, df {{df}}); predicted probability {{prob}} (95% CI {{prob_low}} to {{prob_high}}). The plain mean of the five probabilities is {{mean_prob}}, close here but not the pooled estimate and without a valid interval."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Per-imputation logits (-0.85, -0.70, -0.95, -0.78, -0.62), SE (0.21, 0.22, 0.20, 0.21, 0.23), m = 5, dfcom = Inf (fixed illustrative numbers)",
+    "r_check": "eta <- c(-0.85, -0.70, -0.95, -0.78, -0.62); se <- c(0.21, 0.22, 0.20, 0.21, 0.23)\nps <- mice::pool.scalar(eta, se^2, dfcom = Inf)\nci <- ps$qbar + c(-1, 1) * qt(0.975, ps$df) * sqrt(ps$t)\nc(qbar = ps$qbar, se = sqrt(ps$t), df = ps$df, prob = plogis(ps$qbar), prob_low = plogis(ci[1]),\n  prob_high = plogis(ci[2]), mean_prob = mean(plogis(eta)))",
+    "values": {
+      "qbar": -0.78,
+      "se": 0.256203044478398,
+      "df": 44.2285640376567,
+      "prob": 0.314319886061746,
+      "prob_low": 0.214793784378501,
+      "prob_high": 0.434446510675053,
+      "mean_prob": 0.314846248964583
+    },
+    "kinds": {
+      "qbar": "estimate",
+      "se": "se",
+      "df": "df",
+      "prob": "probability",
+      "prob_low": "probability",
+      "prob_high": "probability",
+      "mean_prob": "probability"
+    },
+    "text": "Pooled predicted probability {{prob}} (95% CI {{prob_low}} to {{prob_high}}) from pooling on the logit scale."
+  },
+  "assumptions": [
+    "Same target, grid, scale and covariates in every set.",
+    "Within-fit variance of the target available and valid.",
+    "Approximate normality on the pooling scale."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI08",
+      "when": "Pooling formulas."
+    },
+    {
+      "lesson": "mi.MI09",
+      "when": "Pooled coefficients rather than derived quantities."
+    },
+    {
+      "lesson": "method.C47",
+      "when": "Mediation analysis in complete data."
+    },
+    {
+      "lesson": "crosscutting.X03",
+      "when": "Effects and CIs in general."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Pooled predicted risk = mean of the five predicted risks, with the CI = mean of the five CIs.",
+      "right": "Pool the logits and their variances; back-transform the pooled logit and its limits.",
+      "why": "Averaged intervals ignore between-imputation variance; probabilities are not normal on their scale."
+    },
+    {
+      "wrong": "Indirect effect = pooled a x pooled b with SE from the Sobel formula using pooled SEs.",
+      "right": "Estimate the indirect effect and its variance within each set (or with a verified MI-bootstrap scheme), then pool.",
+      "why": "The product of pooled coefficients has no verified pooled variance."
+    }
+  ],
+  "limitations": [
+    "Only verified target-specific pooling is enabled.",
+    "Margins over the sample differ from predictions at a profile.",
+    "Mediation keeps its causal assumptions after MI."
+  ],
+  "inputs": [
+    "Fixed analysis model",
+    "Prediction grid / contrast definition / scale",
+    "Imputation set"
+  ],
+  "outputs": [
+    "Pooled target with CI on the reported scale",
+    "Per-imputation targets",
+    "Refusal or labelled descriptive view when pooling is not verified"
+  ],
+  "code": {
+    "method_id": "mi:MI14"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.MI14.prob"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Target definition (grid, scale, conditional vs marginal)",
+      "Pooling scale and back-transformation",
+      "Pooled estimate and CI",
+      "m and df"
+    ],
+    "examples": {
+      "apa7": "The predicted probability for the reference profile, pooled on the logit scale over m = 5 imputations, was {{prob}}, 95% CI [{{prob_low}}, {{prob_high}}] (logit {{qbar}}, SE {{se}}, df = {{df}}).",
+      "clinical": "Predicted risk for the reference patient profile: {{prob}} (95% CI {{prob_low}} to {{prob_high}}), pooled across 5 imputations on the log-odds scale (logit {{qbar}}, SE {{se}}, df {{df}}).",
+      "general": "Pooled logit {{qbar}} (SE {{se}}, df {{df}}); back-transformed probability {{prob}} (95% CI {{prob_low}} to {{prob_high}})."
+    },
+    "not_to_write": [
+      "'The mean of the per-imputation predicted probabilities and of their CIs was ...'",
+      "'The indirect effect (pooled a x pooled b) was significant.'"
+    ]
+  },
+  "valid_cases": [
+    "Predicted probability at a fixed profile pooled on the logit scale",
+    "A linear contrast c'beta pooled with c'U_i c variances"
+  ],
+  "invalid_cases": [
+    "Averaged CIs (refused)",
+    "Product of pooled coefficients as a pooled indirect effect (refused)",
+    "Different grids or scales across sets (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "g_marshall_2009",
+    "rubin_1987",
+    "barnard_rubin_1999",
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

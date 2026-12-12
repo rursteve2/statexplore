@@ -1,0 +1,124 @@
+{
+  "lenth_2001": {
+    "citation": "Lenth, R. V. (2001). Some practical guidelines for effective sample size determination. The American Statistician, 55(3), 187-193.",
+    "kind": "primary",
+    "doi": "10.1198/000313001317098149"
+  },
+  "hoenig_heisey_2001": {
+    "citation": "Hoenig, J. M., & Heisey, D. M. (2001). The abuse of power: The pervasive fallacy of power calculations for data analysis. The American Statistician, 55(1), 19-24.",
+    "kind": "primary",
+    "doi": "10.1198/000313001300339897"
+  },
+  "faul_2007": {
+    "citation": "Faul, F., Erdfelder, E., Lang, A.-G., & Buchner, A. (2007). G*Power 3: A flexible statistical power analysis program for the social, behavioral, and biomedical sciences. Behavior Research Methods, 39(2), 175-191.",
+    "kind": "software",
+    "doi": "10.3758/BF03193146"
+  },
+  "fleiss_2003": {
+    "citation": "Fleiss, J. L., Levin, B., & Paik, M. C. (2003). Statistical Methods for Rates and Proportions (3rd ed.). Wiley.",
+    "kind": "textbook"
+  },
+  "chow_shao_wang_2008": {
+    "citation": "Chow, S.-C., Shao, J., & Wang, H. (2008). Sample Size Calculations in Clinical Research (2nd ed.). Chapman & Hall/CRC.",
+    "kind": "textbook"
+  },
+  "fisher_1921": {
+    "citation": "Fisher, R. A. (1921). On the 'probable error' of a coefficient of correlation deduced from a small sample. Metron, 1, 3-32.",
+    "kind": "primary"
+  },
+  "gatsonis_sampson_1989": {
+    "citation": "Gatsonis, C., & Sampson, A. R. (1989). Multiple correlation: Exact power and sample size calculations. Psychological Bulletin, 106(3), 516-524.",
+    "kind": "primary"
+  },
+  "donner_klar_2000": {
+    "citation": "Donner, A., & Klar, N. (2000). Design and Analysis of Cluster Randomization Trials in Health Research. Arnold.",
+    "kind": "textbook"
+  },
+  "kish_1965": {
+    "citation": "Kish, L. (1965). Survey Sampling. Wiley.",
+    "kind": "textbook"
+  },
+  "eldridge_2006": {
+    "citation": "Eldridge, S. M., Ashby, D., & Kerry, S. (2006). Sample size for cluster randomized trials: effect of coefficient of variation of cluster size and analysis method. International Journal of Epidemiology, 35(5), 1292-1300.",
+    "kind": "primary",
+    "doi": "10.1093/ije/dyl129"
+  },
+  "campbell_2012": {
+    "citation": "Campbell, M. K., Piaggio, G., Elbourne, D. R., & Altman, D. G. (2012). Consort 2010 statement: extension to cluster randomised trials. BMJ, 345, e5661.",
+    "kind": "guideline",
+    "doi": "10.1136/bmj.e5661"
+  },
+  "schuirmann_1987": {
+    "kind": "primary",
+    "citation": "Schuirmann, D. J. (1987). A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability. Journal of Pharmacokinetics and Biopharmaceutics, 15(6), 657-680.",
+    "doi": "10.1007/BF01068419"
+  },
+  "phillips_1990": {
+    "citation": "Phillips, K. F. (1990). Power of the two one-sided tests procedure in bioequivalence. Journal of Pharmacokinetics and Biopharmaceutics, 18(2), 137-144.",
+    "kind": "primary"
+  },
+  "owen_1965": {
+    "citation": "Owen, D. B. (1965). A special case of a bivariate non-central t-distribution. Biometrika, 52(3/4), 437-446.",
+    "kind": "primary"
+  },
+  "lakens_2017": {
+    "citation": "Lakens, D. (2017). Equivalence tests: A practical primer for t tests, correlations, and meta-analyses. Social Psychological and Personality Science, 8(4), 355-362.",
+    "kind": "primary",
+    "doi": "10.1177/1948550617697177"
+  },
+  "piaggio_2012": {
+    "citation": "Piaggio, G., Elbourne, D. R., Pocock, S. J., Evans, S. J. W., & Altman, D. G. (2012). Reporting of noninferiority and equivalence randomized trials: Extension of the CONSORT 2010 statement. JAMA, 308(24), 2594-2604.",
+    "kind": "guideline",
+    "doi": "10.1001/jama.2012.87802"
+  },
+  "ich_e9_1998": {
+    "citation": "International Conference on Harmonisation (1998). ICH Harmonised Tripartite Guideline E9: Statistical Principles for Clinical Trials.",
+    "kind": "guideline"
+  },
+  "stone_1974": {
+    "citation": "Stone, M. (1974). Cross-validatory choice and assessment of statistical predictions. Journal of the Royal Statistical Society, Series B, 36(2), 111-147.",
+    "kind": "primary"
+  },
+  "hastie_2009": {
+    "citation": "Hastie, T., Tibshirani, R., & Friedman, J. (2009). The Elements of Statistical Learning: Data Mining, Inference, and Prediction (2nd ed.). Springer. Chapter 7 (model assessment and selection).",
+    "kind": "textbook"
+  },
+  "roberts_2017": {
+    "citation": "Roberts, D. R., Bahn, V., Ciuti, S., Boyce, M. S., Elith, J., Guillera-Arroita, G., Hauenstein, S., Lahoz-Monfort, J. J., Schroder, B., Thuiller, W., Warton, D. I., Wintle, B. A., Hartig, F., & Dormann, C. F. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. Ecography, 40(8), 913-929.",
+    "kind": "primary",
+    "doi": "10.1111/ecog.02881"
+  },
+  "varma_simon_2006": {
+    "citation": "Varma, S., & Simon, R. (2006). Bias in error estimation when using cross-validation for model selection. BMC Bioinformatics, 7, 91.",
+    "kind": "primary",
+    "doi": "10.1186/1471-2105-7-91"
+  },
+  "ambroise_mclachlan_2002": {
+    "citation": "Ambroise, C., & McLachlan, G. J. (2002). Selection bias in gene extraction on the basis of microarray gene-expression data. Proceedings of the National Academy of Sciences, 99(10), 6562-6566.",
+    "kind": "primary",
+    "doi": "10.1073/pnas.102102699"
+  },
+  "steyerberg_2019": {
+    "citation": "Steyerberg, E. W. (2019). Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating (2nd ed.). Springer.",
+    "kind": "textbook"
+  },
+  "collins_2015": {
+    "citation": "Collins, G. S., Reitsma, J. B., Altman, D. G., & Moons, K. G. M. (2015). Transparent reporting of a multivariable prediction model for individual prognosis or diagnosis (TRIPOD): The TRIPOD statement. Annals of Internal Medicine, 162(1), 55-63.",
+    "kind": "guideline",
+    "doi": "10.7326/M14-0697"
+  },
+  "brier_1950": {
+    "citation": "Brier, G. W. (1950). Verification of forecasts expressed in terms of probability. Monthly Weather Review, 78(1), 1-3.",
+    "kind": "primary"
+  },
+  "hanley_mcneil_1982": {
+    "citation": "Hanley, J. A., & McNeil, B. J. (1982). The meaning and use of the area under a receiver operating characteristic (ROC) curve. Radiology, 143(1), 29-36.",
+    "kind": "primary",
+    "doi": "10.1148/radiology.143.1.7063747"
+  },
+  "hyndman_2021": {
+    "citation": "Hyndman, R. J., & Athanasopoulos, G. (2021). Forecasting: Principles and Practice (3rd ed.). OTexts. Section on time series cross-validation (evaluation on a rolling forecasting origin).",
+    "kind": "textbook",
+    "url": "https://otexts.com/fpp3/"
+  }
+}

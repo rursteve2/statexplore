@@ -1,0 +1,243 @@
+{
+  "id": "mi.MI07",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Passive, structural and constrained imputation",
+  "summary": "Keeps deterministic relationships (e.g. BMI = weight / height², sum scores) exact during imputation, never imputes structurally not-applicable cells, and respects bounds and skips explicitly.",
+  "matrix_ids": [
+    "MI07"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI07"
+  ],
+  "options": {},
+  "synonyms": [
+    "passive imputation",
+    "derived variables in MI",
+    "just another variable",
+    "skip patterns",
+    "structural missing",
+    "where matrix",
+    "constrained imputation",
+    "post-processing",
+    "BMI imputation"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "not applicable: these are rules of the imputation plan; estimands come from the analysis model.",
+    "null": "not applicable.",
+    "statistic": "Passive variable z = f(x_1, ..., x_q) recomputed from the current imputed values at its position in the visit order (mice method '~ I(f(...))'); structural cells are excluded via the 'where' mask.",
+    "interval": "not applicable."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What problem does it solve?",
+        "text": "Some variables are calculated from others: BMI from weight and height, a total score from items. If weight is imputed, BMI should be recalculated from the imputed weight, not imputed separately (which could give a BMI that does not match). Some cells should never be filled at all, such as 'number of pregnancies' for a participant to whom it does not apply."
+      },
+      {
+        "id": "rules",
+        "heading": "The rules in short",
+        "text": "- Recalculate derived variables from imputed ingredients (passive imputation).\n- Never impute 'not applicable' cells.\n- Keep imputations inside allowed ranges by choosing a suitable method, not by rounding or cutting off values afterwards."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it cannot do",
+        "text": "Passive imputation keeps formulas consistent; it does not make the imputation model correct.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "passive",
+        "heading": "Passive imputation",
+        "text": "In mice a passive variable has a method like `~ I(wgt / hgt^2)`; it is recomputed every time its turn comes in the visit order. The derived variable may be a predictor for other variables, but its own ingredients must not be predicted from it (remove that feedback in the predictor matrix) to avoid a cycle. The plan verifies the exact relationship in every completed set."
+      },
+      {
+        "id": "structural",
+        "heading": "Structural and skip-pattern cells",
+        "text": "Structural not-applicable cells are separated from ordinary NA in all outputs. They are excluded from imputation (mice's `where` matrix set to FALSE there) and from the eligible denominator. Identifiers, time, cluster keys and weights are not imputed by default."
+      },
+      {
+        "id": "constraints",
+        "heading": "Bounds and discrete values",
+        "text": "PMM keeps observed values and so respects bounds and discreteness; normal-model draws may not. Post-hoc rounding or clamping is refused unless an explicitly validated method is chosen."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "jav",
+        "heading": "Passive versus 'just another variable'",
+        "text": "For a nonlinear term used in the analysis (x², x·z, a ratio), passive imputation keeps the deterministic relation but imputes the ingredients from models that do not contain the derived term's relation with the outcome, which can bias the analysis coefficient. Treating the derived term as just another variable (imputing it directly) preserves associations under some conditions but breaks the identity (von Hippel 2009). Neither is universally right; the plan states the choice, and substantive-model-compatible methods are an option only when verified in the pinned release (`mice.impute.smc` is not present in mice 3.20.0)."
+      },
+      {
+        "id": "cycles",
+        "heading": "Ordering and cycles",
+        "text": "The visit order must place the passive variable after its ingredients; the predictor matrix must not use the passive variable to impute its own ingredients. StatExplore checks both and verifies the identity exactly in every completed set."
+      },
+      {
+        "id": "skips",
+        "heading": "Skip patterns",
+        "text": "If 'smokes = no' implies 'cigarettes per day' is not applicable, imputing smoking status also determines whether the follow-up item exists. This needs an explicit conditional plan; a generic chained model would impute impossible combinations."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Ingredients x_1..x_q; derived z = f(x_1, ..., x_q); where-mask W_ij = 1 if cell (i, j) is to be imputed; eligibility E_ij = 0 for structural cells (W_ij = 0 there)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Target",
+        "text": "A completed data set in which z_i = f(x_i) holds exactly for every row and every imputation, and no structural cell carries a value."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm",
+        "text": "Within each iteration, visit variables in order; impute each ingredient from its conditional model; when z's turn comes, set z_i = f(current x_i) in the cells of z flagged for imputation (observed z values are kept). Repeat for the set number of iterations; check |z_i - f(x_i)| = 0 in each completed set."
+      },
+      {
+        "id": "formulas",
+        "heading": "Denominators",
+        "text": "Eligible missing percent = 100 x n_NA / (n_rows - n_structural); all-rows percent = 100 x n_NA / n_rows. Both are shown when structural cells exist."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "One completed set has imputed weight 72.4 kg and height 1.68 m, so passive BMI = {{bmi}}. A variable has 40 rows, 10 structurally not applicable and 6 ordinary NA: {{pct_eligible}}% missing among eligible rows versus {{pct_all_rows}}% of all rows."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Imputed weight 72.4 kg, height 1.68 m; 40 rows, 10 structural, 6 ordinary NA (synthetic)",
+    "r_check": "wgt <- 72.4; hgt <- 1.68  # imputed weight (kg) and height (m) in one completed set\nbmi <- wgt / hgt^2\nrows <- 40; structural <- 10; na_eligible <- 6\nc(bmi = bmi, pct_eligible = 100 * na_eligible / (rows - structural), pct_all_rows = 100 * na_eligible / rows)",
+    "values": {
+      "bmi": 25.6519274376417,
+      "pct_eligible": 20,
+      "pct_all_rows": 15
+    },
+    "kinds": {
+      "bmi": "estimate",
+      "pct_eligible": "percent",
+      "pct_all_rows": "percent"
+    },
+    "text": "Passive BMI = {{bmi}}; missing {{pct_eligible}}% of eligible rows vs {{pct_all_rows}}% of all rows."
+  },
+  "assumptions": [
+    "The deterministic relationship is exact and correctly specified.",
+    "Structural applicability is declared per cell.",
+    "Visit order and predictor matrix prevent feedback cycles."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI03",
+      "when": "Imputing the continuous ingredients."
+    },
+    {
+      "lesson": "mi.MI01",
+      "when": "Declaring structural masks and denominators."
+    },
+    {
+      "lesson": "mi.MI15",
+      "when": "How completed sets and masks are stored and exported."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Imputing weight, height and BMI each with PMM independently.",
+      "right": "Impute weight and height; derive BMI passively (or justify treating it as just another variable).",
+      "why": "Independent imputation produces BMI values inconsistent with the imputed weight and height."
+    },
+    {
+      "wrong": "Imputing 'cigarettes per day' for participants who do not smoke.",
+      "right": "Mark the cells structurally not applicable and exclude them from imputation.",
+      "why": "There is no unknown value to recover; imputing invents data."
+    },
+    {
+      "wrong": "Rounding normal-model draws of a 0-10 score and clamping them at 0 and 10.",
+      "right": "Use PMM (observed values) or a validated bounded method.",
+      "why": "Ad hoc post-processing distorts distributions and is refused without a validated method."
+    }
+  ],
+  "limitations": [
+    "Passive imputation can bias nonlinear analysis terms when the imputation models ignore them.",
+    "Complex skip logic needs a dedicated conditional plan.",
+    "Substantive-model-compatible FCS is not in the pinned mice 3.20.0."
+  ],
+  "inputs": [
+    "Derived-variable formulas",
+    "Visit order and predictor matrix",
+    "Structural masks (where)",
+    "Bounds"
+  ],
+  "outputs": [
+    "Verified identities per completed set",
+    "Separate structural vs NA counts",
+    "Plan with passive steps"
+  ],
+  "code": {
+    "method_id": "mi:MI07"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.MI07.passive"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Derived variables and whether passive or imputed directly",
+      "Structural masks and denominators",
+      "Handling of bounds / discreteness"
+    ],
+    "examples": {
+      "apa7": "BMI was derived passively from imputed weight and height in each imputation (e.g. {{bmi}} kg/m² for 72.4 kg and 1.68 m); structurally inapplicable items were not imputed ({{pct_eligible}}% missing among eligible participants, {{pct_all_rows}}% of all).",
+      "clinical": "BMI was recalculated from imputed weight and height ({{bmi}} kg/m² in the illustrated case); not-applicable items were excluded from imputation; missingness {{pct_eligible}}% of eligible vs {{pct_all_rows}}% of all patients.",
+      "general": "Passive imputation BMI = wgt/hgt² (example {{bmi}}); structural cells excluded; missing percent eligible {{pct_eligible}}, all rows {{pct_all_rows}}."
+    },
+    "not_to_write": [
+      "'All missing values were imputed' when structural cells exist.",
+      "'Imputed values were rounded to valid categories.'"
+    ]
+  },
+  "valid_cases": [
+    "BMI derived passively from imputed weight and height",
+    "Total score derived from imputed items",
+    "Skip-pattern follow-up item excluded via where mask"
+  ],
+  "invalid_cases": [
+    "Passive variable used to impute its own ingredients (cycle; refused)",
+    "Structural not-applicable cells imputed (refused)",
+    "Unvalidated rounding or clamping of draws (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "g_vonhippel_2009",
+    "g_white_royston_wood_2011",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

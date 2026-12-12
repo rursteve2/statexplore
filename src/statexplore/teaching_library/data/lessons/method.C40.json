@@ -1,0 +1,329 @@
+{
+  "id": "method.C40",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Binary logistic regression",
+  "summary": "Models the log odds of a chosen event category as a linear function of predictors (stats::glm, binomial, logit link); odds ratios with profile-likelihood intervals, likelihood-ratio term tests, separation check and predicted probabilities.",
+  "matrix_ids": [
+    "C40"
+  ],
+  "rev1_card": "C40",
+  "rev2_topic": null,
+  "routes": [
+    "registry:logistic",
+    "registry:logistic?interactions=none",
+    "registry:logistic?interactions=two_way",
+    "registry:logistic?interactions=full"
+  ],
+  "options": {
+    "registry:logistic?interactions=none": "None (default): main effects only (y ~ a + b + ...). Each coefficient is the effect of that predictor holding the others fixed, assuming the same effect at every value of the others (on the model's link scale).",
+    "registry:logistic?interactions=two_way": "All two-way: every pairwise product term is added ((a + b + c)^2). Main-effect coefficients then become conditional effects at the reference level / zero of the interacting predictor; centre continuous predictors if zero is not meaningful.",
+    "registry:logistic?interactions=full": "Full factorial: all interactions up to the highest order (a * b * c * d), limited to 4 predictors. Many parameters per event: check sparse cells and convergence; main effects are conditional on reference levels of every interacting predictor."
+  },
+  "synonyms": [
+    "logistic regression",
+    "logit model",
+    "binary logit",
+    "glm binomial",
+    "odds ratio regression"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "prediction",
+      "association"
+    ],
+    "variables": [
+      "binary"
+    ],
+    "design": [
+      "observational",
+      "experimental",
+      "independent_groups"
+    ],
+    "family": "Regression"
+  },
+  "facts": {
+    "estimand": "Conditional log odds of the modelled event: logit P(event | x) = x'B. exp(B) is the conditional odds ratio per unit (or versus the reference level), holding the other predictors fixed.",
+    "null": "Per coefficient H0: B = 0 (OR = 1), Wald z; per term H0: the term adds nothing (likelihood-ratio test, drop1); model H0: all slopes 0 (LR chi-square against the intercept-only model).",
+    "statistic": "Wald z = B / SE(B) (two-sided normal p); LR chi-square = difference in deviances with df = number of dropped parameters.",
+    "interval": "Profile-likelihood intervals for B at the chosen level (stats::confint), exponentiated for the odds ratio; Wald B +/- z SE, labelled, only if profiling fails. Predicted probabilities: interval on the logit scale, back-transformed."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How do the chances of a yes / no outcome (for example, recovery) depend on one or more predictors (age, treatment group, ...), each adjusted for the others?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each predictor gets an odds ratio. An odds ratio of 1.8 for 'treated' means the odds of the event are 1.8 times higher for treated than for control participants with the same values of the other predictors. For a continuous predictor it is the change in odds per one unit. The confidence interval gives the compatible range; the p-value tests whether the odds ratio is 1. The predicted-probability table translates the model into probabilities across the first predictor.\n\nCheck which category is the 'event': by default it is the second category of the outcome."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "An odds ratio is not a risk ratio ('1.8 times as likely' is wrong unless the event is rare). Observational associations are not causal effects. A large p-value does not show that a predictor has no association."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model and coding",
+        "text": "logit P(event) = B0 + B1 x1 + ... . The event is the category you choose, or by default the second category of the outcome (second factor level, or the larger of two numeric values); the other category is the reference. Categorical predictors use R's default treatment (dummy) coding: the first category in the variable's category order is the reference level, and each coefficient compares one level with it. Continuous predictors enter linearly (per one unit). Complete cases of outcome and predictors are used (at least 3)."
+      },
+      {
+        "id": "inference",
+        "heading": "Tests and intervals",
+        "text": "The coefficient table gives B, SE, Wald z and p, the odds ratio exp(B) and its profile-likelihood interval. The Wald p and the profile interval can disagree near the boundary (see the numeric example): the profile interval agrees with the likelihood-ratio term test, the Wald p does not have to. Term tests (drop1, likelihood ratio) test each term, respecting marginality: with interactions, main effects that are part of an interaction are not tested separately."
+      },
+      {
+        "id": "checks",
+        "heading": "Diagnostics StatExplore runs",
+        "text": "- Separation (detectseparation): if some coefficients are infinite they are listed and their ORs and CIs are not trustworthy; no automatic bias reduction (e.g. Firth) is applied.\n- Aliased (linearly dependent) predictors: refused.\n- Non-convergence: flagged.\n- Events per parameter: warning below 10.\n- Largest Cook's distance > 1: review recommended (heuristic)."
+      },
+      {
+        "id": "fit",
+        "heading": "Model fit",
+        "text": "Model LR chi-square against the intercept-only model, AIC, BIC, McFadden R2 = 1 - D_model / D_null, Tjur R2 = mean fitted P(event) among events minus among non-events. Pseudo-R2 values are not proportions of explained variance."
+      },
+      {
+        "id": "interpret",
+        "heading": "Interpretation",
+        "text": "Odds ratios are conditional on the other predictors and are non-collapsible: adding a predictor that is unrelated to the others but related to the outcome changes the OR even without confounding. Report predicted probabilities or risk differences for absolute effects."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "profile_wald",
+        "heading": "Profile versus Wald",
+        "text": "The Wald interval assumes the log-likelihood is quadratic in B; with small samples, few events or large effects it is not, and the profile-likelihood interval (inverting the LR test) has better coverage. StatExplore uses the profile interval and labels a Wald fallback; the coefficient p-values remain Wald z. When they disagree, report the LR test and profile interval together, or state which you use."
+      },
+      {
+        "id": "separation",
+        "heading": "Separation",
+        "text": "With complete or quasi-complete separation the maximum likelihood estimate does not exist (some B -> +/- infinity); glm still returns large finite numbers with huge SEs. The detectseparation check (linear programming) identifies this. Remedies (Firth penalisation, combining categories, exact logistic regression) are not offered; report the separation."
+      },
+      {
+        "id": "interactions",
+        "heading": "Interactions",
+        "text": "With interactions, a main-effect coefficient is the effect at the reference level / zero of the other variable, and an interaction OR is a ratio of odds ratios. Interactions on the log-odds scale do not equal interactions on the probability scale."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample size and missing data",
+        "text": "Events per parameter below about 10 signals possibly unstable estimates and biased ORs (away from 1). Complete-case analysis is valid under some missingness mechanisms (e.g. missingness depending on predictors only) but not in general; consider multiple imputation."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Wrong event category; interpreting OR as RR for a common event; stepwise selection by p; extrapolating predicted probabilities outside the observed predictor range."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y_i in {0, 1} (1 = event), design row x_i (intercept, dummies, covariates), pi_i = P(y_i = 1 | x_i) = 1 / (1 + exp(-x_i'B))."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "B in logit(pi) = x'B; OR_j = exp(B_j). H0: B_j = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm",
+        "text": "Log-likelihood l(B) = sum [y_i x_i'B - log(1 + exp(x_i'B))]. The score equations sum (y_i - pi_i) x_i = 0 have no closed-form solution; glm solves them by iteratively reweighted least squares (Fisher scoring). SE from the inverse information (X'WX)^-1, W = diag(pi_i (1 - pi_i)). Wald z = B_j / SE_j. LR = 2 [l(full) - l(reduced)] ~ chi-square(df) asymptotically. Profile interval: all b with 2 [l(B_hat) - max_{B: B_j = b} l(B)] <= chi-square_(1, level) quantile."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Simulated data (n = 80, seed 2026), {{events}} events; model event ~ x + group. x: B = {{B_x}}, SE = {{se_x}}, z = {{z_x}}, Wald p = {{p_x}}, OR = {{or_x}} with profile 95% CI [{{or_x_lo}}, {{or_x_hi}}]; LR term test chi-square = {{lr_x}}, p = {{p_lr_x}} - the Wald p is above 0.05 while the likelihood-based interval and test are not. Treated vs control: OR = {{or_grp}}, profile CI [{{or_grp_lo}}, {{or_grp_hi}}] versus Wald CI [{{or_grp_wlo}}, {{or_grp_whi}}]. Model LR = {{lr_model}}, McFadden R2 = {{mcfadden}}, Tjur R2 = {{tjur}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "set.seed(2026); n = 80; x ~ round(N(50, 10), 1); group control / treated (40 each); event probability plogis(-0.5 + 0.06 (x - 50) + 0.9 treated); outcome levels no < yes, event = yes (second category)",
+    "kinds": {
+      "events": "count",
+      "B_x": "estimate",
+      "se_x": "se",
+      "z_x": "stat",
+      "p_x": "p",
+      "or_x": "ratio",
+      "or_x_lo": "ratio",
+      "or_x_hi": "ratio",
+      "B_grp": "estimate",
+      "se_grp": "se",
+      "z_grp": "stat",
+      "p_grp": "p",
+      "or_grp": "ratio",
+      "or_grp_lo": "ratio",
+      "or_grp_hi": "ratio",
+      "or_grp_wlo": "ratio",
+      "or_grp_whi": "ratio",
+      "lr_x": "stat",
+      "p_lr_x": "p",
+      "lr_grp": "stat",
+      "p_lr_grp": "p",
+      "lr_model": "stat",
+      "mcfadden": "estimate",
+      "tjur": "estimate"
+    },
+    "text": "Simulated n = 80: OR per unit of x = {{or_x}} (profile 95% CI {{or_x_lo}} to {{or_x_hi}}, Wald p = {{p_x}}, LR p = {{p_lr_x}}); treated vs control OR = {{or_grp}} (95% CI {{or_grp_lo}} to {{or_grp_hi}}).",
+    "r_check": "set.seed(2026)\nn <- 80; x <- round(rnorm(n, 50, 10), 1); grp <- factor(rep(c(\"control\", \"treated\"), each = 40))\neta <- -0.5 + 0.06 * (x - 50) + 0.9 * (grp == \"treated\")\ny <- factor(ifelse(runif(n) < plogis(eta), \"yes\", \"no\"), levels = c(\"no\", \"yes\"))\nd <- data.frame(y, x, grp); d$ev <- as.integer(d$y == levels(d$y)[2])\nfit <- glm(ev ~ x + grp, data = d, family = binomial())\nco <- summary(fit)$coefficients\npci <- suppressMessages(confint(fit, level = 0.95)); wci <- confint.default(fit, level = 0.95)\nph <- fitted(fit); dr <- drop1(fit, test = \"LRT\")\nc(events = sum(d$ev), B_x = co[\"x\", 1], se_x = co[\"x\", 2], z_x = co[\"x\", 3], p_x = co[\"x\", 4], or_x = exp(co[\"x\", 1]),\n  or_x_lo = exp(pci[\"x\", 1]), or_x_hi = exp(pci[\"x\", 2]),\n  B_grp = co[\"grptreated\", 1], se_grp = co[\"grptreated\", 2], z_grp = co[\"grptreated\", 3], p_grp = co[\"grptreated\", 4],\n  or_grp = exp(co[\"grptreated\", 1]), or_grp_lo = exp(pci[\"grptreated\", 1]), or_grp_hi = exp(pci[\"grptreated\", 2]),\n  or_grp_wlo = exp(wci[\"grptreated\", 1]), or_grp_whi = exp(wci[\"grptreated\", 2]),\n  lr_x = dr[\"x\", \"LRT\"], p_lr_x = dr[\"x\", \"Pr(>Chi)\"], lr_grp = dr[\"grp\", \"LRT\"], p_lr_grp = dr[\"grp\", \"Pr(>Chi)\"],\n  lr_model = fit$null.deviance - fit$deviance, mcfadden = 1 - fit$deviance / fit$null.deviance,\n  tjur = mean(ph[d$ev == 1]) - mean(ph[d$ev == 0]))",
+    "values": {
+      "events": 43,
+      "B_x": 0.0501949844960069,
+      "se_x": 0.0261012633203654,
+      "z_x": 1.92308639930246,
+      "p_x": 0.0544692001228053,
+      "or_x": 1.05147609792633,
+      "or_x_lo": 1.001041907271,
+      "or_x_hi": 1.11010467073703,
+      "B_grp": 0.578559176194178,
+      "se_grp": 0.46660641193519,
+      "z_grp": 1.23992975963335,
+      "p_grp": 0.21500137540544,
+      "or_grp": 1.78346691705488,
+      "or_grp_lo": 0.72066547270976,
+      "or_grp_hi": 4.5318906263359,
+      "or_grp_wlo": 0.714642696652175,
+      "or_grp_whi": 4.4508315262016,
+      "lr_x": 4.01078540077174,
+      "p_lr_x": 0.0452100857407432,
+      "lr_grp": 1.55918730634502,
+      "p_lr_grp": 0.211784253920914,
+      "lr_model": 5.27124536612689,
+      "mcfadden": 0.0477238223492565,
+      "tjur": 0.0646530569965682
+    }
+  },
+  "assumptions": [
+    "Independent observations (no clustering or repeated measures).",
+    "Linearity of continuous predictors on the log-odds scale.",
+    "No separation; enough events per parameter.",
+    "Correct event / reference coding."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C27",
+      "when": "A single 2 x 2 table: risk difference, risk ratio and odds ratio without covariates."
+    },
+    {
+      "lesson": "method.C41",
+      "when": "The outcome has three or more ordered categories."
+    },
+    {
+      "lesson": "method.C42",
+      "when": "The outcome has three or more unordered categories."
+    },
+    {
+      "lesson": "method.C49",
+      "when": "Clustered or repeated binary outcomes (logistic mixed model)."
+    },
+    {
+      "lesson": "method.C54",
+      "when": "Survey data with weights and design (survey logistic)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Treated patients were 1.8 times more likely to recover (OR = 1.8).",
+      "right": "Treated patients had 1.8 times the odds of recovery (OR = 1.8, 95% CI ...); report predicted probabilities for the absolute difference.",
+      "why": "Odds ratios are not risk ratios unless the event is rare."
+    },
+    {
+      "wrong": "x was not associated with the event (Wald p = .054) although its 95% CI for the OR excludes 1.",
+      "right": "Report one coherent likelihood-based result: LR test p = ..., profile 95% CI ...; mention that the Wald p differs.",
+      "why": "Wald tests and profile intervals use different approximations; mixing them gives contradictory statements."
+    },
+    {
+      "wrong": "Ignoring the separation warning and reporting OR = 2.3e7.",
+      "right": "Report that the term is separated (infinite estimate, not estimable by maximum likelihood) and describe the data pattern.",
+      "why": "Under separation the MLE does not exist; the printed number is an artefact of the iteration."
+    }
+  ],
+  "limitations": [
+    "No Firth / penalised estimation for separation.",
+    "Wald z p-values in the coefficient table; profile intervals for ORs (Wald fallback labelled).",
+    "Unweighted, independent observations only (survey and mixed versions are separate analyses).",
+    "Odds ratios, not risk ratios."
+  ],
+  "inputs": [
+    "Binary outcome and event category (default: second category)",
+    "1-10 predictors",
+    "Interactions (none / two-way / full)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients: B, SE, z, p, OR with profile (or labelled Wald) CI",
+    "Model fit: n, events, deviances, LR chi-square, df, p, AIC, BIC, Tjur and McFadden R2, events per parameter, separation, convergence",
+    "Likelihood-ratio term tests",
+    "Predicted probabilities across the first predictor with CIs (and plot)",
+    "Influence assessment (largest Cook's distance)"
+  ],
+  "code": {
+    "method_id": "logistic"
+  },
+  "examples": [
+    "ex.C40"
+  ],
+  "simulations": [
+    "SIM05",
+    "SIM06"
+  ],
+  "exercises": [
+    "exr.C40.or",
+    "exr.C40.profile"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Event category and reference levels",
+      "n, events, exclusions",
+      "Predictors and interactions, and why they were included",
+      "ORs with CIs and the CI method; LR or Wald tests stated",
+      "Predicted probabilities or risk differences for key contrasts",
+      "Separation / convergence / events-per-parameter checks"
+    ],
+    "examples": {
+      "apa7": "A logistic regression (n = 80, {{events}} events) modelled the event from x and group. Each one-unit increase in x was associated with higher odds of the event, OR = {{or_x}}, 95% profile CI [{{or_x_lo}}, {{or_x_hi}}], likelihood-ratio chi-square(1) = {{lr_x}}, p = {{p_lr_x}}; the treated group had OR = {{or_grp}}, 95% CI [{{or_grp_lo}}, {{or_grp_hi}}], chi-square(1) = {{lr_grp}}, p = {{p_lr_grp}}.",
+      "clinical": "Among 80 patients ({{events}} events), the adjusted odds of the event were {{or_grp}} times higher with treatment (95% CI {{or_grp_lo}} to {{or_grp_hi}}; LR test chi-square = {{lr_grp}}, p = {{p_lr_grp}}) and increased by a factor of {{or_x}} per unit of x (95% CI {{or_x_lo}} to {{or_x_hi}}; chi-square = {{lr_x}}, p = {{p_lr_x}}).",
+      "general": "Binary logistic regression (event = yes; n = 80, events {{events}}): x OR = {{or_x}} (profile-likelihood 95% CI {{or_x_lo}}-{{or_x_hi}}; LR chi-square {{lr_x}}, p = {{p_lr_x}}); treated vs control OR = {{or_grp}} ({{or_grp_lo}}-{{or_grp_hi}}; LR chi-square {{lr_grp}}, p = {{p_lr_grp}})."
+    },
+    "not_to_write": [
+      "'Treatment doubled the risk (OR = 2.0).'",
+      "'Group had no effect on the outcome (p = .21).'",
+      "Causal language ('x increases the chance') for observational data."
+    ]
+  },
+  "valid_cases": [
+    "Binary outcome with a mix of continuous and categorical predictors",
+    "Treatment-by-covariate interaction prespecified (two-way)",
+    "Explicit event category different from the default"
+  ],
+  "invalid_cases": [
+    "Outcome with other than exactly two values in the analysed rows: refused",
+    "Aliased predictors (e.g. a dummy duplicating another): refused",
+    "Complete separation: fitted but flagged; separated terms not estimable",
+    "Full factorial with more than 4 predictors: refused"
+  ],
+  "tests": [],
+  "references": [
+    "hosmer_2013",
+    "agresti_2013",
+    "venzon_moolgavkar_1988",
+    "albert_anderson_1984",
+    "konis_2007",
+    "detectseparation_pkg",
+    "mcfadden_1974",
+    "tjur_2009",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

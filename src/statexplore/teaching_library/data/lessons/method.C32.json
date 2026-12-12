@@ -1,0 +1,299 @@
+{
+  "id": "method.C32",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Mann-Whitney U test (Wilcoxon rank-sum)",
+  "summary": "Compares two independent groups through ranks: U for the first group, probability of superiority and rank-biserial (Cliff's delta); exact or asymptotic p.",
+  "matrix_ids": [
+    "C32"
+  ],
+  "rev1_card": "C32",
+  "rev2_topic": null,
+  "routes": [
+    "registry:mann_whitney",
+    "registry:mann_whitney?method=auto",
+    "registry:mann_whitney?method=exact",
+    "registry:mann_whitney?method=asymptotic",
+    "registry:mann_whitney?alternative=two.sided",
+    "registry:mann_whitney?alternative=less",
+    "registry:mann_whitney?alternative=greater"
+  ],
+  "options": {
+    "registry:mann_whitney?method=auto": "Auto (default): the exact permutation p-value when the data contain no ties and the sample is small (fewer than 50 observations per group), otherwise the asymptotic normal p-value. The result table names the method actually used.",
+    "registry:mann_whitney?method=exact": "Exact: the permutation distribution of the statistic, enumerated by dynamic programming. With ties it is the exact distribution conditional on the observed tied (average) ranks, which R's wilcox.test cannot compute. Refused, never silently switched, beyond 100 observations in total.",
+    "registry:mann_whitney?method=asymptotic": "Asymptotic: normal approximation with the tie-corrected variance and NO continuity correction (R's wilcox.test applies a 0.5 continuity correction by default, so its p differs slightly). Appropriate for larger samples; with very small samples prefer the exact distribution.",
+    "registry:mann_whitney?alternative=two.sided": "Two-sided (default): H1 says the probability of superiority P(first > second) + 0.5 P(first = second) (null value 0.5) differs from its null value in either direction. The p-value counts both tails and the reported interval is two-sided.",
+    "registry:mann_whitney?alternative=less": "One-sided 'less': H1 says the probability of superiority P(first > second) + 0.5 P(first = second) (null value 0.5) is below its null value. Only the lower tail counts; choose this side before seeing the data, because an effect in the other direction cannot be detected.",
+    "registry:mann_whitney?alternative=greater": "One-sided 'greater': H1 says the probability of superiority P(first > second) + 0.5 P(first = second) (null value 0.5) is above its null value. Only the upper tail counts; choose this side before seeing the data, because an effect in the other direction cannot be detected."
+  },
+  "synonyms": [
+    "Wilcoxon rank-sum test",
+    "Mann-Whitney-Wilcoxon test",
+    "WMW test",
+    "U test",
+    "two-sample rank test",
+    "wilcox.test two groups"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions",
+      "compare_means"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "rankable"
+    ],
+    "design": [
+      "independent_groups"
+    ],
+    "family": "Nonparametric"
+  },
+  "facts": {
+    "estimand": "Probability of superiority P(X1 > X2) + 0.5 P(X1 = X2) for a random member of the first group versus a random member of the second; rank-biserial = Cliff's delta = P(X1 > X2) - P(X1 < X2).",
+    "null": "H0: the two groups have the same distribution (permutation null); the test is designed against alternatives where one group is stochastically larger (probability of superiority != 0.5). One-sided: 'greater' = first group tends to be larger.",
+    "statistic": "U = number of (first, second) pairs with first > second, ties counting 1/2 = rank sum of the first group - n1(n1 + 1)/2 (pooled average ranks of the two groups). Exact permutation p or asymptotic z = (U - n1 n2 / 2) / sqrt(n1 n2 / 12 (N + 1 - sum(t^3 - t) / (N(N - 1)))) without continuity correction.",
+    "interval": "not applicable: no interval is reported for the probability of superiority, the rank-biserial correlation or a location shift (no Hodges-Lehmann interval in this release)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "If you pick one person at random from each of two independent groups, how often does the person from the first group have the higher value? Example: do patients on drug A tend to report higher satisfaction than patients on drug B?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "All values are ranked together. U counts how many of the cross-group pairs the first group 'wins' (ties count as half). Dividing by the number of pairs gives the probability of superiority: 0.5 means no tendency, 0.8 means the first group wins 80% of comparisons. The rank-biserial correlation (Cliff's delta) rescales this to -1..+1. The p-value says how surprising such a win rate would be if both groups came from the same distribution."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "It is not, in general, a test of medians or means: groups with different spreads or shapes can differ in the test even with equal medians. A large p-value does not show the groups are the same."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "The permutation null is identical distributions. The natural estimand is the probability of superiority PS = P(X1 > X2) + 0.5 P(X1 = X2). Only if the two distributions have the same shape (a pure shift) does a difference translate into a median (location) difference."
+      },
+      {
+        "id": "orientation",
+        "heading": "Group order",
+        "text": "U, PS and the rank-biserial are computed for the FIRST group. Choose the first and second groups explicitly, or leave them unset when the grouping variable has exactly two categories (category order is used). Rows in other groups are excluded and counted."
+      },
+      {
+        "id": "method",
+        "heading": "Exact or asymptotic p",
+        "text": "'Auto' (default): exact permutation p when no ties exist and both groups have fewer than 50 observations; otherwise the normal approximation with the tie-corrected variance and no continuity correction (R's wilcox.test uses a correction by default). 'Exact' with ties gives the exact distribution conditional on the tied ranks (up to 100 observations in total; refused beyond). All values identical: refused, the ranks carry no information."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes",
+        "text": "PS = U / (n1 n2); rank-biserial r = 2U / (n1 n2) - 1 = Cliff's delta. Both are oriented first vs second. No intervals are reported. A descriptives table shows n, median and mean rank per group."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Welch t-test (means), Kolmogorov-Smirnov (any distributional difference), bootstrap for a difference in means or medians. For ordinal outcomes with covariates, ordinal regression."
+      },
+      {
+        "id": "efficiency",
+        "heading": "Efficiency",
+        "text": "For normal data with equal variances the rank-sum test has asymptotic relative efficiency 3/pi (about 0.955) versus the t-test for a shift; for heavy-tailed data it can be much more powerful. It is not a 'safer t-test', though: it answers the stochastic-ordering question."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "shapes",
+        "heading": "Unequal shapes",
+        "text": "As a test of H0: F1 = F2 the procedure is exact. As a test of H0: PS = 0.5 it is not exact when the shapes differ (the variance of U under the alternative is not the permutation variance), so type I error can drift, especially with unequal n and unequal spreads (Fay & Proschan 2010). Interpret a rejection as 'the distributions differ, with the first tending to be larger' unless a shift model is credible."
+      },
+      {
+        "id": "exact",
+        "heading": "Exactness and ties",
+        "text": "For untied data with both n < 50 the exact p equals wilcox.test(exact = TRUE). With ties R's wilcox.test cannot compute an exact p; StatExplore's forced exact enumerates the distribution of the doubled-rank sum of n1 values drawn from the observed pooled ranks (conditional exact). In the numeric example the exact and asymptotic p fall on opposite sides of 0.05 - a reminder that small-sample approximations matter and that a 0.05 cut-off is arbitrary."
+      },
+      {
+        "id": "hl",
+        "heading": "Location shift",
+        "text": "Under a shift model the Hodges-Lehmann estimate (median of all pairwise differences) and its interval are the matching estimator; they are not reported by this route."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Paired or clustered data analysed as independent; group order reversed in the write-up (sign of the effect flips); reporting a median difference as if the test estimated it."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Samples X_1..X_n1 (first group), Y_1..Y_n2; N = n1 + n2; pooled average ranks R; tie group sizes t."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "PS = P(X > Y) + 0.5 P(X = Y), estimated without bias by U / (n1 n2). H0 (permutation): F_X = F_Y, under which every assignment of the N pooled values to the groups is equally likely."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "U = sum_{i,j} [1(X_i > Y_j) + 0.5 1(X_i = Y_j)] = sum_{i in first} R_i - n1(n1 + 1)/2.\n\nE(U) = n1 n2 / 2; Var(U) = n1 n2 / 12 (N + 1 - sum(t^3 - t) / (N (N - 1))). z = (U - n1 n2/2) / sqrt(Var(U)), two-sided p = 2 Phi(-|z|), no continuity correction.\n\nExact: distribution of the doubled rank sum of a random size-n1 subset of the pooled doubled ranks (dynamic programming); two-sided p = min(1, 2 min(lower tail, upper tail)).\n\nr_rb = 2 PS - 1."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "First group (n1 = {{n1}}): 12.1, 15.3, 9.8, 14.4, 17.2, 13.0, 16.5; second (n2 = {{n2}}): 10.2, 8.7, 11.9, 13.6, 9.1, 12.4. U = {{U}}, PS = {{ps}}, rank-biserial = {{rb}}. Exact two-sided p = {{p_exact}} (used by 'auto'); asymptotic z = {{z}}, p = {{p_asym}}. Medians {{median_1}} and {{median_2}} (descriptive)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "first = c(12.1, 15.3, 9.8, 14.4, 17.2, 13.0, 16.5), second = c(10.2, 8.7, 11.9, 13.6, 9.1, 12.4) (synthetic)",
+    "kinds": {
+      "n1": "count",
+      "n2": "count",
+      "U": "stat",
+      "p_exact": "p",
+      "z": "stat",
+      "p_asym": "p",
+      "ps": "probability",
+      "rb": "correlation",
+      "median_1": "estimate",
+      "median_2": "estimate"
+    },
+    "text": "Two synthetic groups (7 and 6): U = {{U}}, probability of superiority {{ps}}, rank-biserial {{rb}}, exact p = {{p_exact}} (asymptotic p = {{p_asym}}).",
+    "r_check": "a <- c(12.1, 15.3, 9.8, 14.4, 17.2, 13.0, 16.5)\nb <- c(10.2, 8.7, 11.9, 13.6, 9.1, 12.4)\nn1 <- length(a); n2 <- length(b); N <- n1 + n2; r <- rank(c(a, b))\nU <- sum(r[seq_len(n1)]) - n1 * (n1 + 1) / 2\np_exact <- wilcox.test(a, b, exact = TRUE)$p.value\nv <- n1 * n2 / 12 * (N + 1)\nz <- (U - n1 * n2 / 2) / sqrt(v)\np_asym <- 2 * pnorm(-abs(z))\nstopifnot(abs(p_asym - wilcox.test(a, b, exact = FALSE, correct = FALSE)$p.value) < 1e-12)\nc(n1 = n1, n2 = n2, U = U, p_exact = p_exact, z = z, p_asym = p_asym, ps = U / (n1 * n2), rb = 2 * U / (n1 * n2) - 1,\n  median_1 = median(a), median_2 = median(b))",
+    "values": {
+      "n1": 7,
+      "n2": 6,
+      "U": 35,
+      "p_exact": 0.0512820512820513,
+      "z": 2,
+      "p_asym": 0.0455002638963584,
+      "ps": 0.833333333333333,
+      "rb": 0.666666666666667,
+      "median_1": 14.4,
+      "median_2": 11.05
+    }
+  },
+  "assumptions": [
+    "Independent observations within and between groups.",
+    "Outcome at least ordinal (ranks meaningful).",
+    "A location (median shift) interpretation needs equal distribution shapes."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C03",
+      "when": "The mean difference is the estimand (Welch t-test)."
+    },
+    {
+      "lesson": "method.C35",
+      "when": "Any difference between the two distributions matters, not only stochastic ordering."
+    },
+    {
+      "lesson": "method.C14",
+      "when": "A difference in means with a bootstrap interval is wanted."
+    },
+    {
+      "lesson": "method.C41",
+      "when": "Ordinal outcome with covariates (proportional-odds regression)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The Mann-Whitney test showed that the medians differ (p = ...).",
+      "right": "Values in group A tended to be larger than in group B (probability of superiority ..., p = ...); the medians were ... and ... .",
+      "why": "Only under equal shapes is the test a median comparison."
+    },
+    {
+      "wrong": "Reporting U without saying which group it counts.",
+      "right": "State that U counts pairs in which the first-named group is larger.",
+      "why": "U for the other group is n1 n2 - U; the direction of the effect depends on it."
+    },
+    {
+      "wrong": "Exact p = ... for a sample with ties, copied from R's wilcox.test.",
+      "right": "R used the normal approximation for tied data; report the actual method.",
+      "why": "R silently drops the exact method with ties."
+    }
+  ],
+  "limitations": [
+    "No interval for PS, rank-biserial or a location shift.",
+    "Not a median test unless shapes are equal.",
+    "Exact p limited to 100 observations when forced with ties."
+  ],
+  "inputs": [
+    "Outcome (continuous or ordinal)",
+    "Grouping variable and the first / second groups",
+    "p-value method",
+    "Alternative"
+  ],
+  "outputs": [
+    "n1, n2, U, z (asymptotic), p, log10 p, method, ties flag",
+    "Group descriptives: n, median, mean rank",
+    "Probability of superiority and rank-biserial (Cliff's delta), no CI",
+    "Ordinal category-position table for ordinal outcomes"
+  ],
+  "code": {
+    "method_id": "mann_whitney"
+  },
+  "examples": [
+    "ex.C32"
+  ],
+  "simulations": [
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C32.numeric",
+    "exr.C32.interpret"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Group order (U and effects for the first group)",
+      "n per group and exclusions",
+      "U, p and the method (exact / conditional exact / asymptotic)",
+      "Probability of superiority or rank-biserial with its orientation",
+      "Group medians or distributions as descriptives",
+      "Whether a shift (equal-shape) interpretation is justified"
+    ],
+    "examples": {
+      "apa7": "A Mann-Whitney U test indicated that values in the first group tended to be higher than in the second, U = {{U}}, exact p = {{p_exact}}, rank-biserial r = {{rb}} (probability of superiority = {{ps}}; Mdn = {{median_1}} vs {{median_2}}).",
+      "clinical": "A randomly chosen patient in the first group had the higher value with probability {{ps}} (rank-biserial {{rb}}; medians {{median_1}} vs {{median_2}}; Mann-Whitney U = {{U}}, exact two-sided p = {{p_exact}}).",
+      "general": "Wilcoxon-Mann-Whitney test (first vs second group): U = {{U}} for the first group, exact permutation two-sided p = {{p_exact}}; probability of superiority {{ps}}, rank-biserial (Cliff's delta) {{rb}}; group medians {{median_1}} and {{median_2}}."
+    },
+    "not_to_write": [
+      "'The medians differed significantly (Mann-Whitney)' without an equal-shape argument.",
+      "'There was no difference between groups (p = .051).'",
+      "'U = 7' without the orientation."
+    ]
+  },
+  "valid_cases": [
+    "Two independent treatment groups with a skewed outcome",
+    "Ordinal satisfaction ratings (category positions) in two groups",
+    "Small untied samples: exact p by default"
+  ],
+  "invalid_cases": [
+    "All values identical: refused (all_values_identical)",
+    "A group with no observations: refused",
+    "Grouping variable with more than two categories and no first / second group chosen: refused",
+    "Paired measurements entered as two groups (design error, not detectable by the software)"
+  ],
+  "tests": [],
+  "references": [
+    "mann_whitney_1947",
+    "wilcoxon_1945",
+    "fay_proschan_2010",
+    "vargha_delaney_2000",
+    "cliff_1993",
+    "kerby_2014",
+    "hollander_2014",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C32: 'r_pattern' 'wilcox.test(y1,y0,exact=FALSE)' applies R's continuity correction; StatExplore's asymptotic p has none (correct = FALSE) and 'auto' is exact for untied groups each smaller than 50. 'results' says 'Rank-biserial / Cliff delta direction, CI': StatExplore reports PS and rank-biserial without an interval (no verified interval method in this release)."
+}

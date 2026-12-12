@@ -1,0 +1,306 @@
+{
+  "id": "crosscutting.X05",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Teaching",
+  "summary": "Teaching Studio tools for understanding a fitted model: model-based interaction plots, simple slopes, the Johnson-Neyman interval, the Example Finder and the deterministic report text.",
+  "matrix_ids": [
+    "X05"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X05",
+    "teaching:interaction_plot",
+    "teaching:simple_slopes",
+    "teaching:johnson_neyman",
+    "teaching:example_finder",
+    "teaching:report_text"
+  ],
+  "options": {
+    "teaching:interaction_plot": "Interaction plot: refits the stored linear or binary logistic model on complete cases and draws MODEL PREDICTIONS on an explicit grid (x over 80 points or its levels; a continuous moderator at mean and +/- 1 SD or at the 10th / 50th / 90th percentiles; other predictors at their mean or reference level, or a user value) with pointwise t (linear) or Wald-on-logit (logistic) confidence bands. Also reports the focal interaction test (F or LR chi-square, model with vs without the interaction) and the interaction coefficient(s).",
+    "teaching:simple_slopes": "Simple slopes / simple effects (two-way focal interaction only): emmeans::emtrends slopes of a continuous x, or emmeans pairwise differences of a categorical x (odds ratios for logistic), at each displayed moderator value; t on the residual df for lm, z for logistic; unadjusted p-values.",
+    "teaching:johnson_neyman": "Johnson-Neyman interval (linear model, continuous x by continuous moderator only): the moderator values where the pointwise confidence interval of the slope of x excludes zero, solved exactly from a quadratic using the ordinary critical t (no multiplicity correction), not restricted to the observed range (the observed range is reported alongside).",
+    "teaching:example_finder": "Example Finder: points to completed results and searches already in the project that illustrate a teaching point (significant after adjustment, significant only before adjustment, unstable estimates, flagged assumptions, Gaussian vs ordinal disagreement, GLMM vs GEE); it fits nothing.",
+    "teaching:report_text": "Report text: deterministic offline report of a result in four styles (APA, biomedical, technical, plain) at three levels, with every number taken from the result tables; never causal wording, never non-significance as equivalence, never p = 0."
+  },
+  "synonyms": [
+    "interaction plot",
+    "simple slopes",
+    "simple effects",
+    "Johnson-Neyman",
+    "region of significance",
+    "moderation",
+    "probing interactions",
+    "conditional effect",
+    "emtrends",
+    "report text",
+    "example finder"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "visualise",
+      "concepts"
+    ],
+    "variables": [
+      "continuous",
+      "binary"
+    ],
+    "design": [
+      "observational",
+      "experimental"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "Conditional (simple) slope of the outcome on x at a moderator value m: theta(m) = b_x + b_xm m in a linear model with an x-by-m interaction (log-odds per unit for logistic); model-predicted means or probabilities on a grid of x, moderator and held values.",
+    "null": "Interaction test: H0 b_xm = 0 (all focal interaction coefficients zero). Simple slope test at m: H0 theta(m) = 0. Johnson-Neyman: the set of m where H0 theta(m) = 0 is rejected pointwise.",
+    "statistic": "Interaction: F = change in RSS / residual MS (linear) or LR chi-square (logistic) comparing the model with and without the focal interaction. Simple slope: t = theta_hat(m) / SE(m), SE(m)^2 = Var(b_x) + m^2 Var(b_xm) + 2 m Cov(b_x, b_xm).",
+    "interval": "Pointwise t intervals on the residual df (linear) or Wald z intervals on the log-odds scale back-transformed to probabilities (logistic) for predictions and slopes; Johnson-Neyman uses the ordinary critical t without multiplicity correction."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "An interaction asks whether the relationship between x and the outcome depends on a third variable (the moderator). For example: does extra study time help more for students with more prior knowledge? The Teaching Studio draws the fitted model's predicted lines for a few moderator values so you can see how the slope changes."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the plot and slopes",
+        "text": "Each line shows the model's prediction across x at one moderator value (by default the mean and one SD below and above). The shaded band is the confidence interval of the predicted mean. Simple slopes give the slope of x at each of those moderator values with its interval. The Johnson-Neyman result tells you over which moderator values the slope's interval excludes zero."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The lines are predictions from the model you fitted, not raw group averages. Parallel-looking lines do not prove there is no interaction, and a significant slope in one subgroup but not another is not itself evidence that the slopes differ - only the interaction test addresses that. In observational data these are associations, not causal effects."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "What is fitted",
+        "text": "The stored linear (stats::lm) or binary logistic (stats::glm) model is refitted on its complete cases with all its terms; other families are refused. The interaction test compares the model with and without the focal interaction term (F test or LR chi-square). The interaction coefficient is shown with a t interval (linear) or Wald interval (logistic: exp(estimate) is a ratio of odds ratios)."
+      },
+      {
+        "id": "grid",
+        "heading": "The prediction grid",
+        "text": "x runs over 80 points (or its levels); a continuous moderator is shown at mean - 1 SD, mean, mean + 1 SD (default) or at the 10th, 50th and 90th percentiles; every other predictor is held at its sample mean (numeric) or reference level (factor) unless you choose a value. Logistic predictions are probabilities with intervals computed on the logit scale and transformed, so they are asymmetric."
+      },
+      {
+        "id": "slopes",
+        "heading": "Simple slopes",
+        "text": "For a two-way focal interaction, emmeans gives the slope of x (continuous) or the differences between x levels (categorical) at each displayed moderator value, with intervals at the chosen level and unadjusted p-values. The moderator values are the plot's values; they are descriptive choices, not special points of the population."
+      },
+      {
+        "id": "jn",
+        "heading": "Johnson-Neyman",
+        "text": "For a linear model with continuous x and moderator, StatExplore solves for the moderator values where the slope's confidence interval just touches zero and states whether the slope is significant outside or between them, with the observed moderator range beside the bounds. Bounds outside the observed range are extrapolations."
+      },
+      {
+        "id": "report",
+        "heading": "Report text and Example Finder",
+        "text": "The report text generator writes Methods, Results, Interpretation and Limitations from the result's own numbers in APA, biomedical, technical or plain style; it adds the association-not-causation sentence and, for search-selected models, a warning that p-values and effects are optimistic. The Example Finder only points to existing results that illustrate a concept."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "centering",
+        "heading": "Centering and lower-order terms",
+        "text": "With an interaction, b_x is the slope of x when m = 0, which may be outside the data. Simple slopes at chosen m values avoid this, and centering m changes b_x but not the interaction coefficient, the fitted values or the simple slopes."
+      },
+      {
+        "id": "multiplicity",
+        "heading": "Pointwise versus simultaneous",
+        "text": "Simple-slope p-values are unadjusted, and the Johnson-Neyman bounds use the pointwise critical t at every m. Scanning all m is a form of multiple testing, so the probability of at least one false 'significant region' exceeds alpha; corrections such as Esarey and Sumner (2018) are not applied. The confidence bands of the plot are likewise pointwise."
+      },
+      {
+        "id": "scale",
+        "heading": "Scale dependence in logistic models",
+        "text": "An interaction on the log-odds scale need not correspond to an interaction on the probability scale, and vice versa; the plotted probability lines can look non-parallel even when b_xm = 0. Interpret the coefficient on its own scale."
+      },
+      {
+        "id": "jn_cases",
+        "heading": "Johnson-Neyman cases",
+        "text": "The region is defined by a quadratic in m. If its leading coefficient A > 0 (the interaction itself is significant at the same level), the slope is significant outside the two roots; if A < 0, between them. With no real roots the slope is significant for every m when A > 0 and for no m when A < 0."
+      },
+      {
+        "id": "flexplot",
+        "heading": "flexplot backend",
+        "text": "When the flexplot backend is chosen it draws raw data with its own fitted lines and ignores covariates held constant, so it can differ from the model-based plot."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Linear model y = b0 + b_x x + b_m m + b_xm x m + (other terms) + e, estimates b_hat with covariance V, residual df nu, critical value t* = t(1 - alpha/2; nu)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Simple slope theta(m) = d E(y | x, m) / d x = b_x + b_xm m. Var(theta_hat(m)) = V_xx + m^2 V_(xm,xm) + 2 m V_(x,xm)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Johnson-Neyman",
+        "text": "The CI of theta(m) excludes 0 when theta_hat(m)^2 > t*^2 Var(theta_hat(m)), i.e. A m^2 + B m + C > 0 with A = b_xm^2 - t*^2 V_(xm,xm), B = 2 (b_x b_xm - t*^2 V_(x,xm)), C = b_x^2 - t*^2 V_xx. Roots m = (-B +/- sqrt(B^2 - 4AC)) / (2A)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Simulated n = 60 (seed in the R check), model y ~ x * m: b_xm = {{b_int}}, interaction F({{df1}}, {{df2}}) = {{F}}, p = {{p_int}}. At m = {{m_lo}} (mean - 1 SD) the slope of x is {{slope_lo}} (SE {{se_lo}}); at m = {{m_hi}} (mean + 1 SD) it is {{slope_hi}} (SE {{se_hi}}). A = {{A}} > 0, so the slope is significant for m below {{jn_lo}} or above {{jn_hi}}; the observed m range is {{m_min}} to {{m_max}}, so within the data the slope is not distinguishable from 0 only for m from {{m_min}} to {{jn_hi}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Simulated: set.seed(20261211); x ~ N(10, 2), m ~ N(5, 1.5), y = 2 - 0.5 x + 0.3 m + 0.2 x m + N(0, 1), n = 60, values rounded to 2 decimals",
+    "r_check": "set.seed(20261211); n <- 60; x <- round(rnorm(n, 10, 2), 2); m <- round(rnorm(n, 5, 1.5), 2)\ny <- round(2 - 0.5 * x + 0.3 * m + 0.2 * x * m + rnorm(n, 0, 1), 2)\nd <- data.frame(y, x, m)\nfit <- lm(y ~ x * m, data = d); b <- coef(fit); V <- vcov(fit)\nmv <- mean(d$m) + c(-1, 0, 1) * sd(d$m)\nsl <- b[[\"x\"]] + b[[\"x:m\"]] * mv\nse <- sqrt(V[\"x\", \"x\"] + mv^2 * V[\"x:m\", \"x:m\"] + 2 * mv * V[\"x\", \"x:m\"])\nt2 <- qt(0.975, fit$df.residual)^2\nA <- b[[\"x:m\"]]^2 - t2 * V[\"x:m\", \"x:m\"]; B <- 2 * (b[[\"x\"]] * b[[\"x:m\"]] - t2 * V[\"x\", \"x:m\"]); C <- b[[\"x\"]]^2 - t2 * V[\"x\", \"x\"]\njn <- sort((-B + c(-1, 1) * sqrt(B^2 - 4 * A * C)) / (2 * A))\na <- anova(lm(y ~ x + m, data = d), fit)\nc(b_int = b[[\"x:m\"]], F = a$F[2], df1 = a$Df[2], df2 = a$Res.Df[2], p_int = a$`Pr(>F)`[2], m_lo = mv[1], m_hi = mv[3], slope_lo = sl[1], se_lo = se[1], slope_hi = sl[3], se_hi = se[3], A = A, jn_lo = jn[1], jn_hi = jn[2], m_min = min(d$m), m_max = max(d$m))",
+    "values": {
+      "b_int": 0.14767890724456,
+      "F": 8.18300010554694,
+      "df1": 1,
+      "df2": 56,
+      "p_int": 0.00593299048230763,
+      "m_lo": 3.28269293135428,
+      "m_hi": 6.07430706864572,
+      "slope_lo": 0.291834477480483,
+      "se_lo": 0.0911937128132809,
+      "slope_hi": 0.704097002724146,
+      "se_hi": 0.0982968229742986,
+      "A": 0.0111138165045455,
+      "jn_lo": -6.50947685479848,
+      "jn_hi": 2.80676652621508,
+      "m_min": 1.43,
+      "m_max": 8.17
+    },
+    "kinds": {
+      "F": "stat",
+      "df1": "df",
+      "df2": "df",
+      "p_int": "p",
+      "se_lo": "se",
+      "se_hi": "se"
+    },
+    "text": "Interaction F({{df1}}, {{df2}}) = {{F}}, p = {{p_int}}; slope of x {{slope_lo}} at m = {{m_lo}} and {{slope_hi}} at m = {{m_hi}}; Johnson-Neyman bounds {{jn_lo}} and {{jn_hi}}."
+  },
+  "assumptions": [
+    "The fitted model (linear or logistic) is correctly specified, including linearity of the x-by-m interaction.",
+    "Usual model assumptions (independence; for lm constant variance and approximately normal residuals).",
+    "Moderator values used for simple slopes are descriptive choices."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C11",
+      "when": "The linear model itself, its coefficients and diagnostics."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Logistic regression with interactions."
+    },
+    {
+      "lesson": "crosscutting.X12",
+      "when": "Visualization Studio fitted mode and prediction grids."
+    },
+    {
+      "lesson": "concept.conditional_marginal",
+      "when": "Conditional versus averaged effects."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The slope was significant for high-m students (p = .01) but not for low-m students (p = .20), so m moderates the effect of x.",
+      "right": "The x-by-m interaction was F(1, 56) = ..., p = ...; simple slopes were ... and ....",
+      "why": "A difference in significance is not a significant difference; the interaction test answers the moderation question."
+    },
+    {
+      "wrong": "b_x = -0.5, so x lowers y.",
+      "right": "b_x is the slope of x when m = 0, outside the observed m range; at the mean of m the slope was ....",
+      "why": "With an interaction, lower-order coefficients are conditional on the other variable being 0."
+    },
+    {
+      "wrong": "The Johnson-Neyman region shows where the effect is real.",
+      "right": "Over m values above ..., the pointwise 95% CI of the slope excludes zero.",
+      "why": "The region is a set of pointwise tests without multiplicity correction and may extend beyond the data."
+    }
+  ],
+  "limitations": [
+    "Only linear and binary logistic models are drawn.",
+    "Simple slopes and Johnson-Neyman need a two-way focal interaction; Johnson-Neyman only for linear models with continuous x and moderator.",
+    "Simple-slope p-values and Johnson-Neyman bounds are unadjusted for multiplicity.",
+    "Logistic intervals in the Teaching Studio are Wald intervals (profile intervals are in the Analysis Builder).",
+    "The p-value format of Teaching Studio text ('p < .001') differs from the report generator ('p = 0.0123' / scientific)."
+  ],
+  "inputs": [
+    "A stored linear or logistic model with a focal interaction",
+    "x, group and panel variables",
+    "Moderator value rule (mean +/- 1 SD or 10th/50th/90th percentiles)",
+    "Held values for other predictors",
+    "Confidence level",
+    "Backend (ggplot2, base, flexplot)"
+  ],
+  "outputs": [
+    "Interaction test and coefficient table",
+    "Plotted predictions with CI and held values",
+    "Conditional slopes or simple effects table",
+    "Johnson-Neyman interval with observed range",
+    "Template interpretation",
+    "Report text in four styles"
+  ],
+  "code": {
+    "method_id": "lm"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM06"
+  ],
+  "exercises": [
+    "exr.X05.diff_sig",
+    "exr.X05.simple_slope_numeric",
+    "exr.X05.jn"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The interaction test (statistic, df, p) and the interaction coefficient with CI",
+      "Moderator values at which simple slopes were evaluated and why",
+      "Simple slopes with CIs, stating that p-values are unadjusted",
+      "Johnson-Neyman bounds with the observed moderator range",
+      "Values at which other predictors were held"
+    ],
+    "examples": {
+      "apa7": "The x by m interaction was significant, F({{df1}}, {{df2}}) = {{F}}, p = {{p_int}}. The simple slope of x was {{slope_lo}} (SE = {{se_lo}}) at m = {{m_lo}} and {{slope_hi}} (SE = {{se_hi}}) at m = {{m_hi}}. Johnson-Neyman bounds were {{jn_lo}} and {{jn_hi}} (observed m: {{m_min}} to {{m_max}}).",
+      "clinical": "The association of x with y increased with m (interaction F = {{F}}, df {{df1}} and {{df2}}, p = {{p_int}}): slope {{slope_lo}} per unit (SE {{se_lo}}) at m = {{m_lo}} versus {{slope_hi}} (SE {{se_hi}}) at m = {{m_hi}}; the slope's 95% CI excluded zero for m outside {{jn_lo}} to {{jn_hi}} (observed {{m_min}} to {{m_max}}).",
+      "general": "Linear model y ~ x * m: interaction F({{df1}}, {{df2}}) = {{F}}, p = {{p_int}}; conditional slopes (emtrends) {{slope_lo}} (SE {{se_lo}}) at m = {{m_lo}} and {{slope_hi}} (SE {{se_hi}}) at m = {{m_hi}}, unadjusted; Johnson-Neyman bounds {{jn_lo}}, {{jn_hi}} (pointwise alpha = .05), observed m range {{m_min}} to {{m_max}}."
+    },
+    "not_to_write": [
+      "'x caused larger gains for high-m participants' (observational data).",
+      "'The effect exists only for m above 2.8' as a population fact.",
+      "'The lines are parallel, so there is no interaction.'"
+    ]
+  },
+  "valid_cases": [
+    "Linear model with continuous x and continuous moderator: plot, simple slopes, Johnson-Neyman",
+    "Logistic model with categorical x by continuous moderator: probability plot and simple effects as odds ratios"
+  ],
+  "invalid_cases": [
+    "Poisson or ordinal model in the Teaching Studio (refused: only linear and binary logistic)",
+    "Johnson-Neyman for a logistic model or a categorical moderator (not computed)",
+    "Aliased coefficients (refused: model not identifiable)",
+    "Fewer than 5 complete cases (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "johnson_neyman_1936",
+    "aiken_west_1991",
+    "bauer_curran_2005",
+    "preacher_curran_bauer_2006",
+    "esarey_sumner_2018",
+    "gelman_stern_2006",
+    "lenth_emmeans_204",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Reviewer check (code, not lesson text): in analysis/teaching.py _johnson_neyman, when the discriminant B^2 - 4AC < 0 the app always prints 'The slope's confidence interval never excludes zero for any moderator value.' This is correct only when A < 0; when A > 0 and the discriminant is negative, the slope's CI excludes zero for every moderator value. A = 0 (division by zero) is also unhandled. The lesson teaches the correct case analysis."
+}

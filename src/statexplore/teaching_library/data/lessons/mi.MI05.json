@@ -1,0 +1,233 @@
+{
+  "id": "mi.MI05",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Unordered categorical imputation: multinomial logistic (polyreg)",
+  "summary": "Imputes a nominal variable with more than two categories from a multinomial logistic model, drawing each missing category from the predicted category probabilities.",
+  "matrix_ids": [
+    "MI05"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI05"
+  ],
+  "options": {},
+  "synonyms": [
+    "polyreg",
+    "multinomial imputation",
+    "polytomous regression imputation",
+    "nominal imputation",
+    "categorical imputation",
+    "multinom imputation"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "nominal"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "not applicable: imputation creates m completed data sets; the estimand is set by the analysis model.",
+    "null": "not applicable: imputation tests no hypothesis.",
+    "statistic": "P(Y = k | x) = exp(eta_k) / Σ_l exp(eta_l) with eta_ref = 0; category drawn by comparing u ~ Uniform(0, 1) with the cumulative probabilities in level order.",
+    "interval": "not applicable."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does it do?",
+        "text": "For a category with several unordered options (for example ward: surgical, medical, rehabilitation) it estimates each person's chance of each option from the other variables and draws one option at random with those chances."
+      },
+      {
+        "id": "why",
+        "heading": "Why draw at random?",
+        "text": "Always choosing the most likely ward would over-fill the largest ward and make the data look more certain than they are."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it cannot do",
+        "text": "It cannot reconstruct the true category, and it needs enough observed people in every category.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "method",
+        "heading": "Method",
+        "text": "mice's `polyreg` (default for unordered factors with more than two levels) fits a multinomial logistic model with `nnet::multinom` on observed rows (with White-Daniel-Royston augmentation), computes predicted probabilities for each missing case and draws the category with one uniform number per case."
+      },
+      {
+        "id": "coding",
+        "heading": "Coding and categories",
+        "text": "The level set and the exact category codes / labels are preserved; empty or very sparse categories are flagged. Arbitrary numeric codes of a nominal variable must never be imputed by a continuous method."
+      },
+      {
+        "id": "checks",
+        "heading": "Checks",
+        "text": "Compare observed and imputed category frequencies per set; look for categories that are never or always imputed. Many categories times many predictors can exceed nnet's weight limit (`nnet.MaxNWts`), which mice reports as an error, not a silent change."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "proper",
+        "heading": "Parameter uncertainty",
+        "text": "In mice 3.20.0 `polyreg` draws the category from probabilities at the fitted (augmented) estimates; it does not draw the multinomial coefficients from a posterior as `logreg` does. Parameter uncertainty enters only indirectly (through the changing values of other imputed predictors across iterations), so between-imputation variance may be somewhat understated with small samples. StatExplore states this property rather than describing polyreg as fully proper."
+      },
+      {
+        "id": "sparse",
+        "heading": "Sparse data",
+        "text": "Many categories with few observations give unstable fits; collapsing categories changes the variable and must be an explicit, recorded decision. A category with all observed rows makes the imputation degenerate (mice returns that category)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Categories k = 1..K in level order, reference k = 1; linear predictors eta_k = x' beta_k with beta_1 = 0."
+      },
+      {
+        "id": "estimand",
+        "heading": "Target of the imputation",
+        "text": "Draws from P(Y_mis = k | x) under MAR and the multinomial logistic model."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm (one polyreg step)",
+        "text": "1. Fit the multinomial logistic model by numerical ML (nnet::multinom; no closed form).\n2. For each missing case compute pi_k = exp(eta_k) / Σ_l exp(eta_l).\n3. Draw u ~ Uniform(0, 1); impute category 1 + #{k : u > pi_1 + ... + pi_k}."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "pi_k(x) = exp(x' beta_k) / (1 + Σ_{l >= 2} exp(x' beta_l)) for k >= 2, and pi_1 = 1 / (1 + Σ_{l >= 2} exp(x' beta_l))."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example (fixed coefficients)",
+        "text": "Reference A; eta_B = 0.4 + 0.9x, eta_C = -0.6 + 1.3x; at x = 1: pi_A = {{pA}}, pi_B = {{pB}}, pi_C = {{pC}}; cumulative A + B = {{cum_AB}}. With u = 0.55 the drawn category index is {{cat_index}} (B), because 0.55 exceeds pi_A but not pi_A + pi_B."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Fixed illustrative coefficients: eta_B = 0.4 + 0.9x, eta_C = -0.6 + 1.3x (A reference); x = 1; u = 0.55",
+    "r_check": "x <- 1.0\neta <- c(A = 0, B = 0.4 + 0.9 * x, C = -0.6 + 1.3 * x)  # A is the reference category\np <- exp(eta) / sum(exp(eta))\nu <- 0.55; cat_index <- 1 + sum(u > cumsum(p))  # mice rule: 1 + number of cumulative probs below u\nc(pA = unname(p[1]), pB = unname(p[2]), pC = unname(p[3]), cum_AB = unname(sum(p[1:2])), cat_index = cat_index)",
+    "values": {
+      "pA": 0.149632292666785,
+      "pB": 0.549045272850462,
+      "pC": 0.301322434482753,
+      "cum_AB": 0.698677565517247,
+      "cat_index": 2
+    },
+    "kinds": {
+      "pA": "probability",
+      "pB": "probability",
+      "pC": "probability",
+      "cum_AB": "probability",
+      "cat_index": "count"
+    },
+    "text": "At x = 1 the category probabilities are A {{pA}}, B {{pB}}, C {{pC}}; u = 0.55 selects category {{cat_index}}."
+  },
+  "assumptions": [
+    "MAR given the imputation model.",
+    "Multinomial logistic model with relevant predictors.",
+    "Enough observations per category."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI06",
+      "when": "The categories are ordered."
+    },
+    {
+      "lesson": "mi.MI04",
+      "when": "Only two categories."
+    },
+    {
+      "lesson": "mi.MI01",
+      "when": "Inspect sparse categories and patterns before imputing."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Imputing ward codes 1/2/3 with PMM or normal regression as if they were numbers.",
+      "right": "Declare the variable nominal and impute with polyreg.",
+      "why": "Category codes have no numeric meaning; a continuous method treats them as ordered quantities."
+    },
+    {
+      "wrong": "Assigning every missing case the most probable category.",
+      "right": "Draw the category from the predicted probabilities.",
+      "why": "Modal assignment distorts category frequencies and understates uncertainty."
+    }
+  ],
+  "limitations": [
+    "mice 3.20.0 polyreg does not draw coefficients (parameter uncertainty only indirect).",
+    "Unstable with sparse categories or many predictors.",
+    "Assumes MAR."
+  ],
+  "inputs": [
+    "Nominal target with level set",
+    "Predictor matrix",
+    "m, iterations, seed"
+  ],
+  "outputs": [
+    "Imputed categories per set",
+    "Observed vs imputed category frequencies",
+    "Logged events"
+  ],
+  "code": {
+    "method_id": "mi:MI05"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.MI05.draw"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Method for nominal variables (polyreg)",
+      "Category set and any collapsing",
+      "Observed vs imputed frequencies",
+      "Sparse-category warnings"
+    ],
+    "examples": {
+      "apa7": "Missing ward assignments were imputed by multinomial logistic regression (mice method polyreg) with the outcome and covariates as predictors.",
+      "clinical": "Missing ward type was multiply imputed with a multinomial logistic model (mice polyreg), conditioning on outcome, treatment and baseline characteristics, under MAR.",
+      "general": "Nominal targets: mice polyreg (nnet::multinom fit, categories drawn from predicted probabilities); level set unchanged; frequencies checked per imputation."
+    },
+    "not_to_write": [
+      "'Missing categories were filled with the most common category.'"
+    ]
+  },
+  "valid_cases": [
+    "Three-level ward type with adequate counts per level"
+  ],
+  "invalid_cases": [
+    "Nominal codes imputed by a continuous method (refused)",
+    "A category with no observed rows (flagged; cannot be imputed)",
+    "Structural not-applicable category cells imputed (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "g_white_daniel_royston_2010",
+    "rubin_1987",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

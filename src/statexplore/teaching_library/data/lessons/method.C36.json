@@ -1,0 +1,289 @@
+{
+  "id": "method.C36",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Dunn post-hoc test",
+  "summary": "All pairwise comparisons of mean ranks computed on the pooled Kruskal-Wallis ranks, with a tie-corrected z and Holm (default), BH, Bonferroni or no adjustment.",
+  "matrix_ids": [
+    "C36"
+  ],
+  "rev1_card": "C36",
+  "rev2_topic": null,
+  "routes": [
+    "registry:dunn",
+    "registry:dunn?adjust=holm",
+    "registry:dunn?adjust=BH",
+    "registry:dunn?adjust=bonferroni",
+    "registry:dunn?adjust=none"
+  ],
+  "options": {
+    "registry:dunn?adjust=holm": "Holm (default): step-down adjustment that controls the familywise error rate over all pairwise comparisons of this analysis; uniformly more powerful than Bonferroni. Use for a confirmatory family.",
+    "registry:dunn?adjust=BH": "Benjamini-Hochberg: controls the false discovery rate (the expected share of false rejections among rejections), not the familywise error. Use for an exploratory family of many pairs.",
+    "registry:dunn?adjust=bonferroni": "Bonferroni: multiplies each p by the number of tested pairs (capped at 1). Controls the familywise error rate but is more conservative than Holm.",
+    "registry:dunn?adjust=none": "None: raw p-values only. Choose only when each comparison is a separately prespecified question; the familywise error rate then grows with the number of pairs."
+  },
+  "synonyms": [
+    "Dunn's test",
+    "Dunn multiple comparisons",
+    "Kruskal-Wallis post hoc",
+    "pairwise mean-rank comparisons"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions",
+      "compare_means"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "rankable"
+    ],
+    "design": [
+      "independent_groups"
+    ],
+    "family": "Nonparametric"
+  },
+  "facts": {
+    "estimand": "Pairwise differences in mean ranks, Rbar_i - Rbar_j, where all groups are ranked together (pooled ranks of the Kruskal-Wallis analysis); oriented earlier group minus later group in the group order.",
+    "null": "H0 for each pair: equal expected pooled mean ranks (under the global null of identical distributions). Two-sided.",
+    "statistic": "z = (Rbar_i - Rbar_j) / sqrt(V (1/n_i + 1/n_j)), V = N(N + 1)/12 - sum(t^3 - t)/(12(N - 1)); two-sided normal p without continuity correction; adjustment over all k(k - 1)/2 pairs (computed on the log scale, equal to stats::p.adjust).",
+    "interval": "not applicable: no interval for mean-rank differences; raw and adjusted p only."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "After comparing several groups by ranks, which pairs of groups differ? Dunn's test compares every pair, using the ranks from the analysis of all groups together."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each row compares two groups: their mean ranks, a z statistic (positive when the first-named group ranks higher), the raw p-value and the adjusted p-value. Use the adjusted p when you look at all pairs, because testing many pairs increases the chance of false alarms. The Kruskal-Wallis table and the group rank summary are shown alongside."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A non-significant pair is not shown to be equal. The mean-rank difference is not a difference in outcome units."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "method",
+        "heading": "Pooled ranks",
+        "text": "All N observations are ranked together once (as for Kruskal-Wallis). Each pair is compared with these pooled ranks, so a comparison of A and B also depends on where C's values fall. This differs from running separate Mann-Whitney tests, which re-rank each pair (C37)."
+      },
+      {
+        "id": "variance",
+        "heading": "Variance and ties",
+        "text": "The variance of a rank is N(N + 1)/12, reduced for ties by sum(t^3 - t)/(12(N - 1)). z uses this pooled variance and the two group sizes; p is two-sided from the normal distribution, no continuity correction."
+      },
+      {
+        "id": "adjust",
+        "heading": "Multiplicity",
+        "text": "The family is all pairs in this analysis. Holm (default) controls the familywise error rate; BH controls the false discovery rate; Bonferroni is conservative; 'none' gives raw p only. Adjustments are computed on the log scale and equal stats::p.adjust."
+      },
+      {
+        "id": "orientation",
+        "heading": "Orientation",
+        "text": "group_1 is the earlier group in the grouping variable's category order; z > 0 means group_1 has the higher mean rank."
+      },
+      {
+        "id": "practice",
+        "heading": "Using it",
+        "text": "Dunn's procedure does not require a significant Kruskal-Wallis test first; if you do condition on it, say so. Report mean ranks and medians per group as descriptives."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpreting the output",
+        "text": "Read each row as 'group_1 versus group_2': negative z means group_1 has the lower mean rank. Decide significance on the adjusted p for the declared family; raw p can be shown for transparency. With k = 2 groups the single Dunn z equals the asymptotic Mann-Whitney z without continuity correction, and z^2 equals the Kruskal-Wallis H."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "pooled_vs_pairwise",
+        "heading": "Pooled versus pairwise ranking",
+        "text": "Pooled ranks give a consistent set of comparisons that matches the omnibus test, but a pair's result can change when a third group is added or removed. Re-ranked pairwise tests (C37) answer the narrower question about the two groups alone. Neither is universally better; declare the choice in advance."
+      },
+      {
+        "id": "asymptotics",
+        "heading": "Asymptotic approximation",
+        "text": "The z test relies on the normal approximation for mean ranks; with very small groups (n_j < 5) the p-values are approximate. No exact version is offered."
+      },
+      {
+        "id": "transitivity",
+        "heading": "Non-transitivity",
+        "text": "Mean-rank comparisons are free of the intransitivity paradoxes of pairwise Mann-Whitney effects (where A > B > C > A is possible), because all groups share one ranking."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Using unadjusted p-values while presenting all pairs; reporting a median difference as the Dunn estimate; reversing group order in the write-up."
+      },
+      {
+        "id": "adjust_adv",
+        "heading": "Holm, BH and Bonferroni",
+        "text": "Holm controls the familywise error rate under any dependence between the pairwise tests and is never less powerful than Bonferroni. BH controls the false discovery rate under independence or positive dependence; it is suited to exploration, not confirmation. Adjusted values are computed on the log scale, so very small p-values are not lost to underflow."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Groups j = 1..k, sizes n_j, N = sum n_j; pooled average ranks; Rbar_j group mean ranks; tie groups of size t."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "For a pair (i, j): Rbar_i - Rbar_j, null expectation 0 under identical distributions."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "V = N(N + 1)/12 - sum(t^3 - t)/(12 (N - 1)). z_ij = (Rbar_i - Rbar_j) / sqrt(V (1/n_i + 1/n_j)). p_ij = 2 Phi(-|z_ij|). Holm: order the m = k(k - 1)/2 p-values p_(1) <= ... <= p_(m); adjusted p_(i) = max over l <= i of min(1, (m - l + 1) p_(l))."
+      },
+      {
+        "id": "bh",
+        "heading": "Benjamini-Hochberg",
+        "text": "Order the m p-values p_(1) <= ... <= p_(m); BH-adjusted p_(i) = min over l >= i of min(1, m p_(l) / l). Bonferroni: min(1, m p)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Same three synthetic groups as the Kruskal-Wallis lesson (no ties): z(A-B) = {{z_AB}}, z(A-C) = {{z_AC}}, z(B-C) = {{z_BC}}; raw p {{p_AB}}, {{p_AC}}, {{p_BC}}; Holm-adjusted p {{holm_AB}}, {{holm_AC}}, {{holm_BC}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(3.1, 4.5, 2.8, 5.0, 3.9 | 5.6, 6.2, 4.8, 7.1, 5.9, 6.6 | 4.1, 3.5, 5.3, 4.4, 3.3) for groups A (5), B (6), C (5) (synthetic, no ties)",
+    "kinds": {
+      "z_AB": "stat",
+      "z_AC": "stat",
+      "z_BC": "stat",
+      "p_AB": "p",
+      "p_AC": "p",
+      "p_BC": "p",
+      "holm_AB": "p",
+      "holm_AC": "p",
+      "holm_BC": "p"
+    },
+    "text": "Dunn's test on three synthetic groups: A vs B z = {{z_AB}}, Holm p = {{holm_AB}}; B vs C z = {{z_BC}}, Holm p = {{holm_BC}}; A vs C Holm p = {{holm_AC}}.",
+    "r_check": "y <- c(3.1, 4.5, 2.8, 5.0, 3.9, 5.6, 6.2, 4.8, 7.1, 5.9, 6.6, 4.1, 3.5, 5.3, 4.4, 3.3)\ng <- factor(rep(c(\"A\", \"B\", \"C\"), c(5, 6, 5)))\nr <- rank(y); N <- length(y); tt <- as.numeric(table(y))\nv <- N * (N + 1) / 12 - sum(tt^3 - tt) / (12 * (N - 1))\nmr <- tapply(r, g, mean); nn <- as.vector(table(g))\nzf <- function(i, j) (mr[[i]] - mr[[j]]) / sqrt(v * (1 / nn[i] + 1 / nn[j]))\nz <- c(AB = zf(1, 2), AC = zf(1, 3), BC = zf(2, 3)); p <- 2 * pnorm(-abs(z)); ph <- p.adjust(p, \"holm\")\nc(z_AB = z[[\"AB\"]], z_AC = z[[\"AC\"]], z_BC = z[[\"BC\"]], p_AB = p[[\"AB\"]], p_AC = p[[\"AC\"]], p_BC = p[[\"BC\"]],\n  holm_AB = ph[[\"AB\"]], holm_AC = ph[[\"AC\"]], holm_BC = ph[[\"BC\"]])",
+    "values": {
+      "z_AB": -2.76342130812571,
+      "z_AC": -0.332105582077536,
+      "z_BC": 2.41654834057855,
+      "p_AB": 0.00571988827992763,
+      "p_AC": 0.739809535239069,
+      "p_BC": 0.01566844557328,
+      "holm_AB": 0.0171596648397829,
+      "holm_AC": 0.739809535239069,
+      "holm_BC": 0.0313368911465601
+    }
+  },
+  "assumptions": [
+    "Independent observations in independent groups.",
+    "Outcome at least ordinal.",
+    "Normal approximation for mean ranks (moderate group sizes).",
+    "The comparison family (all pairs) declared in advance."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C37",
+      "when": "Each pair should be judged on its own two groups (re-ranked rank-sum tests)."
+    },
+    {
+      "lesson": "method.C33",
+      "when": "Only the omnibus question is needed."
+    },
+    {
+      "lesson": "method.C10",
+      "when": "Pairwise mean differences after ANOVA."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Running Mann-Whitney tests on each pair and calling them 'Dunn's test'.",
+      "right": "Dunn's test uses the pooled ranks of all groups; re-ranked pairwise tests are a different procedure.",
+      "why": "The two procedures give different statistics and p-values."
+    },
+    {
+      "wrong": "Reporting raw p-values for all three pairs as if each were the only test.",
+      "right": "Report Holm-adjusted p-values for the family of all pairs (and raw p if useful).",
+      "why": "Familywise error grows with the number of comparisons."
+    },
+    {
+      "wrong": "A and C did not differ (adjusted p = .74), so they are equivalent.",
+      "right": "No clear difference between A and C was detected.",
+      "why": "Non-significance is not equivalence."
+    }
+  ],
+  "limitations": [
+    "Asymptotic z only.",
+    "No interval for mean-rank differences.",
+    "Pair results depend on all groups in the analysis."
+  ],
+  "inputs": [
+    "Outcome (continuous or ordinal)",
+    "Grouping variable (2+ groups)",
+    "Adjustment (Holm default, BH, Bonferroni, none)"
+  ],
+  "outputs": [
+    "Pairwise table: groups, n, mean ranks, z, p, adjusted p (and log10 versions)",
+    "Kruskal-Wallis test with epsilon^2",
+    "Group rank summary"
+  ],
+  "code": {
+    "method_id": "dunn"
+  },
+  "examples": [
+    "ex.C36"
+  ],
+  "simulations": [
+    "SIM09"
+  ],
+  "exercises": [
+    "exr.C36.pooled"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "That pooled ranks were used (Dunn), tie correction",
+      "z, raw and adjusted p for each pair with orientation",
+      "Adjustment method and family (all pairs)",
+      "Mean ranks and medians per group"
+    ],
+    "examples": {
+      "apa7": "Dunn's pairwise comparisons with Holm adjustment showed that group B ranked higher than group A, z = {{z_AB}}, p_adj = {{holm_AB}}, and higher than group C, z = {{z_BC}}, p_adj = {{holm_BC}}; A and C did not differ clearly, p_adj = {{holm_AC}}.",
+      "clinical": "Group B had higher rank-based values than group A (Dunn z = {{z_AB}}, Holm-adjusted p = {{holm_AB}}) and group C (z = {{z_BC}}, adjusted p = {{holm_BC}}); A versus C: adjusted p = {{holm_AC}}.",
+      "general": "Dunn test (pooled Kruskal-Wallis ranks, tie-corrected, two-sided, Holm over 3 pairs): A-B z = {{z_AB}}, p_Holm = {{holm_AB}}; A-C p_Holm = {{holm_AC}}; B-C z = {{z_BC}}, p_Holm = {{holm_BC}}."
+    },
+    "not_to_write": [
+      "'A and C were the same (p = .74).'",
+      "Unadjusted p-values presented for all pairs without saying so.",
+      "'Dunn's test showed a median difference of ...'."
+    ]
+  },
+  "valid_cases": [
+    "Follow-up of a Kruskal-Wallis analysis of three or more groups",
+    "Ordinal outcome (category positions) across groups",
+    "Exploratory family with BH adjustment"
+  ],
+  "invalid_cases": [
+    "Fewer than two groups with data: refused",
+    "All values identical: refused",
+    "Repeated measurements across conditions (use the paired pairwise Wilcoxon design)"
+  ],
+  "tests": [],
+  "references": [
+    "dunn_1964",
+    "holm_1979",
+    "benjamini_hochberg_1995",
+    "kruskal_wallis_1952",
+    "hollander_2014",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

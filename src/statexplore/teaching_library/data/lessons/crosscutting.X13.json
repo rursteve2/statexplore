@@ -1,0 +1,227 @@
+{
+  "id": "crosscutting.X13",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Flexplot integration",
+  "summary": "flexplot as an optional renderer for raw Visualization Studio plots: the formula shapes it supports, the summaries and fits it computes itself (which differ from the Studio payload), the pinned version, and why it is refused for fitted results.",
+  "matrix_ids": [
+    "X13"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X13",
+    "studio:engine=flexplot"
+  ],
+  "options": {
+    "studio:engine=flexplot": "flexplot renderer (manual choice only, bundled version 0.27.0; any other version refused): raw scatter, histogram, box and means plots via flexplot::flexplot with formula y ~ x, y ~ x + group, y ~ x | panel or y ~ x + group | panel (histogram x ~ 1). It draws its OWN summaries: scatter = raw points with its own least-squares line and an always-95% band; histogram = its own bin edges; box and means = jittered raw points with median and first/third quartiles (not Tukey whiskers, not means with t intervals). Refused for every fitted (stored-result) plot because it would refit or recompute."
+  },
+  "synonyms": [
+    "flexplot",
+    "Fife flexplot",
+    "graphically based data analysis",
+    "renderer",
+    "plot engine",
+    "visualize"
+  ],
+  "browse": {
+    "objective": [
+      "visualise"
+    ],
+    "variables": [
+      "continuous",
+      "nominal",
+      "binary"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "Descriptive summaries computed by flexplot from all complete rows: medians and quartiles per cell (box and means routes), its own histogram bin counts, and an unadjusted least-squares line of y on x per series and panel (scatter).",
+    "null": "not applicable: no test is performed.",
+    "statistic": "Median and type-7 first / third quartiles per cell; OLS slope and intercept per series and panel; histogram counts on flexplot's bin edges.",
+    "interval": "Scatter route only: a 95% confidence band of the OLS mean line, always 95% whatever interval level is set in the Studio; no intervals for box and means routes (quartiles are not intervals)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What is flexplot?",
+        "text": "flexplot is an R package by Dustin Fife built around the idea that analyses should start from graphics that show the raw data. In StatExplore it is an optional way to draw raw plots (scatter, histogram, box, means). You must choose it manually; it is never chosen automatically."
+      },
+      {
+        "id": "different",
+        "heading": "It draws different numbers",
+        "text": "flexplot computes its own summaries. Its 'means' plot shows each group's median and quartiles with the raw points, not the group mean with a confidence interval; its scatter line always carries a 95% band; its histogram uses its own bins. StatExplore labels exactly what flexplot draws, so you can tell it apart from the Studio's own plot."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it cannot do",
+        "text": "flexplot is not offered for fitted results, because it would refit the model rather than draw the stored numbers. For model-based plots use the Studio's fitted mode (ggplot2 or base R)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "formula",
+        "heading": "Formula shapes",
+        "text": "StatExplore builds the formula from your choices: `y ~ x` (one predictor), `y ~ x + group` (separate series), `y ~ x | panel` (panels), `y ~ x + group | panel`; a histogram is `x ~ 1`. In flexplot syntax variables after `+` are distinguished within a panel and variables after `|` split the panels. You do not type formulas, and other shapes are not offered."
+      },
+      {
+        "id": "summaries",
+        "heading": "Medians, not means",
+        "text": "For a categorical x, flexplot shows the median and quartiles of each cell over jittered raw points. With skewed data the median and mean can differ considerably, and quartiles describe spread of individuals, not uncertainty about a mean. Read a flexplot means plot as a robust description, not as the Studio's means-with-t-intervals plot."
+      },
+      {
+        "id": "data",
+        "heading": "All rows",
+        "text": "flexplot receives all complete rows (the Studio's 10,000-point display cap does not apply) and orders categories by its own summaries; the Studio passes the category order but flexplot may reorder."
+      },
+      {
+        "id": "version",
+        "heading": "Pinned version",
+        "text": "Only the bundled, verified flexplot 0.27.0 is used; another installed version is refused, because the verified correspondence between what flexplot draws and independent recomputations (points, histogram counts, OLS lines and 95% bands, medians and quartiles) holds for that version."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "refusal",
+        "heading": "Why fitted plots are refused",
+        "text": "A stored result's fitted line comes from that analysis's coefficients and covariance (possibly robust, dispersion-scaled or link-scale Wald). flexplot's line comes from its own lm/glm fit of the raw variables, ignoring covariates held constant and the result's covariance; for mixed or GEE results it would need the model object. Drawing it would present a different fit as the result, so every fitted payload class is refused with its reason, and a failed manual choice never falls back silently."
+      },
+      {
+        "id": "unadjusted",
+        "heading": "Unadjusted lines",
+        "text": "The scatter line is a marginal OLS fit within each series and panel. With confounding, its slope can differ in size and sign from the adjusted coefficient of a multivariable model (Simpson's paradox)."
+      },
+      {
+        "id": "level",
+        "heading": "Fixed 95% band",
+        "text": "Because flexplot's band is always 95%, a Studio interval level of 90% or 99% does not change it; report the level actually drawn."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Cell values y_1..y_n sorted y_(1) <= ... <= y_(n); OLS of y on x within a series: slope b1, intercept b0, residual SD s, n - 2 df."
+      },
+      {
+        "id": "estimand",
+        "heading": "Displayed quantities",
+        "text": "Cell median and type-7 quartiles (box and means routes). Scatter: the OLS mean line b0 + b1 x with pointwise 95% band."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Type-7 quantile Q(p) = y_(j) + g (y_(j+1) - y_(j)), h = (n - 1) p + 1, j = floor(h), g = h - j. OLS band: b0 + b1 x +/- t(0.975, n - 2) s sqrt( 1/n + (x - xbar)^2 / Sxx ). Compare the Studio means route: ybar +/- t(1 - alpha/2, n - 1) s / sqrt(n)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For one skewed cell y = 2.0, 2.4, 2.9, 3.1, 3.3, 3.8, 4.4, 9.6: flexplot shows median {{med}} with quartiles {{q1}} and {{q3}}; the Studio means plot shows mean {{mean}} with 95% t interval {{lo}} to {{hi}}. The two plots summarise different things."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "One synthetic skewed cell of 8 values",
+    "r_check": "y <- c(2.0, 2.4, 2.9, 3.1, 3.3, 3.8, 4.4, 9.6)\nq <- unname(quantile(y, c(0.25, 0.5, 0.75), type = 7)); n <- length(y); m <- mean(y); h <- qt(0.975, n - 1) * sd(y) / sqrt(n)\nc(q1 = q[1], med = q[2], q3 = q[3], mean = m, lo = m - h, hi = m + h)",
+    "values": {
+      "q1": 2.775,
+      "med": 3.2,
+      "q3": 3.95,
+      "mean": 3.9375,
+      "lo": 1.92412599524301,
+      "hi": 5.95087400475699
+    },
+    "text": "flexplot: median {{med}} (quartiles {{q1}}, {{q3}}); Studio means plot: mean {{mean}}, 95% CI {{lo}} to {{hi}}."
+  },
+  "assumptions": [
+    "Raw-data plots only; flexplot's summaries are descriptive.",
+    "The scatter band assumes the usual OLS model within each series and panel."
+  ],
+  "alternatives": [
+    {
+      "lesson": "crosscutting.X12",
+      "when": "The Studio's own renderers (ggplot2, base R) draw the payload numbers exactly, including fitted results."
+    },
+    {
+      "lesson": "crosscutting.X11",
+      "when": "Standard exploratory plots."
+    },
+    {
+      "lesson": "crosscutting.X05",
+      "when": "Model-based interaction plots (flexplot there draws raw data with its own lines)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The flexplot means plot shows group A's mean is 3.2.",
+      "right": "The flexplot plot shows group A's median, 3.2 (quartiles 2.8 and 4.0); the mean is 3.9.",
+      "why": "flexplot's means route draws medians and quartiles."
+    },
+    {
+      "wrong": "We set the interval level to 90%, so the flexplot band is a 90% band.",
+      "right": "flexplot's scatter band is always 95%.",
+      "why": "The level setting does not reach flexplot."
+    },
+    {
+      "wrong": "Using flexplot to draw the fitted line of our adjusted regression.",
+      "right": "Use the Studio's fitted mode (ggplot2 or base R).",
+      "why": "flexplot would refit an unadjusted model; it is refused for fitted results."
+    }
+  ],
+  "limitations": [
+    "Raw scatter, histogram, box and means only; no bar route.",
+    "Never selected automatically.",
+    "Only flexplot 0.27.0.",
+    "Fixed 95% band; categories may be reordered by flexplot."
+  ],
+  "inputs": [
+    "A raw Studio plot (scatter, histogram, box, means) with optional group and panel",
+    "Manual renderer choice 'flexplot'"
+  ],
+  "outputs": [
+    "flexplot figure with a label stating what flexplot draws",
+    "Verification against independent recomputation"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.X13.median",
+    "exr.X13.fitted_refusal"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Renderer and version (flexplot 0.27.0)",
+      "What the summary marks show (median and quartiles) and the band level (95%)"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'Error bars show 95% CIs of the means' for a flexplot means plot.",
+      "Presenting a flexplot line as the adjusted model's effect."
+    ]
+  },
+  "valid_cases": [
+    "Raw scatter y ~ x + group with flexplot's 95% OLS bands",
+    "Box route for a skewed outcome by group (medians and quartiles)"
+  ],
+  "invalid_cases": [
+    "flexplot for any fitted result (refused, e.g. 'flexplot would refit the model')",
+    "flexplot for a bar plot (no route)",
+    "A flexplot version other than 0.27.0 (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "fife_2022_flexplot",
+    "hyndman_fan_1996",
+    "wickham_2016_ggplot2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

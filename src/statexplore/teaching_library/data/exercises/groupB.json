@@ -1,0 +1,500 @@
+[
+  {
+    "id": "exr.C15.fisherz",
+    "type": "worked_numeric",
+    "objective": "Compute a Fisher-z confidence limit for a Pearson correlation.",
+    "lessons": [
+      "method.C15"
+    ],
+    "prompt": "A Pearson correlation of r = 0.50 is observed on n = 28 complete pairs. Compute the LOWER limit of the 95% Fisher-z confidence interval (3 decimals).",
+    "mode": "numeric",
+    "answer": 0.156028362529086,
+    "tolerance": 0.0005,
+    "r_check": "tanh(atanh(0.5) - qnorm(0.975) / sqrt(28 - 3))",
+    "hint": "z = atanh(0.5); SE = 1 / sqrt(n - 3) = 0.2; lower = tanh(z - 1.959964 x SE).",
+    "rationale": "atanh(0.5) = 0.5493; 0.5493 - 1.96 x 0.2 = 0.1573; tanh(0.1573) = 0.156. The interval is asymmetric around r because it is built on the z scale."
+  },
+  {
+    "id": "exr.C15.matrix_adjust",
+    "type": "concept_quiz",
+    "objective": "Understand the multiplicity adjustment of a correlation matrix.",
+    "lessons": [
+      "method.C15",
+      "concept.multiplicity"
+    ],
+    "prompt": "You run StatExplore's correlation matrix on 6 variables with the default adjustment. Over how many p-values is the Holm adjustment applied, and what does it control?",
+    "mode": "choice",
+    "options": [
+      "Over 6 p-values (one per variable); it controls the false discovery rate.",
+      "Over 15 p-values (all pairs); it controls the familywise error rate.",
+      "Over 36 p-values (the full matrix including the diagonal); it controls the familywise error rate.",
+      "No adjustment is applied unless you choose Holm explicitly."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the tests are per pair, not per variable, and Holm controls the familywise error rate, not the FDR (that is Benjamini-Hochberg).",
+      "Correct: 6 x 5 / 2 = 15 distinct pairs; Holm (the default) controls the probability of any false rejection among them.",
+      "No: the diagonal (r = 1) and the mirrored half are not separate tests.",
+      "No: Holm is the default adjustment of the matrix analysis."
+    ],
+    "rationale": "psych::corr.test adjusts the p-values of all p(p - 1)/2 pairs; StatExplore shows raw and adjusted p for each pair (Holm 1979)."
+  },
+  {
+    "id": "exr.C16.no_ci",
+    "type": "concept_quiz",
+    "objective": "Know what StatExplore reports for Spearman's rho.",
+    "lessons": [
+      "method.C16"
+    ],
+    "prompt": "A colleague asks for 'the 95% CI of Spearman's rho' from StatExplore's two-variable correlation. What is correct?",
+    "mode": "choice",
+    "options": [
+      "StatExplore reports a Fisher-z interval for rho, the same as for Pearson's r.",
+      "StatExplore reports no interval for rho; an interval would have to be computed by a separate, labelled method (e.g. a bootstrap of pairs).",
+      "StatExplore reports a bootstrap interval for rho by default.",
+      "rho has no sampling variability, so it needs no interval."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the Fisher-z interval is reported only for Pearson; it is never relabelled for rho.",
+      "Correct: no validated rank-correlation interval is offered in this release, so the interval field is empty.",
+      "No: no bootstrap is run by the correlation analysis.",
+      "No: rho is an estimate with sampling variability; it simply has no interval in this analysis."
+    ],
+    "rationale": "Rank-correlation intervals depend on the joint distribution and ties; StatExplore leaves the interval empty rather than borrowing the Pearson formula."
+  },
+  {
+    "id": "exr.C16.ties",
+    "type": "concept_quiz",
+    "objective": "Recognise which p-value route Spearman uses.",
+    "lessons": [
+      "method.C16"
+    ],
+    "prompt": "Two 5-point rating variables (many ties) on n = 30 people are correlated with Spearman's rho in the two-variable analysis. Which p-value does StatExplore report?",
+    "mode": "choice",
+    "options": [
+      "The exact permutation p (complete enumeration).",
+      "The AS 89 Edgeworth series approximation.",
+      "The t approximation t = rho sqrt((n - 2)/(1 - rho^2)) on n - 2 df.",
+      "A continuity-corrected normal approximation."
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": [
+      "No: the exact route requires no ties (and n <= 9).",
+      "No: the Edgeworth route also assumes untied ranks.",
+      "Correct: with ties StatExplore requests exact = FALSE and cor.test uses the t approximation; p_method says so.",
+      "No: StatExplore uses no continuity correction (owner decision A-02)."
+    ],
+    "rationale": "The exact and AS 89 null distributions assume untied ranks; with ties the asymptotic t approximation on average ranks is used and labelled."
+  },
+  {
+    "id": "exr.C17.collider",
+    "type": "spot_mistake",
+    "objective": "Recognise a problematic control variable in a partial correlation.",
+    "lessons": [
+      "method.C17",
+      "concept.association_causation"
+    ],
+    "prompt": "A researcher reports: 'Talent and effort are negatively correlated among admitted students after controlling for admission score (partial r = -0.40), so effort reduces talent.' Admission depends on both talent and effort. What is the main problem?",
+    "mode": "choice",
+    "options": [
+      "Nothing: partial correlations remove confounding, so the causal reading is justified.",
+      "The admission score is caused by both variables (a collider); conditioning on it can create a negative association even if talent and effort are unrelated, and the causal reading is unjustified anyway.",
+      "Partial correlations cannot be negative.",
+      "The Fisher-z interval should have been used instead of the p-value."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: statistical control does not establish causation and can introduce bias when the control is a collider.",
+      "Correct: conditioning on a common effect induces association (collider / selection bias).",
+      "No: partial correlations range from -1 to 1.",
+      "No: the interval does not fix a design problem."
+    ],
+    "rationale": "Which variables to control for is a causal question; controlling for a common effect of X and Y induces spurious association."
+  },
+  {
+    "id": "exr.C17.df",
+    "type": "read_formula",
+    "objective": "Apply the df rule of the partial correlation test.",
+    "lessons": [
+      "method.C17"
+    ],
+    "prompt": "A Pearson partial correlation is computed on n = 40 common complete rows with 3 control variables. What are the df of the t test and the n used in the Fisher-z SE?",
+    "mode": "choice",
+    "options": [
+      "df = 38; SE = 1/sqrt(37)",
+      "df = 35; SE = 1/sqrt(34)",
+      "df = 37; SE = 1/sqrt(36)",
+      "df = 36; SE = 1/sqrt(37)"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: that is a zero-order correlation (k = 0).",
+      "Correct: df = n - 2 - k = 35 and SE = 1/sqrt(n - 3 - k) = 1/sqrt(34).",
+      "No: subtract one df per control from n - 2.",
+      "No: the SE uses n - 3 - k = 34."
+    ],
+    "rationale": "A partial correlation with k controls behaves like a zero-order correlation from n - k observations (Fisher 1924)."
+  },
+  {
+    "id": "exr.C18.taub",
+    "type": "worked_numeric",
+    "objective": "Compute Kendall's tau-b from pair counts.",
+    "lessons": [
+      "method.C18"
+    ],
+    "prompt": "Among the pairs of a small data set there are C = 20 concordant and D = 8 discordant pairs; 3 further pairs are tied only on X and 2 only on Y (no pair tied on both). Using tau-b = (C - D) / sqrt((C + D + T_x)(C + D + T_y)), compute tau-b (3 decimals).",
+    "mode": "numeric",
+    "answer": 0.393495501470372,
+    "tolerance": 0.0005,
+    "r_check": "(20 - 8) / sqrt((20 + 8 + 3) * (20 + 8 + 2))",
+    "hint": "(20 - 8) / sqrt(31 x 30).",
+    "rationale": "C + D + T_x = 31 and C + D + T_y = 30, so tau-b = 12 / sqrt(930) = 0.393."
+  },
+  {
+    "id": "exr.C19.z",
+    "type": "worked_numeric",
+    "objective": "Compute the score statistic for one proportion.",
+    "lessons": [
+      "method.C19"
+    ],
+    "prompt": "30 of 50 cases have the event. Compute the score z statistic against p0 = 0.5 (3 decimals).",
+    "mode": "numeric",
+    "answer": 1.41421356237309,
+    "tolerance": 0.0005,
+    "r_check": "(30 / 50 - 0.5) / sqrt(0.5 * 0.5 / 50)",
+    "hint": "z = (phat - p0) / sqrt(p0 (1 - p0) / n).",
+    "rationale": "phat = 0.6; null SE = sqrt(0.25/50) = 0.0707; z = 0.1/0.0707 = 1.414 (X2 = z^2 = 2)."
+  },
+  {
+    "id": "exr.C19.interval",
+    "type": "interpret_ci",
+    "objective": "Know which interval the one-proportion analysis reports.",
+    "lessons": [
+      "method.C19"
+    ],
+    "prompt": "StatExplore's one-proportion score test (continuity correction off, two-sided) reports a 95% interval. Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "It is the Wald interval phat ± 1.96 sqrt(phat(1 - phat)/n).",
+      "It is the Clopper-Pearson exact interval.",
+      "It is the Wilson score interval, which inverts the same score test, so p < .05 exactly when p0 lies outside it.",
+      "It is a one-sided interval."
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": [
+      "No: the Wald interval is not used (poor coverage near 0 or 1).",
+      "No: Clopper-Pearson is reported by the exact binomial analysis.",
+      "Correct: Wilson inverts the score test with the null variance, so test and interval agree.",
+      "No: it is one-sided only for one-sided alternatives."
+    ],
+    "rationale": "prop.test returns the Wilson score interval (continuity-corrected Wilson when the correction is on)."
+  },
+  {
+    "id": "exr.C20.newcombe",
+    "type": "interpret_ci",
+    "objective": "Distinguish the two risk-difference intervals.",
+    "lessons": [
+      "method.C20"
+    ],
+    "prompt": "The two-proportion analysis shows a Wald interval for the risk difference of [-0.004, 0.404] and a Newcombe interval of [-0.009, 0.386]. What is the right way to report?",
+    "mode": "choice",
+    "options": [
+      "Report whichever interval excludes 0, if any.",
+      "Report the prespecified interval with its label; with small samples or extreme proportions the Newcombe hybrid score interval is generally preferred.",
+      "Average the two intervals.",
+      "Report the Wald interval because it matches the chi-square test exactly."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: choosing the interval by its result is selective reporting.",
+      "Correct: both are labelled estimators of the interval; pick one in advance and name it.",
+      "No: an average of two interval methods has no known coverage.",
+      "No: the pooled score test uses the null variance; the Wald interval uses the unpooled variance, so they need not agree."
+    ],
+    "rationale": "Newcombe (1998) compared eleven methods; the hybrid score interval has good coverage, while the Wald interval can be anti-conservative."
+  },
+  {
+    "id": "exr.C20.onesided",
+    "type": "concept_quiz",
+    "objective": "Understand sidedness in the two-proportion analysis.",
+    "lessons": [
+      "method.C20"
+    ],
+    "prompt": "You choose alternative = 'greater' in the two-proportion analysis. What changes?",
+    "mode": "choice",
+    "options": [
+      "The p-value becomes one-sided (upper tail of the signed root); the RD, RR and OR intervals stay two-sided.",
+      "Both the p-value and all intervals become one-sided.",
+      "Nothing changes; the option only affects the label.",
+      "The test switches to Fisher's exact test."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: StatExplore reports two-sided intervals at the chosen level regardless of the test's sidedness.",
+      "No: only the p-value changes; state this when reporting.",
+      "No: the p-value changes.",
+      "No: tests are never switched automatically."
+    ],
+    "rationale": "The intervals are computed by StatExplore's own formulas at the two-sided level; only the test follows the alternative."
+  },
+  {
+    "id": "exr.C21.tail",
+    "type": "worked_numeric",
+    "objective": "Compute an exact one-sided binomial p-value.",
+    "lessons": [
+      "method.C21"
+    ],
+    "prompt": "4 of 10 items are defective; the specification is p0 = 0.10. Compute the exact one-sided p-value for H1: p > 0.10 (4 decimals).",
+    "mode": "numeric",
+    "answer": 0.0127951984,
+    "tolerance": 5e-05,
+    "r_check": "binom.test(4, 10, p = 0.1, alternative = 'greater')$p.value",
+    "hint": "P(X >= 4) for X ~ Binomial(10, 0.1) = 1 - P(X <= 3).",
+    "rationale": "P(X <= 3) = 0.9872, so p = 0.0128."
+  },
+  {
+    "id": "exr.C21.twosided",
+    "type": "concept_quiz",
+    "objective": "Know StatExplore's two-sided exact binomial rule.",
+    "lessons": [
+      "method.C21"
+    ],
+    "prompt": "How does StatExplore compute the two-sided exact binomial p-value?",
+    "mode": "choice",
+    "options": [
+      "Twice the smaller one-sided tail, capped at 1.",
+      "The sum of the probabilities of all counts no more likely than the observed count under p0.",
+      "The probability of the observed count only.",
+      "The mid-p: half the probability of the observed count plus the more extreme tail."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: that is another convention, not R's binom.test rule.",
+      "Correct: R's probability-ordering rule (with a relative tolerance of 1e-7).",
+      "No: that is a single term of the sum.",
+      "No: mid-p is not offered."
+    ],
+    "rationale": "Two-sided exact conventions differ; StatExplore follows stats::binom.test."
+  },
+  {
+    "id": "exr.C22.w",
+    "type": "worked_numeric",
+    "objective": "Compute Cohen's w for a goodness-of-fit test.",
+    "lessons": [
+      "method.C22"
+    ],
+    "prompt": "Counts 40, 35, 25 (n = 100) are tested against equal probabilities. Compute Cohen's w = sqrt(X2 / n) (3 decimals).",
+    "mode": "numeric",
+    "answer": 0.187082869338697,
+    "tolerance": 0.0005,
+    "r_check": "sqrt(chisq.test(c(40, 35, 25), p = c(1/3, 1/3, 1/3))$statistic[[1]] / 100)",
+    "hint": "E = 33.33 per category; X2 = Σ (O - E)^2 / E.",
+    "rationale": "X2 = (6.67^2 + 1.67^2 + 8.33^2)/33.33 = 3.5, so w = sqrt(0.035) = 0.187."
+  },
+  {
+    "id": "exr.C22.df",
+    "type": "concept_quiz",
+    "objective": "Know when df = k - 1 is wrong.",
+    "lessons": [
+      "method.C22"
+    ],
+    "prompt": "You estimate a Poisson mean from the same counts, compute 5 expected category probabilities from it, and enter them in the goodness-of-fit analysis. What is the issue?",
+    "mode": "choice",
+    "options": [
+      "None: df = k - 1 = 4 is correct.",
+      "StatExplore uses df = k - 1 = 4, but one parameter was estimated, so the appropriate df is 3; the reported p is too large.",
+      "StatExplore automatically subtracts one df for the estimated mean, so nothing needs to be done.",
+      "The probabilities must be equal for the test to work."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: df = k - 1 assumes fully prespecified probabilities.",
+      "Correct: with one estimated parameter the reference chi-square has k - 2 = 3 df; using 4 df gives a p that is too large (conservative). StatExplore does not adjust the df.",
+      "No: StatExplore never adjusts the df; it assumes the probabilities were fixed in advance.",
+      "No: any prespecified probabilities > 0 summing to 1 are allowed."
+    ],
+    "rationale": "Fitting parameters to the data reduces the df by one per parameter (Fisher 1922); StatExplore's df assumes fixed probabilities."
+  },
+  {
+    "id": "exr.C23.residual",
+    "type": "interpret_coefficient",
+    "objective": "Read adjusted standardized residuals.",
+    "lessons": [
+      "method.C23"
+    ],
+    "prompt": "In a 2 x 3 chi-square analysis, the cell (region 1, product A) has an adjusted standardized residual of +2.4. What does this mean?",
+    "mode": "choice",
+    "options": [
+      "Region 1 chose product A 2.4 times as often as expected.",
+      "That cell has more cases than expected under independence, by about 2.4 standard errors; it is not multiplicity-adjusted.",
+      "Region 1 causes a preference for product A.",
+      "The cell contributes 2.4 to the chi-square statistic."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the residual is a standardized difference, not a ratio.",
+      "Correct: (O - E)/sqrt(E(1 - row/n)(1 - col/n)) is approximately N(0, 1) under independence; with 6 cells some values beyond ±2 can occur by chance.",
+      "No: residuals describe association, not causation.",
+      "No: contributions to X2 are (O - E)^2/E, a different quantity."
+    ],
+    "rationale": "StatExplore shows Haberman's adjusted residuals (chisq.test()$stdres) for every cell."
+  },
+  {
+    "id": "exr.C24.mc2x2",
+    "type": "concept_quiz",
+    "objective": "Know how the Monte Carlo option behaves for 2 x 2 tables.",
+    "lessons": [
+      "method.C24"
+    ],
+    "prompt": "You select 'Fisher's exact, Monte Carlo p' for a 2 x 2 table with seed 7. What does StatExplore report?",
+    "mode": "choice",
+    "options": [
+      "A Monte Carlo p based on 100,000 simulated tables with seed 7.",
+      "The exact Fisher p, labelled exact; the seed is not used because 2 x 2 tables are never simulated.",
+      "An error: Monte Carlo is not allowed for 2 x 2 tables.",
+      "The chi-square p instead."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: stats::fisher.test never simulates a 2 x 2 table.",
+      "Correct: the exact p is computed and labelled as such.",
+      "No: the option is accepted; it simply has no effect for 2 x 2.",
+      "No: tests are never substituted."
+    ],
+    "rationale": "Simulation applies only to tables larger than 2 x 2; for 2 x 2 the exact conditional p is cheap to compute."
+  },
+  {
+    "id": "exr.C25.chisq",
+    "type": "worked_numeric",
+    "objective": "Compute the asymptotic McNemar statistic.",
+    "lessons": [
+      "method.C25"
+    ],
+    "prompt": "In a paired before-after table, 15 people had the event only before and 5 only after. Compute the uncorrected McNemar chi-square.",
+    "mode": "numeric",
+    "answer": 5,
+    "tolerance": 0.0005,
+    "r_check": "(15 - 5)^2 / (15 + 5)",
+    "hint": "X2 = (b - c)^2 / (b + c).",
+    "rationale": "(15 - 5)^2 / 20 = 100 / 20 = 5.00 on 1 df."
+  },
+  {
+    "id": "exr.C25.design",
+    "type": "identify_design",
+    "objective": "Choose the right analysis for paired binary data.",
+    "lessons": [
+      "method.C25",
+      "method.C20"
+    ],
+    "prompt": "The same 60 patients are tested with two diagnostic kits (positive / negative). You want to know whether the kits differ in their positive rate. Which analysis fits?",
+    "mode": "choice",
+    "options": [
+      "Two independent proportions (prop_two).",
+      "McNemar test on the paired table.",
+      "Chi-square test of independence of kit by result.",
+      "Cochran's Q."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the two results come from the same patients and are not independent.",
+      "Correct: paired binary measurements; the test uses the discordant pairs.",
+      "No: that treats 120 results as independent cases.",
+      "No: Cochran's Q needs three or more conditions (with two it reduces to McNemar)."
+    ],
+    "rationale": "Pairing determines the variance; McNemar conditions on the discordant pairs."
+  },
+  {
+    "id": "exr.C26.uninformative",
+    "type": "concept_quiz",
+    "objective": "Understand which blocks inform Cochran's Q.",
+    "lessons": [
+      "method.C26"
+    ],
+    "prompt": "In a Cochran's Q analysis with 3 conditions, 5 of 20 participants have the event under all three conditions. How do they affect Q?",
+    "mode": "choice",
+    "options": [
+      "They increase Q.",
+      "They decrease Q.",
+      "They do not change Q, although they do enter the condition proportions.",
+      "They make Q undefined."
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": [
+      "No: a block with R_i = k adds equally to k Σ R_i and Σ R_i^2 and does not change the numerator.",
+      "No: see the previous feedback.",
+      "Correct: only blocks that vary across conditions carry information about differences.",
+      "No: Q is undefined only when no block varies at all."
+    ],
+    "rationale": "Q = (k - 1)(k Σ C_j^2 - N^2)/(k Σ R_i - Σ R_i^2); constant blocks cancel out."
+  },
+  {
+    "id": "exr.C27.haldane",
+    "type": "worked_numeric",
+    "objective": "Apply the Haldane-Anscombe correction.",
+    "lessons": [
+      "method.C27"
+    ],
+    "prompt": "A 2 x 2 table has a = 0 events among the exposed (b = 20 non-events) and c = 5 events among the comparison group (d = 15). With the Haldane-Anscombe option, compute the sample odds ratio (4 decimals).",
+    "mode": "numeric",
+    "answer": 0.0687361419068736,
+    "tolerance": 5e-05,
+    "r_check": "((0 + 0.5) * (15 + 0.5)) / ((20 + 0.5) * (5 + 0.5))",
+    "hint": "Add 0.5 to every cell because a cell is zero: (a + 0.5)(d + 0.5) / ((b + 0.5)(c + 0.5)).",
+    "rationale": "(0.5 x 15.5) / (20.5 x 5.5) = 7.75 / 112.75 = 0.0687. Without the option the sample OR is 0 and its Woolf interval is undefined."
+  },
+  {
+    "id": "exr.C27.casecontrol",
+    "type": "spot_mistake",
+    "objective": "Recognise which 2 x 2 measures a case-control design identifies.",
+    "lessons": [
+      "method.C27"
+    ],
+    "prompt": "A case-control study samples 100 cases and 100 controls and records smoking. The report says: 'Smokers had a 2.1 times higher risk (RR) and a 15-point higher risk (RD).' What is wrong?",
+    "mode": "choice",
+    "options": [
+      "Nothing; the 2 x 2 analysis gives RR and RD for any design.",
+      "With outcome-based sampling, risks are fixed by design; RR and RD are not identified. The odds ratio is the interpretable measure.",
+      "The odds ratio cannot be computed from case-control data.",
+      "Fisher's exact test cannot be used for case-control data."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the table computes them, but their meaning depends on the sampling design.",
+      "Correct: only the OR estimates a population quantity (the exposure odds ratio) under case-control sampling.",
+      "No: the OR is exactly the measure that case-control data identify.",
+      "No: the test of independence is valid."
+    ],
+    "rationale": "StatExplore's capability record states: unadjusted measures; case-control sampling does not identify risks."
+  }
+]

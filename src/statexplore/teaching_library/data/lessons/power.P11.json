@@ -1,0 +1,276 @@
+{
+  "id": "power.P11",
+  "version": 1,
+  "kind": "power",
+  "status": "supported",
+  "title": "Attrition: from analysable to recruited sample size",
+  "summary": "How StatExplore inflates the analysable sample size for an expected attrition proportion, per arm: recruited = ceil(n_arm / (1 - a)).",
+  "matrix_ids": [
+    "P11"
+  ],
+  "rev1_card": "P11",
+  "rev2_topic": null,
+  "routes": [
+    "power:attrition"
+  ],
+  "options": {},
+  "synonyms": [
+    "dropout inflation",
+    "loss to follow-up sample size",
+    "recruitment target",
+    "attrition adjustment",
+    "over-recruitment"
+  ],
+  "browse": {
+    "objective": [
+      "plan_study",
+      "missing_data"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "planning",
+      "longitudinal",
+      "experimental"
+    ],
+    "family": "Study planning (power)"
+  },
+  "facts": {
+    "estimand": "Planning quantity: the number of participants to recruit per arm so that, if a proportion a is lost, about n_arm analysable participants remain: ceil(n_arm / (1 - a)).",
+    "null": "not applicable: attrition inflation changes counts, not the planned hypothesis.",
+    "statistic": "not applicable: the power of the design is computed at the analysable n; recruitment is a separate count.",
+    "interval": "not applicable: no interval; the inflation is a deterministic expected-value rule."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "If I expect some participants to drop out, how many must I recruit so that enough remain for the planned analysis?"
+      },
+      {
+        "id": "rule",
+        "heading": "The rule",
+        "text": "Recruit = analysable / (1 - dropout share), rounded up. With 15% dropout, {{n_arm}} analysable per group need {{n_arm}} / 0.85 rounded up = {{recruit_arm}} recruited per group."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "StatExplore reports the analysable n (which the power refers to) and the recruitment target separately. Recruiting more does not protect against bias if the people who drop out differ from those who stay."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "A two-group trial needs {{n_arm}} analysable patients per group. With 15% expected loss to follow-up, recruit {{recruit_arm}} per group, {{recruited}} in total."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Recruiting the inflated number does not guarantee the analysable number: dropout is random and can be higher than assumed. It also does not prevent bias when those who drop out differ from those who stay."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "perarm",
+        "heading": "Per-arm rounding",
+        "text": "Every design rounds up per arm: two-group designs ceil(n1 / (1 - a)) + ceil(n2 / (1 - a)); ANOVA k x ceil((N / k) / (1 - a)); one-sample, correlation, regression and chi-square designs one ceil(n / (1 - a)); paired designs count participants (a participant lost at either occasion is a lost pair). Equivalence and noninferiority designs use the same per-arm rule. Rounding the pooled total instead can under-recruit an arm."
+      },
+      {
+        "id": "power",
+        "heading": "Power stays at the analysable n",
+        "text": "Power, the minimal n and the MDE are computed at the analysable n; attrition changes only the recruitment count. If dropout is higher than assumed, the analysable n and the power fall."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "0 <= a < 1 is an assumed loss fraction (the same in every arm). It is an expected value: the actual number retained is random."
+      },
+      {
+        "id": "missing",
+        "heading": "Attrition and bias",
+        "text": "Inflation addresses precision only. If dropout depends on the outcome (missing not at random), a complete-case analysis can be biased whatever the sample size; plan the missing-data analysis (multiple imputation under MAR, sensitivity analyses) as well (concept.missing_mechanisms)."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report the assumed attrition, its source, analysable n per arm and recruitment target per arm (CONSORT item 7a)."
+      },
+      {
+        "id": "example",
+        "heading": "Worked reading",
+        "text": "{{n_arm}} analysable per arm with a = 0.15 gives {{recruit_arm}} per arm and {{recruited}} in total. Rounding the pooled total ({{total}} / 0.85) would give {{pooled_rounding}}, one recruit fewer than the per-arm rule, so one arm would fall short."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "random",
+        "heading": "Retention is random",
+        "text": "With independent dropout probability a, the analysable count of an arm recruited at R is Binomial(R, 1 - a). Its mean is R (1 - a), so the ceiling rule leaves a substantial chance of ending slightly below the planned n. A margin above the expected value, or planning the power at the lower end of a plausible retention range, reduces that risk."
+      },
+      {
+        "id": "differential",
+        "heading": "Differential attrition",
+        "text": "StatExplore applies one a to every arm. If dropout differs by arm, compute each arm's recruitment by hand; unequal retention also changes the realized allocation ratio and the power."
+      },
+      {
+        "id": "cluster",
+        "heading": "With clusters",
+        "text": "When a cluster size m > 1 is entered, whole clusters are computed from the recruited (attrition-inflated) counts of each arm (power.P12)."
+      },
+      {
+        "id": "sensitivity",
+        "heading": "Planning for worse retention",
+        "text": "Show the power at the analysable n implied by a pessimistic retention (e.g. 25% loss when 15% is expected). If the power then falls clearly below the target, plan a larger margin or retention measures rather than relying on the expected value."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Analysable size per arm n_j, assumed attrition a (0 <= a < 1), recruited R_j = ceil(n_j / (1 - a))."
+      },
+      {
+        "id": "estimand",
+        "heading": "Planning target",
+        "text": "R = sum_j ceil(n_j / (1 - a)); the power is that of the design at analysable sizes n_j."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Expected analysable = R_j (1 - a). Under independent dropout the retained count is Binomial(R_j, 1 - a); P(retained < n_j) = `pbinom(n_j - 1, R_j, 1 - a)` (illustration; not computed by StatExplore)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Two-sample t, d = 0.5, two-sided alpha 0.05, target 0.80: {{n_arm}} per arm ({{total}} analysable). With a = 0.15: {{recruit_arm}} per arm, {{recruited}} recruited (rounding the pooled total would give {{pooled_rounding}}). Expected analysable per arm {{expected_analysable_arm}}; with independent dropout, P(an arm ends below {{n_arm}}) = {{p_short_arm}}."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Order of operations",
+        "text": "StatExplore first solves the analysable n of the design (power at analysable sizes), then applies ceil(n_arm / (1 - a)) per arm, and only then (if m > 1) converts recruited arms into whole clusters (power.P12)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Two-sample t design, d = 0.5, alpha 0.05 two-sided, target 0.80, equal allocation; assumed attrition 0.15 (no data).",
+    "kinds": {
+      "n_arm": "count",
+      "total": "count",
+      "recruit_arm": "count",
+      "recruited": "count",
+      "pooled_rounding": "count",
+      "expected_analysable_arm": "estimate",
+      "p_short_arm": "probability"
+    },
+    "text": "{{n_arm}} analysable per arm with 15% attrition means recruiting {{recruit_arm}} per arm ({{recruited}} in total).",
+    "r_check": "alpha <- 0.05; target <- 0.80; d <- 0.5; a <- 0.15\npw <- function(n) { df <- 2 * n - 2; ncp <- d * sqrt(n / 2); q <- qt(alpha / 2, df, lower.tail = FALSE)\n  pt(q, df, ncp = ncp, lower.tail = FALSE) + pt(-q, df, ncp = ncp) }\nn <- 4; while (pw(n) < target) n <- n + 1\narm <- ceiling(n / (1 - a))\nc(n_arm = n, total = 2 * n, recruit_arm = arm, recruited = 2 * arm, pooled_rounding = ceiling(2 * n / (1 - a)),\n  expected_analysable_arm = arm * (1 - a), p_short_arm = pbinom(n - 1, arm, 1 - a))",
+    "values": {
+      "n_arm": 64,
+      "total": 128,
+      "recruit_arm": 76,
+      "recruited": 152,
+      "pooled_rounding": 151,
+      "expected_analysable_arm": 64.6,
+      "p_short_arm": 0.349786619916127
+    }
+  },
+  "assumptions": [
+    "The attrition proportion a is the same in every arm and justified from comparable studies.",
+    "Dropout does not bias the analysis (or a missing-data analysis is planned).",
+    "Power refers to the analysable n."
+  ],
+  "alternatives": [
+    {
+      "lesson": "power.P12",
+      "when": "Participants are recruited in clusters (design effect)."
+    },
+    {
+      "lesson": "concept.missing_mechanisms",
+      "when": "Whether dropout can bias the analysis (MCAR / MAR / MNAR)."
+    },
+    {
+      "lesson": "power.P03",
+      "when": "The underlying two-group power calculation."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Recruiting n x (1 + a) instead of n / (1 - a).",
+      "right": "Divide by the retention proportion 1 - a and round up per arm.",
+      "why": "n (1 + a) retains n (1 + a)(1 - a) = n (1 - a^2) < n on average."
+    },
+    {
+      "wrong": "Treating the recruitment target as a guarantee of the analysable n.",
+      "right": "State that the analysable n is expected, not guaranteed, and monitor retention.",
+      "why": "Retention is random; the ceiling rule matches only the expected value (rev1 card P11 safeguard)."
+    },
+    {
+      "wrong": "Assuming that over-recruitment fixes bias from informative dropout.",
+      "right": "Plan a missing-data analysis and sensitivity analyses.",
+      "why": "Precision and bias are different problems."
+    }
+  ],
+  "limitations": [
+    "One common attrition proportion for every arm.",
+    "Expected-value rule; no probability of reaching the analysable n is computed.",
+    "Does not address missing-not-at-random bias."
+  ],
+  "inputs": [
+    "Any power design",
+    "Expected attrition proportion a (0 <= a < 1)"
+  ],
+  "outputs": [
+    "Analysable n per arm and total (the power refers to it)",
+    "Recruitment target, rounded up per arm",
+    "Recruitment target for a planned n"
+  ],
+  "code": {
+    "method_id": "power:attrition"
+  },
+  "examples": [
+    "ex.P11"
+  ],
+  "simulations": [
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.P11.numeric",
+    "exr.P11.multiply"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Assumed attrition and its source",
+      "Analysable n per arm (basis of the power)",
+      "Recruitment per arm and in total",
+      "Planned handling of missing outcomes"
+    ],
+    "examples": {
+      "apa7": "Allowing for 15% attrition, {{recruit_arm}} participants per group ({{recruited}} in total) will be recruited to retain {{n_arm}} per group ({{total}} analysable).",
+      "clinical": "To retain {{n_arm}} evaluable patients per arm ({{total}} in total) with an anticipated 15% loss to follow-up, {{recruit_arm}} patients per arm ({{recruited}} in total) will be randomized.",
+      "general": "Recruitment = ceil(n_arm / (1 - 0.15)) per arm: {{n_arm}} analysable per arm ({{total}} total) requires {{recruit_arm}} per arm ({{recruited}} total)."
+    },
+    "not_to_write": [
+      "'Recruiting the inflated number guarantees the analysable sample size.'",
+      "'Attrition was accounted for, so missing data cannot bias the results.'"
+    ]
+  },
+  "valid_cases": [
+    "Two-arm trial with anticipated loss to follow-up",
+    "Cohort study with expected nonresponse at the outcome visit"
+  ],
+  "invalid_cases": [
+    "Attrition a < 0 or a >= 1 (refused)",
+    "Differential dropout by arm entered as one common a without comment",
+    "Using inflation as a substitute for a missing-data analysis"
+  ],
+  "tests": [],
+  "references": [
+    "chow_shao_wang_2008",
+    "schulz_2010",
+    "little_rubin_2019",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11"
+}

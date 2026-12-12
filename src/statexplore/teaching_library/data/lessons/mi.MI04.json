@@ -1,0 +1,246 @@
+{
+  "id": "mi.MI04",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Binary imputation: Bayesian logistic regression (logreg)",
+  "summary": "Imputes a binary variable by drawing logistic-regression coefficients from their approximate posterior and then drawing each missing value as a Bernoulli outcome with the implied probability.",
+  "matrix_ids": [
+    "MI04"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI04"
+  ],
+  "options": {},
+  "synonyms": [
+    "logreg",
+    "logistic regression imputation",
+    "binary imputation",
+    "mice logreg",
+    "Bernoulli draw imputation",
+    "imputing a yes/no variable"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "binary"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "not applicable: imputation creates m completed data sets; the estimand is set by the analysis model and pooled with Rubin's rules.",
+    "null": "not applicable: imputation tests no hypothesis.",
+    "statistic": "beta_star = beta_hat + chol(V)' z with z ~ N(0, I); p_i = 1 / (1 + exp(-x_i' beta_star)); impute 1 if u_i <= p_i with u_i ~ Uniform(0, 1), else 0.",
+    "interval": "not applicable: uncertainty enters through the coefficient draw and the Bernoulli draw."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does it do?",
+        "text": "For a yes/no variable (for example 'fell in the last month') it estimates each person's chance of 'yes' from the other variables, then flips a weighted coin with that chance. Two people with the same predicted 60% chance can receive different imputed values; that randomness is intended."
+      },
+      {
+        "id": "why",
+        "heading": "Why not just pick the more likely answer?",
+        "text": "Assigning 'yes' to everyone above 50% would make the imputed group far too uniform and the results falsely precise."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it cannot do",
+        "text": "It cannot know the true answer, and it assumes the missing answers follow the same pattern as the observed ones given the predictors (MAR).\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "method",
+        "heading": "Method",
+        "text": "mice's `logreg` (the default for two-level factors) fits a logistic regression of the target on its predictors among observed rows, draws coefficients from a normal approximation to their posterior, computes each missing case's probability and draws a Bernoulli value. The event level (which category is '1') is recorded in the plan."
+      },
+      {
+        "id": "separation",
+        "heading": "Sparse data and separation",
+        "text": "With rare categories or predictors that perfectly separate the outcome, ML estimates diverge. mice augments the data with a few weighted pseudo-observations (White, Daniel and Royston 2010) to keep estimates finite. StatExplore flags separation, sparse categories and collinearity and shows logged events; it never silently drops predictors or changes method."
+      },
+      {
+        "id": "model",
+        "heading": "What to include",
+        "text": "The analysis outcome, all analysis predictors, interactions needed by the analysis and auxiliaries. A binary variable created from a continuous one (e.g. 'BMI >= 30') is better derived passively from the imputed continuous variable (MI07)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "proper",
+        "heading": "Proper imputation",
+        "text": "Drawing beta_star before drawing the outcome propagates parameter uncertainty (an approximately proper imputation in Rubin's sense). Using beta_hat only would understate between-imputation variance. `logreg.boot` instead refits on a bootstrap sample."
+      },
+      {
+        "id": "augment",
+        "heading": "Effect of augmentation",
+        "text": "Because of augmentation, mice's coefficients differ slightly from a plain `glm` on the observed rows; the numeric example uses plain `glm` to show the steps, not to reproduce mice exactly."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Very rare events, many predictors relative to events, and near-separation give unstable draws and large between-imputation variance. Imputing a binary outcome that defines the analysis population (e.g. eligibility) is usually inappropriate."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Binary y with observed rows (X_obs, y_obs); logistic model logit P(y = 1 | x) = x' beta; ML estimate beta_hat with estimated covariance V (inverse information)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Target of the imputation",
+        "text": "Approximate draws from p(y_mis | y_obs, X) under MAR and the logistic model."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm (one logreg step)",
+        "text": "1. Fit the logistic model to observed rows by iteratively reweighted least squares (numerical ML; no closed form).\n2. Draw beta_star = beta_hat + L z, with L L' = V (Cholesky) and z ~ N(0, I).\n3. p_j = 1 / (1 + exp(-x_j' beta_star)) for each missing case.\n4. Draw u_j ~ Uniform(0, 1); impute 1 if u_j <= p_j, otherwise 0."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example (one step, fixed deviates)",
+        "text": "Twelve observed (x, y) pairs give beta_hat = ({{b0}}, {{b1}}) (SE of slope {{se_b1}}). With fixed deviates z = (0.5, -1.0): beta_star = ({{b0_star}}, {{b1_star}}). For a missing case with x = 4.8, p at beta_hat = {{p_hat}} but at beta_star = {{p_star}}; with u = 0.50 the imputed value is {{imputed}} (u > p), although p at beta_hat exceeds 0.5."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = (1.2, 2.0, 2.8, 3.1, 3.5, 4.0, 4.4, 5.0, 5.5, 6.1, 6.6, 7.2), y = (0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1); missing case x0 = 4.8; z = (0.5, -1.0); u = 0.50 (synthetic, plain glm without mice's augmentation)",
+    "r_check": "x <- c(1.2, 2.0, 2.8, 3.1, 3.5, 4.0, 4.4, 5.0, 5.5, 6.1, 6.6, 7.2)\ny <- c(0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1)\nfit <- glm(y ~ x, family = binomial)\nbh <- unname(coef(fit)); V <- unname(vcov(fit))\nz <- c(0.5, -1.0)  # fixed illustrative N(0, 1) deviates\nbstar <- drop(bh + t(chol(V)) %*% z)\nx0 <- 4.8; p_hat <- plogis(bh[1] + bh[2] * x0); p_star <- plogis(bstar[1] + bstar[2] * x0)\nu <- 0.50\nc(b0 = bh[1], b1 = bh[2], se_b1 = sqrt(V[2, 2]), b0_star = bstar[1], b1_star = bstar[2], p_hat = p_hat,\n  p_star = p_star, imputed = as.numeric(u <= p_star))",
+    "values": {
+      "b0": -4.33932928295474,
+      "b1": 1.01439190720719,
+      "se_b1": 0.565802415719732,
+      "b0_star": -3.0791662604041,
+      "b1_star": 0.576648890794815,
+      "p_hat": 0.62942523810763,
+      "p_star": 0.422809270701572,
+      "imputed": 0
+    },
+    "kinds": {
+      "b0": "estimate",
+      "b1": "estimate",
+      "se_b1": "se",
+      "b0_star": "estimate",
+      "b1_star": "estimate",
+      "p_hat": "probability",
+      "p_star": "probability",
+      "imputed": "count"
+    },
+    "text": "At the drawn coefficients the missing case has P(y = 1) = {{p_star}}; with u = 0.50 it is imputed as {{imputed}}."
+  },
+  "assumptions": [
+    "MAR given the imputation model.",
+    "Logistic model with the needed predictors and terms.",
+    "Enough events and non-events among observed rows (no unresolved separation)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI05",
+      "when": "More than two unordered categories."
+    },
+    {
+      "lesson": "mi.MI06",
+      "when": "Ordered categories."
+    },
+    {
+      "lesson": "mi.MI07",
+      "when": "The binary variable is a deterministic function of other variables."
+    },
+    {
+      "lesson": "mi.MI11",
+      "when": "Missing 'yes' answers may be systematically more or less likely (MNAR log-odds shift)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Imputing 1 whenever the predicted probability exceeds 0.5.",
+      "right": "Draw each imputed value from Bernoulli(p), using coefficients drawn from their posterior.",
+      "why": "Deterministic thresholding removes variability and biases proportions and associations."
+    },
+    {
+      "wrong": "Ignoring separation warnings in the imputation log.",
+      "right": "Review the logged events; simplify the imputation model or collapse sparse categories with a reason.",
+      "why": "Separated fits give extreme, unstable imputations."
+    }
+  ],
+  "limitations": [
+    "Assumes MAR and a correctly specified logistic model.",
+    "Unstable with rare events or separation even after augmentation.",
+    "mice's augmented fit differs slightly from a plain glm."
+  ],
+  "inputs": [
+    "Binary target (event level declared)",
+    "Predictor matrix",
+    "m, iterations, seed"
+  ],
+  "outputs": [
+    "Completed binary values in each set",
+    "Logged events (separation, augmentation)",
+    "Observed vs imputed proportions per set"
+  ],
+  "code": {
+    "method_id": "mi:MI04"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.MI04.threshold"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Imputation method for binary variables (logreg)",
+      "Event level",
+      "Predictors included",
+      "Separation / sparse-category handling",
+      "Observed vs imputed proportions"
+    ],
+    "examples": {
+      "apa7": "Missing values of the binary fall indicator were imputed by Bayesian logistic regression (mice method logreg), with coefficients drawn from their approximate posterior in each imputation.",
+      "clinical": "The missing fall indicator was multiply imputed by logistic regression with posterior coefficient draws (mice logreg), conditioning on the outcome, treatment and baseline covariates under MAR.",
+      "general": "Binary targets: mice logreg (Bayesian logistic regression with Bernoulli draws; augmentation for perfect prediction); predictors and event level reported."
+    },
+    "not_to_write": [
+      "'Missing falls were imputed as the most likely category.'",
+      "'Imputation established the true fall status of non-responders.'"
+    ]
+  },
+  "valid_cases": [
+    "Binary comorbidity indicator with adequate events, imputed with outcome and covariates"
+  ],
+  "invalid_cases": [
+    "Complete separation unresolved in the log (flagged; result not eligible until reviewed)",
+    "Binary eligibility / structural indicator imputed (refused)",
+    "Silent switch to another method after a failed fit (not allowed)"
+  ],
+  "tests": [],
+  "references": [
+    "rubin_1987",
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "g_white_daniel_royston_2010",
+    "g_white_royston_wood_2011",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

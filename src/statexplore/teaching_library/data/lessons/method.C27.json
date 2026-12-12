@@ -1,0 +1,339 @@
+{
+  "id": "method.C27",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "2 x 2 table: odds ratio, risk ratio, risk difference",
+  "summary": "Unadjusted association between a binary exposure (or group) and a binary outcome on interpretable scales: sample and conditional odds ratios, risk ratio, risk difference and phi, with Fisher's exact test or a chi-square test.",
+  "matrix_ids": [
+    "C27"
+  ],
+  "rev1_card": "C27",
+  "rev2_topic": null,
+  "routes": [
+    "registry:assoc_2x2",
+    "registry:assoc_2x2?test=fisher",
+    "registry:assoc_2x2?test=chisq",
+    "registry:assoc_2x2?test=chisq_yates",
+    "registry:assoc_2x2?zero_cells=none",
+    "registry:assoc_2x2?zero_cells=haldane"
+  ],
+  "options": {
+    "registry:assoc_2x2?test=fisher": "Fisher's exact test (default): two-sided conditional test (stats::fisher.test). Valid for any expected counts; conservative because of discreteness.",
+    "registry:assoc_2x2?test=chisq": "Pearson chi-square without continuity correction (1 df). Use with adequate expected counts (StatExplore warns when any expected count is below 5 and recommends Fisher).",
+    "registry:assoc_2x2?test=chisq_yates": "Chi-square with Yates continuity correction (1 df): more conservative, approximates Fisher's p. Only if prespecified.",
+    "registry:assoc_2x2?zero_cells=none": "No correction (default): with a zero cell the sample OR (and the RR when a group has no events) is 0 or infinite, its interval is undefined and reported as missing with a note; the conditional OR from Fisher's test remains available.",
+    "registry:assoc_2x2?zero_cells=haldane": "Haldane-Anscombe: when ANY cell is zero, 0.5 is added to every cell for the sample OR, the RR and their intervals (user-selected, never silent). The RD, phi, the test and the conditional OR always use the observed counts. Without a zero cell nothing changes. Prespecify it; it biases estimates towards 1 in small samples."
+  },
+  "synonyms": [
+    "2x2 table",
+    "odds ratio",
+    "risk ratio",
+    "relative risk",
+    "risk difference",
+    "Woolf interval",
+    "Katz interval",
+    "Haldane correction",
+    "conditional odds ratio",
+    "fourfold table"
+  ],
+  "browse": {
+    "objective": [
+      "association",
+      "compare_proportions"
+    ],
+    "variables": [
+      "binary"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Categorical and proportions"
+  },
+  "facts": {
+    "estimand": "Unadjusted association of the chosen exposure with the chosen event: risk difference p1 - p0 (exposed minus comparison), risk ratio p1 / p0, odds ratio [p1/(1 - p1)]/[p0/(1 - p0)]; phi as a signed correlation.",
+    "null": "H0: independence of exposure and event (RD = 0, RR = 1, OR = 1); two-sided.",
+    "statistic": "Fisher's exact conditional test (default), Pearson chi-square, or Yates-corrected chi-square (1 df).",
+    "interval": "At the chosen level: sample OR by Woolf (log Wald); conditional MLE OR by the exact conditional interval (stats::fisher.test); RR by Katz (log Wald); RD by Newcombe's hybrid score method (Wilson limits); no interval for phi."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How much more (or less) common is an outcome in an exposed group than in a comparison group? Example: 15 of 40 smokers versus 8 of 40 non-smokers developed a cough. You choose the event category and which group is 'exposed'; StatExplore shows the 2 x 2 table before any statistic."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "- Risk difference: the difference in percentages (exposed minus comparison).\n- Risk ratio: how many times as common the event is in the exposed group.\n- Odds ratio: the ratio of the odds; close to the risk ratio only when the event is rare.\nEach comes with a confidence interval; RD = 0 or a ratio of 1 means no difference. The test p-value checks independence."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "These are unadjusted comparisons: other differences between the groups may explain them. In a case-control study the risks themselves are not estimable, so only the odds ratio is meaningful."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "orientation",
+        "heading": "Table orientation",
+        "text": "Rows: exposed group, comparison group; columns: event, reference category (a, b / c, d). All four choices are explicit; rows in other categories of either variable are excluded and counted. RD = a/(a + b) - c/(c + d); RR and OR are exposed over comparison."
+      },
+      {
+        "id": "measures",
+        "heading": "Measures and intervals",
+        "text": "- Sample OR ad/bc with the Woolf log interval.\n- Conditional maximum-likelihood OR from Fisher's test with its exact interval (different estimator; closer to 1 in sparse tables).\n- RR with the Katz log interval.\n- RD with the Newcombe hybrid score interval.\n- Phi, signed (positive = event more common in the exposed group), no interval."
+      },
+      {
+        "id": "test",
+        "heading": "Test",
+        "text": "Fisher's exact test by default; Pearson chi-square or Yates-corrected chi-square on request. A warning appears when any expected count is below 5."
+      },
+      {
+        "id": "zeros",
+        "heading": "Zero cells",
+        "text": "Without correction, a zero cell makes the sample OR 0 or infinite (Woolf interval undefined), and zero events in a group make the RR 0 or infinite; these are reported as undefined with notes. The Haldane-Anscombe option adds 0.5 to every cell for the sample OR / RR and their intervals only when a zero is present."
+      },
+      {
+        "id": "design",
+        "heading": "Design matters",
+        "text": "Cohort or trial data: RD, RR and OR are all interpretable. Case-control sampling fixes the outcome margins, so risks, RD and RR are not identified; the OR estimates the exposure odds ratio. Cross-sectional data give prevalence measures."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report the 2 x 2 table and its orientation, the risks in both groups, the RD with its Newcombe interval and the RR or OR with its interval (naming Woolf, Katz or the exact conditional method), the test and p, and any Haldane-Anscombe correction. Prefer absolute measures for communication; ratios alone can exaggerate small risks."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Logistic regression for adjusted ORs; the two-proportion analysis for one-sided tests and the Wald RD; McNemar for matched pairs."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "or_estimators",
+        "heading": "Two odds ratios",
+        "text": "The sample (unconditional) OR ad/bc and the conditional MLE (fisher.test) are different estimators; in sparse tables they can differ considerably. Report which one you use, with its own interval; the exact conditional interval does not belong to ad/bc."
+      },
+      {
+        "id": "haldane",
+        "heading": "Haldane-Anscombe correction",
+        "text": "Adding 0.5 makes log OR and log RR finite and reduces small-sample bias of log OR, but it is an arbitrary choice that changes estimates; StatExplore applies it only when chosen and only when a zero cell exists, and labels it. Alternatives (exact conditional OR, penalized logistic regression) avoid the arbitrary constant."
+      },
+      {
+        "id": "intervals",
+        "heading": "Interval properties",
+        "text": "Woolf and Katz intervals are Wald intervals on the log scale and can be inaccurate with small cells; the Newcombe RD interval has good coverage in small samples. The test and the intervals are separate procedures and need not agree exactly at the 0.05 boundary (e.g. Fisher p vs Woolf CI)."
+      },
+      {
+        "id": "noncollapsibility",
+        "heading": "Noncollapsibility and confounding",
+        "text": "Unadjusted ORs can differ from stratum-specific ORs even without confounding (noncollapsibility of the OR), and confounding can reverse an association (Simpson's paradox). Use stratified or regression analyses for adjustment."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Swapping exposure and comparison (inverts ratios, flips RD); interpreting an OR from a common outcome as a RR; computing RR from case-control data; applying the 0.5 correction to tables without zeros."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "a, b = events / non-events among the exposed (n1 = a + b); c, d among the comparison group (n0 = c + d); p1 = a/n1, p0 = c/n0; z = z_(1-alpha/2)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "RD = pi1 - pi0, RR = pi1/pi0, OR = pi1(1 - pi0)/(pi0(1 - pi1)). H0: independence (OR = 1). Fisher's test conditions on both margins (a ~ hypergeometric under H0)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "OR = ad/(bc), CI exp(log OR ± z sqrt(1/a + 1/b + 1/c + 1/d)). RR = p1/p0, CI exp(log RR ± z sqrt(1/a - 1/n1 + 1/c - 1/n0)). RD = p1 - p0, Newcombe: [RD - sqrt((p1 - l1)^2 + (u0 - p0)^2), RD + sqrt((u1 - p1)^2 + (p0 - l0)^2)] with Wilson limits (l, u). phi = (ad - bc)/sqrt(n1 n0 (a + c)(b + d)). Haldane: replace a, b, c, d by a + 0.5, ... in OR and RR when any cell is 0."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "a = 15, b = 25, c = 8, d = 32: risks {{p1}} vs {{p0}}. RD = {{rd}} [{{rd_low}}, {{rd_high}}]; RR = {{rr}} [{{rr_low}}, {{rr_high}}]; OR = {{or}} [{{or_low}}, {{or_high}}]; conditional OR = {{or_cond}} [{{or_cond_low}}, {{or_cond_high}}]; Fisher p = {{p_fisher}}; phi = {{phi}} (95% intervals)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "2 x 2 table: exposed 15 events / 25 non-events; comparison 8 events / 32 non-events (synthetic)",
+    "r_check": "a <- 15; b <- 25; c <- 8; d <- 32; z <- qnorm(0.975)\ntab <- matrix(c(a, b, c, d), 2, byrow = TRUE)\nn1 <- a + b; n0 <- c + d; p1 <- a / n1; p0 <- c / n0\nor <- a * d / (b * c); or_se <- sqrt(1/a + 1/b + 1/c + 1/d)\nrr <- p1 / p0; rr_se <- sqrt(1/a - 1/n1 + 1/c - 1/n0)\nwil <- function(x, n) { p <- x / n; den <- 1 + z^2 / n; ctr <- (p + z^2 / (2 * n)) / den\n  half <- z * sqrt(p * (1 - p) / n + z^2 / (4 * n^2)) / den; c(ctr - half, ctr + half) }\nw1 <- wil(a, n1); w0 <- wil(c, n0); rd <- p1 - p0\nft <- fisher.test(tab)\nc(p1 = p1, p0 = p0, or = or, or_low = exp(log(or) - z * or_se), or_high = exp(log(or) + z * or_se),\n  rr = rr, rr_low = exp(log(rr) - z * rr_se), rr_high = exp(log(rr) + z * rr_se),\n  rd = rd, rd_low = rd - sqrt((p1 - w1[1])^2 + (w0[2] - p0)^2), rd_high = rd + sqrt((w1[2] - p1)^2 + (p0 - w0[1])^2),\n  or_cond = unname(ft$estimate), or_cond_low = ft$conf.int[1], or_cond_high = ft$conf.int[2], p_fisher = ft$p.value,\n  phi = (a * d - b * c) / sqrt(n1 * n0 * (a + c) * (b + d)))",
+    "values": {
+      "p1": 0.375,
+      "p0": 0.2,
+      "or": 2.4,
+      "or_low": 0.878525241134398,
+      "or_high": 6.55644224013687,
+      "rr": 1.875,
+      "rr_low": 0.896645246047684,
+      "rr_high": 3.92086504166112,
+      "rd": 0.175,
+      "rd_low": -0.0235087838850474,
+      "rd_high": 0.356520146060453,
+      "or_cond": 2.3735435182436,
+      "or_cond_low": 0.793769471864723,
+      "or_cond_high": 7.58004945945697,
+      "p_fisher": 0.137429554913878,
+      "phi": 0.193328861833138
+    },
+    "kinds": {
+      "p1": "probability",
+      "p0": "probability",
+      "or": "ratio",
+      "or_low": "ratio",
+      "or_high": "ratio",
+      "rr": "ratio",
+      "rr_low": "ratio",
+      "rr_high": "ratio",
+      "rd": "estimate",
+      "rd_low": "estimate",
+      "rd_high": "estimate",
+      "or_cond": "ratio",
+      "or_cond_low": "ratio",
+      "or_cond_high": "ratio",
+      "p_fisher": "p",
+      "phi": "correlation"
+    },
+    "text": "15/40 exposed vs 8/40 comparison: RD = {{rd}} (Newcombe 95% CI [{{rd_low}}, {{rd_high}}]), RR = {{rr}}, OR = {{or}}, Fisher p = {{p_fisher}}."
+  },
+  "assumptions": [
+    "Independent cases, each in one cell.",
+    "Event / reference and exposed / comparison categories chosen before the analysis.",
+    "A sampling design in which the chosen measure is identified (risks not from case-control sampling)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C40",
+      "when": "Adjustment for covariates (adjusted odds ratios)."
+    },
+    {
+      "lesson": "method.C20",
+      "when": "One-sided test of two proportions, or the Wald RD interval alongside Newcombe."
+    },
+    {
+      "lesson": "method.C24",
+      "when": "Larger tables or an exact test only (r x c)."
+    },
+    {
+      "lesson": "method.C25",
+      "when": "Matched pairs (paired binary data)."
+    },
+    {
+      "lesson": "concept.association_causation",
+      "when": "Interpreting unadjusted association measures."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The odds ratio of 3 means exposed people had three times the risk.",
+      "right": "The odds were three times higher; the risk ratio (reported separately) is smaller when the event is common.",
+      "why": "OR approximates RR only for rare events."
+    },
+    {
+      "wrong": "Reporting a risk ratio from a case-control study.",
+      "right": "Report the odds ratio.",
+      "why": "Case-control sampling fixes the outcome margins; risks are not estimable."
+    },
+    {
+      "wrong": "Adding 0.5 to every cell of every table 'to be safe'.",
+      "right": "Use the Haldane-Anscombe option only when prespecified and only for tables with a zero cell (StatExplore applies it only then).",
+      "why": "The correction changes estimates and is not needed without zeros."
+    },
+    {
+      "wrong": "Quoting the exact (Fisher) confidence interval next to the sample OR ad/bc.",
+      "right": "Pair each OR with its own interval: Woolf for ad/bc, exact for the conditional MLE.",
+      "why": "The two intervals belong to different estimators."
+    }
+  ],
+  "limitations": [
+    "Unadjusted measures only.",
+    "Two-sided tests only.",
+    "Wald-type log intervals can be inaccurate with small cells.",
+    "No interval for phi."
+  ],
+  "inputs": [
+    "Outcome variable with event and reference categories",
+    "Exposure / group variable with exposed and comparison categories",
+    "Inferential test: Fisher (default), chi-square, Yates chi-square",
+    "Zero cells: none or Haldane-Anscombe",
+    "Confidence level"
+  ],
+  "outputs": [
+    "2 x 2 table with risks (shown before any statistic)",
+    "Sample OR, conditional OR, RR, RD with intervals and methods, phi",
+    "Test table",
+    "Interpretation sentence in percentage points",
+    "Small expected-count and zero-cell notes"
+  ],
+  "code": {
+    "method_id": "assoc_2x2"
+  },
+  "examples": [
+    "ex.C27"
+  ],
+  "simulations": [
+    "SIM05",
+    "SIM02"
+  ],
+  "exercises": [
+    "exr.C27.haldane",
+    "exr.C27.casecontrol"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The 2 x 2 table and its orientation (exposed vs comparison, event vs reference)",
+      "Risks per group",
+      "RD and RR (or OR) with CIs and their methods",
+      "Test and p",
+      "Any zero-cell correction"
+    ],
+    "examples": {
+      "apa7": "Cough occurred in {{p1}} of smokers and {{p0}} of non-smokers, RD = {{rd}}, 95% CI [{{rd_low}}, {{rd_high}}], RR = {{rr}}, 95% CI [{{rr_low}}, {{rr_high}}], OR = {{or}}, 95% CI [{{or_low}}, {{or_high}}]; Fisher's exact test p = {{p_fisher}}, conditional OR = {{or_cond}} [{{or_cond_low}}, {{or_cond_high}}], phi = {{phi}}.",
+      "clinical": "Cough: 15/40 ({{p1}}) smokers vs 8/40 ({{p0}}) non-smokers; risk difference {{rd}} (95% CI {{rd_low}} to {{rd_high}}), risk ratio {{rr}} ({{rr_low}} to {{rr_high}}), odds ratio {{or}} ({{or_low}} to {{or_high}}); conditional OR {{or_cond}} ({{or_cond_low}} to {{or_cond_high}}); Fisher's exact p = {{p_fisher}}; phi {{phi}}.",
+      "general": "Exposed risk {{p1}}, comparison risk {{p0}}; RD = {{rd}} (Newcombe 95% CI {{rd_low}} to {{rd_high}}); Katz RR = {{rr}} ({{rr_low}} to {{rr_high}}); Woolf OR = {{or}} ({{or_low}} to {{or_high}}); conditional MLE OR = {{or_cond}} (exact CI {{or_cond_low}} to {{or_cond_high}}); Fisher's exact two-sided p = {{p_fisher}}; phi = {{phi}}."
+    },
+    "not_to_write": [
+      "'Smoking caused coughs (OR = 3.0).' from observational data",
+      "'Smokers were 3.0 times as likely to cough' (an OR read as a RR).",
+      "A Haldane-corrected OR reported without saying so."
+    ]
+  },
+  "valid_cases": [
+    "Trial arm by binary outcome",
+    "Cohort exposure by incident event",
+    "Case-control study (interpret the OR only)",
+    "A table with one zero cell analysed with the prespecified Haldane-Anscombe option"
+  ],
+  "invalid_cases": [
+    "Event and reference categories identical (refused)",
+    "Exposed and comparison groups identical (refused)",
+    "No rows in the selected categories (refused)",
+    "Paired / matched data (use McNemar)",
+    "RR or RD interpreted from case-control sampling"
+  ],
+  "tests": [],
+  "references": [
+    "woolf_1955",
+    "katz_1978",
+    "newcombe_1998_difference",
+    "wilson_1927",
+    "haldane_1956",
+    "anscombe_1956",
+    "fisher_1934_srw5",
+    "agresti_2013",
+    "rothman_greenland_lash_2008",
+    "fagerland_lydersen_laake_2017",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

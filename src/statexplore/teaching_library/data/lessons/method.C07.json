@@ -1,0 +1,299 @@
+{
+  "id": "method.C07",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Factorial ANOVA (between-subject factors)",
+  "summary": "Main effects and interactions of 2-5 crossed between-subject factors in a full-factorial model; Type III (default), Type II or Type I sums of squares define which hypotheses are tested.",
+  "matrix_ids": [
+    "C07"
+  ],
+  "rev1_card": "C07",
+  "rev2_topic": null,
+  "routes": [
+    "registry:anova_factorial",
+    "registry:anova_factorial?ss_type=3",
+    "registry:anova_factorial?ss_type=2",
+    "registry:anova_factorial?ss_type=1"
+  ],
+  "options": {
+    "registry:anova_factorial?ss_type=3": "Type III (default): each term is tested adjusted for every other term, including the interactions that contain it, using sum-to-zero contrasts (afex). A main effect then concerns the unweighted average of the cell means over the other factor's levels. Order-independent; the usual choice when interactions are in the model and cells are unequal.",
+    "registry:anova_factorial?ss_type=2": "Type II: each term is adjusted for all terms that do NOT contain it (marginality principle). Main effects are more powerful when there is no interaction, but with an interaction present they average over it in a cell-size-weighted way and are hard to interpret. Choose when the interaction is assumed absent.",
+    "registry:anova_factorial?ss_type=1": "Type I (sequential): each term is adjusted only for the terms listed BEFORE it, in the order the factors were entered. In unbalanced designs the main-effect tests change when the factor order changes. Choose only when a substantive ordering of the factors exists (e.g. a nuisance factor entered first)."
+  },
+  "synonyms": [
+    "two-way ANOVA",
+    "three-way ANOVA",
+    "factorial design",
+    "between-subjects ANOVA with interaction",
+    "Type III sums of squares",
+    "Type II sums of squares",
+    "sequential sums of squares"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means",
+      "explain_outcome"
+    ],
+    "variables": [
+      "continuous",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups",
+      "experimental"
+    ],
+    "family": "ANOVA"
+  },
+  "facts": {
+    "estimand": "Cell means of the crossed factors; each term's hypothesis is defined by the SS type (Type III: unweighted marginal means and interaction contrasts adjusted for all other terms; Type II: marginality; Type I: sequential in factor order).",
+    "null": "For each main effect: no difference between that factor's marginal means (as defined by the SS type); for each interaction: all differences of differences of cell means are zero.",
+    "statistic": "F = MS_term / MSE on (df_term, N - number of cells); MSE from the full-factorial model.",
+    "interval": "No interval for the F tests. Estimated marginal means (equal weights over the other factors) and pairwise contrasts have emmeans t intervals on the residual df (see method.C10). Partial and generalized eta^2 are reported without intervals."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How do two or more grouping factors, studied together, relate to an average outcome, and does the effect of one factor depend on the level of another (an interaction)? Example: test scores by teaching method (2 levels) and class size (2 levels), each student in one combination."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "There is one F test per main effect and per interaction. Look at the interaction first: if the effect of one factor differs across the levels of the other, the 'main effect' is an average that may describe nobody well; inspect the cell means (interaction plot). Partial eta squared describes each term's share relative to error variance."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A non-significant interaction does not show the effects are identical across levels. With observational factors (not randomized), effects are associations, not causes."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses",
+        "text": "With factors A and B the model is y = mu + alpha_i + beta_j + (alpha beta)_ij + e (full factorial, all interactions). The interaction tests whether the A difference is the same at every level of B (differences of differences of cell means). Main-effect hypotheses depend on the SS type when cell sizes are unequal; in a balanced design Types I, II and III coincide."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "Complete cases (at least 3), every factor with at least 2 observed levels, and EVERY combination of levels observed: an empty cell makes the full-factorial model non-estimable and is refused. Up to 3 factors by default and up to 5 after a cell check. Type III and II come from afex::aov_car with sum-to-zero contrasts; Type I from stats::anova of the same full-factorial lm (Type I SS do not depend on the coding)."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent observations, one cell per unit.\n- Normal errors with equal variance in all cells (one MSE).\nStatExplore reports Levene's test across cells (median-centred) and a residual normality screen in an Assumption assessment table; these flag concerns but cannot establish that assumptions hold. Zero residual variance is refused as not estimable."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes",
+        "text": "Partial eta^2 = SS_term / (SS_term + SS_error) for the tested hypothesis; generalized eta^2 (afex) treats every factor as manipulated, which makes it comparable across designs only under that declaration. Neither has an interval here, and partial eta^2 values of different terms do not add up to R^2."
+      },
+      {
+        "id": "followup",
+        "heading": "Follow-up",
+        "text": "For each factor StatExplore gives estimated marginal means (EQUAL weights over the levels of the other factors) and all pairwise differences, earlier minus later level, adjusted within that factor's family (method.C10); plus the means of all cells. emmeans warns when a factor is involved in an interaction: its marginal comparison then averages over a changing effect."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "sstypes",
+        "heading": "SS types as model comparisons",
+        "text": "Type I: R(A | mu), R(B | mu, A), R(AB | mu, A, B). Type II: R(A | mu, B), R(B | mu, A), R(AB | mu, A, B). Type III (sum-to-zero coding): R(A | mu, B, AB), i.e. the unweighted marginal-mean hypothesis. With unequal cell sizes these are different hypotheses, not different estimates of one quantity. Type III tests depend on using sum-to-zero (or other orthogonal) contrasts; StatExplore fixes them."
+      },
+      {
+        "id": "interaction",
+        "heading": "Interpreting interactions",
+        "text": "An interaction on the raw scale can disappear after a transformation (removable / ordinal interaction) or not (crossover). Report simple effects or cell-mean contrasts when the interaction matters; the main-effect F averages over it."
+      },
+      {
+        "id": "power",
+        "heading": "Higher-order designs",
+        "text": "With 3-5 factors the number of cells grows quickly; sparse cells make high-order interactions unstable and empty cells refuse the model. Generalized eta^2 assumes no factor is a measured (observed) variable; StatExplore declares none observed."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Reporting Type I tests without stating the order, interpreting Type II main effects in the presence of a strong interaction, and treating a repeated factor as between-subject all mislead."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Factors A (levels i = 1..a) and B (j = 1..b); cell sizes n_ij, cell means ybar_ij, N = sum n_ij. Full-factorial model y_ijk = mu_ij + e_ijk, e ~ N(0, sigma^2)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and nulls",
+        "text": "Type III main effect of A: H0: mubar_1. = ... = mubar_a. with mubar_i. = (1/b) sum_j mu_ij (unweighted). Interaction: mu_ij - mu_i'j - mu_ij' + mu_i'j' = 0 for all i, i', j, j'."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "For a term T tested as a comparison of a reduced model R with the full model: SS_T = RSS_R - RSS_full, F = (SS_T / df_T) / MSE, MSE = RSS_full / (N - ab). The SS type determines R. partial eta^2 = SS_T / (SS_T + RSS_full). In balanced designs every type gives SS_A = b n sum_i (ybar_i.. - ybar)^2."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "2 x 2 unbalanced design: (a1, b1) 10.2, 11.5, 9.8; (a1, b2) 12.9, 14.1, 13.0, 12.2; (a2, b1) 11.0, 12.4, 10.6, 11.8, 12.1; (a2, b2) 17.3, 16.0, 18.2. MSE = {{MSE}} on {{df_error}} df. Interaction A x B: F(1, {{df_error}}) = {{F_AB}}, p = {{p_AB}}, partial eta^2 = {{pes_AB}} (the same in every type here). Main effect A: Type III F = {{F_A_III}} (p = {{p_A_III}}, partial eta^2 = {{pes_A_III}}), Type II F = {{F_A_II}} (p = {{p_A_II}}), Type I with A entered first F = {{F_A_I}} (p = {{p_A_I}}). B (Type III): F = {{F_B_III}}, p = {{p_B_III}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "2 x 2 design with cell sizes 3, 4, 5, 3 (synthetic): y = c(10.2, 11.5, 9.8, 12.9, 14.1, 13.0, 12.2, 11.0, 12.4, 10.6, 11.8, 12.1, 17.3, 16.0, 18.2)",
+    "r_check": "A <- factor(rep(c(\"a1\", \"a1\", \"a2\", \"a2\"), c(3, 4, 5, 3)))\nB <- factor(rep(c(\"b1\", \"b2\", \"b1\", \"b2\"), c(3, 4, 5, 3)))\ny <- c(10.2, 11.5, 9.8, 12.9, 14.1, 13.0, 12.2, 11.0, 12.4, 10.6, 11.8, 12.1, 17.3, 16.0, 18.2)\nf3 <- lm(y ~ A * B, contrasts = list(A = \"contr.sum\", B = \"contr.sum\"))\nt3 <- car::Anova(f3, type = 3); t2 <- car::Anova(f3, type = 2); t1 <- anova(f3)\ne <- t3[\"Residuals\", \"Sum Sq\"]; dfe <- t3[\"Residuals\", \"Df\"]\nc(F_A_III = t3[\"A\", \"F value\"], p_A_III = t3[\"A\", \"Pr(>F)\"], F_A_II = t2[\"A\", \"F value\"], p_A_II = t2[\"A\", \"Pr(>F)\"], F_A_I = t1[\"A\", \"F value\"], p_A_I = t1[\"A\", \"Pr(>F)\"], F_B_III = t3[\"B\", \"F value\"], p_B_III = t3[\"B\", \"Pr(>F)\"], F_AB = t3[\"A:B\", \"F value\"], p_AB = t3[\"A:B\", \"Pr(>F)\"], df_error = dfe, MSE = e / dfe, pes_AB = t3[\"A:B\", \"Sum Sq\"] / (t3[\"A:B\", \"Sum Sq\"] + e), pes_A_III = t3[\"A\", \"Sum Sq\"] / (t3[\"A\", \"Sum Sq\"] + e))",
+    "values": {
+      "F_A_III": 32.5821992349025,
+      "p_A_III": 0.00013655110264231,
+      "F_A_II": 30.9615613623144,
+      "p_A_II": 0.000169094288376194,
+      "F_A_I": 14.8431160984031,
+      "p_A_I": 0.00268705532756996,
+      "F_B_III": 79.8773638137393,
+      "p_B_III": 2.24416185234961e-06,
+      "F_AB": 11.1256378351567,
+      "p_AB": 0.00664601387861699,
+      "df_error": 11,
+      "MSE": 0.742242424242424,
+      "pes_AB": 0.502839191260671,
+      "pes_A_III": 0.747603374930407
+    },
+    "kinds": {
+      "p_A_III": "p",
+      "p_A_II": "p",
+      "p_A_I": "p",
+      "p_B_III": "p",
+      "p_AB": "p",
+      "df_error": "df",
+      "F_A_III": "stat",
+      "F_A_II": "stat",
+      "F_A_I": "stat",
+      "F_B_III": "stat",
+      "F_AB": "stat"
+    },
+    "text": "Unbalanced 2 x 2 synthetic design: interaction F(1, {{df_error}}) = {{F_AB}}, p = {{p_AB}}; main effect A is F = {{F_A_III}} (Type III), {{F_A_II}} (Type II) and {{F_A_I}} (Type I, A first)."
+  },
+  "assumptions": [
+    "Independent observations, each unit in exactly one cell.",
+    "Normal errors with a common variance in all cells.",
+    "Every cell observed (full-factorial model estimable)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C08",
+      "when": "A continuous covariate should be adjusted for."
+    },
+    {
+      "lesson": "method.C09",
+      "when": "One or more factors vary within participants."
+    },
+    {
+      "lesson": "method.C11",
+      "when": "Coefficient-level interpretation, continuous moderators or empty cells (a reduced model)."
+    },
+    {
+      "lesson": "method.C10",
+      "when": "Details of the pairwise follow-up comparisons and their adjustment."
+    },
+    {
+      "lesson": "concept.contrast_coding",
+      "when": "How treatment and sum-to-zero coding change what coefficients and Type III tests mean."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Interpreting the main effect of A as 'A works' when the A x B interaction is strong.",
+      "right": "Describe the A difference separately at each level of B (cell means) and report the interaction.",
+      "why": "The main effect averages a difference that changes across B."
+    },
+    {
+      "wrong": "Reporting Type I tests without saying the factor order.",
+      "right": "State 'Type I (sequential) SS, A entered before B' or use Type III / II as prespecified.",
+      "why": "Type I tests change with the order in unbalanced designs."
+    },
+    {
+      "wrong": "Adding partial eta^2 of A, B and A x B to get the variance explained by the model.",
+      "right": "Report each partial eta^2 for its own term; use R^2 from the regression for the whole model.",
+      "why": "Partial eta^2 values have different denominators and can sum to more than 1."
+    }
+  ],
+  "limitations": [
+    "Empty cells are refused (no reduced model is fitted automatically).",
+    "Main effects are hard to interpret in the presence of interactions.",
+    "Generalized eta^2 assumes every factor is manipulated."
+  ],
+  "inputs": [
+    "Continuous outcome",
+    "2-5 categorical factors (crossed)",
+    "SS type (3 default, 2, 1)",
+    "Post hoc adjustment (C10)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "ANOVA table per term: df1, df2, MSE, F, p, partial and generalized eta^2",
+    "Estimated marginal means per factor and for all cells",
+    "Pairwise comparisons per factor (C10)",
+    "Levene's test across cells, assumption assessment",
+    "Observed group and cell descriptives"
+  ],
+  "code": {
+    "method_id": "anova_factorial"
+  },
+  "examples": [
+    "ex.C07"
+  ],
+  "simulations": [
+    "SIM06",
+    "SIM09"
+  ],
+  "exercises": [
+    "exr.C07.sstype"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Cell n, means and SDs (or an interaction plot)",
+      "SS type and coding (and term order for Type I)",
+      "F, df and exact p for every term, interactions first",
+      "Partial eta^2 per term with its definition",
+      "Simple effects or contrasts that interpret a relevant interaction"
+    ],
+    "examples": {
+      "apa7": "A 2 x 2 between-subjects ANOVA with Type III sums of squares showed an A x B interaction, F(1, {{df_error}}) = {{F_AB}}, p = {{p_AB}}, partial eta^2 = {{pes_AB}}; the main effects of A, F(1, {{df_error}}) = {{F_A_III}}, p = {{p_A_III}}, partial eta^2 = {{pes_A_III}}, and B, F(1, {{df_error}}) = {{F_B_III}}, p = {{p_B_III}}, are averaged over that interaction.",
+      "clinical": "The difference between A levels depended on B (interaction F = {{F_AB}}, df 1 and {{df_error}}, p = {{p_AB}}, partial eta^2 {{pes_AB}}). Averaged over B (Type III), A: F = {{F_A_III}}, p = {{p_A_III}}, partial eta^2 {{pes_A_III}}; B: F = {{F_B_III}}, p = {{p_B_III}}.",
+      "general": "Factorial ANOVA, Type III SS, sum-to-zero contrasts, error df {{df_error}}: A x B F = {{F_AB}}, p = {{p_AB}}, partial eta^2 = {{pes_AB}}; A F = {{F_A_III}}, p = {{p_A_III}}, partial eta^2 = {{pes_A_III}}; B F = {{F_B_III}}, p = {{p_B_III}}."
+    },
+    "not_to_write": [
+      "'Factor A had a large effect (partial eta^2 = .60)' without considering the interaction.",
+      "'The interaction was not significant, so the effect of A is the same at every level of B.'",
+      "An ANOVA table without the SS type in an unbalanced design."
+    ]
+  },
+  "valid_cases": [
+    "2 x 2 or 2 x 3 randomized factorial experiment",
+    "Unbalanced factorial with all cells observed and a prespecified SS type",
+    "Three crossed factors with adequate cell sizes"
+  ],
+  "invalid_cases": [
+    "A combination of levels with no observations (refused: not estimable)",
+    "A factor measured repeatedly on the same participants (use repeated-measures / mixed ANOVA)",
+    "Zero residual variance (refused)",
+    "More than 5 factors"
+  ],
+  "tests": [],
+  "references": [
+    "fisher_1925",
+    "maxwell_delaney_kelley_2018",
+    "searle_speed_milliken_1980",
+    "fox_weisberg_2019",
+    "olejnik_algina_2003",
+    "singmann_afex_2025",
+    "lenth_emmeans_2026",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C07 'results' lists 'valid omega²'; StatExplore's factorial ANOVA reports partial and generalized eta^2 only (omega^2 is reported for the one-way ANOVA, C05). Card r_pattern lm(y~A*B) with default treatment coding would give reference-level coefficients, not the Type III sum-to-zero hypotheses StatExplore tests (the card's safeguard says so)."
+}

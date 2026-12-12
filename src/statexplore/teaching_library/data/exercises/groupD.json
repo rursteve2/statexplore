@@ -1,0 +1,654 @@
+[
+  {
+    "id": "exr.C43.offset",
+    "type": "identify_design",
+    "objective": "Recognise when exposure enters as an offset.",
+    "lessons": [
+      "method.C43"
+    ],
+    "prompt": "Infection counts are recorded for 30 wards, each observed for a different number of patient-days. You want the ratio of infection RATES between two ward types. How should patient-days enter a Poisson regression in StatExplore?",
+    "mode": "choice",
+    "options": [
+      "As an ordinary predictor, so its coefficient can be estimated.",
+      "As the exposure, so log(patient-days) is an offset with coefficient fixed at 1.",
+      "As a case weight.",
+      "Divide the counts by patient-days and analyse the rates with Poisson regression."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: an estimated coefficient changes the estimand; a rate model assumes counts proportional to exposure.",
+      "Correct: the offset makes exp(B) an incidence rate ratio per unit of exposure.",
+      "No: a weight changes how much each ward counts, not the denominator of the rate; StatExplore's GLMs are unweighted.",
+      "No: rates are not whole-number counts (StatExplore refuses them) and the Poisson variance would be wrong."
+    ],
+    "rationale": "log mu = X B + log(exposure): the offset converts the count model into a rate model without estimating a coefficient for exposure."
+  },
+  {
+    "id": "exr.C43.rr_numeric",
+    "type": "worked_numeric",
+    "objective": "Convert a log-scale coefficient and SE into a rate ratio and its upper CI bound.",
+    "lessons": [
+      "method.C43"
+    ],
+    "prompt": "A Poisson regression with an exposure offset gives B = 0.40 (SE 0.15) for treatment versus control. Compute the upper limit of the 95% Wald CI for the rate ratio (two decimals).",
+    "mode": "numeric",
+    "answer": 2.00169555256079,
+    "tolerance": 0.005,
+    "r_check": "exp(0.40 + qnorm(0.975) * 0.15)",
+    "hint": "Upper limit = exp(B + 1.96 x SE).",
+    "rationale": "The interval is computed on the log scale and exponentiated: exp(0.40 + 1.95996 x 0.15) = about 2.00; the ratio itself is exp(0.40) = 1.49."
+  },
+  {
+    "id": "exr.C44.boundary",
+    "type": "concept_quiz",
+    "objective": "Understand the Poisson boundary of NB2.",
+    "lessons": [
+      "method.C44"
+    ],
+    "prompt": "StatExplore refuses an NB2 fit with the message that theta diverges and the NB2 log-likelihood does not exceed the Poisson one. What is the best next step?",
+    "mode": "choice",
+    "options": [
+      "Report theta = infinity and keep the NB2 result.",
+      "Use Poisson regression: the data show no overdispersion that NB2 can estimate.",
+      "Test Poisson against NB2 with an ordinary LR chi-square(1).",
+      "Switch to Gamma regression."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: at the boundary the NB2 inference is not valid; StatExplore deliberately refuses it.",
+      "Correct: theta -> infinity is the Poisson limit; fit Poisson (and check its dispersion diagnostic).",
+      "No: the boundary makes the ordinary chi-square reference wrong; StatExplore offers no such test.",
+      "No: Gamma is for positive continuous outcomes, not counts."
+    ],
+    "rationale": "NB2's variance mu + mu^2/theta reduces to Poisson as theta grows; StatExplore detects this by the likelihood gain, not a theta threshold."
+  },
+  {
+    "id": "exr.C44.variance_numeric",
+    "type": "worked_numeric",
+    "objective": "Use the NB2 mean-variance relation.",
+    "lessons": [
+      "method.C44"
+    ],
+    "prompt": "An NB2 model has theta = 2. For units with expected count mu = 6, what is the model's variance of the count?",
+    "mode": "numeric",
+    "answer": 24,
+    "tolerance": 0.001,
+    "r_check": "mu <- 6; theta <- 2; mu + mu^2 / theta",
+    "hint": "Var = mu + mu^2 / theta.",
+    "rationale": "6 + 36 / 2 = 24, four times the Poisson variance of 6."
+  },
+  {
+    "id": "exr.C45.se_numeric",
+    "type": "worked_numeric",
+    "objective": "Relate quasi-Poisson and Poisson standard errors.",
+    "lessons": [
+      "method.C45"
+    ],
+    "prompt": "A Poisson fit gives SE = 0.20 for a coefficient; the Pearson dispersion of the same model is phi = X2 / df = 4. What is the quasi-Poisson SE (two decimals)?",
+    "mode": "numeric",
+    "answer": 0.4,
+    "tolerance": 0.005,
+    "r_check": "0.20 * sqrt(4)",
+    "hint": "Quasi SE = Poisson SE x sqrt(phi).",
+    "rationale": "The quasi-Poisson covariance is phi times the Poisson covariance, so the SE is multiplied by sqrt(4) = 2; the coefficient itself is unchanged."
+  },
+  {
+    "id": "exr.C45.no_aic",
+    "type": "spot_mistake",
+    "objective": "Know which criteria exist for quasi-likelihood models.",
+    "lessons": [
+      "method.C45"
+    ],
+    "prompt": "A report says: 'The quasi-Poisson model (AIC = 210) fitted better than the negative binomial model (AIC = 225).' What is wrong?",
+    "mode": "choice",
+    "options": [
+      "Nothing; lower AIC is better.",
+      "Quasi-Poisson has no likelihood, so it has no AIC; StatExplore lists AIC as unavailable.",
+      "AIC should be compared only for models with the same number of parameters.",
+      "The negative binomial AIC must be divided by phi."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the quasi-Poisson 'AIC' does not exist; any number reported as such is not a likelihood criterion.",
+      "Correct: quasi-likelihood specifies only mean and variance; logLik / AIC / BIC / LRT are reported as unavailable.",
+      "No: AIC can compare models with different numbers of parameters - but only models that have a likelihood.",
+      "No: no such rescaling makes the criteria comparable."
+    ],
+    "rationale": "Wedderburn's quasi-likelihood is not a likelihood; compare variance assumptions with residual diagnostics instead."
+  },
+  {
+    "id": "exr.C46.zeros",
+    "type": "identify_design",
+    "objective": "Recognise the support requirement of Gamma regression.",
+    "lessons": [
+      "method.C46"
+    ],
+    "prompt": "Annual health-care costs are 0 for 30% of people and positive and right-skewed for the rest. Which statement about StatExplore's Gamma regression is correct?",
+    "mode": "choice",
+    "options": [
+      "Add 1 to every cost and fit Gamma regression.",
+      "Gamma regression refuses the outcome because values must be > 0; the zeros need a separate model (e.g. the probability of any cost) or another approach.",
+      "Treat the costs as counts in Poisson regression.",
+      "Gamma regression ignores the zero rows automatically."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: shifting changes the estimand and the mean-variance relation; StatExplore never shifts values.",
+      "Correct: positive support is a hard eligibility rule enforced before the fit.",
+      "No: costs are not counts of events; Poisson regression refuses non-integer outcomes.",
+      "No: rows are never dropped silently; the analysis is refused with the count of invalid rows."
+    ],
+    "rationale": "Var = phi mu^2 is defined for positive outcomes; zeros signal a two-part process."
+  },
+  {
+    "id": "exr.C46.ratio",
+    "type": "interpret_coefficient",
+    "objective": "Interpret exp(B) in a log-link Gamma model.",
+    "lessons": [
+      "method.C46"
+    ],
+    "prompt": "A Gamma regression with log link gives exp(B) = 1.30 (95% CI 1.10 to 1.54) for the new procedure versus the standard one. Which interpretation is correct?",
+    "mode": "choice",
+    "options": [
+      "The incidence rate is 30% higher with the new procedure.",
+      "The expected (mean) outcome is estimated to be 1.30 times that of the standard procedure, holding other predictors fixed.",
+      "30% of patients have higher costs with the new procedure.",
+      "The geometric mean cost is 1.30 times higher."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: there are no events or exposure; exp(B) is not an incidence rate ratio.",
+      "Correct: with a log link, exp(B) is a ratio of conditional expected means.",
+      "No: the ratio concerns means, not the share of individuals.",
+      "No: geometric-mean ratios come from linear regression on log(Y), a different estimand."
+    ],
+    "rationale": "In log E(Y | X) = X B, exp(B) multiplies the expected mean."
+  },
+  {
+    "id": "exr.C47.product",
+    "type": "worked_numeric",
+    "objective": "Compute the indirect effect and recover the total effect.",
+    "lessons": [
+      "method.C47"
+    ],
+    "prompt": "In a simple mediation model a = 0.50 (X -> M) and b = 0.80 (M -> Y given X), and the direct effect is c' = 0.30. What is the total effect c?",
+    "mode": "numeric",
+    "answer": 0.7,
+    "tolerance": 0.001,
+    "r_check": "0.30 + 0.50 * 0.80",
+    "hint": "With OLS on the same rows, c = c' + a x b.",
+    "rationale": "Indirect = 0.50 x 0.80 = 0.40; total = 0.30 + 0.40 = 0.70."
+  },
+  {
+    "id": "exr.C47.causal",
+    "type": "spot_mistake",
+    "objective": "Separate the statistical decomposition from causal claims.",
+    "lessons": [
+      "method.C47"
+    ],
+    "prompt": "Cross-sectional survey: X = income, M = stress, Y = sleep quality. The bootstrap CI for a x b excludes 0. Which conclusion is justified?",
+    "mode": "choice",
+    "options": [
+      "Income causes poorer sleep by increasing stress.",
+      "Within the linear models, part of the association between income and sleep is statistically attributable to the path through stress; a causal interpretation needs the temporal order and no unmeasured confounding, which this design cannot establish.",
+      "Stress fully mediates the effect because the direct effect is smaller.",
+      "Because the CI excludes 0, unmeasured confounding is ruled out."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: causal language requires assumptions the cross-sectional data cannot support.",
+      "Correct: the indirect effect is a decomposition under stated assumptions.",
+      "No: 'full mediation' labels depend on significance of c' and add nothing causal.",
+      "No: a confidence interval says nothing about confounding."
+    ],
+    "rationale": "Mediation estimates are causal only under sequential ignorability and correct temporal order (Imai et al. 2010; VanderWeele 2015)."
+  },
+  {
+    "id": "exr.C48.engine",
+    "type": "identify_design",
+    "objective": "Know which engine StatExplore uses for which covariance structure.",
+    "lessons": [
+      "method.C48"
+    ],
+    "prompt": "You choose a Gaussian outcome, a random intercept and AR(1) residuals with continuous time. Which engine fits the model and which df are reported?",
+    "mode": "choice",
+    "options": [
+      "lme4/lmerTest with Satterthwaite df.",
+      "nlme::lme with containment df.",
+      "mmrm with Satterthwaite df.",
+      "geepack with robust Wald tests."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: lme4 has no residual autocorrelation structures; it is used for independent residuals.",
+      "Correct: AR(1)/CAR(1) residuals are fitted in nlme, whose t tests use containment df.",
+      "No: mmrm is used for the unstructured covariance (no random effects, categorical time).",
+      "No: GEE is a different estimator with no random effects."
+    ],
+    "rationale": "One default engine per structure: independent -> lme4, AR(1)/CAR(1) -> nlme, unstructured -> mmrm."
+  },
+  {
+    "id": "exr.C48.df",
+    "type": "concept_quiz",
+    "objective": "Understand approximate denominator degrees of freedom.",
+    "lessons": [
+      "method.C48"
+    ],
+    "prompt": "In the C48 example, 12 participants are measured 4 times (48 rows). The Satterthwaite df for the time x group coefficient in the random-slope model is about 10, not 44. Why?",
+    "mode": "choice",
+    "options": [
+      "Because 4 rows were dropped as outliers.",
+      "Because the slope difference is estimated from between-participant variation in slopes, so the effective information is limited by the number of participants, and Satterthwaite's approximation reflects this.",
+      "Because Satterthwaite always uses the number of participants minus 2.",
+      "Because REML subtracts the number of observations."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: no rows were dropped.",
+      "Correct: with random slopes, participants are the replication units for slope contrasts.",
+      "No: the Satterthwaite df are computed from the variance components and the design; they are not a fixed rule.",
+      "No: REML accounts for the fixed-effect parameters, not observations."
+    ],
+    "rationale": "Satterthwaite matches the moments of the contrast variance to a scaled chi-square; random slopes make between-participant variance dominate."
+  },
+  {
+    "id": "exr.C48.reml",
+    "type": "spot_mistake",
+    "objective": "Choose ML or REML for model comparison.",
+    "lessons": [
+      "method.C48"
+    ],
+    "prompt": "Two linear mixed models differ only in whether a time x group interaction is included. Both were fitted by REML, and their AIC values are compared. What should be changed?",
+    "mode": "choice",
+    "options": [
+      "Nothing; AIC is valid for any two fits.",
+      "Refit both models by ML (or use the LRT inference option, which uses ML refits) before comparing fixed effects.",
+      "Use Kenward-Roger df instead.",
+      "Remove the random slopes before comparing."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: REML likelihoods depend on the fixed-effect design and are not comparable across different fixed parts.",
+      "Correct: compare fixed-effect structures with ML fits.",
+      "No: df methods affect tests of coefficients, not the comparability of REML likelihoods.",
+      "No: the random part is not the problem."
+    ],
+    "rationale": "REML integrates out the fixed effects; models with different X have different REML criteria."
+  },
+  {
+    "id": "exr.C49.conditional",
+    "type": "interpret_coefficient",
+    "objective": "Interpret a conditional odds ratio from a GLMM.",
+    "lessons": [
+      "method.C49",
+      "concept.conditional_marginal"
+    ],
+    "prompt": "A random-intercept logistic model (glmer) gives OR = 2.2 per visit for the event, random-intercept SD = 1.9. Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "In the population, the odds of the event increase 2.2-fold per visit.",
+      "For a given participant (fixed random effect), the odds increase 2.2-fold per visit; the population-average odds ratio is closer to 1.",
+      "The risk of the event doubles per visit.",
+      "The OR applies only to participants whose random effect is exactly zero and to nobody else."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: that is the marginal (population-average) interpretation, which GEE estimates.",
+      "Correct: GLMM coefficients are subject-specific; marginal effects are attenuated under the logit link.",
+      "No: an odds ratio is not a risk ratio.",
+      "No: with a random intercept the conditional OR is the same for every value of the random effect."
+    ],
+    "rationale": "With variance sigma^2 the marginal log-OR is about B / sqrt(1 + 0.346 sigma^2) (Zeger, Liang and Albert 1988)."
+  },
+  {
+    "id": "exr.C49.pql",
+    "type": "concept_quiz",
+    "objective": "Know the limits of PQL estimation.",
+    "lessons": [
+      "method.C49"
+    ],
+    "prompt": "Why does StatExplore report only Wald tests for multinomial mixed models (mclogit::mblogit)?",
+    "mode": "choice",
+    "options": [
+      "Because Wald tests are always more powerful.",
+      "Because PQL maximizes a penalized quasi-likelihood, not a true likelihood, so likelihood-ratio tests and AIC are not available.",
+      "Because the multinomial model has no standard errors.",
+      "Because mblogit uses adaptive quadrature."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: power is not the reason.",
+      "Correct: PQL is an approximation without a likelihood; it can also bias variances and coefficients towards zero.",
+      "No: Wald tests use the SEs.",
+      "No: mblogit uses PQL; quadrature is available for glmer / clmm with one random intercept."
+    ],
+    "rationale": "Breslow and Clayton (1993): PQL linearizes the model; its objective is not a likelihood."
+  },
+  {
+    "id": "exr.C50.estimand",
+    "type": "concept_quiz",
+    "objective": "Distinguish population-average and subject-specific estimands.",
+    "lessons": [
+      "method.C50"
+    ],
+    "prompt": "For the same binary repeated data, GEE gives OR = 1.6 per visit and a random-intercept GLMM gives OR = 2.2. What is the best explanation?",
+    "mode": "choice",
+    "options": [
+      "One of the programs has a bug.",
+      "They estimate different quantities: GEE a population-average OR, the GLMM a subject-specific OR, which is further from 1 when participants differ.",
+      "GEE is biased because it ignores the correlation.",
+      "The GLMM is biased because it assumes normal random effects."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the difference is expected.",
+      "Correct: marginal ORs are attenuated relative to conditional ORs under a nonlinear link.",
+      "No: GEE accounts for correlation through the working correlation and robust SEs.",
+      "No: the difference arises even when the GLMM is correctly specified."
+    ],
+    "rationale": "Choose the estimand by the question: population policy (GEE) or individual change (GLMM)."
+  },
+  {
+    "id": "exr.C50.working",
+    "type": "concept_quiz",
+    "objective": "Understand the role of the working correlation.",
+    "lessons": [
+      "method.C50"
+    ],
+    "prompt": "Which statement about the GEE working correlation in StatExplore is correct?",
+    "mode": "choice",
+    "options": [
+      "The inference is only valid if the working correlation is exactly right.",
+      "With a correct mean model the estimates are consistent under any working correlation and the robust SEs remain valid with enough participants; a better working correlation improves efficiency.",
+      "Choose the working correlation that gives the smallest p-value.",
+      "The working correlation is the random-intercept variance."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the sandwich variance protects against a wrong working correlation (asymptotically).",
+      "Correct: the working correlation affects efficiency, not consistency (for time-varying covariates independence is the safe choice).",
+      "No: that is method shopping; prespecify it.",
+      "No: GEE has no random effects."
+    ],
+    "rationale": "Liang and Zeger (1986): consistency requires only the mean model; sandwich SEs are robust."
+  },
+  {
+    "id": "exr.C51.denominator",
+    "type": "spot_mistake",
+    "objective": "Use the right denominator for percentages.",
+    "lessons": [
+      "method.C51"
+    ],
+    "prompt": "In a frequency table of 200 rows, 90 answered 'yes', 90 'no' and 20 are missing. A report says '50% said yes'. What should be added?",
+    "mode": "choice",
+    "options": [
+      "Nothing.",
+      "That 50% is the valid percent (of 180 non-missing answers); 45% of all 200 rows said yes.",
+      "That the mean answer was 0.5.",
+      "A chi-square test."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the denominator must be stated because percent and valid percent differ.",
+      "Correct: StatExplore reports both percent (all rows) and valid percent (non-missing).",
+      "No: means of category codes are not computed for categorical variables.",
+      "No: a test is not needed to describe a distribution."
+    ],
+    "rationale": "Report denominators explicitly; missingness changes the percentage."
+  },
+  {
+    "id": "exr.C51.sd_se",
+    "type": "worked_numeric",
+    "objective": "Distinguish SD and SE of the mean.",
+    "lessons": [
+      "method.C51"
+    ],
+    "prompt": "psych::describe reports n = 25 and sd = 10 for a variable. What value appears in its 'se' column?",
+    "mode": "numeric",
+    "answer": 2,
+    "tolerance": 0.001,
+    "r_check": "10 / sqrt(25)",
+    "hint": "se = sd / sqrt(n).",
+    "rationale": "10 / 5 = 2: the SE describes the precision of the mean; the SD (10) describes the spread of individual values."
+  },
+  {
+    "id": "exr.C52.formula",
+    "type": "read_formula",
+    "objective": "Compute Cronbach's alpha from variances.",
+    "lessons": [
+      "method.C52"
+    ],
+    "prompt": "A 3-item scale has item variances 1.0, 1.2 and 0.8, and the variance of the total score is 6.0. Compute raw Cronbach's alpha (three decimals).",
+    "mode": "numeric",
+    "answer": 0.75,
+    "tolerance": 0.0005,
+    "r_check": "k <- 3; 3 / 2 * (1 - (1.0 + 1.2 + 0.8) / 6.0)",
+    "hint": "alpha = k/(k-1) x (1 - sum of item variances / total variance).",
+    "rationale": "alpha = 3/2 x (1 - 3.0/6.0) = 0.75."
+  },
+  {
+    "id": "exr.C52.meaning",
+    "type": "concept_quiz",
+    "objective": "Interpret what alpha does and does not show.",
+    "lessons": [
+      "method.C52"
+    ],
+    "prompt": "A 20-item questionnaire has alpha = 0.92. Which conclusion is justified?",
+    "mode": "choice",
+    "options": [
+      "The questionnaire measures one construct.",
+      "The total score has high internal consistency; dimensionality and validity need separate evidence, and long scales can have high alpha even when multidimensional.",
+      "Two raters using the questionnaire would agree closely.",
+      "Every item should be kept because alpha is above 0.70."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: alpha is not a test of unidimensionality.",
+      "Correct: alpha concerns the consistency of the summed items only.",
+      "No: inter-rater agreement is a different question (kappa / ICC, not in this release).",
+      "No: there is no universal threshold, and alpha does not evaluate single items' content."
+    ],
+    "rationale": "Sijtsma (2009); Cortina (1993): alpha depends on the number of items and inter-item correlations."
+  },
+  {
+    "id": "exr.C53.domain",
+    "type": "identify_design",
+    "objective": "Estimate a domain mean correctly.",
+    "lessons": [
+      "method.C53"
+    ],
+    "prompt": "You want the population mean income of women from a stratified cluster survey. Which approach matches what StatExplore does?",
+    "mode": "choice",
+    "options": [
+      "Filter the dataset to women, then declare the design on the filtered rows.",
+      "Declare the design on all rows and estimate the mean in the domain (subset of the full design).",
+      "Compute the weighted mean of women's incomes and use SD / sqrt(n) as SE.",
+      "Use the unweighted mean of women."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: dropping rows before declaring the design loses PSUs and strata and understates the variance.",
+      "Correct: subset() of the full design keeps the whole design for the variance.",
+      "No: SD / sqrt(n) ignores weights, clustering and stratification.",
+      "No: the unweighted mean does not estimate the population mean when selection probabilities differ."
+    ],
+    "rationale": "Domain estimation keeps the full design structure (Lumley 2010)."
+  },
+  {
+    "id": "exr.C53.lonely",
+    "type": "concept_quiz",
+    "objective": "Handle strata with a single PSU.",
+    "lessons": [
+      "method.C53"
+    ],
+    "prompt": "Your design has 2 strata with only one PSU each. What does StatExplore do by default, and why?",
+    "mode": "choice",
+    "options": [
+      "It silently drops those strata.",
+      "It refuses the design (policy 'fail') and asks for an explicit policy such as adjust, average, certainty or remove, because a single PSU gives no within-stratum variance estimate.",
+      "It treats them as certainty units automatically.",
+      "It merges them with neighbouring strata."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: no hidden adjustment is made.",
+      "Correct: the policy must be chosen and reported.",
+      "No: certainty is one of the choices, appropriate only for genuine certainty units.",
+      "No: collapsing strata is a design decision StatExplore does not make for you."
+    ],
+    "rationale": "The variance of a stratum needs at least two PSUs; every lonely-PSU policy is an assumption."
+  },
+  {
+    "id": "exr.C54.df",
+    "type": "worked_numeric",
+    "objective": "Compute residual design df for a survey regression.",
+    "lessons": [
+      "method.C54"
+    ],
+    "prompt": "A survey has 40 PSUs in 15 strata (Taylor linearisation). A svyglm model has 4 coefficients (intercept + 3). What residual df does StatExplore use for the coefficient t tests?",
+    "mode": "numeric",
+    "answer": 22,
+    "tolerance": 0.001,
+    "r_check": "(40 - 15) - 4 + 1",
+    "hint": "Design df = PSUs - strata; residual df = design df - number of coefficients + 1.",
+    "rationale": "Design df = 25; residual df = 25 - 4 + 1 = 22, regardless of how many respondents there are."
+  },
+  {
+    "id": "exr.C54.weights",
+    "type": "spot_mistake",
+    "objective": "Recognise invalid design-based inference.",
+    "lessons": [
+      "method.C54"
+    ],
+    "prompt": "A paper states: 'We accounted for the survey design by passing the sampling weights to lm().' What is the problem?",
+    "mode": "choice",
+    "options": [
+      "None.",
+      "lm() weights are precision weights: the coefficients are weighted, but the SEs ignore the clustering and stratification and are not design-based.",
+      "lm() cannot use weights.",
+      "Weights should only be used in logistic regression."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the SEs are not design-based.",
+      "Correct: use svyglm with the declared design.",
+      "No: lm() accepts weights, but with a different meaning.",
+      "No: weighting applies to any population estimand."
+    ],
+    "rationale": "Design-based variance requires the PSU / strata structure or replicate weights (Lumley 2010)."
+  },
+  {
+    "id": "exr.C55.weighted_counts",
+    "type": "spot_mistake",
+    "objective": "Avoid ordinary chi-square tests on weighted counts.",
+    "lessons": [
+      "method.C55"
+    ],
+    "prompt": "In the C55 example the ordinary Pearson chi-square on the weighted counts has a p-value far below 0.001, while the Rao-Scott F test gives p about 0.02. Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "The weighted chi-square is more accurate because it uses the weights.",
+      "The weighted-count chi-square treats the sum of weights as the number of independent observations and ignores clustering; the Rao-Scott test is the design-adjusted one to report.",
+      "Both are valid; report the smaller p.",
+      "The Rao-Scott test ignores the weights."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: weighting the counts inflates the statistic by the scale of the weights.",
+      "Correct: report the Rao-Scott F with its df.",
+      "No: choosing the smaller p is method shopping, and the weighted-count test is invalid.",
+      "No: it uses the weighted proportions and corrects for the design."
+    ],
+    "rationale": "Rao and Scott (1981, 1984): design effects rescale the Pearson statistic."
+  },
+  {
+    "id": "exr.C56.estimand",
+    "type": "interpret_ci",
+    "objective": "Interpret the two-group survey rank estimate.",
+    "lessons": [
+      "method.C56"
+    ],
+    "prompt": "A design-based Wilcoxon rank test (comparison 'yes' minus reference 'no') reports estimate = 0.12, t(30) = 2.4, p = .02. Which reading is correct?",
+    "mode": "choice",
+    "options": [
+      "The median of 'yes' is 0.12 units higher.",
+      "The mean rank score (estimated population distribution function, 0 to 1) is 0.12 higher in the 'yes' group; 'yes' respondents tend to have higher outcome ranks in the population; no interval is reported.",
+      "There is a 95% CI from 0.02 to 0.22.",
+      "12% of 'yes' respondents score higher than all 'no' respondents."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the estimand is a mean rank-score difference, not a median difference.",
+      "Correct: this is the estimand of survey::svyranktest with Wilcoxon scores.",
+      "No: StatExplore reports no interval for this test.",
+      "No: that is not what the estimate measures."
+    ],
+    "rationale": "Lumley and Scott (2013); teaching supplement S1."
+  },
+  {
+    "id": "exr.C56.refusal",
+    "type": "identify_design",
+    "objective": "Know which configurations the survey rank test refuses.",
+    "lessons": [
+      "method.C56"
+    ],
+    "prompt": "Which of these requests does StatExplore's design-based rank test accept?",
+    "mode": "choice",
+    "options": [
+      "Compare pre and post scores of the same respondents.",
+      "Compare an ordered satisfaction item (1-5) between 3 regions in a design with BRR replicate weights.",
+      "Compare a nominal outcome (favourite brand) between two groups.",
+      "Use Fay replicate weights with a one-sided alternative."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: paired / repeated designs are refused (no design-based paired rank test).",
+      "Correct: ordered outcome, 2-20 independent groups, accepted replicate type.",
+      "No: nominal outcomes have no order and are refused.",
+      "No: Fay replicates and one-sided alternatives are both refused."
+    ],
+    "rationale": "Eligibility per supplement S1: ordered outcome, independent groups, Taylor or JK1 / BRR / bootstrap design, two-sided."
+  }
+]

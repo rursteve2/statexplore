@@ -1,0 +1,294 @@
+{
+  "id": "method.C03",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Welch t-test (unequal variances)",
+  "summary": "Compares the means of two independent groups without assuming equal variances, using the Welch-Satterthwaite degrees of freedom.",
+  "matrix_ids": [
+    "C03"
+  ],
+  "rev1_card": "C03",
+  "rev2_topic": null,
+  "routes": [
+    "registry:t_welch",
+    "registry:t_welch?alternative=two.sided",
+    "registry:t_welch?alternative=less",
+    "registry:t_welch?alternative=greater"
+  ],
+  "options": {
+    "registry:t_welch?alternative=two.sided": "Two-sided (default): H1 is mu1 - mu2 != 0 (first factor level minus second). Two-sided Welch interval for the difference.",
+    "registry:t_welch?alternative=less": "One-sided 'less': H1 is mu1 - mu2 < 0 (the FIRST level has the lower mean); the Welch interval becomes (-infinity, upper bound] and p is the lower tail of t on the Welch df. Fix the side before seeing the data.",
+    "registry:t_welch?alternative=greater": "One-sided 'greater': H1 is mu1 - mu2 > 0 (the FIRST level has the higher mean); interval [lower bound, +infinity). The standardized-effect intervals remain two-sided."
+  },
+  "synonyms": [
+    "Welch's t test",
+    "unequal variances t test",
+    "Satterthwaite t test",
+    "t.test var.equal = FALSE",
+    "Welch-Satterthwaite",
+    "heteroscedastic t test"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means"
+    ],
+    "variables": [
+      "continuous",
+      "binary"
+    ],
+    "design": [
+      "independent_groups",
+      "experimental",
+      "observational"
+    ],
+    "family": "t-tests"
+  },
+  "facts": {
+    "estimand": "The difference of population means mu1 - mu2 (first factor level minus second level), without assuming equal group variances.",
+    "null": "H0: mu1 - mu2 = 0 (two-sided); one-sided: H0 mu1 - mu2 >= 0 ('less') or <= 0 ('greater').",
+    "statistic": "t = (ybar1 - ybar2) / sqrt(s1^2/n1 + s2^2/n2), referred to a t distribution with the Welch-Satterthwaite df (usually fractional; reported unrounded).",
+    "interval": "Welch t interval: (ybar1 - ybar2) +/- t(1 - alpha/2; df_W) x SE_W; one-sided alternatives give a one-sided bound."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Do two separate groups have different average values, when the groups may differ in how spread out their values are? Example: recovery time in two clinics where one clinic's patients vary much more than the other's."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The estimate is the first group's mean minus the second group's mean, in the outcome's units. The confidence interval shows the range of differences compatible with the data. The degrees of freedom are often not a whole number; that is expected for this test.\n\nThe p-value tells how surprising a difference this large would be if the two population means were equal; it is not the probability that the means are equal."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A large p-value does not show the groups are the same. The test compares averages, not whole distributions, and a difference in an observational comparison is not proof of cause."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "Estimand: mu1 - mu2, with group 1 = first level of the grouping factor (the result note states 'Difference = <level 1> minus <level 2>'). H0: mu1 - mu2 = 0. The estimand is the same as for Student's t; only the standard error and df differ."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "Complete cases of outcome and group (at least 3 rows), exactly 2 groups with data, and at least 2 observations per group (each group's variance must be estimable). Each unit belongs to one group."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions and diagnostics",
+        "text": "- Independent observations (design).\n- Approximately normal sampling distribution of each group mean.\n- No equal-variance assumption: each group contributes its own variance s_j^2 / n_j.\n\nStatExplore also shows group SDs, Shapiro-Wilk per group and the median-centred Levene test for description. Do not use Levene's test to decide between Welch and Student; Welch performs well when variances are equal too."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect sizes",
+        "text": "Cohen's d here is standardized by the unpooled (average) SD sqrt((s1^2 + s2^2) / 2), not the pooled SD, so it is its own estimand. Hedges' g = d x J(df_W) with the Welch df. The noncentral-t interval for this d is computed from the Welch t and df (effectsize convention) and is marked PROPOSED: its coverage is not an established method. Report it with that label or report the raw difference and its CI as the primary effect."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Student's pooled t if equal variances are justified by design and prior knowledge; the bootstrap two-group interval for the same mean difference; Mann-Whitney for a rank-based question. Prespecify the choice."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "df",
+        "heading": "Welch-Satterthwaite df",
+        "text": "The SE^2 = v1 + v2 (v_j = s_j^2/n_j) is a linear combination of independent scaled chi-square variables; Satterthwaite (1946) approximates its distribution by a scaled chi-square with df_W = (v1 + v2)^2 / (v1^2/(n1 - 1) + v2^2/(n2 - 1)). min(n1, n2) - 1 <= df_W <= n1 + n2 - 2. StatExplore keeps the fractional df (never rounded) in t, p and the interval."
+      },
+      {
+        "id": "comparison",
+        "heading": "Welch versus Student",
+        "text": "With equal n the two t statistics are identical and only the df differ. With unequal n and unequal variances, Student's pooled SE weights the variances by sample size and can be too small or too large; Welch keeps the Type I error close to nominal. The cost under truly equal variances is a small loss of df."
+      },
+      {
+        "id": "effect_ci",
+        "heading": "Standardized effect caveat",
+        "text": "The unpooled d and its interval: StatExplore scales the noncentrality interval of the Welch t by sqrt(SE_W^2 / s_unpooled^2) = sqrt(2 (n2 s1^2 + n1 s2^2) / (n1 n2 (s1^2 + s2^2))). Because the Welch t is not exactly noncentral t, the interval is an approximation without an established coverage guarantee (Milestone A, annex C03); the registry labels it PROPOSED."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes and refusals",
+        "text": "A group with a single observation (no variance) is refused by R's Welch test; constant data in both groups make t undefined. Heavy tails and strong skew with small n still threaten coverage, especially for one-sided bounds."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Group j = 1, 2 (factor level order): n_j observations, mean ybar_j, variance s_j^2; v_j = s_j^2 / n_j."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Estimand mu1 - mu2; H0: mu1 - mu2 = 0. No assumption sigma1 = sigma2 (Behrens-Fisher problem). The reference distribution is approximate (Welch 1947)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "SE_W = sqrt(v1 + v2). t = (ybar1 - ybar2) / SE_W. df_W = (v1 + v2)^2 / (v1^2/(n1 - 1) + v2^2/(n2 - 1)). Two-sided p = 2 P(T_{df_W} >= |t|). CI: (ybar1 - ybar2) +/- t_{1-alpha/2, df_W} SE_W. Unpooled d = (ybar1 - ybar2) / sqrt((s1^2 + s2^2)/2); g = J(df_W) d."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Group 'new' (n = 6): 23.1, 25.4, 21.8, 24.9, 26.2, 22.7; group 'standard' (n = 8): 19.5, 24.8, 17.2, 27.9, 15.6, 21.3, 18.4, 23.0. Variances {{var1}} and {{var2}}. Difference {{diff}}, SE_W = {{se}}, t({{df}}) = {{t}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}]. Unpooled SD {{s_unpooled}}, d = {{d}} (proposed interval {{d_low}} to {{d_high}}), g = {{g}}. For comparison Student's pooled t would be {{student_t}} (p = {{student_p}}): same estimand, different SE and df."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "new = c(23.1, 25.4, 21.8, 24.9, 26.2, 22.7); standard = c(19.5, 24.8, 17.2, 27.9, 15.6, 21.3, 18.4, 23.0) (synthetic)",
+    "r_check": "a <- c(23.1, 25.4, 21.8, 24.9, 26.2, 22.7); b <- c(19.5, 24.8, 17.2, 27.9, 15.6, 21.3, 18.4, 23.0)\ny <- c(a, b); grp <- factor(rep(c(\"new\", \"standard\"), c(6, 8)))\ntt <- t.test(y ~ grp, var.equal = FALSE); st <- t.test(y ~ grp, var.equal = TRUE)\nn1 <- length(a); n2 <- length(b); v1 <- var(a); v2 <- var(b)\nse <- sqrt(v1 / n1 + v2 / n2); df <- unname(tt$parameter)\ns <- sqrt((v1 + v2) / 2); hn <- 2 * (n2 * v1 + n1 * v2) / (n1 * n2 * (v1 + v2))\ndiff <- mean(a) - mean(b); tobs <- diff / se\nlo <- suppressWarnings(uniroot(function(nc) pt(tobs, df, nc) - 0.975, c(-10, 10), tol = 1e-12)$root) * sqrt(hn)\nhi <- suppressWarnings(uniroot(function(nc) pt(tobs, df, nc) - 0.025, c(-10, 10), tol = 1e-12)$root) * sqrt(hn)\nJ <- exp(lgamma(df / 2) - log(sqrt(df / 2)) - lgamma((df - 1) / 2))\nc(var1 = v1, var2 = v2, diff = diff, se = se, t = unname(tt$statistic), df = df, p = tt$p.value, ci_low = tt$conf.int[1], ci_high = tt$conf.int[2], s_unpooled = s, d = diff / s, g = J * diff / s, d_low = lo, d_high = hi, student_t = unname(st$statistic), student_p = st$p.value)",
+    "values": {
+      "var1": 2.98966666666666,
+      "var2": 16.9626785714286,
+      "diff": 3.05416666666667,
+      "se": 1.618212779336,
+      "t": 1.88737025542455,
+      "df": 9.91035157059505,
+      "p": 0.0887110139853545,
+      "ci_low": -0.555862049281741,
+      "ci_high": 6.66419538261508,
+      "s_unpooled": 3.15850797356087,
+      "d": 0.966965001270339,
+      "g": 0.891566497259774,
+      "d_low": -0.141929205315901,
+      "d_high": 2.03499255195507,
+      "student_t": 1.6943192013477,
+      "student_p": 0.115976357546474
+    },
+    "kinds": {
+      "p": "p",
+      "student_p": "p",
+      "df": "df",
+      "t": "stat",
+      "student_t": "stat",
+      "se": "se"
+    },
+    "text": "Two synthetic groups with unequal spread: difference {{diff}}, Welch t({{df}}) = {{t}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}]."
+  },
+  "assumptions": [
+    "Independent observations; each unit in exactly one group.",
+    "Approximately normal sampling distribution of each group mean.",
+    "At least 2 observations and nonzero variance in each group."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C02",
+      "when": "Equal variances are justified by design and prior evidence (pooled SE, integer df)."
+    },
+    {
+      "lesson": "method.C14",
+      "when": "Same mean-difference estimand with a bootstrap interval when the t approximation is doubtful."
+    },
+    {
+      "lesson": "method.C32",
+      "when": "A rank-based comparison (stochastic superiority) is the question."
+    },
+    {
+      "lesson": "method.C06",
+      "when": "More than two independent groups with unequal variances (Welch ANOVA)."
+    },
+    {
+      "lesson": "method.C38",
+      "when": "Similarity within a margin is the question (TOST, Welch design)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "t(13.4) = 2.10 rounded to t(13) = 2.10 and the p looked up with 13 df.",
+      "right": "Report the Welch df as computed, e.g. t(13.4) = 2.10.",
+      "why": "The Welch df is an approximation; rounding changes p and the interval."
+    },
+    {
+      "wrong": "Reporting the pooled Cohen's d next to a Welch test as 'the Welch effect size'.",
+      "right": "Name the standardizer: d based on the unpooled (average) SD, with its proposed interval, or report the raw difference with its CI.",
+      "why": "Pooled and unpooled d are different estimands."
+    },
+    {
+      "wrong": "We ran Levene's test first; because it was significant we used Welch.",
+      "right": "Welch's test was prespecified because group variances were not assumed equal.",
+      "why": "Conditional test selection changes the error rates; Welch is appropriate either way."
+    }
+  ],
+  "limitations": [
+    "The reference distribution (Satterthwaite df) is approximate.",
+    "Compares means only; sensitive to outliers and heavy tails.",
+    "The standardized effect interval is a proposed method (not established)."
+  ],
+  "inputs": [
+    "Continuous outcome",
+    "Grouping variable with exactly 2 observed levels",
+    "Alternative (two-sided / less / greater)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Difference (first level minus second), Welch t, fractional df, p, CI",
+    "Group descriptives with Shapiro-Wilk per group",
+    "Cohen's d and Hedges' g on the unpooled SD with proposed intervals",
+    "Levene's test (median-centred, descriptive)",
+    "n used and excluded rows"
+  ],
+  "code": {
+    "method_id": "t_welch"
+  },
+  "examples": [
+    "ex.C03"
+  ],
+  "simulations": [
+    "SIM02",
+    "SIM03"
+  ],
+  "exercises": [
+    "exr.C03.df",
+    "exr.C03.preliminary"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Group n, means and SDs",
+      "Direction of the difference",
+      "Mean difference with its Welch CI",
+      "t, Welch df (unrounded, e.g. two decimals) and exact p, sidedness",
+      "If a standardized effect is given: its denominator (unpooled SD) and that its interval is approximate"
+    ],
+    "examples": {
+      "apa7": "A Welch t-test (equal variances not assumed) compared the new (variance {{var1}}) and standard (variance {{var2}}) groups: mean difference = {{diff}}, 95% CI [{{ci_low}}, {{ci_high}}], t({{df}}) = {{t}}, p = {{p}}.",
+      "clinical": "The mean was {{diff}} units higher in the new group than in the standard group (95% CI {{ci_low}} to {{ci_high}}; Welch t = {{t}}, df = {{df}}, p = {{p}}); group variances {{var1}} and {{var2}}.",
+      "general": "Welch two-sample t-test, new minus standard: difference {{diff}} (95% CI {{ci_low}} to {{ci_high}}), t = {{t}} on {{df}} Welch-Satterthwaite df, two-sided p = {{p}}; variances {{var1}} and {{var2}}."
+    },
+    "not_to_write": [
+      "'t(13) = 2.10' when the Welch df was 13.4.",
+      "'The groups did not differ (p = .12).'",
+      "'Unequal variances were proven by Levene's test.'"
+    ]
+  },
+  "valid_cases": [
+    "Two independent groups with clearly different spreads",
+    "Unequal group sizes where equal variances cannot be assumed",
+    "Default comparison of two independent means when no prior variance information exists"
+  ],
+  "invalid_cases": [
+    "A group with one observation (variance not estimable; refused)",
+    "Grouping variable with 3+ observed levels (refused: exactly 2 groups required)",
+    "Paired or repeated measurements of the same units",
+    "Constant outcome in both groups (t undefined; refused)"
+  ],
+  "tests": [],
+  "references": [
+    "welch_1947",
+    "satterthwaite_1946",
+    "delacre_2017",
+    "student_1908",
+    "hedges_olkin_1985",
+    "ben_shachar_2020",
+    "greenland_2016",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11"
+}

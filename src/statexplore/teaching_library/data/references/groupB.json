@@ -1,0 +1,142 @@
+{
+  "pearson_1896": {
+    "kind": "primary",
+    "citation": "Pearson, K. (1896). Mathematical contributions to the theory of evolution. III. Regression, heredity, and panmixia. Philosophical Transactions of the Royal Society of London, Series A, 187, 253-318."
+  },
+  "fisher_1921_z": {
+    "kind": "primary",
+    "citation": "Fisher, R. A. (1921). On the 'probable error' of a coefficient of correlation deduced from a small sample. Metron, 1, 3-32."
+  },
+  "fisher_1924_partial": {
+    "kind": "primary",
+    "citation": "Fisher, R. A. (1924). The distribution of the partial correlation coefficient. Metron, 3, 329-332."
+  },
+  "revelle_psych": {
+    "kind": "software",
+    "citation": "Revelle, W. psych: Procedures for Psychological, Psychometric, and Personality Research. R package version 2.6.9 (the version pinned in StatExplore's R library). Northwestern University, Evanston, Illinois. Documentation of corr.test."
+  },
+  "kim_2015_ppcor": {
+    "kind": "software",
+    "citation": "Kim, S. (2015). ppcor: An R package for a fast calculation to semi-partial correlation coefficients. Communications for Statistical Applications and Methods, 22(6), 665-674. (R package ppcor version 1.1 pinned in StatExplore's R library.)"
+  },
+  "baba_shibata_sibuya_2004": {
+    "kind": "primary",
+    "citation": "Baba, K., Shibata, R., & Sibuya, M. (2004). Partial correlation and conditional correlation as measures of conditional independence. Australian & New Zealand Journal of Statistics, 46(4), 657-664."
+  },
+  "spearman_1904": {
+    "kind": "primary",
+    "citation": "Spearman, C. (1904). The proof and measurement of association between two things. American Journal of Psychology, 15(1), 72-101."
+  },
+  "best_roberts_1975": {
+    "kind": "primary",
+    "citation": "Best, D. J., & Roberts, D. E. (1975). Algorithm AS 89: The upper tail probabilities of Spearman's rho. Journal of the Royal Statistical Society, Series C (Applied Statistics), 24(3), 377-379."
+  },
+  "kendall_1938": {
+    "kind": "primary",
+    "citation": "Kendall, M. G. (1938). A new measure of rank correlation. Biometrika, 30(1/2), 81-93."
+  },
+  "kendall_1945_ties": {
+    "kind": "primary",
+    "citation": "Kendall, M. G. (1945). The treatment of ties in ranking problems. Biometrika, 33(3), 239-251."
+  },
+  "kendall_gibbons_1990": {
+    "kind": "textbook",
+    "citation": "Kendall, M. G., & Gibbons, J. D. (1990). Rank Correlation Methods (5th ed.). Edward Arnold."
+  },
+  "bonett_wright_2000": {
+    "kind": "primary",
+    "citation": "Bonett, D. G., & Wright, T. A. (2000). Sample size requirements for estimating Pearson, Kendall and Spearman correlations. Psychometrika, 65(1), 23-28."
+  },
+  "wilson_1927": {
+    "kind": "primary",
+    "citation": "Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. Journal of the American Statistical Association, 22(158), 209-212."
+  },
+  "clopper_pearson_1934": {
+    "kind": "primary",
+    "citation": "Clopper, C. J., & Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. Biometrika, 26(4), 404-413."
+  },
+  "newcombe_1998_single": {
+    "kind": "primary",
+    "citation": "Newcombe, R. G. (1998). Two-sided confidence intervals for the single proportion: comparison of seven methods. Statistics in Medicine, 17(8), 857-872."
+  },
+  "newcombe_1998_difference": {
+    "kind": "primary",
+    "citation": "Newcombe, R. G. (1998). Interval estimation for the difference between independent proportions: comparison of eleven methods. Statistics in Medicine, 17(8), 873-890."
+  },
+  "agresti_coull_1998": {
+    "kind": "primary",
+    "citation": "Agresti, A., & Coull, B. A. (1998). Approximate is better than 'exact' for interval estimation of binomial proportions. The American Statistician, 52(2), 119-126."
+  },
+  "brown_cai_dasgupta_2001": {
+    "kind": "primary",
+    "citation": "Brown, L. D., Cai, T. T., & DasGupta, A. (2001). Interval estimation for a binomial proportion. Statistical Science, 16(2), 101-133."
+  },
+  "pearson_1900": {
+    "kind": "primary",
+    "citation": "Pearson, K. (1900). On the criterion that a given system of deviations from the probable in the case of a correlated system of variables is such that it can be reasonably supposed to have arisen from random sampling. Philosophical Magazine, Series 5, 50(302), 157-175."
+  },
+  "fisher_1922_chisq": {
+    "kind": "primary",
+    "citation": "Fisher, R. A. (1922). On the interpretation of chi-square from contingency tables, and the calculation of P. Journal of the Royal Statistical Society, 85(1), 87-94."
+  },
+  "yates_1934": {
+    "kind": "primary",
+    "citation": "Yates, F. (1934). Contingency tables involving small numbers and the chi-square test. Supplement to the Journal of the Royal Statistical Society, 1(2), 217-235."
+  },
+  "haberman_1973": {
+    "kind": "primary",
+    "citation": "Haberman, S. J. (1973). The analysis of residuals in cross-classified tables. Biometrics, 29(1), 205-220."
+  },
+  "cramer_1946": {
+    "kind": "textbook",
+    "citation": "Cramer, H. (1946). Mathematical Methods of Statistics. Princeton University Press."
+  },
+  "fisher_1934_srw5": {
+    "kind": "textbook",
+    "citation": "Fisher, R. A. (1934). Statistical Methods for Research Workers (5th ed.). Oliver and Boyd. (Section 21.02: the exact test for a 2 x 2 table.)"
+  },
+  "agresti_1992_exact": {
+    "kind": "primary",
+    "citation": "Agresti, A. (1992). A survey of exact inference for contingency tables. Statistical Science, 7(1), 131-153."
+  },
+  "mehta_patel_1983": {
+    "kind": "primary",
+    "citation": "Mehta, C. R., & Patel, N. R. (1983). A network algorithm for performing Fisher's exact test in r x c contingency tables. Journal of the American Statistical Association, 78(382), 427-434."
+  },
+  "hope_1968": {
+    "kind": "primary",
+    "citation": "Hope, A. C. A. (1968). A simplified Monte Carlo significance test procedure. Journal of the Royal Statistical Society, Series B, 30(3), 582-598."
+  },
+  "mcnemar_1947": {
+    "kind": "primary",
+    "citation": "McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or percentages. Psychometrika, 12(2), 153-157."
+  },
+  "fagerland_lydersen_laake_2013": {
+    "kind": "primary",
+    "citation": "Fagerland, M. W., Lydersen, S., & Laake, P. (2013). The McNemar test for binary matched-pairs data: mid-p and asymptotic are better than exact conditional. BMC Medical Research Methodology, 13, 91."
+  },
+  "fagerland_lydersen_laake_2017": {
+    "kind": "textbook",
+    "citation": "Fagerland, M. W., Lydersen, S., & Laake, P. (2017). Statistical Analysis of Contingency Tables. Chapman & Hall/CRC."
+  },
+  "cochran_1950": {
+    "kind": "primary",
+    "citation": "Cochran, W. G. (1950). The comparison of percentages in matched samples. Biometrika, 37(3/4), 256-266."
+  },
+  "woolf_1955": {
+    "kind": "primary",
+    "citation": "Woolf, B. (1955). On estimating the relation between blood group and disease. Annals of Human Genetics, 19(4), 251-253."
+  },
+  "katz_1978": {
+    "kind": "primary",
+    "citation": "Katz, D., Baptista, J., Azen, S. P., & Pike, M. C. (1978). Obtaining confidence intervals for the risk ratio in cohort studies. Biometrics, 34(3), 469-474."
+  },
+  "haldane_1956": {
+    "kind": "primary",
+    "citation": "Haldane, J. B. S. (1956). The estimation and significance of the logarithm of a ratio of frequencies. Annals of Human Genetics, 20(4), 309-311."
+  },
+  "anscombe_1956": {
+    "kind": "primary",
+    "citation": "Anscombe, F. J. (1956). On estimating binomial response relations. Biometrika, 43(3/4), 461-464."
+  }
+}

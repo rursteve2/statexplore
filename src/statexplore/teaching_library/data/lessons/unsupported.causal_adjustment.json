@@ -1,0 +1,248 @@
+{
+  "id": "unsupported.causal_adjustment",
+  "version": 1,
+  "kind": "unsupported",
+  "status": "unsupported",
+  "title": "Causal effect estimation: propensity scores, weighting, g-computation, AIPW and DiD (not in 1.5)",
+  "summary": "Estimands (ATE, ATT), identification assumptions and the main estimators for causal effects from observational data, and how covariate-adjusted regression in StatExplore 1.5 relates to them.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": "T19",
+  "routes": [],
+  "options": {},
+  "synonyms": [
+    "causal inference",
+    "propensity score",
+    "propensity score matching",
+    "inverse probability weighting",
+    "IPW",
+    "IPTW",
+    "average treatment effect",
+    "ATE",
+    "ATT",
+    "g-computation",
+    "g-formula",
+    "standardization",
+    "doubly robust",
+    "AIPW",
+    "difference-in-differences",
+    "DiD",
+    "parallel trends",
+    "positivity",
+    "exchangeability",
+    "covariate balance",
+    "effective sample size"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "compare_means",
+      "compare_proportions"
+    ],
+    "variables": [
+      "binary",
+      "continuous",
+      "any"
+    ],
+    "design": [
+      "observational"
+    ],
+    "family": "Not supported in this release"
+  },
+  "facts": {
+    "estimand": "Not computed by StatExplore 1.5. ATE = E[Y(1) - Y(0)] in the whole target population; ATT = E[Y(1) - Y(0) | A = 1] among the treated; DiD: the average effect on the treated in the post period under parallel trends. Y(a) denotes the potential outcome under treatment level a.",
+    "null": "Not applicable in StatExplore 1.5. Typical null: ATE = 0 (or a causal risk ratio = 1), interpretable as causal only under the identification assumptions.",
+    "statistic": "Not computed by StatExplore 1.5. Weighted or matched contrasts of outcome means, standardized (g-computation) contrasts, AIPW estimating-equation estimates; Wald statistics with an appropriate SE.",
+    "interval": "Not computed by StatExplore 1.5. Robust (sandwich) SEs that account for estimated weights, bootstrap over the whole estimation procedure, or influence-function SEs for AIPW."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Propensity-score estimation for matching or weighting, inverse-probability weighting, balance diagnostics, g-computation (standardization), augmented IPW (doubly robust) estimators and difference-in-differences are not implemented in this release; they are planned for version 1.11 on the provisional roadmap. StatExplore 1.5 does fit covariate-adjusted regression models, which estimate conditional associations."
+      },
+      {
+        "id": "idea",
+        "heading": "The question",
+        "text": "\"What would happen to readmissions if every ward adopted the training, compared with none?\" is a causal question. In observational data, trained and untrained nurses may differ in experience, workload and setting. Causal methods try to compare like with like by adjusting for these differences, but they work only if all important common causes of treatment and outcome were measured, and if every kind of person had some chance of each treatment."
+      },
+      {
+        "id": "methods",
+        "heading": "Main approaches",
+        "text": "- **Propensity scores**: the probability of treatment given covariates, used to match or weight people so the groups look alike.\n- **G-computation**: predict everyone's outcome under treatment and under no treatment from an outcome model, then average.\n- **Difference-in-differences**: compare the change over time in a treated group with the change in a comparison group."
+      },
+      {
+        "id": "now",
+        "heading": "What you can do now",
+        "text": "Covariate-adjusted regression (method.C11, method.C40, method.C08) estimates associations conditional on the covariates. Those coefficients become causal effects only under the same untestable assumptions, and for odds ratios they are conditional rather than population effects."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Propensity-score estimation for matching or weighting, inverse-probability weighting, balance diagnostics, g-computation (standardization), augmented IPW (doubly robust) estimators and difference-in-differences are not implemented in this release; they are planned for version 1.11 on the provisional roadmap. StatExplore 1.5 does fit covariate-adjusted regression models, which estimate conditional associations."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Identification assumptions",
+        "text": "- **Exchangeability** (no unmeasured confounding): given the measured covariates X, treatment is independent of the potential outcomes.\n- **Positivity**: every covariate pattern has a non-zero probability of each treatment level.\n- **Consistency**: the observed outcome equals the potential outcome under the treatment actually received (a well-defined intervention).\nNo balance check, model fit or p-value can show that exchangeability holds."
+      },
+      {
+        "id": "covariates",
+        "heading": "Choosing covariates",
+        "text": "Adjust for pre-treatment common causes of treatment and outcome. Do not adjust for mediators (they block part of the effect) or colliders (they can create bias). A causal diagram makes these choices explicit. Covariate choice should not be driven by which variables change the estimate or are significant."
+      },
+      {
+        "id": "ps",
+        "heading": "Propensity-score methods",
+        "text": "The propensity score e(X) = P(A = 1 | X) is usually estimated by logistic regression. Its job is to balance covariates, so it is judged by standardized mean differences after matching or weighting and by overlap of the score distributions, not by its AUC. ATE weights are 1/e for treated and 1/(1 - e) for controls; ATT weights are 1 for treated and e/(1 - e) for controls. Extreme weights signal positivity problems and inflate variance."
+      },
+      {
+        "id": "gcomp",
+        "heading": "G-computation, AIPW and DiD",
+        "text": "G-computation averages model predictions with treatment set to 1 and to 0 for every person in the target population. AIPW combines an outcome model and a propensity model and is consistent if either is correctly specified, but it does not protect against unmeasured confounding or poor overlap. Difference-in-differences replaces no unmeasured confounding with the parallel-trends assumption; pre-period trends can be inspected but do not establish it."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Propensity-score estimation for matching or weighting, inverse-probability weighting, balance diagnostics, g-computation (standardization), augmented IPW (doubly robust) estimators and difference-in-differences are not implemented in this release; they are planned for version 1.11 on the provisional roadmap. StatExplore 1.5 does fit covariate-adjusted regression models, which estimate conditional associations."
+      },
+      {
+        "id": "regression",
+        "heading": "Regression adjustment versus marginal estimands",
+        "text": "In a linear model without treatment-by-covariate interaction, the treatment coefficient equals the g-computation ATE. With interactions, or with non-collapsible measures such as the odds ratio, the conditional coefficient differs from the marginal ATE or marginal odds ratio even without confounding. G-computation recovers the marginal contrast from any outcome model."
+      },
+      {
+        "id": "variance",
+        "heading": "Uncertainty",
+        "text": "Weights and propensity scores are estimated, so naive weighted-regression SEs are not exact; sandwich estimators (often conservative for IPW with an estimated score), bootstrap of the entire procedure, or stacked estimating equations are used. Matching with replacement creates dependence between matched sets. Effective sample size (Σw)^2 / Σw^2 summarizes the information lost to weighting."
+      },
+      {
+        "id": "ml",
+        "heading": "Flexible nuisance models",
+        "text": "When outcome or propensity models are fitted by machine learning, AIPW or targeted estimators with cross-fitting keep valid inference under conditions on the nuisance convergence rates. Double robustness concerns model misspecification, not unmeasured confounding."
+      },
+      {
+        "id": "did",
+        "heading": "Difference-in-differences details",
+        "text": "The two-period DiD is (post - pre)_treated - (post - pre)_comparison. With staggered adoption and heterogeneous effects, two-way fixed-effects regressions can weight some comparisons negatively; dedicated estimators are needed. Anticipation and changing group composition also bias DiD."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "status",
+        "heading": "Status in this release",
+        "text": "**Not available in StatExplore 1.5.** Propensity-score estimation for matching or weighting, inverse-probability weighting, balance diagnostics, g-computation (standardization), augmented IPW (doubly robust) estimators and difference-in-differences are not implemented in this release; they are planned for version 1.11 on the provisional roadmap. StatExplore 1.5 does fit covariate-adjusted regression models, which estimate conditional associations."
+      },
+      {
+        "id": "formulas",
+        "heading": "Estimators",
+        "text": "Data (Y_i, A_i, X_i), i = 1..n; e(X) = P(A = 1 | X); m_a(X) = E(Y | A = a, X).\n- Identification: under exchangeability, positivity and consistency, E[Y(a)] = E_X[m_a(X)].\n- G-computation: ATE_hat = (1/n) Σ_i [m̂_1(X_i) - m̂_0(X_i)].\n- IPW (Hajek form): μ̂_1 = Σ A_i Y_i / ê_i ÷ Σ A_i / ê_i, μ̂_0 = Σ (1 - A_i) Y_i / (1 - ê_i) ÷ Σ (1 - A_i) / (1 - ê_i).\n- ATT weights: w = 1 (A = 1), ê/(1 - ê) (A = 0).\n- AIPW: ATE_hat = (1/n) Σ_i [m̂_1(X_i) - m̂_0(X_i) + A_i (Y_i - m̂_1(X_i)) / ê_i - (1 - A_i)(Y_i - m̂_0(X_i)) / (1 - ê_i)].\n- Effective sample size: ESS = (Σ w_i)^2 / Σ w_i^2.\n- Two-period DiD: (Ȳ_T,post - Ȳ_T,pre) - (Ȳ_C,post - Ȳ_C,pre)."
+      }
+    ]
+  },
+  "assumptions": [
+    "Not applicable in StatExplore 1.5 (not implemented)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C11",
+      "when": "Covariate-adjusted linear regression: conditional association of exposure with a continuous outcome."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Covariate-adjusted logistic regression: conditional odds ratios (non-collapsible; not the marginal causal odds ratio)."
+    },
+    {
+      "lesson": "method.C08",
+      "when": "ANCOVA for a randomized or observational group comparison adjusted for baseline covariates."
+    },
+    {
+      "lesson": "concept.association_causation",
+      "when": "Confounding, colliders and why association does not establish causation."
+    },
+    {
+      "lesson": "concept.conditional_marginal",
+      "when": "Conditional versus marginal effects and non-collapsibility."
+    },
+    {
+      "lesson": "concept.estimands",
+      "when": "Defining the target population and contrast before choosing an estimator."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "After propensity-score matching the groups were balanced, so there is no confounding.",
+      "right": "Measured covariates were balanced after matching; unmeasured confounding cannot be ruled out by balance.",
+      "why": "Propensity scores balance only the variables in the model (Rosenbaum & Rubin 1983; Hernan & Robins 2020)."
+    },
+    {
+      "wrong": "The propensity model had AUC = 0.92, so it is an excellent propensity model.",
+      "right": "Judge the propensity model by covariate balance and overlap; a very high AUC signals poor overlap.",
+      "why": "The score's purpose is balancing, not prediction (Austin 2011)."
+    },
+    {
+      "wrong": "We adjusted for every variable associated with the outcome, including post-treatment length of stay.",
+      "right": "Adjust for pre-treatment confounders chosen from subject knowledge; exclude mediators and colliders.",
+      "why": "Adjusting for post-treatment variables can block the effect or open collider paths (VanderWeele 2019)."
+    },
+    {
+      "wrong": "The AIPW estimator is doubly robust, so it is unbiased even with unmeasured confounders.",
+      "right": "AIPW is consistent if either nuisance model is correct, given exchangeability and positivity.",
+      "why": "Double robustness concerns model specification, not the identification assumptions."
+    }
+  ],
+  "limitations": [
+    "StatExplore 1.5 estimates no propensity scores for matching or weighting, no weighted marginal effects, no g-computation, AIPW or DiD estimators, and reports no balance diagnostics.",
+    "Adjusted regression coefficients from StatExplore are conditional associations; their causal interpretation depends on assumptions the software cannot check.",
+    "Roadmap timing (1.11) is provisional."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM05"
+  ],
+  "exercises": [
+    "exr.causal_adjustment.quiz"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Target estimand (ATE, ATT) and population",
+      "Causal assumptions and the covariate-selection rationale (e.g. a causal diagram)",
+      "Propensity model, overlap and balance before and after matching / weighting, weights and ESS",
+      "Outcome model for g-computation or AIPW, SE method, and sensitivity analyses for unmeasured confounding"
+    ],
+    "examples": {},
+    "not_to_write": [
+      "'After adjustment for age and sex, training reduced readmissions.' (causal claim from an adjusted association without stated assumptions)",
+      "'Balance was achieved, so the estimate is unbiased.'",
+      "'StatExplore estimated the ATE.' - version 1.5 does not."
+    ]
+  },
+  "valid_cases": [],
+  "invalid_cases": [],
+  "tests": [],
+  "references": [
+    "hernan_robins_2020",
+    "pearl_2009",
+    "rosenbaum_rubin_1983",
+    "austin_2011",
+    "stuart_2010",
+    "robins_1986",
+    "robins_rotnitzky_zhao_1994",
+    "angrist_pischke_2009",
+    "vanderweele_2019",
+    "greenland_robins_pearl_1999",
+    "teaching_library_rev2",
+    "statexplore_roadmap_v150"
+  ],
+  "reviewed": "2026-12-11"
+}

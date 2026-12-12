@@ -1,0 +1,313 @@
+{
+  "id": "method.C41",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Ordinal logistic regression (proportional odds)",
+  "summary": "Cumulative-logit model for an ordered outcome with 3+ categories (ordinal::clm, logit P(Y <= j) = theta_j - x'B): cumulative odds ratios with Wald intervals, thresholds, likelihood-ratio term tests and a proportional-odds check.",
+  "matrix_ids": [
+    "C41"
+  ],
+  "rev1_card": "C41",
+  "rev2_topic": null,
+  "routes": [
+    "registry:ordinal_reg",
+    "registry:ordinal_reg?interactions=none",
+    "registry:ordinal_reg?interactions=two_way",
+    "registry:ordinal_reg?interactions=full"
+  ],
+  "options": {
+    "registry:ordinal_reg?interactions=none": "None (default): main effects only (y ~ a + b + ...). Each coefficient is the effect of that predictor holding the others fixed, assuming the same effect at every value of the others (on the model's link scale).",
+    "registry:ordinal_reg?interactions=two_way": "All two-way: every pairwise product term is added ((a + b + c)^2). Main-effect coefficients then become conditional effects at the reference level / zero of the interacting predictor; centre continuous predictors if zero is not meaningful.",
+    "registry:ordinal_reg?interactions=full": "Full factorial: all interactions up to the highest order (a * b * c * d), limited to 4 predictors. Many parameters per event: check sparse cells and convergence; main effects are conditional on reference levels of every interacting predictor."
+  },
+  "synonyms": [
+    "proportional odds model",
+    "cumulative logit model",
+    "ordered logistic regression",
+    "ordinal::clm",
+    "MASS::polr",
+    "ologit"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "association",
+      "prediction"
+    ],
+    "variables": [
+      "ordinal"
+    ],
+    "design": [
+      "observational",
+      "experimental",
+      "independent_groups"
+    ],
+    "family": "Regression"
+  },
+  "facts": {
+    "estimand": "Cumulative log odds: logit P(Y <= j | x) = theta_j - x'B for every cut-point j. B > 0 shifts responses toward HIGHER categories; exp(B) is the cumulative odds ratio of being above any cut-point (per unit / vs the reference level), assumed the same for all cut-points (proportional odds).",
+    "null": "Per coefficient H0: B = 0 (Wald z); per term H0: no effect (likelihood-ratio, drop1); model H0: all B = 0 (LR against the thresholds-only model). Proportional-odds check H0: the term's effect is equal across cut-points.",
+    "statistic": "Wald z = B / SE; LR chi-square = 2 (logLik_full - logLik_reduced); proportional-odds check: LR test of the model with that term made category-specific (ordinal nominal effects) against the fitted model.",
+    "interval": "Wald intervals B +/- z SE on the log-odds scale, exponentiated for the cumulative odds ratio (not profile intervals, unlike the binary logistic route)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How do predictors relate to an outcome with ordered categories, such as low / medium / high satisfaction, without pretending the categories are equally spaced numbers?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each predictor gets one odds ratio. In StatExplore an odds ratio above 1 means higher categories become more likely: for example 2.3 means the odds of being above any dividing line (above 'low', or above 'mid') are 2.3 times larger. The thresholds (cut-points) locate the dividing lines and are rarely interpreted directly. A table of predicted category probabilities shows the model in plain probabilities.\n\nThe model assumes the same odds ratio at every dividing line; StatExplore checks this."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "It does not give a difference in 'points', and associations in observational data are not causal effects. If the proportional-odds check flags a predictor, its single odds ratio is an average that may hide different effects at different cut-points."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model, sign and thresholds",
+        "text": "ordinal::clm with logit link: logit P(Y <= j) = theta_j - x'B, j = 1..K - 1. Because of the minus sign, B > 0 lowers P(Y <= j) and so raises the probability of higher categories. MASS::polr uses the same parameterisation (zeta_j - eta), so its coefficients have the same sign; some other software writes theta_j + x'B, reversing the sign - always check before comparing. Thresholds theta_1 < ... < theta_{K-1} are the cut-points on the logit scale at x = 0."
+      },
+      {
+        "id": "coding",
+        "heading": "Outcome order and coding",
+        "text": "The outcome must be ordinal with at least 3 observed categories; the order is the variable's category order (unobserved categories are dropped). Categorical predictors use R's default treatment (dummy) coding: the first category in the variable's category order is the reference level, and each coefficient compares one level with it. Continuous predictors enter linearly (per one unit). Complete cases of outcome and predictors are used (at least 3)."
+      },
+      {
+        "id": "inference",
+        "heading": "Tests and intervals",
+        "text": "Coefficient table: B, SE, Wald z, p, cumulative OR and Wald CI. Term tests: likelihood ratio (drop1, marginality respected). Model fit: LR chi-square vs thresholds-only, df, AIC, BIC, McFadden R2, max gradient, condition number of the Hessian and convergence."
+      },
+      {
+        "id": "po_check",
+        "heading": "Proportional-odds check",
+        "text": "For each term, StatExplore refits with that term's effect free to differ across cut-points (as ordinal::nominal_test does) and runs a likelihood-ratio test; plus a global test freeing all terms. A small p suggests a departure; a large p does not prove the assumption holds; sparse categories make the chi-square unreliable; terms that cannot be tested are listed with the reason. The check is a diagnostic: it never switches the model."
+      },
+      {
+        "id": "outputs",
+        "heading": "Predictions",
+        "text": "Predicted category probabilities across the first predictor (five points over its range, or every level), other predictors at their mean / first level; each row sums to 1. A warning appears if the smallest outcome category has fewer than 10 rows."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "wald",
+        "heading": "Wald intervals",
+        "text": "This route reports Wald intervals for the cumulative ORs, whereas confint() on a clm or polr fit defaults to profile-likelihood intervals. With large samples they agree; with small samples, sparse categories or large effects the profile interval is preferable, and the LR term test is more reliable than the Wald p."
+      },
+      {
+        "id": "po_violations",
+        "heading": "When proportional odds fails",
+        "text": "Options outside this route: partial proportional odds (nominal effects for a few terms), a multinomial model (C42) that ignores the order, or separate binary logistic models at each cut-point. With many observations the PO test rejects trivial departures; judge the size of the category-specific effects, not only the p."
+      },
+      {
+        "id": "latent",
+        "heading": "Latent-variable view",
+        "text": "The model is equivalent to a logistic latent variable Y* = x'B + e cut at the thresholds theta_j. B is in units of the latent logistic scale (SD pi / sqrt(3)); comparing B across models with different predictors is affected by rescaling (non-collapsibility)."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Treating the category codes as an interval outcome without checking (see the Likert sensitivity lesson); comparing signs with software that uses theta + x'B; ignoring empty outcome-by-predictor cells (unstable thresholds and PO tests); convergence warnings ignored."
+      },
+      {
+        "id": "thresholds",
+        "heading": "Thresholds and predictions",
+        "text": "The thresholds theta_j are the cut-points at x = 0 (all continuous predictors 0 and categorical predictors at their reference level); centring continuous predictors makes them interpretable. Predicted probabilities P(Y = j | x) = F(theta_j - x'B) - F(theta_(j-1) - x'B) always sum to 1; they are the clearest way to communicate effects."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Ordered outcome Y in {1..K}; covariate row x (no intercept: the thresholds play its role); gamma_ij = P(Y_i <= j | x_i) = F(theta_j - x_i'B), F = logistic CDF; pi_ij = gamma_ij - gamma_i,j-1."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "B (common to all cut-points); cumulative OR exp(B_k) = [P(Y > j | x_k + 1)/P(Y <= j | x_k + 1)] / [P(Y > j | x_k)/P(Y <= j | x_k)] for every j. H0: B_k = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm",
+        "text": "Log-likelihood l(theta, B) = sum_i sum_j 1(Y_i = j) log pi_ij. No closed form; ordinal::clm maximises it by Newton-Raphson with step halving, subject to ordered thresholds. SE from the inverse observed information (Hessian). Wald z = B/SE; CI exp(B +/- z_(1 - alpha/2) SE). LR tests compare maximised log-likelihoods."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Simulated n = {{n}} (seed 41), outcome low < mid < high, model y ~ x + group: B_x = {{B_x}}, SE = {{se_x}}, z = {{z_x}}, p = {{p_x}}; cumulative OR = {{or_x}}, Wald 95% CI [{{or_x_lo}}, {{or_x_hi}}]; group B vs A: OR = {{or_grp}}, p = {{p_grp}}. Thresholds theta_1 = {{theta1}}, theta_2 = {{theta2}}; so P(Y = low | x = 0, group A) = plogis(theta_1) = {{p_low_ref}}. MASS::polr gives B_x = {{polr_B_x}} (same sign, equal to optimiser precision). LR = {{lr}}, McFadden R2 = {{mcfadden}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "set.seed(41); n = 150; x ~ round(N(0, 1), 2); group A / B alternating; latent 0.8 x + 0.6 (B) + logistic error cut at -0.5 and 1 into low < mid < high",
+    "kinds": {
+      "n": "count",
+      "B_x": "estimate",
+      "se_x": "se",
+      "z_x": "stat",
+      "p_x": "p",
+      "or_x": "ratio",
+      "or_x_lo": "ratio",
+      "or_x_hi": "ratio",
+      "B_grp": "estimate",
+      "or_grp": "ratio",
+      "p_grp": "p",
+      "theta1": "estimate",
+      "theta2": "estimate",
+      "polr_B_x": "estimate",
+      "p_low_ref": "probability",
+      "lr": "stat",
+      "mcfadden": "estimate"
+    },
+    "text": "Simulated n = {{n}}: cumulative OR per unit of x = {{or_x}} (Wald 95% CI {{or_x_lo}} to {{or_x_hi}}); group B vs A OR = {{or_grp}}, p = {{p_grp}}.",
+    "r_check": "set.seed(41)\nn <- 150; x <- round(rnorm(n, 0, 1), 2); grp <- factor(rep(c(\"A\", \"B\"), length.out = n))\nlat <- 0.8 * x + 0.6 * (grp == \"B\") + rlogis(n)\ny <- cut(lat, c(-Inf, -0.5, 1, Inf), labels = c(\"low\", \"mid\", \"high\"), ordered_result = TRUE)\nd <- data.frame(y, x, grp)\nfit <- ordinal::clm(y ~ x + grp, data = d, link = \"logit\")\nf0 <- ordinal::clm(y ~ 1, data = d, link = \"logit\")\nco <- coef(summary(fit)); zq <- qnorm(0.975)\npol <- MASS::polr(y ~ x + grp, data = d, Hess = TRUE)\np1 <- plogis(co[\"low|mid\", 1] - 0)\nc(n = n, B_x = co[\"x\", 1], se_x = co[\"x\", 2], z_x = co[\"x\", 3], p_x = co[\"x\", 4], or_x = exp(co[\"x\", 1]),\n  or_x_lo = exp(co[\"x\", 1] - zq * co[\"x\", 2]), or_x_hi = exp(co[\"x\", 1] + zq * co[\"x\", 2]),\n  B_grp = co[\"grpB\", 1], or_grp = exp(co[\"grpB\", 1]), p_grp = co[\"grpB\", 4],\n  theta1 = co[\"low|mid\", 1], theta2 = co[\"mid|high\", 1], polr_B_x = unname(coef(pol)[\"x\"]),\n  p_low_ref = p1, lr = 2 * (as.numeric(logLik(fit)) - as.numeric(logLik(f0))),\n  mcfadden = 1 - as.numeric(logLik(fit)) / as.numeric(logLik(f0)))",
+    "values": {
+      "n": 150,
+      "B_x": 1.30709266839094,
+      "se_x": 0.204387469312247,
+      "z_x": 6.3951702753072,
+      "p_x": 1.60368543958685e-10,
+      "or_x": 3.69541428441903,
+      "or_x_lo": 2.47564406301374,
+      "or_x_hi": 5.51617534099951,
+      "B_grp": 0.81418528210982,
+      "or_grp": 2.25733583108994,
+      "p_grp": 0.0143203621685594,
+      "theta1": -0.485577233412784,
+      "theta2": 1.46892095800025,
+      "polr_B_x": 1.30709287775102,
+      "p_low_ref": 0.380936010489867,
+      "lr": 55.6964524666176,
+      "mcfadden": 0.169240289979697
+    }
+  },
+  "assumptions": [
+    "Independent observations.",
+    "Ordered outcome categories (order correct).",
+    "Proportional odds (one effect for every cut-point), checked by the diagnostic.",
+    "Linearity of continuous predictors on the cumulative-logit scale; enough observations per category."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C41L",
+      "when": "Checking whether conclusions depend on treating a Likert outcome as numeric or ordinal."
+    },
+    {
+      "lesson": "method.C42",
+      "when": "Proportional odds clearly fails or the categories are not ordered."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "The outcome is (or is collapsed to) binary at one prespecified cut-point."
+    },
+    {
+      "lesson": "method.C49",
+      "when": "Repeated or clustered ordinal outcomes (cumulative-link mixed model)."
+    },
+    {
+      "lesson": "method.C32",
+      "when": "Two groups, no covariates (rank test)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "x has a positive B, so higher x makes LOWER categories more likely (because the model is for P(Y <= j)).",
+      "right": "In clm / polr, logit P(Y <= j) = theta_j - x'B: B > 0 makes higher categories more likely.",
+      "why": "The minus sign in the parameterisation reverses the naive reading."
+    },
+    {
+      "wrong": "The proportional-odds test was not significant, so the assumption is proven.",
+      "right": "No clear departure from proportional odds was detected (LR p = ...); the test has limited power with sparse categories.",
+      "why": "A non-significant diagnostic is not proof."
+    },
+    {
+      "wrong": "Comparing an ordinal coefficient from another program with StatExplore's and concluding the effects have opposite directions.",
+      "right": "Check whether the other program uses theta_j + x'B (reversed sign).",
+      "why": "Parameterisation conventions differ between programs."
+    }
+  ],
+  "limitations": [
+    "Wald intervals for cumulative ORs (no profile intervals on this route).",
+    "Logit link only; no partial proportional odds or scale effects.",
+    "Proportional-odds check is diagnostic only.",
+    "Unweighted, independent observations."
+  ],
+  "inputs": [
+    "Ordinal outcome (3+ observed categories)",
+    "1-10 predictors",
+    "Interactions",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients (cumulative logit): B, SE, z, p, OR with Wald CI",
+    "Thresholds with SE",
+    "Likelihood-ratio term tests",
+    "Model fit: n, categories, logLik, AIC, BIC, LR chi-square, df, McFadden R2, max gradient, Hessian condition, convergence",
+    "Proportional-odds check table",
+    "Predicted category probabilities"
+  ],
+  "code": {
+    "method_id": "ordinal_reg"
+  },
+  "examples": [
+    "ex.C41"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.C41.sign",
+    "exr.C41.numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Category order and the sign convention (logit P(Y <= j) = theta_j - x'B)",
+      "n per outcome category",
+      "Cumulative ORs with CIs (Wald) and tests",
+      "Proportional-odds check results",
+      "Predicted category probabilities for key profiles",
+      "Software and link"
+    ],
+    "examples": {
+      "apa7": "A proportional-odds (cumulative logit) model (n = {{n}}) showed that higher x was associated with higher outcome categories, OR = {{or_x}}, 95% CI [{{or_x_lo}}, {{or_x_hi}}], z = {{z_x}}, p = {{p_x}}; group B had higher categories than group A, OR = {{or_grp}}, p = {{p_grp}}.",
+      "clinical": "Each unit increase in x multiplied the odds of a higher outcome category by {{or_x}} (95% CI {{or_x_lo}} to {{or_x_hi}}; p = {{p_x}}, z = {{z_x}}); group B versus A: cumulative OR {{or_grp}} (p = {{p_grp}}); n = {{n}}, proportional-odds model.",
+      "general": "Cumulative-logit model (ordinal::clm, logit P(Y <= j) = theta_j - x'B; n = {{n}}): x cumulative OR = {{or_x}} (Wald 95% CI {{or_x_lo}}-{{or_x_hi}}, z = {{z_x}}, p = {{p_x}}); group B vs A OR = {{or_grp}} (p = {{p_grp}})."
+    },
+    "not_to_write": [
+      "'x increased the score by B points' (B read as a change in category codes).",
+      "'Proportional odds holds (test p > .05).'",
+      "An odds ratio without stating which direction (higher or lower categories) it refers to."
+    ]
+  },
+  "valid_cases": [
+    "Satisfaction (low / mid / high) by age and group",
+    "Severity grades with a treatment-by-covariate interaction",
+    "Ordinal outcome with 5 Likert categories, all observed"
+  ],
+  "invalid_cases": [
+    "Fewer than 3 observed outcome categories: refused",
+    "Aliased predictors: refused (not identifiable)",
+    "Full factorial with more than 4 predictors: refused",
+    "Non-ordinal (nominal) outcome: use multinomial regression"
+  ],
+  "tests": [],
+  "references": [
+    "mccullagh_1980",
+    "agresti_2010",
+    "agresti_2013",
+    "christensen_ordinal",
+    "venables_ripley_2002_nnet",
+    "mcfadden_1974",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C41: 'r_pattern' is 'MASS::polr(ordered_y~x,data=d,Hess=TRUE)'; StatExplore fits ordinal::clm(link = \"logit\"). Both use logit P(Y <= j) = theta_j - x'B, so the coefficients have the same sign and agree to optimiser precision; note that this route's intervals are Wald, while confint() on a polr or clm fit gives profile intervals by default."
+}

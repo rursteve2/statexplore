@@ -1,0 +1,301 @@
+{
+  "id": "mi.MI09",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Pooled analysis by verified route",
+  "summary": "Which analyses can be pooled after multiple imputation, what each route's pooling contract requires (estimand, covariance, df, transformations), and which combinations are refused.",
+  "matrix_ids": [
+    "MI09"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI09",
+    "mi:MI-R01",
+    "mi:MI-R02",
+    "mi:MI-R03",
+    "mi:MI-R04",
+    "mi:MI-R05",
+    "mi:MI-R06",
+    "mi:MI-R07",
+    "mi:MI-R08",
+    "mi:MI-R09",
+    "mi:MI-R10",
+    "mi:MI-R11",
+    "mi:MI-R16",
+    "mi:MI-R22"
+  ],
+  "options": {},
+  "synonyms": [
+    "pooled regression",
+    "MI t-test",
+    "MI logistic regression",
+    "pooled odds ratio",
+    "pooled Poisson",
+    "MI ANOVA",
+    "pooled correlation",
+    "with(imp, lm())",
+    "MI route matrix"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data",
+      "compare_means",
+      "explain_outcome",
+      "association"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "independent_groups",
+      "paired",
+      "observational",
+      "experimental"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "The fixed analysis model's parameter for each route (mean difference, coefficient, log-odds ratio, log rate ratio, ...), defined identically in every completed set.",
+    "null": "As in the complete-data analysis (e.g. H0: log OR = 0), tested with the pooled t statistic or a validated joint test.",
+    "statistic": "Rubin's rules on the parameter scale with Barnard-Rubin df using the route's complete-data df; joint tests by validated D1 / D2 / D3 only.",
+    "interval": "Qbar ± t(nu) sqrt(T) on the parameter scale; ratio measures (OR, IRR, RRR) by exponentiating the pooled limits."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does this cover?",
+        "text": "After imputation, you run your usual analysis (a t-test, regression, logistic regression ...) in every completed data set and pool the results. Not every analysis can be pooled the same way; StatExplore offers only routes whose pooling rule has been checked, and refuses the others with a reason."
+      },
+      {
+        "id": "reading",
+        "heading": "Reading a pooled odds ratio",
+        "text": "For ratios such as odds ratios the pooling happens on the log scale; the pooled log odds ratio and its limits are then exponentiated. The result is read like an ordinary odds ratio with its 95% CI."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot do",
+        "text": "You cannot pool p-values from exact tests by averaging, stack the completed data sets into one big data set, or report one completed data set as the result.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "core",
+        "heading": "Mandatory core routes (contract)",
+        "text": "- MI-R01 mean and independent mean difference (Student / Welch df by design).\n- MI-R02 paired mean difference: pairs imputed compatibly, never broken or treated as independent.\n- MI-R03 OLS / ANCOVA / fixed contrasts: coefficient vector, full covariance, residual df.\n- MI-R04 binary logistic: log-odds scale, pooled limits exponentiated; separation and event coding checked.\n- MI-R05 Poisson with or without exposure: log-rate scale, offset applied once."
+      },
+      {
+        "id": "conditional",
+        "heading": "Conditional routes (enabled only when verified)",
+        "text": "- MI-R06 NB2, quasi-Poisson, Gamma: family-specific dispersion and covariance; no quasi likelihood tests.\n- MI-R07 robust (HC) covariance / hierarchical contrasts: the actual HC variant in every fit; no substitution of conventional SEs.\n- MI-R08 ordinal / multinomial coefficients: canonical category-specific coefficients, common levels.\n- MI-R09 ANOVA, RM / mixed ANOVA and post-hoc: pool estimands and contrasts; never a mean F or mean p.\n- MI-R10 correlation, proportion, 2x2 and rank methods: estimator-specific transformations (e.g. Fisher z for r); no averaged exact p-values.\n- MI-R11 equivalence / noninferiority: pool the effect and variance, then apply the margins.\n- MI-R16 reliability, EDA and measurement: estimator-specific pooling or a labelled per-imputation descriptive view.\n- MI-R22 all remaining configurations: each needs its own estimator, design, covariance and df contract; otherwise refused with reason and alternative."
+      },
+      {
+        "id": "scale",
+        "heading": "Pool on the right scale",
+        "text": "Pool where the sampling distribution is approximately normal: log OR, log IRR, Fisher z of a correlation, logit of a proportion. Transform the pooled estimate and limits afterwards. Averaging exponentiated estimates is not the pooled OR."
+      },
+      {
+        "id": "cc",
+        "heading": "Complete-case comparator",
+        "text": "Every pooled analysis is shown with the complete-case analysis of the same specification, labelled as a different sample (MI10)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "dfcom",
+        "heading": "Complete-data df by route",
+        "text": "Linear models: residual df n - p. For logistic / Poisson Wald inference the complete-data reference is normal (nu_com = infinity), but `mice::pool()` takes `df.residual()` (n - p) for glm fits; the two conventions give different nu. The contract requires the df convention to be recorded from the actual method; the example shows both."
+      },
+      {
+        "id": "failure",
+        "heading": "Fit failures and nonestimability",
+        "text": "Rank loss, separation, aliased terms or missing coefficient rows in any imputation are reported per imputation; the affected pooled estimate is withheld unless a separately approved partial rule applies."
+      },
+      {
+        "id": "exact",
+        "heading": "Exact and rank-based tests",
+        "text": "Exact p-values (Fisher, exact binomial) and rank statistics do not have a (Q, U) form. D2 can combine chi-square statistics, and mice converts exact p-values to chi-square values as an approximation; StatExplore enables such pooling only for a validated method and never averages p-values."
+      },
+      {
+        "id": "not_pooled",
+        "heading": "What is not made available",
+        "text": "No pooled bootstrap interval, variance component, reliability index or rank estimator is offered unless its contract is verified; plots of pooled estimates use the exact pooled values; other summaries are labelled per-imputation and descriptive."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Q_i = parameter estimate on the pooling scale (e.g. log OR) in set i with variance U_i; g = back-transformation (e.g. exp)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "The route's parameter (e.g. beta for the log odds of the event per unit of x), with the event level, reference level and contrast coding fixed across sets."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Pool on the parameter scale with Rubin's rules (MI08): Qbar, T, nu. CI: [L, U] = Qbar ± t(1 - alpha/2; nu) sqrt(T). Ratio scale: OR = g(Qbar) = exp(Qbar), CI [exp(L), exp(U)]. Note exp(Qbar) is the geometric mean of the per-set ORs and is smaller than their arithmetic mean (Jensen's inequality)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example (pooled log odds ratio)",
+        "text": "m = 5 log ORs (0.62, 0.71, 0.55, 0.68, 0.80) with SEs (0.25, 0.26, 0.24, 0.25, 0.27). Pooled log OR {{qbar}} (SE {{se}}); df with nu_com = infinity: {{df_inf}}; with nu_com = 117 (mice's glm default n - p): {{df_117}}. Using the large-sample convention: 95% CI for log OR [{{ci_low}}, {{ci_high}}], OR = {{or}} (95% CI {{or_low}} to {{or_high}}), p = {{p}}. The arithmetic mean of the five ORs, {{or_mean_wrong}}, is not the pooled OR."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "log OR = (0.62, 0.71, 0.55, 0.68, 0.80), SE = (0.25, 0.26, 0.24, 0.25, 0.27), m = 5; n = 120, 3 coefficients (fixed illustrative numbers)",
+    "r_check": "Q <- c(0.62, 0.71, 0.55, 0.68, 0.80); se <- c(0.25, 0.26, 0.24, 0.25, 0.27); U <- se^2\npi <- mice::pool.scalar(Q, U, dfcom = Inf); pn <- mice::pool.scalar(Q, U, dfcom = 117)\nci <- pi$qbar + c(-1, 1) * qt(0.975, pi$df) * sqrt(pi$t)\nc(qbar = pi$qbar, se = sqrt(pi$t), df_inf = pi$df, df_117 = pn$df, ci_low = ci[1], ci_high = ci[2],\n  or = exp(pi$qbar), or_low = exp(ci[1]), or_high = exp(ci[2]),\n  p = 2 * pt(-abs(pi$qbar / sqrt(pi$t)), pi$df), or_mean_wrong = mean(exp(Q)))",
+    "values": {
+      "qbar": 0.672,
+      "se": 0.274342851191716,
+      "df_inf": 199.997630816669,
+      "df_117": 66.1216921061309,
+      "ci_low": 0.13102432874433,
+      "ci_high": 1.21297567125567,
+      "or": 1.95814970635881,
+      "or_low": 1.13999551563406,
+      "or_high": 3.36347838208859,
+      "p": 0.0151663970763604,
+      "or_mean_wrong": 1.96511819581668
+    },
+    "kinds": {
+      "qbar": "estimate",
+      "se": "se",
+      "df_inf": "df",
+      "df_117": "df",
+      "ci_low": "estimate",
+      "ci_high": "estimate",
+      "or": "ratio",
+      "or_low": "ratio",
+      "or_high": "ratio",
+      "p": "p",
+      "or_mean_wrong": "ratio"
+    },
+    "text": "Pooled odds ratio {{or}} (95% CI {{or_low}} to {{or_high}}), p = {{p}}, from m = 5 imputations."
+  },
+  "assumptions": [
+    "A single prespecified analysis model per route, identical across sets.",
+    "The imputation model includes the analysis variables and needed terms (congeniality).",
+    "Pooling on a scale where estimates are approximately normal.",
+    "Each route's contract (covariance, df, design) verified before it is enabled."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI08",
+      "when": "The pooling formulas themselves."
+    },
+    {
+      "lesson": "mi.MI12",
+      "when": "Clustered, longitudinal or survey analyses."
+    },
+    {
+      "lesson": "mi.MI14",
+      "when": "Predictions, margins, slopes and mediation effects."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "The complete-data logistic regression being pooled."
+    },
+    {
+      "lesson": "method.C11",
+      "when": "The complete-data linear regression being pooled."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Pooled OR = mean of the five odds ratios.",
+      "right": "Pool the log odds ratios with Rubin's rules and exponentiate the pooled estimate and limits.",
+      "why": "Ratios are skewed; the normal approximation and Rubin's rules apply on the log scale."
+    },
+    {
+      "wrong": "Reporting the mean F statistic and mean p across imputations for an ANOVA.",
+      "right": "Pool the contrasts or use a validated joint test (D1 / D2 / D3).",
+      "why": "Means of F statistics or p-values have no valid reference distribution."
+    },
+    {
+      "wrong": "Pairs imputed as if the two time points were independent variables in long format.",
+      "right": "Impute in wide format (or a design-aware model) so the within-pair relation is preserved.",
+      "why": "Breaking pairs distorts the paired difference and its variance."
+    }
+  ],
+  "limitations": [
+    "Only verified routes are offered; others are refused with a reason.",
+    "Exact, rank and resampling statistics lack a general Rubin form.",
+    "Results depend on the imputation model's compatibility with the analysis."
+  ],
+  "inputs": [
+    "Imputation set (m >= 2, complete)",
+    "One prespecified analysis specification",
+    "Complete-data df convention"
+  ],
+  "outputs": [
+    "Pooled estimates with CI, df, p, FMI",
+    "Per-imputation estimates and fit status",
+    "Complete-case comparator",
+    "Refusal reasons for unsupported routes"
+  ],
+  "code": {
+    "method_id": "mi:MI09"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.MI09.or_limit",
+    "exr.MI09.route"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Analysis model and the pooled route",
+      "Pooling scale and back-transformation",
+      "Pooled estimate, CI, p, df convention",
+      "Complete-case comparison",
+      "Failed fits and refused routes"
+    ],
+    "examples": {
+      "apa7": "In logistic regression pooled over m = 5 imputations, the odds ratio was {{or}}, 95% CI [{{or_low}}, {{or_high}}], p = {{p}} (log odds ratio {{qbar}}, SE {{se}}, df = {{df_inf}}).",
+      "clinical": "The odds of the event were {{or}} times higher per unit (95% CI {{or_low}} to {{or_high}}; p = {{p}}), pooled over 5 multiply imputed data sets (log OR {{qbar}}, SE {{se}}, df {{df_inf}}).",
+      "general": "Pooled logistic coefficient (log OR) {{qbar}}, SE {{se}}, df {{df_inf}} (nu_com = infinity), p = {{p}}; OR {{or}}, 95% CI {{or_low}} to {{or_high}}."
+    },
+    "not_to_write": [
+      "'The pooled OR was the average of the per-imputation ORs.'",
+      "'Fisher's exact p averaged over imputations was .04.'"
+    ]
+  },
+  "valid_cases": [
+    "Welch mean difference pooled with design-specific df",
+    "Logistic regression log OR pooled and exponentiated",
+    "Poisson log rate ratio with offset applied once in every fit"
+  ],
+  "invalid_cases": [
+    "Averaged exact p-values (refused)",
+    "Mean F or mean p for ANOVA (refused)",
+    "Equivalence claimed from a non-significant pooled test (refused; pool the effect and apply margins)",
+    "A route without a verified contract (refused with reason and alternative)"
+  ],
+  "tests": [],
+  "references": [
+    "rubin_1987",
+    "barnard_rubin_1999",
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "g_marshall_2009",
+    "g_li_meng_1991",
+    "sterne_2009",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

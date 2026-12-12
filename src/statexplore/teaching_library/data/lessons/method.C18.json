@@ -1,0 +1,279 @@
+{
+  "id": "method.C18",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Kendall's tau-b",
+  "summary": "Rank correlation based on concordant and discordant pairs of observations, with a tie correction (tau-b); two-variable analysis only.",
+  "matrix_ids": [
+    "C18"
+  ],
+  "rev1_card": "C18",
+  "rev2_topic": null,
+  "routes": [
+    "registry:cor_pair?method=kendall"
+  ],
+  "options": {
+    "registry:cor_pair?method=kendall": "Kendall tau-b in the two-variable correlation analysis (stats::cor.test). p-value: exact permutation distribution when neither variable has ties and n < 50 (statistic T = number of concordant pairs); otherwise the normal approximation with tie-corrected variance and no continuity correction (statistic z). No confidence interval. Kendall is not offered for partial correlations or the matrix."
+  },
+  "synonyms": [
+    "Kendall tau",
+    "Kendall's tau-b",
+    "tau-b",
+    "concordance correlation of ranks",
+    "cor.test kendall",
+    "rank correlation tau"
+  ],
+  "browse": {
+    "objective": [
+      "association"
+    ],
+    "variables": [
+      "rankable",
+      "ordinal",
+      "continuous"
+    ],
+    "design": [
+      "observational",
+      "one_sample"
+    ],
+    "family": "Correlation"
+  },
+  "facts": {
+    "estimand": "Kendall's tau-b: (P(concordant) - P(discordant)) for two randomly drawn units, normalised for ties; a measure of monotone association, symmetric in X and Y.",
+    "null": "H0: tau = 0 (independence for the exact route); two-sided only.",
+    "statistic": "Exact route: T = number of concordant pairs; asymptotic route: z = S / sqrt(Var0(S)) with the tie-corrected null variance, S = concordant - discordant.",
+    "interval": "not applicable: StatExplore reports no confidence interval for Kendall's tau-b (no validated interval in this release)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Take any two people in the data. If the one with the larger X also has the larger Y, the pair is concordant; if the opposite, discordant. Kendall's tau compares how many pairs are concordant versus discordant. It suits ordinal ratings and small samples."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "tau-b runs from -1 to +1. tau = 0.5 without ties means concordant pairs outnumber discordant pairs by half of all pairs (75% vs 25%). The p-value tests tau = 0. No confidence interval is shown."
+      },
+      {
+        "id": "example",
+        "heading": "Example",
+        "text": "Two judges rank the same 10 entries. If they put most pairs of entries in the same order, tau-b is clearly positive; if they disagree on about as many pairs as they agree, tau-b is near 0."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "tau is not on the same scale as Pearson's r or Spearman's rho (it is usually smaller in absolute value), so do not compare it with them directly. It does not show causation."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "Estimand: tau-b, the tie-corrected difference between concordance and discordance probabilities. Two-sided test of tau = 0."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "Complete pairs (at least 3). Ordinal variables are passed as category positions in their category order. Available only in the two-variable correlation analysis."
+      },
+      {
+        "id": "pvalue",
+        "heading": "Which p-value StatExplore uses",
+        "text": "- No ties in either variable and n < 50: exact permutation distribution of T (the number of concordant pairs); two-sided p from R's exact routine.\n- Otherwise (any tie, or n >= 50): normal approximation for S with the tie-corrected variance, no continuity correction.\nThe route is shown in p_method; tied data are never labelled exact."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "Independent pairs; a monotone relation is the target. No distributional assumption for the exact route."
+      },
+      {
+        "id": "effects",
+        "heading": "Interpretation and effect size",
+        "text": "Without ties, (1 + tau)/2 is the probability that a random pair is concordant. With ties tau-b is normalised by the number of pairs not tied on each variable. Report n, tau-b and the p route; no interval is provided."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report tau-b (not just 'tau'), n, the statistic and the p route (exact permutation or normal approximation with tie correction) and say that no interval was computed. When several rank correlations are reported, keep the same coefficient throughout; rho and tau-b are not interchangeable.\n\nExample with ties: two 4-point ratings on 30 people will always use the asymptotic route, and the p_method column says so."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Spearman's rho (more familiar, also rank-based), Pearson's r for linear relations. For agreement between raters use agreement methods, not tau."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "variants",
+        "heading": "tau-a, tau-b, tau-c",
+        "text": "tau-a = S / (n(n - 1)/2) ignores ties; tau-b = S / sqrt((n0 - n1)(n0 - n2)) with n0 = n(n - 1)/2 and n1, n2 the numbers of pairs tied on X and on Y; tau-c (Stuart) is for rectangular tables. stats::cor.test computes tau-b; do not report it as tau-a or interchange it with rho."
+      },
+      {
+        "id": "variance",
+        "heading": "Tie-corrected variance",
+        "text": "Var0(S) = [n(n - 1)(2n + 5) - Σ t(t - 1)(2t + 5) - Σ u(u - 1)(2u + 5)] / 18 + [Σ t(t - 1)(t - 2)][Σ u(u - 1)(u - 2)] / (9 n(n - 1)(n - 2)) + [Σ t(t - 1)][Σ u(u - 1)] / (2 n(n - 1)), with t, u the tie-group sizes in X and Y. StatExplore uses no continuity correction (owner decision A-02)."
+      },
+      {
+        "id": "no_ci",
+        "heading": "No interval",
+        "text": "Interval methods for tau-b (e.g. asymptotic variance estimators, bootstrap) are not validated in this release, so the interval field is empty."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "A constant variable is refused. Many ties (e.g. 3-point scales) shrink the attainable range of tau-b for some table shapes. Very large n makes the O(n^2) pair count slow but the asymptotic route is used then."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Pairs (x_i, y_i), i = 1..n. For i < j, s_ij = sign(x_i - x_j) sign(y_i - y_j). C = #{s_ij = +1}, D = #{s_ij = -1}, S = C - D, n0 = n(n - 1)/2."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "tau = P(concordant) - P(discordant) for two independent draws (continuous case). H0: tau = 0; under independence and no ties all n! rankings are equally likely, giving the exact null distribution of T = C."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "tau-b = S / sqrt((n0 - n1)(n0 - n2)); without ties tau-b = tau-a = S / n0. Asymptotic: z = S / sqrt(Var0(S)), p = 2 P(Z >= |z|). Exact: two-sided p from the permutation distribution of T (R: min(1, 2 x smaller tail))."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For the 10 untied pairs of the example, among {{pairs}} pairs C = {{concordant}} and D = {{discordant}}, so S = {{S}} and tau-b = {{S}} / {{pairs}} = {{tau}}. The exact statistic is T = C = {{T}}, two-sided exact p = {{p}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = c(1.2, 2.5, 3.1, 4.0, 4.4, 5.9, 6.3, 7.7, 8.1, 9.6), y = c(2.0, 1.1, 3.5, 2.9, 5.2, 4.8, 7.4, 6.0, 9.1, 8.3) (synthetic, n = 10, no ties)",
+    "r_check": "x <- c(1.2, 2.5, 3.1, 4.0, 4.4, 5.9, 6.3, 7.7, 8.1, 9.6)\ny <- c(2.0, 1.1, 3.5, 2.9, 5.2, 4.8, 7.4, 6.0, 9.1, 8.3)\nct <- cor.test(x, y, method = \"kendall\", exact = TRUE)\nn <- length(x); s <- 0\nfor (i in 1:(n - 1)) for (j in (i + 1):n) s <- s + sign(x[i] - x[j]) * sign(y[i] - y[j])\nnpairs <- n * (n - 1) / 2\nc(tau = unname(ct$estimate), T = unname(ct$statistic), p = ct$p.value, S = s,\n  concordant = (npairs + s) / 2, discordant = (npairs - s) / 2, pairs = npairs)",
+    "values": {
+      "tau": 0.777777777777778,
+      "T": 40,
+      "p": 0.000946318342151642,
+      "S": 35,
+      "concordant": 40,
+      "discordant": 5,
+      "pairs": 45
+    },
+    "kinds": {
+      "tau": "correlation",
+      "T": "count",
+      "p": "p",
+      "S": "stat",
+      "concordant": "count",
+      "discordant": "count",
+      "pairs": "count"
+    },
+    "text": "Ten untied synthetic pairs: tau-b = {{tau}}, T = {{T}} concordant of {{pairs}} pairs, exact two-sided p = {{p}}."
+  },
+  "assumptions": [
+    "Independent pairs.",
+    "Monotone association is the target.",
+    "Ordinal categories in the intended order."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C16",
+      "when": "Spearman's rho is the more common rank correlation and is also available for the matrix and partial analyses."
+    },
+    {
+      "lesson": "method.C15",
+      "when": "Linear association of interval data with a confidence interval."
+    },
+    {
+      "lesson": "method.C17",
+      "when": "Rank association adjusted for covariates (partial Spearman; Kendall partial is not offered)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "tau-b = 0.55 is weaker than the Pearson r = 0.75 from the same data, so the relation is mostly non-monotone.",
+      "right": "tau and r are on different scales; compare like with like.",
+      "why": "tau is typically smaller in absolute value than r or rho for the same data."
+    },
+    {
+      "wrong": "Reporting an 'exact' p for Kendall's tau with tied ratings.",
+      "right": "Report the normal approximation with tie-corrected variance (as shown in p_method).",
+      "why": "The exact route is used only without ties and n < 50."
+    },
+    {
+      "wrong": "tau = 0.6 means 60% of pairs are concordant.",
+      "right": "Without ties, (1 + 0.6)/2 = 80% of pairs are concordant.",
+      "why": "tau is a difference of proportions, not a proportion."
+    }
+  ],
+  "limitations": [
+    "No confidence interval.",
+    "Two-variable analysis only (no partial or matrix Kendall).",
+    "Two-sided only.",
+    "No continuity correction on the asymptotic route."
+  ],
+  "inputs": [
+    "Two rankable variables",
+    "Method: Kendall tau-b",
+    "Confidence level (not used: no interval)"
+  ],
+  "outputs": [
+    "n complete pairs",
+    "tau-b",
+    "Statistic T (exact) or z (asymptotic), two-sided p",
+    "p_method label"
+  ],
+  "code": {
+    "method_id": "cor_pair"
+  },
+  "examples": [
+    "ex.C18"
+  ],
+  "simulations": [
+    "SIM04"
+  ],
+  "exercises": [
+    "exr.C18.taub"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "n of complete pairs and ties",
+      "tau-b, the statistic and the p route",
+      "That no interval was computed"
+    ],
+    "examples": {
+      "apa7": "The rankings were positively associated, Kendall's tau-b = {{tau}}, T = {{T}}, exact p = {{p}} (n = 10; no confidence interval computed).",
+      "clinical": "Kendall's tau-b between the two rankings was {{tau}} (n = 10 pairs, T = {{T}} concordant pairs, exact two-sided p = {{p}}); no confidence interval available.",
+      "general": "Kendall tau-b = {{tau}} (n = 10, no ties); exact permutation test T = {{T}}, two-sided p = {{p}}; interval not reported."
+    },
+    "not_to_write": [
+      "'tau = .60, so 60% of the pairs agree.'",
+      "'Exact Kendall test' for tied data.",
+      "Comparing tau from one study with Spearman rho from another as if they were the same scale."
+    ]
+  },
+  "valid_cases": [
+    "Two judges' rankings of 12 entries",
+    "Small-sample association of an ordinal severity grade with a numeric score",
+    "Data with ties: asymptotic tie-corrected test"
+  ],
+  "invalid_cases": [
+    "Kendall requested in the correlation matrix or partial correlation (not offered)",
+    "A constant variable (refused)",
+    "Repeated measurements pooled as independent pairs"
+  ],
+  "tests": [],
+  "references": [
+    "kendall_1938",
+    "kendall_1945_ties",
+    "kendall_gibbons_1990",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C18 differs from the production route. Card field r_pattern: 'cor.test(x,y,method=\"kendall\",exact=FALSE)'; StatExplore uses the exact permutation distribution when there are no ties and n < 50 and exact = FALSE otherwise. Card field results: 'Tau-b and justified CI'; StatExplore reports no interval for tau-b in this release."
+}

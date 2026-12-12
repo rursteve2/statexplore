@@ -1,0 +1,556 @@
+[
+  {
+    "id": "exr.C28.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute an exact sign-test p-value.",
+    "lessons": [
+      "method.C28"
+    ],
+    "prompt": "Of 13 values, 2 equal the reference value, 9 lie above it and 2 below. Compute the exact two-sided sign-test p-value (4 decimals).",
+    "mode": "numeric",
+    "answer": 0.0654296875,
+    "tolerance": 5e-05,
+    "r_check": "binom.test(9, 11, 0.5)$p.value",
+    "hint": "Drop the zeros: m = 11 nonzero values, S = 9 positive; p = 2 P(Bin(11, 0.5) >= 9).",
+    "rationale": "The two zeros are excluded; P(X >= 9 | m = 11) = (55 + 11 + 1)/2048, doubled for the two-sided test."
+  },
+  {
+    "id": "exr.C28.zeros",
+    "type": "concept_quiz",
+    "objective": "Understand how the sign test handles values equal to the reference.",
+    "lessons": [
+      "method.C28",
+      "method.C29"
+    ],
+    "prompt": "In a sign test against 5, four of twenty observations equal exactly 5. What does StatExplore do with them?",
+    "mode": "choice",
+    "options": [
+      "Counts them as half positive and half negative.",
+      "Excludes them before testing, reports their number, and tests the remaining 16 signs.",
+      "Counts them as negative, because they are not above 5.",
+      "Refuses the analysis because of ties."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: half-and-half splitting is a different convention, not the one implemented.",
+      "Correct: zeros are dropped and counted; the estimand becomes P(positive | nonzero).",
+      "No: that would bias the test toward 'less'.",
+      "No: only data in which every difference is 0 are refused (no_nonzero_differences)."
+    ],
+    "rationale": "StatExplore follows the conventional zero-dropping sign test; the reported proportion is conditional on a nonzero difference."
+  },
+  {
+    "id": "exr.C29.mcnemar",
+    "type": "identify_design",
+    "objective": "Recognise the paired sign test for binary data.",
+    "lessons": [
+      "method.C29",
+      "method.C25"
+    ],
+    "prompt": "Each of 40 patients is classified as symptomatic (1) or not (0) before and after treatment. You run a paired sign test on after - before. Which other test gives exactly the same exact p-value?",
+    "mode": "choice",
+    "options": [
+      "The chi-square test of independence of the 2 x 2 table before x after.",
+      "The exact McNemar test (binomial test on the discordant pairs).",
+      "Fisher's exact test on the 2 x 2 table.",
+      "A Mann-Whitney test comparing before and after."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the independence test ignores the pairing.",
+      "Correct: nonzero 0/1 differences are exactly the discordant pairs, tested with Binomial(b + c, 0.5).",
+      "No: Fisher's test treats the margins as independent samples.",
+      "No: that test ignores the pairing entirely."
+    ],
+    "rationale": "For binary pairs the sign test and the exact McNemar test both reduce to binom.test(b, b + c)."
+  },
+  {
+    "id": "exr.C30.cc",
+    "type": "spot_mistake",
+    "objective": "Reproduce StatExplore's asymptotic signed-rank p-value in R.",
+    "lessons": [
+      "method.C30",
+      "method.C31"
+    ],
+    "prompt": "A colleague reruns StatExplore's asymptotic one-sample Wilcoxon test in R with wilcox.test(y, mu = 50, exact = FALSE) and gets a slightly larger p-value. What explains the difference?",
+    "mode": "choice",
+    "options": [
+      "StatExplore uses a t distribution instead of the normal.",
+      "R applies a 0.5 continuity correction by default; StatExplore's asymptotic test has none (use correct = FALSE).",
+      "StatExplore keeps zero differences in the ranking.",
+      "R ranks the raw values instead of the absolute differences."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: both use the normal approximation.",
+      "Correct: with correct = FALSE R reproduces StatExplore's tie-corrected, uncorrected z.",
+      "No: StatExplore drops zeros, like R.",
+      "No: both rank absolute differences."
+    ],
+    "rationale": "StatExplore's asymptotic rank tests use the tie-corrected variance without continuity correction; R's wilcox.test defaults to correct = TRUE."
+  },
+  {
+    "id": "exr.C31.ordinal",
+    "type": "identify_design",
+    "objective": "Choose a paired rank test for ordinal data.",
+    "lessons": [
+      "method.C31",
+      "method.C29"
+    ],
+    "prompt": "Pain is rated on a 5-category ordinal scale (none, mild, moderate, severe, extreme) before and after a treatment. Which StatExplore analysis fits without changing the measurement level?",
+    "mode": "choice",
+    "options": [
+      "Paired Wilcoxon signed-rank test.",
+      "Paired sign test.",
+      "Mann-Whitney test.",
+      "Paired t-test on the category positions."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the signed-rank test ranks the sizes of differences, which are not defined for ordinal categories; StatExplore refuses ordinal columns there.",
+      "Correct: signs of the category-position differences are meaningful for ordinal data.",
+      "No: the design is paired.",
+      "No: that treats the categories as equally spaced numbers."
+    ],
+    "rationale": "Signed ranks need interval-scaled differences; the sign test needs only the direction of change."
+  },
+  {
+    "id": "exr.C32.numeric",
+    "type": "worked_numeric",
+    "objective": "Convert U into the rank-biserial correlation.",
+    "lessons": [
+      "method.C32"
+    ],
+    "prompt": "A Mann-Whitney test gives U = 30 for the first group with n1 = 8 and n2 = 6. Compute the rank-biserial correlation (Cliff's delta), 3 decimals.",
+    "mode": "numeric",
+    "answer": 0.25,
+    "tolerance": 0.0005,
+    "r_check": "2 * 30 / (8 * 6) - 1",
+    "hint": "r = 2U / (n1 n2) - 1.",
+    "rationale": "PS = 30/48 = 0.625, so r = 2(0.625) - 1 = 0.25."
+  },
+  {
+    "id": "exr.C32.interpret",
+    "type": "interpret_coefficient",
+    "objective": "Interpret the probability of superiority.",
+    "lessons": [
+      "method.C32"
+    ],
+    "prompt": "A Mann-Whitney analysis (first group = new drug) reports probability of superiority 0.70. Which interpretation is correct?",
+    "mode": "choice",
+    "options": [
+      "70% of patients on the new drug improved.",
+      "If one patient is drawn from each group, the new-drug patient has the higher value with probability 0.70 (ties counting half).",
+      "The median of the new-drug group is 70% higher.",
+      "The new drug is superior with probability 0.70."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: PS compares random pairs across groups; it is not a within-group proportion.",
+      "Correct: PS = P(X1 > X2) + 0.5 P(X1 = X2).",
+      "No: PS is not a ratio of medians.",
+      "No: that is a posterior-probability statement the test does not make."
+    ],
+    "rationale": "U / (n1 n2) estimates the probability that a random member of the first group exceeds one of the second."
+  },
+  {
+    "id": "exr.C33.posthoc",
+    "type": "concept_quiz",
+    "objective": "Know what an omnibus rank test does and does not show.",
+    "lessons": [
+      "method.C33",
+      "method.C36"
+    ],
+    "prompt": "A Kruskal-Wallis test of four groups gives p = .003. What may you conclude?",
+    "mode": "choice",
+    "options": [
+      "All four groups differ from each other.",
+      "At least one group's distribution differs from the others; pairwise follow-up with adjustment is needed to locate differences.",
+      "The four medians are different.",
+      "The largest group differs from the smallest."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: an omnibus test does not establish all pairwise differences.",
+      "Correct.",
+      "No: a median statement needs equal shapes, and not all medians need differ.",
+      "No: the test does not identify specific groups."
+    ],
+    "rationale": "Kruskal-Wallis is an omnibus test of identical distributions; Dunn's or pairwise Wilcoxon tests (with adjustment) address pairs."
+  },
+  {
+    "id": "exr.C33.eps2",
+    "type": "worked_numeric",
+    "objective": "Compute StatExplore's Kruskal-Wallis effect size.",
+    "lessons": [
+      "method.C33"
+    ],
+    "prompt": "Kruskal-Wallis gives H = 8.0 for k = 3 groups with N = 30 observations. Compute epsilon squared as StatExplore defines it, (H - k + 1)/(N - k), 4 decimals.",
+    "mode": "numeric",
+    "answer": 0.222222222222222,
+    "tolerance": 5e-05,
+    "r_check": "(8 - 3 + 1) / (30 - 3)",
+    "hint": "(8 - 2) / 27.",
+    "rationale": "(H - k + 1)/(N - k) = 6/27. Other sources use other formulas (e.g. H/(N - 1)); always state the definition."
+  },
+  {
+    "id": "exr.C34.W",
+    "type": "worked_numeric",
+    "objective": "Compute Kendall's W from the Friedman statistic.",
+    "lessons": [
+      "method.C34"
+    ],
+    "prompt": "A Friedman test of k = 4 conditions on n = 10 complete blocks gives Q = 9. Compute Kendall's W (2 decimals).",
+    "mode": "numeric",
+    "answer": 0.3,
+    "tolerance": 0.005,
+    "r_check": "9 / (10 * (4 - 1))",
+    "hint": "W = Q / (n (k - 1)).",
+    "rationale": "W = 9 / 30 = 0.30: a modest agreement among blocks in how they order the conditions."
+  },
+  {
+    "id": "exr.C35.ties",
+    "type": "spot_mistake",
+    "objective": "Know the exact Kolmogorov-Smirnov method's restriction.",
+    "lessons": [
+      "method.C35"
+    ],
+    "prompt": "An analyst forces the exact Kolmogorov-Smirnov p for two samples of 5-point ratings (many ties). What happens in StatExplore, and why?",
+    "mode": "choice",
+    "options": [
+      "The exact p is computed with a tie correction.",
+      "The request is refused: the exact distribution assumes continuous, tie-free data; the asymptotic p (flagged conservative) is the available alternative.",
+      "StatExplore silently switches to the asymptotic p.",
+      "The test becomes one-sided."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: no exact tied KS method is implemented.",
+      "Correct.",
+      "No: forced methods are never switched silently.",
+      "No: the KS test in StatExplore is always two-sided."
+    ],
+    "rationale": "With ties the continuous-null distribution of D is wrong; the asymptotic p is then conservative and labelled as such."
+  },
+  {
+    "id": "exr.C36.pooled",
+    "type": "concept_quiz",
+    "objective": "Distinguish Dunn's test from pairwise rank-sum tests.",
+    "lessons": [
+      "method.C36",
+      "method.C37"
+    ],
+    "prompt": "What distinguishes Dunn's test from StatExplore's pairwise Wilcoxon tests (independent design)?",
+    "mode": "choice",
+    "options": [
+      "Dunn's test uses ranks of all groups pooled together; the pairwise Wilcoxon tests re-rank each pair on its own two groups.",
+      "Dunn's test is exact, pairwise Wilcoxon tests are asymptotic.",
+      "Only Dunn's test adjusts for multiplicity.",
+      "Pairwise Wilcoxon tests require normal data."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: pooled versus per-pair ranking is the defining difference.",
+      "No: Dunn's z is asymptotic; pairwise Wilcoxon can be exact or asymptotic.",
+      "No: both offer Holm (default), BH, Bonferroni or none.",
+      "No: both are rank-based."
+    ],
+    "rationale": "Pooled ranks make each comparison depend on all groups; re-ranking answers the two-group question alone."
+  },
+  {
+    "id": "exr.C37.paired",
+    "type": "interpret_coefficient",
+    "objective": "Read the orientation and sample of paired pairwise tests.",
+    "lessons": [
+      "method.C37"
+    ],
+    "prompt": "Pairwise Wilcoxon tests, paired design, conditions T1, T2, T3 (in that order), 30 rows of which 26 are complete on all three. For the pair T1-T2 the matched rank-biserial is 0.45. Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "T1 tends to be higher than T2, based on all rows observed at T1 and T2.",
+      "T2 tends to be higher than T1, based on the 26 complete blocks.",
+      "T1 tends to be higher than T2, based on the 26 complete blocks.",
+      "T2 tends to be higher than T1, based on all rows observed at T1 and T2."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: paired differences are later minus earlier, and one family sample is used.",
+      "Correct: differences are later minus earlier (T2 - T1) on the blocks complete for every condition.",
+      "No: the orientation is later minus earlier.",
+      "No: pairwise deletion is not offered; every pair uses the same complete blocks."
+    ],
+    "rationale": "The paired design uses one family sample and orients each pair as later minus earlier condition."
+  },
+  {
+    "id": "exr.C38.ci",
+    "type": "interpret_ci",
+    "objective": "Relate the TOST decision to the confidence interval.",
+    "lessons": [
+      "method.C38"
+    ],
+    "prompt": "Equivalence margins are -2 and 2 (outcome units), alpha = 0.05 for each one-sided test. The 90% CI for the difference is [-1.6, 2.3]. What is the TOST conclusion?",
+    "mode": "choice",
+    "options": [
+      "Equivalence is demonstrated because the estimate is inside the margins.",
+      "Equivalence is not demonstrated: the upper one-sided test does not reject because the 90% CI extends beyond 2.",
+      "The groups differ significantly.",
+      "Equivalence is demonstrated because 0 is inside the CI."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the whole (1 - 2 alpha) interval must lie inside the margins.",
+      "Correct: p_upper >= 0.05, so the TOST is not significant.",
+      "No: nothing here tests d = 0; and 0 is inside the interval anyway.",
+      "No: containing 0 is irrelevant for equivalence."
+    ],
+    "rationale": "TOST at alpha corresponds to the (1 - 2 alpha) CI lying strictly inside (L, U)."
+  },
+  {
+    "id": "exr.C38.nonsig",
+    "type": "spot_mistake",
+    "objective": "Avoid claiming equivalence from non-significance.",
+    "lessons": [
+      "method.C38",
+      "concept.nonsig_vs_equivalence"
+    ],
+    "prompt": "'The two teaching methods gave the same results: the t-test was not significant (p = .42).' What is the main problem?",
+    "mode": "choice",
+    "options": [
+      "Nothing; p > .05 means the means are equal.",
+      "Non-significance is not evidence of equivalence; a prespecified margin and an equivalence test (TOST) are needed.",
+      "The p-value should have been one-sided.",
+      "The sample size is not reported, otherwise the claim would be fine."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: a large p-value can come from an imprecise study.",
+      "Correct.",
+      "No: sidedness does not turn a difference test into an equivalence test.",
+      "No: reporting n does not fix the logic."
+    ],
+    "rationale": "Absence of evidence is not evidence of absence (Altman & Bland 1995); equivalence must be tested against margins."
+  },
+  {
+    "id": "exr.C39.direction",
+    "type": "read_formula",
+    "objective": "Set up the noninferiority hypotheses for a lower-is-better outcome.",
+    "lessons": [
+      "method.C39"
+    ],
+    "prompt": "Outcome: days to recovery (lower is better). d = new - standard. Acceptable disadvantage: at most 1 day longer. Which setting is correct?",
+    "mode": "choice",
+    "options": [
+      "higher_better, M = -1: H0 d <= -1.",
+      "lower_better, M = 1: H0 d >= 1; noninferior iff the one-sided upper bound is below 1.",
+      "lower_better, M = -1: H0 d >= -1.",
+      "higher_better, M = 1: H0 d <= 1."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: fewer days are better here.",
+      "Correct.",
+      "No: this would require the new treatment to be at least 1 day faster.",
+      "No: wrong direction."
+    ],
+    "rationale": "For lower_better StatExplore tests H0 d >= M with p = P(T <= (d - M)/SE); M is the largest acceptable increase."
+  },
+  {
+    "id": "exr.C39.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute a one-sided noninferiority bound.",
+    "lessons": [
+      "method.C39"
+    ],
+    "prompt": "Higher is better, d = -0.5, SE = 0.4, df = 20, one-sided alpha = 0.025. Compute the one-sided 97.5% lower bound (3 decimals).",
+    "mode": "numeric",
+    "answer": -1.33438537890635,
+    "tolerance": 0.0005,
+    "r_check": "-0.5 - qt(0.975, 20) * 0.4",
+    "hint": "bound = d - t(1 - alpha, df) SE.",
+    "rationale": "t(0.975, 20) = 2.086, so the bound is -0.5 - 0.834 = -1.334; noninferiority would be shown for any margin M < -1.334."
+  },
+  {
+    "id": "exr.C40.or",
+    "type": "interpret_coefficient",
+    "objective": "Interpret an odds ratio correctly.",
+    "lessons": [
+      "method.C40"
+    ],
+    "prompt": "Logistic regression, event = readmission (overall 40% readmitted). Treated vs control OR = 1.8 (95% CI 1.2 to 2.7), adjusted for age. Which sentence is correct?",
+    "mode": "choice",
+    "options": [
+      "Treated patients were 1.8 times as likely to be readmitted.",
+      "Treated patients had 1.8 times the odds of readmission of control patients of the same age.",
+      "Treatment caused 80% more readmissions.",
+      "The readmission probability was 18 percentage points higher."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: with a common event an OR overstates the risk ratio.",
+      "Correct: a conditional odds ratio.",
+      "No: causal and risk-ratio wording at once.",
+      "No: an OR does not give a risk difference without baseline probabilities."
+    ],
+    "rationale": "Odds ratios are conditional and not risk ratios; use predicted probabilities for absolute statements."
+  },
+  {
+    "id": "exr.C40.profile",
+    "type": "interpret_ci",
+    "objective": "Reconcile a Wald p with a profile-likelihood interval.",
+    "lessons": [
+      "method.C40"
+    ],
+    "prompt": "StatExplore reports for x: OR = 1.05, Wald p = .054, profile 95% CI [1.001, 1.110]; the likelihood-ratio term test gives p = .045. Which reading is right?",
+    "mode": "choice",
+    "options": [
+      "The output is contradictory and must be wrong.",
+      "The Wald test and the likelihood-based interval/test use different approximations; near the 0.05 boundary they can disagree. Report the LR test with the profile CI, or say which inference you use.",
+      "The CI is wrong because it does not include 1 while p > .05.",
+      "Use whichever result is significant."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: this happens legitimately when the log-likelihood is not quadratic.",
+      "Correct.",
+      "No: the profile interval inverts the LR test, which agrees with it.",
+      "No: choosing by significance is inappropriate."
+    ],
+    "rationale": "StatExplore prints Wald z p-values and profile-likelihood intervals; the profile interval matches the LR test, not necessarily the Wald test."
+  },
+  {
+    "id": "exr.C41.sign",
+    "type": "read_formula",
+    "objective": "Apply the cumulative-logit sign convention.",
+    "lessons": [
+      "method.C41"
+    ],
+    "prompt": "StatExplore fits logit P(Y <= j) = theta_j - x'B (ordinal::clm). For age, B = 0.4. What does this mean?",
+    "mode": "choice",
+    "options": [
+      "Older people are more likely to be in LOWER categories.",
+      "Older people are more likely to be in HIGHER categories; the odds of being above any cut-point multiply by exp(0.4) per year.",
+      "Each year adds 0.4 categories.",
+      "The sign depends on the cut-point."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: with the minus sign, B > 0 lowers P(Y <= j).",
+      "Correct.",
+      "No: B is on the cumulative log-odds scale, not in categories.",
+      "No: under proportional odds one B applies to every cut-point."
+    ],
+    "rationale": "In clm and MASS::polr, B > 0 shifts the distribution toward higher categories; software using theta_j + x'B has the opposite sign."
+  },
+  {
+    "id": "exr.C41.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute a cumulative probability from a proportional-odds model.",
+    "lessons": [
+      "method.C41"
+    ],
+    "prompt": "A cumulative-logit model has theta_1 = 0.5 (cut between categories 1 and 2) and B = 1.2 for x. Compute P(Y <= 1) at x = 1 (4 decimals).",
+    "mode": "numeric",
+    "answer": 0.331812227831834,
+    "tolerance": 5e-05,
+    "r_check": "plogis(0.5 - 1.2 * 1)",
+    "hint": "P(Y <= 1) = plogis(theta_1 - B x).",
+    "rationale": "plogis(-0.7) = 0.3318: lower than at x = 0 (plogis(0.5) = 0.6225), because B > 0 moves mass to higher categories."
+  },
+  {
+    "id": "exr.C41L.compare",
+    "type": "spot_mistake",
+    "objective": "Compare Gaussian and ordinal treatments correctly.",
+    "lessons": [
+      "method.C41L"
+    ],
+    "prompt": "Likert sensitivity output for group: gaussian_B = 0.43 (p = .038), ordinal log odds = 0.68 (p = .042). A report says: 'The ordinal model found a stronger group effect (0.68 vs 0.43).' What is wrong?",
+    "mode": "choice",
+    "options": [
+      "Nothing.",
+      "The two coefficients are on different scales (mean code units vs cumulative log odds) and cannot be compared by size; only direction and significance are compared.",
+      "The ordinal p-value is larger, so the ordinal effect is weaker.",
+      "The linear model is always correct for Likert data."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the numbers are not on a common scale.",
+      "Correct.",
+      "No: p-values are not effect sizes either.",
+      "No: equal spacing is an assumption, which is why the sensitivity analysis exists."
+    ],
+    "rationale": "The comparison table is about agreement in direction and significance; AICs and coefficient sizes are not comparable across the two models."
+  },
+  {
+    "id": "exr.C42.ref",
+    "type": "interpret_coefficient",
+    "objective": "Read a multinomial coefficient relative to its reference.",
+    "lessons": [
+      "method.C42"
+    ],
+    "prompt": "Multinomial model of commute mode (reference = bus). For income (per 10k), car: RRR = 1.5; bike: RRR = 1.1. Which statement follows directly?",
+    "mode": "choice",
+    "options": [
+      "Car use is 1.5 times as likely per 10k income.",
+      "Per 10k income, the odds of car rather than bus multiply by 1.5, and the odds of bike rather than bus by 1.1.",
+      "Bike is less popular than car.",
+      "Car versus bike RRR is 1.5 - 1.1 = 0.4."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: RRRs are odds ratios against the reference, not probability ratios.",
+      "Correct.",
+      "No: RRRs say nothing about overall popularity.",
+      "No: the car vs bike RRR is 1.5 / 1.1 (difference of log coefficients), not a difference of RRRs."
+    ],
+    "rationale": "exp(B_j) compares category j with the reference category on the odds scale."
+  },
+  {
+    "id": "exr.C42.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute a reference-category probability in a baseline-category logit model.",
+    "lessons": [
+      "method.C42"
+    ],
+    "prompt": "Three categories with reference r: linear predictors eta_2 = 0.5 and eta_3 = -0.2 for a given person. Compute P(Y = r) (4 decimals).",
+    "mode": "numeric",
+    "answer": 0.28839620365112,
+    "tolerance": 5e-05,
+    "r_check": "1 / (1 + exp(0.5) + exp(-0.2))",
+    "hint": "P(Y = r) = 1 / (1 + exp(eta_2) + exp(eta_3)).",
+    "rationale": "1 / (1 + 1.6487 + 0.8187) = 0.2884; the three probabilities sum to 1."
+  }
+]

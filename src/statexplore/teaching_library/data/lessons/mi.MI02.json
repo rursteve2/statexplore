@@ -1,0 +1,272 @@
+{
+  "id": "mi.MI02",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Little's MCAR test",
+  "summary": "A chi-square test of whether the means of the observed variables differ across missingness patterns, using maximum-likelihood (EM) estimates under multivariate normality; a non-significant result does not establish MCAR.",
+  "matrix_ids": [
+    "MI02"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T01",
+  "routes": [
+    "mi:MI02"
+  ],
+  "options": {},
+  "synonyms": [
+    "Little test",
+    "MCAR test",
+    "Little's chi-square test",
+    "test of missing completely at random",
+    "Little 1988",
+    "mcar_test"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "Whether the pattern-specific means of the observed variables equal the corresponding components of one common mean vector mu (Little's mean-based MCAR alternative).",
+    "null": "H0: the data are MCAR in the sense tested: every pattern's observed variables have mean mu_obs(j) (and covariance Sigma_obs(j)) of one common multivariate normal distribution.",
+    "statistic": "d² = Σ_j n_j (ybar_j - mu_hat_j)' Sigma_hat_j^(-1) (ybar_j - mu_hat_j), with mu_hat and Sigma_hat the ML (EM) estimates restricted to pattern j's observed variables; asymptotically chi-square with Σ_j p_j - p df under H0.",
+    "interval": "not applicable: the test reports d², df and p only (no interval)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Do the rows with different gaps look alike on the variables they *do* have? If, for example, people missing a sleep score have clearly different average pain than people with a sleep score, the gaps are probably not completely random."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "A small p-value is evidence that missingness is related to observed values, so it is not completely random. A large p-value means the test did not find such differences: it does **not** show that the data are MCAR, and it says nothing about whether missingness depends on the missing values themselves."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The test cannot tell MAR from MNAR, and it does not decide whether imputation is needed.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses",
+        "text": "H0: data are MCAR in Little's sense (one multivariate normal distribution; pattern means agree with it). The alternative it is built to detect is mean differences between patterns. It has little power against MCAR violations that do not shift observed means, and none against MNAR that leaves observed-variable means unchanged."
+      },
+      {
+        "id": "eligibility",
+        "heading": "Eligibility and refusals",
+        "text": "For continuous multivariate data where a Gaussian working model is reasonable. StatExplore refuses: arbitrary nominal codes (a Gaussian test on category codes is meaningless), singular covariance, too few usable observations or patterns, ineligible types or designs (e.g. clustered rows treated as independent). A data set with no missing values, or a variable that is entirely missing, gives an explicit not-applicable / refusal rather than a p-value."
+      },
+      {
+        "id": "output",
+        "heading": "What is reported",
+        "text": "The EM / likelihood convention (estimator, covariance divisor, convergence tolerance and whether it converged), the pattern table with counts, d², df and p. Patterns with no observed variable contribute nothing and are listed."
+      },
+      {
+        "id": "not_mice",
+        "heading": "Not the same as mice::mcar()",
+        "text": "The pinned mice 3.20.0 has a function `mcar()`, but it implements Jamshidian and Jalal's test (Hawkins / Anderson-Darling tests of equal covariances across patterns after imputation), not Little's statistic. The two answer different questions and must not be relabelled as each other."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "power",
+        "heading": "Power and interpretation",
+        "text": "The df grow with the number of patterns; with many sparse patterns the chi-square approximation is poor and power is spread thin. Large samples flag trivial mean differences. A significant result indicates dependence on observed variables (compatible with MAR or MNAR); include those variables in the imputation model."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Model assumptions",
+        "text": "The reference distribution relies on multivariate normality and large pattern counts. Skewed or heavy-tailed data can reject because of non-normality rather than missingness. Little (1988) also discusses a version that tests equality of covariance matrices across patterns; StatExplore reports the mean-based d² unless the build documents otherwise."
+      },
+      {
+        "id": "convention",
+        "heading": "Estimator conventions",
+        "text": "Implementations differ in the covariance divisor (ML n versus a rescaled estimate) and EM tolerance; these change d² slightly. The result records the convention; StatExplore checks it against an independent native-R computation and a fixed-parameter formula."
+      },
+      {
+        "id": "role",
+        "heading": "Role in the workflow",
+        "text": "Little's test never decides the analysis. MI under MAR is often preferable even when the test is non-significant, because it uses partial rows; complete-case analysis can be valid under some MNAR mechanisms for some estimands. Use the test as one descriptive input next to the overview (MI01) and subject-matter knowledge."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "p variables; patterns j = 1..J with n_j rows and p_j observed variables; ybar_j = mean vector of the observed variables in pattern j; D_j = p_j x p selection matrix; (mu_hat, Sigma_hat) = ML estimates of the multivariate normal mean and covariance from all incomplete rows (EM, divisor n); mu_hat_j = D_j mu_hat, Sigma_hat_j = D_j Sigma_hat D_j'."
+      },
+      {
+        "id": "estimand",
+        "heading": "Null hypothesis",
+        "text": "H0: for every pattern j, E(ybar_j) = D_j mu (MCAR with a common normal distribution)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Statistic and df",
+        "text": "d² = Σ_j n_j (ybar_j - mu_hat_j)' Sigma_hat_j^(-1) (ybar_j - mu_hat_j). Under H0, asymptotically d² ~ chi-square(Σ_j p_j - p) (Little 1988). Patterns with p_j = 0 are dropped from both sums. p-value = P(chi-square(df) >= d²).",
+        "detail": "EM for the normal model: E-step replaces missing components by E(y_mis | y_obs) = mu_mis + Sigma_mo Sigma_oo^(-1) (y_obs - mu_obs) and adds the conditional covariance Sigma_mm - Sigma_mo Sigma_oo^(-1) Sigma_om to the cross-products; M-step sets mu = mean of completed rows and Sigma = average cross-product minus mu mu'. For a monotone bivariate pattern the ML solution is also available in closed form (factored likelihood), which the example uses as an independent check of EM."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "x complete (n = 12), y missing in {{n_xonly}} rows. ML estimates: mu_x = {{mu_x}}, mu_y = {{mu_y}}, s_xx = {{s_xx}}, s_xy = {{s_xy}}, s_yy = {{s_yy}}. Patterns: {{n_cc}} complete rows (p_j = 2) and {{n_xonly}} x-only rows (p_j = 1), so df = 2 + 1 - 2 = {{df}}. d² = {{d2}}, p = {{p}}: no clear evidence against MCAR in this small sample, which does not establish MCAR."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = (3.1, 4.2, 5.0, 2.8, 3.9, 4.6, 5.4, 3.3, 4.8, 2.5, 5.9, 4.1); y = (10.2, 12.1, 13.0, 9.1, 11.4, NA, 14.2, NA, 13.5, 8.7, NA, NA) (synthetic)",
+    "r_check": "x <- c(3.1, 4.2, 5.0, 2.8, 3.9, 4.6, 5.4, 3.3, 4.8, 2.5, 5.9, 4.1)\ny <- c(10.2, 12.1, 13.0, 9.1, 11.4, NA, 14.2, NA, 13.5, 8.7, NA, NA)\nn <- length(x); ry <- !is.na(y)\n# ML by factored likelihood (monotone pattern, divisor n)\nmux <- mean(x); sxx <- mean((x - mux)^2)\nfit <- lm(y[ry] ~ x[ry]); b0 <- unname(coef(fit)[1]); b1 <- unname(coef(fit)[2])\nmuy <- b0 + b1 * mux; sxy <- b1 * sxx; syy <- mean(resid(fit)^2) + b1^2 * sxx\nmu <- c(mux, muy); S <- matrix(c(sxx, sxy, sxy, syy), 2)\n# independent check: EM algorithm for the bivariate normal\nY <- cbind(x, y); me <- colMeans(Y, na.rm = TRUE); Se <- diag(apply(Y, 2, var, na.rm = TRUE))\nfor (it in 1:5000) {\n  T1 <- c(0, 0); T2 <- matrix(0, 2, 2)\n  for (i in 1:n) { v <- Y[i, ]; C <- matrix(0, 2, 2)\n    if (is.na(v[2])) { v[2] <- me[2] + Se[2, 1] / Se[1, 1] * (v[1] - me[1]); C[2, 2] <- Se[2, 2] - Se[2, 1]^2 / Se[1, 1] }\n    T1 <- T1 + v; T2 <- T2 + outer(v, v) + C }\n  mn <- T1 / n; Sn <- T2 / n - outer(mn, mn)\n  done <- max(abs(mn - me), abs(Sn - Se)) < 1e-13; me <- mn; Se <- Sn; if (done) break }\nstopifnot(max(abs(me - mu), abs(Se - S)) < 1e-9)\ndcc <- c(mean(x[ry]), mean(y[ry])) - mu; dx <- mean(x[!ry]) - mux\nd2 <- sum(ry) * drop(t(dcc) %*% solve(S) %*% dcc) + sum(!ry) * dx^2 / sxx\ndf <- (2 + 1) - 2\nc(mu_x = mux, mu_y = muy, s_xx = sxx, s_xy = sxy, s_yy = syy, n_cc = sum(ry), n_xonly = sum(!ry),\n  d2 = d2, df = df, p = pchisq(d2, df, lower.tail = FALSE))",
+    "values": {
+      "mu_x": 4.13333333333333,
+      "mu_y": 11.8454666461885,
+      "s_xx": 1.03388888888889,
+      "s_xy": 1.93947456441236,
+      "s_yy": 3.70759750111083,
+      "n_cc": 8,
+      "n_xonly": 4,
+      "d2": 0.677458355722729,
+      "df": 1,
+      "p": 0.410463306448816
+    },
+    "kinds": {
+      "d2": "stat",
+      "df": "df",
+      "p": "p",
+      "n_cc": "count",
+      "n_xonly": "count",
+      "mu_x": "estimate",
+      "mu_y": "estimate",
+      "s_xx": "estimate",
+      "s_xy": "estimate",
+      "s_yy": "estimate"
+    },
+    "text": "Little's test for two patterns: d² = {{d2}} on {{df}} df, p = {{p}}."
+  },
+  "assumptions": [
+    "Continuous variables with an approximately multivariate normal distribution.",
+    "Independent rows (no clustering or repeated measures treated as independent).",
+    "Enough rows per pattern for the large-sample chi-square approximation.",
+    "Converged EM estimates with a non-singular covariance matrix."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI01",
+      "when": "Descriptive pattern and observed-vs-missing summaries, any variable type."
+    },
+    {
+      "lesson": "concept.missing_mechanisms",
+      "when": "Why MAR and MNAR cannot be distinguished from observed data."
+    },
+    {
+      "lesson": "mi.MI11",
+      "when": "Assessing how conclusions change under plausible MNAR departures."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Little's test was not significant (p > .05), so the data are MCAR and complete-case analysis is unbiased.",
+      "right": "Little's test did not detect mean differences between missingness patterns (d² = ..., df = ..., p = ...); MCAR cannot be established from the observed data.",
+      "why": "Absence of evidence is not evidence of MCAR; the test has limited power and cannot detect MNAR."
+    },
+    {
+      "wrong": "Little's test was significant, so the data are MNAR.",
+      "right": "Missingness appears related to observed variables, so MCAR is implausible; include these variables in the imputation model.",
+      "why": "A significant result is compatible with MAR as well as MNAR."
+    },
+    {
+      "wrong": "Running the test on numeric codes of a nominal variable such as ward 1/2/3.",
+      "right": "Use the overview (MI01) for categorical variables.",
+      "why": "The Gaussian working model is meaningless for arbitrary category codes; StatExplore refuses it."
+    }
+  ],
+  "limitations": [
+    "Detects only mean differences between patterns of observed variables.",
+    "Relies on multivariate normality and large-sample chi-square theory.",
+    "Cannot distinguish MAR from MNAR; never classifies the mechanism.",
+    "Different covariance-divisor conventions give slightly different d²."
+  ],
+  "inputs": [
+    "Selected continuous variables",
+    "Frozen data view",
+    "EM convergence settings"
+  ],
+  "outputs": [
+    "Pattern table (n_j, observed variables)",
+    "EM estimates and convergence status",
+    "d², df, p",
+    "Refusal reason when ineligible"
+  ],
+  "code": {
+    "method_id": "mi:MI02"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.MI02.df",
+    "exr.MI02.nonsig"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Variables tested and their type",
+      "Estimator convention (EM, divisor, convergence)",
+      "Number of patterns and rows per pattern",
+      "d², df and p",
+      "That a non-significant result does not establish MCAR"
+    ],
+    "examples": {
+      "apa7": "Little's MCAR test, based on EM estimates, did not indicate mean differences between the {{n_cc}} complete and {{n_xonly}} incomplete cases, χ²({{df}}) = {{d2}}, p = {{p}}; this does not establish that the data are missing completely at random.",
+      "clinical": "Little's test comparing complete ({{n_cc}}) and incomplete ({{n_xonly}}) records gave d² = {{d2}} (df {{df}}, p = {{p}}); MCAR was not established and the missingness mechanism remains an assumption.",
+      "general": "Little (1988) MCAR test with ML (EM) estimates: d² = {{d2}}, df = {{df}}, p = {{p}}; patterns: complete n = {{n_cc}}, y missing n = {{n_xonly}}; not evidence of MCAR."
+    },
+    "not_to_write": [
+      "'Little's test confirmed the data were MCAR.'",
+      "'Little's test showed the data were MNAR.'",
+      "'p = 0.000' for a large d²."
+    ]
+  },
+  "valid_cases": [
+    "Three continuous questionnaire scores with arbitrary missingness and adequate pattern counts",
+    "Bivariate monotone missingness with one complete covariate"
+  ],
+  "invalid_cases": [
+    "No missing values (not applicable: nothing to test)",
+    "A variable that is completely missing (refused)",
+    "Nominal category codes (refused: Gaussian test not meaningful)",
+    "Singular covariance or too few usable rows / patterns (refused)",
+    "Clustered or repeated rows treated as independent (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "little_1988",
+    "g_rubin_1976",
+    "g_dempster_1977",
+    "g_schafer_1997",
+    "little_rubin_2019",
+    "g_jamshidian_jalal_2010",
+    "vanbuuren_2011_mice",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

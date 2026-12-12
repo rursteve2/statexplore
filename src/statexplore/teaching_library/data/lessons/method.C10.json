@@ -1,0 +1,346 @@
+{
+  "id": "method.C10",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "ANOVA contrasts and post hoc comparisons",
+  "summary": "Pairwise differences of (estimated marginal) means after an ANOVA-type analysis, with a declared family and Holm, Tukey, Bonferroni, Benjamini-Hochberg or no multiplicity adjustment.",
+  "matrix_ids": [
+    "C10"
+  ],
+  "rev1_card": "C10",
+  "rev2_topic": null,
+  "routes": [
+    "registry:anova_oneway?adjust=holm",
+    "registry:anova_oneway?adjust=tukey",
+    "registry:anova_oneway?adjust=bonferroni",
+    "registry:anova_oneway?adjust=none",
+    "registry:anova_factorial?adjust=holm",
+    "registry:anova_factorial?adjust=tukey",
+    "registry:anova_factorial?adjust=bonferroni",
+    "registry:anova_factorial?adjust=none",
+    "registry:ancova?adjust=holm",
+    "registry:ancova?adjust=tukey",
+    "registry:ancova?adjust=bonferroni",
+    "registry:ancova?adjust=none",
+    "registry:anova_rm?adjust=holm",
+    "registry:anova_rm?adjust=tukey",
+    "registry:anova_rm?adjust=bonferroni",
+    "registry:anova_rm?adjust=none",
+    "registry:anova_mixed?adjust=holm",
+    "registry:anova_mixed?adjust=tukey",
+    "registry:anova_mixed?adjust=bonferroni",
+    "registry:anova_mixed?adjust=none",
+    "registry:anova_welch?adjust=holm",
+    "registry:anova_welch?adjust=bonferroni",
+    "registry:anova_welch?adjust=BH",
+    "registry:anova_welch?adjust=none"
+  ],
+  "options": {
+    "registry:anova_oneway?adjust=holm": "Holm (default) for the one-way ANOVA (group means, residual df N - k): emmeans pairwise differences (earlier minus later level), p-values adjusted by Holm's step-down method over all pairs of the factor. emmeans cannot invert Holm for intervals, so the CIs are Bonferroni-adjusted (simultaneous, stated in the table note); a Holm p below alpha can therefore coexist with a CI that contains 0. Controls the familywise error rate under any dependence; uniformly more powerful than Bonferroni.",
+    "registry:anova_oneway?adjust=tukey": "Tukey for the one-way ANOVA (group means, residual df N - k): p-values and simultaneous CIs from the studentized range distribution (Tukey-Kramer with unequal n) for the family of all pairwise comparisons of the factor; p and CI agree. Exact for balanced designs with a common variance, conservative for unequal n; with contrasts of unequal variance or correlation (e.g. within-subject pairs) it is an approximation. Use when all pairs are of interest and variances are equal.",
+    "registry:anova_oneway?adjust=bonferroni": "Bonferroni for the one-way ANOVA (group means, residual df N - k): each p-value multiplied by the number of pairs m (capped at 1) and each CI computed at level 1 - alpha/m (simultaneous). Simple and valid under any dependence but conservative with many pairs; p and CI agree.",
+    "registry:anova_oneway?adjust=none": "No adjustment for the one-way ANOVA (group means, residual df N - k): per-comparison p-values and CIs. Valid for one prespecified comparison; with several pairs the familywise error rate exceeds alpha. Report as unadjusted.",
+    "registry:anova_factorial?adjust=holm": "Holm (default) for the factorial ANOVA (marginal means of ONE factor, equal weights over the other factors; separate family per factor): emmeans pairwise differences (earlier minus later level), p-values adjusted by Holm's step-down method over all pairs of the factor. emmeans cannot invert Holm for intervals, so the CIs are Bonferroni-adjusted (simultaneous, stated in the table note); a Holm p below alpha can therefore coexist with a CI that contains 0. Controls the familywise error rate under any dependence; uniformly more powerful than Bonferroni.",
+    "registry:anova_factorial?adjust=tukey": "Tukey for the factorial ANOVA (marginal means of ONE factor, equal weights over the other factors; separate family per factor): p-values and simultaneous CIs from the studentized range distribution (Tukey-Kramer with unequal n) for the family of all pairwise comparisons of the factor; p and CI agree. Exact for balanced designs with a common variance, conservative for unequal n; with contrasts of unequal variance or correlation (e.g. within-subject pairs) it is an approximation. Use when all pairs are of interest and variances are equal.",
+    "registry:anova_factorial?adjust=bonferroni": "Bonferroni for the factorial ANOVA (marginal means of ONE factor, equal weights over the other factors; separate family per factor): each p-value multiplied by the number of pairs m (capped at 1) and each CI computed at level 1 - alpha/m (simultaneous). Simple and valid under any dependence but conservative with many pairs; p and CI agree.",
+    "registry:anova_factorial?adjust=none": "No adjustment for the factorial ANOVA (marginal means of ONE factor, equal weights over the other factors; separate family per factor): per-comparison p-values and CIs. Valid for one prespecified comparison; with several pairs the familywise error rate exceeds alpha. Report as unadjusted.",
+    "registry:ancova?adjust=holm": "Holm (default) for the ANCOVA (covariate-adjusted means at the covariate means; separate family per factor): emmeans pairwise differences (earlier minus later level), p-values adjusted by Holm's step-down method over all pairs of the factor. emmeans cannot invert Holm for intervals, so the CIs are Bonferroni-adjusted (simultaneous, stated in the table note); a Holm p below alpha can therefore coexist with a CI that contains 0. Controls the familywise error rate under any dependence; uniformly more powerful than Bonferroni.",
+    "registry:ancova?adjust=tukey": "Tukey for the ANCOVA (covariate-adjusted means at the covariate means; separate family per factor): p-values and simultaneous CIs from the studentized range distribution (Tukey-Kramer with unequal n) for the family of all pairwise comparisons of the factor; p and CI agree. Exact for balanced designs with a common variance, conservative for unequal n; with contrasts of unequal variance or correlation (e.g. within-subject pairs) it is an approximation. Use when all pairs are of interest and variances are equal.",
+    "registry:ancova?adjust=bonferroni": "Bonferroni for the ANCOVA (covariate-adjusted means at the covariate means; separate family per factor): each p-value multiplied by the number of pairs m (capped at 1) and each CI computed at level 1 - alpha/m (simultaneous). Simple and valid under any dependence but conservative with many pairs; p and CI agree.",
+    "registry:ancova?adjust=none": "No adjustment for the ANCOVA (covariate-adjusted means at the covariate means; separate family per factor): per-comparison p-values and CIs. Valid for one prespecified comparison; with several pairs the familywise error rate exceeds alpha. Report as unadjusted.",
+    "registry:anova_rm?adjust=holm": "Holm (default) for the repeated-measures ANOVA (within-subject levels: participant-centred multivariate fit, each pair with its own difference variance, df = n - 1): emmeans pairwise differences (earlier minus later level), p-values adjusted by Holm's step-down method over all pairs of the factor. emmeans cannot invert Holm for intervals, so the CIs are Bonferroni-adjusted (simultaneous, stated in the table note); a Holm p below alpha can therefore coexist with a CI that contains 0. Controls the familywise error rate under any dependence; uniformly more powerful than Bonferroni.",
+    "registry:anova_rm?adjust=tukey": "Tukey for the repeated-measures ANOVA (within-subject levels: participant-centred multivariate fit, each pair with its own difference variance, df = n - 1): p-values and simultaneous CIs from the studentized range distribution (Tukey-Kramer with unequal n) for the family of all pairwise comparisons of the factor; p and CI agree. Exact for balanced designs with a common variance, conservative for unequal n; with contrasts of unequal variance or correlation (e.g. within-subject pairs) it is an approximation. Use when all pairs are of interest and variances are equal.",
+    "registry:anova_rm?adjust=bonferroni": "Bonferroni for the repeated-measures ANOVA (within-subject levels: participant-centred multivariate fit, each pair with its own difference variance, df = n - 1): each p-value multiplied by the number of pairs m (capped at 1) and each CI computed at level 1 - alpha/m (simultaneous). Simple and valid under any dependence but conservative with many pairs; p and CI agree.",
+    "registry:anova_rm?adjust=none": "No adjustment for the repeated-measures ANOVA (within-subject levels: participant-centred multivariate fit, each pair with its own difference variance, df = n - 1): per-comparison p-values and CIs. Valid for one prespecified comparison; with several pairs the familywise error rate exceeds alpha. Report as unadjusted.",
+    "registry:anova_mixed?adjust=holm": "Holm (default) for the mixed-design ANOVA (within levels: participant-centred multivariate fit, df = n - number of between groups; between levels: participant means averaged over conditions): emmeans pairwise differences (earlier minus later level), p-values adjusted by Holm's step-down method over all pairs of the factor. emmeans cannot invert Holm for intervals, so the CIs are Bonferroni-adjusted (simultaneous, stated in the table note); a Holm p below alpha can therefore coexist with a CI that contains 0. Controls the familywise error rate under any dependence; uniformly more powerful than Bonferroni.",
+    "registry:anova_mixed?adjust=tukey": "Tukey for the mixed-design ANOVA (within levels: participant-centred multivariate fit, df = n - number of between groups; between levels: participant means averaged over conditions): p-values and simultaneous CIs from the studentized range distribution (Tukey-Kramer with unequal n) for the family of all pairwise comparisons of the factor; p and CI agree. Exact for balanced designs with a common variance, conservative for unequal n; with contrasts of unequal variance or correlation (e.g. within-subject pairs) it is an approximation. Use when all pairs are of interest and variances are equal.",
+    "registry:anova_mixed?adjust=bonferroni": "Bonferroni for the mixed-design ANOVA (within levels: participant-centred multivariate fit, df = n - number of between groups; between levels: participant means averaged over conditions): each p-value multiplied by the number of pairs m (capped at 1) and each CI computed at level 1 - alpha/m (simultaneous). Simple and valid under any dependence but conservative with many pairs; p and CI agree.",
+    "registry:anova_mixed?adjust=none": "No adjustment for the mixed-design ANOVA (within levels: participant-centred multivariate fit, df = n - number of between groups; between levels: participant means averaged over conditions): per-comparison p-values and CIs. Valid for one prespecified comparison; with several pairs the familywise error rate exceeds alpha. Report as unadjusted.",
+    "registry:anova_welch?adjust=holm": "Holm (default) for the Welch one-way ANOVA follow-up: pairwise Welch t-tests of the original groups (difference = first minus second group, own variances and Welch df); p-values adjusted by Holm's step-down method (stats::p.adjust) over all k(k - 1)/2 pairs. The CIs are per-comparison Welch intervals and are NOT adjusted.",
+    "registry:anova_welch?adjust=bonferroni": "Bonferroni for the Welch one-way ANOVA follow-up: pairwise Welch t-tests of the original groups (difference = first minus second group, own variances and Welch df); p-values multiplied by the number of pairs (capped at 1). The CIs remain unadjusted per-comparison Welch intervals.",
+    "registry:anova_welch?adjust=BH": "Benjamini-Hochberg for the Welch one-way ANOVA follow-up: pairwise Welch t-tests of the original groups (difference = first minus second group, own variances and Welch df); controls the false discovery rate (expected share of false rejections among rejections) under independence or positive dependence, not the familywise error. Labelled exploratory. CIs unadjusted.",
+    "registry:anova_welch?adjust=none": "No adjustment for the Welch one-way ANOVA follow-up: pairwise Welch t-tests of the original groups (difference = first minus second group, own variances and Welch df): raw Welch p-values and unadjusted CIs. Only for a single prespecified pair."
+  },
+  "synonyms": [
+    "post hoc tests",
+    "pairwise comparisons",
+    "multiple comparisons",
+    "Tukey HSD",
+    "Holm correction",
+    "Bonferroni correction",
+    "estimated marginal means",
+    "least-squares means",
+    "emmeans pairs",
+    "simultaneous confidence intervals"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means"
+    ],
+    "variables": [
+      "continuous",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups",
+      "repeated_measures",
+      "experimental"
+    ],
+    "family": "ANOVA"
+  },
+  "facts": {
+    "estimand": "Each pairwise difference of estimated marginal means of one factor, earlier level minus later level (factor order), from the fitted ANOVA / ANCOVA model; after Welch ANOVA, mean(first group) - mean(second group) of the raw groups.",
+    "null": "For each pair: H0 difference = 0. The family is all k(k - 1)/2 pairs of ONE factor; the adjustment controls the error rate within that family only.",
+    "statistic": "t = estimate / SE on the model's residual df (emmeans; multivariate model for within-subject factors), or a Welch t per pair after Welch ANOVA; adjusted p by the chosen method.",
+    "interval": "emmeans t intervals: Tukey (studentized range) or Bonferroni simultaneous intervals; with Holm the intervals are Bonferroni-adjusted; with none they are per comparison. Welch-ANOVA pairs: always unadjusted per-comparison intervals. The adjustment actually applied is stated in each table's note."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "After an ANOVA, which pairs of groups or conditions differ, and by how much? Example: with three teaching methods, is A different from B, A from C, B from C?"
+      },
+      {
+        "id": "why",
+        "heading": "Why adjust?",
+        "text": "Each test has a 5% chance of a false alarm when there is no difference. With three comparisons the chance that at least one is a false alarm is higher than 5%. An adjustment (Holm by default) raises the bar so that the chance of any false alarm in the set of comparisons stays near 5%."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each row gives a difference (earlier level minus later level), its confidence interval, and an adjusted p-value. A negative difference means the later level has the higher mean. Read the interval for the size of the difference; read the adjusted p for whether it stands out after accounting for the number of comparisons."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "What is compared",
+        "text": "Differences of estimated marginal means (EMMs) from the fitted model: group means in one-way ANOVA; marginal means averaged with EQUAL weights over other factors in factorial ANOVA; covariate-adjusted means at the covariate means in ANCOVA (equal or proportional weights); condition means in repeated-measures designs. Orientation: earlier level minus later level in factor order. After Welch ANOVA, StatExplore instead runs a Welch t-test for every pair of the original groups (first minus second)."
+      },
+      {
+        "id": "family",
+        "heading": "The family",
+        "text": "The family is all pairs of ONE factor. In a factorial or mixed design each factor has its own family; nothing adjusts across factors or across analyses. With an interaction present, the marginal comparison of a factor averages over the other factor (emmeans prints a note)."
+      },
+      {
+        "id": "methods",
+        "heading": "Adjustment methods",
+        "text": "- Holm (default): step-down familywise control; CIs Bonferroni-adjusted.\n- Tukey: studentized range for all pairs; p and simultaneous CIs agree; assumes a common variance.\n- Bonferroni: p x m and CIs at 1 - alpha/m.\n- Benjamini-Hochberg (Welch ANOVA only, exploratory): false discovery rate.\n- None: per-comparison error rate.\nTukey is not offered after Welch ANOVA because it assumes equal variances."
+      },
+      {
+        "id": "df",
+        "heading": "Standard errors and df",
+        "text": "Between-subject comparisons use the model's pooled residual variance and df (N - k in one-way ANOVA). Within-subject comparisons in repeated-measures and mixed designs use emmeans' multivariate model on participant-centred data: each pair's SE comes from the variance of its own difference scores (no sphericity assumption) with df = n - 1 (or n minus the number of between groups)."
+      },
+      {
+        "id": "reporting_pointer",
+        "heading": "Reporting",
+        "text": "Name the family, the adjustment method and whether the intervals are simultaneous. Report the differences with their CIs, not just which p-values crossed .05."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "holm_ci",
+        "heading": "Holm p with Bonferroni intervals",
+        "text": "Holm's step-down procedure has no corresponding simultaneous interval; emmeans therefore uses Bonferroni intervals when adjust = holm. The two can disagree: Holm may declare a pair significant while its Bonferroni interval includes 0. Report both as computed, or choose Tukey / Bonferroni when interval-test consistency matters."
+      },
+      {
+        "id": "tukey",
+        "heading": "Tukey-Kramer",
+        "text": "For all pairwise comparisons with a common variance, the studentized range gives exact simultaneous coverage in balanced designs and is conservative with unequal n (Tukey-Kramer; Hayter's proof). It is sharper than Bonferroni for many pairs. For within-subject pairs with unequal difference variances it is approximate."
+      },
+      {
+        "id": "planned",
+        "heading": "Planned versus post hoc",
+        "text": "StatExplore 1.5 offers all-pairs families only; user-defined planned contrasts (e.g. a linear trend or treatment versus pooled controls) are not implemented in this analysis. A single prespecified pair can be reported with adjust = none, but then state that it was prespecified and not selected after seeing the data."
+      },
+      {
+        "id": "omnibus",
+        "heading": "Relation to the omnibus F",
+        "text": "The F test and the adjusted pairwise tests answer different questions; neither gates the other in StatExplore. A significant F with no significant pair (or the reverse) is possible and not a contradiction."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Fitted coefficients b with covariance V = MSE (X'X)^-1 (or the multivariate covariance for within-subject levels); EMM vector m = L b; pairwise contrast c'm with c having +1, -1 entries; m pairs in the family; residual df nu."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "theta_ij = mu_i - mu_j (earlier minus later level). H0_ij: theta_ij = 0 for every pair in the family."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Estimate c'Lb, SE = sqrt(c' L V L' c), t = estimate / SE on nu df. Bonferroni: p_adj = min(1, m p), CI estimate +/- t_{1 - alpha/(2m), nu} SE. Holm: sort p_(1) <= ... <= p_(m); p_adj,(i) = max over l <= i of min(1, (m - l + 1) p_(l)). Tukey: p = P(Q_{k, nu} >= sqrt(2) |t|), CI estimate +/- q_{1-alpha; k, nu} / sqrt(2) x SE, Q the studentized range. BH: p_adj,(i) = min over l >= i of min(1, m p_(l) / l)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "One-way data of method.C05 (groups A, B, C; n = 5, 5, 6; residual df {{df}}). Differences A - B = {{est_AB}}, A - C = {{est_AC}}, B - C = {{est_BC}}. For B - C: SE {{se_BC}}, t = {{t_BC}}; p unadjusted {{p_none_BC}}, Holm {{p_holm_BC}}, Bonferroni {{p_bonf_BC}}, Tukey {{p_tukey_BC}}. 95% CIs for B - C: unadjusted [{{none_low_BC}}, {{none_high_BC}}], Tukey [{{tukey_low_BC}}, {{tukey_high_BC}}], Bonferroni (also shown with Holm) [{{bonf_low_BC}}, {{bonf_high_BC}}]. For A - B: p unadjusted {{p_none_AB}}, Holm {{p_holm_AB}}, Bonferroni {{p_bonf_AB}}, Tukey {{p_tukey_AB}}. Here the Holm-adjusted p for B - C is below .05 while the Bonferroni interval reported with it includes 0: the two answer slightly different questions, and both are reported as computed."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(4.1, 5.0, 5.6, 4.4, 5.2, 5.9, 6.3, 5.1, 6.8, 6.0, 6.9, 7.4, 6.1, 7.8, 7.0, 6.5); group = A x5, B x5, C x6 (synthetic; same as method.C05)",
+    "r_check": "y <- c(4.1, 5.0, 5.6, 4.4, 5.2, 5.9, 6.3, 5.1, 6.8, 6.0, 6.9, 7.4, 6.1, 7.8, 7.0, 6.5)\ng <- factor(rep(c(\"A\", \"B\", \"C\"), c(5, 5, 6)))\nfit <- lm(y ~ g, contrasts = list(g = \"contr.sum\"))\nem <- emmeans::emmeans(fit, ~ g)\npw <- function(a) as.data.frame(summary(pairs(em, adjust = a), infer = c(TRUE, TRUE)))\nn <- pw(\"none\"); h <- pw(\"holm\"); tk <- pw(\"tukey\"); b <- pw(\"bonferroni\")\nc(est_AB = n$estimate[1], est_AC = n$estimate[2], est_BC = n$estimate[3], se_BC = n$SE[3], df = n$df[3], t_BC = n$t.ratio[3], p_none_AB = n$p.value[1], p_holm_AB = h$p.value[1], p_bonf_AB = b$p.value[1], p_tukey_AB = tk$p.value[1], p_none_BC = n$p.value[3], p_holm_BC = h$p.value[3], p_bonf_BC = b$p.value[3], p_tukey_BC = tk$p.value[3], none_low_BC = n$lower.CL[3], none_high_BC = n$upper.CL[3], tukey_low_BC = tk$lower.CL[3], tukey_high_BC = tk$upper.CL[3], bonf_low_BC = b$lower.CL[3], bonf_high_BC = b$upper.CL[3])",
+    "values": {
+      "est_AB": -1.16,
+      "est_AC": -2.09,
+      "est_BC": -0.93,
+      "se_BC": 0.370809924354783,
+      "df": 13,
+      "t_BC": -2.50802348836326,
+      "p_none_AB": 0.0103356887932609,
+      "p_holm_AB": 0.0206713775865218,
+      "p_bonf_AB": 0.0310070663797828,
+      "p_tukey_AB": 0.0261051791991493,
+      "p_none_BC": 0.026189405975757,
+      "p_holm_BC": 0.026189405975757,
+      "p_bonf_BC": 0.078568217927271,
+      "p_tukey_BC": 0.063416537295939,
+      "none_low_BC": -1.73108613808141,
+      "none_high_BC": -0.128913861918588,
+      "tukey_low_BC": -1.90910028856171,
+      "tukey_high_BC": 0.0491002885617109,
+      "bonf_low_BC": -1.94822133022249,
+      "bonf_high_BC": 0.0882213302224886
+    },
+    "kinds": {
+      "df": "df",
+      "se_BC": "se",
+      "t_BC": "stat",
+      "p_none_AB": "p",
+      "p_holm_AB": "p",
+      "p_bonf_AB": "p",
+      "p_tukey_AB": "p",
+      "p_none_BC": "p",
+      "p_holm_BC": "p",
+      "p_bonf_BC": "p",
+      "p_tukey_BC": "p"
+    },
+    "text": "Three synthetic groups: B minus C = {{est_BC}}; unadjusted p = {{p_none_BC}}, Holm p = {{p_holm_BC}}, Tukey p = {{p_tukey_BC}}; Tukey 95% CI [{{tukey_low_BC}}, {{tukey_high_BC}}]."
+  },
+  "assumptions": [
+    "The assumptions of the fitted ANOVA / ANCOVA model (independence, normal errors, common variance for pooled SEs).",
+    "The family (all pairs of one factor) and the adjustment method are chosen before seeing the results.",
+    "Tukey: equal variances and (for exactness) balanced groups."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C36",
+      "when": "Rank-based pairwise comparisons after Kruskal-Wallis (Dunn)."
+    },
+    {
+      "lesson": "method.C37",
+      "when": "Pairwise Wilcoxon tests for ordinal or skewed outcomes."
+    },
+    {
+      "lesson": "method.C11",
+      "when": "Specific contrasts expressed as regression coefficients (treatment coding against a reference level)."
+    },
+    {
+      "lesson": "concept.multiplicity",
+      "when": "General principles of familywise error, FDR and choosing a family."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Running separate t-tests for every pair and reporting the unadjusted p-values as confirmatory findings.",
+      "right": "Use pairwise comparisons with a declared family and adjustment (e.g. Holm), and report the adjusted p-values and the method.",
+      "why": "Multiple unadjusted tests inflate the familywise error rate."
+    },
+    {
+      "wrong": "With Holm adjustment: 'the difference was significant (p = .03), 95% CI [-0.1, 1.9]' presented as a contradiction or error.",
+      "right": "Explain that the p-values are Holm-adjusted while the intervals are Bonferroni-adjusted simultaneous intervals.",
+      "why": "Holm has no matching interval; emmeans uses Bonferroni intervals."
+    },
+    {
+      "wrong": "Tukey HSD after a Welch ANOVA.",
+      "right": "Pairwise Welch t-tests with Holm (or another p.adjust) adjustment.",
+      "why": "Tukey assumes a common variance."
+    },
+    {
+      "wrong": "Choosing the adjustment method that makes the most pairs significant.",
+      "right": "Prespecify the method (Holm is the StatExplore default).",
+      "why": "Selecting the method by its results is selective inference."
+    }
+  ],
+  "limitations": [
+    "All-pairs families only; no user-defined planned contrasts in 1.5.",
+    "Families are per factor; no adjustment across factors or analyses.",
+    "Holm intervals are Bonferroni intervals; Welch-ANOVA intervals are unadjusted."
+  ],
+  "inputs": [
+    "A fitted one-way, Welch, factorial, ANCOVA, repeated-measures or mixed-design ANOVA",
+    "Adjustment: Holm (default), Tukey, Bonferroni, none (Welch ANOVA: Holm, Bonferroni, BH, none)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Estimated marginal means per factor (and all cells) with t intervals",
+    "Pairwise differences: estimate, SE, df, CI, t, adjusted p",
+    "Table notes naming the p adjustment, the family and the interval adjustment actually applied"
+  ],
+  "code": {
+    "method_id": "anova_oneway"
+  },
+  "examples": [
+    "ex.C10"
+  ],
+  "simulations": [
+    "SIM09"
+  ],
+  "exercises": [
+    "exr.C10.holm_ci",
+    "exr.C10.bonferroni"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The family (all pairs of which factor) and the adjustment method",
+      "Each difference with its direction and CI, stating whether the CI is simultaneous",
+      "Adjusted p-values",
+      "The model the means come from (pooled variance, adjusted for covariates, within-subject)"
+    ],
+    "examples": {
+      "apa7": "In pairwise comparisons of the estimated marginal means (family: the three pairs of groups), the difference B minus C was {{est_BC}}, 95% Tukey simultaneous CI [{{tukey_low_BC}}, {{tukey_high_BC}}], t({{df}}) = {{t_BC}}, Tukey-adjusted p = {{p_tukey_BC}} (Holm-adjusted p = {{p_holm_BC}}).",
+      "clinical": "Mean difference B minus C {{est_BC}} (95% Tukey simultaneous CI {{tukey_low_BC}} to {{tukey_high_BC}}; t = {{t_BC}}, df {{df}}; Tukey-adjusted p = {{p_tukey_BC}}, Holm-adjusted p = {{p_holm_BC}}).",
+      "general": "emmeans pairwise contrast B - C: {{est_BC}}, t = {{t_BC}} on {{df}} df; Tukey p = {{p_tukey_BC}} with simultaneous 95% CI {{tukey_low_BC}} to {{tukey_high_BC}}; Holm p = {{p_holm_BC}}."
+    },
+    "not_to_write": [
+      "'Post hoc tests showed significant differences' without the adjustment method or family.",
+      "Unadjusted per-comparison CIs described as simultaneous.",
+      "'Groups B and C were equivalent (adjusted p = .06).'"
+    ]
+  },
+  "valid_cases": [
+    "All pairwise comparisons after a one-way ANOVA with Holm or Tukey adjustment",
+    "Marginal comparisons of each factor in a factorial ANOVA without a strong interaction",
+    "Adjusted-mean comparisons after ANCOVA",
+    "Within-subject condition comparisons after repeated-measures ANOVA",
+    "Pairwise Welch tests with Holm after Welch ANOVA"
+  ],
+  "invalid_cases": [
+    "Tukey after Welch ANOVA (not offered)",
+    "Interpreting marginal comparisons of a factor involved in a strong crossover interaction as universal effects",
+    "Comparisons selected after looking at the means and then reported unadjusted"
+  ],
+  "tests": [],
+  "references": [
+    "holm_1979",
+    "benjamini_hochberg_1995",
+    "kramer_1956",
+    "hsu_1996",
+    "searle_speed_milliken_1980",
+    "lenth_emmeans_2026",
+    "maxwell_delaney_kelley_2018",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C10 r_pattern 'TukeyHSD(aov(y~group,data=d))' is one option only: StatExplore uses emmeans pairs() on the fitted model with Holm as the default (Tukey, Bonferroni, none; after Welch ANOVA pairwise Welch t with Holm / Bonferroni / BH / none). The card's 'planned linear combinations' (purpose, math Lβ) are not user-definable in 1.5: only all-pairs families are produced."
+}

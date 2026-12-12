@@ -1,0 +1,280 @@
+{
+  "id": "mi.MI01",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Missingness overview and pattern diagnostics",
+  "summary": "Describes how much is missing, where, and in which combinations, before any imputation decision; descriptive evidence, not a classifier of the missingness mechanism.",
+  "matrix_ids": [
+    "MI01"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T01",
+  "routes": [
+    "mi:MI01"
+  ],
+  "options": {},
+  "synonyms": [
+    "missing data summary",
+    "missingness patterns",
+    "md.pattern",
+    "missing value heatmap",
+    "complete cases",
+    "co-missingness",
+    "observed versus missing comparison",
+    "structural missing"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data",
+      "describe"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "Descriptive quantities of the frozen data view: missing counts and percentages per variable, per row and per pattern, complete-case count, co-missingness, and summaries of other variables among rows with and without a value.",
+    "null": "not applicable: the overview is descriptive; any optional observed-vs-missing comparison is an exploratory test of a stated difference, not a test of the missingness mechanism.",
+    "statistic": "Counts n_miss(j) and percentages 100 x n_miss(j) / n_eligible(j); pattern counts; complete-case n = number of rows with every selected variable observed.",
+    "interval": "not applicable for counts; optional observed-vs-missing differences are shown with their own CI and multiplicity statement when tests are requested."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How much of your data is missing, in which variables, and do the gaps tend to occur together? This is the first step before deciding between complete-case analysis and multiple imputation."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the overview",
+        "text": "- Per variable: how many values are missing and what percentage.\n- Per pattern: which combinations of variables are missing together, and for how many rows.\n- Complete cases: how many rows have every selected variable. Small per-variable gaps can add up to a large loss of rows.\n\nA value that does not apply (for example 'weeks pregnant' for a participant who cannot be pregnant) is **structurally missing**: it is not an unknown value and is never imputed."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The overview cannot tell you *why* values are missing. Rows with missing pain scores may differ from the others, but the data cannot prove that missingness is random.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "view",
+        "heading": "Frozen data view and denominators",
+        "text": "The overview is computed on the exact frozen data view (filters applied, rows removed counted once). Declared missing codes (e.g. 999 only when declared), blank/system missing, invalid or non-finite numbers, and structural not-applicable cells are kept as distinct states. Structural cells are excluded from the eligible denominator, or both denominators are shown explicitly."
+      },
+      {
+        "id": "contents",
+        "heading": "What the overview contains",
+        "text": "- n and missing count / percent per variable and per row.\n- Missingness patterns with counts and denominators (as in `mice::md.pattern`).\n- A missingness heatmap (a capped display sample is labelled as such) and co-missingness.\n- Observed-vs-missing group summaries: e.g. the mean age of rows with and without a pain score, with effect and CI; if tests are shown, multiplicity is stated."
+      },
+      {
+        "id": "mechanisms",
+        "heading": "Mechanisms in one paragraph",
+        "text": "With response indicator R: MCAR means P(R | Y_obs, Y_mis) = P(R); MAR means P(R | Y_obs, Y_mis) = P(R | Y_obs); MNAR means R still depends on the unobserved values after conditioning on the observed ones. Observed differences between rows with and without a value are evidence *against* MCAR for that comparison; they cannot distinguish MAR from MNAR."
+      },
+      {
+        "id": "use",
+        "heading": "How the overview guides the next step",
+        "text": "Use it to choose auxiliary variables (variables related to missingness or to the incomplete variables), to spot all-missing or nearly-empty variables, and to see how far the complete-case sample is from the intended sample. Whether complete-case analysis is biased depends on the estimand and model, not on a universal MCAR requirement (e.g. regression with missingness depending only on covariates can remain unbiased)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "selection",
+        "heading": "Selection, not just smaller n",
+        "text": "Complete-case analysis changes the population analysed when missingness relates to the outcome or to effect modifiers. A nursing follow-up that loses participants with worsening symptoms describes the improvers; the overview should show the excluded profile, not only the smaller n."
+      },
+      {
+        "id": "comparisons",
+        "heading": "Observed-versus-missing comparisons",
+        "text": "These are exploratory comparisons of observed variables between rows with and without a value. Many comparisons inflate false positives (state the family and adjustment); a non-significant difference is not evidence of MCAR (low power, or dependence on unobserved values). No output assigns a definitive mechanism."
+      },
+      {
+        "id": "structure",
+        "heading": "Structural and design-related missingness",
+        "text": "Skip-pattern and not-applicable cells, identifiers, design keys (cluster, time, strata, PSU, weights) and invalid inputs are never imputed automatically; StatExplore asks for a role declaration or correction. Paired, clustered and time membership are identified in the overview because whole clusters or later visits may be missing (monotone dropout)."
+      },
+      {
+        "id": "patterns",
+        "heading": "Monotone and arbitrary patterns",
+        "text": "A pattern is monotone if variables can be ordered so that a missing value implies all later variables are missing (typical of dropout). Monotone patterns permit sequential imputation; arbitrary patterns are handled by chained equations (MI03-MI06)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Data matrix Y (n rows, p variables) with response indicator R_ij = 1 if y_ij is observed. Eligible indicator E_ij = 0 for structurally not-applicable cells. Pattern of row i: the vector (R_i1, ..., R_ip)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimands",
+        "text": "Missing fraction of variable j: Σ_i E_ij (1 - R_ij) / Σ_i E_ij. Complete-case count: n_cc = Σ_i Π_j R_ij over the selected variables. Pattern counts: the number of rows sharing each distinct R vector. MCAR: P(R | Y) = P(R); MAR: P(R | Y) = P(R | Y_obs); MNAR otherwise."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Per-variable percent = 100 x n_miss(j) / n_eligible(j). Overall cell percent = 100 x Σ_ij (1 - R_ij) / (n p) (eligible cells only). Rows lost to complete-case analysis = n - n_cc; with missingness in different rows the losses add, so n_cc can be far below n - max_j n_miss(j)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Synthetic data with 12 rows and variables age, pain, sleep: pain missing in {{miss_pain}} rows ({{pct_pain}}%), sleep in {{miss_sleep}} rows ({{pct_sleep}}%), different rows, so only {{n_complete}} of {{n}} rows ({{pct_complete}}%) are complete; {{n_patterns}} patterns; {{pct_cells}}% of all cells missing. Mean age: {{age_pain_mis}} among rows missing pain vs {{age_pain_obs}} among rows with pain (descriptive only)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "age = (34, 41, 29, 52, 47, 38, 60, 45, 33, 56, 49, 40), pain = (5, NA, 4, 7, NA, 5, 8, 6, NA, 7, 6, 5), sleep = (6.5, 7.0, NA, 5.5, 6.0, NA, 5.0, 6.5, 7.5, NA, 5.5, 6.0) (synthetic)",
+    "r_check": "d <- data.frame(age = c(34, 41, 29, 52, 47, 38, 60, 45, 33, 56, 49, 40),\n  pain = c(5, NA, 4, 7, NA, 5, 8, 6, NA, 7, 6, 5),\n  sleep = c(6.5, 7.0, NA, 5.5, 6.0, NA, 5.0, 6.5, 7.5, NA, 5.5, 6.0))\ncc <- complete.cases(d)\nc(n = nrow(d), miss_pain = sum(is.na(d$pain)), pct_pain = 100 * mean(is.na(d$pain)),\n  miss_sleep = sum(is.na(d$sleep)), pct_sleep = 100 * mean(is.na(d$sleep)),\n  n_complete = sum(cc), pct_complete = 100 * mean(cc), n_patterns = nrow(unique(is.na(d))),\n  pct_cells = 100 * mean(is.na(as.matrix(d))), age_pain_mis = mean(d$age[is.na(d$pain)]),\n  age_pain_obs = mean(d$age[!is.na(d$pain)]))",
+    "values": {
+      "n": 12,
+      "miss_pain": 3,
+      "pct_pain": 25,
+      "miss_sleep": 3,
+      "pct_sleep": 25,
+      "n_complete": 6,
+      "pct_complete": 50,
+      "n_patterns": 3,
+      "pct_cells": 16.6666666666667,
+      "age_pain_mis": 40.3333333333333,
+      "age_pain_obs": 44.7777777777778
+    },
+    "kinds": {
+      "n": "count",
+      "miss_pain": "count",
+      "miss_sleep": "count",
+      "n_complete": "count",
+      "n_patterns": "count",
+      "pct_pain": "percent",
+      "pct_sleep": "percent",
+      "pct_complete": "percent",
+      "pct_cells": "percent",
+      "age_pain_mis": "estimate",
+      "age_pain_obs": "estimate"
+    },
+    "text": "Two variables each missing {{pct_pain}}% in different rows leave {{n_complete}} of {{n}} complete rows ({{pct_complete}}%)."
+  },
+  "assumptions": [
+    "The frozen data view, declared missing codes and structural applicability masks are correct.",
+    "Each row is one unit, or cluster / time membership is declared so missing visits and clusters are visible.",
+    "Observed-vs-missing comparisons are exploratory and do not classify the mechanism."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI02",
+      "when": "A formal (limited) test of MCAR for continuous multivariate-normal-type data."
+    },
+    {
+      "lesson": "mi.MI03",
+      "when": "Planning multiple imputation after the overview."
+    },
+    {
+      "lesson": "concept.missing_mechanisms",
+      "when": "Background on MCAR / MAR / MNAR and identifiability."
+    },
+    {
+      "lesson": "crosscutting.X04",
+      "when": "The general (non-MI) missingness and sample-flow tools."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "No variable has more than 25% missing, so the complete-case analysis keeps about 75% of rows.",
+      "right": "Check the complete-case count: with missingness in different rows it can be much lower than either per-variable figure suggests.",
+      "why": "Per-variable percentages do not add up to row loss in a simple way; patterns determine n_cc."
+    },
+    {
+      "wrong": "Rows with and without a pain score have similar ages (p > .05), so the data are MCAR.",
+      "right": "No clear age difference was seen between rows with and without pain; this does not establish MCAR and cannot rule out MNAR.",
+      "why": "A non-significant comparison has limited power and only concerns observed variables."
+    },
+    {
+      "wrong": "Coding 'not applicable' as missing and imputing it.",
+      "right": "Declare the structural mask; exclude those cells from the eligible denominator and from imputation.",
+      "why": "A structurally absent value has no true value to recover."
+    }
+  ],
+  "limitations": [
+    "Descriptive: cannot identify the missingness mechanism.",
+    "Heatmaps of large data may show a labelled display sample, not every row.",
+    "Observed-vs-missing tests are exploratory and multiplicity-sensitive."
+  ],
+  "inputs": [
+    "Frozen data view (filters, row identities)",
+    "Selected target and auxiliary variables",
+    "Declared missing codes and structural applicability masks",
+    "Optional cluster / pair / time identifiers"
+  ],
+  "outputs": [
+    "Per-variable and per-row missing counts and percents with denominators",
+    "Pattern table with counts",
+    "Missingness heatmap and co-missingness",
+    "Observed-vs-missing summaries with effects and CIs",
+    "Complete-case count and excluded profile"
+  ],
+  "code": {
+    "method_id": "mi:MI01"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM10"
+  ],
+  "exercises": [
+    "exr.MI01.rows",
+    "exr.MI01.structural"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Data view and denominators (eligible vs all rows)",
+      "Missing percent per variable",
+      "Complete-case n and how it compares with the full sample",
+      "Pattern summary (monotone / arbitrary)",
+      "Observed profile of excluded rows",
+      "That the mechanism was not established by the data"
+    ],
+    "examples": {
+      "apa7": "Pain scores were missing for {{miss_pain}} of {{n}} participants ({{pct_pain}}%) and sleep duration for {{miss_sleep}} ({{pct_sleep}}%); because these occurred in different participants, {{n_complete}} ({{pct_complete}}%) had complete data on both. Participants without a pain score had a mean age of {{age_pain_mis}} years versus {{age_pain_obs}} years.",
+      "clinical": "Complete data on pain and sleep were available for {{n_complete}}/{{n}} patients ({{pct_complete}}%); pain was missing for {{miss_pain}} ({{pct_pain}}%) and sleep for {{miss_sleep}} ({{pct_sleep}}%). Mean age {{age_pain_mis}} years (pain missing) vs {{age_pain_obs}} years (pain recorded).",
+      "general": "Missing data: pain {{miss_pain}}/{{n}} ({{pct_pain}}%), sleep {{miss_sleep}}/{{n}} ({{pct_sleep}}%); complete cases {{n_complete}} ({{pct_complete}}%); mean age {{age_pain_mis}} (pain missing) vs {{age_pain_obs}} (pain observed); descriptive, no mechanism inferred."
+    },
+    "not_to_write": [
+      "'The data were missing at random as shown by the missingness overview.'",
+      "'Only 25% of data were missing' when the complete-case analysis lost half the rows.",
+      "Reporting imputed values as observed values."
+    ]
+  },
+  "valid_cases": [
+    "Overview of selected targets and auxiliaries before planning MI",
+    "Separate eligible denominator for a skip-pattern variable",
+    "Observed-vs-missing comparison of baseline covariates with a stated multiplicity rule"
+  ],
+  "invalid_cases": [
+    "Treating 999 as missing without a declaration (refused: declare the code first)",
+    "Imputing structural not-applicable cells (refused)",
+    "Reading a non-significant observed-vs-missing test as proof of MCAR (not reported that way)"
+  ],
+  "tests": [],
+  "references": [
+    "rubin_1987",
+    "little_rubin_2019",
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "g_rubin_1976",
+    "g_schafer_graham_2002",
+    "sterne_2009",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}

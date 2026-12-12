@@ -1,0 +1,281 @@
+{
+  "id": "crosscutting.X03",
+  "version": 1,
+  "kind": "crosscutting",
+  "status": "supported",
+  "title": "Effects and confidence intervals",
+  "summary": "The standardized and raw effect sizes StatExplore reports, exactly how each is defined, which interval method it carries, and why no 'small / medium / large' labels are attached.",
+  "matrix_ids": [
+    "X03"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "cross:X03"
+  ],
+  "options": {},
+  "synonyms": [
+    "effect size",
+    "Cohen's d",
+    "Hedges' g",
+    "eta squared",
+    "omega squared",
+    "partial eta squared",
+    "odds ratio",
+    "risk ratio",
+    "Cramer's V",
+    "rank-biserial",
+    "noncentral t interval",
+    "Fisher z interval",
+    "standardized mean difference"
+  ],
+  "browse": {
+    "objective": [
+      "concepts",
+      "compare_means",
+      "association"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Cross-cutting tools"
+  },
+  "facts": {
+    "estimand": "Per effect: a population quantity such as (mu1 - mu2) / sigma (d), the proportion of variance explained (eta^2, omega^2), an odds or risk ratio, or a correlation; the raw effect (mean difference, coefficient) in original units is always shown alongside.",
+    "null": "not applicable: effect sizes are estimates with intervals; the matching test belongs to the analysis (an effect interval excluding the null value corresponds to that test only when both use the same method).",
+    "statistic": "Per effect, e.g. d = (mean1 - mean2) / pooled SD; g = J(df) x d; eta^2 = SS_effect / SS_total; omega^2 = (SS_effect - df_effect x MSE) / (SS_total + MSE); OR = exp(B); Cramer's V = sqrt(X^2 / (n (min(r, c) - 1))).",
+    "interval": "Exact noncentral-t inversion for d and g; noncentral-F inversion for one-way eta^2; Fisher z for Pearson and partial Pearson r; profile likelihood (Wald fallback) for logistic OR; Wald on the log scale for other ratios; Newcombe and Wald for risk differences; Katz for risk ratios; Woolf or exact conditional for 2x2 odds ratios; no interval (stated) where no established method is implemented."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What is an effect size?",
+        "text": "A p-value says how surprising the data would be if there were no effect; it does not say how big the effect is. An effect size answers 'how big?': a difference in means in the outcome's units, a ratio of odds, a correlation, or a standardized difference such as Cohen's d (the mean difference in SD units)."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read it",
+        "text": "Always read the effect with its confidence interval: the interval shows the range of effect sizes compatible with the data under the model. A wide interval means the size is poorly determined even if p is small.\n\nStatExplore never labels an effect 'small', 'medium' or 'large'. Whether a difference of half an SD matters depends on the field and the outcome, so you judge it in context."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A standardized effect does not tell you whether a change is important to a patient or a student, and a large effect in observational data is not evidence of cause."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "smd",
+        "heading": "Standardized mean differences",
+        "text": "- One sample: d = (mean - test value) / SD.\n- Two groups, pooled: d = (mean1 - mean2) / pooled SD; Hedges' g = J(n1 + n2 - 2) x d.\n- Welch: d uses the root mean of the two variances, sqrt((s1^2 + s2^2) / 2); its interval is typed 'proposed' because no established method exists.\n- Paired: d_z = mean difference / SD of differences; it is not comparable with an independent-groups d.\nOrientation follows the analysis (first level minus second)."
+      },
+      {
+        "id": "variance",
+        "heading": "Variance explained",
+        "text": "One-way ANOVA: eta^2 = SS_effect / SS_total with a noncentral-F interval, and omega^2 (less biased, no interval). Factorial designs: partial eta^2 = SS_term / (SS_term + SS_error), which is not the share of total variance, and generalized eta^2 (afex). Regression: R^2, adjusted R^2, R^2 change, partial R^2 and Cohen's f^2. Negative omega^2, epsilon^2 or adjusted R^2 are shown as computed, not truncated to 0."
+      },
+      {
+        "id": "ratios",
+        "heading": "Ratios and categorical effects",
+        "text": "Logistic odds ratios exp(B) with profile-likelihood intervals (Wald if profiling fails); rate ratios and mean ratios from GLMs with Wald intervals on the log scale; risk difference (Newcombe and Wald) and risk ratio (Katz) for 2x2 tables, with no automatic 0.5 correction for zero cells. Phi and Cramer's V have no interval. An odds ratio is not a risk ratio."
+      },
+      {
+        "id": "rank",
+        "heading": "Rank and correlation effects",
+        "text": "Pearson r with a Fisher z interval; Spearman and Kendall without an interval (a Pearson interval is not relabelled). Rank effects: probability of superiority U / (n1 n2), rank-biserial 2U / (n1 n2) - 1, Kruskal-Wallis epsilon^2, Kendall's W, without intervals."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report the raw effect in original units first, then a standardized effect if useful, naming its denominator (pooled SD, SD of differences) and its interval method."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "bias",
+        "heading": "Bias and correction",
+        "text": "d overestimates |delta| in small samples; g = J x d removes most of the bias (J(14) is about 0.95). eta^2 is positively biased, so its noncentral-F interval (for the population value) can exclude the sample eta^2: StatExplore permits this one case and says why. omega^2 and epsilon^2 are approximately unbiased and can be negative."
+      },
+      {
+        "id": "intervals",
+        "heading": "Interval methods",
+        "text": "The d interval inverts the noncentral t: under normality and equal variances, t has noncentrality delta / sqrt(1/n1 + 1/n2). StatExplore integrates the noncentral-t CDF numerically. Older results used an optimisation-based inversion (effectsize) that is inaccurate when a bound's noncentrality exceeds about 37.6; those legacy intervals are shown as computed but typed unsupported. Ratio intervals are formed on the log scale and exponentiated, so they are asymmetric."
+      },
+      {
+        "id": "comparability",
+        "heading": "Comparability",
+        "text": "Standardized effects from different designs or denominators are not interchangeable: d_z is inflated relative to d by the correlation between paired measures; partial eta^2 depends on the other factors in the model; a standardized regression beta depends on the predictor's SD in the sample. Restriction of range changes r and d without changing the raw slope or difference."
+      },
+      {
+        "id": "thresholds",
+        "heading": "Why no universal labels",
+        "text": "Cohen offered 0.2 / 0.5 / 0.8 as rough defaults when nothing else is known. Used as fixed categories they ignore measurement reliability, cost and context. StatExplore attaches the limitation 'no small / medium / large label: magnitude must be judged in context' instead."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Groups of size n1, n2 with means ybar1, ybar2, variances s1^2, s2^2; df = n1 + n2 - 2; pooled SD s_p = sqrt( ((n1 - 1) s1^2 + (n2 - 1) s2^2) / df ). Population standardized difference delta = (mu1 - mu2) / sigma."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimands",
+        "text": "delta (two-group d), the correlation rho (Pearson), the population share of variance eta^2 = sigma_effect^2 / sigma_total^2 (ANOVA)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "d = (ybar1 - ybar2) / s_p = t x sqrt(1/n1 + 1/n2). g = J(df) d with J(m) = Gamma(m/2) / ( sqrt(m/2) Gamma((m - 1)/2) ). CI for delta: find lambda_L, lambda_U with P(T'(df, lambda_L) <= t) = 1 - alpha/2 and P(T'(df, lambda_U) <= t) = alpha/2; limits = lambda x sqrt(1/n1 + 1/n2). Fisher z: tanh( atanh(r) +/- z_(1 - alpha/2) / sqrt(n - 3) ); partial r uses sqrt(n - 3 - k). eta^2 interval: invert the noncentral F in lambda, then lambda / (lambda + N)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Groups a and b (n = 8 each): mean difference {{diff}}, pooled SD {{sp}}, t({{df}}) = {{t}}, d = {{d}} (95% CI {{d_low}} to {{d_high}}), g = {{g}}. For x = 1..10 and the listed y, r = {{r}} with Fisher z 95% CI {{r_low}} to {{r_high}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "a = c(23, 25, 28, 30, 26, 27, 31, 24), b = c(21, 24, 27, 22, 26, 20, 25, 23); x = 1:10, y = c(2.1, 2.9, 3.2, 4.8, 4.1, 6.3, 5.9, 7.7, 8.4, 8.1) (synthetic)",
+    "r_check": "a <- c(23, 25, 28, 30, 26, 27, 31, 24); b <- c(21, 24, 27, 22, 26, 20, 25, 23)\nn1 <- length(a); n2 <- length(b); df <- n1 + n2 - 2\nsp <- sqrt(((n1 - 1) * var(a) + (n2 - 1) * var(b)) / df)\nd <- (mean(a) - mean(b)) / sp\nJ <- exp(lgamma(df / 2) - log(sqrt(df / 2)) - lgamma((df - 1) / 2))\ntobs <- unname(t.test(a, b, var.equal = TRUE)$statistic)\nk <- sqrt(1 / n1 + 1 / n2)\nlo <- suppressWarnings(uniroot(function(nc) pt(tobs, df, nc) - 0.975, c(-10, 15), tol = 1e-12)$root) * k\nhi <- suppressWarnings(uniroot(function(nc) pt(tobs, df, nc) - 0.025, c(-10, 15), tol = 1e-12)$root) * k\nx <- 1:10; y <- c(2.1, 2.9, 3.2, 4.8, 4.1, 6.3, 5.9, 7.7, 8.4, 8.1)\nr <- cor(x, y); z <- qnorm(0.975)\nc(diff = mean(a) - mean(b), sp = sp, d = d, g = d * J, t = tobs, df = df, d_low = lo, d_high = hi, r = r, r_low = tanh(atanh(r) - z / sqrt(10 - 3)), r_high = tanh(atanh(r) + z / sqrt(10 - 3)))",
+    "values": {
+      "diff": 3.25,
+      "sp": 2.63899331455874,
+      "d": 1.23153021346074,
+      "g": 1.16415039905504,
+      "t": 2.46306042692149,
+      "df": 14,
+      "d_low": 0.134383339766311,
+      "d_high": 2.29269375479617,
+      "r": 0.971242164758033,
+      "r_low": 0.879364503391034,
+      "r_high": 0.993390619785925
+    },
+    "kinds": {
+      "t": "stat",
+      "df": "df",
+      "sp": "se",
+      "r": "correlation",
+      "r_low": "correlation",
+      "r_high": "correlation"
+    },
+    "text": "Two groups of 8: mean difference {{diff}}, d = {{d}} (95% CI {{d_low}} to {{d_high}}), g = {{g}}; correlation r = {{r}} (95% CI {{r_low}} to {{r_high}})."
+  },
+  "assumptions": [
+    "Noncentral-t intervals for d assume normal outcomes with equal variances (pooled d).",
+    "Fisher z intervals assume approximately bivariate normal data.",
+    "Ratio intervals are large-sample (Wald / profile) unless labelled exact."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.effect_sizes",
+      "when": "General concepts of effect size and practical importance."
+    },
+    {
+      "lesson": "concept.clinical_vs_statistical",
+      "when": "Judging whether an effect matters."
+    },
+    {
+      "lesson": "method.C14",
+      "when": "Bootstrap intervals when the normal-theory interval is doubtful."
+    },
+    {
+      "lesson": "concept.ci",
+      "when": "What a confidence interval means."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "d = 0.55, a medium effect.",
+      "right": "d = 0.55 (95% CI 0.05 to 1.04): the mean difference is about half a pooled SD, but the interval is compatible with differences from negligible to about one SD.",
+      "why": "Cohen's labels are not universal; the interval shows how imprecise the estimate is."
+    },
+    {
+      "wrong": "Partial eta squared = .30, so the factor explains 30% of the variance in the outcome.",
+      "right": "Partial eta squared = .30: the factor's share of the variance not explained by the other terms.",
+      "why": "Partial eta^2 excludes the other effects from the denominator."
+    },
+    {
+      "wrong": "OR = 2.1, so the risk doubles.",
+      "right": "The odds of the event are 2.1 times as high; the risk ratio is smaller when the outcome is common.",
+      "why": "Odds ratios and risk ratios diverge unless the event is rare."
+    },
+    {
+      "wrong": "Reporting the Pearson CI for Spearman's rho.",
+      "right": "Report rho without an interval, or a bootstrap interval if one is computed.",
+      "why": "StatExplore does not relabel a Pearson interval as a rank-correlation interval."
+    }
+  ],
+  "limitations": [
+    "No small / medium / large labels.",
+    "Several effects have no interval in this release (omega^2, partial and generalized eta^2, R^2, Spearman, Kendall, rank effects, Cramer's V); this is stated, not hidden.",
+    "The Welch d interval is typed 'proposed' (not an established method).",
+    "Standardized effects depend on the SD of the sample and the design."
+  ],
+  "inputs": [
+    "A completed analysis whose capability record defines effects"
+  ],
+  "outputs": [
+    "Effect table: name, definition, estimate, interval and its method, interval status (implemented / proposed / unsupported) with reasons, limitations"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [
+    "SIM01",
+    "SIM02"
+  ],
+  "exercises": [
+    "exr.X03.partial_eta",
+    "exr.X03.d_numeric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Raw effect in original units with CI",
+      "Standardized effect, its denominator and interval method",
+      "Orientation (which group minus which)",
+      "No size adjectives without a field-specific justification"
+    ],
+    "examples": {
+      "apa7": "Group a scored higher than group b by {{diff}} points, t({{df}}) = {{t}}, d = {{d}}, 95% CI [{{d_low}}, {{d_high}}], g = {{g}}; for the second variable pair, r = {{r}}, 95% CI [{{r_low}}, {{r_high}}].",
+      "clinical": "Mean difference {{diff}} points (a minus b; t = {{t}}, df {{df}}); standardized difference d = {{d}} (95% CI {{d_low}} to {{d_high}}; Hedges' g {{g}}); correlation r = {{r}} (95% CI {{r_low}} to {{r_high}}).",
+      "general": "Difference in means = {{diff}}; Student t = {{t}} on {{df}} df; Cohen's d (pooled SD) = {{d}}, exact noncentral-t 95% CI {{d_low}} to {{d_high}}; Hedges' g = {{g}}. Pearson r = {{r}}, Fisher z 95% CI {{r_low}} to {{r_high}}."
+    },
+    "not_to_write": [
+      "'A large effect (d = 1.2)' as a fact.",
+      "'eta squared = .14, so 14% of the variance is explained' for a partial eta squared.",
+      "A standardized effect without its denominator or interval."
+    ]
+  },
+  "valid_cases": [
+    "Pooled d and g with noncentral-t intervals after Student's t",
+    "Odds ratio with profile-likelihood interval after logistic regression",
+    "Negative omega squared reported as computed"
+  ],
+  "invalid_cases": [
+    "Hedges' g with df <= 1 (J undefined)",
+    "Risk ratio with a zero cell (no automatic 0.5 correction; unavailable)",
+    "Ratio effect with an estimate <= 0 (refused)",
+    "Fisher z interval when |r| = 1"
+  ],
+  "tests": [],
+  "references": [
+    "cohen_1988",
+    "hedges_olkin_1985",
+    "steiger_fouladi_1997",
+    "olejnik_algina_2003_ges",
+    "lakens_2013",
+    "cumming_2014",
+    "newcombe_1998_difference",
+    "fisher_1921_z",
+    "katz_1978",
+    "woolf_1955",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11"
+}

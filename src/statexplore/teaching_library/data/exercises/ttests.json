@@ -1,0 +1,37 @@
+[
+  {
+    "id": "exr.C01.ci",
+    "type": "interpret_ci",
+    "objective": "Interpret a confidence interval for a mean correctly.",
+    "lessons": ["method.C01", "concept.ci"],
+    "prompt": "A one-sample t-test of n = 8 scores against 5 gives a 95% CI for the mean of [5.08, 6.25]. Which statement is correct?",
+    "mode": "choice",
+    "options": [
+      "There is a 95% probability that the population mean lies between 5.08 and 6.25.",
+      "The procedure that produced this interval covers the population mean in 95% of repeated samples; means between 5.08 and 6.25 are compatible with the data under the model.",
+      "95% of the individual scores lie between 5.08 and 6.25.",
+      "Because 5 is outside the interval, the population mean is certainly above 5."
+    ],
+    "correct": [1],
+    "feedback": [
+      "Not quite: the population mean is fixed; the 95% describes the long-run behaviour of the method, not a probability for this one interval.",
+      "Correct: coverage is a property of the procedure; the interval lists the compatible values under the assumptions.",
+      "No: a confidence interval for the mean is about the mean, not about individual values (that would be a reference or prediction range).",
+      "No: an interval that excludes 5 matches p < .05 for the two-sided test, but it does not make the conclusion certain."
+    ],
+    "rationale": "Confidence intervals describe the long-run coverage of a method (Neyman 1937); they are not posterior probabilities and they do not describe individual observations."
+  },
+  {
+    "id": "exr.C01.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute a one-sample t statistic from summary values.",
+    "lessons": ["method.C01"],
+    "prompt": "A sample of n = 16 has mean 52.0 and SD 8.0. Compute the one-sample t statistic against mu0 = 48 (two decimals).",
+    "mode": "numeric",
+    "answer": 2.0,
+    "tolerance": 0.005,
+    "r_check": "(52 - 48) / (8 / sqrt(16))",
+    "hint": "t = (mean - mu0) / (s / sqrt(n)).",
+    "rationale": "SE = 8 / sqrt(16) = 2, so t = (52 - 48) / 2 = 2.00 on 15 df."
+  }
+]

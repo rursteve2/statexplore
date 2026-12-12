@@ -1,0 +1,328 @@
+{
+  "id": "method.C49",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Non-Gaussian mixed models (binary, ordinal, multinomial)",
+  "summary": "Logistic-type mixed models for repeated binary, ordinal or nominal outcomes; coefficients are conditional (subject-specific) log-odds, not population-average effects.",
+  "matrix_ids": [
+    "C49"
+  ],
+  "rev1_card": "C49",
+  "rev2_topic": null,
+  "routes": [
+    "mixed:engine=glmer",
+    "mixed:engine=clmm",
+    "mixed:engine=mblogit",
+    "mixed:family=binomial",
+    "mixed:family=ordinal",
+    "mixed:family=multinomial"
+  ],
+  "options": {
+    "mixed:engine=glmer": "lme4::glmer, binomial family, logit link: binary repeated outcome with random intercept (and optionally slope, or a higher-level cluster). Estimation by Laplace approximation (nAGQ = 1, default) or adaptive Gauss-Hermite quadrature (nAGQ > 1, only for a single random intercept). Wald z tests and likelihood-ratio term tests.",
+    "mixed:engine=clmm": "ordinal::clmm, cumulative logit (proportional odds) with random effects; Laplace or adaptive quadrature (single random intercept). Thresholds and log-odds coefficients; joint Wald term tests. The proportional-odds assumption is not tested for the mixed model.",
+    "mixed:engine=mblogit": "mclogit::mblogit, baseline-category logits with a random intercept per participant only, estimated by penalized quasi-likelihood (PQL) - an approximation that can bias variances and coefficients towards zero with few observations per person or rare categories. Wald tests only; no likelihood-ratio tests.",
+    "mixed:family=binomial": "Binary outcome (exactly two observed values). The modelled event is the second category by default (the variable's reference level, if set, is the non-event) or the event chosen explicitly; engine glmer (or geepack with the GEE estimator).",
+    "mixed:family=ordinal": "Ordered categorical outcome with 3+ categories and an approved order; cumulative logit mixed model (clmm). A positive coefficient shifts responses towards higher categories for the same participant.",
+    "mixed:family=multinomial": "Nominal outcome with 3+ categories; each category compared with the reference (first category by default) through baseline-category logits (mblogit, PQL, random intercept only)."
+  },
+  "synonyms": [
+    "GLMM",
+    "generalized linear mixed model",
+    "mixed-effects logistic regression",
+    "glmer",
+    "random-intercept logistic model",
+    "ordinal mixed model",
+    "clmm",
+    "multinomial mixed model",
+    "mblogit",
+    "conditional odds ratio"
+  ],
+  "browse": {
+    "objective": [
+      "repeated_change",
+      "explain_outcome"
+    ],
+    "variables": [
+      "binary",
+      "ordinal",
+      "nominal"
+    ],
+    "design": [
+      "longitudinal",
+      "repeated_measures",
+      "clustered"
+    ],
+    "family": "Mixed and longitudinal"
+  },
+  "facts": {
+    "estimand": "Conditional (subject-specific) coefficients: logit P(Y = event | X, b_i) = X B + Z b_i (cumulative logits for ordinal, baseline-category logits for multinomial); exp(B) = odds ratio for the same participant (same random effects), not a population-average odds ratio.",
+    "null": "H0: a coefficient = 0 (OR = 1); for a term, all its coefficients = 0.",
+    "statistic": "Wald z = B / SE; term tests: likelihood-ratio chi-square of refits without the term (glmer), joint Wald chi-square (clmm, mblogit). No denominator-df procedure.",
+    "interval": "Wald interval B +/- z(1 - alpha/2) x SE, exponentiated to an odds-ratio (or relative-risk-ratio) interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When a yes/no (or ordered, or categorical) outcome is recorded repeatedly for the same people, how do the odds of each response change with time and predictors, allowing each person their own baseline tendency?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "An odds ratio from this model compares situations for the same person (or for people with the same personal tendency): for example how much the odds of the event change from one visit to the next for a given participant. The random-effect SD says how much people's baseline log-odds differ. StatExplore also shows predicted probabilities two ways: for a 'typical' participant (random effect 0) and averaged over all participants."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The conditional odds ratio is not the population-level odds ratio, a risk ratio or a causal effect. For a predictor that is constant within each person (e.g. sex), it compares different people who happen to have the same random effect, not a change within a person."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model and estimand",
+        "text": "Binary: logit P(Y_ij = 1 | b_i) = x_ij'B + z_ij'b_i, b_i ~ N(0, G) (glmer). Ordinal: logit P(Y_ij <= k | b_i) = theta_k - (x_ij'B + b_i) (clmm), one OR for every cut-point. Multinomial: log(P(Y = c)/P(Y = ref) | b_i) = x'B_c + b_ic (mblogit, random intercept only). Because the link is nonlinear, conditional (subject-specific) and marginal (population-average) effects differ: marginal log-odds ratios are attenuated towards 0, more so the larger the random-effect variance."
+      },
+      {
+        "id": "estimation",
+        "heading": "Estimation",
+        "text": "The likelihood integrates over the random effects and has no closed form. glmer and clmm use the Laplace approximation (nAGQ = 1, default) or adaptive Gauss-Hermite quadrature with more points (only for a single random intercept, no cluster, not multinomial). mblogit uses penalized quasi-likelihood (PQL), an approximation without a true likelihood (no LR tests, no AIC)."
+      },
+      {
+        "id": "inference",
+        "heading": "Tests and intervals",
+        "text": "Wald z tests and Wald CIs (exponentiated). glmer: likelihood-ratio term tests by refitting without each term (marginality respected). clmm / mblogit: joint Wald chi-square per term. The Satterthwaite / Kenward-Roger options do not apply (refused). Residual correlation structures (AR(1), unstructured) are refused for these families: use random effects, or GEE with an AR(1) working correlation for a binary outcome."
+      },
+      {
+        "id": "coding",
+        "heading": "Outcome coding",
+        "text": "Binary: the modelled event is the second observed category (the variable's reference level, if set, is the non-event) unless chosen. Ordinal: the approved category order; the coding direction is shown. Multinomial: reference = first category unless chosen; at least 3 observed categories."
+      },
+      {
+        "id": "checks",
+        "heading": "Diagnostics",
+        "text": "Singular fit and convergence messages (glmer), Hessian condition number and near-zero variance (clmm), PQL non-convergence (mblogit), and warnings for categories with fewer than 10 rows. Separation (a predictor perfectly predicting the outcome) can produce huge coefficients and SEs."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "conditional_marginal",
+        "heading": "Conditional versus population-average predictions",
+        "text": "Setting the random effect to 0 gives the probability for a median participant, which is not the population-average probability: P_marginal(x) = integral of expit(x'B + b) dN(b; 0, sigma^2). StatExplore's 'Predicted probabilities' table reports both; the population average is computed by Monte Carlo over 4,000 simulated participants (fixed seed), so it carries a small simulation error. For a random intercept, marginal log-odds ratios are approximately B / sqrt(1 + 0.346 sigma^2) (Zeger, Liang and Albert 1988)."
+      },
+      {
+        "id": "approximation",
+        "heading": "Laplace, quadrature and PQL",
+        "text": "Laplace is accurate when each participant contributes enough information; with few binary observations per person and large variance it can bias the variance component and coefficients. Adaptive quadrature with more points (nAGQ > 1) is more accurate but available here only for one random intercept. PQL (mblogit) is known to underestimate variance components and shrink fixed effects towards zero for binary-type data with few observations per cluster (Breslow and Clayton 1993)."
+      },
+      {
+        "id": "ordinal_po",
+        "heading": "Proportional odds in clmm",
+        "text": "clmm assumes one coefficient per predictor across all cut-points. The assumption is not tested for the mixed model; a nominal test from single-level ordinal regression ignores the dependence and is only an auxiliary marginal check."
+      },
+      {
+        "id": "missing",
+        "heading": "Missing data",
+        "text": "All available observations are used; the likelihood-based estimates are consistent under MAR given the modelled data if the model is correct (only approximately for PQL). MAR cannot be verified from the data."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Participant i, occasion j; binary y_ij; eta_ij = x_ij'B + z_ij'b_i; b_i ~ N(0, G); p_ij = expit(eta_ij)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "B: conditional log-odds ratios given b_i. Marginal probability at x: integral expit(x'B + z'b) phi(b; 0, G) db. H0: B_j = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Likelihood and algorithm",
+        "text": "L(B, G) = prod_i integral prod_j p_ij^y_ij (1 - p_ij)^(1 - y_ij) phi(b; 0, G) db. The integral has no closed form. Laplace replaces it by a second-order expansion of the integrand around its mode; adaptive Gauss-Hermite quadrature evaluates it at nAGQ points centred and scaled at the mode; the approximate log-likelihood is maximized numerically. PQL (mblogit) instead iterates a linearized working model with normal random effects (penalized quasi-likelihood), without a true likelihood. SEs from the approximate observed information; Wald z = B_j / SE_j; LR = 2 (l_full - l_reduced) ~ chi-square(q)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "40 simulated participants x 4 occasions (seed 2026), {{events}} events of 160. glmer (Laplace): time log-OR {{b}} (SE {{se}}), z = {{z}}, p = {{p}}, conditional OR {{or}} (95% CI {{or_low}} to {{or_high}}); random-intercept SD {{sd_id}}; LR test of time chi-square {{lr}}, p = {{p_lr}}. With 10-point adaptive quadrature the time coefficient is {{b_agq10}}. At time 0: conditional probability (random effect 0) {{p_cond0}}; population-average probability {{p_pa0}} by numerical integration, {{p_pa0_mc}} by StatExplore's 4,000-participant Monte Carlo (seed 20261121)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Simulated in the check (set.seed(2026)): 40 participants x 4 occasions, true random-intercept SD 1.5, binary outcome.",
+    "r_check": "set.seed(2026)\nn <- 40; d <- data.frame(id = factor(rep(1:n, each = 4)), time = rep(0:3, n))\nu <- rep(rnorm(n, 0, 1.5), each = 4)\nd$y <- rbinom(4 * n, 1, plogis(-1 + 0.6 * d$time + u))\ng <- lme4::glmer(y ~ time + (1 | id), data = d, family = binomial(), nAGQ = 1)\ng0 <- lme4::glmer(y ~ 1 + (1 | id), data = d, family = binomial(), nAGQ = 1)\ng10 <- lme4::glmer(y ~ time + (1 | id), data = d, family = binomial(), nAGQ = 10)\nco <- coef(summary(g)); b <- co['time', 1]; se <- co['time', 2]; z <- qnorm(0.975)\ns2 <- as.numeric(lme4::VarCorr(g)$id); b0 <- unname(lme4::fixef(g)[1])\npa <- integrate(function(v) plogis(b0 + v) * dnorm(v, 0, sqrt(s2)), -Inf, Inf, rel.tol = 1e-10)$value\nset.seed(20261121); B <- matrix(MASS::mvrnorm(4000, 0, matrix(s2)), nrow = 4000)\nlr <- 2 * (as.numeric(logLik(g)) - as.numeric(logLik(g0)))\nc(events = sum(d$y), b = b, se = se, z = co['time', 3], p = co['time', 4], or = exp(b), or_low = exp(b - z * se), or_high = exp(b + z * se),\n  sd_id = sqrt(s2), lr = lr, p_lr = pchisq(lr, 1, lower.tail = FALSE), b_agq10 = unname(lme4::fixef(g10)[2]),\n  p_cond0 = plogis(b0), p_pa0 = pa, p_pa0_mc = mean(plogis(b0 + B[, 1])))",
+    "values": {
+      "events": 74,
+      "b": 0.781598305462189,
+      "se": 0.214319349649619,
+      "z": 3.64688632519644,
+      "p": 0.000265437279785392,
+      "or": 2.18496171239394,
+      "or_low": 1.4355385844329,
+      "or_high": 3.32562129391556,
+      "sd_id": 1.89852735453478,
+      "lr": 16.6334550335886,
+      "p_lr": 4.53441060438602e-05,
+      "b_agq10": 0.790345779185197,
+      "p_cond0": 0.191621058685922,
+      "p_pa0": 0.287048817175251,
+      "p_pa0_mc": 0.285845676405028
+    },
+    "kinds": {
+      "p": "p",
+      "p_lr": "p",
+      "z": "stat",
+      "lr": "stat",
+      "se": "se",
+      "events": "count",
+      "or": "ratio",
+      "or_low": "ratio",
+      "or_high": "ratio",
+      "p_cond0": "probability",
+      "p_pa0": "probability",
+      "p_pa0_mc": "probability"
+    },
+    "text": "Conditional odds ratio per occasion {{or}} (95% CI {{or_low}} to {{or_high}}), z = {{z}}, p = {{p}}; random-intercept SD {{sd_id}}."
+  },
+  "assumptions": [
+    "Participants (clusters) independent of each other.",
+    "Correct link and linear predictor; normal random effects.",
+    "Observations independent given the random effects (no residual autocorrelation is modelled).",
+    "Ordinal: proportional odds conditional on the random effects.",
+    "Missing occasions MAR given the modelled data."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C50",
+      "when": "Population-average (marginal) odds ratios with robust SEs are the target (binary outcomes)."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "One observation per unit (no repeated measures or clustering)."
+    },
+    {
+      "lesson": "method.C41",
+      "when": "Single-level ordinal outcome."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "The repeated outcome is continuous."
+    },
+    {
+      "lesson": "concept.conditional_marginal",
+      "when": "To understand why conditional and marginal effects differ under a nonlinear link."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Reporting the glmer odds ratio as the population-level odds ratio and comparing it directly with a GEE odds ratio.",
+      "right": "Call it a conditional (subject-specific) odds ratio; GEE estimates a different, population-average quantity that is usually closer to 1.",
+      "why": "With a logit link the two estimands differ whenever the random-effect variance is > 0."
+    },
+    {
+      "wrong": "Plotting predictions with the random effect set to 0 and calling them population-average probabilities.",
+      "right": "Label them 'typical participant (random effect 0)'; use StatExplore's population-average column for the average probability.",
+      "why": "expit of the average linear predictor is not the average of expit."
+    },
+    {
+      "wrong": "Interpreting the conditional OR of sex as the change in odds when a person's sex changes.",
+      "right": "It compares participants of different sex with the same random-effect value.",
+      "why": "For between-person predictors the subject-specific interpretation is a comparison of different people."
+    },
+    {
+      "wrong": "Using a likelihood-ratio test for a multinomial (mblogit) mixed model.",
+      "right": "Use the joint Wald tests StatExplore reports.",
+      "why": "PQL maximizes a quasi-likelihood; LR tests are not available."
+    }
+  ],
+  "limitations": [
+    "Logit links only; binary, ordinal (cumulative logit) and multinomial (baseline-category) families.",
+    "No residual correlation structures for these families.",
+    "Adaptive quadrature only for a single random intercept; multinomial: random intercept per participant only, PQL approximation.",
+    "Population-average probabilities are Monte Carlo approximations (4,000 draws).",
+    "No count mixed models in this release."
+  ],
+  "inputs": [
+    "Outcome (binary / ordinal / nominal) and family",
+    "Participant ID, optional time and form",
+    "Predictors and interactions",
+    "Random effects (intercept, slopes; multinomial intercept only)",
+    "Optional higher-level cluster (not multinomial)",
+    "Quadrature points nAGQ (glmer / clmm)",
+    "Event category (binary) or reference category (multinomial)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Fixed effects: log-odds, SE, z, p, odds ratio (RRR for multinomial) with CI",
+    "Thresholds (ordinal)",
+    "Term tests (LR for glmer; joint Wald for clmm / mblogit)",
+    "Random-effect variances (latent logit scale)",
+    "Model fit: observations, participants, events, logLik / AIC / BIC (not PQL), convergence",
+    "Predicted probabilities: conditional and population-average (glmer)"
+  ],
+  "code": {
+    "method_id": "mixed:engine=glmer"
+  },
+  "examples": [
+    "ex.C49"
+  ],
+  "simulations": [
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.C49.conditional",
+    "exr.C49.pql"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Family, link, engine and estimation (Laplace / nAGQ / PQL)",
+      "Random part",
+      "Event or reference category",
+      "Conditional ORs with CIs, labelled as subject-specific",
+      "Random-effect variance",
+      "Convergence / singularity",
+      "If probabilities are shown: conditional or population-average"
+    ],
+    "examples": {
+      "apa7": "A logistic mixed model with a random intercept per participant (Laplace approximation) showed increasing odds of the event over occasions, conditional OR = {{or}}, 95% CI [{{or_low}}, {{or_high}}], z = {{z}}, p = {{p}}; random-intercept SD = {{sd_id}}.",
+      "clinical": "For a given participant, the odds of the event were {{or}} times higher at each subsequent visit (subject-specific OR, 95% CI {{or_low}} to {{or_high}}; mixed-effects logistic regression, z = {{z}}, p = {{p}}; between-participant SD of log-odds {{sd_id}}).",
+      "general": "GLMM (lme4::glmer, binomial logit, random intercept, Laplace): time log-OR conditional OR = {{or}}, 95% Wald CI {{or_low}} to {{or_high}}; z = {{z}}, p = {{p}}; random-intercept SD = {{sd_id}}."
+    },
+    "not_to_write": [
+      "'In the population as a whole, the odds of the event increase by this odds ratio per visit' (a marginal claim made from a conditional OR).",
+      "'Setting the random effect to zero gives the average probability.'",
+      "'The PQL model fitted better (lower AIC).'"
+    ]
+  },
+  "valid_cases": [
+    "Repeated binary symptom status over 4 visits with a random intercept",
+    "Ordinal pain rating at each visit with a random intercept (clmm)",
+    "Nominal choice repeated within participants with a random intercept (mblogit)",
+    "Pupils within schools: binary outcome with school random intercept and participant nesting (glmer)"
+  ],
+  "invalid_cases": [
+    "AR(1) or unstructured residuals with a binary / ordinal / multinomial outcome (refused)",
+    "Random effects 'None' (refused: choose GEE)",
+    "nAGQ > 1 with random slopes, a cluster or a multinomial outcome (refused)",
+    "Multinomial with random slopes or a cluster (refused)",
+    "Kenward-Roger or LRT inference option (refused: Gaussian lme4 only)",
+    "Binary family with 3 observed values (refused)",
+    "Ordinal family on a nominal variable without approved order (refused)"
+  ],
+  "references": [
+    "breslow_clayton_1993",
+    "bates_2015_lme4",
+    "ordinal_pkg",
+    "mclogit_pkg",
+    "zeger_liang_albert_1988",
+    "agresti_2013",
+    "fitzmaurice_2011",
+    "r_core_2026",
+    "teaching_library_rev1"
+  ],
+  "reviewed": "2026-12-11",
+  "tests": []
+}

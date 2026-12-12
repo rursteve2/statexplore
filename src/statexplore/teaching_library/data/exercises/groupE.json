@@ -1,0 +1,512 @@
+[
+  {
+    "id": "exr.P01.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute two-sided power of a one-sample t test with the noncentral t distribution.",
+    "lessons": [
+      "power.P01"
+    ],
+    "prompt": "A one-sample t test is planned with n = 25, d = 0.4 and two-sided alpha = 0.05. Using the noncentral t (df = n - 1, ncp = d sqrt(n)) and both rejection tails, what is the power (three decimals)?",
+    "mode": "numeric",
+    "answer": 0.484018280695608,
+    "tolerance": 0.0005,
+    "r_check": "n <- 25; d <- 0.4; q <- qt(0.975, n - 1)\npt(q, n - 1, ncp = d * sqrt(n), lower.tail = FALSE) + pt(-q, n - 1, ncp = d * sqrt(n))",
+    "hint": "ncp = 0.4 x 5 = 2; q = qt(0.975, 24). Or power.t.test(n = 25, delta = 0.4, sd = 1, type = \"one.sample\", strict = TRUE).",
+    "rationale": "Power = P(T' > q) + P(T' < -q) with T' ~ noncentral t(24, 2); the lower tail is negligible here."
+  },
+  {
+    "id": "exr.P01.posthoc",
+    "type": "spot_mistake",
+    "objective": "Recognise observed (post hoc) power as uninformative.",
+    "lessons": [
+      "power.P01",
+      "concept.power_planning"
+    ],
+    "prompt": "A report says: 'The difference was not significant (p = .30). Observed power computed from the sample effect was 0.18, so the study was underpowered and the true effect is probably zero.' What is wrong?",
+    "mode": "choice",
+    "options": [
+      "Nothing: low observed power shows the effect is zero.",
+      "Observed power is a function of the p-value and adds no information; non-significance does not show the effect is zero. Report the estimate with its CI; power belongs to the prospective plan.",
+      "The observed power should have been computed with a one-sided test.",
+      "Observed power is fine but should be compared with 0.80 instead of being interpreted."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: low observed power follows automatically from a large p-value and says nothing about the true effect.",
+      "Correct: observed power is a monotone transform of p (Hoenig & Heisey 2001), and absence of evidence is not evidence of absence.",
+      "Incorrect: the sidedness does not fix the circular logic.",
+      "Incorrect: comparing observed power with 0.80 is the same fallacy; StatExplore never computes observed power."
+    ],
+    "rationale": "Power is a planning quantity for assumed effects; after the study, the confidence interval shows which effects are compatible with the data."
+  },
+  {
+    "id": "exr.P02.dz",
+    "type": "worked_numeric",
+    "objective": "Convert raw pre-post planning values to d_z.",
+    "lessons": [
+      "power.P02"
+    ],
+    "prompt": "Planned mean change 4 points; SD 12 at both visits; expected correlation between visits 0.5. What is d_z (three decimals)?",
+    "mode": "numeric",
+    "answer": 0.333333333333333,
+    "tolerance": 0.0005,
+    "r_check": "sdd <- sqrt(12^2 + 12^2 - 2 * 0.5 * 12 * 12)\n4 / sdd",
+    "hint": "SD_diff = sqrt(SD1^2 + SD2^2 - 2 rho SD1 SD2).",
+    "rationale": "With rho = 0.5 and equal SDs, SD_diff = 12, so d_z = 4 / 12; only at rho = 0.5 does d_z equal the between-subject d."
+  },
+  {
+    "id": "exr.P02.pairs",
+    "type": "identify_design",
+    "objective": "Count the sample size of a paired design correctly.",
+    "lessons": [
+      "power.P02"
+    ],
+    "prompt": "Forty participants are each measured before and after training (80 data rows). For the paired t-test plan, which n is used?",
+    "mode": "choice",
+    "options": [
+      "n = 80 observations",
+      "n = 40 pairs",
+      "n = 39 (the df)",
+      "n = 20 per occasion"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: the paired test analyses one difference per participant.",
+      "Correct: n counts pairs (participants); df = n - 1.",
+      "Incorrect: 39 is the df, not n.",
+      "Incorrect: every participant is measured at both occasions."
+    ],
+    "rationale": "The paired t-test is a one-sample t-test of n differences."
+  },
+  {
+    "id": "exr.P03.ratio",
+    "type": "concept_quiz",
+    "objective": "Understand the cost of unequal allocation.",
+    "lessons": [
+      "power.P03"
+    ],
+    "prompt": "With the same d, alpha and target power, how does the TOTAL sample size of a 2:1 allocation compare with 1:1?",
+    "mode": "choice",
+    "options": [
+      "Smaller",
+      "The same",
+      "Larger (about 12.5% for 2:1)",
+      "It depends only on alpha"
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": [
+      "Incorrect: n1 n2 / (n1 + n2) is maximal at equal allocation for a fixed total.",
+      "Incorrect: the noncentrality depends on the allocation.",
+      "Correct: n1 n2 / (n1 + n2) = 2N/9 at 2:1 versus N/4 at 1:1, so about 9/8 of the total is needed.",
+      "Incorrect: allocation enters the noncentrality."
+    ],
+    "rationale": "lambda = d sqrt(n1 n2 / (n1 + n2)) is largest for equal groups at a fixed total."
+  },
+  {
+    "id": "exr.P03.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute the noncentrality of a two-sample t plan with unequal groups.",
+    "lessons": [
+      "power.P03"
+    ],
+    "prompt": "Two-group plan: d = 0.5, n1 = 40, ratio 1.5 (n2 = ceil(1.5 x 40)). What is the noncentrality lambda = d sqrt(n1 n2 / (n1 + n2)) (three decimals)?",
+    "mode": "numeric",
+    "answer": 2.44948974278318,
+    "tolerance": 0.0005,
+    "r_check": "n1 <- 40; n2 <- ceiling(1.5 * n1)\n0.5 * sqrt(n1 * n2 / (n1 + n2))",
+    "hint": "n2 = 60.",
+    "rationale": "lambda = 0.5 sqrt(2400 / 100) = 0.5 sqrt(24)."
+  },
+  {
+    "id": "exr.P04.domain",
+    "type": "concept_quiz",
+    "objective": "Recognise the limits of the normal approximation for proportions.",
+    "lessons": [
+      "power.P04"
+    ],
+    "prompt": "You plan a test of p0 = 0.05 against p1 = 0.10, and StatExplore's minimal n gives about 3 expected events under the null. What should you do?",
+    "mode": "choice",
+    "options": [
+      "Report the n; the approximation is exact.",
+      "Treat the result as unreliable (StatExplore warns); plan with exact binomial methods outside the app or increase the planned n.",
+      "Switch to a one-sided test to fix the approximation.",
+      "Use a two-proportion design instead."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: the normal model is an approximation and needs adequate expected counts.",
+      "Correct: the 5-events heuristic fails; StatExplore shows the counts and warns, and exact binomial power is not computed in the app.",
+      "Incorrect: sidedness does not fix small expected counts.",
+      "Incorrect: that changes the research question."
+    ],
+    "rationale": "StatExplore treats at least 5 expected events and non-events at the null and alternative as an eligibility heuristic (owner decision 5)."
+  },
+  {
+    "id": "exr.P05.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute approximate two-proportion power with native R.",
+    "lessons": [
+      "power.P05"
+    ],
+    "prompt": "Equal groups of n = 120, p1 = 0.30, p2 = 0.45, two-sided alpha = 0.05. What is the approximate power as StatExplore computes it (equivalently power.prop.test with strict = TRUE; three decimals)?",
+    "mode": "numeric",
+    "answer": 0.671994589970685,
+    "tolerance": 0.0005,
+    "r_check": "power.prop.test(n = 120, p1 = 0.30, p2 = 0.45, sig.level = 0.05, strict = TRUE)$power",
+    "hint": "With equal allocation the pooled null proportion is (0.30 + 0.45) / 2.",
+    "rationale": "With ratio 1, StatExplore's n-weighted pooled null SD and separate alternative SDs equal the power.prop.test formula including both tails."
+  },
+  {
+    "id": "exr.P06.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute the Fisher-z noncentrality of a correlation plan.",
+    "lessons": [
+      "power.P06"
+    ],
+    "prompt": "For r = 0.25 and n = 100, what is the mean of the Fisher-z test statistic, atanh(r) sqrt(n - 3) (three decimals)?",
+    "mode": "numeric",
+    "answer": 2.51552446499252,
+    "tolerance": 0.0005,
+    "r_check": "atanh(0.25) * sqrt(100 - 3)",
+    "hint": "atanh(r) = 0.5 log((1 + r) / (1 - r)).",
+    "rationale": "The statistic atanh(r_hat) sqrt(n - 3) is approximately normal with this mean and unit variance."
+  },
+  {
+    "id": "exr.P07.f",
+    "type": "worked_numeric",
+    "objective": "Compute Cohen's f from assumed group means.",
+    "lessons": [
+      "power.P07"
+    ],
+    "prompt": "Three equal groups with assumed means 20, 25 and 30 and common SD 10. What is Cohen's f (three decimals)?",
+    "mode": "numeric",
+    "answer": 0.408248290463863,
+    "tolerance": 0.0005,
+    "r_check": "mu <- c(20, 25, 30)\nsqrt(mean((mu - mean(mu))^2)) / 10",
+    "hint": "f = sqrt( sum (mu_j - mubar)^2 / k ) / sigma.",
+    "rationale": "Deviations are -5, 0, 5, so sigma_m^2 = 50 / 3 and f = sqrt(50 / 3) / 10."
+  },
+  {
+    "id": "exr.P07.omnibus",
+    "type": "concept_quiz",
+    "objective": "Distinguish omnibus power from pairwise power.",
+    "lessons": [
+      "power.P07",
+      "concept.multiplicity"
+    ],
+    "prompt": "A balanced 4-group ANOVA plan reaches 80% power for f = 0.25. What does this guarantee about Tukey pairwise comparisons?",
+    "mode": "choice",
+    "options": [
+      "Each pairwise comparison also has 80% power.",
+      "Nothing directly: pairwise comparisons at adjusted alpha have their own, usually lower, power.",
+      "At least one pairwise comparison will be significant.",
+      "The pairwise tests have higher power than the F test."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: omnibus and pairwise tests have different noncentralities and alphas.",
+      "Correct: plan the comparisons of interest separately.",
+      "Incorrect: power is a probability, not a guarantee, and a significant F need not be followed by a significant pair.",
+      "Incorrect: adjustment usually lowers pairwise power."
+    ],
+    "rationale": "StatExplore's ANOVA power is for the omnibus F test only."
+  },
+  {
+    "id": "exr.P08.f2",
+    "type": "worked_numeric",
+    "objective": "Convert R^2 to f^2.",
+    "lessons": [
+      "power.P08"
+    ],
+    "prompt": "A regression with 4 predictors is expected to explain R^2 = 0.20. What is f^2 (three decimals)?",
+    "mode": "numeric",
+    "answer": 0.25,
+    "tolerance": 0.0005,
+    "r_check": "0.20 / (1 - 0.20)",
+    "hint": "f^2 = R^2 / (1 - R^2).",
+    "rationale": "f^2 = 0.2 / 0.8."
+  },
+  {
+    "id": "exr.P09.df",
+    "type": "read_formula",
+    "objective": "Use the correct denominator df for the incremental F test.",
+    "lessons": [
+      "power.P09"
+    ],
+    "prompt": "A full model has k = 8 predictors; u = 2 of them are tested; n = 100. What are the df of the planned partial F test?",
+    "mode": "choice",
+    "options": [
+      "(2, 97)",
+      "(2, 91)",
+      "(8, 91)",
+      "(2, 98)"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: n - u - 1 ignores the other 6 predictors in the full model.",
+      "Correct: df = (u, n - k - 1) = (2, 100 - 8 - 1).",
+      "Incorrect: the numerator df is the number of tested predictors u.",
+      "Incorrect: the residual df subtract all k predictors and the intercept."
+    ],
+    "rationale": "The residual df come from the full model with k predictors."
+  },
+  {
+    "id": "exr.P09.f2",
+    "type": "worked_numeric",
+    "objective": "Compute incremental f^2.",
+    "lessons": [
+      "power.P09"
+    ],
+    "prompt": "R^2 of the reduced model 0.30, R^2 of the full model 0.36. What is f^2 for the R^2 change (three decimals)?",
+    "mode": "numeric",
+    "answer": 0.09375,
+    "tolerance": 0.0005,
+    "r_check": "(0.36 - 0.30) / (1 - 0.36)",
+    "hint": "Divide the R^2 change by 1 - R^2_full.",
+    "rationale": "f^2 = 0.06 / 0.64, not 0.06."
+  },
+  {
+    "id": "exr.P10.w",
+    "type": "worked_numeric",
+    "objective": "Compute Cohen's w from cell probabilities.",
+    "lessons": [
+      "power.P10"
+    ],
+    "prompt": "Two categories, null shares (0.5, 0.5), assumed true shares (0.6, 0.4). What is w (three decimals)?",
+    "mode": "numeric",
+    "answer": 0.2,
+    "tolerance": 0.0005,
+    "r_check": "p0 <- c(0.5, 0.5); p1 <- c(0.6, 0.4)\nsqrt(sum((p1 - p0)^2 / p0))",
+    "hint": "w^2 = sum (p1 - p0)^2 / p0.",
+    "rationale": "w^2 = (0.01 + 0.01) / 0.5 = 0.04."
+  },
+  {
+    "id": "exr.P11.numeric",
+    "type": "worked_numeric",
+    "objective": "Inflate an analysable arm size for attrition.",
+    "lessons": [
+      "power.P11"
+    ],
+    "prompt": "An arm needs 50 analysable participants and 20% attrition is expected. How many should be recruited to that arm (StatExplore's rule)?",
+    "mode": "numeric",
+    "answer": 63,
+    "tolerance": 0,
+    "r_check": "ceiling(50 / (1 - 0.20))",
+    "hint": "Divide by 1 - a and round up per arm.",
+    "rationale": "50 / 0.8 = 62.5, rounded up."
+  },
+  {
+    "id": "exr.P11.multiply",
+    "type": "spot_mistake",
+    "objective": "Avoid the multiply-instead-of-divide attrition error.",
+    "lessons": [
+      "power.P11"
+    ],
+    "prompt": "A protocol says: 'We need 100 analysable participants; with 20% dropout we will recruit 100 x 1.2 = 120.' What is the problem?",
+    "mode": "choice",
+    "options": [
+      "No problem.",
+      "120 participants retain only 96 on average; recruit ceil(100 / 0.8) instead.",
+      "The dropout should be added as 100 + 20.",
+      "Attrition should be ignored because the analysis uses all available data."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: multiplying by 1 + a under-recruits.",
+      "Correct: retained = recruited x (1 - a), so recruited = n / (1 - a).",
+      "Incorrect: that is the same as multiplying by 1.2.",
+      "Incorrect: missing outcomes still reduce the information available."
+    ],
+    "rationale": "n (1 + a)(1 - a) = n (1 - a^2) < n."
+  },
+  {
+    "id": "exr.P12.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute whole clusters per arm from the design effect.",
+    "lessons": [
+      "power.P12"
+    ],
+    "prompt": "An arm needs 100 participants (individual randomization). Clusters have m = 30 members and ICC = 0.02. How many whole clusters does that arm need (StatExplore's rule)?",
+    "mode": "numeric",
+    "answer": 6,
+    "tolerance": 0,
+    "r_check": "ceiling(100 * (1 + (30 - 1) * 0.02) / 30)",
+    "hint": "DE = 1 + (m - 1) ICC; clusters = ceil(n_arm x DE / m).",
+    "rationale": "DE = 1.58, so 158 / 30 = 5.27, rounded up to whole clusters."
+  },
+  {
+    "id": "exr.P12.within",
+    "type": "identify_design",
+    "objective": "Know when the full design effect applies.",
+    "lessons": [
+      "power.P12"
+    ],
+    "prompt": "Patients within each of 20 clinics are randomized individually to treatment or control. Is the full design effect 1 + (m - 1) ICC appropriate?",
+    "mode": "choice",
+    "options": [
+      "Yes, always when clusters exist.",
+      "It is conservative: the contrast is estimated within clinics, so the full inflation overstates the needed size.",
+      "No clustering adjustment is ever needed.",
+      "The ICC should be doubled."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: the design effect formula assumes comparison between clusters.",
+      "Correct: with both arms inside every cluster, the cluster effect largely cancels from the contrast.",
+      "Incorrect: clustering still matters for precision of other estimates and for the analysis model.",
+      "Incorrect: there is no such rule."
+    ],
+    "rationale": "StatExplore's design effect is an approximation for between-cluster comparisons with equal cluster sizes."
+  },
+  {
+    "id": "exr.EQ.product",
+    "type": "concept_quiz",
+    "objective": "Understand TOST power as a joint probability.",
+    "lessons": [
+      "power.EQ"
+    ],
+    "prompt": "How does StatExplore compute the power of a TOST equivalence design?",
+    "mode": "choice",
+    "options": [
+      "As the product of the two one-sided powers.",
+      "As the probability that both one-sided tests reject, an exact joint probability obtained by numerical integration.",
+      "As the power of an ordinary two-sided t test.",
+      "As 1 minus the type II error of the larger one-sided test."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: the two tests share the same estimate and SE, so they are dependent.",
+      "Correct: P(both reject) (Owen's Q; Phillips 1990), integrated over the SD estimate.",
+      "Incorrect: that plans a difference test, not equivalence.",
+      "Incorrect: that ignores the other test."
+    ],
+    "rationale": "Both tests use D and SE_hat; their rejection events are strongly dependent."
+  },
+  {
+    "id": "exr.EQ.nonsig",
+    "type": "spot_mistake",
+    "objective": "Separate non-significance from equivalence.",
+    "lessons": [
+      "power.EQ",
+      "concept.nonsig_vs_equivalence"
+    ],
+    "prompt": "'The two formulations did not differ significantly (p = .40), which demonstrates equivalence.' What should have been done?",
+    "mode": "choice",
+    "options": [
+      "Nothing; p > .05 demonstrates equivalence.",
+      "Prespecify equivalence margins and plan and analyse with TOST (90% CI within the margins at alpha = 0.05 per test).",
+      "Use a smaller alpha.",
+      "Report observed power."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: absence of evidence is not evidence of absence.",
+      "Correct: equivalence needs margins and a test whose null is non-equivalence.",
+      "Incorrect: a smaller alpha makes a difference test even less able to show anything about similarity.",
+      "Incorrect: observed power is uninformative."
+    ],
+    "rationale": "TOST reverses the roles of hypotheses: its null is that the difference lies outside the margins."
+  },
+  {
+    "id": "exr.EQ.ncp",
+    "type": "worked_numeric",
+    "objective": "Compute the noncentrality of a noninferiority plan.",
+    "lessons": [
+      "power.EQ"
+    ],
+    "prompt": "Noninferiority, higher is better, two groups of 50 (pooled t), sigma = 2, margin m = 0.8, expected difference theta = 0. What is the noncentrality (theta + m) / SE with SE = sigma sqrt(1/n1 + 1/n2) (three decimals)?",
+    "mode": "numeric",
+    "answer": 2,
+    "tolerance": 0.0005,
+    "r_check": "(0 + 0.8) / (2 * sqrt(1 / 50 + 1 / 50))",
+    "hint": "SE = 2 x sqrt(0.04).",
+    "rationale": "SE = 0.4, so the noncentrality is 0.8 / 0.4."
+  },
+  {
+    "id": "exr.VAL.leakage",
+    "type": "identify_design",
+    "objective": "Choose a split unit that matches the prediction target.",
+    "lessons": [
+      "crosscutting.VAL"
+    ],
+    "prompt": "Each of 60 patients has 5 visits. The model will predict outcomes for NEW patients. Which validation is appropriate in StatExplore?",
+    "mode": "choice",
+    "options": [
+      "Random-row k-fold",
+      "Grouped k-fold by participant (or the participant target)",
+      "Temporal validation of the next visit",
+      "In-sample R^2"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: visits of one patient end up in training and test, so errors look too small (StatExplore reports the overlap).",
+      "Correct: whole patients are held out, matching the target.",
+      "Incorrect: that answers a different question (future visits of known patients).",
+      "Incorrect: in-sample fit is optimistic."
+    ],
+    "rationale": "The unit held out must be the unit you will predict for (Roberts et al. 2017)."
+  },
+  {
+    "id": "exr.VAL.selection",
+    "type": "spot_mistake",
+    "objective": "Recognise selection leakage.",
+    "lessons": [
+      "crosscutting.VAL"
+    ],
+    "prompt": "An analyst screens 200 candidate predictors on all rows, keeps the 5 best, then reports 10-fold CV error of the 5-predictor model as an honest estimate. What is wrong?",
+    "mode": "choice",
+    "options": [
+      "Nothing; CV was used.",
+      "The selection used the test rows; the whole selection must be repeated inside each training fold (full-procedure / pipeline validation).",
+      "10 folds are too many.",
+      "CV should be replaced by in-sample error."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Incorrect: the CV estimate is optimistic because the predictors were chosen with all rows.",
+      "Correct: StatExplore's procedure CV and AMD pipeline validation repeat the search inside each training part.",
+      "Incorrect: the number of folds is not the problem.",
+      "Incorrect: in-sample error is even more optimistic."
+    ],
+    "rationale": "Selection bias in CV (Ambroise & McLachlan 2002; Varma & Simon 2006)."
+  },
+  {
+    "id": "exr.VAL.auc",
+    "type": "worked_numeric",
+    "objective": "Compute AUC with the rank formula used by StatExplore.",
+    "lessons": [
+      "crosscutting.VAL"
+    ],
+    "prompt": "Held-out outcomes y = (0, 0, 1, 1, 0, 1) with predicted probabilities p = (0.10, 0.40, 0.35, 0.80, 0.20, 0.70). Compute the AUC = (sum of ranks of p among events - n1 (n1 + 1) / 2) / (n1 n0) (three decimals).",
+    "mode": "numeric",
+    "answer": 0.888888888888889,
+    "tolerance": 0.0005,
+    "r_check": "y <- c(0, 0, 1, 1, 0, 1); p <- c(0.10, 0.40, 0.35, 0.80, 0.20, 0.70)\nr <- rank(p); n1 <- sum(y == 1); n0 <- sum(y == 0)\n(sum(r[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)",
+    "hint": "Ranks of p: 1, 4, 3, 6, 2, 5.",
+    "rationale": "Event ranks 3 + 6 + 5 = 14; (14 - 6) / 9: the share of event / non-event pairs ranked correctly."
+  }
+]

@@ -1,0 +1,291 @@
+{
+  "id": "method.C16",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Spearman rank correlation",
+  "summary": "Measures monotone association as the Pearson correlation of the ranks; works for ordinal variables and is robust to outliers in the original units.",
+  "matrix_ids": [
+    "C16"
+  ],
+  "rev1_card": "C16",
+  "rev2_topic": null,
+  "routes": [
+    "registry:cor_pair?method=spearman",
+    "registry:cor_matrix?method=spearman"
+  ],
+  "options": {
+    "registry:cor_pair?method=spearman": "Spearman for the two-variable analysis (stats::cor.test): rho of the average ranks of the complete pairs. p-value route chosen by the data and recorded per result: exact (n <= 9, no ties), AS 89 Edgeworth series (10 <= n <= 1290, no ties), or the asymptotic t approximation (ties present, or n > 1290); no continuity correction. No confidence interval is reported. Choose it for ordinal variables or monotone but non-linear relations.",
+    "registry:cor_matrix?method=spearman": "Spearman for the correlation matrix (psych::corr.test, pairwise deletion): rho per pair, p from the t approximation on n_pair - 2 df for every pair (also when there are no ties), adjusted over all pairs by the chosen method (Holm default). No interval is reported for Spearman pairs."
+  },
+  "synonyms": [
+    "Spearman rho",
+    "rank correlation",
+    "Spearman's rank-order correlation",
+    "monotone association",
+    "cor.test spearman",
+    "rs"
+  ],
+  "browse": {
+    "objective": [
+      "association"
+    ],
+    "variables": [
+      "rankable",
+      "ordinal",
+      "continuous"
+    ],
+    "design": [
+      "observational",
+      "one_sample"
+    ],
+    "family": "Correlation"
+  },
+  "facts": {
+    "estimand": "The population Spearman correlation: the correlation of the (population) ranks of X and Y, a measure of monotone association. Symmetric in X and Y.",
+    "null": "H0: no monotone association (rho_S = 0); for the exact route, H0 is that every pairing of the ranks is equally likely (independence). Two-sided only.",
+    "statistic": "S = Σ (rank x_i - rank y_i)^2 for the pair analysis (cor.test); with ties, rho is the Pearson correlation of average ranks and S is derived from it; t = rho sqrt((n - 2) / (1 - rho^2)) for the t approximation (pair with ties, and every matrix pair).",
+    "interval": "not applicable: StatExplore reports no confidence interval for Spearman's rho (no validated rank-correlation interval; a Pearson interval is never relabelled)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When one variable goes up, does the other tend to go up (or down), even if not along a straight line? Spearman's rho replaces each value by its rank and correlates the ranks. It suits ordered categories (for example a 5-point rating) and skewed numbers."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "rho runs from -1 to +1: +1 means the two orderings agree perfectly, -1 means they are exactly reversed, 0 means no monotone trend. The p-value tests whether the true rank correlation is zero. StatExplore shows no confidence interval for rho, so judge precision from n and report that no interval was computed."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "rho does not show causation, and a rho near 0 does not rule out a U-shaped relation. rho describes ranks, so it says nothing about how many units Y changes per unit of X."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "hypotheses",
+        "heading": "Hypotheses and estimand",
+        "text": "The estimand is the rank correlation between X and Y. Two-sided test of rho_S = 0; no one-sided option. Swapping X and Y gives the same result."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and coding",
+        "text": "Complete pairs (at least 3). Ties receive average ranks. An ordinal variable is ranked by its **category order** (category positions 1..k are passed to R, never the internal factor codes), so check that the categories are in the intended order. Matrix: pairwise deletion, each pair with its own n."
+      },
+      {
+        "id": "pvalue",
+        "heading": "Which p-value StatExplore uses",
+        "text": "Pair analysis (stats::cor.test, exact requested only when neither variable has ties):\n- no ties, n <= 9: exact permutation distribution (complete enumeration);\n- no ties, 10 <= n <= 1290: AS 89 Edgeworth series approximation;\n- ties present, or n > 1290: t approximation t = rho sqrt((n - 2)/(1 - rho^2)) on n - 2 df.\nThe route is printed in the p_method column. Matrix (psych::corr.test): the t approximation for every pair."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "Independent pairs; a monotone relation is what is being measured. No normality assumption for the exact route. Many ties make the t approximation and rho itself less informative."
+      },
+      {
+        "id": "effects",
+        "heading": "Effect size and reporting",
+        "text": "rho is its own effect size. Because StatExplore reports no interval, state n and the p-value route; if an interval is required, a bootstrap of the pairs or a Fieller / Bonett-Wright approximation must be computed outside this analysis and labelled as such."
+      },
+      {
+        "id": "reporting",
+        "heading": "Reporting",
+        "text": "Report rho, n and the p-value route shown in p_method (for example 'exact permutation p' or 't approximation, ties present'), and state that no interval was computed. Mention how ordinal categories were ordered when that is not obvious."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Kendall's tau-b (a different, concordance-based scale; usually smaller in absolute value than rho), Pearson r for linear relations of interval data, partial Spearman to hold covariates fixed."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "ties",
+        "heading": "Ties",
+        "text": "With ties, rho is the Pearson correlation of the average (mid) ranks; the shortcut 1 - 6 Σ d^2 / (n(n^2 - 1)) is exact only without ties. The exact and Edgeworth routes are not used with ties because their null distributions assume untied ranks; StatExplore then uses the t approximation and says so."
+      },
+      {
+        "id": "no_ci",
+        "heading": "Why no interval",
+        "text": "Rank-correlation intervals (Fisher z with variance corrections such as 1.06 / (n - 3), Bonett-Wright, bootstrap) have coverage that depends on the joint distribution and on ties; none is validated in this release, so the field is empty rather than borrowing the Pearson formula. Effects catalogue: cor.spearman, CI 'none'."
+      },
+      {
+        "id": "matrix",
+        "heading": "Matrix route",
+        "text": "psych::corr.test with method = 'spearman' computes rho per pair and its p from the t approximation, even for small untied samples where the pair route would use the exact distribution; the two analyses can therefore give slightly different p for the same pair. The adjustment then runs over all pairs."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "A constant variable (all ranks tied) is refused. Heavy ties (e.g. a 3-category variable) make rho a coarse summary. Non-monotone relations give rho near 0. Ordinal categories in the wrong order silently flip the sign of rho, so check the category order before running."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "R_i = rank of x_i, Q_i = rank of y_i among n complete pairs (average ranks for ties); d_i = R_i - Q_i."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "rho_S = corr(F_X(X), F_Y(Y)) in the population. Under H0 of independence (continuous margins), every permutation of the Q's relative to the R's is equally likely."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "rho = Pearson correlation of (R_i, Q_i). Without ties rho = 1 - 6 S / (n(n^2 - 1)) with S = Σ d_i^2. Exact p (n <= 9, no ties): proportion of the n! permutations giving S at least as extreme, two-sided. t approximation: t = rho sqrt((n - 2)/(1 - rho^2)) on n - 2 df, p = 2 P(T >= |t|)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For the 9 untied pairs of the example, Σ d^2 = S = {{S}}, so rho = 1 - 6 x {{S}} / (9 x 80) = {{rho}} (equal to the correlation of the ranks, {{rho_ranks}}). The exact two-sided p = {{p}}. The Pearson r of the raw values is {{r_pearson}}, lower because of the outlying last pair."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "x = c(3.2, 1.5, 4.8, 2.2, 6.9, 5.1, 7.4, 2.9, 8.8), y = c(14, 9, 11, 10, 25, 18, 16, 12, 40) (synthetic, n = 9, no ties)",
+    "r_check": "x <- c(3.2, 1.5, 4.8, 2.2, 6.9, 5.1, 7.4, 2.9, 8.8)\ny <- c(14, 9, 11, 10, 25, 18, 16, 12, 40)\nct <- cor.test(x, y, method = \"spearman\", exact = TRUE, continuity = FALSE)\nrx <- rank(x); ry <- rank(y); n <- length(x)\nc(rho = unname(ct$estimate), S = unname(ct$statistic), p = ct$p.value,\n  rho_ranks = cor(rx, ry), sum_d2 = sum((rx - ry)^2), r_pearson = cor(x, y))",
+    "values": {
+      "rho": 0.9,
+      "S": 12,
+      "p": 0.00202821869488536,
+      "rho_ranks": 0.9,
+      "sum_d2": 12,
+      "r_pearson": 0.830526071256699
+    },
+    "kinds": {
+      "rho": "correlation",
+      "S": "stat",
+      "p": "p",
+      "rho_ranks": "correlation",
+      "sum_d2": "stat",
+      "r_pearson": "correlation"
+    },
+    "text": "Nine synthetic untied pairs: rho = {{rho}}, S = {{S}}, exact two-sided p = {{p}}."
+  },
+  "assumptions": [
+    "Independent pairs.",
+    "The question is about a monotone (not necessarily linear) association.",
+    "Ordinal categories are in their intended order."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C15",
+      "when": "Interval-scaled variables with a linear relation and a need for a confidence interval."
+    },
+    {
+      "lesson": "method.C18",
+      "when": "Concordance interpretation preferred, or many ties in small samples: Kendall's tau-b."
+    },
+    {
+      "lesson": "method.C17",
+      "when": "Rank association with covariates held fixed (partial Spearman)."
+    },
+    {
+      "lesson": "method.C41",
+      "when": "An ordinal outcome should be modelled as a function of predictors."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "rho = 0.70, 95% CI [lower, upper] (Fisher z formula applied to rho).",
+      "right": "rho = 0.70 (n = ..., p = ..., route as shown in p_method); no confidence interval was computed.",
+      "why": "StatExplore computes no interval for rho; applying the Pearson Fisher-z formula to rho is a different, unvalidated procedure."
+    },
+    {
+      "wrong": "rho = 0.7 shows that each extra unit of X raises Y.",
+      "right": "Higher X values tended to go with higher Y values (rho = 0.70); rho does not give a slope or a causal effect.",
+      "why": "Rank correlation describes ordering only."
+    },
+    {
+      "wrong": "Using 1 - 6 Σ d^2 / (n(n^2 - 1)) on data with many ties.",
+      "right": "With ties, rho is the Pearson correlation of average ranks (what StatExplore computes).",
+      "why": "The shortcut formula is exact only without ties."
+    },
+    {
+      "wrong": "Calling the tied-data p-value 'exact'.",
+      "right": "With ties StatExplore uses the t approximation; report the p_method shown.",
+      "why": "The exact distribution assumes untied ranks."
+    }
+  ],
+  "limitations": [
+    "No confidence interval for rho.",
+    "Two-sided test only.",
+    "With ties, p comes from the t approximation.",
+    "Matrix route always uses the t approximation."
+  ],
+  "inputs": [
+    "Two rankable variables (pair) or 2-15 variables (matrix)",
+    "Method: Spearman",
+    "Confidence level (not used: no interval)",
+    "Matrix: p-value adjustment"
+  ],
+  "outputs": [
+    "n complete pairs",
+    "rho, statistic S (pair) and two-sided p",
+    "p_method (exact / Edgeworth / t approximation)",
+    "Matrix: per-pair n, raw and adjusted p, no interval"
+  ],
+  "code": {
+    "method_id": "cor_pair"
+  },
+  "examples": [
+    "ex.C16"
+  ],
+  "simulations": [
+    "SIM04"
+  ],
+  "exercises": [
+    "exr.C16.no_ci",
+    "exr.C16.ties"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "n of complete pairs",
+      "rho and the p-value with its route (exact, Edgeworth or t approximation)",
+      "That no confidence interval was computed (or an externally computed, labelled one)",
+      "Handling of ties and the category order of ordinal variables",
+      "For a matrix: number of pairs and adjustment"
+    ],
+    "examples": {
+      "apa7": "The two measures showed a strong positive monotone association, Spearman's rho = {{rho}}, S = {{S}}, exact p = {{p}} (n = 9; no confidence interval computed).",
+      "clinical": "Spearman rank correlation {{rho}} between the two measures (n = 9 pairs, S = {{S}}, exact two-sided p = {{p}}); no confidence interval available.",
+      "general": "Spearman rho = {{rho}} (n = 9, no ties); S = {{S}}; exact permutation two-sided p = {{p}}; no interval reported."
+    },
+    "not_to_write": [
+      "'rho = .70, 95% CI ...' using a Pearson formula without saying so.",
+      "'Exact p' for data with ties.",
+      "'The variables are unrelated' after p > .05."
+    ]
+  },
+  "valid_cases": [
+    "Two 5-point Likert items with categories in the correct order",
+    "Skewed reaction times vs age",
+    "Matrix of 6 ordinal items with Holm-adjusted p"
+  ],
+  "invalid_cases": [
+    "A constant variable (refused)",
+    "Ordinal categories in an unintended order (rho sign misleading; check the category order)",
+    "Repeated measures pooled as independent pairs",
+    "Fewer than 3 complete pairs (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "spearman_1904",
+    "best_roberts_1975",
+    "kendall_gibbons_1990",
+    "bonett_wright_2000",
+    "revelle_psych",
+    "holm_1979",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C16 differs from the production route. Card field r_pattern: 'cor.test(x,y,method=\"spearman\",exact=FALSE)'; StatExplore requests the exact / AS 89 route whenever neither variable has ties (exact = TRUE) and uses exact = FALSE only with ties. Card field results: 'rho, justified CI (e.g. paired-row bootstrap)'; StatExplore reports NO interval for Spearman's rho in this release (pair and matrix)."
+}

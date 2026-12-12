@@ -1,0 +1,104 @@
+{
+  "g_rubin_1976": {
+    "kind": "primary",
+    "citation": "Rubin, D. B. (1976). Inference and missing data. Biometrika, 63(3), 581-592.",
+    "doi": "10.2307/2335739"
+  },
+  "g_schafer_graham_2002": {
+    "kind": "primary",
+    "citation": "Schafer, J. L., & Graham, J. W. (2002). Missing data: Our view of the state of the art. Psychological Methods, 7(2), 147-177."
+  },
+  "g_dempster_1977": {
+    "kind": "primary",
+    "citation": "Dempster, A. P., Laird, N. M., & Rubin, D. B. (1977). Maximum likelihood from incomplete data via the EM algorithm. Journal of the Royal Statistical Society, Series B, 39(1), 1-38."
+  },
+  "g_schafer_1997": {
+    "kind": "textbook",
+    "citation": "Schafer, J. L. (1997). Analysis of Incomplete Multivariate Data. Chapman & Hall."
+  },
+  "g_jamshidian_jalal_2010": {
+    "kind": "primary",
+    "citation": "Jamshidian, M., & Jalal, S. (2010). Tests of homoscedasticity, normality, and missing completely at random for incomplete multivariate data. Psychometrika, 75(4), 649-674.",
+    "doi": "10.1007/s11336-010-9175-3",
+    "note": "Method of mice::mcar() in mice 3.20.0 (not Little's test)."
+  },
+  "g_little_1988_pmm": {
+    "kind": "primary",
+    "citation": "Little, R. J. A. (1988). Missing-data adjustments in large surveys (with discussion). Journal of Business & Economic Statistics, 6(3), 287-301.",
+    "note": "Origin of the name predictive mean matching, as cited in the mice documentation."
+  },
+  "g_morris_2014": {
+    "kind": "primary",
+    "citation": "Morris, T. P., White, I. R., & Royston, P. (2014). Tuning multiple imputation by predictive mean matching and local residual draws. BMC Medical Research Methodology, 14, 75."
+  },
+  "g_white_royston_wood_2011": {
+    "kind": "primary",
+    "citation": "White, I. R., Royston, P., & Wood, A. M. (2011). Multiple imputation using chained equations: Issues and guidance for practice. Statistics in Medicine, 30(4), 377-399."
+  },
+  "g_collins_2001": {
+    "kind": "primary",
+    "citation": "Collins, L. M., Schafer, J. L., & Kam, C.-M. (2001). A comparison of inclusive and restrictive strategies in modern missing data procedures. Psychological Methods, 6(4), 330-351."
+  },
+  "g_white_daniel_royston_2010": {
+    "kind": "primary",
+    "citation": "White, I. R., Daniel, R., & Royston, P. (2010). Avoiding bias due to perfect prediction in multiple imputation of incomplete categorical variables. Computational Statistics & Data Analysis, 54(10), 2267-2275."
+  },
+  "g_mccullagh_1980": {
+    "kind": "primary",
+    "citation": "McCullagh, P. (1980). Regression models for ordinal data. Journal of the Royal Statistical Society, Series B, 42(2), 109-142."
+  },
+  "g_vonhippel_2009": {
+    "kind": "primary",
+    "citation": "von Hippel, P. T. (2009). How to impute interactions, squares, and other transformed variables. Sociological Methodology, 39(1), 265-291."
+  },
+  "g_li_raghunathan_rubin_1991": {
+    "kind": "primary",
+    "citation": "Li, K. H., Raghunathan, T. E., & Rubin, D. B. (1991). Large-sample significance levels from multiply imputed data using moment-based statistics and an F reference distribution. Journal of the American Statistical Association, 86(416), 1065-1073."
+  },
+  "g_li_meng_1991": {
+    "kind": "primary",
+    "citation": "Li, K. H., Meng, X. L., Raghunathan, T. E., & Rubin, D. B. (1991). Significance levels from repeated p-values with multiply-imputed data. Statistica Sinica, 1(1), 65-92."
+  },
+  "g_meng_rubin_1992": {
+    "kind": "primary",
+    "citation": "Meng, X. L., & Rubin, D. B. (1992). Performing likelihood ratio tests with multiply-imputed data sets. Biometrika, 79(1), 103-111."
+  },
+  "g_reiter_2007": {
+    "kind": "primary",
+    "citation": "Reiter, J. P. (2007). Small-sample degrees of freedom for multi-component significance tests with multiple imputation for missing data. Biometrika, 94(2), 502-508."
+  },
+  "g_marshall_2009": {
+    "kind": "primary",
+    "citation": "Marshall, A., Altman, D. G., Holder, R. L., & Royston, P. (2009). Combining estimates of interest in prognostic modelling studies after multiple imputation: current practice and guidelines. BMC Medical Research Methodology, 9, 57."
+  },
+  "g_graham_2007": {
+    "kind": "primary",
+    "citation": "Graham, J. W., Olchowski, A. E., & Gilreath, T. D. (2007). How many imputations are really needed? Some practical clarifications of multiple imputation theory. Prevention Science, 8(3), 206-213."
+  },
+  "g_vonhippel_2020": {
+    "kind": "primary",
+    "citation": "von Hippel, P. T. (2020). How many imputations do you need? A two-stage calculation using a quadratic rule. Sociological Methods & Research, 49(3), 699-718."
+  },
+  "g_vanbuuren_1999": {
+    "kind": "primary",
+    "citation": "van Buuren, S., Boshuizen, H. C., & Knook, D. L. (1999). Multiple imputation of missing blood pressure covariates in survival analysis. Statistics in Medicine, 18(6), 681-694."
+  },
+  "g_tompsett_2018": {
+    "kind": "primary",
+    "citation": "Tompsett, D. M., Leacy, F., Moreno-Betancur, M., Heron, J., & White, I. R. (2018). On the use of the not-at-random fully conditional specification (NARFCS) procedure in practice. Statistics in Medicine, 37(15), 2338-2353.",
+    "doi": "10.1002/sim.7643"
+  },
+  "g_carpenter_kenward_2013": {
+    "kind": "textbook",
+    "citation": "Carpenter, J. R., & Kenward, M. G. (2013). Multiple Imputation and its Application. Wiley."
+  },
+  "g_grund_2018": {
+    "kind": "primary",
+    "citation": "Grund, S., Lüdtke, O., & Robitzsch, A. (2018). Multiple imputation of missing data for multilevel models: Simulations and recommendations. Organizational Research Methods, 21(1), 111-149."
+  },
+  "g_wahl_2016": {
+    "kind": "primary",
+    "citation": "Wahl, S., Boulesteix, A.-L., Zierer, A., Thorand, B., & van de Wiel, M. A. (2016). Assessment of predictive performance in incomplete data by combining internal validation and multiple imputation. BMC Medical Research Methodology, 16, 144.",
+    "doi": "10.1186/s12874-016-0239-7"
+  }
+}

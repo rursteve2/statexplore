@@ -1,0 +1,303 @@
+{
+  "id": "method.C37",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Pairwise Wilcoxon tests",
+  "summary": "All pairwise rank tests among 3+ groups (re-ranked rank-sum per pair) or 3+ related conditions (signed rank per pair on complete blocks), with Holm (default), BH, Bonferroni or no adjustment.",
+  "matrix_ids": [
+    "C37"
+  ],
+  "rev1_card": "C37",
+  "rev2_topic": null,
+  "routes": [
+    "registry:pairwise_wilcoxon",
+    "registry:pairwise_wilcoxon?design=independent",
+    "registry:pairwise_wilcoxon?design=paired",
+    "registry:pairwise_wilcoxon?method=auto",
+    "registry:pairwise_wilcoxon?method=exact",
+    "registry:pairwise_wilcoxon?method=asymptotic",
+    "registry:pairwise_wilcoxon?adjust=holm",
+    "registry:pairwise_wilcoxon?adjust=BH",
+    "registry:pairwise_wilcoxon?adjust=bonferroni",
+    "registry:pairwise_wilcoxon?adjust=none"
+  ],
+  "options": {
+    "registry:pairwise_wilcoxon?design=independent": "Independent groups (default): an outcome and a grouping variable with 3+ groups. Each pair of groups is RE-RANKED on its own two groups and tested with the Wilcoxon-Mann-Whitney statistic (U for the earlier group); rank-biserial per pair. Each pair uses only the rows of its two groups.",
+    "registry:pairwise_wilcoxon?design=paired": "Related conditions: 3+ condition columns in wide format. One family sample - the blocks complete on EVERY condition - is used for all pairs; each pair is a signed-rank test of LATER minus EARLIER condition, zeros dropped per pair; matched rank-biserial per pair. Ordinal condition columns are refused (signed ranks need interval values).",
+    "registry:pairwise_wilcoxon?method=auto": "Auto (default): the exact permutation p-value when the data contain no ties and the sample is small (fewer than 50 observations per group (independent) or nonzero differences (paired)), otherwise the asymptotic normal p-value. The result table names the method actually used. The choice is applied pair by pair, so in 'auto' some pairs may be exact and others asymptotic.",
+    "registry:pairwise_wilcoxon?method=exact": "Exact: the permutation distribution of the statistic, enumerated by dynamic programming. With ties it is the exact distribution conditional on the observed tied (average) ranks, which R's wilcox.test cannot compute. Refused, never silently switched, beyond 100 observations per pair (independent) or 200 nonzero differences (paired). The choice is applied pair by pair, so in 'auto' some pairs may be exact and others asymptotic.",
+    "registry:pairwise_wilcoxon?method=asymptotic": "Asymptotic: normal approximation with the tie-corrected variance and NO continuity correction (R's wilcox.test applies a 0.5 continuity correction by default, so its p differs slightly). Appropriate for larger samples; with very small samples prefer the exact distribution. The choice is applied pair by pair, so in 'auto' some pairs may be exact and others asymptotic.",
+    "registry:pairwise_wilcoxon?adjust=holm": "Holm (default): step-down adjustment that controls the familywise error rate over all pairwise comparisons of this analysis; uniformly more powerful than Bonferroni. Use for a confirmatory family.",
+    "registry:pairwise_wilcoxon?adjust=BH": "Benjamini-Hochberg: controls the false discovery rate (the expected share of false rejections among rejections), not the familywise error. Use for an exploratory family of many pairs.",
+    "registry:pairwise_wilcoxon?adjust=bonferroni": "Bonferroni: multiplies each p by the number of tested pairs (capped at 1). Controls the familywise error rate but is more conservative than Holm.",
+    "registry:pairwise_wilcoxon?adjust=none": "None: raw p-values only. Choose only when each comparison is a separately prespecified question; the familywise error rate then grows with the number of pairs."
+  },
+  "synonyms": [
+    "pairwise Mann-Whitney tests",
+    "pairwise signed-rank tests",
+    "pairwise.wilcox.test",
+    "nonparametric post hoc",
+    "Friedman post hoc"
+  ],
+  "browse": {
+    "objective": [
+      "compare_distributions",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "rankable"
+    ],
+    "design": [
+      "independent_groups",
+      "repeated_measures",
+      "paired"
+    ],
+    "family": "Nonparametric"
+  },
+  "facts": {
+    "estimand": "Independent design: for each pair, the probability of superiority of the earlier group over the later one (rank-biserial = 2U/(n1 n2) - 1). Paired design: for each pair of conditions, symmetry of the differences later minus earlier about 0 (matched rank-biserial).",
+    "null": "Per pair, two-sided: identical distributions of the two groups (independent) or differences later - earlier symmetric about 0 (paired).",
+    "statistic": "Independent: U for the earlier group on the pair's own pooled ranks. Paired: V = sum of positive ranks of (later - earlier) on the common complete blocks. Exact or asymptotic (tie-corrected, no continuity correction) per pair; adjustment over the tested pairs on the log scale.",
+    "interval": "not applicable: no interval for the per-pair effects; raw and adjusted p only."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "With three or more groups (or conditions measured on the same people), which pairs differ? StatExplore runs a rank test for every pair and adjusts the p-values for the number of pairs."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Each row is one pair: the test statistic (U for independent groups, V for paired conditions), the p-value method, the raw p, the adjusted p and an effect size between -1 and +1. Use the adjusted p when looking at all pairs.\n\nDirection: for independent groups the effect is the first-named group versus the second; for paired conditions it is the LATER condition minus the EARLIER one."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Pairs without a clear difference are not shown to be equal, and the effects are rank-based, not differences in outcome units."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "independent",
+        "heading": "Independent design",
+        "text": "Each pair of groups is ranked on its own (not the pooled ranks of Dunn's test): U counts wins of the earlier group (ties 1/2), rank-biserial = 2U/(n1 n2) - 1. Each pair uses only the observations of its two groups, so the pairs have different sample sizes."
+      },
+      {
+        "id": "paired",
+        "heading": "Paired design",
+        "text": "Wide format, 3+ condition columns. StatExplore first keeps only blocks complete on every condition (one sample for the whole family; incomplete rows are excluded and counted), then runs a signed-rank test of later minus earlier condition for each pair. Zeros are dropped per pair; a pair whose differences are all zero is reported as untested and not counted in the adjustment. Ordinal condition columns are refused."
+      },
+      {
+        "id": "method",
+        "heading": "Exact or asymptotic",
+        "text": "'Auto' decides per pair: exact if that pair has no ties and is small (< 50 per group, or < 50 nonzero differences), otherwise asymptotic (tie-corrected, no continuity correction). Forced exact with ties is the conditional exact distribution (limits: 100 observations per independent pair, 200 nonzero differences per paired comparison)."
+      },
+      {
+        "id": "adjust",
+        "heading": "Multiplicity",
+        "text": "Holm (default) over the tested pairs; BH for an exploratory family; Bonferroni; or none. Equal to stats::p.adjust applied to the per-pair p-values."
+      },
+      {
+        "id": "alternatives",
+        "heading": "Alternatives",
+        "text": "Dunn's test (pooled ranks, independent groups); Friedman for the omnibus repeated-conditions question; Kruskal-Wallis for the omnibus independent question."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpreting the output",
+        "text": "Read each row with its own orientation and sample: in the independent design each pair has its own n1 and n2; in the paired design all pairs share the complete blocks but may drop different numbers of zeros. The p-value method can differ between rows under 'auto'."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "vs_dunn",
+        "heading": "Re-ranking versus pooled ranks",
+        "text": "Re-ranked pairs answer 'do these two groups differ?' using only their data; Dunn's pooled ranks answer it within the k-group ranking. Pairwise rank-sum effects can be intransitive (A > B, B > C, C > A); pooled mean ranks cannot."
+      },
+      {
+        "id": "family_sample",
+        "heading": "One family sample for paired data",
+        "text": "Using the same complete blocks for every pair keeps all comparisons on one population, which makes them comparable and consistent with a Friedman analysis; the price is discarding blocks that miss any condition. Pairwise deletion per pair is not offered."
+      },
+      {
+        "id": "orientation",
+        "heading": "Orientation trap",
+        "text": "Paired effects are later minus earlier (column order), the reverse of the 'first minus second' convention of the two-column paired tests. A positive matched rank-biserial means the later condition tends to be higher."
+      },
+      {
+        "id": "failure",
+        "heading": "Failure modes",
+        "text": "Using the independent design for repeated measurements; reporting raw p-values for the whole family; comparing p-values across pairs with different sample sizes as if they were effect sizes."
+      },
+      {
+        "id": "unequal",
+        "heading": "Comparing rows",
+        "text": "Because pairs differ in size (independent design) and in tie patterns, p-values are not comparable measures of effect across pairs. Compare the rank-biserial effects, and remember they have no intervals in this release."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Independent: groups g_1..g_k; for a pair (a, b) with a earlier, ranks computed on the n_a + n_b values only. Paired: complete blocks i = 1..n, conditions c_1..c_k; for a pair (a, b), D_i = y_ib - y_ia (later minus earlier)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Independent pair: PS_ab = P(Y_a > Y_b) + 0.5 P(Y_a = Y_b), H0 F_a = F_b. Paired pair: H0 D symmetric about 0."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Independent: U_ab = sum ranks of group a - n_a(n_a + 1)/2; r_rb = 2U/(n_a n_b) - 1; z and exact p as in the Mann-Whitney lesson. Paired: V = sum of ranks of |D| over D > 0; z and exact p as in the signed-rank lesson. Adjusted p via Holm / BH / Bonferroni over the m tested pairs."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Independent design on the three synthetic groups (no ties, so every pair is exact): U(A,B) = {{U_AB}}, U(A,C) = {{U_AC}}, U(B,C) = {{U_BC}}; exact p {{p_AB}}, {{p_AC}}, {{p_BC}}; Holm {{holm_AB}}, {{holm_AC}}, {{holm_BC}}; rank-biserial A vs B = {{rb_AB}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "y = c(3.1, 4.5, 2.8, 5.0, 3.9 | 5.6, 6.2, 4.8, 7.1, 5.9, 6.6 | 4.1, 3.5, 5.3, 4.4, 3.3) for groups A (5), B (6), C (5) (synthetic, no ties)",
+    "kinds": {
+      "U_AB": "stat",
+      "U_AC": "stat",
+      "U_BC": "stat",
+      "p_AB": "p",
+      "p_AC": "p",
+      "p_BC": "p",
+      "holm_AB": "p",
+      "holm_AC": "p",
+      "holm_BC": "p",
+      "rb_AB": "correlation"
+    },
+    "text": "Pairwise rank-sum tests on three synthetic groups: A vs B U = {{U_AB}}, Holm p = {{holm_AB}}, rank-biserial {{rb_AB}}; B vs C Holm p = {{holm_BC}}; A vs C Holm p = {{holm_AC}}.",
+    "r_check": "y <- c(3.1, 4.5, 2.8, 5.0, 3.9, 5.6, 6.2, 4.8, 7.1, 5.9, 6.6, 4.1, 3.5, 5.3, 4.4, 3.3)\ng <- factor(rep(c(\"A\", \"B\", \"C\"), c(5, 6, 5)))\npw <- function(a, b) { w <- wilcox.test(y[g == a], y[g == b], exact = TRUE)\n  c(U = unname(w$statistic), p = w$p.value) }\nAB <- pw(\"A\", \"B\"); AC <- pw(\"A\", \"C\"); BC <- pw(\"B\", \"C\")\nph <- p.adjust(c(AB[[\"p\"]], AC[[\"p\"]], BC[[\"p\"]]), \"holm\")\nc(U_AB = AB[[\"U\"]], U_AC = AC[[\"U\"]], U_BC = BC[[\"U\"]], p_AB = AB[[\"p\"]], p_AC = AC[[\"p\"]], p_BC = BC[[\"p\"]],\n  holm_AB = ph[1], holm_AC = ph[2], holm_BC = ph[3], rb_AB = 2 * AB[[\"U\"]] / 30 - 1)",
+    "values": {
+      "U_AB": 1,
+      "U_AC": 10,
+      "U_BC": 29,
+      "p_AB": 0.00865800865800866,
+      "p_AC": 0.69047619047619,
+      "p_BC": 0.00865800865800866,
+      "holm_AB": 0.025974025974026,
+      "holm_AC": 0.69047619047619,
+      "holm_BC": 0.025974025974026,
+      "rb_AB": -0.933333333333333
+    }
+  },
+  "assumptions": [
+    "Independent design: independent observations in independent groups.",
+    "Paired design: independent blocks, continuous condition columns on one scale.",
+    "Family of comparisons declared in advance."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C36",
+      "when": "Pairwise comparisons on the pooled Kruskal-Wallis ranks."
+    },
+    {
+      "lesson": "method.C34",
+      "when": "Omnibus test across related conditions."
+    },
+    {
+      "lesson": "method.C33",
+      "when": "Omnibus test across independent groups."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Paired conditions T1, T2, T3: 'matched rank-biserial for T1 vs T2 = 0.6, so T1 was higher'.",
+      "right": "Positive values mean the later condition (T2) tends to be higher than the earlier one (T1).",
+      "why": "The paired design orients differences as later minus earlier."
+    },
+    {
+      "wrong": "Using the independent design for three measurements of the same participants.",
+      "right": "Use the paired design (complete blocks, signed ranks).",
+      "why": "Independent rank-sum tests ignore the pairing."
+    },
+    {
+      "wrong": "Each pair was tested at alpha = .05 and all significant pairs were reported as confirmed.",
+      "right": "Report Holm-adjusted p-values over all pairs (or state that the family was exploratory and use BH).",
+      "why": "Multiplicity inflates the familywise error rate."
+    }
+  ],
+  "limitations": [
+    "No intervals for pairwise effects.",
+    "Paired design: complete blocks only (no pairwise deletion).",
+    "Paired design refuses ordinal columns.",
+    "Two-sided tests only."
+  ],
+  "inputs": [
+    "Design (independent / paired)",
+    "Independent: outcome and grouping variable (3+ groups)",
+    "Paired: 3 to 10 condition columns",
+    "p-value method",
+    "Adjustment"
+  ],
+  "outputs": [
+    "Per pair: groups or conditions, n (or blocks and zeros), U or V, z, p, method, rank-biserial, adjusted p",
+    "Note on the family sample and the adjustment"
+  ],
+  "code": {
+    "method_id": "pairwise_wilcoxon"
+  },
+  "examples": [
+    "ex.C37"
+  ],
+  "simulations": [
+    "SIM09"
+  ],
+  "exercises": [
+    "exr.C37.paired"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Design and, for paired data, the complete blocks used",
+      "Per pair: statistic, p method, raw and adjusted p, effect with orientation",
+      "Adjustment method and the number of tested pairs",
+      "Descriptives per group or condition"
+    ],
+    "examples": {
+      "apa7": "Pairwise Wilcoxon rank-sum tests (exact, Holm-adjusted over three pairs) showed that group A had lower values than group B, U = {{U_AB}}, p_adj = {{holm_AB}}, r_rb = {{rb_AB}}, and group B higher values than group C, U = {{U_BC}}, p_adj = {{holm_BC}}; A versus C, U = {{U_AC}}, p_adj = {{holm_AC}}.",
+      "clinical": "Group A values were mostly lower than group B values (rank-biserial {{rb_AB}}; U = {{U_AB}}, Holm-adjusted p = {{holm_AB}}); B versus C: U = {{U_BC}}, adjusted p = {{holm_BC}}; A versus C: U = {{U_AC}}, adjusted p = {{holm_AC}} (exact pairwise rank-sum tests).",
+      "general": "Pairwise rank-sum tests, each pair re-ranked, exact, Holm over 3 pairs: A-B U = {{U_AB}}, p_Holm = {{holm_AB}}, rank-biserial {{rb_AB}}; A-C U = {{U_AC}}, p_Holm = {{holm_AC}}; B-C U = {{U_BC}}, p_Holm = {{holm_BC}}."
+    },
+    "not_to_write": [
+      "'Groups A and C were equal (p = .69).'",
+      "Raw p-values for all pairs without an adjustment statement.",
+      "Paired effects described as earlier minus later."
+    ]
+  },
+  "valid_cases": [
+    "Three or more independent groups, all pairwise rank-sum comparisons",
+    "Three or more repeated conditions in wide format (paired design), complete blocks",
+    "Exploratory family with BH adjustment"
+  ],
+  "invalid_cases": [
+    "Independent design with fewer than 3 groups or with condition columns filled in: refused",
+    "Paired design with fewer than 3 condition columns, or with an outcome / group filled in: refused",
+    "Paired design with ordinal condition columns: refused",
+    "Forced exact beyond the enumeration limits: refused"
+  ],
+  "tests": [],
+  "references": [
+    "wilcoxon_1945",
+    "mann_whitney_1947",
+    "holm_1979",
+    "benjamini_hochberg_1995",
+    "hollander_2014",
+    "kerby_2014",
+    "r_core_2026",
+    "teaching_library_rev1",
+    "apa_2020"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "rev1 card C37 'safeguard' says 'A different complete-case sample per contrast must be disclosed; not all pairs share identical N.' This holds for the independent design (each pair uses its own two groups). For the paired design StatExplore uses ONE family sample - the blocks complete on every condition - for all pairs (pairwise deletion is not offered); only the number of zero differences dropped varies by pair. Paired differences are oriented later minus earlier condition."
+}

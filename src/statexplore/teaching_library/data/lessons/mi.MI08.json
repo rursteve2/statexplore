@@ -1,0 +1,306 @@
+{
+  "id": "mi.MI08",
+  "version": 1,
+  "kind": "mi",
+  "status": "conditional",
+  "title": "Rubin's rules: scalar and vector pooling, joint tests (D1, D2, D3)",
+  "summary": "Combines the m complete-data estimates and variances into one estimate, total variance, Barnard-Rubin degrees of freedom and fraction of missing information; multi-parameter tests use D1, D2 or D3 when their requirements hold.",
+  "matrix_ids": [
+    "MI08"
+  ],
+  "rev1_card": null,
+  "rev2_topic": "T02",
+  "routes": [
+    "mi:MI08"
+  ],
+  "options": {},
+  "synonyms": [
+    "Rubin's rules",
+    "pooling",
+    "pool.scalar",
+    "mice pool",
+    "within-imputation variance",
+    "between-imputation variance",
+    "total variance",
+    "fraction of missing information",
+    "FMI",
+    "lambda",
+    "relative increase in variance",
+    "Barnard-Rubin degrees of freedom",
+    "D1",
+    "D2",
+    "D3",
+    "multiple-parameter Wald test after MI",
+    "pooled likelihood ratio test"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "any"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "The analysis model's parameter Q (e.g. a mean difference or regression coefficient), the same estimand with the same coding in every completed data set.",
+    "null": "Scalar: H0 Q = Q0 (usually 0). Vector: H0 Q = Q0 for k parameters jointly (D1 / D2 / D3).",
+    "statistic": "Scalar: t = (Qbar - Q0) / sqrt(T) with Barnard-Rubin df nu. Vector: D1 (pooled Wald), D2 (pooled chi-square statistics) or D3 (pooled likelihood ratio), each referred to an F(k, w) distribution.",
+    "interval": "Qbar ± t(1 - alpha/2; nu) x sqrt(T), computed on the parameter (e.g. log-odds) scale and transformed afterwards if needed."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does pooling do?",
+        "text": "Multiple imputation produces several completed data sets. The same analysis is run in each, giving slightly different estimates. Rubin's rules average the estimates and add two sources of uncertainty: the usual sampling uncertainty (within) and the disagreement between data sets (between), which reflects what we do not know about the missing values."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the pooled result",
+        "text": "The pooled estimate, its standard error and confidence interval are read like any other. The fraction of missing information (FMI) says roughly how much of the uncertainty is due to missing data; it is not the percentage of missing values."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot do",
+        "text": "Never average p-values or confidence-interval limits, and never pool a single imputed data set (m = 1).\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "availability",
+        "heading": "Availability",
+        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+      },
+      {
+        "id": "rules",
+        "heading": "Rubin's rules for one parameter",
+        "text": "With m >= 2 estimates Q_i and their squared standard errors U_i: pooled estimate Qbar = mean of Q_i; within variance Ubar = mean of U_i; between variance B = sample variance of Q_i; total variance T = Ubar + (1 + 1/m) B; SE = sqrt(T). The (1 + 1/m) factor accounts for using a finite number of imputations."
+      },
+      {
+        "id": "diagnostics",
+        "heading": "r, lambda and FMI are different",
+        "text": "- r = (1 + 1/m) B / Ubar: relative increase in variance due to missingness.\n- lambda = (1 + 1/m) B / T = r / (1 + r): proportion of total variance due to missingness.\n- FMI = (r + 2/(nu + 3)) / (r + 1): fraction of missing information, adjusted for the finite df (as mice computes it). FMI approaches lambda when m and nu are large. StatExplore reports all three and never labels lambda as FMI."
+      },
+      {
+        "id": "df",
+        "heading": "Degrees of freedom",
+        "text": "Tests and intervals use a t reference with the Barnard-Rubin (1999) df, which combines the large-m Rubin df with the complete-data df nu_com recorded from the actual analysis (e.g. n - k for linear regression). The df can never exceed nu_com. StatExplore does not substitute an arbitrary large-sample value (such as 999999) when nu_com is known."
+      },
+      {
+        "id": "same_model",
+        "heading": "One fixed analysis",
+        "text": "The same prespecified model (terms, coding, reference levels, sample IDs, weights, covariance convention) is fitted in every completed set. If any fit fails, is rank-deficient or lacks a coefficient, the failure is reported and the pooled estimate for that parameter is withheld; missing coefficients are never filled with zero, and successful fits are never cherry-picked."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "vector",
+        "heading": "Vector pooling",
+        "text": "For k parameters: Qbar = mean of vectors, Ubar = mean of covariance matrices, B = Σ (Q_i - Qbar)(Q_i - Qbar)' / (m - 1), T = Ubar + (1 + 1/m) B with full cross-covariances in a canonical order. Contrasts use the same Q and U (c'Qbar, c'Tc). Separate t tests do not give a joint test."
+      },
+      {
+        "id": "d1",
+        "heading": "D1: pooled Wald test (requires coefficient vectors and full covariance matrices)",
+        "text": "D1 = (Qbar - Q0)' Ubar^(-1) (Qbar - Q0) / (k (1 + r1)), r1 = (1 + 1/m) tr(B Ubar^(-1)) / k, referred to F(k, w1). It assumes the fraction of missing information is similar across the k parameters. In mice 3.20.0 `D1()` calls `mitml::testModels`; mitml is not in the pinned R library, so a build offering D1 must use an independently verified implementation, otherwise the joint test is refused."
+      },
+      {
+        "id": "d2",
+        "heading": "D2: pooled chi-square statistics (requires only the m statistics d_i and their df k)",
+        "text": "Uses only the m chi-square (or Wald) statistics; convenient when covariance matrices are unavailable, but less powerful and its calibration can be poor. mice's `D2()` pools `htest` objects natively; for exact tests it converts p-values to chi-square values (an approximation, not an average of p-values)."
+      },
+      {
+        "id": "d3",
+        "heading": "D3: pooled likelihood ratio (requires a likelihood evaluable at pooled parameters)",
+        "text": "Meng-Rubin (1992): compares deviances at each imputation's own estimates and at the pooled estimates. Needs an evaluable likelihood (mice evaluates it exactly for lm, gaussian / binomial / poisson glm and lmerMod and approximates otherwise); not available for quasi-likelihood families. A negative D3 signals unstable coefficients (e.g. separation) and is not reported as a valid result."
+      },
+      {
+        "id": "never",
+        "heading": "What is never pooled this way",
+        "text": "No averaging of p-values, SEs or CI endpoints; no pooled AIC/BIC or averaged log-likelihoods presented as standard inference; no LRT for quasi families; no stacking of completed data sets as if they were extra participants."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "m >= 2 completed data sets; Q_i = estimate and U_i = its complete-data variance in set i; nu_com = complete-data df of the analysis method."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "The analysis-model parameter Q, identical in definition, coding and sample in every set. Under a proper imputation model and MAR, (Q - Qbar) / sqrt(T) is approximately t with nu df."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Qbar = (1/m) Σ Q_i; Ubar = (1/m) Σ U_i; B = Σ (Q_i - Qbar)² / (m - 1); T = Ubar + (1 + 1/m) B.\n\nr = (1 + 1/m) B / Ubar; lambda = (1 + 1/m) B / T.\n\nnu_old = (m - 1) / lambda²; nu_obs = ((nu_com + 1) / (nu_com + 3)) nu_com (1 - lambda); nu = (1/nu_old + 1/nu_obs)^(-1) (Barnard and Rubin 1999; nu = nu_old when nu_com is infinite).\n\nFMI = (r + 2/(nu + 3)) / (r + 1).\n\nD1: w1 = 4 + (v - 4)(1 + (1 - 2/v) / r1)² if v = k(m - 1) > 4, else w1 = v (1 + 1/k)(1 + 1/r1)² / 2 (Li, Raghunathan and Rubin 1991; a small-sample df variant exists when nu_com is supplied).\nD2: r2 = (1 + 1/m) var(sqrt(d_i)); D2 = (dbar/k - ((m + 1)/(m - 1)) r2) / (1 + r2) (truncated at 0 in mice); w2 = k^(-3/m) (m - 1)(1 + 1/r2)².\nD3: rL = ((m + 1)/(k(m - 1))) (dbar_M - dbar_L); D3 = dbar_L / (k (1 + rL)) with dbar_M, dbar_L the mean deviance differences at the per-set and pooled estimates; F(k, w) with w computed as for D1 using rL.",
+        "detail": "Edge cases: B = 0 gives lambda = 0, nu_old infinite and nu = nu_obs = nu_com (nu_com + 1) / (nu_com + 3); zero or non-finite Ubar or T is non-estimable and reported as such, never replaced by a fake finite variance. The pinned mice 3.20.0 `barnard.rubin()` applies no small-lambda clamp."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example (mice::pool.scalar)",
+        "text": "m = 5, Q = (2.10, 2.45, 1.95, 2.30, 2.60), SE = (0.60, 0.58, 0.62, 0.59, 0.61), nu_com = 48. Qbar = {{qbar}}, Ubar = {{ubar}}, B = {{b}}, T = {{t}}, SE = {{se}}. r = {{r}}, lambda = {{lambda}}. nu_old = {{nu_old}}, nu_obs = {{nu_obs}}, Barnard-Rubin nu = {{df}}; FMI = {{fmi}} (note FMI > lambda here). t = {{tstat}}, two-sided p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}]."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Q = (2.10, 2.45, 1.95, 2.30, 2.60), SE = (0.60, 0.58, 0.62, 0.59, 0.61), m = 5, dfcom = 48 (fixed illustrative numbers)",
+    "r_check": "Q <- c(2.10, 2.45, 1.95, 2.30, 2.60); se <- c(0.60, 0.58, 0.62, 0.59, 0.61); U <- se^2\nm <- length(Q); dfcom <- 48\nps <- mice::pool.scalar(Q, U, dfcom = dfcom)\nqbar <- mean(Q); ubar <- mean(U); b <- sum((Q - qbar)^2) / (m - 1); tt <- ubar + (1 + 1/m) * b\nr <- (1 + 1/m) * b / ubar; lambda <- (1 + 1/m) * b / tt\nnu_old <- (m - 1) / lambda^2; nu_obs <- (dfcom + 1) / (dfcom + 3) * dfcom * (1 - lambda)\nnu <- 1 / (1/nu_old + 1/nu_obs); fmi <- (r + 2 / (nu + 3)) / (r + 1)\nstopifnot(abs(ps$qbar - qbar) < 1e-12, abs(ps$t - tt) < 1e-12, abs(ps$r - r) < 1e-12,\n  abs(ps$df - nu) < 1e-9, abs(ps$fmi - fmi) < 1e-12)\ntstat <- qbar / sqrt(tt); p <- 2 * pt(-abs(tstat), nu)\nci <- qbar + c(-1, 1) * qt(0.975, nu) * sqrt(tt)\nc(qbar = ps$qbar, ubar = ps$ubar, b = ps$b, t = ps$t, se = sqrt(ps$t), r = ps$r, lambda = lambda,\n  nu_old = nu_old, nu_obs = nu_obs, df = ps$df, fmi = ps$fmi, tstat = tstat, p = p, ci_low = ci[1], ci_high = ci[2])",
+    "values": {
+      "qbar": 2.28,
+      "ubar": 0.3602,
+      "b": 0.06825,
+      "t": 0.4421,
+      "se": 0.664906008395172,
+      "r": 0.227373681288173,
+      "lambda": 0.185252205383397,
+      "nu_old": 116.555619661847,
+      "nu_obs": 37.5742512340833,
+      "df": 28.4142853715589,
+      "fmi": 0.237123370681605,
+      "tstat": 3.42905609396289,
+      "p": 0.00186981691277131,
+      "ci_low": 0.918895866794287,
+      "ci_high": 3.64110413320571
+    },
+    "kinds": {
+      "qbar": "estimate",
+      "ubar": "estimate",
+      "b": "estimate",
+      "t": "estimate",
+      "se": "se",
+      "r": "ratio",
+      "lambda": "probability",
+      "nu_old": "df",
+      "nu_obs": "df",
+      "df": "df",
+      "fmi": "probability",
+      "tstat": "stat",
+      "p": "p",
+      "ci_low": "estimate",
+      "ci_high": "estimate"
+    },
+    "text": "Pooled over m = 5 imputations: estimate {{qbar}} (SE {{se}}), t({{df}}) = {{tstat}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}], FMI = {{fmi}}."
+  },
+  "assumptions": [
+    "m >= 2 independent proper imputations from a model compatible with the analysis.",
+    "The same estimand, model, coding and sample in every completed set.",
+    "Approximate normality of Q_i (pool on a scale where this holds, e.g. log-odds).",
+    "MAR given the imputation model (or an explicit MNAR sensitivity model)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI09",
+      "when": "Which analysis routes have a verified pooling contract."
+    },
+    {
+      "lesson": "mi.MI10",
+      "when": "Choosing m and checking Monte Carlo error."
+    },
+    {
+      "lesson": "mi.MI14",
+      "when": "Pooling predictions, margins and nonlinear effects."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Averaging the five p-values (or CI limits) from the completed data sets.",
+      "right": "Pool estimates and variances with Rubin's rules and compute one t test and CI from Qbar, T and nu.",
+      "why": "Averaged p-values or limits ignore between-imputation variance and have no valid distribution."
+    },
+    {
+      "wrong": "FMI was 0.24, so 24% of the data were missing.",
+      "right": "lambda is the share of the total variance attributable to missing data; FMI is the df-adjusted fraction of missing information for this parameter; neither is a missing-cell percentage.",
+      "why": "FMI and lambda are parameter-specific information measures, not missing-cell percentages."
+    },
+    {
+      "wrong": "Using the complete-data df (48) for the pooled t test.",
+      "right": "Use the Barnard-Rubin df nu (smaller than 48 in the example).",
+      "why": "Between-imputation variance is estimated from only m values, which reduces the df."
+    }
+  ],
+  "limitations": [
+    "Validity depends on a proper, congenial imputation model.",
+    "D1 assumes similar FMI across parameters; D2 has low power and imprecise calibration; D3 needs an evaluable likelihood.",
+    "mice::D1 depends on mitml, which is not in the pinned library.",
+    "Small m makes B, FMI and df imprecise."
+  ],
+  "inputs": [
+    "m fitted analyses of one fixed model",
+    "Per-imputation estimates, covariance matrices and fit status",
+    "Complete-data df of the analysis method"
+  ],
+  "outputs": [
+    "Pooled estimate, SE, CI, t, df, p",
+    "Ubar, B, T, r, lambda, FMI per parameter",
+    "Per-imputation estimates table",
+    "Joint test (D1 / D2 / D3) with k, df and method",
+    "Failed fits and reasons"
+  ],
+  "code": {
+    "method_id": "mi:MI08"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM10",
+    "SIM02"
+  ],
+  "exercises": [
+    "exr.MI08.total_variance",
+    "exr.MI08.df",
+    "exr.MI08.lambda_fmi",
+    "exr.MI08.average_p"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "m and the pooling rules (Rubin; Barnard-Rubin df)",
+      "Pooled estimate, SE, CI, df, p",
+      "Within, between and total variance or FMI",
+      "Complete-data df used",
+      "Joint tests: method (D1/D2/D3), k, df",
+      "Failed fits, if any"
+    ],
+    "examples": {
+      "apa7": "Estimates were pooled over m = 5 imputations with Rubin's rules and Barnard-Rubin degrees of freedom: b = {{qbar}}, SE = {{se}}, t({{df}}) = {{tstat}}, p = {{p}}, 95% CI [{{ci_low}}, {{ci_high}}]; fraction of missing information = {{fmi}}.",
+      "clinical": "The pooled difference was {{qbar}} (95% CI {{ci_low}} to {{ci_high}}; SE {{se}}; t = {{tstat}}, df {{df}}, p = {{p}}; m = 5 imputations; fraction of missing information {{fmi}}).",
+      "general": "Rubin pooling (m = 5): Qbar = {{qbar}}, total SE = {{se}}, Barnard-Rubin df = {{df}}, t = {{tstat}}, p = {{p}}, 95% CI {{ci_low}} to {{ci_high}}, FMI = {{fmi}}."
+    },
+    "not_to_write": [
+      "'The average p-value across imputations was .03.'",
+      "'FMI was 24%, so 24% of values were missing.'",
+      "'Results from the first imputed data set were ...' presented as the MI result."
+    ]
+  },
+  "valid_cases": [
+    "Linear regression coefficient pooled with nu_com = n - k",
+    "Log-odds ratio pooled on the log scale, then exponentiated",
+    "D1 for a 3-level factor when coefficient vectors and covariance matrices are available and verified"
+  ],
+  "invalid_cases": [
+    "m = 1 (refused as pooled MI)",
+    "Averaging p-values, SEs or CI endpoints (refused)",
+    "A coefficient missing in some fits filled with 0 (refused; pooled estimate withheld)",
+    "Pooled AIC / averaged likelihood as a test (refused); LRT for quasi families (refused)",
+    "D1 without a verified implementation in the pinned library (refused)"
+  ],
+  "tests": [],
+  "references": [
+    "rubin_1987",
+    "barnard_rubin_1999",
+    "g_li_raghunathan_rubin_1991",
+    "g_li_meng_1991",
+    "g_meng_rubin_1992",
+    "g_reiter_2007",
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "little_rubin_2019",
+    "teaching_library_rev2",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-11",
+  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+}
