@@ -2412,6 +2412,85 @@
    "rel": 1e-06
   },
   {
+   "case_id": "V15-PF15-C48c",
+   "kind": "mixed",
+   "data": "long",
+   "measures": {
+    "comfort": "ordinal"
+   },
+   "spec": {
+    "outcome": "pain",
+    "id": "patient id",
+    "time": "cond",
+    "time_type": "categorical",
+    "predictors": [
+     "arm"
+    ],
+    "random": "none",
+    "residual": "unstructured",
+    "interactions": "none"
+   },
+   "compare": [
+    [
+     "b",
+     "Fixed effects",
+     "estimate",
+     1,
+     "coef(fit)[2]"
+    ],
+    [
+     "se",
+     "Fixed effects",
+     "se",
+     1,
+     "sqrt(diag(vcov(fit)))[2]"
+    ]
+   ],
+   "rel": 1e-06
+  },
+  {
+   "case_id": "V15-PF15-C49b",
+   "kind": "mixed",
+   "data": "long",
+   "measures": {
+    "comfort": "ordinal"
+   },
+   "spec": {
+    "outcome": "comfort",
+    "id": "patient id",
+    "time": "time",
+    "predictors": [
+     "arm"
+    ],
+    "family": "ordinal",
+    "random": "intercept"
+   },
+   "compare": [
+    [
+     "b",
+     "Fixed effects",
+     "log_odds",
+     0,
+     "fit$beta[1]"
+    ],
+    [
+     "b2",
+     "Fixed effects",
+     "log_odds",
+     1,
+     "fit$beta[2]"
+    ],
+    [
+     "th",
+     "Thresholds",
+     "estimate",
+     0,
+     "fit$alpha[1]"
+    ]
+   ],
+   "rel": 1e-05
+  },
+  {
    "case_id": "V15-PF15-C53",
    "kind": "survey",
    "data": "survey",
@@ -2771,6 +2850,80 @@
      "medium",
      0,
      "100 * prop.table(tab, 1)[1, 2]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C08b",
+   "kind": "builder",
+   "key": "ancova",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "dependent": [
+     "score (pre)"
+    ],
+    "factors": [
+     "Größe"
+    ],
+    "covariates": [
+     "log(x)"
+    ]
+   },
+   "opts": {
+    "emm_weights": "proportional"
+   },
+   "compare": [
+    [
+     "F1",
+     "ANOVA table",
+     "F",
+     0,
+     "fit$anova_table$F[1]"
+    ]
+   ],
+   "rel": 1e-09
+  },
+  {
+   "case_id": "V15-PF15-C47b",
+   "kind": "builder",
+   "key": "mediation",
+   "data": "basic",
+   "measures": {
+    "rating": "ordinal",
+    "falls": "continuous",
+    "nb_count": "continuous"
+   },
+   "vars": {
+    "x": [
+     "log(x)"
+    ],
+    "mediator": [
+     "back`tick"
+    ],
+    "dependent": [
+     "score (pre)"
+    ],
+    "covariates": [
+     "grp:a"
+    ]
+   },
+   "opts": {
+    "boot": 1000,
+    "seed": 5
+   },
+   "compare": [
+    [
+     "ind",
+     "Summary",
+     "indirect",
+     0,
+     "indirect"
     ]
    ],
    "rel": 1e-09
