@@ -75,6 +75,10 @@ class TeachingPage(QWidget):
                          ("Plotting backend", self.backend), ("Export format", self.fmt), ("Title", self.title),
                          ("X label", self.xlab), ("Y label", self.ylab)]:
             pf.addRow(label, w)
+        from ..widgets.refusal_note import RefusalNote
+
+        self.backend_note = RefusalNote("Plotting backend")  # A08: a refused backend is stated visibly, not by tooltip
+        pf.insertRow(pf.getWidgetPosition(self.backend)[0] + 1, "", self.backend_note)
         ll.addWidget(pbox)
         self.held_box = QGroupBox("Hold the other predictors at")
         self.held_form = QFormLayout(self.held_box)
@@ -264,6 +268,8 @@ class TeachingPage(QWidget):
                 item = self.backend.model().item(idx)
                 item.setEnabled(False)
                 item.setToolTip("flexplot is not installed. It is distributed on GitHub only; see README.")
+                self.backend_note.refuse("UI-TEACH-BACKEND", "flexplot is not installed. It is distributed on GitHub "
+                                         "only; see README.", self.backend)
                 self.backend.setCurrentIndex(0)
                 QMessageBox.information(self, "flexplot", "The flexplot package is not installed, so this backend "
                                         "is disabled. ggplot2 and base R are available. See the README for how "

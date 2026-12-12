@@ -1042,6 +1042,9 @@ UI_REFUSALS: Mapping[str, str] = MappingProxyType({
     "UI-MI-NO-RESULT": "missing data workspace: no pooled / sensitivity result is shown",
     "UI-MI-NO-ANALYSIS": "missing data workspace: the analysis and its variables are not fully specified",
     "UI-MI-SENS-UNLOCKED": "missing data workspace: the sensitivity scenario set is not locked (prespecified) yet",
+    # v1.5.0 A08 follow-up (fix workstream): the two sites that still explained a refusal by tooltip only
+    "UI-STUDIO-FAVOURITE": "Visualization Studio: a recent (unsaved) plot cannot be marked as a favourite",
+    "UI-TEACH-BACKEND": "Teaching interaction plots: the flexplot backend is not installed",
 })
 
 
