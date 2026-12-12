@@ -1,7 +1,7 @@
 # Installs the R packages StatExplore needs into the project-local library (r/library).
 # Usage (from the project root):  Rscript r/install_packages.R [phase]
 args <- commandArgs(trailingOnly = TRUE)
-phase <- if (length(args)) as.integer(args[[1]]) else 12L
+phase <- if (length(args)) as.integer(args[[1]]) else 13L
 
 packages <- list(
   `1` = c("jsonlite", "psych", "ggplot2"),
@@ -14,7 +14,9 @@ packages <- list(
   `11` = c("ordinal", "nnet", "mclogit", "geepack", "survey", "vcd", "pbkrtest"),
   # v1.4.0-alpha.4 (Visualization Studio): flexplot's CRAN dependencies; flexplot itself is installed below from a
   # pinned GitHub commit (it is not on CRAN)
-  `12` = c("forcats", "patchwork", "ggsci", "party")
+  `12` = c("forcats", "patchwork", "ggsci", "party"),
+  # v1.5.0: multiple imputation (mice 3.20.0, GPL (>= 2); all its Imports were already shipped)
+  `13` = c("mice")
 )
 wanted <- unique(unlist(packages[as.character(seq_len(phase))]))
 
