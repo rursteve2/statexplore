@@ -1,0 +1,13 @@
+"target_method","outcome"
+"y:pmm","isolated"
+"y:norm","isolated"
+"y:norm.nob","isolated"
+"y:midastouch","isolated"
+"y:cart","isolated"
+"y:rf","error: mice() stopped at iteration 1, imputation 1, variable 'y' (method 'rf'):
+  there is no package called 'ranger'"
+"y:sample","isolated"
+"y:mean","isolated"
+"b:logreg","isolated"
+"o:polr","LEAKS"
+"c:polyreg","LEAKS"

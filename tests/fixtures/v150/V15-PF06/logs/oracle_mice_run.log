@@ -1,0 +1,4 @@
+Warning in pool.vector(w, dfcom = dfcom, custom.t = custom.t, rule = rule) :
+  Large sample assumed.
+Warning in sqrt(d) : NaNs produced
+rows: 721 

@@ -1,0 +1,33 @@
+missing per variable: id=0 grp=0 arm3=0 x1=17 x2=13 y=27 pre=0 post=21 ybin=24 time=0 count=27
+complete cases: 74
+loggedEvents: 0
+R version 4.6.2 (2026-10-29 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 10 x64 (build 19045)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_United States.utf8 
+[2] LC_CTYPE=English_United States.utf8   
+[3] LC_MONETARY=English_United States.utf8
+[4] LC_NUMERIC=C                          
+[5] LC_TIME=English_United States.utf8    
+
+time zone: America/New_York
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] mice_3.20.0
+
+loaded via a namespace (and not attached):
+ [1] backports_1.5.1  tidyr_1.3.2      R6_2.6.1         tidyselect_1.2.1
+ [5] lattice_0.23-1   nnet_7.3-21      magrittr_2.0.5   rpart_4.1.27    
+ [9] glue_1.8.1       tibble_3.3.1     pkgconfig_2.0.3  dplyr_1.2.1     
+[13] generics_0.1.4   lifecycle_1.0.5  cli_3.6.6        grid_4.6.2      
+[17] vctrs_0.7.3      compiler_4.6.2   purrr_1.2.2      tools_4.6.2     
+[21] broom_1.0.13     pillar_1.11.1    Rcpp_1.1.2       rlang_1.3.0     
