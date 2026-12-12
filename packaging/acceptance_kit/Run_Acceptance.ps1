@@ -4,7 +4,9 @@
 # - Refuses an executable whose SHA-256 is not the one this kit was built for (expected_build.json), so a result
 #   always belongs to the build named in it; the runner checks the build id, the SHA-256 and the bundled R again.
 # - Works with paths that contain spaces or non-ASCII letters (PowerShell literal paths).
-param([string]$Exe = "", [switch]$Quick, [string]$Only = "")
+# - v1.5 (A10, F140-QUAL-04): -RealDisplay runs the cases on the real Windows display (native file dialogs, operated
+#   from a separate UI Automation process); -NativeDialogs runs the native file-dialog checks (N1, real display only).
+param([string]$Exe = "", [switch]$Quick, [string]$Only = "", [switch]$RealDisplay, [switch]$NativeDialogs)
 $ErrorActionPreference = "Stop"
 $kit = Split-Path -Parent $MyInvocation.MyCommand.Path
 $expect = Get-Content -LiteralPath (Join-Path $kit "expected_build.json") -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -40,6 +42,8 @@ $fx = Join-Path $kit "fixtures"
 $args_ = @("--acceptance", "--fixtures", "`"$fx`"", "--out", "`"$out`"", "--expect-build", $expect.build,
            "--expect-sha256", $expect.exe_sha256)
 if ($Quick) { $args_ += "--quick" }
+if ($NativeDialogs) { $args_ = @("--acceptance", "--native-dialogs", "--out", "`"$out`""); $RealDisplay = $true }
+if ($RealDisplay) { $env:QT_QPA_PLATFORM = "windows"; Write-Host "Real Windows display: file dialogs are the native dialogs." }
 if ($Only -ne "") { $args_ += @("--only", $Only) }
 Write-Host "Fixtures:   $fx"
 Write-Host "Results:    $out"

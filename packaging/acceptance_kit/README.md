@@ -101,6 +101,21 @@ pinned in the application as `contract.MANUAL_FIXTURES`) is the genuine beta.2 p
 hand. No case reads it. The kit builder writes it from the application's own SHA-256-verified copy; the run's preflight
 hashes it and records it in `fixture_preflight.json` ("manual"), and a changed copy stops the run like a changed fixture.
 
+## Real display and native file dialogs (v1.5, F140-QUAL-04)
+
+`Run_Acceptance.cmd "<path>\StatExplore.exe" -RealDisplay` runs the cases on the real Windows display. Qt then shows the
+NATIVE Windows file dialogs; the kit never accepts them from inside the application (that crashed in COMDLG32 in
+v1.4.0): a separate PowerShell process finds the dialog window of the application with Windows UI Automation, writes the
+path into the dialog's own name / folder box and presses its own Open / Save / Select Folder / Cancel button (no
+keystroke goes to the desktop). `dialog_routes.json` and the summary line "File dialogs: ..." state how every dialog
+step was operated; an offscreen run says "Qt widget dialog ... NOT a native-dialog test".
+
+`Run_Acceptance.cmd "<path>\StatExplore.exe" -NativeDialogs` runs the native file-dialog checks (Import dataset, Save
+project as, Open project, Reports > Export to folder, each also cancelled; 9 checks N1.native.*) on the real display
+and writes `native_dialogs_summary_*.md` / `native_dialogs_results_*.json` into `results\`. Offscreen every N1 check is
+BLOCKED. These are automated real-display checks, not a person's physical session. Leave the PC alone while they run
+(about a minute; the windows close by themselves).
+
 ## Still manual
 
 See `manual_acceptance_v1.4.0.md`: the GUI look of the same results (sorting clicks, dialogs, consent prompt,
