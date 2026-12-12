@@ -1203,3 +1203,11 @@ Work dir `E:\sx_v150_work` (BRIEF_COMMON.md, mkwt/mkpin/mkhelpers, t_/py_/g_<ws>
 - Integrator defaults (to record in decision register): Welch df_com = min; prop_one logit Wald labelled; glm default
   convergence disclosed; D3 not implemented; numfmt 3-decimal floor kept; exports v1.4 format unless opted in;
   project format 3 only with imputation sets; short MI code labelled not exact for draws
+- 2026-12-12 owner took every recommendation: mi test run OK (100 passed; privacy fix e96978c merged 1ec148b);
+  MI-R12/13/14/20 refused with reason; F140-QUAL-01 -> P4 monitoring; real-display runs when prompted; offline block
+  also covers Rterm.exe + R.exe; PF055_085 e-mail files published as sanitized derivative verified against originals
+- 4da4a0a: version 1.5.0 (pyproject, iss), `--ata-pilot-x19` frozen seam (byte copy of the adapter worker), inherited
+  identity tests successor-aware (v1.4 kit history built with __version__ pinned to 1.4.0)
+- running: full suite on 1ec148b (pin2, full2.bat); agents fix (PF102 text, sanitized PF archive, A08 tooltips,
+  a7 test order, explorer 0.0%), FQ150 (offline Rterm, MI/teaching perf drivers, binding), docs (registers, notes, README)
+- next: PF17 500-replicate run after the full suite (idle-ish machine), merge agents, build candidate
