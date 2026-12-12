@@ -124,7 +124,7 @@
       {
         "id": "jn_cases",
         "heading": "Johnson-Neyman cases",
-        "text": "The region is defined by a quadratic in m. If its leading coefficient A > 0 (the interaction itself is significant at the same level), the slope is significant outside the two roots; if A < 0, between them. With no real roots the slope is significant for every m when A > 0 and for no m when A < 0."
+        "text": "The region is defined by a quadratic in m. If its leading coefficient A > 0 (the interaction itself is significant at the same level), the slope is significant outside the two roots; if A < 0, between them. No real roots is only possible with A < 0, and then the slope is significant for no m: whenever the interaction estimate is nonzero, the estimated slope b_x + b_int m equals 0 at m = -b_x / b_int, where its interval must contain zero, so the quadratic cannot be positive everywhere."
       },
       {
         "id": "flexplot",
@@ -302,5 +302,5 @@
     "r_core_2026"
   ],
   "reviewed": "2026-12-11",
-  "notes": "Reviewer check (code, not lesson text): in analysis/teaching.py _johnson_neyman, when the discriminant B^2 - 4AC < 0 the app always prints 'The slope's confidence interval never excludes zero for any moderator value.' This is correct only when A < 0; when A > 0 and the discriminant is negative, the slope's CI excludes zero for every moderator value. A = 0 (division by zero) is also unhandled. The lesson teaches the correct case analysis."
+  "notes": "Reviewed: analysis/teaching.py _johnson_neyman prints 'never excludes zero' when B^2 - 4AC < 0. That is correct: a negative discriminant implies A < 0 (the slope estimate crosses zero at m = -b_x / b_int, where the quadratic is negative), so the case 'A > 0 with no real roots' cannot occur. A = 0 exactly is a measure-zero degenerate case (not handled specially)."
 }
