@@ -50,6 +50,11 @@ METRIC_REFUSALS: Mapping[str, str] = MappingProxyType({
                         "pooled.",
     "mi.option.offset_twice": "The exposure enters the model once as offset(log(exposure)); an explicit offset() in the "
                               "formula in addition is refused.",
+    "mi.option.ss_type": "Pooled factor tests use the D1 Wald test of each term's sum-to-zero coefficients (Type III); "
+                         "Type I / II sums of squares have no verified MI pooling here.",
+    "mi.option.exact_test": "Exact and continuity-corrected tests are not pooled (an average of exact p values is "
+                            "invalid); the r x c independence test is pooled by D2 of the per-imputation Pearson "
+                            "chi-square statistics (test = Pearson chi-square without correction).",
     "mi.design.weights_clusters": "Weighted, clustered, repeated-measures or survey designs need a design-aware "
                                   "imputation and variance contract (MI-R12 - R14, R20), not available in this release.",
 })

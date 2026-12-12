@@ -158,7 +158,7 @@ ROUTES: Mapping[str, Route] = {r.route_id: r for r in [
                   "and is refused (Holm / Bonferroni over pooled contrasts are offered)",
           fixtures=("V15-PF08 A1",)),
     Route("MI-R10", "Correlation, proportion, 2x2 and rank methods", "CONDITIONAL_EVALUATE", "partial",
-          ("cor_pair",),
+          ("cor_pair", "prop_one", "assoc_table"),
           estimand="Pearson r on the Fisher z scale (U = 1/(n - 3)), back-transformed bounds; one proportion on the "
                    "logit scale (U = 1/(n p (1 - p))), back-transformed; r x c independence by D2 of the "
                    "per-imputation Pearson chi-square statistics (k = (r-1)(c-1))",
@@ -241,7 +241,8 @@ ROUTES: Mapping[str, Route] = {r.route_id: r for r in [
 ]}
 
 # conditional routes are enabled only once their reference fixture is pinned (V15-PF08)
-_ENABLED = {"MI-R01", "MI-R02", "MI-R03", "MI-R04", "MI-R05"}
+_ENABLED = {"MI-R01", "MI-R02", "MI-R03", "MI-R04", "MI-R05", "MI-R06", "MI-R07", "MI-R08", "MI-R09", "MI-R10",
+            "MI-R11"}
 # production key -> route
 _KEY_ROUTE = {k: r.route_id for r in ROUTES.values() if r.status in ("implemented", "partial")
               and r.route_id in _ENABLED for k in r.production_keys if r.route_id != "MI-R17"}
@@ -302,10 +303,18 @@ _EXTRACT = {
     "glm_quasipoisson": ("coef_V", "sx_fit"), "glm_gamma": ("coef_V", "sx_fit"),
     "anova_oneway": ("coef", "sx_lm0"), "anova_factorial": ("coef", "sx_lm0"),
     "ordinal_reg": ("clm", "sx_fit"), "multinom_reg": ("multinom", "sx_fit"),
-    "cor_pair": ("cor", "sx_ct"),
+    "cor_pair": ("cor", "sx_ct"), "prop_one": ("prop", ""), "assoc_table": ("chisq", ""),
+    "equivalence_tost": ("margin", ""), "noninferiority": ("margin", ""),
 }
 _DF_RULE = {"t_welch": "min"}
-_INFINITE_DF = {"logistic", "glm_poisson", "glm_nb2", "ordinal_reg", "multinom_reg", "cor_pair", "prop_one"}
+
+
+def _df_rule(spec: "MIAnalysisSpec") -> str:
+    if spec.production_key in ("equivalence_tost", "noninferiority") and spec.options.get("design") == "welch":
+        return "min"
+    return _DF_RULE.get(spec.production_key, "common")
+_INFINITE_DF = {"logistic", "glm_poisson", "glm_nb2", "ordinal_reg", "multinom_reg", "cor_pair", "prop_one",
+                "assoc_table"}
 _SCALE = {"logistic": ("log-odds", "odds_ratio"), "glm_poisson": ("log", None), "glm_nb2": ("log", None),
           "glm_quasipoisson": ("log", None), "glm_gamma": ("log", "mean_ratio"),
           "ordinal_reg": ("cumulative log-odds", "odds_ratio"), "multinom_reg": ("baseline-category log-odds", "RRR"),
@@ -493,7 +502,22 @@ sx_mi_extract <- function(e, kind, obj, df_inf) {
     return(c(base, list(est = I(if (abs(r) < 1 - 1e-12) atanh(r) else NA_real_), r = r,
                         V = sx_mi_mat(matrix(1 / (n - 3), 1, 1)), df_com = "Inf")))
   }
+  if (kind == "prop") {
+    k <- e$sx_k; n <- e$sx_n
+    return(c(base, list(est = I(if (k > 0 && k < n) stats::qlogis(k / n) else NA_real_), k = k,
+                        V = sx_mi_mat(matrix(if (k > 0 && k < n) n / (k * (n - k)) else NA_real_, 1, 1)), df_com = "Inf")))
+  }
+  if (kind == "chisq") {
+    tab <- e$sx_tab; ch <- suppressWarnings(stats::chisq.test(tab, correct = FALSE))
+    return(c(base, list(stat = unname(ch$statistic), stat_df = (nrow(tab) - 1) * (ncol(tab) - 1),
+                        dims = I(c(nrow(tab), ncol(tab))), min_expected = min(ch$expected))))
+  }
+  if (kind == "margin") {
+    return(c(base, list(est = I(e$sx_est), V = sx_mi_mat(matrix(e$sx_se^2, 1, 1)), df_com = e$sx_df)))
+  }
   fit <- get(obj, envir = e)
+  aux <- list(theta = if (!is.null(fit$theta)) fit$theta else NULL,
+              dispersion = if (exists("sx_scale", envir = e, inherits = FALSE)) e$sx_scale else NULL)
   if (kind == "clm") {
     b <- stats::coef(fit); V <- stats::vcov(fit)[names(b), names(b), drop = FALSE]
     return(c(base, list(terms = I(names(b)), est = I(unname(b)), V = sx_mi_mat(V), df_com = "Inf",
@@ -512,7 +536,12 @@ sx_mi_extract <- function(e, kind, obj, df_inf) {
     df_com = if (df_inf) "Inf" else stats::df.residual(fit), groups = sx_mi_groups(fit),
     converged = if (is.null(fit$converged)) TRUE else isTRUE(fit$converged),
     separation = if (exists("sx_sep", envir = e, inherits = FALSE)) isTRUE(e$sx_sep$outcome) else FALSE,
-    n_offsets = length(attr(stats::terms(fit), "offset"))))
+    n_offsets = length(attr(stats::terms(fit), "offset")), aux = aux))
+  if (isTRUE(sx_mi_emm)) out$emm <- tryCatch({
+    fs <- names(fit$contrasts)
+    stats::setNames(lapply(fs, function(f) { em <- suppressMessages(emmeans::emmeans(fit, f))
+      L <- em@linfct; list(levels = I(as.character(em@grid[[f]])), coef = I(colnames(L)), L = sx_mi_mat(L)) }), fs)
+  }, error = function(err) list(error = conditionMessage(err)))
   out
 }
 """
@@ -539,6 +568,7 @@ def build_script(ds: Any, spec: MIAnalysisSpec, body: str, names: Sequence[str],
         body.rstrip("\n"),
         "})",
         _EXTRACT_R,
+        f"sx_mi_emm <- {'TRUE' if spec.production_key in ('anova_oneway', 'anova_factorial') else 'FALSE'}",
         "sx_mi_fits <- list()",
         f"for (sx_mi_i in seq_len({int(m)})) {{",
         "  dat <- sx_mi_all[sx_mi_all$sx_imp == sx_mi_i, -(1:2), drop = FALSE]",
@@ -557,7 +587,7 @@ def build_script(ds: Any, spec: MIAnalysisSpec, body: str, names: Sequence[str],
         "}",
         "# native cross-check of the scalar pooling (mice 3.20.0 pool.scalar), per coefficient",
         "sx_mi_native <- tryCatch({",
-        "  ok <- all(vapply(sx_mi_fits, function(f) identical(f$status, \"ok\"), logical(1)))",
+        "  ok <- all(vapply(sx_mi_fits, function(f) identical(f$status, \"ok\") && !is.null(f$est), logical(1)))",
         "  if (!ok) NULL else {",
         "    Q <- do.call(rbind, lapply(sx_mi_fits, function(f) as.numeric(f$est)))",
         "    U <- do.call(rbind, lapply(sx_mi_fits, function(f) vapply(seq_along(f$V), function(j) f$V[[j]][j], 0)))",
@@ -618,6 +648,10 @@ def prepare(ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataFrame]) ->
     if key == "lm" and str(opts.get("predict_at", "") or "").strip():
         raise RouteRefusal("refused", "prediction_table", METRIC_REFUSALS["mi.option.prediction_table"],
                            "mi.option.prediction_table")
+    if key == "anova_factorial" and str(opts.get("ss_type", "3")) != "3":
+        raise RouteRefusal("refused", "ss_type", METRIC_REFUSALS["mi.option.ss_type"], "mi.option.ss_type")
+    if key == "assoc_table" and opts.get("test", "fisher") != "chisq":
+        raise RouteRefusal("refused", "test", METRIC_REFUSALS["mi.option.exact_test"], "mi.option.exact_test")
     if key == "cor_pair" and opts.get("method", "pearson") != "pearson":
         raise RouteRefusal("refused", "method", METRIC_REFUSALS["mi.option.method"], "mi.option.method")
     if key in ("glm_poisson", "glm_nb2", "glm_quasipoisson") and spec.variables.get("exposure") and \
@@ -674,7 +708,7 @@ def run(worker: Any, ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataF
     _write_long(frames, ds, names, csv_path)
     df_inf = key in _INFINITE_DF
     script = build_script(ds, spec, prep["body"], names, csv_path.as_posix(), len(frames), _EXTRACT[key], df_inf,
-                          _DF_RULE.get(key, "common"))
+                          _df_rule(spec))
     from ..rbridge.worker import RScriptError
 
     try:
@@ -684,7 +718,7 @@ def run(worker: Any, ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataF
         return _refused("failed", "r_error", f"R error: {e}", spec=spec.to_dict(), identity=identity.to_dict(),
                         m=len(frames), script=script)
     raw = resp.result
-    rec = assemble(ds, spec, route, raw, identity, len(frames), df_rule=_DF_RULE.get(key, "common"))
+    rec = assemble(ds, spec, route, raw, identity, len(frames), df_rule=_df_rule(spec))
     rec["script"] = script
     rec["engine"] = {"r_warnings": list(resp.warnings), "versions": resp.versions,
                      "mice": raw.get("mice_version")}
@@ -743,6 +777,12 @@ def _per_imp_record(ds: Any, i: int, f: dict[str, Any], terms: list[str]) -> dic
                                    [math.sqrt(V[j][j]) if V and V[j][j] is not None and V[j][j] >= 0 else None
                                     for j in range(len(terms))])),
                     "converged": f.get("converged", True), "separation": bool(f.get("separation", False))})
+        aux = f.get("aux") or {}
+        if isinstance(aux, dict) and any(v is not None for v in aux.values()):
+            rec["auxiliary"] = {k: v for k, v in aux.items() if v is not None}   # theta / dispersion: not pooled
+        if f.get("stat") is not None:
+            rec.update({"statistic": f.get("stat"), "statistic_df": f.get("stat_df"),
+                        "min_expected": f.get("min_expected")})
     return rec
 
 
@@ -758,8 +798,10 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
             "metric_refusals": [{"capability_id": c, "reason": METRIC_REFUSALS[c]}
                                 for c in _APPLICABLE_METRIC_REFUSALS.get(key, ())],
             "notes": []}
-    terms_of = (lambda f: [_EXTRACT[key][1]]) if kind in ("ttest",) else (
-        (lambda f: ["r"]) if kind == "cor" else (lambda f: [str(t) for t in _as_list(f.get("terms"))]))
+    fixed_names = {"ttest": [_EXTRACT[key][1]], "cor": ["r"], "prop": ["proportion"], "margin": ["difference"],
+                   "chisq": []}
+    terms_of = (lambda f: list(fixed_names[kind])) if kind in fixed_names else (
+        lambda f: [str(t) for t in _as_list(f.get("terms"))])
     per = [_per_imp_record(ds, i, f, terms_of(f) if f.get("status") == "ok" else []) for i, f in
            enumerate(fits, start=1)]
     base["per_imputation"] = per
@@ -797,6 +839,8 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
                         "different factor levels (a category absent after imputation): the coefficients are not the "
                         "same parameters.")
             return base
+    if kind == "chisq":
+        return _assemble_d2(base, fits)
     tlists = [terms_of(f) for f in fits]
     if any(t != tlists[0] for t in tlists[1:]):
         base.update(status="refused", reason="incompatible_terms", message="The completed-data fits estimate "
@@ -845,6 +889,12 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
     null = 0.0
     if key == "t_one_sample":
         null = float(prep_null(spec))
+    elif key == "prop_one":
+        p0 = float(spec.options.get("p0", 0.5))
+        null = math.log(p0 / (1.0 - p0))
+        base["notes"].append("One proportion pooled on the logit scale (Wald variance n / (k (n - k)) per completed "
+                             "dataset); the test is logit(p) = logit(p0); bounds back-transformed. The production "
+                             "score test / Wilson interval are per-imputation quantities and are not pooled.")
     scale, ratio = _SCALE.get(key, ("identity", None))
     if key in ("glm_poisson", "glm_nb2", "glm_quasipoisson"):
         from ..analysis.glm import ratio_column
@@ -910,6 +960,14 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
         joints.append({"name": name, **P.joint(vp, names=rnames).to_dict()})
     base["joint_tests"] = joints
     base["term_tests"] = term_tests(ds, key, fits[0].get("groups"), vp)
+    if key in ("anova_oneway", "anova_factorial"):
+        emm = marginal_means(ds, fits, vp, spec.level)
+        if isinstance(emm, str):
+            base.update(status="refused", reason="incompatible_contrasts", message=emm)
+            return base
+        base["marginal_means"] = emm
+    if kind == "margin":
+        base["margin_test"] = margin_test(spec, vp.scalars[0])
     status = "ok" if vp.ok else "nonestimable"
     warn = [p["imputation"] for p in per if p["warnings"] or p["checks"]]
     if status == "ok" and warn:
@@ -969,3 +1027,117 @@ def term_tests(ds: Any, key: str, groups: Any, vp: P.VectorPool) -> list[dict[st
         t = P.joint(vp, names=cols)
         out.append({"term": _display(ds, lab), "coefficients": [_display(ds, c) for c in cols], **t.to_dict()})
     return out
+
+
+def _assemble_d2(base: dict[str, Any], fits: list[dict[str, Any]]) -> dict[str, Any]:
+    """r x c independence: D2 of the per-imputation Pearson chi-square statistics (common k required)."""
+    ks = {int(f.get("stat_df")) for f in fits}
+    dims = {tuple(_as_list(f.get("dims"))) for f in fits}
+    if len(ks) != 1 or len(dims) != 1:
+        base.update(status="refused", reason="incompatible_terms", message="The completed datasets do not have the "
+                    "same observed categories (table dimensions / df differ): the chi-square statistics are not "
+                    "comparable.")
+        return base
+    k = ks.pop()
+    t = P.d2([float(f.get("stat")) for f in fits], k)
+    base["joint_tests"] = [{"name": "independence (D2 of Pearson chi-square)", **t.to_dict()}]
+    base["terms"] = []
+    base["scale"] = "chi-square statistics"
+    base["notes"].append("D2 (Li, Meng, Raghunathan & Rubin 1991) as mice 3.20.0 D2.chisq, F truncated at 0; less "
+                         "accurate than D1 / D3, used because the analysis has no estimate vector. Exact (Fisher) and "
+                         "continuity-corrected tests are not pooled.")
+    small = [i + 1 for i, f in enumerate(fits) if (f.get("min_expected") or 0) < 5]
+    if small:
+        base["notes"].append("Expected counts below 5 in completed dataset(s) " + ", ".join(map(str, small))
+                             + ": the chi-square approximation may be poor.")
+    base.update(status="ok" if t.ok else t.status, reason=t.reason, message="" if t.ok else P.REASONS.get(t.reason, ""))
+    return base
+
+
+def marginal_means(ds: Any, fits: list[dict[str, Any]], vp: P.VectorPool, level: float) -> list[dict[str, Any]] | str:
+    """Equal-weight marginal means of each factor (emmeans linfct of the production sum-to-zero model) and their
+    pairwise differences, pooled as linear contrasts of the same per-imputation coefficients. The L matrices must be
+    identical in every completed dataset (same coding); Holm adjustment over each factor's pooled pairwise p values."""
+    first = fits[0].get("emm")
+    if not isinstance(first, dict) or "error" in first:
+        return "Marginal means could not be formed in completed dataset 1: " + str((first or {}).get("error", ""))
+    for i, f in enumerate(fits[1:], start=2):
+        if f.get("emm") != first:
+            return f"Completed dataset {i} has different marginal-mean contrasts (coding / levels differ)."
+    out = []
+    for fac, spec_ in first.items():
+        coef = [str(c) for c in _as_list(spec_["coef"])]
+        if sorted(coef) != sorted(vp.terms):
+            return "The marginal-mean contrasts do not match the pooled coefficients."
+        order = [coef.index(t) for t in vp.terms]
+        levels = [str(x) for x in _as_list(spec_["levels"])]
+        Ls = [np.asarray([float(x) for x in _as_list(r)])[order] for r in _as_list(spec_["L"])]
+        means = []
+        for lev, L in zip(levels, Ls):
+            means.append({**P.contrast(vp, L, level=level).to_dict(), "category": lev})
+        pairs = []
+        for a in range(len(levels)):
+            for b in range(a + 1, len(levels)):
+                pairs.append({"contrast": f"{levels[a]} - {levels[b]}",
+                              **P.contrast(vp, Ls[a] - Ls[b], level=level).to_dict()})
+        ps = [p_["p"] for p_ in pairs]
+        if all(p is not None for p in ps):
+            for p_, adj in zip(pairs, holm(ps)):
+                p_["p_holm"] = adj
+        out.append({"factor": _display(ds, fac), "weights": "equal (emmeans default)", "means": means,
+                    "pairwise": pairs, "adjustment": "Holm over the pooled pairwise p values of this factor"})
+    return out
+
+
+def holm(ps: Sequence[float]) -> list[float]:
+    """Holm step-down adjusted p values (as R p.adjust(method = "holm"))."""
+    n = len(ps)
+    order = sorted(range(n), key=lambda i: ps[i])
+    adj = [0.0] * n
+    run = 0.0
+    for rank, i in enumerate(order):
+        run = max(run, min(1.0, (n - rank) * ps[i]))
+        adj[i] = run
+    return adj
+
+
+REL_TOL = 1e-9    # precision-aware decision boundary relative to alpha (as analysis.margin)
+
+
+def margin_test(spec: MIAnalysisSpec, s: P.ScalarPool) -> dict[str, Any]:
+    """TOST / noninferiority computed from the POOLED estimate, total variance and Barnard-Rubin df (component tests
+    of the pooled effect; never a mean of per-imputation p values)."""
+    if not s.ok:
+        return {"status": s.status, "reason": s.reason}
+    alpha = float(spec.options.get("alpha", 0.05))
+
+    def decide(lp: float) -> str:
+        p = math.exp(lp)
+        if abs(p - alpha) <= REL_TOL * alpha:
+            return "boundary"
+        return "reject" if p < alpha else "not_rejected"
+
+    crit = P.t_quantile(1.0 - alpha, s.df)
+    ci = (s.qbar - crit * s.se, s.qbar + crit * s.se)
+    if spec.production_key == "equivalence_tost":
+        lo, hi = float(spec.options["lower"]), float(spec.options["upper"])
+        lpl = P.log_p_t((s.qbar - lo) / s.se, s.df, "greater")
+        lpu = P.log_p_t((s.qbar - hi) / s.se, s.df, "less")
+        dl, du = decide(lpl), decide(lpu)
+        eq = dl == "reject" and du == "reject"
+        return {"status": "ok", "test": "TOST", "lower_margin": lo, "upper_margin": hi, "alpha": alpha,
+                "log_p_lower": lpl, "log_p_upper": lpu, "p_lower": math.exp(lpl), "p_upper": math.exp(lpu),
+                "p_tost": math.exp(max(lpl, lpu)), "ci_level": 1 - 2 * alpha, "ci_low": P._inf(ci[0]),
+                "ci_high": P._inf(ci[1]), "lower_test": dl, "upper_test": du, "equivalent": eq,
+                "decision": "equivalence demonstrated (both one-sided pooled tests reject)" if eq else
+                "equivalence not demonstrated"}
+    margin = float(spec.options["margin"])
+    higher = spec.options.get("direction", "higher_better") == "higher_better"
+    lp = P.log_p_t((s.qbar - margin) / s.se, s.df, "greater" if higher else "less")
+    d = decide(lp)
+    bound = ci[0] if higher else ci[1]
+    return {"status": "ok", "test": "noninferiority", "margin": margin, "direction": "higher_better" if higher else
+            "lower_better", "alpha": alpha, "log_p": lp, "p": math.exp(lp), "bound_level": 1 - alpha,
+            "decision_bound": P._inf(bound), "noninferior": d == "reject", "result": d,
+            "decision": "noninferiority demonstrated" if d == "reject" else
+            "noninferiority not demonstrated (not evidence of inferiority)"}
