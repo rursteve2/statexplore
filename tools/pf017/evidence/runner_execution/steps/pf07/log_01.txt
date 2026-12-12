@@ -1,0 +1,6 @@
+$ Rscript.exe --vanilla <OUT>/steps/pf07/work/v150/V15-PF07/gen_data.R <OUT>/steps/pf07/work/v150/V15-PF07 <APPLIB>
+exit: 0
+--- stdout
+ok
+
+--- stderr

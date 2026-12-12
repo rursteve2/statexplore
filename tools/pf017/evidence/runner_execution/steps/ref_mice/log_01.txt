@@ -1,0 +1,6 @@
+$ Rscript.exe --vanilla <OUT>/steps/ref_mice/work/v150/mi_tools/ref_mice_cases.R <OUT>/steps/ref_mice/work/v150
+exit: 0
+--- stdout
+ok
+
+--- stderr

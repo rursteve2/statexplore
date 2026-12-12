@@ -1,0 +1,8 @@
+archive_manifest: SHA256SUMS_v0170.txt (944 files)
+python: 3.11.1
+R version 4.6.2 (2026-10-29 ucrt) 
+mice 3.20.0 
+jsonlite 2.0.0 
+mitml 0.4.5 
+norm 1.0.11.1 
+naniar 1.1.0

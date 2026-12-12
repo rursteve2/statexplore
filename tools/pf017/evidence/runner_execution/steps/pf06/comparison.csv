@@ -1,0 +1,11 @@
+step,file,rule,status,mode,detail
+pf06,PF086_104/PF091_V15-PF06/cases.json,"""exact""",PASS,bytes,byte-identical
+pf06,PF086_104/PF091_V15-PF06/expected_native.csv,"{""rel"": 1e-12, ""abs"": 0}",PASS,bytes,byte-identical
+pf06,PF086_104/PF091_V15-PF06/pf043_fits.json,"{""rel"": 1e-12, ""abs"": 0}",PASS,bytes,byte-identical
+pf06,PF086_104/PF091_V15-PF06/expected_exact.csv,"""exact""",PASS,bytes,byte-identical
+pf06,PF086_104/PF091_V15-PF06/expected_tail.csv,"""exact""",PASS,bytes,byte-identical
+pf06,PF086_104/PF091_V15-PF06/tail_grid.csv,"""exact""",PASS,bytes,byte-identical
+pf06,PF086_104/PF091_V15-PF06/expected.csv,"{""rel"": 1e-12, ""abs"": 0}",PASS,bytes,byte-identical
+pf06,PF086_104/PF091_V15-PF06/logs/oracle_agreement.log,"""info""",PASS,bytes,byte-identical
+pf06,PF086_104/PF091_V15-PF06/logs/oracle_tail_selfcheck.txt,"""info""",PASS,bytes,byte-identical
+pf06,PF086_104/PF091_V15-PF06/logs/mice_3.20.0_pooling_source.txt,"""exact""",PASS,bytes,byte-identical

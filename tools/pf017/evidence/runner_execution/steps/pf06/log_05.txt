@@ -1,0 +1,6 @@
+$ python.exe -s -B <OUT>/steps/pf06/work/v150/V15-PF06/tail_grid_mpmath.py
+exit: 0
+--- stdout
+132
+
+--- stderr

@@ -1,0 +1,6 @@
+$ python.exe -s -B <OUT>/steps/pf06/work/v150/V15-PF06/oracle_exact.py
+exit: 0
+--- stdout
+rows: 447
+
+--- stderr

@@ -1,0 +1,5 @@
+step,file,rule,status,mode,detail
+pf10,PF086_104/PF095_V15-PF10/PF10_data.csv,"""exact""",PASS,bytes,byte-identical
+pf10,PF086_104/PF095_V15-PF10/PF10_full_truth.csv,"""exact""",PASS,bytes,byte-identical
+pf10,PF086_104/PF095_V15-PF10/PF10_scenarios.csv,"""exact""",PASS,bytes,byte-identical
+pf10,PF086_104/PF095_V15-PF10/expected.csv,"{""rel"": 1e-09, ""abs"": 1e-12}",PASS,bytes,byte-identical

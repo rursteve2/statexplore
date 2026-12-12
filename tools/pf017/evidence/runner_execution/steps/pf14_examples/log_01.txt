@@ -1,0 +1,6 @@
+$ Rscript.exe --vanilla -e .libPaths("<APPLIB>"); source("examples_reference.R")
+exit: 0
+--- stdout
+<stdout captured to V15-PF14/examples_expected.json>
+
+--- stderr

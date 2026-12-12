@@ -1,0 +1,2 @@
+step,file,rule,status,mode,detail
+ref_mice,PF086_104/shared/mi_mice_reference.json,"""exact""",PASS,bytes,byte-identical

@@ -1,0 +1,8 @@
+$ python.exe -s -B <OUT>/steps/pf06/work/v150/V15-PF06/build_expected.py
+exit: 0
+--- stdout
+shared keys compared: exact vs native; worst relative disagreement per class: {'alg': 4.467478242180107e-16, 'cond': 3.935305831012579e-15, 'tail(native vs mpmath)': 5.312425591706102e-13}
+cross-route identities checked: 33
+expected.csv rows: 648; disagreements: 0
+
+--- stderr

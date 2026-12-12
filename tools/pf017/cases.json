@@ -1,0 +1,465 @@
+{
+ "schema": "sx-pf017-cases/1",
+ "library_version": "0.17.0",
+ "parent_version": "0.16.0",
+ "parent_zip_sha256": "959c42ccf0aa6f5a837a18189d80f79391d6a2a86873e6d073dfdd9659db60f7",
+ "family": "PF086_104",
+ "release_date": "2026-12-12",
+ "layout": [
+  ["V15-PF01", "PF086_104/PF086_V15-PF01"],
+  ["V15-PF02", "PF086_104/PF087_V15-PF02"],
+  ["V15-PF03", "PF086_104/PF088_V15-PF03"],
+  ["V15-PF04", "PF086_104/PF089_V15-PF04"],
+  ["V15-PF05", "PF086_104/PF090_V15-PF05"],
+  ["V15-PF06", "PF086_104/PF091_V15-PF06"],
+  ["V15-PF07", "PF086_104/PF092_V15-PF07"],
+  ["V15-PF08", "PF086_104/PF093_V15-PF08"],
+  ["V15-PF09", "PF086_104/PF094_V15-PF09"],
+  ["V15-PF10", "PF086_104/PF095_V15-PF10"],
+  ["V15-PF10a", "PF086_104/PF095-a_V15-PF10a"],
+  ["V15-PF11", "PF086_104/PF096_V15-PF11"],
+  ["V15-PF12", "PF086_104/PF097_V15-PF12"],
+  ["V15-PF13", "PF086_104/PF098_V15-PF13"],
+  ["V15-PF14", "PF086_104/PF099_V15-PF14"],
+  ["V15-PF15", "PF086_104/PF100_V15-PF15"],
+  ["V15-PF17", "PF086_104/PF102_V15-PF17"],
+  ["V15-PREC01", "PF086_104/PF103_V15-PREC01"],
+  ["A07", "PF086_104/PF104_A07"],
+  ["mi_tools", "PF086_104/shared/mi_tools"],
+  ["mi_mice_reference.json", "PF086_104/shared/mi_mice_reference.json"],
+  ["mi_pf16_storage_cases.json", "PF086_104/shared/mi_pf16_storage_cases.json"],
+  ["mi_predeclared_defaults.json", "PF086_104/shared/mi_predeclared_defaults.json"]
+ ],
+ "supplements": [
+  ["tests/v150_rcode_data.py", "PF086_104/supplement/tests/v150_rcode_data.py"]
+ ],
+ "empty_case_folders": {"PF101": "PF086_104/PF101_V15-PF16"},
+ "parent_reuse": [
+  ["PF086_104/PF086_V15-PF01/SX009_Missingness.csv", "PF042_048/datasets/SX009_Missingness.csv"],
+  ["PF086_104/PF088_V15-PF03/SX009_Missingness.csv", "PF042_048/datasets/SX009_Missingness.csv"],
+  ["PF086_104/PF091_V15-PF06/inputs/SX009_Missingness.csv", "PF042_048/datasets/SX009_Missingness.csv"],
+  ["PF086_104/PF091_V15-PF06/inputs/PF043_Fixed_Completions.csv", "PF042_048/datasets/PF043_Fixed_Completions.csv"]
+ ],
+ "cases": [
+  {
+   "pf": "PF086", "num": 86, "provisional": "V15-PF01", "folder": "PF086_104/PF086_V15-PF01",
+   "title": "Missingness states, exact masks, structural / declared / nonfinite cells, typed denominators (PF042 reuse)",
+   "requirements": ["M01", "M02"], "methods_06": ["MI01", "X04"], "routes_08": [],
+   "inputs": "pf01_states.csv (40 rows, 20 participants x 2 waves, 4 sites); SX009_Missingness.csv (byte copy of v0.16.0 PF042_048 dataset)",
+   "generator": "shared/mi_tools/generate_mi_fixtures.py (numpy default_rng, dyadic values)",
+   "oracles": ["R: shared/mi_tools/ref_pf01.R (base R state rules + jsonlite)", "accepted PF042 n_missing / masks (v0.16.0)"],
+   "expected": ["expected.json"],
+   "tolerance": "exact (integers, row ids, pattern strings)",
+   "adverse": "duplicate id, all-missing, zero denominator, observed overwrite (in the consuming tests)",
+   "test_tokens": ["V15-PF01"],
+   "steps": ["gen_mi", "ref_pf01"],
+   "notes": ""
+  },
+  {
+   "pf": "PF087", "num": 87, "provisional": "V15-PF02", "folder": "PF086_104/PF087_V15-PF02",
+   "title": "Little MCAR statistic, df, tail, actual patterns (EM ML convention) with typed refusals",
+   "requirements": ["M02", "M03"], "methods_06": ["MI02"], "routes_08": [],
+   "inputs": "pf02_mar.csv, pf02_mcar.csv (n = 200, 3 continuous); adverse pf02_singular / categorical / complete / allmissing / toofew.csv; pf02_known_params.json",
+   "generator": "shared/mi_tools/generate_mi_fixtures.py",
+   "oracles": ["R: norm::em.norm(criterion 1e-12) + Little d2 written in R (reference library norm 1.0-11.1)", "R: fixed-parameter d2 with the generator mu / Sigma", "naniar::mcar_test 1.1.0 recorded only (reference library)"],
+   "expected": ["expected.json"],
+   "tolerance": "vs EM oracle: statistic abs 1e-7 + rel 1e-7, p rel 1e-6, mu / Sigma abs 1e-7; vs fixed-parameter oracle rel 1e-12 + abs 1e-12; df / pattern counts exact; adverse -> capability ids in shared/mi_predeclared_defaults.json",
+   "adverse": "singular, inappropriate categorical, too few patterns, complete data, all-missing",
+   "test_tokens": ["V15-PF02"],
+   "steps": ["gen_mi", "ref_pf02"],
+   "notes": ""
+  },
+  {
+   "pf": "PF088", "num": 88, "provisional": "V15-PF03", "folder": "PF086_104/PF088_V15-PF03",
+   "title": "PMM native replay: donor membership, observed invariant, chain diversity, exact seed / stream protocol (PF044 reuse)",
+   "requirements": ["M04", "M07"], "methods_06": ["MI03"], "routes_08": [],
+   "inputs": "SX009_Missingness.csv (PF044 data and model y_mar ~ x + group, donors 5, m = 3, maxit = 3, seed 44004)",
+   "generator": "byte copy of v0.16.0 PF042_048/datasets/SX009_Missingness.csv (SHA-256 checked by the generator)",
+   "oracles": ["R: shared/mi_tools/ref_mice_cases.R (native mice 3.20.0, L'Ecuyer-CMRG stream protocol, hex values)"],
+   "expected": ["shared/mi_mice_reference.json (key pf03)"],
+   "tolerance": "imputed values bit-identical (hex); invariants exact",
+   "adverse": "too few donors, constants, unknown levels (consuming tests)",
+   "test_tokens": ["V15-PF03"],
+   "steps": ["gen_mi", "ref_mice"],
+   "notes": "Native replay only: not a stochastic validity claim (see PF102)."
+  },
+  {
+   "pf": "PF089", "num": 89, "provisional": "V15-PF04", "folder": "PF086_104/PF089_V15-PF04",
+   "title": "Binary / nominal / ordinal stochastic categorical draws (logreg, polyreg, polr) with level membership and native replay",
+   "requirements": ["M04"], "methods_06": ["MI04", "MI05", "MI06"], "routes_08": [],
+   "inputs": "pf04_categorical.csv (n = 240; m = 2, maxit = 3, seed 4404); pf04_adverse.csv",
+   "generator": "shared/mi_tools/generate_mi_fixtures.py",
+   "oracles": ["R: shared/mi_tools/ref_mice_cases.R keys pf04, pf04_reversed (ordinal level order reversed)"],
+   "expected": ["shared/mi_mice_reference.json (keys pf04, pf04_reversed)"],
+   "tolerance": "level codes identical; level membership exact",
+   "adverse": "separation, sparse categories, changed level order (stale plan refused)",
+   "test_tokens": ["V15-PF04"],
+   "steps": ["gen_mi", "ref_mice"],
+   "notes": ""
+  },
+  {
+   "pf": "PF090", "num": 90, "provisional": "V15-PF05", "folder": "PF086_104/PF090_V15-PF05",
+   "title": "Passive transforms (w / h^2, x * z), structural cells and constraints",
+   "requirements": ["M04"], "methods_06": ["MI07"], "routes_08": [],
+   "inputs": "pf05_passive.csv (n = 150; m = 2, maxit = 4, seed 5505); pf05_adverse.csv",
+   "generator": "shared/mi_tools/generate_mi_fixtures.py",
+   "oracles": ["R: shared/mi_tools/ref_mice_cases.R key pf05"],
+   "expected": ["shared/mi_mice_reference.json (key pf05)"],
+   "tolerance": "values bit-identical; passive relation rel 1e-12 + abs 1e-12; structural cells untouched",
+   "adverse": "cycle, inconsistent derived value, id / cluster / weight targets, missing design key",
+   "test_tokens": ["V15-PF05"],
+   "steps": ["gen_mi", "ref_mice"],
+   "notes": ""
+  },
+  {
+   "pf": "PF091", "warning_disposition": "captured R warnings (pool.vector 'Large sample assumed', sqrt NaNs produced) are identical to the archived original oracle run log logs/oracle_mice_run.log: native behaviour on the declared asymptotic (nu_com = Inf) and adverse inputs, recorded by the case; not a reproduction defect", "num": 91, "provisional": "V15-PF06", "folder": "PF086_104/PF091_V15-PF06",
+   "title": "Scalar / vector Rubin pooling, Barnard-Rubin df, FMI, p / log p, D1 and D2 (PF043 reuse)",
+   "requirements": ["M08"], "methods_06": ["MI08"], "routes_08": ["MI-R01", "MI-R02", "MI-R03", "MI-R04", "MI-R05", "MI-R06", "MI-R07", "MI-R08", "MI-R09", "MI-R10", "MI-R11"],
+   "inputs": "cases.json (deterministic, gen_cases.py); inputs/PF043_Fixed_Completions.csv and inputs/SX009_Missingness.csv (byte copies of v0.16.0 PF042_048); inputs/PF043_expected_v0160.csv",
+   "generator": "gen_cases.py",
+   "oracles": ["R: oracle_mice.R (mice 3.20.0 pool.scalar / pool / D1 / D2.chisq; mitml 0.4-5 from the reference library; mitools from the application library)", "Python: oracle_exact.py (exact rational arithmetic, stdlib)", "Python: oracle_tail_mpmath.py and tail_grid_mpmath.py (mpmath 1.4.1, 60 / 100 digits)", "build_expected.py (oracle agreement)"],
+   "expected": ["expected.csv", "expected_native.csv", "expected_exact.csv", "expected_tail.csv", "tail_grid.csv", "pf043_fits.json"],
+   "tolerance": "alg rel 1e-12; cond rel 1e-6; tail rel 1e-10 + abs 1e-14; tailp rel 1e-10 + abs 1e-300; status exact",
+   "adverse": "m = 1, Q/U mismatch, negative variance, NaN / Inf, zero within / total variance, invalid nu_com, non-symmetric / non-PSD covariance, Reiter df limit / undefined, singular ubar, D2 negative statistic",
+   "test_tokens": ["V15-PF06"],
+   "steps": ["pf06"],
+   "notes": ""
+  },
+  {
+   "pf": "PF092", "warning_disposition": "captured R warnings: three pool.vector 'Large sample assumed' messages from mice::pool(dfcom = Inf) for the three declared asymptotic configurations C07-C09 (nu_com = Inf); expected native message, not a reproduction defect", "num": 92, "provisional": "V15-PF07", "folder": "PF086_104/PF092_V15-PF07",
+   "title": "Core MI routes on actual fits: mean, Student / Welch / paired difference, OLS, ANCOVA, logistic, Poisson with / without exposure",
+   "requirements": ["M09", "M10"], "methods_06": ["MI09", "C01", "C02", "C03", "C04", "C08", "C11", "C40", "C43"], "routes_08": ["MI-R01", "MI-R02", "MI-R03", "MI-R04", "MI-R05"],
+   "inputs": "PF07_data.csv (n = 160, incomplete), PF07_completions.csv (m = 5, fixed), PF07_full_truth.csv (withheld truth); adverse/ and adverse.json",
+   "generator": "gen_data.R (seed 15007, mice 3.20.0); gen_adverse.py",
+   "oracles": ["R: oracle_native.R (t.test / lm / glm per completion; mice pool.scalar / pool; mitml .D1)", "Python: oracle_python.py (closed forms, QR least squares, converged IRLS)", "build_expected.py (oracle agreement)"],
+   "expected": ["expected.csv", "expected_native.csv", "expected_python.csv", "adverse.json"],
+   "tolerance": "fit / pool 1e-9 x scale; log p max(1e-9 |log p|, 1e-12)",
+   "adverse": "AD1 failed fit, AD2 incomplete completed set, AD3 invalid category, AD4 separation, AD5 offset twice, AD6 observed changed, AD7 exposure changed, AD8 m = 1",
+   "test_tokens": ["V15-PF07"],
+   "steps": ["pf07"],
+   "notes": ""
+  },
+  {
+   "pf": "PF093", "num": 93, "provisional": "V15-PF08", "folder": "PF086_104/PF093_V15-PF08",
+   "title": "Conditional MI routes on actual fits: NB2 / quasi-Poisson / Gamma, robust HC, ordinal, multinomial, ANOVA terms and marginal means, Pearson r, one proportion, r x c chi-square (D2), equivalence / noninferiority",
+   "requirements": ["M09", "M10"], "methods_06": ["MI09", "C05", "C07", "C10", "C13", "C15", "C19", "C23", "C38", "C39", "C41", "C42", "C44", "C45", "C46"], "routes_08": ["MI-R06", "MI-R07", "MI-R08", "MI-R09", "MI-R10", "MI-R11"],
+   "inputs": "PF08_data.csv (n = 200), PF08_completions.csv (m = 5), PF08_full_truth.csv; adverse/ (aliasing) and adverse.json",
+   "generator": "gen_data.R (seed 15008, mice 3.20.0); gen_adverse.py",
+   "oracles": ["R: oracle_native.R (MASS, sandwich, ordinal, nnet, emmeans, mice, mitml)", "Python: oracle_python.py (numpy / scipy likelihoods and closed forms)", "build_expected.py (oracle agreement)"],
+   "expected": ["expected.csv", "expected_native.csv", "expected_python.csv", "adverse.json"],
+   "tolerance": "fit / pool 1e-9 x scale; fit_opt / pool_opt 1e-5 x scale (N1 multinomial)",
+   "adverse": "exact aliasing in one completed set (fit_failed), quasi-likelihood LRT / D2 / D3 refusal",
+   "test_tokens": ["V15-PF08"],
+   "steps": ["pf08"],
+   "notes": ""
+  },
+  {
+   "pf": "PF094", "num": 94, "provisional": "V15-PF09", "folder": "PF086_104/PF094_V15-PF09",
+   "title": "Design-aware MI for longitudinal / mixed / survey routes: evaluated and refused (refusal contract)",
+   "requirements": ["M09"], "methods_06": ["MI12", "C48", "C49", "C50", "C53", "C54"], "routes_08": ["MI-R12", "MI-R13", "MI-R14", "MI-R20"],
+   "inputs": "none (refusal contract only)",
+   "generator": "none",
+   "oracles": ["refusal contract in README.md (capability ids mi.route.r12.refused ... and mi.design.weights_clusters)"],
+   "expected": ["README.md (expected refusal behaviour)"],
+   "tolerance": "status / capability ids exact",
+   "adverse": "future leakage, broken clusters, missing design key, incorrect variance: refused routes",
+   "test_tokens": ["V15-PF09"],
+   "extra_tests": ["tests/test_v150_pool_refusals.py::test_MI_R12_R14_R20_design_aware_routes_refused_with_reason", "tests/test_v150_pool_refusals.py::test_MI_R22_every_route_registered_and_every_production_key_decided"],
+   "steps": [],
+   "not_run_reason": "refusal contract: no numeric reference to re-execute",
+   "notes": "Routes refused in v1.5.0; a future enabling needs a design-aware imputation contract and its own reference case."
+  },
+  {
+   "pf": "PF095", "num": 95, "provisional": "V15-PF10", "folder": "PF086_104/PF095_V15-PF10",
+   "title": "MNAR delta sensitivity (continuous / binary), tipping display, complete-case comparator",
+   "requirements": ["M11"], "methods_06": ["MI10", "MI11"], "routes_08": ["MI-R21"],
+   "inputs": "PF10_data.csv (n = 150), PF10_scenarios.csv (fixed scenario completions, common random numbers), PF10_full_truth.csv",
+   "generator": "gen_data.R (seed 15010, mice 3.20.0 mnar.norm / mnar.logreg)",
+   "oracles": ["R: oracle_native.R (plain R fits + mice pool.scalar; tipping interpolation; complete-case comparator)"],
+   "expected": ["expected.csv"],
+   "tolerance": "pooled and CC values 1e-9 x scale; interpolated tipping value 1e-9 relative; statuses exact",
+   "adverse": "observed altered, nonfinite delta, grid mismatch, no MAR reference, sign reversal flag, no-missing target, binary delta on non-binary target",
+   "test_tokens": ["V15-PF10"],
+   "steps": ["pf10"],
+   "notes": ""
+  },
+  {
+   "pf": "PF095-a", "num": 95, "provisional": "V15-PF10a", "folder": "PF086_104/PF095-a_V15-PF10a", "subcase_of": "PF095",
+   "title": "Sub-case a of PF095: MNAR imputation engine side (native mnar.norm / mnar.logreg replay, known-delta algebra)",
+   "requirements": ["M11"], "methods_06": ["MI03", "MI11"], "routes_08": ["MI-R21"],
+   "inputs": "PF098_V15-PF13/pf13_mc.csv (continuous y ~ x), PF089_V15-PF04/pf04_categorical.csv (binary b ~ x); seeds 1010 / 2020, m = 2, maxit = 3",
+   "generator": "none (reuses PF098 / PF089 inputs)",
+   "oracles": ["R: shared/mi_tools/ref_mnar.R (mice.impute.mnar.norm / mnar.logreg with ums deltas, norm / logreg on the same streams)", "independent algebra in the header of ref_mnar.R"],
+   "expected": ["mnar_reference.json"],
+   "tolerance": "bit-identical replay; delta shift exact up to one rounding (abs 1e-12 x max(1, |value|)); zero delta bit-identical to norm / logreg",
+   "adverse": "ordinal / nominal / multilevel target, nonfinite delta, bounds refused",
+   "test_tokens": ["V15-PF10a"],
+   "steps": ["ref_mnar"],
+   "notes": "Sub-case letters are lower case and never mean a correction (the library's B / C suffixes denote corrected families)."
+  },
+  {
+   "pf": "PF096", "num": 96, "provisional": "V15-PF11", "folder": "PF086_104/PF096_V15-PF11",
+   "title": "MI predictions / contrasts on the valid (link) scale with full covariance",
+   "requirements": ["M10"], "methods_06": ["MI14"], "routes_08": ["MI-R17"],
+   "inputs": "grid.json (explicit data-independent grids); the PF092 fixed completions",
+   "generator": "none",
+   "oracles": ["R: oracle_native.R (predict(se.fit) per completion, mice pool.scalar, inverse link of pooled bounds; records the invalid naive averages)", "independent algebra x0'beta_i / x0'U_i x0 from the PF092 per-imputation fits (consuming tests)"],
+   "expected": ["expected.csv"],
+   "tolerance": "link estimate / bounds 1e-9 x SE; se, df, fmi, response values 1e-9 relative",
+   "adverse": "grid row missing a predictor, stale level, nonfinite value, non-positive exposure, unsupported route, naive averaged prediction",
+   "test_tokens": ["V15-PF11"],
+   "steps": ["pf11"],
+   "notes": ""
+  },
+  {
+   "pf": "PF097", "num": 97, "provisional": "V15-PF12", "folder": "PF086_104/PF097_V15-PF12",
+   "title": "AMD + MI selection / validation: refusal fixtures and training-only imputation leakage evidence",
+   "requirements": ["M12"], "methods_06": ["MI13", "X09"], "routes_08": ["MI-R18", "MI-R19"],
+   "inputs": "generated inside ignore_experiment.R (120 rows, 30 held out, seed 15012)",
+   "generator": "ignore_experiment.R",
+   "oracles": ["R: ignore_experiment.R (mice ignore = with adversarially perturbed held-out rows, bitwise comparison of training imputations)"],
+   "expected": ["ignore_experiment.csv"],
+   "tolerance": "exact (isolated / leaks per method)",
+   "adverse": "perturbed held-out outcome / predictors; refusals mi.route.r18.refused / mi.route.r19.refused",
+   "test_tokens": ["V15-PF12"],
+   "steps": ["pf12"],
+   "notes": ""
+  },
+  {
+   "pf": "PF098", "num": 98, "provisional": "V15-PF13", "folder": "PF086_104/PF098_V15-PF13",
+   "title": "Adaptive m rule, budget / invalid m, m extension with independent streams, Monte Carlo error experiment",
+   "requirements": ["M05"], "methods_06": ["MI15"], "routes_08": [],
+   "inputs": "pf13_mc.csv (n = 100); pf13_cases.json (rule table, budget and invalid cases, MC design)",
+   "generator": "shared/mi_tools/generate_mi_fixtures.py",
+   "oracles": ["hand-computed rule table (pf13_cases.json)", "R: shared/mi_tools/ref_mice_cases.R key pf13 (8 chains, seed 1313)", "designed MC experiment (40 replicate sets, chi-square bounds) in the consuming tests"],
+   "expected": ["pf13_cases.json", "shared/mi_mice_reference.json (key pf13)"],
+   "tolerance": "exact m; extension bit-identical; MC ratio inside predeclared chi-square bounds",
+   "adverse": "invalid m / budget, silent reduction, rounding changing the decision",
+   "test_tokens": ["V15-PF13"],
+   "steps": ["gen_mi", "ref_mice"],
+   "notes": ""
+  },
+  {
+   "pf": "PF099", "num": 99, "provisional": "V15-PF14", "folder": "PF086_104/PF099_V15-PF14",
+   "title": "Teaching Studio 2.0 references: SIM01-SIM11 analytic values, worked examples and numeric exercises",
+   "requirements": ["T03", "T05", "T06", "T07", "T08"], "methods_06": ["X05", "P01", "P03", "P12", "C38"], "routes_08": [],
+   "inputs": "data/ds.*.csv (12 synthetic teaching datasets, produced by the application's teaching library generator and byte-pinned by the tests)",
+   "generator": "statexplore.teaching_library.datasets (application code, not archived here)",
+   "oracles": ["R: sim_reference.R (base stats analytic values)", "R: examples_reference.R (native R worked examples; pinned library)"],
+   "expected": ["sim_reference.json", "examples_expected.json"],
+   "tolerance": "analytic values: consuming tests compare at their declared rules; Monte Carlo checks: exact binomial region at two-sided 1e-4, means within 4.5 MC SE",
+   "adverse": "invalid parameters, MC error, wrong conclusion or formula (consuming tests)",
+   "test_tokens": ["V15-PF14", "V15_PF14"],
+   "steps": ["pf14_sim", "pf14_examples"],
+   "notes": ""
+  },
+  {
+   "pf": "PF100", "num": 100, "provisional": "V15-PF15", "folder": "PF086_104/PF100_V15-PF15",
+   "title": "Concise educational R routes: every route, exact / illustrative outputs, fresh R process, Unicode / non-syntactic names",
+   "requirements": ["R01", "R02", "R03", "R04", "R05", "R06"], "methods_06": ["X06"], "routes_08": [],
+   "inputs": "cases.json (route specifications, compared outputs, tolerances); data from supplement/tests/v150_rcode_data.py (seeds 1501 / 1502 / 1503)",
+   "generator": "supplement/tests/v150_rcode_data.py (copy of the repository test helper)",
+   "oracles": ["application typed result (oracle A) vs the exported educational script in a fresh Rscript --vanilla process (oracle B)"],
+   "expected": ["cases.json (compared quantities and tolerances; values produced at test time)"],
+   "tolerance": "closed form rel 1e-9; iterative optimizers at their own convergence criterion (1e-8 .. 1e-5); absolute floor 1e-12",
+   "adverse": "code injection, wrong project, missing input, incorrect levels",
+   "test_tokens": ["V15-PF15", "V15_PF15"],
+   "steps": [],
+   "not_run_reason": "paired-route contract: both oracles need the application candidate; no archived numeric expected values",
+   "notes": ""
+  },
+  {
+   "pf": "PF101", "num": 101, "provisional": "V15-PF16", "folder": "PF086_104/PF101_V15-PF16",
+   "title": "Persistence / export / replay of imputation sets: storage adverse controls (fail closed)",
+   "requirements": ["M06", "M13", "A05"], "methods_06": ["MI15"], "routes_08": [],
+   "inputs": "archives written by the application at test time",
+   "generator": "none",
+   "oracles": ["predeclared adverse list shared/mi_pf16_storage_cases.json (case -> capability id)"],
+   "expected": ["shared/mi_pf16_storage_cases.json"],
+   "tolerance": "capability id exact; no data returned",
+   "adverse": "tampered member / manifest, missing / extra member, trust root, decompression bomb, partial set masquerading complete, cancelled set, crash journal",
+   "test_tokens": ["V15-PF16", "mi_pf16_storage_cases.json"],
+   "steps": [],
+   "not_run_reason": "storage contract: no numeric reference to re-execute",
+   "notes": "No provisional folder existed; this folder holds only its README. History, native dialogs and consent parts of handoff 09 PF16 are covered by other workstreams' tests, not by a reference file."
+  },
+  {
+   "pf": "PF102", "num": 102, "provisional": "V15-PF17", "folder": "PF086_104/PF102_V15-PF17",
+   "title": "Repeated-data MI calibration / coverage experiment with known MAR truth and complete-case comparator (DESIGN)",
+   "requirements": ["M08", "M09", "M11"], "methods_06": ["MI09", "MI10"], "routes_08": ["MI-R03", "MI-R04", "MI-R05"],
+   "inputs": "design.json (3 DGPs, 500 replicates, predeclared seeds and criteria); README.md (pool workstream design text)",
+   "generator": "shared/mi_tools/pf17_run.py (drives the application engine)",
+   "oracles": ["designed Monte Carlo experiment with independent Rubin formulas in the experiment script"],
+   "expected": ["design.json acceptance bands; smoke_10reps_summary.json is a smoke result, not a calibration claim"],
+   "tolerance": "coverage within 0.95 +/- 3 MC SE; |bias| bands as predeclared",
+   "adverse": "misspecified interaction / leakage DGPs must fail (negative controls)",
+   "test_tokens": ["V15-PF17"],
+   "steps": [],
+   "not_run_reason": "design only: the 500-replicate run needs the application engine (integrator long run)",
+   "notes": "README.md (R = 2000, DGPs D1-D5) and design.json (R = 500, 3 DGPs) describe different designs: open item, reconcile before the long run."
+  },
+  {
+   "pf": "PF103", "num": 103, "provisional": "V15-PREC01", "folder": "PF086_104/PF103_V15-PREC01",
+   "title": "Regression golden: v1.4.0 stored / exported display text profile (adaptive precision must leave stored text byte-identical)",
+   "requirements": ["A11", "Q03"], "methods_06": ["X14"], "routes_08": [],
+   "inputs": "make_v14_golden.py (run with the published v1.4.0 source tree)",
+   "generator": "make_v14_golden.py",
+   "oracles": ["published v1.4.0 application code (fa919a9) as the historical reference"],
+   "expected": ["v14_text_golden.json"],
+   "tolerance": "byte-identical text",
+   "adverse": "",
+   "test_tokens": ["V15-PREC01"],
+   "steps": [],
+   "not_run_reason": "regression golden produced by the v1.4.0 application tree (outside the archive); regenerated by the consuming test",
+   "notes": "Supporting regression material, not a statistical reference."
+  },
+  {
+   "pf": "PF104", "num": 104, "provisional": "A07", "folder": "PF086_104/PF104_A07",
+   "title": "Regression golden: genuine v1.4.0 projects (F140-OD-01 basis-term coefficient descriptions) for read-time notices",
+   "requirements": ["A07"], "methods_06": ["C11", "C40"], "routes_08": [],
+   "inputs": "v140_a07_d10.sxp, v140_a07_slot.sxp (SQLite projects written by the published v1.4.0 build tree, synthetic data)",
+   "generator": "build_v140_fixture.py (v1.4.0 tree)",
+   "oracles": ["published v1.4.0 application output (historical record, immutable)"],
+   "expected": ["PROVENANCE.txt (SHA-256 of both projects)"],
+   "tolerance": "byte-identical projects; stored records never rewritten",
+   "adverse": "",
+   "test_tokens": ["\"A07\"", "'A07'", "v140_a07"],
+   "steps": [],
+   "not_run_reason": "regression golden produced by the v1.4.0 application tree; no oracle to re-execute",
+   "notes": "Supporting regression material, not a statistical reference."
+  }
+ ],
+ "steps": {
+  "gen_mi": {
+   "kind": "generator_fresh",
+   "title": "regenerate MI inputs into an empty folder",
+   "commands": [["python", "{V150}/mi_tools/generate_mi_fixtures.py", "{GEN}", "{SX009}"]],
+   "compare": "every produced file byte-identical to its archived counterpart"
+  },
+  "ref_pf01": {
+   "kind": "oracle", "libs": "app",
+   "commands": [["rscript", "{V150}/mi_tools/ref_pf01.R", "{V150}/V15-PF01"]],
+   "compare": [["V15-PF01/expected.json", "exact"]]
+  },
+  "ref_pf02": {
+   "kind": "oracle", "libs": "ref+app",
+   "commands": [["rscript", "{V150}/mi_tools/ref_pf02.R", "{V150}/V15-PF02"]],
+   "compare": [["V15-PF02/expected.json", {"rel": 1e-12, "abs": 1e-12}]]
+  },
+  "ref_mice": {
+   "kind": "oracle", "libs": "app",
+   "commands": [["rscript", "{V150}/mi_tools/ref_mice_cases.R", "{V150}"]],
+   "compare": [["mi_mice_reference.json", "exact"]]
+  },
+  "ref_mnar": {
+   "kind": "oracle", "libs": "app",
+   "commands": [["rscript", "{V150}/mi_tools/ref_mnar.R", "{V150}"]],
+   "compare": [["V15-PF10a/mnar_reference.json", "exact"]]
+  },
+  "pf06": {
+   "kind": "oracle", "libs": "app",
+   "commands": [
+    ["python", "{V150}/V15-PF06/gen_cases.py"],
+    ["rscript", "{V150}/V15-PF06/oracle_mice.R", "{V150}/V15-PF06", "{APPLIB}", "{REFLIB_R}"],
+    ["python", "{V150}/V15-PF06/oracle_exact.py"],
+    ["python+ref", "{V150}/V15-PF06/oracle_tail_mpmath.py"],
+    ["python+ref", "{V150}/V15-PF06/tail_grid_mpmath.py"],
+    ["python", "{V150}/V15-PF06/build_expected.py"]
+   ],
+   "compare": [
+    ["V15-PF06/cases.json", "exact"],
+    ["V15-PF06/expected_native.csv", {"rel": 1e-12, "abs": 0}],
+    ["V15-PF06/pf043_fits.json", {"rel": 1e-12, "abs": 0}],
+    ["V15-PF06/expected_exact.csv", "exact"],
+    ["V15-PF06/expected_tail.csv", "exact"],
+    ["V15-PF06/tail_grid.csv", "exact"],
+    ["V15-PF06/expected.csv", {"rel": 1e-12, "abs": 0}],
+    ["V15-PF06/logs/oracle_agreement.log", "info"],
+    ["V15-PF06/logs/oracle_tail_selfcheck.txt", "info"],
+    ["V15-PF06/logs/mice_3.20.0_pooling_source.txt", "exact"]
+   ]
+  },
+  "pf07": {
+   "kind": "oracle", "libs": "app",
+   "commands": [
+    ["rscript", "{V150}/V15-PF07/gen_data.R", "{V150}/V15-PF07", "{APPLIB}"],
+    ["rscript", "{V150}/V15-PF07/oracle_native.R", "{V150}/V15-PF07", "{APPLIB}", "{REFLIB_R}"],
+    ["python", "{V150}/V15-PF07/oracle_python.py"],
+    ["python", "{V150}/V15-PF07/build_expected.py"],
+    ["python", "{V150}/V15-PF07/gen_adverse.py"]
+   ],
+   "compare": [
+    ["V15-PF07/PF07_data.csv", "exact"],
+    ["V15-PF07/PF07_full_truth.csv", "exact"],
+    ["V15-PF07/PF07_completions.csv", "exact"],
+    ["V15-PF07/expected_native.csv", {"rel": 1e-9, "abs": 1e-12}],
+    ["V15-PF07/expected_python.csv", {"rel": 1e-9, "abs": 1e-12}],
+    ["V15-PF07/expected.csv", {"rel": 1e-9, "abs": 1e-12}],
+    ["V15-PF07/logs/oracle_agreement.log", "info"],
+    ["V15-PF07/adverse.json", "exact"],
+    ["V15-PF07/adverse/AD1_failed_fit.csv", "exact"],
+    ["V15-PF07/adverse/AD2_sample.csv", "exact"],
+    ["V15-PF07/adverse/AD3_coding.csv", "exact"],
+    ["V15-PF07/adverse/AD4_sep_completions.csv", "exact"],
+    ["V15-PF07/adverse/AD4_sep_data.csv", "exact"],
+    ["V15-PF07/adverse/AD6_observed_changed.csv", "exact"],
+    ["V15-PF07/adverse/AD7_exposure_changed.csv", "exact"]
+   ]
+  },
+  "pf08": {
+   "kind": "oracle", "libs": "app",
+   "commands": [
+    ["rscript", "{V150}/V15-PF08/gen_data.R", "{V150}/V15-PF08", "{APPLIB}"],
+    ["rscript", "{V150}/V15-PF08/oracle_native.R", "{V150}/V15-PF08", "{APPLIB}", "{REFLIB_R}"],
+    ["python", "{V150}/V15-PF08/oracle_python.py"],
+    ["python", "{V150}/V15-PF08/build_expected.py"],
+    ["python", "{V150}/V15-PF08/gen_adverse.py"]
+   ],
+   "compare": [
+    ["V15-PF08/PF08_data.csv", "exact"],
+    ["V15-PF08/PF08_full_truth.csv", "exact"],
+    ["V15-PF08/PF08_completions.csv", "exact"],
+    ["V15-PF08/expected_native.csv", {"rel": 1e-9, "abs": 1e-12}],
+    ["V15-PF08/expected_python.csv", {"rel": 1e-9, "abs": 1e-12}],
+    ["V15-PF08/expected.csv", {"rel": 1e-9, "abs": 1e-12}],
+    ["V15-PF08/logs/oracle_agreement.log", "info"],
+    ["V15-PF08/adverse.json", "exact"],
+    ["V15-PF08/adverse/AL_completions.csv", "exact"],
+    ["V15-PF08/adverse/AL_data.csv", "exact"]
+   ]
+  },
+  "pf10": {
+   "kind": "oracle", "libs": "app",
+   "commands": [
+    ["rscript", "{V150}/V15-PF10/gen_data.R", "{V150}/V15-PF10", "{APPLIB}"],
+    ["rscript", "{V150}/V15-PF10/oracle_native.R", "{V150}/V15-PF10", "{APPLIB}"]
+   ],
+   "compare": [
+    ["V15-PF10/PF10_data.csv", "exact"],
+    ["V15-PF10/PF10_full_truth.csv", "exact"],
+    ["V15-PF10/PF10_scenarios.csv", "exact"],
+    ["V15-PF10/expected.csv", {"rel": 1e-9, "abs": 1e-12}]
+   ]
+  },
+  "pf11": {
+   "kind": "oracle", "libs": "app",
+   "commands": [["rscript", "{V150}/V15-PF11/oracle_native.R", "{V150}/V15-PF11", "{APPLIB}"]],
+   "compare": [["V15-PF11/expected.csv", {"rel": 1e-9, "abs": 1e-12}]]
+  },
+  "pf12": {
+   "kind": "oracle", "libs": "app",
+   "commands": [["rscript", "{V150}/V15-PF12/ignore_experiment.R", "{V150}/V15-PF12", "{APPLIB}"]],
+   "compare": [["V15-PF12/ignore_experiment.csv", "exact"]]
+  },
+  "pf14_sim": {
+   "kind": "oracle", "libs": "app", "cwd": "{V150}/V15-PF14", "stdout": "V15-PF14/sim_reference.json",
+   "commands": [["rscript-e", "source(\"sim_reference.R\")"]],
+   "compare": [["V15-PF14/sim_reference.json", "exact"]]
+  },
+  "pf14_examples": {
+   "kind": "oracle", "libs": "app", "cwd": "{V150}/V15-PF14", "stdout": "V15-PF14/examples_expected.json",
+   "commands": [["rscript-e", ".libPaths(\"{APPLIB}\"); source(\"examples_reference.R\")"]],
+   "compare": [["V15-PF14/examples_expected.json", "exact"]]
+  }
+ }
+}

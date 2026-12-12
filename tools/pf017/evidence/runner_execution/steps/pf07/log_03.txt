@@ -1,0 +1,8 @@
+$ python.exe -s -B <OUT>/steps/pf07/work/v150/V15-PF07/oracle_python.py
+exit: 0
+--- stdout
+rows: 620
+
+--- stderr
+<OUT>\steps\pf07\work\v150\V15-PF07\oracle_python.py:16: Pandas4Warning: The 'float_precision' argument is deprecated. Use the default float precision instead.
+  long = pd.read_csv(HERE / "PF07_completions.csv", float_precision="round_trip")
