@@ -5,8 +5,9 @@ Engine contract (pinned by the native references, tests/fixtures/v150/mi_tools/R
 * a DEDICATED R worker per run (never the analysis session: no state reuse across runs or with ordinary analyses);
 * the data of the plan variables are written once (`data.csv`: numeric cells as exact C99 hex text, categorical cells
   as 1-based level indices, every non-observed cell empty; `where.csv`: the eligible missing cells of the imputed
-  variables), and a setup script builds `dat` (columns in plan order, categorical = unordered factor with levels
-  L1..Lk in the declared order), `method`, `pred`, `where`, `visit` (integer column indices) and `blots`;
+  variables); every chain is ONE self-contained isolated request (B3-MAN-01): a setup script builds `dat` (columns in
+  plan order, categorical = unordered factor with levels L1..Lk in the declared order), `method`, `pred`, `where`,
+  `visit` (integer column indices) and `blots`, then the chain runs;
 * imputation k is one mice chain on L'Ecuyer-CMRG stream k of `set.seed(seed)` (m = 1, maxit iterations, seed = NA),
   run one iteration at a time (`mice` then `mice.mids`, identical to one call) so that every iteration's imputed values
   are summarised for the trace diagnostics; streams are independent and never reused within a set lineage;
@@ -383,7 +384,6 @@ def run(plan: ImputationPlan, view: FrozenView, workdir: str | Path, *, ds: Any 
             if mv != plan.mice_version:
                 raise MIRefusal("mi.engine.r_unavailable", f"mice {mv!r} found, {plan.mice_version} pinned")
             watcher.start()
-            worker.run(setup + CHAIN_FUNCTION, packages=["mice"], timeout=300, isolate=False)
         for k in ks:
             if cancel.is_set():
                 status, why = "incomplete", reason("mi.engine.cancelled")
@@ -393,7 +393,10 @@ def run(plan: ImputationPlan, view: FrozenView, workdir: str | Path, *, ds: Any 
                 break
             t1 = time.monotonic()
             try:
-                resp = worker.run(chain_call(plan, k), packages=["mice"], timeout=options.chain_timeout, isolate=False)
+                # B3-MAN-01: every chain is one self-contained, isolated request (setup + chain function + call on a
+                # session reset to empty): no chain can inherit an object of another chain or run
+                resp = worker.run(setup + CHAIN_FUNCTION + chain_call(plan, k), packages=["mice"],
+                                  timeout=options.chain_timeout, isolate=True)
             except RScriptError as e:
                 chains.append({"stream": k, "status": "failed", "capability_id": "mi.engine.chain_failed",
                                "error": str(e)[:2000]})

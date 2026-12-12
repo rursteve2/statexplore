@@ -695,7 +695,13 @@ def dependents(project: Any, set_id: str) -> list[str]:
 
 
 def attach(project: Any, s: ImputationSet, limits: D.ResourceLimits | None = None) -> str:
-    """Store a set in the project (saved with it, atomically, with backups / autosave); returns the trust root."""
+    """Store a set in the project (saved with it, atomically, with backups / autosave); returns the trust root. The set
+    must have been made from this project's imported data (content identity); its own frozen view is kept even when
+    the project's filters change later."""
+    from ..core.identity import content_id
+
+    if s.manifest["view"]["content_id"] != content_id(project.dataset):
+        raise MIRefusal("mi.plan.view_mismatch", "the set was made from other data than this project's")
     return project.imputation_sets.add(s, limits)
 
 
