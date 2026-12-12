@@ -409,6 +409,7 @@ def to_dataset(ds_id: str, folder) -> Any:
     from ..core.importers import import_file
 
     spec = dataset(ds_id)
+    Path(folder).mkdir(parents=True, exist_ok=True)
     p = Path(folder) / f"{ds_id.replace('ds.', 'synthetic_')}.csv"
     p.write_text(spec.csv_text(), encoding="utf-8", newline="")
     ds = import_file(p)

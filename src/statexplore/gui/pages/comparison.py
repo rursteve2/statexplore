@@ -12,6 +12,7 @@ from ..isolation import STALE_NOTE, bound, capture, live
 from ..model_editor import ModelDialog, model_dialog_current
 from ..result_view import render
 from ..state import AppState
+from ..teach_link import learn_button, result_request  # v1.5 Teaching Studio 2.0
 from .eda import CodeDialog
 
 
@@ -44,6 +45,9 @@ class ComparisonPage(QWidget):
         self.code_btn.clicked.connect(self._view_code)
         r2.addWidget(self.compare_btn)
         r2.addWidget(self.code_btn)
+        self.learn_btn = learn_button(self, "Model Comparison", lambda: result_request(
+            self, "Model Comparison", self.current, getattr(self, "_ctx", None)), ["comparison:model_comparison"])
+        r2.addWidget(self.learn_btn)
         ll.addLayout(r2)
         self.output = QTextBrowser()
         split = QSplitter()

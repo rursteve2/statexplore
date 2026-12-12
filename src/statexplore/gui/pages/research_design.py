@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 from ...design import equivalence as eqv
 from ...design.power import DESIGNS, EFFECT_LABEL, DesignError, DesignSpec, report
 from ..state import AppState
+from ..teach_link import LessonRequest, learn_button  # v1.5 Teaching Studio 2.0
 
 HELP = {
     "one_t": "Cohen's d = (mean - test value) / SD.",
@@ -180,6 +181,8 @@ class ResearchDesignPage(QWidget):
         self.copy_btn.clicked.connect(self._copy)
         for b in (self.calc, self.code_btn, self.copy_btn):
             buttons.addWidget(b)
+        self.learn_btn = learn_button(self, "Research Design", self._lesson_request, ["power:two_t"])
+        buttons.addWidget(self.learn_btn)
         left = QWidget()
         ll = QVBoxLayout(left)
         ll.addWidget(form_box)
@@ -442,6 +445,14 @@ class ResearchDesignPage(QWidget):
             if dom.get(key):
                 parts.append(f"<p><i>{html.escape(dom[key])}</i></p>")
         return "".join(parts)
+
+    def _lesson_request(self):
+        """Teaching Studio 2.0: the lesson of the design shown (a prospective plan, not a stored result)."""
+        spec = (self.last or {}).get("spec") or {}
+        d = spec.get("design")
+        if not d:
+            return None
+        return LessonRequest("Research Design", None, [f"power:{d}"], title=f"Research design: {d}", mode="surface")
 
     def _copy(self) -> None:
         QApplication.clipboard().setText(self.summary_text())

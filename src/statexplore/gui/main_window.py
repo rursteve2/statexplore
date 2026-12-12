@@ -30,6 +30,7 @@ from .pages.simple import DashboardPage, PlannedPage, SettingsPage
 from .pages.research_design import ResearchDesignPage
 from .pages.screening import ScreeningPage
 from .pages.teaching import TeachingPage
+from .pages.teaching_studio import TeachingStudio2Page
 from .pages.survey import SurveyPage
 from .pages.studio import StudioPage
 from .pages.validation import ValidationPage
@@ -40,7 +41,7 @@ SECTIONS = [
     "Dashboard", "Dataset Explorer", "Guided Assistant", "Exploratory Data Analysis", "Visualization Studio",
     "Analysis Builder", "Statistical Screening", "Research Design",
     "Automated Model Discovery", "Model Comparison", "Validation & Uncertainty", "Mixed & Longitudinal Models",
-    "Survey Analysis", "Teaching Studio", "R Console", "Reports", "Settings",
+    "Survey Analysis", "Teaching Studio 2.0", "Teaching Studio", "R Console", "Reports", "Settings",
 ]
 PLANNED: dict[str, tuple[int, str]] = {}
 # EXT-A5-05: pages with a list / options / result layout -> (result pane index in the page's main splitter, the share of
@@ -53,6 +54,7 @@ PANEL_PAGES: dict[str, tuple[int, float, tuple[int, ...]]] = {
     "Automated Model Discovery": (-1, 0.5, (460,)), "Model Comparison": (-1, 0.5, (480,)),
     "Validation & Uncertainty": (-1, 0.5, (460,)), "Mixed & Longitudinal Models": (-1, 0.5, (460,)),
     "Survey Analysis": (-1, 0.5, (460,)), "Teaching Studio": (-1, 0.5, (460,)),
+    "Teaching Studio 2.0": (-1, 0.62, (300,)),
 }
 SIDEBAR_WIDE, SIDEBAR_COMPACT, SIDEBAR_COMPACT_BELOW = 270, 220, 1400   # logical px
 FILE_FILTER = "Datasets (*.csv *.sav *.xlsx);;CSV (*.csv);;SPSS (*.sav);;Excel (*.xlsx)"
@@ -137,6 +139,7 @@ class MainWindow(QMainWindow):
             "Automated Model Discovery": DiscoveryPage(self.state),
             "Model Comparison": ComparisonPage(self.state),
             "Teaching Studio": TeachingPage(self.state),
+            "Teaching Studio 2.0": TeachingStudio2Page(self.state),
             "Mixed & Longitudinal Models": MixedPage(self.state),
             "Survey Analysis": SurveyPage(self.state),
             "R Console": RConsolePage(self.state),
@@ -211,6 +214,9 @@ class MainWindow(QMainWindow):
         self.state.send_to_discovery.connect(
             lambda _p: self.sidebar.setCurrentRow(SECTIONS.index("Automated Model Discovery")))
         self.state.open_preconfigured.connect(self.open_preconfigured)
+        # v1.5 Teaching Studio 2.0: "Learn about this" from any result surface, and back navigation to it
+        self.state.show_lesson.connect(self._to_lesson)
+        self.pages["Teaching Studio 2.0"].back_requested.connect(self._back_from_lesson)
         self.state.project_changed.connect(self._update_title)
         self.state.metadata_changed.connect(self._update_title)
         self.state.result_added.connect(lambda _r: self._update_title())
@@ -353,6 +359,14 @@ class MainWindow(QMainWindow):
             self.showMaximized()
         else:
             self.show()
+
+    def _to_lesson(self, request) -> None:
+        self.sidebar.setCurrentRow(SECTIONS.index("Teaching Studio 2.0"))
+        self.pages["Teaching Studio 2.0"].open_request(request)
+
+    def _back_from_lesson(self, section: str) -> None:
+        if section in SECTIONS:
+            self.sidebar.setCurrentRow(SECTIONS.index(section))
 
     def _to_studio(self, result) -> None:
         self.sidebar.setCurrentRow(SECTIONS.index("Visualization Studio"))

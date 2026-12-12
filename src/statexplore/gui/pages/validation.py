@@ -15,6 +15,7 @@ from ..isolation import STALE_NOTE, bound, capture, live
 from ..result_view import render
 from ..widgets.layout import section_scroll
 from ..state import AppState
+from ..teach_link import learn_button, result_request  # v1.5 Teaching Studio 2.0
 from .eda import CodeDialog
 
 
@@ -125,6 +126,10 @@ class ValidationPage(QWidget):
         self.studio_btn.setEnabled(False)
         self.studio_btn.clicked.connect(lambda: self._shown() and self.state.show_in_studio.emit(self.current))
         crow.addWidget(self.studio_btn)
+        self.learn_btn = learn_button(self, "Validation & Uncertainty", lambda: result_request(
+            self, "Validation & Uncertainty", self.current, self._ctx) if self._shown() else None,
+            ["validation:kfold"])
+        crow.addWidget(self.learn_btn)
         crow.addStretch()
         ll.addLayout(crow)
         ll.addStretch()

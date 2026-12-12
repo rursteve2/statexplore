@@ -24,6 +24,7 @@ from ..result_view import render
 from ..state import AppState
 from ..widgets.treatment_panel import TreatmentPanel
 from ..widgets.variable_selector import VariableSelector
+from ..teach_link import learn_button, result_request  # v1.5 Teaching Studio 2.0
 
 
 def educational_from_script(script: str, dataset=None) -> str:
@@ -437,6 +438,9 @@ class EdaPage(QWidget):
         for i, b in enumerate((self.plot_btn, self.desc_btn, self.freq_btn, self.xtab_btn, self.corr_btn, self.code_btn)):
             grid.addWidget(b, i // 3, i % 3)
         ll.addLayout(grid)
+        self.learn_btn = learn_button(self, "Exploratory Data Analysis", lambda: result_request(
+            self, "Exploratory Data Analysis", self.last_result, getattr(self, "_ctx", None)), ["eda:describe"])
+        ll.addWidget(self.learn_btn)
 
         # right: output
         self.out_tabs = QTabWidget()

@@ -22,6 +22,7 @@ from ..widgets.treatment_panel import TreatmentPanel
 from ..widgets.variable_selector import VariableSelector
 from .eda import CodeDialog
 from ..widgets.searchable import make_searchable
+from ..teach_link import learn_button, result_request  # v1.5 Teaching Studio 2.0
 
 ENGINE_TEXT = {
     "lme4": "lme4 / lmerTest (random effects, independent residuals)",
@@ -315,6 +316,10 @@ class MixedPage(QWidget):
         self.plots_btn.setToolTip("Unavailable: fit a model first")
         self.plots_btn.clicked.connect(self._open_plots)
         row.addWidget(self.plots_btn)
+        self.learn_btn = learn_button(self, "Mixed & Longitudinal Models", lambda: result_request(
+            self, "Mixed & Longitudinal Models", self.current, self._ctx) if self._shown() else None,
+            ["mixed:engine=lme4"])
+        row.addWidget(self.learn_btn)
         ll.addLayout(row)
         crow = QHBoxLayout()
         crow.addWidget(QLabel("Compare:"))

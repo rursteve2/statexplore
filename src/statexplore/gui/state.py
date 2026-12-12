@@ -75,6 +75,8 @@ class AppState(QObject):
     # C-07 Guided Assistant: (section name, {"page", "key", "estimator"}) -> show that page with the analysis preselected
     # (never fitted); an empty key just opens the page
     open_preconfigured = Signal(str, object)
+    # v1.5 Teaching Studio 2.0: gui.teach_link.LessonRequest ("Learn about this" from a result surface / the assistant)
+    show_lesson = Signal(object)
 
     def __init__(self) -> None:
         super().__init__()

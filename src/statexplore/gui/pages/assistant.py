@@ -66,6 +66,7 @@ class AssistantPage(QWidget):
         self.state = state
         self.advice: A.Advice = A.recommend({})
         self.open_buttons: list[tuple[QPushButton, A.Target]] = []
+        self.learn_buttons: list[tuple[QPushButton, A.Target]] = []
 
         title = QLabel("Guided Analysis Assistant")
         title.setObjectName("pageTitle")
@@ -156,6 +157,7 @@ class AssistantPage(QWidget):
             if it.widget():
                 it.widget().deleteLater()
         self.open_buttons = []
+        self.learn_buttons = []
         adv = self.advice
         head = {"incomplete": "Next question", "recommend": adv.reason, "clarify": "Clarification needed",
                 "unsupported": "Not supported by the guided rules"}[adv.status]
@@ -200,7 +202,25 @@ class AssistantPage(QWidget):
         b.clicked.connect(lambda _c=False, t=r.target: self.open_target(t))
         self.open_buttons.append((b, r.target))
         lay.addWidget(b, 0, Qt.AlignLeft)
+        lb = QPushButton("Learn about this method…")
+        lb.setToolTip("Open the Teaching Studio 2.0 lesson for this RECOMMENDED method (nothing has been run).")
+        lb.setAccessibleName(f"Learn about {r.title}")
+        lb.clicked.connect(lambda _c=False, t=r.target, ti=r.title: self.learn(t, ti))
+        self.learn_buttons.append((lb, r.target))
+        lay.addWidget(lb, 0, Qt.AlignLeft)
         return box
+
+    def learn(self, t, title: str = "") -> None:
+        """v1.5: a recommendation (not an executed analysis) opens its method lesson, labelled as a recommendation."""
+        from ..teach_link import LessonRequest
+
+        route = {"Analysis Builder": f"registry:{t.key}", "Mixed & Longitudinal Models":
+                 (f"mixed:estimator={t.estimator}" if t.estimator == "gee" else f"mixed:family={t.key}"),
+                 "Survey Analysis": f"survey:{t.key}"}.get(t.page, "")
+        sig = getattr(self.state, "show_lesson", None)
+        if sig is not None:
+            sig.emit(LessonRequest("Guided Assistant", None, [route] if route else [], title=title,
+                                   mode="recommendation"))
 
     # ---- actions --------------------------------------------------------------------------------------------
     def _confirm(self, title: str, text: str) -> bool:
