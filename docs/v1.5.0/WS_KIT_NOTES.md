@@ -89,6 +89,61 @@ Contract: 396 checks (345 + C15 7 + P15 5 + R15 4 + T15 4 + M15 11 + G15 11 + N1
 `test_KIT150_G15_mi_workspace_case_passes_on_this_tree` (all 11 PASS; first run found and fixed a JSON scalar-unboxing
 bug in the K08 probe reader).
 
-## 4. ATA, Permanent Fixtures v0.17.0, qualification runner
+## 4. ATA (detail: KIT_ATA_NOTES.md)
 
-See sections appended below and the detail notes.
+Decision: worker.R unchanged (worker pin holds), but new cases need a new contract identity: **ATA-CONTRACT-1.9.0** =
+1.8.0 byte-identical (tree digest of the 51 inherited reference files pinned in `qa/ata_adapter/tests/test_v0100.py`) +
+`ATA_Contract_v1_9_0.csv`; **adapter 0.10.0**, `CANDIDATE_APP_VERSION = '1.5.0'`, `CANDIDATE_RULE['0.9.0'] = '1.4.0'`
+(v1.4 archives replay with `--legacy`, A4-L01). New A1 cases (38 checks): ATA-216 Rubin pooling vs V15-PF06, ATA-217
+MI-R01..R05 vs V15-PF07 + adverse, ATA-218 educational code in fresh R (PF15 sample), ATA-219 precision display
+contract (inherited display.py rule + v1.4 golden). `adapter.IDS` keeps the 39 inherited cases (a 0.10.0 run plans
+`IDS_19`); runtime rule `CANDIDATE_INVENTORY_1.5.0` with a PROVISIONAL pin (`INVENTORY_BOUND_150 = False`, emulated
+runtime = v1.4.0 portable R/rlib + mice) to be bound at build time. Results: adapter unit suite 204 passed / 217 skipped
+(env-gated) without ATA_* variables, 132 passed / 27 skipped with evidence variables; source pilot (scratch src with
+`__version__` 1.5.0): 41 CONTRACT_PASS + 2 REFUSAL_PASS, A3 32 GUI_PASS, anchors 55/55, review STRICT_REPLAY consistent
+(`E:\sx_v150_work\kit\ata\pilots\src150\ATA_Pilot_20261212_044729_efed6e3a.zip`, SHA-256 30016f40…); unmodified tree
+(reports 1.4.0): every case fails closed on the version. Configured suite: NOT completed (started source-only, stopped;
+a qualification run needs the frozen candidate). Inherited app tests revised for the version bump only:
+`tests/test_a6_ata.py` (ADAPTER_VERSION 0.10.0), `tests/test_b2_ata.py` (current contract 1.9.0, 0.9.0 legacy = 1.8.0);
+`tests/test_a7_acceptance.py tests/test_a6_ata.py tests/test_b2_ata.py tests/test_ata_pilot.py` -> 66 passed, 1 skip.
+Integrator: set `__version__`; bind the runtime pin; add the frozen seam `--ata-pilot-x19` (copy of
+`qa/ata_adapter/worker/pilot_worker_x19.py` as `src/statexplore/ata_pilot_x19.py`) or ATA-216..219 cannot pass frozen.
+
+## 5. Permanent Fixtures v0.17.0 (detail: KIT_PF017_NOTES.md)
+
+Ids: V15-PF01..PF09 -> PF086..PF094, PF10 -> PF095 (+ sub-case PF095-a = V15-PF10a), PF11..PF17 -> PF096..PF102,
+V15-PREC01 -> PF103 and A07 -> PF104 (regression goldens, not statistical references); collision-free against v0.16.0
+incl. its nested ZIPs. Archive `E:\sx_v150_work\kit\pf017\StatExplore_Permanent_Fixtures_v0.17.0.zip` SHA-256
+`6e6a771fd756efec997c3cefe6aa7a10aa8fd373812682f22214c85437478a81` (991 files: 755 carried byte-identical + 236 new;
+`verify_manifest_v0170.py` 990/990, v0160 754/754), reproduced byte-identically by `tools/make_permanent_fixtures.py`
+(pin `tools/pf017/expected_zip.sha256`). Runner `PF086_104/runner/run_fixtures_v0170.py` (old prototype unchanged and
+reused): PASS PF086-090, PF093, PF095, PF095-a, PF096-099; REVIEW (outputs byte-identical, archived warnings) PF091,
+PF092; NOT_RUN with reason PF094, PF100, PF101, PF102, PF103, PF104. Application status of every new case
+PROPOSED / NOT_RUN. `tests/test_v150_kit_pf017.py` 10 passed. Privacy: new files clean; two carried v0.16.0 files
+(PF055_085 planning doc and its copy in a nested candidate ZIP) contain the owner's e-mail - flag for publication review.
+Open: PF102 design texts disagree (README R 2000 / m 20 vs design.json R 500 / m 10).
+
+## 6. Qualification runner 1.0.0-F150.0 (detail: KIT_FQ150_NOTES.md)
+
+Prepared in `E:\sx_v150_work\kit\FQ150\` from the v1.4 bound runner 0.9.2-F140.3 (E:\fq untouched; evidence/input
+folders excluded): Q1 35 stages (10 inherited unchanged, 13 rebound, 12 new), Q2 26 (8 / 13 / 5); new stages
+native_dialogs, ata_configured, pf017, pf042_044, v150_* source suites, matched performance vs v1.4.0 portable,
+MI / teaching workloads (budgets = placeholders to calibrate before candidate timing), offline firewall stage (rules for
+only StatExplore.exe and the bundled R / Rscript; BLOCKED without elevation). `BINDING_F150.json` 50 placeholders (+116
+in contract skeletons); runner refuses any real stage while unbound. Self-tests: inherited 16/16, new 82/82, every
+negative control refused with its named reason. Not run: Q1, Q2, perf, real display, offline. G15 is now in the kit
+contract (it was missing when the runner was prepared; the runner already required it).
+Owner decision needed: the R code actually runs in `R\bin\x64\Rterm.exe` (started by Rscript / R.exe), which the
+approved offline method does not list; blocking it needs owner approval (socket monitor records it meanwhile).
+
+## 7. Open items / for the integrator
+
+1. Real-display full kit (`-RealDisplay`) and N1 have not been run (qualification operator; offscreen N1 = BLOCKED).
+2. The frozen executable must ship the teaching library data (packaging done; verify `T15.library_loads` on the build).
+3. Version bump to 1.5.0 makes the v1.4 identity text tests (`test_f140_kit` version assertion, kit builder guide
+   lookup) expect 1.5.0: `test_stable_version_metadata_1_4_0_without_candidate_label` and the builder test pin "1.4.0".
+4. `TEACHING_LIBRARY_MANIFEST` / `SIM_REPLAY_SHA256` / `GENERATED_FIXTURES` g15_* / `v150_data` pins must be re-derived
+   (`tools/make_v150_kit_data.py`, test_v150_kit) whenever the teaching library or V15 fixtures change before freeze.
+5. Pre-existing (base 9f0f681) failures not caused here: test_f140_docs (4) and test_b3_docs (1) register
+   reproducibility / src-digest tests (v1.4 evidence bound to the v1.4 src digest).
+6. ATA runtime pin binding, frozen ATA seam, configured qualification run; FQ150 binding; offline Rterm decision.
