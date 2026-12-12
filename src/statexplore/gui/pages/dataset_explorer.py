@@ -1,6 +1,8 @@
 """Dataset Explorer: overview, spreadsheet preview, and variable management."""
 from __future__ import annotations
 
+import math
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
@@ -9,7 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...analysis.measurement import approve
-from ...core import missing
+from ...core import missing, numfmt
 from ...core.dataset import DatasetError
 from ..derive_dialogs import DeriveDialog, FilterDialog
 from ...core.overview import as_frame, summarize
@@ -17,6 +19,17 @@ from ...core.variables import Measure, Role
 from ..models import DataPreviewModel, FrameModel, NumericSortProxy, fmt
 from ..state import AppState
 from .measurement_review import MeasurementReviewWidget
+
+
+# v1.5.0 (A11 open item, WS_PREC_NOTES): one decimal as before, but a nonzero percentage is never shown as 0.0
+# (numfmt fixed mode switches to scientific notation instead); unrounded values stay in the data.
+_PCT1 = numfmt.Policy(mode="fixed", decimals=1)
+
+
+def _pct1(v: float) -> str:
+    if not math.isfinite(v) or float(v).is_integer():
+        return f"{v:.1f}"                      # unchanged text for whole and non-finite values
+    return numfmt.fmt_num(v, kind="estimate", policy=_PCT1)
 
 OVERVIEW_COLUMNS = {
     "display_name": "Variable", "label": "Label", "storage": "Type", "measure": "Measure",
@@ -267,7 +280,7 @@ class DatasetExplorerPage(QWidget):
         def table(df) -> str:
             head = "".join(f"<th>{_html.escape(str(c))}</th>" for c in df.columns)
             rows = "".join("<tr>" + "".join(
-                f"<td>{_html.escape(f'{v:.1f}' if isinstance(v, float) else str(v))}</td>" for v in r) + "</tr>"
+                f"<td>{_html.escape(_pct1(v) if isinstance(v, float) else str(v))}</td>" for v in r) + "</tr>"
                 for r in df.itertuples(index=False))
             return f"<table border='1' cellspacing='0' cellpadding='3'><tr>{head}</tr>{rows}</table>"
 
@@ -314,7 +327,7 @@ class DatasetExplorerPage(QWidget):
                 else f"<b>{s.n_rows:,}</b> rows")
         self.stats_label.setText(
             f"{rows} &nbsp;·&nbsp; <b>{s.n_cols}</b> columns &nbsp;·&nbsp; "
-            f"<b>{s.n_missing_cells:,}</b> missing cells ({s.pct_missing_cells:.1f}%) &nbsp;·&nbsp; "
+            f"<b>{s.n_missing_cells:,}</b> missing cells ({_pct1(s.pct_missing_cells)}%) &nbsp;·&nbsp; "
             f"<b>{s.n_complete_rows:,}</b> complete rows &nbsp;·&nbsp; source format: {ds.source.format.upper()}"
         )
         frame = as_frame(s)[list(OVERVIEW_COLUMNS)].rename(columns=OVERVIEW_COLUMNS)

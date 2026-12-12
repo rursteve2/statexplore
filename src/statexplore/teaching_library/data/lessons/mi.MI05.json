@@ -1,8 +1,8 @@
 {
   "id": "mi.MI05",
-  "version": 1,
+  "version": 2,
   "kind": "mi",
-  "status": "conditional",
+  "status": "supported",
   "title": "Unordered categorical imputation: multinomial logistic (polyreg)",
   "summary": "Imputes a nominal variable with more than two categories from a multinomial logistic model, drawing each missing category from the predicted category probabilities.",
   "matrix_ids": [
@@ -55,14 +55,14 @@
       {
         "id": "cannot",
         "heading": "What it cannot do",
-        "text": "It cannot reconstruct the true category, and it needs enough observed people in every category.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+        "text": "It cannot reconstruct the true category, and it needs enough observed people in every category.\n\nIn StatExplore 1.5 this is available in the Missing Data & Imputation workspace."
       }
     ],
     "intermediate": [
       {
         "id": "availability",
         "heading": "Availability",
-        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+        "text": "**Availability.** Implemented in StatExplore 1.5, Missing Data & Imputation workspace: Imputation Plan and Run & Diagnostics tabs: multinomial logistic imputation (polyreg) is the default for unordered categorical targets. Nothing in this lesson is a result computed from your data; the workspace shows results only for your frozen data view."
       },
       {
         "id": "method",
@@ -235,6 +235,6 @@
     "teaching_library_rev2",
     "r_core_2026"
   ],
-  "reviewed": "2026-12-11",
-  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+  "reviewed": "2026-12-12",
+  "notes": "Supported since the v1.5.0 MI workspace integration (migui): written from the missing-data / MI statistical contract (handoff 03, route matrix 08) and rev2 topics T01/T02; availability text re-reviewed against the integrated workspace (docs/v1.5.0/WS_MIGUI_NOTES.md). R behaviour quoted for mice refers to the pinned mice 3.20.0."
 }

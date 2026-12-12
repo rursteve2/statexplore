@@ -22,6 +22,7 @@ from .pages.assistant import AssistantPage
 from .pages.comparison import ComparisonPage
 from .pages.dataset_explorer import DatasetExplorerPage
 from .pages.discovery import DiscoveryPage
+from .pages.missing_data import MissingDataPage
 from .pages.mixed import MixedPage
 from .pages.eda import EdaPage
 from .pages.r_console import RConsolePage
@@ -39,7 +40,7 @@ from .widgets.layout import PanelSplit, main_splitter, wrap_words_only
 
 SECTIONS = [
     "Dashboard", "Dataset Explorer", "Guided Assistant", "Exploratory Data Analysis", "Visualization Studio",
-    "Analysis Builder", "Statistical Screening", "Research Design",
+    "Analysis Builder", "Missing Data & Imputation", "Statistical Screening", "Research Design",
     "Automated Model Discovery", "Model Comparison", "Validation & Uncertainty", "Mixed & Longitudinal Models",
     "Survey Analysis", "Teaching Studio 2.0", "Teaching Studio", "R Console", "Reports", "Settings",
 ]
@@ -141,6 +142,7 @@ class MainWindow(QMainWindow):
             "Exploratory Data Analysis": EdaPage(self.state),
             "Visualization Studio": StudioPage(self.state),
             "Analysis Builder": AnalysisBuilderPage(self.state),
+            "Missing Data & Imputation": MissingDataPage(self.state),      # v1.5.0 M01-M13 (migui)
             "Statistical Screening": ScreeningPage(self.state),
             "Research Design": ResearchDesignPage(self.state),
             "Automated Model Discovery": DiscoveryPage(self.state),

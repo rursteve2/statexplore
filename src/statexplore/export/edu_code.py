@@ -141,12 +141,12 @@ def for_result(record: Any, *, design: Mapping[str, Any] | None = None) -> EduCo
                            reason=f"the design record cannot be read ({e}). {EXACT_POINTER}")
     if record is None:
         return EduCode(route_id="result.none", status=NOT_AVAILABLE, code="", reason="no result")
-    from .edu_code_routes.mi import PlanError, for_plan, plan_from_record
+    from .edu_code_routes.mi import PlanError, app_from_record, for_plan, plan_from_record
 
     mi = plan_from_record(record)
     if mi is not None:
         try:
-            return _from_script(for_plan(*mi))
+            return _from_script(for_plan(*mi, app=app_from_record(record)))
         except (PlanError, KeyError, TypeError, ValueError) as e:
             return EduCode(route_id="edu.mi", status=NOT_AVAILABLE, code="", reason=f"{e}. {EXACT_POINTER}")
     key = route_key(record)

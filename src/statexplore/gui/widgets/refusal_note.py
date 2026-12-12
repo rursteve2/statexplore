@@ -6,7 +6,8 @@ the one widget every page uses for that: a label placed next to / under the cont
 
     Unavailable: <human reason> [<ID>]
 
-where <ID> is a stable id declared once in `core.registry.UI_REFUSALS` (an undeclared id is a programming error). The
+where <ID> is a stable id declared once in `core.registry.UI_REFUSALS` (an undeclared id is a programming error) or,
+since v1.5.0, an MI capability id (`core.registry.refusal_id`). The
 label is keyboard reachable (Tab focus, text selectable by keyboard), and both the label and the refused control carry
 an accessible name and an accessible description stating the reason. The label hides itself when nothing is refused;
 callers clear an entry (`allow`) or every entry (`reset`) on each state change (control enabled again, selection /
@@ -24,9 +25,9 @@ LEAD = "Unavailable"
 
 def refusal_text(ref_id: str, reason: str, lead: str = LEAD) -> str:
     """The one wording of a refusal line ("Unavailable: <reason> [<ID>]"); the id must be declared in the registry."""
-    from ...core.registry import ui_refusal
+    from ...core.registry import refusal_id
 
-    ui_refusal(ref_id)
+    refusal_id(ref_id)          # a GUI id (UI_REFUSALS) or, since v1.5, an MI capability id; anything else raises
     return f"{lead}: {reason} [{ref_id}]"
 
 

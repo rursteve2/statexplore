@@ -1,0 +1,43 @@
+FF                                                                       [100%]
+================================== FAILURES ===================================
+_______ test_A11_explorer_tiny_missing_percentage_is_not_shown_as_zero ________
+
+page = <statexplore.gui.pages.dataset_explorer.DatasetExplorerPage(0x264e91e8a60) at 0x00000264EBEFFCC0>
+tmp_path = WindowsPath('E:/sx_tmp/v15migui_red/test_A11_explorer_tiny_missing0')
+
+    def test_A11_explorer_tiny_missing_percentage_is_not_shown_as_zero(page, tmp_path):
+        page.state.set_project(_project(tmp_path, 2000, 1))          # 1 of 20,000 cells = 0.005 %
+        text = page.stats_label.text()
+        assert "1</b> missing cells" in text
+>       assert "(0.0%)" not in text                                     # red on v1.4.0
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert '(0.0%)' not in '<b>2,000</b... format: CSV'
+E         
+E         '(0.0%)' is contained here:
+E           ing cells (0.0%) &nbsp;·&nbsp; <b>1,999</b> complete rows &nbsp;·&nbsp; source format: CSV
+E         ?           ++++++
+
+test_v150_migui_explorer.py:44: AssertionError
+---------------------------- Captured Qt messages -----------------------------
+QtWarningMsg: QFontDatabase: Cannot find font directory <repo>/.venv/Lib/site-packages/PySide6/lib/fonts.
+Note that Qt no longer ships fonts. Deploy some (from https://dejavu-fonts.github.io/ for example) or switch to fontconfig.
+______ test_A11_explorer_whole_and_ordinary_percentages_keep_their_text _______
+
+page = <statexplore.gui.pages.dataset_explorer.DatasetExplorerPage(0x264e9336cc0) at 0x00000264EBF7B700>
+tmp_path = WindowsPath('E:/sx_tmp/v15migui_red/test_A11_explorer_whole_and_or0')
+
+    def test_A11_explorer_whole_and_ordinary_percentages_keep_their_text(page, tmp_path):
+        page.state.set_project(_project(tmp_path, 200, 20))           # 20 of 2,000 cells = 1.0 %
+        assert "missing cells (1.0%)" in page.stats_label.text()
+        page.state.set_project(_project(tmp_path, 300, 1))            # 1 of 3,000 cells = 0.0333... %
+>       assert "missing cells (3.333e-02%)" in page.stats_label.text()
+E       AssertionError: assert 'missing cells (3.333e-02%)' in '<b>300</b> rows &nbsp;·&nbsp; <b>10</b> columns &nbsp;·&nbsp; <b>1</b> missing cells (0.0%) &nbsp;·&nbsp; <b>299</b> complete rows &nbsp;·&nbsp; source format: CSV'
+E        +  where '<b>300</b> rows &nbsp;·&nbsp; <b>10</b> columns &nbsp;·&nbsp; <b>1</b> missing cells (0.0%) &nbsp;·&nbsp; <b>299</b> complete rows &nbsp;·&nbsp; source format: CSV' = <built-in method text of PySide6.QtWidgets.QLabel object at 0x00000264EBF7A600>()
+E        +    where <built-in method text of PySide6.QtWidgets.QLabel object at 0x00000264EBF7A600> = <PySide6.QtWidgets.QLabel(0x264e93376e0) at 0x00000264EBF7A600>.text
+E        +      where <PySide6.QtWidgets.QLabel(0x264e93376e0) at 0x00000264EBF7A600> = <statexplore.gui.pages.dataset_explorer.DatasetExplorerPage(0x264e9336cc0) at 0x00000264EBF7B700>.stats_label
+
+test_v150_migui_explorer.py:53: AssertionError
+=========================== short test summary info ===========================
+FAILED test_v150_migui_explorer.py::test_A11_explorer_tiny_missing_percentage_is_not_shown_as_zero
+FAILED test_v150_migui_explorer.py::test_A11_explorer_whole_and_ordinary_percentages_keep_their_text
+2 failed in 1.13s
