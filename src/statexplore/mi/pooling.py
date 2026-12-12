@@ -56,7 +56,8 @@ REASONS = {
     "asymmetric_covariance": "A complete-data covariance matrix is not symmetric.",
     "not_psd": "A complete-data covariance matrix is not positive semi-definite.",
     "singular_ubar": "The average complete-data covariance of the tested parameters is singular: no Wald test.",
-    "reiter_t_le_4": "The small-sample D1 degrees of freedom (Reiter 2007) need k(m - 1) > 4; increase m.",
+    "reiter_t_lt_4": "The small-sample D1 degrees of freedom (Reiter 2007) are undefined for k(m - 1) < 4; "
+                     "increase m.",
     "negative_stat": "A chi-square statistic is negative.",
     "k": "The test degrees of freedom must be a positive integer.",
     "nonestimable_component": "At least one pooled parameter is not estimable; the joint result is withheld.",
@@ -559,17 +560,21 @@ def d1(Q: np.ndarray, U: np.ndarray, df_com: float, *, null: Sequence[float] | N
     fval = float(d @ solve(d)) / (k * (1.0 + r))
     t = k * (m - 1)
     if math.isfinite(dfc):
-        if t <= 4:
-            return _wfail(out, "nonestimable", "reiter_t_le_4")
-        a = r * t / (t - 2.0)
-        vstar = (dfc + 1.0) / (dfc + 3.0) * dfc
-        c0 = 1.0 / (t - 4.0)
-        c1 = vstar - 2.0 * (1.0 + a)
-        c2 = vstar - 4.0 * (1.0 + a)
-        z = (1.0 / c2 + c0 * (a * a * c1 / ((1.0 + a) ** 2 * c2)) + c0 * (8.0 * a * a * c1 / ((1.0 + a) * c2 * c2)
-             + 4.0 * a * a / ((1.0 + a) * c2)) + c0 * (4.0 * a * a / (c2 * c1) + 16.0 * a * a * c1 / c2 ** 3)
-             + c0 * (8.0 * a * a / (c2 * c2)))
-        v = 4.0 + 1.0 / z
+        if t < 4:
+            return _wfail(out, "nonestimable", "reiter_t_lt_4")
+        if t == 4:
+            v = 4.0   # limit of Reiter's df as k(m - 1) -> 4 from above (the value mitml 0.4-5 returns)
+            out.notes.append("df2 = 4: the limit of the Reiter (2007) df at k(m - 1) = 4.")
+        else:
+            a = r * t / (t - 2.0)
+            vstar = (dfc + 1.0) / (dfc + 3.0) * dfc
+            c0 = 1.0 / (t - 4.0)
+            c1 = vstar - 2.0 * (1.0 + a)
+            c2 = vstar - 4.0 * (1.0 + a)
+            z = (1.0 / c2 + c0 * (a * a * c1 / ((1.0 + a) ** 2 * c2)) + c0 * (8.0 * a * a * c1 / ((1.0 + a) * c2 * c2)
+                 + 4.0 * a * a / ((1.0 + a) * c2)) + c0 * (4.0 * a * a / (c2 * c1) + 16.0 * a * a * c1 / c2 ** 3)
+                 + c0 * (8.0 * a * a / (c2 * c2)))
+            v = 4.0 + 1.0 / z
         out.notes.append("df2: Reiter (2007) small-sample degrees of freedom (complete-data df finite).")
     elif r == 0.0:
         v = math.inf
@@ -579,7 +584,7 @@ def d1(Q: np.ndarray, U: np.ndarray, df_com: float, *, null: Sequence[float] | N
     else:
         v = t * (1.0 + 1.0 / k) * (1.0 + 1.0 / r) ** 2 / 2.0
     if not (v > 0) or math.isnan(v):
-        return _wfail(out, "nonestimable", "reiter_t_le_4")
+        return _wfail(out, "nonestimable", "reiter_t_lt_4")
     out.F = out.F_untruncated = fval
     out.df2, out.riv = v, r
     out.log_p = log_p_f(fval, float(k), v)
