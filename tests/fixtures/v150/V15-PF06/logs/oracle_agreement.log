@@ -1,0 +1,5 @@
+EXCEPTION (disclosed native cancellation) ('S10', 'df') exact=2.113636363612441e-11 native=2.1138242671176065e-11 rel=8.89e-05
+EXCEPTION (disclosed native limitation) ('V05.D1[x,group]', 'df2_mice_D1'): native NaN; mice::D1(dfcom = Inf) -> NaN df2 (native limitation)
+shared keys compared: exact vs native; worst relative disagreement per class: {'alg': 4.467478242180107e-16, 'cond': 3.935305831012579e-15}
+cross-route identities checked: 33
+expected.csv rows: 639; disagreements: 0

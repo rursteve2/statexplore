@@ -1,0 +1,52 @@
+function (m, b, t, dfcom = Inf) 
+{
+    lambda <- (1 + 1/m) * b/t
+    dfold <- (m - 1)/(lambda^2)
+    if (length(dfcom) == 1L && is.infinite(dfcom)) {
+        return(dfold)
+    }
+    tmp <- (1 - lambda) * (1 + dfcom) * dfcom
+    df_br <- (m - 1) * tmp/((dfcom + 3) * (m - 1) + (lambda^2) * 
+        tmp)
+    ifelse(is.infinite(dfcom), dfold, df_br)
+}
+
+function (Q, U, n = Inf, k = 1, rule = c("rubin1987", "reiter2003"), 
+    dfcom = n - k) 
+{
+    rule <- match.arg(rule)
+    if (!is.numeric(dfcom) || length(dfcom) != 1L) {
+        stop("`dfcom` must be a single number", call. = FALSE)
+    }
+    m <- length(Q)
+    qbar <- mean(Q)
+    ubar <- mean(U)
+    b <- var(Q)
+    r <- (1 + 1/m) * b/ubar
+    if (rule == "rubin1987") {
+        t <- ubar + (m + 1) * b/m
+        df <- barnard.rubin(m, b, t, dfcom = dfcom)
+        fmi <- (r + 2/(df + 3))/(r + 1)
+    }
+    if (rule == "reiter2003") {
+        t <- ubar + b/m
+        df <- (m - 1) * (1 + (ubar/(b/m)))^2
+        fmi <- NA_real_
+    }
+    list(m = m, qhat = Q, u = U, qbar = qbar, ubar = ubar, b = b, 
+        t = t, df = df, r = r, fmi = fmi)
+}
+
+function (d, k) 
+{
+    m <- length(d)
+    if (m < 2L) {
+        stop("D2(): needs at least two imputations", call. = FALSE)
+    }
+    r <- (1 + 1/m) * stats::var(sqrt(d))
+    stat <- max((mean(d)/k - (m + 1)/(m - 1) * r)/(1 + r), 0)
+    df2 <- k^(-3/m) * (m - 1) * (1 + 1/r)^2
+    p <- stats::pf(stat, k, df2, lower.tail = FALSE)
+    matrix(c(stat, k, df2, p, r), nrow = 1L, dimnames = list(NULL, 
+        c("F.value", "df1", "df2", "P(>F)", "RIV")))
+}
