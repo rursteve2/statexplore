@@ -541,6 +541,8 @@ README_MARKERS = ("Current version: 1.4.0, candidate beta.3", "New in 1.4.0-beta
 # The v1.4.0 final README replaces the beta.3 current-version line (beta.3 is then history; its "New in 1.4.0-beta.3"
 # entry and the other markers stay). The beta.3 record keeps reading "done" for that successor README.
 SUCCESSOR_README = "**Current version: 1.4.0**"   # the state-neutral v1.4.0 README (FAUD-08, F140-QUAL-03)
+# v1.5.0 (decision INT-150-13): a later stable README that keeps the beta.3 history entry and markers is read the same way.
+SUCCESSOR_READMES = (SUCCESSOR_README, "**Current version: 1.5.0**")
 SCAN_COMMIT = "c87f3f9"     # STALE_PLACEHOLDER_REVIEW.csv line numbers refer to this tree (beta.3 base)
 
 
@@ -549,7 +551,7 @@ def readme_state() -> str:
     shown); README_STATUS "done" is the integrator's confirmation and never overrides a missing marker."""
     text = re.sub(r"<!--.*?-->", "", (DOCS.parent / "README.md").read_text(encoding="utf-8"), flags=re.S)
     lacks = [m for m in README_MARKERS if m not in text
-             and not (m == README_MARKERS[0] and SUCCESSOR_README in text)]
+             and not (m == README_MARKERS[0] and any(x in text for x in SUCCESSOR_READMES))]
     if "Current version: 1.4.0, candidate beta.2" in text:
         lacks.append("(still names candidate beta.2)")
     if lacks:
