@@ -994,3 +994,15 @@ def configured(production_key: str, options: Mapping[str, Any]) -> Capability:
 
         cap = replace(cap, variant=",".join(parts), **over)
     return cap
+
+
+# v1.5.0 (workstream mi): the missing-data / MI capability ids (refusals, blocking flags, unavailable states) are
+# defined in statexplore.mi.capabilities; this is the registry's single lookup for them (fail closed).
+def mi_capability(capability_id: str) -> Any:
+    """The MI capability record of `capability_id` (statexplore.mi.capabilities.MICapability); unknown id: RegistryError."""
+    from statexplore.mi.capabilities import MI_CAPABILITIES
+
+    cap = MI_CAPABILITIES.get(capability_id)
+    if cap is None:
+        raise RegistryError(f"unknown MI capability id {capability_id!r}")
+    return cap
