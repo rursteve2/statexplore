@@ -1029,3 +1029,15 @@ def ui_refusal(ref_id: str) -> str:
         return UI_REFUSALS[ref_id]
     except KeyError:
         raise RegistryError(f"unknown GUI refusal id {ref_id!r}: not declared in registry.UI_REFUSALS") from None
+
+
+# v1.5.0 (workstream mi): the missing-data / MI capability ids (refusals, blocking flags, unavailable states) are
+# defined in statexplore.mi.capabilities; this is the registry's single lookup for them (fail closed).
+def mi_capability(capability_id: str) -> Any:
+    """The MI capability record of `capability_id` (statexplore.mi.capabilities.MICapability); unknown id: RegistryError."""
+    from statexplore.mi.capabilities import MI_CAPABILITIES
+
+    cap = MI_CAPABILITIES.get(capability_id)
+    if cap is None:
+        raise RegistryError(f"unknown MI capability id {capability_id!r}")
+    return cap

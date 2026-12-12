@@ -1,0 +1,25 @@
+{
+ "mu": [
+  1.0,
+  2.0,
+  3.0
+ ],
+ "sigma": [
+  [
+   1.0,
+   0.5,
+   0.25
+  ],
+  [
+   0.5,
+   2.0,
+   0.5
+  ],
+  [
+   0.25,
+   0.5,
+   1.5
+  ]
+ ],
+ "note": "population parameters of the generator (exact dyadics)"
+}

@@ -26,6 +26,10 @@ log = logging.getLogger(__name__)
 
 PROJECT_FORMAT = "statexplore-project"
 PROJECT_VERSION = 2     # 2 = v1.1: measurement review fields, analysis treatments, outcome families (additive)
+# v1.5.0 (workstream mi): a project that holds imputation sets is written as format 3 (additive `imputation_sets`
+# table). Format 3 is written ONLY when sets exist, so every other project stays format 2 byte-compatible; an older
+# StatExplore refuses a format-3 file ("newer version") instead of silently dropping its sets on its next save.
+PROJECT_VERSION_MI = 3
 
 _DDL = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -120,6 +124,13 @@ class Project:
         # derived, never persisted: the same answer in the session and after reopening (AUD21-02)
         self._typed_status: dict[str, tuple[str, str] | None] = {}
         self._typed_cause: dict[str, str] = {}       # result id -> TYPED_CAUSES key (AUD21-02; derived, not persisted)
+        from ..mi.store import ProjectSets
+
+        self.imputation_sets = ProjectSets()         # v1.5 MI: separate imputation sets (original data untouched)
+
+    def format_version(self) -> int:
+        """The format this project is written in: 3 when it holds imputation sets, else 2 (unchanged)."""
+        return PROJECT_VERSION_MI if len(getattr(self, "imputation_sets", ())) else PROJECT_VERSION
 
     def add_result(self, result: AnalysisResult, artifacts: dict[str, bytes] | None = None) -> None:
         from .typed_result import TypedResultError, typeable, typed_record
@@ -211,7 +222,8 @@ class Project:
 
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        if not as_copy and self.loaded_version < PROJECT_VERSION and path.is_file() and self.path is not None \
+        version = self.format_version()
+        if not as_copy and self.loaded_version < version and path.is_file() and self.path is not None \
                 and path.resolve() == self.path.resolve():
             import shutil
 
@@ -236,11 +248,14 @@ class Project:
                 con.close()
             persistence.fsync_file(Path(tmp))
             ids = {r.id for r in self.results}
-            persistence.validate_written(Path(tmp), {
+            expect = {
                 "results": len(self.results), "variables": len(self.dataset.variables),
                 "typed_results": sum(1 for rid in self.typed if rid in ids), "searches": len(self.searches),
                 "artifacts": len(self.artifacts), "changes": len(self.dataset.changes),
-                "data_rows": len(self.dataset.raw)}, PROJECT_FORMAT, PROJECT_VERSION)
+                "data_rows": len(self.dataset.raw)}
+            if version == PROJECT_VERSION_MI:
+                expect["imputation_sets"] = len(self.imputation_sets)
+            persistence.validate_written(Path(tmp), expect, PROJECT_FORMAT, version)
             copy = persistence.copy_backup(path, backups) if backups and not as_copy else None
             try:
                 os.replace(tmp, path)
@@ -255,14 +270,14 @@ class Project:
             raise
         persistence.clean_stale_temps(path.parent)
         if not as_copy:
-            self.loaded_version = PROJECT_VERSION
+            self.loaded_version = version
             self.path = path
 
     def _write(self, con: sqlite3.Connection) -> None:
         ds = self.dataset
         meta = {
             "format": PROJECT_FORMAT,
-            "version": PROJECT_VERSION,
+            "version": self.format_version(),
             "source": ds.source.to_dict(),
             "derived": [d.to_dict() for d in ds.derived.values()],
             "filters": [f.to_dict() for f in ds.filters],
@@ -293,6 +308,8 @@ class Project:
             [(rid, rec.schema if isinstance(rec, UnreadableRecord) else str(rec.get("schema") if isinstance(rec, dict) else ""),
               str(rec) if isinstance(rec, UnreadableRecord) else json.dumps(rec))
              for rid, rec in self.typed.items() if rid in ids])
+        if len(self.imputation_sets):
+            self.imputation_sets.write(con)
         for i, run in enumerate(self.searches):
             buf = io.BytesIO()
             pd.DataFrame([_flat_row(r) for r in run.rows]).to_parquet(buf, engine="pyarrow", index=False)
@@ -313,7 +330,7 @@ class Project:
             meta = {k: json.loads(v) for k, v in con.execute("SELECT key, value FROM meta")}
             if meta.get("format") != PROJECT_FORMAT:
                 raise ProjectError("Not a StatExplore project file.")
-            if meta.get("version", 0) > PROJECT_VERSION:
+            if meta.get("version", 0) > PROJECT_VERSION_MI:
                 raise ProjectError("Project was saved by a newer StatExplore version.")
             variables = [VariableMeta.from_dict(json.loads(m)) for (m,) in
                          con.execute("SELECT meta FROM variables ORDER BY position")]
@@ -342,6 +359,9 @@ class Project:
                                  con.execute("SELECT result_id, schema, record FROM typed_results")}
             project.artifacts = dict(con.execute("SELECT key, content FROM artifacts"))
             project.searches = _load_searches(con)
+            from ..mi.store import ProjectSets
+
+            project.imputation_sets = ProjectSets.read(con)
             from ..analysis.models import ModelSpec
 
             project.models = [ModelSpec.from_dict(m) for m in meta.get("models", [])]

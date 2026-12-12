@@ -1,0 +1,60 @@
+{
+  "schema": "sx-mi-defaults/1",
+  "status": "PREDECLARED before implementation (v1.5.0 workstream mi); technical contract, not an owner vote; changes need a new schema id",
+  "cell_states": {
+    "codes": {"observed": 0, "blank": 1, "declared": 2, "invalid": 3, "structural": 4},
+    "precedence": ["structural", "declared", "invalid", "blank", "observed"],
+    "declared": "a value equal to a declared missing code: the dataset's own user-missing definitions (SPSS values / ranges) plus codes declared explicitly in the MI missingness specification; a sentinel such as 999 is missing ONLY when declared",
+    "invalid": "a nonfinite numeric value (inf, -inf) in a numeric column; never imputed automatically, the plan is refused until it is corrected or declared",
+    "structural": "a missing value in a not-applicable cell (per-cell applicability rule) or a value equal to a declared structural code; never imputed; excluded from the eligible denominator, both denominators shown",
+    "observed_not_applicable": "an observed value in a not-applicable cell stays observed and is reported as an inconsistency"
+  },
+  "adaptive_m": {
+    "pct_basis": "100 * (rows of the frozen view with >= 1 eligible missing cell among the selected targets) / (rows of the frozen view); structural cells are not missing",
+    "rounding": "round half up to an integer (20.5 -> 21; never banker's rounding)",
+    "m_floor": 20,
+    "rule": "m_recommended = max(m_floor, round_half_up(pct_basis))",
+    "m_min_pooled": 2,
+    "m_max": 500,
+    "budget": "if m_recommended exceeds the resource budget (max_m or estimated seconds) the recommendation is NOT lowered: it is returned with blocking flag mi.plan.budget_exceeded and an explicit smaller alternative the user must confirm; a confirmed m below the rule is recorded as a user override with the rule value",
+    "mcse": "MC SE of a pooled point estimate = sqrt(B / m) (B = between-imputation variance); relative precision = mcse / sqrt(T)",
+    "mcse_target_fraction_of_se": 0.1,
+    "extension_rule": "m_needed = ceil(B / (0.1 * sqrt(T))^2); suggest (m_needed - m) additional imputations on new independent streams; never automatic"
+  },
+  "iterations": {"maxit_default": 10, "maxit_min": 1, "maxit_max": 200},
+  "pmm": {"donors_default": 5, "donors_min": 1, "donors_max": 50,
+          "too_few_donors_block": "observed values of the target < donors",
+          "too_few_donors_warn": "observed values of the target < 10 * donors"},
+  "flags": {
+    "sparse_category_min_count": 5,
+    "collinearity_abs_r": 0.999,
+    "collinearity_rank": "numpy matrix_rank of the complete-case numeric design (tol default) < number of columns",
+    "zero_variance": "fewer than 2 distinct observed values: blocking for a target and for a predictor (mice would silently drop it)",
+    "separation": "binary / categorical target: a categorical predictor level whose observed target values are all one category while the target has >= 2 categories (quasi-separation), or a numeric predictor whose ranges of two target categories do not overlap (complete separation): warning",
+    "all_missing_target": "blocking",
+    "missing_key_or_weight": "a variable with role id / time / cluster (or declared weight) that has missing values: warning, it is never imputed by default",
+    "incomplete_predictor_not_imputed": "a predictor with eligible missing values that is not itself a target: blocking (mice would drop it or fail)",
+    "predictor_with_unimputed_missing": "a predictor with structural or otherwise unimputed missing cells: blocking"
+  },
+  "mcar_little": {
+    "convention": "ML (divide by n) EM estimates of mu / Sigma under multivariate normality; d2 = sum_j n_j (ybar_j - mu_j)' Sigma_jj^-1 (ybar_j - mu_j) over patterns with >= 1 observed variable; df = sum_j p_j - p; p = upper chi-square tail; log p kept; rows with every selected variable missing excluded and counted",
+    "em_tol": 1e-12,
+    "em_tol_meaning": "max over parameters of |change| / max(1, |value|)",
+    "em_max_iter": 100000,
+    "min_variables": 2,
+    "min_observed_per_variable": 3,
+    "min_rows_used": "p + 2",
+    "singular_rel_eigen": 1e-10,
+    "eligible_measures": ["continuous"],
+    "tolerance_vs_tight_native": {"statistic_abs": 1e-07, "statistic_rel": 1e-07, "p_rel": 1e-06, "mu_sigma_abs": 1e-07},
+    "tolerance_fixed_parameters": {"statistic_rel": 1e-12, "statistic_abs": 1e-12}
+  },
+  "passive": {"tolerance_rel": 1e-12, "tolerance_abs": 1e-12,
+              "grammar": "variables, finite numeric constants, + - * /, ^ with a constant exponent, log, exp, sqrt, abs; no other R code"},
+  "rng": {"kind": ["L'Ecuyer-CMRG", "Inversion", "Rejection"],
+          "stream_rule": "imputation k uses stream k: set.seed(seed) then parallel::nextRNGStream applied k times; extensions take the next unused stream indices; a stream index is never reused within a set lineage"},
+  "resource_limits_default": {"max_m": 500, "max_cells_per_imputation": 5000000, "max_archive_bytes": 536870912,
+                              "max_member_uncompressed_bytes": 1073741824, "max_seconds": 3600, "max_project_mi_bytes": 2147483648},
+  "display": {"heatmap_row_cap": 2000, "display_sample_seed": 20261211},
+  "group_comparison": {"continuous": "observed-minus-missing difference of means of Y between rows where X is missing vs observed, Welch t 95% CI and p", "categorical": "difference in proportion per level (rows where X is missing minus rows where X is observed), Wald 95% CI; exploratory", "multiplicity": "number of comparisons reported; Holm-adjusted p alongside raw p; never a mechanism verdict"}
+}
