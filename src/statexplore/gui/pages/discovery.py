@@ -2001,14 +2001,21 @@ class DiscoveryPage(QWidget):
         row = next((r for r in run.rows if int(r["idx"]) == int(idx)), None)
         if row is None:
             return ""
+        from ...core import numfmt
+
         def fmt(v, d=3):
+            """A11: the display policy (d = 4: a p-value, d = 0: a df); exact view: the stored value."""
             if isinstance(v, (np.floating, np.integer)):
                 v = v.item()
             if v is None or (isinstance(v, float) and not np.isfinite(v)):
                 return "—"
-            if isinstance(v, float) and v.is_integer() and abs(v) < 1e7 and d != 4:
-                return f"{int(v):,}"            # counts (n, groups, parameters) and integral statistics
-            return f"{v:,.{d}f}" if isinstance(v, float) else f"{v:,}" if isinstance(v, int) else e(str(v))
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                return e(str(v))
+            if numfmt.show_exact():
+                return numfmt.raw(v)
+            if d == 4:
+                return e(numfmt.fmt_p(v))
+            return e(numfmt.fmt_num(v, kind="df" if d == 0 else "estimate", group=True))
         parts = [f"<h3>Candidate #{idx}: {e(str(row.get('formula', '')))}</h3>"]
         try:
             parts.append(f"<p><b>Model identity:</b> {e(from_discovery(run, row).summary())}</p>")
@@ -2034,8 +2041,13 @@ class DiscoveryPage(QWidget):
                          "<th>Statistic</th><th>df</th><th>p</th><th>adjusted p</th><th>Estimate [CI]</th></tr>")
             for t in tf.to_dict("records"):
                 est = t.get("estimate")
-                ci = (f"{est:.3f} [{t['ci_low']:.3f}, {t['ci_high']:.3f}]"
-                      if isinstance(est, float) and np.isfinite(est) and np.isfinite(t.get("ci_low", np.nan)) else "—")
+                ci = "—"
+                if isinstance(est, float) and np.isfinite(est) and np.isfinite(t.get("ci_low", np.nan)):
+                    if numfmt.show_exact():
+                        ci = f"{numfmt.raw(est)} [{numfmt.raw(t['ci_low'])}, {numfmt.raw(t['ci_high'])}]"
+                    else:
+                        it = numfmt.fmt_interval(est, t["ci_low"], t["ci_high"])
+                        ci = e(f"{it.estimate} [{it.lower}, {it.upper}]")
                 parts.append(f"<tr><td>{e(str(t.get('label', '')))}</td><td>{e(str(t.get('test_label', '')))}</td>"
                              f"<td align='right'>{fmt(t.get('statistic'))}</td><td align='right'>{fmt(t.get('df1'), 0)}"
                              f"</td><td align='right'>{fmt(t.get('p'), 4)}</td><td align='right'>"

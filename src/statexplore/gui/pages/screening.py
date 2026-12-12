@@ -33,20 +33,26 @@ LOG10_FLOOR = -300.0
 
 
 def p_display(p: float | None, log10_p: float | None) -> str:
-    """A p-value for display: below 1e-300 the bound plus the exact log10 magnitude (never 'p = 0')."""
+    """A p-value for display: below 1e-300 the bound plus the exact log10 magnitude (never 'p = 0'); A11: the shared
+    p convention of core.numfmt (or the stored values in the exact view)."""
+    from ...core import numfmt
+
     if log10_p is None:
         return "—"
+    if numfmt.show_exact():
+        return numfmt.raw(p) + f" (log10 p = {numfmt.raw(log10_p)})"
     if log10_p < LOG10_FLOOR or not p:
         return f"< 1e-300 (log10 p = {log10_p:.2f})"
-    return f"{p:.2e}" if p < 1e-4 else f"{p:.4f}"
+    return numfmt.fmt_p(p, log10_p=log10_p)
 
 
-def _num(v: float | None, digits: int = 4) -> str:
+def _num(v: float | None, digits: int = 4, kind: str = "estimate") -> str:
+    """A11: display policy (exact view: the stored value). `digits` is kept for callers; the policy decides."""
+    from ...core import numfmt
+
     if v is None:
         return "—"
-    if v == int(v) and abs(v) < 1e12:
-        return str(int(v))
-    return f"{v:.{digits}g}"
+    return numfmt.raw(v) if numfmt.show_exact() else numfmt.fmt_num(v, kind=kind)
 
 
 def _item(text: str, sort: Any) -> QStandardItem:
@@ -442,6 +448,8 @@ class ScreeningPage(QWidget):
         render(self.output, result, artifacts)
 
     def show_result(self, result) -> None:
+        from ...core import numfmt
+
         self.model.removeRows(0, self.model.rowCount())
         rec = result.values.get("screening") or {}
         problems = S.validate_record(rec) if rec else []
@@ -456,8 +464,15 @@ class ScreeningPage(QWidget):
             ci = "—"
             if h.get("ci_low") is not None or h.get("ci_high") is not None:
                 ci = f"[{_num(h.get('ci_low'))}, {_num(h.get('ci_high'))}]"
-            df = "—" if h.get("df1") is None else _num(h["df1"]) + ("" if h.get("df2") is None else f", {_num(h['df2'])}")
+                if h.get("effect") is not None and not numfmt.show_exact():     # A11: effect and ends kept apart
+                    it = numfmt.fmt_interval(h["effect"], h.get("ci_low"), h.get("ci_high"))
+                    ci = f"[{it.lower}, {it.upper}]"
+            df = "—" if h.get("df1") is None else _num(h["df1"], kind="df") + (
+                "" if h.get("df2") is None else f", {_num(h['df2'], kind='df')}")
             eff = "—" if h.get("effect") is None else f"{h.get('effect_name', '')} = {_num(h['effect'])}"
+            if h.get("effect") is not None and h.get("ci_low") is not None and h.get("ci_high") is not None \
+                    and not numfmt.show_exact():
+                eff = f"{h.get('effect_name', '')} = {it.estimate}"
             stat = "—" if h.get("statistic") is None else f"{h.get('statistic_name', '')} = {_num(h['statistic'])}"
             row = [use, _item(h["predictor_label"], h["predictor_label"]),
                    _item(S.METHODS.get(h["method"], h["method"]) or "—", h["method"]),

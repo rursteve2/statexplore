@@ -121,13 +121,25 @@ def find(project: Project, alpha: float = 0.05, limit: int = 200) -> list[Exampl
     return out[:limit]
 
 
-def _pt(p: float, lp: float | None) -> str:
-    """'3.2e-05', or the log10 magnitude when p is below the double range (never a literal 0)."""
+def _pt(p: float, lp: float | None = None, refs=()) -> str:
+    """A p-value of an example (A11: the shared p convention; the log10 magnitude when p is below the double range;
+    never a literal 0, never across `refs` such as alpha). `lp` is the natural-log p."""
     import math
 
-    if lp is not None and lp == lp and lp / math.log(10) < -300:
-        return f"< 1e-300 (log10 p = {lp / math.log(10):.1f})" if math.isfinite(lp) else "< 1e-300"
-    return f"{p:.3g}"
+    from ..core import numfmt
+
+    log10 = lp / math.log(10) if lp is not None and lp == lp and math.isfinite(lp) else None
+    if numfmt.show_exact():
+        return numfmt.raw(p)
+    if lp is not None and lp == lp and not math.isfinite(lp) and lp < 0:
+        return "< 1e-300"
+    return numfmt.fmt_p(p, log10_p=log10, refs=refs)
+
+
+def _nv(v: float) -> str:
+    from ..core import numfmt
+
+    return numfmt.raw(v) if numfmt.show_exact() else numfmt.fmt_num(v)
 
 
 def _from_searches(project: Project, alpha: float) -> list[Example]:
@@ -142,13 +154,14 @@ def _from_searches(project: Project, alpha: float) -> list[Example]:
         key = ["log_p", "idx"] if "log_p" in df else ["p", "idx"]      # AUD134-02: log tails order underflowed p
         for _, r in df[df["sig_adj"]].sort_values(key, kind="stable").head(5).iterrows():
             out.append(Example("Significant interaction (after adjustment)", r["formula"],
-                               f"p = {_pt(r['p'], r.get('log_p'))}, adjusted p = {_pt(r['p_adj'], r.get('log_p_adj'))}; "
+                               f"p = {_pt(r['p'], r.get('log_p'), (alpha,))}, adjusted p = {_pt(r['p_adj'], r.get('log_p_adj'), (alpha,))}; "
                                f"{r['interaction']}",
                                f"search {run.id} #{int(r['idx'])}"))
         lost = df[df["sig_raw"] & ~df["sig_adj"]].sort_values(key, kind="stable").head(5)
         for _, r in lost.iterrows():
             out.append(Example("Significant before but not after multiple-testing adjustment", r["formula"],
-                               f"p = {r['p']:.3g} but adjusted p = {r['p_adj']:.3g} ({fam.correction}); "
+                               f"p = {_pt(r['p'], r.get('log_p'), (alpha,))} but adjusted p = {_pt(r['p_adj'], r.get('log_p_adj'), (alpha,))} "
+                               f"({fam.correction}); "
                                f"{len(df[df['in_family']])} tests in the family",
                                f"search {run.id} #{int(r['idx'])}"))
         flagged = df[(df["status"] == "warning")
@@ -173,11 +186,11 @@ def _item_detail(x: dict[str, Any]) -> str:
     st = x.get("statistic") or {}
     parts = [f"{x.get('check')}: {STATUS_TEXT[x['status']]}"]
     if st.get("name") and st.get("value") is not None:
-        parts.append(f"{st['name']} = {st['value']:.4g}")
+        parts.append(f"{st['name']} = {_nv(st['value'])}")
     if x.get("p") is not None:
-        parts.append(f"p = {x['p']:.3g}")
+        parts.append(f"p = {_pt(x['p'])}")
     if x.get("value") is not None and not x.get("p"):
-        parts.append(f"value = {x['value']:.4g}")
+        parts.append(f"value = {_nv(x['value'])}")
     rule = f" (rule: {x['rule']})" if x.get("rule") else ""
     return ", ".join(parts) + rule + "."
 

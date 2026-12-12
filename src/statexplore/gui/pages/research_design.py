@@ -17,6 +17,20 @@ from ...design import equivalence as eqv
 from ...design.power import DESIGNS, EFFECT_LABEL, DesignError, DesignSpec, report
 from ..state import AppState
 
+
+def _num(v, kind: str = "estimate", refs=()) -> str:
+    """A11: a design-report number in the display policy (exact view: the stored value); never crosses `refs` (the
+    target power, the 5-count eligibility heuristic) or a probability bound."""
+    from ...core import numfmt
+
+    return numfmt.raw(v) if numfmt.show_exact() else numfmt.fmt_num(v, kind=kind, refs=refs)
+
+
+def _pw(v, rep: dict) -> str:
+    """A power value: never shown at or across the target power it does not meet."""
+    t = (rep.get("spec") or {}).get("target")
+    return _num(v, "probability", (t,) if isinstance(t, (int, float)) and not isinstance(t, bool) else ())
+
 HELP = {
     "one_t": "Cohen's d = (mean - test value) / SD.",
     "paired_t": "Cohen's d_z = mean difference / SD of the differences; n counts pairs (participants).",
@@ -300,18 +314,18 @@ class ResearchDesignPage(QWidget):
                  f"{'two' if s['sides'] == 2 else 'one'}-sided, target power {s['target']}.",
                  f"Minimal analysable n = {ss['min_n']}" + (f" (n1 = {c['n1']}, n2 = {c['n2']}, total {c['total_analyzable']})"
                                                            if c["n2"] else "")
-                 + f": power {ss['power_at_min']:.4f}" + (f"; the previous feasible n = {ss['previous_n']} gives "
-                                                              f"{ss['power_previous']:.4f}." if ss["power_previous"] ==
+                 + f": power {_pw(ss['power_at_min'], rep)}" + (f"; the previous feasible n = {ss['previous_n']} gives "
+                                                              f"{_pw(ss['power_previous'], rep)}." if ss["power_previous"] ==
                                                               ss["power_previous"] else " (the smallest valid n)."),
                  f"Recruit {c['recruited']} for an attrition of {s['attrition']:.0%} (rounded up per arm)."]
         if ss.get("cluster"):
             cl = ss["cluster"]
-            lines.append(f"Clusters of {cl['cluster_size']} (ICC {cl['icc']}): design effect {cl['design_effect']:.4g}, "
+            lines.append(f"Clusters of {cl['cluster_size']} (ICC {cl['icc']}): design effect {_num(cl['design_effect'])}, "
                          f"{cl['clusters']} clusters = {cl['participants']} participants (approximation).")
         if "power_at_n" in rep:
-            lines.append(f"Planned n = {rep['power_at_n']['n']}: power {rep['power_at_n']['power']:.4f}.")
+            lines.append(f"Planned n = {rep['power_at_n']['n']}: power {_pw(rep['power_at_n']['power'], rep)}.")
         if "mde" in rep and "effect" in rep["mde"]:
-            lines.append(f"Minimum detectable {rep['effect_label']} at n = {rep['mde']['n']}: {rep['mde']['effect']:.4f}.")
+            lines.append(f"Minimum detectable {rep['effect_label']} at n = {rep['mde']['n']}: {_num(rep['mde']['effect'])}.")
         return "\n".join(lines)
 
     @staticmethod
@@ -330,12 +344,12 @@ class ResearchDesignPage(QWidget):
         lines = [self._eq_setting(rep),
                  f"Minimal analysable n = {ss['min_n']}" + (f" (n1 = {c['n1']}, n2 = {c['n2']}, total {c['total_analyzable']})"
                                                            if c["n2"] else "")
-                 + f": power {ss['power_at_min']:.4f}" + (f"; the previous n = {ss['previous_n']} gives "
-                                                              f"{ss['power_previous']:.4f}." if ss["power_previous"] ==
+                 + f": power {_pw(ss['power_at_min'], rep)}" + (f"; the previous n = {ss['previous_n']} gives "
+                                                              f"{_pw(ss['power_previous'], rep)}." if ss["power_previous"] ==
                                                               ss["power_previous"] else " (the smallest valid n)."),
                  f"Recruit {c['recruited']} for an attrition of {s['attrition']:.0%} (rounded up per arm)."]
         if "power_at_n" in rep:
-            lines.append(f"Planned n = {rep['power_at_n']['n']}: power {rep['power_at_n']['power']:.4f}.")
+            lines.append(f"Planned n = {rep['power_at_n']['n']}: power {_pw(rep['power_at_n']['power'], rep)}.")
         return "\n".join(lines)
 
     def _eq_html(self, rep: dict) -> str:
@@ -344,15 +358,15 @@ class ResearchDesignPage(QWidget):
         prev = ss["power_previous"]
         rows = [("Minimal analysable n" + (" (first group)" if c["n2"] else " (pairs)" if "paired" in rep["spec"]["design"]
                                            else ""), ss["min_n"]),
-                ("Power at that n", f"{ss['power_at_min']:.6f}"),
-                (f"Power at the previous n = {ss['previous_n']}", f"{prev:.6f}") if prev == prev else
+                ("Power at that n", _pw(ss['power_at_min'], rep)),
+                (f"Power at the previous n = {ss['previous_n']}", _pw(prev, rep)) if prev == prev else
                 ("Previous n", "none (this is the smallest valid n)")]
         if c["n2"]:
             rows += [("Second group n2", c["n2"]), ("Total analysable", c["total_analyzable"])]
         rows.append(("Recruit (attrition, rounded up per arm)", c["recruited"]))
         if "power_at_n" in rep:
             pn = rep["power_at_n"]
-            rows.append((f"Power at planned n = {pn['n']}", f"{pn['power']:.6f}"))
+            rows.append((f"Power at planned n = {pn['n']}", _pw(pn['power'], rep)))
             if pn["counts"].get("n2"):
                 rows.append(("Planned second group n2 / total analysable",
                              f"{pn['counts']['n2']} / {pn['counts']['total_analyzable']}"))
@@ -373,19 +387,19 @@ class ResearchDesignPage(QWidget):
         c = ss["counts"]
         prev = ss["power_previous"]
         rows = [("Minimal analysable n" + (" (first group)" if c["n2"] else ""), ss["min_n"]),
-                ("Power at that n", f"{ss['power_at_min']:.6f}"),
-                (f"Power at the previous feasible n = {ss['previous_n']}", f"{prev:.6f}") if prev == prev else
+                ("Power at that n", _pw(ss['power_at_min'], rep)),
+                (f"Power at the previous feasible n = {ss['previous_n']}", _pw(prev, rep)) if prev == prev else
                 ("Previous feasible n", "none (this is the smallest valid n for the design)")]
         if c["n2"]:
             rows += [("Second group n2", c["n2"]), ("Total analysable", c["total_analyzable"])]
         rows.append(("Recruit (attrition, rounded up per arm)", c["recruited"]))
         cl = ss.get("cluster")
         if cl:
-            rows += [("Design effect 1 + (m - 1) ICC", f"{cl['design_effect']:.6g}"), ("Clusters", cl["clusters"]),
+            rows += [("Design effect 1 + (m - 1) ICC", _num(cl['design_effect'])), ("Clusters", cl["clusters"]),
                      ("Participants", cl["participants"])]
         if "power_at_n" in rep:
             pn = rep["power_at_n"]
-            rows.append((f"Power at planned n = {pn['n']}", f"{pn['power']:.6f}"))
+            rows.append((f"Power at planned n = {pn['n']}", _pw(pn['power'], rep)))
             pc = pn.get("counts") or {}
             if pc.get("n2"):
                 rows.append(("Planned second group n2 / total analysable", f"{pc['n2']} / {pc['total_analyzable']}"))
@@ -396,7 +410,7 @@ class ResearchDesignPage(QWidget):
                                                             "participants"))
         if "mde" in rep:
             label = f"Minimum detectable {rep['effect_label']} at n = {rep['mde']['n']}"
-            rows.append((label, f"{rep['mde']['effect']:.6f}" if "effect" in rep["mde"]
+            rows.append((label, _num(rep['mde']['effect']) if "effect" in rep["mde"]
                          else "not available: " + rep["mde"]["unavailable"]))
         # rows hold plain text; escaped exactly once, here (ATA-X14-F03: a pre-escaped label was escaped again and the
         # user saw "Cohen&#x27;s d")
@@ -430,8 +444,8 @@ class ResearchDesignPage(QWidget):
             if not b:
                 continue
             rows = "".join(f"<tr><td>{html.escape(c['group'])}</td><td>{html.escape(c['hypothesis'])}</td>"
-                           f"<td align='right'>{c['proportion']:.4g}</td><td align='right'>{c['n']}</td>"
-                           f"<td align='right'>{c['events']:.3g}</td><td align='right'>{c['non_events']:.3g}</td></tr>"
+                           f"<td align='right'>{_num(c['proportion'], 'probability')}</td><td align='right'>{c['n']}</td>"
+                           f"<td align='right'>{_num(c['events'], refs=(5,))}</td><td align='right'>{_num(c['non_events'], refs=(5,))}</td></tr>"
                            for c in b["expected_counts"])
             parts.append(f"<p><b>Expected counts {html.escape(title.lower())} (n = {b['n']})</b></p><table cellpadding='3'>"
                          "<tr><th>Group</th><th>Hypothesis</th><th>Proportion</th><th>n</th><th>Expected events</th>"

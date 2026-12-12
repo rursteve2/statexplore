@@ -171,8 +171,18 @@ def survey_rank(result, dataset=None) -> SupplementUse | None:
     return SupplementUse("C56", SUPPLEMENT_CARDS["C56"], facts=facts)
 
 
+def _v(v: float) -> str:
+    """A11: a non-integer number of the supplement text: the display policy at view time (exact view: the stored value),
+    the v1.4 text (4 significant digits) in stored / exported text."""
+    from ..core import numfmt
+
+    if numfmt.v14_active():
+        return f"{v:.4g}"
+    return numfmt.raw(v) if numfmt.show_exact() else numfmt.fmt_num(v)
+
+
 def _g(v: float | None) -> str:
-    return "not recorded" if v is None else (f"{int(v):,}" if float(v).is_integer() else f"{v:.4g}")
+    return "not recorded" if v is None else (f"{int(v):,}" if float(v).is_integer() else _v(v))
 
 
 def explanation(use: SupplementUse, level: str) -> str:
@@ -190,17 +200,17 @@ def explanation(use: SupplementUse, level: str) -> str:
                "in this result).")
     if f["groups"] == 2:
         sign = ("higher" if f["estimate"] > 0 else "lower" if f["estimate"] < 0 else "neither higher nor lower")
-        out.append(f"Direction: the estimate {f['estimate']:.4g} is the difference in mean rank score, comparison "
+        out.append(f"Direction: the estimate {_v(f['estimate'])} is the difference in mean rank score, comparison "
                    f"({f['comparison']}) minus reference ({f['reference']}); the comparison group tends to have "
                    f"{sign} outcome ranks in the population the weights represent.")
         if level != "beginner":
-            out.append(f"Test: design-based t = {f['t']:.4g} on df = degf(design) - 1 = {_g(f['df'])}, two-sided. No "
+            out.append(f"Test: design-based t = {_v(f['t'])} on df = degf(design) - 1 = {_g(f['df'])}, two-sided. No "
                        "confidence interval is reported under the current contract.")
     else:
         out.append(f"Test: an omnibus comparison of {f['groups']} groups; it says whether the rank distributions "
                    "differ somewhere, not which groups differ or in which direction.")
         if level != "beginner":
-            out.append(f"F = Chisq / (k - 1) = {f['F']:.4g} (Chisq = {f['chisq']:.4g}) on {_g(f['df1'])} and "
+            out.append(f"F = Chisq / (k - 1) = {_v(f['F'])} (Chisq = {_v(f['chisq'])}) on {_g(f['df1'])} and "
                        f"degf(design) - k + 1 = {_g(f['df2'])} degrees of freedom, two-sided.")
     out.append("Limitations: this is not a median difference, not an ordinary rank test on weighted rows and not a "
                "pairwise comparison; no interval is available. " + use.card["refusals"])

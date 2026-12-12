@@ -16,7 +16,10 @@ from PySide6.QtWidgets import (
 )
 
 from ...analysis import plots as std
+from ...core.numfmt import Policy
 from ...export.safe_text import csv_text
+
+AXIS_POLICY = Policy(sig=3, floor_decimals=0)      # A11: axis end labels (adaptive, no decimal floor)
 
 
 def _finite(v: Any) -> bool:
@@ -119,8 +122,12 @@ class PlotCanvas(QWidget):
         x0, x1, y0, y1 = self._rng
         lo_lab = math.exp(y0) if p.get("log") else y0
         hi_lab = math.exp(y1) if p.get("log") else y1
-        qp.drawText(QRectF(0, self._plot_rect.top() - 6, 56, 14), Qt.AlignRight, f"{hi_lab:.3g}")
-        qp.drawText(QRectF(0, self._plot_rect.bottom() - 8, 56, 14), Qt.AlignRight, f"{lo_lab:.3g}")
+        from ...core import numfmt
+
+        # A11: axis end labels, 3 significant digits, expanded until the two ends read differently
+        lo_txt, hi_txt = numfmt.fmt_many([lo_lab, hi_lab], policy=AXIS_POLICY)
+        qp.drawText(QRectF(0, self._plot_rect.top() - 6, 56, 14), Qt.AlignRight, hi_txt)
+        qp.drawText(QRectF(0, self._plot_rect.bottom() - 8, 56, 14), Qt.AlignRight, lo_txt)
         getattr(self, f"_draw_{p['type']}")(qp, p)
         qp.setPen(QColor("#555"))
         qp.drawText(QRectF(0, self.height() - 34, self.width(), 30), Qt.AlignCenter | Qt.TextWordWrap,
