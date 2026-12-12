@@ -238,4 +238,31 @@ ct <- apply(pr, 2, function(z) cor.test(w[[z[1]]], w[[z[2]]]))
 pr_raw <- sapply(ct, function(z) z$p.value)
 E$ex.C15m <- list(r_mob_frail = unname(ct[[2]]$estimate), padj_mob_frail = p.adjust(pr_raw, "holm")[2],
                   padj_mob_age = p.adjust(pr_raw, "holm")[3], ci_low_mob_age = ct[[3]]$conf.int[1])
+# ---- P01-P12 prospective power (alpha .05 two-sided, target .80): integer search from the design's smallest n, the
+# first n reaching the target and the preceding n (which must fail). t designs via power.t.test(strict = TRUE);
+# proportions by the documented normal approximation (null SE under H0, alternative SE under H1); correlation by
+# Fisher z; ANOVA / regression / chi-square by the noncentral F / chi-square with lambda = n f^2 (n w^2).
+search <- function(pf, start, step = 1) { n <- start; while (pf(n) < 0.8) n <- n + step
+  list(min_n = n, power_at_min = pf(n), previous_n = n - step, power_previous = pf(n - step)) }
+z <- qnorm(0.975)
+pt1 <- function(n, d, type) power.t.test(n = n, delta = d, sd = 1, sig.level = 0.05, type = type, strict = TRUE)$power
+E$ex.P01 <- search(function(n) pt1(n, 0.5, "one.sample"), 4)
+E$ex.P02 <- search(function(n) pt1(n, 0.4, "paired"), 4)
+E$ex.P03 <- search(function(n) pt1(n, 0.5, "two.sample"), 4)
+p1prop <- function(n, p0, p1) { s0 <- sqrt(p0 * (1 - p0) / n); s1 <- sqrt(p1 * (1 - p1) / n)
+  pnorm((z * s0 - (p1 - p0)) / s1, lower.tail = FALSE) + pnorm((-z * s0 - (p1 - p0)) / s1) }
+E$ex.P04 <- search(function(n) p1prop(n, 0.2, 0.3), 4)
+p2prop <- function(n, p0, p1) { pool <- (p0 + p1) / 2; s0 <- sqrt(pool * (1 - pool) * 2 / n)
+  s1 <- sqrt(p0 * (1 - p0) / n + p1 * (1 - p1) / n)
+  pnorm((z * s0 - (p1 - p0)) / s1, lower.tail = FALSE) + pnorm((-z * s0 - (p1 - p0)) / s1) }
+E$ex.P05 <- search(function(n) p2prop(n, 0.2, 0.35), 4)
+E$ex.P06 <- search(function(n) { mu <- atanh(0.3) * sqrt(n - 3); pnorm(z - mu, lower.tail = FALSE) + pnorm(-z - mu) }, 4)
+fpow <- function(lam, d1, d2) pf(qf(0.95, d1, d2), d1, d2, ncp = lam, lower.tail = FALSE)
+E$ex.P07 <- search(function(n) fpow(n * 0.25^2, 2, n - 3), 6, 3)
+E$ex.P08 <- search(function(n) fpow(n * 0.15, 4, n - 5), 7)
+E$ex.P09 <- search(function(n) fpow(n * 0.1, 2, n - 6), 8)
+E$ex.P10 <- search(function(n) pchisq(qchisq(0.95, 2), 2, ncp = n * 0.09, lower.tail = FALSE), 4)
+E$ex.P11 <- list(min_n = E$ex.P03$min_n, recruited = 2 * ceiling(E$ex.P03$min_n / 0.85))
+de <- 1 + (10 - 1) * 0.05
+E$ex.P12 <- list(min_n = E$ex.P03$min_n, design_effect = de, participants = 2 * ceiling(E$ex.P03$min_n * de / 10) * 10)
 cat(jsonlite::toJSON(E, digits = I(17), auto_unbox = TRUE, pretty = TRUE))

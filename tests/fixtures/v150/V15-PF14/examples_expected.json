@@ -309,5 +309,74 @@
     "padj_mob_frail": 1.4330464274572958e-05,
     "padj_mob_age": 0.05120180559300691,
     "ci_low_mob_age": -0.30521304594056564
+  },
+  "ex.P01": {
+    "min_n": 34,
+    "power_at_min": 0.80777750127944004,
+    "previous_n": 33,
+    "power_previous": 0.79536584148763423
+  },
+  "ex.P02": {
+    "min_n": 52,
+    "power_at_min": 0.80778780887661383,
+    "previous_n": 51,
+    "power_previous": 0.79992443433666682
+  },
+  "ex.P03": {
+    "min_n": 64,
+    "power_at_min": 0.80145955792232737,
+    "previous_n": 63,
+    "power_previous": 0.79516833812338461
+  },
+  "ex.P04": {
+    "min_n": 137,
+    "power_at_min": 0.80050148774780061,
+    "previous_n": 136,
+    "power_previous": 0.79788098085188963
+  },
+  "ex.P05": {
+    "min_n": 138,
+    "power_at_min": 0.8002454422609897,
+    "previous_n": 137,
+    "power_previous": 0.7973586092677305
+  },
+  "ex.P06": {
+    "min_n": 85,
+    "power_at_min": 0.80034624989977188,
+    "previous_n": 84,
+    "power_previous": 0.79551742610879861
+  },
+  "ex.P07": {
+    "min_n": 159,
+    "power_at_min": 0.8048872853634701,
+    "previous_n": 156,
+    "power_previous": 0.79673286171993307
+  },
+  "ex.P08": {
+    "min_n": 85,
+    "power_at_min": 0.80309228308003466,
+    "previous_n": 84,
+    "power_previous": 0.79744197293868813
+  },
+  "ex.P09": {
+    "min_n": 100,
+    "power_at_min": 0.80216760959768119,
+    "previous_n": 99,
+    "power_previous": 0.79779762887132777
+  },
+  "ex.P10": {
+    "min_n": 108,
+    "power_at_min": 0.80369389819982295,
+    "previous_n": 107,
+    "power_previous": 0.79979531845339913
+  },
+  "ex.P11": {
+    "min_n": 64,
+    "recruited": 152
+  },
+  "ex.P12": {
+    "min_n": 64,
+    "design_effect": 1.45,
+    "participants": 200
   }
 }
