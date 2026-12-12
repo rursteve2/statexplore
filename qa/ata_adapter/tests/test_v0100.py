@@ -187,7 +187,8 @@ class Runtime150(unittest.TestCase):
         self.assertEqual(set(a7['files']) - set(inv['files']), set())
         self.assertEqual([k for k in a7['files'] if a7['files'][k] != inv['files'][k]], [runtime.LOCK_REL])
         self.assertEqual({k: v for k, v in inv['packages'].items() if k != 'mice'}, a7['packages'])
-        self.assertIs(runtime.INVENTORY_BOUND_150, False, 'bound by the integrator: update this test to the bound pin')
+        # bound by the integrator: build_inventory.py on the real 1.5.0 portable reproduced this pin exactly
+        self.assertIs(runtime.INVENTORY_BOUND_150, True)
 
     def test_reviewer_accepts_only_the_current_rules(self):
         inv = runtime.inventory(runtime.RULE_CURRENT)
