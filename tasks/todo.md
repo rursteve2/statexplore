@@ -1155,3 +1155,43 @@ condition is satisfied and documented; any failure -> correct privately, repeat 
 - [ ] fresh-context independent audit agent: implementation, evidence, numerics, dispositions
 - [ ] Final Acceptance Record, Checklist, Gate_Register, Test_Register; registers; release notes; evidence archive
 - [ ] publish only if all gates pass: exact portable, verify public SHA-256
+
+---
+
+# v1.5.0 — consolidated feature release (handoff 2026-12-11)
+
+Input: `E:\Downloads\StatExplore_v1.5.0_Consolidated_Developer_Handoff.zip` + `..._Developer_and_AI_Agent_Message.md`
+(copies, hashes verified: `E:\sx_v150_work\in`). Owner answers 2026-12-11: offline check = temporary Windows Firewall
+outbound block for the portable exe + bundled R only; matched performance = ask the owner for an idle window.
+Work dir `E:\sx_v150_work` (BRIEF_COMMON.md, mkwt/mkpin/mkhelpers, t_/py_/g_<ws>), integration `E:\sx_v15_integ`
+(branch dev/v150), v1.4.0 build tree `E:\sx_v15_base` (fa919a9, read-only), v1.4.0 portable `E:\sx_v150_work\v140_portable`.
+
+## Phase 0 — baseline (done)
+- [x] v1.4.0 tag -> fa919a9; published manifest + all 5 assets match handoff §2 hashes; exe 0c9fb66a… (`base/`)
+- [x] Permanent Fixtures v0.16.0 SHA 959c42cc… unpacked `E:\sx_v150_work\pf`
+- [x] mice 3.20.0 (GPL >= 2) is the only new R package (all Imports already shipped); repo lock unchanged (ATA pin)
+- [x] API stubs: core/numfmt.py (precision), export/edu_code.py (educational R code)
+
+## Phase 1 — workstreams (parallel worktrees E:\sx_v15_<ws>, branches v15/<ws>)
+- [ ] mi: M01-M07, MNAR imputation side of M11; V15-PF01-05, PF13, PF16 (storage), PF17
+- [ ] pool: M08-M10, M12, M13, M11 comparisons; MI-R01..R22; V15-PF06-12
+- [ ] teach: T01-T09, SIM01-11, V15-PF14, 06 matrix lesson coverage
+- [ ] rcode: R01-R06, V15-PF15
+- [ ] prec: A11 adaptive precision (policy doc + pinned tests first)
+- [ ] carry: A07 OD-01, A08 AUD-T01, A09 QUAL-01, A10 QUAL-04
+## Phase 2 — second wave
+- [ ] migui: Missing Data & Imputation workspace on the mi/pool API (Overview, Patterns, MCAR, Plan, Run, Sets,
+      Pooled, Sensitivity, Code & Audit), MI teaching links + MI educational code binding
+- [ ] kit/ATA: new kit checks (MI, teaching, edu code, precision, native dialogs), ATA adapter/contract version for
+      v1.5 (worker.R unchanged), Permanent Fixtures v0.17.0 (append-only), bound qualification runner (from 0.9.2-F140.3)
+## Phase 3 — integration and freeze
+- [ ] merge, full cumulative suite, registers (requirements 07, methods 06, MI routes 08, defects, gates, tests)
+- [ ] version 1.5.0 metadata frozen (candidate null), README, release notes
+- [ ] build private candidate; frozen self-test; kit; ATA configured + pilot
+## Phase 4 — qualification
+- [ ] Q1, Q2 on the exact frozen candidate; F140-QUAL-01 stress; native dialogs real display
+- [ ] offline run (firewall block) ; matched performance vs v1.4 (owner idle window)
+- [ ] fresh-context AI review (G5); final acceptance record, delegated authorization (no owner signature)
+## Phase 5 — publication
+- [ ] tag build commit v1.5.0, publish exact portable + source + kits + runner + fixtures + evidence + SHA256SUMS
+- [ ] verify public digests/download, Latest; README; memory
