@@ -600,18 +600,23 @@ def _predictor_flags(plan: ImputationPlan, view: FrozenView) -> list[Flag]:
         obs = _obs_values(view, p)
         if len({float(x) if not isinstance(x, str) else x for x in obs}) < 2:
             out.append(_flag("mi.plan.zero_variance", p, "predictor"))
-    num = [p for p in used if not view.var(p).is_categorical]
+    num = [p for p in used if not view.var(p).is_categorical and int(_observed(view, p).sum()) >= 3]
     if len(num) >= 2:
         X = np.column_stack([view.values[p].to_numpy(dtype=float) for p in num])
+        for i in range(len(num)):                       # pairwise complete observations
+            for j in range(i + 1, len(num)):
+                ok = ~np.isnan(X[:, i]) & ~np.isnan(X[:, j])
+                if ok.sum() < 3:
+                    continue
+                a, b = X[ok, i], X[ok, j]
+                if a.std() == 0 or b.std() == 0:
+                    continue
+                r = float(np.corrcoef(a, b)[0, 1])
+                if math.isfinite(r) and abs(r) > D.COLLINEAR_ABS_R:
+                    out.append(_flag("mi.plan.collinearity", num[i], f"|r({num[i]}, {num[j]})| = {abs(r):.6f}"))
         cc = ~np.isnan(X).any(axis=1)
         if cc.sum() > len(num):
             Xc = X[cc]
-            with np.errstate(all="ignore"):
-                R = np.corrcoef(Xc, rowvar=False)
-            for i in range(len(num)):
-                for j in range(i + 1, len(num)):
-                    if math.isfinite(R[i, j]) and abs(R[i, j]) > D.COLLINEAR_ABS_R:
-                        out.append(_flag("mi.plan.collinearity", num[i], f"|r({num[i]}, {num[j]})| = {abs(R[i, j]):.6f}"))
             Z = np.column_stack([np.ones(len(Xc)), Xc - Xc.mean(axis=0)])
             if np.linalg.matrix_rank(Z) < Z.shape[1]:
                 out.append(_flag("mi.plan.collinearity", "", "the complete-case numeric predictor design is rank "
@@ -857,3 +862,34 @@ def require_runnable(plan: ImputationPlan, view: FrozenView, limits: D.ResourceL
         raise MIRefusal("mi.plan.unresolved_blocking", "; ".join(f"{f.capability_id} {f.variable}".strip()
                                                                 for f in blocking), flags=[f.to_dict() for f in blocking])
     return flags
+
+
+# ---- Monte Carlo precision of a preliminary run (OD12) --------------------------------------------------------------------
+
+def monte_carlo_precision(estimates: Iterable[float], variances: Iterable[float]) -> dict[str, Any]:
+    """Monte Carlo error of a pooled point estimate from per-imputation estimates Q_i and complete-data variances U_i
+    (the same scalar estimand in every completed dataset): B = between variance, T = Ubar + (1 + 1/m) B,
+    MC SE = sqrt(B / m), relative precision = MC SE / sqrt(T). Target (predeclared): MC SE <= 10 % of sqrt(T); otherwise
+    the suggestion is m_needed = ceil(B / (0.1 sqrt(T))^2) imputations, i.e. m_needed - m more on new independent
+    streams (`engine.extend`). Nothing is added automatically and no guarantee follows from it."""
+    q = np.asarray(list(estimates), dtype=float)
+    u = np.asarray(list(variances), dtype=float)
+    m = len(q)
+    if m < D.M_MIN_POOLED or len(u) != m:
+        raise MIRefusal("mi.plan.m_invalid", f"{m} estimates / {len(u)} variances")
+    if not (np.isfinite(q).all() and np.isfinite(u).all()) or (u < 0).any():
+        raise MIRefusal("mi.plan.m_invalid", "nonfinite or negative input")
+    qbar = float(q.mean())
+    b = float(q.var(ddof=1))
+    ubar = float(u.mean())
+    t = ubar + (1 + 1 / m) * b
+    mcse = math.sqrt(b / m)
+    rel = mcse / math.sqrt(t) if t > 0 else math.nan
+    target = D.MCSE_TARGET_FRACTION * math.sqrt(t) if t > 0 else math.nan
+    needed = int(math.ceil(b / target ** 2)) if t > 0 and target > 0 else m
+    return {"m": m, "qbar": qbar, "between_variance": b, "within_variance": ubar, "total_variance": t,
+            "mc_se": mcse, "relative_mc_se": rel, "target_fraction": D.MCSE_TARGET_FRACTION,
+            "adequate": bool(rel <= D.MCSE_TARGET_FRACTION) if t > 0 else True, "m_needed": max(needed, m),
+            "suggest_additional": max(0, needed - m),
+            "note": ("Monte Carlo SE of the pooled estimate sqrt(B/m); add independent imputations (new streams) when it "
+                     "exceeds 10% of the estimate's total SE. A rule for reproducibility, not a guarantee.")}
