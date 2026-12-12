@@ -1211,3 +1211,9 @@ Work dir `E:\sx_v150_work` (BRIEF_COMMON.md, mkwt/mkpin/mkhelpers, t_/py_/g_<ws>
 - running: full suite on 1ec148b (pin2, full2.bat); agents fix (PF102 text, sanitized PF archive, A08 tooltips,
   a7 test order, explorer 0.0%), FQ150 (offline Rterm, MI/teaching perf drivers, binding), docs (registers, notes, README)
 - next: PF17 500-replicate run after the full suite (idle-ish machine), merge agents, build candidate
+- Candidate FROZEN: build d379a4d (clean; src_digest dc791229…; exe 57defaf6…; portable 195a9e30…); frozen selftest OK;
+  ATA inventory bound (real build = pin 51e78a39…); acceptance kit 1ed459ca…; ATA pilot kit 70f239fb… (controller
+  0e5d134c…); source zip = git archive d379a4d, provenance OVERALL PASS; assets in E:\sx_v150_work\release\assets
+- running: suite of record on pin3 (d379a4d, full3.bat); FQ150 binding steps 1-6
+- next: kit 396 real display + N1, ATA configured + pilot, PF17 500 reps, owner idle window (perf calibration -> seal ->
+  PERF timing), Q1, Q2, offline (elevation), fresh AI review, registers fill, publish
