@@ -107,6 +107,23 @@ def regen(tmp_path_factory):
     return out
 
 
+# v1.5.0 (historical binding): these tests rebuild the v1.4.0 records, which are bound to the v1.4.0 build's source
+# (BUILD_SRC_DIGEST b1393266...). On any later tree the generator correctly refuses (src differs), so they run only on
+# the v1.4.0 build/records tree; evidence: 20/20 passed on records commit ceca7f1 (docs/v1.5.0/HISTORICAL_TEST_BINDING.md).
+# test_f140_docs_generator_refuses_a_non_build_tree asserts that refusal on this tree instead.
+def _on_v140_build() -> bool:
+    import hashlib as _h, importlib.util as _iu
+    _s = _iu.spec_from_file_location("make_registers_v140_binding", ROOT / "docs" / "v1.4.0" / "make_registers.py")
+    _m = _iu.module_from_spec(_s)
+    _s.loader.exec_module(_m)
+    return _m.SRC_DIGEST == _m.BUILD_SRC_DIGEST
+
+
+V140_BUILD_ONLY = pytest.mark.skipif(not _on_v140_build(), reason="historical v1.4.0 records: bound to the v1.4.0 build source "
+                                "(verified on records tree ceca7f1; see docs/v1.5.0/HISTORICAL_TEST_BINDING.md)")
+
+
+@V140_BUILD_ONLY
 def test_b3_docs_registers_are_reproducible(regen):
     files = sorted(p.relative_to(regen) for p in regen.rglob("*.csv"))
     assert len(files) == 8, files

@@ -35,6 +35,22 @@ XW = ("rev4_capability_crosswalk.csv", "rev4_acceptance_groups_crosswalk.csv", "
       "rev4_inherited_gaps_crosswalk.csv", "nc_ata_w_crosswalk.csv")
 
 
+# v1.5.0 (historical binding): these tests rebuild the v1.4.0 records, which are bound to the v1.4.0 build's source
+# (BUILD_SRC_DIGEST b1393266...). On any later tree the generator correctly refuses (src differs), so they run only on
+# the v1.4.0 build/records tree; evidence: 20/20 passed on records commit ceca7f1 (docs/v1.5.0/HISTORICAL_TEST_BINDING.md).
+# test_f140_docs_generator_refuses_a_non_build_tree asserts that refusal on this tree instead.
+def _on_v140_build() -> bool:
+    import hashlib as _h, importlib.util as _iu
+    _s = _iu.spec_from_file_location("make_registers_v140_binding", ROOT / "docs" / "v1.4.0" / "make_registers.py")
+    _m = _iu.module_from_spec(_s)
+    _s.loader.exec_module(_m)
+    return _m.SRC_DIGEST == _m.BUILD_SRC_DIGEST
+
+
+V140_BUILD_ONLY = pytest.mark.skipif(not _on_v140_build(), reason="historical v1.4.0 records: bound to the v1.4.0 build source "
+                                "(verified on records tree ceca7f1; see docs/v1.5.0/HISTORICAL_TEST_BINDING.md)")
+
+
 def _read(p: Path) -> list[dict]:
     return list(csv.DictReader(p.open(encoding="utf-8", newline="")))
 
@@ -55,6 +71,7 @@ def regen(tmp_path_factory):
     return out
 
 
+@V140_BUILD_ONLY
 def test_f140_docs_registers_are_reproducible(regen):
     files = sorted(p.relative_to(regen) for p in regen.rglob("*.csv"))
     assert files == sorted([Path(f) for f in REGISTERS] + [Path("rev4") / f for f in XW]), files
@@ -217,6 +234,7 @@ def test_f140_docs_release_notes_and_readme_cite_existing_ids_and_files():
 
 
 # ---- evidence and gate ------------------------------------------------------------------------------------------------
+@V140_BUILD_ONLY
 def test_f140_docs_no_row_is_covered_before_its_final_evidence():
     """Rows COVERED at beta.3 are re-verified on the final candidate: without the complete imported evidence no row is
     COVERED and none reads "executed and passed"; with it, every COVERED row's cited tests / kit ids passed."""
@@ -243,6 +261,7 @@ def test_f140_docs_no_row_is_covered_before_its_final_evidence():
     assert g.Evidence().verification([], []).startswith("PENDING: no checkable named evidence")
 
 
+@V140_BUILD_ONLY
 def test_f140_docs_gate_row_is_derived_from_the_registers():
     """F140-REQ-G1 recomputed here from the CSVs, fail-closed: open P0-P2 / P3 / ungraded defects, crosswalk gaps (G25 /
     G27 only COVERED or ACCEPTED_DECISION), PENDING_FINAL_EVIDENCE rows, open v1.4.0 requirement rows; OPEN while any
@@ -298,6 +317,7 @@ def test_f140_docs_gate_state_is_fail_closed():
     assert not g.gate_state([], ok_xw, [], [ok_req[0][:8] + ("OPEN", "")])[0]
 
 
+@V140_BUILD_ONLY
 def test_f140_docs_kit_import_is_bound_to_the_build():
     """The imported frozen kit run: exactly the SX-ACC-1.4.0-1 checks, all PASS, bound by the import record to the
     build commit, and KIT_RESULT states it."""
@@ -409,3 +429,14 @@ def test_f140_docs_readme_and_notes_state_the_private_candidate_honestly():
     for i in ("F140-OD-01", "F140-OD-02", "F140-AUD-T01", "AUD23-05", "F140-AUD-P4-3", "BETA3-RB-05"):
         assert i in notes.split("## 10.")[1].split("## 11.")[0], i
     assert 'source(\'validation_reproduce.R\')' in notes and "--import-junit" in notes and "--import-ata" in notes
+
+
+def test_f140_docs_generator_refuses_a_non_build_tree():
+    """v1.5.0 counterpart of the historical-binding tests: on a tree whose src is not the v1.4.0 build, the v1.4.0
+    register generator must fail closed (evidence incomplete, with the src-digest reason), never certify the records."""
+    g = _gen("make_registers_f140_refuse")
+    if g.SRC_DIGEST == g.BUILD_SRC_DIGEST:
+        pytest.skip("this tree is the v1.4.0 build: the historical tests above apply")
+    ev = g.Evidence()
+    assert not ev.complete
+    assert any("differs from the build's src_digest" in w for w in ev.why), ev.why
