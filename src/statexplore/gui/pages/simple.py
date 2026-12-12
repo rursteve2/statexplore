@@ -104,6 +104,10 @@ class SettingsPage(QWidget):
             w.valueChanged.connect(lambda v, k=key: self._persistence_changed(k, v))
         form.addRow("Autosave recovery copy every", self.autosave)
         form.addRow("Backups kept per project", self.backups)
+        from ..widgets.precision import PrecisionSettings
+
+        self.precision = PrecisionSettings(state.settings)          # A11 display precision (presentation only)
+        form.addRow("Display precision", self.precision)
         lay.addLayout(form)
         btns = QHBoxLayout()
         save = QPushButton("Save R path")

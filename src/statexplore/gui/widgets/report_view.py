@@ -87,6 +87,17 @@ class ReportDialog(QDialog):
         self.style_box.currentIndexChanged.connect(self._rerender)
         self.section.currentIndexChanged.connect(self._show_section)
         self._rerender()
+        from ...core import numfmt
+
+        unsub = numfmt.subscribe(self._policy_changed)     # A11: the shown text follows the display precision
+        self.destroyed.connect(lambda *_: unsub())
+        self.finished.connect(lambda *_: unsub())
+
+    def _policy_changed(self) -> None:
+        try:
+            self._rerender()
+        except RuntimeError:           # the dialog is gone
+            pass
 
     def _rerender(self, *_) -> None:
         keep = self.section.currentText()
@@ -109,6 +120,17 @@ class ReportDialog(QDialog):
             return ""
         k = self.section.currentText()
         return self.report.text() if k == self.ALL else self.report.sections.get(k, "")
+
+    def export_text(self) -> str:
+        """The exported text: the same sections, rendered in the export profile (A11: v1.4 number text unless the user
+        opted in to the display precision for exports; never the exact view)."""
+        from ...core import numfmt
+
+        with numfmt.export_profile():
+            rep_x = rep.render(self.result, self.level.currentData(), self.style_box.currentData(),
+                               typed=self.typed, dataset=self.dataset)
+        k = self.section.currentText()
+        return rep_x.text() if k == self.ALL else f"{k}\n\n{rep_x.sections.get(k, '')}"
 
     def _show_section(self, *_) -> None:
         self.text.setPlainText(self.shown_text())
@@ -135,8 +157,7 @@ class ReportDialog(QDialog):
                 self.status.setText("Not exported: this window was closed (another project was opened) while the "
                                     "save dialog was open.")
                 return
-        body = self.report.text() if self.section.currentText() == self.ALL else (
-            f"{self.section.currentText()}\n\n{self.shown_text()}")
+        body = self.export_text()
         try:
             Path(path).write_text(body + "\n", encoding="utf-8")
         except OSError as e:

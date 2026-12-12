@@ -611,6 +611,15 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
 
 def write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path: Path,
                include_code: bool = True) -> None:
+    """A11: an inherited exported text artifact: v1.4 number text unless the user opted in (numfmt.export_profile)."""
+    from ..core import numfmt
+
+    with numfmt.export_profile():
+        _write_docx(results, artifacts, path, include_code)
+
+
+def _write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path: Path,
+                include_code: bool = True) -> None:
     import io
 
     from docx import Document
@@ -713,12 +722,15 @@ def write_pdf(results: list[AnalysisResult], artifacts: dict[str, bytes], path: 
 
     from ..gui.result_view import build_html
 
+    from ..core import numfmt
+
     doc = QTextDocument()
     parts = ["<h1>StatExplore report</h1><p>Exploratory analyses; see each result's notes and messages.</p>"]
-    for i, r in enumerate(results):
-        if i:
-            parts.append("<p style='page-break-before: always'></p>")
-        parts.append(build_html(doc, r, artifacts, width=620, plots_first=None))
+    with numfmt.export_profile():    # A11: inherited export: v1.4 number text unless the user opted in
+        for i, r in enumerate(results):
+            if i:
+                parts.append("<p style='page-break-before: always'></p>")
+            parts.append(build_html(doc, r, artifacts, width=620, plots_first=None))
     doc.setHtml("".join(parts))
     writer = QPdfWriter(str(path))
     writer.setPageSize(QPageSize(QPageSize.A4))

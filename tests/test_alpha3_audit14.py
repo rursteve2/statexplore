@@ -207,7 +207,7 @@ def test_aud14_05_negative_bound_is_never_a_ratio_interval():
 def test_aud14_z01_coefficient_scale_interval_with_a_ratio_column():
     t = Table("Coefficients", ["term", "B", "ci_low", "ci_high", "RRR"], [["x", 0.5, 0.2, 0.8, 1.6487]])
     txt = _interp(_res([t]))
-    assert "excludes the null value 0" in txt and "[0.200, 0.800]" in txt and "null value 1" not in txt
+    assert "excludes the null value 0" in txt and "[0.2000, 0.8000]" in txt and "null value 1" not in txt   # A11 (v1.5)
 
 
 def test_aud14_z02_rows_bracketing_both_are_not_judged():

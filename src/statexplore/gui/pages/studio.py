@@ -1302,7 +1302,10 @@ class StudioPage(QWidget):
         hit = R.locate(p, frames, px, py)
         if hit is None:
             return None
-        vals = ", ".join(f"{k} = {v:.6g}" if isinstance(v, float) else f"{k} = {v}" for k, v in hit["values"].items()
+        from ...core import numfmt
+
+        num = numfmt.raw if numfmt.show_exact() else numfmt.fmt_num        # A11 display precision / exact view
+        vals = ", ".join(f"{k} = {num(v)}" if isinstance(v, float) else f"{k} = {v}" for k, v in hit["values"].items()
                          if v is not None)
         return f"{hit['label']} (layer {hit['layer']}, row {hit['row']}): {vals}"
 
@@ -1379,7 +1382,10 @@ class StudioPage(QWidget):
 
         g = self.grid_out or {}
         me, ct = g.get("marginal") or {}, g.get("contrast")
-        f = lambda v: f"{v:.6g}" if isinstance(v, (int, float)) else escape(str(v))  # noqa: E731
+        from ...core import numfmt
+
+        num = numfmt.raw if numfmt.show_exact() else numfmt.fmt_num        # A11 display precision / exact view
+        f = lambda v: escape(num(v)) if isinstance(v, (int, float)) else escape(str(v))  # noqa: E731
         out = ""
         if me:
             # pre-beta (42A-03): class slopes carry a "class" column; the basis route states its method (step h)

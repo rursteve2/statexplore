@@ -113,7 +113,7 @@ def test_w0_d04_underflowed_p_is_displayed_not_blank(qtbot):
     rows = displayed_tables(doc)[0]["rows"]
     assert rows[0] == ["term", "estimate", "p"]
     assert rows[1] == ["(Intercept)", "20.078", "< 1e-300"]
-    assert rows[2] == ["Time", "0.978", "4.03e-105"]
+    assert rows[2] == ["Time", "0.9780", "4.03e-105"]   # A11 (v1.5): 4 significant digits
 
 
 # W0-D05: a GEE specification could carry a random-effects / residual structure that GEE does not have: the Mixed page

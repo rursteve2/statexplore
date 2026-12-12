@@ -57,7 +57,49 @@ HIGH_COLS = ("ci_high", "upper", "conf.high", "CI_high", "ci_upper", "upper.CL")
 
 
 # ---- formatting: the SAME rules as the result display (gui.result_view.fmt_cell / gui.models.fmt_p) ---------------------
-def fmt_number(v: Any) -> str:
+# A11: at view time the display policy (core.numfmt) or the exact view; inside numfmt.v14_profile() (stored text,
+# inherited exports) the v1.4 text, byte for byte.
+def fmt_number(v: Any, kind: str = "estimate") -> str:
+    from ..core import numfmt
+
+    if numfmt.v14_active():
+        return _fmt_number_v14(v)
+    if v is None:
+        return "not available"
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, (int, float)):
+        f = float(v)
+        if math.isnan(f):
+            return "not available"
+        if numfmt.show_exact():
+            return numfmt.raw(v)
+        return numfmt.fmt_num(v, kind=kind, group=True)
+    return str(v)
+
+
+def fmt_p_text(p: Any, log10_p: Any = None) -> str:
+    """p as displayed: never a literal 0 from underflow; below 1e-300 the log10 tail when it is known."""
+    from ..core import numfmt
+
+    if numfmt.v14_active():
+        return _fmt_p_text_v14(p, log10_p)
+    if p is None or (isinstance(p, float) and math.isnan(p)):
+        return "p not available"
+    lp = float(log10_p) if isinstance(log10_p, (int, float)) and not isinstance(log10_p, bool) else None
+    if numfmt.show_exact():
+        return f"p = {numfmt.raw(p)}" + (f" (log10 p = {numfmt.raw(lp)})" if lp is not None else "")
+    if (lp is not None and math.isfinite(lp) and lp < -300) or p <= 0:
+        if lp is not None and math.isfinite(lp):
+            return f"p < 1e-300 (log10 p = {lp:.2f})"
+        return "p < 1e-300 (log tail not recorded)"
+    t = numfmt.fmt_p(p)
+    if t == "< 1e-300":
+        return "p < 1e-300 (log tail not recorded)"
+    return f"p {t}" if t.startswith(("<", ">")) else f"p = {t}"
+
+
+def _fmt_number_v14(v: Any) -> str:
     if v is None:
         return "not available"
     if isinstance(v, bool):
@@ -76,8 +118,8 @@ def fmt_number(v: Any) -> str:
     return str(v)
 
 
-def fmt_p_text(p: Any, log10_p: Any = None) -> str:
-    """p as displayed: never a literal 0 from underflow; below 1e-300 the log10 tail when it is known."""
+def _fmt_p_text_v14(p: Any, log10_p: Any = None) -> str:
+    """The v1.4.0 p text (stored / exported text; V15-PREC01 golden)."""
     if p is None or (isinstance(p, float) and math.isnan(p)):
         return "p not available"
     lp = float(log10_p) if isinstance(log10_p, (int, float)) and not isinstance(log10_p, bool) else None
@@ -405,7 +447,7 @@ def _ci_biomedical(f: Fact, conf: float | None) -> str:
 def _stat_text(f: Fact) -> str:
     if f.statistic is None:
         return ""
-    df = ", ".join(fmt_number(v) for _c, v in f.df)
+    df = ", ".join(fmt_number(v, kind="df") for _c, v in f.df)
     return f"{f.statistic[0]}{f'({df})' if df else ''} = {fmt_number(f.statistic[1])}"
 
 

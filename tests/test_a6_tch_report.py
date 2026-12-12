@@ -322,8 +322,11 @@ def test_reporting_linear_regression_native_summary_matches_the_tables(r_session
     text = res.values["interpretation"]
     co = next(t for t in res.tables if t.name == "Coefficients")
     mf = dict(zip(*(lambda t: (t.columns, t.rows[0]))(next(t for t in res.tables if t.name == "Model fit"))))
-    assert f"R² = {rep.fmt_number(mf['R2'])}" in text
-    c = co.columns
-    for row in co.rows[1:]:
-        assert f"{row[0]}: {rep.fmt_number(row[c.index('estimate')])} (95% CI {rep.fmt_number(row[c.index('ci_low')])}" in text
+    from statexplore.core import numfmt
+
+    with numfmt.v14_profile():          # A11 (v1.5): the STORED interpretation keeps the v1.4 number text
+        assert f"R² = {rep.fmt_number(mf['R2'])}" in text
+        c = co.columns
+        for row in co.rows[1:]:
+            assert f"{row[0]}: {rep.fmt_number(row[c.index('estimate')])} (95% CI {rep.fmt_number(row[c.index('ci_low')])}" in text
     assert text.index("x1:") < text.index("x2:")

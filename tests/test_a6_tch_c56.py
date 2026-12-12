@@ -118,7 +118,7 @@ def test_c56_k_group_omnibus_supplement_every_level_and_style():
         txt = r.sections[SEC]
         assert "omnibus comparison of 3 groups" in txt and "not which groups differ" in txt and "median scores" in txt
         if lv != "beginner":
-            assert "F = Chisq / (k - 1) = 3.1 (Chisq = 6.2) on 2 and degf(design) - k + 1 = 13" in txt
+            assert "F = Chisq / (k - 1) = 3.100 (Chisq = 6.200) on 2 and degf(design) - k + 1 = 13" in txt   # A11 display
         assert "comparison (" not in txt                                      # no direction claimed for an omnibus F
 
 

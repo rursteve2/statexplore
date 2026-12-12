@@ -69,7 +69,17 @@ def _residual_line(result: AnalysisResult) -> str:
 
 def brief(result: AnalysisResult, alpha: float = 0.05, terms: Iterable[str] | None = None) -> str:
     """`terms`: the R term labels of the fitted object when the caller holds them (alias space); otherwise the term
-    structure stored with the result is used (analysis.model_terms; B3-MAN-02)."""
+    structure stored with the result is used (analysis.model_terms; B3-MAN-02).
+
+    A11: the interpretation is STORED with the result, so its numbers use the v1.4 text profile, never the user's
+    display preference or exact view (storage must not depend on presentation settings)."""
+    from ..core import numfmt
+
+    with numfmt.v14_profile():
+        return _brief(result, alpha, terms)
+
+
+def _brief(result: AnalysisResult, alpha: float = 0.05, terms: Iterable[str] | None = None) -> str:
     if result.values.get("interpretation") or not result.tables:
         return result.values.get("interpretation", "")
     t = _table(result, ("Test of independence", "Chi-square test of independence"))
