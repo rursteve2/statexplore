@@ -297,3 +297,23 @@ def test_M04_generated_r_code_parses(tmp_path):
         r = subprocess.run([str(find_rscript()), "--vanilla", "-e", f"invisible(parse(file = {json.dumps(f.as_posix())}))"],
                            capture_output=True, text=True, timeout=120)
         assert r.returncode == 0, r.stderr
+
+
+def test_M07_mice_predictor_removal_is_surfaced_and_needs_explicit_review(tmp_path):
+    raw = pd.read_csv(FIX / "V15-PF13" / "pf13_mc.csv")
+    raw["x2"] = raw["x"] * 0.5 + 1.0                                      # exactly collinear with x
+    metas = [VariableMeta(c, make_alias(i), Storage.NUMERIC, Measure.CONTINUOUS) for i, c in enumerate(raw.columns)]
+    ds = Dataset(raw, metas, SourceInfo(path="c.csv", format="csv"))
+    view = freeze_view(ds, ["x", "x2", "y"])
+    rec = recommend(view, ["y"], auxiliaries=["x", "x2"], seed=3, maxit=2)
+    assert any(f.capability_id == "mi.plan.collinearity" for f in rec.flags)       # flagged before the run
+    s = engine.run(rec.plan.with_m(2), view, tmp_path)
+    assert s.status == "needs_review" and not s.eligible_for_pooling and s.manifest["review"]["required"]
+    assert s.chains[0]["predictors_removed"] == {"y": ["x2"]} and s.chains[0]["logged_events"]
+    with pytest.raises(MIRefusal) as e:
+        s.require_poolable()
+    assert e.value.capability_id == "mi.store.incomplete"
+    ok = store.acknowledge_review(s, "x2 is a linear transform of x; removal reviewed")
+    assert ok.status == "complete" and ok.eligible_for_pooling and ok.manifest_sha256 != s.manifest_sha256
+    assert ok.manifest["review"]["events"] == s.manifest["review"]["events"]
+    assert store.from_bytes(ok.to_bytes(), ok.manifest_sha256).eligible_for_pooling

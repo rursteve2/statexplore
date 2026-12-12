@@ -92,6 +92,10 @@ def _delta_text(d: float) -> str:
 
 
 def mice_method(plan: ImputationPlan, view: FrozenView, name: str) -> str:
+    """The method string mice receives for `name`. A target or passive without eligible missing cells has nothing to
+    impute: mice itself sets its method to "" (so do we; the plan keeps the chosen method)."""
+    if name in plan.visit_sequence() and not view.missing_mask(name).any():
+        return ""
     for p in plan.passives:
         if p.name == name:
             alias = {n: view.var(n).alias for n in plan.variables}
@@ -227,10 +231,17 @@ def _verify(plan: ImputationPlan, view: FrozenView, res: dict[str, Any]) -> tupl
     order = [back[a] for a in res["pred_names"]]
     pm = np.asarray(res["pred"], dtype=int).reshape(len(order), len(order))
     for t in plan.targets:
+        if not view.missing_mask(t.name).any():
+            continue                                   # nothing imputed: mice does not use the row
         i = order.index(t.name)
         got = {order[j] for j in range(len(order)) if pm[i, j]}
         if got != set(t.predictors):
-            return rec, "mi.engine.method_changed", f"{t.name}: predictors {sorted(got)} != planned {sorted(t.predictors)}"
+            removed = set(t.predictors) - got
+            if got - set(t.predictors) or not res.get("logged"):
+                return rec, "mi.engine.method_changed", (f"{t.name}: predictors {sorted(got)} != planned "
+                                                         f"{sorted(t.predictors)}")
+            # mice removed planned predictors and logged it: recorded, and the set needs explicit review
+            rec.setdefault("predictors_removed", {})[t.name] = sorted(removed)
     rec["logged_events"] = [dict(e) for e in res.get("logged") or []]
     imputed: dict[str, np.ndarray] = {}
     for n in plan.visit_sequence():
