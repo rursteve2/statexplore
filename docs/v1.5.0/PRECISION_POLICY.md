@@ -191,7 +191,7 @@ Default policy unless stated (adaptive, sig 4, floor 3, max_sig 8).
 | (1.23451, 1.23449, 1.23460) | `fmt_interval` | `1.23451`, `1.23449`, `1.23460` |
 | (0.5, 0.1, inf) | `fmt_interval` | `0.5000`, `0.1000`, `∞` |
 | (1.2345, 1.2341, 1.2349) | `fmt_interval`, significant sig 2 | `1.2`, `1.2`, `1.2` + warning |
-| [0.1234561, 0.1234569] | `fmt_many` | `0.1234561`, `0.1234569` |
+| [0.1234561, 0.1234569] | `fmt_many` | `0.123456`, `0.123457` (smallest common k = 2) |
 | 0.1 / 1/3 / -0.0 / 5 | `raw` | `0.1` / `0.3333333333333333` / `-0.0` / `5` |
 
 v1.4 text profile examples (unchanged v1.4 output): result cell 0.123456 -> `0.123`, 0.0005 -> `5.000e-04`; report

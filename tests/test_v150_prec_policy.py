@@ -121,7 +121,7 @@ def test_A11_interval_reversed_in_storage_is_warned_not_hidden():
 
 
 def test_A11_pinned_examples_many_and_raw():
-    assert nf.fmt_many([0.1234561, 0.1234569]) == ["0.1234561", "0.1234569"]
+    assert nf.fmt_many([0.1234561, 0.1234569]) == ["0.123456", "0.123457"]   # smallest common k (k = 2)
     assert nf.fmt_many([0.1234561, 0.1234569], policy=SIG3) == ["0.123", "0.123"]
     texts, warn = nf.fmt_many_checked([0.1234561, 0.1234569], policy=SIG3)
     assert warn
