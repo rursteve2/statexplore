@@ -1,0 +1,136 @@
+{
+ "schema": "sx-mi-pf13/1",
+ "rule_cases": [
+  {
+   "pct": 0.0,
+   "expect": {
+    "capability_id": "mi.plan.no_eligible_missing"
+   }
+  },
+  {
+   "pct": 5.0,
+   "expect": {
+    "m": 20
+   }
+  },
+  {
+   "pct": 19.5,
+   "expect": {
+    "m": 20
+   }
+  },
+  {
+   "pct": 20.5,
+   "expect": {
+    "m": 21
+   }
+  },
+  {
+   "pct": 37.49,
+   "expect": {
+    "m": 37
+   }
+  },
+  {
+   "pct": 37.5,
+   "expect": {
+    "m": 38
+   }
+  },
+  {
+   "pct": 62.5,
+   "expect": {
+    "m": 63
+   }
+  },
+  {
+   "pct": 100.0,
+   "expect": {
+    "m": 100
+   }
+  }
+ ],
+ "budget_cases": [
+  {
+   "pct": 37.5,
+   "max_m": 30,
+   "expect": {
+    "m": 38,
+    "blocking_flag": "mi.plan.budget_exceeded",
+    "alternative_m": 30
+   }
+  },
+  {
+   "pct": 37.5,
+   "max_m": 500,
+   "expect": {
+    "m": 38,
+    "blocking_flag": null
+   }
+  }
+ ],
+ "invalid_m": [
+  {
+   "m": 1,
+   "capability_id": "mi.plan.m_one"
+  },
+  {
+   "m": 0,
+   "capability_id": "mi.plan.m_invalid"
+  },
+  {
+   "m": -3,
+   "capability_id": "mi.plan.m_invalid"
+  },
+  {
+   "m": 2.5,
+   "capability_id": "mi.plan.m_invalid"
+  },
+  {
+   "m": true,
+   "capability_id": "mi.plan.m_invalid"
+  },
+  {
+   "m": 501,
+   "capability_id": "mi.plan.m_invalid"
+  }
+ ],
+ "invalid_maxit": [
+  {
+   "maxit": 0,
+   "capability_id": "mi.plan.maxit_invalid"
+  },
+  {
+   "maxit": 201,
+   "capability_id": "mi.plan.maxit_invalid"
+  }
+ ],
+ "extension": {
+  "data": "pf13_mc.csv",
+  "seed": 1313,
+  "maxit": 5,
+  "method": "pmm",
+  "donors": 5,
+  "predictors": {
+   "y": [
+    "x"
+   ]
+  },
+  "initial_m": 5,
+  "extend_by": 3,
+  "expect": "imputations 1..5 bitwise equal to mi_mice_reference.json pf13 chains 1..5 and unchanged by the extension; imputations 6..8 equal reference chains 6..8 (streams 6..8); stream indices unique; lineage records the parent set id and its manifest SHA-256"
+ },
+ "mc_experiment": {
+  "data": "pf13_mc.csv",
+  "estimand": "mean of y in the completed data (Q_i), U_i = var(y_i)/n",
+  "replicates": 40,
+  "seeds": "13001..13040 (one per replicate set)",
+  "m": 5,
+  "maxit": 5,
+  "criterion": "var_emp(Qbar_r) / (mean_r(B_r) / m) inside [qchisq(0.005, 39) / 39, qchisq(0.995, 39) / 39] = [0.4813, 1.7383]; MC SE sqrt(B/m) is the predicted SD of Qbar across independent replicate sets",
+  "bounds": [
+   0.4813,
+   1.7383
+  ]
+ }
+}

@@ -1,0 +1,66 @@
+{
+ "schema": "sx-mi-pf16/1",
+ "note": "storage adverse controls of V15-PF16 (storage part owned by workstream mi). Each case is applied to a valid archive written by ImputationSet; the read must fail closed with the capability id, never return data.",
+ "cases": [
+  {
+   "id": "tampered_member_bytes",
+   "action": "flip one byte of an imputation member",
+   "expect": "mi.store.integrity"
+  },
+  {
+   "id": "tampered_manifest",
+   "action": "change a number in the manifest (member hashes unchanged)",
+   "expect": "mi.store.integrity"
+  },
+  {
+   "id": "missing_member",
+   "action": "remove one imputation member",
+   "expect": "mi.store.integrity"
+  },
+  {
+   "id": "extra_member",
+   "action": "add an undeclared member",
+   "expect": "mi.store.integrity"
+  },
+  {
+   "id": "manifest_trust_root",
+   "action": "re-sign the manifest consistently but compare with the recorded manifest SHA-256",
+   "expect": "mi.store.integrity"
+  },
+  {
+   "id": "decompression_bomb",
+   "action": "member whose declared/actual uncompressed size exceeds the limit",
+   "expect": "mi.store.size_limit"
+  },
+  {
+   "id": "partial_masquerade",
+   "action": "incomplete (cancelled) set relabelled complete in the manifest without the completed members",
+   "expect": "mi.store.integrity"
+  },
+  {
+   "id": "cancelled_set_pooling",
+   "action": "cancelled set offered for pooling",
+   "expect": "mi.store.incomplete"
+  },
+  {
+   "id": "crash_journal",
+   "action": "engine killed after 2 of 4 chains: recovered journal",
+   "expect": "status incomplete, is_complete False, eligible False"
+  },
+  {
+   "id": "deleted_set_replay",
+   "action": "replay of a result whose set was deleted",
+   "expect": "mi.store.deleted"
+  },
+  {
+   "id": "export_without_consent",
+   "action": "export row-level data without explicit consent",
+   "expect": "mi.store.export_consent"
+  },
+  {
+   "id": "atomic_write_failure",
+   "action": "write fails after the temporary file was written",
+   "expect": "previous file unchanged, no temporary left"
+  }
+ ]
+}

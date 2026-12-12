@@ -1,0 +1,291 @@
+{
+  "all": {
+    "rows": 40,
+    "rows_removed_by_filter": 0,
+    "per_variable": {
+      "age": {
+        "n": 40,
+        "observed": 36,
+        "blank": 4,
+        "declared": 0,
+        "invalid": 0,
+        "structural": 0,
+        "eligible": 40,
+        "missing_eligible": 4,
+        "observed_not_applicable": 0
+      },
+      "score": {
+        "n": 40,
+        "observed": 32,
+        "blank": 5,
+        "declared": 3,
+        "invalid": 0,
+        "structural": 0,
+        "eligible": 40,
+        "missing_eligible": 8,
+        "observed_not_applicable": 0
+      },
+      "weight_kg": {
+        "n": 40,
+        "observed": 37,
+        "blank": 1,
+        "declared": 0,
+        "invalid": 2,
+        "structural": 0,
+        "eligible": 40,
+        "missing_eligible": 3,
+        "observed_not_applicable": 0
+      },
+      "preg": {
+        "n": 40,
+        "observed": 22,
+        "blank": 3,
+        "declared": 0,
+        "invalid": 0,
+        "structural": 15,
+        "eligible": 25,
+        "missing_eligible": 3,
+        "observed_not_applicable": 1
+      },
+      "mood": {
+        "n": 40,
+        "observed": 35,
+        "blank": 2,
+        "declared": 0,
+        "invalid": 0,
+        "structural": 3,
+        "eligible": 37,
+        "missing_eligible": 2,
+        "observed_not_applicable": 0
+      }
+    },
+    "per_row_missing_counts": {
+      "0": 22,
+      "1": 16,
+      "2": 2,
+      "3": 0,
+      "4": 0,
+      "5": 0
+    },
+    "rows_complete": 22,
+    "patterns": [
+      {
+        "pattern": "00000",
+        "rows": 12
+      },
+      {
+        "pattern": "000S0",
+        "rows": 7
+      },
+      {
+        "pattern": "01000",
+        "rows": 4
+      },
+      {
+        "pattern": "0000S",
+        "rows": 2
+      },
+      {
+        "pattern": "000S1",
+        "rows": 2
+      },
+      {
+        "pattern": "00100",
+        "rows": 2
+      },
+      {
+        "pattern": "01010",
+        "rows": 2
+      },
+      {
+        "pattern": "010S0",
+        "rows": 2
+      },
+      {
+        "pattern": "10000",
+        "rows": 2
+      },
+      {
+        "pattern": "100S0",
+        "rows": 2
+      },
+      {
+        "pattern": "00010",
+        "rows": 1
+      },
+      {
+        "pattern": "000SS",
+        "rows": 1
+      },
+      {
+        "pattern": "001S0",
+        "rows": 1
+      }
+    ],
+    "comissing": [
+      [4, 0, 0, 0, 0],
+      [0, 8, 0, 2, 0],
+      [0, 0, 3, 0, 0],
+      [0, 2, 0, 3, 0],
+      [0, 0, 0, 0, 2]
+    ],
+    "participants": 20,
+    "participants_with_two_waves": 20,
+    "pairs_broken_by_score_missing": 6,
+    "clusters": 4,
+    "row_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+  },
+  "filtered": {
+    "rows": 30,
+    "rows_removed_by_filter": 10,
+    "per_variable": {
+      "age": {
+        "n": 30,
+        "observed": 27,
+        "blank": 3,
+        "declared": 0,
+        "invalid": 0,
+        "structural": 0,
+        "eligible": 30,
+        "missing_eligible": 3,
+        "observed_not_applicable": 0
+      },
+      "score": {
+        "n": 30,
+        "observed": 23,
+        "blank": 4,
+        "declared": 3,
+        "invalid": 0,
+        "structural": 0,
+        "eligible": 30,
+        "missing_eligible": 7,
+        "observed_not_applicable": 0
+      },
+      "weight_kg": {
+        "n": 30,
+        "observed": 27,
+        "blank": 1,
+        "declared": 0,
+        "invalid": 2,
+        "structural": 0,
+        "eligible": 30,
+        "missing_eligible": 3,
+        "observed_not_applicable": 0
+      },
+      "preg": {
+        "n": 30,
+        "observed": 14,
+        "blank": 3,
+        "declared": 0,
+        "invalid": 0,
+        "structural": 13,
+        "eligible": 17,
+        "missing_eligible": 3,
+        "observed_not_applicable": 1
+      },
+      "mood": {
+        "n": 30,
+        "observed": 25,
+        "blank": 2,
+        "declared": 0,
+        "invalid": 0,
+        "structural": 3,
+        "eligible": 27,
+        "missing_eligible": 2,
+        "observed_not_applicable": 0
+      }
+    },
+    "per_row_missing_counts": {
+      "0": 14,
+      "1": 14,
+      "2": 2,
+      "3": 0,
+      "4": 0,
+      "5": 0
+    },
+    "rows_complete": 14,
+    "patterns": [
+      {
+        "pattern": "00000",
+        "rows": 6
+      },
+      {
+        "pattern": "000S0",
+        "rows": 5
+      },
+      {
+        "pattern": "01000",
+        "rows": 3
+      },
+      {
+        "pattern": "0000S",
+        "rows": 2
+      },
+      {
+        "pattern": "000S1",
+        "rows": 2
+      },
+      {
+        "pattern": "00100",
+        "rows": 2
+      },
+      {
+        "pattern": "01010",
+        "rows": 2
+      },
+      {
+        "pattern": "010S0",
+        "rows": 2
+      },
+      {
+        "pattern": "100S0",
+        "rows": 2
+      },
+      {
+        "pattern": "00010",
+        "rows": 1
+      },
+      {
+        "pattern": "000SS",
+        "rows": 1
+      },
+      {
+        "pattern": "001S0",
+        "rows": 1
+      },
+      {
+        "pattern": "10000",
+        "rows": 1
+      }
+    ],
+    "comissing": [
+      [3, 0, 0, 0, 0],
+      [0, 7, 0, 2, 0],
+      [0, 0, 3, 0, 0],
+      [0, 2, 0, 3, 0],
+      [0, 0, 0, 0, 2]
+    ],
+    "participants": 15,
+    "participants_with_two_waves": 15,
+    "pairs_broken_by_score_missing": 5,
+    "clusters": 3,
+    "row_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+  },
+  "pf042": {
+    "mcar": {
+      "n_missing": 67,
+      "mask_rows": [1, 12, 17, 18, 20, 21, 25, 27, 29, 30, 31, 32, 33, 39, 43, 45, 59, 61, 65, 66, 73, 74, 75, 76, 80, 83, 90, 91, 92, 97, 100, 101, 103, 105, 109, 117, 119, 122, 123, 124, 125, 130, 143, 152, 155, 156, 157, 158, 159, 161, 166, 170, 172, 175, 180, 189, 192, 194, 204, 205, 210, 220, 224, 227, 231, 235, 239]
+    },
+    "mar": {
+      "n_missing": 87,
+      "mask_rows": [8, 9, 12, 14, 17, 18, 20, 21, 25, 27, 29, 30, 31, 32, 33, 35, 39, 43, 45, 46, 47, 49, 52, 58, 59, 61, 64, 66, 69, 73, 74, 75, 76, 80, 83, 90, 91, 92, 95, 96, 97, 100, 101, 103, 109, 114, 116, 117, 119, 122, 123, 124, 125, 126, 130, 139, 143, 152, 155, 156, 157, 158, 159, 161, 166, 170, 172, 175, 176, 179, 182, 187, 192, 194, 205, 210, 212, 218, 224, 225, 226, 227, 231, 232, 235, 236, 239]
+    },
+    "mnar": {
+      "n_missing": 164,
+      "mask_rows": [1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 14, 17, 18, 20, 21, 23, 25, 27, 28, 29, 30, 31, 32, 33, 35, 36, 39, 41, 42, 43, 45, 46, 47, 48, 49, 50, 52, 56, 58, 59, 60, 61, 63, 64, 65, 66, 68, 69, 72, 73, 74, 75, 76, 79, 80, 81, 82, 83, 85, 90, 91, 92, 93, 94, 95, 96, 97, 98, 100, 101, 103, 105, 107, 108, 109, 110, 111, 113, 114, 115, 116, 117, 119, 121, 122, 123, 124, 125, 126, 128, 130, 133, 135, 137, 139, 141, 142, 143, 144, 146, 147, 149, 152, 153, 155, 156, 157, 158, 159, 161, 166, 168, 169, 170, 171, 172, 174, 175, 176, 177, 179, 180, 182, 185, 186, 187, 188, 189, 192, 193, 194, 195, 196, 197, 199, 202, 204, 206, 208, 210, 211, 212, 213, 214, 215, 216, 217, 218, 220, 221, 223, 224, 225, 226, 227, 228, 229, 231, 232, 235, 236, 238, 239, 240]
+    }
+  },
+  "session": {
+    "r": "R version 4.6.2 (2026-10-29 ucrt)"
+  }
+}

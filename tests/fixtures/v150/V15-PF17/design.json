@@ -1,0 +1,60 @@
+{
+ "schema": "sx-mi-pf17/1",
+ "purpose": "repeated-data MI calibration with known MAR truth vs complete case (V15-PF17). Designed Monte Carlo experiment; not a replay check. Predeclared before any run.",
+ "replicates": 500,
+ "seed_rule": "replicate r (1..500) of DGP d uses data seed 170000 + 1000*d + r (numpy default_rng) and imputation seed 270000 + 1000*d + r",
+ "imputation": {
+  "m": 10,
+  "maxit": 10,
+  "method": "pmm",
+  "donors": 5,
+  "engine": "statexplore.mi.engine (mice 3.20.0)"
+ },
+ "pooling": "Rubin's rules with Barnard-Rubin df (nu_com = n - k), computed by the experiment script itself (independent formula, not the pool workstream)",
+ "interval": "95% t interval",
+ "dgps": [
+  {
+   "id": 1,
+   "n": 200,
+   "model": "x ~ N(0,1); y = 1 + 0.5 x + e, e ~ N(0,1)",
+   "missingness": "y missing with P = plogis(-0.5 + 1.0 x) (MAR on x)",
+   "estimands": {
+    "mean_y": 1.0,
+    "slope_y_on_x": 0.5
+   },
+   "expectation": "CC mean_y biased (missingness depends on x, y correlated with x); CC slope unbiased (MAR on the covariate); MI both approximately unbiased with nominal coverage"
+  },
+  {
+   "id": 2,
+   "n": 200,
+   "model": "x ~ N(0,1); y = 1 + 0.5 x + e, e ~ N(0,1)",
+   "missingness": "x missing with P = plogis(-1.0 + 1.0 (y - 1)) (MAR on the outcome)",
+   "estimands": {
+    "mean_x": 0.0,
+    "slope_y_on_x": 0.5
+   },
+   "expectation": "CC slope biased (selection on the outcome); MI with y as predictor approximately unbiased"
+  },
+  {
+   "id": 3,
+   "n": 300,
+   "model": "x, z ~ N(0,1) independent; y = 1 + 0.5 x + 0.5 z + 0.5 x z + e",
+   "missingness": "y missing with P = plogis(-0.5 + 0.8 x)",
+   "estimands": {
+    "interaction_xz": 0.5
+   },
+   "imputation_variants": {
+    "misspecified": "y imputed from x and z only (no interaction): ADVERSE control, interaction attenuated",
+    "passive_interaction": "y imputed from x, z and the passive product xz = x*z (I(x*z), recomputed)"
+   },
+   "expectation": "misspecified MI biases the interaction toward 0 (must be visible); the congenial variant reduces the bias"
+  }
+ ],
+ "criteria": {
+  "coverage_band": "correctly specified MI: |coverage - 0.95| <= 3 * sqrt(0.95 * 0.05 / R_ok) where R_ok = replicates with a completed set",
+  "bias_band": "|mean(estimate) - truth| <= 3 * MC SE of the mean estimate",
+  "failures": "every failed / refused replicate counted and reported; never dropped silently",
+  "mc_uncertainty": "report MC SE of bias, coverage and of the empirical SE for every cell"
+ },
+ "bounded_smoke": "the developer runs 10 replicates per DGP as a smoke test of the runner only (no calibration claim); the full 500-replicate run is left to the integrator (long run)"
+}
