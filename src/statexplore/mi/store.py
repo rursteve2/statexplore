@@ -692,3 +692,17 @@ def dependents(project: Any, set_id: str) -> list[str]:
         if isinstance(ref, dict) and ref.get("set_id") == set_id:
             out.append(r.id)
     return out
+
+
+def attach(project: Any, s: ImputationSet, limits: D.ResourceLimits | None = None) -> str:
+    """Store a set in the project (saved with it, atomically, with backups / autosave); returns the trust root."""
+    return project.imputation_sets.add(s, limits)
+
+
+def delete_set(project: Any, set_id: str, *, confirm: bool = False, reason_text: str = "") -> dict[str, Any]:
+    """Explicit deletion with a dependency check (results stay viewable; their replay is marked unavailable)."""
+    return project.imputation_sets.delete(set_id, dependents(project, set_id), confirm=confirm, reason_text=reason_text)
+
+
+def replay_status(project: Any, set_id: str) -> dict[str, Any]:
+    return project.imputation_sets.replay_status(set_id)
