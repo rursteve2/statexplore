@@ -38,6 +38,7 @@ MODES = ("adaptive", "significant", "fixed")
 
 INT_LIMIT = 1e12            # integer-valued floats below this are shown as integers (exact; v1.4 rule)
 P_FIXED_MIN = 1e-4          # p at or above: 4 decimals; below: 2-decimal mantissa (p convention, mode-independent)
+P_REFS = (0.1, 0.05, 0.01, 0.001)   # conventional alpha levels: a p is never shown at or across one it does not equal
 INTERVAL_MERGED = "interval end and estimate differ beyond the displayed digits; see the exact values"
 INTERVAL_REVERSED = "the stored interval ends are reversed (lower > upper)"
 VALUES_MERGED = "some distinct values look equal at the displayed digits; see the exact values"
@@ -62,6 +63,7 @@ _POLICY = Policy()
 _EXACT_VIEW = False
 _LISTENERS: list[Callable[[], None]] = []
 _V14 = contextvars.ContextVar("sx_numfmt_v14", default=False)
+_EXPORT = contextvars.ContextVar("sx_numfmt_export", default=False)
 
 
 def validate(policy: Policy) -> None:
@@ -93,8 +95,10 @@ def get_policy() -> Policy:
 def set_policy(policy: Policy) -> None:
     global _POLICY
     validate(policy)
+    changed = policy != _POLICY
     _POLICY = policy
-    _notify()
+    if changed:
+        _notify()
 
 
 def exact_view() -> bool:
@@ -104,8 +108,10 @@ def exact_view() -> bool:
 
 def set_exact_view(on: bool) -> None:
     global _EXACT_VIEW
+    changed = bool(on) != _EXACT_VIEW
     _EXACT_VIEW = bool(on)
-    _notify()
+    if changed:
+        _notify()
 
 
 def subscribe(fn: Callable[[], None]) -> Callable[[], None]:
@@ -141,14 +147,24 @@ def v14_active() -> bool:
     return _V14.get()
 
 
+@contextlib.contextmanager
 def export_profile():
-    """The profile of an inherited export: v1.4 text unless the user opted in (``Policy.apply_to_exports``)."""
-    return contextlib.nullcontext() if _POLICY.apply_to_exports else v14_profile()
+    """The profile of an inherited export: v1.4 text unless the user opted in (``Policy.apply_to_exports``); the
+    exact view never applies to an export."""
+    tok = _EXPORT.set(True)
+    try:
+        if _POLICY.apply_to_exports:
+            yield
+        else:
+            with v14_profile():
+                yield
+    finally:
+        _EXPORT.reset(tok)
 
 
 def show_exact() -> bool:
     """True when a view-time surface should show ``raw()`` now (exact view on, not inside a stored / export profile)."""
-    return _EXACT_VIEW and not _V14.get()
+    return _EXACT_VIEW and not _V14.get() and not _EXPORT.get()
 
 
 # ---- values ------------------------------------------------------------------------------------------------------
@@ -363,6 +379,45 @@ def fmt_many_checked(values: Sequence, *, kind: str = "estimate", policy: Policy
     return out, None if ok else VALUES_MERGED
 
 
+def fmt_group(values: Sequence, kinds: Sequence[str], *, policy: Policy | None = None, extra: int = 0,
+              **kw) -> tuple[list[str], bool]:
+    """Related values of possibly different kinds (an estimate with its interval ends) formatted with one common
+    expansion step (at least ``extra``); ``ok`` is False when distinct values still look equal. p values are not
+    expanded."""
+    pol = policy or _POLICY
+    vals = list(values)
+
+    def run(k: int) -> list[str]:
+        return [fmt_num(v, kind=kd, policy=pol, extra=k if kd != "p" else 0, **kw) for v, kd in zip(vals, kinds)]
+
+    nonp = [i for i, kd in enumerate(kinds) if kd != "p"]
+
+    def ok_now(texts):
+        return _distinct_ok([vals[i] for i in nonp], [texts[i] for i in nonp])
+
+    k = extra
+    out = run(k)
+    while pol.mode == "adaptive" and not ok_now(out) and k < extra + _extra_limit(pol):
+        k += 1
+        out = run(k)
+    return out, ok_now(out)
+
+
+def expansion(values: Sequence, *, kind: str = "estimate", policy: Policy | None = None) -> int:
+    """The common expansion step ``fmt_many`` applies to ``values`` (0 outside adaptive mode); per-cell views use
+    ``fmt_num(v, kind=kind, extra=expansion(column))`` to show exactly the ``fmt_many`` text."""
+    pol = policy or _POLICY
+    vals = list(values)
+    if pol.mode != "adaptive" or kind == "p":
+        return 0
+    k = 0
+    out = [fmt_num(v, kind=kind, policy=pol) for v in vals]
+    while not _distinct_ok(vals, out) and k < _extra_limit(pol):
+        k += 1
+        out = [fmt_num(v, kind=kind, policy=pol, extra=k) for v in vals]
+    return k
+
+
 def fmt_iter(values: Iterable, **kw) -> list[str]:
     return fmt_many(list(values), **kw)
 
@@ -420,7 +475,7 @@ def fmt_p(p, *, log10_p: float | None = None, policy: Policy | None = None, refs
         return fmt_num(v, policy=pol)          # not a probability: shown as the number it is, never hidden
     if v < pol.p_floor:
         return floor_txt
-    rs = _refs("p", refs)
+    rs = _refs("p", tuple(refs or ()) + P_REFS)
 
     def text(k: int) -> str:
         return f"{v:.{4 + k}f}" if v >= P_FIXED_MIN else f"{v:.{2 + k}e}"

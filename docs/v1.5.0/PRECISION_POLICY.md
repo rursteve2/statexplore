@@ -89,7 +89,9 @@ still fails, the text is the bound `< r` or `> r` (`r` itself formatted), e.g. p
 ### 4.4 Sets of related values (`fmt_many`, `fmt_interval`)
 - **adaptive**: the smallest common `k` (0 .. `max_sig - sig`) such that every pair of distinct unrounded values
   displays as distinct numbers (compared as parsed numbers, so `2` and `2.000` collide). Applied to a column of a result
-  table and to an estimate with its interval ends. Rounding is monotone, so a displayed order can never be the reverse
+  table (`expansion`) and to an estimate with its interval ends (`fmt_interval`, `fmt_group`); in a result table each
+  row's estimate + interval triple gets `max(column steps, the row's own step)`, so only the rows that need digits get
+  them. Rounding is monotone, so a displayed order can never be the reverse
   of the unrounded order; it can only merge, and merging is what expansion removes.
 - **significant / fixed**: no expansion (the user chose the digits); a remaining merge returns a warning
   (`fmt_interval(...).warning`, `fmt_many_checked`), shown as a note under the table: "interval end and estimate differ
@@ -104,7 +106,8 @@ The p convention is independent of the mode (a user's 2-decimal preference must 
 - p_floor <= p < 1e-4: scientific with 2 mantissa decimals (`1.23e-05`);
 - p < p_floor or p = 0 (underflow): the bound `< 1e-300`; when the log tail is known (`log10_p`, or a natural-log twin
   converted by the caller) ` (log10 p = -412.35)` is appended. A log10 p below log10(p_floor) always uses this form;
-- honesty: bounds 0 and 1, plus `refs` (e.g. alpha): p = 0.99996 -> `0.99996`, not `1.0000`; p = 0.049996 with
+- honesty: bounds 0 and 1, the conventional alpha levels 0.1, 0.05, 0.01 and 0.001 (always), plus `refs` (e.g. a
+  non-conventional alpha): p = 0.99996 -> `0.99996`, not `1.0000`; p = 0.049996 with
   alpha 0.05 -> `0.049996`, not `0.0500`. Significance decisions are made on the unrounded p (and the log tail), never
   on the text.
 
