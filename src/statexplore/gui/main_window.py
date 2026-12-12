@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel,
-    QListWidget, QPushButton,
+    QApplication, QListWidget, QPushButton,
     QMainWindow, QMessageBox, QPlainTextEdit, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -113,6 +113,13 @@ class MainWindow(QMainWindow):
     def __init__(self, state: AppState | None = None):
         super().__init__()
         self.state = state or AppState()
+        from .preferences import apply_display_policy
+        from .widgets import precision
+
+        apply_display_policy(self.state.settings)          # A11: the saved display precision (presentation only)
+        app = QApplication.instance()
+        if app is not None:
+            precision.install(app)                         # exact-value context menus on result tables / views
         self.setWindowTitle(f"StatExplore {__version__}")
         self.resize(1360, 860)
         self.setAcceptDrops(True)
@@ -240,6 +247,26 @@ class MainWindow(QMainWindow):
             m.addAction(a)
         m.addSeparator()
         m.addAction(self.act_reset)
+        # A11: exact (raw) values on result views and tables; view-time only, stored values and exports unchanged
+        from ..core import numfmt
+
+        self.act_exact = QAction("E&xact values", self, checkable=True, checked=numfmt.exact_view())
+        self.act_exact.setShortcut(QKeySequence("Ctrl+Shift+X"))
+        self.act_exact.setShortcutContext(Qt.WindowShortcut)
+        self.act_exact.setToolTip("Show the stored values at full precision (round-trip) instead of the display "
+                                  "precision (Settings > Display precision); nothing stored or exported changes")
+        self.act_exact.toggled.connect(numfmt.set_exact_view)
+        m.addSeparator()
+        m.addAction(self.act_exact)
+
+        def sync_exact() -> None:
+            try:
+                if self.act_exact.isChecked() != numfmt.exact_view():
+                    self.act_exact.setChecked(numfmt.exact_view())
+            except RuntimeError:       # window gone
+                unsubscribe()
+        unsubscribe = numfmt.subscribe(sync_exact)
+        self.destroyed.connect(lambda *_: unsubscribe())
         go = self.menuBar().addMenu("&Go")
         for i, name in enumerate(SECTIONS):
             act = QAction(name, self)

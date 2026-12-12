@@ -103,3 +103,47 @@ def delete_draft(project, key: str) -> None:
         store = dict(store)
         del store[key]
         project.settings[DRAFTS_KEY] = store
+
+
+# ---- A11 display precision (presentation only: never read by an analysis, a record, an identity or an exact export) ----
+DISPLAY_KEY = "display/precision"
+DISPLAY_SCHEMA = "sx-display-precision/1"
+_DISPLAY_FIELDS = ("mode", "sig", "max_sig", "decimals", "apply_to_exports")
+
+
+def load_display_policy(settings):
+    """The saved display precision policy; a missing, damaged, unknown-schema or invalid value gives the default policy
+    (never fatal, never partially applied)."""
+    from ..core import numfmt
+
+    raw = settings.value(DISPLAY_KEY, "") if settings is not None else ""
+    try:
+        doc = json.loads(raw) if isinstance(raw, str) and raw else {}
+    except ValueError:
+        return numfmt.Policy()
+    if not isinstance(doc, dict) or doc.get("schema") != DISPLAY_SCHEMA:
+        return numfmt.Policy()
+    try:
+        pol = numfmt.Policy(**{k: doc[k] for k in _DISPLAY_FIELDS if k in doc})
+        numfmt.validate(pol)
+    except (TypeError, ValueError):
+        return numfmt.Policy()
+    return pol
+
+
+def save_display_policy(settings, policy) -> None:
+    from ..core import numfmt
+
+    numfmt.validate(policy)
+    settings.setValue(DISPLAY_KEY, json.dumps({"schema": DISPLAY_SCHEMA,
+                                               **{k: getattr(policy, k) for k in _DISPLAY_FIELDS}}))
+    settings.sync()
+
+
+def apply_display_policy(settings):
+    """Load the saved policy and make it the application's display policy (start-up)."""
+    from ..core import numfmt
+
+    pol = load_display_policy(settings)
+    numfmt.set_policy(pol)
+    return pol
