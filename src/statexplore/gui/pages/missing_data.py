@@ -544,6 +544,20 @@ class MissingDataPage(QWidget):
         self.export_note = RefusalNote("Export imputation set")
         el.addRow(self.export_note)
         v.addWidget(ex)
+        xt = QGroupBox("Add imputations (new independent streams; a NEW set with lineage, the parent is unchanged)")
+        xl = QHBoxLayout(xt)
+        self.extend_n = QSpinBox()
+        self.extend_n.setRange(1, 500)
+        self.extend_n.setValue(2)
+        self.extend_n.setAccessibleName("Number of imputations to add")
+        self.extend_btn = _button("Add imputations")
+        self.extend_btn.clicked.connect(self.extend_set)
+        xl.addWidget(self.extend_n)
+        xl.addWidget(self.extend_btn)
+        xl.addStretch(1)
+        v.addWidget(xt)
+        self.extend_note = RefusalNote("Add imputations")
+        v.addWidget(self.extend_note)
         de = QGroupBox("Delete")
         dl = QFormLayout(de)
         self.delete_confirm = QCheckBox("Confirm deletion: dependent results stay viewable; their replay becomes "
@@ -1556,6 +1570,24 @@ class MissingDataPage(QWidget):
             else:
                 note.allow(btn)
                 btn.setEnabled(True)
+        self.extend_btn.setEnabled(False)
+        if e is None or not avail:
+            self.extend_note.refuse("UI-MI-NO-SET", "Select a stored, complete imputation set.", self.extend_btn)
+        elif self.running is not None:
+            self.extend_note.refuse("UI-MI-RUNNING", "A run is in progress.", self.extend_btn)
+        else:
+            try:
+                ok = ps.get(sid, self.limits).is_complete
+            except Exception:  # noqa: BLE001
+                ok = False
+            if ok:
+                self.extend_note.allow(self.extend_btn)
+                self.extend_btn.setEnabled(True)
+            else:
+                from ...mi.capabilities import reason
+
+                self.extend_note.refuse("mi.store.incomplete", "Only a complete set can be extended: "
+                                        + reason("mi.store.incomplete"), self.extend_btn)
         if avail and not self.inspect_consent.isChecked():
             self.inspect_btn.setEnabled(False)
             self.inspect_note.refuse("mi.store.export_consent", "Showing row-level values needs your explicit "
@@ -1576,6 +1608,21 @@ class MissingDataPage(QWidget):
                                     (f"{len(deps)} stored result(s) depend on this set: confirm the deletion above "
                                      "(they stay viewable; their replay becomes unavailable)." if deps else
                                      "Tick the confirmation above to delete this set."), self.delete_btn)
+
+    def extend_set(self) -> None:
+        """M05: add imputations on the next unused streams (engine.extend): a NEW set, parent imputations unchanged."""
+        ps, sid = self._project_sets(), self._selected_set_id()
+        if ps is None or sid is None or not self.extend_btn.isEnabled():
+            return
+        s = ps.get(sid, self.limits)
+        try:
+            view = self._view_for_set(s)
+        except Exception as e:  # noqa: BLE001
+            self.extend_note.refuse(getattr(e, "capability_id", "mi.view.stale"), str(e), key="error")
+            return
+        self.extend_note.allow(key="error")
+        self.view = view
+        self.run_imputation(extend_from=s, add=int(self.extend_n.value()))
 
     def inspect(self) -> None:
         ps, sid = self._project_sets(), self._selected_set_id()
