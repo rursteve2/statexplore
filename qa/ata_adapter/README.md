@@ -1,3 +1,92 @@
+# StatExplore Application Testing Adapter v0.10.0 (ATA-CONTRACT-1.9.0)
+
+**v0.10.0 (2026-12-12, v1.5.0 kit workstream).** Candidate: v1.5.0, which reports `1.5.0` (`adapter.CANDIDATE_APP_VERSION`;
+the integrator sets `__version__ = "1.5.0"`). Adapter 0.9.0 archives keep `1.4.0` (`adapter.CANDIDATE_RULE['0.9.0']`) and
+replay with `--legacy` (A4-L01: the adapter checks the reported application version; a tree that still reports 1.4.0 is
+refused as the 1.5.0 candidate, case by case, `application version mismatch`).
+
+**Versioning decision.** New cases need a new contract identity (tasks/lessons.md, FABLE-W0-02): ATA-CONTRACT-1.9.0 =
+ATA-CONTRACT-1.8.0 byte-identical (every 1.3 ... 1.8.0 contract file, row, tolerance, reference, case map and fixture: 51
+data files, tree digest `e9079dce…` computed on the fa919a9 files and pinned in `tests/test_v0100.py`, with the explicit
+contract pins; the 39 cases, 32 A3 routes and 55 anchors keep their expectations and scorers, `controller/x14.py ... x18.py`
+unchanged; `adapter.IDS` keeps naming those 39 cases, a current run plans `adapter.PLANNED = IDS_19 = IDS + IDS_V15`) +
+`reference/contracts/ATA_Contract_v1_9_0.csv` (38 A1 checks, `controller/x19.py`), case map
+`reference/x19/X19_Case_Map.csv`, built by `reference/contracts/build_contract_x19.py`. Manifest: `contract_x19_sha256`,
+`x19_case_map_sha256` (`review._M0100`). The R worker script is unchanged (`WORKER_R_PIN` holds).
+
+| Case | Requirement | What | Checks |
+|---|---|---|---:|
+| ATA-216 | M08 / M10 (V15-PF06) | `statexplore.mi.pooling` on the 24 scalar, 14 vector and 6 D2 input cases (no R): qbar, ubar, b, t, riv, lambda, Barnard-Rubin df (mice 3.20.0 form, no small-lambda guard), FMI, SE, statistic, CI, p, log p, full T, contrasts (+ L'TL recomputed exactly), D1 (Li et al. / Reiter, VA7 / VA8 nonestimable), D2 (D203 truncation) against the archived two-oracle reference under its predeclared classes (alg rel 1e-12, cond 1e-6, tail rel 1e-10 abs 1e-14, tailp rel 1e-10 abs 1e-300); the 10 + 5 + 2 adverse inputs refused with the predeclared status / reason and no number; exact compared counts (210 / 264 / 75 / 62 / 28) | 10 |
+| ATA-217 | MI-R01 ... MI-R05 (V15-PF07) | the application's own pooled route (`statexplore.mi.routes.run`: the production body fitted by the R worker in each of the 5 FIXED completions, then pooled) for the mean, the paired difference, OLS (contrast, D1), logistic (OR) and Poisson with exposure (offset, rate ratio): per-imputation estimate / SE / n / complete-data df (165 values), pooled values (168), ratios (18) against the archived native plain-R + mice 3.20.0 / mitml reference (classes fit / pool); ratio = exp(pooled values) recomputed; contrast + D1 (24); AD1 failed fit withheld, AD3 invalid category, AD6 observed value changed, AD8 m = 1 refused with the predeclared reasons of `adverse.json`; runtime pins incl. mice | 9 |
+| ATA-218 | R01 / R02 / R04 / R05 / R06 (V15-PF15) | six production routes (one-sample / paired t, one-way ANOVA, OLS, logistic, Poisson with exposure) on the PF15 'basic' data (Unicode / non-syntactic names): 'Your analysis in R' (`export.edu_code.for_result`, status EXACT_EQUIVALENT, route id), exported with consent (`export.edu_data.export`; exported bytes = shown code, no absolute path), no executable unsafe call, run by the worker in a FRESH `Rscript --vanilla` (only the runtime library), the 20 declared probes = the typed result cells within the declared rel (1e-9 / 1e-8, abs 1e-12) | 6 |
+| ATA-219 | A11 (PRECISION_POLICY, WS_PREC_NOTES §3) | the result-page cell text of the production formatter (`gui.result_view.fmt_cell` over `core.numfmt`, default policy) for 52 declared values, scored by the accepted A3 display rule (`controller/display.py`: half a unit of the last shown digit, `precise_enough`): cells, p cells (`< 1e-300` only below the floor), never 0 / never 1, alpha levels never reached or crossed, probabilities inside (0, 1) or the honest bound, column distinctness, specials, the exact-value view (repr round trip, sign of zero, reset), the v1.4 stored / exported profile = the v1.4.0 build tree's own `fmt_cell` output (golden `reference/x19/fixtures/x19_prec_v14_golden.json`, `reference/x19/make_v14_golden.py`), the log10 tail | 13 |
+
+**References and inputs.** `reference/x19/fixtures/`: byte copies (SHA-256 pinned in `x19.REFERENCES`, equal to the fixtures'
+own SHA256SUMS) of V15-PF06 `cases.json` / `expected.csv` / `pf043_fits.json`, V15-PF07 `PF07_data.csv` /
+`PF07_completions.csv` / `expected.csv` / `adverse.json`, V15-PF15 `cases.json`, the PF15 'basic' data
+(`x19_edu_basic.csv`: `tests/v150_rcode_data.basic()` written with LF line ends) and the v1.4 golden. The worker never
+receives a reference: its inputs are DERIVED by declared rules and re-derived by `x19.case_map()` at every run
+(`x19_pool_inputs.json` = the PF06 inputs without status / reason / prose, the PF043 fits inline; `x19_pf07_long.csv` = mice
+long format with the original data as imputation 0; `x19_prec_values.csv` = the declared value grid). The worker holds only
+the declared requests (MI configurations, adverse edits, the six PF15 case definitions). `reference/x19/.gitattributes` keeps
+the CRLF bytes of the PF07 copies.
+
+**Worker.** `worker/pilot_worker_x19.py` (NEW file): `worker/pilot_worker.py` stays byte-identical to the application's seam
+module `src/statexplore/ata_pilot.py` (inherited pin, `tests/test_ata_pilot.py`, `test_x18.py`). The controller starts it for
+ATA-216 ... ATA-219 (source mode) or `StatExplore.exe --ata-pilot-x19` (frozen). **Integrator:** the application has no
+`--ata-pilot-x19` seam yet: copy `worker/pilot_worker_x19.py` to `src/statexplore/ata_pilot_x19.py` and route
+`--ata-pilot-x19` to its `main()` in `src/statexplore/__main__.py` (next to `--ata-pilot`); until then a frozen run reports
+the four cases BLOCKED / FAIL (never a pass).
+
+**A3 plan** (`adapter.GUI_2XX = GUI_2XX_19 = GUI_2XX_18`): unchanged; the 1.9.0 cases are A1 only.
+
+**Runtime rule.** New rule `CANDIDATE_INVENTORY_1.5.0` (`runtime.RULE_CURRENT` = `RULE_CANDIDATE_150`, names `*_150`): `r/packages.lock.json` (the historical
+lock, pin `812edbf6…`) is unchanged, but the shared R library now also holds mice 3.20.0 (the only new runtime dependency), so
+the v1.5.0 portable bundles 158 packages. Expected set = historical lock + `Approved_R_Package_Additions_1.5.0.csv` (the 13
+alpha.6 additions byte-identical + mice 3.20.0, pin `757d5909…`) + `Candidate_Runtime_Inventory_1.5.0.json`. The alpha.7 rule
+(v1.4.0 runtime) keeps its generic names (`RULE_CANDIDATE`, `INVENTORY`, `INVENTORY_PIN` `622b2490…`, `ADDITIONS`; inherited
+application tests pin them; 0.7.0 ... 0.9.0 archives replay against it); no inventory JSON was overwritten. **PROVISIONAL
+binding** (`runtime.INVENTORY_BOUND_150 = False`): no v1.5.0 portable exists yet, so
+the committed inventory (pin `51e78a39…`, 8866 files, 158 packages) was built by `reference/runtime/build_inventory.py` from an
+EMULATED v1.5.0 runtime: the R/ and rlib/ of the published v1.4.0 portable (the builder reproduces `622b2490…` from it with
+`--rule CANDIDATE_INVENTORY_1.4.0-alpha.7`) + rlib/mice copied from the shared library as `packaging/build.py` copies it
+(doc / tests / help / html excluded; the shared library otherwise equals that rlib file for file) + the lock regenerated
+with build.py's own R command. **Integrator, at build time:** `python reference\runtime\build_inventory.py <dist>\StatExplore`;
+if the printed SHA-256 equals `INVENTORY_PIN_150`, set `INVENTORY_BOUND_150 = True`; otherwise review the JSON diff, commit
+the regenerated file, set `INVENTORY_PIN_150` to the printed value and `INVENTORY_BOUND_150 = True`, and rerun `tests/test_v0100.py`,
+`test_x16.py` ... `test_x19.py` (new controller digest). `launcher/build_kit.py` refuses to build the kit while the rule is
+provisional.
+
+**Review.** STRICT replay for 0.10.0 archives (exact manifest fields `_M0100`; runtime rule 1.5.0 or the accepted Alpha.2
+rule). Adapter **0.9.0** archives replay with `--legacy` (controller digest `bba787b8…`, the v1.4.0 final kit): the v1.4.0
+final candidate-source pilot `7e9fd253` (SHA-256 `4a563e0d…`), frozen pilot `139f4a0b` (`6f13d4f8…`) and frozen killed-worker
+pilot `ad0f9af9` (`5de6af98…`; needs `--worker-sha` / `--worker-tree-sha`). Tests: `tests/test_v0100.py` (pure: versions,
+inherited files byte-identical, legacy 0.9.0, version table, A3 plan, separate x19 worker, kit texts and the builder's refusal,
+the 1.5.0 runtime rule; `ATA_LEGACY90_ZIPS` + `ATA_FIXTURES_ZIP`: legacy replay on every interpreter, refused as current
+evidence), `tests/test_x19.py` (pure: contract / case map / derived inputs reproduced and pinned, references = the v1.5.0
+fixtures, tampering refused, worker declarations, scorers; `ATA_CANDIDATE_PORTABLE_DIR` (+ `ATA_CANDIDATE_SRC` reporting
+1.5.0): the four cases CONTRACT_PASS and a negative control per check family; the 1.4.0 report refused). Inherited tests:
+only their version pins were moved (0.9.0 -> 0.10.0 / CANDIDATE_RULE filters, RULES gained the 1.5.0 rule, the current
+runtime rule and the current plan in the archive tests); no expectation changed. Two application tests pinned the current
+adapter as 0.9.0 / ATA-CONTRACT-1.8.0 (`tests/test_a6_ata.py`, `tests/test_b2_ata.py`) and were updated by the kit developer.
+
+Kit build (`launcher/build_kit.py`): `StatExplore-1.5.0-ATA-Pilot-Kit`; the QA program is `StatExplore-1.5.0-portable.zip`;
+the spec bundles the 1.9.0 contract, case map, inputs and references, `controller.x19` and the 1.5.0 runtime files.
+Configured suite: `tools/ata_configured/env_template.bat` adds `ATA_LEGACY90_ZIPS`; the second interpreter also runs
+`test_v0100` (stdlib only).
+
+**Developer evidence (candidate-source pilots, 2026-12-12; scratch, not release evidence).** Controller digest
+`491c2e17abe174880070ebab0242c1fc3b53c917b742c6720c8d45ddfadabd28`. Runtime: the emulated v1.5.0 runtime (R/ + rlib/ of the
+published v1.4.0 portable + mice, see above; `Verified bundled R runtime/library files (CANDIDATE_INVENTORY_1.5.0): 8866`).
+(1) Candidate source = a scratch copy of this tree's `src/` with ONLY `__version__ = "1.5.0"` (tree digest `e655c57f…`), A1 +
+A3 offscreen, `--timeout 600`: `ATA_Pilot_20261212_044729_efed6e3a.zip` (SHA-256 `30016f40…`): 41 CONTRACT_PASS, 2
+REFUSAL_PASS, A3 32 GUI_PASS, anchors 55/55; independent review STRICT_REPLAY CONSISTENT, all cases pass (exit 2).
+(2) The unmodified tree (reports 1.4.0), A1 only: `ATA_Pilot_20261212_045224_e9346ed7.zip` (SHA-256 `6f74fac9…`): every one
+of the 43 cases refused with `application version mismatch` (28 FAIL, 15 BLOCKED; fail closed), review STRICT_REPLAY
+CONSISTENT, not all pass. Frozen-kit pilots need the v1.5.0 portable, the bound runtime and the `--ata-pilot-x19` seam.
+
+---
+
 # StatExplore Application Testing Adapter v0.9.0 (ATA-CONTRACT-1.8.0)
 
 **v0.9.0 (2026-12-09, Beta.2 corrections BETA1-ATA-01 / -02; unchanged for Beta.3).** Candidate: the current 1.4.0

@@ -46,7 +46,7 @@ class Pure17(unittest.TestCase):
         # 0.7.0 archives keep their own candidate version (1.4.0-alpha.7) and replay with --legacy
         self.assertEqual((x17.VERSION, x16.VERSION, x15.VERSION, x14.VERSION),
                          ('ATA-CONTRACT-1.7.0', 'ATA-CONTRACT-1.6.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.8.0')},   # 0.8.0 / 0.9.0: test_x18 / test_v090
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.8.0', '0.9.0')},   # 0.8.0 / 0.9.0 / 0.10.0: test_x18 / test_v090 / test_v0100
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                           '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7'})
         self.assertEqual(A.IDS_17, A.IDS_16 + x17.IDS)
@@ -166,7 +166,7 @@ class Runtime17(unittest.TestCase):
         self.assertEqual(len(runtime.expected_packages()['packages']), 157)
 
     def test_rules_are_distinct_and_fail_closed(self):
-        self.assertEqual(runtime.RULES, (runtime.RULE_ACCEPTED, runtime.RULE_CANDIDATE, runtime.RULE_CANDIDATE_A6))
+        self.assertEqual(runtime.RULES[:3], (runtime.RULE_ACCEPTED, runtime.RULE_CANDIDATE, runtime.RULE_CANDIDATE_A6))   # 0.10.0 appends the 1.5.0 rule
         with self.assertRaises(ValueError):
             runtime.inventory('CANDIDATE_INVENTORY_1.4.0-alpha.8')
         saved = runtime.INVENTORY_PIN
@@ -179,18 +179,23 @@ class Runtime17(unittest.TestCase):
             runtime.INVENTORY_PIN = saved
 
     def test_reviewer_accepts_only_the_current_rules_for_current_archives(self):
-        inv = runtime.inventory()
-        ok = {'runtime_rule': runtime.RULE_CANDIDATE, 'runtime_files_verified': len(inv['files']), 'runtime_inventory_sha256': runtime.INVENTORY_PIN,
-              'approved_additions_sha256': runtime.ADDITIONS_PIN, 'rscript_sha256': inv['rscript_sha256']}
+        # adapter 0.10.0: the current rule is runtime.RULE_CURRENT (1.5.0); the alpha.7 rule is legacy only, like alpha.6
+        inv = runtime.inventory(runtime.RULE_CURRENT)
+        _c, _i, inv_pin, _a, add_pin = runtime.rule_files(runtime.RULE_CURRENT)
+        ok = {'runtime_rule': runtime.RULE_CURRENT, 'runtime_files_verified': len(inv['files']), 'runtime_inventory_sha256': inv_pin,
+              'approved_additions_sha256': add_pin, 'rscript_sha256': inv['rscript_sha256']}
         review._check_runtime_fields(ok)
         for bad in ({'runtime_rule': runtime.RULE_CANDIDATE_A6, 'runtime_inventory_sha256': runtime.INVENTORY_PIN_A6},   # the alpha.6 rule: legacy only
+                    {'runtime_rule': runtime.RULE_CANDIDATE, 'runtime_inventory_sha256': runtime.INVENTORY_PIN, 'approved_additions_sha256': runtime.ADDITIONS_PIN},
                     {'runtime_inventory_sha256': runtime.INVENTORY_PIN_A6}, {'runtime_files_verified': 0}):
             with self.assertRaises(ValueError, msg=bad):
                 review._check_runtime_fields({**ok, **bad})
 
     def test_builder_writes_the_alpha7_candidate(self):
         src = (ROOT / 'reference/runtime/build_inventory.py').read_text(encoding='utf-8')
-        self.assertIn('default=runtime.INVENTORY', src)
+        # adapter 0.10.0: --out defaults to the inventory file of the chosen rule (default the current 1.5.0 rule), so an
+        # older pinned file is only rewritten when its rule is named explicitly
+        self.assertIn('a.out = a.out or runtime.rule_files(a.rule)[1]', src)
         self.assertEqual(runtime.INVENTORY.name, 'Candidate_Runtime_Inventory_1.4.0-alpha.7.json')
 
 

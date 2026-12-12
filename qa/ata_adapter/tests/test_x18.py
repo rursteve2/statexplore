@@ -44,7 +44,7 @@ class Pure18(unittest.TestCase):
     def test_versions(self):
         # Beta.2: adapter 0.9.0 (test_v090) keeps ATA-CONTRACT-1.8.0; 0.8.0 archives keep 1.4.0-beta.1 and replay with --legacy
         self.assertEqual((x18.VERSION, x17.VERSION), ('ATA-CONTRACT-1.8.0', 'ATA-CONTRACT-1.7.0'))
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION},
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.9.0')},   # 0.9.0 / 0.10.0: test_v090 / test_v0100
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                           '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1'})
         self.assertEqual(A.IDS_18, A.IDS_17 + x18.IDS)
@@ -154,7 +154,7 @@ class Runtime18(unittest.TestCase):
         self.assertEqual((runtime.CANDIDATE, runtime.RULE_CANDIDATE), ('1.4.0-alpha.7', 'CANDIDATE_INVENTORY_1.4.0-alpha.7'))
         self.assertEqual(runtime.INVENTORY_PIN, '622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720')
         self.assertEqual(runtime.sha_file(runtime.INVENTORY), runtime.INVENTORY_PIN)
-        self.assertEqual(runtime.RULES, (runtime.RULE_ACCEPTED, runtime.RULE_CANDIDATE, runtime.RULE_CANDIDATE_A6))
+        self.assertEqual(runtime.RULES[:3], (runtime.RULE_ACCEPTED, runtime.RULE_CANDIDATE, runtime.RULE_CANDIDATE_A6))   # 0.10.0 appends the 1.5.0 rule
         # the build source R lock r/packages.lock.json is byte-identical to v1.4.0-alpha.7's (no workstream changed it;
         # its bytes are those of the historical lock pinned since Alpha.2)
         lock = ROOT.parents[1] / 'r/packages.lock.json'

@@ -1,0 +1,39 @@
+case_id,check_id,oracle,policy,description
+ATA-216,ATA-216.version,"EXACT:""sx-mi-pooling/1.0""",exact,the pooling module identifies its rules (statexplore.mi.pooling)
+ATA-216,ATA-216.scalar,REF:pf06_expected.csv,pf06 classes,"M08: 14 ok scalar cases (S01-S14): qbar, ubar, b, t, riv, lambda, Barnard-Rubin df (mice 3.20.0 form, no small-lambda guard), FMI, SE, statistic, CI, p, log p (alg rel 1e-12; cond rel 1e-6; tail rel 1e-10 abs 1e-14; tailp rel 1e-10 abs 1e-300)"
+ATA-216,ATA-216.scalar_adverse,REF:pf06_cases.json,exact,"A01-A10 (m = 1, shape, negative variance, NaN / Inf, zero within / total variance, invalid dfcom / null) refused with the predeclared status / reason, never a finite variance, df, p or CI"
+ATA-216,ATA-216.underflow,REF:pf06_expected.csv,tail,S12 / S13: p underflows to 0; log p carries the value (60-digit reference)
+ATA-216,ATA-216.vector,REF:pf06_expected.csv,pf06 classes,M08 vector pooling: every pooled term and the full T of V01-V06 (incl. the PF043 fits)
+ATA-216,ATA-216.contrasts,REF:pf06_expected.csv,pf06 classes,pooled contrasts L'Q from the same Q_i / U_i
+ATA-216,ATA-216.contrast_identity,SELF:L'TL of the recorded pooled T (exact rational),rel 1e-12,a contrast's total variance equals L'TL
+ATA-216,ATA-216.d1,REF:pf06_expected.csv,pf06 classes,"M10 D1 (Li, Raghunathan & Rubin; Reiter df for finite nu_com, VA6 limit 4); VA7 singular / VA8 Reiter undefined nonestimable"
+ATA-216,ATA-216.vector_adverse,REF:pf06_cases.json,exact,"VA1-VA5 refused / invalid with the predeclared reason; no T, no pooled term"
+ATA-216,ATA-216.d2,REF:pf06_expected.csv,pf06 classes,"D2 (mice 3.20.0 D2.chisq), D203 truncated at 0 (untruncated kept), adverse D2 statuses"
+ATA-217,ATA-217.runtime,"EXACT:""run runtime rule: candidate inventory = Accepted_R_Package_Lock.json + Approved_R_Package_Additions_1.5.0.csv (mice 3.20.0 added)""",lock,R / packages (mice included) of every pooled route equal the run runtime pins
+ATA-217,ATA-217.routes,"EXACT:{""C01"": {""status"": ""ok"", ""schema"": ""sx-mi-pooled-result/1.0"", ""route"": ""MI-R01"", ""m"": 5}, ""C04"": {""status"": ""ok"", ""schema"": ""sx-mi-pooled-result/1.0"", ""route"": ""MI-R02"", ""m"": 5}, ""C05"": {""status"": ""ok"", ""schema"": ""sx-mi-pooled-result/1.0"", ""route"": ""MI-R03"", ""m"": 5}, ""C07"": {""status"": ""ok"", ""schema"": ""sx-mi-pooled-result/1.0"", ""route"": ""MI-R04"", ""m"": 5}, ""C08"": {""status"": ""ok"", ""schema"": ""sx-mi-pooled-result/1.0"", ""route"": ""MI-R05"", ""m"": 5}}",exact,"the five pooled routes return the typed record sx-mi-pooled-result/1.0 of their route, m = 5, native cross-check agrees"
+ATA-217,ATA-217.per_imputation,REF:pf07_expected.csv,fit,"per-imputation estimate (1e-9 SE), SE (rel 1e-9), n and complete-data df of each production fit"
+ATA-217,ATA-217.pooled,REF:pf07_expected.csv,pool,pooled qbar / ubar / b / t / df / riv / lambda / FMI / SE / CI / log p of every term
+ATA-217,ATA-217.ratios,REF:pf07_expected.csv,pool,odds ratios (C07) and rate ratios with exposure (C08) and their bounds
+ATA-217,ATA-217.ratio_rule,SELF:exp of the pooled estimate and of the pooled bounds,rel 1e-15,the ratio scale is the inverse link of the pooled values (never a mean of exponentiated estimates); declared complete-data df
+ATA-217,ATA-217.contrast_d1,REF:pf07_expected.csv,pool,C05 contrast arm3 High - Low; D1 (Reiter df) of C05 arm3 / all slopes and C07 all
+ATA-217,ATA-217.adverse,REF:pf07_adverse.json,exact,AD1 failed fit (imputation 3) -> withheld fit_failed; AD3 invalid category; AD6 observed value changed; AD8 m = 1: refused
+ATA-217,ATA-217.sample,"EXACT:{""rows_in_view"": 160, ""analysed_per_imputation"": [160, 160, 160, 160, 160]}",exact,every completed dataset analyses all rows of the frozen view; complete cases fewer; five data hashes
+ATA-218,ATA-218.runtime,"EXACT:""run runtime rule: candidate inventory = Accepted_R_Package_Lock.json + Approved_R_Package_Additions_1.5.0.csv (mice 3.20.0 added)""",lock,R / packages of the six production analyses equal the run runtime pins
+ATA-218,ATA-218.routes,"EXACT:{""V15-PF15-C01"": [""ok"", ""EXACT_EQUIVALENT"", ""edu.t_one_sample""], ""V15-PF15-C04"": [""ok"", ""EXACT_EQUIVALENT"", ""edu.t_paired""], ""V15-PF15-C05"": [""ok"", ""EXACT_EQUIVALENT"", ""edu.anova_oneway""], ""V15-PF15-C11"": [""ok"", ""EXACT_EQUIVALENT"", ""edu.lm""], ""V15-PF15-C40"": [""ok"", ""EXACT_EQUIVALENT"", ""edu.logistic""], ""V15-PF15-C43"": [""ok"", ""EXACT_EQUIVALENT"", ""edu.glm_poisson""]}",exact,"R01: each result has its analysis-specific route, status EXACT_EQUIVALENT"
+ATA-218,ATA-218.exported,"EXACT:{""exported"": ""shown code"", ""data_file"": ""analysis_data.csv""}",exact,R06: the exported analysis.R is byte-identical to the shown code; consented data file; no absolute path in the manifest
+ATA-218,ATA-218.safe_code,SELF:no executable unsafe call,exact,R05: no executable install / system / shell / download / source / setwd / removal line
+ATA-218,ATA-218.fresh_r,"EXACT:{""returncode"": 0}",exact,R02: every exported script runs in a fresh ordinary Rscript --vanilla; every probe evaluates
+ATA-218,ATA-218.agreement,REF:pf15_cases.json,case rel,"R04: the 20 probed values of the six cases agree with the application's typed result (rel 1e-9 / 1e-8 as declared, abs 1e-12)"
+ATA-219,ATA-219.policy,"EXACT:{""policy"": {""mode"": ""adaptive"", ""sig"": 4, ""max_sig"": 8, ""decimals"": 3, ""floor_decimals"": 3, ""p_floor"": 1e-300, ""apply_to_exports"": false}, ""exact_view_before"": false}",exact,"the default adaptive policy (at least 4 significant digits and 3 decimals, p floor 1e-300) is in force"
+ATA-219,ATA-219.cells_half_unit,SELF:display.parse half a unit of the last shown digit,half unit,each result cell is within half a unit of its value
+ATA-219,ATA-219.cells_floor,SELF:display.precise_enough,exact,the accepted display-precision floor (FABLE-W0-05-02) holds for every cell
+ATA-219,ATA-219.p_half_unit,"SELF:display.parse half a unit; ""< 1e-300"" only below 1e-300",half unit,p cells
+ATA-219,ATA-219.p_floor,SELF:display.precise_enough (p),exact,p cells: 4 decimals or a 2-digit mantissa
+ATA-219,ATA-219.never_zero,SELF:shown value,exact,a nonzero value is never shown as 0; a p / probability below 1 never as 1
+ATA-219,ATA-219.alpha_refs,SELF:shown value against 0.1 / 0.05 / 0.01 / 0.001,exact,a p near an alpha level is never shown at or across it
+ATA-219,ATA-219.bounds,"SELF:shown value in (0, 1)",exact,"a probability inside (0, 1) is shown inside (0, 1) within half a unit, or (not representable in 8 significant digits) as ""< 1"" / ""> 0"""
+ATA-219,ATA-219.distinct,SELF:distinct texts,exact,distinct values of one column stay distinct (column expansion)
+ATA-219,ATA-219.specials,"EXACT:{""none"": ""—"", ""nan"": ""n/e"", ""inf"": ""∞"", ""minus_inf"": ""−∞"", ""true"": ""yes"", ""false"": ""no""}",exact,"missing, not estimable, infinities, booleans"
+ATA-219,ATA-219.exact_view,SELF:float(text) == value,exact,the exact-value view round-trips every double; it is switched off again
+ATA-219,ATA-219.v14_profile,REF:x19_prec_v14_golden.json,exact,stored / exported text (numfmt.v14_profile) = the v1.4.0 fmt_cell output
+ATA-219,ATA-219.log_tail,"EXACT:""< 1e-300 (log10 p = <2 decimals>)""",exact,a p below the floor with a known log tail shows the log10 magnitude

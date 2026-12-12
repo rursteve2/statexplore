@@ -326,7 +326,7 @@ class ArchiveControls(unittest.TestCase):
     def test_unmodified_archive_replays_consistent(self):
         out = review.audit(Path(EVID), Path(FIXT))
         self.assertEqual(out['mode'], 'STRICT_REPLAY'); self.assertTrue(out['consistent_with_claimed_summary'])
-        self.assertEqual([c['case_id'] for c in out['cases']], adapter.IDS)
+        self.assertEqual([c['case_id'] for c in out['cases']], adapter.PLANNED)   # adapter 0.10.0: the current plan
 
     def test_tampered_new_case_value_is_inconsistent(self):
         p = self.root / 'cases/ATA-104/raw/result.json'

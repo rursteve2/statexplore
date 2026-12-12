@@ -34,7 +34,9 @@ a = Analysis(
              (str(root / "reference" / "x16" / "X16_Case_Map.csv"), "reference/x16")]
           + [(str(root / "reference" / "runtime" / n), "reference/runtime") for n in
              ("Candidate_Runtime_Inventory_1.4.0-alpha.6.json", "Candidate_Runtime_Inventory_1.4.0-alpha.7.json",
-              "Approved_R_Package_Additions_1.4.0-alpha.6.csv")]
+              "Approved_R_Package_Additions_1.4.0-alpha.6.csv",
+              # adapter 0.10.0: the 1.5.0 candidate runtime rule (controller/runtime.py)
+              "Candidate_Runtime_Inventory_1.5.0.json", "Approved_R_Package_Additions_1.5.0.csv")]
           # ATA-CONTRACT-1.7.0 files (adapter 0.7.0; controller/x17.py, x17gui.py) and the archived alpha.3 ATA-108 result
           + [(str(root / "reference" / "contracts" / "ATA_Contract_v1_7_0.csv"), "reference/contracts"),
              (str(root / "reference" / "contracts" / "ATA_Contract_v1_7_0_gui.csv"), "reference/contracts"),
@@ -45,11 +47,18 @@ a = Analysis(
              (str(root / "reference" / "contracts" / "ATA_Contract_v1_8_0_gui.csv"), "reference/contracts"),
              (str(root / "reference" / "x18" / "X18_Case_Map.csv"), "reference/x18")]
           + [(str(root / "reference" / "x18" / "fixtures" / n), "reference/x18/fixtures") for n in ("x18_clm.csv", "x18_teach_a.csv")]
+          # ATA-CONTRACT-1.9.0 files (adapter 0.10.0; controller/x19.py): contract, case map, inputs and pinned references
+          + [(str(root / "reference" / "contracts" / "ATA_Contract_v1_9_0.csv"), "reference/contracts"),
+             (str(root / "reference" / "x19" / "X19_Case_Map.csv"), "reference/x19")]
+          + [(str(root / "reference" / "x19" / "fixtures" / n), "reference/x19/fixtures") for n in
+             ("x19_pool_inputs.json", "x19_pf07_long.csv", "x19_edu_basic.csv", "x19_prec_values.csv", "x19_prec_v14_golden.json",
+              "pf06_cases.json", "pf06_expected.csv", "pf06_pf043_fits.json", "pf07_data.csv", "pf07_completions.csv",
+              "pf07_expected.csv", "pf07_adverse.json", "pf15_cases.json")]
           + [
              # controller digest of the reviewed source (launcher/build_kit.py; read by controller.adapter.controller_digest)
              (os.environ["ATA_CONTROLLER_DIGEST_FILE"], ".")],
     hiddenimports=["controller.adapter", "controller.review", "controller.contract", "controller.x14", "controller.display",
-                   "controller.pf034c", "controller.x15", "controller.x16", "controller.x16gui", "controller.x17", "controller.x17gui", "controller.x18", "controller.x18gui", "controller.runtime", "build_contract_x14",
+                   "controller.pf034c", "controller.x15", "controller.x16", "controller.x16gui", "controller.x17", "controller.x17gui", "controller.x18", "controller.x18gui", "controller.x19", "controller.runtime", "build_contract_x14",
                    "verify_design", "compare_frozen_anchors"],
     excludes=["tkinter", "pytest", "PySide6", "pandas", "matplotlib", "statexplore"],
 )

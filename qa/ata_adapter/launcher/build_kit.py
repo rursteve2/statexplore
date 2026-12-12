@@ -4,15 +4,17 @@
 
 The QA build is only hashed: QA_EXE_SHA256.txt (the exe) and QA_BUILD_SHA256SUMS.txt (every file of the QA build
 except R/ and rlib/, which the controller verifies against the pinned candidate runtime inventory and the accepted
-Alpha.2 portable, adapter 0.6.0 - 0.9.0). It ships in the separate QA
-portable zip, never inside the kit. Output: <out>/StatExplore-1.4.0-ATA-Pilot-Kit(.zip). As since Alpha.3:
+Alpha.2 portable, adapter 0.6.0 - 0.10.0). It ships in the separate QA
+portable zip, never inside the kit. Output: <out>/StatExplore-1.5.0-ATA-Pilot-Kit(.zip).
+Adapter 0.10.0: refused while the 1.5.0 candidate runtime inventory is only provisional (controller/runtime.py
+INVENTORY_BOUND_150): bind it to the real build first (reference/runtime/build_inventory.py, see runtime.py). As since Alpha.3:
 the QA build IS the candidate portable (the --ata-pilot / --ata-gui seams are part of the application since W0).
 """
 import argparse, hashlib, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = 'StatExplore-1.4.0-ATA-Pilot-Kit'   # Beta.3 kit = Beta.2 kit (controller 0.9.0, ATA-CONTRACT-1.8.0); Beta.1: ...-1.4.0-beta.1-ATA-Pilot-Kit (0.8.0); Alpha.7: (0.7.0); Alpha.6: (0.6.0); Alpha.3: ...-alpha.3-ATA-Pilot-Kit (0.4.5)
+KIT = 'StatExplore-1.5.0-ATA-Pilot-Kit'   # v1.5.0 kit (controller 0.10.0, ATA-CONTRACT-1.9.0); v1.4.0 / Beta.3 kit: ...-1.4.0-ATA-Pilot-Kit = Beta.2 kit (controller 0.9.0, ATA-CONTRACT-1.8.0); Beta.1: ...-1.4.0-beta.1-ATA-Pilot-Kit (0.8.0); Alpha.7: (0.7.0); Alpha.6: (0.6.0); Alpha.3: ...-alpha.3-ATA-Pilot-Kit (0.4.5)
 
 
 def sha(p):
@@ -33,6 +35,10 @@ def main():
     # FABLE-W0C-01: the frozen controller has only compiled modules; bundle the digest of the reviewed source
     sys.path.insert(0, str(ROOT))
     from controller.adapter import controller_digest
+    from controller import runtime
+    if not runtime.INVENTORY_BOUND_150:
+        sys.exit('refused: the candidate runtime inventory %s is PROVISIONAL (controller/runtime.py INVENTORY_BOUND_150 = False); '
+                 'run reference/runtime/build_inventory.py on the built portable and bind it first' % runtime.RULE_CURRENT)
     digest = out / 'controller_digest.txt'
     digest.write_text(controller_digest() + '\n', encoding='ascii')
     print('Controller digest:', digest.read_text().strip())
