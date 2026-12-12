@@ -58,6 +58,10 @@ def _clip_cell(value) -> str:
 
 
 VERSIONS_STATUS = "Checking the bundled R renderers…"
+GRID_STATUS = "Computing the prediction grid from the stored fit…"
+# v1.5 (A09, F140-QUAL-01): a requested drawing that a project / data change made stale is never dropped silently
+DROPPED_STATUS = ("The drawing you asked for was not made: {why} while R was preparing it. Nothing was drawn from the "
+                  "previous state; press Generate (Ctrl+G) to draw it from the current project.")
 
 class StudioPage(QWidget):
     def __init__(self, state: AppState):
@@ -67,6 +71,12 @@ class StudioPage(QWidget):
         self._payload_key: str | None = None
         self.available: dict[str, Any] | None = None
         self.generation = 0
+        # A09: the redraw pipeline of this page (request, versions, render, drop, failure, drawn), newest last, for
+        # diagnosis of a drawing that did not appear (kit case A7 records it on a timeout)
+        from collections import deque
+
+        self.redraw_log: deque = deque(maxlen=60)
+        self._last_invalidation = ""
         self.last: dict[str, Any] = {}           # the current SNAPSHOT: payload, style, choices, results, problems
         self.render_calls = 0                    # instrumentation: R drawing calls (no fit is ever called)
         self.grid_out: dict[str, Any] | None = None     # REQ-10: last computed prediction grid (payload + effects)
@@ -993,7 +1003,13 @@ class StudioPage(QWidget):
         return [E.resolve(p, r, self._avail()) for r in reqs]
 
     # ---- generate / render ----------------------------------------------------------------------------------------
+    def _trace(self, stage: str, **kw: Any) -> None:
+        import time as _t
+
+        self.redraw_log.append({"t": round(_t.monotonic(), 3), "stage": stage, "gen": self.generation, **kw})
+
     def generate(self) -> None:
+        self._trace("generate", available=self.available is not None)
         if self.available is None:
             # beta.2 systemic audit: the Generate that asked for the renderer versions belongs to this request; after a
             # switch / new request the versions are kept but nothing is drawn unasked
@@ -1017,6 +1033,7 @@ class StudioPage(QWidget):
     def _start_render(self, p: P.Payload, s: dict[str, Any], choices: list[E.Choice], pre=None) -> None:
         self.generation += 1
         gen = self.generation
+        self._requested_gen = gen            # A09: the newest drawing the user asked for
         self.view_a.clear(); self.view_b.clear()
         self.status.setText("Drawing…")
         self._fill_side_tabs(p, s, choices)
@@ -1032,6 +1049,7 @@ class StudioPage(QWidget):
             return out
 
         self.render_calls += len(choices)
+        self._trace("render_requested", payload=p.payload_id[:12])
         self.state.run_r(job, lambda res: self._rendered(gen, p, s, choices, res, snap),
                          lambda m: self._failed(gen, m, folder))
 
@@ -1051,10 +1069,12 @@ class StudioPage(QWidget):
         key = self._key()
         self.generation += 1
         gen = self.generation
-        self.status.setText("Computing the prediction grid from the stored fit…")
+        self._requested_gen = gen            # A09
+        self.status.setText(GRID_STATUS)
 
         def done(out) -> None:
             if gen != self.generation:
+                self._answer_stale(gen)
                 return
             self.grid_out = dict(out, key=key)
             self.payload, self._payload_key = out["payload"], key
@@ -1147,6 +1167,8 @@ class StudioPage(QWidget):
         """A project / data change: in-flight drawings become stale, the drawing on screen is withdrawn, preview
         files are deleted (EXT-A4-16 / -17)."""
         self.generation += 1
+        self._last_invalidation = why
+        self._trace("invalidated", why=why)
         had = bool(self.last)
         self.last = {}
         self.payload = None
@@ -1182,24 +1204,47 @@ class StudioPage(QWidget):
         shutil.rmtree(self._workdir, ignore_errors=True)
 
     def _got_versions(self, res, gen: int | None = None, ctx=None) -> None:
+        try:
+            self._got_versions_(res, gen, ctx)
+        except Exception as e:  # noqa: BLE001 - A09: a failure after the reply is shown, never a silent stall
+            self._trace("failed", where="versions reply", error=f"{type(e).__name__}: {e}")
+            self._show_error(f"the drawing could not be prepared ({type(e).__name__}: {e})")
+
+    def _got_versions_(self, res, gen: int | None = None, ctx=None) -> None:
         pk = (res or {}).get("packages") or {}
         # the installed version (a string) or False; engines.compatibility checks flexplot's pinned version
         self.available = {k: (str(v) if v is not None else False) for k, v in pk.items()}
         self._update_engine_state()
         if gen is not None and (gen != self.generation or not self.state.is_current(ctx)):
             # a later request / project: the user has not asked to draw it. FAUD-12 (P4 lost wake-up): the status line
-            # must not keep saying "Checking the bundled R renderers..." for a request that will never be drawn
+            # must not keep saying "Checking the bundled R renderers..." for a request that will never be drawn.
+            # A09 (F140-QUAL-01): and the request is not dropped SILENTLY: when no newer drawing was asked for, the
+            # status says why nothing was drawn (the redraw belongs to the request; the request is answered)
+            self._trace("dropped", reason=self._last_invalidation or "a newer request")
             if self.status.text() == VERSIONS_STATUS:
-                self.status.setText("")
+                why = self._last_invalidation or "a newer request was made"
+                self._refusal(DROPPED_STATUS.format(why=why))
             return
+        self._trace("versions_ok")
         self.generate()
 
     def _rendered(self, gen: int, p: P.Payload, s: dict[str, Any], choices: list[E.Choice], res: list,
                   snap: dict[str, Any] | None = None) -> None:
+        try:
+            self._rendered_(gen, p, s, choices, res, snap)
+        except Exception as e:  # noqa: BLE001 - A09: an error after R drew is shown, never "Drawing..." forever
+            self._trace("failed", where="render reply", error=f"{type(e).__name__}: {e}")
+            if gen == self.generation:
+                self._show_error(f"the drawing could not be shown ({type(e).__name__}: {e})")
+
+    def _rendered_(self, gen: int, p: P.Payload, s: dict[str, Any], choices: list[E.Choice], res: list,
+                   snap: dict[str, Any] | None = None) -> None:
         folder = Path(res[0]["file"]).parent.parent if res else None
         if gen != self.generation:
             if folder is not None and (not self.last or self.last.get("folder") != folder):
                 shutil.rmtree(folder, ignore_errors=True)       # stale: a newer request was made; nothing kept
+            self._trace("render_stale", payload=p.payload_id[:12])
+            self._answer_stale(gen)
             return
         problems = []
         for c, r in zip(choices, res):
@@ -1224,6 +1269,7 @@ class StudioPage(QWidget):
             msg += " A drawn layer does not match the plot data (see Audit); export is refused."
         msg += "".join(f"\n{n}" for n in p.notes if n.startswith("Interval band withheld"))   # EXT-A3-03: visible
         self.status.setText(msg)
+        self._trace("drawn", payload=p.payload_id[:12])
         self._update_actions()
         if any(problems):
             self.export_btn.setEnabled(False)
@@ -1245,8 +1291,18 @@ class StudioPage(QWidget):
         if folder is not None:
             shutil.rmtree(folder, ignore_errors=True)    # EXT-A4-17: a failed drawing leaves no files
         if gen != self.generation:
+            self._trace("failure_stale", error=str(msg)[:200])
+            self._answer_stale(gen)
             return
+        self._trace("failed", error=str(msg)[:200])
         self._show_error(msg)
+
+    def _answer_stale(self, gen: int) -> None:
+        """A09: the reply of the newest requested drawing arrived after a project / data change made it stale (no newer
+        drawing was requested): say so instead of leaving 'Drawing…' on screen."""
+        if gen == getattr(self, "_requested_gen", None) and self.status.text() in ("Drawing…", GRID_STATUS):
+            self._trace("dropped", reason=self._last_invalidation or "a newer request")
+            self._refusal(DROPPED_STATUS.format(why=self._last_invalidation or "a newer request was made"))
 
     def _refusal(self, msg: str) -> None:
         """A refusal / failure line: shown in the status of the Preview tab, which is brought forward (B3-MAN-03 audit:
@@ -1261,6 +1317,7 @@ class StudioPage(QWidget):
         self.export_btn.setEnabled(False)
         self.save_btn.setEnabled(False)
         self._refusal("Not drawn: " + msg)
+        self._update_actions()       # A08 follow-up: a snapshot refusal line from before the failure is reset
 
     def _style_changed_redraw(self) -> None:
         self._update_actions()

@@ -472,7 +472,9 @@ def _studio_steps(ctx, files, check) -> None:   # noqa: C901 - one linear GUI sc
                   f"the saved plot {name}", state=lambda: {
                       "status": page2.status.text(), "generation": page2.generation,
                       "available": page2.available, "last": bool(page2.last),
-                      "r_busy": getattr(w2.state, "_r_busy", None), "dirty": w2.state.dirty})
+                      "r_busy": getattr(w2.state, "_r_busy", None), "dirty": w2.state.dirty,
+                      # v1.5 (A09, F140-QUAL-01): diagnostics only - the page's redraw pipeline at the timeout
+                      "redraw": list(getattr(page2, "redraw_log", []))[-12:]})
             redrawn[name] = page2.snapshot_problem() == ""
         stale = [t for k, t in boxes[nb:] if "changed since" in t]
         check("A7.studio.reopen", "EXT-A6-01: project saved; a new window opens it: saved names and the favourite are "
