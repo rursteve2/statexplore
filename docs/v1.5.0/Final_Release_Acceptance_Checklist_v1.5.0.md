@@ -44,14 +44,14 @@ evidence; an unticked box is not done.
 - [ ] Q2 complementary round (26 stages): interruption / recovery / timeout, partial imputation / fit budget, corruption / tamper, old SXP migration, process death, stale context / consent, native dialogs, privacy, relocation / long paths, educational code guards, leakage, simulation limits, RNG streams and m extension, storage stress; repeat of F140-QUAL-01 stress and the native-dialog harness. — @@PENDING:q2_result
 - [ ] Identical source / portable / exe / R / runtime / fixture pins in Q1 and Q2. — @@PENDING:q1_q2_identity
 - [ ] Matched performance v1.4.0 stable vs v1.5.0 in the owner's idle window (OWN-150-02): 1 warm-up + 10 interleaved pairs, thresholds unchanged, MI / teaching budgets calibrated before timing. — @@PENDING:perf_result
-- [ ] V15-PF17 (PF102) 500-replicate calibration run with Monte Carlo uncertainty, after V150-PF-02 is reconciled. — @@PENDING:pf17_result
+- [ ] V15-PF17 (PF102) 500-replicate calibration run with Monte Carlo uncertainty, design = pinned design.json (V150-PF-02 corrected; INT-150-14 pending ratification); new-workload performance design INT-150-15. — @@PENDING:pf17_result
 
 ## E. Real display, offline and defect closure
 - [ ] Kit `SX-ACC-1.5.0-1` on the real display: 396 / 396, "0 Qt widget dialog interaction(s)"; N1 9 / 9; B2 / B3 without 0xC0000005 (F140-QUAL-04). Automated real-display evidence, not a person's physical session (OWN-150-06). — @@PENDING:real_display_result
 - [ ] Operator steps 2.1–2.13 of `manual_acceptance_v1.5.0.md` with redacted screenshots / logs. — @@PENDING:operator_steps
 - [ ] Offline run with the temporary firewall block of the portable exe, `Rscript.exe`, `Rterm.exe` and `R.exe` (OWN-150-01, OWN-150-07); rules removed and verified. — @@PENDING:offline_result
 - [ ] Every A7 run of the frozen kit / Q1 / Q2 monitored for F140-QUAL-01 (P4); any recurrence investigated with the redraw log. — @@PENDING:a7_monitoring
-- [ ] Open items fixed or dispositioned before freeze: V150-PF-01, V150-PF-02, V150-PF-03, V150-A08-01, V150-TEST-01, V150-TEACH-OBS-01, V150-MIGUI-02. — @@PENDING:open_items
+- [ ] Open items fixed or dispositioned before freeze: V150-TEACH-OBS-01, V150-MIGUI-02 (V150-PF-01, V150-PF-02, V150-PF-03, V150-A08-01, V150-TEST-01 corrected, pending verification). — @@PENDING:open_items
 - [ ] Privacy scan of every public asset including nested archives; the PF v0.17.0 public derivative verified against the private originals (OWN-150-08). — @@PENDING:privacy_scan
 
 ## F. Scope dispositions

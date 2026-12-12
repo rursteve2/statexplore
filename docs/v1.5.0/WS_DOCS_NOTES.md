@@ -42,11 +42,11 @@ it needs is evidenced and every cited test passed in the supplied JUnit.
 
 ## Findings for the integrator (notes vs handoff; scope gaps)
 
-1. **PF v0.17.0 pin predates the migui fixtures** (V150-PF-03): `tests/test_v150_kit_pf017.py` fails on 4da4a0a
+1. (Corrected by the fix workstream, see "Superseded statements".) **PF v0.17.0 pin predates the migui fixtures** (V150-PF-03): `tests/test_v150_kit_pf017.py` fails on 4da4a0a
    (`test_PF017_sources_match_pin_and_every_file_is_mapped` + 3 dependent errors: `V15-PF15/mi_cases.json`,
    `migui/red_*.txt` unpinned). KIT_PF017_NOTES section 9 says build v0.18.0 rather than rebuild v0.17.0; the public
    fixtures asset name in the release notes depends on this.
-2. **PF102 / V15-PF17 design texts disagree** (V150-PF-02): README R = 2000, D1-D5, m = 20 vs design.json R = 500,
+2. (Corrected; design selection INT-150-14.) **PF102 / V15-PF17 design texts disagree** (V150-PF-02): README R = 2000, D1-D5, m = 20 vs design.json R = 500,
    3 DGPs, m = 10; the planned "500-replicate run" matches design.json only.
 3. Handoff 11 section 8 / 13 capability, Rev4 crosswalk and run registers: added on request (capability register,
    `rev4/`, run register above).
@@ -55,8 +55,8 @@ it needs is evidenced and every cited test passed in the supplied JUnit.
    "conditional" and status `PASS_DEV` (not handoff vocabulary; migui made MI01-MI11, MI14, MI15 supported);
    WS_TEACH_NOTES "edu_code is the API stub"; WS_MI_NOTES section 9 items 1-3 and WS_MIGUI_NOTES section 7 items 1 and
    3 (decided by OWN-150-03 / OWN-150-04 and pending INT-150-07 / INT-150-09).
-5. Severities of the v1.5 defects are proposals (marked "(proposed)"); V150-PF-01 is proposed P2 (privacy of a public
-   asset), so REL-G1 stays BLOCKED until it is fixed or dispositioned.
+5. Severities of the v1.5 defects are proposals (marked "(proposed)"). V150-PF-01 (proposed P2) is corrected by the
+   public derivative; REL-G1 stays BLOCKED while qualification stages are PENDING.
 6. MI-R09 / MI-R10 / MI-R17 are partial (listed configurations only); the 08 disposition says PARTIAL explicitly
    because the handoff vocabulary has no such value.
 7. Q2-POWER-ENV (matched_power environment anchor) is expected to fail again; it needs a fresh deviation disposition
@@ -77,8 +77,11 @@ it needs is evidenced and every cited test passed in the supplied JUnit.
 | `WS_CARRY_NOTES.md` A09 "needs owner disposition" | OWN-150-05 (P4 monitoring) |
 | `WS_CARRY_NOTES.md` A10 / open question 2 (real-display re-run refused by the session permission policy) | OWN-150-06 (real-display runs allowed when prompted); still PENDING:REAL_DISPLAY |
 | `WS_KIT_NOTES.md` section 6 / `KIT_FQ150_NOTES.md` finding 2 (Rterm.exe not in the approved offline rule list) | OWN-150-07 |
-| `WS_KIT_NOTES.md` section 5 / `KIT_PF017_NOTES.md` section 7 (owner e-mail in carried PF files: flag for review) | OWN-150-08; V150-PF-01 (open until the sanitized derivative exists) |
+| `WS_KIT_NOTES.md` section 5 / `KIT_PF017_NOTES.md` section 7 (owner e-mail in carried PF files: flag for review) | OWN-150-08; `WS_FIX_NOTES.md` item 2 (it is the account name in repository URLs, not an e-mail; public derivative 6889fd97…); V150-PF-01 corrected |
 | `WS_POOL_NOTES.md` open issues 1, 2, 4, 6 | INT-150-01, INT-150-02, INT-150-04, INT-150-03 (pending owner ratification) |
 | `WS_PREC_NOTES.md` section 5 "needs owner decision" (1) floor, (2) exports | INT-150-05, INT-150-06 / INT-150-10 (pending owner ratification) |
-| `WS_PREC_NOTES.md` section 2 / 5: Dataset Explorer `0.0%` known open | V150-MIGUI-01 (fixed by migui, red on v1.4.0) |
+| `WS_PREC_NOTES.md` section 2 / 5: Dataset Explorer `0.0%` known open | CLOSED: `WS_FIX_NOTES.md` item 5 (migui fa5a46f fixed 0.0%; fix corrected the remaining 99.95 -> "100.0%" defect); V150-MIGUI-01 |
+| `KIT_PF017_NOTES.md` section 9 / `WS_KIT_NOTES.md` section 5: PF102 design texts disagree | `WS_FIX_NOTES.md` item 1 (design.json authoritative, README rewritten); V150-PF-02; INT-150-14 |
+| `WS_CARRY_NOTES.md` A08 open issue 2 (two tooltip-only sites) | `WS_FIX_NOTES.md` item 3; V150-A08-01 |
+| `WS_CARRY_NOTES.md` regression note (test_a7_acceptance -> test_a7_studio pre-existing ordering failure) | `WS_FIX_NOTES.md` item 4 (root cause in AppState.cleanup, fixed in gui/state.py); V150-TEST-01 |
 | `WS_RCODE_NOTES.md` section 5: MI record binding remaining at integration | `WS_MIGUI_NOTES.md` section 2.3 (bound; PF15 MI cases) |

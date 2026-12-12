@@ -34,11 +34,12 @@ work as PASS. Source authority: handoff 00–13 (revision 1.0, 2026-12-11), the 
 | ID | Provisional severity | Root cause / correction and exact red evidence | Q1 / Q2 green evidence | Final severity / status |
 |---|---|---|---|---|
 | F140-OD-01 | P3 (v1.4.0 residual) | A07 typed wording from verified design columns; red 8 / 8 on v1.4.0 | @@PENDING:q1_q2_a07 | CORRECTED_PENDING_VERIFICATION |
-| F140-AUD-T01 | P3 (v1.4.0 residual) | A08 visible reasons with ids; red 11 failed / 1 positive control on v1.4.0 | @@PENDING:q1_q2_a08 | CORRECTED_PENDING_VERIFICATION (V150-A08-01 open) |
+| F140-AUD-T01 | P3 (v1.4.0 residual) | A08 visible reasons with ids; red 11 failed / 1 positive control on v1.4.0 | @@PENDING:q1_q2_a08 | CORRECTED_PENDING_VERIFICATION (incl. V150-A08-01) |
 | F140-QUAL-01 | P4 monitoring (OWN-150-05) | A09: root cause not established; silent-loss mechanisms fixed (red 4 / 4 on v1.4.0) | @@PENDING:a7_monitoring | ACCEPTED_DECISION (monitoring) |
 | F140-QUAL-04 | P4 (kit harness) | A10 native dialogs from a separate UI Automation process; red 0xC0000005 on the real display with v1.4.0 | @@PENDING:real_display_b2_b3 | CORRECTED_PENDING_VERIFICATION |
 | v1.5 defects | see register | V150-PREC-01 … 06, V150-MIGUI-01 (red on v1.4.0); V150-MI-01, V150-MI-02, V150-MIGUI-03, V150-KIT-01, V150-TEACH-01 (new code, before release) | @@PENDING:q1_q2_v150_defects | `defect_register_v1.5.0.csv` |
-| Open before freeze | P2 / P3 / P4 (proposed) | V150-PF-01 (privacy of a public asset), V150-PF-02 (PF102 design texts), V150-PF-03 (PF v0.17.0 source pin predates the migui fixtures), V150-A08-01, V150-TEST-01, V150-TEACH-OBS-01, V150-MIGUI-02 | — | OPEN: fix or disposition required |
+| Corrected by the fix workstream | P2 / P3 / P4 (proposed) | V150-PF-01 (public PF derivative), V150-PF-02 (PF102 texts; design INT-150-14), V150-PF-03 (PF pin), V150-A08-01, V150-TEST-01 (inherited; red on v1.4.0) | @@PENDING:q1_q2_fix_items | CORRECTED_PENDING_VERIFICATION |
+| Open before freeze | P4 (proposed) | V150-TEACH-OBS-01, V150-MIGUI-02 | — | OPEN: fix or disposition required |
 | Carried P4 | P4 | F140-AUD-P4-3, F140-AUD-P4-4, F140-AUD-P4-6, BETA3-RB-05, M-01 (unchanged) | — | ACCEPTED_DECISION (v1.4.0) |
 
 ## 3. Independent rounds and benchmark
@@ -61,7 +62,7 @@ work as PASS. Source authority: handoff 00–13 (revision 1.0, 2026-12-11), the 
 Performance (matched v1.4.0 stable vs v1.5.0, owner idle window OWN-150-02): archive @@PENDING:perf_zip; flags and
 disposition @@PENDING:perf_result. The inherited `matched_power` environment anchor is expected to fail again
 (Q2-POWER-ENV); it needs its own deviation disposition (the v1.4.0 acceptance was build-specific, INH-150-02).
-V15-PF17 (PF102) 500-replicate calibration: @@PENDING:pf17_result (design texts to reconcile first, V150-PF-02).
+V15-PF17 (PF102) 500-replicate calibration: @@PENDING:pf17_result (design = pinned design.json, INT-150-14 pending ratification).
 
 ## 4. Physical and scope evidence
 No person performs a physical session (handoff 11: no routine owner-operated testing). Real-display evidence is the

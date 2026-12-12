@@ -124,13 +124,14 @@ INT-150-10).
 | ID | Change | Evidence |
 |---|---|---|
 | F140-OD-01 | Typed coefficient wording comes from the fit's verified design columns: spline / polynomial basis, transformed, interaction, conditional main effect, reference level and intercept rows are described as what they are; stored v1.4 records get a read-time notice, never a rewrite; numbers unchanged. | `tests/test_v150_carry_a07.py` (8; 8 red on v1.4.0); kit C15.a07.* |
-| F140-AUD-T01 | A refused control shows "Unavailable: reason [UI-…]" next to it (keyboard reachable, accessible, cleared on a switch); ids declared once in the registry. | `tests/test_v150_carry_a08.py` (11 red on v1.4.0); kit C15.a08.*; two tooltip-only sites open (V150-A08-01) |
+| F140-AUD-T01 | A refused control shows "Unavailable: reason [UI-…]" next to it (keyboard reachable, accessible, cleared on a switch); ids declared once in the registry. | `tests/test_v150_carry_a08.py` (11 red on v1.4.0), `tests/test_v150_fix_a08.py` (the last two tooltip-only sites, V150-A08-01); kit C15.a08.* |
 | F140-QUAL-01 | Every requested Studio drawing now ends visibly (drawn, refused / failed with a reason, or "not made" after a project / data change); the kit's A7 timeout records the redraw log. Root cause of the single v1.4.0 occurrence not established: P4 monitoring item (OWN-150-05). | `tests/test_v150_carry_a09.py` (4 red on v1.4.0) |
 | F140-QUAL-04 | The acceptance kit operates native Windows file dialogs from a separate UI Automation process (no in-process native-dialog crash); new real-display-only case N1; a full run with an in-process widget dialog fails. | `tests/test_v150_carry_a10.py`; real-display B2 / B3 re-run @@PENDING:real_display_b2_b3 |
 
 Inherited display defects found and fixed in 1.5.0 (red on v1.4.0): V150-PREC-01 … V150-PREC-06 (p 0.000, small
 estimate 0.000, infinite interval end blank, data grid 0.000000, R² 0.99996 shown 1.000, interval end equal to the
-estimate) and V150-MIGUI-01 (missing percentage 0.0%). New-code defects found before release are listed in
+estimate), V150-MIGUI-01 (missing percentage 0.0%, and 99.95 % shown as 100.0%), V150-A08-01 (two tooltip-only
+refusals) and V150-TEST-01 (an R warm-up completion delivered to a closed window; `gui/state.py`). New-code defects found before release are listed in
 `defect_register_v1.5.0.csv` (V150-MI-01, V150-MI-02, V150-MIGUI-03, V150-KIT-01, V150-TEACH-01).
 
 ## 3. Compatibility
@@ -163,7 +164,7 @@ Refused combinations show a stable capability id and a visible reason; none of t
 | MI GUI | Custom contrasts / joint tests for pooled analyses are not editable in the window (V150-MIGUI-02); the Analysis Builder's results cannot be sent to the MI workspace | API exists; analysis is specified in the Pooled Analyses tab |
 | Typed wording | `lm_hierarchical` records no design structure: its coefficients read "not verified" | F140-OD-01 note |
 | Display | Pages that compose their own HTML (Research Design, Screening grid, Discovery detail, Studio) update on their next display, not live | A11 |
-| Residual items | F140-QUAL-01 (P4 monitoring, OWN-150-05); F140-AUD-P4-3, F140-AUD-P4-4, F140-AUD-P4-6, BETA3-RB-05, M-01 (P4, carried, owner-accepted for 1.4.0); open items before freeze: V150-A08-01, V150-PF-01, V150-PF-02, V150-PF-03, V150-TEST-01, V150-TEACH-OBS-01 | `defect_register_v1.5.0.csv` |
+| Residual items | F140-QUAL-01 (P4 monitoring, OWN-150-05); F140-AUD-P4-3, F140-AUD-P4-4, F140-AUD-P4-6, BETA3-RB-05, M-01 (P4, carried, owner-accepted for 1.4.0); open: V150-TEACH-OBS-01, V150-MIGUI-02 | `defect_register_v1.5.0.csv` |
 | Deferred to v1.8 | Installed operation, installer / upgrade / rollback / uninstall, physical display scaling, accessibility, clean-machine / VM qualification | INH-150-01: deferred, never PASS |
 
 ## 5. Owner decisions and recorded defaults
@@ -180,7 +181,7 @@ integrator defaults, review lists). Decisions of this cycle:
 | OWN-150-05 | 2026-12-12 | F140-QUAL-01 reclassified to a P4 monitoring item |
 | OWN-150-06 | 2026-12-12 | Real-display runs allowed when prompted |
 | OWN-150-07 | 2026-12-12 | The offline firewall block also covers the bundled `Rterm.exe` and `R.exe` |
-| OWN-150-08 | 2026-12-12 | The PF055_085 files containing the owner's e-mail are published as a sanitized public derivative verified against the private originals |
+| OWN-150-08 | 2026-12-12 | The PF055_085 files containing the owner's e-mail are published as a sanitized public derivative verified against the private originals (finding: the files contain the owner's account name in repository URLs, not an e-mail address; the derivative replaces it, V150-PF-01) |
 
 Integrator defaults recorded for owner ratification (status PROPOSED_PENDING_OWNER_RATIFICATION): INT-150-01 Welch
 df_com = minimum; INT-150-02 prop_one logit Wald, labelled; INT-150-03 glm default convergence, disclosed; INT-150-04
@@ -189,7 +190,9 @@ unless opted in; INT-150-07 project format 3 only with imputation sets; INT-150-
 `EQUIVALENT_ESTIMAND_DIFFERENT_METHOD` (not exact for draws); INT-150-09 one chain per imputation on L'Ecuyer streams;
 INT-150-10 Word / PDF exports follow the display policy only when opted in. Also recorded: INT-150-11 (educational
 code NOT_AVAILABLE list, open for owner review), INT-150-12 (historical test binding of the v1.4.0 records),
-INT-150-13 (README-dependent v1.4.0 record tests successor-aware). Decisions in force from earlier releases: INH-150-01
+INT-150-13 (README-dependent v1.4.0 record tests successor-aware), INT-150-14 (PF102 calibration design = the pinned
+design.json; pending ratification), INT-150-15 (performance design of the new MI / education workloads; pending
+ratification). Decisions in force from earlier releases: INH-150-01
 (v1.8 deferrals), INH-150-02 (v1.4 waivers do not carry over).
 
 ## 6. Test summary
