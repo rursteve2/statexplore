@@ -40,12 +40,15 @@ def test_candidate_version_is_1_4_0_candidate_beta_2():
     tests/test_b3_kit.py::test_candidate_version_is_1_4_0_candidate_beta_3; the version and the build wiring stay."""
     import statexplore
 
-    assert statexplore.__version__ == "1.4.0" and statexplore.__candidate__ in ("beta.2", "beta.3", None)
+    # v1.5.0: the successor stable build (1.5.0, no candidate label) keeps this identity wiring
+    assert (statexplore.__version__, statexplore.__candidate__) in (
+        ("1.4.0", "beta.2"), ("1.4.0", "beta.3"), ("1.4.0", None), ("1.5.0", None))
+    v = statexplore.__version__
     build = (ROOT / "packaging/build.py").read_text(encoding="utf-8")
     assert '"candidate": __candidate__' in build
-    assert 'version = "1.4.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert f'version = "{v}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     iss = (ROOT / "packaging/statexplore.iss").read_text(encoding="utf-8")
-    assert "AppVersion=1.4.0\n" in iss and "OutputBaseFilename=StatExplore-1.4.0-Setup" in iss
+    assert f"AppVersion={v}\n" in iss and f"OutputBaseFilename=StatExplore-{v}-Setup" in iss
 
 
 def test_acceptance_kit_b2_identity_with_unchanged_b1_inventory():

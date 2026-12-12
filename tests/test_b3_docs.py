@@ -42,6 +42,7 @@ def _build_kit(tmp_path: Path, monkeypatch, candidate: str | None = None) -> byt
     from statexplore.acceptance import contract
 
     monkeypatch.setattr(contract, "PINNED_FIXTURES", {})
+    monkeypatch.setattr(statexplore, "__version__", "1.4.0")   # v1.5.0: the v1.4.0 candidate history stays buildable
     if candidate is not None:
         monkeypatch.setattr(statexplore, "__candidate__", candidate)
     app = tmp_path / "app"
@@ -59,7 +60,7 @@ def _build_kit(tmp_path: Path, monkeypatch, candidate: str | None = None) -> byt
 def test_b3_docs_kit_builder_ships_the_beta3_guide(tmp_path, monkeypatch):
     import statexplore
 
-    assert statexplore.__version__ == "1.4.0"
+    assert statexplore.__version__ in ("1.4.0", "1.5.0")
     # v1.4.0 final: the stable build has no candidate label; the beta.3 guide stays selectable for candidate beta.3
     assert _build_kit(tmp_path, monkeypatch, candidate="beta.3") == GUIDE.read_bytes()
 

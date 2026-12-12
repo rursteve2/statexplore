@@ -157,3 +157,28 @@ def test_gui_seam_isolates_every_qsettings_object(tmp_path, monkeypatch):
         obj.setValue("probe", 1)
         obj.sync()
     assert "probe" in Path(ini).read_text(encoding="utf-8")
+
+
+# ---- v1.5.0: the frozen seam of the adapter 0.10.0 cases ATA-216 ... ATA-219 ----------------------------------------------
+def test_x19_seam_module_is_the_reviewed_adapter_worker():
+    assert (ROOT / "src/statexplore/ata_pilot_x19.py").read_bytes() == \
+        (ROOT / "qa/ata_adapter/worker/pilot_worker_x19.py").read_bytes()
+    assert '"statexplore.ata_pilot_x19"' in (ROOT / "packaging/statexplore.spec").read_text(encoding="utf-8")
+
+
+def test_x19_dispatch_only_on_first_argument(monkeypatch):
+    from statexplore import ata_pilot_x19
+
+    seen = []
+    monkeypatch.setattr(ata_pilot_x19, "main", lambda argv: seen.append(argv) or 7)
+    monkeypatch.setattr(ata_pilot, "main", lambda argv: seen.append(("base", argv)) or 9)
+    monkeypatch.setattr(sys, "argv", ["StatExplore.exe", "--ata-pilot-x19", "--case", "ATA-216"])
+    assert app_main.main() == 7 and seen == [["--case", "ATA-216"]]
+
+
+def test_x19_only_fixed_options_and_cases():
+    from statexplore import ata_pilot_x19
+
+    assert ata_pilot_x19.main(["--case", "ATA-215", "--dataset", "x", "--out", "y", "--rscript", "z", "--rlib", "w"]) == 2
+    assert ata_pilot_x19.main(["--case", "ATA-216", "--dataset", "x", "--out", "y", "--rscript", "z", "--rlib", "w",
+                               "--code", "q()"]) == 2

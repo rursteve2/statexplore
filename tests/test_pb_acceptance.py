@@ -45,7 +45,8 @@ def test_candidate_version_is_beta_1():
     assert (statexplore.__version__, getattr(statexplore, "__candidate__", None)) in (("1.4.0-beta.1", None),
                                                                                        ("1.4.0", "beta.2"),
                                                                                        ("1.4.0", "beta.3"),
-                                                                                       ("1.4.0", None))
+                                                                                       ("1.4.0", None),
+                                                                                       ("1.5.0", None))
     guide = (ROOT / "docs/v1.4.0-beta.1/manual_acceptance_v1.4.0-beta.1.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.4.0b1-1" in guide and "276" in guide
 

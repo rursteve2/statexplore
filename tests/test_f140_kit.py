@@ -48,7 +48,7 @@ def test_stable_version_metadata_1_4_0_without_candidate_label():
     records no candidate label (`_build.json` "candidate": null)."""
     import statexplore
 
-    assert statexplore.__version__ == "1.4.0" and statexplore.__candidate__ is None
+    assert statexplore.__version__ in ("1.4.0", "1.5.0") and statexplore.__candidate__ is None   # v1.5.0 successor
     assert '"candidate": __candidate__' in (ROOT / "packaging/build.py").read_text(encoding="utf-8")
 
 
@@ -146,6 +146,7 @@ def test_kit_builder_ships_the_manual_fixture_and_the_final_guide(tmp_path, monk
 
     monkeypatch.setattr(contract, "PINNED_FIXTURES", {})
     monkeypatch.setattr(statexplore, "__candidate__", None)
+    monkeypatch.setattr(statexplore, "__version__", "1.4.0")   # v1.5.0: the v1.4.0 kit history stays buildable
     spec = importlib.util.spec_from_file_location("make_acceptance_kit_f140", ROOT / "tools" / "make_acceptance_kit.py")
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)

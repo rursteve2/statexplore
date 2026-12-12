@@ -11,7 +11,7 @@ a = Analysis(
            # manifest); without it the frozen page fails closed ("The teaching library could not be loaded")
            (str(root / "src" / "statexplore" / "teaching_library" / "data"), "statexplore/teaching_library/data")],
     hiddenimports=["pyreadstat._readstat_parser", "openpyxl", "docx", "pyarrow", "statexplore.gui.main_window",
-                   "statexplore.ata_pilot", "statexplore.ata_gui"],
+                   "statexplore.ata_pilot", "statexplore.ata_pilot_x19", "statexplore.ata_gui"],
     excludes=["tkinter", "pytest", "statsmodels", "matplotlib"],
 )
 pyz = PYZ(a.pure)
