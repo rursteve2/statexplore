@@ -93,7 +93,9 @@ def amd_validation_unavailable_text(capability_id: str) -> str:
             "empty valid draw, not missing data and never an estimate of zero.")
 
 
-OPERATIONS = ("ordinary", "amd", "screening", "diagnostics", "comparison", "code", "plot", "prediction")
+OPERATIONS = ("ordinary", "amd", "screening", "diagnostics", "comparison", "code", "plot", "prediction", "mi_pool")
+# v1.5.0 (migui): "mi_pool" = a pooled multiple-imputation analysis of this production analysis (statexplore.mi.routes;
+# route ids / refusal ids in statexplore.mi.route_capabilities). Derived from the MI route registry, never declared here.
 
 
 class RegistryError(LookupError):
@@ -852,7 +854,13 @@ def _surfaces(spec: Any) -> Mapping[str, bool]:
     members = {a.key for g in GROUPS for a in g.members}
     return _ops(ordinary=True, code=True, plot=spec.n_plots > 0, amd=spec.key in AMD_DESTINATIONS.values(),
                 comparison=spec.key in members, screening=spec.key in SCREENING_KEYS,
-                prediction=spec.key in PREDICTION_KEYS)
+                prediction=spec.key in PREDICTION_KEYS, mi_pool=_mi_pool_allowed(spec.key))
+
+
+def _mi_pool_allowed(key: str) -> bool:
+    from statexplore.mi.routes import mi_pool_allowed     # the MI route registry is the single authority
+
+    return mi_pool_allowed(key)
 
 
 def _build() -> Mapping[str, Capability]:
@@ -919,6 +927,9 @@ def refusal(production_key: str, operation: str) -> str:
     """The ONE eligibility check every surface consults (W1-AUD-06): "" when `operation` is available, otherwise the
     reason it is not. Kinds outside the registry (mixed models, survey, comparisons, descriptives ...) are not governed
     by it yet and keep their existing behaviour ("")."""
+    if operation == "mi_pool" and production_key in registry():
+        cid, why = mi_pool_refusal(production_key)
+        return f"{why} [{cid}]" if cid else ""
     try:
         ok = allows(production_key, operation)
     except RegistryError as e:
@@ -1020,7 +1031,35 @@ UI_REFUSALS: Mapping[str, str] = MappingProxyType({
     "UI-DISC-WORKFLOW-B": "AMD: search settings not used by workflow B (the fixed part is locked)",
     "UI-VIEW-OPTIONS": "main window: this page has no separate list / options pane",
     "UI-R-START": "main window: R could not be started",
+    # v1.5.0 Missing Data & Imputation workspace (migui); MI capability ids (statexplore.mi.capabilities /
+    # mi.route_capabilities) are shown with their own ids (see refusal_id)
+    "UI-MI-NO-DATA": "missing data workspace: no dataset is open",
+    "UI-MI-NO-VIEW": "missing data workspace: no frozen analysis view yet (choose variables and freeze the view)",
+    "UI-MI-NO-PLAN": "missing data workspace: no recommended / confirmed imputation plan yet",
+    "UI-MI-UNCONFIRMED": "missing data workspace: the plan shown has not been confirmed by the user",
+    "UI-MI-RUNNING": "missing data workspace: an imputation run or pooled analysis is in progress",
+    "UI-MI-NO-SET": "missing data workspace: no imputation set is selected",
+    "UI-MI-NO-RESULT": "missing data workspace: no pooled / sensitivity result is shown",
+    "UI-MI-NO-ANALYSIS": "missing data workspace: the analysis and its variables are not fully specified",
+    "UI-MI-SENS-UNLOCKED": "missing data workspace: the sensitivity scenario set is not locked (prespecified) yet",
 })
+
+
+def refusal_id(ref_id: str) -> str:
+    """What a visible refusal id refuses: a GUI id (UI_REFUSALS) or a v1.5 MI capability id (mi.capabilities, MI route
+    / metric ids of mi.route_capabilities). RegistryError for anything else (fail closed)."""
+    if ref_id in UI_REFUSALS:
+        return UI_REFUSALS[ref_id]
+    from statexplore.mi.capabilities import MI_CAPABILITIES
+    from statexplore.mi.route_capabilities import METRIC_REFUSALS, ROUTE_IDS, ROUTE_REFUSAL_IDS
+
+    if ref_id in MI_CAPABILITIES:
+        return MI_CAPABILITIES[ref_id].reason
+    if ref_id in METRIC_REFUSALS:
+        return METRIC_REFUSALS[ref_id]
+    if ref_id in set(ROUTE_IDS.values()) | set(ROUTE_REFUSAL_IDS.values()):
+        return f"MI route capability {ref_id}"
+    raise RegistryError(f"unknown refusal id {ref_id!r}: not a GUI refusal (UI_REFUSALS) or an MI capability id")
 
 
 def ui_refusal(ref_id: str) -> str:
@@ -1041,3 +1080,13 @@ def mi_capability(capability_id: str) -> Any:
     if cap is None:
         raise RegistryError(f"unknown MI capability id {capability_id!r}")
     return cap
+
+
+def mi_pool_refusal(production_key: str) -> tuple[str, str]:
+    """v1.5.0 (migui): (MI capability id, human reason) why a pooled MI analysis of `production_key` is refused, or
+    ("", "") when it is available. Text and ids come from statexplore.mi.routes / mi.route_capabilities (fail closed:
+    an unknown analysis raises RegistryError)."""
+    capability(production_key)
+    from statexplore.mi.routes import refusal_text
+
+    return refusal_text(production_key)
