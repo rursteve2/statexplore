@@ -1,20 +1,35 @@
-# V15-PF17 — repeated-data MI calibration / coverage experiment: DESIGN (joint with the mi workstream)
+# V15-PF17 — repeated-data MI calibration / coverage experiment: DESIGN (mi workstream; pool workstream review)
 
-Status: DESIGN ONLY (not run by the pool workstream; needs the mi workstream's production imputation engine and a
-predeclared compute budget). Purpose: statistical behaviour of the whole MI pipeline (engine + routes + Rubin pooling),
-which fixed-completion fixtures (PF06–PF11) cannot show.
+Status: DESIGN ONLY. The authoritative, machine-readable design is `design.json` (schema `sx-mi-pf17/1`), pinned
+before any run (commit 7cea45e) and read by the runner `../mi_tools/pf17_run.py`. This README only summarizes it; if
+the two ever disagree, `design.json` governs. `smoke_10reps_summary.json` is a 10-replicate smoke of the runner, not
+a calibration claim. Purpose: statistical behaviour of the whole MI pipeline (application imputation engine +
+Rubin pooling), which the fixed-completion fixtures (PF06-PF11) cannot show.
 
-Predeclared design:
-- DGPs (known truth): D1 linear y = 1 + 0.5 x1 + 0.4 g + e, n = 200, MAR on y and x1 via logistic in g and x2
-  (missing 30%); D2 logistic outcome, MAR on the outcome and a covariate; D3 Poisson with exposure (exposure complete);
-  D4 misspecified imputation (an x1 × g interaction in the analysis but not in the imputation model) and D5 leakage
-  control (imputation model omitting the outcome) as biased alternatives that MUST show undercoverage / bias.
-- Estimands: the regression coefficients of the analysis model (MI-R03 / R04 / R05 routes, production bodies).
-- Methods compared: production MI (m = 20, maxit 10, plan defaults), complete-case comparator, full-data oracle.
-- Replications R = 2000 per DGP, seeds 17001 + r (independent streams recorded); failures counted (no re-draws).
-- Outputs per estimand: bias, empirical SE, mean model SE, 95% CI coverage with its Monte Carlo SE
-  sqrt(0.95 · 0.05 / R) ≈ 0.0049, FMI mean, failure count.
-- Acceptance (predeclared): D1–D3 coverage within 0.95 ± 3 MC SE (0.935–0.965) and |bias| < 0.1 empirical SE; D4/D5
-  must fall outside (negative controls); CC comparator reported, not judged.
-- Runner: a script that calls statexplore.mi engine (mi) then statexplore.mi.routes.run per replicate; budget ~R × 3
-  DGPs × fit time; run on an idle machine (lessons: shared-machine load), raw per-replicate results archived.
+Predeclared design (from `design.json`):
+- DGPs (known truth):
+  - D1 (n = 200): x ~ N(0,1), y = 1 + 0.5 x + e; y missing with P = plogis(-0.5 + 1.0 x) (MAR on x).
+    Estimands mean_y = 1.0, slope_y_on_x = 0.5. CC mean_y biased, CC slope unbiased; MI both approximately unbiased.
+  - D2 (n = 200): same model; x missing with P = plogis(-1.0 + 1.0 (y - 1)) (MAR on the outcome).
+    Estimands mean_x = 0.0, slope_y_on_x = 0.5. CC slope biased; MI with y as predictor approximately unbiased.
+  - D3 (n = 300): x, z ~ N(0,1), y = 1 + 0.5 x + 0.5 z + 0.5 x z + e; y missing with P = plogis(-0.5 + 0.8 x).
+    Estimand interaction_xz = 0.5. Variants: `misspecified` (y imputed from x and z only, no interaction) = ADVERSE
+    control that must show the interaction attenuated toward 0; `passive_interaction` (passive product xz = x*z).
+- Imputation: application engine `statexplore.mi.engine` (mice 3.20.0), method pmm, donors 5, m = 10, maxit = 10.
+- Pooling: Rubin's rules with Barnard-Rubin df (nu_com = n - k), 95% t interval, computed by the experiment script
+  itself (independent formulas, not the pool workstream's code). Methods compared: MI and complete case (CC).
+- Replications R = 500 per DGP; replicate r (1..500) of DGP d uses data seed 170000 + 1000 d + r (numpy
+  default_rng) and imputation seed 270000 + 1000 d + r. Every failed / refused replicate is counted and reported,
+  never re-drawn or dropped.
+- Outputs per cell (DGP x variant x estimand x method): bias, empirical SE, coverage, each with its Monte Carlo SE,
+  and the failure count.
+- Acceptance (predeclared): correctly specified MI |coverage - 0.95| <= 3 sqrt(0.95 x 0.05 / R_ok) (about 0.029 at
+  R_ok = 500) and |mean(estimate) - truth| <= 3 MC SE of the mean estimate; the misspecified D3 variant must show
+  the attenuation; CC is reported, not judged.
+- Run: `python pf17_run.py run --design design.json --out <results.jsonl> --reps 500 --work <folder>`, one R job at
+  a time on an otherwise idle machine, then `summarize`; the raw per-replicate lines are archived.
+
+Design history: an earlier draft of this README (pool workstream) described a different, never-pinned design
+(R = 2000, m = 20, five DGPs including logistic, Poisson and an outcome-omitting leakage control). It was superseded by
+`design.json`, which was pinned first and is the design the runner implements; the differences are recorded in
+`docs/v1.5.0/WS_FIX_NOTES.md` (item 1) as an open scope question, not silently adopted.

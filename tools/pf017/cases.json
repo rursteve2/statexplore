@@ -31,8 +31,10 @@
   ["mi_predeclared_defaults.json", "PF086_104/shared/mi_predeclared_defaults.json"]
  ],
  "supplements": [
-  ["tests/v150_rcode_data.py", "PF086_104/supplement/tests/v150_rcode_data.py"]
+  ["tests/v150_rcode_data.py", "PF086_104/supplement/tests/v150_rcode_data.py"],
+  ["tests/v150_migui_data.py", "PF086_104/supplement/tests/v150_migui_data.py"]
  ],
+ "excluded_sources": {"migui": "raw red-run outputs of the migui workstream's regression tests (test evidence of the pre-fix behaviour), not reference cases"},
  "empty_case_folders": {"PF101": "PF086_104/PF101_V15-PF16"},
  "parent_reuse": [
   ["PF086_104/PF086_V15-PF01/SX009_Missingness.csv", "PF042_048/datasets/SX009_Missingness.csv"],
@@ -256,9 +258,9 @@
   {
    "pf": "PF100", "num": 100, "provisional": "V15-PF15", "folder": "PF086_104/PF100_V15-PF15",
    "title": "Concise educational R routes: every route, exact / illustrative outputs, fresh R process, Unicode / non-syntactic names",
-   "requirements": ["R01", "R02", "R03", "R04", "R05", "R06"], "methods_06": ["X06"], "routes_08": [],
-   "inputs": "cases.json (route specifications, compared outputs, tolerances); data from supplement/tests/v150_rcode_data.py (seeds 1501 / 1502 / 1503)",
-   "generator": "supplement/tests/v150_rcode_data.py (copy of the repository test helper)",
+   "requirements": ["R01", "R02", "R03", "R04", "R05", "R06"], "methods_06": ["X06"], "routes_08": ["MI-R01", "MI-R02", "MI-R03", "MI-R04", "MI-R05"],
+   "inputs": "cases.json (route specifications, compared outputs, tolerances); data from supplement/tests/v150_rcode_data.py (seeds 1501 / 1502 / 1503); mi_cases.json (MI educational code bound to a stored pooled MI result, MI-R01..R05; data supplement/tests/v150_migui_data.py, seed 1555)",
+   "generator": "supplement/tests/v150_rcode_data.py and supplement/tests/v150_migui_data.py (copies of the repository test helpers)",
    "oracles": ["application typed result (oracle A) vs the exported educational script in a fresh Rscript --vanilla process (oracle B)"],
    "expected": ["cases.json (compared quantities and tolerances; values produced at test time)"],
    "tolerance": "closed form rel 1e-9; iterative optimizers at their own convergence criterion (1e-8 .. 1e-5); absolute floor 1e-12",
@@ -286,17 +288,17 @@
   {
    "pf": "PF102", "num": 102, "provisional": "V15-PF17", "folder": "PF086_104/PF102_V15-PF17",
    "title": "Repeated-data MI calibration / coverage experiment with known MAR truth and complete-case comparator (DESIGN)",
-   "requirements": ["M08", "M09", "M11"], "methods_06": ["MI09", "MI10"], "routes_08": ["MI-R03", "MI-R04", "MI-R05"],
-   "inputs": "design.json (3 DGPs, 500 replicates, predeclared seeds and criteria); README.md (pool workstream design text)",
+   "requirements": ["M08", "M09", "M11"], "methods_06": ["MI09", "MI10"], "routes_08": ["MI-R01", "MI-R03"],
+   "inputs": "design.json (authoritative: 3 DGPs, R = 500, m = 10, predeclared seeds and criteria); README.md (summary of design.json)",
    "generator": "shared/mi_tools/pf17_run.py (drives the application engine)",
    "oracles": ["designed Monte Carlo experiment with independent Rubin formulas in the experiment script"],
    "expected": ["design.json acceptance bands; smoke_10reps_summary.json is a smoke result, not a calibration claim"],
    "tolerance": "coverage within 0.95 +/- 3 MC SE; |bias| bands as predeclared",
-   "adverse": "misspecified interaction / leakage DGPs must fail (negative controls)",
+   "adverse": "D3 misspecified-interaction variant must show attenuation (negative control); no leakage DGP in this design (see notes)",
    "test_tokens": ["V15-PF17"],
    "steps": [],
    "not_run_reason": "design only: the 500-replicate run needs the application engine (integrator long run)",
-   "notes": "README.md (R = 2000, DGPs D1-D5) and design.json (R = 500, 3 DGPs) describe different designs: open item, reconcile before the long run."
+   "notes": "design.json is authoritative (pinned first, read by the runner); README.md summarizes it (reconciled in v0.17.0; an earlier README draft with R = 2000, m = 20 and five DGPs was never pinned as a design). Estimands are means and OLS coefficients computed by the experiment script on the engine completions (MI-R01 / MI-R03 scale); logistic, Poisson and a leakage DGP are not part of this design: open scope question for the owner, not silently added."
   },
   {
    "pf": "PF103", "num": 103, "provisional": "V15-PREC01", "folder": "PF086_104/PF103_V15-PREC01",

@@ -59,6 +59,7 @@
   "tests/test_v150_mi_engine.py::test_M04_pf05_passive_and_structural_native_replay"
  ],
  "PF091": [
+  "tests/test_v150_kit_cases.py::test_KIT150_red_pooling_defect_fails_pf06_only",
   "tests/test_v150_pool_pf06.py::test_M08_M10_rubin_vector_contrasts_and_D1",
   "tests/test_v150_pool_pf06.py::test_M08_PF043_fit_inputs_independent_of_R",
   "tests/test_v150_pool_pf06.py::test_M08_PF043_inherited_anchor_values",
@@ -158,6 +159,9 @@
   "tests/test_v150_teach_sim.py::test_T05_SIM11_tost_rate_matches_R_power"
  ],
  "PF100": [
+  "tests/test_v150_migui_pf15.py::test_R04_V15_PF15_MI_ADV_status_never_exact_and_unbound_record_keeps_rcode_contract",
+  "tests/test_v150_migui_pf15.py::test_R04_V15_PF15_MI_ADV_welch_has_no_concise_route_and_points_to_exact_code",
+  "tests/test_v150_migui_pf15.py::test_R04_V15_PF15_MI_educational_pooling_of_app_imputations_agrees",
   "tests/test_v150_rcode_adverse.py::test_R02_V15_PF15_changed_coding_or_rows_is_refused_by_the_script",
   "tests/test_v150_rcode_adverse.py::test_R02_V15_PF15_changed_filter_and_wrong_or_old_project",
   "tests/test_v150_rcode_adverse.py::test_R02_V15_PF15_missing_input_file_fails_clearly",
