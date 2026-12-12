@@ -257,7 +257,7 @@
     "Design description and checks (missing / zero weights, single-PSU strata)"
   ],
   "code": {
-    "method_id": "survey:mean"
+    "method_id": "C53"
   },
   "examples": [
     "ex.C53"

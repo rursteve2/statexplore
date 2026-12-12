@@ -239,7 +239,7 @@
     "Stored prediction basis for later predictions"
   ],
   "code": {
-    "method_id": "survey:linear"
+    "method_id": "C54"
   },
   "examples": [
     "ex.C54"

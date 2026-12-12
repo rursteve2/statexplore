@@ -249,7 +249,7 @@
     "Check: fewer than 40 participants"
   ],
   "code": {
-    "method_id": "mixed:engine=geepack"
+    "method_id": "C50"
   },
   "examples": [
     "ex.C50"

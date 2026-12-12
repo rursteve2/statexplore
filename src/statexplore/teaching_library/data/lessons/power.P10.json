@@ -244,7 +244,7 @@
     "A base-R script reproducing every number, with a self-check"
   ],
   "code": {
-    "method_id": "power:chi_square"
+    "method_id": "P10"
   },
   "examples": [
     "ex.P10"

@@ -312,7 +312,7 @@
     "Trajectory and random-effect plots"
   ],
   "code": {
-    "method_id": "mixed:engine=lme4"
+    "method_id": "C48"
   },
   "examples": [
     "ex.C48"

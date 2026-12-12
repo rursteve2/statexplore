@@ -23,7 +23,7 @@ from typing import Any
 from PySide6.QtCore import QThread, Qt, Signal
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
-    QLabel, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QRadioButton,
+    QLabel, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QRadioButton, QScrollArea,
     QSpinBox, QSplitter, QTabWidget, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -187,7 +187,10 @@ class TeachingStudio2Page(QWidget):
         self.plots_btn.setToolTip("Open the model-based interaction plots, simple slopes and Johnson-Neyman page")
         self.plots_btn.clicked.connect(lambda: self.back_requested.emit("Teaching Studio"))
         ll.addWidget(self.plots_btn)
-        split.addWidget(left)
+        from ..widgets.layout import section_scroll
+
+        left.setMinimumWidth(220)
+        split.addWidget(section_scroll(left, 240))
         # ---- lesson area
         right = QWidget()
         rl = QVBoxLayout(right)
@@ -239,7 +242,7 @@ class TeachingStudio2Page(QWidget):
         er.addWidget(self.export_md_btn)
         er.addStretch(1)
         wl.addLayout(er)
-        self.tabs.addTab(w, "Lesson")
+        self.tabs.addTab(self._scroll(w), "Lesson")
         # example / your result
         w = QWidget()
         wl = QVBoxLayout(w)
@@ -250,10 +253,10 @@ class TeachingStudio2Page(QWidget):
                                     "current project file is never modified (you are asked to save it first).")
         self.sandbox_btn.clicked.connect(lambda *_: self.open_sandbox())
         wl.addWidget(self.sandbox_btn)
-        self.tabs.addTab(w, "Example / your result")
+        self.tabs.addTab(self._scroll(w), "Example / your result")
         # assumptions & alternatives
         self.assume_view = self._browser("Assumptions, alternatives and common mistakes")
-        self.tabs.addTab(self.assume_view, "Assumptions && alternatives")
+        self.tabs.addTab(self._scroll(self.assume_view), "Assumptions && alternatives")
         # code
         w = QWidget()
         wl = QVBoxLayout(w)
@@ -283,7 +286,7 @@ class TeachingStudio2Page(QWidget):
         self.exact_text = QPlainTextEdit()
         self.exact_text.setReadOnly(True)
         wl.addWidget(self.exact_text, 1)
-        self.tabs.addTab(w, "Code")
+        self.tabs.addTab(self._scroll(w), "Code")
         self._edu: Any = None
         self._exact_views: dict[str, Any] = {}
         # simulation
@@ -333,7 +336,7 @@ class TeachingStudio2Page(QWidget):
         wl.addWidget(self.sim_plot, 2)
         self.sim_text = self._browser("Simulation results (text alternative)")
         wl.addWidget(self.sim_text, 1)
-        self.tabs.addTab(w, "Simulation")
+        self.tabs.addTab(self._scroll(w), "Simulation")
         self._build_sim_controls()
         # exercises
         w = QWidget()
@@ -367,7 +370,7 @@ class TeachingStudio2Page(QWidget):
         wl.addLayout(xr)
         self.ex_feedback = self._browser("Exercise feedback")
         wl.addWidget(self.ex_feedback, 1)
-        self.tabs.addTab(w, "Exercises")
+        self.tabs.addTab(self._scroll(w), "Exercises")
         self._ex_buttons: list[QWidget] = []
         self._ex_group: QButtonGroup | None = None
         # reporting
@@ -390,12 +393,21 @@ class TeachingStudio2Page(QWidget):
         wl.addLayout(rr)
         self.report_view = self._browser("Reporting guidance and examples")
         wl.addWidget(self.report_view, 1)
-        self.tabs.addTab(w, "Reporting")
+        self.tabs.addTab(self._scroll(w), "Reporting")
         # glossary & formulas
         self.glossary_view = self._browser("Glossary and formula reference")
-        self.tabs.addTab(self.glossary_view, "Glossary && formulas")
+        self.tabs.addTab(self._scroll(self.glossary_view), "Glossary && formulas")
         split.addWidget(right)
         split.setSizes([300, 900])
+
+    @staticmethod
+    def _scroll(w: QWidget) -> QScrollArea:
+        """Each tab scrolls on small screens instead of forcing a taller / wider window (EXT-A5-05)."""
+        sa = QScrollArea()
+        sa.setWidget(w)
+        sa.setWidgetResizable(True)
+        sa.setFrameShape(QScrollArea.NoFrame)
+        return sa
 
     def _browser(self, name: str) -> QTextBrowser:
         b = QTextBrowser()

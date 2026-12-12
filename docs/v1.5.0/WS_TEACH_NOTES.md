@@ -132,9 +132,11 @@ Regression runs of inherited files: see the final report (groups listed there).
    "statexplore" / "teaching_library" / "data"), "statexplore/teaching_library/data")]`. Without it the frozen page
    shows "The teaching library could not be loaded" (fail closed). Proposed kit check: frozen exe loads
    `teaching_library.load()` and the manifest digests match.
-2. **edu_code method ids**: lessons pass `code.method_id` = registry key for registry methods, else a route id
-   (`mixed:engine=lme4`, `power:two_t`, `survey:mean`, `eda:describe`, ...). The rcode workstream should accept these
-   or publish its own id list; mismatches render NOT_AVAILABLE with the reason (never a crash).
+2. **edu_code method ids**: lessons pass `code.method_id` = the production key for registry methods (e.g.
+   `t_welch`) and the coverage-matrix id otherwise (`C48`, `C53`, `P03`, `MI08`, ...), which the merged rcode API
+   (dev/v150 718052a, templates keyed by matrix id, routes by production key) accepts. `power.EQ` (`power:equiv_two`)
+   and `crosscutting.VAL` (`validation:kfold`) have no rcode template: the Code tab shows NOT_AVAILABLE with its
+   reason. Recheck after merge that each lesson's template resolves (suggested kit check).
 3. **MI result kinds**: `render.routes_for_result` assumes kinds starting `mi_` / `pooled`; reconcile with the mi /
    pool workstreams so MI results map to the specific MI lessons (currently MI09).
 4. **Sidebar**: new section "Teaching Studio 2.0" (18 sections; `tests/test_gui.py` count updated 17 -> 18). Kit /
@@ -166,3 +168,22 @@ packages.lock.json, numfmt.py, edu_code.py, registry, typed results, builders or
 
 Filled copy: `docs/v1.5.0/WS_TEACH_06_coverage.csv` (actual route ids, lesson ids, test ids, evidence, disposition)
 for all 97 rows; status `PASS_DEV` = developer-run on this branch, not candidate-bound.
+
+## 8. Regression runs on this branch (developer machine, 2026-12-12)
+
+| Files | Result |
+|---|---|
+| test_v150_teach_sim.py | 94 passed |
+| test_v150_teach_examples.py | 174 passed |
+| test_v150_teach_library.py + test_v150_teach_gui.py + test_acceptance_workflow.py + test_gui.py | 871 passed |
+| test_pb_teach, test_a6_tch, test_a7_teach, test_a5_teach | 669 passed |
+| test_gui_v11, test_v12_gui, test_w1_09_interface | 27 passed |
+| test_a6_gui (geometry at 6 screen sizes) | 22 passed (after making the Studio tabs / sidebar scrollable; it first failed: the new page raised the window minimum height to 861 px) |
+| test_f140_iso_gui, test_b2_iso_coding, test_b2_iso_audit, test_pb_iso, test_b3_iso | 78 passed |
+| test_a7_studio, test_f140_studio, test_a4_screening, test_a5_screen | 116 passed |
+| test_v132_gui, test_v133_gui, test_v134_gui, test_v136_gui | 25 passed, 1 skipped (pre-existing skip) |
+| test_w1_02_gui, test_w1_03_gui, test_w1_07_design, test_b2_iso_validation, test_pb_val | 71 passed |
+| test_a7_acceptance, test_f140_audit | passed (in the acceptance group, 13 passed) |
+
+Inherited tests changed: `tests/test_gui.py` and `tests/test_acceptance_workflow.py` section count 17 -> 18 (new
+"Teaching Studio 2.0" section). Not run here (whole suite / kit / ATA pilot): integrator.

@@ -243,7 +243,7 @@
     "A base-R script reproducing every number, with a self-check"
   ],
   "code": {
-    "method_id": "power:regression_incremental"
+    "method_id": "P09"
   },
   "examples": [
     "ex.P09"

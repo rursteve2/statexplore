@@ -226,7 +226,7 @@
     "Recruitment target for a planned n"
   ],
   "code": {
-    "method_id": "power:attrition"
+    "method_id": "P11"
   },
   "examples": [
     "ex.P11"

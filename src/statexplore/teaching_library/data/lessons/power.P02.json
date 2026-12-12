@@ -236,7 +236,7 @@
     "A base-R script reproducing every number, with a self-check"
   ],
   "code": {
-    "method_id": "power:paired_t"
+    "method_id": "P02"
   },
   "examples": [
     "ex.P02"

@@ -232,7 +232,7 @@
     "A base-R script reproducing every number, with a self-check"
   ],
   "code": {
-    "method_id": "power:two_prop"
+    "method_id": "P05"
   },
   "examples": [
     "ex.P05"

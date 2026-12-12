@@ -240,7 +240,7 @@
     "Crosstab: observed, row / column / total percentages, expected counts, chi-square test with Cramer's V and expected-count advice"
   ],
   "code": {
-    "method_id": "eda:describe"
+    "method_id": "C51"
   },
   "examples": [
     "ex.C51"

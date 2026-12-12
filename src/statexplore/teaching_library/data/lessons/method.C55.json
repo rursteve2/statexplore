@@ -214,7 +214,7 @@
     "Design-adjusted test of independence: Rao-Scott F, df1, df2, p"
   ],
   "code": {
-    "method_id": "survey:crosstab"
+    "method_id": "C55"
   },
   "examples": [
     "ex.C55"

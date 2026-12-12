@@ -255,7 +255,7 @@
     "A base-R script reproducing every number, with a self-check"
   ],
   "code": {
-    "method_id": "power:two_t"
+    "method_id": "P03"
   },
   "examples": [
     "ex.P03"

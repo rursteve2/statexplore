@@ -196,7 +196,7 @@
     "Observed vs imputed proportions per set"
   ],
   "code": {
-    "method_id": "mi:MI04"
+    "method_id": "MI04"
   },
   "examples": [],
   "simulations": [

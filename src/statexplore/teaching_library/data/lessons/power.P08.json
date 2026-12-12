@@ -246,7 +246,7 @@
     "A base-R script reproducing every number, with a self-check"
   ],
   "code": {
-    "method_id": "power:regression_overall"
+    "method_id": "P08"
   },
   "examples": [
     "ex.P08"

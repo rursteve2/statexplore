@@ -227,7 +227,7 @@
     "A base-R script reproducing every number, with a self-check"
   ],
   "code": {
-    "method_id": "power:one_t"
+    "method_id": "P01"
   },
   "examples": [
     "ex.P01"

@@ -264,7 +264,7 @@
     "Predicted probabilities: conditional and population-average (glmer)"
   ],
   "code": {
-    "method_id": "mixed:engine=glmer"
+    "method_id": "C49"
   },
   "examples": [
     "ex.C49"

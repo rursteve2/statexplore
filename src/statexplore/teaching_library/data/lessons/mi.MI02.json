@@ -215,7 +215,7 @@
     "Refusal reason when ineligible"
   ],
   "code": {
-    "method_id": "mi:MI02"
+    "method_id": "MI02"
   },
   "examples": [],
   "simulations": [

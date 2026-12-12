@@ -245,7 +245,7 @@
     "Refusal reasons for unsupported routes"
   ],
   "code": {
-    "method_id": "mi:MI09"
+    "method_id": "MI09"
   },
   "examples": [],
   "simulations": [

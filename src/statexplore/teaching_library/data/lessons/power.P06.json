@@ -237,7 +237,7 @@
     "A base-R script reproducing every number, with a self-check"
   ],
   "code": {
-    "method_id": "power:correlation"
+    "method_id": "P06"
   },
   "examples": [
     "ex.P06"
