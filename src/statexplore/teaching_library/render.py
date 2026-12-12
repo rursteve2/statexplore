@@ -208,6 +208,12 @@ def routes_for_result(result: Any) -> list[str]:
                 "procedure_cv"):
         sch = inputs.get("scheme")
         return [f"validation:{sch}"] if sch else ["validation:kfold"]
+    if kind == "mi_pooled":             # v1.5 MI workspace (statexplore.mi.results): the stored route id first
+        rid = str(inputs.get("route_id") or "")
+        out = [f"mi:{rid}"] if rid.startswith("MI-R") else []
+        return out + (["mi:MI14"] if rid == "MI-R17" else ["mi:MI09"]) + ["mi:MI08"]
+    if kind == "mi_sensitivity":
+        return ["mi:MI-R21", "mi:MI11"] if inputs.get("kind") == "delta" else ["mi:MI10"]
     if kind.startswith("mi_") or kind.startswith("pooled"):
         return ["mi:MI09"]
     return []
