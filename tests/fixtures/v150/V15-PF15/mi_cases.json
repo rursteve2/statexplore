@@ -1,0 +1,28 @@
+{
+  "schema": "v15-pf15-mi/1",
+  "purpose": "MI educational code bound to a stored pooled MI result (migui item 3): the educational script's section that pools the app's OWN imputations (consented long export with .imp = 0) in a FRESH ordinary Rscript (mice::as.mids -> with() -> mice::pool) must agree with the app's pooled typed record for MI-R01..R05. The script's own mice(m, seed) section draws DIFFERENT imputations (one call, not the app's per-chain L'Ecuyer streams): its draws are never compared and the status never claims EXACT_EQUIVALENT.",
+  "data": {"generator": "tests/v150_migui_data.py::mi_frame", "seed": 1555, "n": 80, "measures": {"g": "nominal", "ev": "binary"}},
+  "plan": {"targets": ["x", "y", "y2", "ev", "cnt"], "auxiliaries": ["g", "expo"], "purpose": "inference", "m": 3, "maxit": 3, "seed": 15101},
+  "oracles": {
+    "A": "the application's pooled record (statexplore.mi.routes.run: production builder body per completed dataset, Rubin pooling in Python, runtime mice::pool.scalar cross-check)",
+    "B": "the educational script exported with the consented long file, run in a fresh Rscript --vanilla with only the pinned library: mice::as.mids(long) -> with(imp_app, <concise model call>) -> mice::pool(fit_app, dfcom = <declared>) (mice's own pool / barnard.rubin)"
+  },
+  "probes": {"est": "summary(pooled_app)$estimate", "se": "summary(pooled_app)$std.error", "df": "summary(pooled_app)$df", "m": "pooled_app$m"},
+  "tolerance": {
+    "closed_form": {"rel": 1e-9, "abs": 1e-12, "applies": "t-test / lm routes (identical closed-form fits on identical completed data)"},
+    "iterative": {"rel": 1e-6, "abs": 1e-12, "applies": "glm IRLS routes (glm epsilon 1e-8 on both sides; README tolerance rule, never widened)"},
+    "df": "same class as the route; Inf compared as Inf"
+  },
+  "cases": [
+    {"case_id": "PF15-MI-R01a", "route": "MI-R01", "key": "t_one_sample", "variables": {"dependent": ["y"]}, "options": {"mu": 0.0}, "class": "closed_form", "terms": 1},
+    {"case_id": "PF15-MI-R01b", "route": "MI-R01", "key": "t_independent", "variables": {"dependent": ["y"], "group": ["g"]}, "options": {}, "class": "closed_form", "terms": 1},
+    {"case_id": "PF15-MI-R02", "route": "MI-R02", "key": "t_paired", "variables": {"first": ["y"], "second": ["y2"]}, "options": {}, "class": "closed_form", "terms": 1},
+    {"case_id": "PF15-MI-R03", "route": "MI-R03", "key": "lm", "variables": {"dependent": ["y"], "predictors": ["x", "g"]}, "options": {}, "class": "closed_form", "terms": 3},
+    {"case_id": "PF15-MI-R04", "route": "MI-R04", "key": "logistic", "variables": {"dependent": ["ev"], "predictors": ["x", "g"]}, "options": {"event": "yes"}, "class": "iterative", "terms": 3},
+    {"case_id": "PF15-MI-R05", "route": "MI-R05", "key": "glm_poisson", "variables": {"dependent": ["cnt"], "predictors": ["x", "g"], "exposure": ["expo"]}, "options": {}, "class": "iterative", "terms": 3}
+  ],
+  "adverse": [
+    {"case_id": "PF15-MI-ADV-welch", "key": "t_welch", "variables": {"dependent": ["y"], "group": ["g"]}, "expect": "no concise MI route claims agreement (Welch df convention = minimum per-imputation Welch df; lm-based pooling would change the method): status NOT_AVAILABLE with the pointer to the exact reproduction code"},
+    {"case_id": "PF15-MI-ADV-status", "expect": "every bound MI educational script has status EQUIVALENT_ESTIMAND_DIFFERENT_METHOD with a stated difference naming the imputation draws, never EXACT_EQUIVALENT"}
+  ]
+}
