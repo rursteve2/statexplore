@@ -1,0 +1,136 @@
+"""Typed pooled-result records (v1.5.0 M13; OD24): schema, integrity digest, version-aware reader and display.
+
+A pooled record (statexplore.mi.routes.run) is the immutable stored value of a pooled MI analysis: pooled estimates
+(default view), per-imputation estimates / SEs / status / warnings, within / between / total variance, m, df and its
+convention, FMI, status and reason, sample flow, metric refusals, the exact identities of the imputation set / plan and
+of the route (route id, capability id, pooling and routes versions) and the exact R code of the per-imputation fits.
+It follows the conventions of core.typed_result (a NEW schema id, canonical JSON, execution-status vocabulary
+ok / warning / invalid / nonestimable / failed / refused, records never re-derived over), but is its own schema: pooled
+results are not AnalysisResult tables, so the inherited typed kinds and their inventories are untouched.
+
+Numbers are stored unrounded; every displayed number goes through statexplore.core.numfmt.
+"""
+from __future__ import annotations
+
+import copy
+import math
+from typing import Any
+
+from ..core import numfmt
+from ..core.identity import canonical, digest
+from .routes import RESULT_SCHEMA
+
+READABLE = (RESULT_SCHEMA,)
+SENSITIVITY_READABLE = ("sx-mi-sensitivity/1.0",)
+STATUSES = ("ok", "warning", "invalid", "nonestimable", "failed", "refused", "partial")
+
+
+class RecordError(ValueError):
+    pass
+
+
+def _clean(x: Any) -> Any:
+    """JSON-safe copy: NaN never stored (None), infinities spelled out."""
+    if isinstance(x, float):
+        if math.isnan(x):
+            return None
+        if math.isinf(x):
+            return "Inf" if x > 0 else "-Inf"
+        return x
+    if isinstance(x, dict):
+        return {str(k): _clean(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_clean(v) for v in x]
+    return x
+
+
+def seal(record: dict[str, Any]) -> dict[str, Any]:
+    """Freeze a pooled record for storage: JSON-safe copy plus the SHA-256 of its canonical JSON (without the seal)."""
+    if record.get("schema") not in READABLE:
+        raise RecordError(f"not a pooled MI record (schema {record.get('schema')!r})")
+    if record.get("status") not in STATUSES:
+        raise RecordError(f"unknown status {record.get('status')!r}")
+    body = _clean({k: v for k, v in record.items() if k != "record_digest"})
+    canonical(body)          # raises on anything without a canonical encoding
+    body["record_digest"] = digest({k: v for k, v in body.items() if k != "record_digest"})
+    return body
+
+
+def verify(record: Any) -> dict[str, Any]:
+    """Version-aware reader: only known schemas, intact digest; returns a deep copy (stored values are never edited
+    or re-derived; a correction is a read-time notice)."""
+    if not isinstance(record, dict):
+        raise RecordError("record is not a mapping")
+    schema = record.get("schema")
+    if schema not in READABLE:
+        raise RecordError(f"unknown pooled-record schema {schema!r}: preserved, not interpreted")
+    want = record.get("record_digest")
+    if not want:
+        raise RecordError("record has no digest (not sealed)")
+    got = digest({k: v for k, v in record.items() if k != "record_digest"})
+    if got != want:
+        raise RecordError("record digest mismatch: the stored pooled result was altered")
+    return copy.deepcopy(record)
+
+
+def _num(x: Any) -> Any:
+    if x == "Inf":
+        return math.inf
+    if x == "-Inf":
+        return -math.inf
+    return x
+
+
+def display(record: dict[str, Any]) -> dict[str, Any]:
+    """Display tables (formatted only through core.numfmt; raw values stay in the record): the pooled table (default
+    view), the variance components, the per-imputation estimates, joint tests, and every refusal / note."""
+    out: dict[str, Any] = {"title": f"Pooled analysis ({record.get('production_key')}, m = {record.get('m')})",
+                           "status": record.get("status"), "message": record.get("message", "")}
+    terms = record.get("terms") or []
+    if terms:
+        rows = []
+        for t in terms:
+            if t.get("status") != "ok":
+                rows.append([t["term"], numfmt.NONESTIMABLE, "", "", "", "", "", t.get("reason", "")])
+                continue
+            iv = numfmt.fmt_interval(_num(t["qbar"]), _num(t["ci_low"]), _num(t["ci_high"]))
+            lp10 = t["log_p"] / math.log(10) if t.get("log_p") is not None else None
+            row = [t["term"], iv.estimate, numfmt.fmt_num(t["se"], kind="se"), f"[{iv.lower}, {iv.upper}]",
+                   numfmt.fmt_num(_num(t["df"]), kind="df"), numfmt.fmt_num(t["fmi"], kind="probability"),
+                   numfmt.fmt_p(t["p"], log10_p=lp10), iv.warning or ""]
+            if t.get("ratio"):
+                r = t["ratio"]
+                ri = numfmt.fmt_interval(_num(r["estimate"]), _num(r["ci_low"]), _num(r["ci_high"]))
+                row.append(f"{r['name']} {ri.estimate} [{ri.lower}, {ri.upper}]")
+            rows.append(row)
+        out["pooled"] = {"columns": ["term", "estimate", "SE", f"{int(round(100 * record.get('level', 0.95)))}% CI",
+                                     "df", "FMI", "p", "display note"] + (["ratio"] if record.get("ratio_name") else []),
+                         "rows": rows}
+        out["variance"] = {"columns": ["term", "within (ubar)", "between (b)", "total (t)", "riv", "lambda", "FMI"],
+                           "rows": [[t["term"], *numfmt.fmt_many([t["ubar"], t["b"], t["t"]], kind="se"),
+                                     numfmt.fmt_num(t["riv"], kind="ratio"),
+                                     numfmt.fmt_num(t["lambda"], kind="probability"),
+                                     numfmt.fmt_num(t["fmi"], kind="probability")]
+                                    for t in terms if t.get("status") == "ok"]}
+    per = record.get("per_imputation") or []
+    if per:
+        names = [t["term"] for t in terms]
+        out["per_imputation"] = {"columns": ["imputation", "status"] + names, "rows": [
+            [str(p["imputation"]), p["status"]] + [numfmt.fmt_num(p.get("estimates", {}).get(n)) if p.get("estimates")
+                                                   else numfmt.MISSING for n in names]
+            for p in per]}
+    tests = (record.get("joint_tests") or []) + (record.get("term_tests") or [])
+    if tests:
+        out["joint_tests"] = {"columns": ["test", "method", "F", "df1", "df2", "p", "status"], "rows": [
+            [x.get("name") or x.get("term"), x.get("method", ""),
+             numfmt.fmt_num(x.get("F"), kind="stat") if x.get("F") is not None else numfmt.NONESTIMABLE,
+             numfmt.fmt_num(x.get("df1"), kind="df"), numfmt.fmt_num(_num(x.get("df2")), kind="df"),
+             numfmt.fmt_p(x.get("p"), log10_p=None if x.get("log_p") is None else x["log_p"] / math.log(10)),
+             x.get("status", "")] for x in tests]}
+    out["refusals"] = [f"{m['capability_id']}: {m['reason']}" for m in record.get("metric_refusals") or []]
+    out["notes"] = list(record.get("notes") or [])
+    ident = record.get("identity") or {}
+    out["provenance"] = (f"route {record.get('route_id')} ({record.get('capability_id')}); imputation set "
+                         f"{ident.get('set_id') or '?'} / plan {ident.get('plan_id') or '?'}; "
+                         f"{record.get('pooling_version')}; complete-data df: {record.get('df_convention', '')}")
+    return out
