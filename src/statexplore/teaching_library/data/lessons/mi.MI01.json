@@ -1,8 +1,8 @@
 {
   "id": "mi.MI01",
-  "version": 1,
+  "version": 2,
   "kind": "mi",
-  "status": "conditional",
+  "status": "supported",
   "title": "Missingness overview and pattern diagnostics",
   "summary": "Describes how much is missing, where, and in which combinations, before any imputation decision; descriptive evidence, not a classifier of the missingness mechanism.",
   "matrix_ids": [
@@ -58,14 +58,14 @@
       {
         "id": "cannot",
         "heading": "What you cannot conclude",
-        "text": "The overview cannot tell you *why* values are missing. Rows with missing pain scores may differ from the others, but the data cannot prove that missingness is random.\n\nAvailability depends on the MI workspace of this build; the lesson describes the contract and the statistics, not an executed analysis."
+        "text": "The overview cannot tell you *why* values are missing. Rows with missing pain scores may differ from the others, but the data cannot prove that missingness is random.\n\nIn StatExplore 1.5 this is available in the Missing Data & Imputation workspace."
       }
     ],
     "intermediate": [
       {
         "id": "availability",
         "heading": "Availability",
-        "text": "**Availability (conditional).** This lesson teaches the statistics and the rules of StatExplore 1.5's Missing Data & Imputation contract. Whether this route can actually be run depends on the MI workspace of your build: if the workspace does not list the route as enabled, or refuses it, no imputation or pooled result exists for it. Nothing in this lesson is a result computed from your data."
+        "text": "**Availability.** Implemented in StatExplore 1.5, Missing Data & Imputation workspace: Overview and Patterns tabs: counts with both denominators (all rows and eligible rows), patterns, co-missingness, observed-versus-missing comparisons with Holm-adjusted p values, and a missingness map whose display sample is labelled when it is capped. Nothing in this lesson is a result computed from your data; the workspace shows results only for your frozen data view."
       },
       {
         "id": "view",
@@ -282,6 +282,6 @@
     "teaching_library_rev2",
     "r_core_2026"
   ],
-  "reviewed": "2026-12-11",
-  "notes": "Conditional lesson (status 'conditional'): written from the v1.5.0 missing-data / MI statistical contract (handoff document 03, route matrix 08) and rev2 topics T01/T02 while the MI workspace is implemented in parallel. R behaviour quoted for mice refers to the pinned mice 3.20.0. Re-review against the integrated MI workspace before the status is changed to 'supported'."
+  "reviewed": "2026-12-12",
+  "notes": "Supported since the v1.5.0 MI workspace integration (migui): written from the missing-data / MI statistical contract (handoff 03, route matrix 08) and rev2 topics T01/T02; availability text re-reviewed against the integrated workspace (docs/v1.5.0/WS_MIGUI_NOTES.md). R behaviour quoted for mice refers to the pinned mice 3.20.0."
 }

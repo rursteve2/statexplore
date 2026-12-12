@@ -1173,16 +1173,16 @@ Work dir `E:\sx_v150_work` (BRIEF_COMMON.md, mkwt/mkpin/mkhelpers, t_/py_/g_<ws>
 - [x] API stubs: core/numfmt.py (precision), export/edu_code.py (educational R code)
 
 ## Phase 1 — workstreams (parallel worktrees E:\sx_v15_<ws>, branches v15/<ws>)
-- [ ] mi: M01-M07, MNAR imputation side of M11; V15-PF01-05, PF13, PF16 (storage), PF17
-- [ ] pool: M08-M10, M12, M13, M11 comparisons; MI-R01..R22; V15-PF06-12
-- [ ] teach: T01-T09, SIM01-11, V15-PF14, 06 matrix lesson coverage
+- [x] mi: M01-M07 (merged d79018e as 9f0f681; privacy fix uncommitted, needs test run) M01-M07, MNAR imputation side of M11; V15-PF01-05, PF13, PF16 (storage), PF17
+- [x] pool (merged ca46182): M08-M10, M12, M13, M11 comparisons; MI-R01..R22; V15-PF06-12
+- [x] teach (merged 4f151ef): T01-T09, SIM01-11, V15-PF14, 06 matrix lesson coverage
 - [x] rcode: R01-R06, V15-PF15 (merged 718052a; open: MI binding, owner-review list)
-- [ ] prec: A11 adaptive precision (policy doc + pinned tests first)
-- [ ] carry: A07 OD-01, A08 AUD-T01, A09 QUAL-01, A10 QUAL-04
+- [x] prec (merged 090c8f2): A11 adaptive precision (policy doc + pinned tests first)
+- [x] carry (merged cfd8f73; A09 cause not established -> owner disposition; A10 real-display B2/B3 rerun pending): A07 OD-01, A08 AUD-T01, A09 QUAL-01, A10 QUAL-04
 ## Phase 2 — second wave
-- [ ] migui: Missing Data & Imputation workspace on the mi/pool API (Overview, Patterns, MCAR, Plan, Run, Sets,
+- [ ] migui (running, v15/migui): Missing Data & Imputation workspace on the mi/pool API (Overview, Patterns, MCAR, Plan, Run, Sets,
       Pooled, Sensitivity, Code & Audit), MI teaching links + MI educational code binding
-- [ ] kit/ATA: new kit checks (MI, teaching, edu code, precision, native dialogs), ATA adapter/contract version for
+- [ ] kit/ATA/PF v0.17/runner prep + packaging (running, v15/kit): new kit checks (MI, teaching, edu code, precision, native dialogs), ATA adapter/contract version for
       v1.5 (worker.R unchanged), Permanent Fixtures v0.17.0 (append-only), bound qualification runner (from 0.9.2-F140.3)
 ## Phase 3 — integration and freeze
 - [ ] merge, full cumulative suite, registers (requirements 07, methods 06, MI routes 08, defects, gates, tests)
@@ -1195,3 +1195,11 @@ Work dir `E:\sx_v150_work` (BRIEF_COMMON.md, mkwt/mkpin/mkhelpers, t_/py_/g_<ws>
 ## Phase 5 — publication
 - [ ] tag build commit v1.5.0, publish exact portable + source + kits + runner + fixtures + evidence + SHA256SUMS
 - [ ] verify public digests/download, Latest; README; memory
+
+## Integration log
+- 47176ec: combined v1.5 files 1,616 passed / 1 opt-in skip after two cross-workstream test fixes
+- 9f0f681: mi merged; MI + registry + project compat 155 passed
+- Pending owner: mi test-run permission; MI-R12/13/14/20 refuse vs packages; F140-QUAL-01 disposition; real-display runs
+- Integrator defaults (to record in decision register): Welch df_com = min; prop_one logit Wald labelled; glm default
+  convergence disclosed; D3 not implemented; numfmt 3-decimal floor kept; exports v1.4 format unless opted in;
+  project format 3 only with imputation sets; short MI code labelled not exact for draws

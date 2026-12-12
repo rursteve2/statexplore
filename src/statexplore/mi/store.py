@@ -446,10 +446,14 @@ def _assemble(mf: dict[str, Any], raw: Mapping[str, bytes], limits: D.ResourceLi
         if st.size != n * p:
             raise MIRefusal("mi.store.integrity", "state matrix has the wrong size")
         st = st.reshape(n, p).astype("int8")
-        where = {k: np.asarray(v, dtype="int64") for k, v in json.loads(raw["where.json"]).items()}
+        where_raw = {k: np.asarray(v, dtype="int64") for k, v in json.loads(raw["where.json"]).items()}
         layout = mf["layout"]
-        if [x["name"] for x in layout] != list(where) or any(len(where[x["name"]]) != x["count"] for x in layout):
+        # where.json is written with sorted keys; the layout is in visit order (v1.5.0 migui fix: a visit order that
+        # is not alphabetical made every such set unreadable). Same names and counts required; visit order restored.
+        if sorted(x["name"] for x in layout) != sorted(where_raw) or len(layout) != len(where_raw) \
+                or any(len(where_raw[x["name"]]) != x["count"] for x in layout):
             raise MIRefusal("mi.store.integrity", "imputed cell layout does not match the positions")
+        where = {x["name"]: where_raw[x["name"]] for x in layout}
         for x in layout:
             pos = where[x["name"]]
             j = names.index(x["name"])

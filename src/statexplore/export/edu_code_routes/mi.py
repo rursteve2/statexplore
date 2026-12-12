@@ -16,6 +16,7 @@ from .rsafe import Names, comment_text, r_number, r_str, rvec_str
 from .writer import DATA_FILE, Script
 
 EX = "EXACT_EQUIVALENT"
+DIFF = "EQUIVALENT_ESTIMAND_DIFFERENT_METHOD"
 MICE_METHODS = {"pmm", "norm", "norm.nob", "norm.boot", "norm.predict", "mean", "logreg", "logreg.boot", "polyreg",
                 "polr", "lda", "cart", "rf", "sample", "midastouch", "2l.norm", "2l.pan", "2lonly.norm", "2lonly.pmm",
                 "quadratic", "ri", ""}
@@ -32,6 +33,13 @@ def _model_call(analysis: dict[str, Any], nm: Names) -> str:
     y = analysis["outcome"]
     preds = list(analysis.get("predictors") or [])
     r = " + ".join(nm.s(p) for p in preds) or "1"
+    if kind == "t_one_sample":                    # the mean: lm(y ~ 1) has coefficient = mean, SE = sd / sqrt(n)
+        return f"lm({nm.s(y)} ~ 1)"
+    if kind == "t_paired":                        # the mean difference first - second of the pairs
+        return f"lm(I({nm.s(y)} - {nm.s(analysis['second'])}) ~ 1)"
+    if kind == "t_independent":                   # difference first group - second group (as t.test): the second
+        g = analysis["group"]                     # group is the reference level of the regression
+        return f"lm({nm.s(y)} ~ stats::relevel({nm.s(g)}, ref = {r_str(analysis['reference'])}))"
     if kind == "lm":
         return f"lm({nm.s(y)} ~ {r})"
     if kind == "logistic":
@@ -39,38 +47,77 @@ def _model_call(analysis: dict[str, Any], nm: Names) -> str:
     if kind == "poisson":
         off = analysis.get("exposure")
         return f"glm({nm.s(y)} ~ {r}{f' + offset(log({nm.s(off)}))' if off else ''}, family = poisson())"
+    if kind == "t_welch":
+        raise PlanError("no concise MI code for the Welch t test: its pooled df convention (minimum per-imputation "
+                        "Welch df) has no short mice::pool equivalent; a regression-based pooling would change the method")
     raise PlanError(f"no concise MI analysis route for model {kind!r}")
 
 
+def _pool_call(analysis: dict[str, Any], fit: str) -> str:
+    """mice::pool with the complete-data df of the app's route: Inf (normal reference) for the glm routes."""
+    return f"mice::pool({fit}, dfcom = Inf)" if analysis.get("dfcom") == "Inf" else f"mice::pool({fit})"
+
+
+APP_LONG_FILE = "imputations_long.csv"
+APP_DIFFERENCES = ("The imputation draws differ from StatExplore's: mice(m, seed) here makes ONE call with one random "
+                   "stream, while StatExplore runs each imputation as its own chain on L'Ecuyer-CMRG stream k of the "
+                   "seed, so the completed values, and therefore the pooled numbers, differ (same plan, same estimand). "
+                   "The section 'Pool StatExplore's own imputations' fits the same model to the app's completed data "
+                   "sets (exported with consent) and reproduces the app's pooled estimates, standard errors and df. "
+                   "The exact replay of the imputations themselves is the full reproduction code (Code & Audit).")
+
+
 def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, str], *, title: str = "",
-             data_file: str = DATA_FILE) -> Script:
-    """`columns`: original column name -> 'numeric' | 'character' (factor levels in plan['levels'][name])."""
+             data_file: str = DATA_FILE, app: dict[str, Any] | None = None) -> Script:
+    """`columns`: original column name -> 'numeric' | 'character' (factor levels in plan['levels'][name]).
+
+    `app` (a stored pooled MI result, see statexplore.mi.edu_binding): the data are the app's consented long export
+    (`.imp` = 0 original rows + the m completed data sets); the script imputes the incomplete rows with mice (draws
+    differ from the app's) AND pools the app's own completed data sets (as.mids -> with -> pool). Status is then
+    EQUIVALENT_ESTIMAND_DIFFERENT_METHOD with the stated difference; it never claims identical draws."""
     names = list(columns)
     nm = Names(names, syntactic_only=True)      # mice builds formulas from column names: plain names only
+    _model_call(analysis, nm)                   # an analysis without a concise route is refused before anything else
     methods = dict(plan.get("methods") or {})
     for v, m in methods.items():
         if v not in columns:
             raise PlanError(f"plan method for unknown variable {v!r}")
         if m not in MICE_METHODS and not str(m).startswith("~"):
             raise PlanError(f"unknown imputation method {m!r}")
-    s = Script(title=title or "Your analysis in R: multiple imputation and pooled analysis", status=EX,
-               route_id=f"edu.mi.{analysis.get('model', 'lm')}")
+    s = Script(title=title or "Your analysis in R: multiple imputation and pooled analysis",
+               status=EX if app is None else DIFF, route_id=f"edu.mi.{analysis.get('model', 'lm')}")
+    if app is not None:
+        s.differences = APP_DIFFERENCES
+        data_file = APP_LONG_FILE
     s.head_notes.append("Generated from the confirmed imputation plan and the fixed analysis model (not current "
                         "settings).")
     s.need("mice")
     levels = plan.get("levels") or {}
     cls = ", ".join(f"{r_str(c)} = {r_str(t)}" for c, t in columns.items())
-    D = [f"data_file <- {r_str(data_file)}   # the INCOMPLETE analysis data (missing cells empty), exported with consent",
-         "if (!file.exists(data_file)) stop(\"Data file not found: \", data_file, call. = FALSE)",
-         "your_data <- read.csv(data_file, check.names = FALSE, na.strings = \"\", fileEncoding = \"UTF-8\",",
-         f"  colClasses = c({cls}))"]
+    frame = "your_data" if app is None else "long"
+    if app is None:
+        D = [f"data_file <- {r_str(data_file)}   # the INCOMPLETE analysis data (missing cells empty), exported with consent"]
+    else:
+        D = [f"data_file <- {r_str(data_file)}   # StatExplore's long export (with consent, original rows included: "
+             "'.imp' = 0 original with its missing cells, 1..m completed; '.id' = original row id)"]
+    D += ["if (!file.exists(data_file)) stop(\"Data file not found: \", data_file, call. = FALSE)",
+          f"{frame} <- read.csv(data_file, check.names = FALSE, na.strings = \"\", fileEncoding = \"UTF-8\","]
+    if app is None:
+        D.append(f"  colClasses = c({cls}))")
+    else:
+        D.append(f"  colClasses = c(\".imp\" = \"integer\", \".id\" = \"character\", {cls}))")
     al = nm.aliased
     if al:
-        D.append(f"names(your_data)[match({rvec_str([o for o, _ in al])}, names(your_data))] <- {rvec_str([r for _, r in al])}")
+        D.append(f"names({frame})[match({rvec_str([o for o, _ in al])}, names({frame}))] <- {rvec_str([r for _, r in al])}")
     for c, lv in levels.items():
         ordered = c in (plan.get("ordered") or [])
-        D.append(f"{nm.dollar('your_data', c)} <- factor({nm.dollar('your_data', c)}, levels = {rvec_str(lv)}"
+        D.append(f"{nm.dollar(frame, c)} <- factor({nm.dollar(frame, c)}, levels = {rvec_str(lv)}"
                  + (", ordered = TRUE" if ordered else "") + ")")
+    if app is not None:
+        D += [f"stopifnot(all({rvec_str([nm.r[c] for c in names])} %in% names(long)), "
+              "0 %in% long$.imp)   # the original rows (.imp = 0) are needed",
+              f"your_data <- long[long$.imp == 0, {rvec_str([nm.r[c] for c in names])}]",
+              "rownames(your_data) <- NULL"]
     if plan.get("n_rows") is not None:
         D.append(f"stopifnot(nrow(your_data) == {int(plan['n_rows'])})")
     s.add("Data", *D)
@@ -112,22 +159,40 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
     s.add("Diagnostics", "plot(imp)          # chains: means / SDs of imputed values across iterations",
           "mice::densityplot(imp)   # imputed vs observed distributions")
     s.add("Analysis", f"fit <- with(imp, {_model_call(analysis, nm)})   # the same model in each completed data set",
-          "pooled <- mice::pool(fit)", f"summary(pooled, conf.int = TRUE, conf.level = {r_number(analysis.get('conf', 0.95))})"
+          f"pooled <- {_pool_call(analysis, 'fit')}",
+          f"summary(pooled, conf.int = TRUE, conf.level = {r_number(analysis.get('conf', 0.95))})"
           "   # Rubin's rules (Barnard-Rubin df)",
           "pooled$pooled[, c(\"term\", \"m\", \"riv\", \"lambda\", \"fmi\")]   # between-imputation share, FMI")
+    if app is not None:
+        s.add("Pool StatExplore's own imputations",
+              "# The m completed data sets made by StatExplore (same rows, same plan, the app's own draws):",
+              "imp_app <- mice::as.mids(long, .imp = \".imp\", .id = \".id\")",
+              f"fit_app <- with(imp_app, {_model_call(analysis, nm)})",
+              f"pooled_app <- {_pool_call(analysis, 'fit_app')}",
+              f"summary(pooled_app, conf.int = TRUE, conf.level = {r_number(analysis.get('conf', 0.95))})"
+              "   # equals the app's pooled estimates, SEs and df")
+        s.explain("mice::as.mids(long)", "Turns the exported long file (original rows .imp = 0 plus the m completed "
+                  "data sets) back into a mids object, so the same pooled analysis is fitted to StatExplore's own "
+                  "imputations.")
+        s.meta["mi_app"] = {"set_id": app.get("set_id", ""), "m": app.get("m"), "route_id": app.get("route_id", ""),
+                            "long_file": APP_LONG_FILE}
     s.explain("mice(..., method, predictorMatrix, seed)", "Chained-equation imputation following the confirmed plan; "
               "the seed reproduces the imputations in this mice version.")
     s.explain("with(imp, model)", "Fits the identical analysis model in each of the m completed data sets.")
     s.explain("pool(fit)", "Rubin's rules: never stack the completed sets as extra rows, never average SEs or p-values.")
     s.data_note = (f"Needs {data_file}: the incomplete analysis data (exported only with your consent), columns "
-                   + ", ".join(comment_text(n, 40) for n in names) + ".")
+                   + ", ".join(comment_text(n, 40) for n in names) + ".") if app is None else (
+        f"Needs {data_file}: the imputation set exported in long format WITH the original rows (.imp = 0), only with "
+        "your explicit consent (Missing Data & Imputation > Imputation Sets > Export), columns .imp, .id, "
+        + ", ".join(comment_text(n, 40) for n in names) + ".")
     s.meta["mi"] = {"m": int(plan["m"]), "maxit": int(plan["maxit"]), "seed": int(plan["seed"])}
     return s
 
 
 def plan_from_record(record: Any) -> tuple[dict, dict, dict] | None:
     """(plan, analysis, columns) of a stored pooled-MI result, or None when the record carries no plan in the layout
-    this module knows (the mi / pool workstreams' record layout is bound at integration)."""
+    this module knows. Layout (statexplore.mi.edu_binding.edu_values): values["mi_edu"] = {"plan", "analysis",
+    "columns", optional "app" (set id / m / route of the stored pooled record)}."""
     vals = getattr(record, "values", None) or {}
     mi = vals.get("mi_edu") or vals.get("mi_plan_edu")
     if not isinstance(mi, dict):
@@ -136,3 +201,9 @@ def plan_from_record(record: Any) -> tuple[dict, dict, dict] | None:
         return dict(mi["plan"]), dict(mi["analysis"]), dict(mi["columns"])
     except (KeyError, TypeError):
         return None
+
+
+def app_from_record(record: Any) -> dict[str, Any] | None:
+    vals = getattr(record, "values", None) or {}
+    mi = vals.get("mi_edu")
+    return dict(mi["app"]) if isinstance(mi, dict) and isinstance(mi.get("app"), dict) else None

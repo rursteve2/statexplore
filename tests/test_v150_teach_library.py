@@ -126,10 +126,16 @@ def test_T02_option_routes_are_explained():
                 assert les["options"].get(r, "").strip(), (lid, r)
 
 
+# v1.5.0 integration (migui): MI lessons whose routes the Missing Data & Imputation workspace implements are
+# "supported"; MI12 (design-aware multilevel / survey MI) and MI13 (MI-aware AMD / validation) teach refused routes and
+# stay "conditional" (WS_MIGUI_NOTES).
+MI_CONDITIONAL = {"mi.MI12", "mi.MI13"}
+
+
 def test_T02_mi_lessons_are_conditional_and_unsupported_claim_nothing():
     for lid, les in LIB.lessons.items():
         if les["kind"] == "mi":
-            assert les["status"] == "conditional"
+            assert les["status"] == ("conditional" if lid in MI_CONDITIONAL else "supported"), lid
         if les["status"] == "unsupported":
             assert les["routes"] == [] and "not" in json.dumps(les["levels"]).lower()
 
