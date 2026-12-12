@@ -53,7 +53,8 @@ Log: `logs/oracle_agreement.log` (0 disagreements; worst exact-vs-native relativ
   approximation above df = 4e5 (S12 / S13: pt's log p differs in the 13th digit; recorded as `logp_r_pt`, disclosure
   only). S12 / S13 p underflow to 0 in double precision: only log p is compared.
 - D1: Li, Raghunathan & Rubin (1991) statistic with Ttilde = (1 + riv) ubar; df2 Li et al. when nu_com is infinite,
-  Reiter (2007) when finite (as mitml 0.4-5). Reiter's df needs k(m-1) > 4 (VA6: nonestimable). Singular ubar: VA7
+  Reiter (2007) when finite (as mitml 0.4-5). Reiter's df is defined for k(m-1) > 4 and tends to 4 as k(m-1) -> 4 from above (VA6: df2 = 4, as mitml);
+  k(m-1) < 4 is undefined (VA8: nonestimable). Singular ubar: VA7
   nonestimable. `mice::D1(dfcom = Inf)` returns NaN df2 (mitml applies the Reiter branch with infinite vstar) — a
   disclosed native limitation; the asymptotic reference is Li et al. (mitml df.com = NULL).
 - D2 (from per-imputation chi-square statistics with common df k): mice 3.20.0 `D2.chisq`, F truncated at 0
@@ -83,3 +84,9 @@ pools m = 1 / negative variances without complaint — the application must refu
 ## Reproduction
 `python gen_cases.py; Rscript oracle_mice.R ...; python oracle_exact.py; python build_expected.py` (in this order).
 SHA-256 of every file: `SHA256SUMS`.
+
+## Changelog
+- revision 1 (8fa08d8 / 6676732): initial pin.
+- revision 2: VA6 corrected (k(m-1) = 4 is the limit 4 of Reiter's df, which mitml returns; revision 1 had declared it
+  nonestimable, which would have refused every 1-df term test at m = 5); VA8 added for the undefined k(m-1) < 4 case.
+  Found when pinning V15-PF08 A1 (the 1-df `grp` term at m = 5). No other value changed.

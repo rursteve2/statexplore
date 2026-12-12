@@ -129,6 +129,8 @@ for (k1, k2) in pairs:
 rows = []
 keys = sorted(set(exact) | set(native) | set(tailref), key=lambda k: (k[0], k[1]))
 for k in keys:
+    if k in native and k not in exact and k not in tailref and native[k]["value"] == "NaN":
+        continue   # native NaN of an undefined case (its predeclared status is the expectation)
     if k[1] in ("native_behavior", "native_error") or k[1].startswith("mice_pool.") or k[1] in (
             "F_mice_D1", "df2_mice_D1", "t_from_vector", "logp_r_pt"):
         continue

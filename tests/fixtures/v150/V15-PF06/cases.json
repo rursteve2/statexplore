@@ -1073,7 +1073,7 @@
   },
   {
    "id": "VA6",
-   "what": "D1 with finite dfcom but k(m-1) <= 4: Reiter df undefined",
+   "what": "D1 with finite dfcom and k(m-1) = 4: Reiter df at its limit 4",
    "terms": [
     "a",
     "b"
@@ -1126,8 +1126,46 @@
    ],
    "dfcom": 30,
    "status": "ok",
+   "d1_only": true
+  },
+  {
+   "id": "VA8",
+   "what": "D1 with finite dfcom and k(m-1) = 2 < 4: Reiter df undefined",
+   "terms": [
+    "a"
+   ],
+   "Q": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3.5
+    ]
+   ],
+   "U": [
+    [
+     [
+      1
+     ]
+    ],
+    [
+     [
+      1.2
+     ]
+    ],
+    [
+     [
+      0.9
+     ]
+    ]
+   ],
+   "dfcom": 30,
+   "status": "ok",
    "d1_status": "nonestimable",
-   "d1_reason": "reiter_t_le_4",
+   "d1_reason": "reiter_t_lt_4",
    "d1_only": true
   },
   {

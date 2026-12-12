@@ -5,4 +5,4 @@ EXCEPTION (disclosed native tail limitation) ('S10', 'logp') mpmath=-2.713765200
 EXCEPTION (disclosed native limitation) ('V05.D1[x,group]', 'df2_mice_D1'): native NaN; mice::D1(dfcom = Inf) -> NaN df2 (native limitation)
 shared keys compared: exact vs native; worst relative disagreement per class: {'alg': 4.467478242180107e-16, 'cond': 3.935305831012579e-15, 'tail(native vs mpmath)': 5.312425591706102e-13}
 cross-route identities checked: 33
-expected.csv rows: 643; disagreements: 0
+expected.csv rows: 648; disagreements: 0

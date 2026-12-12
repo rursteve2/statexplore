@@ -87,10 +87,13 @@ def d1(Qm: list[list[F]], Um: list[list[list[F]]], dfcom):
     Fv = sum((qbar[a] * Ti[a][c] * qbar[c] for a in range(k) for c in range(k)), F(0)) / k
     t = k * (m - 1)
     if dfcom != INF:
-        if t <= 4:
-            return dict(status="nonestimable", reason="reiter_t_le_4")
+        if t < 4:
+            return dict(status="nonestimable", reason="reiter_t_lt_4")
         a = r * t / (t - 2)
         vstar = (F(dfcom) + 1) / (F(dfcom) + 3) * dfcom
+        if t == 4:   # limit of Reiter's df as k(m - 1) -> 4 from above (z -> infinity)
+            return dict(status="ok", F=Fv, df1=F(k), df2=F(4), riv=r, qbar=qbar, ubar=ubar, B=B,
+                        T=[[ubar[a_][c] + (1 + F(1, m)) * B[a_][c] for c in range(k)] for a_ in range(k)])
         c0 = F(1, t - 4)
         c1 = vstar - 2 * (1 + a)
         c2 = vstar - 4 * (1 + a)

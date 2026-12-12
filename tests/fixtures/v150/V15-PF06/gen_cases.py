@@ -104,9 +104,13 @@ vector = [
          reason="m_lt_2"),
     dict(id="VA5", what="U shape does not match Q", terms=["a", "b"], Q=[[1, 0], [2, 1], [3, -1]],
          U=[[[1]], [[1]], [[1]]], dfcom=30, status="refused", reason="shape"),
-    dict(id="VA6", what="D1 with finite dfcom but k(m-1) <= 4: Reiter df undefined", terms=["a", "b"],
-         Q=[[1, 0], [2, 1], [3, -1]], U=[[[1, 0.2], [0.2, 2]]] * 3, dfcom=30, status="ok",
-         d1_status="nonestimable", d1_reason="reiter_t_le_4", d1_only=True),
+    # revision 2: k(m-1) = 4 exactly is the limit of Reiter's df (-> 4 as t -> 4+, the value mitml returns); only
+    # k(m-1) < 4 is undefined (VA8)
+    dict(id="VA6", what="D1 with finite dfcom and k(m-1) = 4: Reiter df at its limit 4", terms=["a", "b"],
+         Q=[[1, 0], [2, 1], [3, -1]], U=[[[1, 0.2], [0.2, 2]]] * 3, dfcom=30, status="ok", d1_only=True),
+    dict(id="VA8", what="D1 with finite dfcom and k(m-1) = 2 < 4: Reiter df undefined", terms=["a"],
+         Q=[[1], [2], [3.5]], U=[[[1]], [[1.2]], [[0.9]]], dfcom=30, status="ok",
+         d1_status="nonestimable", d1_reason="reiter_t_lt_4", d1_only=True),
     dict(id="VA7", what="singular Ubar for D1 (collinear covariance)", terms=["a", "b"],
          Q=[[1, 0], [2, 1], [3, -1], [2, 0]], U=[[[1, 1], [1, 1]]] * 4, dfcom=INF, status="ok",
          d1_status="nonestimable", d1_reason="singular_ubar", d1_only=True),
