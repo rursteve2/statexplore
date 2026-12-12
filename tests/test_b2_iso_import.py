@@ -281,11 +281,16 @@ def test_beta1_aud_04_close_during_import_never_opens_it(win, tmp_path):
     b_file = write_data(tmp_path, "B", frame(shift=100.0, seed=99))
     seen = track_imports(w)
     _start(w, gate, b_file)
+    pending = set(st._tasks)
+    assert pending, "the import must still be running when the window closes"
     w.close()
     gate.release(b_file)
-    wait_until(lambda: len(seen) == 1)
+    # v1.5.0 (V150-TEST-01, gui/state.py): after close -> AppState.cleanup() a late completion is dropped by the state
+    # itself, so it is never delivered to the closed window (before v1.5.0 it was delivered and refused there); either
+    # way the closed import never opens: wait until the import task has finished, then check nothing reached the window
+    wait_until(lambda: not (pending & st._tasks))
     QApplication.processEvents()
-    assert st.project is a
+    assert seen == [] and st.project is a
 
 
 def test_beta1_aud_04_discard_keeps_the_recovery_copy_until_the_project_is_replaced(win, tmp_path):
