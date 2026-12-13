@@ -26,7 +26,7 @@ work as PASS. Source authority: handoff 00–13 (revision 1.0, 2026-12-11), the 
 | Rscript SHA-256 / R version | @@PENDING:rscript_sha256; R 4.6.2 |
 | Python / dependency / license manifest | `_build.json` packages @@PENDING:package_manifest; new R package mice 3.20.0 (GPL ≥ 2); `r/packages.lock.json` and `worker.R` unchanged (ATA pins) |
 | Acceptance kit / ATA kit / evidence ZIP hashes | `StatExplore-1.5.0-Acceptance-Kit.zip` (`SX-ACC-1.5.0-1`, 396 checks) @@PENDING:sha256_acceptance_kit; `StatExplore-1.5.0-ATA-Pilot-Kit.zip` (adapter 0.10.0, `ATA-CONTRACT-1.9.0`) @@PENDING:sha256_ata_pilot_kit; `StatExplore-1.5.0-Evidence.zip` in the release `SHA256SUMS.txt` |
-| Runner / roster / fixtures hashes | Runner `1.0.0-F150.0` @@PENDING:sha256_runner (binding `BINDING_F150.json` @@PENDING:binding_sha256); source roster @@PENDING:roster_sha256; Permanent Fixtures v0.17.0 private archive `6e6a771f…` (KIT_PF017_NOTES.md), public derivative @@PENDING:sha256_pf_public_archive (OWN-150-08) |
+| Runner / roster / fixtures hashes | Runner `1.0.0-F150.1` @@PENDING:sha256_runner (binding `BINDING_F150.json` @@PENDING:binding_sha256); source roster @@PENDING:roster_sha256; Permanent Fixtures v0.17.0 private archive `6e6a771f…` (KIT_PF017_NOTES.md), public derivative @@PENDING:sha256_pf_public_archive (OWN-150-08) |
 | Freeze timestamp / evidence location | @@PENDING:freeze_time; evidence @@PENDING:evidence_location |
 | Developer internal qualification and release notes | Suite of record @@PENDING:suite_counts; `RELEASE_NOTES_v1.5.0.md` |
 
@@ -42,13 +42,13 @@ work as PASS. Source authority: handoff 00–13 (revision 1.0, 2026-12-11), the 
 | Open before freeze | P4 (proposed) | V150-TEACH-OBS-01, V150-MIGUI-02 | — | OPEN: fix or disposition required |
 | Carried P4 | P4 | F140-AUD-P4-3, F140-AUD-P4-4, F140-AUD-P4-6, BETA3-RB-05, M-01 (unchanged) | — | ACCEPTED_DECISION (v1.4.0) |
 
-## 3. Independent rounds and benchmark
+## 3. Separate qualification rounds (Q1 / Q2; not independent of the developer) and benchmark
 | Field | Q1 | Q2 |
 |---|---|---|
 | Run ID / timestamp / fresh workspace | @@PENDING:q1_run_id | @@PENDING:q2_run_id |
 | Exact source / portable / exe / runtime hashes | @@PENDING:q1_identity | @@PENDING:q2_identity |
 | Result ZIP / SHA-256 / manifest verification | @@PENDING:q1_zip | @@PENDING:q2_zip |
-| Stage inventory expected / actual | 35 stages planned (runner `1.0.0-F150.0`) / @@PENDING:q1_stages | 26 stages planned / @@PENDING:q2_stages |
+| Stage inventory expected / actual | 35 stages planned (runner `1.0.0-F150.1`) / @@PENDING:q1_stages | 26 stages planned / @@PENDING:q2_stages |
 | Source unique nodes / PASS / FAIL / SKIP / errors | @@PENDING:q1_source | @@PENDING:q2_source |
 | Frozen required check roster / actual | `SX-ACC-1.5.0-1` 396 declared / @@PENDING:q1_kit | @@PENDING:q2_kit |
 | ATA contract / routes / subtest reconciliation | @@PENDING:q1_ata | @@PENDING:q2_ata |

@@ -29,7 +29,7 @@ and a separate fresh-context AI review agent; it is not independent human certif
 | Acceptance kit contract | `SX-ACC-1.5.0-1`: 396 mandatory checks and 12 measurements = `SX-ACC-1.4.0-1` unchanged (345) + C15 7 + P15 5 + R15 4 + T15 4 + M15 11 + G15 11 + N1 9 |
 | ATA adapter / contract | adapter 0.10.0, `ATA-CONTRACT-1.9.0` (= 1.8.0 byte-identical + ATA-216 … ATA-219) |
 | Permanent Fixtures | v0.17.0 (v0.16.0 carried byte-identical + PF086 … PF104, append-only) |
-| Qualification runner | `1.0.0-F150.0` (from the v1.4.0 bound runner `0.9.2-F140.3`) |
+| Qualification runner | `1.0.0-F150.1` (revision of `1.0.0-F150.0`, which was derived from the v1.4.0 bound runner `0.9.2-F140.3`). F150.1 adds the owner's performance deferral (OWN-150-09). |
 | Provenance | `tools/sx_provenance.py`: @@PENDING:provenance_result |
 
 ### 1.1 Assets
@@ -43,7 +43,7 @@ and a separate fresh-context AI review agent; it is not independent human certif
 | `StatExplore-1.5.0-Acceptance-Kit.zip` (`SX-ACC-1.5.0-1`) | @@PENDING:sha256_acceptance_kit |
 | `StatExplore-1.5.0-ATA-Pilot-Kit.zip` (adapter 0.10.0) | @@PENDING:sha256_ata_pilot_kit |
 | Permanent Fixtures v0.17.0, public archive (`StatExplore_Permanent_Fixtures_v0.17.0` sanitized public derivative, decision OWN-150-08; file name @@PENDING:pf_public_archive_name) | @@PENDING:sha256_pf_public_archive |
-| Final qualification runner `1.0.0-F150.0` (file name @@PENDING:runner_asset_name) | @@PENDING:sha256_runner |
+| Final qualification runner `1.0.0-F150.1` (file name @@PENDING:runner_asset_name) | @@PENDING:sha256_runner |
 | `StatExplore-1.5.0-Evidence.zip` (consolidated qualification evidence, sanitized) | in `SHA256SUMS.txt` of the release (the archive contains these notes, so its hash cannot appear in them) |
 | `SHA256SUMS.txt` | the file itself |
 
@@ -160,10 +160,12 @@ Refused combinations show a stable capability id and a visible reason; none of t
 | Partial routes | ANOVA: Type III one-way / factorial only (RM / mixed / Welch ANOVA, Tukey, SS I / II refused); correlation: Pearson only; proportions / tables: prop_one (logit Wald, labelled), Pearson chi-square (D2); predictions: explicit data-independent grids only (AME / standardized margins, prediction intervals refused) | route capability ids (`mi_route_matrix_v1.5.0.csv`) |
 | Pooled metrics | No pooled AIC / BIC / R² / standardized beta / profile CI / averaged omnibus F; no LRT / D2 / D3 for quasi or Gamma; D3 not implemented (INT-150-04) | `mi.metric.*` |
 | MNAR | Ordinal / nominal targets, multilevel data, bounded targets | `mi.mnar.unsupported_type`, `mi.mnar.multilevel`, `mi.mnar.constraint` |
-| Educational R code | `NOT_AVAILABLE` routes (owner review list INT-150-11): multinomial mixed model (PQL), nlme with an uncorrelated slope or a nested cluster, locally numbered mixed-model ids, forced-exact pairwise Wilcoxon, ordinal one-sample sign / signed-rank, categorical-coded survey weights / FPC, EDA plots, Screening / AMD validation / comparisons, MI Welch t, interactions / polynomial terms under MI | reason shown; the full reproducibility code stays available |
+| Educational R code | `NOT_AVAILABLE` routes (list INT-150-11, approved by the owner, OWN-150-11): multinomial mixed model (PQL), nlme with an uncorrelated slope or a nested cluster, locally numbered mixed-model ids, forced-exact pairwise Wilcoxon, ordinal one-sample sign / signed-rank, categorical-coded survey weights / FPC, EDA plots, Screening / AMD validation / comparisons, MI Welch t, interactions / polynomial terms under MI | reason shown; the full reproducibility code stays available |
 | MI GUI | Custom contrasts / joint tests for pooled analyses are not editable in the window (V150-MIGUI-02); the Analysis Builder's results cannot be sent to the MI workspace | API exists; analysis is specified in the Pooled Analyses tab |
-| MI method (pmm) | With the default continuous method, predictive mean matching, regression slopes can be attenuated when the missing values sit in one tail of a predictor. In the 500-replicate PF102 study (n = 200), slope coverage was 0.900 and 0.926 against a 0.95 target, with bias of about −0.03. The same replicates imputed with `norm` met every criterion. For such data, consider choosing `norm` in the plan. | V150-PF17-01 (P4), owner decision OWN-150-10; `docs/v1.5.0/pf17/PF17_RESULTS.md` |
+| MI method (pmm) | With the default continuous method, predictive mean matching, regression slopes can be attenuated when the missing values sit in one tail of a predictor. In the 500-replicate PF102 study (n = 200), slope coverage was 0.900 and 0.926 against a 0.95 target, with bias of about −0.03. The same replicates imputed with `norm` met every band. Interactions are also attenuated under pmm: even with the passive product term xz in the plan, the PF102 interaction cell (n = 300) had coverage 0.856 and bias −0.057 (about −11 %), against 0.392 and −0.179 without it. For such data, consider choosing `norm` in the plan and include interaction terms in the imputation model. | V150-PF17-01 (P4), owner decision OWN-150-10; `docs/v1.5.0/pf17/PF17_RESULTS.md` |
 | Typed wording | `lm_hierarchical` records no design structure: its coefficients read "not verified" | F140-OD-01 note |
+| p-value display (P4) | Next to a user-chosen alpha (equivalence / non-inferiority, alpha from 0.001 to 0.25), a p value within rounding of alpha can display as alpha itself; for example, p = 0.0249996 shows "0.0250". The decision always uses the unrounded value, and the exact value is available on request. | G5 review F5 |
+| MI reports (P4) | Pooled MI reports do not restate m, the imputation method or the Rubin pooling rule; these are recorded in the imputation set and its plan | G5 review F9 |
 | Display | Pages that compose their own HTML (Research Design, Screening grid, Discovery detail, Studio) update on their next display, not live | A11 |
 | Residual items | F140-QUAL-01 (P4 monitoring, OWN-150-05); F140-AUD-P4-3, F140-AUD-P4-4, F140-AUD-P4-6, BETA3-RB-05, M-01 (P4, carried, owner-accepted for 1.4.0); open: V150-TEACH-OBS-01, V150-MIGUI-02 | `defect_register_v1.5.0.csv` |
 | Deferred to v1.8 | Installed operation, installer / upgrade / rollback / uninstall, physical display scaling, accessibility, clean-machine / VM qualification | INH-150-01: deferred, never PASS |
@@ -182,7 +184,10 @@ integrator defaults, review lists). Decisions of this cycle:
 | OWN-150-05 | 2026-12-12 | F140-QUAL-01 reclassified to a P4 monitoring item |
 | OWN-150-06 | 2026-12-12 | Real-display runs allowed when prompted |
 | OWN-150-07 | 2026-12-12 | The offline firewall block also covers the bundled `Rterm.exe` and `R.exe` |
-| OWN-150-08 | 2026-12-12 | The PF055_085 files containing the owner's e-mail are published as a sanitized public derivative verified against the private originals (finding: the files contain the owner's account name in repository URLs, not an e-mail address; the derivative replaces it, V150-PF-01) |
+| OWN-150-08 | 2026-12-12 | The carried PF055_085 files are published as a sanitized public derivative, verified against the private originals. The files contain the owner's account name in repository URLs, not an e-mail address; the owner confirmed the sanitized copy after that finding. |
+| OWN-150-09 | 2026-12-12 | Performance qualification deferred: no matched run against v1.4.0 and no new-workload calibration or timing. Recorded as DEFERRED_OWNER_APPROVED, not PASS. |
+| OWN-150-10 | 2026-12-12 | PF102 (V15-PF17): the pmm cells outside the predeclared bands are documented as known limitation V150-PF17-01. No application change. |
+| OWN-150-11 | 2026-12-12 | The list of educational R code routes that show NOT_AVAILABLE (INT-150-11) is approved as-is |
 
 Integrator defaults recorded for owner ratification (status PROPOSED_PENDING_OWNER_RATIFICATION): INT-150-01 Welch
 df_com = minimum; INT-150-02 prop_one logit Wald, labelled; INT-150-03 glm default convergence, disclosed; INT-150-04
@@ -209,7 +214,7 @@ ratification). Decisions in force from earlier releases: INH-150-01
 | Matched performance v1.4.0 vs v1.5.0 | DEFERRED_OWNER_APPROVED (OWN-150-09). There was no matched run and no new-workload calibration or timing, so this is not a pass. The acceptance kit's own measurements (cases 60, 61, A3, B1) are the only timing evidence. |
 | Offline (firewall block) | @@PENDING:offline_result |
 | Permanent Fixtures v0.17.0 runner | @@PENDING:pf_runner_result |
-| V15-PF17 (PF102) 500-replicate calibration run | 2000 results, 0 failed. Criteria met in 4 of 6 MI cells; the two pmm slope cells are outside the bands (a known pmm limitation, confirmed by a `norm` control). Passed with an owner-approved deviation (OWN-150-10). |
+| V15-PF17 (PF102) 500-replicate calibration run | 2000 results, 0 failed. All 4 predeclared-criteria MI cells (DGP 1-2) were evaluated: both means met the bands, and both pmm slope cells did not (a known pmm limitation; a `norm` diagnostic rerun meets every band). For DGP 3 the design states expectations only, not bands, and both were met: the misspecified model visibly attenuates the interaction, and the passive term reduces that attenuation, though residual attenuation remains (coverage 0.856). Passed with an owner-approved deviation (OWN-150-10). |
 | Fresh-context AI review (G5) | @@PENDING:ai_review_result |
 
 Developer-side workstream runs before the freeze (not candidate-bound, not qualification): mi 100 passed; pool 288

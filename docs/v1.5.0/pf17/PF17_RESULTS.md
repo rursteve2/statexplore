@@ -48,8 +48,9 @@ data are the same.
 | 2 | mean_x | 0.946 | +0.0028 (0.0039) |
 | 2 | slope_y_on_x | 0.954 | −0.0091 (0.0039) |
 
-Under `norm` every cell meets both predeclared bands. The engine, the pooling and the experiment are therefore correct.
-The slope shortfall comes from predictive mean matching itself: the missingness concentrates in one tail of the
+Under `norm` every cell meets both predeclared bands. This diagnostic was not predeclared. It shows that, on the same
+data with the same pooling code (the experiment's own Rubin formula, not the application's pooling module), the slope
+shortfall disappears when only the imputation method changes. That points to predictive mean matching itself: the missingness concentrates in one tail of the
 predictor, so the donors for those cases come from the observed region and the imputed slope is attenuated. This is a
 known limitation of pmm in small samples with tail-concentrated MAR. pmm is also mice's own default for continuous
 variables. Separately, the native-mice replay check (kit M15.engine.native_replay) shows that the engine reproduces
@@ -57,7 +58,12 @@ mice itself.
 
 ## Disposition
 
-- **Status:** PF17_500 is `PASS_WITH_EXPLICIT_APPROVED_DEVIATION`. 4 of the 6 MI cells met their criteria or
-  expectations. The 2 pmm slope cells do not meet the predeclared bands.
+- **Status:** PF17_500 is `PASS_WITH_EXPLICIT_APPROVED_DEVIATION`.
+  - Of the 4 MI cells with predeclared bands (DGP 1-2), the 2 means meet them and the 2 pmm slope cells do not.
+  - DGP 3 has expectations only. Both are met, but the congenial passive-interaction cell still shows residual
+    attenuation under pmm (coverage 0.856, bias −0.057, about −11 %). That attenuation is disclosed with the slope
+    limitation.
+- **Application pooling module:** verified separately against the PF06 / PF07 references (ATA-216 / ATA-217, kit
+  M15, and the G5 review's independent recomputation).
 - **Owner decision OWN-150-10 (2026-12-12):** document this as a known limitation, finding V150-PF17-01 (P4), with
-  the numbers in the release notes. There is no application change and the default method is unchanged.
+  the numbers in the release notes. The finding covers both the slope cells and the interaction cell. There is no application change and the default method is unchanged.

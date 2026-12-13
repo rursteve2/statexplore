@@ -209,14 +209,14 @@ def test_Q02_docs_decision_register_records_owner_and_integrator_decisions():
     dec = {r["decision_id"]: r for r in _read("decision_register_v1.5.0.csv")}
     assert all(f"OD{i:02d}" in dec for i in range(1, 27))
     owner = [r for r in dec.values() if r["kind"] == "OWNER_DECISION"]
-    assert len(owner) == 10 and all(r["status"] == "APPROVED" for r in owner)   # OWN-150-09 perf deferral, OWN-150-10 PF102
+    assert len(owner) == 11 and all(r["status"] == "APPROVED" for r in owner)   # OWN-150-09 perf deferral, OWN-150-10 PF102, OWN-150-11 edu-code list
     texts = " ".join(r["topic"] + " " + r["decision"] for r in owner).lower()
     for k in ("placeholder", "mi-r12", "p4 monitoring", "real-display runs", "rterm.exe", "sanitized public derivative",
               "idle window", "firewall"):
         assert k in texts, k
     ints = [r for r in dec.values() if r["kind"] == "INTEGRATOR_DEFAULT" and r["decision_id"] <= "INT-150-10"]
     assert len(ints) == 10 and all(r["status"] == "PROPOSED_PENDING_OWNER_RATIFICATION" for r in ints)
-    assert dec["INT-150-11"]["status"] == "OPEN_FOR_OWNER_REVIEW" and "mblogit" in dec["INT-150-11"]["decision"]
+    assert dec["INT-150-11"]["status"] == "APPROVED (OWN-150-11)" and "mblogit" in dec["INT-150-11"]["decision"]
     assert "HISTORICAL_TEST_BINDING" in dec["INT-150-12"]["evidence"]
     refs = set()
     for name in ("requirements_traceability_v1.5.0.csv", "mi_route_matrix_v1.5.0.csv", "defect_register_v1.5.0.csv",

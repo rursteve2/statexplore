@@ -76,7 +76,12 @@ def test_ext_a5_07_candidate_runtime_red_under_old_rule_green_under_new():
     c = Path(CAND)
     with pytest.raises(ValueError):            # red: the 0.5.0 rule (accepted Alpha.2 files only) blocks the candidate
         A.verify_runtime(Path(A2_ZIP), c / "R/bin/x64/Rscript.exe", c / "rlib")
-    assert A.verify_runtime(Path(A2_ZIP), c / "R/bin/x64/Rscript.exe", c / "rlib", runtime.RULE_CANDIDATE_A6) == 8844
+    # v1.5.0: the candidate is the 1.5.0 portable (+ mice 3.20.0): the alpha.6 rule (8844 files) refuses its extra files,
+    # the current rule verifies every file (adapter 0.10.0; the same check as qa/ata_adapter/tests/test_x16.py)
+    with pytest.raises(ValueError, match="unexpected runtime files"):
+        A.verify_runtime(Path(A2_ZIP), c / "R/bin/x64/Rscript.exe", c / "rlib", runtime.RULE_CANDIDATE_A6)
+    assert A.verify_runtime(Path(A2_ZIP), c / "R/bin/x64/Rscript.exe", c / "rlib", runtime.RULE_CURRENT) == \
+        len(runtime.inventory(runtime.RULE_CURRENT)["files"])
 
 
 def test_ext_a5_07_new_contract_identity_and_versions():

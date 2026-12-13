@@ -211,7 +211,8 @@ OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requir
      "Alternative not taken: publish the carried bytes unchanged (privacy) or drop the files (breaks append-only "
      "lineage). Implementation finding (fix workstream): the files contain the owner's account name in repository "
      "URLs, not an e-mail address (the kit's scan matched the address's local part); the derivative replaces that "
-     "account name (public 6889fd97…, private 6ab3de15…); owner confirmation suggested.", "Q08", "V150-PF-01",
+     "account name (public 6889fd97…, private 6ab3de15…); owner confirmed the sanitized public copy on 2026-12-12 after "
+     "this finding.", "Q08", "V150-PF-01",
      TODO + "; docs/v1.5.0/KIT_PF017_NOTES.md section 7; docs/v1.5.0/WS_FIX_NOTES.md item 2"),    ("OWN-150-09", "2026-12-12", "Performance qualification deferred",
      "The matched performance run against v1.4.0 and the new-workload calibration / timing (idle-machine window) are "
      "deferred for v1.5.0; every other qualification stage is run. Performance (G4) is recorded as DEFERRED_OWNER_APPROVED, "
@@ -220,13 +221,18 @@ OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requir
      "deferral mechanism (seal / Q1 / Q2 refused with perf unbound); runner 1.0.0-F150.1 adds a predeclared disposition "
      "that refuses any PERF / PERFCAL round and labels every Q1 / Q2 / OFFLINE session. The acceptance kit's own "
      "measurements (cases 60, 61, A3, B1) remain the only timing evidence; the perf code, contract and driver are kept "
-     "for a later run.", "G4", "", TODO),    ("OWN-150-10", "2026-12-12", "PF102 (V15-PF17) pmm slope cells: document",
+     "for a later run.", "G4,ATA-G5", "", TODO),    ("OWN-150-10", "2026-12-12", "PF102 (V15-PF17) pmm slope cells: document",
      "The 500-replicate calibration met its predeclared criteria / expectations in 4 of 6 MI cells; the two regression-slope "
      "cells under pmm (coverage 0.900 / 0.926, bias -0.029 / -0.024) miss the bands. Documented as known limitation "
      "V150-PF17-01 (P4) with the numbers in the release notes; no application change, default method unchanged.",
      "A diagnostic rerun of the same replicates with norm meets every band (engine, pooling and experiment correct; a pmm "
      "property, mice's own default). Alternatives not taken: an in-app caution line, or norm as the default.",
-     "PF17_500", "V150-PF17-01", "docs/v1.5.0/pf17/PF17_RESULTS.md"),
+     "PF17_500,G1", "V150-PF17-01", "docs/v1.5.0/pf17/PF17_RESULTS.md"),
+    ("OWN-150-11", "2026-12-12", "Educational R code NOT_AVAILABLE list approved",
+     "The INT-150-11 list of routes whose concise educational code is NOT_AVAILABLE (reason shown, exact full "
+     "reproducibility code available) is approved as-is for v1.5.0.",
+     "Raised by the G5 review (part A, F1) as a material inability needing owner approval; the routes may be added in a "
+     "later release.", "R01,R02,R04", "", "INT-150-11; docs/v1.5.0/WS_RCODE_NOTES.md section 6"),
 ]
 
 INTEGRATOR_DEFAULTS = [   # proposed defaults, OPEN for owner ratification
@@ -287,7 +293,7 @@ OTHER_DECISIONS = [   # id, date, kind, topic, decision, alternatives, reqs, def
      "Full reproducibility code: " + RCODE_NOT_AVAILABLE + ".",
      "Each listed route is a material inability of the concise view only (exact code stays available); the owner may "
      "ask for any of them to be implemented.", "R01,R02,R04", "",
-     N.format("RCODE") + " section 6; " + N.format("MIGUI") + " section 2.3", "OPEN_FOR_OWNER_REVIEW"),
+     N.format("RCODE") + " section 6; " + N.format("MIGUI") + " section 2.3", "APPROVED (OWN-150-11)"),
     ("INT-150-12", DATE, "RECORD", "Historical test binding of the v1.4.0 records",
      "Five inherited tests that rebuild the published v1.4.0 registers run only on the v1.4.0 build / records tree "
      "(computed skip V140_BUILD_ONLY); on v1.5.0 a new test asserts the generator's fail-closed refusal. Evidence: "
@@ -844,11 +850,35 @@ NEW_DEFECTS = [   # id, severity, origin, summary, correction, tests, red, green
     ("V150-PF17-01", "P4 (known method limitation; owner decision OWN-150-10)", "integrator (V15-PF17 500-replicate run)",
      "Under the default continuous method pmm, regression slopes are attenuated when missingness concentrates in one "
      "tail of a predictor (n = 200): DGP 1 slope coverage 0.900, bias -0.0286; DGP 2 slope bias -0.0243 (predeclared "
-     "bands: coverage 0.921-0.979, |bias| <= 3 MC SE).",
+     "bands: coverage 0.921-0.979, |bias| <= 3 MC SE); interactions stay attenuated even with the passive product term "
+     "(DGP 3, n = 300: coverage 0.856, bias -0.057).",
      "documented (release notes section 4; docs/v1.5.0/pf17/PF17_RESULTS.md); no application change",
-     t(FIX_PF102), "pf17.jsonl 54a8761d... (summary f682794a...)",
+     t(FIX_PF102), "evidence is the PF102 run itself, not a unit test: pf17.jsonl 54a8761d... (summary f682794a...)",
      "diagnostic with norm on the same replicates meets every band (diag_norm_summary.json 86d80f29...)",
      "ACCEPTED_DECISION", "OWN-150-10", "pmm is mice's default; engine verified by the norm control and the native replay"),
+    ("V150-REV-05", "P4 (G5 review part A, F5)", "fresh-context reviewer",
+     "A p value within rounding of a user-chosen alpha (equivalence / non-inferiority, alpha 0.001-0.25) can display as "
+     "alpha itself (p = 0.0249996 shows 0.0250); core/numfmt.fmt_p is not passed the user alpha.",
+     "documented (release notes section 4); decisions use the unrounded value; exact values on request",
+     t("tests/test_v150_prec_policy.py"), "reviewer probe (G5 part A report, probe_numfmt.py; not shipped)",
+     "not corrected in v1.5.0", "ACCEPTED_DECISION", "", "candidate for v1.5.x"),
+    ("V150-REV-06", "P4 (G5 review part A, F6)", "fresh-context reviewer",
+     "Plan-only MI educational code (no application binding) is labelled EXACT_EQUIVALENT although its random draws "
+     "differ from the application's; reachable only through a legacy key that production never writes.",
+     "documented; not reachable from production records", t("tests/test_v150_rcode_routes.py"), "reviewer reading of "
+     "export/edu_code_routes/mi.py", "not corrected in v1.5.0", "ACCEPTED_DECISION", "", "candidate for v1.5.x"),
+    ("V150-REV-09", "P4 (G5 review part A, F9)", "fresh-context reviewer",
+     "Requirement T08 ('incl MI') has no test on an MI pooled record, and pooled MI reports do not restate m, the "
+     "imputation method or the pooling rule.", "documented (release notes section 4); recorded in the set and plan",
+     t("tests/test_v150_docs.py"), "reviewer traceability check", "not corrected in v1.5.0", "ACCEPTED_DECISION", "",
+     "candidate for v1.5.x"),
+    ("V150-REV-07", "P3 (G5 review part A, F7; would have failed Q1)", "fresh-context reviewer",
+     "tests/test_a6_ata.py candidate-runtime test still expected the alpha.6 rule (8844 files); hidden because the suite "
+     "of record did not set the ATA candidate environment that the qualification runner sets.",
+     "test verifies the alpha.6 refusal and the current 1.5.0 rule; the suite of record now sets ATA_CANDIDATE_PORTABLE_DIR "
+     "and ATA_PORTABLE_ZIP as Q1 does", t("tests/test_a6_ata.py", "test_ext_a5_07_candidate_runtime_red_under_old_rule_green_under_new"),
+     "failed under the candidate environment on c73b639 (RuntimeInventoryError: rlib/mice/...)",
+     "passed under the candidate environment; suite of record with the environment", "CORRECTED_PENDING_VERIFICATION", "", ""),
     ("V150-TEST-01", "P4 (proposed; inherited v1.4.0 defect)", "workstream carry (regression) / fix (root cause)",
      "tests/test_a7_studio.py::test_ext_a6_01_save_button_click_and_shortcut_open_the_name_dialog_and_save failed when "
      "run after tests/test_a7_acceptance.py in one process; reproduces on v1.4.0. Root cause: the R warm-up completion "
