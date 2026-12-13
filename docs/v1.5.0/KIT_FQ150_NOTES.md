@@ -1,6 +1,8 @@
-# Final Qualification runner 1.0.0-F150.0 (kit workstream notes)
+# Replacement text for `docs/v1.5.0/KIT_FQ150_NOTES.md` (paste over the whole file at integration)
 
-Status: **prepared, UNBOUND, not run** (revision 2026-12-12). The v1.5.0 final qualification runner `1.0.0-F150.0` was
+# Final Qualification runner 1.0.0-F150.1 (kit workstream notes)
+
+Status: **prepared, UNBOUND, not run** (revision 2026-12-12). The v1.5.0 final qualification runner `1.0.0-F150.1` (revision of `1.0.0-F150.0`) was
 versioned from the actual v1.4.0 bound runner `0.9.2-F140.3` (handoff 11 section 2) in the kit workstream's scratch folder
 (`kit/FQ150`, outside the repository). It is a copy; the v1.4 runner was not modified. No Q1, Q2, performance, real-display,
 native dialog, ATA, PF, or offline stage was run against a candidate; no firewall rule was created; the GUI was not
@@ -26,6 +28,10 @@ launched.
   absent; unrelated rules and profiles unchanged; not elevated => BLOCKED; the socket monitor stays supplementary.
   `f150_offline.verify_evidence()` re-checks the evidence (a missing Rterm rule is ROSTER_MISSING_ROW). Session folder
   `OfflineRuns\`.
+- PF v0.17.0: the runner qualifies the PRIVATE archive (`inputs.pf017`, 6ab3de15..., manifest + comparator re-execution)
+  and pins the PUBLISHED copy `...v0.17.0.public-1.zip` (`inputs.pf017_public`, 6889fd97..., predeclared) with the pinned
+  changed members; the pf017 stage proves it is the declared derivative (every other member byte-identical, note hashes =
+  private / public members). Placeholder count unchanged (50).
 - Matched performance (inherited workloads): v1.4.0 stable vs v1.5.0, corrected v1.4 harness (`efca4eb3...`), 1 warm-up +
   10 interleaved pairs, thresholds unchanged (>20 %, >= 1 s, load 25 %).
 - New MI / teaching workloads (no v1.4 predecessor): driver `perf_newwl_f150.py` (runner code; no application hook) drives
@@ -40,10 +46,17 @@ launched.
   session on the frozen candidate (idle machine, before any candidate timing); `bind_f150.py perf` derives them by the
   predeclared rule; a timing session refuses any budget that differs from that rule (no loosening after results).
 
+- **Performance deferred by the owner (OWN-150-09, 2026-12-12; runner 1.0.0-F150.1):** no matched PERF vs v1.4.0, no
+  new-workload calibration or timing; not a PASS. `perf.disposition` = DEFERRED_OWNER_APPROVED; the three calibration values
+  are explicit nulls (placeholders 50 -> 47); PERF / PERFCAL refuse with DEFERRED_OWNER_APPROVED; `contracts/perf_f150.json`
+  is sealed as the DEFERRED skeleton; the stage inventory marks both perf rounds DEFERRED_OWNER_APPROVED; Q1 / Q2 / OFFLINE
+  sessions record the disposition. The perf code and contract are kept unchanged for later use. G4 performance is recorded
+  as DEFERRED_OWNER_APPROVED.
+
 ## Self-test (synthetic stand-ins only)
 
 `Run_Selftest_F150.bat` with the v1.4 runner's isolated venv (CPython 3.11.1): inherited `selftest.py` 16/16;
-`selftest_f150.py` 152/152; `tools/selftest_bind_f150.py` 63/63 (all exit 0). Negative controls refuse with their named
+`selftest_f150.py` 170/170; `tools/selftest_bind_f150.py` 71/71 (all exit 0). Negative controls refuse with their named
 reasons (unbound placeholder, mismatched exe / runtime / archive / evidence, tampered evidence, missing / extra /
 duplicate roster rows, inherited check removed, contract edited after sealing, loosened threshold or budget, offscreen kit
 / N1 run, offline without elevation, offline rule missing / extra / narrowed / not removed, calibration over a ceiling or

@@ -77,9 +77,9 @@ QUAL = {   # stage -> evidence location + SHA-256 (PENDING until the stage has r
     "REAL_DISPLAY": PENDING,    # kit -RealDisplay + N1 native dialogs + operator steps (section 6; owner decision OWN-150-06)
     "ATA_CONFIGURED": PENDING,  # adapter 0.10.0 / ATA-CONTRACT-1.9.0 configured run
     "ATA_PILOT": PENDING,       # frozen ATA pilot against the portable candidate
-    "PERF": PENDING,            # matched performance v1.4.0 vs v1.5.0 (section 5; owner idle window OWN-150-02)
+    "PERF": PENDING,            # matched performance v1.4.0 vs v1.5.0 (section 5): DEFERRED_OWNER_APPROVED (OWN-150-09), filled at the final pass
     "OFFLINE": PENDING,         # firewall-block offline run (section 6; OWN-150-01 / OWN-150-07)
-    "PF17_500": PENDING,        # V15-PF17 (PF102) 500-replicate MI calibration run
+    "PF17_500": PENDING,        # V15-PF17 (PF102) 500-replicate run: done (docs/v1.5.0/pf17/PF17_RESULTS.md), filled at the final pass
     "AI_REVIEW": PENDING,       # fresh-context AI review agent (G5)
     "PUBLICATION": PENDING,     # tag, public assets, downloaded-hash verification (section 8)
 }
@@ -212,7 +212,21 @@ OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requir
      "lineage). Implementation finding (fix workstream): the files contain the owner's account name in repository "
      "URLs, not an e-mail address (the kit's scan matched the address's local part); the derivative replaces that "
      "account name (public 6889fd97…, private 6ab3de15…); owner confirmation suggested.", "Q08", "V150-PF-01",
-     TODO + "; docs/v1.5.0/KIT_PF017_NOTES.md section 7; docs/v1.5.0/WS_FIX_NOTES.md item 2"),
+     TODO + "; docs/v1.5.0/KIT_PF017_NOTES.md section 7; docs/v1.5.0/WS_FIX_NOTES.md item 2"),    ("OWN-150-09", "2026-12-12", "Performance qualification deferred",
+     "The matched performance run against v1.4.0 and the new-workload calibration / timing (idle-machine window) are "
+     "deferred for v1.5.0; every other qualification stage is run. Performance (G4) is recorded as DEFERRED_OWNER_APPROVED, "
+     "not PASS.",
+     "Owner decision in session: 'skip the performance review for now, but do the others'. The runner as delivered had no "
+     "deferral mechanism (seal / Q1 / Q2 refused with perf unbound); runner 1.0.0-F150.1 adds a predeclared disposition "
+     "that refuses any PERF / PERFCAL round and labels every Q1 / Q2 / OFFLINE session. The acceptance kit's own "
+     "measurements (cases 60, 61, A3, B1) remain the only timing evidence; the perf code, contract and driver are kept "
+     "for a later run.", "G4", "", TODO),    ("OWN-150-10", "2026-12-12", "PF102 (V15-PF17) pmm slope cells: document",
+     "The 500-replicate calibration met its predeclared criteria / expectations in 4 of 6 MI cells; the two regression-slope "
+     "cells under pmm (coverage 0.900 / 0.926, bias -0.029 / -0.024) miss the bands. Documented as known limitation "
+     "V150-PF17-01 (P4) with the numbers in the release notes; no application change, default method unchanged.",
+     "A diagnostic rerun of the same replicates with norm meets every band (engine, pooling and experiment correct; a pmm "
+     "property, mice's own default). Alternatives not taken: an in-app caution line, or norm as the default.",
+     "PF17_500", "V150-PF17-01", "docs/v1.5.0/pf17/PF17_RESULTS.md"),
 ]
 
 INTEGRATOR_DEFAULTS = [   # proposed defaults, OPEN for owner ratification
@@ -827,6 +841,14 @@ NEW_DEFECTS = [   # id, severity, origin, summary, correction, tests, red, green
      t("qa/ata_adapter/tests/test_x16.py") + t("qa/ata_adapter/tests/test_v090.py") + t("qa/ata_adapter/tests/test_xver.py"),
      "configured qualification run on 01b0cc5: REJECTED, 416 passed / 5 failed (recon.txt)",
      "configured qualification run on the corrected tree: ACCOUNTED, 421 passed, RECONCILED", "CORRECTED_PENDING_VERIFICATION", "", ""),
+    ("V150-PF17-01", "P4 (known method limitation; owner decision OWN-150-10)", "integrator (V15-PF17 500-replicate run)",
+     "Under the default continuous method pmm, regression slopes are attenuated when missingness concentrates in one "
+     "tail of a predictor (n = 200): DGP 1 slope coverage 0.900, bias -0.0286; DGP 2 slope bias -0.0243 (predeclared "
+     "bands: coverage 0.921-0.979, |bias| <= 3 MC SE).",
+     "documented (release notes section 4; docs/v1.5.0/pf17/PF17_RESULTS.md); no application change",
+     t(FIX_PF102), "pf17.jsonl 54a8761d... (summary f682794a...)",
+     "diagnostic with norm on the same replicates meets every band (diag_norm_summary.json 86d80f29...)",
+     "ACCEPTED_DECISION", "OWN-150-10", "pmm is mice's default; engine verified by the norm control and the native replay"),
     ("V150-TEST-01", "P4 (proposed; inherited v1.4.0 defect)", "workstream carry (regression) / fix (root cause)",
      "tests/test_a7_studio.py::test_ext_a6_01_save_button_click_and_shortcut_open_the_name_dialog_and_save failed when "
      "run after tests/test_a7_acceptance.py in one process; reproduces on v1.4.0. Root cause: the R warm-up completion "

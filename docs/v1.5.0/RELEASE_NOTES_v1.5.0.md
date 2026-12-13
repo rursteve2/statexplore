@@ -162,6 +162,7 @@ Refused combinations show a stable capability id and a visible reason; none of t
 | MNAR | Ordinal / nominal targets, multilevel data, bounded targets | `mi.mnar.unsupported_type`, `mi.mnar.multilevel`, `mi.mnar.constraint` |
 | Educational R code | `NOT_AVAILABLE` routes (owner review list INT-150-11): multinomial mixed model (PQL), nlme with an uncorrelated slope or a nested cluster, locally numbered mixed-model ids, forced-exact pairwise Wilcoxon, ordinal one-sample sign / signed-rank, categorical-coded survey weights / FPC, EDA plots, Screening / AMD validation / comparisons, MI Welch t, interactions / polynomial terms under MI | reason shown; the full reproducibility code stays available |
 | MI GUI | Custom contrasts / joint tests for pooled analyses are not editable in the window (V150-MIGUI-02); the Analysis Builder's results cannot be sent to the MI workspace | API exists; analysis is specified in the Pooled Analyses tab |
+| MI method (pmm) | With the default continuous method, predictive mean matching, regression slopes can be attenuated when the missing values sit in one tail of a predictor. In the 500-replicate PF102 study (n = 200), slope coverage was 0.900 and 0.926 against a 0.95 target, with bias of about −0.03. The same replicates imputed with `norm` met every criterion. For such data, consider choosing `norm` in the plan. | V150-PF17-01 (P4), owner decision OWN-150-10; `docs/v1.5.0/pf17/PF17_RESULTS.md` |
 | Typed wording | `lm_hierarchical` records no design structure: its coefficients read "not verified" | F140-OD-01 note |
 | Display | Pages that compose their own HTML (Research Design, Screening grid, Discovery detail, Studio) update on their next display, not live | A11 |
 | Residual items | F140-QUAL-01 (P4 monitoring, OWN-150-05); F140-AUD-P4-3, F140-AUD-P4-4, F140-AUD-P4-6, BETA3-RB-05, M-01 (P4, carried, owner-accepted for 1.4.0); open: V150-TEACH-OBS-01, V150-MIGUI-02 | `defect_register_v1.5.0.csv` |
@@ -205,10 +206,10 @@ ratification). Decisions in force from earlier releases: INH-150-01
 | Configured ATA run (adapter 0.10.0) and frozen pilot | @@PENDING:ata_result |
 | Q1 (broad) | @@PENDING:q1_result |
 | Q2 (complementary) | @@PENDING:q2_result |
-| Matched performance v1.4.0 vs v1.5.0 | @@PENDING:perf_result |
+| Matched performance v1.4.0 vs v1.5.0 | DEFERRED_OWNER_APPROVED (OWN-150-09). There was no matched run and no new-workload calibration or timing, so this is not a pass. The acceptance kit's own measurements (cases 60, 61, A3, B1) are the only timing evidence. |
 | Offline (firewall block) | @@PENDING:offline_result |
 | Permanent Fixtures v0.17.0 runner | @@PENDING:pf_runner_result |
-| V15-PF17 (PF102) 500-replicate calibration run | @@PENDING:pf17_result |
+| V15-PF17 (PF102) 500-replicate calibration run | 2000 results, 0 failed. Criteria met in 4 of 6 MI cells; the two pmm slope cells are outside the bands (a known pmm limitation, confirmed by a `norm` control). Passed with an owner-approved deviation (OWN-150-10). |
 | Fresh-context AI review (G5) | @@PENDING:ai_review_result |
 
 Developer-side workstream runs before the freeze (not candidate-bound, not qualification): mi 100 passed; pool 288
