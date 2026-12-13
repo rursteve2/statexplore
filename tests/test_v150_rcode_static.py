@@ -59,12 +59,13 @@ def test_R03_templates_and_routes_explain_major_lines_briefly():
 
 def test_R05_tested_package_versions_match_the_pinned_library():
     from statexplore.export.edu_code_routes.writer import TESTED
+    from tests import v150_rcode_harness as H
 
     lock = json.loads((REPO / "r" / "packages.lock.json").read_text(encoding="utf-8"))["packages"]
     for p, v in TESTED.items():
         if p in ("stats", "graphics", "utils"):
             continue
-        desc = REPO / "r" / "library" / p / "DESCRIPTION"
+        desc = Path(H.LIB) / p / "DESCRIPTION"   # the pinned library (STATEXPLORE_R_LIB, else the repo's r/library)
         ver = lock.get(p) or (re.search(r"^Version:\s*(\S+)", desc.read_text(encoding="utf-8"), re.M).group(1)
                               if desc.is_file() else None)
         assert ver == v, (p, ver, v)

@@ -188,6 +188,7 @@ integrator defaults, review lists). Decisions of this cycle:
 | OWN-150-09 | 2026-12-12 | Performance qualification deferred: no matched run against v1.4.0 and no new-workload calibration or timing. Recorded as DEFERRED_OWNER_APPROVED, not PASS. |
 | OWN-150-10 | 2026-12-12 | PF102 (V15-PF17): the pmm cells outside the predeclared bands are documented as known limitation V150-PF17-01. No application change. |
 | OWN-150-11 | 2026-12-12 | The list of educational R code routes that show NOT_AVAILABLE (INT-150-11) is approved as-is |
+| OWN-150-12 | 2026-12-13 | The elevated offline (firewall-block) check is deferred to the next version and recorded as DEFERRED_OWNER_APPROVED, not PASS. Q1 and Q2 carry network-monitor evidence only (the network was monitored, not disconnected). Publication proceeds without further owner approval once all remaining checks pass. |
 
 Integrator defaults recorded for owner ratification (status PROPOSED_PENDING_OWNER_RATIFICATION): INT-150-01 Welch
 df_com = minimum; INT-150-02 prop_one logit Wald, labelled; INT-150-03 glm default convergence, disclosed; INT-150-04
@@ -212,7 +213,7 @@ ratification). Decisions in force from earlier releases: INH-150-01
 | Q1 (broad) | @@PENDING:q1_result |
 | Q2 (complementary) | @@PENDING:q2_result |
 | Matched performance v1.4.0 vs v1.5.0 | DEFERRED_OWNER_APPROVED (OWN-150-09). There was no matched run and no new-workload calibration or timing, so this is not a pass. The acceptance kit's own measurements (cases 60, 61, A3, B1) are the only timing evidence. |
-| Offline (firewall block) | @@PENDING:offline_result |
+| Offline (firewall block) | DEFERRED_OWNER_APPROVED (OWN-150-12). The firewall-block round was not run; Q1 and Q2 network-monitor evidence only (the network was monitored, not disconnected). Not a pass. |
 | Permanent Fixtures v0.17.0 runner | @@PENDING:pf_runner_result |
 | V15-PF17 (PF102) 500-replicate calibration run | 2000 results, 0 failed. All 4 predeclared-criteria MI cells (DGP 1-2) were evaluated: both means met the bands, and both pmm slope cells did not (a known pmm limitation; a `norm` diagnostic rerun meets every band). For DGP 3 the design states expectations only, not bands, and both were met: the misspecified model visibly attenuates the interaction, and the passive term reduces that attenuation, though residual attenuation remains (coverage 0.856). Passed with an owner-approved deviation (OWN-150-10). |
 | Fresh-context AI review (G5) | @@PENDING:ai_review_result |

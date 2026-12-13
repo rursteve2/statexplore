@@ -232,7 +232,12 @@ OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requir
      "The INT-150-11 list of routes whose concise educational code is NOT_AVAILABLE (reason shown, exact full "
      "reproducibility code available) is approved as-is for v1.5.0.",
      "Raised by the G5 review (part A, F1) as a material inability needing owner approval; the routes may be added in a "
-     "later release.", "R01,R02,R04", "", "INT-150-11; docs/v1.5.0/WS_RCODE_NOTES.md section 6"),
+     "later release.", "R01,R02,R04", "", "INT-150-11; docs/v1.5.0/WS_RCODE_NOTES.md section 6"),    ("OWN-150-12", "2026-12-13", "Offline firewall check deferred; publish without further approval",
+     "The elevated offline (temporary firewall block) round is deferred to the next version and recorded as "
+     "DEFERRED_OWNER_APPROVED, not PASS; Q1 / Q2 carry network-monitor evidence (monitored, not disconnected). Publication "
+     "proceeds without further owner approval once all remaining checks pass.",
+     "Owner in session: 'release without the admin check step ... If it requires an offline check, we can do that next "
+     "version'. Supersedes the offline part of OWN-150-01 / OWN-150-07 for v1.5.0 only.", "G4,ATA-G5,G6", "", TODO),
 ]
 
 INTEGRATOR_DEFAULTS = [   # proposed defaults, OPEN for owner ratification
@@ -879,6 +884,17 @@ NEW_DEFECTS = [   # id, severity, origin, summary, correction, tests, red, green
      "and ATA_PORTABLE_ZIP as Q1 does", t("tests/test_a6_ata.py", "test_ext_a5_07_candidate_runtime_red_under_old_rule_green_under_new"),
      "failed under the candidate environment on c73b639 (RuntimeInventoryError: rlib/mice/...)",
      "passed under the candidate environment; suite of record with the environment", "CORRECTED_PENDING_VERIFICATION", "", ""),
+    ("V150-Q1-01", "P3 (found by Q1 on fead1af; test harness)", "qualification runner Q1 (v150_rcode, v150_migui)",
+     "The v1.5 educational-code test harness pinned the fresh R process to the repo's r/library and stripped every R_* "
+     "variable; a clean source checkout (the source ZIP, as Q1 runs it) has no r/library, so 184 tests could not load "
+     "jsonlite / mice / afex / survey and failed (application not involved: ATA-218 runs the exported code in a separate "
+     "R process with the portable library and passed).",
+     "tests/v150_rcode_harness.py uses STATEXPLORE_R_LIB (the application's convention, set by the runner to the frozen "
+     "portable's rlib) when set, else the repo library; test_R05 reads package versions from the same library",
+     t("tests/test_v150_rcode_routes.py") + t("tests/test_v150_migui_pf15.py") + t("tests/test_v150_rcode_static.py"),
+     "Q1 on fead1af: v150_rcode 178 failed / 35 passed, v150_migui 6 failed (SX_F150_Q1_20261213_133606_271a0a6c.zip, "
+     "kept as the unsuccessful predecessor run)", "clean source extract without r/library, runner environment: 221 passed",
+     "CORRECTED_PENDING_VERIFICATION", "", "process: suites of record now also run from a clean source extract"),
     ("V150-TEST-01", "P4 (proposed; inherited v1.4.0 defect)", "workstream carry (regression) / fix (root cause)",
      "tests/test_a7_studio.py::test_ext_a6_01_save_button_click_and_shortcut_open_the_name_dialog_and_save failed when "
      "run after tests/test_a7_acceptance.py in one process; reproduces on v1.4.0. Root cause: the R warm-up completion "

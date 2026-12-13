@@ -16,7 +16,19 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
-LIB = (REPO / "r" / "library").as_posix()
+
+
+def _pinned_lib() -> str:
+    """The pinned package library for the fresh R process: STATEXPLORE_R_LIB (the application's own convention; the
+    qualification runner points it at the frozen portable's rlib) when set, else the repo's r/library. The fresh process
+    strips every R_* variable, so the library must be named explicitly here (a clean source checkout has no r/library)."""
+    env = os.environ.get("STATEXPLORE_R_LIB", "").strip()
+    if env and Path(env).is_dir():
+        return Path(env).as_posix()
+    return (REPO / "r" / "library").as_posix()
+
+
+LIB = _pinned_lib()
 CASES_FILE = REPO / "tests" / "fixtures" / "v150" / "V15-PF15" / "cases.json"
 
 

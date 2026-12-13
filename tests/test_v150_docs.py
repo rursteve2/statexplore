@@ -209,7 +209,7 @@ def test_Q02_docs_decision_register_records_owner_and_integrator_decisions():
     dec = {r["decision_id"]: r for r in _read("decision_register_v1.5.0.csv")}
     assert all(f"OD{i:02d}" in dec for i in range(1, 27))
     owner = [r for r in dec.values() if r["kind"] == "OWNER_DECISION"]
-    assert len(owner) == 11 and all(r["status"] == "APPROVED" for r in owner)   # OWN-150-09 perf deferral, OWN-150-10 PF102, OWN-150-11 edu-code list
+    assert len(owner) == 12 and all(r["status"] == "APPROVED" for r in owner)   # OWN-150-09 perf deferral, OWN-150-10 PF102, OWN-150-11 edu-code list, OWN-150-12 offline deferral
     texts = " ".join(r["topic"] + " " + r["decision"] for r in owner).lower()
     for k in ("placeholder", "mi-r12", "p4 monitoring", "real-display runs", "rterm.exe", "sanitized public derivative",
               "idle window", "firewall"):
