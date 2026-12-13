@@ -12,14 +12,14 @@ all-pass under every interpreter (the 0.8.0 reviewer was INCONSISTENT on 3.13); 
 comparison detects a one-ulp change of the claimed SE and of the reviewer's summation (the BETA1-ATA-01 symptom);
 a mutated application SE fails its own check; identity and manifest controls.
 """
-import ast, hashlib, json, math, os, shutil, subprocess, sys, tempfile, unittest, zipfile
+import ast, hashlib, json, math, os, re, shutil, subprocess, sys, tempfile, unittest, zipfile
 from fractions import Fraction
 from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(Path(__file__).resolve().parent))
-from controller import adapter as A, review, runtime, x14, x15, x16, x17, x18, x18gui, pf034c  # noqa: E402
+from controller import adapter as A, review, runtime, x14, x15, x16, x17, x18, x18gui, x19, pf034c  # noqa: E402
 
 FIXT = os.environ.get('ATA_FIXTURES_ZIP')
 LEG80 = [p for p in os.environ.get('ATA_LEGACY80_ZIPS', '').split(os.pathsep) if p]
@@ -324,13 +324,24 @@ class Legacy080(unittest.TestCase):
             with mock.patch.dict(review.LEGACY_ARCHIVES, {A.sha(t): 'test copy'}), \
                     self.assertRaisesRegex(ValueError, 'tampered artifact'):                   # ... and behind the pin the digest check
                 review.audit(t, Path(FIXT), ws, wt, legacy=True)
-            # relabelled as current evidence (adapter 0.9.0 and its controller digest): the reported version 1.4.0-beta.1
-            # is not the Beta.2 candidate, so no case passes
+            # relabelled as current evidence (the current adapter and its controller digest). Under adapter 0.9.0 (same
+            # contract 1.8.0) the reported version 1.4.0-beta.1 failed every case (ATA-001: application version mismatch);
+            # adapter 0.10.0 writes ATA-CONTRACT-1.9.0, so the safeguards in front of the scoring refuse it first:
+            # (1) only the labels: the contract-identity check (the archive still says ATA-CONTRACT-1.8.0)
             mm = dict(m, adapter=A.ADAPTER_VERSION, controller_digest=A.controller_digest())
             (src / 'run_manifest.json').write_text(json.dumps(mm), encoding='utf-8')
-            # (every case fails its environment check, so no anchor is recomputed and the claimed checks.json is refused)
-            with self.assertRaisesRegex(ValueError, r'claimed anchor checks inconsistent .*ATA-001: application version mismatch'):
+            with self.assertRaisesRegex(ValueError, re.escape(f'archive written by adapter {A.ADAPTER_VERSION} / {x18.VERSION}, '
+                                                              f'not {A.ADAPTER_VERSION} / {review.CONTRACT_VERSION}')):
                 review.audit(_rezip(src, tmp / 'r.zip'), Path(FIXT), ws, wt)
+            # (2) + the current contract label and every current contract-file digest (the current manifest fields): the
+            #     runtime-rule check (a 0.8.0 run used the 1.4.0-alpha.7 rule, not runtime.RULE_CURRENT)
+            mm.update({'contract': review.CONTRACT_VERSION,
+                       **{k: A.sha(f) for k, f in {**x14.FILES, **x15.FILES, **x16.FILES, **x17.FILES, **x18.FILES, **x19.FILES}.items()}})
+            self.assertEqual(tuple(sorted(mm)), review._M0100)
+            self.assertEqual(mm['runtime_rule'], runtime.RULE_CANDIDATE)
+            (src / 'run_manifest.json').write_text(json.dumps(mm), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'unknown runtime rule'):
+                review.audit(_rezip(src, tmp / 'r2.zip'), Path(FIXT), ws, wt)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

@@ -317,14 +317,17 @@ class SyntheticRuntime(unittest.TestCase):
 @unittest.skipUnless(CAND_PORTABLE and A2_ZIP and A2_DIR, 'ATA_CANDIDATE_PORTABLE_DIR / ATA_PORTABLE_ZIP / ATA_PORTABLE_DIR not set')
 class RealRuntime(unittest.TestCase):
     def test_candidate_runtime(self):
+        # adapter 0.10.0: the candidate portable is v1.5.0 (+ mice), verified under the current rule runtime.RULE_CURRENT
         c = Path(CAND_PORTABLE)
-        self.assertEqual(A.verify_runtime(Path(A2_ZIP), c / 'R/bin/x64/Rscript.exe', c / 'rlib', runtime.RULE_CANDIDATE), 8844)
-        # the 0.5.0 blocker, reproduced: the accepted Alpha.2 rule refuses the 157-package runtime
+        self.assertEqual(A.verify_runtime(Path(A2_ZIP), c / 'R/bin/x64/Rscript.exe', c / 'rlib', runtime.RULE_CURRENT),
+                         len(runtime.inventory(runtime.RULE_CURRENT)['files']))
+        # the 0.5.0 blocker, reproduced: the accepted Alpha.2 rule refuses the candidate runtime
         with self.assertRaisesRegex(ValueError, 'runtime payload mismatch rlib/packages.lock.json|unexpected or missing runtime files'):
             A.verify_runtime(Path(A2_ZIP), c / 'R/bin/x64/Rscript.exe', c / 'rlib')
-        a2 = Path(A2_DIR)   # and the candidate rule refuses the Alpha.2 runtime (no flexplot; uninstall log present)
-        with self.assertRaisesRegex(ValueError, 'unexpected runtime files|runtime files missing'):
-            A.verify_runtime(Path(A2_ZIP), a2 / 'R/bin/x64/Rscript.exe', a2 / 'rlib', runtime.RULE_CANDIDATE)
+        a2 = Path(A2_DIR)   # and the candidate rules (current and alpha.7) refuse the Alpha.2 runtime (no flexplot; uninstall log present)
+        for rule in (runtime.RULE_CURRENT, runtime.RULE_CANDIDATE):
+            with self.assertRaisesRegex(ValueError, 'unexpected runtime files|runtime files missing'):
+                A.verify_runtime(Path(A2_ZIP), a2 / 'R/bin/x64/Rscript.exe', a2 / 'rlib', rule)
 
 
 # ---- evidence: run the three cases once under the candidate runtime, then tamper copies ------------------------------------
@@ -529,7 +532,7 @@ class CurrentArchive16(unittest.TestCase):
 
     def test_strict_replay(self):
         out = review.audit(Path(EVID), Path(FIXT))
-        self.assertEqual((out['mode'], out['consistent_with_claimed_summary'], out['runtime_rule']), ('STRICT_REPLAY', True, runtime.RULE_CANDIDATE))
+        self.assertEqual((out['mode'], out['consistent_with_claimed_summary'], out['runtime_rule']), ('STRICT_REPLAY', True, runtime.RULE_CURRENT))   # adapter 0.10.0: the current rule
         self.assertEqual([c['case_id'] for c in out['cases']], A.PLANNED)   # adapter 0.10.0: the current plan
         self.assertEqual(sum('gui' in c for c in out['cases']), 22 + len(A.GUI_2XX))
         st = {c['case_id']: (c['status'], (c.get('gui') or {}).get('status')) for c in out['cases']}
@@ -537,9 +540,10 @@ class CurrentArchive16(unittest.TestCase):
         self.assertTrue(all(v[1] in (None, 'GUI_PASS') for k, v in st.items() if k != 'ATA-209'), st)
 
     def test_runtime_rule_fields(self):
+        _c, _i, inv_pin, _a, add_pin = runtime.rule_files(runtime.RULE_CURRENT)
         m = json.loads((self.tmp / 'run/run_manifest.json').read_text(encoding='utf-8'))
         self.assertEqual((m['runtime_rule'], m['runtime_inventory_sha256'], m['approved_additions_sha256'], m['runtime_files_verified']),
-                         (runtime.RULE_CANDIDATE, runtime.INVENTORY_PIN, runtime.ADDITIONS_PIN, 8844))
+                         (runtime.RULE_CURRENT, inv_pin, add_pin, len(runtime.inventory(runtime.RULE_CURRENT)['files'])))   # adapter 0.10.0: the current rule and its pins
         for k, v, msg in (('runtime_inventory_sha256', '0' * 64, 'another candidate inventory'), ('runtime_rule', 'NO_CHECK', 'unknown runtime rule'),
                           ('runtime_files_verified', 0, 'no verified runtime files'), ('approved_additions_sha256', None, 'another candidate inventory')):
             type(self).n += 1

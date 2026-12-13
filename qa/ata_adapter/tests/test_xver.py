@@ -365,22 +365,22 @@ class LegacyReplay(unittest.TestCase):
             self.assertIn(f'archive written by adapter {ADAPTER_VERSION} / ATA-CONTRACT-1.3, not {ADAPTER_VERSION} / {R.CONTRACT_VERSION}', text, text[-400:])
             # (2) + the current contract label and every current contract-file digest: the manifest-shape check (a 0.3.1
             #     manifest lacks the runtime-rule fields and has controller_tree_sha256)
-            from controller import contract as C, x14, x15, x16, x17, x18
+            from controller import contract as C, x14, x15, x16, x17, x18, x19
             cur = {'contract': R.CONTRACT_VERSION, 'contract_sha256': R.sha(C.CONTRACT), 'sup1_sha256': R.sha(C.SUP1),
-                   **{k: R.sha(f) for k, f in {**x14.FILES, **x15.FILES, **x16.FILES, **x17.FILES, **x18.FILES}.items()}}
+                   **{k: R.sha(f) for k, f in {**x14.FILES, **x15.FILES, **x16.FILES, **x17.FILES, **x18.FILES, **x19.FILES}.items()}}
             jedit(tmp / 'run/run_manifest.json', lambda d: d.update(cur))
             rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r1.zip'), python=PYTHONS[0], pins=FROZEN_ARGS)
             self.assertEqual(rc, 1, text[-400:])
             self.assertIn(f'run manifest fields differ from what adapter {ADAPTER_VERSION} writes', text, text[-400:])
             # (3) + exactly the current manifest fields (a plausible runtime rule, the current controller digest): the
-            #     plan check (nine 1.3 cases are not the 39-case plan)
+            #     plan check (nine 1.3 cases are not the current plan)
             def current_shape(d):
                 d.pop('controller_tree_sha256', None)
                 d.update(controller_digest=controller_digest(), runtime_rule='ACCEPTED_ALPHA2_PORTABLE', runtime_inventory_sha256=None,
                          approved_additions_sha256=None, runtime_files_verified=1)
-                for k in set(R._M090) - set(d):
+                for k in set(R._M0100) - set(d):
                     d[k] = None
-                for k in set(d) - set(R._M090):
+                for k in set(d) - set(R._M0100):
                     d.pop(k)
             jedit(tmp / 'run/run_manifest.json', current_shape)
             rc, out, text, ver = review(rezip(tmp / 'run', tmp / 'r2.zip'), python=PYTHONS[0], pins=FROZEN_ARGS)   # the original archive's pins

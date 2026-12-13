@@ -794,6 +794,39 @@ NEW_DEFECTS = [   # id, severity, origin, summary, correction, tests, red, green
      SCR.format("fix") + "red\\fix_gui_v140.txt (studio / teaching / registry tests fail on v1.4.0; positive control "
      "passes)", "tests/test_v150_fix_a08.py 4 passed", "CORRECTED_PENDING_VERIFICATION", "",
      "same class as F140-AUD-T01"),
+    ("V150-KIT-RD-01", "P3 (proposed; kit harness, found by the first real-display kit run)", "integrator (real-display kit run on ff2bbc3)",
+     "The kit's native-dialog driver searched for the dialog window only one level below the application's top-level "
+     "windows; a file dialog opened from another modal dialog (the code window's 'Save reproducibility bundle' folder "
+     "dialog, check B3.iso01) is nested one level deeper in the UI Automation tree, was never found, and the run stalled "
+     "with the dialog open.",
+     "acceptance/native_dialogs.py finds the dialog among all top-level windows of the process (Win32 EnumWindows, any "
+     "owner) (2b784e5)",
+     t("tests/test_v150_carry_a10.py", "test_A10_real_display_native_dialogs_accept_and_cancel"),
+     "real-display kit run rd1 on ff2bbc3 stalled at B3.iso01.positive_saves (driver log: no #32770 window within 30 s); "
+     "reproduced standalone before the fix", "real-display test (SX_REAL_DISPLAY=1) passed with the nested case; full "
+     "real-display kit 396 / 396 on 01b0cc5", "CORRECTED_PENDING_VERIFICATION", "", "test code of the frozen kit"),
+    ("V150-KIT-RD-02", "P3 (proposed; kit harness, found by the second real-display kit run)", "integrator (real-display kit run on 2b784e5)",
+     "With a preset file name (the code window's Save as .R offers 'analysis.R') the native Save dialog ignored a path set "
+     "by WM_SETTEXT and saved into the process working folder; the next save raised 'Confirm Save As', the driver's "
+     "second Save press raised it again, and the driver could not cancel that task dialog, so the run stalled.",
+     "acceptance/native_dialogs.py types the path (WM_CHAR to the box only), answers a task dialog with its own No "
+     "(TDM_CLICK_BUTTON), presses Save once (second press only for folder pickers) (01b0cc5)",
+     t("tests/test_v150_carry_a10.py", "test_A10_real_display_native_dialogs_accept_and_cancel"),
+     "real-display kit run rd2 on 2b784e5 stalled at B3.iso01.switch_refused (driver logs); preset-name and Confirm Save "
+     "As behaviour reproduced standalone before the fix", "real-display test passed with the preset-name and Confirm "
+     "Save As cases; real-display kit B2 31 / 31, B3 23 / 23, full 396 / 396 on 01b0cc5",
+     "CORRECTED_PENDING_VERIFICATION", "", "test code of the frozen kit; a stray file written by run rd1 was removed"),
+    ("V150-ATA-CFG-01", "P4 (proposed; adapter test suite, found by the first configured qualification run)",
+     "integrator (configured ATA suite on 01b0cc5)",
+     "Five environment-gated adapter tests (skipped in the source suite) still expected the v1.4 runtime rule "
+     "(CANDIDATE_INVENTORY_1.4.0-alpha.7, 8844 files) or reached a check that ATA-CONTRACT-1.9.0 now refuses earlier: "
+     "test_x16 RealRuntime / CurrentArchive16 (2), test_v090 Legacy080, test_xver01 (which also left out the x19 contract "
+     "files). The configured run was REJECTED (416 passed, 5 failed).",
+     "tests point at runtime.RULE_CURRENT and its pins; the relabelling controls assert each safeguard in turn (contract "
+     "identity, manifest fields, plan / runtime rule); no controller file changed (controller digest unchanged)",
+     t("qa/ata_adapter/tests/test_x16.py") + t("qa/ata_adapter/tests/test_v090.py") + t("qa/ata_adapter/tests/test_xver.py"),
+     "configured qualification run on 01b0cc5: REJECTED, 416 passed / 5 failed (recon.txt)",
+     "configured qualification run on the corrected tree: ACCOUNTED, 421 passed, RECONCILED", "CORRECTED_PENDING_VERIFICATION", "", ""),
     ("V150-TEST-01", "P4 (proposed; inherited v1.4.0 defect)", "workstream carry (regression) / fix (root cause)",
      "tests/test_a7_studio.py::test_ext_a6_01_save_button_click_and_shortcut_open_the_name_dialog_and_save failed when "
      "run after tests/test_a7_acceptance.py in one process; reproduces on v1.4.0. Root cause: the R warm-up completion "
