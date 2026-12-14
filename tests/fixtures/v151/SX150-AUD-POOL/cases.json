@@ -1,0 +1,295 @@
+{
+ "note": "SX150-AUD-003 / -006 / -010 (v1.5.1 mcar workstream): fixed boundary inputs, no random numbers. Numbers are JSON doubles (exact binary64 values). df_com null = infinite.",
+ "scalar": [
+  {
+   "id": "AUD003-S1",
+   "Q": [
+    0.0,
+    1e-90
+   ],
+   "U": [
+    1.0,
+    1.0
+   ],
+   "dfcom": null,
+   "why": "audit counterexample: lambda^2 underflows to 0"
+  },
+  {
+   "id": "AUD003-S2",
+   "Q": [
+    0.0,
+    1.2e-75
+   ],
+   "U": [
+    1.0,
+    1.0
+   ],
+   "dfcom": null,
+   "why": "lambda^2 normal (1e-300): finite df ~1e300"
+  },
+  {
+   "id": "AUD003-S3",
+   "Q": [
+    0.0,
+    1.2e-80
+   ],
+   "U": [
+    1.0,
+    1.0
+   ],
+   "dfcom": null,
+   "why": "lambda^2 subnormal: df beyond double range"
+  },
+  {
+   "id": "AUD003-S4",
+   "Q": [
+    0.0,
+    3e-162
+   ],
+   "U": [
+    1.0,
+    1.0
+   ],
+   "dfcom": null,
+   "why": "b and lambda subnormal"
+  },
+  {
+   "id": "AUD003-S5",
+   "Q": [
+    0.0,
+    1e-170
+   ],
+   "U": [
+    1.0,
+    1.0
+   ],
+   "dfcom": null,
+   "why": "estimates differ, b underflows to exactly 0"
+  },
+  {
+   "id": "AUD003-S6",
+   "Q": [
+    1.0,
+    1.0
+   ],
+   "U": [
+    1.0,
+    1.0
+   ],
+   "dfcom": null,
+   "why": "exact b = 0 (positive control)"
+  },
+  {
+   "id": "AUD003-S7",
+   "Q": [
+    0.0,
+    1e-90
+   ],
+   "U": [
+    1.0,
+    1.0
+   ],
+   "dfcom": 10,
+   "why": "tiny lambda, finite dfcom: df = nu_obs"
+  },
+  {
+   "id": "AUD003-S8",
+   "Q": [
+    0.0,
+    1.0,
+    0.5
+   ],
+   "U": [
+    1.0,
+    2.0,
+    1.5
+   ],
+   "dfcom": 1e+200,
+   "why": "adjacent: nu_obs overflows (tmp = inf)"
+  },
+  {
+   "id": "AUD003-S9",
+   "Q": [
+    0.0,
+    1.0
+   ],
+   "U": [
+    1e-320,
+    1e-320
+   ],
+   "dfcom": null,
+   "why": "adjacent: riv overflows (ubar subnormal)"
+  },
+  {
+   "id": "AUD003-S10",
+   "Q": [
+    0.0,
+    1.0
+   ],
+   "U": [
+    1e-320,
+    1e-320
+   ],
+   "dfcom": 10,
+   "why": "adjacent: riv overflows, finite dfcom (FMI)"
+  },
+  {
+   "id": "AUD003-S11",
+   "Q": [
+    1.2,
+    1.9,
+    1.4,
+    2.2
+   ],
+   "U": [
+    0.3,
+    0.35,
+    0.28,
+    0.31
+   ],
+   "dfcom": 25,
+   "why": "ordinary positive control"
+  },
+  {
+   "id": "AUD003-S12",
+   "Q": [
+    1.2,
+    1.9,
+    1.4,
+    2.2
+   ],
+   "U": [
+    0.3,
+    0.35,
+    0.28,
+    0.31
+   ],
+   "dfcom": null,
+   "why": "ordinary positive control, dfcom infinite"
+  }
+ ],
+ "d1": {
+  "dfcom": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "designs": [
+   {
+    "id": "k2m20",
+    "k": 2,
+    "m": 20
+   },
+   {
+    "id": "k1m6",
+    "k": 1,
+    "m": 6
+   },
+   {
+    "id": "k2m4",
+    "k": 2,
+    "m": 4
+   }
+  ],
+  "spread": [
+   0.0,
+   0.001,
+   0.3,
+   1.0,
+   2.5
+  ],
+  "center": [
+   1.0,
+   2.0
+  ],
+  "construction": "U_i = identity(k); regular family: Q_i = center[:k] + spread * e_i; tiny family: Q_i = tiny_scale * (center[:k] + e_i) (r ~ tiny_scale^2 with a nonzero estimate); e_i[j] = (+1 if i even else -1) * (j + 1), i = 0..m-1 (m even: mean exactly the center)",
+  "tiny_scale": [
+   1e-80,
+   1e-170
+  ]
+ },
+ "d1_inf": [
+  {
+   "id": "AUD010-D1INF-1",
+   "tiny_scale": 1e-80,
+   "design": "k2m20",
+   "why": "adjacent: Li et al. df (1 + .../r)^2 overflows"
+  }
+ ],
+ "d2": [
+  {
+   "id": "AUD010-D2-1",
+   "d": [
+    1e-160,
+    2e-160
+   ],
+   "k": 1,
+   "why": "audit counterexample"
+  },
+  {
+   "id": "AUD010-D2-2",
+   "d": [
+    1e-300,
+    1.1e-300,
+    1.2e-300
+   ],
+   "k": 2,
+   "why": "tiny statistics"
+  },
+  {
+   "id": "AUD010-D2-3",
+   "d": [
+    3.0,
+    3.0
+   ],
+   "k": 1,
+   "why": "exactly equal statistics (r = 0)"
+  },
+  {
+   "id": "AUD010-D2-4",
+   "d": [
+    2.5,
+    3.1,
+    4.0,
+    3.3
+   ],
+   "k": 2,
+   "why": "ordinary"
+  },
+  {
+   "id": "AUD010-D2-5",
+   "d": [
+    1000000.0,
+    1000100.0,
+    999900.0
+   ],
+   "k": 3,
+   "why": "large statistics"
+  },
+  {
+   "id": "AUD010-D2-6",
+   "d": [
+    4.0,
+    4.000000000000001
+   ],
+   "k": 1,
+   "why": "nearly equal ordinary statistics"
+  },
+  {
+   "id": "AUD010-D2-7",
+   "d": [
+    1e+300,
+    1.0000000000000002e+300
+   ],
+   "k": 1,
+   "why": "huge statistics"
+  }
+ ]
+}
