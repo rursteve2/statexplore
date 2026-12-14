@@ -9,6 +9,28 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
+**New in 1.5.1 (candidate, not published).** A corrective release of 1.5.0 after an independent post-release audit;
+no new features. The candidate reports version **1.5.1** (window title `StatExplore 1.5.1`); 1.5.0 below remains the
+current published version until 1.5.1 is released.
+
+- **Missing data and multiple imputation.** Little's MCAR test no longer depends on the origin or units of the data
+  (large offsets gave inaccurate or refused results) and refuses constant or degenerate data with a reason. Text
+  categories such as "01" and "1" are kept distinct throughout. Pooled one-sided t-tests use the selected alternative
+  (p value and one-sided bound); t-tests with an imputed group variable and Tukey post-hoc tests on imputed data are
+  refused with a reason; the pooled equivalence / noninferiority test is shown in the standard result tables;
+  non-estimable imputations give a typed result instead of an error; back-transformed and predicted values handle the
+  numeric limits correctly; sensitivity comparisons require the complete analysis specification.
+- **Imputation sets.** Data with columns named `row_id`, `.imp` or `.id` can be imputed, stored and exported without
+  losing values (export metadata columns get collision-free names); a damaged stored set is shown as unavailable with
+  its reason, and damaged archives are refused cleanly.
+- **Teaching and research design.** SIM11 states the interval level that matches the chosen alpha; the missing-data
+  simulation notes are conditional on the setting; recruitment, cluster and allocation counts are exact at
+  whole-number boundaries and the educational design code recruits every arm; p values are never written as
+  "p = < ..."; several lesson and exercise corrections. Educational MI code without a binding to the app's own
+  imputations is labelled as a different method, never as exact.
+- Release notes and registers for 1.5.1: `docs/v1.5.1/` (corrective workstream notes, superseded-test and historical
+  test-binding records). Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
+
 **Current version: 1.5.0** (December 2026), stable, for Windows x64, distributed as a portable ZIP (no installer).
 
 - [Release notes of 1.5.0](docs/v1.5.0/RELEASE_NOTES_v1.5.0.md): new features, compatibility, known limitations and
