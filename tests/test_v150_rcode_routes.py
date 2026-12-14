@@ -10,6 +10,7 @@ import shutil
 import pytest
 
 from tests import v150_rcode_harness as H
+from tests.v151_binding import superseded_v151  # noqa: E402  (v1.5.1, docs/v1.5.1/SUPERSEDED_TESTS.md)
 
 pytestmark = pytest.mark.r
 CASES = H.load_cases()
@@ -65,6 +66,8 @@ def test_R04_V15_PF15_design_route_minimal_n_and_power(spec, tmp_path):
     assert H.close(run.values["pN"][0], rep["power_at_n"]["power"], 1e-6)
 
 
+# v1.5.1: the unbound-plan status assertion (EXACT_EQUIVALENT) was intentionally changed by V150-REV-06
+@superseded_v151("V150-REV-06", "tests/test_v151_superseded.py::test_V150_REV_06_for_plan_unbound_not_exact_code_pools_by_rubin")
 def test_R04_MI_plan_code_fits_per_imputation_and_pools_by_rubin(tmp_path):
     """The MI analysis code: mice with the confirmed plan, the model in every completed set, Rubin pooling. Oracle:
     Rubin's rules recomputed from the m per-imputation fits (qbar, Ubar + (1 + 1/m) B), never stacking."""

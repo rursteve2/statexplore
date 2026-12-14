@@ -34,9 +34,13 @@ def test_V150_REV_06_plan_only_record_never_exact(key, payload):
     assert edu.code and "mice::pool(" in edu.code                 # the workflow is still shown, honestly labelled
 
 
-def test_V150_REV_06_direct_generator_contract_unchanged_positive_control():
-    """The generator function itself (used by the accepted v1.5.0 rcode tests) is unchanged."""
-    assert for_plan(PLAN, ANALYSIS, COLUMNS).status == EXACT_EQUIVALENT
+def test_V150_REV_06_direct_generator_unbound_is_not_exact_either():
+    """Integration (v1.5.1, owner default for V150-REV-06): the generator itself labels an unbound plan like the record
+    route (it replaced this workstream's positive control that pinned the v1.5.0 EXACT label of direct calls; see
+    docs/v1.5.1/SUPERSEDED_TESTS.md)."""
+    s = for_plan(PLAN, ANALYSIS, COLUMNS)
+    assert s.status == EQUIVALENT_ESTIMAND_DIFFERENT_METHOD != EXACT_EQUIVALENT
+    assert s.differences == MI.PLAN_ONLY_DIFFERENCES
 
 
 def _pooled(record: dict, kind: str = "mi_pooled") -> AnalysisResult:

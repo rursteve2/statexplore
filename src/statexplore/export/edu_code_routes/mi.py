@@ -112,7 +112,11 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
     `app` (a stored pooled MI result, see statexplore.mi.edu_binding): the data are the app's consented long export
     (`.imp` = 0 original rows + the m completed data sets); the script imputes the incomplete rows with mice (draws
     differ from the app's) AND pools the app's own completed data sets (as.mids -> with -> pool). Status is then
-    EQUIVALENT_ESTIMAND_DIFFERENT_METHOD with the stated difference; it never claims identical draws."""
+    EQUIVALENT_ESTIMAND_DIFFERENT_METHOD with the stated difference; it never claims identical draws.
+
+    Without `app` (V150-REV-06, v1.5.1): the same status with PLAN_ONLY_DIFFERENCES (the stored-record route's label),
+    never EXACT_EQUIVALENT - mice's single-stream draws are not StatExplore's per-chain draws, so no agreement with the
+    application can be shown."""
     names = list(columns)
     nm = Names(names, syntactic_only=True)      # mice builds formulas from column names: plain names only
     _model_call(analysis, nm)                   # an analysis without a concise route is refused before anything else
@@ -123,8 +127,10 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
         if m not in MICE_METHODS and not str(m).startswith("~"):
             raise PlanError(f"unknown imputation method {m!r}")
     s = Script(title=title or "Your analysis in R: multiple imputation and pooled analysis",
-               status=EX if app is None else DIFF, route_id=f"edu.mi.{analysis.get('model', 'lm')}")
-    if app is not None:
+               status=DIFF, route_id=f"edu.mi.{analysis.get('model', 'lm')}")
+    if app is None:
+        plan_only_status(s)                     # V150-REV-06: an unbound plan is never EXACT_EQUIVALENT
+    else:
         s.differences = APP_DIFFERENCES
         data_file = APP_LONG_FILE
         from ...mi.store import export_metadata_names

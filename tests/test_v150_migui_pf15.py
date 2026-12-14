@@ -17,6 +17,7 @@ import pytest
 
 from tests import v150_rcode_harness as H
 from tests.v150_migui_data import dataset
+from tests.v151_binding import superseded_v151  # v1.5.1, docs/v1.5.1/SUPERSEDED_TESTS.md
 
 pytestmark = pytest.mark.r
 FIX = Path(__file__).parent / "fixtures" / "v150" / "V15-PF15" / "mi_cases.json"
@@ -98,6 +99,8 @@ def test_R04_V15_PF15_MI_ADV_welch_has_no_concise_route_and_points_to_exact_code
     assert edu.status == NOT_AVAILABLE and edu.code == "" and "Welch" in edu.reason and EXACT_POINTER in edu.reason
 
 
+# v1.5.1: the unbound-plan status assertion (EXACT_EQUIVALENT) was intentionally changed by V150-REV-06
+@superseded_v151("V150-REV-06", "tests/test_v151_superseded.py::test_V150_REV_06_bound_and_unbound_plan_code_never_exact")
 def test_R04_V15_PF15_MI_ADV_status_never_exact_and_unbound_record_keeps_rcode_contract(mi_set):
     """A bound record is never EXACT (draws differ); the rcode contract for an UNBOUND plan record is unchanged."""
     from statexplore.export.edu_code import EXACT_EQUIVALENT
