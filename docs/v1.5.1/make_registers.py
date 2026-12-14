@@ -1916,7 +1916,7 @@ def build_decisions() -> list[dict]:
         rows.append({"decision_id": i, "date": RATIFICATION_DATE, "kind": "OWNER_RATIFICATION (defect register item)",
                      "topic": topic, "decision": "owner disposition of the defect-register item " + i,
                      "alternatives_and_impact": "-", "requirement_ids": "Q08", "defect_ids": i,
-                     "evidence": "OWN-151-06; " + RATIFICATION_SOURCE, "status": "APPROVED",
+                     "evidence": "OWN-151-06; " + RATIFICATION_SOURCE, "status": disp,
                      "owner_disposition": disp, "owner_disposition_date": RATIFICATION_DATE,
                      "owner_conditions": cond, "outstanding_status": outst})
     old = {r["decision_id"]: r for r in read(V150 / "decision_register_v1.5.0.csv")}
