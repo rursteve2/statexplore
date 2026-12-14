@@ -361,3 +361,124 @@ def test_SX150_EVD_001_pre_existing_problem_declared_for_archive_inside_archive(
     assert [e["problem"] for e in summary["pre_existing_original_problems"]] == [
         "manifest mismatch Evidence.zip!E/qualification/Q2.zip!ata_adverse/bad_checksum.zip!RESULT_SHA256SUMS.txt: a.txt"]
     assert oracle_manifest_mismatches(new) == ["ata_adverse/bad_checksum.zip!a.txt"]
+
+
+# ---- release-records review R-04 / R-05 (2026-12-14): further leak forms and the private allow list -------------------
+SHORT = USER[:6].upper() + "~1"                    # Windows 8.3 short form of the synthetic account folder
+LEAKS = {   # form -> member bytes; none may pass the strict verifier
+    "own 8.3 short path": f"C:\\Users\\{SHORT}\\AppData\\x".encode(),
+    "own 8.3 short path, JSON-escaped": f'{{"p": "C:\\\\Users\\\\{SHORT}\\\\x"}}'.encode(),
+    "other account 8.3": b"C:\\Users\\PROBEP~1\\x",
+    "WSL home": b"/home/probeotherx/project/x",
+    "WSL UNC home": b"\\\\wsl.localhost\\Ubuntu\\home\\probeotherx\\x",
+    "non-ASCII account": "C:\\Users\\Zo\u00eb Probe\\x".encode(),
+    "Windows SID": b"owner S-1-5-21-1111111111-2222222222-3333333333-1001 x",
+    "OneDrive organisation": b"C:\\Users\\REDACTED-USER\\OneDrive - Probe Org Ltd\\x",
+}
+
+
+@pytest.mark.parametrize("form", sorted(LEAKS))
+def test_SX151_EVID_R04_strict_verify_flags_further_leak_forms(sev, ident, form):
+    for raw in (zbytes({"log.txt": LEAKS[form]}), zbytes({"inner.zip": zbytes({"log.txt": LEAKS[form]})})):
+        rep = sev.verify_bytes(raw, "Q.zip", sev.Scanner(ident))
+        assert not rep["ok"] and rep["privacy_hits"], form
+    # positive control: the same archive without the leak verifies
+    assert sev.verify_bytes(zbytes({"log.txt": b"C:\\Users\\REDACTED-USER\\x"}), "Q.zip", sev.Scanner(ident))["ok"]
+
+
+def test_SX151_EVID_R04_own_short_form_sid_and_organisation_are_redacted(sev, ident):
+    doc = {"path": f"C:\\Users\\{SHORT}\\AppData\\Local\\Temp", "owner": "S-1-5-21-1111111111-2222222222-3333333333-1001",
+           "docs": f"C:\\Users\\{USER}\\OneDrive - Probe Org Ltd\\Documents", "n": 3}
+    raw = zbytes({"a/info.json": json.dumps(doc).encode(), "a/log.txt": f"tmp C:\\Users\\{SHORT}\\x".encode()})
+    new, summary, _rows = sev.sanitize_archive(raw, "Q.zip", ident)
+    with zipfile.ZipFile(io.BytesIO(new)) as z:                     # independent oracle: stdlib parse + substring scan
+        got = json.loads(z.read("a/info.json"))
+        text = (z.read("a/info.json") + z.read("a/log.txt")).decode().lower()
+    for leaked in (SHORT.lower(), USER.lower(), "s-1-5-21-", "probe org"):
+        assert leaked not in text, leaked
+    assert got["n"] == 3 and got["owner"] == "REDACTED-SID" and got["docs"].endswith("OneDrive - REDACTED-ORG\\Documents")
+    assert summary["verification"]["ok"]
+
+
+def test_SX151_EVID_R04_unknown_account_folder_fails_closed(sev, ident):
+    """Another account's folder cannot be redacted (it is not a known identity): the run refuses instead of
+    publishing it."""
+    with pytest.raises(sev.Refused) as e:
+        sev.sanitize_archive(zbytes({"log.txt": b"/home/probeotherx/x"}), "Q.zip", ident)
+    assert e.value.rid == "SX-EVID-DERIVATIVE-INVALID"
+
+
+def test_SX151_EVID_R05_public_fixture_folder_allowed_only_through_the_private_identity_file(sev, tmp_path):
+    folder = "Fixturefolderx_"
+    raw = zbytes({"log.txt": f"C:\\Users\\{folder}\\OneDrive\\x".encode()})
+    plain = sev.Identity.load(env=ENV)
+    assert not sev.verify_bytes(raw, "Q.zip", sev.Scanner(plain))["ok"]
+    f = tmp_path / "identity.json"
+    f.write_text(json.dumps({"emails": [MAIL], "allowed_folders": [folder]}), encoding="utf-8")
+    allowed = sev.Identity.load(env=ENV, identity_file=str(f))
+    assert sev.verify_bytes(raw, "Q.zip", sev.Scanner(allowed))["ok"]
+    assert sev.Scanner(allowed).positive_control() == []
+    # the tracked default allow list holds generic / synthetic names only
+    assert set(sev.DEFAULT_ALLOWED_FOLDERS) == {"public", "default", "all users", "default user", "probeuser", "me",
+                                                "<you>", "<user>", "redacted-user", "you", "user", "username",
+                                                "runneradmin"}
+
+
+# ---- diff review F1 / F5 (2026-12-14): ZIP metadata and Windows-separator manifests ----------------------------------
+def _with_comments(inner_changed: bool) -> bytes:
+    u = f"C:\\Users\\{USER}\\evidence built on {HOST}".encode()
+    nb = io.BytesIO()
+    with zipfile.ZipFile(nb, "w") as z:                               # nested zip: archive + member comment
+        zi = zipfile.ZipInfo("a.txt"); zi.comment = u
+        z.writestr(zi, f"hello {USER}".encode() if inner_changed else b"hello")
+        z.comment = u
+    ob = io.BytesIO()
+    with zipfile.ZipFile(ob, "w") as z:
+        zi = zipfile.ZipInfo("log.txt"); zi.comment = u
+        z.writestr(zi, b"plain log\n")
+        z.writestr("nested.zip", nb.getvalue())
+        z.writestr(zipfile.ZipInfo(f"Users/{USER}/"), b"")            # directory entry carrying the account folder
+        z.comment = u
+    return ob.getvalue()
+
+
+@pytest.mark.parametrize("inner_changed", [False, True])
+def test_SX151_EVID_F1_zip_comments_and_directory_names_redacted_and_verified(sev, ident, inner_changed):
+    raw = _with_comments(inner_changed)
+    assert not sev.verify_bytes(raw, "Q.zip", sev.Scanner(ident))["ok"]       # verify now sees the metadata
+    new, summary, _rows = sev.sanitize_archive(raw, "Q.zip", ident)
+    low = new.lower()                                                     # independent oracle: raw byte scan
+    assert USER.lower().encode() not in low and HOST.lower().encode() not in low
+    with zipfile.ZipFile(io.BytesIO(new)) as z:                           # stored (uncompressed) metadata, stdlib
+        comments = [z.comment] + [i.comment for i in z.infolist()]
+        inner = zipfile.ZipFile(io.BytesIO(z.read("nested.zip")))
+        comments += [inner.comment] + [i.comment for i in inner.infolist()]
+        names = [i.filename for i in z.infolist()]
+    assert all(USER.lower().encode() not in c.lower() and HOST.lower().encode() not in c.lower() for c in comments)
+    assert "Users/REDACTED-USER/" in names and summary["verification"]["ok"]
+
+
+def test_SX151_EVID_F1_other_account_directory_entry_fails_closed(sev, ident):
+    ob = io.BytesIO()
+    with zipfile.ZipFile(ob, "w") as z:
+        z.writestr("log.txt", f"run by {USER}".encode())
+        z.writestr(zipfile.ZipInfo("Users/probeotherx/"), b"")
+    assert not sev.verify_bytes(ob.getvalue(), "Q.zip", sev.Scanner(ident))["ok"]
+    with pytest.raises(sev.Refused) as e:
+        sev.sanitize_archive(ob.getvalue(), "Q.zip", ident)
+    assert e.value.rid == "SX-EVID-DERIVATIVE-INVALID"
+
+
+@pytest.mark.parametrize("sep", ["/", "\\"])
+def test_SX151_EVID_F5_manifest_with_windows_separators_is_reissued(sev, ident, sep):
+    a = f'<testsuite name="x" hostname="{HOST}"><testcase name="t"/></testsuite>'.encode()
+    b = b"plain member\n"
+    man = f"{sha(a)}  sub{sep}a.xml\r\n{sha(b)}  sub{sep}b.txt\r\n".encode()
+    raw = zbytes({"sub/a.xml": a, "sub/b.txt": b, "SHA256SUMS.txt": man}, manifest=None)
+    new, summary, _rows = sev.sanitize_archive(raw, "Q.zip", ident)
+    with zipfile.ZipFile(io.BytesIO(new)) as z:                           # independent oracle: hashlib per line
+        m2, a2, b2 = z.read("SHA256SUMS.txt"), z.read("sub/a.xml"), z.read("sub/b.txt")
+    assert a2 != a and HOST.encode() not in a2
+    lines = [l.split() for l in m2.decode().splitlines()]
+    assert lines == [[sha(a2), f"sub{sep}a.xml"], [sha(b2), f"sub{sep}b.txt"]]
+    assert summary["verification"]["ok"] and summary["pre_existing_original_problems"] == []

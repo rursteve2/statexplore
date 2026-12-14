@@ -1,7 +1,8 @@
 # Superseded test assertions (v1.5.1)
 
 Inherited tests whose assertion encodes v1.5.0 behaviour that a v1.5.1 correction intentionally changed. No inherited
-assertion was edited: each such test carries the marker `superseded_v151(<finding>, <replacement>)`
+assertion about program behaviour was edited; identity and inventory assertions were made successor-aware (listed
+below, after the table). Each behaviour test superseded by a correction carries the marker `superseded_v151(<finding>, <replacement>)`
 (`tests/v151_binding.py`), runs unchanged on the v1.5.0 build tree (computed src_digest binding, see
 `HISTORICAL_TEST_BINDING.md`; evidence: passed on records tree 6cb4473) and is a declared skip naming the finding and
 its replacement on every later tree. The replacement repeats every other check of the superseded test and asserts the
@@ -24,11 +25,24 @@ weakened: every inherited digest, count and id is still asserted on the inherite
   unchanged.
 - Version identity tests (`test_b2_kit.py`, `test_b3_kit.py`, `test_b3_docs.py`, `test_f140_kit.py`,
   `test_pb_acceptance.py`): 1.5.1 (no candidate label) accepted as a successor version, as 1.5.0 was.
-- ATA adapter tests (`qa/ata_adapter/tests`): see `qa/ata_adapter/README.md` (adapter 0.10.1, contract unchanged)); in `tests/`: `test_a6_ata.py` (adapter version 0.10.1) and `test_b2_fix.py` (the configured
-  runner's second-interpreter module list gains `test_v0101`).
+- ATA adapter tests (`qa/ata_adapter/tests`, see `qa/ata_adapter/README.md`; adapter 0.10.1, contract unchanged):
+  the version literals of `test_v090`, `test_x143`, `test_x144` and `test_x15` … `test_x19` were moved to the
+  successor. In `qa/ata_adapter/tests/test_v0100.py` the assertions that pinned 0.10.0 as the CURRENT adapter (adapter
+  version, candidate 1.5.0, the 1.5.0 kit and portable names, the README first line) were removed there and are
+  asserted for 0.10.1 / 1.5.1 in the new `test_v0101.py`; the 0.10.0 legacy candidate rule and contract assertions are
+  kept. This is a replacement, not a widening: `test_v0100` / `test_a6_ata` (`'0.10.0'` replaced by `'0.10.1'`) no
+  longer pass on a v1.5.0 tree. In `tests/`: `test_a6_ata.py` (adapter version 0.10.1) and `test_b2_fix.py` (the
+  configured runner's second-interpreter module list gains `test_v0101`).
+- Inventory literals: `tests/test_v140a1.py` `345 + 51` became `345 + 51 + 12` (X151); `tests/test_v150_kit.py` `==`
+  became membership plus a count of 396 recomputed without X151.
+- `tests/test_v150_docs.py::test_Q08_docs_pass_needs_every_stage_and_every_cited_test`: set-up only (three
+  `monkeypatch.setitem(g.QUAL, …, g.PENDING)` lines, because the v1.5.0 registers are now filled); no assertion
+  changed. This edit belongs to the v1.5.0 records commit (cd8f920, before 6cb4473), not to v1.5.1; it appears in a
+  diff against the v1.5.0 build commit 241076d only.
 
 Kept (b): no other inherited test was found to encode behaviour changed by the v1.5.1 corrections in the workstream
 runs and the full suite of record (design rounding, SIM11 keys, capability counts: the workstreams' changed modules'
-existing tests passed unchanged; the only capability-count tests are the two historical ones above). The full suite of
-record on the pinned clean tree of 4a095b2 (`full1`, 8 groups) confirmed it: 6691 tests, 0 failed, 0 errors, 251
+existing tests passed unchanged; the only capability-count tests are the two historical-binding tests in
+`HISTORICAL_TEST_BINDING.md`). The developer-side full suite on 4a095b2 (`full1`, 8 groups; before the G5 fixes, not
+the suite of record) confirmed it: 6691 tests, 0 failed, 0 errors, 251
 declared skips (the 247 inherited environment / no-op skips + the 2 historical-binding and 2 superseded tests above).

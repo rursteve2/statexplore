@@ -1,8 +1,8 @@
 # v1.5.1 workstream `mcar` — notes
 
 Branch `v151/mcar` (from main 6cb4473). Findings: SX150-AUD-001, -002, -003, -004, -005, -006, -010, plus a review of
-every helper in `mi/pooling.py`. Baseline for every reproduction: `E:\sx_v151_base` (pinned 241076d, read only).
-Raw red / green outputs and reproduction logs: `E:\sx_v151_work\mcar\redgreen\` and `E:\sx_v151_work\mcar\repro\`
+every helper in `mi/pooling.py`. Baseline for every reproduction: `<v1.5.0 build worktree 241076d>` (pinned 241076d, read only).
+Raw red / green outputs and reproduction logs: `evidence/work/mcar/redgreen/` and `evidence/work/mcar/repro/`
 (not committed; the integrator copies what the evidence package needs).
 
 New test files: `tests/test_v151_mcar_mcar.py` (AUD-001 / -002), `tests/test_v151_mcar_pooling.py` (AUD-003 /
@@ -10,9 +10,9 @@ New test files: `tests/test_v151_mcar_mcar.py` (AUD-001 / -002), `tests/test_v15
 New fixtures (append only): `tests/fixtures/v151/SX150-AUD-001/`, `SX150-AUD-004/`, `SX150-AUD-005/`,
 `SX150-AUD-POOL/` (each with README, generator / oracle script and recorded outputs).
 
-Reproduction commands (Windows python of the project venv, `PYTHONPATH=E:\sx_v151_base\src`):
-`python reproduce.py E:\sx_v151_base` for the round 1 probe and the round 2 probe (copies in
-`E:\sx_v151_work\mcar\repro\r1_reproduce.py`, `r2_reproduce.py`; outputs `r1_base_out.json`, `r2_base_out.json`; the
+Reproduction commands (Windows python of the project venv, `PYTHONPATH=<v1.5.0 build worktree 241076d>/src`):
+`python reproduce.py <v1.5.0 build worktree 241076d>` for the round 1 probe and the round 2 probe (copies in
+`evidence/work/mcar/repro/r1_reproduce.py`, `r2_reproduce.py`; outputs `r1_base_out.json`, `r2_base_out.json`; the
 same probe on the candidate: `r1_cand_out.json`).
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -62,7 +62,7 @@ The module docstring records the numerics.
 **Independent oracles.** (a) Invariance law: every transform is exact in binary64 (PF02 values are multiples of
 2^-10), so the expected values are the native V15-PF02 tight values; (b) native `norm::em.norm` (criterion 1e-12)
 + Little d2 in R on each transformed set; (c) an independent base-R EM written in `ref_aud001.R`. Reference library
-(norm, naniar, mitml) in `E:\sx_v151_work\mcar\reflib` (copied from the v1.5.0 reference library; `r/library` not
+(norm, naniar, mitml) in `evidence/work/mcar/reflib` (copied from the v1.5.0 reference library; `r/library` not
 touched). Native norm itself loses up to 8e-8 relative on `affine_mixed` (centres in raw scale) — recorded; the
 candidate agrees with the law to ~1e-15 there.
 
@@ -243,9 +243,13 @@ pole c1 = 0 or c2 = 0 with a > 0 -> v = 4 (1/z -> 0); |z| overflow -> 4; z = 0 /
 `nonestimable / reiter_domain` (new reason; v1.5.0 mislabelled negative df as `reiter_t_lt_4`).
 
 **Tests:** `test_SX150_AUD_006_D1_reiter_df_matches_exact_rational_reference` (210 points: dfcom 1..10 x 3 designs
-x 7 spreads incl. tiny-r family), `..._audit_counterexample_is_the_limit_vstar`,
-`..._tiny_r_next_to_vstar_2_is_continuous_where_mitml_jumps_to_4`, `..._reiter_df_poles_and_limits_closed_form`,
+x 7 spreads incl. tiny-r family), `..._audit_counterexample_is_a_typed_refusal_outside_the_domain`,
+`..._tiny_r_next_to_vstar_2_is_refused_where_mitml_jumps_to_4`, `..._reiter_df_poles_and_limits_closed_form`,
 `..._positive_control_pf06_regular_values_unchanged`. Worst df2 relative error vs exact rationals 3.3e-14.
+(Updated after OWN-151-03: the fix workstream rewrote the two middle tests, which first asserted the limit v* = 2 /
+continuity; see WS_FIX_NOTES.md G5-N1. The red run of the final tests on 241076d is
+`evidence/work/evid_extra/aud006/red_final_pooling_AUD006_010_004_on_v150.txt`: 150 failed / 77 passed; the archived
+`evidence/work/mcar/redgreen/red_test_v151_mcar_pooling.txt` belongs to the earlier version of the tests.)
 
 **Oracles.** Exact rational Reiter / Li et al. (oracle_exact.py) and native mitml 0.4-5 `.D1` (mitml is itself
 wrong at v* = 2 with subnormal a^2: df2 4 instead of ~2; recorded).
@@ -299,7 +303,7 @@ the code base.
 ## Test runs (counts)
 
 New tests, candidate (green): `tests/test_v151_mcar_pooling.py` 247 passed; `tests/test_v151_mcar_mcar.py` 29 passed;
-`tests/test_v151_mcar_category.py` 13 passed. Same files on 241076d (red, `PYTHONPATH=E:\sx_v151_base\src`):
+`tests/test_v151_mcar_category.py` 13 passed. Same files on 241076d (red, `PYTHONPATH=<v1.5.0 build worktree 241076d>/src`):
 pooling 62 failed / 185 passed (passes = positive controls and grid points v1.5.0 already handled), mcar 18 failed /
 11 passed, category 10 failed / 3 passed (the R round trip, data_files and `same_level`-free positive control pass on
 v1.5.0: the R bridge was already typed). Raw: `redgreen/red_*.txt`, `redgreen/green_*.txt`.

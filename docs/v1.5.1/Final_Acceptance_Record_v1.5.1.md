@@ -25,7 +25,7 @@ the owner decisions (`decision_register_v1.5.1.csv`). Attachments: [Final_Releas
 | Source ZIP / portable ZIP / exe SHA-256 | @@PENDING:source_zip_sha256 / @@PENDING:portable_sha256 / @@PENDING:exe_sha256 |
 | Runtime / dependency inventory | R 4.6.2, mice 3.20.0, Python 3.11.1; `worker.R` and `r/packages.lock.json` unchanged; runtime inventory @@PENDING:runtime_inventory_sha256 |
 | Acceptance kit / ATA kit | `SX-ACC-1.5.1-1` (408 checks) @@PENDING:acceptance_kit_sha256; adapter 0.10.1, `ATA-CONTRACT-1.9.0` unchanged @@PENDING:ata_kit_sha256 |
-| Runner / roster / fixtures | F151 runner binding @@PENDING:runner_binding_sha256; source roster @@PENDING:test_roster_sha256; Permanent Fixtures v0.17.0 unchanged; corrective fixtures append-only in `tests/fixtures/v151/` |
+| Runner / roster / fixtures | runner `1.0.0-F151.0` binding @@PENDING:runner_binding_sha256; source roster @@PENDING:test_roster_sha256; Permanent Fixtures v0.17.0 unchanged; corrective fixtures append-only in `tests/fixtures/v151/` |
 | Evidence package | consolidated correction / evidence ZIP @@PENDING:evid_package; includes the v1.5.0 public-2 derivative `01f93ea81da278147570eedb38c1794c7044a7546e4e53ac181effafeb0447c7` (INT-151-06) |
 
 ## 2. Findings disposition
@@ -34,16 +34,26 @@ reproduction on 241076d, reachability, root cause, fix, red / green tests and ev
 findings that share a root cause point to the primary row (no root cause counted twice); known limitations and carried
 items are kept apart.
 
+Totals (defect register, one row per root cause): 31 unique new root causes: P2 9, P3 19, P4 3 (24 audit findings +
+5 new root causes found by the workstreams + 2 found by the independent audits of 2026-12-14: SX151-POOL-F1,
+SX151-POOL-F7). 53 further rows are not counted here: 20 share one of these root causes, 11 are observations, 3 are
+known limitations, 11 are carried from v1.5.0, and 8 review findings of 2026-12-14 (SX151-MI-D4, -D7, -D2,
+SX151-FMT-D6, SX151-MI-C2, -C3, -C6, SX151-EDU-C8; provisional P3 2, P4 6) are being fixed and are counted when their
+fix is recorded (TODO rows in the defect register).
+
 | Group | Actual severity | Root cause / correction and red evidence | Green evidence | Status |
 |---|---|---|---|---|
 | SX150-AUD-001, -005, -007, -008, -013, -014, -015, -020, -021 | P2 | see the register; red on 241076d per workstream (mcar, routes, teach, store) and kit X151 12 / 12 FAIL | developer-side green per workstream; X151 12 / 12 PASS; candidate Q1 / Q2 @@PENDING:q1 / @@PENDING:q2 | CORRECTED_PENDING_VERIFICATION |
 | SX150-AUD-002, -003, -004, -006, -009, -010, -011, -016, -017, -018, -022, -023, SX150-EVD-001 | P3 (002, 009, 016 downgraded, INT-151-05) | as above; EVD-001: auditor probe and strict verifier on the released asset | as above; public-2 strict verification 0 / 0 | CORRECTED_PENDING_VERIFICATION |
 | SX150-AUD-012, -019 | P4 (downgraded, INT-151-05) | as above | as above | CORRECTED_PENDING_VERIFICATION |
 | SX151-TEACH-A01, SX151-TEACH-A02, SX151-TEACH-C02, -C03, -C05 | P3 (new root causes found by the workstreams) | design / teach red outputs | teach green outputs | CORRECTED_PENDING_VERIFICATION |
+| SX151-POOL-F1 (P3), SX151-POOL-F7 (P4), SX151-POOL-R01 (P4, root cause of SX150-AUD-003), SX151-EVID-R04, -F1, -F5 (root cause of SX150-EVD-001) | P3 / P4 (independent audits 2026-12-14) | pool2 red on 241076d 148 F and on 86f4f34 144 F; sanitizer 15 of 16 new tests red on the previous tool | pool2 337 passed; sanitizer 27 passed | CORRECTED_PENDING_VERIFICATION |
+| SX151-MI-D4, -D7, -D2, SX151-FMT-D6, SX151-MI-C2, -C3, -C6, SX151-EDU-C8 | provisional P3 2, P4 6 | being fixed (TODO rows) | — | OPEN |
 | G5-N1 … G5-N7 | P3 (N1, N2), P4 (N3–N7) | review probes on c26acd8; red 191 F on c26acd8, 194 F on 241076d | 312 passed (fix workstream) | corrected (N6: evidence wording) |
 | V150-REV-05, -06, -09 | P4 carried | teach red outputs; superseded tests (`SUPERSEDED_TESTS.md`) | teach green outputs | CORRECTED_PENDING_VERIFICATION |
 | V150-PF17-01, SX151-KL-01, SX151-KL-02 | P4 known limitations | — | — | disclosed (OWN-150-10; KL pending owner review) |
 | V150-MIGUI-02, V150-TEACH-OBS-01, SX151-POOL-OBS-01 | P4 open | — | — | OPEN (disclosed) |
+| SX151-TEVID-OBS-01 … -05, SX151-KIT-OBS-01, SX151-README-OBS-01, SX151-POOL-OBS-02, SX151-EDU-OBS-01 | P4 open (independent test-evidence and records reviews, 2026-12-14) | supplementary red evidence for SX150-AUD-006 / -015 in `evidence/work/evid_extra/` | — | OPEN (disclosed) |
 | F140-QUAL-01 and the carried owner-accepted P4s | P4 | — | monitored in frozen A7 runs @@PENDING:kit_frozen | ACCEPTED_DECISION |
 
 ## 3. Qualification rounds (not independent of the developer)

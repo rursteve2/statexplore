@@ -1,10 +1,10 @@
 # v1.5.1 workstream `fix` — notes (reviewer G5 part A findings N1 - N5, N7)
 
 Branch `v151/fix` from c26acd8 (the integrated candidate). Source of the findings: the reviewer's report
-`E:\sx_v151_work\review\G5_partA_report.md` and probes `E:\sx_v151_work\review\probes\`. Raw red / green test output,
-probe re-runs and reproduction logs: `E:\sx_v151_work\fix\redgreen\` and `E:\sx_v151_work\fix\probes\` (not
-committed). Red runs use the same test file with `PYTHONPATH=E:\sx_v151_rev\src` (c26acd8) and
-`PYTHONPATH=E:\sx_v151_base\src` (241076d).
+`evidence/work/review/G5_partA_report.md` and probes `evidence/work/review/probes/`. Raw red / green test output,
+probe re-runs and reproduction logs: `evidence/work/fix/redgreen/` and `evidence/work/fix/probes/` (not
+committed). Red runs use the same test file with `PYTHONPATH=<c26acd8 worktree>/src` (c26acd8) and
+`PYTHONPATH=<v1.5.0 build worktree 241076d>/src` (241076d).
 
 New test file: `tests/test_v151_fix.py` (test names carry the finding id `G5_N<k>`). No new fixtures (every oracle is
 computed in the test from closed-form / exact-rational algebra, SciPy tails or the existing V15-PF02 fixture).

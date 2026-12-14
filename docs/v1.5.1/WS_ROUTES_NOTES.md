@@ -1,9 +1,9 @@
 # v1.5.1 workstream `routes` — pooled MI routes (SX150-AUD-007, -008, -009, -011, -012, -013, -014; V150-PF17-01)
 
-Branch `v151/routes` from 6cb4473 (= v1.5.0 build 241076d + records). Baseline for every red run: `E:\sx_v151_base`
-(241076d, read-only). Evidence folder: `E:\sx_v151_work\routes\redgreen\`.
+Branch `v151/routes` from 6cb4473 (= v1.5.0 build 241076d + records). Baseline for every red run: `<v1.5.0 build worktree 241076d>`
+(241076d, read-only). Evidence folder: `evidence/work/routes/redgreen/`.
 
-Common reproduction: the round-2 probe `in/r2/reproduce.py` with `PYTHONPATH=E:\sx_v151_base\src` →
+Common reproduction: the round-2 probe `in/r2/reproduce.py` with `PYTHONPATH=<v1.5.0 build worktree 241076d>/src` →
 `redgreen/reproduce_r2_on_241076d.json` (every claim of AUD-007/008/009/011/012/013/014 reproduced as described). On
 the candidate the unmodified probe stops at the AUD-014 block because `prepare` now refuses Tukey; a copy that only
 wraps that block in try/except (`routes/reproduce_wrapped.py`) gives `redgreen/reproduce_r2_wrapped_on_candidate.json`.
@@ -12,8 +12,8 @@ Tests: `tests/test_v151_routes.py` (37 tests) and `tests/test_v151_routes_gui.py
 runs). Red on 241076d: 38 failed, 1 passed (`redgreen/red_v150_241076d.txt`; the one pass is the AUD-008 positive
 control). Green on the candidate: 39 passed (`redgreen/green_candidate.txt`).
 
-Command (green): `cmd.exe /c 'E:\sx_v151_work\t_routes.bat gr1 tests\test_v151_routes.py tests\test_v151_routes_gui.py'`
-Command (red): same files with `PYTHONPATH=E:\sx_v151_base\src` (`E:\sx_v151_work\routes\base_t.bat`).
+Command (green): `cmd.exe /c 'evidence/work/t_routes.bat gr1 tests\test_v151_routes.py tests\test_v151_routes_gui.py'`
+Command (red): same files with `PYTHONPATH=<v1.5.0 build worktree 241076d>/src` (`evidence/work/routes/base_t.bat`).
 
 ---------------------------------------------------------------------------------------------------------------------
 

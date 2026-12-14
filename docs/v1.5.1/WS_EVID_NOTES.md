@@ -2,17 +2,17 @@
 
 No application source changed. New: `tools/sanitize_evidence_v151.py`, `tests/test_v151_evid_sanitizer.py`,
 `docs/v1.5.1/READ_TIME_NOTES_v1.5.0_records.md`, this file. Corrected public derivative built outside the repository:
-`E:\sx_v151_work\evid\out\StatExplore-1.5.0-Evidence.public-2.zip` (not published, not pushed).
+`evidence/work/evid/out/StatExplore-1.5.0-Evidence.public-2.zip` (not published, not pushed).
 
 ## 1. Reproduction on the released asset
 
-- Released asset `StatExplore-1.5.0-Evidence.zip` (`E:\sx_v150_work\release\assets\`): SHA-256
+- Released asset `StatExplore-1.5.0-Evidence.zip` (`<v1.5.0 release work folder>/release/assets/`): SHA-256
   `1bef183b32758d367ddaf04aad920fe2228dab4ec88f4c725b1477a82e7fa42e`, equal to the release `SHA256SUMS.txt` and to
   `in/Released_v1.5.0_Asset_SHA256SUMS.txt`.
 - Auditor probe (`evidence_probe.py`, SHA-256 `ebda3cfc…0311`, equal to the round-1 `SHA256SUMS.txt`), run as
   `python3 -I evidence_probe.py <asset>` from a scratch dir: Q1 (public `ecf03f16…`) 17/17 XML malformed, 24/1945
   manifest mismatches; Q2 (public `6af2870d…`) 10/10 malformed, 15/1898 mismatches; 0 missing. Output byte-for-byte equal
-  (as JSON) to the auditor's `evidence_probe_results.json`. Saved: `E:\sx_v151_work\evid\redgreen\red_evidence_probe_public-1.json`.
+  (as JSON) to the auditor's `evidence_probe_results.json`. Saved: `evidence/work/evid/redgreen/red_evidence_probe_public-1.json`.
 - The strict verifier over the WHOLE asset at every depth (`verify`) finds more than the probe checks:
   **52 malformed XML** (8 `suite_of_record/full9_g*.xml`, 17 Q1, 10 Q2, 17 in `predecessors/SX_F150_Q1_…271a0a6c.zip`),
   **64 manifest-line mismatches** (24 Q1, 15 Q2, 24 predecessor Q1, 1 the deliberate adverse control
@@ -27,7 +27,7 @@ results), as proposed by the auditor.
 
 ## 2. Root cause
 
-`E:\sx_v150_work\release\mk_release_v150.py` (`sub()`, `sanitize_zip()`): byte replacement of the host / user name by
+`<v1.5.0 release work folder>/release/mk_release_v150.py` (`sub()`, `sanitize_zip()`): byte replacement of the host / user name by
 `<host>` / `<user>` in every text member regardless of format (the JUnit `hostname="…"` attribute became
 `hostname="<host>"`: not well-formed); every nested ZIP was rewritten (re-compressed) even when no member changed; the
 member manifests (`SHA256SUMS.txt`, `RESULT_SHA256SUMS.txt`) were never re-issued; the privacy scan ran, but no
@@ -38,7 +38,7 @@ predecessors) — same pattern, the 8 `full9` XML files broken (auditor AUD150-E
 the v1.5.0 release script did not reuse them (common root cause: release packaging bypassed the existing authority).
 
 Private originals located (read-only; SHA-256 checked before and after every run, all 68 files unchanged:
-`E:\sx_v151_work\evid\originals_before.sha256`): Q1 `fq\bind\FQ150\Results\SX_F150_Q1_20261213_181743_7a06b326.zip`
+`evidence/work/evid/originals_before.sha256`): Q1 `fq\bind\FQ150\Results\SX_F150_Q1_20261213_181743_7a06b326.zip`
 `6aa0a13f65eb6411d95c8142153a3ab7bd4ff28bd58fc2d268d790ca5a56b27b`, Q2 `…\SX_F150_Q2_20261213_192959_2906b10d.zip`
 `eda2d9ab88b8a8ab3dd211396b773ad5c6e719ae758fdb7c82c4a2f377abfd07`, predecessor Q1 `evidence\predecessors\…271a0a6c.zip`
 `9f25ed47…`, the 6 pilot / kit archives, and the outer text members — each matches the `original_sha256` in public-1
@@ -68,16 +68,16 @@ text files (7 occurrences); Q2: computer name in 10 JUnit files. Nothing else.
 - Strict verifier: every XML/JSON/JSONL/CSV member parses (a `.csv` whose content is JSON — ATA case inputs — is checked
   as JSON), every manifest line verifies, CRCs, privacy scan = `packaging/build.py` `identity_patterns` + `_scan`
   (escaped / UTF-16 / zip / gzip / zlib streams) + bare user name + e-mails (text members) + `Users/<name>` outside an
-  allow list (system folders, synthetic `Probeuser` / `me`, the public Test50 `vivi_` fixture, placeholders) + identities
+  allow list (system folders, synthetic `Probeuser` / `me`, placeholders; the public Test50 fixture's folder through the private identity file, INT-151-11) + identities
   inside parsed XML/JSON strings (entity-escaped). Positive control (identities planted raw / escaped / UTF-16 / in a zip /
   in a zlib stream / XML entity) must all be detected or the verification fails. A problem present byte-identically in
   the original is only accepted when declared (`--expect`); privacy hits can never be declared.
 
 ## 4. Corrected derivative (built, not published)
 
-`E:\sx_v151_work\evid\out\StatExplore-1.5.0-Evidence.public-2.zip` — **SHA-256
+`evidence/work/evid/out/StatExplore-1.5.0-Evidence.public-2.zip` — **SHA-256
 `01f93ea81da278147570eedb38c1794c7044a7546e4e53ac181effafeb0447c7`**, 241,031,241 bytes, 87 top-level members, built by
-`E:\sx_v151_work\evid\mk_public2_v150.py` (copy inside the archive under `packaging/`, with the tool, SHA-256
+`evidence/work/evid/mk_public2_v150.py` (copy inside the archive under `packaging/`, with the tool, SHA-256
 `60d230eb…6a45` = commit bb2f9b3) with WSL Python 3.14 `-I`. Same layout as public-1 plus `SUPERSESSION.md`, new
 `README.txt`, `ledger/ORIGINAL_TO_PUBLIC_LEDGER.csv` (30,494 rows; 65 non-identity), `ledger/SANITIZATION_SUMMARY.json`
 (per-member provenance + per-archive verification), `EXPECTED_PRE_EXISTING_PROBLEMS.json` (1 entry: the adverse control),
@@ -99,11 +99,11 @@ Verification of public-2:
   **0 parse errors**; 34 manifests / 33,379 lines, **0 undeclared mismatches** (1 declared pre-existing: the adverse
   control); **0 privacy hits**; positive control: all forms detected; exit 0 (`redgreen\green_strict_verify_public-2.*`).
 - Legacy release scan `privscan.py` over public-2: 70 pattern matches, all allow-listed names (`Probeuser`/`probeuser`
-  32, `me` 11, `vivi_` 12, `REDACTED-USER` 15), 0 identity values; on the original Q1 it reports 48 matches including
+  32, `me` 11, the public Test50 fixture's folder 12, `REDACTED-USER` 15), 0 identity values; on the original Q1 it reports 48 matches including
   the identity (positive control).
 - `compare` with the private originals (developer-side; needs the originals): Q1 4,783 ledger rows, Q2 12,848 rows, every
   original and public member hash matches the ledger, every redacted structured member re-checked, JUnit totals equal;
-  ok (`E:\sx_v151_work\evid\repro\compare_Q1.json`, `compare_Q2.json`). Standalone sanitize of Q1/Q2 reproduces the
+  ok (`evidence/work/evid/repro/compare_Q1.json`, `compare_Q2.json`). Standalone sanitize of Q1/Q2 reproduces the
   public-2 member bytes exactly (deterministic).
 - Test counts recovered from the published XML (public-2), equal to the private originals: suite of record `full9`
   8 files, **6159 tests, 247 skipped, 5912 passed, 0 failures, 0 errors** (originals re-parsed: same); Q1 17 XML 6530
@@ -132,9 +132,9 @@ own JUnit count + plain substring identity scan + the probe's manifest rule, at 
 `..._no_identity_left_positive_control`, `..._binary_member_with_identity_is_refused`, `..._glued_identity_fails_closed`,
 `..._entity_hidden_identity_detected`, `..._short_or_unsafe_identity_refused`, `..._cli_sanitize_verify_counts`,
 `..._pre_existing_problem_declared_for_archive_inside_archive`.
-- Green: `cmd.exe /c 'E:\sx_v151_work\t_evid.bat green2 tests\test_v151_evid_sanitizer.py -v'` → 11 passed
-  (`E:\sx_v151_work\evid\redgreen\green_test_v151_evid_sanitizer.txt`).
-- Red (`E:\sx_v151_work\evid\red_evid.bat`: PYTHONPATH and SX_EVID_TOOL_ROOT = `E:\sx_v151_base`, i.e. 241076d, which has
+- Green: `cmd.exe /c 'evidence/work/t_evid.bat green2 tests\test_v151_evid_sanitizer.py -v'` → 11 passed
+  (`evidence/work/evid/redgreen/green_test_v151_evid_sanitizer.txt`).
+- Red (`evidence/work/evid/red_evid.bat`: PYTHONPATH and SX_EVID_TOOL_ROOT = `<v1.5.0 build worktree 241076d>`, i.e. 241076d, which has
   no format-aware sanitizer) → 1 passed (the characterization of the v1.5.0 packager, passes by design), 10 errors
   (`redgreen\red_test_v151_evid_sanitizer.txt`). The substantive red evidence is the released asset itself (probe and
   strict verifier on public-1, section 1) vs green on public-2 (section 4).
@@ -156,3 +156,20 @@ own JUnit count + plain substring identity scan + the probe's manifest rule, at 
   name anywhere it stands alone (none found outside paths in v1.5.0 evidence); a name glued to letters is refused, not
   rewritten. The Qualification-Runner asset was not re-packaged (only R6 documented).
 - Files touched outside my area: none (new files only; `packaging/build.py` is imported read-only).
+
+## Review follow-ups (2026-12-14, records review R-04 / R-05, diff review F1 / F5)
+
+`tools/sanitize_evidence_v151.py` (outside `src/statexplore`: the src digest and the portable are unchanged):
+- R-04: redaction and strict verification cover 8.3 short paths (the account's own `STEM~n` is redacted; any other
+  account's short folder fails closed), `home/<name>` folders (WSL / Linux, incl. `\\wsl.localhost\...\home\...`),
+  non-ASCII account folders, Windows account SIDs (redacted to REDACTED-SID) and `OneDrive - <organisation>` folders
+  (organisation redacted to REDACTED-ORG), at every nested depth; the positive control plants each form.
+- R-05 / INT-151-11: the public Test50 fixture's folder name is no longer in tracked source; extra allowed folders are
+  read from the private identity file (key `allowed_folders`). Packaging needs that key in the private file.
+- F1: ZIP archive comments, member comments and directory-entry names are redacted and scanned by `verify`.
+- F5: manifest lines with Windows separators resolve to their member and are re-issued; a line of a redacted member
+  that cannot be re-issued refuses the run (`SX-EVID-MANIFEST-NOT-REISSUED`).
+- Tests: `tests/test_v151_evid_sanitizer.py::test_SX151_EVID_*` (16): 15 red on the previous tool (60403c0), the
+  `/`-separator positive control green on both; all 27 tests of the file green
+  (`evidence/work/docsfix/redgreen/`). public-2 still verifies with the new tool (0 privacy hits, the one declared
+  adverse-control mismatch; `evidence/work/docsfix/redgreen/verify_public2_final_tool.txt`).

@@ -26,10 +26,10 @@ does not sign it; an unticked box is not done; `@@PENDING:<name>` marks a value 
 | G6 | final record and owner publication decision | @@PENDING:owner_decision |
 
 ## C. Corrections
-- [x] Each finding: red on v1.5.0, green on the corrected tree, independent oracle, positive controls (`Test_Register_v1.5.1.csv`).
+- [x] Each finding: red on v1.5.0, green on the corrected tree, independent oracle (`Test_Register_v1.5.1.csv`); positive controls per finding in `defect_register_v1.5.1.csv` (column positive_controls); supplementary native red for SX150-AUD-006 / -015.
 - [x] Tolerances, original results and accepted capabilities preserved; no new R package; `worker.R`, `packages.lock.json` and ATA contracts unchanged; historical records immutable (`HISTORICAL_TEST_BINDING.md`, `SUPERSEDED_TESTS.md`).
 - [x] G5 part A findings N1–N7 dispositioned (OWN-151-03 for N1).
-- [ ] Integrator defaults INT-151-01 … INT-151-10 ratified by the owner — PROPOSED_PENDING_OWNER_RATIFICATION.
+- [ ] Integrator defaults INT-151-01 … INT-151-11 ratified by the owner — PROPOSED_PENDING_OWNER_RATIFICATION.
 
 ## D. Qualification
 - [ ] Full suite of record on the build tree — @@PENDING:full_suite

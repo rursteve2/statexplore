@@ -23,7 +23,7 @@ Fail-closed counterpart: on any non-build tree the published `capability_registe
 rebuilding with the v1.5.0 generator changes only that register and only by those two added rows (no row removed, no
 other register different). Any other drift fails.
 
-Evidence run (2026-12-13): pinned worktree of records commit 6cb4473 (`E:\sx_v151_rec150`, created by Windows git with
+Evidence run (2026-12-13): pinned worktree of records commit 6cb4473 (`<records worktree 6cb4473>`, created by Windows git with
 autocrlf off), with the v1.5.1 versions of `tests/test_v150_docs.py`, `tests/test_v150_migui_pf15.py`,
 `tests/test_v150_rcode_routes.py` and `tests/v151_binding.py` copied in (afterwards restored),
 `pytest tests/test_v150_docs.py tests/test_v150_migui_pf15.py tests/test_v150_rcode_routes.py -k "docs or R04_MI_plan

@@ -23,7 +23,7 @@ Root cause of R1 / R2: `docs/v1.5.0/make_registers.py` lines 68-70 keep `CANDIDA
 `TEST_ROSTER_SHA256` at `PENDING` although the `QUAL` table (lines 71 ff.) was filled; `build_gates()` and the test
 register writer copy these constants into every row. R3: the single `@@PENDING:real_display_b2_b3` marker was not part
 of the records pass (RECORDS_TODO listed the other markers). R6: the runner README / binding report were written before
-binding and not re-issued after `tools/bind_f150.py seal`. These belong to the v1.5.1 records (integrator): fill the
+binding and not re-issued after the runner's `tools/bind_f150.py seal` (qualification runner, not in this repository). These belong to the v1.5.1 records (integrator): fill the
 constants for the v1.5.1 candidate, add a check that no generated register row and no release-facing record keeps
 `PENDING` / `@@PENDING` in an identity field after the records pass, and re-issue the runner README heading from
 `BINDING_F150.json` at seal time.

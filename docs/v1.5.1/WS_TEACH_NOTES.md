@@ -1,7 +1,7 @@
 # v1.5.1 workstream `teach` — teaching, educational design code, p-value text
 
-Branch `v151/teach` from 6cb4473 (= v1.5.0 build 241076d + records). Baseline for every red run: `E:\sx_v151_base`
-(241076d, read-only). Evidence: `E:\sx_v151_work\teach\` (`repro_base.json` = the round 3-5 audit probe
+Branch `v151/teach` from 6cb4473 (= v1.5.0 build 241076d + records). Baseline for every red run: `<v1.5.0 build worktree 241076d>`
+(241076d, read-only). Evidence: `evidence/work/teach/` (`repro_base.json` = the round 3-5 audit probe
 `in/rounds/remaining/reproduce.py` run unmodified against 241076d; `redgreen\*_red.txt` / `*_green.txt`).
 
 Test files (all new): `tests/test_v151_teach_design.py`, `tests/test_v151_teach_sim.py`,
@@ -14,8 +14,8 @@ Fixture: `tests/fixtures/v151/SX150-AUD-015/` (generator, expected values, READM
 | test_v151_teach_sim.py | 42 passed | 42 failed (incl. the positive control, which only fails because the key was renamed; same value) |
 | test_v151_teach_report.py + _content.py + _mi.py | 56 passed | 34 failed, 22 passed (passes = positive controls and capability checks that already held, listed in `report_content_mi_red.txt`) |
 
-Commands: green `cmd.exe /c 'E:\sx_v151_work\t_teach.bat L tests\test_v151_teach_<x>.py'`; red the same with
-`E:\sx_v151_work\teach\base_t.bat` (PYTHONPATH = `E:\sx_v151_base\src`).
+Commands: green `cmd.exe /c 'evidence/work/t_teach.bat L tests\test_v151_teach_<x>.py'`; red the same with
+`evidence/work/teach/base_t.bat` (PYTHONPATH = `<v1.5.0 build worktree 241076d>/src`).
 
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -54,6 +54,14 @@ without planned n), `..._audit_counterexamples_exact_values`, `..._status_downgr
 **Oracles.** Each generated script is parsed and then run in a FRESH `Rscript --vanilla` (no app, no worker): native R
 power functions find the minimal n (must equal the app's) and power (rel 1e-6); the per-arm plan printed by R must
 equal independent `fractions.Fraction` arithmetic on the entered decimals AND the app report, per arm and total.
+
+**Supplementary native red (added 2026-12-14 after the independent test-evidence review).** The archived
+`design_red.txt` main-test failures on 241076d come from the v1.5.1-only R helper `plan_at`, not from the defect. The
+right-reason red is `evidence/work/evid_extra/aud015/native_red.py`: the generator of each tree writes the script for
+the two audit cases, a fresh `Rscript --vanilla` runs it, and the printed numbers are compared with
+`fractions.Fraction` arithmetic. 241076d (`base_241076d.json`): R prints 60 / 7 for two groups (exact plan 180
+recruited, 27 clusters) and 199 / 24 for the ANOVA (exact 201, 30), labelled EXACT_EQUIVALENT. Candidate
+(`cand_86f4f34.json`): R prints 60 / 120 / 180 recruited, 9 / 18 / 27 clusters and 67 x 3 = 201, 10 x 3 = 30.
 
 **Linear n search (static concern).** App: galloping + bisection (two proportions: vectorised exhaustive scan to
 MAX_N = 100,000), unchanged. Educational script: linear `while` from the smallest valid n (ANOVA in steps of k) — kept
